@@ -2,6 +2,7 @@ export * from "./brand";
 export * from "./permissions";
 export * from "./organizations";
 export * from "./person-name";
+export * from "./salary";
 export * from "./events";
 export * from "./jobs";
 export * from "./application-form";

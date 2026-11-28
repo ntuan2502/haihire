@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { formatSalaryRangeDisplay } from "@haihire/shared";
 import { CareersHeader } from "@/components/careers/careers-header";
 import { CareersFooter } from "@/components/careers/careers-footer";
 import { useI18n } from "@/i18n";
@@ -110,10 +111,20 @@ export function JobClosed({ job, org, orgSlug }: JobClosedProps) {
                 <Clock className="h-4 w-4 text-muted-foreground shrink-0 stroke-[1.5]" />
                 <span>{getJobTypeLabel(job.type, t)}</span>
               </div>
-              {job.salaryRange && (
+              {formatSalaryRangeDisplay(job.salaryRange, {
+                salaryMin: job.salaryMin,
+                salaryMax: job.salaryMax,
+                salaryCurrency: job.salaryCurrency,
+              }) && (
                 <div className="flex items-center gap-1.5 font-medium font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
                   <DollarSign className="h-4 w-4 shrink-0 stroke-[1.5]" />
-                  <span>{job.salaryRange}</span>
+                  <span>
+                    {formatSalaryRangeDisplay(job.salaryRange, {
+                      salaryMin: job.salaryMin,
+                      salaryMax: job.salaryMax,
+                      salaryCurrency: job.salaryCurrency,
+                    })}
+                  </span>
                 </div>
               )}
             </div>

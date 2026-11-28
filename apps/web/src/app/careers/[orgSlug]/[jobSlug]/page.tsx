@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { extractPlainTextFromHtml, toDateOnlyString } from "@haihire/shared";
+import {
+  extractPlainTextFromHtml,
+  formatSalaryRangeDisplay,
+  toDateOnlyString,
+} from "@haihire/shared";
 import { JobDetailsClient } from "@/components/careers/job-details-client";
 import { JobClosed } from "./job-closed";
 import type { Job, Organization } from "@/types";
@@ -120,6 +124,11 @@ export default async function CareerJobSlugPage({ params }: PageProps) {
     : null;
 
   const validThrough = toDateOnlyString(job.applicationDeadline);
+  const formattedBaseSalary = formatSalaryRangeDisplay(job.salaryRange, {
+    salaryMin: job.salaryMin,
+    salaryMax: job.salaryMax,
+    salaryCurrency: job.salaryCurrency,
+  });
 
   // Structured Data (JSON-LD) for Google Jobs Indexing
   const jsonLd = {
@@ -145,12 +154,12 @@ export default async function CareerJobSlugPage({ params }: PageProps) {
         addressLocality: job.location,
       },
     },
-    ...(job.salaryRange
+    ...(formattedBaseSalary
       ? {
           baseSalary: {
             "@type": "MonetaryAmount",
-            currency: org?.defaultCurrency || "VND",
-            value: job.salaryRange,
+            currency: job.salaryCurrency || org?.defaultCurrency || "VND",
+            value: formattedBaseSalary,
           },
         }
       : {}),

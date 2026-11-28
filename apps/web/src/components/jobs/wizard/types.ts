@@ -1,3 +1,4 @@
+import { formatNumericInputWithSeparators } from "@haihire/shared";
 import type {
   ApplicationFormFieldMode,
   Job,
@@ -28,9 +29,13 @@ export function parseSalaryRange(salaryRange?: string | null) {
   if (salaryRange.toLowerCase().includes("negotiable")) {
     return { min: "", max: "", currency: null, per: null, negotiable: true };
   }
-  const parts = salaryRange.split("-");
-  const min = parts.length >= 2 ? parts[0].replace(/[^0-9]/g, "").trim() : "";
-  const max = parts.length >= 2 ? parts[1].replace(/[^0-9]/g, "").trim() : "";
+  const mainPart = salaryRange.split("/")[0] ?? salaryRange;
+  const parts = mainPart.split("-");
+  const toFormattedInt = (segment: string) =>
+    formatNumericInputWithSeparators(segment.replace(/\.\d+/g, ""));
+  const min =
+    parts.length >= 2 ? toFormattedInt(parts[0]) : toFormattedInt(mainPart);
+  const max = parts.length >= 2 ? toFormattedInt(parts[1]) : "";
 
   let parsedCurrency: string | null = null;
   const upper = salaryRange.toUpperCase();

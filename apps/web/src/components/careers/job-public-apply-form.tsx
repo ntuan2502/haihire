@@ -24,6 +24,7 @@ import {
   isValidDateOnlyString,
   isValidHttpUrl,
   normalizeJobApplicationFormConfig,
+  parseFormattedNumber,
   type ScreeningAnswerValue,
   type ScreeningQuestion,
 } from "@haihire/shared";
@@ -234,7 +235,7 @@ export function JobPublicApplyForm({
         typeof answerVal === "string" &&
         answerVal.trim()
       ) {
-        if (!Number.isFinite(Number(answerVal.trim()))) {
+        if (parseFormattedNumber(answerVal) === null) {
           setSubmitError(t("careers.errorInvalidNumber", { question: q.text }));
           return;
         }
@@ -287,14 +288,11 @@ export function JobPublicApplyForm({
           }
           const rawVal = screeningAnswers[q.id];
           if (q.type === "number") {
-            const strVal =
-              typeof rawVal === "string" ? rawVal.trim() : String(rawVal ?? "");
             return {
               questionId: q.id,
-              answer:
-                strVal && Number.isFinite(Number(strVal))
-                  ? Number(strVal)
-                  : null,
+              answer: parseFormattedNumber(
+                rawVal as string | number | null | undefined,
+              ),
             };
           }
           return {

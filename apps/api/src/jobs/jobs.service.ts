@@ -5,6 +5,7 @@ import {
   AUDIT_RESOURCES,
   extractPlainTextFromHtml,
   formatCandidateDisplayName,
+  formatSalaryRangeDisplay,
   jobApplicationFormConfigSchema,
   jobScoringConfigSchema,
   normalizeJobApplicationFormConfig,
@@ -840,7 +841,9 @@ export class JobsService {
         applicationDeadline,
         startDate,
         openings: dto.openings ?? 1,
-        salaryRange: dto.salaryRange ?? null,
+        salaryRange: dto.salaryRange?.trim()
+          ? formatSalaryRangeDisplay(dto.salaryRange)
+          : (dto.salaryRange ?? null),
         salaryMin: dto.salaryMin ?? null,
         salaryMax: dto.salaryMax ?? null,
         salaryCurrency: dto.salaryCurrency ?? null,
@@ -987,7 +990,11 @@ export class JobsService {
         ...(startDate !== undefined ? { startDate } : {}),
         ...(dto.openings !== undefined ? { openings: dto.openings } : {}),
         ...(dto.salaryRange !== undefined
-          ? { salaryRange: dto.salaryRange }
+          ? {
+              salaryRange: dto.salaryRange?.trim()
+                ? formatSalaryRangeDisplay(dto.salaryRange)
+                : dto.salaryRange,
+            }
           : {}),
         ...(dto.salaryMin !== undefined ? { salaryMin: dto.salaryMin } : {}),
         ...(dto.salaryMax !== undefined ? { salaryMax: dto.salaryMax } : {}),

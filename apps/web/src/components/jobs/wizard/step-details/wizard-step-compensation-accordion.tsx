@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronDown, ChevronRight } from "lucide-react";
+import { formatNumericInputWithSeparators } from "@haihire/shared";
 import { Input } from "@/components/ui/input";
 import { CustomSelect } from "@/components/shared";
 import { useI18n } from "@/i18n";
@@ -107,11 +108,15 @@ export function WizardStepCompensationAccordion({
                 </label>
                 <Input
                   type="text"
+                  inputMode="numeric"
                   placeholder={t("jobs.wizard.placeholders.minSalary")}
                   value={minSalary}
                   onChange={(e) => {
-                    setMinSalary(e.target.value);
-                    if (e.target.value.trim().length > 0) {
+                    const formatted = formatNumericInputWithSeparators(
+                      e.target.value,
+                    );
+                    setMinSalary(formatted);
+                    if (formatted.trim().length > 0) {
                       setTouched((prev) => ({
                         ...prev,
                         currency: true,
@@ -119,7 +124,7 @@ export function WizardStepCompensationAccordion({
                       }));
                     }
                   }}
-                  className="h-9 text-xs bg-background"
+                  className="h-9 text-xs bg-background font-mono tabular-nums"
                 />
               </div>
 
@@ -129,11 +134,15 @@ export function WizardStepCompensationAccordion({
                 </label>
                 <Input
                   type="text"
+                  inputMode="numeric"
                   placeholder={t("jobs.wizard.placeholders.maxSalary")}
                   value={maxSalary}
                   onChange={(e) => {
-                    setMaxSalary(e.target.value);
-                    if (e.target.value.trim().length > 0) {
+                    const formatted = formatNumericInputWithSeparators(
+                      e.target.value,
+                    );
+                    setMaxSalary(formatted);
+                    if (formatted.trim().length > 0) {
                       setTouched((prev) => ({
                         ...prev,
                         currency: true,
@@ -141,7 +150,7 @@ export function WizardStepCompensationAccordion({
                       }));
                     }
                   }}
-                  className="h-9 text-xs bg-background"
+                  className="h-9 text-xs bg-background font-mono tabular-nums"
                 />
               </div>
 

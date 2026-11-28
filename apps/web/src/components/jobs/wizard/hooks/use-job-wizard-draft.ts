@@ -1,5 +1,8 @@
 import { useState, useEffect, useRef } from "react";
-import { extractPlainTextFromHtml } from "@haihire/shared";
+import {
+  extractPlainTextFromHtml,
+  formatNumericInputWithSeparators,
+} from "@haihire/shared";
 import { formatTime } from "@/lib/utils";
 import type { Job } from "@/types";
 import type { StepId } from "../types";
@@ -73,9 +76,13 @@ export function useJobWizardDraft({
             if (draft.payNegotiable !== undefined)
               form.setPayNegotiable(draft.payNegotiable);
             if (draft.minSalary !== undefined)
-              form.setMinSalary(draft.minSalary);
+              form.setMinSalary(
+                formatNumericInputWithSeparators(draft.minSalary),
+              );
             if (draft.maxSalary !== undefined)
-              form.setMaxSalary(draft.maxSalary);
+              form.setMaxSalary(
+                formatNumericInputWithSeparators(draft.maxSalary),
+              );
             if (draft.currency !== undefined) form.setCurrency(draft.currency);
             if (draft.salaryPer !== undefined)
               form.setSalaryPer(draft.salaryPer);

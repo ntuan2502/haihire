@@ -1,6 +1,11 @@
 "use client";
 
-import type { ScreeningAnswerValue, ScreeningQuestion } from "@haihire/shared";
+import {
+  formatNumberWithSeparators,
+  formatNumericInputWithSeparators,
+  type ScreeningAnswerValue,
+  type ScreeningQuestion,
+} from "@haihire/shared";
 import { FileText, UploadCloud, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -176,21 +181,28 @@ export function JobApplyScreeningFields({
               ) : q.type === "number" ? (
                 <Input
                   id={fieldId}
-                  type="number"
-                  step="any"
+                  type="text"
+                  inputMode="decimal"
+                  data-field-type="number"
                   placeholder={t("careers.numberAnswerPlaceholder")}
                   value={
-                    typeof val === "string" || typeof val === "number"
-                      ? String(val)
-                      : ""
+                    typeof val === "string"
+                      ? val
+                      : typeof val === "number"
+                        ? formatNumberWithSeparators(val)
+                        : ""
                   }
-                  onChange={(e) =>
+                  onChange={(e) => {
+                    const formatted = formatNumericInputWithSeparators(
+                      e.target.value,
+                      { allowDecimal: true },
+                    );
                     setScreeningAnswers((prev) => ({
                       ...prev,
-                      [q.id]: e.target.value,
-                    }))
-                  }
-                  className="h-10 sm:max-w-xs text-xs rounded-md bg-background"
+                      [q.id]: formatted,
+                    }));
+                  }}
+                  className="h-10 sm:max-w-xs text-xs rounded-md bg-background font-mono tabular-nums"
                 />
               ) : q.type === "date" ? (
                 <Input

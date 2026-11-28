@@ -22,7 +22,10 @@ import {
   Globe2,
   ChevronRight,
 } from "lucide-react";
-import { extractPlainTextFromHtml } from "@haihire/shared";
+import {
+  extractPlainTextFromHtml,
+  formatSalaryRangeDisplay,
+} from "@haihire/shared";
 import { useI18n } from "@/i18n";
 import {
   getJobTypeLabel,
@@ -330,10 +333,18 @@ export function OrgCareersClient({
                           {getExperienceLevelLabel(job.experienceLevel, t)}
                         </span>
                       )}
-                      {job.salaryRange && (
+                      {formatSalaryRangeDisplay(job.salaryRange, {
+                        salaryMin: job.salaryMin,
+                        salaryMax: job.salaryMax,
+                        salaryCurrency: job.salaryCurrency,
+                      }) && (
                         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium font-mono tabular-nums bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
                           <DollarSign className="h-3 w-3 text-emerald-600 dark:text-emerald-400 stroke-[1.5]" />
-                          {job.salaryRange}
+                          {formatSalaryRangeDisplay(job.salaryRange, {
+                            salaryMin: job.salaryMin,
+                            salaryMax: job.salaryMax,
+                            salaryCurrency: job.salaryCurrency,
+                          })}
                         </span>
                       )}
                     </div>

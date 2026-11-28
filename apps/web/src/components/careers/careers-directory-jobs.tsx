@@ -8,6 +8,7 @@ import {
   MapPin,
   ChevronRight,
 } from "lucide-react";
+import { formatSalaryRangeDisplay } from "@haihire/shared";
 import { OrganizationLogo } from "@/components/shared/organization-logo";
 import { getJobTypeLabel } from "@/lib/jobs";
 import { slugify } from "@/lib/utils";
@@ -81,10 +82,20 @@ export function CareersDirectoryJobs({ jobs }: CareersDirectoryJobsProps) {
                   <MapPin className="h-3.5 w-3.5 text-muted-foreground shrink-0 stroke-[1.5]" />
                   <span>{job.location}</span>
                 </span>
-                {job.salaryRange && (
+                {formatSalaryRangeDisplay(job.salaryRange, {
+                  salaryMin: job.salaryMin,
+                  salaryMax: job.salaryMax,
+                  salaryCurrency: job.salaryCurrency,
+                }) && (
                   <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-medium font-mono tabular-nums">
                     <DollarSign className="h-3.5 w-3.5 shrink-0 stroke-[1.5]" />
-                    <span>{job.salaryRange}</span>
+                    <span>
+                      {formatSalaryRangeDisplay(job.salaryRange, {
+                        salaryMin: job.salaryMin,
+                        salaryMax: job.salaryMax,
+                        salaryCurrency: job.salaryCurrency,
+                      })}
+                    </span>
                   </span>
                 )}
                 <span className="flex items-center gap-1">

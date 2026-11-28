@@ -12,6 +12,7 @@ import {
   FileText,
 } from "lucide-react";
 import {
+  formatNumberWithSeparators,
   isScreeningFileAnswer,
   isValidHttpUrl,
   type ScreeningQuestionType,
@@ -64,7 +65,7 @@ function buildCompactPreviewText(
     return rawAnswer ? t("common.yes") : t("common.no");
   }
   if (typeof rawAnswer === "number" && Number.isFinite(rawAnswer)) {
-    return String(rawAnswer);
+    return formatNumberWithSeparators(rawAnswer);
   }
   if (Array.isArray(rawAnswer)) {
     return rawAnswer.length > 0

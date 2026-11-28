@@ -7,6 +7,7 @@ import {
   type EmailFlowKey,
   type EmailTemplateType,
   formatCandidateDisplayName,
+  formatSalaryRangeDisplay,
   hasPermission,
   type Role,
   VALID_APPLICATION_STAGE_TRANSITIONS,
@@ -450,15 +451,11 @@ export class ApplicationsStageService {
           }
         | null
         | undefined;
-      const jobSalaryRange =
-        jobMeta?.salaryRange?.trim() ||
-        (jobMeta?.salaryMin != null && jobMeta?.salaryMax != null
-          ? `${jobMeta.salaryMin.toLocaleString("en-US")} - ${jobMeta.salaryMax.toLocaleString("en-US")}${jobMeta.salaryCurrency ? ` ${jobMeta.salaryCurrency}` : ""}`
-          : jobMeta?.salaryMin != null
-            ? `${jobMeta.salaryMin.toLocaleString("en-US")}${jobMeta.salaryCurrency ? ` ${jobMeta.salaryCurrency}` : ""}`
-            : jobMeta?.salaryMax != null
-              ? `${jobMeta.salaryMax.toLocaleString("en-US")}${jobMeta.salaryCurrency ? ` ${jobMeta.salaryCurrency}` : ""}`
-              : "");
+      const jobSalaryRange = formatSalaryRangeDisplay(jobMeta?.salaryRange, {
+        salaryMin: jobMeta?.salaryMin,
+        salaryMax: jobMeta?.salaryMax,
+        salaryCurrency: jobMeta?.salaryCurrency,
+      });
 
       const payload = {
         to: candidate.email,

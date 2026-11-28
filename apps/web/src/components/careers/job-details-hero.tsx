@@ -9,6 +9,7 @@ import {
   MapPin,
   Users,
 } from "lucide-react";
+import { formatSalaryRangeDisplay } from "@haihire/shared";
 import { OrganizationLogo } from "@/components/shared/organization-logo";
 import { useLocalization } from "@/components/providers/localization-provider";
 import { useI18n } from "@/i18n";
@@ -43,6 +44,11 @@ export function JobDetailsHero({
     localization,
     locale,
   );
+  const displaySalary = formatSalaryRangeDisplay(job.salaryRange, {
+    salaryMin: job.salaryMin,
+    salaryMax: job.salaryMax,
+    salaryCurrency: job.salaryCurrency,
+  });
 
   return (
     <section className="p-6 sm:p-8 rounded-xl bg-card text-card-foreground border border-border space-y-5">
@@ -105,13 +111,13 @@ export function JobDetailsHero({
           <span className="truncate">{getJobTypeLabel(job.type, t)}</span>
         </div>
 
-        {job.salaryRange && (
+        {displaySalary && (
           <div className="flex items-center gap-2 min-w-0 font-medium font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
             <DollarSign
               className="h-4 w-4 stroke-[1.5] shrink-0"
               aria-hidden="true"
             />
-            <span className="truncate">{job.salaryRange}</span>
+            <span className="truncate">{displaySalary}</span>
           </div>
         )}
 

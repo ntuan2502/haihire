@@ -7,6 +7,7 @@ import {
   DevicePreviewSelector,
   RichTextContent,
 } from "@/components/shared";
+import { formatSalaryRangeDisplay } from "@haihire/shared";
 import { useI18n } from "@/i18n";
 import { useLocalization } from "@/components/providers/localization-provider";
 import { cn } from "cn";
@@ -185,10 +186,10 @@ export function WizardPreviewModal({
                   </div>
                 )}
 
-                {salaryRange && (
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-900/60 shadow-2xs font-semibold">
+                {formatSalaryRangeDisplay(salaryRange) && (
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-900/60 shadow-2xs font-semibold font-mono tabular-nums">
                     <DollarSign className="h-3.5 w-3.5 text-emerald-600" />
-                    <span>{salaryRange}</span>
+                    <span>{formatSalaryRangeDisplay(salaryRange)}</span>
                   </div>
                 )}
 

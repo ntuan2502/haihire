@@ -210,9 +210,11 @@ describe("JobPublicApplyForm", () => {
       target: { value: "minh@example.com" },
     });
 
-    fireEvent.change(screen.getByLabelText(/Years exp/), {
-      target: { value: "4" },
+    const yearsInput = screen.getByLabelText(/Years exp/) as HTMLInputElement;
+    fireEvent.change(yearsInput, {
+      target: { value: "35000000" },
     });
+    expect(yearsInput.value).toBe("35,000,000");
     fireEvent.change(screen.getByLabelText(/Start date/), {
       target: { value: "2026-12-01" },
     });
@@ -255,7 +257,7 @@ describe("JobPublicApplyForm", () => {
     expect(
       JSON.parse(String(submittedFormData.get("screeningAnswers"))),
     ).toEqual([
-      { questionId: "q-num", answer: 4 },
+      { questionId: "q-num", answer: 35000000 },
       { questionId: "q-date", answer: "2026-12-01" },
       { questionId: "q-url", answer: "https://portfolio.dev" },
       { questionId: "q-cert", answer: null },

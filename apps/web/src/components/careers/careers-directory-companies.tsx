@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Building2, MapPin, ArrowRight } from "lucide-react";
+import { formatSalaryRangeDisplay } from "@haihire/shared";
 import { OrganizationLogo } from "@/components/shared/organization-logo";
 import { slugify } from "@/lib/utils";
 import type { Job } from "@/types";
@@ -133,11 +134,19 @@ export function CareersDirectoryCompanies({
                     </div>
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1 text-xs text-muted-foreground">
                       <span>{job.department}</span>
-                      {job.salaryRange && (
+                      {formatSalaryRangeDisplay(job.salaryRange, {
+                        salaryMin: job.salaryMin,
+                        salaryMax: job.salaryMax,
+                        salaryCurrency: job.salaryCurrency,
+                      }) && (
                         <>
                           <span>•</span>
                           <span className="text-emerald-600 dark:text-emerald-400 font-medium font-mono tabular-nums">
-                            {job.salaryRange}
+                            {formatSalaryRangeDisplay(job.salaryRange, {
+                              salaryMin: job.salaryMin,
+                              salaryMax: job.salaryMax,
+                              salaryCurrency: job.salaryCurrency,
+                            })}
                           </span>
                         </>
                       )}

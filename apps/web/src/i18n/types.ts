@@ -451,6 +451,13 @@ export interface TranslationSchema {
       onsite: string;
       field: string;
     };
+    salary: {
+      negotiable: string;
+      perYear: string;
+      perMonth: string;
+      perHour: string;
+      withPeriod: string;
+    };
     wizard: {
       categories: {
         experience: string;
@@ -1983,6 +1990,8 @@ export interface TranslationSchema {
         salaryMin: string;
         salaryMax: string;
         salaryCurrency: string;
+        salaryPeriod: string;
+        salaryNegotiable: string;
         applicationDeadline: string;
         startDate: string;
         firstName: string;

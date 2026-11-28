@@ -77,6 +77,12 @@ enum ExperienceLevel {
   EXECUTIVE
 }
 
+enum SalaryPeriod {
+  YEAR
+  MONTH
+  HOUR
+}
+
 enum Gender {
   MALE
   FEMALE
@@ -342,6 +348,8 @@ model Job {
   salaryMin       Int?
   salaryMax       Int?
   salaryCurrency  String?          @db.VarChar(10)
+  salaryPeriod     SalaryPeriod?
+  salaryNegotiable Boolean         @default(false)
   status          JobStatus        @default(PUBLISHED)
   applicationFormConfig Json?
   scoringConfig         Json?

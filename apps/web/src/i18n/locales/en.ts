@@ -529,6 +529,13 @@ export const en: TranslationSchema = {
       onsite: "On-site",
       field: "Field",
     },
+    salary: {
+      negotiable: "Negotiable",
+      perYear: "/ year",
+      perMonth: "/ month",
+      perHour: "/ hour",
+      withPeriod: "{amount} {period}",
+    },
     wizard: {
       categories: {
         experience: "Experience",
@@ -2203,6 +2210,8 @@ export const en: TranslationSchema = {
         salaryMin: "Minimum Salary",
         salaryMax: "Maximum Salary",
         salaryCurrency: "Salary Currency",
+        salaryPeriod: "Pay Period",
+        salaryNegotiable: "Negotiable Salary",
         applicationDeadline: "Application Deadline",
         startDate: "Start Date",
         firstName: "First Name",

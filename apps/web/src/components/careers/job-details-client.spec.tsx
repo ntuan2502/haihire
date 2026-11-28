@@ -14,7 +14,18 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("@/i18n", () => ({
   useI18n: () => ({
-    t: (key: string) => key,
+    t: (key: string, params?: Record<string, string | number>) => {
+      if (key === "jobs.salary.withPeriod") {
+        let text = "{amount} {period}";
+        if (params) {
+          for (const [k, v] of Object.entries(params)) {
+            text = text.replace(new RegExp(`\\{${k}\\}`, "g"), String(v));
+          }
+        }
+        return text;
+      }
+      return key;
+    },
     locale: "en",
     setLocale: vi.fn(),
   }),
@@ -149,7 +160,7 @@ describe("JobDetailsClient Accessibility", () => {
     ).toBeInTheDocument();
   });
 
-  it("blocks application submission and shows expired message when applicationDeadline has passed", () => {
+  it("renders unified shell, Hero, and notice card for expired jobs while hiding JD and apply form", () => {
     render(
       <JobDetailsClient
         initialJob={{
@@ -162,10 +173,68 @@ describe("JobDetailsClient Accessibility", () => {
       />,
     );
 
-    expect(screen.getByText("careers.jobExpired.title")).toBeInTheDocument();
+    expect(screen.getByRole("main")).toHaveClass("max-w-4xl");
+    expect(
+      screen.getByRole("heading", {
+        level: 1,
+        name: "Senior Full-Stack Engineer",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("job-expired-notice")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
+        level: 2,
+        name: "careers.jobExpired.title",
+      }),
+    ).toBeInTheDocument();
     expect(
       screen.getByText("careers.jobExpired.description"),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "careers.jobClosed.viewOtherJobs" }),
+    ).toHaveAttribute("href", "/careers/haihire-tech");
+    expect(
+      screen.queryByRole("heading", { name: "careers.jobDescription" }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByLabelText("careers.resume")).not.toBeInTheDocument();
+  });
+
+  it("renders localized salary via i18n keys without truncating long salary text", () => {
+    const { rerender } = render(
+      <JobDetailsClient
+        initialJob={{
+          ...mockJob,
+          salaryMin: 35000000,
+          salaryMax: 55000000,
+          salaryCurrency: "VND",
+          salaryPeriod: "MONTH",
+          salaryNegotiable: false,
+        }}
+        initialOrg={mockOrg}
+        orgSlug="haihire-tech"
+        jobSlug="senior-full-stack-engineer"
+      />,
+    );
+
+    const salarySpan = screen.getByText(
+      /VND 35,000,000 - 55,000,000.*jobs\.salary\.perMonth/,
+    );
+    expect(salarySpan).toBeInTheDocument();
+    expect(salarySpan).not.toHaveClass("truncate");
+    expect(salarySpan).toHaveClass("break-words");
+
+    rerender(
+      <JobDetailsClient
+        initialJob={{
+          ...mockJob,
+          salaryRange: "Negotiable",
+          salaryNegotiable: true,
+        }}
+        initialOrg={mockOrg}
+        orgSlug="haihire-tech"
+        jobSlug="senior-full-stack-engineer"
+      />,
+    );
+    expect(screen.getByText("jobs.salary.negotiable")).toBeInTheDocument();
   });
 });

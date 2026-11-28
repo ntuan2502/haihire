@@ -529,6 +529,13 @@ export const vi: TranslationSchema = {
       onsite: "Tại văn phòng",
       field: "Làm việc thị trường",
     },
+    salary: {
+      negotiable: "Thỏa thuận",
+      perYear: "/ năm",
+      perMonth: "/ tháng",
+      perHour: "/ giờ",
+      withPeriod: "{amount} {period}",
+    },
     wizard: {
       categories: {
         experience: "Kinh nghiệm",
@@ -2204,6 +2211,8 @@ export const vi: TranslationSchema = {
         salaryMin: "Mức lương tối thiểu",
         salaryMax: "Mức lương tối đa",
         salaryCurrency: "Đơn vị tiền tệ",
+        salaryPeriod: "Kỳ trả lương",
+        salaryNegotiable: "Lương thỏa thuận",
         applicationDeadline: "Hạn nộp hồ sơ",
         startDate: "Ngày bắt đầu dự kiến",
         firstName: "Tên",

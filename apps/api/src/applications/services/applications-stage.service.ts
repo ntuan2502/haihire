@@ -10,6 +10,7 @@ import {
   formatSalaryRangeDisplay,
   hasPermission,
   type Role,
+  type SalaryPeriod,
   VALID_APPLICATION_STAGE_TRANSITIONS,
 } from "@haihire/shared";
 import {
@@ -448,6 +449,8 @@ export class ApplicationsStageService {
             salaryMin?: number | null;
             salaryMax?: number | null;
             salaryCurrency?: string | null;
+            salaryPeriod?: SalaryPeriod | null;
+            salaryNegotiable?: boolean | null;
           }
         | null
         | undefined;
@@ -455,6 +458,8 @@ export class ApplicationsStageService {
         salaryMin: jobMeta?.salaryMin,
         salaryMax: jobMeta?.salaryMax,
         salaryCurrency: jobMeta?.salaryCurrency,
+        salaryPeriod: jobMeta?.salaryPeriod,
+        salaryNegotiable: jobMeta?.salaryNegotiable,
       });
 
       const payload = {

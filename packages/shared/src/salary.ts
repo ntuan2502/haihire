@@ -1,5 +1,217 @@
 const MILLION_AND_THOUSAND_PATTERN = /(?<![.,\d])\d{4,}(?![,\d])/g;
 
+export const SalaryPeriod = {
+  YEAR: "YEAR",
+  MONTH: "MONTH",
+  HOUR: "HOUR",
+} as const;
+export type SalaryPeriod = (typeof SalaryPeriod)[keyof typeof SalaryPeriod];
+
+export const SALARY_PERIOD_ORDER: readonly SalaryPeriod[] = [
+  SalaryPeriod.YEAR,
+  SalaryPeriod.MONTH,
+  SalaryPeriod.HOUR,
+];
+
+export interface SalaryInput {
+  salaryRange?: string | null;
+  salaryMin?: number | null;
+  salaryMax?: number | null;
+  salaryCurrency?: string | null;
+  salaryPeriod?: SalaryPeriod | string | null;
+  salaryNegotiable?: boolean | null;
+}
+
+export type SalaryDescriptor =
+  | { kind: "negotiable" }
+  | {
+      kind: "range";
+      min: number | null;
+      max: number | null;
+      currency: string | null;
+      period: SalaryPeriod | null;
+    }
+  | { kind: "custom"; text: string }
+  | null;
+
+export interface SalaryFormatLabels {
+  negotiable: string;
+  periods: Record<SalaryPeriod, string>;
+  /** Template string or formatter combining formatted amount and period label, e.g. "{amount} {period}". */
+  withPeriod: string | ((amount: string, period: string) => string);
+}
+
+const PERIOD_TOKEN_MATCHERS: ReadonlyArray<{
+  pattern: RegExp;
+  period: SalaryPeriod;
+}> = [
+  {
+    pattern: /(?<!\p{L})(year|yearly|annual|annually|yr|năm)(?!\p{L})/iu,
+    period: SalaryPeriod.YEAR,
+  },
+  {
+    pattern: /(?<!\p{L})(month|monthly|mo|tháng)(?!\p{L})/iu,
+    period: SalaryPeriod.MONTH,
+  },
+  {
+    pattern: /(?<!\p{L})(hour|hourly|hr|giờ)(?!\p{L})/iu,
+    period: SalaryPeriod.HOUR,
+  },
+];
+
+const CURRENCY_MATCHERS: ReadonlyArray<{
+  pattern: RegExp;
+  currency: string;
+}> = [
+  { pattern: /(?:\bVND\b|₫)/i, currency: "VND" },
+  { pattern: /(?:\bEUR\b|€)/i, currency: "EUR" },
+  { pattern: /\bNOK\b/i, currency: "NOK" },
+  { pattern: /(?:\bGBP\b|£)/i, currency: "GBP" },
+  { pattern: /\bSGD\b/i, currency: "SGD" },
+  { pattern: /(?:\bJPY\b|¥|￥)/i, currency: "JPY" },
+  { pattern: /(?:\bUSD\b|\$)/i, currency: "USD" },
+];
+
+const NEGOTIABLE_EXACT_PATTERN =
+  /^\s*(?:negotiable|thỏa\s*thuận|thoả\s*thuận)\s*$/i;
+
+const CURRENCY_STRIP_PATTERN =
+  /(?:\b(?:VND|EUR|NOK|GBP|SGD|JPY|USD)\b|[₫€£¥￥$])/gi;
+
+const PERIOD_SUFFIX_PATTERN =
+  /\/\s*(year|yearly|annual|annually|yr|năm|month|monthly|mo|tháng|hour|hourly|hr|giờ)\s*$/iu;
+
+const DEFAULT_SALARY_LABELS: SalaryFormatLabels = {
+  negotiable: "Negotiable",
+  periods: {
+    YEAR: "/ year",
+    MONTH: "/ month",
+    HOUR: "/ hour",
+  },
+  withPeriod: "{amount} {period}",
+};
+
+/**
+ * Normalizes any legacy or canonical period token into a `SalaryPeriod` enum value.
+ */
+export function normalizeSalaryPeriod(
+  raw?: string | null,
+): SalaryPeriod | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const upper = trimmed.toUpperCase();
+  if (
+    upper === SalaryPeriod.YEAR ||
+    upper === SalaryPeriod.MONTH ||
+    upper === SalaryPeriod.HOUR
+  ) {
+    return upper as SalaryPeriod;
+  }
+  for (const matcher of PERIOD_TOKEN_MATCHERS) {
+    if (matcher.pattern.test(trimmed)) {
+      return matcher.period;
+    }
+  }
+  return null;
+}
+
+function detectCurrency(text: string): string | null {
+  for (const matcher of CURRENCY_MATCHERS) {
+    if (matcher.pattern.test(text)) {
+      return matcher.currency;
+    }
+  }
+  return null;
+}
+
+function formatSalaryNumbersInText(text: string): string {
+  return text.replace(MILLION_AND_THOUSAND_PATTERN, (digits) =>
+    digits.replace(/\B(?=(\d{3})+(?!\d))/g, ","),
+  );
+}
+
+function parseRangeSegment(rawSalaryRange: string): {
+  negotiable: boolean;
+  min: number | null;
+  max: number | null;
+  currency: string | null;
+  period: SalaryPeriod | null;
+  isStandardRange: boolean;
+} {
+  const trimmed = rawSalaryRange.trim();
+  if (!trimmed) {
+    return {
+      negotiable: false,
+      min: null,
+      max: null,
+      currency: null,
+      period: null,
+      isStandardRange: false,
+    };
+  }
+  if (NEGOTIABLE_EXACT_PATTERN.test(trimmed)) {
+    return {
+      negotiable: true,
+      min: null,
+      max: null,
+      currency: null,
+      period: null,
+      isStandardRange: true,
+    };
+  }
+
+  let period: SalaryPeriod | null = null;
+  let body = trimmed;
+  const slashMatch = trimmed.match(PERIOD_SUFFIX_PATTERN);
+  if (slashMatch) {
+    period = normalizeSalaryPeriod(slashMatch[1]);
+    body = trimmed.slice(0, slashMatch.index).trim();
+  } else {
+    const slashIdx = trimmed.indexOf("/");
+    if (slashIdx >= 0) {
+      const candidatePeriod = normalizeSalaryPeriod(
+        trimmed.slice(slashIdx + 1),
+      );
+      if (candidatePeriod) {
+        period = candidatePeriod;
+        body = trimmed.slice(0, slashIdx).trim();
+      }
+    }
+  }
+
+  const currency = detectCurrency(body);
+  const bodyWithoutCurrency = body.replace(CURRENCY_STRIP_PATTERN, " ").trim();
+  const standardNumbersMatch = bodyWithoutCurrency.match(
+    /^(\d[\d,]*(?:\.\d+)?)(?:\s*[-–]\s*(\d[\d,]*(?:\.\d+)?))?\s*$/,
+  );
+
+  if (!standardNumbersMatch) {
+    return {
+      negotiable: false,
+      min: null,
+      max: null,
+      currency,
+      period,
+      isStandardRange: false,
+    };
+  }
+
+  const min = parseFormattedNumber(standardNumbersMatch[1]);
+  const max = standardNumbersMatch[2]
+    ? parseFormattedNumber(standardNumbersMatch[2])
+    : null;
+
+  return {
+    negotiable: false,
+    min,
+    max,
+    currency,
+    period,
+    isStandardRange: min != null || max != null,
+  };
+}
+
 /**
  * Formats raw numeric user input with `,` thousand separators while stripping
  * non-numeric noise so typing `"25000000"` displays `"25,000,000"`.
@@ -73,6 +285,124 @@ export function formatNumberWithSeparators(value: number): string {
 }
 
 /**
+ * Parses either structured job salary columns or a legacy `salaryRange` string
+ * into a language-agnostic canonical `SalaryDescriptor`.
+ */
+export function parseSalaryDescriptor(
+  input: SalaryInput | string | null | undefined,
+): SalaryDescriptor {
+  if (!input) return null;
+
+  const normalized: SalaryInput =
+    typeof input === "string" ? { salaryRange: input } : input;
+
+  if (normalized.salaryNegotiable === true) {
+    return { kind: "negotiable" };
+  }
+
+  const trimmedRange = normalized.salaryRange?.trim() ?? "";
+  const fromRange = trimmedRange
+    ? parseRangeSegment(trimmedRange)
+    : {
+        negotiable: false,
+        min: null,
+        max: null,
+        currency: null,
+        period: null,
+        isStandardRange: false,
+      };
+
+  const explicitMin =
+    normalized.salaryMin != null && Number.isFinite(normalized.salaryMin)
+      ? normalized.salaryMin
+      : null;
+  const explicitMax =
+    normalized.salaryMax != null && Number.isFinite(normalized.salaryMax)
+      ? normalized.salaryMax
+      : null;
+
+  if (explicitMin !== null || explicitMax !== null) {
+    return {
+      kind: "range",
+      min: explicitMin,
+      max: explicitMax,
+      currency: normalized.salaryCurrency?.trim() || fromRange.currency || null,
+      period:
+        normalizeSalaryPeriod(normalized.salaryPeriod) ||
+        fromRange.period ||
+        null,
+    };
+  }
+
+  if (fromRange.negotiable) {
+    return { kind: "negotiable" };
+  }
+
+  if (
+    fromRange.isStandardRange &&
+    (fromRange.min !== null || fromRange.max !== null)
+  ) {
+    return {
+      kind: "range",
+      min: fromRange.min,
+      max: fromRange.max,
+      currency: normalized.salaryCurrency?.trim() || fromRange.currency || null,
+      period:
+        normalizeSalaryPeriod(normalized.salaryPeriod) ||
+        fromRange.period ||
+        null,
+    };
+  }
+
+  if (trimmedRange) {
+    return {
+      kind: "custom",
+      text: formatSalaryNumbersInText(trimmedRange),
+    };
+  }
+
+  return null;
+}
+
+/**
+ * Renders a canonical `SalaryDescriptor` using caller-supplied locale labels
+ * without branching on specific language codes.
+ */
+export function formatSalaryDescriptor(
+  descriptor: SalaryDescriptor,
+  labels: SalaryFormatLabels,
+): string {
+  if (!descriptor) return "";
+  if (descriptor.kind === "negotiable") return labels.negotiable;
+  if (descriptor.kind === "custom") return descriptor.text;
+
+  const { min, max, currency, period } = descriptor;
+  let rangePart = "";
+  if (min !== null && max !== null && min !== max) {
+    rangePart = `${formatNumberWithSeparators(min)} - ${formatNumberWithSeparators(max)}`;
+  } else {
+    const single = min ?? max;
+    if (single !== null) {
+      rangePart = formatNumberWithSeparators(single);
+    }
+  }
+
+  if (!rangePart) return "";
+
+  const amountPart = currency ? `${currency} ${rangePart}` : rangePart;
+  if (!period) return amountPart;
+
+  const periodLabel = labels.periods[period];
+  if (typeof labels.withPeriod === "function") {
+    return labels.withPeriod(amountPart, periodLabel).trim();
+  }
+  return labels.withPeriod
+    .replace("{amount}", amountPart)
+    .replace("{period}", periodLabel)
+    .trim();
+}
+
+/**
  * Ensures any salary range string (or structured `salaryMin`/`salaryMax` fallback)
  * renders large numbers with `,` thousand separators without double-formatting
  * strings that already contain separators or decimals.
@@ -83,58 +413,58 @@ export function formatSalaryRangeDisplay(
     salaryMin?: number | null;
     salaryMax?: number | null;
     salaryCurrency?: string | null;
+    salaryPeriod?: SalaryPeriod | string | null;
+    salaryNegotiable?: boolean | null;
   },
 ): string {
   const trimmed = salaryRange?.trim() ?? "";
+  if (fallback?.salaryNegotiable) {
+    return DEFAULT_SALARY_LABELS.negotiable;
+  }
   if (trimmed) {
     if (/negotiable/i.test(trimmed)) {
       return trimmed;
     }
-    return trimmed.replace(MILLION_AND_THOUSAND_PATTERN, (digits) =>
-      digits.replace(/\B(?=(\d{3})+(?!\d))/g, ","),
-    );
+    return formatSalaryNumbersInText(trimmed);
   }
 
-  const min = fallback?.salaryMin;
-  const max = fallback?.salaryMax;
-  if (min == null && max == null) {
-    return "";
-  }
-  const curSuffix = fallback?.salaryCurrency
-    ? ` ${fallback.salaryCurrency}`
-    : "";
-  if (min != null && max != null) {
-    return `${formatNumberWithSeparators(min)} - ${formatNumberWithSeparators(max)}${curSuffix}`;
-  }
-  const single = min ?? max;
-  return single != null
-    ? `${formatNumberWithSeparators(single)}${curSuffix}`
-    : "";
+  const descriptor = parseSalaryDescriptor({
+    salaryMin: fallback?.salaryMin ?? null,
+    salaryMax: fallback?.salaryMax ?? null,
+    salaryCurrency: fallback?.salaryCurrency ?? null,
+    salaryPeriod: fallback?.salaryPeriod ?? null,
+    salaryNegotiable: fallback?.salaryNegotiable ?? null,
+  });
+  return formatSalaryDescriptor(descriptor, DEFAULT_SALARY_LABELS);
 }
 
 /**
- * Builds a consistently formatted salary range string from wizard form fields.
+ * Builds a consistently formatted canonical salary range string from wizard form fields.
  */
 export function buildFormattedSalaryRange(params: {
   negotiable: boolean;
   minSalary: string;
   maxSalary: string;
   currency?: string | null;
-  salaryPer?: string | null;
+  salaryPer?: SalaryPeriod | string | null;
 }): string {
   if (params.negotiable) {
-    return "Negotiable";
+    return DEFAULT_SALARY_LABELS.negotiable;
   }
-  const minFormatted = formatNumericInputWithSeparators(params.minSalary);
-  const maxFormatted = formatNumericInputWithSeparators(params.maxSalary);
-  if (!minFormatted && !maxFormatted) {
+  const minNum = parseFormattedNumber(params.minSalary);
+  const maxNum = parseFormattedNumber(params.maxSalary);
+  if (minNum === null && maxNum === null) {
     return "";
   }
-  const cur = params.currency ? `${params.currency} ` : "";
-  const per = params.salaryPer ? ` / ${params.salaryPer.toLowerCase()}` : "";
-  const rangePart =
-    minFormatted && maxFormatted
-      ? `${minFormatted} - ${maxFormatted}`
-      : minFormatted || maxFormatted;
-  return `${cur}${rangePart}${per}`.trim();
+  const normalizedPeriod = normalizeSalaryPeriod(params.salaryPer);
+  return formatSalaryDescriptor(
+    {
+      kind: "range",
+      min: minNum !== null ? Math.round(minNum) : null,
+      max: maxNum !== null ? Math.round(maxNum) : null,
+      currency: params.currency?.trim() || null,
+      period: normalizedPeriod,
+    },
+    DEFAULT_SALARY_LABELS,
+  );
 }

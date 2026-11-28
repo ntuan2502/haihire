@@ -10,6 +10,7 @@ import {
   jobScoringConfigSchema,
   normalizeJobApplicationFormConfig,
   normalizeJobScoringConfig,
+  parseSalaryDescriptor,
   type CreateJobSchema,
   type JobApplicationFormConfig,
   type JobScoringConfig,
@@ -224,6 +225,8 @@ export class JobsService {
         salaryMin: true,
         salaryMax: true,
         salaryCurrency: true,
+        salaryPeriod: true,
+        salaryNegotiable: true,
         status: true,
         applicationFormConfig: true,
         scoringConfig: true,
@@ -402,6 +405,8 @@ export class JobsService {
         salaryMin: true,
         salaryMax: true,
         salaryCurrency: true,
+        salaryPeriod: true,
+        salaryNegotiable: true,
         status: true,
         applicationFormConfig: true,
         scoringConfig: true,
@@ -827,6 +832,26 @@ export class JobsService {
       dto.scoringConfig,
     );
 
+    const parsedSalary = parseSalaryDescriptor({
+      salaryRange: dto.salaryRange,
+      salaryMin: dto.salaryMin,
+      salaryMax: dto.salaryMax,
+      salaryCurrency: dto.salaryCurrency,
+      salaryPeriod: dto.salaryPeriod,
+      salaryNegotiable: dto.salaryNegotiable,
+    });
+    const resolvedNegotiable =
+      dto.salaryNegotiable !== undefined
+        ? dto.salaryNegotiable
+        : parsedSalary?.kind === "negotiable";
+    const resolvedPeriod = resolvedNegotiable
+      ? null
+      : dto.salaryPeriod !== undefined
+        ? dto.salaryPeriod
+        : parsedSalary?.kind === "range"
+          ? parsedSalary.period
+          : null;
+
     const created = await this.prisma.job.create({
       data: {
         id: crypto.randomUUID(),
@@ -847,6 +872,8 @@ export class JobsService {
         salaryMin: dto.salaryMin ?? null,
         salaryMax: dto.salaryMax ?? null,
         salaryCurrency: dto.salaryCurrency ?? null,
+        salaryPeriod: resolvedPeriod,
+        salaryNegotiable: resolvedNegotiable,
         status: dto.status ?? "PUBLISHED",
         ...(validatedFormConfig !== undefined
           ? {
@@ -941,6 +968,8 @@ export class JobsService {
       salaryMin: job.salaryMin ?? null,
       salaryMax: job.salaryMax ?? null,
       salaryCurrency: job.salaryCurrency ?? null,
+      salaryPeriod: job.salaryPeriod ?? null,
+      salaryNegotiable: job.salaryNegotiable ?? false,
       status: job.status,
       applicationDeadline: this.toDateKey(job.applicationDeadline),
       startDate: this.toDateKey(job.startDate),
@@ -1001,6 +1030,12 @@ export class JobsService {
         ...(dto.salaryCurrency !== undefined
           ? { salaryCurrency: dto.salaryCurrency }
           : {}),
+        ...(dto.salaryPeriod !== undefined
+          ? { salaryPeriod: dto.salaryPeriod }
+          : {}),
+        ...(dto.salaryNegotiable !== undefined
+          ? { salaryNegotiable: dto.salaryNegotiable }
+          : {}),
         ...(dto.status !== undefined ? { status: dto.status } : {}),
         ...(validatedFormConfig !== undefined
           ? {
@@ -1041,6 +1076,8 @@ export class JobsService {
         salaryMin: updated.salaryMin ?? null,
         salaryMax: updated.salaryMax ?? null,
         salaryCurrency: updated.salaryCurrency ?? null,
+        salaryPeriod: updated.salaryPeriod ?? null,
+        salaryNegotiable: updated.salaryNegotiable ?? false,
         status: updated.status,
         applicationDeadline: this.toDateKey(updated.applicationDeadline),
         startDate: this.toDateKey(updated.startDate),

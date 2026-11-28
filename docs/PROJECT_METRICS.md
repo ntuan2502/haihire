@@ -7,7 +7,7 @@ This inventory is generated from the Prisma schema, API controllers, AppModule, 
 | Metric                                           |                  Count |
 | ------------------------------------------------ | ---------------------: |
 | Prisma models                                    |                     34 |
-| Prisma enums                                     |                     24 |
+| Prisma enums                                     |                     25 |
 | Project modules registered directly in AppModule |                     17 |
 | Backend controllers                              |                     14 |
 | API endpoints                                    | 145 (144 REST + 1 SSE) |

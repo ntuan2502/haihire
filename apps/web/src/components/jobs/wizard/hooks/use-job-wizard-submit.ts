@@ -1,6 +1,7 @@
 import { useRouter } from "next/navigation";
 import {
   buildFormattedSalaryRange,
+  normalizeSalaryPeriod,
   parseFormattedNumber,
 } from "@haihire/shared";
 import { useAuth } from "@/context/auth-context";
@@ -81,6 +82,11 @@ export function useJobWizardSubmit({
       form.payNegotiable || (!salaryMin && !salaryMax && !form.salaryPer)
         ? null
         : form.currency || null;
+    const salaryPeriod =
+      form.payNegotiable || (!salaryMin && !salaryMax && !form.salaryPer)
+        ? null
+        : normalizeSalaryPeriod(form.salaryPer);
+    const salaryNegotiable = form.payNegotiable;
 
     if (!validation.isStep1Valid) {
       validation.touchAllStep1();
@@ -135,6 +141,8 @@ export function useJobWizardSubmit({
           salaryMin: salaryMin ?? undefined,
           salaryMax: salaryMax ?? undefined,
           salaryCurrency: salaryCurrency ?? undefined,
+          salaryPeriod: salaryPeriod ?? undefined,
+          salaryNegotiable,
           status: statusMapped,
           applicationFormConfig,
           scoringConfig,
@@ -164,6 +172,8 @@ export function useJobWizardSubmit({
             salaryMin,
             salaryMax,
             salaryCurrency,
+            salaryPeriod,
+            salaryNegotiable,
             status: statusMapped,
             applicationFormConfig,
             scoringConfig,

@@ -23,7 +23,7 @@ describe("JobClosed Component", () => {
     updatedAt: new Date().toISOString(),
   };
 
-  it("renders closed job badge, job title, and organization link correctly", () => {
+  it("renders closed job inside unified max-w-4xl hero and notice card without JD or apply form", () => {
     render(
       <JobClosed
         job={mockJob}
@@ -32,19 +32,26 @@ describe("JobClosed Component", () => {
       />,
     );
 
-    // Job title
+    const main = screen.getByRole("main");
+    expect(main).toHaveClass("max-w-4xl");
+
+    // Job title & notice heading
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
       "Information Security & SecOps Specialist",
     );
+    expect(screen.getByTestId("job-closed-notice")).toBeInTheDocument();
 
-    // Organization name (appears in header and card)
+    // Organization name (appears in header, hero, and footer)
     expect(screen.getAllByText("Admin Corp").length).toBeGreaterThanOrEqual(1);
 
-    // Department & Location
+    // Department & Location in Hero
     expect(screen.getByText("Security")).toBeInTheDocument();
     expect(screen.getByText("Hanoi, Vietnam")).toBeInTheDocument();
 
-    // Links back to all jobs (header hero button and sidebar CTA)
+    // Option 1: hides job description body and application form
+    expect(screen.queryByText("Job description text")).not.toBeInTheDocument();
+
+    // Links back to all jobs
     const ctaLinks = screen.getAllByRole("link", {
       name: /xem các vị trí khác/i,
     });

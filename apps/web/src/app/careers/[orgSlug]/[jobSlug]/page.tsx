@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import {
   extractPlainTextFromHtml,
-  formatSalaryRangeDisplay,
+  isJobApplicationDeadlinePassed,
+  parseSalaryDescriptor,
   toDateOnlyString,
 } from "@haihire/shared";
 import { JobDetailsClient } from "@/components/careers/job-details-client";
@@ -123,14 +124,40 @@ export default async function CareerJobSlugPage({ params }: PageProps) {
       : `/api${org.logoUrl.startsWith("/") ? org.logoUrl : `/${org.logoUrl}`}`
     : null;
 
+  const isExpired = isJobApplicationDeadlinePassed(job.applicationDeadline);
   const validThrough = toDateOnlyString(job.applicationDeadline);
-  const formattedBaseSalary = formatSalaryRangeDisplay(job.salaryRange, {
-    salaryMin: job.salaryMin,
-    salaryMax: job.salaryMax,
-    salaryCurrency: job.salaryCurrency,
-  });
+  const salaryDescriptor = parseSalaryDescriptor(job);
+  const baseSalary =
+    salaryDescriptor?.kind === "range"
+      ? {
+          "@type": "MonetaryAmount",
+          currency: salaryDescriptor.currency || org?.defaultCurrency || "VND",
+          value: {
+            "@type": "QuantitativeValue",
+            ...(salaryDescriptor.min !== null &&
+            salaryDescriptor.max !== null &&
+            salaryDescriptor.min !== salaryDescriptor.max
+              ? {
+                  minValue: salaryDescriptor.min,
+                  maxValue: salaryDescriptor.max,
+                }
+              : {
+                  value: salaryDescriptor.min ?? salaryDescriptor.max,
+                }),
+            ...(salaryDescriptor.period
+              ? { unitText: salaryDescriptor.period }
+              : {}),
+          },
+        }
+      : salaryDescriptor?.kind === "custom"
+        ? {
+            "@type": "MonetaryAmount",
+            currency: job.salaryCurrency || org?.defaultCurrency || "VND",
+            value: salaryDescriptor.text,
+          }
+        : undefined;
 
-  // Structured Data (JSON-LD) for Google Jobs Indexing
+  // Structured Data (JSON-LD) for Google Jobs Indexing (active open jobs only)
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "JobPosting",
@@ -154,26 +181,20 @@ export default async function CareerJobSlugPage({ params }: PageProps) {
         addressLocality: job.location,
       },
     },
-    ...(formattedBaseSalary
-      ? {
-          baseSalary: {
-            "@type": "MonetaryAmount",
-            currency: job.salaryCurrency || org?.defaultCurrency || "VND",
-            value: formattedBaseSalary,
-          },
-        }
-      : {}),
+    ...(baseSalary ? { baseSalary } : {}),
   };
 
   return (
     <>
       {/* Schema.org JobPosting Structured Data for SEO / Search Engine Preview */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
-        }}
-      />
+      {!isExpired && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+          }}
+        />
+      )}
 
       {/* Semantic server-rendered content for crawlers & robots */}
       <div className="sr-only" aria-hidden="true">

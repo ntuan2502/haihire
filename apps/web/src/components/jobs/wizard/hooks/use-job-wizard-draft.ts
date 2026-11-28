@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import {
   extractPlainTextFromHtml,
   formatNumericInputWithSeparators,
+  normalizeSalaryPeriod,
 } from "@haihire/shared";
 import { formatTime } from "@/lib/utils";
 import type { Job } from "@/types";
@@ -85,7 +86,7 @@ export function useJobWizardDraft({
               );
             if (draft.currency !== undefined) form.setCurrency(draft.currency);
             if (draft.salaryPer !== undefined)
-              form.setSalaryPer(draft.salaryPer);
+              form.setSalaryPer(normalizeSalaryPeriod(draft.salaryPer));
             if (draft.publishMode !== undefined)
               form.setPublishMode(draft.publishMode);
             if (draft.phoneSetting !== undefined)

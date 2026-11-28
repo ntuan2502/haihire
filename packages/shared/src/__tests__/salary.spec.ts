@@ -3,8 +3,11 @@ import {
   buildFormattedSalaryRange,
   formatNumberWithSeparators,
   formatNumericInputWithSeparators,
+  formatSalaryDescriptor,
   formatSalaryRangeDisplay,
+  normalizeSalaryPeriod,
   parseFormattedNumber,
+  parseSalaryDescriptor,
 } from "../salary";
 
 describe("shared salary & numeric formatting helpers", () => {
@@ -58,18 +61,18 @@ describe("shared salary & numeric formatting helpers", () => {
         salaryMax: 50000000,
         salaryCurrency: "VND",
       }),
-    ).toBe("30,000,000 - 50,000,000 VND");
+    ).toBe("VND 30,000,000 - 50,000,000");
     expect(formatNumberWithSeparators(35000000)).toBe("35,000,000");
   });
 
-  it("builds formatted salary range from wizard state including single bound", () => {
+  it("builds formatted salary range from wizard state including single bound and equal bounds", () => {
     expect(
       buildFormattedSalaryRange({
         negotiable: true,
         minSalary: "2000",
         maxSalary: "4000",
         currency: "USD",
-        salaryPer: "Month",
+        salaryPer: "MONTH",
       }),
     ).toBe("Negotiable");
 
@@ -79,7 +82,7 @@ describe("shared salary & numeric formatting helpers", () => {
         minSalary: "25000000",
         maxSalary: "45000000",
         currency: "VND",
-        salaryPer: "Month",
+        salaryPer: "MONTH",
       }),
     ).toBe("VND 25,000,000 - 45,000,000 / month");
 
@@ -92,5 +95,109 @@ describe("shared salary & numeric formatting helpers", () => {
         salaryPer: "Month",
       }),
     ).toBe("VND 30,000,000 / month");
+
+    expect(
+      buildFormattedSalaryRange({
+        negotiable: false,
+        minSalary: "35,000,000",
+        maxSalary: "35,000,000",
+        currency: "VND",
+        salaryPer: "MONTH",
+      }),
+    ).toBe("VND 35,000,000 / month");
+  });
+
+  it("normalizes canonical and legacy period tokens", () => {
+    expect(normalizeSalaryPeriod("MONTH")).toBe("MONTH");
+    expect(normalizeSalaryPeriod("Month")).toBe("MONTH");
+    expect(normalizeSalaryPeriod("tháng")).toBe("MONTH");
+    expect(normalizeSalaryPeriod("year")).toBe("YEAR");
+    expect(normalizeSalaryPeriod("năm")).toBe("YEAR");
+    expect(normalizeSalaryPeriod("hour")).toBe("HOUR");
+    expect(normalizeSalaryPeriod("giờ")).toBe("HOUR");
+    expect(normalizeSalaryPeriod("unknown")).toBeNull();
+    expect(normalizeSalaryPeriod("")).toBeNull();
+  });
+
+  it("parses structured fields and legacy strings into canonical SalaryDescriptors", () => {
+    expect(
+      parseSalaryDescriptor({
+        salaryNegotiable: true,
+        salaryMin: 1000,
+        salaryRange: "USD 1,000 / month",
+      }),
+    ).toEqual({ kind: "negotiable" });
+
+    expect(
+      parseSalaryDescriptor({
+        salaryMin: 35000000,
+        salaryMax: null,
+        salaryCurrency: "VND",
+        salaryPeriod: "MONTH",
+        salaryNegotiable: false,
+      }),
+    ).toEqual({
+      kind: "range",
+      min: 35000000,
+      max: null,
+      currency: "VND",
+      period: "MONTH",
+    });
+
+    expect(parseSalaryDescriptor("Thỏa thuận")).toEqual({ kind: "negotiable" });
+    expect(parseSalaryDescriptor("Negotiable")).toEqual({ kind: "negotiable" });
+    expect(parseSalaryDescriptor("$2,500.50 / month")).toEqual({
+      kind: "range",
+      min: 2500.5,
+      max: null,
+      currency: "USD",
+      period: "MONTH",
+    });
+    expect(parseSalaryDescriptor("Competitive base 40000000 + bonus")).toEqual({
+      kind: "custom",
+      text: "Competitive base 40,000,000 + bonus",
+    });
+  });
+
+  it("formats SalaryDescriptor for any locale table including reordered word-order templates", () => {
+    const descriptor = parseSalaryDescriptor({
+      salaryMin: 35000000,
+      salaryMax: 55000000,
+      salaryCurrency: "VND",
+      salaryPeriod: "MONTH",
+    });
+
+    expect(
+      formatSalaryDescriptor(descriptor, {
+        negotiable: "Thỏa thuận",
+        periods: { YEAR: "/ năm", MONTH: "/ tháng", HOUR: "/ giờ" },
+        withPeriod: "{amount} {period}",
+      }),
+    ).toBe("VND 35,000,000 - 55,000,000 / tháng");
+
+    expect(
+      formatSalaryDescriptor(descriptor, {
+        negotiable: "応相談",
+        periods: { YEAR: "年給", MONTH: "月給", HOUR: "時給" },
+        withPeriod: "{period} {amount}",
+      }),
+    ).toBe("月給 VND 35,000,000 - 55,000,000");
+
+    expect(
+      formatSalaryDescriptor(
+        {
+          kind: "range",
+          min: null,
+          max: 45000000,
+          currency: "VND",
+          period: "MONTH",
+        },
+        {
+          negotiable: "Thỏa thuận",
+          periods: { YEAR: "/ năm", MONTH: "/ tháng", HOUR: "/ giờ" },
+          withPeriod: "{amount} {period}",
+        },
+      ),
+    ).toBe("VND 45,000,000 / tháng");
   });
 });

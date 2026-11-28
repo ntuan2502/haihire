@@ -5,6 +5,7 @@ import { formatNumericInputWithSeparators } from "@haihire/shared";
 import { Input } from "@/components/ui/input";
 import { CustomSelect } from "@/components/shared";
 import { useI18n } from "@/i18n";
+import { getSalaryPeriodOptions } from "@/lib/jobs";
 import { cn } from "cn";
 import type { Step1TouchedState } from "../wizard-step-details";
 
@@ -205,11 +206,7 @@ export function WizardStepCompensationAccordion({
                     setTouched((prev) => ({ ...prev, salaryPer: true }));
                   }}
                   placeholder={t("jobs.wizard.selectSalaryPer")}
-                  options={[
-                    { value: "Year", label: t("jobs.wizard.periods.year") },
-                    { value: "Month", label: t("jobs.wizard.periods.month") },
-                    { value: "Hour", label: t("jobs.wizard.periods.hour") },
-                  ]}
+                  options={getSalaryPeriodOptions(t)}
                   className="w-full"
                   triggerClassName={cn(
                     "w-full h-9 text-xs font-normal bg-background",

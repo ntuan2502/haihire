@@ -230,7 +230,7 @@ describe("NotificationsPage", () => {
       fireEvent.click(
         screen.getByRole("button", { name: "notificationInbox.settings" }),
       );
-      expect(mockPush).toHaveBeenCalledWith("/account#notifications");
+      expect(mockPush).toHaveBeenCalledWith("/account/notifications");
     } finally {
       vi.useRealTimers();
     }

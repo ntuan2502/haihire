@@ -135,7 +135,7 @@ export function NotificationBell({
               type="button"
               onClick={() => {
                 setOpen(false);
-                router.push("/account#notifications");
+                router.push("/account/notifications");
               }}
               aria-label={t("notificationInbox.settings")}
               title={t("notificationInbox.settings")}

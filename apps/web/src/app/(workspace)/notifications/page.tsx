@@ -263,7 +263,7 @@ function NotificationsPageContent() {
                 variant="outline"
                 size="sm"
                 icon={Settings}
-                onClick={() => router.push("/account#notifications")}
+                onClick={() => router.push("/account/notifications")}
               >
                 {t("notificationInbox.settings")}
               </SettingsButton>

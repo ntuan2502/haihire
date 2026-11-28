@@ -2340,6 +2340,9 @@ export const en: TranslationSchema = {
     applicationFormTitle: "Submit Your Application",
     applicationFormSubtitle:
       "Fill in your information and attach your CV to apply for this role.",
+    personalInfoSectionTitle: "Personal information",
+    documentsSectionTitle: "Resume & Cover letter",
+    additionalNotesSectionTitle: "Additional information",
     lastName: "Last name",
     firstName: "First name",
     email: "Email address",

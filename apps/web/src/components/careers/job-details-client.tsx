@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { AlertCircle, ChevronLeft } from "lucide-react";
@@ -34,7 +34,6 @@ export function JobDetailsClient({
     org?.nameDisplayOrder === "LAST_FIRST" ? "LAST_FIRST" : "FIRST_LAST";
   const searchParams = useSearchParams();
   const refParam = searchParams.get("ref");
-  const formRef = useRef<HTMLDivElement>(null);
   const [copiedLink, setCopiedLink] = useState(false);
 
   // Record click on public tracking link (with session deduplication)
@@ -65,10 +64,6 @@ export function JobDetailsClient({
       setCopiedLink(true);
       setTimeout(() => setCopiedLink(false), 2500);
     }
-  };
-
-  const handleApplyClick = () => {
-    formRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
   const isExpired =
@@ -118,10 +113,10 @@ export function JobDetailsClient({
         shareLabel={t("careers.share")}
       />
 
-      {/* Main Container */}
+      {/* Main Single-Column Editorial Container */}
       <main
         id="main-content"
-        className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6"
+        className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-6"
       >
         {/* Back link */}
         <div>
@@ -129,24 +124,17 @@ export function JobDetailsClient({
             href={`/careers/${orgSlug}`}
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-primary transition-colors"
           >
-            <ChevronLeft className="h-4 w-4" />
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             <span>{t("careers.allJobsAt", { org: orgName })}</span>
           </Link>
         </div>
 
         {/* Job Header Hero Card */}
-        <JobDetailsHero
-          job={job}
-          orgName={orgName}
-          orgLogoUrl={org?.logoUrl}
-          onApplyClick={handleApplyClick}
-        />
+        <JobDetailsHero job={job} orgName={orgName} orgLogoUrl={org?.logoUrl} />
 
-        {/* Content & Apply Form Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <div className="lg:col-span-7 min-w-0 space-y-6">
-            <JobDetailsContent job={job} />
-          </div>
+        {/* Job Description & Public Apply Form Stacked Cleanly */}
+        <div className="space-y-6">
+          <JobDetailsContent job={job} />
 
           <JobPublicApplyForm
             job={job}
@@ -154,7 +142,6 @@ export function JobDetailsClient({
             orgSlug={orgSlug}
             nameDisplayOrder={nameDisplayOrder}
             refParam={refParam}
-            formRef={formRef}
           />
         </div>
       </main>

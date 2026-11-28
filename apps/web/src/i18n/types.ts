@@ -2103,6 +2103,9 @@ export interface TranslationSchema {
     transparentProcessDesc: string;
     applicationFormTitle: string;
     applicationFormSubtitle: string;
+    personalInfoSectionTitle: string;
+    documentsSectionTitle: string;
+    additionalNotesSectionTitle: string;
     lastName: string;
     firstName: string;
     email: string;

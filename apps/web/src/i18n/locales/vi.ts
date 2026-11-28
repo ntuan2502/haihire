@@ -2340,6 +2340,9 @@ export const vi: TranslationSchema = {
     applicationFormTitle: "Nộp đơn ứng tuyển",
     applicationFormSubtitle:
       "Điền thông tin và đính kèm CV của bạn để ứng tuyển vào vị trí này.",
+    personalInfoSectionTitle: "Thông tin cá nhân",
+    documentsSectionTitle: "Hồ sơ & Thư xin việc",
+    additionalNotesSectionTitle: "Thông tin bổ sung",
     lastName: "Họ và tên đệm",
     firstName: "Tên",
     email: "Địa chỉ Email",

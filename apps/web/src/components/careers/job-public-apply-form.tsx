@@ -7,7 +7,6 @@ import {
   type ChangeEvent,
   type DragEvent,
   type FormEvent,
-  type RefObject,
 } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -43,7 +42,6 @@ interface JobPublicApplyFormProps {
   orgSlug: string;
   nameDisplayOrder: "LAST_FIRST" | "FIRST_LAST";
   refParam: string | null;
-  formRef?: RefObject<HTMLDivElement | null>;
 }
 
 function isQuestionAnswered(
@@ -72,7 +70,6 @@ export function JobPublicApplyForm({
   orgSlug,
   nameDisplayOrder,
   refParam,
-  formRef,
 }: JobPublicApplyFormProps) {
   const router = useRouter();
   const { t } = useI18n();
@@ -352,66 +349,68 @@ export function JobPublicApplyForm({
   };
 
   return (
-    <div
-      ref={formRef}
-      className="lg:col-span-5 lg:sticky lg:top-24 min-w-0 space-y-6"
-    >
-      <div className="p-6 sm:p-8 rounded-xl bg-card text-card-foreground border border-border space-y-6">
-        <div>
-          <h2 className="text-lg font-medium text-foreground">
-            {t("careers.submitApplication")}
-          </h2>
-          <p className="text-xs text-muted-foreground mt-1">
-            {t("careers.applicationFormSubtitle")}
-          </p>
-        </div>
+    <section className="rounded-xl bg-card text-card-foreground border border-border p-6 sm:p-8 space-y-6">
+      <div className="pb-4 border-b border-border/70">
+        <h2 className="text-lg font-semibold text-foreground">
+          {t("careers.applicationFormTitle")}
+        </h2>
+        <p className="text-xs sm:text-sm text-muted-foreground mt-1">
+          {t("careers.applicationFormSubtitle")}
+        </p>
+      </div>
 
-        {isSuccess ? (
-          <div className="py-8 text-center space-y-4">
-            <div className="h-14 w-14 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto">
-              <CheckCircle2 className="h-7 w-7" />
-            </div>
-            <div className="space-y-1.5">
-              <h3 className="text-base font-bold text-foreground">
-                {t("careers.submitSuccessTitle")}
-              </h3>
-              <p className="text-xs text-muted-foreground max-w-xs mx-auto leading-relaxed">
-                {t("careers.submitSuccessDesc", {
-                  name: formatCandidateDisplayName(
-                    { firstName, lastName },
-                    nameDisplayOrder,
-                  ),
-                  jobTitle: job.title,
-                  orgName,
-                })}
-              </p>
-            </div>
-            <Button
-              onClick={() => router.push(`/careers/${orgSlug}`)}
-              className="mt-2 h-9 rounded-md text-xs font-semibold cursor-pointer"
-              variant="outline"
-            >
-              {t("careers.viewOtherJobs")}
-            </Button>
+      {isSuccess ? (
+        <div className="py-10 text-center space-y-4">
+          <div className="h-14 w-14 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto">
+            <CheckCircle2 className="h-7 w-7" />
           </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-            {submitError && (
-              <div
-                role="alert"
-                aria-live="assertive"
-                className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-700 dark:text-rose-300 text-xs flex items-start gap-2.5"
-              >
-                <AlertCircle
-                  className="h-4 w-4 shrink-0 mt-0.5"
-                  aria-hidden="true"
-                />
-                <span>{submitError}</span>
-              </div>
-            )}
+          <div className="space-y-1.5">
+            <h3 className="text-base font-bold text-foreground">
+              {t("careers.submitSuccessTitle")}
+            </h3>
+            <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto leading-relaxed">
+              {t("careers.submitSuccessDesc", {
+                name: formatCandidateDisplayName(
+                  { firstName, lastName },
+                  nameDisplayOrder,
+                ),
+                jobTitle: job.title,
+                orgName,
+              })}
+            </p>
+          </div>
+          <Button
+            onClick={() => router.push(`/careers/${orgSlug}`)}
+            className="mt-2 h-9 rounded-md text-xs font-semibold cursor-pointer"
+            variant="outline"
+          >
+            {t("careers.viewOtherJobs")}
+          </Button>
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-6" noValidate>
+          {submitError && (
+            <div
+              role="alert"
+              aria-live="assertive"
+              className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-700 dark:text-rose-300 text-xs flex items-start gap-2.5"
+            >
+              <AlertCircle
+                className="h-4 w-4 shrink-0 mt-0.5"
+                aria-hidden="true"
+              />
+              <span>{submitError}</span>
+            </div>
+          )}
+
+          {/* Section 1: Personal Information */}
+          <div className="space-y-4">
+            <h3 className="text-sm font-semibold text-foreground">
+              {t("careers.personalInfoSectionTitle")}
+            </h3>
 
             {/* Name inputs */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {(isLastFirst
                 ? [
                     {
@@ -466,150 +465,74 @@ export function JobPublicApplyForm({
               ))}
             </div>
 
-            {/* Email */}
-            <div className="space-y-1.5">
-              <label
-                htmlFor="career-email"
-                className="text-xs font-medium text-foreground"
-              >
-                {t("careers.email")} <span className="text-rose-500">*</span>
-              </label>
-              <Input
-                id="career-email"
-                type="email"
-                required
-                placeholder={t("careers.placeholders.email")}
-                value={candidateEmail}
-                onChange={(e) => setCandidateEmail(e.target.value)}
-                className="h-10 text-xs rounded-md bg-background"
-              />
-            </div>
-
-            {/* Phone (Hidden / Optional / Required) */}
-            {phoneMode !== "hidden" && (
+            {/* Email & Phone */}
+            <div
+              className={
+                phoneMode !== "hidden"
+                  ? "grid grid-cols-1 sm:grid-cols-2 gap-4"
+                  : "space-y-4"
+              }
+            >
               <div className="space-y-1.5">
                 <label
-                  htmlFor="career-phone"
+                  htmlFor="career-email"
                   className="text-xs font-medium text-foreground"
                 >
-                  {phoneMode === "required" ? (
-                    <>
-                      {t("careers.phoneRequiredLabel")}{" "}
-                      <span className="text-rose-500">*</span>
-                    </>
-                  ) : (
-                    t("careers.phone")
-                  )}
+                  {t("careers.email")} <span className="text-rose-500">*</span>
                 </label>
                 <Input
-                  id="career-phone"
-                  type="tel"
-                  required={phoneMode === "required"}
-                  placeholder={t("careers.placeholders.phone")}
-                  value={candidatePhone}
-                  onChange={(e) => setCandidatePhone(e.target.value)}
+                  id="career-email"
+                  type="email"
+                  required
+                  placeholder={t("careers.placeholders.email")}
+                  value={candidateEmail}
+                  onChange={(e) => setCandidateEmail(e.target.value)}
                   className="h-10 text-xs rounded-md bg-background"
                 />
               </div>
-            )}
 
-            {/* Resume Upload Box (Hidden / Optional / Required) */}
-            {resumeMode !== "hidden" && (
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-foreground">
-                  {t("careers.resume")}{" "}
-                  {resumeMode === "required" ? (
-                    <span className="text-rose-500">*</span>
-                  ) : (
-                    <span className="text-muted-foreground font-normal">
-                      ({t("jobs.wizard.optionalOption")})
-                    </span>
-                  )}
-                </label>
-
-                <input
-                  id={fileInputId}
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".pdf"
-                  onChange={handleFileChange}
-                  className="sr-only peer"
-                  aria-label={t("careers.resume")}
-                />
-
-                {resumeFile ? (
-                  <div className="p-3.5 rounded-xl border border-primary/25 bg-primary/10 flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <FileText
-                        className="h-5 w-5 text-primary shrink-0"
-                        aria-hidden="true"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <p className="text-xs font-bold text-foreground truncate">
-                          {resumeFile.name}
-                        </p>
-                        <p className="text-[10px] text-muted-foreground">
-                          {(resumeFile.size / (1024 * 1024)).toFixed(2)} MB
-                        </p>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setResumeFile(null);
-                        if (fileInputRef.current)
-                          fileInputRef.current.value = "";
-                      }}
-                      aria-label={t("common.delete")}
-                      className="h-8 w-8 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      <X className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                  </div>
-                ) : (
+              {phoneMode !== "hidden" && (
+                <div className="space-y-1.5">
                   <label
-                    htmlFor={fileInputId}
-                    onDragOver={handleDragOver}
-                    onDrop={handleDrop}
-                    className="border-2 border-dashed border-border hover:border-primary rounded-xl p-5 text-center cursor-pointer transition-colors bg-muted/40 space-y-2 block peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:border-primary focus-within:ring-2 focus-within:ring-ring focus-within:border-primary"
-                  >
-                    <UploadCloud
-                      className="h-6 w-6 text-muted-foreground mx-auto"
-                      aria-hidden="true"
-                    />
-                    <div className="space-y-0.5">
-                      <p className="text-xs font-semibold text-foreground">
-                        {t("careers.dropCvHere")}
-                      </p>
-                      <p className="text-[10px] text-muted-foreground">
-                        {t("careers.cvFormats")}
-                      </p>
-                    </div>
-                  </label>
-                )}
-
-                {fileError && (
-                  <p
-                    role="alert"
-                    aria-live="assertive"
-                    className="text-[11px] font-semibold text-rose-600 dark:text-rose-400 mt-1"
-                  >
-                    {fileError}
-                  </p>
-                )}
-              </div>
-            )}
-
-            {/* Cover Letter (Hidden / Optional / Required) */}
-            {coverLetterMode !== "hidden" && (
-              <div className="space-y-1.5">
-                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
-                  <label
-                    htmlFor="career-cover-letter"
+                    htmlFor="career-phone"
                     className="text-xs font-medium text-foreground"
                   >
-                    {t("careers.coverLetterLabel")}{" "}
-                    {coverLetterMode === "required" ? (
+                    {phoneMode === "required" ? (
+                      <>
+                        {t("careers.phoneRequiredLabel")}{" "}
+                        <span className="text-rose-500">*</span>
+                      </>
+                    ) : (
+                      t("careers.phone")
+                    )}
+                  </label>
+                  <Input
+                    id="career-phone"
+                    type="tel"
+                    required={phoneMode === "required"}
+                    placeholder={t("careers.placeholders.phone")}
+                    value={candidatePhone}
+                    onChange={(e) => setCandidatePhone(e.target.value)}
+                    className="h-10 text-xs rounded-md bg-background"
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Section 2: Resume & Cover Letter */}
+          {(resumeMode !== "hidden" || coverLetterMode !== "hidden") && (
+            <div className="pt-6 border-t border-border/70 space-y-4">
+              <h3 className="text-sm font-semibold text-foreground">
+                {t("careers.documentsSectionTitle")}
+              </h3>
+
+              {/* Resume Upload Box (Hidden / Optional / Required) */}
+              {resumeMode !== "hidden" && (
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-foreground">
+                    {t("careers.resume")}{" "}
+                    {resumeMode === "required" ? (
                       <span className="text-rose-500">*</span>
                     ) : (
                       <span className="text-muted-foreground font-normal">
@@ -617,41 +540,143 @@ export function JobPublicApplyForm({
                       </span>
                     )}
                   </label>
-                  <span className="text-[10px] text-muted-foreground tabular-nums shrink-0">
-                    {t("careers.coverLetterCharsCount", {
-                      count: coverLetter.length,
-                    })}
-                  </span>
-                </div>
-                <Textarea
-                  id="career-cover-letter"
-                  rows={4}
-                  maxLength={COVER_LETTER_MAX_LENGTH}
-                  required={coverLetterMode === "required"}
-                  placeholder={t("careers.coverLetterPlaceholder")}
-                  value={coverLetter}
-                  onChange={(e) => setCoverLetter(e.target.value)}
-                  className="w-full p-3 text-xs rounded-md bg-background resize-y"
-                />
-              </div>
-            )}
 
-            <JobApplyScreeningFields
-              screeningQuestions={screeningQuestions}
-              screeningAnswers={screeningAnswers}
-              setScreeningAnswers={setScreeningAnswers}
-              screeningFiles={screeningFiles}
-              screeningFileErrors={screeningFileErrors}
-              onValidateAndSetScreeningFile={validateAndSetScreeningFile}
-              onClearScreeningFile={(questionId) => {
-                setScreeningFiles((prev) => ({ ...prev, [questionId]: null }));
-                setScreeningFileErrors((prev) => ({
-                  ...prev,
-                  [questionId]: null,
-                }));
-              }}
-              onToggleMultiOption={handleToggleMultiOption}
-            />
+                  <input
+                    id={fileInputId}
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".pdf"
+                    onChange={handleFileChange}
+                    className="sr-only peer"
+                    aria-label={t("careers.resume")}
+                  />
+
+                  {resumeFile ? (
+                    <div className="p-3.5 rounded-xl border border-primary/25 bg-primary/10 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <FileText
+                          className="h-5 w-5 text-primary shrink-0"
+                          aria-hidden="true"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-bold text-foreground truncate">
+                            {resumeFile.name}
+                          </p>
+                          <p className="text-[10px] text-muted-foreground">
+                            {(resumeFile.size / (1024 * 1024)).toFixed(2)} MB
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setResumeFile(null);
+                          if (fileInputRef.current)
+                            fileInputRef.current.value = "";
+                        }}
+                        aria-label={t("common.delete")}
+                        className="h-8 w-8 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <X className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                  ) : (
+                    <label
+                      htmlFor={fileInputId}
+                      onDragOver={handleDragOver}
+                      onDrop={handleDrop}
+                      className="flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-3 p-4 rounded-xl border-2 border-dashed border-border hover:border-primary bg-muted/30 cursor-pointer transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:border-primary focus-within:ring-2 focus-within:ring-ring focus-within:border-primary"
+                    >
+                      <div className="h-10 w-10 rounded-lg bg-background border border-border flex items-center justify-center shrink-0">
+                        <UploadCloud
+                          className="h-5 w-5 text-muted-foreground"
+                          aria-hidden="true"
+                        />
+                      </div>
+                      <div className="space-y-0.5 text-center sm:text-left">
+                        <p className="text-xs font-semibold text-foreground">
+                          {t("careers.dropCvHere")}
+                        </p>
+                        <p className="text-[11px] text-muted-foreground">
+                          {t("careers.cvFormats")}
+                        </p>
+                      </div>
+                    </label>
+                  )}
+
+                  {fileError && (
+                    <p
+                      role="alert"
+                      aria-live="assertive"
+                      className="text-[11px] font-semibold text-rose-600 dark:text-rose-400 mt-1"
+                    >
+                      {fileError}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {/* Cover Letter (Hidden / Optional / Required) */}
+              {coverLetterMode !== "hidden" && (
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+                    <label
+                      htmlFor="career-cover-letter"
+                      className="text-xs font-medium text-foreground"
+                    >
+                      {t("careers.coverLetterLabel")}{" "}
+                      {coverLetterMode === "required" ? (
+                        <span className="text-rose-500">*</span>
+                      ) : (
+                        <span className="text-muted-foreground font-normal">
+                          ({t("jobs.wizard.optionalOption")})
+                        </span>
+                      )}
+                    </label>
+                    <span className="text-[10px] text-muted-foreground tabular-nums shrink-0">
+                      {t("careers.coverLetterCharsCount", {
+                        count: coverLetter.length,
+                      })}
+                    </span>
+                  </div>
+                  <Textarea
+                    id="career-cover-letter"
+                    rows={4}
+                    maxLength={COVER_LETTER_MAX_LENGTH}
+                    required={coverLetterMode === "required"}
+                    placeholder={t("careers.coverLetterPlaceholder")}
+                    value={coverLetter}
+                    onChange={(e) => setCoverLetter(e.target.value)}
+                    className="w-full p-3 text-xs rounded-md bg-background resize-y"
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Section 3: Screening Questions */}
+          <JobApplyScreeningFields
+            screeningQuestions={screeningQuestions}
+            screeningAnswers={screeningAnswers}
+            setScreeningAnswers={setScreeningAnswers}
+            screeningFiles={screeningFiles}
+            screeningFileErrors={screeningFileErrors}
+            onValidateAndSetScreeningFile={validateAndSetScreeningFile}
+            onClearScreeningFile={(questionId) => {
+              setScreeningFiles((prev) => ({ ...prev, [questionId]: null }));
+              setScreeningFileErrors((prev) => ({
+                ...prev,
+                [questionId]: null,
+              }));
+            }}
+            onToggleMultiOption={handleToggleMultiOption}
+          />
+
+          {/* Section 4: Additional Notes & Submit */}
+          <div className="pt-6 border-t border-border/70 space-y-4">
+            <h3 className="text-sm font-semibold text-foreground">
+              {t("careers.additionalNotesSectionTitle")}
+            </h3>
 
             {/* Notes / Message */}
             <div className="space-y-1.5">
@@ -671,30 +696,34 @@ export function JobPublicApplyForm({
               />
             </div>
 
-            {/* Privacy note */}
-            <div className="pt-1 flex items-start gap-2 text-xs text-muted-foreground leading-normal">
-              <ShieldCheck className="h-3.5 w-3.5 text-muted-foreground shrink-0 mt-0.5" />
-              <span>{t("careers.privacyNotice")}</span>
-            </div>
+            {/* Footer: Privacy notice + Submit CTA */}
+            <div className="pt-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div className="flex items-start gap-2 text-xs text-muted-foreground max-w-xl leading-relaxed">
+                <ShieldCheck
+                  className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5"
+                  aria-hidden="true"
+                />
+                <span>{t("careers.privacyNotice")}</span>
+              </div>
 
-            {/* Submit Button */}
-            <Button
-              type="submit"
-              disabled={applyMutation.isPending}
-              className="w-full h-11 rounded-lg text-xs font-medium bg-primary hover:bg-primary/90 text-primary-foreground cursor-pointer disabled:opacity-50"
-            >
-              {applyMutation.isPending ? (
-                <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  {t("careers.submitting")}
-                </>
-              ) : (
-                <>{t("careers.submitApplication")}</>
-              )}
-            </Button>
-          </form>
-        )}
-      </div>
-    </div>
+              <Button
+                type="submit"
+                disabled={applyMutation.isPending}
+                className="w-full sm:w-auto sm:min-w-[220px] h-11 px-6 rounded-lg text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground cursor-pointer disabled:opacity-50 shrink-0"
+              >
+                {applyMutation.isPending ? (
+                  <>
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    {t("careers.submitting")}
+                  </>
+                ) : (
+                  <>{t("careers.submitApplication")}</>
+                )}
+              </Button>
+            </div>
+          </div>
+        </form>
+      )}
+    </section>
   );
 }

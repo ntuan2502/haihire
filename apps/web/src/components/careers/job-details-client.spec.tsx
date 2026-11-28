@@ -127,6 +127,28 @@ describe("JobDetailsClient Accessibility", () => {
     expect(screen.queryByText("resume.pdf")).not.toBeInTheDocument();
   });
 
+  it("renders single-column editorial layout without redundant hero applyNow button", () => {
+    render(
+      <JobDetailsClient
+        initialJob={mockJob}
+        initialOrg={mockOrg}
+        orgSlug="haihire-tech"
+        jobSlug="senior-full-stack-engineer"
+      />,
+    );
+
+    expect(screen.queryByText("careers.applyNow")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Senior Full-Stack Engineer" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "careers.jobDescription" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "careers.applicationFormTitle" }),
+    ).toBeInTheDocument();
+  });
+
   it("blocks application submission and shows expired message when applicationDeadline has passed", () => {
     render(
       <JobDetailsClient

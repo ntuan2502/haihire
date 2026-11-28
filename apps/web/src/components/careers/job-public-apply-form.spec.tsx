@@ -20,8 +20,12 @@ vi.mock("@/i18n", () => ({
   useI18n: () => ({
     t: (key: string, params?: Record<string, string | number>) => {
       const dict: Record<string, string> = {
+        "careers.applicationFormTitle": "Submit Your Application",
         "careers.submitApplication": "Submit Application Now",
         "careers.applicationFormSubtitle": "Fill in your details below.",
+        "careers.personalInfoSectionTitle": "Personal information",
+        "careers.documentsSectionTitle": "Resume & Cover letter",
+        "careers.additionalNotesSectionTitle": "Additional information",
         "careers.firstName": "First name",
         "careers.lastName": "Last name",
         "careers.email": "Email address",
@@ -112,7 +116,8 @@ describe("JobPublicApplyForm", () => {
 
     expect(screen.queryByLabelText(/Phone number/)).not.toBeInTheDocument();
     expect(screen.getByLabelText(/Cover letter/)).toBeInTheDocument();
-    expect(screen.getByText("Years of experience?")).toBeInTheDocument();
+    expect(screen.getByText("01.")).toBeInTheDocument();
+    expect(screen.getByText(/Years of experience\?/)).toBeInTheDocument();
 
     fireEvent.change(screen.getByPlaceholderText("Jane"), {
       target: { value: "Jane" },

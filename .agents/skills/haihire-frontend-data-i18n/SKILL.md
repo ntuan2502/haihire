@@ -49,7 +49,7 @@ Per TanStack Query v5 official guidelines:
 - **Notifications:** Always import `{ toast } from "@/lib/toast"`, never `sonner` directly.
 - **API Error Localization (`apps/web/src/lib/api-error.ts`):**
   - Use `getApiErrorMessage(error, t)` everywhere errors are shown to users.
-  - It maps backend `payload.code` (`72` `APP_ERROR_CODES` in `@haihire/shared`) -> `t("errors.<CODE>", payload.params)`, falling back cleanly to `payload.message`, status-code fallback (`401`, `403`, `404`, `429`, `500`), or `errors.generic`.
+  - It maps backend `payload.code` (`78` `APP_ERROR_CODES` in `@haihire/shared`) -> `t("errors.<CODE>", payload.params)`, falling back cleanly to `payload.message`, status-code fallback (`401`, `403`, `404`, `429`, `500`), or `errors.generic`.
 - **Two-Way Dictionary Parity (`pnpm lint:i18n` & `pnpm lint:error-i18n`):**
   - Keep `apps/web/src/i18n/types.ts` (`TranslationSchema`), `apps/web/src/i18n/locales/en.ts`, and `apps/web/src/i18n/locales/vi.ts` 100% synchronized—zero missing keys and zero hardcoded user-facing strings in UI JSX.
   - Every `APP_ERROR_CODES` entry in `packages/shared/src/errors.ts` must have matching keys in `en.ts` and `vi.ts`.

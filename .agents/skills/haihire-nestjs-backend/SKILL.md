@@ -24,7 +24,7 @@ Stack baselines verified in `apps/api/package.json` and `apps/api/src/`:
 ## 2. Fail-Fast Env, Error Envelope & HTTP Security
 
 - **Fail-Fast Env (`apps/api/src/config/env.ts`):** All environment variables are parsed once via Zod on startup (`findWorkspaceRoot()` finds `.env` regardless of CWD). Never read ad-hoc `process.env.FOO` outside `env.ts` without registering parity in `.env.example` (`pnpm lint:env-sync`).
-- **Structured Exceptions (`apps/api/src/common/app-exception.ts`):** Always throw `AppBadRequestException`, `AppUnauthorizedException`, `AppForbiddenException`, `AppNotFoundException`, `AppConflictException`, or `AppServiceUnavailableException` with one of the `64` codes in `APP_ERROR_CODES` (`packages/shared/src/errors.ts`).
+- **Structured Exceptions (`apps/api/src/common/app-exception.ts`):** Always throw `AppBadRequestException`, `AppUnauthorizedException`, `AppForbiddenException`, `AppNotFoundException`, `AppConflictException`, or `AppServiceUnavailableException` with one of the `78` codes in `APP_ERROR_CODES` (`packages/shared/src/errors.ts`).
 - **`GlobalExceptionFilter` (`apps/api/src/common/http-exception.filter.ts`):**
   - Duck-types `ThrottlerException` (HTTP `429`, `code: "TOO_MANY_REQUESTS"`), preserves `AppException` `{ statusCode, code, message, params }` envelopes, attaches `code: "VALIDATION_ERROR"` to Nest validation errors, and hides internal details behind `500 Internal server error`.
 - **HTTP Hardening (`apps/api/src/main.ts` & `src/app.controller.ts`):**

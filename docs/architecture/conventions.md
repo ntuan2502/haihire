@@ -23,9 +23,9 @@ This document defines mandatory code, validation, security, localization, UI, an
 ## 3. Backend Validation, Error Envelopes & Tenant Isolation
 
 - **`DtoPipe` Enforcement (`pnpm lint:dtopipe`):** Validate all incoming route payloads with `@Body(DtoPipe(DtoOrSchema))` or `@Query(DtoPipe(DtoOrSchema))` ([apps/api/src/common/dto-validation.pipe.ts](../../apps/api/src/common/dto-validation.pipe.ts)).
-- **Typed Error Responses (`pnpm lint:error-i18n`):** Throw typed subclasses of `AppException` ([apps/api/src/common/app-exception.ts](../../apps/api/src/common/app-exception.ts)) parameterized with one of `72` `APP_ERROR_CODES` from [packages/shared/src/errors.ts](../../packages/shared/src/errors.ts); let `GlobalExceptionFilter` format consistent JSON envelopes.
-- **Multi-Tenant Query Rule (`pnpm lint:tenant-scope`):** Every query in the `10` tenant-scoped modules must filter explicitly on `organizationId` (not merely project `organizationId` in `select`), belong to `MODELS_WITHOUT_ORG_COLUMN` with relational parent enforcement, verify ownership inside the **same** method (pre-query or post-query `AppForbiddenException`), or match an audited `SAFE_QUERY_PATTERNS` rule. The static scanner ([scripts/check-tenant-scoping.ts](../../scripts/check-tenant-scoping.ts)) strips `select: { ... }` projections before lookahead and ignores non-call `typeof` checks.
-- **Prisma `AsyncLocalStorage` Transactions:** Wrap multi-step state + document + activity workflows inside `runInTransaction(this.prisma, async (tx) => ...)`. Always include `deletedAt: null` when querying `Job`, `Candidate`, or `TrackingLink`.
+- **Typed Error Responses (`pnpm lint:error-i18n`):** Throw typed subclasses of `AppException` ([apps/api/src/common/app-exception.ts](../../apps/api/src/common/app-exception.ts)) parameterized with one of `78` `APP_ERROR_CODES` from [packages/shared/src/errors.ts](../../packages/shared/src/errors.ts); let `GlobalExceptionFilter` format consistent JSON envelopes.
+- **Multi-Tenant Query Rule (`pnpm lint:tenant-scope`):** Every query in the `12` tenant-scoped modules must filter explicitly on `organizationId` (not merely project `organizationId` in `select`), belong to `MODELS_WITHOUT_ORG_COLUMN` with relational parent enforcement, verify ownership inside the **same** method (pre-query or post-query `AppForbiddenException`), or match an audited `SAFE_QUERY_PATTERNS` rule. The static scanner ([scripts/check-tenant-scoping.ts](../../scripts/check-tenant-scoping.ts)) strips `select: { ... }` projections before lookahead and ignores non-call `typeof` checks.
+- **Prisma `AsyncLocalStorage` Transactions:** Wrap multi-step state + document + activity workflows inside `runInTransaction(this.prisma, async (tx) => ...)`. Always include `deletedAt: null` when querying soft-deletable models (`Organization`, `Job`, `Candidate`, `Application`, `Interview`, `TrackingLink`).
 - **Distributed Caching & Throttling:** `ThrottlerStorageRedisService` provides distributed rate limiting backed by Valkey/Redis with memory fallback. `PermissionResolverService` resolves role permissions via a 2-tier cache (L1 Memory + L2 Redis) with multi-replica pub/sub invalidation (`haihire:permissions:invalidate`).
 
 ---
@@ -56,7 +56,7 @@ This document defines mandatory code, validation, security, localization, UI, an
 ## 5. Two-Way Localization (`pnpm lint:i18n`)
 
 - Keep `apps/web/src/i18n/types.ts` (`TranslationSchema`), `apps/web/src/i18n/locales/en.ts`, and `apps/web/src/i18n/locales/vi.ts` 100% synchronized.
-- Zero hardcoded user-facing strings in UI JSX and zero unlocalized error codes (`72` codes tested via `pnpm lint:error-i18n`).
+- Zero hardcoded user-facing strings in UI JSX and zero unlocalized error codes (`78` codes tested via `pnpm lint:error-i18n`).
 - Dictionaries are loaded dynamically with zero FOUC: `RootLayout` passes the active server-resolved dictionary to `I18nProvider`, and alternate language chunks load on-demand.
 - Follow 2-tier precedence (`user.preferredLanguage` -> cookie/storage -> `organization.defaultLanguage`, and `user.preferredTimezone` -> `organization.timezone`).
 

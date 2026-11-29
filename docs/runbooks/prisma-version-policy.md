@@ -41,8 +41,8 @@ All routine Prisma operations are exposed as root pnpm scripts:
 ## 3. Architecture & Coding Rules
 
 1. **AsyncLocalStorage Transaction Propagation:** Multi-step mutations run inside `PrismaService.transaction()` so nested repository/service calls reuse the active `TransactionClient` seamlessly.
-2. **Multi-Tenant Query Isolation:** Every query across the `8` tenant-scoped backend modules must enforce `organizationId` scoping and pass `pnpm lint:tenant-scope`. See [Data Model Architecture](../architecture/data-model.md).
-3. **Soft-Delete Filtering:** `Job`, `Candidate`, and `TrackingLink` carry `deletedAt DateTime?`; active reads and lookups must filter `deletedAt: null` explicitly.
+2. **Multi-Tenant Query Isolation:** Every query across the `12` tenant-scoped backend modules must enforce `organizationId` scoping and pass `pnpm lint:tenant-scope`. See [Data Model Architecture](../architecture/data-model.md).
+3. **Soft-Delete Filtering:** `Organization`, `Job`, `Candidate`, `Application`, `Interview`, and `TrackingLink` carry `deletedAt DateTime?` and `deletedById String?` with 30-day self-service recovery (`/settings/trash`, `TrashModule`, and `restoreOrg`); active reads and lookups must filter `deletedAt: null` explicitly.
 4. **Build Artifact Integration:** Production Docker builds ([apps/api/Dockerfile](../../apps/api/Dockerfile)) run Prisma client generation and compile NestJS into ESM (`dist/server.mjs`).
 
 ---

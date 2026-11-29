@@ -1022,15 +1022,33 @@ export class JobsService {
       dto.salaryRange !== undefined ||
       dto.salaryMin !== undefined ||
       dto.salaryMax !== undefined;
-    const derivedSalaryNegotiable =
-      dto.salaryNegotiable !== undefined
-        ? dto.salaryNegotiable
-        : hasSalaryFieldUpdate
-          ? dto.salaryMin != null || dto.salaryMax != null
-            ? false
-            : parseSalaryDescriptor({ salaryRange: dto.salaryRange ?? null })
-                ?.kind === "negotiable"
-          : undefined;
+    const effectiveSalaryMin =
+      dto.salaryMin !== undefined ? dto.salaryMin : (job.salaryMin ?? null);
+    const effectiveSalaryMax =
+      dto.salaryMax !== undefined ? dto.salaryMax : (job.salaryMax ?? null);
+    const effectiveSalaryRange =
+      dto.salaryRange !== undefined
+        ? dto.salaryRange
+        : (job.salaryRange ?? null);
+
+    let derivedSalaryNegotiable: boolean | undefined;
+    if (dto.salaryNegotiable !== undefined) {
+      derivedSalaryNegotiable = dto.salaryNegotiable;
+    } else if (hasSalaryFieldUpdate) {
+      if (effectiveSalaryMin != null || effectiveSalaryMax != null) {
+        derivedSalaryNegotiable = false;
+      } else if (dto.salaryRange !== undefined) {
+        derivedSalaryNegotiable =
+          parseSalaryDescriptor({ salaryRange: dto.salaryRange ?? null })
+            ?.kind === "negotiable";
+      } else if (effectiveSalaryRange) {
+        derivedSalaryNegotiable =
+          parseSalaryDescriptor({ salaryRange: effectiveSalaryRange })?.kind ===
+          "negotiable";
+      } else {
+        derivedSalaryNegotiable = job.salaryNegotiable ?? false;
+      }
+    }
 
     const updated = await this.prisma.job.update({
       where: { id },

@@ -3,6 +3,7 @@
 import {
   formatNumberWithSeparators,
   formatNumericInputWithSeparators,
+  getLocaleDecimalSeparator,
   type ScreeningAnswerValue,
   type ScreeningQuestion,
 } from "@haihire/shared";
@@ -36,7 +37,8 @@ export function JobApplyScreeningFields({
   onClearScreeningFile,
   onToggleMultiOption,
 }: JobApplyScreeningFieldsProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const decimalSeparator = getLocaleDecimalSeparator(locale);
 
   if (screeningQuestions.length === 0) return null;
 
@@ -189,13 +191,18 @@ export function JobApplyScreeningFields({
                     typeof val === "string"
                       ? val
                       : typeof val === "number"
-                        ? formatNumberWithSeparators(val)
+                        ? formatNumberWithSeparators(val, { decimalSeparator })
                         : ""
                   }
                   onChange={(e) => {
                     const formatted = formatNumericInputWithSeparators(
                       e.target.value,
-                      { allowDecimal: true, allowNegative: true },
+                      {
+                        allowDecimal: true,
+                        allowNegative: true,
+                        allowExponent: true,
+                        decimalSeparator,
+                      },
                     );
                     setScreeningAnswers((prev) => ({
                       ...prev,

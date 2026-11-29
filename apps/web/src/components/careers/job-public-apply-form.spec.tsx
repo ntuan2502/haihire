@@ -4,6 +4,7 @@ import { JobPublicApplyForm } from "./job-public-apply-form";
 import type { Job } from "@/types";
 
 const mockMutateAsync = vi.fn();
+const mockLocale = vi.hoisted(() => ({ current: "en" }));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
@@ -18,6 +19,7 @@ vi.mock("@/hooks/use-queries", () => ({
 
 vi.mock("@/i18n", () => ({
   useI18n: () => ({
+    locale: mockLocale.current,
     t: (key: string, params?: Record<string, string | number>) => {
       const dict: Record<string, string> = {
         "careers.applicationFormTitle": "Submit Your Application",
@@ -67,6 +69,7 @@ vi.mock("@/i18n", () => ({
 describe("JobPublicApplyForm", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockLocale.current = "en";
     mockMutateAsync.mockResolvedValue({ id: "app-1" });
   });
 
@@ -262,5 +265,81 @@ describe("JobPublicApplyForm", () => {
       { questionId: "q-url", answer: "https://portfolio.dev" },
       { questionId: "q-cert", answer: null },
     ]);
+  });
+
+  it("supports vi decimal-comma input, scientific exponent notation, and rejects incomplete exponents", async () => {
+    mockLocale.current = "vi";
+    const numericJob: Job = {
+      ...configuredJob,
+      id: "job-vi-number",
+      applicationFormConfig: {
+        phone: "hidden",
+        resume: "hidden",
+        coverLetter: "hidden",
+        screeningQuestions: [
+          {
+            id: "q-exp",
+            text: "Expected bonus",
+            type: "number",
+            required: true,
+          },
+        ],
+      },
+    };
+
+    render(
+      <JobPublicApplyForm
+        job={numericJob}
+        orgName="Acme"
+        orgSlug="acme"
+        nameDisplayOrder="FIRST_LAST"
+        refParam={null}
+      />,
+    );
+
+    fireEvent.change(screen.getByPlaceholderText("Jane"), {
+      target: { value: "Linh" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("Doe"), {
+      target: { value: "Pham" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("jane@example.com"), {
+      target: { value: "linh@example.com" },
+    });
+
+    const bonusInput = screen.getByLabelText(
+      /Expected bonus/,
+    ) as HTMLInputElement;
+
+    // Incomplete exponent is preserved without corrupting into digits, then rejected on submit
+    fireEvent.change(bonusInput, { target: { value: "1e" } });
+    expect(bonusInput.value).toBe("1e");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Submit Application Now" }),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Invalid number: Expected bonus",
+    );
+    expect(mockMutateAsync).not.toHaveBeenCalled();
+
+    // Exponent input "1e3" stays "1e3" and submits 1000
+    fireEvent.change(bonusInput, { target: { value: "1e3" } });
+    expect(bonusInput.value).toBe("1e3");
+
+    // Decimal comma input "1000,5" formats to "1.000,5" and submits 1000.5
+    fireEvent.change(bonusInput, { target: { value: "1000,5" } });
+    expect(bonusInput.value).toBe("1.000,5");
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Submit Application Now" }),
+    );
+    await waitFor(() => {
+      expect(mockMutateAsync).toHaveBeenCalledTimes(1);
+    });
+
+    const submittedFormData = mockMutateAsync.mock.calls[0][0] as FormData;
+    expect(
+      JSON.parse(String(submittedFormData.get("screeningAnswers"))),
+    ).toEqual([{ questionId: "q-exp", answer: 1000.5 }]);
   });
 });

@@ -947,25 +947,33 @@ describe("OrganizationsCoreService", () => {
         deletedById: "user-owner",
       });
 
-      const originalUpdateMany = organizationTable.updateMany;
-      organizationTable.updateMany = vi
+      const newerDeletedAt = new Date();
+      const originalFindFirst = organizationTable.findFirst;
+      organizationTable.findFirst = vi
         .fn()
-        .mockImplementationOnce(async () => {
-          // Simulate concurrent deletion updating deletedAt before this transaction writes
+        .mockImplementationOnce(async (args) => {
+          const snapshot = await originalFindFirst(args);
+          // Concurrent commit advances deletedAt before restore transaction runs
           const row = organizationTable.store.find(
             (o) => o.id === "org-race-1",
           );
           if (row) {
-            row.deletedAt = new Date();
+            row.deletedAt = newerDeletedAt;
           }
-          return { count: 0 };
+          return snapshot;
         });
 
       await expect(
         service.restoreOrg("user-owner", "org-race-1"),
       ).rejects.toMatchObject({ code: APP_ERROR_CODES.ORG_NOT_FOUND });
 
-      organizationTable.updateMany = originalUpdateMany;
+      const orgAfter = organizationTable.store.find(
+        (o) => o.id === "org-race-1",
+      );
+      expect((orgAfter?.deletedAt as Date | undefined)?.getTime()).toBe(
+        newerDeletedAt.getTime(),
+      );
+      organizationTable.findFirst = originalFindFirst;
     });
   });
 });

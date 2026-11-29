@@ -5,6 +5,7 @@ import {
   formatNumericInputWithSeparators,
   formatSalaryDescriptor,
   formatSalaryRangeDisplay,
+  getLocaleDecimalSeparator,
   normalizeSalaryPeriod,
   parseFormattedNumber,
   parseSalaryDescriptor,
@@ -188,6 +189,89 @@ describe("shared salary & numeric formatting helpers", () => {
         allowNegative: false,
       }),
     ).toBe("1,234");
+  });
+
+  it("supports locale decimal-comma formatting and scientific exponent notation", () => {
+    expect(getLocaleDecimalSeparator("vi")).toBe(",");
+    expect(getLocaleDecimalSeparator("en")).toBe(".");
+
+    expect(
+      formatNumericInputWithSeparators("1,5", {
+        allowDecimal: true,
+        allowNegative: true,
+        decimalSeparator: ",",
+      }),
+    ).toBe("1,5");
+    expect(
+      formatNumericInputWithSeparators("1000,5", {
+        allowDecimal: true,
+        decimalSeparator: ",",
+      }),
+    ).toBe("1.000,5");
+    expect(
+      formatNumericInputWithSeparators("-12345,67", {
+        allowDecimal: true,
+        allowNegative: true,
+        decimalSeparator: ",",
+      }),
+    ).toBe("-12.345,67");
+    expect(
+      formatNumericInputWithSeparators("1,000,000", {
+        allowDecimal: true,
+        decimalSeparator: ",",
+      }),
+    ).toBe("1.000.000");
+    expect(
+      formatNumericInputWithSeparators("1,000.5", {
+        allowDecimal: true,
+        decimalSeparator: ",",
+      }),
+    ).toBe("1.000,5");
+
+    expect(
+      formatNumericInputWithSeparators("1e3", {
+        allowDecimal: true,
+        allowNegative: true,
+        allowExponent: true,
+      }),
+    ).toBe("1e3");
+    expect(
+      formatNumericInputWithSeparators("-1.5e-2", {
+        allowDecimal: true,
+        allowNegative: true,
+        allowExponent: true,
+      }),
+    ).toBe("-1.5e-2");
+    expect(
+      formatNumericInputWithSeparators("1,5e3", {
+        allowDecimal: true,
+        allowNegative: true,
+        allowExponent: true,
+        decimalSeparator: ",",
+      }),
+    ).toBe("1,5e3");
+    expect(
+      formatNumericInputWithSeparators("1e", {
+        allowDecimal: true,
+        allowExponent: true,
+      }),
+    ).toBe("1e");
+    expect(
+      formatNumericInputWithSeparators("hello", {
+        allowDecimal: true,
+        allowExponent: true,
+      }),
+    ).toBe("");
+
+    expect(parseFormattedNumber("1,5", { decimalSeparator: "," })).toBe(1.5);
+    expect(parseFormattedNumber("1.234,56", { decimalSeparator: "," })).toBe(
+      1234.56,
+    );
+    expect(parseFormattedNumber("1,5e3", { decimalSeparator: "," })).toBe(1500);
+    expect(parseFormattedNumber("1e3")).toBe(1000);
+    expect(parseFormattedNumber("1,234.56")).toBe(1234.56);
+    expect(parseFormattedNumber("1e")).toBeNull();
+    expect(parseFormattedNumber("1e309")).toBeNull();
   });
 
   it("formats SalaryDescriptor for any locale table including reordered word-order templates", () => {

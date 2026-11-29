@@ -30,7 +30,10 @@ describe("JobsService - Multi-Tenant Job Management", () => {
     applicationDeadline?: Date | null;
     startDate?: Date | null;
     openings?: number;
-    salaryRange: string;
+    salaryRange: string | null;
+    salaryMin?: number | null;
+    salaryMax?: number | null;
+    salaryNegotiable?: boolean;
     status: string;
     organizationId: string;
     createdById?: string | null;
@@ -256,6 +259,47 @@ describe("JobsService - Multi-Tenant Job Management", () => {
 
       expect(updated?.title).toBe("Lead Full-Stack Engineer");
       expect(updated?.status).toBe(JobStatus.CLOSED);
+    });
+
+    it("preserves salaryNegotiable when partial salary update only sets omitted/null fields on negotiable job", async () => {
+      mockJobs.push({
+        id: "job-negotiable",
+        title: "Staff Designer",
+        department: "Design",
+        location: "Hanoi",
+        type: "FULL_TIME",
+        description: "Lead design",
+        salaryRange: null,
+        salaryMin: null,
+        salaryMax: null,
+        salaryNegotiable: true,
+        status: "PUBLISHED",
+        organizationId: "org-1",
+        createdById: "usr-1",
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+
+      const preserved = await service.update(
+        "job-negotiable",
+        { salaryMax: null },
+        "org-1",
+      );
+      expect(preserved?.salaryNegotiable).toBe(true);
+
+      const cleared = await service.update(
+        "job-negotiable",
+        { salaryMin: 2000 },
+        "org-1",
+      );
+      expect(cleared?.salaryNegotiable).toBe(false);
+
+      const stillNumeric = await service.update(
+        "job-negotiable",
+        { salaryMax: null },
+        "org-1",
+      );
+      expect(stillNumeric?.salaryNegotiable).toBe(false);
     });
 
     it("should reject creating a job for another organization", async () => {

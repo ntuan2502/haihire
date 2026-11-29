@@ -24,6 +24,7 @@ import {
   isValidDateOnlyString,
   isValidHttpUrl,
   normalizeJobApplicationFormConfig,
+  getLocaleDecimalSeparator,
   parseFormattedNumber,
   type ScreeningAnswerValue,
   type ScreeningQuestion,
@@ -73,7 +74,8 @@ export function JobPublicApplyForm({
   refParam,
 }: JobPublicApplyFormProps) {
   const router = useRouter();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const decimalSeparator = getLocaleDecimalSeparator(locale);
   const isLastFirst = nameDisplayOrder === "LAST_FIRST";
   const applyMutation = useCreateApplicationMutation();
 
@@ -235,7 +237,7 @@ export function JobPublicApplyForm({
         typeof answerVal === "string" &&
         answerVal.trim()
       ) {
-        if (parseFormattedNumber(answerVal) === null) {
+        if (parseFormattedNumber(answerVal, { decimalSeparator }) === null) {
           setSubmitError(t("careers.errorInvalidNumber", { question: q.text }));
           return;
         }
@@ -292,6 +294,7 @@ export function JobPublicApplyForm({
               questionId: q.id,
               answer: parseFormattedNumber(
                 rawVal as string | number | null | undefined,
+                { decimalSeparator },
               ),
             };
           }

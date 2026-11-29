@@ -496,9 +496,62 @@ describe("TrashService", () => {
     expect(restored?.stage).toBe("INTERVIEW");
   });
 
+  it("locks pipeline stage with FOR SHARE via $queryRaw when available during application restore", async () => {
+    await applicationTable.create({
+      id: "app-locked-stage",
+      organizationId: "org-1",
+      jobId: "job-active",
+      candidateId: "cand-deleted-2d",
+      stage: "SCREENING",
+      stageId: "stage-1",
+      deletedAt: daysAgo(2),
+      deletedById: "user-admin",
+    });
+    const cand = candidateTable.store.find((c) => c.id === "cand-deleted-2d");
+    if (cand) cand.deletedAt = null;
+
+    const queryRawMock = vi.fn().mockResolvedValue([{ category: "OFFER" }]);
+    (mockPrisma as unknown as { $queryRaw?: unknown }).$queryRaw = queryRawMock;
+
+    await service.restoreItem(
+      "org-1",
+      "user-admin",
+      "ADMIN",
+      true,
+      "application",
+      "app-locked-stage",
+    );
+
+    expect(queryRawMock).toHaveBeenCalledTimes(1);
+    const sqlArg = queryRawMock.mock.calls[0]?.[0] as {
+      strings?: readonly string[];
+      values?: unknown[];
+    };
+    const sqlText = sqlArg?.strings?.join(" ") ?? "";
+    expect(sqlText).toContain('"pipeline_stage"');
+    expect(sqlText).toContain("FOR SHARE");
+    expect(sqlArg?.values).toContain("stage-1");
+    expect(sqlArg?.values).toContain("org-1");
+
+    const restored = applicationTable.store.find(
+      (a) => a.id === "app-locked-stage",
+    );
+    expect(restored?.deletedAt).toBeNull();
+    expect(restored?.stage).toBe("OFFER");
+  });
+
   it("rejects stale restore snapshot without emitting events or audit logs", async () => {
-    const origUpdateMany = jobTable.updateMany;
-    jobTable.updateMany = vi.fn().mockResolvedValueOnce({ count: 0 });
+    const origFindFirst = jobTable.findFirst;
+    const newerDeletedAt = new Date();
+    jobTable.findFirst = vi.fn().mockImplementationOnce(async (args) => {
+      const snapshot = await origFindFirst(args);
+      // Concurrent commit advances deletedAt before restore transaction runs
+      const row = jobTable.store.find((j) => j.id === "job-deleted-5d");
+      if (row) {
+        row.deletedAt = newerDeletedAt;
+      }
+      return snapshot;
+    });
     emit.mockClear();
     logOrg.mockClear();
 
@@ -513,8 +566,12 @@ describe("TrashService", () => {
       ),
     ).rejects.toMatchObject({ code: APP_ERROR_CODES.JOB_NOT_FOUND });
 
+    const jobAfter = jobTable.store.find((j) => j.id === "job-deleted-5d");
+    expect((jobAfter?.deletedAt as Date | undefined)?.getTime()).toBe(
+      newerDeletedAt.getTime(),
+    );
     expect(emit).not.toHaveBeenCalled();
     expect(logOrg).not.toHaveBeenCalled();
-    jobTable.updateMany = origUpdateMany;
+    jobTable.findFirst = origFindFirst;
   });
 });

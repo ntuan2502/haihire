@@ -1,4 +1,5 @@
 import { Inject, Injectable, Optional } from "@nestjs/common";
+import { type ApplicationStage, Prisma } from "@prisma/client";
 import {
   APP_ERROR_CODES,
   AUDIT_ACTIONS,
@@ -849,12 +850,28 @@ export class TrashService {
 
       try {
         await runInTransaction(this.prisma, async (tx) => {
-          const currentStage = app.stageId
-            ? await tx.pipelineStage.findFirst({
+          let currentStage: { category: ApplicationStage } | null = null;
+          if (app.stageId) {
+            if (
+              typeof (tx as { $queryRaw?: unknown }).$queryRaw === "function"
+            ) {
+              const lockedStages = await tx.$queryRaw<
+                Array<{ category: ApplicationStage }>
+              >(Prisma.sql`
+                SELECT "category"
+                FROM "pipeline_stage"
+                WHERE "id" = ${app.stageId}
+                  AND "organizationId" = ${organizationId}
+                FOR SHARE
+              `);
+              currentStage = lockedStages[0] ?? null;
+            } else {
+              currentStage = await tx.pipelineStage.findFirst({
                 where: { id: app.stageId, organizationId },
                 select: { category: true },
-              })
-            : null;
+              });
+            }
+          }
           const updated = await tx.application.updateMany({
             where: { id, organizationId, deletedAt: app.deletedAt },
             data: {

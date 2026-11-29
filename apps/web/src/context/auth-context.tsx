@@ -130,6 +130,9 @@ export function AuthProvider({
     ) => {
       sessionEpochRef.current += 1;
       if (newUserData) {
+        if (userRef.current && userRef.current.id !== newUserData.id) {
+          queryClient?.clear();
+        }
         userRef.current = newUserData;
         setUser(newUserData);
         localStorage.setItem(USER_KEY, JSON.stringify(newUserData));
@@ -140,7 +143,7 @@ export function AuthProvider({
         setAuthCookies(false);
       }
     },
-    [user],
+    [queryClient, user],
   );
 
   const logout = useCallback(
@@ -347,6 +350,9 @@ export function AuthProvider({
 
     const { user: userData } = response.data;
 
+    if (userRef.current && userRef.current.id !== userData.id) {
+      queryClient?.clear();
+    }
     sessionEpochRef.current += 1;
     userRef.current = userData;
     setUser(userData);
@@ -376,6 +382,9 @@ export function AuthProvider({
 
     const { user: userData } = response.data;
 
+    if (userRef.current && userRef.current.id !== userData.id) {
+      queryClient?.clear();
+    }
     sessionEpochRef.current += 1;
     userRef.current = userData;
     setUser(userData);

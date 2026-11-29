@@ -1119,7 +1119,6 @@ export class OrganizationsInvitesService {
         valid: false,
         code: APP_ERROR_CODES.ORG_NOT_FOUND,
         message: "Organization not found",
-        link,
       };
     }
     const orgOrder: NameDisplayOrder =

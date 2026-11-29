@@ -157,6 +157,37 @@ describe("shared salary & numeric formatting helpers", () => {
       kind: "custom",
       text: "Competitive base 40,000,000 + bonus",
     });
+    expect(parseSalaryDescriptor("USD 2,000 / month + 500 bonus")).toEqual({
+      kind: "custom",
+      text: "USD 2,000 / month + 500 bonus",
+    });
+  });
+
+  it("preserves optional negative sign in formatNumericInputWithSeparators when allowNegative is enabled", () => {
+    expect(
+      formatNumericInputWithSeparators("-1.5", {
+        allowDecimal: true,
+        allowNegative: true,
+      }),
+    ).toBe("-1.5");
+    expect(
+      formatNumericInputWithSeparators("-12345.67", {
+        allowDecimal: true,
+        allowNegative: true,
+      }),
+    ).toBe("-12,345.67");
+    expect(
+      formatNumericInputWithSeparators("-", {
+        allowDecimal: true,
+        allowNegative: true,
+      }),
+    ).toBe("-");
+    expect(
+      formatNumericInputWithSeparators("-1234", {
+        allowDecimal: true,
+        allowNegative: false,
+      }),
+    ).toBe("1,234");
   });
 
   it("formats SalaryDescriptor for any locale table including reordered word-order templates", () => {

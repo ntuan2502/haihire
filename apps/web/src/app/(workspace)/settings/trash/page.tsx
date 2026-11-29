@@ -46,7 +46,8 @@ export default function TrashSettingsPage() {
   );
   const [restoringKey, setRestoringKey] = useState<string | null>(null);
 
-  const { data, isLoading, isError } = useTrashItems(selectedType);
+  const { data, isLoading, isError, isPlaceholderData } =
+    useTrashItems(selectedType);
   const restoreMutation = useRestoreTrashItemMutation();
 
   const handleRestore = async (item: TrashItem) => {
@@ -115,14 +116,13 @@ export default function TrashSettingsPage() {
 
       {visibleTabs.length > 0 && (
         <div
-          role="tablist"
+          role="group"
           aria-label={t("settings.trash.title")}
           className="flex flex-wrap items-center gap-2"
         >
           <button
             type="button"
-            role="tab"
-            aria-selected={selectedType === "all"}
+            aria-pressed={selectedType === "all"}
             onClick={() => setSelectedType("all")}
             className={cn(
               "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer",
@@ -142,8 +142,7 @@ export default function TrashSettingsPage() {
               <button
                 key={type}
                 type="button"
-                role="tab"
-                aria-selected={active}
+                aria-pressed={active}
                 onClick={() => setSelectedType(type)}
                 className={cn(
                   "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer",
@@ -160,7 +159,11 @@ export default function TrashSettingsPage() {
         </div>
       )}
 
-      {isError ? (
+      {isPlaceholderData ? (
+        <div className="flex items-center justify-center py-12">
+          <LoadingSpinner />
+        </div>
+      ) : isError ? (
         <SettingsCard className="flex items-center gap-2.5 text-sm text-destructive">
           <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{t("settings.trash.loadError")}</span>

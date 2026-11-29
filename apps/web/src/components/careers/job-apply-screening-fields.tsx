@@ -195,7 +195,7 @@ export function JobApplyScreeningFields({
                   onChange={(e) => {
                     const formatted = formatNumericInputWithSeparators(
                       e.target.value,
-                      { allowDecimal: true },
+                      { allowDecimal: true, allowNegative: true },
                     );
                     setScreeningAnswers((prev) => ({
                       ...prev,

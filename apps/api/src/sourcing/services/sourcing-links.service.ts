@@ -517,7 +517,6 @@ export class SourcingLinksService {
       data: {
         deletedAt: toInstant(),
         deletedById: actorId ?? null,
-        isActive: false,
         updatedAt: toInstant(),
       },
     });

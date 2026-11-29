@@ -1,6 +1,10 @@
+import type { ReactElement } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { TrashListResponse } from "@haihire/shared";
+import { I18nProvider } from "@/i18n";
+import { vi as viLocale } from "@/i18n/locales/vi";
 import TrashSettingsPage from "./page";
 
 const {
@@ -17,14 +21,6 @@ const {
   mockRestoreMutateAsync: vi.fn(),
   mockToastSuccess: vi.fn(),
   mockToastError: vi.fn(),
-}));
-
-vi.mock("@/i18n", () => ({
-  useI18n: () => ({
-    t: (key: string) => key,
-    locale: "vi",
-    setLocale: vi.fn(),
-  }),
 }));
 
 vi.mock("@/hooks/use-trash-queries", () => ({
@@ -54,6 +50,22 @@ vi.mock("@/lib/toast", () => ({
     error: mockToastError,
   },
 }));
+
+function renderWithProviders(ui: ReactElement) {
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false },
+      mutations: { retry: false },
+    },
+  });
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <I18nProvider initialLocale="vi" initialDictionary={viLocale}>
+        {ui}
+      </I18nProvider>
+    </QueryClientProvider>,
+  );
+}
 
 describe("TrashSettingsPage", () => {
   beforeEach(() => {
@@ -103,6 +115,7 @@ describe("TrashSettingsPage", () => {
       data: mockTrashData.current,
       isLoading: false,
       isError: false,
+      isPlaceholderData: false,
     }));
   });
 
@@ -113,14 +126,14 @@ describe("TrashSettingsPage", () => {
       id: "job-1",
     });
 
-    render(<TrashSettingsPage />);
+    renderWithProviders(<TrashSettingsPage />);
 
     expect(screen.getByTestId("trash-page")).toBeInTheDocument();
     expect(screen.getByText("Backend Engineer")).toBeInTheDocument();
     expect(screen.getByText("Minh Le — Backend Engineer")).toBeInTheDocument();
 
     const restoreButtons = screen.getAllByRole("button", {
-      name: "settings.trash.restoreButton",
+      name: "Khôi phục",
     });
     expect(restoreButtons[0]).toBeEnabled();
     expect(restoreButtons[1]).toBeDisabled();
@@ -136,13 +149,29 @@ describe("TrashSettingsPage", () => {
     expect(mockToastSuccess).toHaveBeenCalled();
   });
 
-  it("switches filter tabs and passes selected type to useTrashItems", () => {
-    render(<TrashSettingsPage />);
+  it("switches filter buttons with aria-pressed and passes selected type to useTrashItems", () => {
+    renderWithProviders(<TrashSettingsPage />);
 
-    fireEvent.click(
-      screen.getByRole("tab", { name: /settings\.trash\.types\.job/ }),
-    );
+    const jobFilter = screen.getByRole("button", { name: /Tin tuyển dụng/ });
+    expect(jobFilter).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(jobFilter);
     expect(mockUseTrashItems).toHaveBeenLastCalledWith("job");
+    expect(jobFilter).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("hides stale rows behind a spinner while placeholder data is active", () => {
+    mockUseTrashItems.mockImplementation(() => ({
+      data: mockTrashData.current,
+      isLoading: false,
+      isError: false,
+      isPlaceholderData: true,
+    }));
+
+    renderWithProviders(<TrashSettingsPage />);
+
+    expect(screen.queryByTestId("trash-item-job-1")).not.toBeInTheDocument();
+    expect(screen.queryByText("Backend Engineer")).not.toBeInTheDocument();
   });
 
   it("renders no-access state when user has zero permitted delete types", () => {
@@ -158,9 +187,9 @@ describe("TrashSettingsPage", () => {
       items: [],
     };
 
-    render(<TrashSettingsPage />);
+    renderWithProviders(<TrashSettingsPage />);
     expect(
-      screen.getByText("settings.trash.noAccessTitle"),
+      screen.getByText("Không có quyền truy cập Thùng rác"),
     ).toBeInTheDocument();
   });
 });

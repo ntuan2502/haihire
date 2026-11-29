@@ -134,16 +134,16 @@ export default async function CareerJobSlugPage({ params }: PageProps) {
           currency: salaryDescriptor.currency || org?.defaultCurrency || "VND",
           value: {
             "@type": "QuantitativeValue",
-            ...(salaryDescriptor.min !== null &&
-            salaryDescriptor.max !== null &&
-            salaryDescriptor.min !== salaryDescriptor.max
-              ? {
-                  minValue: salaryDescriptor.min,
-                  maxValue: salaryDescriptor.max,
-                }
-              : {
-                  value: salaryDescriptor.min ?? salaryDescriptor.max,
-                }),
+            ...(salaryDescriptor.min !== null && salaryDescriptor.max !== null
+              ? salaryDescriptor.min === salaryDescriptor.max
+                ? { value: salaryDescriptor.min }
+                : {
+                    minValue: salaryDescriptor.min,
+                    maxValue: salaryDescriptor.max,
+                  }
+              : salaryDescriptor.min !== null
+                ? { minValue: salaryDescriptor.min }
+                : { maxValue: salaryDescriptor.max }),
             ...(salaryDescriptor.period
               ? { unitText: salaryDescriptor.period }
               : {}),

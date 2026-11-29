@@ -81,6 +81,8 @@ export async function ensureDefaultDemoAccounts(
       name: demoOrgName,
       slug: demoOrgSlug,
       ownerId: adminUser.id,
+      deletedAt: null,
+      deletedById: null,
       updatedAt: toInstant(),
     },
   });

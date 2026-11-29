@@ -653,6 +653,10 @@ export function matchPrismaWhere<T extends MockRecord>(
       if ("lt" in v && !(toNumeric(itemVal, v.lt) < Number(v.lt))) return false;
       continue;
     }
+    if (itemVal instanceof Date && val instanceof Date) {
+      if (itemVal.getTime() !== val.getTime()) return false;
+      continue;
+    }
     if (itemVal !== val) return false;
   }
   return true;

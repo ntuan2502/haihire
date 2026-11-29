@@ -237,12 +237,12 @@ describe("SourcingLinksService", () => {
   });
 
   describe("Group 2: deleteLink", () => {
-    it("soft-deletes link and deactivates it", async () => {
+    it("soft-deletes link while preserving its pre-deletion isActive flag", async () => {
       await service.deleteLink("org-1", "link-1");
 
       const link = trackingLinkTable.store.find((l) => l.id === "link-1");
       expect(link?.deletedAt).toBeDefined();
-      expect(link?.isActive).toBe(false);
+      expect(link?.isActive).toBe(true);
     });
 
     it("throws AppNotFoundException when link does not exist", async () => {

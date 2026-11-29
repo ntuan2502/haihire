@@ -1183,7 +1183,7 @@ export class AuthService {
     const memberships =
       typeof this.prisma.organizationMember?.findMany === "function"
         ? await this.prisma.organizationMember.findMany({
-            where: { userId: viewerId },
+            where: { userId: viewerId, organization: { deletedAt: null } },
             select: { organizationId: true },
           })
         : [];
@@ -1213,7 +1213,11 @@ export class AuthService {
     const sharedMember =
       typeof this.prisma.organizationMember?.findFirst === "function"
         ? await this.prisma.organizationMember.findFirst({
-            where: { userId: targetUserId, organizationId: { in: orgIdList } },
+            where: {
+              userId: targetUserId,
+              organizationId: { in: orgIdList },
+              organization: { deletedAt: null },
+            },
             select: { id: true },
           })
         : null;

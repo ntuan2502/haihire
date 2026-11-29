@@ -97,7 +97,7 @@ export function AiConnectionsSection({
         data: { isEnabled: !conn.isEnabled },
       });
       toast.success(t("settings.integrations.ai.connectionUpdated"));
-      setDisableTarget(null);
+      setDisableTarget((prev) => (prev?.id === conn.id ? null : prev));
     } catch (err: unknown) {
       toast.error(getApiErrorMessage(err, t, "errors.GENERIC_ERROR"));
     } finally {

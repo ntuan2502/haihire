@@ -29,6 +29,7 @@ describe("TrashService", () => {
   let applicationTable: MockTable<Record<string, unknown>>;
   let interviewTable: MockTable<Record<string, unknown>>;
   let trackingLinkTable: MockTable<Record<string, unknown>>;
+  let pipelineStageTable: MockTable<Record<string, unknown>>;
   let mockPrisma: PrismaService;
   let resolvePermission: ReturnType<typeof vi.fn>;
   let emit: ReturnType<typeof vi.fn>;
@@ -212,6 +213,17 @@ describe("TrashService", () => {
       },
     ]);
 
+    pipelineStageTable = createMockTable([
+      {
+        id: "stage-1",
+        organizationId: "org-1",
+        jobId: "job-active",
+        name: "Technical",
+        category: "INTERVIEW",
+        orderIndex: 2,
+      },
+    ]);
+
     mockPrisma = createMockPrismaService({
       organization: orgTable,
       user: userTable,
@@ -220,6 +232,7 @@ describe("TrashService", () => {
       application: applicationTable,
       interview: interviewTable,
       trackingLink: trackingLinkTable,
+      pipelineStage: pipelineStageTable,
     });
     resolvePermission = vi.fn().mockResolvedValue(true);
     emit = vi.fn();
@@ -320,7 +333,7 @@ describe("TrashService", () => {
       AUDIT_ACTIONS.INTERVIEW_RESTORED,
       AUDIT_RESOURCES.INTERVIEW,
       expect.any(Object),
-      undefined,
+      expect.anything(),
       expect.any(Object),
     );
   });
@@ -371,6 +384,12 @@ describe("TrashService", () => {
       deletedAt: null,
     });
 
+    const prevChildBefore = applicationTable.store.find(
+      (a) => a.id === "app-parent-deleted",
+    );
+    const prevDeletedAt = prevChildBefore?.deletedAt;
+    const prevDeletedById = prevChildBefore?.deletedById;
+
     await service.restoreItem(
       "org-1",
       "user-admin",
@@ -390,7 +409,8 @@ describe("TrashService", () => {
 
     expect(restoredJob?.deletedAt).toBeNull();
     expect(activeChild?.deletedAt).toBeNull();
-    expect(prevDeletedChild?.deletedAt).toBeInstanceOf(Date);
+    expect(prevDeletedChild?.deletedAt).toBe(prevDeletedAt);
+    expect(prevDeletedChild?.deletedById).toBe(prevDeletedById);
   });
 
   it("throws 409 conflicts on duplicate active email or application pair on restore", async () => {
@@ -419,7 +439,7 @@ describe("TrashService", () => {
     });
   });
 
-  it("re-enables tracking link isActive on restore and logs audit action", async () => {
+  it("preserves prior tracking link isActive flag on restore and logs audit action", async () => {
     const res = await service.restoreItem(
       "org-1",
       "user-admin",
@@ -432,15 +452,69 @@ describe("TrashService", () => {
     const link = trackingLinkTable.store.find((l) => l.id === "link-deleted");
     expect(link?.deletedAt).toBeNull();
     expect(link?.deletedById).toBeNull();
-    expect(link?.isActive).toBe(true);
+    // link-deleted was created with isActive: false -> must remain false on restore
+    expect(link?.isActive).toBe(false);
     expect(logOrg).toHaveBeenCalledWith(
       "org-1",
       "user-admin",
       AUDIT_ACTIONS.SOURCING_LINK_RESTORED,
       AUDIT_RESOURCES.SOURCING_LINK,
       expect.any(Object),
-      undefined,
+      expect.anything(),
       expect.objectContaining({ targetId: "link-deleted" }),
     );
+  });
+
+  it("resyncs Application.stage from current pipelineStage.category when restoring a trashed application", async () => {
+    await applicationTable.create({
+      id: "app-stale-stage",
+      organizationId: "org-1",
+      jobId: "job-active",
+      candidateId: "cand-deleted-2d",
+      stage: "SCREENING",
+      stageId: "stage-1",
+      deletedAt: daysAgo(2),
+      deletedById: "user-admin",
+    });
+    // Ensure candidate parent is active
+    const cand = candidateTable.store.find((c) => c.id === "cand-deleted-2d");
+    if (cand) cand.deletedAt = null;
+
+    await service.restoreItem(
+      "org-1",
+      "user-admin",
+      "ADMIN",
+      true,
+      "application",
+      "app-stale-stage",
+    );
+
+    const restored = applicationTable.store.find(
+      (a) => a.id === "app-stale-stage",
+    );
+    expect(restored?.deletedAt).toBeNull();
+    expect(restored?.stage).toBe("INTERVIEW");
+  });
+
+  it("rejects stale restore snapshot without emitting events or audit logs", async () => {
+    const origUpdateMany = jobTable.updateMany;
+    jobTable.updateMany = vi.fn().mockResolvedValueOnce({ count: 0 });
+    emit.mockClear();
+    logOrg.mockClear();
+
+    await expect(
+      service.restoreItem(
+        "org-1",
+        "user-admin",
+        "ADMIN",
+        true,
+        "job",
+        "job-deleted-5d",
+      ),
+    ).rejects.toMatchObject({ code: APP_ERROR_CODES.JOB_NOT_FOUND });
+
+    expect(emit).not.toHaveBeenCalled();
+    expect(logOrg).not.toHaveBeenCalled();
+    jobTable.updateMany = origUpdateMany;
   });
 });

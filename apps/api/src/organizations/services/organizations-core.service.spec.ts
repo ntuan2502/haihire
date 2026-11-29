@@ -935,5 +935,37 @@ describe("OrganizationsCoreService", () => {
       expect(updatedRow?.deletedAt).toBeNull();
       expect(updatedRow?.deletedById).toBeNull();
     });
+
+    it("rejects restoring a stale org deletion snapshot when deletedAt changed concurrently", async () => {
+      const initialDeletedAt = daysAgo(5);
+      await organizationTable.create({
+        id: "org-race-1",
+        name: "Race Org",
+        slug: "race-org",
+        ownerId: "user-owner",
+        deletedAt: initialDeletedAt,
+        deletedById: "user-owner",
+      });
+
+      const originalUpdateMany = organizationTable.updateMany;
+      organizationTable.updateMany = vi
+        .fn()
+        .mockImplementationOnce(async () => {
+          // Simulate concurrent deletion updating deletedAt before this transaction writes
+          const row = organizationTable.store.find(
+            (o) => o.id === "org-race-1",
+          );
+          if (row) {
+            row.deletedAt = new Date();
+          }
+          return { count: 0 };
+        });
+
+      await expect(
+        service.restoreOrg("user-owner", "org-race-1"),
+      ).rejects.toMatchObject({ code: APP_ERROR_CODES.ORG_NOT_FOUND });
+
+      organizationTable.updateMany = originalUpdateMany;
+    });
   });
 });

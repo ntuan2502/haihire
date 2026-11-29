@@ -195,6 +195,7 @@ export class ApplicationsNotesService {
       where: {
         id: noteId,
         applicationId,
+        application: { deletedAt: null },
         ...(user.organizationId ? { organizationId: user.organizationId } : {}),
       },
     });
@@ -251,6 +252,7 @@ export class ApplicationsNotesService {
       where: {
         id: noteId,
         applicationId,
+        application: { deletedAt: null },
         ...(user.organizationId ? { organizationId: user.organizationId } : {}),
       },
     });

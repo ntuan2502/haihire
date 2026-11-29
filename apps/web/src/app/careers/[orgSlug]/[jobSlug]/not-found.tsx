@@ -15,8 +15,15 @@ export default function CareerJobNotFound() {
   const [org, setOrg] = useState<Organization | null>(null);
 
   const pathMatch = pathname?.match(/^\/careers\/([^/]+)/);
-  const rawSlug = params?.orgSlug || pathMatch?.[1];
-  const orgSlug = rawSlug ? decodeURIComponent(rawSlug) : undefined;
+  const orgSlug = (() => {
+    if (params?.orgSlug) return params.orgSlug;
+    if (!pathMatch?.[1]) return undefined;
+    try {
+      return decodeURIComponent(pathMatch[1]);
+    } catch {
+      return pathMatch[1];
+    }
+  })();
 
   useEffect(() => {
     if (!orgSlug) return;

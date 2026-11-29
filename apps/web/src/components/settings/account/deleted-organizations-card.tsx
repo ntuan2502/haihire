@@ -187,6 +187,7 @@ export function DeletedOrganizationsCard({
                     <Input
                       type="text"
                       value={draftSlug}
+                      aria-label={t("settings.deletedOrgs.newSlugPlaceholder")}
                       placeholder={t("settings.deletedOrgs.newSlugPlaceholder")}
                       onChange={(e) =>
                         setSlugDrafts((prev) => ({

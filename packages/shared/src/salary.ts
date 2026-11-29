@@ -167,17 +167,6 @@ function parseRangeSegment(rawSalaryRange: string): {
   if (slashMatch) {
     period = normalizeSalaryPeriod(slashMatch[1]);
     body = trimmed.slice(0, slashMatch.index).trim();
-  } else {
-    const slashIdx = trimmed.indexOf("/");
-    if (slashIdx >= 0) {
-      const candidatePeriod = normalizeSalaryPeriod(
-        trimmed.slice(slashIdx + 1),
-      );
-      if (candidatePeriod) {
-        period = candidatePeriod;
-        body = trimmed.slice(0, slashIdx).trim();
-      }
-    }
   }
 
   const currency = detectCurrency(body);
@@ -218,21 +207,26 @@ function parseRangeSegment(rawSalaryRange: string): {
  */
 export function formatNumericInputWithSeparators(
   raw: string,
-  options?: { allowDecimal?: boolean },
+  options?: { allowDecimal?: boolean; allowNegative?: boolean },
 ): string {
   const allowDecimal = options?.allowDecimal ?? false;
+  const allowNegative = options?.allowNegative ?? false;
   if (!raw) return "";
 
+  const isNegative = allowNegative && raw.trimStart().startsWith("-");
+  const unsigned = isNegative ? raw.trimStart().slice(1) : raw;
+
   if (!allowDecimal) {
-    const digitsOnly = raw.replace(/[^0-9]/g, "");
-    if (!digitsOnly) return "";
+    const digitsOnly = unsigned.replace(/[^0-9]/g, "");
+    if (!digitsOnly) return isNegative ? "-" : "";
     const normalized = digitsOnly.replace(/^0+(?=\d)/, "");
-    return normalized.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    const formatted = normalized.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return isNegative ? `-${formatted}` : formatted;
   }
 
   let cleaned = "";
   let seenDot = false;
-  for (const ch of raw) {
+  for (const ch of unsigned) {
     if (ch >= "0" && ch <= "9") {
       cleaned += ch;
     } else if (ch === "." && !seenDot) {
@@ -240,7 +234,7 @@ export function formatNumericInputWithSeparators(
       cleaned += ".";
     }
   }
-  if (!cleaned) return "";
+  if (!cleaned) return isNegative ? "-" : "";
 
   const hasTrailingDot = cleaned.endsWith(".");
   const dotIndex = cleaned.indexOf(".");
@@ -253,10 +247,12 @@ export function formatNumericInputWithSeparators(
   );
   const formattedInt = normalizedInt.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 
-  if (seenDot) {
-    return hasTrailingDot ? `${formattedInt}.` : `${formattedInt}.${decPart}`;
-  }
-  return formattedInt;
+  const formatted = seenDot
+    ? hasTrailingDot
+      ? `${formattedInt}.`
+      : `${formattedInt}.${decPart}`
+    : formattedInt;
+  return isNegative ? `-${formatted}` : formatted;
 }
 
 /**

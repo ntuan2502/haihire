@@ -1192,16 +1192,36 @@ export class OrganizationsCoreService {
           : <T>(fn: (tx: PrismaService) => Promise<T>) =>
               runInTransaction(this.prisma, fn);
       restoredOrg = await executeRestoreTx(async (tx) => {
-        const updated = await tx.organization.update({
-          where: { id: org.id },
+        const result = await tx.organization.updateMany({
+          where: {
+            id: org.id,
+            ownerId: userId,
+            deletedAt: org.deletedAt,
+          },
           data: {
             deletedAt: null,
             deletedById: null,
             slug: targetSlug,
             updatedAt: now,
           },
+        });
+        if (result.count !== 1) {
+          throw new AppNotFoundException(
+            APP_ERROR_CODES.ORG_NOT_FOUND,
+            "Organization deletion snapshot is no longer valid.",
+          );
+        }
+
+        const updated = await tx.organization.findFirst({
+          where: { id: org.id },
           select: ORG_CORE_SELECT,
         });
+        if (!updated) {
+          throw new AppNotFoundException(
+            APP_ERROR_CODES.ORG_NOT_FOUND,
+            "Organization not found after restore.",
+          );
+        }
 
         await tx.organizationMember.upsert({
           where: {

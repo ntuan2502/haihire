@@ -1018,6 +1018,20 @@ export class JobsService {
       dto.scoringConfig,
     );
 
+    const hasSalaryFieldUpdate =
+      dto.salaryRange !== undefined ||
+      dto.salaryMin !== undefined ||
+      dto.salaryMax !== undefined;
+    const derivedSalaryNegotiable =
+      dto.salaryNegotiable !== undefined
+        ? dto.salaryNegotiable
+        : hasSalaryFieldUpdate
+          ? dto.salaryMin != null || dto.salaryMax != null
+            ? false
+            : parseSalaryDescriptor({ salaryRange: dto.salaryRange ?? null })
+                ?.kind === "negotiable"
+          : undefined;
+
     const updated = await this.prisma.job.update({
       where: { id },
       data: {
@@ -1051,8 +1065,8 @@ export class JobsService {
         ...(dto.salaryPeriod !== undefined
           ? { salaryPeriod: dto.salaryPeriod }
           : {}),
-        ...(dto.salaryNegotiable !== undefined
-          ? { salaryNegotiable: dto.salaryNegotiable }
+        ...(derivedSalaryNegotiable !== undefined
+          ? { salaryNegotiable: derivedSalaryNegotiable }
           : {}),
         ...(dto.status !== undefined ? { status: dto.status } : {}),
         ...(validatedFormConfig !== undefined

@@ -615,9 +615,27 @@ export class TrashService {
       }
       this.assertRecoveryWindow(entityType, id, job.deletedAt);
 
-      await this.prisma.job.update({
-        where: { id, organizationId },
-        data: { deletedAt: null, deletedById: null, updatedAt: now },
+      await runInTransaction(this.prisma, async (tx) => {
+        const updated = await tx.job.updateMany({
+          where: { id, organizationId, deletedAt: job.deletedAt },
+          data: { deletedAt: null, deletedById: null, updatedAt: now },
+        });
+        if (updated.count !== 1) {
+          throw new AppNotFoundException(
+            APP_ERROR_CODES.JOB_NOT_FOUND,
+            `Deleted job '${id}' not found`,
+            { id },
+          );
+        }
+        await this.auditLog?.logOrg(
+          organizationId,
+          userId,
+          AUDIT_ACTIONS.JOB_RESTORED,
+          AUDIT_RESOURCES.JOB,
+          { jobId: id, title: job.title },
+          tx,
+          { targetId: id, targetLabel: job.title },
+        );
       });
 
       this.eventsService?.emit({
@@ -635,15 +653,6 @@ export class TrashService {
         organizationId,
         data: { jobId: id },
       });
-      await this.auditLog?.logOrg(
-        organizationId,
-        userId,
-        AUDIT_ACTIONS.JOB_RESTORED,
-        AUDIT_RESOURCES.JOB,
-        { jobId: id, title: job.title },
-        undefined,
-        { targetId: id, targetLabel: job.title },
-      );
 
       return { success: true, entityType, id };
     }
@@ -703,10 +712,26 @@ export class TrashService {
 
       try {
         await runInTransaction(this.prisma, async (tx) => {
-          await tx.candidate.update({
-            where: { id, organizationId },
+          const updated = await tx.candidate.updateMany({
+            where: { id, organizationId, deletedAt: candidate.deletedAt },
             data: { deletedAt: null, deletedById: null, updatedAt: now },
           });
+          if (updated.count !== 1) {
+            throw new AppNotFoundException(
+              APP_ERROR_CODES.CANDIDATE_NOT_FOUND,
+              `Deleted candidate '${id}' not found`,
+              { id },
+            );
+          }
+          await this.auditLog?.logOrg(
+            organizationId,
+            userId,
+            AUDIT_ACTIONS.CANDIDATE_RESTORED,
+            AUDIT_RESOURCES.CANDIDATE,
+            { candidateId: id, email: candidate.email },
+            tx,
+            { targetId: id, targetLabel: candLabel },
+          );
         });
       } catch (error: unknown) {
         if (isUniqueConstraintError(error)) {
@@ -739,15 +764,6 @@ export class TrashService {
         organizationId,
         data: { candidateId: id },
       });
-      await this.auditLog?.logOrg(
-        organizationId,
-        userId,
-        AUDIT_ACTIONS.CANDIDATE_RESTORED,
-        AUDIT_RESOURCES.CANDIDATE,
-        { candidateId: id, email: candidate.email },
-        undefined,
-        { targetId: id, targetLabel: candLabel },
-      );
 
       return { success: true, entityType, id };
     }
@@ -760,6 +776,7 @@ export class TrashService {
           jobId: true,
           candidateId: true,
           stage: true,
+          stageId: true,
           deletedAt: true,
         },
       });
@@ -827,12 +844,46 @@ export class TrashService {
         );
       }
 
+      const candLabel =
+        formatCandidateDisplayName(candidate, nameOrder) || candidate.email;
+
       try {
         await runInTransaction(this.prisma, async (tx) => {
-          await tx.application.update({
-            where: { id, organizationId },
-            data: { deletedAt: null, deletedById: null, updatedAt: now },
+          const currentStage = app.stageId
+            ? await tx.pipelineStage.findFirst({
+                where: { id: app.stageId, organizationId },
+                select: { category: true },
+              })
+            : null;
+          const updated = await tx.application.updateMany({
+            where: { id, organizationId, deletedAt: app.deletedAt },
+            data: {
+              deletedAt: null,
+              deletedById: null,
+              ...(currentStage ? { stage: currentStage.category } : {}),
+              updatedAt: now,
+            },
           });
+          if (updated.count !== 1) {
+            throw new AppNotFoundException(
+              APP_ERROR_CODES.APPLICATION_NOT_FOUND,
+              `Deleted application '${id}' not found`,
+              { id },
+            );
+          }
+          await this.auditLog?.logOrg(
+            organizationId,
+            userId,
+            AUDIT_ACTIONS.APPLICATION_RESTORED,
+            AUDIT_RESOURCES.APPLICATION,
+            {
+              applicationId: id,
+              jobId: app.jobId,
+              candidateId: app.candidateId,
+            },
+            tx,
+            { targetId: id, targetLabel: `${candLabel} — ${job.title}` },
+          );
         });
       } catch (error: unknown) {
         if (isUniqueConstraintError(error)) {
@@ -845,8 +896,6 @@ export class TrashService {
         throw error;
       }
 
-      const candLabel =
-        formatCandidateDisplayName(candidate, nameOrder) || candidate.email;
       this.eventsService?.emit({
         type: "APPLICATIONS_CHANGED",
         organizationId,
@@ -867,15 +916,6 @@ export class TrashService {
         organizationId,
         data: { applicationId: id },
       });
-      await this.auditLog?.logOrg(
-        organizationId,
-        userId,
-        AUDIT_ACTIONS.APPLICATION_RESTORED,
-        AUDIT_RESOURCES.APPLICATION,
-        { applicationId: id, jobId: app.jobId, candidateId: app.candidateId },
-        undefined,
-        { targetId: id, targetLabel: `${candLabel} — ${job.title}` },
-      );
 
       return { success: true, entityType, id };
     }
@@ -945,13 +985,31 @@ export class TrashService {
         );
       }
 
-      await this.prisma.interview.update({
-        where: { id, organizationId },
-        data: { deletedAt: null, deletedById: null, updatedAt: now },
-      });
-
       const candLabel =
         formatCandidateDisplayName(candidate, nameOrder) || candidate.email;
+      await runInTransaction(this.prisma, async (tx) => {
+        const updated = await tx.interview.updateMany({
+          where: { id, organizationId, deletedAt: interview.deletedAt },
+          data: { deletedAt: null, deletedById: null, updatedAt: now },
+        });
+        if (updated.count !== 1) {
+          throw new AppNotFoundException(
+            APP_ERROR_CODES.INTERVIEW_NOT_FOUND,
+            `Deleted interview '${id}' not found`,
+            { id },
+          );
+        }
+        await this.auditLog?.logOrg(
+          organizationId,
+          userId,
+          AUDIT_ACTIONS.INTERVIEW_RESTORED,
+          AUDIT_RESOURCES.INTERVIEW,
+          { interviewId: id, applicationId: interview.applicationId },
+          tx,
+          { targetId: id, targetLabel: `${candLabel} — ${job.title}` },
+        );
+      });
+
       this.eventsService?.emit({
         type: "INTERVIEWS_CHANGED",
         organizationId,
@@ -962,15 +1020,6 @@ export class TrashService {
         organizationId,
         data: { applicationId: interview.applicationId },
       });
-      await this.auditLog?.logOrg(
-        organizationId,
-        userId,
-        AUDIT_ACTIONS.INTERVIEW_RESTORED,
-        AUDIT_RESOURCES.INTERVIEW,
-        { interviewId: id, applicationId: interview.applicationId },
-        undefined,
-        { targetId: id, targetLabel: `${candLabel} — ${job.title}` },
-      );
 
       return { success: true, entityType, id };
     }
@@ -1010,14 +1059,31 @@ export class TrashService {
       }
     }
 
-    await this.prisma.trackingLink.update({
-      where: { id, organizationId },
-      data: {
-        deletedAt: null,
-        deletedById: null,
-        isActive: true,
-        updatedAt: now,
-      },
+    await runInTransaction(this.prisma, async (tx) => {
+      const updated = await tx.trackingLink.updateMany({
+        where: { id, organizationId, deletedAt: link.deletedAt },
+        data: {
+          deletedAt: null,
+          deletedById: null,
+          updatedAt: now,
+        },
+      });
+      if (updated.count !== 1) {
+        throw new AppNotFoundException(
+          APP_ERROR_CODES.TRACKING_LINK_NOT_FOUND,
+          `Deleted tracking link '${id}' not found`,
+          { id },
+        );
+      }
+      await this.auditLog?.logOrg(
+        organizationId,
+        userId,
+        AUDIT_ACTIONS.SOURCING_LINK_RESTORED,
+        AUDIT_RESOURCES.SOURCING_LINK,
+        { linkId: id, source: link.source, token: link.token },
+        tx,
+        { targetId: id, targetLabel: link.name },
+      );
     });
 
     this.eventsService?.emit({
@@ -1025,15 +1091,6 @@ export class TrashService {
       organizationId,
       data: { linkId: id },
     });
-    await this.auditLog?.logOrg(
-      organizationId,
-      userId,
-      AUDIT_ACTIONS.SOURCING_LINK_RESTORED,
-      AUDIT_RESOURCES.SOURCING_LINK,
-      { linkId: id, source: link.source, token: link.token },
-      undefined,
-      { targetId: id, targetLabel: link.name },
-    );
 
     return { success: true, entityType, id };
   }

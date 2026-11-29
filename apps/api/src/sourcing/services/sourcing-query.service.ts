@@ -227,7 +227,6 @@ export class SourcingQueryService {
     return this.prisma.trackingClick.findMany({
       where: {
         trackingLinkId: linkId,
-        deletedAt: null,
         ...(organizationId ? { organizationId } : {}),
         ...(options?.minTimestamp != null
           ? { createdAt: { gte: new Date(options.minTimestamp) } }

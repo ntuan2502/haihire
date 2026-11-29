@@ -47,7 +47,7 @@ export function useRestoreTrashItemMutation() {
     mutationFn: ({ entityType, id }) => trashApi.restore(entityType, id),
     onSuccess: (_data, variables) => {
       const entityPrefixes = ENTITY_INVALIDATION_KEYS[variables.entityType];
-      void Promise.all([
+      return Promise.all([
         queryClient.invalidateQueries({ queryKey: ["trash"] }),
         queryClient.invalidateQueries({
           queryKey: ["organization", "audit-logs"],

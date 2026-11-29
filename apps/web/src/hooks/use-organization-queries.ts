@@ -43,7 +43,7 @@ export function useMyOrgs(options?: { enabled?: boolean }) {
 export function useDeletedOrgs(options?: { enabled?: boolean }) {
   const { user } = useAuth();
   return useQuery<DeletedOrganizationItem[]>({
-    queryKey: queryKeys.deletedOrgs(),
+    queryKey: queryKeys.deletedOrgs(user?.id ?? null),
     queryFn: () => organizationsApi.getDeletedOrgs(),
     enabled: Boolean(user) && (options?.enabled ?? true),
   });

@@ -342,4 +342,86 @@ describe("JobPublicApplyForm", () => {
       JSON.parse(String(submittedFormData.get("screeningAnswers"))),
     ).toEqual([{ questionId: "q-exp", answer: 1000.5 }]);
   });
+
+  it("reformats entered number answers when the user switches locale mid-form", async () => {
+    mockLocale.current = "en";
+    const multiNumberJob: Job = {
+      ...configuredJob,
+      id: "job-locale-switch",
+      applicationFormConfig: {
+        phone: "hidden",
+        resume: "hidden",
+        coverLetter: "hidden",
+        screeningQuestions: [
+          {
+            id: "q-salary",
+            text: "Target salary",
+            type: "number",
+            required: true,
+          },
+          { id: "q-years", text: "Years exp", type: "number", required: true },
+        ],
+      },
+    };
+
+    const { rerender } = render(
+      <JobPublicApplyForm
+        job={multiNumberJob}
+        orgName="Acme"
+        orgSlug="acme"
+        nameDisplayOrder="FIRST_LAST"
+        refParam={null}
+      />,
+    );
+
+    fireEvent.change(screen.getByPlaceholderText("Jane"), {
+      target: { value: "Linh" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("Doe"), {
+      target: { value: "Pham" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("jane@example.com"), {
+      target: { value: "linh@example.com" },
+    });
+
+    const salaryInput = screen.getByLabelText(
+      /Target salary/,
+    ) as HTMLInputElement;
+    const yearsInput = screen.getByLabelText(/Years exp/) as HTMLInputElement;
+
+    fireEvent.change(salaryInput, { target: { value: "1000.5" } });
+    fireEvent.change(yearsInput, { target: { value: "5.5" } });
+    expect(salaryInput.value).toBe("1,000.5");
+    expect(yearsInput.value).toBe("5.5");
+
+    // Switch locale from en -> vi without touching the number inputs again
+    mockLocale.current = "vi";
+    rerender(
+      <JobPublicApplyForm
+        job={multiNumberJob}
+        orgName="Acme"
+        orgSlug="acme"
+        nameDisplayOrder="FIRST_LAST"
+        refParam={null}
+      />,
+    );
+
+    expect(salaryInput.value).toBe("1.000,5");
+    expect(yearsInput.value).toBe("5,5");
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Submit Application Now" }),
+    );
+    await waitFor(() => {
+      expect(mockMutateAsync).toHaveBeenCalledTimes(1);
+    });
+
+    const submittedFormData = mockMutateAsync.mock.calls[0][0] as FormData;
+    expect(
+      JSON.parse(String(submittedFormData.get("screeningAnswers"))),
+    ).toEqual([
+      { questionId: "q-salary", answer: 1000.5 },
+      { questionId: "q-years", answer: 5.5 },
+    ]);
+  });
 });

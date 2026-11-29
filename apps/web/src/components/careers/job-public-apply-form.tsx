@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import {
   COVER_LETTER_MAX_LENGTH,
+  convertFormattedNumericInputSeparator,
   formatCandidateDisplayName,
   isValidDateOnlyString,
   isValidHttpUrl,
@@ -97,6 +98,32 @@ export function JobPublicApplyForm({
   const [screeningAnswers, setScreeningAnswers] = useState<
     Record<string, ScreeningAnswerValue>
   >({});
+  const [prevDecimalSeparator, setPrevDecimalSeparator] = useState<"." | ",">(
+    decimalSeparator,
+  );
+  if (prevDecimalSeparator !== decimalSeparator) {
+    setPrevDecimalSeparator(decimalSeparator);
+    setScreeningAnswers((prev) => {
+      let changed = false;
+      const next: Record<string, ScreeningAnswerValue> = { ...prev };
+      for (const q of screeningQuestions) {
+        if (q.type !== "number") continue;
+        const current = prev[q.id];
+        if (typeof current === "string" && current.trim()) {
+          const converted = convertFormattedNumericInputSeparator(
+            current,
+            prevDecimalSeparator,
+            decimalSeparator,
+          );
+          if (converted !== current) {
+            next[q.id] = converted;
+            changed = true;
+          }
+        }
+      }
+      return changed ? next : prev;
+    });
+  }
   const [screeningFiles, setScreeningFiles] = useState<
     Record<string, File | null>
   >({});

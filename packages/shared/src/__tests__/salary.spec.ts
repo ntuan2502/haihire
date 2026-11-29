@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   buildFormattedSalaryRange,
+  convertFormattedNumericInputSeparator,
   formatNumberWithSeparators,
   formatNumericInputWithSeparators,
   formatSalaryDescriptor,
@@ -272,6 +273,41 @@ describe("shared salary & numeric formatting helpers", () => {
     expect(parseFormattedNumber("1,234.56")).toBe(1234.56);
     expect(parseFormattedNumber("1e")).toBeNull();
     expect(parseFormattedNumber("1e309")).toBeNull();
+
+    // Locale separator conversion preserves exact numeric value and full fractional precision
+    expect(convertFormattedNumericInputSeparator("5.5", ".", ",")).toBe("5,5");
+    expect(convertFormattedNumericInputSeparator("1,000.5", ".", ",")).toBe(
+      "1.000,5",
+    );
+    expect(convertFormattedNumericInputSeparator("35,000,000", ".", ",")).toBe(
+      "35.000.000",
+    );
+    expect(convertFormattedNumericInputSeparator("1.5e-2", ".", ",")).toBe(
+      "1,5e-2",
+    );
+    expect(convertFormattedNumericInputSeparator("1.", ".", ",")).toBe("1,");
+    expect(convertFormattedNumericInputSeparator("1e", ".", ",")).toBe("1e");
+    expect(convertFormattedNumericInputSeparator("-0.0000001", ".", ",")).toBe(
+      "-0,0000001",
+    );
+
+    expect(convertFormattedNumericInputSeparator("5,5", ",", ".")).toBe("5.5");
+    expect(convertFormattedNumericInputSeparator("1.000,5", ",", ".")).toBe(
+      "1,000.5",
+    );
+    expect(convertFormattedNumericInputSeparator("35.000.000", ",", ".")).toBe(
+      "35,000,000",
+    );
+    expect(convertFormattedNumericInputSeparator("1,5e3", ",", ".")).toBe(
+      "1.5e3",
+    );
+
+    for (const sample of ["5.5", "1,000.5", "-12,345.6789", "1.5e-2"]) {
+      const converted = convertFormattedNumericInputSeparator(sample, ".", ",");
+      expect(parseFormattedNumber(converted, { decimalSeparator: "," })).toBe(
+        parseFormattedNumber(sample, { decimalSeparator: "." }),
+      );
+    }
   });
 
   it("formats SalaryDescriptor for any locale table including reordered word-order templates", () => {

@@ -350,6 +350,46 @@ export function formatNumericInputWithSeparators(
 }
 
 /**
+ * Converts a formatted numeric input string between decimal-dot and
+ * decimal-comma conventions without altering the represented numeric value or
+ * rounding fractional digits.
+ */
+export function convertFormattedNumericInputSeparator(
+  raw: string,
+  fromDecSep: "." | ",",
+  toDecSep: "." | ",",
+): string {
+  if (!raw || fromDecSep === toDecSep) return raw;
+  const fromGroupSep: "." | "," = fromDecSep === "," ? "." : ",";
+  const toGroupSep: "." | "," = toDecSep === "," ? "." : ",";
+
+  const trimmed = raw.trimStart();
+  const isNegative = trimmed.startsWith("-");
+  const unsigned = isNegative ? trimmed.slice(1) : raw;
+  if (!unsigned) return raw;
+
+  const expIdx = unsigned.search(/[eE]/);
+  if (expIdx >= 0) {
+    const mantissaRaw = unsigned.slice(0, expIdx);
+    const convertedMantissa = mantissaRaw
+      .split(fromGroupSep)
+      .join("")
+      .split(fromDecSep)
+      .join(toDecSep);
+    return `${isNegative ? "-" : ""}${convertedMantissa}${unsigned.slice(expIdx)}`;
+  }
+
+  const decIdx = unsigned.indexOf(fromDecSep);
+  const hasDecSep = decIdx >= 0;
+  const intPartRaw = hasDecSep ? unsigned.slice(0, decIdx) : unsigned;
+  const decPart = hasDecSep ? unsigned.slice(decIdx + 1) : "";
+  const intDigits = intPartRaw.split(fromGroupSep).join("");
+  const groupedInt = intDigits.replace(/\B(?=(\d{3})+(?!\d))/g, toGroupSep);
+
+  return `${isNegative ? "-" : ""}${groupedInt}${hasDecSep ? `${toDecSep}${decPart}` : ""}`;
+}
+
+/**
  * Parses a numeric string (with locale thousand/decimal separators or
  * scientific notation) into a finite number, or `null` when empty or invalid.
  */

@@ -22,10 +22,11 @@ vi.mock("@/i18n", () => ({
           "Lịch phỏng vấn gần nhất / sắp tới",
         "interviews.currentScheduleBadge": "Lịch hiện tại",
         "interviews.completedScheduleBadge": "Đã qua",
-        "interviews.cancelThisSchedule": "Hủy lịch này",
-        "interviews.cancelInterviewTitle": "Hủy lịch phỏng vấn",
-        "interviews.cancelInterviewWarning": "Buổi phỏng vấn này sẽ bị hủy",
-        "common.cancelConfirmWord": "HỦY",
+        "interviews.cancelThisSchedule": "Xóa lịch này",
+        "interviews.cancelInterviewTitle": "Xóa lịch phỏng vấn",
+        "interviews.cancelInterviewWarning":
+          "Lịch phỏng vấn này sẽ bị xóa khỏi lịch trình và chuyển vào Thùng rác.",
+        "common.deleteConfirmWord": "XÓA",
         "common.cancel": "Hủy",
         "interviews.editScheduleBtn": "Chỉnh sửa lịch phỏng vấn",
         "interviews.updateBtn": "Cập nhật",
@@ -104,7 +105,7 @@ describe("CandidateInterviewsList Regression & Component Tests", () => {
       />,
     );
 
-    const cancelButton = screen.getByText("Hủy lịch này");
+    const cancelButton = screen.getByText("Xóa lịch này");
     expect(cancelButton).toBeInTheDocument();
 
     act(() => {
@@ -114,7 +115,7 @@ describe("CandidateInterviewsList Regression & Component Tests", () => {
     // Modal is opened, confirmation match text required
     const confirmInput = screen.getByRole("textbox");
     act(() => {
-      fireEvent.change(confirmInput, { target: { value: "HỦY" } });
+      fireEvent.change(confirmInput, { target: { value: "XÓA" } });
     });
     act(() => {
       fireEvent.submit(confirmInput.closest("form")!);
@@ -164,5 +165,40 @@ describe("CandidateInterviewsList Regression & Component Tests", () => {
     expect(handleSchedule).toHaveBeenCalledWith(
       expect.objectContaining({ id: "intv-uuid-12345" }),
     );
+  });
+
+  it("keeps confirmation modal open when onCancelInterview rejects", async () => {
+    const failingCancel = vi.fn().mockRejectedValueOnce(new Error("API Error"));
+
+    render(
+      <CandidateInterviewsList
+        application={{
+          interviews: [
+            {
+              id: mockInterview.id,
+              applicationId: mockInterview.applicationId,
+              scheduledAt: mockInterview.scheduledAt,
+              type: mockInterview.type,
+              format: mockInterview.format,
+              linkOrLocation: mockInterview.linkOrLocation,
+              interviewer: mockInterview.interviewer,
+            },
+          ],
+        }}
+        onCancelInterview={failingCancel}
+      />,
+    );
+
+    fireEvent.click(screen.getByText("Xóa lịch này"));
+
+    const confirmInput = screen.getByRole("textbox");
+    fireEvent.change(confirmInput, { target: { value: "XÓA" } });
+
+    await act(async () => {
+      fireEvent.submit(confirmInput.closest("form")!);
+    });
+
+    expect(failingCancel).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 });

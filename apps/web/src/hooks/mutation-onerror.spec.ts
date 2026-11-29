@@ -379,12 +379,14 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
       });
       await result.current.mutateAsync();
       expect(spy).toHaveBeenCalledWith({ queryKey: queryKeys.myOrg() });
+      const callsAfterSuccess = spy.mock.calls.length;
 
       vi.mocked(organizationsApi.deleteMyOrg).mockRejectedValueOnce(
         new Error("Delete failed"),
       );
       await expect(result.current.mutateAsync()).rejects.toThrow();
-      expect(spy).toHaveBeenCalledTimes(2);
+      expect(spy.mock.calls.length).toBe(callsAfterSuccess + 1);
+      expect(spy).toHaveBeenLastCalledWith({ queryKey: queryKeys.myOrg() });
     });
 
     it("useCreateInviteLinkMutation invalidates inviteLinks on success and error", async () => {

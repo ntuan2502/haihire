@@ -9,6 +9,7 @@ import {
   type UserAvatarSource,
 } from "@haihire/shared";
 import { SettingsButton } from "@/components/settings/settings-button";
+import { ConfirmDestructiveModal } from "@/components/shared";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { useI18n } from "@/i18n";
 import { authApi } from "@/lib/api/auth";
@@ -51,6 +52,7 @@ export function AccountAvatarSection({
   const [pendingSource, setPendingSource] = useState<
     "GRAVATAR" | "NONE" | null
   >(null);
+  const [isRemoveConfirmOpen, setIsRemoveConfirmOpen] = useState(false);
   const [failedGravatarUrl, setFailedGravatarUrl] = useState<string | null>(
     null,
   );
@@ -242,7 +244,7 @@ export function AccountAvatarSection({
                 icon={Trash2}
                 pending={pendingSource === "NONE"}
                 disabled={isMutating}
-                onClick={() => void handleSelectSource("NONE")}
+                onClick={() => setIsRemoveConfirmOpen(true)}
               >
                 {pendingSource === "NONE"
                   ? t("settings.accountAvatar.removing")
@@ -273,6 +275,21 @@ export function AccountAvatarSection({
           )}
         </div>
       </div>
+
+      <ConfirmDestructiveModal
+        isOpen={isRemoveConfirmOpen}
+        onClose={() => setIsRemoveConfirmOpen(false)}
+        onConfirm={async () => {
+          await handleSelectSource("NONE");
+          setIsRemoveConfirmOpen(false);
+        }}
+        title={t("settings.accountAvatar.removeConfirmTitle")}
+        description={t("settings.accountAvatar.removeConfirmDesc")}
+        confirmButtonLabel={t("settings.accountAvatar.removeConfirmAction")}
+        cancelButtonLabel={t("common.cancel")}
+        isLoading={pendingSource === "NONE"}
+        variant="warning"
+      />
     </div>
   );
 }

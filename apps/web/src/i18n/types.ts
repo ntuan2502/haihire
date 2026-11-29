@@ -52,7 +52,6 @@ export interface TranslationSchema {
     confirmInputInstruction: string;
     confirmInputPlaceholder: string;
     deleteConfirmWord: string;
-    cancelConfirmWord: string;
     revokeConfirmWord: string;
     skipToContent: string;
     clearSearch: string;
@@ -103,6 +102,12 @@ export interface TranslationSchema {
     ORG_MEMBER_NOT_FOUND: string;
     ORG_FORBIDDEN_ACTION: string;
     ORG_ADMIN_PERMISSIONS_IMMUTABLE: string;
+    ORG_DELETED: string;
+    RECOVERY_WINDOW_EXPIRED: string;
+    RESTORE_PARENT_DELETED: string;
+    RESTORE_CONFLICT_EMAIL: string;
+    RESTORE_CONFLICT_APPLICATION: string;
+    RESTORE_CONFLICT_SLUG: string;
     JOB_NOT_FOUND: string;
     JOB_ID_REQUIRED: string;
     JOB_NOT_ACCEPTING_APPLICATIONS: string;
@@ -451,6 +456,13 @@ export interface TranslationSchema {
       onsite: string;
       field: string;
     };
+    salary: {
+      negotiable: string;
+      perYear: string;
+      perMonth: string;
+      perHour: string;
+      withPeriod: string;
+    };
     wizard: {
       categories: {
         experience: string;
@@ -683,7 +695,21 @@ export interface TranslationSchema {
         descRequired: string;
         saveFailed: string;
       };
+      createSuccess: string;
+      aiScoringGeneratedSuccess: string;
+      aiScoringReplaceTitle: string;
+      aiScoringReplaceDesc: string;
+      aiScoringReplaceAction: string;
+      clearCriteriaConfirmTitle: string;
+      clearCriteriaConfirmDesc: string;
+      clearCriteriaConfirmAction: string;
     };
+    statusUpdateSuccess: string;
+    deleteSuccessToast: string;
+    statusConfirmTitle: string;
+    statusConfirmCloseDesc: string;
+    statusConfirmDraftDesc: string;
+    statusConfirmAction: string;
   };
   candidates: {
     title: string;
@@ -786,6 +812,15 @@ export interface TranslationSchema {
       reasonNameDob: string;
       viewProfile: string;
     };
+    createSuccessToast: string;
+    updateSuccessToast: string;
+    deleteSuccessToast: string;
+    applySuccessToast: string;
+    documentUploadSuccess: string;
+    documentDeleteSuccess: string;
+    noteAddSuccess: string;
+    noteUpdateSuccess: string;
+    noteDeleteSuccess: string;
   };
   applications: {
     title: string;
@@ -822,6 +857,10 @@ export interface TranslationSchema {
       };
       batchButton: string;
       batchSuccess: string;
+      queuedToast: string;
+      batchConfirmTitle: string;
+      batchConfirmDesc: string;
+      batchConfirmAction: string;
       criteria: {
         skills: string;
         experience: string;
@@ -875,6 +914,9 @@ export interface TranslationSchema {
       notesCount: string;
       save: string;
       keyboardHint: string;
+      addSuccess: string;
+      updateSuccess: string;
+      deleteSuccess: string;
     };
     columns: {
       candidate: string;
@@ -950,6 +992,8 @@ export interface TranslationSchema {
       coverLetter: string;
       noAnswerProvided: string;
     };
+    stageUpdateSuccess: string;
+    deleteSuccessToast: string;
   };
   interviews: {
     title: string;
@@ -1134,6 +1178,10 @@ export interface TranslationSchema {
       candidateNotFound: string;
       saveScorecardFailed: string;
     };
+    scheduleSuccessToast: string;
+    updateSuccessToast: string;
+    scorecardSaveSuccessToast: string;
+    deleteSuccessToast: string;
   };
   members: {
     title: string;
@@ -1221,6 +1269,9 @@ export interface TranslationSchema {
     usageHistorySubtitle: string;
     noLinkUsages: string;
     joinedAtLabel: string;
+    changeRoleConfirmTitle: string;
+    changeRoleConfirmDesc: string;
+    changeRoleConfirmAction: string;
   };
   onboarding: {
     selectOrgTitle: string;
@@ -1372,6 +1423,8 @@ export interface TranslationSchema {
     };
     orgNameRequiredError: string;
     orgSlugRequiredError: string;
+    orgSavedSuccess: string;
+    deleteOrgSuccess: string;
     accountProfileDesc: string;
     accountInfoSub: string;
     accountProfile: {
@@ -1403,6 +1456,9 @@ export interface TranslationSchema {
       gravatarSuccess: string;
       removeSuccess: string;
       saveError: string;
+      removeConfirmTitle: string;
+      removeConfirmDesc: string;
+      removeConfirmAction: string;
     };
     openPublicCareers: string;
     workspaceSummaryDesc: string;
@@ -1479,6 +1535,43 @@ export interface TranslationSchema {
       emailTemplatesScope: string;
       roles: string;
       auditLog: string;
+      trash: string;
+    };
+    trash: {
+      title: string;
+      description: string;
+      retentionNotice: string;
+      filterAll: string;
+      types: {
+        job: string;
+        candidate: string;
+        application: string;
+        interview: string;
+        tracking_link: string;
+      };
+      daysRemaining: string;
+      deletedBy: string;
+      deletedAt: string;
+      blockedByParent: string;
+      restoreButton: string;
+      restoring: string;
+      restoreSuccess: string;
+      restoreError: string;
+      loadError: string;
+      emptyTitle: string;
+      emptyDesc: string;
+      noAccessTitle: string;
+      noAccessDesc: string;
+    };
+    deletedOrgs: {
+      title: string;
+      description: string;
+      slugTakenNotice: string;
+      newSlugPlaceholder: string;
+      confirmRestoreSlug: string;
+      restoreButton: string;
+      restoreSuccess: string;
+      restoreError: string;
     };
     placeholders: {
       orgName: string;
@@ -1612,6 +1705,14 @@ export interface TranslationSchema {
         inheritingDefaultSummary: string;
         inheritingDefaultEmpty: string;
         disabledLockNotice: string;
+        disableMasterTitle: string;
+        disableMasterDesc: string;
+        disableMasterAction: string;
+        disableConnectionTitle: string;
+        disableConnectionDesc: string;
+        disableConnectionInUseWarning: string;
+        disableConnectionAction: string;
+        draftAutoSavedBeforeTest: string;
         providers: {
           OPENAI_DESC: string;
           ANTHROPIC_DESC: string;
@@ -1651,6 +1752,9 @@ export interface TranslationSchema {
       };
       webhooks: {
         addButton: string;
+        createSuccess: string;
+        updateSuccess: string;
+        deleteSuccess: string;
         table: {
           eventType: string;
           provider: string;
@@ -1840,6 +1944,9 @@ export interface TranslationSchema {
       retentionOptionDesc: string;
       retentionSaveBtn: string;
       retentionSaveSuccess: string;
+      retentionShortenConfirmTitle: string;
+      retentionShortenConfirmDesc: string;
+      retentionShortenConfirmAction: string;
       timelineHeaderTitle: string;
       timelineHeaderSubtitle: string;
       timelineBackToTable: string;
@@ -1854,6 +1961,7 @@ export interface TranslationSchema {
         OWNERSHIP_TRANSFERRED: string;
         ORG_UPDATED: string;
         ORG_DELETED: string;
+        ORG_RESTORED: string;
         ORG_LOCALIZATION_UPDATED: string;
         ORG_LOGO_UPDATED: string;
         ORG_LOGO_REMOVED: string;
@@ -1882,18 +1990,23 @@ export interface TranslationSchema {
         JOB_UPDATED: string;
         JOB_STATUS_CHANGED: string;
         JOB_DELETED: string;
+        JOB_RESTORED: string;
         CANDIDATE_CREATED: string;
         CANDIDATE_UPDATED: string;
         CANDIDATE_DELETED: string;
+        CANDIDATE_RESTORED: string;
         APPLICATION_CREATED: string;
         APPLICATION_STAGE_CHANGED: string;
         APPLICATION_DELETED: string;
+        APPLICATION_RESTORED: string;
         INTERVIEW_SCHEDULED: string;
         INTERVIEW_UPDATED: string;
         INTERVIEW_CANCELED: string;
+        INTERVIEW_RESTORED: string;
         SOURCING_LINK_CREATED: string;
         SOURCING_LINK_UPDATED: string;
         SOURCING_LINK_DELETED: string;
+        SOURCING_LINK_RESTORED: string;
       };
       verbLabels: {
         CREATE: string;
@@ -1983,6 +2096,8 @@ export interface TranslationSchema {
         salaryMin: string;
         salaryMax: string;
         salaryCurrency: string;
+        salaryPeriod: string;
+        salaryNegotiable: string;
         applicationDeadline: string;
         startDate: string;
         firstName: string;
@@ -2103,6 +2218,9 @@ export interface TranslationSchema {
     transparentProcessDesc: string;
     applicationFormTitle: string;
     applicationFormSubtitle: string;
+    personalInfoSectionTitle: string;
+    documentsSectionTitle: string;
+    additionalNotesSectionTitle: string;
     lastName: string;
     firstName: string;
     email: string;
@@ -2301,6 +2419,9 @@ export interface TranslationSchema {
     noActiveTemplates: string;
     customAdHocOption: string;
     interviewTemplateSelectLabel: string;
+    resetConfirmTitle: string;
+    resetConfirmDesc: string;
+    resetConfirmAction: string;
   };
   timeline: {
     title: string;
@@ -2389,6 +2510,11 @@ export interface TranslationSchema {
       searchPlaceholder: string;
       toggleStatus: string;
       deleteConfirm: string;
+      deleteTitle: string;
+      deleteSuccess: string;
+      activateSuccess: string;
+      pauseSuccess: string;
+      copyError: string;
     };
     attribution: {
       candidate: string;

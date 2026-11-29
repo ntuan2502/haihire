@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Brain, KeyRound, Lock } from "lucide-react";
-import { LoadingSpinner } from "@/components/shared";
+import { ConfirmDestructiveModal, LoadingSpinner } from "@/components/shared";
 import { Badge } from "@/components/ui/badge";
 import {
   useAiOverviewQuery,
@@ -22,6 +22,7 @@ export function AiSettingsTab() {
 
   const [isEnabled, setIsEnabled] = useState(true);
   const [autoScoreApplications, setAutoScoreApplications] = useState(false);
+  const [isDisableConfirmOpen, setIsDisableConfirmOpen] = useState(false);
 
   useEffect(() => {
     if (!overview) return;
@@ -36,8 +37,7 @@ export function AiSettingsTab() {
   const activeCount = overview.connections.filter((c) => c.isEnabled).length;
   const totalCount = overview.connections.length;
 
-  const handleToggleMaster = async () => {
-    const nextEnabled = !isEnabled;
+  const executeToggleMaster = async (nextEnabled: boolean) => {
     setIsEnabled(nextEnabled);
     try {
       await updatePolicyMutation.mutateAsync({
@@ -47,10 +47,20 @@ export function AiSettingsTab() {
         defaultRouteTargets: overview.policy.defaultRouteTargets,
       });
       toast.success(t("settings.integrations.ai.policySaved"));
+      setIsDisableConfirmOpen(false);
     } catch (err: unknown) {
       setIsEnabled(!nextEnabled);
       toast.error(getApiErrorMessage(err, t, "errors.GENERIC_ERROR"));
     }
+  };
+
+  const handleToggleMaster = async () => {
+    const nextEnabled = !isEnabled;
+    if (!nextEnabled) {
+      setIsDisableConfirmOpen(true);
+      return;
+    }
+    await executeToggleMaster(true);
   };
 
   const handleToggleAutoScore = async () => {
@@ -157,6 +167,18 @@ export function AiSettingsTab() {
         <KeyRound className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <span>{t("settings.integrations.ai.securityNote")}</span>
       </div>
+
+      <ConfirmDestructiveModal
+        isOpen={isDisableConfirmOpen}
+        onClose={() => setIsDisableConfirmOpen(false)}
+        onConfirm={() => executeToggleMaster(false)}
+        title={t("settings.integrations.ai.disableMasterTitle")}
+        description={t("settings.integrations.ai.disableMasterDesc")}
+        confirmButtonLabel={t("settings.integrations.ai.disableMasterAction")}
+        cancelButtonLabel={t("common.cancel")}
+        isLoading={updatePolicyMutation.isPending}
+        variant="warning"
+      />
     </div>
   );
 }

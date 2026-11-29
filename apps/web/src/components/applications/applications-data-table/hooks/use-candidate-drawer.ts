@@ -126,6 +126,7 @@ export function useCandidateDrawer({
 
       if (targetId && typeof targetId === "string") {
         await deleteInterviewMutation.mutateAsync(targetId);
+        toast.success(t("interviews.deleteSuccessToast"));
       }
     } catch (err) {
       console.error("Failed to cancel interview:", err);
@@ -171,6 +172,7 @@ export function useCandidateDrawer({
             }
           : null,
       );
+      toast.success(t("applications.stageUpdateSuccess"));
       return true;
     } catch (err) {
       console.error("Failed to update stage:", err);

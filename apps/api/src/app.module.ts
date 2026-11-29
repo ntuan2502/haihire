@@ -23,6 +23,7 @@ import { EmailModule } from "./email/email.module";
 import { SourcingModule } from "./sourcing/sourcing.module";
 import { WebhookSettingsModule } from "./webhook-settings/webhook-settings.module";
 import { AiModule } from "./ai/ai.module";
+import { TrashModule } from "./trash/trash.module";
 import { ThrottlerModule, ThrottlerGuard } from "@nestjs/throttler";
 import { APP_GUARD, APP_INTERCEPTOR } from "@nestjs/core";
 import { PrismaModule } from "./prisma/prisma.module";
@@ -80,6 +81,7 @@ import { MetricsModule } from "./metrics/metrics.module";
     SourcingModule,
     WebhookSettingsModule,
     AiModule,
+    TrashModule,
     MetricsModule,
   ],
   controllers: [AppController],

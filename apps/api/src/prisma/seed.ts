@@ -7,9 +7,11 @@ import { DEMO_ACCOUNTS, DEMO_PASSWORD } from "../auth/constants.ts";
 import { toInstant } from "../common/date.util.ts";
 import {
   formatUserDisplayName,
+  parseSalaryDescriptor,
   SourcingChannel,
   type NotificationKind,
   type Role,
+  type SalaryPeriod,
 } from "@haihire/shared";
 import {
   SeedCvStorage,
@@ -119,22 +121,34 @@ function parseSalaryRangeSeed(salaryRange: string): {
   salaryMin: number | null;
   salaryMax: number | null;
   salaryCurrency: string | null;
+  salaryPeriod: SalaryPeriod | null;
+  salaryNegotiable: boolean;
 } {
-  const nums = Array.from(salaryRange.matchAll(/[\d,]+/g))
-    .map((m) => Number.parseInt(m[0].replace(/,/g, ""), 10))
-    .filter((n) => Number.isFinite(n) && n > 0);
-  if (nums.length === 0) {
-    return { salaryMin: null, salaryMax: null, salaryCurrency: null };
+  const descriptor = parseSalaryDescriptor(salaryRange);
+  if (descriptor?.kind === "negotiable") {
+    return {
+      salaryMin: null,
+      salaryMax: null,
+      salaryCurrency: null,
+      salaryPeriod: null,
+      salaryNegotiable: true,
+    };
   }
-  const currency = salaryRange.includes("VND")
-    ? "VND"
-    : salaryRange.includes("$")
-      ? "USD"
-      : null;
+  if (descriptor?.kind === "range") {
+    return {
+      salaryMin: descriptor.min,
+      salaryMax: descriptor.max,
+      salaryCurrency: descriptor.currency,
+      salaryPeriod: descriptor.period,
+      salaryNegotiable: false,
+    };
+  }
   return {
-    salaryMin: nums[0],
-    salaryMax: nums[1] ?? nums[0],
-    salaryCurrency: currency,
+    salaryMin: null,
+    salaryMax: null,
+    salaryCurrency: null,
+    salaryPeriod: null,
+    salaryNegotiable: false,
   };
 }
 
@@ -2201,6 +2215,8 @@ export async function runSeed(): Promise<void> {
         salaryMin: salaryParsed.salaryMin,
         salaryMax: salaryParsed.salaryMax,
         salaryCurrency: salaryParsed.salaryCurrency,
+        salaryPeriod: salaryParsed.salaryPeriod,
+        salaryNegotiable: salaryParsed.salaryNegotiable,
         description: richDescription,
         status,
         applicationFormConfig:

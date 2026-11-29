@@ -102,15 +102,27 @@ describe("SourcingLinksService", () => {
       },
     ]);
 
+    const candidateTable = createMockTable([
+      {
+        id: "cand-1",
+        organizationId: "org-1",
+        email: "cand1@example.com",
+      },
+    ]);
+
     applicationTable = createMockTable([
       {
         id: "app-1",
         organizationId: "org-1",
+        jobId: "job-1",
+        candidateId: "cand-1",
         trackingLinkId: "link-1",
       },
       {
         id: "app-2",
         organizationId: "org-1",
+        jobId: "job-1",
+        candidateId: "cand-1",
         trackingLinkId: "link-1",
       },
     ]);
@@ -118,6 +130,7 @@ describe("SourcingLinksService", () => {
     mockPrisma = createMockPrismaService({
       trackingLink: trackingLinkTable,
       job: jobTable,
+      candidate: candidateTable,
       application: applicationTable,
     });
 
@@ -224,12 +237,12 @@ describe("SourcingLinksService", () => {
   });
 
   describe("Group 2: deleteLink", () => {
-    it("soft-deletes link and deactivates it", async () => {
+    it("soft-deletes link while preserving its pre-deletion isActive flag", async () => {
       await service.deleteLink("org-1", "link-1");
 
       const link = trackingLinkTable.store.find((l) => l.id === "link-1");
       expect(link?.deletedAt).toBeDefined();
-      expect(link?.isActive).toBe(false);
+      expect(link?.isActive).toBe(true);
     });
 
     it("throws AppNotFoundException when link does not exist", async () => {

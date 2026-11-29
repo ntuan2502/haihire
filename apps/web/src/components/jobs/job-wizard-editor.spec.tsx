@@ -424,8 +424,14 @@ describe("JobWizardEditor Component - Characterization Tests", () => {
       render(<JobWizardEditor mode="create" initialJob={mockInitialJob} />);
 
       // Salary parsed from "USD 2000 - 4000 / month"
-      expect(screen.getByDisplayValue("2000")).toBeInTheDocument();
-      expect(screen.getByDisplayValue("4000")).toBeInTheDocument();
+      const minInput = screen.getByDisplayValue("2,000") as HTMLInputElement;
+      const maxInput = screen.getByDisplayValue("4,000") as HTMLInputElement;
+      expect(minInput).toBeInTheDocument();
+      expect(maxInput).toBeInTheDocument();
+
+      // Typing raw digits formats immediately with thousand/million separators
+      fireEvent.change(minInput, { target: { value: "25000000" } });
+      expect(minInput.value).toBe("25,000,000");
     });
 
     it("updates salary negotiable state when negotiable toggle is clicked", () => {

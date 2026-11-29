@@ -51,6 +51,7 @@ vi.mock("@/lib/toast", () => ({
   toast: {
     success: vi.fn(),
     error: vi.fn(),
+    info: vi.fn(),
   },
 }));
 
@@ -141,6 +142,19 @@ vi.mock("@/i18n", () => ({
           "No default connections configured above yet.",
         "settings.integrations.ai.disabledLockNotice":
           "AI features are turned off. Re-enable AI above to edit API keys and proxy routing.",
+        "settings.integrations.ai.disableMasterTitle":
+          "Disable AI across organization?",
+        "settings.integrations.ai.disableMasterDesc":
+          "All AI workflows will stop immediately.",
+        "settings.integrations.ai.disableMasterAction": "Disable AI",
+        "settings.integrations.ai.disableConnectionTitle":
+          "Disable AI connection?",
+        "settings.integrations.ai.disableConnectionDesc": `Disable ${params?.name ?? ""}?`,
+        "settings.integrations.ai.disableConnectionInUseWarning": `In use by: ${params?.routes ?? ""}`,
+        "settings.integrations.ai.disableConnectionAction":
+          "Disable Connection",
+        "settings.integrations.ai.draftAutoSavedBeforeTest":
+          "Saved routing changes before running test.",
         "settings.integrations.ai.providers.OPENAI_DESC": "GPT models",
         "settings.integrations.ai.providers.ANTHROPIC_DESC": "Claude models",
         "settings.integrations.ai.providers.GEMINI_DESC": "Gemini models",
@@ -333,7 +347,7 @@ describe("AiSettingsTab (Option 1 Refactored UI)", () => {
       });
     });
     expect(
-      screen.getByText("Connected to gpt-6.2-sol in 120 ms."),
+      await screen.findByText("Connected to gpt-6.2-sol in 120 ms."),
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Create connection" }));
@@ -355,6 +369,12 @@ describe("AiSettingsTab (Option 1 Refactored UI)", () => {
     fireEvent.click(
       screen.getByRole("switch", { name: "Toggle connection: Gemini Primary" }),
     );
+    expect(mockUpdateConnMutateAsync).not.toHaveBeenCalled();
+    expect(screen.getByText("Disable AI connection?")).toBeInTheDocument();
+    expect(
+      screen.getByText("In use by: Organization Default Route"),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Disable Connection" }));
     await waitFor(() => {
       expect(mockUpdateConnMutateAsync).toHaveBeenCalledWith({
         id: conn1Id,
@@ -409,6 +429,19 @@ describe("AiSettingsTab (Option 1 Refactored UI)", () => {
       expect(mockTestRouteMutateAsync).toHaveBeenCalledWith("GLOBAL_DEFAULT");
     });
     expect(screen.getByText("Proxy healthy (1/1)")).toBeInTheDocument();
+
+    // Disabling Master AI opens confirmation modal before calling updatePolicyMutation
+    fireEvent.click(screen.getByRole("switch", { name: "Enable AI features" }));
+    expect(mockUpdatePolicyMutateAsync).not.toHaveBeenCalled();
+    expect(
+      screen.getByText("Disable AI across organization?"),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Disable AI" }));
+    await waitFor(() => {
+      expect(mockUpdatePolicyMutateAsync).toHaveBeenCalledWith(
+        expect.objectContaining({ isEnabled: false }),
+      );
+    });
   });
 
   it("opens SlideOver drawer for FAILOVER route with drag handles and saves changes", async () => {

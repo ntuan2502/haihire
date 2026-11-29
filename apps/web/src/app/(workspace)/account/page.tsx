@@ -30,6 +30,7 @@ import { getOrgRoleLabel } from "@/lib/roles";
 import { toast } from "@/lib/toast";
 import { Save, Globe, User as UserIcon, Building2, LogOut } from "lucide-react";
 import { AccountAvatarSection } from "@/components/settings/account/account-avatar-section";
+import { DeletedOrganizationsCard } from "@/components/settings/account/deleted-organizations-card";
 import { LeaveOrganizationModal } from "@/components/settings/leave-organization-modal";
 import { cn, getUserDisplayName } from "@/lib/utils";
 import type { User } from "@/types";
@@ -492,6 +493,8 @@ export default function AccountPage() {
               )}
             </SettingsCard>
           )}
+
+          <DeletedOrganizationsCard />
         </div>
       </div>
 

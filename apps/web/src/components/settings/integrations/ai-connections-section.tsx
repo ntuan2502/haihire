@@ -60,11 +60,14 @@ export function AiConnectionsSection({
   const [deleteTarget, setDeleteTarget] = useState<AiConnectionResponse | null>(
     null,
   );
+  const [disableTarget, setDisableTarget] =
+    useState<AiConnectionResponse | null>(null);
 
   useEffect(() => {
     if (disabled) {
       setIsModalOpen(false);
       setDeleteTarget(null);
+      setDisableTarget(null);
     }
   }, [disabled]);
 
@@ -85,7 +88,7 @@ export function AiConnectionsSection({
     return labels;
   };
 
-  const handleToggleConnection = async (conn: AiConnectionResponse) => {
+  const executeToggleConnection = async (conn: AiConnectionResponse) => {
     if (disabled) return;
     setTogglingId(conn.id);
     try {
@@ -94,11 +97,21 @@ export function AiConnectionsSection({
         data: { isEnabled: !conn.isEnabled },
       });
       toast.success(t("settings.integrations.ai.connectionUpdated"));
+      setDisableTarget((prev) => (prev?.id === conn.id ? null : prev));
     } catch (err: unknown) {
       toast.error(getApiErrorMessage(err, t, "errors.GENERIC_ERROR"));
     } finally {
       setTogglingId(null);
     }
+  };
+
+  const handleToggleConnection = async (conn: AiConnectionResponse) => {
+    if (disabled) return;
+    if (conn.isEnabled) {
+      setDisableTarget(conn);
+      return;
+    }
+    await executeToggleConnection(conn);
   };
 
   const handleTestConnection = async (conn: AiConnectionResponse) => {
@@ -137,6 +150,9 @@ export function AiConnectionsSection({
 
   const referencingLabels = deleteTarget
     ? findReferencingRouteLabels(deleteTarget.id)
+    : [];
+  const disableReferencingLabels = disableTarget
+    ? findReferencingRouteLabels(disableTarget.id)
     : [];
 
   return (
@@ -361,6 +377,31 @@ export function AiConnectionsSection({
         cancelButtonLabel={t("common.cancel")}
         isLoading={deleteMutation.isPending}
         variant="danger"
+      />
+
+      <ConfirmDestructiveModal
+        isOpen={Boolean(disableTarget)}
+        onClose={() => setDisableTarget(null)}
+        onConfirm={() =>
+          disableTarget ? executeToggleConnection(disableTarget) : undefined
+        }
+        title={t("settings.integrations.ai.disableConnectionTitle")}
+        description={t("settings.integrations.ai.disableConnectionDesc", {
+          name: disableTarget?.name ?? "",
+        })}
+        notice={
+          disableReferencingLabels.length > 0
+            ? t("settings.integrations.ai.disableConnectionInUseWarning", {
+                routes: disableReferencingLabels.join(", "),
+              })
+            : undefined
+        }
+        confirmButtonLabel={t(
+          "settings.integrations.ai.disableConnectionAction",
+        )}
+        cancelButtonLabel={t("common.cancel")}
+        isLoading={Boolean(disableTarget) && togglingId === disableTarget?.id}
+        variant="warning"
       />
     </section>
   );

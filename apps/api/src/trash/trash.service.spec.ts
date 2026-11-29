@@ -1,0 +1,577 @@
+import { describe, expect, it, beforeEach, vi } from "vitest";
+import {
+  APP_ERROR_CODES,
+  AUDIT_ACTIONS,
+  AUDIT_RESOURCES,
+  SOFT_DELETE_RECOVERY_DAYS,
+  TRASH_ENTITY_TYPES,
+} from "@haihire/shared";
+import { TrashService } from "./trash.service";
+import {
+  createMockTable,
+  createMockPrismaService,
+  type MockTable,
+} from "../test/helpers/prisma-composer-mock";
+import type { PrismaService } from "../prisma/prisma.service";
+import type { PermissionResolverService } from "../auth/permission-resolver.service";
+import type { EventsService } from "../events/events.service";
+import type { OrganizationsAuditLogService } from "../organizations/services/organizations-audit-log.service";
+
+describe("TrashService", () => {
+  const daysAgo = (days: number) =>
+    new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+
+  let service: TrashService;
+  let orgTable: MockTable<Record<string, unknown>>;
+  let userTable: MockTable<Record<string, unknown>>;
+  let jobTable: MockTable<Record<string, unknown>>;
+  let candidateTable: MockTable<Record<string, unknown>>;
+  let applicationTable: MockTable<Record<string, unknown>>;
+  let interviewTable: MockTable<Record<string, unknown>>;
+  let trackingLinkTable: MockTable<Record<string, unknown>>;
+  let pipelineStageTable: MockTable<Record<string, unknown>>;
+  let mockPrisma: PrismaService;
+  let resolvePermission: ReturnType<typeof vi.fn>;
+  let emit: ReturnType<typeof vi.fn>;
+  let logOrg: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    orgTable = createMockTable([
+      {
+        id: "org-1",
+        name: "Acme Corp",
+        slug: "acme",
+        nameDisplayOrder: "FIRST_LAST",
+      },
+    ]);
+    userTable = createMockTable([
+      {
+        id: "user-admin",
+        firstName: "Alice",
+        lastName: "Nguyen",
+        email: "alice@acme.io",
+      },
+      {
+        id: "user-recruiter",
+        firstName: "Bob",
+        lastName: "Tran",
+        email: "bob@acme.io",
+      },
+    ]);
+    jobTable = createMockTable([
+      {
+        id: "job-active",
+        organizationId: "org-1",
+        title: "Backend Engineer",
+        department: "Engineering",
+        status: "PUBLISHED",
+        deletedAt: null,
+        deletedById: null,
+      },
+      {
+        id: "job-deleted-5d",
+        organizationId: "org-1",
+        title: "Frontend Engineer",
+        department: "Product",
+        status: "PUBLISHED",
+        deletedAt: daysAgo(5),
+        deletedById: "user-admin",
+      },
+      {
+        id: "job-expired-31d",
+        organizationId: "org-1",
+        title: "Expired Role",
+        department: "Ops",
+        status: "CLOSED",
+        deletedAt: daysAgo(SOFT_DELETE_RECOVERY_DAYS + 1),
+        deletedById: "user-admin",
+      },
+      {
+        id: "job-other-org",
+        organizationId: "org-other",
+        title: "Other Org Job",
+        department: "Sales",
+        status: "PUBLISHED",
+        deletedAt: daysAgo(2),
+        deletedById: "user-admin",
+      },
+    ]);
+    candidateTable = createMockTable([
+      {
+        id: "cand-active",
+        organizationId: "org-1",
+        firstName: "Minh",
+        lastName: "Le",
+        displayName: null,
+        email: "minh@example.com",
+        deletedAt: null,
+        deletedById: null,
+      },
+      {
+        id: "cand-deleted-2d",
+        organizationId: "org-1",
+        firstName: "Hoa",
+        lastName: "Pham",
+        displayName: null,
+        email: "hoa@example.com",
+        deletedAt: daysAgo(2),
+        deletedById: "user-recruiter",
+      },
+      {
+        id: "cand-dup-email",
+        organizationId: "org-1",
+        firstName: "Minh",
+        lastName: "Clone",
+        displayName: null,
+        email: "minh@example.com",
+        deletedAt: daysAgo(3),
+        deletedById: "user-admin",
+      },
+    ]);
+    applicationTable = createMockTable([
+      {
+        id: "app-active",
+        organizationId: "org-1",
+        jobId: "job-active",
+        candidateId: "cand-active",
+        stage: "SCREENING",
+        deletedAt: null,
+        deletedById: null,
+      },
+      {
+        id: "app-parent-deleted",
+        organizationId: "org-1",
+        jobId: "job-deleted-5d",
+        candidateId: "cand-active",
+        stage: "APPLIED",
+        deletedAt: daysAgo(4),
+        deletedById: "user-admin",
+      },
+      {
+        id: "app-orphan-ok",
+        organizationId: "org-1",
+        jobId: "job-active",
+        candidateId: "cand-deleted-2d",
+        stage: "OFFER",
+        deletedAt: daysAgo(1),
+        deletedById: "user-recruiter",
+      },
+      {
+        id: "app-dup",
+        organizationId: "org-1",
+        jobId: "job-active",
+        candidateId: "cand-active",
+        stage: "REJECTED",
+        deletedAt: daysAgo(2),
+        deletedById: "user-admin",
+      },
+    ]);
+    interviewTable = createMockTable([
+      {
+        id: "intv-parent-deleted",
+        organizationId: "org-1",
+        applicationId: "app-parent-deleted",
+        type: "TECHNICAL",
+        round: 2,
+        scheduledAt: new Date(),
+        deletedAt: daysAgo(3),
+        deletedById: "user-admin",
+      },
+      {
+        id: "intv-restorable",
+        organizationId: "org-1",
+        applicationId: "app-active",
+        type: "HR_SCREENING",
+        round: 1,
+        scheduledAt: new Date(),
+        deletedAt: daysAgo(29),
+        deletedById: "user-recruiter",
+      },
+    ]);
+    trackingLinkTable = createMockTable([
+      {
+        id: "link-deleted",
+        organizationId: "org-1",
+        name: "LinkedIn Q4",
+        source: "LINKEDIN",
+        token: "lnk-q4",
+        jobId: "job-active",
+        isActive: false,
+        deletedAt: daysAgo(6),
+        deletedById: "user-admin",
+      },
+      {
+        id: "link-blocked-job",
+        organizationId: "org-1",
+        name: "Blocked Link",
+        source: "INDEED",
+        token: "lnk-ind",
+        jobId: "job-deleted-5d",
+        isActive: false,
+        deletedAt: daysAgo(4),
+        deletedById: "user-admin",
+      },
+    ]);
+
+    pipelineStageTable = createMockTable([
+      {
+        id: "stage-1",
+        organizationId: "org-1",
+        jobId: "job-active",
+        name: "Technical",
+        category: "INTERVIEW",
+        orderIndex: 2,
+      },
+    ]);
+
+    mockPrisma = createMockPrismaService({
+      organization: orgTable,
+      user: userTable,
+      job: jobTable,
+      candidate: candidateTable,
+      application: applicationTable,
+      interview: interviewTable,
+      trackingLink: trackingLinkTable,
+      pipelineStage: pipelineStageTable,
+    });
+    resolvePermission = vi.fn().mockResolvedValue(true);
+    emit = vi.fn();
+    logOrg = vi.fn().mockResolvedValue({});
+
+    service = new TrashService(
+      mockPrisma,
+      { resolvePermission } as unknown as PermissionResolverService,
+      { emit } as unknown as EventsService,
+      { logOrg } as unknown as OrganizationsAuditLogService,
+    );
+  });
+
+  it("filters visible trash items by 30-day window, tenant, and deletedByName", async () => {
+    const res = await service.listTrash("org-1", "ADMIN", true);
+
+    expect(res.allowedTypes).toEqual([...TRASH_ENTITY_TYPES]);
+    expect(res.items.some((i) => i.id === "job-expired-31d")).toBe(false);
+    expect(res.items.some((i) => i.id === "job-other-org")).toBe(false);
+
+    const jobItem = res.items.find((i) => i.id === "job-deleted-5d");
+    expect(jobItem).toBeDefined();
+    expect(jobItem?.deletedByName).toBe("Alice Nguyen");
+    expect(jobItem?.daysRemaining).toBe(25);
+
+    const blockedApp = res.items.find((i) => i.id === "app-parent-deleted");
+    expect(blockedApp?.blockedByParent).toEqual({
+      type: "job",
+      id: "job-deleted-5d",
+      label: "Frontend Engineer",
+    });
+
+    const blockedIntv = res.items.find((i) => i.id === "intv-parent-deleted");
+    expect(blockedIntv?.blockedByParent?.type).toBe("application");
+
+    expect(res.counts.job).toBe(1);
+    expect(res.counts.candidate).toBe(2);
+    expect(res.counts.application).toBe(3);
+    expect(res.counts.interview).toBe(2);
+    expect(res.counts.tracking_link).toBe(2);
+  });
+
+  it("restricts trash types by RBAC *:delete permissions", async () => {
+    resolvePermission.mockImplementation(
+      async (_orgId: string, _role: string, perm: string) =>
+        perm === "job:delete" || perm === "candidate:delete",
+    );
+
+    const res = await service.listTrash("org-1", "RECRUITER", false);
+    expect(res.allowedTypes).toEqual(["job", "candidate"]);
+    expect(
+      res.items.every(
+        (i) => i.entityType === "job" || i.entityType === "candidate",
+      ),
+    ).toBe(true);
+
+    await expect(
+      service.restoreItem(
+        "org-1",
+        "user-recruiter",
+        "RECRUITER",
+        false,
+        "interview",
+        "intv-restorable",
+      ),
+    ).rejects.toMatchObject({ code: APP_ERROR_CODES.FORBIDDEN });
+  });
+
+  it("enforces 30-day recovery deadline on restoreItem", async () => {
+    await expect(
+      service.restoreItem(
+        "org-1",
+        "user-admin",
+        "ADMIN",
+        true,
+        "job",
+        "job-expired-31d",
+      ),
+    ).rejects.toMatchObject({ code: APP_ERROR_CODES.RECOVERY_WINDOW_EXPIRED });
+
+    // Day 29 item succeeds
+    const res = await service.restoreItem(
+      "org-1",
+      "user-admin",
+      "ADMIN",
+      true,
+      "interview",
+      "intv-restorable",
+    );
+    expect(res).toEqual({
+      success: true,
+      entityType: "interview",
+      id: "intv-restorable",
+    });
+    expect(logOrg).toHaveBeenCalledWith(
+      "org-1",
+      "user-admin",
+      AUDIT_ACTIONS.INTERVIEW_RESTORED,
+      AUDIT_RESOURCES.INTERVIEW,
+      expect.any(Object),
+      expect.anything(),
+      expect.any(Object),
+    );
+  });
+
+  it("rejects child restore when parent entity is still soft-deleted", async () => {
+    await expect(
+      service.restoreItem(
+        "org-1",
+        "user-admin",
+        "ADMIN",
+        true,
+        "application",
+        "app-parent-deleted",
+      ),
+    ).rejects.toMatchObject({ code: APP_ERROR_CODES.RESTORE_PARENT_DELETED });
+
+    await expect(
+      service.restoreItem(
+        "org-1",
+        "user-admin",
+        "ADMIN",
+        true,
+        "interview",
+        "intv-parent-deleted",
+      ),
+    ).rejects.toMatchObject({ code: APP_ERROR_CODES.RESTORE_PARENT_DELETED });
+
+    await expect(
+      service.restoreItem(
+        "org-1",
+        "user-admin",
+        "ADMIN",
+        true,
+        "tracking_link",
+        "link-blocked-job",
+      ),
+    ).rejects.toMatchObject({ code: APP_ERROR_CODES.RESTORE_PARENT_DELETED });
+  });
+
+  it("keeps previously-deleted child apps untouched when parent job is restored", async () => {
+    // Also add an active application attached to job-deleted-5d (never soft-deleted itself)
+    await applicationTable.create({
+      id: "app-child-active",
+      organizationId: "org-1",
+      jobId: "job-deleted-5d",
+      candidateId: "cand-active",
+      stage: "APPLIED",
+      deletedAt: null,
+    });
+
+    const prevChildBefore = applicationTable.store.find(
+      (a) => a.id === "app-parent-deleted",
+    );
+    const prevDeletedAt = prevChildBefore?.deletedAt;
+    const prevDeletedById = prevChildBefore?.deletedById;
+
+    await service.restoreItem(
+      "org-1",
+      "user-admin",
+      "ADMIN",
+      true,
+      "job",
+      "job-deleted-5d",
+    );
+
+    const restoredJob = jobTable.store.find((j) => j.id === "job-deleted-5d");
+    const activeChild = applicationTable.store.find(
+      (a) => a.id === "app-child-active",
+    );
+    const prevDeletedChild = applicationTable.store.find(
+      (a) => a.id === "app-parent-deleted",
+    );
+
+    expect(restoredJob?.deletedAt).toBeNull();
+    expect(activeChild?.deletedAt).toBeNull();
+    expect(prevDeletedChild?.deletedAt).toBe(prevDeletedAt);
+    expect(prevDeletedChild?.deletedById).toBe(prevDeletedById);
+  });
+
+  it("throws 409 conflicts on duplicate active email or application pair on restore", async () => {
+    await expect(
+      service.restoreItem(
+        "org-1",
+        "user-admin",
+        "ADMIN",
+        true,
+        "candidate",
+        "cand-dup-email",
+      ),
+    ).rejects.toMatchObject({ code: APP_ERROR_CODES.RESTORE_CONFLICT_EMAIL });
+
+    await expect(
+      service.restoreItem(
+        "org-1",
+        "user-admin",
+        "ADMIN",
+        true,
+        "application",
+        "app-dup",
+      ),
+    ).rejects.toMatchObject({
+      code: APP_ERROR_CODES.RESTORE_CONFLICT_APPLICATION,
+    });
+  });
+
+  it("preserves prior tracking link isActive flag on restore and logs audit action", async () => {
+    const res = await service.restoreItem(
+      "org-1",
+      "user-admin",
+      "ADMIN",
+      true,
+      "tracking_link",
+      "link-deleted",
+    );
+    expect(res.success).toBe(true);
+    const link = trackingLinkTable.store.find((l) => l.id === "link-deleted");
+    expect(link?.deletedAt).toBeNull();
+    expect(link?.deletedById).toBeNull();
+    // link-deleted was created with isActive: false -> must remain false on restore
+    expect(link?.isActive).toBe(false);
+    expect(logOrg).toHaveBeenCalledWith(
+      "org-1",
+      "user-admin",
+      AUDIT_ACTIONS.SOURCING_LINK_RESTORED,
+      AUDIT_RESOURCES.SOURCING_LINK,
+      expect.any(Object),
+      expect.anything(),
+      expect.objectContaining({ targetId: "link-deleted" }),
+    );
+  });
+
+  it("resyncs Application.stage from current pipelineStage.category when restoring a trashed application", async () => {
+    await applicationTable.create({
+      id: "app-stale-stage",
+      organizationId: "org-1",
+      jobId: "job-active",
+      candidateId: "cand-deleted-2d",
+      stage: "SCREENING",
+      stageId: "stage-1",
+      deletedAt: daysAgo(2),
+      deletedById: "user-admin",
+    });
+    // Ensure candidate parent is active
+    const cand = candidateTable.store.find((c) => c.id === "cand-deleted-2d");
+    if (cand) cand.deletedAt = null;
+
+    await service.restoreItem(
+      "org-1",
+      "user-admin",
+      "ADMIN",
+      true,
+      "application",
+      "app-stale-stage",
+    );
+
+    const restored = applicationTable.store.find(
+      (a) => a.id === "app-stale-stage",
+    );
+    expect(restored?.deletedAt).toBeNull();
+    expect(restored?.stage).toBe("INTERVIEW");
+  });
+
+  it("locks pipeline stage with FOR SHARE via $queryRaw when available during application restore", async () => {
+    await applicationTable.create({
+      id: "app-locked-stage",
+      organizationId: "org-1",
+      jobId: "job-active",
+      candidateId: "cand-deleted-2d",
+      stage: "SCREENING",
+      stageId: "stage-1",
+      deletedAt: daysAgo(2),
+      deletedById: "user-admin",
+    });
+    const cand = candidateTable.store.find((c) => c.id === "cand-deleted-2d");
+    if (cand) cand.deletedAt = null;
+
+    const queryRawMock = vi.fn().mockResolvedValue([{ category: "OFFER" }]);
+    (mockPrisma as unknown as { $queryRaw?: unknown }).$queryRaw = queryRawMock;
+
+    await service.restoreItem(
+      "org-1",
+      "user-admin",
+      "ADMIN",
+      true,
+      "application",
+      "app-locked-stage",
+    );
+
+    expect(queryRawMock).toHaveBeenCalledTimes(1);
+    const sqlArg = queryRawMock.mock.calls[0]?.[0] as {
+      strings?: readonly string[];
+      values?: unknown[];
+    };
+    const sqlText = sqlArg?.strings?.join(" ") ?? "";
+    expect(sqlText).toContain('"pipeline_stage"');
+    expect(sqlText).toContain("FOR SHARE");
+    expect(sqlArg?.values).toContain("stage-1");
+    expect(sqlArg?.values).toContain("org-1");
+
+    const restored = applicationTable.store.find(
+      (a) => a.id === "app-locked-stage",
+    );
+    expect(restored?.deletedAt).toBeNull();
+    expect(restored?.stage).toBe("OFFER");
+  });
+
+  it("rejects stale restore snapshot without emitting events or audit logs", async () => {
+    const origFindFirst = jobTable.findFirst;
+    const newerDeletedAt = new Date();
+    jobTable.findFirst = vi.fn().mockImplementationOnce(async (args) => {
+      const snapshot = await origFindFirst(args);
+      // Concurrent commit advances deletedAt before restore transaction runs
+      const row = jobTable.store.find((j) => j.id === "job-deleted-5d");
+      if (row) {
+        row.deletedAt = newerDeletedAt;
+      }
+      return snapshot;
+    });
+    emit.mockClear();
+    logOrg.mockClear();
+
+    await expect(
+      service.restoreItem(
+        "org-1",
+        "user-admin",
+        "ADMIN",
+        true,
+        "job",
+        "job-deleted-5d",
+      ),
+    ).rejects.toMatchObject({ code: APP_ERROR_CODES.JOB_NOT_FOUND });
+
+    const jobAfter = jobTable.store.find((j) => j.id === "job-deleted-5d");
+    expect((jobAfter?.deletedAt as Date | undefined)?.getTime()).toBe(
+      newerDeletedAt.getTime(),
+    );
+    expect(emit).not.toHaveBeenCalled();
+    expect(logOrg).not.toHaveBeenCalled();
+    jobTable.findFirst = origFindFirst;
+  });
+});

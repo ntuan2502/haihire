@@ -1,7 +1,8 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { OrganizationsAuditLogService } from "./organizations-audit-log.service";
 import { createMockPrismaService } from "../../test/helpers/prisma-composer-mock";
 import { correlationStorage } from "../../common/middleware/correlation-id.middleware";
+import type { PrismaService } from "../../prisma/prisma.service";
 
 describe("OrganizationsAuditLogService", () => {
   let service: OrganizationsAuditLogService;
@@ -160,6 +161,32 @@ describe("OrganizationsAuditLogService", () => {
       expect(result.action).toBe("ORG_DELETED");
       expect(result.metadata).toMatchObject({ organizationName: "Acme Corp" });
       expect(mockPlatformLogs).toHaveLength(1);
+    });
+
+    it("delegates to the provided transaction client when tx is passed", async () => {
+      const txCreate = vi.fn().mockResolvedValue({
+        id: "tx-log-1",
+        organizationId: "org-tx",
+        actorId: "user-admin",
+        action: "ORG_RESTORED",
+        resource: "ORGANIZATION",
+      });
+      const fakeTx = {
+        platformAuditLog: { create: txCreate },
+      } as unknown as PrismaService;
+
+      const result = await service.logPlatform(
+        "org-tx",
+        "user-admin",
+        "ORG_RESTORED",
+        "ORGANIZATION",
+        { organizationName: "Acme Corp" },
+        fakeTx,
+      );
+
+      expect(txCreate).toHaveBeenCalledTimes(1);
+      expect(result.id).toBe("tx-log-1");
+      expect(mockPlatformLogs).toHaveLength(0);
     });
   });
 

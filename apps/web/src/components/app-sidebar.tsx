@@ -51,6 +51,17 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const canManageIntegrations = useHasPermission(
     "settings:manage_integrations",
   );
+  const canDeleteJobs = useHasPermission("job:delete");
+  const canDeleteCandidates = useHasPermission("candidate:delete");
+  const canDeleteApplications = useHasPermission("application:delete");
+  const canDeleteInterviews = useHasPermission("interview:delete");
+  const canDeleteSourcing = useHasPermission("sourcing:delete");
+  const canAccessTrash =
+    canDeleteJobs ||
+    canDeleteCandidates ||
+    canDeleteApplications ||
+    canDeleteInterviews ||
+    canDeleteSourcing;
 
   const settingsItems: NavMainSubItem[] = [
     ...(canViewGeneral
@@ -116,6 +127,16 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             title: t("settings.tabs.integrations"),
             url: "/settings/integrations",
             isActive: isPathMatch(pathname, "/settings/integrations"),
+          },
+        ]
+      : []),
+    ...(canAccessTrash
+      ? [
+          {
+            id: "trash",
+            title: t("settings.tabs.trash"),
+            url: "/settings/trash",
+            isActive: isPathMatch(pathname, "/settings/trash"),
           },
         ]
       : []),

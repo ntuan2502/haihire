@@ -63,6 +63,7 @@ export function CandidateDetailView() {
     try {
       setIsDeletingCandidate(true);
       await deleteCandidateMutation.mutateAsync(state.candidate.id);
+      toast.success(t("candidates.deleteSuccessToast"));
       setIsDeleteModalOpen(false);
       router.push("/candidates");
     } catch (err) {
@@ -94,10 +95,12 @@ export function CandidateDetailView() {
 
       if (targetId && typeof targetId === "string") {
         await deleteInterviewMutation.mutateAsync(targetId);
+        toast.success(t("interviews.deleteSuccessToast"));
       }
     } catch (err) {
       console.error("Failed to cancel interview:", err);
       toast.error(getApiErrorMessage(err, t));
+      throw err;
     }
   };
 

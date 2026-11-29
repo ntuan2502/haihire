@@ -20,7 +20,11 @@ import {
   type MemberModalTarget,
 } from "@/components/settings/members";
 import { useMembersAccess } from "@/components/settings/members/use-members-access";
-import { LoadingSpinner, StatusState } from "@/components/shared";
+import {
+  ConfirmDestructiveModal,
+  LoadingSpinner,
+  StatusState,
+} from "@/components/shared";
 
 export default function MembersSettingsPage() {
   const { t } = useI18n();
@@ -53,13 +57,20 @@ export default function MembersSettingsPage() {
   const [memberToRemove, setMemberToRemove] =
     useState<MemberModalTarget | null>(null);
   const [isRemoveModalOpen, setIsRemoveModalOpen] = useState(false);
+  const [pendingRoleChange, setPendingRoleChange] = useState<{
+    memberId: string;
+    memberName: string;
+    oldRole: Role;
+    newRole: Role;
+  } | null>(null);
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
 
-  const handleRoleChange = async (memberId: string, newRole: Role) => {
+  const executeRoleChange = async (memberId: string, newRole: Role) => {
     try {
       setActionLoadingId(memberId);
       await updateMemberRoleMutation.mutateAsync({ memberId, role: newRole });
       toast.success(t("members.updateRoleSuccess"));
+      setPendingRoleChange(null);
       refetchMembers?.();
     } catch (err) {
       console.error(err);
@@ -154,6 +165,17 @@ export default function MembersSettingsPage() {
     return [];
   }, [members, user, localization]);
 
+  const handleRoleChange = (memberId: string, newRole: Role) => {
+    const target = combinedMembers.find((m) => m.id === memberId);
+    if (!target || target.role === newRole) return;
+    setPendingRoleChange({
+      memberId,
+      memberName: target.name,
+      oldRole: target.role,
+      newRole,
+    });
+  };
+
   if (!canManageMembers) {
     return (
       <StatusState
@@ -208,6 +230,36 @@ export default function MembersSettingsPage() {
         onClose={() => setIsTransferModalOpen(false)}
         onConfirm={handleConfirmTransferOwnership}
         isLoading={actionLoadingId === memberToTransfer?.id}
+      />
+
+      <ConfirmDestructiveModal
+        isOpen={Boolean(pendingRoleChange)}
+        onClose={() => setPendingRoleChange(null)}
+        onConfirm={() =>
+          pendingRoleChange
+            ? executeRoleChange(
+                pendingRoleChange.memberId,
+                pendingRoleChange.newRole,
+              )
+            : undefined
+        }
+        title={t("members.changeRoleConfirmTitle")}
+        description={
+          pendingRoleChange
+            ? t("members.changeRoleConfirmDesc", {
+                name: pendingRoleChange.memberName,
+                oldRole: getRoleLabel(pendingRoleChange.oldRole),
+                newRole: getRoleLabel(pendingRoleChange.newRole),
+              })
+            : ""
+        }
+        confirmButtonLabel={t("members.changeRoleConfirmAction")}
+        cancelButtonLabel={t("common.cancel")}
+        isLoading={
+          Boolean(pendingRoleChange) &&
+          actionLoadingId === pendingRoleChange?.memberId
+        }
+        variant="warning"
       />
     </div>
   );

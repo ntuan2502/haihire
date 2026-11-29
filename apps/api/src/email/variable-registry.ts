@@ -1,3 +1,5 @@
+import { formatSalaryRangeDisplay } from "@haihire/shared";
+
 export interface VariableDescriptor {
   key: string;
   label: string;
@@ -178,8 +180,9 @@ export function buildDynamicEmailContext(
       context["job.location"] = source.job.location;
     }
     if (source.job.salaryRange) {
-      context["job_salary"] = source.job.salaryRange;
-      context["job.salary"] = source.job.salaryRange;
+      const formattedSalary = formatSalaryRangeDisplay(source.job.salaryRange);
+      context["job_salary"] = formattedSalary;
+      context["job.salary"] = formattedSalary;
     }
   }
 

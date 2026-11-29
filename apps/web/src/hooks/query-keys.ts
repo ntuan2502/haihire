@@ -70,6 +70,12 @@ export const queryKeys = {
       ? (["organization", "my", { orgId }] as const)
       : (["organization", "my"] as const),
   myOrgs: () => ["organization", "my-all"] as const,
+  deletedOrgs: (userId?: string | null) =>
+    userId !== undefined
+      ? (["organization", "deleted", { userId }] as const)
+      : (["organization", "deleted"] as const),
+  trash: (orgId?: string | null, type?: string) =>
+    ["trash", { orgId: orgId ?? null, ...(type ? { type } : {}) }] as const,
   orgMembers: (orgId?: string | null) =>
     orgId !== undefined
       ? (["organization", "members", { orgId }] as const)

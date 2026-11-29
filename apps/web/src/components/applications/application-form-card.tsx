@@ -53,6 +53,20 @@ function formatFileSizeLabel(size: number): string {
   return `${Math.max(1, Math.round(size / 1024))} KB`;
 }
 
+function formatRawNumericAnswer(value: number): string {
+  const raw = String(value);
+  if (/[eE]/.test(raw)) {
+    return raw;
+  }
+  const isNegative = raw.startsWith("-");
+  const unsigned = isNegative ? raw.slice(1) : raw;
+  const dotIdx = unsigned.indexOf(".");
+  const intPart = dotIdx >= 0 ? unsigned.slice(0, dotIdx) : unsigned;
+  const fracPart = dotIdx >= 0 ? unsigned.slice(dotIdx) : "";
+  const groupedInt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return `${isNegative ? "-" : ""}${groupedInt}${fracPart}`;
+}
+
 function buildCompactPreviewText(
   rawAnswer: unknown,
   t: (key: string) => string,
@@ -64,7 +78,7 @@ function buildCompactPreviewText(
     return rawAnswer ? t("common.yes") : t("common.no");
   }
   if (typeof rawAnswer === "number" && Number.isFinite(rawAnswer)) {
-    return String(rawAnswer);
+    return formatRawNumericAnswer(rawAnswer);
   }
   if (Array.isArray(rawAnswer)) {
     return rawAnswer.length > 0

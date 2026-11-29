@@ -113,7 +113,7 @@ function JobsPageContent() {
     if (!jobToDelete) return;
     try {
       await deleteJobMutation.mutateAsync(jobToDelete.id);
-      toast.success(t("common.delete"));
+      toast.success(t("jobs.deleteSuccessToast"));
       setIsDeleteModalOpen(false);
     } catch (err) {
       console.error("Failed to delete job:", err);

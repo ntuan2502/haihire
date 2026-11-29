@@ -106,7 +106,7 @@ export class OrganizationsMembersService {
     }
     if (typeof client.organization?.findFirst === "function") {
       const ownedOrg = await client.organization.findFirst({
-        where: { ownerId: userId },
+        where: { ownerId: userId, deletedAt: null },
         orderBy: getPreferredOwnedOrgOrderBy(),
         select: { id: true },
       });
@@ -126,7 +126,7 @@ export class OrganizationsMembersService {
         select: { organizationId: true },
       });
       const ownedOrg = await this.prisma.organization.findFirst({
-        where: { ownerId: userId },
+        where: { ownerId: userId, deletedAt: null },
         orderBy: getPreferredOwnedOrgOrderBy(),
         select: { id: true },
       });
@@ -138,7 +138,7 @@ export class OrganizationsMembersService {
     }
 
     const org = await this.prisma.organization.findFirst({
-      where: { id: currentOrgId },
+      where: { id: currentOrgId, deletedAt: null },
       select: {
         id: true,
         ownerId: true,
@@ -247,12 +247,18 @@ export class OrganizationsMembersService {
 
     const targetOrgId = resolved.orgId;
     const org = await this.prisma.organization.findFirst({
-      where: { id: targetOrgId },
+      where: { id: targetOrgId, deletedAt: null },
       select: {
         id: true,
         ownerId: true,
       },
     });
+    if (!org) {
+      throw new AppNotFoundException(
+        APP_ERROR_CODES.ORG_NOT_FOUND,
+        "Organization not found",
+      );
+    }
 
     const callerMembership =
       typeof this.prisma.organizationMember?.findFirst === "function"
@@ -430,7 +436,7 @@ export class OrganizationsMembersService {
 
       const targetOrgId = resolved.orgId;
       const org = await tx.organization.findFirst({
-        where: { id: targetOrgId },
+        where: { id: targetOrgId, deletedAt: null },
         select: {
           id: true,
           ownerId: true,
@@ -592,7 +598,7 @@ export class OrganizationsMembersService {
 
       const targetOrgId = resolved.orgId;
       const org = await tx.organization.findFirst({
-        where: { id: targetOrgId },
+        where: { id: targetOrgId, deletedAt: null },
         select: {
           id: true,
           ownerId: true,

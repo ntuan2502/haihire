@@ -1,10 +1,15 @@
 import {
   EXPERIENCE_LEVEL_ORDER,
   JOB_TYPE_ORDER,
+  SALARY_PERIOD_ORDER,
   WORKPLACE_TYPE_ORDER,
+  formatSalaryDescriptor,
+  parseSalaryDescriptor,
   toDateOnlyString,
   type OrgLanguage,
   type OrganizationLocalizationSettings,
+  type SalaryInput,
+  type SalaryPeriod,
 } from "@haihire/shared";
 import { formatDate } from "@/lib/utils";
 import type { JobType, WorkplaceType, ExperienceLevel } from "@/types";
@@ -39,6 +44,18 @@ const EXPERIENCE_LEVEL_KEYS: Record<ExperienceLevel, string> = {
   MANAGER: "jobs.experience.manager",
   DIRECTOR: "jobs.experience.director",
   EXECUTIVE: "jobs.experience.executive",
+};
+
+const SALARY_PERIOD_KEYS: Record<SalaryPeriod, string> = {
+  YEAR: "jobs.salary.perYear",
+  MONTH: "jobs.salary.perMonth",
+  HOUR: "jobs.salary.perHour",
+};
+
+const SALARY_PERIOD_OPTION_KEYS: Record<SalaryPeriod, string> = {
+  YEAR: "jobs.wizard.periods.year",
+  MONTH: "jobs.wizard.periods.month",
+  HOUR: "jobs.wizard.periods.hour",
 };
 
 /**
@@ -96,6 +113,35 @@ export function getWorkplaceOptions(t: (key: string) => string) {
     value,
     label: getWorkplaceLabel(value, t),
   }));
+}
+
+export function getSalaryPeriodOptions(t: (key: string) => string) {
+  return SALARY_PERIOD_ORDER.map((value) => ({
+    value,
+    label: t(SALARY_PERIOD_OPTION_KEYS[value]),
+  }));
+}
+
+/**
+ * Formats a job compensation descriptor into a localized display string via
+ * table-driven i18n keys, scaling across locales without per-language branches.
+ */
+export function formatLocalizedSalary(
+  input: SalaryInput | string | null | undefined,
+  t: (key: string, params?: Record<string, string | number>) => string,
+): string {
+  const descriptor = parseSalaryDescriptor(input);
+  if (!descriptor) return "";
+  return formatSalaryDescriptor(descriptor, {
+    negotiable: t("jobs.salary.negotiable"),
+    periods: {
+      YEAR: t(SALARY_PERIOD_KEYS.YEAR),
+      MONTH: t(SALARY_PERIOD_KEYS.MONTH),
+      HOUR: t(SALARY_PERIOD_KEYS.HOUR),
+    },
+    withPeriod: (amount, period) =>
+      t("jobs.salary.withPeriod", { amount, period }),
+  });
 }
 
 export function formatDateOnlyForInput(value?: string | Date | null): string {

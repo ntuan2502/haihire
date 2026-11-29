@@ -12,6 +12,7 @@ import { useAuth } from "@/context/auth-context";
 import { useLocalization } from "@/components/providers/localization-provider";
 import { useI18n } from "@/i18n";
 import { getApiErrorMessage } from "@/lib/api-error";
+import { toast } from "@/lib/toast";
 import { useSubmitScorecardMutation } from "@/hooks/use-queries";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import { formatDate, formatTime, getCandidateDisplayName } from "@/lib/utils";
@@ -117,6 +118,7 @@ export function InterviewScorecardModal({
         scorecard: scorecardData,
       });
 
+      toast.success(t("interviews.scorecardSaveSuccessToast"));
       onSaved?.();
       onClose();
     } catch (err: unknown) {

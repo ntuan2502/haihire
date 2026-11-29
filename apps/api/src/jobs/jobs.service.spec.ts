@@ -30,7 +30,10 @@ describe("JobsService - Multi-Tenant Job Management", () => {
     applicationDeadline?: Date | null;
     startDate?: Date | null;
     openings?: number;
-    salaryRange: string;
+    salaryRange: string | null;
+    salaryMin?: number | null;
+    salaryMax?: number | null;
+    salaryNegotiable?: boolean;
     status: string;
     organizationId: string;
     createdById?: string | null;
@@ -256,6 +259,47 @@ describe("JobsService - Multi-Tenant Job Management", () => {
 
       expect(updated?.title).toBe("Lead Full-Stack Engineer");
       expect(updated?.status).toBe(JobStatus.CLOSED);
+    });
+
+    it("preserves salaryNegotiable when partial salary update only sets omitted/null fields on negotiable job", async () => {
+      mockJobs.push({
+        id: "job-negotiable",
+        title: "Staff Designer",
+        department: "Design",
+        location: "Hanoi",
+        type: "FULL_TIME",
+        description: "Lead design",
+        salaryRange: null,
+        salaryMin: null,
+        salaryMax: null,
+        salaryNegotiable: true,
+        status: "PUBLISHED",
+        organizationId: "org-1",
+        createdById: "usr-1",
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+
+      const preserved = await service.update(
+        "job-negotiable",
+        { salaryMax: null },
+        "org-1",
+      );
+      expect(preserved?.salaryNegotiable).toBe(true);
+
+      const cleared = await service.update(
+        "job-negotiable",
+        { salaryMin: 2000 },
+        "org-1",
+      );
+      expect(cleared?.salaryNegotiable).toBe(false);
+
+      const stillNumeric = await service.update(
+        "job-negotiable",
+        { salaryMax: null },
+        "org-1",
+      );
+      expect(stillNumeric?.salaryNegotiable).toBe(false);
     });
 
     it("should reject creating a job for another organization", async () => {
@@ -809,6 +853,27 @@ describe("JobsService - Multi-Tenant Job Management", () => {
           "org-1",
         ),
       ).rejects.toThrow();
+    });
+
+    it("hides published jobs and companies from careers directory & public detail when organization is soft-deleted", async () => {
+      await (
+        mockPrismaService as {
+          organization: {
+            update: (args: unknown) => Promise<unknown>;
+          };
+        }
+      ).organization.update({
+        where: { id: "org-2" },
+        data: { deletedAt: new Date(), deletedById: "usr-2" },
+      });
+
+      const publicList = await service.listPaginated({ status: "PUBLISHED" });
+      expect(publicList.data.map((j) => j.id)).toEqual(["job-1"]);
+      expect(publicList.data.some((j) => j.organization?.id === "org-2")).toBe(
+        false,
+      );
+
+      await expect(service.findOne("job-3", undefined, true)).rejects.toThrow();
     });
   });
 });

@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { extractPlainTextFromHtml } from "@haihire/shared";
 import { ArrowLeft, Loader2, Plus, Settings, Sparkles } from "lucide-react";
+import { ConfirmDestructiveModal } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import {
   useAiStatusQuery,
@@ -87,13 +88,15 @@ export function WizardStepScoring({
     "settings:manage_integrations",
   );
   const generateMutation = useGenerateScoringCriteriaMutation();
+  const [isReplaceConfirmOpen, setIsReplaceConfirmOpen] = useState(false);
+  const [isClearConfirmOpen, setIsClearConfirmOpen] = useState(false);
 
   const totalWeight = useMemo(
     () => criteria.reduce((sum, c) => sum + Math.max(0, c.weight), 0),
     [criteria],
   );
 
-  const handleGenerateWithAi = async () => {
+  const executeGenerateWithAi = async () => {
     const plainDesc = extractPlainTextFromHtml(description);
     if (!jobTitle.trim() || !plainDesc) {
       toast.error(t("jobs.wizard.aiMissingJobDetails"));
@@ -112,9 +115,24 @@ export function WizardStepScoring({
         existingTitles: [],
       });
       onReplaceCriteria(res.criteria);
+      toast.success(t("jobs.wizard.aiScoringGeneratedSuccess"));
+      setIsReplaceConfirmOpen(false);
     } catch (err: unknown) {
       toast.error(getApiErrorMessage(err, t, "errors.GENERIC_ERROR"));
     }
+  };
+
+  const handleGenerateWithAi = async () => {
+    const plainDesc = extractPlainTextFromHtml(description);
+    if (!jobTitle.trim() || !plainDesc) {
+      toast.error(t("jobs.wizard.aiMissingJobDetails"));
+      return;
+    }
+    if (criteria.length > 0) {
+      setIsReplaceConfirmOpen(true);
+      return;
+    }
+    await executeGenerateWithAi();
   };
 
   return (
@@ -197,7 +215,7 @@ export function WizardStepScoring({
           {criteria.length > 0 && (
             <button
               type="button"
-              onClick={onClearCriteria}
+              onClick={() => setIsClearConfirmOpen(true)}
               className="text-xs font-medium text-destructive hover:underline cursor-pointer"
             >
               {t("jobs.wizard.clearAllCriteria")}
@@ -336,6 +354,34 @@ export function WizardStepScoring({
           </Button>
         </div>
       </div>
+
+      <ConfirmDestructiveModal
+        isOpen={isReplaceConfirmOpen}
+        onClose={() => setIsReplaceConfirmOpen(false)}
+        onConfirm={executeGenerateWithAi}
+        title={t("jobs.wizard.aiScoringReplaceTitle")}
+        description={t("jobs.wizard.aiScoringReplaceDesc")}
+        confirmButtonLabel={t("jobs.wizard.aiScoringReplaceAction")}
+        cancelButtonLabel={t("common.cancel")}
+        isLoading={generateMutation.isPending}
+        variant="warning"
+      />
+
+      <ConfirmDestructiveModal
+        isOpen={isClearConfirmOpen}
+        onClose={() => setIsClearConfirmOpen(false)}
+        onConfirm={() => {
+          onClearCriteria();
+          setIsClearConfirmOpen(false);
+        }}
+        title={t("jobs.wizard.clearCriteriaConfirmTitle")}
+        description={t("jobs.wizard.clearCriteriaConfirmDesc", {
+          count: criteria.length,
+        })}
+        confirmButtonLabel={t("jobs.wizard.clearCriteriaConfirmAction")}
+        cancelButtonLabel={t("common.cancel")}
+        variant="warning"
+      />
     </div>
   );
 }

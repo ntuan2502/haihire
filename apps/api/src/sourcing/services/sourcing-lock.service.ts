@@ -137,7 +137,11 @@ export class SourcingLockService {
 
         await runInTransaction(this.prisma, async (tx) => {
           const link = await tx.trackingLink.findFirst({
-            where: { token, deletedAt: null },
+            where: {
+              token,
+              deletedAt: null,
+              organization: { deletedAt: null },
+            },
             select: {
               id: true,
               organizationId: true,

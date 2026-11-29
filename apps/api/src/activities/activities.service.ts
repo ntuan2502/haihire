@@ -71,6 +71,7 @@ export class ActivitiesService {
             id: dto.applicationId,
             candidateId: dto.candidateId,
             organizationId: dto.organizationId,
+            deletedAt: null,
           },
           select: { id: true, organizationId: true },
         });

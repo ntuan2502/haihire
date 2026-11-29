@@ -9,7 +9,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { OrganizationLogo } from "@/components/shared/organization-logo";
-import { getJobTypeLabel } from "@/lib/jobs";
+import { formatLocalizedSalary, getJobTypeLabel } from "@/lib/jobs";
 import { slugify } from "@/lib/utils";
 import type { Job } from "@/types";
 import { useI18n } from "@/i18n";
@@ -45,6 +45,7 @@ export function CareersDirectoryJobs({ jobs }: CareersDirectoryJobsProps) {
         const orgSlug =
           job.organization?.slug ||
           (job.organization?.name ? slugify(job.organization.name) : "company");
+        const displaySalary = formatLocalizedSalary(job, t);
 
         return (
           <div
@@ -81,10 +82,10 @@ export function CareersDirectoryJobs({ jobs }: CareersDirectoryJobsProps) {
                   <MapPin className="h-3.5 w-3.5 text-muted-foreground shrink-0 stroke-[1.5]" />
                   <span>{job.location}</span>
                 </span>
-                {job.salaryRange && (
+                {displaySalary && (
                   <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-medium font-mono tabular-nums">
                     <DollarSign className="h-3.5 w-3.5 shrink-0 stroke-[1.5]" />
-                    <span>{job.salaryRange}</span>
+                    <span className="break-words">{displaySalary}</span>
                   </span>
                 )}
                 <span className="flex items-center gap-1">

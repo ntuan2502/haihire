@@ -14,7 +14,11 @@ function setup(website: boolean, email: boolean, allowed = true) {
     organizationMember: {
       findUnique: vi.fn().mockResolvedValue({ role: Role.RECRUITER }),
     },
-    organization: { findFirst: vi.fn().mockResolvedValue(null) },
+    organization: {
+      findFirst: vi
+        .fn()
+        .mockResolvedValue({ id: "org-1", ownerId: "user-owner" }),
+    },
     user: {
       findUnique: vi.fn().mockResolvedValue({ email: "member@example.com" }),
     },
@@ -130,5 +134,14 @@ describe("NotificationsService", () => {
     );
     expect(add.mock.calls[0][2].jobId).toBe(add.mock.calls[1][2].jobId);
     expect(add.mock.calls[0][2].jobId).not.toBe(add.mock.calls[2][2].jobId);
+  });
+
+  it("skips delivery when the organization is soft-deleted", async () => {
+    const { service, tx, create, add, emit } = setup(true, true);
+    tx.organization.findFirst = vi.fn().mockResolvedValue(null);
+    await service.publish("org-1", "user-1", "interviewScheduled", "intv-1");
+    expect(create).not.toHaveBeenCalled();
+    expect(add).not.toHaveBeenCalled();
+    expect(emit).not.toHaveBeenCalled();
   });
 });

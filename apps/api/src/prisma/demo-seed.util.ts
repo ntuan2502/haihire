@@ -33,13 +33,13 @@ export async function ensureDefaultDemoAccounts(
   const demoOrgSlug = "demo-1";
   const demoOrgName = "Demo 1";
 
-  const existingOrg = prisma.organization.findUnique
-    ? await prisma.organization.findUnique({
-        where: { slug: demoOrgSlug },
+  const existingOrg = prisma.organization.findFirst
+    ? await prisma.organization.findFirst({
+        where: { slug: demoOrgSlug, deletedAt: null },
         select: { id: true },
       })
-    : prisma.organization.findFirst
-      ? await prisma.organization.findFirst({
+    : prisma.organization.findUnique
+      ? await prisma.organization.findUnique({
           where: { slug: demoOrgSlug },
           select: { id: true },
         })
@@ -69,7 +69,7 @@ export async function ensureDefaultDemoAccounts(
   });
 
   await prisma.organization.upsert({
-    where: existingOrg ? { id: existingOrg.id } : { slug: demoOrgSlug },
+    where: { id: adminOrgId },
     create: {
       id: adminOrgId,
       name: demoOrgName,
@@ -81,6 +81,8 @@ export async function ensureDefaultDemoAccounts(
       name: demoOrgName,
       slug: demoOrgSlug,
       ownerId: adminUser.id,
+      deletedAt: null,
+      deletedById: null,
       updatedAt: toInstant(),
     },
   });

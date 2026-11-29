@@ -58,7 +58,9 @@ export class PublicCareerPage {
     const count = await questionBlocks.count();
     for (let i = 0; i < count; i++) {
       const block = questionBlocks.nth(i);
-      const numInput = block.locator("input[type='number']");
+      const numInput = block.locator(
+        "input[type='number'], input[data-field-type='number']",
+      );
       if ((await numInput.count()) > 0) {
         await numInput.first().fill("5");
         continue;

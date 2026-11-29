@@ -1,8 +1,9 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import { useParams } from "next/navigation";
 import { Loader2, Sparkles } from "lucide-react";
+import { ConfirmDestructiveModal } from "@/components/shared";
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
 import { Button } from "@/components/ui/button";
 import { useAiStatusQuery } from "@/hooks/use-ai-setting-queries";
@@ -34,6 +35,7 @@ function JobPipelinePageContent() {
   const { data: aiStatus } = useAiStatusQuery();
   const canUpdateApplication = useHasPermission("application:update");
   const batchAiMutation = useBatchAiScoreMutation();
+  const [isBatchConfirmOpen, setIsBatchConfirmOpen] = useState(false);
 
   if (pipeline.jobLoading || pipeline.appsLoading) {
     return <LoadingSpinner />;
@@ -63,6 +65,7 @@ function JobPipelinePageContent() {
       toast.success(
         t("applications.aiEvaluation.batchSuccess", { count: res.enqueued }),
       );
+      setIsBatchConfirmOpen(false);
     } catch (err: unknown) {
       toast.error(getApiErrorMessage(err, t, "errors.GENERIC_ERROR"));
     }
@@ -85,7 +88,7 @@ function JobPipelinePageContent() {
               type="button"
               variant="outline"
               size="sm"
-              onClick={handleBatchAiScore}
+              onClick={() => setIsBatchConfirmOpen(true)}
               disabled={batchAiMutation.isPending}
               className="h-7 px-2.5 text-xs gap-1.5 cursor-pointer shrink-0"
             >
@@ -250,6 +253,22 @@ function JobPipelinePageContent() {
           }
         />
       )}
+
+      <ConfirmDestructiveModal
+        isOpen={isBatchConfirmOpen}
+        onClose={() => setIsBatchConfirmOpen(false)}
+        onConfirm={handleBatchAiScore}
+        title={t("applications.aiEvaluation.batchConfirmTitle")}
+        description={t("applications.aiEvaluation.batchConfirmDesc", {
+          count: batchEligibleCount,
+        })}
+        confirmButtonLabel={t("applications.aiEvaluation.batchConfirmAction", {
+          count: batchEligibleCount,
+        })}
+        cancelButtonLabel={t("common.cancel")}
+        isLoading={batchAiMutation.isPending}
+        variant="warning"
+      />
     </div>
   );
 }

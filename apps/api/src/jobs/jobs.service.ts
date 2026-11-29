@@ -5,10 +5,12 @@ import {
   AUDIT_RESOURCES,
   extractPlainTextFromHtml,
   formatCandidateDisplayName,
+  formatSalaryRangeDisplay,
   jobApplicationFormConfigSchema,
   jobScoringConfigSchema,
   normalizeJobApplicationFormConfig,
   normalizeJobScoringConfig,
+  parseSalaryDescriptor,
   type CreateJobSchema,
   type JobApplicationFormConfig,
   type JobScoringConfig,
@@ -105,7 +107,7 @@ export class JobsService {
 
     if (filter?.organizationSlug) {
       targetOrg = await this.prisma.organization.findFirst({
-        where: { slug: filter.organizationSlug as string },
+        where: { slug: filter.organizationSlug as string, deletedAt: null },
         select: {
           id: true,
           name: true,
@@ -120,7 +122,7 @@ export class JobsService {
       targetOrgId = targetOrg.id;
     } else if (targetOrgId) {
       targetOrg = await this.prisma.organization.findFirst({
-        where: { id: targetOrgId as string },
+        where: { id: targetOrgId as string, deletedAt: null },
         select: {
           id: true,
           name: true,
@@ -129,6 +131,9 @@ export class JobsService {
           logoUpdatedAt: true,
         },
       });
+      if (!targetOrg) {
+        return { data: [], total: 0, page, limit, totalPages: 0 };
+      }
     }
 
     const isPublic =
@@ -144,6 +149,7 @@ export class JobsService {
     const where: Prisma.JobWhereInput = {
       ...(targetOrgId ? { organizationId: targetOrgId } : {}),
       deletedAt: null,
+      organization: { deletedAt: null },
       ...(statuses
         ? {
             status: {
@@ -223,6 +229,8 @@ export class JobsService {
         salaryMin: true,
         salaryMax: true,
         salaryCurrency: true,
+        salaryPeriod: true,
+        salaryNegotiable: true,
         status: true,
         applicationFormConfig: true,
         scoringConfig: true,
@@ -248,6 +256,7 @@ export class JobsService {
 
     const scopedAppWhere = {
       jobId: { in: jobIds },
+      deletedAt: null,
       ...(targetOrg
         ? { organizationId: targetOrg.id }
         : userOrgId
@@ -325,6 +334,7 @@ export class JobsService {
     } else {
       const allOrgs = await this.prisma.organization.findMany({
         where: {
+          deletedAt: null,
           id: {
             in: [
               ...new Set(
@@ -401,6 +411,8 @@ export class JobsService {
         salaryMin: true,
         salaryMax: true,
         salaryCurrency: true,
+        salaryPeriod: true,
+        salaryNegotiable: true,
         status: true,
         applicationFormConfig: true,
         scoringConfig: true,
@@ -457,6 +469,7 @@ export class JobsService {
           id: true,
           name: true,
           slug: true,
+          deletedAt: true,
           logoObjectKey: true,
           logoUpdatedAt: true,
           defaultLanguage: true,
@@ -467,7 +480,17 @@ export class JobsService {
           defaultCurrency: true,
         },
       });
-      organization = orgRow ? attachOrganizationLogoUrl(orgRow) : null;
+      if (orgRow?.deletedAt) {
+        throw new AppNotFoundException(
+          APP_ERROR_CODES.JOB_NOT_FOUND,
+          `Job with ID ${id} not found`,
+          { id },
+        );
+      }
+      if (orgRow) {
+        const { deletedAt: _deletedAt, ...activeOrgRow } = orgRow;
+        organization = attachOrganizationLogoUrl(activeOrgRow);
+      }
     }
 
     if (isPublic) {
@@ -489,6 +512,7 @@ export class JobsService {
     const applications = await this.prisma.application.findMany({
       where: {
         jobId: id,
+        deletedAt: null,
         candidate: { deletedAt: null },
       },
       select: {
@@ -540,7 +564,7 @@ export class JobsService {
     const jobInterviews =
       appIds.length > 0
         ? await this.prisma.interview.findMany({
-            where: { applicationId: { in: appIds } },
+            where: { applicationId: { in: appIds }, deletedAt: null },
           })
         : [];
     const interviewsByApp = new Map<string, Array<Record<string, unknown>>>();
@@ -621,7 +645,7 @@ export class JobsService {
 
   async findBySlug(orgSlug: string, jobSlug: string) {
     const org = await this.prisma.organization.findFirst({
-      where: { slug: orgSlug },
+      where: { slug: orgSlug, deletedAt: null },
       select: {
         id: true,
         name: true,
@@ -826,6 +850,26 @@ export class JobsService {
       dto.scoringConfig,
     );
 
+    const parsedSalary = parseSalaryDescriptor({
+      salaryRange: dto.salaryRange,
+      salaryMin: dto.salaryMin,
+      salaryMax: dto.salaryMax,
+      salaryCurrency: dto.salaryCurrency,
+      salaryPeriod: dto.salaryPeriod,
+      salaryNegotiable: dto.salaryNegotiable,
+    });
+    const resolvedNegotiable =
+      dto.salaryNegotiable !== undefined
+        ? dto.salaryNegotiable
+        : parsedSalary?.kind === "negotiable";
+    const resolvedPeriod = resolvedNegotiable
+      ? null
+      : dto.salaryPeriod !== undefined
+        ? dto.salaryPeriod
+        : parsedSalary?.kind === "range"
+          ? parsedSalary.period
+          : null;
+
     const created = await this.prisma.job.create({
       data: {
         id: crypto.randomUUID(),
@@ -840,10 +884,14 @@ export class JobsService {
         applicationDeadline,
         startDate,
         openings: dto.openings ?? 1,
-        salaryRange: dto.salaryRange ?? null,
+        salaryRange: dto.salaryRange?.trim()
+          ? formatSalaryRangeDisplay(dto.salaryRange)
+          : (dto.salaryRange ?? null),
         salaryMin: dto.salaryMin ?? null,
         salaryMax: dto.salaryMax ?? null,
         salaryCurrency: dto.salaryCurrency ?? null,
+        salaryPeriod: resolvedPeriod,
+        salaryNegotiable: resolvedNegotiable,
         status: dto.status ?? "PUBLISHED",
         ...(validatedFormConfig !== undefined
           ? {
@@ -938,6 +986,8 @@ export class JobsService {
       salaryMin: job.salaryMin ?? null,
       salaryMax: job.salaryMax ?? null,
       salaryCurrency: job.salaryCurrency ?? null,
+      salaryPeriod: job.salaryPeriod ?? null,
+      salaryNegotiable: job.salaryNegotiable ?? false,
       status: job.status,
       applicationDeadline: this.toDateKey(job.applicationDeadline),
       startDate: this.toDateKey(job.startDate),
@@ -968,6 +1018,38 @@ export class JobsService {
       dto.scoringConfig,
     );
 
+    const hasSalaryFieldUpdate =
+      dto.salaryRange !== undefined ||
+      dto.salaryMin !== undefined ||
+      dto.salaryMax !== undefined;
+    const effectiveSalaryMin =
+      dto.salaryMin !== undefined ? dto.salaryMin : (job.salaryMin ?? null);
+    const effectiveSalaryMax =
+      dto.salaryMax !== undefined ? dto.salaryMax : (job.salaryMax ?? null);
+    const effectiveSalaryRange =
+      dto.salaryRange !== undefined
+        ? dto.salaryRange
+        : (job.salaryRange ?? null);
+
+    let derivedSalaryNegotiable: boolean | undefined;
+    if (dto.salaryNegotiable !== undefined) {
+      derivedSalaryNegotiable = dto.salaryNegotiable;
+    } else if (hasSalaryFieldUpdate) {
+      if (effectiveSalaryMin != null || effectiveSalaryMax != null) {
+        derivedSalaryNegotiable = false;
+      } else if (dto.salaryRange !== undefined) {
+        derivedSalaryNegotiable =
+          parseSalaryDescriptor({ salaryRange: dto.salaryRange ?? null })
+            ?.kind === "negotiable";
+      } else if (effectiveSalaryRange) {
+        derivedSalaryNegotiable =
+          parseSalaryDescriptor({ salaryRange: effectiveSalaryRange })?.kind ===
+          "negotiable";
+      } else {
+        derivedSalaryNegotiable = job.salaryNegotiable ?? false;
+      }
+    }
+
     const updated = await this.prisma.job.update({
       where: { id },
       data: {
@@ -987,12 +1069,22 @@ export class JobsService {
         ...(startDate !== undefined ? { startDate } : {}),
         ...(dto.openings !== undefined ? { openings: dto.openings } : {}),
         ...(dto.salaryRange !== undefined
-          ? { salaryRange: dto.salaryRange }
+          ? {
+              salaryRange: dto.salaryRange?.trim()
+                ? formatSalaryRangeDisplay(dto.salaryRange)
+                : dto.salaryRange,
+            }
           : {}),
         ...(dto.salaryMin !== undefined ? { salaryMin: dto.salaryMin } : {}),
         ...(dto.salaryMax !== undefined ? { salaryMax: dto.salaryMax } : {}),
         ...(dto.salaryCurrency !== undefined
           ? { salaryCurrency: dto.salaryCurrency }
+          : {}),
+        ...(dto.salaryPeriod !== undefined
+          ? { salaryPeriod: dto.salaryPeriod }
+          : {}),
+        ...(derivedSalaryNegotiable !== undefined
+          ? { salaryNegotiable: derivedSalaryNegotiable }
           : {}),
         ...(dto.status !== undefined ? { status: dto.status } : {}),
         ...(validatedFormConfig !== undefined
@@ -1034,6 +1126,8 @@ export class JobsService {
         salaryMin: updated.salaryMin ?? null,
         salaryMax: updated.salaryMax ?? null,
         salaryCurrency: updated.salaryCurrency ?? null,
+        salaryPeriod: updated.salaryPeriod ?? null,
+        salaryNegotiable: updated.salaryNegotiable ?? false,
         status: updated.status,
         applicationDeadline: this.toDateKey(updated.applicationDeadline),
         startDate: this.toDateKey(updated.startDate),
@@ -1150,6 +1244,7 @@ export class JobsService {
         where: { id },
         data: {
           deletedAt: toInstant(),
+          deletedById: actorId ?? null,
         },
       });
     });
@@ -1308,6 +1403,7 @@ export class JobsService {
           where: {
             organizationId: orgId,
             jobId,
+            deletedAt: null,
             stageId: { in: removedIds },
           },
         });
@@ -1352,6 +1448,7 @@ export class JobsService {
               where: {
                 organizationId: orgId,
                 jobId,
+                deletedAt: null,
                 stageId: stageInput.id,
               },
               data: {

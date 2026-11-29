@@ -139,8 +139,7 @@ vi.mock("@/i18n", () => ({
         "common.updated": "Cập nhật",
         "common.status": "Trạng thái",
         "common.deleteConfirmWord": "XÓA",
-        "common.cancelConfirmWord": "HỦY",
-        "interviews.cancelThisSchedule": "Hủy lịch này",
+        "interviews.cancelThisSchedule": "Xóa lịch này",
         "common.cancel": "Hủy",
         "common.confirm": "Xác nhận",
         "pipeline.stages.applied": "Ứng tuyển",
@@ -429,11 +428,11 @@ describe("CandidateDrawer Component", () => {
       />,
     );
 
-    const cancelBtn = screen.getByText("Hủy lịch này");
+    const cancelBtn = screen.getByText("Xóa lịch này");
     fireEvent.click(cancelBtn);
 
     const confirmInput = screen.getByRole("textbox");
-    fireEvent.change(confirmInput, { target: { value: "HỦY" } });
+    fireEvent.change(confirmInput, { target: { value: "XÓA" } });
     fireEvent.submit(confirmInput.closest("form")!);
 
     await waitFor(() => {

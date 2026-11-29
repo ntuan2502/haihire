@@ -160,11 +160,50 @@ describe("WizardHeader Component Tests", () => {
   it("parses JPY salary range correctly", () => {
     const parsedJpy = parseSalaryRange("JPY 500000 - 800000 / month");
     expect(parsedJpy).toEqual({
-      min: "500000",
-      max: "800000",
+      min: "500,000",
+      max: "800,000",
       currency: "JPY",
-      per: "Month",
+      per: "MONTH",
       negotiable: false,
+    });
+  });
+
+  it("parses single-bound, formatted strings, and structured Job salary inputs", () => {
+    expect(parseSalaryRange("VND 25,000,000 - 45,000,000 / month")).toEqual({
+      min: "25,000,000",
+      max: "45,000,000",
+      currency: "VND",
+      per: "MONTH",
+      negotiable: false,
+    });
+    expect(parseSalaryRange("VND 30000000 / month")).toEqual({
+      min: "30,000,000",
+      max: "",
+      currency: "VND",
+      per: "MONTH",
+      negotiable: false,
+    });
+    expect(
+      parseSalaryRange({
+        salaryMin: 35000000,
+        salaryMax: null,
+        salaryCurrency: "VND",
+        salaryPeriod: "YEAR",
+        salaryNegotiable: false,
+      }),
+    ).toEqual({
+      min: "35,000,000",
+      max: "",
+      currency: "VND",
+      per: "YEAR",
+      negotiable: false,
+    });
+    expect(parseSalaryRange({ salaryNegotiable: true })).toEqual({
+      min: "",
+      max: "",
+      currency: null,
+      per: null,
+      negotiable: true,
     });
   });
 });

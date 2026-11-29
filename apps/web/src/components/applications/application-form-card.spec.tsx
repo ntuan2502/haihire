@@ -49,9 +49,9 @@ const baseApplication: Application = {
   screeningAnswers: [
     {
       questionId: "q-years",
-      questionText: "Years of NestJS experience",
+      questionText: "Expected monthly salary (VND)",
       questionType: "number",
-      answer: 5,
+      answer: 35000000,
     },
     {
       questionId: "q-skills",
@@ -131,6 +131,7 @@ describe("ApplicationFormCard", () => {
     // Expand all reveals choices and file preview/download controls
     fireEvent.click(screen.getByRole("button", { name: "Expand all" }));
     expect(screen.getAllByText("Candidate Response")).toHaveLength(5);
+    expect(screen.getByText("35,000,000")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Preview" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Preview" }));
@@ -147,5 +148,39 @@ describe("ApplicationFormCard", () => {
       "architecture-portfolio.pdf",
       "app-1",
     );
+  });
+
+  it("preserves scientific notation and >6 fractional digits without rounding in numeric answers", () => {
+    const precisionApp: Application = {
+      ...baseApplication,
+      coverLetter: null,
+      screeningAnswers: [
+        {
+          questionId: "q-exp",
+          questionText: "Tolerance",
+          questionType: "number",
+          answer: 1e-7,
+        },
+        {
+          questionId: "q-precise",
+          questionText: "Ratio",
+          questionType: "number",
+          answer: 0.123456789,
+        },
+        {
+          questionId: "q-whole",
+          questionText: "Expected salary",
+          questionType: "number",
+          answer: 35000000,
+        },
+      ],
+    };
+
+    render(<ApplicationFormCard application={precisionApp} />);
+    fireEvent.click(screen.getByRole("button", { name: "Expand all" }));
+
+    expect(screen.getByText("1e-7")).toBeInTheDocument();
+    expect(screen.getByText("0.123456789")).toBeInTheDocument();
+    expect(screen.getByText("35,000,000")).toBeInTheDocument();
   });
 });

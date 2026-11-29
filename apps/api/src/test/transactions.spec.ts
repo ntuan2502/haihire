@@ -383,23 +383,27 @@ describe("Database Transactions & Saga Pattern Verification (Phase 16A)", () => 
         mockEmail,
       );
 
-      const res = await appService.remove("app-100", "org-1");
+      const res = await appService.remove("app-100", "org-1", "user-owner");
       expect(res.success).toBe(true);
       expect(transactionCalls).toBe(1);
-      expect(mockDbState.applications.length).toBe(0);
+      expect(mockDbState.applications.length).toBe(1);
+      expect(mockDbState.applications[0].deletedAt).toBeDefined();
+      expect(mockDbState.applications[0].deletedById).toBe("user-owner");
     });
   });
 
   describe("OrganizationsService::deleteMyOrg", () => {
-    it("unlinks users, deletes memberships, and deletes organization atomically inside a single transaction", async () => {
+    it("soft-deletes organization atomically while preserving memberships inside a single transaction", async () => {
       const orgService = createTestOrganizationsService(mockPrisma);
 
       const res = await orgService.deleteMyOrg("user-owner");
       expect(res.success).toBe(true);
       expect(transactionCalls).toBe(1);
-      // Verify organization and memberships were deleted atomically
-      expect(mockDbState.orgs.length).toBe(0);
-      expect(mockDbState.members.length).toBe(0);
+      // Verify organization is soft-deleted and memberships are preserved for 30-day recovery
+      expect(mockDbState.orgs.length).toBe(1);
+      expect(mockDbState.orgs[0].deletedAt).toBeDefined();
+      expect(mockDbState.orgs[0].deletedById).toBe("user-owner");
+      expect(mockDbState.members.length).toBe(2);
     });
   });
 

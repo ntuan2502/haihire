@@ -25,6 +25,7 @@ import {
 import { extractPlainTextFromHtml } from "@haihire/shared";
 import { useI18n } from "@/i18n";
 import {
+  formatLocalizedSalary,
   getJobTypeLabel,
   getJobTypeOptions,
   getWorkplaceLabel,
@@ -306,6 +307,7 @@ export function OrgCareersClient({
               const jobUrl = queryString
                 ? `/careers/${orgSlug}/${jobSlug}?${queryString}`
                 : `/careers/${orgSlug}/${jobSlug}`;
+              const displaySalary = formatLocalizedSalary(job, t);
 
               return (
                 <Link
@@ -330,10 +332,10 @@ export function OrgCareersClient({
                           {getExperienceLevelLabel(job.experienceLevel, t)}
                         </span>
                       )}
-                      {job.salaryRange && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium font-mono tabular-nums bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
-                          <DollarSign className="h-3 w-3 text-emerald-600 dark:text-emerald-400 stroke-[1.5]" />
-                          {job.salaryRange}
+                      {displaySalary && (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium font-mono tabular-nums bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 break-words">
+                          <DollarSign className="h-3 w-3 shrink-0 text-emerald-600 dark:text-emerald-400 stroke-[1.5]" />
+                          {displaySalary}
                         </span>
                       )}
                     </div>

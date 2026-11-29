@@ -54,7 +54,6 @@ export const en: TranslationSchema = {
     confirmInputInstruction: 'Please enter "{matchText}" to confirm:',
     confirmInputPlaceholder: 'Type exactly "{matchText}"...',
     deleteConfirmWord: "DELETE",
-    cancelConfirmWord: "CANCEL",
     revokeConfirmWord: "REVOKE",
     skipToContent: "Skip to main content",
     clearSearch: "Clear search",
@@ -117,6 +116,18 @@ export const en: TranslationSchema = {
       "You do not have permission to perform this action in organization ({organizationId}).",
     ORG_ADMIN_PERMISSIONS_IMMUTABLE:
       "ADMIN role permissions are immutable and cannot be modified.",
+    ORG_DELETED:
+      "This organization has been deleted and is currently disabled.",
+    RECOVERY_WINDOW_EXPIRED:
+      "The 30-day self-service recovery window has expired. Please contact Support for assistance restoring this record.",
+    RESTORE_PARENT_DELETED:
+      "Cannot restore while the parent record ({parentType}) is in the trash. Please restore the parent record first.",
+    RESTORE_CONFLICT_EMAIL:
+      "Cannot restore because an active candidate already uses email '{email}'.",
+    RESTORE_CONFLICT_APPLICATION:
+      "Cannot restore because an active application already exists for this candidate and job.",
+    RESTORE_CONFLICT_SLUG:
+      "The slug '{slug}' is already in use by another organization. Please provide a new slug to restore.",
     JOB_NOT_FOUND: "Job position ({id}) not found.",
     JOB_ID_REQUIRED: "Job position is required.",
     JOB_NOT_ACCEPTING_APPLICATIONS:
@@ -529,6 +540,13 @@ export const en: TranslationSchema = {
       onsite: "On-site",
       field: "Field",
     },
+    salary: {
+      negotiable: "Negotiable",
+      perYear: "/ year",
+      perMonth: "/ month",
+      perHour: "/ hour",
+      withPeriod: "{amount} {period}",
+    },
     wizard: {
       categories: {
         experience: "Experience",
@@ -749,16 +767,16 @@ export const en: TranslationSchema = {
       untitledJob: "Untitled Job",
       dangerZoneTitle: "Danger Zone",
       dangerZoneDesc: "Irreversible actions related to this job opening.",
-      deletePermanentTitle: "Permanently delete this job opening",
+      deletePermanentTitle: "Delete this job opening",
       deletePermanentDesc:
-        "Once deleted, all candidate applications associated with this job will be permanently removed.",
+        "This job will be moved to Trash and can be restored within 30 days without losing candidate applications.",
       deleteJobAction: "Delete Job",
       continueToPublish: "Save & continue",
       // Delete confirmation modal
       deleteConfirmTitle: "Delete Job Opening",
       deleteConfirmQuestion: 'Are you sure you want to delete "{title}"?',
       deleteConfirmNotice:
-        "This action is permanent and cannot be undone. All application data for this job will be wiped.",
+        "This job and its applications will be hidden from active views. You can restore it from Trash within 30 days.",
       confirmDeleteButton: "Yes, Delete Job",
       // Preview modal
       previewModalTitle: "Candidate Preview",
@@ -789,7 +807,26 @@ export const en: TranslationSchema = {
         descRequired: "Job description is required.",
         saveFailed: "Failed to save job. Please try again.",
       },
+      createSuccess: "Job opening created.",
+      aiScoringGeneratedSuccess:
+        "Scoring criteria generated from job description.",
+      aiScoringReplaceTitle: "Replace existing scoring criteria?",
+      aiScoringReplaceDesc:
+        "This will replace all current scoring criteria in the form with newly generated AI criteria.",
+      aiScoringReplaceAction: "Generate & Replace",
+      clearCriteriaConfirmTitle: "Clear all scoring criteria?",
+      clearCriteriaConfirmDesc:
+        "This will clear all {count} scoring criteria currently configured in the form.",
+      clearCriteriaConfirmAction: "Clear All Criteria",
     },
+    statusUpdateSuccess: "Job status updated.",
+    deleteSuccessToast: "Moved job to Trash (recoverable for 30 days).",
+    statusConfirmTitle: "Hide job from public careers page?",
+    statusConfirmCloseDesc:
+      "Closing an open job will immediately hide it from external applicants.",
+    statusConfirmDraftDesc:
+      "Reverting an open job to Draft will hide it from the public careers page.",
+    statusConfirmAction: "Confirm Status Change",
   },
   candidates: {
     title: "Candidates",
@@ -902,6 +939,15 @@ export const en: TranslationSchema = {
       reasonNameDob: "Same name & DOB",
       viewProfile: "View profile",
     },
+    createSuccessToast: "Candidate profile created.",
+    updateSuccessToast: "Candidate profile updated.",
+    deleteSuccessToast: "Moved candidate to Trash (recoverable for 30 days).",
+    applySuccessToast: "Candidate applied to job.",
+    documentUploadSuccess: "Document uploaded.",
+    documentDeleteSuccess: "Document deleted.",
+    noteAddSuccess: "Candidate note added.",
+    noteUpdateSuccess: "Candidate note updated.",
+    noteDeleteSuccess: "Candidate note deleted.",
   },
   applications: {
     title: "Applications",
@@ -941,6 +987,11 @@ export const en: TranslationSchema = {
       },
       batchButton: "AI Score ({count})",
       batchSuccess: "Queued {count} applications for AI scoring.",
+      queuedToast: "Application queued for AI scoring.",
+      batchConfirmTitle: "Run batch AI scoring?",
+      batchConfirmDesc:
+        "This will queue up to {count} eligible applications for AI scoring. It consumes your organization's AI quota and cannot be aborted once started.",
+      batchConfirmAction: "Start Scoring ({count})",
       criteria: {
         skills: "Technical & Core Skills (40%)",
         experience: "Relevant Experience (30%)",
@@ -1001,6 +1052,9 @@ export const en: TranslationSchema = {
       notesCount: "{count} notes",
       save: "Save note",
       keyboardHint: "Ctrl+Enter to save",
+      addSuccess: "Application note added.",
+      updateSuccess: "Application note updated.",
+      deleteSuccess: "Application note deleted.",
     },
     columns: {
       candidate: "Candidate",
@@ -1035,12 +1089,12 @@ export const en: TranslationSchema = {
     applyButton: "Apply",
     deleteApplicationHeading: "Delete Application",
     deleteApplicationWarning:
-      "Application responses, interviews, scores, and messages will be permanently deleted. The candidate remains in your candidate list.",
+      "This application and its scheduled interviews will be hidden and moved to Trash for 30 days. The candidate profile remains intact in your directory.",
     deleteCandidateHeading: "Delete Candidate",
     deleteCandidateDescription:
       "You are requesting to delete candidate {name}.",
     deleteCandidateWarning:
-      "This candidate profile and active applications will be archived and removed from pipelines and search results, while historical audit logs remain intact.",
+      "This candidate profile and active applications will be moved to Trash for 30 days, while historical audit logs remain intact.",
     deleteDocumentHeading: "Delete Document",
     deleteDocumentWarning:
       "Are you sure you want to delete this document? This action cannot be undone.",
@@ -1084,6 +1138,8 @@ export const en: TranslationSchema = {
       coverLetter: "Cover Letter",
       noAnswerProvided: "Not answered",
     },
+    stageUpdateSuccess: "Application stage updated.",
+    deleteSuccessToast: "Moved application to Trash (recoverable for 30 days).",
   },
   interviews: {
     title: "Interviews Workspace",
@@ -1248,7 +1304,7 @@ export const en: TranslationSchema = {
     timeLabel: "Time",
     formatLabelShort: "Format",
     notesAttached: "Attached notes:",
-    cancelThisSchedule: "Cancel this interview",
+    cancelThisSchedule: "Delete this interview",
     editScheduleBtn: "Edit interview schedule",
     updateBtn: "Update",
     ratingResult: "Evaluation Result: {score} / 5 stars",
@@ -1262,9 +1318,9 @@ export const en: TranslationSchema = {
     overallRatingTitle: "Overall Rating",
     openMeetingShort: "Join",
     viewEvaluation: "View Evaluation",
-    cancelInterviewTitle: "Cancel Scheduled Interview",
+    cancelInterviewTitle: "Delete Scheduled Interview",
     cancelInterviewWarning:
-      "This interview will be cancelled and removed from the schedule. This action cannot be undone.",
+      "This interview will be removed from the schedule and moved to Trash. You can restore it within 30 days.",
     interviewEventAria: "Interview with {candidate} at {time}",
     errors: {
       selectCandidate: "Please select a candidate.",
@@ -1277,6 +1333,10 @@ export const en: TranslationSchema = {
       saveScorecardFailed:
         "An error occurred while saving the scorecard. Please try again.",
     },
+    scheduleSuccessToast: "Interview scheduled.",
+    updateSuccessToast: "Interview updated.",
+    scorecardSaveSuccessToast: "Interview scorecard saved.",
+    deleteSuccessToast: "Moved interview to Trash (recoverable for 30 days).",
   },
   members: {
     title: "Team Members",
@@ -1372,6 +1432,10 @@ export const en: TranslationSchema = {
       "Accounts that joined the organization using this invite link.",
     noLinkUsages: "No one has used this invite link yet.",
     joinedAtLabel: "Joined at {date}",
+    changeRoleConfirmTitle: "Confirm Role Change",
+    changeRoleConfirmDesc:
+      "Are you sure you want to change {name}'s role from {oldRole} to {newRole}?",
+    changeRoleConfirmAction: "Change Role",
   },
   onboarding: {
     selectOrgTitle: "Select an organization",
@@ -1461,13 +1525,13 @@ export const en: TranslationSchema = {
     applicationReceived: "New application received",
     interviewScheduled: "Interview scheduled",
     interviewChanged: "Interview updated",
-    interviewCancelled: "Interview cancelled",
+    interviewCancelled: "Interview deleted",
   },
   notificationSettings: {
     website: "Website notifications",
     email: "Email notifications",
     application: "New application for a job you manage",
-    interview: "Interview scheduled, changed or cancelled",
+    interview: "Interview scheduled, changed or deleted",
     saved: "Notification preferences saved",
     saveError: "Could not save notification preferences",
     loadError: "Could not load notification preferences",
@@ -1481,12 +1545,13 @@ export const en: TranslationSchema = {
     readOnlyAdmin:
       "You have view-only access and do not have permission to edit settings on this page.",
     dangerZone: "Danger zone",
-    dangerZoneDesc: "Irreversible and destructive actions.",
+    dangerZoneDesc:
+      "Sensitive actions that move records to Trash for 30 days or revoke workspace access.",
     deleteOrg: "Delete organization",
     deleteOrgDesc:
-      "Permanently delete this organization, all its jobs, candidates, and remove all member access.",
+      "Move this organization to Deleted Organizations. All jobs, candidates, and records remain preserved for 30 days for owner recovery.",
     deleteOrgConfirmPrompt:
-      "This action cannot be undone. To confirm deletion, type your workspace slug {slug} below:",
+      "This organization will be deactivated immediately and can be restored within 30 days from Deleted Organizations. To confirm, type your workspace slug {slug} below:",
     deleteOrgButton: "Delete Organization",
     leaveOrg: "Leave Organization",
     leaveOrgDesc:
@@ -1540,6 +1605,9 @@ export const en: TranslationSchema = {
     },
     orgNameRequiredError: "Organization name is required.",
     orgSlugRequiredError: "URL slug is required.",
+    orgSavedSuccess: "Organization settings saved.",
+    deleteOrgSuccess:
+      "Organization moved to Deleted Organizations (recoverable for 30 days).",
     accountProfileDesc:
       "Manage your account identity, password security, and personal workspace preferences.",
     accountInfoSub:
@@ -1575,6 +1643,10 @@ export const en: TranslationSchema = {
       gravatarSuccess: "Switched profile photo to Gravatar.",
       removeSuccess: "Profile photo removed.",
       saveError: "Failed to update profile photo. Please try again.",
+      removeConfirmTitle: "Remove profile photo",
+      removeConfirmDesc:
+        "Are you sure you want to remove your current profile photo? Your account will fall back to initials.",
+      removeConfirmAction: "Remove photo",
     },
     openPublicCareers: "Open Careers Page",
     workspaceSummaryDesc:
@@ -1661,6 +1733,48 @@ export const en: TranslationSchema = {
         "Shared email delivery and automation for {workspace}.",
       roles: "Roles & Permissions",
       auditLog: "Audit Log",
+      trash: "Trash",
+    },
+    trash: {
+      title: "Trash & Recovery",
+      description:
+        "Restore soft-deleted workspace items within 30 days of deletion.",
+      retentionNotice:
+        "Deleted items remain available for self-service recovery for 30 days. After 30 days, self-service restore is locked and requires Support assistance.",
+      filterAll: "All",
+      types: {
+        job: "Job",
+        candidate: "Candidate",
+        application: "Application",
+        interview: "Interview",
+        tracking_link: "Tracking Link",
+      },
+      daysRemaining: "{days}d left",
+      deletedBy: "Deleted by {name}",
+      deletedAt: "Deleted on {date}",
+      blockedByParent: "Restore parent {parentType} ({parentLabel}) first",
+      restoreButton: "Restore",
+      restoring: "Restoring...",
+      restoreSuccess: 'Restored "{title}" successfully.',
+      restoreError: "Unable to restore this item. Please try again.",
+      loadError: "Failed to load trash items.",
+      emptyTitle: "Trash is empty",
+      emptyDesc: "No deleted items within the last 30 days match this filter.",
+      noAccessTitle: "No Trash Access",
+      noAccessDesc:
+        "You need at least one resource delete permission to view and restore deleted items.",
+    },
+    deletedOrgs: {
+      title: "Deleted Organizations",
+      description:
+        "Owners can restore deleted organizations and their data within 30 days of deletion.",
+      slugTakenNotice:
+        "This slug is currently in use. Enter a new slug to restore:",
+      newSlugPlaceholder: "e.g. my-restored-org",
+      confirmRestoreSlug: "Restore with new slug",
+      restoreButton: "Restore organization",
+      restoreSuccess: "Organization {name} restored successfully.",
+      restoreError: "Unable to restore organization. Please try again.",
     },
     placeholders: {
       orgName: "e.g. Acme Corp",
@@ -1809,6 +1923,17 @@ export const en: TranslationSchema = {
         inheritingDefaultEmpty: "No default connections configured above yet.",
         disabledLockNotice:
           "AI features are turned off. Re-enable AI above to edit API keys and proxy routing.",
+        disableMasterTitle: "Disable AI across organization?",
+        disableMasterDesc:
+          "All AI workflows (application scoring, question generation, and rubric suggestions) will stop immediately for all members.",
+        disableMasterAction: "Disable AI",
+        disableConnectionTitle: "Disable AI connection?",
+        disableConnectionDesc:
+          'Are you sure you want to disable connection "{name}"?',
+        disableConnectionInUseWarning:
+          "Currently referenced by: {routes}. Disabling it may interrupt those routes.",
+        disableConnectionAction: "Disable Connection",
+        draftAutoSavedBeforeTest: "Saved routing changes before running test.",
         providers: {
           OPENAI_DESC:
             "Industry-leading GPT models with strong JSON reliability.",
@@ -1859,6 +1984,9 @@ export const en: TranslationSchema = {
       },
       webhooks: {
         addButton: "Add Webhook",
+        createSuccess: "Webhook created.",
+        updateSuccess: "Webhook updated.",
+        deleteSuccess: "Webhook deleted.",
         table: {
           eventType: "Event Type",
           provider: "Provider",
@@ -1975,7 +2103,7 @@ export const en: TranslationSchema = {
         interview_view: "View interviews",
         interview_create: "Schedule interviews",
         interview_update: "Reschedule or edit interviews",
-        interview_delete: "Cancel or delete interviews",
+        interview_delete: "Delete interviews",
         interview_scorecard_submit: "Submit interview scorecards",
         sourcing_view: "View source tracking",
         sourcing_create: "Create tracking links",
@@ -2060,6 +2188,10 @@ export const en: TranslationSchema = {
         "Changes apply immediately to scheduled daily cleanup.",
       retentionSaveBtn: "Save policy",
       retentionSaveSuccess: "Audit log retention policy updated.",
+      retentionShortenConfirmTitle: "Shorten audit log retention?",
+      retentionShortenConfirmDesc:
+        "Reducing retention to {days} days will permanently purge older audit records during the next 03:00 daily cleanup.",
+      retentionShortenConfirmAction: "Confirm Reduction",
       timelineHeaderTitle: "Entity Event Timeline",
       timelineHeaderSubtitle: "{count} recorded event(s) for this target",
       timelineBackToTable: "Full table view",
@@ -2074,6 +2206,7 @@ export const en: TranslationSchema = {
         OWNERSHIP_TRANSFERRED: "Ownership Transferred",
         ORG_UPDATED: "Organization Updated",
         ORG_DELETED: "Organization Deleted",
+        ORG_RESTORED: "Organization Restored",
         ORG_LOCALIZATION_UPDATED: "Localization Updated",
         ORG_LOGO_UPDATED: "Organization Logo Updated",
         ORG_LOGO_REMOVED: "Organization Logo Removed",
@@ -2102,18 +2235,23 @@ export const en: TranslationSchema = {
         JOB_UPDATED: "Job Updated",
         JOB_STATUS_CHANGED: "Job Status Changed",
         JOB_DELETED: "Job Deleted",
+        JOB_RESTORED: "Job Restored",
         CANDIDATE_CREATED: "Candidate Created",
         CANDIDATE_UPDATED: "Candidate Updated",
         CANDIDATE_DELETED: "Candidate Deleted",
+        CANDIDATE_RESTORED: "Candidate Restored",
         APPLICATION_CREATED: "Application Submitted",
         APPLICATION_STAGE_CHANGED: "Application Stage Changed",
         APPLICATION_DELETED: "Application Deleted",
+        APPLICATION_RESTORED: "Application Restored",
         INTERVIEW_SCHEDULED: "Interview Scheduled",
         INTERVIEW_UPDATED: "Interview Updated",
-        INTERVIEW_CANCELED: "Interview Canceled",
+        INTERVIEW_CANCELED: "Interview Deleted",
+        INTERVIEW_RESTORED: "Interview Restored",
         SOURCING_LINK_CREATED: "Sourcing Link Created",
         SOURCING_LINK_UPDATED: "Sourcing Link Updated",
         SOURCING_LINK_DELETED: "Sourcing Link Deleted",
+        SOURCING_LINK_RESTORED: "Sourcing Link Restored",
       },
       verbLabels: {
         CREATE: "Created {resource}",
@@ -2203,6 +2341,8 @@ export const en: TranslationSchema = {
         salaryMin: "Minimum Salary",
         salaryMax: "Maximum Salary",
         salaryCurrency: "Salary Currency",
+        salaryPeriod: "Pay Period",
+        salaryNegotiable: "Negotiable Salary",
         applicationDeadline: "Application Deadline",
         startDate: "Start Date",
         firstName: "First Name",
@@ -2340,6 +2480,9 @@ export const en: TranslationSchema = {
     applicationFormTitle: "Submit Your Application",
     applicationFormSubtitle:
       "Fill in your information and attach your CV to apply for this role.",
+    personalInfoSectionTitle: "Personal information",
+    documentsSectionTitle: "Resume & Cover letter",
+    additionalNotesSectionTitle: "Additional information",
     lastName: "Last name",
     firstName: "First name",
     email: "Email address",
@@ -2419,7 +2562,8 @@ export const en: TranslationSchema = {
     resetDefault: "Reset to Default",
     saveTemplate: "Save Changes",
     templateSavedSuccess: "Email template saved",
-    templateResetSuccess: "Template reset to default content.",
+    templateResetSuccess:
+      "Default content restored to draft. Click Save Changes to apply.",
     providerTitle: "Email Service Provider",
     providerDesc:
       "Choose your organization's sending method. 'Simulated' is recommended for staging/development.",
@@ -2566,6 +2710,10 @@ export const en: TranslationSchema = {
     noActiveTemplates: "No active email templates are currently available.",
     customAdHocOption: "Blank custom email (ad-hoc)",
     interviewTemplateSelectLabel: "Interview invitation template",
+    resetConfirmTitle: "Reset template to default?",
+    resetConfirmDesc:
+      "This will overwrite your unsaved edits in the subject and body with the system default content.",
+    resetConfirmAction: "Reset to Default",
   },
   timeline: {
     title: "Activity Timeline",
@@ -2661,7 +2809,13 @@ export const en: TranslationSchema = {
         "Create custom tracking links to share across LinkedIn, Indeed, Facebook and track your candidate conversion rates.",
       searchPlaceholder: "Search by link name, token, campaign...",
       toggleStatus: "Toggle Status",
-      deleteConfirm: "Are you sure you want to delete this tracking link?",
+      deleteConfirm:
+        "Are you sure you want to delete this tracking link? It will remain in Trash for 30 days for recovery.",
+      deleteTitle: "Delete Tracking Link",
+      deleteSuccess: "Moved tracking link to Trash (recoverable for 30 days).",
+      activateSuccess: "Tracking link activated.",
+      pauseSuccess: "Tracking link paused.",
+      copyError: "Failed to copy link to clipboard.",
     },
     attribution: {
       candidate: "Candidate",

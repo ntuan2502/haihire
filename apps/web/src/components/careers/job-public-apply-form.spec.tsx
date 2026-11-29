@@ -4,6 +4,7 @@ import { JobPublicApplyForm } from "./job-public-apply-form";
 import type { Job } from "@/types";
 
 const mockMutateAsync = vi.fn();
+const mockLocale = vi.hoisted(() => ({ current: "en" }));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
@@ -18,10 +19,15 @@ vi.mock("@/hooks/use-queries", () => ({
 
 vi.mock("@/i18n", () => ({
   useI18n: () => ({
+    locale: mockLocale.current,
     t: (key: string, params?: Record<string, string | number>) => {
       const dict: Record<string, string> = {
+        "careers.applicationFormTitle": "Submit Your Application",
         "careers.submitApplication": "Submit Application Now",
         "careers.applicationFormSubtitle": "Fill in your details below.",
+        "careers.personalInfoSectionTitle": "Personal information",
+        "careers.documentsSectionTitle": "Resume & Cover letter",
+        "careers.additionalNotesSectionTitle": "Additional information",
         "careers.firstName": "First name",
         "careers.lastName": "Last name",
         "careers.email": "Email address",
@@ -63,6 +69,7 @@ vi.mock("@/i18n", () => ({
 describe("JobPublicApplyForm", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockLocale.current = "en";
     mockMutateAsync.mockResolvedValue({ id: "app-1" });
   });
 
@@ -112,7 +119,8 @@ describe("JobPublicApplyForm", () => {
 
     expect(screen.queryByLabelText(/Phone number/)).not.toBeInTheDocument();
     expect(screen.getByLabelText(/Cover letter/)).toBeInTheDocument();
-    expect(screen.getByText("Years of experience?")).toBeInTheDocument();
+    expect(screen.getByText("01.")).toBeInTheDocument();
+    expect(screen.getByText(/Years of experience\?/)).toBeInTheDocument();
 
     fireEvent.change(screen.getByPlaceholderText("Jane"), {
       target: { value: "Jane" },
@@ -205,9 +213,11 @@ describe("JobPublicApplyForm", () => {
       target: { value: "minh@example.com" },
     });
 
-    fireEvent.change(screen.getByLabelText(/Years exp/), {
-      target: { value: "4" },
+    const yearsInput = screen.getByLabelText(/Years exp/) as HTMLInputElement;
+    fireEvent.change(yearsInput, {
+      target: { value: "35000000" },
     });
+    expect(yearsInput.value).toBe("35,000,000");
     fireEvent.change(screen.getByLabelText(/Start date/), {
       target: { value: "2026-12-01" },
     });
@@ -250,10 +260,168 @@ describe("JobPublicApplyForm", () => {
     expect(
       JSON.parse(String(submittedFormData.get("screeningAnswers"))),
     ).toEqual([
-      { questionId: "q-num", answer: 4 },
+      { questionId: "q-num", answer: 35000000 },
       { questionId: "q-date", answer: "2026-12-01" },
       { questionId: "q-url", answer: "https://portfolio.dev" },
       { questionId: "q-cert", answer: null },
+    ]);
+  });
+
+  it("supports vi decimal-comma input, scientific exponent notation, and rejects incomplete exponents", async () => {
+    mockLocale.current = "vi";
+    const numericJob: Job = {
+      ...configuredJob,
+      id: "job-vi-number",
+      applicationFormConfig: {
+        phone: "hidden",
+        resume: "hidden",
+        coverLetter: "hidden",
+        screeningQuestions: [
+          {
+            id: "q-exp",
+            text: "Expected bonus",
+            type: "number",
+            required: true,
+          },
+        ],
+      },
+    };
+
+    render(
+      <JobPublicApplyForm
+        job={numericJob}
+        orgName="Acme"
+        orgSlug="acme"
+        nameDisplayOrder="FIRST_LAST"
+        refParam={null}
+      />,
+    );
+
+    fireEvent.change(screen.getByPlaceholderText("Jane"), {
+      target: { value: "Linh" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("Doe"), {
+      target: { value: "Pham" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("jane@example.com"), {
+      target: { value: "linh@example.com" },
+    });
+
+    const bonusInput = screen.getByLabelText(
+      /Expected bonus/,
+    ) as HTMLInputElement;
+
+    // Incomplete exponent is preserved without corrupting into digits, then rejected on submit
+    fireEvent.change(bonusInput, { target: { value: "1e" } });
+    expect(bonusInput.value).toBe("1e");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Submit Application Now" }),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Invalid number: Expected bonus",
+    );
+    expect(mockMutateAsync).not.toHaveBeenCalled();
+
+    // Exponent input "1e3" stays "1e3" and submits 1000
+    fireEvent.change(bonusInput, { target: { value: "1e3" } });
+    expect(bonusInput.value).toBe("1e3");
+
+    // Decimal comma input "1000,5" formats to "1.000,5" and submits 1000.5
+    fireEvent.change(bonusInput, { target: { value: "1000,5" } });
+    expect(bonusInput.value).toBe("1.000,5");
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Submit Application Now" }),
+    );
+    await waitFor(() => {
+      expect(mockMutateAsync).toHaveBeenCalledTimes(1);
+    });
+
+    const submittedFormData = mockMutateAsync.mock.calls[0][0] as FormData;
+    expect(
+      JSON.parse(String(submittedFormData.get("screeningAnswers"))),
+    ).toEqual([{ questionId: "q-exp", answer: 1000.5 }]);
+  });
+
+  it("reformats entered number answers when the user switches locale mid-form", async () => {
+    mockLocale.current = "en";
+    const multiNumberJob: Job = {
+      ...configuredJob,
+      id: "job-locale-switch",
+      applicationFormConfig: {
+        phone: "hidden",
+        resume: "hidden",
+        coverLetter: "hidden",
+        screeningQuestions: [
+          {
+            id: "q-salary",
+            text: "Target salary",
+            type: "number",
+            required: true,
+          },
+          { id: "q-years", text: "Years exp", type: "number", required: true },
+        ],
+      },
+    };
+
+    const { rerender } = render(
+      <JobPublicApplyForm
+        job={multiNumberJob}
+        orgName="Acme"
+        orgSlug="acme"
+        nameDisplayOrder="FIRST_LAST"
+        refParam={null}
+      />,
+    );
+
+    fireEvent.change(screen.getByPlaceholderText("Jane"), {
+      target: { value: "Linh" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("Doe"), {
+      target: { value: "Pham" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("jane@example.com"), {
+      target: { value: "linh@example.com" },
+    });
+
+    const salaryInput = screen.getByLabelText(
+      /Target salary/,
+    ) as HTMLInputElement;
+    const yearsInput = screen.getByLabelText(/Years exp/) as HTMLInputElement;
+
+    fireEvent.change(salaryInput, { target: { value: "1000.5" } });
+    fireEvent.change(yearsInput, { target: { value: "5.5" } });
+    expect(salaryInput.value).toBe("1,000.5");
+    expect(yearsInput.value).toBe("5.5");
+
+    // Switch locale from en -> vi without touching the number inputs again
+    mockLocale.current = "vi";
+    rerender(
+      <JobPublicApplyForm
+        job={multiNumberJob}
+        orgName="Acme"
+        orgSlug="acme"
+        nameDisplayOrder="FIRST_LAST"
+        refParam={null}
+      />,
+    );
+
+    expect(salaryInput.value).toBe("1.000,5");
+    expect(yearsInput.value).toBe("5,5");
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Submit Application Now" }),
+    );
+    await waitFor(() => {
+      expect(mockMutateAsync).toHaveBeenCalledTimes(1);
+    });
+
+    const submittedFormData = mockMutateAsync.mock.calls[0][0] as FormData;
+    expect(
+      JSON.parse(String(submittedFormData.get("screeningAnswers"))),
+    ).toEqual([
+      { questionId: "q-salary", answer: 1000.5 },
+      { questionId: "q-years", answer: 5.5 },
     ]);
   });
 });

@@ -14,6 +14,7 @@ import type {
   Role,
   Permission,
   OrganizationLocalizationSettings,
+  DeletedOrganizationItem,
 } from "@haihire/shared";
 import { queryKeys } from "./query-keys";
 
@@ -36,6 +37,34 @@ export function useMyOrgs(options?: { enabled?: boolean }) {
     queryKey: queryKeys.myOrgs(),
     queryFn: () => organizationsApi.getMyOrgs(),
     enabled: options?.enabled ?? true,
+  });
+}
+
+export function useDeletedOrgs(options?: { enabled?: boolean }) {
+  const { user } = useAuth();
+  return useQuery<DeletedOrganizationItem[]>({
+    queryKey: queryKeys.deletedOrgs(user?.id ?? null),
+    queryFn: () => organizationsApi.getDeletedOrgs(),
+    enabled: Boolean(user) && (options?.enabled ?? true),
+  });
+}
+
+export function useRestoreOrgMutation() {
+  const queryClient = useQueryClient();
+  const { updateUserOrg } = useAuth();
+
+  return useMutation({
+    mutationFn: ({ id, newSlug }: { id: string; newSlug?: string }) =>
+      organizationsApi.restoreOrg(id, newSlug),
+    onSuccess: (data) => {
+      if (data?.organization) {
+        updateUserOrg(data.organization, "ADMIN");
+      }
+      queryClient.invalidateQueries({ queryKey: queryKeys.deletedOrgs() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.myOrgs() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.myOrg() });
+      queryClient.invalidateQueries({ queryKey: ["jobs"] });
+    },
   });
 }
 
@@ -140,6 +169,9 @@ export function useDeleteMyOrgMutation() {
     mutationFn: () => organizationsApi.deleteMyOrg(),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.myOrg() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.myOrgs() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.deletedOrgs() });
+      queryClient.invalidateQueries({ queryKey: ["jobs"] });
     },
     onError: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.myOrg() });

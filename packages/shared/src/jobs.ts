@@ -2,6 +2,7 @@ import type { Organization } from "./organizations";
 import type { Application, ApplicationStage } from "./applications";
 import type { JobApplicationFormConfig } from "./application-form";
 import type { JobScoringConfig } from "./ai";
+import type { SalaryPeriod } from "./salary";
 
 export const JobType = {
   FULL_TIME: "FULL_TIME",
@@ -96,6 +97,8 @@ export interface Job {
   salaryMin?: number | null;
   salaryMax?: number | null;
   salaryCurrency?: string | null;
+  salaryPeriod?: SalaryPeriod | null;
+  salaryNegotiable?: boolean;
   status: JobStatus;
   applicationFormConfig?: JobApplicationFormConfig | null;
   scoringConfig?: JobScoringConfig | null;
@@ -126,6 +129,8 @@ export interface CreateJobInput {
   salaryMin?: number | null;
   salaryMax?: number | null;
   salaryCurrency?: string | null;
+  salaryPeriod?: SalaryPeriod | null;
+  salaryNegotiable?: boolean;
   status?: JobStatus;
   applicationFormConfig?: JobApplicationFormConfig | null;
   scoringConfig?: JobScoringConfig | null;

@@ -12,14 +12,11 @@ export function JobDetailsContent({ job }: JobDetailsContentProps) {
   const { t } = useI18n();
 
   return (
-    <div className="p-6 sm:p-8 rounded-xl bg-card text-card-foreground border border-border space-y-8">
-      {/* Job Description */}
-      <div className="space-y-4">
-        <h2 className="text-sm font-medium text-foreground">
-          {t("careers.jobDescription")}
-        </h2>
-        <RichTextContent content={job.description} />
-      </div>
-    </div>
+    <section className="p-6 sm:p-8 rounded-xl bg-card text-card-foreground border border-border space-y-5">
+      <h2 className="text-base font-semibold text-foreground pb-3 border-b border-border/70">
+        {t("careers.jobDescription")}
+      </h2>
+      <RichTextContent content={job.description} />
+    </section>
   );
 }

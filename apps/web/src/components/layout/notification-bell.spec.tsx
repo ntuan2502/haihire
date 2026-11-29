@@ -190,4 +190,10 @@ it("blocks navigation on cancelled interview notifications while keeping them re
     screen.getByRole("button", { name: "notificationInbox.viewAll" }),
   );
   expect(mockPush).toHaveBeenCalledWith("/notifications");
+
+  fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
+  fireEvent.click(
+    await screen.findByRole("button", { name: "notificationInbox.settings" }),
+  );
+  expect(mockPush).toHaveBeenCalledWith("/account/notifications");
 });

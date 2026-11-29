@@ -161,6 +161,7 @@ export class NotificationsController {
               where: {
                 id: { in: appIds },
                 organizationId: user.organizationId,
+                deletedAt: null,
                 candidate: { deletedAt: null },
                 job: { deletedAt: null },
               },
@@ -183,7 +184,9 @@ export class NotificationsController {
               where: {
                 id: { in: interviewIds },
                 organizationId: user.organizationId,
+                deletedAt: null,
                 application: {
+                  deletedAt: null,
                   candidate: { deletedAt: null },
                   job: { deletedAt: null },
                 },
@@ -225,6 +228,7 @@ export class NotificationsController {
               where: {
                 id: { in: extraAppIds },
                 organizationId: user.organizationId,
+                deletedAt: null,
                 candidate: { deletedAt: null },
                 job: { deletedAt: null },
               },

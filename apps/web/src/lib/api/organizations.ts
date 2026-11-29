@@ -11,6 +11,7 @@ import type {
   Permission,
   OrganizationLocalizationSettings,
   AuditChangeEntry,
+  DeletedOrganizationItem,
 } from "@haihire/shared";
 
 export type UpdateOrgPayload = {
@@ -90,6 +91,24 @@ export const organizationsApi = {
     const response = await api.delete<{ success: boolean; message: string }>(
       "/organizations/my",
     );
+    return response.data;
+  },
+
+  getDeletedOrgs: async (): Promise<DeletedOrganizationItem[]> => {
+    const response = await api.get<DeletedOrganizationItem[]>(
+      "/organizations/deleted",
+    );
+    return response.data;
+  },
+
+  restoreOrg: async (
+    id: string,
+    newSlug?: string,
+  ): Promise<{ success: boolean; organization: Organization }> => {
+    const response = await api.post<{
+      success: boolean;
+      organization: Organization;
+    }>(`/organizations/${id}/restore`, newSlug ? { newSlug } : {});
     return response.data;
   },
 

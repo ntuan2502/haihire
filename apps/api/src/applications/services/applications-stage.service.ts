@@ -7,8 +7,10 @@ import {
   type EmailFlowKey,
   type EmailTemplateType,
   formatCandidateDisplayName,
+  formatSalaryRangeDisplay,
   hasPermission,
   type Role,
+  type SalaryPeriod,
   VALID_APPLICATION_STAGE_TRANSITIONS,
 } from "@haihire/shared";
 import {
@@ -148,6 +150,7 @@ export class ApplicationsStageService {
         where: {
           id,
           stage: oldStage,
+          deletedAt: null,
           ...(dto.version !== undefined ? { version: dto.version } : {}),
           ...(tenantOrgId && existing.organizationId
             ? { organizationId: tenantOrgId }
@@ -419,9 +422,12 @@ export class ApplicationsStageService {
       let orgName = "Company";
       let orgOrder: "FIRST_LAST" | "LAST_FIRST" = "FIRST_LAST";
       const org = await this.prisma.organization.findFirst({
-        where: { id: orgId },
+        where: { id: orgId, deletedAt: null },
         select: { name: true, nameDisplayOrder: true },
       });
+      if (!org) {
+        return;
+      }
       if (org?.name) {
         orgName = org.name;
       }
@@ -447,18 +453,18 @@ export class ApplicationsStageService {
             salaryMin?: number | null;
             salaryMax?: number | null;
             salaryCurrency?: string | null;
+            salaryPeriod?: SalaryPeriod | null;
+            salaryNegotiable?: boolean | null;
           }
         | null
         | undefined;
-      const jobSalaryRange =
-        jobMeta?.salaryRange?.trim() ||
-        (jobMeta?.salaryMin != null && jobMeta?.salaryMax != null
-          ? `${jobMeta.salaryMin.toLocaleString("en-US")} - ${jobMeta.salaryMax.toLocaleString("en-US")}${jobMeta.salaryCurrency ? ` ${jobMeta.salaryCurrency}` : ""}`
-          : jobMeta?.salaryMin != null
-            ? `${jobMeta.salaryMin.toLocaleString("en-US")}${jobMeta.salaryCurrency ? ` ${jobMeta.salaryCurrency}` : ""}`
-            : jobMeta?.salaryMax != null
-              ? `${jobMeta.salaryMax.toLocaleString("en-US")}${jobMeta.salaryCurrency ? ` ${jobMeta.salaryCurrency}` : ""}`
-              : "");
+      const jobSalaryRange = formatSalaryRangeDisplay(jobMeta?.salaryRange, {
+        salaryMin: jobMeta?.salaryMin,
+        salaryMax: jobMeta?.salaryMax,
+        salaryCurrency: jobMeta?.salaryCurrency,
+        salaryPeriod: jobMeta?.salaryPeriod,
+        salaryNegotiable: jobMeta?.salaryNegotiable,
+      });
 
       const payload = {
         to: candidate.email,

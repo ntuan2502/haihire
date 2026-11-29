@@ -42,6 +42,7 @@ export function useCandidateDocumentActions({
           file,
           type: "Resume",
         });
+        toast.success(t("candidates.documentUploadSuccess"));
       } catch (err) {
         console.error("Failed to upload document:", err);
         toast.error(getApiErrorMessage(err, t));
@@ -103,6 +104,7 @@ export function useCandidateDocumentActions({
         setPreviewDoc(null);
       }
       setDocToDelete(null);
+      toast.success(t("candidates.documentDeleteSuccess"));
     } catch (err) {
       console.error("Failed to delete document:", err);
       toast.error(getApiErrorMessage(err, t));

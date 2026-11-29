@@ -55,7 +55,9 @@ export class InterviewsQueryService {
       options?.limit && options.limit > 0 ? options.limit : 20;
     const defaultPage = options?.page && options.page > 0 ? options.page : 1;
 
-    const interviewWhere: Prisma.InterviewWhereInput = {};
+    const interviewWhere: Prisma.InterviewWhereInput = {
+      deletedAt: null,
+    };
     if (targetOrgId) {
       interviewWhere.organizationId = targetOrgId;
     }
@@ -63,6 +65,7 @@ export class InterviewsQueryService {
       interviewWhere.applicationId = options.applicationId;
     }
     interviewWhere.application = {
+      deletedAt: null,
       candidate: { deletedAt: null },
       job: { deletedAt: null },
       ...(options?.jobId ? { jobId: options.jobId } : {}),
@@ -157,6 +160,8 @@ export class InterviewsQueryService {
 
     const activeInterviews = interviews.filter(
       (intv) =>
+        !intv.deletedAt &&
+        !intv.application?.deletedAt &&
         !intv.application?.candidate?.deletedAt &&
         !intv.application?.job?.deletedAt,
     );
@@ -222,6 +227,7 @@ export class InterviewsQueryService {
     const intv = await this.prisma.interview.findFirst({
       where: {
         id,
+        deletedAt: null,
         ...(tenantOrgId ? { organizationId: tenantOrgId } : {}),
       },
       include: {
@@ -236,7 +242,7 @@ export class InterviewsQueryService {
     if (!intv) {
       if (tenantOrgId) {
         const otherOrg = await this.prisma.interview.findFirst({
-          where: { id },
+          where: { id, deletedAt: null },
           select: { id: true, organizationId: true },
         });
         if (otherOrg) {
@@ -257,7 +263,12 @@ export class InterviewsQueryService {
     const app = intv.application;
     const candidate = app?.candidate || null;
     const job = app?.job || null;
-    if (candidate?.deletedAt || job?.deletedAt) {
+    if (
+      intv.deletedAt ||
+      app?.deletedAt ||
+      candidate?.deletedAt ||
+      job?.deletedAt
+    ) {
       throw new AppNotFoundException(
         APP_ERROR_CODES.INTERVIEW_NOT_FOUND,
         `Interview with ID ${id} not found`,

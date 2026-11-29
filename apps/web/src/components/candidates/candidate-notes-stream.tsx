@@ -105,6 +105,7 @@ export function CandidateNotesStream({
         candidateId,
         content: trimmed,
       });
+      toast.success(t("candidates.noteAddSuccess"));
       setComposerContent("");
       setIsFocused(false);
     } catch (err) {
@@ -133,6 +134,7 @@ export function CandidateNotesStream({
         noteId,
         content: trimmed,
       });
+      toast.success(t("candidates.noteUpdateSuccess"));
       setEditingNoteId(null);
       setEditContent("");
     } catch (err) {
@@ -146,6 +148,7 @@ export function CandidateNotesStream({
         candidateId,
         noteId,
       });
+      toast.success(t("candidates.noteDeleteSuccess"));
       setDeleteConfirmId(null);
     } catch (err) {
       toast.error(getApiErrorMessage(err, t));

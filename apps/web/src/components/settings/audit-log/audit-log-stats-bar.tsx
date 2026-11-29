@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { Activity, Clock, Settings2, ShieldAlert } from "lucide-react";
 import { AUDIT_RETENTION_PRESETS } from "@haihire/shared";
 import { SettingsButton } from "@/components/settings/settings-button";
+import { ConfirmDestructiveModal } from "@/components/shared";
 import { FormModal } from "@/components/shared/form-modal";
 import { MetricCard } from "@/components/shared/metric-card";
 import { useHasPermission } from "@/hooks/use-has-permission";
@@ -23,6 +24,7 @@ export function AuditLogStatsBar() {
   const updateRetentionMutation = useUpdateAuditLogRetentionMutation();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isShortenConfirmOpen, setIsShortenConfirmOpen] = useState(false);
   const [selectedDays, setSelectedDays] = useState<number | null>(null);
   const [modalError, setModalError] = useState<string | null>(null);
 
@@ -38,18 +40,34 @@ export function AuditLogStatsBar() {
     setIsModalOpen(true);
   };
 
-  const handleSave = async (e: FormEvent) => {
-    e.preventDefault();
+  const isShorteningRetention =
+    selectedDays !== retentionDays &&
+    selectedDays !== null &&
+    (retentionDays === null || selectedDays < retentionDays);
+
+  const executeSaveRetention = async () => {
     setModalError(null);
     try {
       await updateRetentionMutation.mutateAsync(selectedDays);
       toast.success(t("settings.auditLog.retentionSaveSuccess"));
+      setIsShortenConfirmOpen(false);
       setIsModalOpen(false);
     } catch (err) {
       const message = getApiErrorMessage(err, t);
       setModalError(message);
       toast.error(message);
+      setIsShortenConfirmOpen(false);
     }
+  };
+
+  const handleSave = async (e: FormEvent) => {
+    e.preventDefault();
+    setModalError(null);
+    if (isShorteningRetention) {
+      setIsShortenConfirmOpen(true);
+      return;
+    }
+    await executeSaveRetention();
   };
 
   return (
@@ -171,6 +189,22 @@ export function AuditLogStatsBar() {
           </div>
         </div>
       </FormModal>
+
+      <ConfirmDestructiveModal
+        isOpen={isShortenConfirmOpen}
+        onClose={() => setIsShortenConfirmOpen(false)}
+        onConfirm={executeSaveRetention}
+        title={t("settings.auditLog.retentionShortenConfirmTitle")}
+        description={t("settings.auditLog.retentionShortenConfirmDesc", {
+          days: selectedDays ?? 0,
+        })}
+        confirmButtonLabel={t(
+          "settings.auditLog.retentionShortenConfirmAction",
+        )}
+        cancelButtonLabel={t("common.cancel")}
+        isLoading={updateRetentionMutation.isPending}
+        variant="warning"
+      />
     </>
   );
 }

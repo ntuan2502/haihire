@@ -592,6 +592,7 @@ export class SourcingMetricsService {
 
     const where: Prisma.ApplicationWhereInput = {
       organizationId,
+      deletedAt: null,
       candidate: { deletedAt: null },
       job: { deletedAt: null },
       ...(minTimestamp !== null

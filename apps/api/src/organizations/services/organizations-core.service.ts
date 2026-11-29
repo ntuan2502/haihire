@@ -16,8 +16,13 @@ import {
   APP_ERROR_CODES,
   canonicalizeTimezone,
   formatUserDisplayName,
+  getSoftDeleteDaysRemaining,
+  getSoftDeleteExpiresAt,
+  getSoftDeleteRecoveryCutoff,
   hasPermission,
+  isWithinSoftDeleteRecoveryWindow,
   normalizeOrgLocalization,
+  type DeletedOrganizationItem,
   type OrganizationLocalizationSettings,
   type Role,
 } from "@haihire/shared";
@@ -120,8 +125,12 @@ export class OrganizationsCoreService {
   async create(userId: string, dto: CreateOrgDto) {
     const normalizedSlug = dto.slug.toLowerCase().trim();
 
+    const recoveryCutoff = getSoftDeleteRecoveryCutoff();
     const existing = await this.prisma.organization.findFirst({
-      where: { slug: normalizedSlug },
+      where: {
+        slug: normalizedSlug,
+        OR: [{ deletedAt: null }, { deletedAt: { gte: recoveryCutoff } }],
+      },
       select: { id: true, slug: true },
     });
 
@@ -226,7 +235,7 @@ export class OrganizationsCoreService {
 
     if (activeOrgId) {
       const org = await this.prisma.organization.findFirst({
-        where: { id: activeOrgId },
+        where: { id: activeOrgId, deletedAt: null },
         select: ORG_CORE_SELECT,
       });
       if (org) {
@@ -258,14 +267,37 @@ export class OrganizationsCoreService {
     const orgId = member?.organizationId || legacyOrgId;
     if (orgId) {
       const org = await this.prisma.organization.findFirst({
-        where: { id: orgId },
+        where: { id: orgId, deletedAt: null },
         select: ORG_CORE_SELECT,
       });
       if (org) return this.withLocalization(org);
     }
 
+    if (
+      typeof this.prisma.organizationMember?.findMany === "function" &&
+      typeof this.prisma.organization?.findMany === "function"
+    ) {
+      const memberships = await this.prisma.organizationMember.findMany({
+        where: { userId },
+        orderBy: getPreferredMembershipOrderBy(),
+        select: { organizationId: true },
+      });
+      const memberIds = memberships.map((m) => m.organizationId);
+      if (memberIds.length > 0) {
+        const activeOrgs = await this.prisma.organization.findMany({
+          where: { id: { in: memberIds }, deletedAt: null },
+          select: ORG_CORE_SELECT,
+        });
+        const orgMap = new Map(activeOrgs.map((o) => [o.id, o]));
+        for (const m of memberships) {
+          const activeOrg = orgMap.get(m.organizationId);
+          if (activeOrg) return this.withLocalization(activeOrg);
+        }
+      }
+    }
+
     const owned = await this.prisma.organization.findFirst({
-      where: { ownerId: userId },
+      where: { ownerId: userId, deletedAt: null },
       orderBy: getPreferredOwnedOrgOrderBy(),
       select: ORG_CORE_SELECT,
     });
@@ -274,7 +306,7 @@ export class OrganizationsCoreService {
 
   async getMyOrgs(userId: string) {
     const ownedOrgs = await this.prisma.organization.findMany({
-      where: { ownerId: userId },
+      where: { ownerId: userId, deletedAt: null },
       orderBy: getPreferredOwnedOrgOrderBy(),
       select: ORG_CORE_SELECT,
     });
@@ -295,7 +327,7 @@ export class OrganizationsCoreService {
     const memberOrgs =
       memberOrgIds.length > 0
         ? await this.prisma.organization.findMany({
-            where: { id: { in: memberOrgIds } },
+            where: { id: { in: memberOrgIds }, deletedAt: null },
             orderBy: getPreferredOwnedOrgOrderBy(),
             select: ORG_CORE_SELECT,
           })
@@ -324,7 +356,7 @@ export class OrganizationsCoreService {
 
     const org = await this.prisma.organization.findFirst({
       where: { id: targetOrgId },
-      select: ORG_CORE_SELECT,
+      select: { ...ORG_CORE_SELECT, deletedAt: true },
     });
 
     if (!org) {
@@ -333,6 +365,16 @@ export class OrganizationsCoreService {
         "Organization not found",
       );
     }
+
+    if (org.deletedAt) {
+      throw new AppNotFoundException(
+        APP_ERROR_CODES.ORG_DELETED,
+        "This organization has been deleted and can be restored from Deleted Organizations.",
+        { organizationId: org.id },
+      );
+    }
+
+    const { deletedAt: _deletedAt, ...activeOrg } = org;
 
     const isOwner = Boolean(org.ownerId && org.ownerId === userId);
     const membership = await this.prisma.organizationMember.findFirst({
@@ -386,7 +428,7 @@ export class OrganizationsCoreService {
       });
     }
 
-    const normalizedOrg = this.withLocalization(org);
+    const normalizedOrg = this.withLocalization(activeOrg);
 
     this.eventsService?.emit({
       type: "ORG_UPDATED",
@@ -425,7 +467,7 @@ export class OrganizationsCoreService {
         select: { organizationId: true, role: true },
       });
       const ownedOrg = await this.prisma.organization.findFirst({
-        where: { ownerId: userId },
+        where: { ownerId: userId, deletedAt: null },
         orderBy: getPreferredOwnedOrgOrderBy(),
         select: { id: true },
       });
@@ -447,7 +489,7 @@ export class OrganizationsCoreService {
     }
 
     const currentOrg = await this.prisma.organization.findFirst({
-      where: { id: orgId },
+      where: { id: orgId, deletedAt: null },
       select: {
         id: true,
         name: true,
@@ -534,8 +576,12 @@ export class OrganizationsCoreService {
     if (dto.slug) {
       const normalizedSlug = dto.slug.toLowerCase().trim();
       if (normalizedSlug !== currentOrg.slug) {
+        const recoveryCutoff = getSoftDeleteRecoveryCutoff();
         const existing = await this.prisma.organization.findFirst({
-          where: { slug: normalizedSlug },
+          where: {
+            slug: normalizedSlug,
+            OR: [{ deletedAt: null }, { deletedAt: { gte: recoveryCutoff } }],
+          },
           select: { id: true },
         });
 
@@ -843,7 +889,7 @@ export class OrganizationsCoreService {
 
   async preparePublicOrgLogo(orgId: string) {
     const org = await this.prisma.organization.findFirst({
-      where: { id: orgId },
+      where: { id: orgId, deletedAt: null },
       select: {
         id: true,
         logoObjectKey: true,
@@ -914,7 +960,7 @@ export class OrganizationsCoreService {
         select: { organizationId: true, role: true },
       });
       const ownedOrg = await this.prisma.organization.findFirst({
-        where: { ownerId: userId },
+        where: { ownerId: userId, deletedAt: null },
         orderBy: getPreferredOwnedOrgOrderBy(),
         select: { id: true, name: true, ownerId: true },
       });
@@ -937,16 +983,17 @@ export class OrganizationsCoreService {
     }
 
     const currentOrg = await this.prisma.organization.findFirst({
-      where: { id: orgId },
+      where: { id: orgId, deletedAt: null },
       select: {
         id: true,
         ownerId: true,
         name: true,
         logoObjectKey: true,
+        deletedAt: true,
       },
     });
 
-    if (!currentOrg) {
+    if (!currentOrg || currentOrg.deletedAt) {
       throw new AppNotFoundException(
         APP_ERROR_CODES.ORG_NOT_FOUND,
         "Organization not found",
@@ -994,10 +1041,11 @@ export class OrganizationsCoreService {
       ...orgMembers.map((m) => m.userId),
     ]);
 
-    // Execute atomic cleanup of memberships and organization inside a single transaction
+    const deletedAt = toInstant();
+    // Execute atomic soft delete of organization while preserving child records and MinIO assets
     await runInTransaction(this.prisma, async (tx) => {
       const locked = await tx.organization.updateMany({
-        where: { id: orgId, ownerId: userId },
+        where: { id: orgId, ownerId: userId, deletedAt: null },
         data: { ownerId: userId },
       });
       if (locked.count !== 1) {
@@ -1007,31 +1055,15 @@ export class OrganizationsCoreService {
         );
       }
 
-      // Delete log tables constrained by ON DELETE RESTRICT before deleting org
-      await tx.emailLog?.deleteMany?.({ where: { organizationId: orgId } });
-      await tx.activityLog?.deleteMany?.({ where: { organizationId: orgId } });
-      await tx.organizationAuditLog?.deleteMany?.({
-        where: { organizationId: orgId },
-      });
-
-      // Clean up all memberships in this org
-      await tx.organizationMember.deleteMany({
-        where: { organizationId: orgId },
-      });
-
-      // Delete organization
-      await tx.organization.delete({
+      await tx.organization.update({
         where: { id: orgId },
+        data: {
+          deletedAt,
+          deletedById: userId,
+          updatedAt: deletedAt,
+        },
       });
     });
-
-    if (typeof this.minioService?.deleteTenantPrefix === "function") {
-      await this.minioService.deleteTenantPrefix(orgId).catch(() => {});
-    } else if (currentOrg.logoObjectKey) {
-      await this.minioService
-        ?.deleteFile(currentOrg.logoObjectKey)
-        .catch(() => {});
-    }
 
     for (const targetUserId of affectedUserIds) {
       this.eventsService?.emit({
@@ -1041,7 +1073,215 @@ export class OrganizationsCoreService {
       });
     }
 
-    return { success: true, message: "Organization deleted successfully" };
+    return {
+      success: true,
+      message: "Organization moved to deleted organizations",
+    };
+  }
+
+  async getDeletedOrgs(userId: string): Promise<DeletedOrganizationItem[]> {
+    const cutoff = getSoftDeleteRecoveryCutoff();
+    const deletedOrgs = await this.prisma.organization.findMany({
+      where: {
+        ownerId: userId,
+        deletedAt: { not: null, gte: cutoff },
+      },
+      orderBy: [{ deletedAt: "desc" }],
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        logoObjectKey: true,
+        logoUpdatedAt: true,
+        deletedAt: true,
+      },
+    });
+
+    if (deletedOrgs.length === 0) {
+      return [];
+    }
+
+    const slugs = [...new Set(deletedOrgs.map((o) => o.slug))];
+    const conflictingOrgs = await this.prisma.organization.findMany({
+      where: {
+        slug: { in: slugs },
+        OR: [{ deletedAt: null }, { deletedAt: { gte: cutoff } }],
+      },
+      select: { id: true, slug: true },
+    });
+
+    return deletedOrgs.map((org) => {
+      const deletedAt = org.deletedAt!;
+      const slugTakenByOther = conflictingOrgs.some(
+        (other) => other.slug === org.slug && other.id !== org.id,
+      );
+      const { logoUrl } = attachOrganizationLogoUrl(org);
+      return {
+        id: org.id,
+        name: org.name,
+        slug: org.slug,
+        logoUrl,
+        deletedAt:
+          deletedAt instanceof Date
+            ? deletedAt.toISOString()
+            : String(deletedAt),
+        expiresAt: getSoftDeleteExpiresAt(deletedAt).toISOString(),
+        daysRemaining: getSoftDeleteDaysRemaining(deletedAt),
+        slugAvailable: !slugTakenByOther,
+      };
+    });
+  }
+
+  async restoreOrg(userId: string, orgId: string, newSlug?: string) {
+    const org = await this.prisma.organization.findFirst({
+      where: { id: orgId },
+      select: {
+        ...ORG_CORE_SELECT,
+        deletedAt: true,
+      },
+    });
+
+    if (!org || !org.deletedAt) {
+      throw new AppNotFoundException(
+        APP_ERROR_CODES.ORG_NOT_FOUND,
+        "Deleted organization not found",
+      );
+    }
+
+    if (org.ownerId !== userId) {
+      throw new AppForbiddenException(
+        APP_ERROR_CODES.ORG_FORBIDDEN_ACTION,
+        "Only the organization owner can restore this organization.",
+      );
+    }
+
+    if (!isWithinSoftDeleteRecoveryWindow(org.deletedAt)) {
+      throw new AppForbiddenException(
+        APP_ERROR_CODES.RECOVERY_WINDOW_EXPIRED,
+        "The 30-day self-service recovery window has expired. Please contact Support to recover this organization.",
+        { entityType: "organization", id: org.id },
+      );
+    }
+
+    const targetSlug = newSlug ? newSlug.toLowerCase().trim() : org.slug;
+    const recoveryCutoff = getSoftDeleteRecoveryCutoff();
+    const slugConflict = await this.prisma.organization.findFirst({
+      where: {
+        id: { not: org.id },
+        slug: targetSlug,
+        OR: [{ deletedAt: null }, { deletedAt: { gte: recoveryCutoff } }],
+      },
+      select: { id: true, slug: true },
+    });
+
+    if (slugConflict) {
+      throw new AppConflictException(
+        APP_ERROR_CODES.RESTORE_CONFLICT_SLUG,
+        `Slug '${targetSlug}' is already in use by another organization.`,
+        { slug: targetSlug, existingId: slugConflict.id },
+      );
+    }
+
+    const now = toInstant();
+    let restoredOrg;
+    try {
+      const executeRestoreTx =
+        typeof this.prisma.withTenantRls === "function"
+          ? <T>(fn: (tx: PrismaService) => Promise<T>) =>
+              this.prisma.withTenantRls(org.id, fn)
+          : <T>(fn: (tx: PrismaService) => Promise<T>) =>
+              runInTransaction(this.prisma, fn);
+      restoredOrg = await executeRestoreTx(async (tx) => {
+        const result = await tx.organization.updateMany({
+          where: {
+            id: org.id,
+            ownerId: userId,
+            deletedAt: org.deletedAt,
+          },
+          data: {
+            deletedAt: null,
+            deletedById: null,
+            slug: targetSlug,
+            updatedAt: now,
+          },
+        });
+        if (result.count !== 1) {
+          throw new AppNotFoundException(
+            APP_ERROR_CODES.ORG_NOT_FOUND,
+            "Organization deletion snapshot is no longer valid.",
+          );
+        }
+
+        const updated = await tx.organization.findFirst({
+          where: { id: org.id },
+          select: ORG_CORE_SELECT,
+        });
+        if (!updated) {
+          throw new AppNotFoundException(
+            APP_ERROR_CODES.ORG_NOT_FOUND,
+            "Organization not found after restore.",
+          );
+        }
+
+        await tx.organizationMember.upsert({
+          where: {
+            organizationId_userId: {
+              organizationId: org.id,
+              userId,
+            },
+          },
+          create: {
+            id: crypto.randomUUID(),
+            organizationId: org.id,
+            userId,
+            role: "ADMIN",
+            lastAccessedAt: now,
+            updatedAt: now,
+          },
+          update: {
+            role: "ADMIN",
+            lastAccessedAt: now,
+            updatedAt: now,
+          },
+        });
+
+        await this.auditLog?.logPlatform(
+          org.id,
+          userId,
+          "ORG_RESTORED",
+          "ORGANIZATION",
+          { organizationName: updated.name, slug: updated.slug },
+          tx,
+        );
+
+        return updated;
+      });
+    } catch (error: unknown) {
+      if (
+        error &&
+        typeof error === "object" &&
+        "code" in error &&
+        error.code === "P2002"
+      ) {
+        throw new AppConflictException(
+          APP_ERROR_CODES.RESTORE_CONFLICT_SLUG,
+          `Slug '${targetSlug}' is already in use by another organization.`,
+          { slug: targetSlug },
+        );
+      }
+      throw error;
+    }
+
+    this.eventsService?.emit({
+      type: "ORG_UPDATED",
+      targetUserId: userId,
+      organizationId: org.id,
+    });
+
+    return {
+      success: true,
+      organization: this.withLocalization(restoredOrg),
+    };
   }
 
   async transferOwnership(
@@ -1070,18 +1310,18 @@ export class OrganizationsCoreService {
     const orgId = await runInTransaction(this.prisma, async (tx) => {
       const ownedOrg = activeOrgId
         ? await tx.organization.findFirst({
-            where: { id: activeOrgId, ownerId: userId },
+            where: { id: activeOrgId, ownerId: userId, deletedAt: null },
             select: { id: true, ownerId: true, name: true },
           })
         : await tx.organization.findFirst({
-            where: { ownerId: userId },
+            where: { ownerId: userId, deletedAt: null },
             select: { id: true, ownerId: true, name: true },
           });
 
       if (!ownedOrg) {
         if (activeOrgId) {
           const targetOrg = await tx.organization.findFirst({
-            where: { id: activeOrgId },
+            where: { id: activeOrgId, deletedAt: null },
             select: { id: true },
           });
           if (targetOrg) {
@@ -1187,7 +1427,7 @@ export class OrganizationsCoreService {
 
   async getPublicOrg(slug: string) {
     const org = await this.prisma.organization.findFirst({
-      where: { slug },
+      where: { slug, deletedAt: null },
       select: ORG_PUBLIC_SELECT,
     });
 

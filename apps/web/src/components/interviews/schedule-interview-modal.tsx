@@ -23,6 +23,7 @@ import {
   normalizeInterviewType,
 } from "@/lib/interviews";
 import { getApiErrorMessage } from "@/lib/api-error";
+import { toast } from "@/lib/toast";
 import { useLocalization } from "@/components/providers/localization-provider";
 import { useI18n } from "@/i18n";
 import type {
@@ -301,6 +302,7 @@ export function ScheduleInterviewModal({
             notes: interviewNotes.trim() || undefined,
           },
         });
+        toast.success(t("interviews.updateSuccessToast"));
       } else {
         await createInterviewMutation.mutateAsync({
           applicationId: candidate.id,
@@ -316,6 +318,7 @@ export function ScheduleInterviewModal({
             ? { templateId: selectedTemplateId }
             : {}),
         });
+        toast.success(t("interviews.scheduleSuccessToast"));
       }
 
       onInterviewScheduled?.(interviewInfo);

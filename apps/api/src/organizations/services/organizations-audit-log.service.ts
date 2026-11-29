@@ -320,10 +320,12 @@ export class OrganizationsAuditLogService {
     action: string,
     resource: string,
     metadata?: Record<string, unknown> | null,
+    tx?: PrismaService,
   ) {
     const id = crypto.randomUUID();
     const meta = metadata ? (metadata as Prisma.InputJsonValue) : Prisma.DbNull;
-    return this.prisma.platformAuditLog.create({
+    const client = tx ?? this.prisma;
+    return client.platformAuditLog.create({
       data: {
         id,
         organizationId,

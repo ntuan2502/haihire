@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { normalizeSalaryPeriod } from "@haihire/shared";
 import { useAuth } from "@/context/auth-context";
 import { useI18n } from "@/i18n";
 import { AlertTriangle } from "lucide-react";
@@ -183,7 +184,9 @@ export function JobWizardEditor({ mode, initialJob }: JobWizardEditorProps) {
             currency={form.currency || ""}
             setCurrency={form.setCurrency}
             salaryPer={form.salaryPer || ""}
-            setSalaryPer={form.setSalaryPer}
+            setSalaryPer={(val) =>
+              form.setSalaryPer(normalizeSalaryPeriod(val))
+            }
             description={form.description}
             setDescription={form.setDescription}
             touched={validation.touched}
@@ -300,6 +303,11 @@ export function JobWizardEditor({ mode, initialJob }: JobWizardEditorProps) {
           workplace={(form.workplace as WorkplaceType) || null}
           experienceLevel={(form.experienceLevel as ExperienceLevel) || null}
           salaryRange={submit.formattedSalaryRange}
+          payNegotiable={form.payNegotiable}
+          minSalary={form.minSalary}
+          maxSalary={form.maxSalary}
+          currency={form.currency}
+          salaryPer={form.salaryPer}
           applicationDeadline={form.applicationDeadline}
           startDate={form.startDate}
           openings={Number(form.openings) || 1}

@@ -7,6 +7,7 @@ import {
   type ApplicationFormFieldMode,
   type Job,
   type JobType,
+  type SalaryPeriod,
   type WorkplaceType,
   type ExperienceLevel,
 } from "@/types";
@@ -61,10 +62,14 @@ export function useJobWizardFormState(initialJob?: Job | null) {
   const [openings, setOpenings] = useState(String(initialJob?.openings ?? 1));
 
   // Compensation state
-  const initialSalary = parseSalaryRange(initialJob?.salaryRange);
-  const [compensationOpen, setCompensationOpen] = useState(
-    Boolean(initialJob?.salaryRange),
+  const hasInitialSalary = Boolean(
+    initialJob?.salaryRange ||
+    initialJob?.salaryNegotiable ||
+    initialJob?.salaryMin != null ||
+    initialJob?.salaryMax != null,
   );
+  const initialSalary = parseSalaryRange(initialJob);
+  const [compensationOpen, setCompensationOpen] = useState(hasInitialSalary);
   const [payNegotiable, setPayNegotiable] = useState(initialSalary.negotiable);
   const [minSalary, setMinSalary] = useState(initialSalary.min);
   const [maxSalary, setMaxSalary] = useState(initialSalary.max);
@@ -75,7 +80,9 @@ export function useJobWizardFormState(initialJob?: Job | null) {
         ? getActiveDefaultCurrency()
         : null),
   );
-  const [salaryPer, setSalaryPer] = useState<string | null>(initialSalary.per);
+  const [salaryPer, setSalaryPer] = useState<SalaryPeriod | null>(
+    initialSalary.per,
+  );
 
   // Description
   const [description, setDescription] = useState(initialJob?.description || "");
@@ -164,9 +171,14 @@ export function useJobWizardFormState(initialJob?: Job | null) {
         setPublishMode("draft");
       }
 
-      if (initialJob.salaryRange) {
+      if (
+        initialJob.salaryRange ||
+        initialJob.salaryNegotiable ||
+        initialJob.salaryMin != null ||
+        initialJob.salaryMax != null
+      ) {
         setCompensationOpen(true);
-        const parsed = parseSalaryRange(initialJob.salaryRange);
+        const parsed = parseSalaryRange(initialJob);
         setPayNegotiable(parsed.negotiable);
         setMinSalary(parsed.min);
         setMaxSalary(parsed.max);

@@ -24,6 +24,8 @@ import { SearchInput } from "@/components/shared/search-input";
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
 import { StatusState } from "@/components/shared/status-state";
 import { Plus } from "lucide-react";
+import { toast } from "@/lib/toast";
+import { getApiErrorMessage } from "@/lib/api-error";
 
 function JobTrackingPageContent() {
   const params = useParams();
@@ -77,12 +79,32 @@ function JobTrackingPageContent() {
   const updateLinkMutation = useUpdateTrackingLinkMutation();
   const deleteLinkMutation = useDeleteTrackingLinkMutation();
 
-  const handleToggleStatus = (id: string, currentActive: boolean) => {
-    updateLinkMutation.mutate({ id, data: { isActive: !currentActive } });
+  const handleToggleStatus = async (id: string, currentActive: boolean) => {
+    try {
+      await updateLinkMutation.mutateAsync({
+        id,
+        data: { isActive: !currentActive },
+      });
+      toast.success(
+        t(
+          currentActive
+            ? "sourcing.links.pauseSuccess"
+            : "sourcing.links.activateSuccess",
+        ),
+      );
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, t));
+    }
   };
 
-  const handleDeleteLink = (id: string) => {
-    deleteLinkMutation.mutate(id);
+  const handleDeleteLink = async (id: string) => {
+    try {
+      await deleteLinkMutation.mutateAsync(id);
+      toast.success(t("sourcing.links.deleteSuccess"));
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, t));
+      throw err;
+    }
   };
 
   if (!canViewSourcing) {

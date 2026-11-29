@@ -31,6 +31,7 @@ const SETTINGS_SEGMENT_KEYS: Record<string, string> = {
   roles: "settings.tabs.roles",
   "audit-log": "settings.tabs.auditLog",
   integrations: "settings.tabs.integrations",
+  trash: "settings.tabs.trash",
 };
 
 export function buildWorkspaceBreadcrumbs(

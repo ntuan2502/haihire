@@ -102,7 +102,7 @@ function TrackingLinkDetailContent() {
       toast.success(t("sourcing.links.linkCopied"));
       setTimeout(() => setIsCopied(false), 2000);
     } catch {
-      toast.error(t("common.copy"));
+      toast.error(t("sourcing.links.copyError"));
     }
   };
 

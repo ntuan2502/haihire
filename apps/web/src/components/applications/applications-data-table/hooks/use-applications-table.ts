@@ -227,6 +227,7 @@ export function useApplicationsTable({
     try {
       setIsDeleting(true);
       await deleteAppMutation.mutateAsync(deleteModalApp.id);
+      toast.success(t("applications.deleteSuccessToast"));
       if (selectedApp?.id === deleteModalApp.id) {
         setSelectedApp(null);
       }

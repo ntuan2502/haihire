@@ -46,6 +46,7 @@ export const TENANT_SCOPED_MODULES = [
   "ai",
   "email",
   "notifications",
+  "trash",
 ];
 
 // 4. Safe query patterns or method names permitted without explicit organizationId

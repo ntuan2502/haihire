@@ -20,6 +20,7 @@ import {
   useTriggerAiScoreMutation,
 } from "@/hooks/use-application-queries";
 import { useHasPermission } from "@/hooks/use-has-permission";
+import { useLocalization } from "@/components/providers/localization-provider";
 import { useI18n } from "@/i18n";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
@@ -49,7 +50,8 @@ export function AiScoreCard({
   canScore,
   variant = "full",
 }: AiScoreCardProps) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
+  const { localization, isConfigured } = useLocalization();
   const [showQuestions, setShowQuestions] = useState(false);
   const [isCardCollapsed, setIsCardCollapsed] = useState(false);
   const [expandedKeys, setExpandedKeys] = useState<string[]>([]);
@@ -511,7 +513,10 @@ export function AiScoreCard({
               </span>
               {evaluation.scoredAt && (
                 <span>
-                  {formatScoredTimestamp(evaluation.scoredAt, locale)}
+                  {formatScoredTimestamp(
+                    evaluation.scoredAt,
+                    isConfigured ? localization : undefined,
+                  )}
                 </span>
               )}
             </div>

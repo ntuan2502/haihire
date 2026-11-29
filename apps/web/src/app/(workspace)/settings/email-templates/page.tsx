@@ -11,6 +11,7 @@ import {
 import { useI18n } from "@/i18n";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
+import { isValidUuid } from "@/lib/utils";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import {
   useCreateEmailTemplateMutation,
@@ -199,7 +200,9 @@ export default function EmailTemplatesSettingsPage() {
     if (!activeTemplate || !canManageTemplates) return;
     try {
       const updated = await updateTemplateMutation.mutateAsync({
-        type: activeTemplate.id,
+        type: isValidUuid(activeTemplate.id)
+          ? activeTemplate.id
+          : activeTemplate.type,
         data: {
           name: activeTemplate.name.trim(),
           type: activeTemplate.type,

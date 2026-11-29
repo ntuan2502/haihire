@@ -16,9 +16,10 @@ import { OrgLogoCard } from "@/components/settings/general/org-logo-card";
 import { LeaveOrganizationModal } from "@/components/settings/leave-organization-modal";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { useState, type FormEvent } from "react";
+import { useContext, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { QueryClientContext } from "@tanstack/react-query";
 import { useAuth } from "@/context/auth-context";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import {
@@ -112,10 +113,12 @@ export default function GeneralSettingsPage() {
   };
 
   // Handle deleting organization
+  const queryClient = useContext(QueryClientContext) ?? null;
   const handleDeleteOrg = async () => {
     setIsFinalizingDelete(true);
     try {
       await deleteOrgMutation.mutateAsync();
+      queryClient?.clear();
       await refreshUser();
       toast.success(t("settings.deleteOrgSuccess"));
       setDeleteModalOpen(false);

@@ -35,6 +35,7 @@ import {
 } from "../common/app-exception";
 import { toTimestamp } from "../common/date.util";
 import { EncryptionService } from "../common/encryption.service";
+import { EventsService } from "../events/events.service";
 import { OrganizationsAuditLogService } from "../organizations/services/organizations-audit-log.service";
 import { PrismaService, runInTransaction } from "../prisma/prisma.service";
 import { AiGatewayService } from "./ai-gateway.service";
@@ -74,7 +75,26 @@ export class AiSettingsService {
     @Optional()
     @Inject(OrganizationsAuditLogService)
     private readonly auditLog?: OrganizationsAuditLogService,
+    @Optional()
+    @Inject(EventsService)
+    private readonly eventsService?: EventsService,
   ) {}
+
+  private emitAiSettingsChanged(
+    organizationId: string,
+    includeAuditLogs = true,
+  ): void {
+    this.eventsService?.emit({
+      type: "AI_SETTINGS_CHANGED",
+      organizationId,
+    });
+    if (includeAuditLogs) {
+      this.eventsService?.emit({
+        type: "AUDIT_LOGS_CHANGED",
+        organizationId,
+      });
+    }
+  }
 
   private requireOrgId(organizationId?: string | null): string {
     if (!organizationId) {
@@ -369,6 +389,7 @@ export class AiSettingsService {
       })
       .catch(() => {});
 
+    this.emitAiSettingsChanged(orgId);
     return this.mapPolicyToResponse(orgId, saved);
   }
 
@@ -470,6 +491,7 @@ export class AiSettingsService {
       })
       .catch(() => {});
 
+    this.emitAiSettingsChanged(orgId);
     return this.mapConnectionToResponse(created as ConnectionRowShape, 0);
   }
 
@@ -573,6 +595,7 @@ export class AiSettingsService {
       })
       .catch(() => {});
 
+    this.emitAiSettingsChanged(orgId);
     const cooldownMap = await this.aiGatewayService.getCooldownRemainingSeconds(
       orgId,
       [updated.id],
@@ -665,6 +688,7 @@ export class AiSettingsService {
       })
       .catch(() => {});
 
+    this.emitAiSettingsChanged(orgId);
     return { deleted: true };
   }
 
@@ -749,6 +773,7 @@ export class AiSettingsService {
             consecutiveFailures: 0,
           },
         });
+        this.emitAiSettingsChanged(orgId, false);
       }
 
       return {
@@ -771,6 +796,7 @@ export class AiSettingsService {
             lastTestedAt: new Date(),
           },
         });
+        this.emitAiSettingsChanged(orgId, false);
       }
       throw err;
     }
@@ -825,6 +851,7 @@ export class AiSettingsService {
       })
       .catch(() => {});
 
+    this.emitAiSettingsChanged(orgId);
     const overview = await this.getOverview(orgId);
     return overview.routes;
   }
@@ -841,6 +868,8 @@ export class AiSettingsService {
         `Invalid AI route target: ${rawFeature}`,
       );
     }
-    return this.aiGatewayService.testRoute(orgId, parsed.data);
+    const result = await this.aiGatewayService.testRoute(orgId, parsed.data);
+    this.emitAiSettingsChanged(orgId, false);
+    return result;
   }
 }

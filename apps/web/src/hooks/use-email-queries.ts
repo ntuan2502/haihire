@@ -42,13 +42,16 @@ export function useCreateEmailTemplateMutation() {
       body: string;
       enabled?: boolean;
     }) => emailApi.createTemplate(data, user?.organizationId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["email", "templates"] });
-      queryClient.invalidateQueries({ queryKey: ["email", "flows"] });
-    },
-    onError: () => {
-      queryClient.invalidateQueries({ queryKey: ["email", "templates"] });
-    },
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["email", "templates"] }),
+        queryClient.invalidateQueries({ queryKey: ["email", "flows"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["organization", "audit-logs"],
+        }),
+      ]),
+    onError: () =>
+      queryClient.invalidateQueries({ queryKey: ["email", "templates"] }),
   });
 }
 
@@ -70,14 +73,19 @@ export function useUpdateEmailTemplateMutation() {
         enabled?: boolean;
       };
     }) => emailApi.updateTemplate(type, data, user?.organizationId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["email", "templates"] });
-      queryClient.invalidateQueries({ queryKey: ["email", "flows"] });
-    },
-    onError: () => {
-      queryClient.invalidateQueries({ queryKey: ["email", "templates"] });
-      queryClient.invalidateQueries({ queryKey: ["email", "flows"] });
-    },
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["email", "templates"] }),
+        queryClient.invalidateQueries({ queryKey: ["email", "flows"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["organization", "audit-logs"],
+        }),
+      ]),
+    onError: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["email", "templates"] }),
+        queryClient.invalidateQueries({ queryKey: ["email", "flows"] }),
+      ]),
   });
 }
 
@@ -88,12 +96,15 @@ export function useDuplicateEmailTemplateMutation() {
   return useMutation({
     mutationFn: ({ id, name }: { id: string; name?: string }) =>
       emailApi.duplicateTemplate(id, { name }, user?.organizationId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["email", "templates"] });
-    },
-    onError: () => {
-      queryClient.invalidateQueries({ queryKey: ["email", "templates"] });
-    },
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["email", "templates"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["organization", "audit-logs"],
+        }),
+      ]),
+    onError: () =>
+      queryClient.invalidateQueries({ queryKey: ["email", "templates"] }),
   });
 }
 
@@ -104,14 +115,19 @@ export function useDeleteEmailTemplateMutation() {
   return useMutation({
     mutationFn: (id: string) =>
       emailApi.deleteTemplate(id, user?.organizationId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["email", "templates"] });
-      queryClient.invalidateQueries({ queryKey: ["email", "flows"] });
-    },
-    onError: () => {
-      queryClient.invalidateQueries({ queryKey: ["email", "templates"] });
-      queryClient.invalidateQueries({ queryKey: ["email", "flows"] });
-    },
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["email", "templates"] }),
+        queryClient.invalidateQueries({ queryKey: ["email", "flows"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["organization", "audit-logs"],
+        }),
+      ]),
+    onError: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["email", "templates"] }),
+        queryClient.invalidateQueries({ queryKey: ["email", "flows"] }),
+      ]),
   });
 }
 
@@ -145,12 +161,15 @@ export function useUpdateEmailFlowMutation() {
       flowKey: string;
       data: { templateId?: string | null; enabled?: boolean };
     }) => emailApi.updateFlow(flowKey, data, user?.organizationId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["email", "flows"] });
-    },
-    onError: () => {
-      queryClient.invalidateQueries({ queryKey: ["email", "flows"] });
-    },
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["email", "flows"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["organization", "audit-logs"],
+        }),
+      ]),
+    onError: () =>
+      queryClient.invalidateQueries({ queryKey: ["email", "flows"] }),
   });
 }
 
@@ -176,12 +195,15 @@ export function useUpdateEmailSettingsMutation() {
   return useMutation({
     mutationFn: (data: Partial<EmailSettings>) =>
       emailApi.updateSettings(data, user?.organizationId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["email", "settings"] });
-    },
-    onError: () => {
-      queryClient.invalidateQueries({ queryKey: ["email", "settings"] });
-    },
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["email", "settings"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["organization", "audit-logs"],
+        }),
+      ]),
+    onError: () =>
+      queryClient.invalidateQueries({ queryKey: ["email", "settings"] }),
   });
 }
 
@@ -259,21 +281,49 @@ export function useSendEmailMutation() {
       applicationId?: string;
       variables?: Record<string, string>;
     }) => emailApi.sendEmail(data, user?.organizationId),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["email", "logs"] });
-      if (variables?.candidateId) {
-        queryClient.invalidateQueries({
-          queryKey: ["activities", "candidate", variables.candidateId],
-        });
-      }
-    },
-    onError: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["email", "logs"] });
-      if (variables?.candidateId) {
-        queryClient.invalidateQueries({
-          queryKey: ["activities", "candidate", variables.candidateId],
-        });
-      }
-    },
+    onSuccess: (_, variables) =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["email", "logs"] }),
+        ...(variables?.candidateId
+          ? [
+              queryClient.invalidateQueries({
+                queryKey: ["activities", "candidate", variables.candidateId],
+              }),
+            ]
+          : []),
+        ...(variables?.applicationId
+          ? [
+              queryClient.invalidateQueries({
+                queryKey: [
+                  "activities",
+                  "application",
+                  variables.applicationId,
+                ],
+              }),
+            ]
+          : []),
+      ]),
+    onError: (_, variables) =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["email", "logs"] }),
+        ...(variables?.candidateId
+          ? [
+              queryClient.invalidateQueries({
+                queryKey: ["activities", "candidate", variables.candidateId],
+              }),
+            ]
+          : []),
+        ...(variables?.applicationId
+          ? [
+              queryClient.invalidateQueries({
+                queryKey: [
+                  "activities",
+                  "application",
+                  variables.applicationId,
+                ],
+              }),
+            ]
+          : []),
+      ]),
   });
 }

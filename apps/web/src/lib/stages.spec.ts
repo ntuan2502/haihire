@@ -99,4 +99,18 @@ describe("Application Stage State Machine (canTransition)", () => {
     ).toContain("Không thể chuyển từ SCREENING sang APPLIED");
     expect(getTransitionDisabledReason("APPLIED", "APPLIED", mockT)).toBe("");
   });
+
+  it("falls back to neutral English messages (never hardcoded Vietnamese) when t is omitted (L-06)", async () => {
+    const { getTransitionDisabledReason } = await import("./stages");
+    const hiredMsg = getTransitionDisabledReason("HIRED", "APPLIED");
+    expect(hiredMsg).toContain("Candidate is Hired");
+    expect(hiredMsg).not.toContain("Ứng viên");
+
+    const rejectedMsg = getTransitionDisabledReason("REJECTED", "OFFER");
+    expect(rejectedMsg).toContain("Candidate is Rejected");
+    expect(rejectedMsg).not.toContain("Ứng viên");
+
+    const invalidMsg = getTransitionDisabledReason("SCREENING", "APPLIED");
+    expect(invalidMsg).toBe("Cannot transition from SCREENING to APPLIED");
+  });
 });

@@ -297,4 +297,93 @@ describe("LocalizationProvider", () => {
       expect(document.cookie).not.toContain("NEXT_LOCALE=");
     });
   });
+
+  it("synchronizes runtime localization on initial render without state-lag and re-seeds when org defaultLanguage changes (M-12)", async () => {
+    const orgEn = {
+      id: "org-1",
+      name: "Acme",
+      slug: "acme",
+      defaultLanguage: "en" as const,
+      timezone: "America/New_York",
+      dateFormat: "MM/DD/YYYY" as const,
+      timeFormat: "12H" as const,
+      nameDisplayOrder: "FIRST_LAST" as const,
+      defaultCurrency: "USD" as const,
+      createdAt: "2026-01-01T00:00:00.000Z",
+    };
+
+    const orgState = {
+      current: orgEn as
+        | typeof orgEn
+        | {
+            id: string;
+            name: string;
+            slug: string;
+            defaultLanguage: "en" | "vi";
+            timezone: string;
+            dateFormat: "MM/DD/YYYY" | "DD/MM/YYYY";
+            timeFormat: "12H" | "24H";
+            nameDisplayOrder: "FIRST_LAST" | "LAST_FIRST";
+            defaultCurrency: "USD" | "VND";
+            createdAt: string;
+          },
+    };
+
+    vi.mocked(useAuth).mockReturnValue({
+      user: {
+        id: "u1",
+        email: "a@b.com",
+        name: "Member",
+        role: "MEMBER",
+        preferredLanguage: null,
+        organizationId: "org-1",
+        organization: orgEn,
+        createdAt: "2026-01-01T00:00:00.000Z",
+      },
+      loading: false,
+      isAuthenticated: true,
+      canEdit: true,
+      isAdmin: false,
+      isOwner: false,
+      login: vi.fn(),
+      register: vi.fn(),
+      logout: vi.fn(),
+      setSession: vi.fn(),
+      updateUserOrg: vi.fn(),
+      refreshUser: vi.fn(),
+      updateUser: vi.fn(),
+    });
+
+    vi.mocked(useMyOrg).mockImplementation(
+      () =>
+        ({
+          data: orgState.current,
+          isLoading: false,
+        }) as ReturnType<typeof useMyOrg>,
+    );
+
+    const { rerender } = render(
+      <LocalizationProvider>
+        <ProbeConsumer />
+      </LocalizationProvider>,
+    );
+
+    // Synchronous runtime state is ready immediately
+    expect(screen.getByTestId("configured")).toHaveTextContent("true");
+    expect(screen.getByTestId("date")).toHaveTextContent("08/27/2026");
+
+    // Admin updates organization's defaultLanguage -> provider re-seeds
+    orgState.current = {
+      ...orgEn,
+      defaultLanguage: "vi",
+      dateFormat: "DD/MM/YYYY",
+    };
+    rerender(
+      <LocalizationProvider>
+        <ProbeConsumer />
+      </LocalizationProvider>,
+    );
+
+    expect(mockSetLocale).toHaveBeenCalledWith("vi");
+  });
 });

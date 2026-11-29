@@ -4,6 +4,7 @@ import type {
   Application,
   OrganizationAiStatusResponse,
 } from "@haihire/shared";
+import { resetActiveLocalization, setActiveLocalization } from "@/lib/utils";
 import { AiScoreCard } from "./ai-score-card";
 
 let mockAiStatus: OrganizationAiStatusResponse = {
@@ -325,6 +326,53 @@ describe("AiScoreCard", () => {
       ).toBeInTheDocument();
     } finally {
       mockDetailedApplication = undefined;
+    }
+  });
+
+  it("formats scoredAt using active organization localization settings instead of raw hardcoded locale (M-12)", () => {
+    setActiveLocalization({
+      defaultLanguage: "en",
+      timezone: "America/New_York",
+      dateFormat: "DD/MM/YYYY",
+      timeFormat: "24H",
+      nameDisplayOrder: "FIRST_LAST",
+      defaultCurrency: "USD",
+    });
+
+    try {
+      render(
+        <AiScoreCard
+          canScore={true}
+          application={{
+            ...baseApplication,
+            aiEvaluation: {
+              id: "eval-loc",
+              organizationId: "org-1",
+              applicationId: "app-1",
+              status: "COMPLETED",
+              overallScore: 88,
+              criteriaScores: [],
+              summary: "Great fit",
+              strengths: [],
+              gaps: [],
+              suggestedQuestions: [],
+              warningCode: null,
+              cvExtractedChars: 900,
+              provider: "GEMINI",
+              modelId: "gemini-3.5-flash-lite",
+              errorMessage: null,
+              isStale: false,
+              scoredAt: "2026-08-27T16:30:00.000Z", // 12:30 EDT in America/New_York
+              createdAt: "2026-08-27T16:00:00.000Z",
+              updatedAt: "2026-08-27T16:30:00.000Z",
+            },
+          }}
+        />,
+      );
+
+      expect(screen.getByText("27/08/2026 12:30")).toBeInTheDocument();
+    } finally {
+      resetActiveLocalization();
     }
   });
 });

@@ -53,6 +53,35 @@ describe("Integrations Web API Clients (email, ai-settings, webhook-settings)", 
         { params: { organizationId: "org-1" } },
       );
 
+      await emailApi.updateTemplate(
+        "123e4567-e89b-12d3-a456-426614174000",
+        { name: "Updated", enabled: true },
+        "org-1",
+      );
+      expect(mockApi.put).toHaveBeenCalledWith(
+        "/email/templates/123e4567-e89b-12d3-a456-426614174000",
+        { name: "Updated", enabled: true },
+        { params: { organizationId: "org-1" } },
+      );
+
+      await emailApi.updateTemplate("REJECTION", { subject: "Sorry" }, "org-1");
+      expect(mockApi.put).toHaveBeenCalledWith(
+        "/email/templates/by-type/REJECTION",
+        { subject: "Sorry" },
+        { params: { organizationId: "org-1" } },
+      );
+
+      await emailApi.updateTemplate(
+        "tpl-app-confirm",
+        { type: "APPLICATION_CONFIRMATION", subject: "Confirm" },
+        "org-1",
+      );
+      expect(mockApi.put).toHaveBeenCalledWith(
+        "/email/templates/by-type/APPLICATION_CONFIRMATION",
+        { type: "APPLICATION_CONFIRMATION", subject: "Confirm" },
+        { params: { organizationId: "org-1" } },
+      );
+
       await emailApi.duplicateTemplate("tpl-1", { name: "Copy" });
       expect(mockApi.post).toHaveBeenCalledWith(
         "/email/templates/tpl-1/duplicate",

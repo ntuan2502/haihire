@@ -454,5 +454,34 @@ describe("Frontend utils", () => {
       expect(sanitizeRedirectPath("javascript:alert(1)")).toBe("/dashboard");
       expect(sanitizeRedirectPath(null, "/onboarding")).toBe("/onboarding");
     });
+
+    it("normalizes DD/MM/YYYY and MM/DD/YYYY dates for input without ambiguity or calendar overflow (L-08)", async () => {
+      const { normalizeDateForInput } = await import("./utils");
+
+      expect(normalizeDateForInput("2026-05-15")).toBe("2026-05-15");
+      expect(normalizeDateForInput("2026-05-15T10:30:00.000Z")).toBe(
+        "2026-05-15",
+      );
+      expect(normalizeDateForInput("2026-02-31")).toBe("");
+
+      // Ambiguous 03/05/1995 respects explicit dateFormat
+      expect(normalizeDateForInput("03/05/1995", "DD/MM/YYYY")).toBe(
+        "1995-05-03",
+      );
+      expect(normalizeDateForInput("03/05/1995", "MM/DD/YYYY")).toBe(
+        "1995-03-05",
+      );
+
+      // Unambiguous >12 day auto-resolves even if format differs
+      expect(normalizeDateForInput("25/04/1995", "MM/DD/YYYY")).toBe(
+        "1995-04-25",
+      );
+      expect(normalizeDateForInput("04/25/1995", "DD/MM/YYYY")).toBe(
+        "1995-04-25",
+      );
+
+      // Invalid calendar date returns empty string
+      expect(normalizeDateForInput("31/02/2026", "DD/MM/YYYY")).toBe("");
+    });
   });
 });

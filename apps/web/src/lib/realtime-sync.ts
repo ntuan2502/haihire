@@ -56,6 +56,7 @@ const EVENT_QUERY_KEY_PREFIXES: Record<AppEventType, readonly QueryKey[]> = {
   SOURCING_CHANGED: [["sourcing"], ["trash"]],
   EMAIL_CHANGED: [["email"]],
   WEBHOOKS_CHANGED: [["webhook-settings"]],
+  AI_SETTINGS_CHANGED: [["ai-settings"]],
   ACTIVITIES_CHANGED: [["activities"]],
   NOTIFICATIONS_CHANGED: [["notifications"], ["notification-preferences"]],
   USER_PREFERENCES_CHANGED: [],

@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import AccountNotificationsPage from "./page";
 import { api } from "@/lib/api/client";
+import { queryKeys } from "@/hooks/query-keys";
 import { toast } from "@/lib/toast";
 
 vi.mock("@/lib/toast", () => ({
@@ -105,6 +106,43 @@ describe("AccountNotificationsPage", () => {
         interviewEmail: true,
       });
       expect(toast.success).toHaveBeenCalledWith("Đã lưu cài đặt thông báo.");
+    });
+
+    expect(
+      client.getQueryData(queryKeys.notificationPreferences("org-1", "user-1")),
+    ).toEqual({
+      applicationWebsite: false,
+      applicationEmail: false,
+      interviewWebsite: true,
+      interviewEmail: true,
+    });
+  });
+
+  it("displays localized API error message via getApiErrorMessage when saving preferences fails (M-10/L-06)", async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    vi.mocked(api.put).mockRejectedValueOnce({
+      response: {
+        status: 400,
+        data: { message: "Cấu hình thông báo không hợp lệ" },
+      },
+    });
+
+    render(
+      <QueryClientProvider client={client}>
+        <AccountNotificationsPage />
+      </QueryClientProvider>,
+    );
+
+    const checkboxes = await screen.findAllByRole("checkbox");
+    fireEvent.click(checkboxes[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(
+        "Cấu hình thông báo không hợp lệ",
+      );
     });
   });
 });

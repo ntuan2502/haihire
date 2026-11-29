@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { extractPlainTextFromHtml } from "@haihire/shared";
 import { OrgCareersClient } from "@/components/careers/org-careers-client";
+import { getApiBaseUrl } from "@/lib/api/client";
 import type { Organization, Job } from "@/types";
 
 interface PageProps {
@@ -10,13 +11,7 @@ interface PageProps {
 
 export const dynamic = "force-dynamic";
 
-const getApiBase = () => {
-  return (
-    process.env.INTERNAL_API_URL ||
-    process.env.NEXT_PUBLIC_API_URL ||
-    "http://127.0.0.1:3001"
-  );
-};
+const getApiBase = () => getApiBaseUrl().replace(/\/+$/, "");
 
 async function fetchOrg(slug: string): Promise<Organization | null> {
   try {

@@ -112,7 +112,7 @@ export function useJobApplications(
       if (!jobId) return [];
       return applicationsApi.getByJob(jobId);
     },
-    enabled: jobId !== null && jobId !== undefined && jobId !== "",
+    enabled: Boolean(jobId && effectiveOrgId),
   });
 }
 
@@ -131,7 +131,7 @@ export function useApplication(
       if (!id) throw new Error("Application ID is required");
       return applicationsApi.getById(id);
     },
-    enabled: Boolean(id),
+    enabled: Boolean(id && effectiveOrgId),
     refetchInterval: options?.refetchInterval ?? false,
   });
 }
@@ -141,15 +141,17 @@ export function useCreateApplicationMutation() {
 
   return useMutation({
     mutationFn: (formData: FormData) => applicationsApi.apply(formData),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["applications"] });
-      queryClient.invalidateQueries({ queryKey: ["jobs"] });
-      queryClient.invalidateQueries({ queryKey: ["sourcing"] });
-      queryClient.invalidateQueries({ queryKey: ["notifications"] });
-    },
-    onError: () => {
-      queryClient.invalidateQueries({ queryKey: ["applications"] });
-    },
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["applications"] }),
+        queryClient.invalidateQueries({ queryKey: ["jobs"] }),
+        queryClient.invalidateQueries({ queryKey: ["sourcing"] }),
+        queryClient.invalidateQueries({ queryKey: ["notifications"] }),
+        queryClient.invalidateQueries({ queryKey: ["candidates"] }),
+        queryClient.invalidateQueries({ queryKey: ["activities"] }),
+      ]),
+    onError: () =>
+      queryClient.invalidateQueries({ queryKey: ["applications"] }),
   });
 }
 
@@ -185,19 +187,24 @@ export function useUpdateStageMutation() {
         sendOfferEmail,
         emailTemplateId,
       }),
-    onSuccess: async () => {
+    onSuccess: async (_, variables) => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["applications"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["applications", "detail", variables.id],
+        }),
         queryClient.invalidateQueries({ queryKey: ["jobs"] }),
         queryClient.invalidateQueries({ queryKey: ["sourcing"] }),
         queryClient.invalidateQueries({ queryKey: ["activities"] }),
         queryClient.invalidateQueries({ queryKey: ["interviews"] }),
         queryClient.invalidateQueries({ queryKey: ["notifications"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["organization", "audit-logs"],
+        }),
       ]);
     },
-    onError: () => {
-      queryClient.invalidateQueries({ queryKey: ["applications"] });
-    },
+    onError: () =>
+      queryClient.invalidateQueries({ queryKey: ["applications"] }),
   });
 }
 
@@ -212,12 +219,16 @@ export function useUpdateCandidateMutation() {
       id: string;
       data: Parameters<typeof applicationsApi.updateCandidate>[1];
     }) => applicationsApi.updateCandidate(id, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["applications"] });
-    },
-    onError: () => {
-      queryClient.invalidateQueries({ queryKey: ["applications"] });
-    },
+    onSuccess: (_, variables) =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["applications"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["applications", "detail", variables.id],
+        }),
+        queryClient.invalidateQueries({ queryKey: ["candidates"] }),
+      ]),
+    onError: () =>
+      queryClient.invalidateQueries({ queryKey: ["applications"] }),
   });
 }
 
@@ -234,14 +245,20 @@ export function useUploadDocumentMutation() {
       file: File;
       type?: string;
     }) => applicationsApi.uploadDocument(id, file, type),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["applications"] });
-      queryClient.invalidateQueries({ queryKey: ["candidates"] });
-    },
-    onError: () => {
-      queryClient.invalidateQueries({ queryKey: ["applications"] });
-      queryClient.invalidateQueries({ queryKey: ["candidates"] });
-    },
+    onSuccess: (_, variables) =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["applications"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["applications", "detail", variables.id],
+        }),
+        queryClient.invalidateQueries({ queryKey: ["candidates"] }),
+        queryClient.invalidateQueries({ queryKey: ["activities"] }),
+      ]),
+    onError: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["applications"] }),
+        queryClient.invalidateQueries({ queryKey: ["candidates"] }),
+      ]),
   });
 }
 
@@ -250,18 +267,24 @@ export function useDeleteApplicationMutation() {
 
   return useMutation({
     mutationFn: (id: string) => applicationsApi.delete(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["applications"] });
-      queryClient.invalidateQueries({ queryKey: ["candidates"] });
-      queryClient.invalidateQueries({ queryKey: ["jobs"] });
-      queryClient.invalidateQueries({ queryKey: ["interviews"] });
-      queryClient.invalidateQueries({ queryKey: ["sourcing"] });
-      queryClient.invalidateQueries({ queryKey: ["notifications"] });
-    },
-    onError: () => {
-      queryClient.invalidateQueries({ queryKey: ["applications"] });
-      queryClient.invalidateQueries({ queryKey: ["candidates"] });
-    },
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["applications"] }),
+        queryClient.invalidateQueries({ queryKey: ["candidates"] }),
+        queryClient.invalidateQueries({ queryKey: ["jobs"] }),
+        queryClient.invalidateQueries({ queryKey: ["interviews"] }),
+        queryClient.invalidateQueries({ queryKey: ["sourcing"] }),
+        queryClient.invalidateQueries({ queryKey: ["notifications"] }),
+        queryClient.invalidateQueries({ queryKey: ["trash"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["organization", "audit-logs"],
+        }),
+      ]),
+    onError: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["applications"] }),
+        queryClient.invalidateQueries({ queryKey: ["candidates"] }),
+      ]),
   });
 }
 
@@ -280,14 +303,22 @@ export function useDeleteDocumentMutation() {
         url: args.url,
       });
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["applications"] });
-      queryClient.invalidateQueries({ queryKey: ["candidates"] });
+    onSuccess: (_, args) => {
+      const id = typeof args === "string" ? args : args.id;
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["applications"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["applications", "detail", id],
+        }),
+        queryClient.invalidateQueries({ queryKey: ["candidates"] }),
+        queryClient.invalidateQueries({ queryKey: ["activities"] }),
+      ]);
     },
-    onError: () => {
-      queryClient.invalidateQueries({ queryKey: ["applications"] });
-      queryClient.invalidateQueries({ queryKey: ["candidates"] });
-    },
+    onError: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["applications"] }),
+        queryClient.invalidateQueries({ queryKey: ["candidates"] }),
+      ]),
   });
 }
 
@@ -305,7 +336,7 @@ export function useApplicationNotes(
       if (!applicationId) return [];
       return applicationsApi.getNotes(applicationId);
     },
-    enabled: Boolean(applicationId),
+    enabled: Boolean(applicationId && effectiveOrgId),
   });
 }
 
@@ -320,13 +351,14 @@ export function useAddApplicationNoteMutation() {
       applicationId: string;
       content: string;
     }) => applicationsApi.addNote(applicationId, content),
-    onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.applicationNotes(variables.applicationId),
-      });
-      queryClient.invalidateQueries({ queryKey: ["applications"] });
-      queryClient.invalidateQueries({ queryKey: ["activities"] });
-    },
+    onSuccess: (_data, variables) =>
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ["applications", "notes", variables.applicationId],
+        }),
+        queryClient.invalidateQueries({ queryKey: ["applications"] }),
+        queryClient.invalidateQueries({ queryKey: ["activities"] }),
+      ]),
   });
 }
 
@@ -343,12 +375,13 @@ export function useUpdateApplicationNoteMutation() {
       noteId: string;
       content: string;
     }) => applicationsApi.updateNote(applicationId, noteId, content),
-    onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.applicationNotes(variables.applicationId),
-      });
-      queryClient.invalidateQueries({ queryKey: ["applications"] });
-    },
+    onSuccess: (_data, variables) =>
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ["applications", "notes", variables.applicationId],
+        }),
+        queryClient.invalidateQueries({ queryKey: ["applications"] }),
+      ]),
   });
 }
 
@@ -363,13 +396,14 @@ export function useDeleteApplicationNoteMutation() {
       applicationId: string;
       noteId: string;
     }) => applicationsApi.deleteNote(applicationId, noteId),
-    onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.applicationNotes(variables.applicationId),
-      });
-      queryClient.invalidateQueries({ queryKey: ["applications"] });
-      queryClient.invalidateQueries({ queryKey: ["activities"] });
-    },
+    onSuccess: (_data, variables) =>
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ["applications", "notes", variables.applicationId],
+        }),
+        queryClient.invalidateQueries({ queryKey: ["applications"] }),
+        queryClient.invalidateQueries({ queryKey: ["activities"] }),
+      ]),
   });
 }
 
@@ -379,12 +413,14 @@ export function useTriggerAiScoreMutation() {
   return useMutation({
     mutationFn: (applicationId: string) =>
       applicationsApi.triggerAiScore(applicationId),
-    onSuccess: (_data, applicationId) => {
-      queryClient.invalidateQueries({ queryKey: ["applications"] });
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.application(applicationId),
-      });
-    },
+    onSuccess: (_data, applicationId) =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["applications"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["applications", "detail", applicationId],
+        }),
+        queryClient.invalidateQueries({ queryKey: ["activities"] }),
+      ]),
   });
 }
 
@@ -394,8 +430,7 @@ export function useBatchAiScoreMutation() {
   return useMutation({
     mutationFn: ({ jobId, limit }: { jobId: string; limit?: number }) =>
       applicationsApi.triggerJobBatchAiScore(jobId, limit),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["applications"] });
-    },
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ["applications"] }),
   });
 }

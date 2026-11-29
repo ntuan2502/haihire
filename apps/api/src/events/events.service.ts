@@ -32,7 +32,6 @@ const MEMBERSHIP_INVALIDATION_EVENTS = new Set<string>([
   "MEMBER_REMOVED",
   "MEMBER_ROLE_UPDATED",
   "MEMBERS_CHANGED",
-  "ORG_DELETED",
 ]);
 
 @Injectable()

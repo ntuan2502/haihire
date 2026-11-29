@@ -87,7 +87,7 @@ export function useInterview(
       if (!id) throw new Error("Interview ID is required");
       return interviewsApi.getById(id);
     },
-    enabled: Boolean(id),
+    enabled: Boolean(id && effectiveOrgId),
   });
 }
 
@@ -96,16 +96,22 @@ export function useCreateInterviewMutation() {
 
   return useMutation({
     mutationFn: (data: CreateInterviewInput) => interviewsApi.create(data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["interviews"] });
-      queryClient.invalidateQueries({ queryKey: ["applications"] });
-      queryClient.invalidateQueries({ queryKey: ["activities"] });
-      queryClient.invalidateQueries({ queryKey: ["notifications"] });
-    },
-    onError: () => {
-      queryClient.invalidateQueries({ queryKey: ["interviews"] });
-      queryClient.invalidateQueries({ queryKey: ["applications"] });
-    },
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["interviews"] }),
+        queryClient.invalidateQueries({ queryKey: ["applications"] }),
+        queryClient.invalidateQueries({ queryKey: ["candidates"] }),
+        queryClient.invalidateQueries({ queryKey: ["activities"] }),
+        queryClient.invalidateQueries({ queryKey: ["notifications"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["organization", "audit-logs"],
+        }),
+      ]),
+    onError: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["interviews"] }),
+        queryClient.invalidateQueries({ queryKey: ["applications"] }),
+      ]),
   });
 }
 
@@ -115,22 +121,28 @@ export function useUpdateInterviewMutation() {
   return useMutation({
     mutationFn: ({ id, data }: { id: string; data: UpdateInterviewInput }) =>
       interviewsApi.update(id, data),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["interviews"] });
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.interview(variables.id),
-      });
-      queryClient.invalidateQueries({ queryKey: ["applications"] });
-      queryClient.invalidateQueries({ queryKey: ["activities"] });
-      queryClient.invalidateQueries({ queryKey: ["notifications"] });
-    },
-    onError: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["interviews"] });
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.interview(variables.id),
-      });
-      queryClient.invalidateQueries({ queryKey: ["applications"] });
-    },
+    onSuccess: (_, variables) =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["interviews"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["interviews", "detail", variables.id],
+        }),
+        queryClient.invalidateQueries({ queryKey: ["applications"] }),
+        queryClient.invalidateQueries({ queryKey: ["candidates"] }),
+        queryClient.invalidateQueries({ queryKey: ["activities"] }),
+        queryClient.invalidateQueries({ queryKey: ["notifications"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["organization", "audit-logs"],
+        }),
+      ]),
+    onError: (_, variables) =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["interviews"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["interviews", "detail", variables.id],
+        }),
+        queryClient.invalidateQueries({ queryKey: ["applications"] }),
+      ]),
   });
 }
 
@@ -145,22 +157,25 @@ export function useSubmitScorecardMutation() {
       id: string;
       scorecard: InterviewScorecard | Record<string, unknown> | string;
     }) => interviewsApi.submitScorecard(id, scorecard),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["interviews"] });
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.interview(variables.id),
-      });
-      queryClient.invalidateQueries({ queryKey: ["applications"] });
-      queryClient.invalidateQueries({ queryKey: ["activities"] });
-      queryClient.invalidateQueries({ queryKey: ["notifications"] });
-    },
-    onError: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["interviews"] });
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.interview(variables.id),
-      });
-      queryClient.invalidateQueries({ queryKey: ["applications"] });
-    },
+    onSuccess: (_, variables) =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["interviews"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["interviews", "detail", variables.id],
+        }),
+        queryClient.invalidateQueries({ queryKey: ["applications"] }),
+        queryClient.invalidateQueries({ queryKey: ["candidates"] }),
+        queryClient.invalidateQueries({ queryKey: ["activities"] }),
+        queryClient.invalidateQueries({ queryKey: ["notifications"] }),
+      ]),
+    onError: (_, variables) =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["interviews"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["interviews", "detail", variables.id],
+        }),
+        queryClient.invalidateQueries({ queryKey: ["applications"] }),
+      ]),
   });
 }
 
@@ -169,17 +184,23 @@ export function useDeleteInterviewMutation() {
 
   return useMutation({
     mutationFn: (id: string) => interviewsApi.delete(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["interviews"] });
-      queryClient.invalidateQueries({ queryKey: ["applications"] });
-      queryClient.invalidateQueries({ queryKey: ["candidates"] });
-      queryClient.invalidateQueries({ queryKey: ["activities"] });
-      queryClient.invalidateQueries({ queryKey: ["notifications"] });
-    },
-    onError: () => {
-      queryClient.invalidateQueries({ queryKey: ["interviews"] });
-      queryClient.invalidateQueries({ queryKey: ["applications"] });
-      queryClient.invalidateQueries({ queryKey: ["candidates"] });
-    },
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["interviews"] }),
+        queryClient.invalidateQueries({ queryKey: ["applications"] }),
+        queryClient.invalidateQueries({ queryKey: ["candidates"] }),
+        queryClient.invalidateQueries({ queryKey: ["activities"] }),
+        queryClient.invalidateQueries({ queryKey: ["notifications"] }),
+        queryClient.invalidateQueries({ queryKey: ["trash"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["organization", "audit-logs"],
+        }),
+      ]),
+    onError: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["interviews"] }),
+        queryClient.invalidateQueries({ queryKey: ["applications"] }),
+        queryClient.invalidateQueries({ queryKey: ["candidates"] }),
+      ]),
   });
 }

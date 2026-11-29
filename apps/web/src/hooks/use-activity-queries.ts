@@ -47,7 +47,7 @@ export function useCandidateActivities(
         limit: params?.limit,
       });
     },
-    enabled: Boolean(candidateId) && canViewCandidate,
+    enabled: Boolean(candidateId && effectiveOrgId) && canViewCandidate,
   });
 }
 
@@ -83,6 +83,6 @@ export function useApplicationActivities(
         limit: params?.limit,
       });
     },
-    enabled: Boolean(applicationId) && canViewApplication,
+    enabled: Boolean(applicationId && effectiveOrgId) && canViewApplication,
   });
 }

@@ -17,6 +17,9 @@ import {
   INTERVIEW_FORMATS,
 } from "@/types";
 import type { TranslationKey } from "@/i18n";
+import { DEFAULT_LOCALE } from "@/i18n/config";
+import { getLocaleDictionary, translateFromDictionary } from "@/i18n/optional";
+import { getActiveUiLocale } from "@/lib/localization-runtime";
 
 export {
   type InterviewType,
@@ -82,27 +85,44 @@ export function getRecommendationLabel(
 ): string {
   if (!rec) return "";
   const key = rec.toUpperCase();
+  const recommendationMap: Record<
+    string,
+    { i18nKey: TranslationKey; fallback: string }
+  > = {
+    STRONG_YES: {
+      i18nKey: "interviews.recommendations.strongYes",
+      fallback: "Strong Yes",
+    },
+    YES: {
+      i18nKey: "interviews.recommendations.yes",
+      fallback: "Yes",
+    },
+    NEUTRAL: {
+      i18nKey: "interviews.recommendations.neutral",
+      fallback: "Neutral",
+    },
+    NO: {
+      i18nKey: "interviews.recommendations.no",
+      fallback: "No",
+    },
+    STRONG_NO: {
+      i18nKey: "interviews.recommendations.strongNo",
+      fallback: "Strong No",
+    },
+  };
+  const entry = recommendationMap[key];
+  if (!entry) return rec;
   if (t) {
-    if (key === "STRONG_YES") return t("interviews.recommendations.strongYes");
-    if (key === "YES") return t("interviews.recommendations.yes");
-    if (key === "NEUTRAL") return t("interviews.recommendations.neutral");
-    if (key === "NO") return t("interviews.recommendations.no");
-    if (key === "STRONG_NO") return t("interviews.recommendations.strongNo");
+    return t(entry.i18nKey);
   }
-  switch (key) {
-    case "STRONG_YES":
-      return "Tuyển ngay";
-    case "YES":
-      return "Đồng ý";
-    case "NEUTRAL":
-      return "Cân nhắc";
-    case "NO":
-      return "Không đạt";
-    case "STRONG_NO":
-      return "Loại ngay";
-    default:
-      return rec;
+  const activeLocale = getActiveUiLocale() ?? DEFAULT_LOCALE;
+  if (getLocaleDictionary(activeLocale)) {
+    const translated = translateFromDictionary(activeLocale, entry.i18nKey);
+    if (translated && translated !== entry.i18nKey) {
+      return translated;
+    }
   }
+  return entry.fallback;
 }
 
 export interface ScheduledInterviewInfo {

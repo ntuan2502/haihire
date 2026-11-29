@@ -12,7 +12,8 @@ import {
 import { useRouter } from "next/navigation";
 import { QueryClientContext } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
-import { queryKeys } from "@/hooks/query-keys";
+import { clearTenantQueries, queryKeys } from "@/hooks/query-keys";
+import { LOCALE_COOKIE_KEY, LOCALE_STORAGE_KEY } from "@/i18n/config";
 import { isWorkspaceRoute } from "@/lib/workspace-routes";
 import { useOptionalI18n } from "@/i18n/optional";
 import { useAuthSse } from "./use-auth-sse";
@@ -48,6 +49,37 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 const USER_KEY = "haihire_recruiter_user";
+const LOCALE_USER_KEY = "haihire_locale_user";
+
+function clearClientLocaleState(dispatchReset = true) {
+  if (typeof window !== "undefined") {
+    try {
+      localStorage.removeItem(LOCALE_STORAGE_KEY);
+      localStorage.removeItem(LOCALE_USER_KEY);
+    } catch {
+      // Best-effort storage cleanup
+    }
+  }
+  if (typeof document !== "undefined") {
+    document.cookie = `${LOCALE_COOKIE_KEY}=; path=/; max-age=0; SameSite=Lax`;
+  }
+  if (dispatchReset && typeof window !== "undefined") {
+    window.dispatchEvent(new Event("haihire:locale-reset"));
+  }
+}
+
+function syncLocaleUserBinding(userId: string | undefined | null) {
+  if (typeof window === "undefined" || !userId) return;
+  try {
+    const prevUserId = localStorage.getItem(LOCALE_USER_KEY);
+    if (prevUserId && prevUserId !== userId) {
+      clearClientLocaleState(true);
+    }
+    localStorage.setItem(LOCALE_USER_KEY, userId);
+  } catch {
+    // Best-effort storage sync
+  }
+}
 
 function setHasOrgCookie(hasOrg: boolean) {
   if (typeof document === "undefined") return;
@@ -133,6 +165,7 @@ export function AuthProvider({
         if (userRef.current && userRef.current.id !== newUserData.id) {
           queryClient?.clear();
         }
+        syncLocaleUserBinding(newUserData.id);
         userRef.current = newUserData;
         setUser(newUserData);
         localStorage.setItem(USER_KEY, JSON.stringify(newUserData));
@@ -162,6 +195,7 @@ export function AuthProvider({
       setSsrPermissions(null);
       localStorage.removeItem(USER_KEY);
       queryClient?.clear();
+      clearClientLocaleState(true);
       try {
         await api.post("/auth/logout");
       } catch {
@@ -183,6 +217,18 @@ export function AuthProvider({
         return userRef.current;
       }
       const latestUser = response.data;
+      const previousUser = userRef.current;
+
+      if (previousUser && previousUser.id !== latestUser.id) {
+        queryClient?.clear();
+      } else if (
+        previousUser &&
+        (previousUser.organizationId ?? null) !==
+          (latestUser.organizationId ?? null)
+      ) {
+        clearTenantQueries(queryClient);
+      }
+      syncLocaleUserBinding(latestUser.id);
 
       userRef.current = latestUser;
       setUser(latestUser);
@@ -221,6 +267,9 @@ export function AuthProvider({
         setSsrPermissions(null);
         localStorage.removeItem(USER_KEY);
         queryClient?.clear();
+        if (hadClientSession) {
+          clearClientLocaleState(true);
+        }
 
         if (hadClientSession || onSessionRoute) {
           try {
@@ -247,6 +296,7 @@ export function AuthProvider({
     }
 
     if (initialUser) {
+      syncLocaleUserBinding(initialUser.id);
       userRef.current = initialUser;
       setUser(initialUser);
       localStorage.setItem(USER_KEY, JSON.stringify(initialUser));
@@ -256,7 +306,6 @@ export function AuthProvider({
           queryKeys.myOrg(initialUser.organization.id),
           initialUser.organization,
         );
-        queryClient?.setQueryData(queryKeys.myOrg(), initialUser.organization);
       }
       if (Array.isArray(initialPermissions) && initialUser.organizationId) {
         queryClient?.setQueryData(
@@ -272,6 +321,12 @@ export function AuthProvider({
       userRef.current = null;
       setUser(null);
       localStorage.removeItem(USER_KEY);
+      if (
+        typeof window !== "undefined" &&
+        localStorage.getItem(LOCALE_USER_KEY)
+      ) {
+        clearClientLocaleState(true);
+      }
       clearAuthCookies();
       setLoading(false);
       return;
@@ -317,6 +372,8 @@ export function AuthProvider({
       setSsrPermissions(null);
       localStorage.removeItem(USER_KEY);
       queryClient?.clear();
+      clearClientLocaleState(true);
+      clearAuthCookies();
       if (isSessionRequiredRoute(window.location.pathname)) {
         routerRef.current.replace("/auth/login");
         routerRef.current.refresh?.();
@@ -353,6 +410,7 @@ export function AuthProvider({
     if (userRef.current && userRef.current.id !== userData.id) {
       queryClient?.clear();
     }
+    syncLocaleUserBinding(userData.id);
     sessionEpochRef.current += 1;
     userRef.current = userData;
     setUser(userData);
@@ -385,6 +443,7 @@ export function AuthProvider({
     if (userRef.current && userRef.current.id !== userData.id) {
       queryClient?.clear();
     }
+    syncLocaleUserBinding(userData.id);
     sessionEpochRef.current += 1;
     userRef.current = userData;
     setUser(userData);
@@ -403,6 +462,7 @@ export function AuthProvider({
       const isOrgSwitch = currentUser.organizationId !== org.id;
       if (isOrgSwitch) {
         void queryClient?.cancelQueries();
+        clearTenantQueries(queryClient);
       }
       const isOwner = Boolean(
         (org as { ownerId?: string })?.ownerId &&
@@ -426,7 +486,11 @@ export function AuthProvider({
       localStorage.setItem(USER_KEY, JSON.stringify(updated));
       setAuthCookies(true);
       queryClient?.setQueryData(queryKeys.myOrg(org.id), org);
-      queryClient?.setQueryData(queryKeys.myOrg(), org);
+      if (!isOrgSwitch && nextRole !== currentUser.role) {
+        void queryClient?.invalidateQueries({
+          queryKey: ["auth", "me", "permissions"],
+        });
+      }
       if (isOrgSwitch && typeof window !== "undefined") {
         window.dispatchEvent(new Event("haihire:auth-refreshed"));
       }

@@ -82,6 +82,7 @@ export const vi: TranslationSchema = {
     generic: "Đã xảy ra lỗi không xác định. Vui lòng thử lại sau.",
     networkError:
       "Không thể kết nối đến máy chủ. Vui lòng kiểm tra đường truyền mạng.",
+    requestTimeout: "Yêu cầu đã quá thời gian chờ. Vui lòng thử lại.",
     cannotDownloadDocument:
       "Không thể tải tài liệu do thiếu thông tin hồ sơ hoặc ứng viên.",
     ORG_SLUG_ALREADY_EXISTS:

@@ -1,16 +1,11 @@
 import type { Metadata } from "next";
 import { CareersDirectoryClient } from "@/components/careers/careers-directory-client";
+import { getApiBaseUrl } from "@/lib/api/client";
 import type { Job } from "@/types";
 
 export const dynamic = "force-dynamic";
 
-const getApiBase = () => {
-  return (
-    process.env.INTERNAL_API_URL ||
-    process.env.NEXT_PUBLIC_API_URL ||
-    "http://127.0.0.1:3001"
-  );
-};
+const getApiBase = () => getApiBaseUrl().replace(/\/+$/, "");
 
 async function fetchPublicJobs(): Promise<Job[]> {
   try {

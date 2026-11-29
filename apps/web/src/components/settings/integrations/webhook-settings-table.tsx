@@ -1,7 +1,9 @@
 "use client";
 
 import { SettingsButton } from "@/components/settings/settings-button";
+import { useLocalization } from "@/components/providers/localization-provider";
 import { useI18n } from "@/i18n";
+import { formatDateTime } from "@/lib/utils";
 import type { WebhookSettingResponse } from "@haihire/shared";
 import {
   Trash2,
@@ -33,22 +35,8 @@ export function WebhookSettingsTable({
   onTest,
   isTesting,
 }: WebhookSettingsTableProps) {
-  const { t, locale } = useI18n();
-
-  const formatDate = (dateStr: string) => {
-    try {
-      const d = new Date(dateStr);
-      return d.toLocaleDateString(locale === "vi" ? "vi-VN" : "en-US", {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      });
-    } catch {
-      return dateStr;
-    }
-  };
+  const { t } = useI18n();
+  const { localization, isConfigured } = useLocalization();
 
   return (
     <div className="rounded-xl border border-border bg-card text-card-foreground overflow-hidden shadow-xs">
@@ -133,7 +121,10 @@ export function WebhookSettingsTable({
                     )}
                   </td>
                   <td className="py-3.5 px-4 text-xs text-muted-foreground whitespace-nowrap">
-                    {formatDate(item.updatedAt)}
+                    {formatDateTime(
+                      item.updatedAt,
+                      isConfigured ? localization : undefined,
+                    )}
                   </td>
                   <td className="py-3.5 px-4 text-right whitespace-nowrap">
                     <div className="inline-flex items-center gap-1">

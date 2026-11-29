@@ -82,6 +82,7 @@ export const en: TranslationSchema = {
     generic: "An unexpected error occurred. Please try again later.",
     networkError:
       "Unable to connect to server. Please check your network connection.",
+    requestTimeout: "Request timed out. Please try again.",
     cannotDownloadDocument:
       "Cannot download document due to missing application or candidate reference.",
     ORG_SLUG_ALREADY_EXISTS:

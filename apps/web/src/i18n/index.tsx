@@ -83,8 +83,10 @@ export function I18nProvider({
   useEffect(() => {
     let active = true;
 
-    async function initLocale() {
-      let targetLocale: SupportedLocale = initialLocale;
+    async function initLocale(preferBrowserOnReset = false) {
+      let targetLocale: SupportedLocale = preferBrowserOnReset
+        ? detectBrowserLocale()
+        : initialLocale;
       try {
         // 1. Try LocalStorage (explicit user/device selection)
         const savedLocale = localStorage.getItem(
@@ -107,16 +109,18 @@ export function I18nProvider({
             : null;
           if (cookieLocale && cookieLocale in SUPPORTED_LOCALES) {
             targetLocale = cookieLocale;
-          } else if (initialDictionary) {
+          } else if (!preferBrowserOnReset && initialDictionary) {
             // 3. Trust SSR-resolved locale from RootLayout (user pref -> org default -> Accept-Language)
             targetLocale = initialLocale;
           } else {
-            // 4. Fallback to Browser Detection for client-only test/standalone trees
+            // 4. Fallback to Browser Detection for client-only test/standalone trees or resets
             targetLocale = detectBrowserLocale();
           }
         }
       } catch {
-        targetLocale = initialLocale;
+        targetLocale = preferBrowserOnReset
+          ? detectBrowserLocale()
+          : initialLocale;
       }
 
       if (!getLocaleDictionary(targetLocale)) {
@@ -131,8 +135,14 @@ export function I18nProvider({
 
     initLocale();
 
+    const handleLocaleReset = () => {
+      void initLocale(true);
+    };
+    window.addEventListener("haihire:locale-reset", handleLocaleReset);
+
     return () => {
       active = false;
+      window.removeEventListener("haihire:locale-reset", handleLocaleReset);
     };
   }, [initialLocale, initialDictionary]);
 

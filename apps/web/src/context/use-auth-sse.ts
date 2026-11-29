@@ -5,7 +5,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { isAppEventType, type AppEvent } from "@haihire/shared";
 import { toast } from "@/lib/toast";
 import { getApiBaseUrl, refreshAuthSession } from "@/lib/api/client";
-import { queryKeys } from "@/hooks/query-keys";
+import { clearTenantQueries, queryKeys } from "@/hooks/query-keys";
 import { createRealtimeInvalidator } from "@/lib/realtime-sync";
 import { getOrgRoleLabel } from "@/lib/roles";
 import type { I18nContextType } from "@/i18n/context";
@@ -13,6 +13,7 @@ import type { User } from "@/types";
 
 const PROACTIVE_SSE_REFRESH_MS = 13 * 60 * 1000;
 const ERROR_REFRESH_DEBOUNCE_MS = 2000;
+const RECONNECT_CATCHUP_DEBOUNCE_MS = 300;
 
 interface UseAuthSseOptions {
   currentUserId?: string;
@@ -35,11 +36,24 @@ export function useAuthSse({
     let disposed = false;
     let eventSource: EventSource | null = null;
     let errorRefreshTimer: ReturnType<typeof setTimeout> | null = null;
+    let catchupTimer: ReturnType<typeof setTimeout> | null = null;
+    let hasOpenedBefore = false;
+    let needsReconnectCatchup = false;
 
     const invalidator = queryClient
       ? createRealtimeInvalidator(queryClient)
       : null;
     const sseBaseUrl = getApiBaseUrl();
+
+    const scheduleReconnectCatchup = () => {
+      if (disposed || !queryClient || catchupTimer) return;
+      catchupTimer = setTimeout(() => {
+        catchupTimer = null;
+        if (!disposed) {
+          void queryClient.invalidateQueries();
+        }
+      }, RECONNECT_CATCHUP_DEBOUNCE_MS);
+    };
 
     const handleMessage = (e: MessageEvent) => {
       try {
@@ -58,7 +72,23 @@ export function useAuthSse({
         }
 
         const data = parsed as AppEvent;
-        invalidator?.scheduleForEvent(data.type);
+        if (data.type === "CONNECTED") {
+          hasOpenedBefore = true;
+          if (needsReconnectCatchup) {
+            needsReconnectCatchup = false;
+            scheduleReconnectCatchup();
+          }
+          return;
+        }
+
+        if (
+          data.type === "MEMBER_REMOVED" &&
+          data.targetUserId === currentUserId
+        ) {
+          invalidator?.cancel();
+        } else {
+          invalidator?.scheduleForEvent(data.type);
+        }
 
         const activeUser = userRef.current;
 
@@ -77,13 +107,13 @@ export function useAuthSse({
             void refreshUser().finally(() => {
               if (!queryClient) return;
               void queryClient.invalidateQueries({
-                queryKey: queryKeys.myPermissions(),
+                queryKey: ["auth", "me", "permissions"],
               });
               void queryClient.invalidateQueries({
-                queryKey: queryKeys.rolePermissionsMatrix(),
+                queryKey: ["organization", "roles", "permissions"],
               });
               void queryClient.invalidateQueries({
-                queryKey: queryKeys.myOrg(),
+                queryKey: ["organization", "my"],
               });
               void queryClient.invalidateQueries({
                 queryKey: queryKeys.myOrgs(),
@@ -92,23 +122,28 @@ export function useAuthSse({
           }
         } else if (data.type === "MEMBER_REMOVED") {
           if (data.targetUserId === currentUserId) {
+            invalidator?.cancel();
             toast.warning(tRef.current("auth.sseOrgRemoved"), {
               toastId: "sse-org-removed",
             });
+            clearTenantQueries(queryClient);
             void refreshUser().finally(() => {
               if (!queryClient) return;
-              void queryClient.invalidateQueries({
-                queryKey: queryKeys.myOrg(),
-              });
+              clearTenantQueries(queryClient);
               void queryClient.invalidateQueries({
                 queryKey: queryKeys.myOrgs(),
               });
-              void queryClient.invalidateQueries({
-                queryKey: queryKeys.myPermissions(),
-              });
-              void queryClient.invalidateQueries({
-                queryKey: queryKeys.rolePermissionsMatrix(),
-              });
+              if (userRef.current?.organizationId) {
+                void queryClient.invalidateQueries({
+                  queryKey: ["organization", "my"],
+                });
+                void queryClient.invalidateQueries({
+                  queryKey: ["auth", "me", "permissions"],
+                });
+                void queryClient.invalidateQueries({
+                  queryKey: ["organization", "roles", "permissions"],
+                });
+              }
             });
           }
         } else if (data.type === "PERMISSIONS_CHANGED") {
@@ -165,10 +200,18 @@ export function useAuthSse({
           clearTimeout(errorRefreshTimer);
           errorRefreshTimer = null;
         }
+        hasOpenedBefore = true;
+        if (needsReconnectCatchup) {
+          needsReconnectCatchup = false;
+          scheduleReconnectCatchup();
+        }
       };
       source.onmessage = handleMessage;
       source.onerror = (err) => {
         console.warn("[SSE Auth] Connection dropped or reconnecting...", err);
+        if (hasOpenedBefore) {
+          needsReconnectCatchup = true;
+        }
         if (
           disposed ||
           errorRefreshTimer ||
@@ -190,15 +233,23 @@ export function useAuthSse({
 
     const handleAuthRefreshed = () => {
       if (!disposed) {
+        if (hasOpenedBefore) {
+          needsReconnectCatchup = true;
+        }
         connect();
       }
     };
 
     const handleAuthExpired = () => {
       disposed = true;
+      invalidator?.cancel();
       if (errorRefreshTimer) {
         clearTimeout(errorRefreshTimer);
         errorRefreshTimer = null;
+      }
+      if (catchupTimer) {
+        clearTimeout(catchupTimer);
+        catchupTimer = null;
       }
       if (eventSource) {
         eventSource.close();
@@ -240,6 +291,9 @@ export function useAuthSse({
       invalidator?.cancel();
       if (errorRefreshTimer) {
         clearTimeout(errorRefreshTimer);
+      }
+      if (catchupTimer) {
+        clearTimeout(catchupTimer);
       }
       clearInterval(proactiveRefreshInterval);
       eventSource?.close();

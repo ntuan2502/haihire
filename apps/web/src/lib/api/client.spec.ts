@@ -399,4 +399,75 @@ describe("Silent Token Refresh Response Interceptor (client.ts)", () => {
       window.removeEventListener("haihire:auth-expired", expiredListener);
     }
   });
+
+  it("does not hang concurrent 401 response interceptor promises queued while clearServerAndClientSession awaits /auth/logout", async () => {
+    const expiredListener = vi.fn();
+    window.addEventListener("haihire:auth-expired", expiredListener);
+
+    let resolveLogout!: (value: { data: { success: boolean } }) => void;
+    const logoutPromise = new Promise<{ data: { success: boolean } }>(
+      (resolve) => {
+        resolveLogout = resolve;
+      },
+    );
+
+    const postSpy = vi
+      .spyOn(axios, "post")
+      .mockRejectedValueOnce({
+        response: { status: 401 },
+        message: "Refresh token expired",
+      })
+      .mockReturnValueOnce(logoutPromise);
+
+    const handlers = (
+      api.interceptors.response as unknown as {
+        handlers: Array<{ rejected: (err: unknown) => Promise<unknown> }>;
+      }
+    ).handlers;
+    const interceptor = handlers[handlers.length - 1].rejected;
+
+    try {
+      const p1 = interceptor({
+        response: { status: 401 },
+        config: { url: "/jobs", headers: {} },
+      });
+      // Give p1 a microtask tick to enter refreshAuthSession() and reach await /auth/logout
+      await Promise.resolve();
+      await Promise.resolve();
+
+      // A concurrent 401 arriving while clearServerAndClientSession() is awaiting /auth/logout
+      const p2 = interceptor({
+        response: { status: 401 },
+        config: { url: "/candidates", headers: {} },
+      });
+
+      resolveLogout({ data: { success: true } });
+
+      await expect(p1).rejects.toMatchObject({
+        response: { status: 401 },
+      });
+      await expect(p2).rejects.toMatchObject({
+        response: { status: 401 },
+      });
+      expect(postSpy).toHaveBeenCalledWith(
+        expect.stringContaining("/auth/logout"),
+        {},
+        { withCredentials: true },
+      );
+      expect(expiredListener).toHaveBeenCalledTimes(1);
+    } finally {
+      window.removeEventListener("haihire:auth-expired", expiredListener);
+    }
+  });
+
+  it("rejects early in downloadAuthenticatedFile when urlPath is empty", async () => {
+    const getSpy = vi.spyOn(api, "get");
+    await expect(downloadAuthenticatedFile("", "cv.pdf")).rejects.toThrow(
+      "Document path is required",
+    );
+    await expect(downloadAuthenticatedFile("   ", "cv.pdf")).rejects.toThrow(
+      "Document path is required",
+    );
+    expect(getSpy).not.toHaveBeenCalled();
+  });
 });

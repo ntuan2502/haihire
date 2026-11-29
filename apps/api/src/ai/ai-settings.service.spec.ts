@@ -314,4 +314,129 @@ describe("AiSettingsService", () => {
       }),
     ).rejects.toThrow("Maximum of 20 AI connections");
   });
+
+  it("emits AI_SETTINGS_CHANGED (and AUDIT_LOGS_CHANGED where audited) across AI settings mutations (M-11)", async () => {
+    installMockAiHttp(httpsRequest, () => ({
+      status: 200,
+      headers: { "content-type": "application/json" },
+      body: {
+        choices: [{ message: { content: "OK" } }],
+      },
+    }));
+
+    const emitMock = vi.fn();
+    const sseService = new AiSettingsService(
+      (service as unknown as { prisma: PrismaService }).prisma,
+      encryptionService,
+      gateway,
+      auditLogMock as never,
+      { emit: emitMock } as never,
+    );
+
+    const conn = await sseService.createConnection("org-sse", "user-1", {
+      name: "SSE OpenAI",
+      provider: "OPENAI",
+      defaultModelId: "gpt-6.2-sol",
+      apiKey: "sk-sse-key",
+      baseUrl: null,
+      isEnabled: true,
+    });
+    expect(emitMock).toHaveBeenCalledWith({
+      organizationId: "org-sse",
+      type: "AI_SETTINGS_CHANGED",
+    });
+    expect(emitMock).toHaveBeenCalledWith({
+      organizationId: "org-sse",
+      type: "AUDIT_LOGS_CHANGED",
+    });
+
+    emitMock.mockClear();
+    await sseService.updateConnection("org-sse", "user-1", conn.id, {
+      name: "SSE OpenAI v2",
+    });
+    expect(emitMock).toHaveBeenCalledWith({
+      organizationId: "org-sse",
+      type: "AI_SETTINGS_CHANGED",
+    });
+    expect(emitMock).toHaveBeenCalledWith({
+      organizationId: "org-sse",
+      type: "AUDIT_LOGS_CHANGED",
+    });
+
+    emitMock.mockClear();
+    await sseService.updatePolicy("org-sse", "user-1", {
+      isEnabled: true,
+      autoScoreApplications: false,
+      defaultRouteMode: "SINGLE",
+      defaultRouteTargets: [
+        { connectionId: conn.id, modelId: null, weight: 1 },
+      ],
+    });
+    expect(emitMock).toHaveBeenCalledWith({
+      organizationId: "org-sse",
+      type: "AI_SETTINGS_CHANGED",
+    });
+    expect(emitMock).toHaveBeenCalledWith({
+      organizationId: "org-sse",
+      type: "AUDIT_LOGS_CHANGED",
+    });
+
+    emitMock.mockClear();
+    await sseService.updateFeatureRoutes("org-sse", "user-1", {
+      routes: [
+        {
+          feature: "APPLICATION_SCORING",
+          isEnabled: true,
+          mode: "SINGLE",
+          targets: [{ connectionId: conn.id, modelId: null, weight: 1 }],
+        },
+      ],
+    });
+    expect(emitMock).toHaveBeenCalledWith({
+      organizationId: "org-sse",
+      type: "AI_SETTINGS_CHANGED",
+    });
+    expect(emitMock).toHaveBeenCalledWith({
+      organizationId: "org-sse",
+      type: "AUDIT_LOGS_CHANGED",
+    });
+
+    emitMock.mockClear();
+    await sseService.testConnection("org-sse", {
+      connectionId: conn.id,
+      provider: "OPENAI",
+      modelId: "gpt-6.2-sol",
+      baseUrl: null,
+    });
+    expect(emitMock).toHaveBeenCalledWith({
+      organizationId: "org-sse",
+      type: "AI_SETTINGS_CHANGED",
+    });
+    expect(emitMock).not.toHaveBeenCalledWith({
+      organizationId: "org-sse",
+      type: "AUDIT_LOGS_CHANGED",
+    });
+
+    emitMock.mockClear();
+    await sseService.testFeatureRoute("org-sse", "APPLICATION_SCORING");
+    expect(emitMock).toHaveBeenCalledWith({
+      organizationId: "org-sse",
+      type: "AI_SETTINGS_CHANGED",
+    });
+    expect(emitMock).not.toHaveBeenCalledWith({
+      organizationId: "org-sse",
+      type: "AUDIT_LOGS_CHANGED",
+    });
+
+    emitMock.mockClear();
+    await sseService.deleteConnection("org-sse", "user-1", conn.id);
+    expect(emitMock).toHaveBeenCalledWith({
+      organizationId: "org-sse",
+      type: "AI_SETTINGS_CHANGED",
+    });
+    expect(emitMock).toHaveBeenCalledWith({
+      organizationId: "org-sse",
+      type: "AUDIT_LOGS_CHANGED",
+    });
+  });
 });

@@ -84,7 +84,10 @@ export class JobsService {
     includeApplications?: boolean;
   }) {
     const page = filter?.page && filter.page > 0 ? filter.page : 1;
-    const limit = filter?.limit && filter.limit > 0 ? filter.limit : 20;
+    const limit = Math.min(
+      100,
+      filter?.limit && filter.limit > 0 ? filter.limit : 20,
+    );
 
     const userOrgId = filter?.tenantOrgId || undefined;
 
@@ -1049,7 +1052,7 @@ export class JobsService {
       throw new AppForbiddenException(
         APP_ERROR_CODES.JOB_INVALID_ORGANIZATION,
         "Access denied: job belongs to another organization.",
-        { id, organizationId: job.organizationId },
+        { id },
       );
     }
 
@@ -1129,8 +1132,13 @@ export class JobsService {
       }
     }
 
-    const updated = await this.prisma.job.update({
-      where: { id },
+    const scopedOrgId = job.organizationId || tenantOrgId;
+    const updateRes = await this.prisma.job.updateMany({
+      where: {
+        id,
+        ...(scopedOrgId ? { organizationId: scopedOrgId } : {}),
+        deletedAt: null,
+      },
       data: {
         ...(dto.title !== undefined ? { title: dto.title } : {}),
         ...(dto.department !== undefined ? { department: dto.department } : {}),
@@ -1184,6 +1192,28 @@ export class JobsService {
           : {}),
       },
     });
+    if (updateRes.count !== 1) {
+      throw new AppNotFoundException(
+        APP_ERROR_CODES.JOB_NOT_FOUND,
+        `Job with ID ${id} not found`,
+        { id },
+      );
+    }
+
+    const updated = await this.prisma.job.findFirst({
+      where: {
+        id,
+        ...(scopedOrgId ? { organizationId: scopedOrgId } : {}),
+        deletedAt: null,
+      },
+    });
+    if (!updated) {
+      throw new AppNotFoundException(
+        APP_ERROR_CODES.JOB_NOT_FOUND,
+        `Job with ID ${id} not found`,
+        { id },
+      );
+    }
 
     const orgId = updated.organizationId || job.organizationId || tenantOrgId;
     if (orgId) {
@@ -1315,19 +1345,31 @@ export class JobsService {
       throw new AppForbiddenException(
         APP_ERROR_CODES.JOB_INVALID_ORGANIZATION,
         "Access denied: job belongs to another organization.",
-        { id, organizationId: job.organizationId },
+        { id },
       );
     }
 
     // Soft delete within atomic transaction (Two-Tier Deletion Protocol)
+    const orgScope = job.organizationId || tenantOrgId;
     await runInTransaction(this.prisma, async (tx) => {
-      await tx.job.update({
-        where: { id },
+      const removedRes = await tx.job.updateMany({
+        where: {
+          id,
+          ...(orgScope ? { organizationId: orgScope } : {}),
+          deletedAt: null,
+        },
         data: {
           deletedAt: toInstant(),
           deletedById: actorId ?? null,
         },
       });
+      if (removedRes.count !== 1) {
+        throw new AppNotFoundException(
+          APP_ERROR_CODES.JOB_NOT_FOUND,
+          `Job with ID ${id} not found`,
+          { id },
+        );
+      }
     });
 
     const orgId = job.organizationId || tenantOrgId;
@@ -1388,14 +1430,6 @@ export class JobsService {
       );
     }
 
-    const existing = await this.prisma.pipelineStage.findMany({
-      where: { organizationId: orgId, jobId },
-      orderBy: [{ orderIndex: "asc" }, { createdAt: "asc" }],
-    });
-    if (existing.length > 0) {
-      return existing;
-    }
-
     const defaultStageDefs: ReadonlyArray<{
       name: string;
       category: ApplicationStage;
@@ -1431,6 +1465,18 @@ export class JobsService {
     ];
 
     return runInTransaction(this.prisma, async (tx) => {
+      if (typeof (tx as { $queryRaw?: unknown }).$queryRaw === "function") {
+        await tx.$queryRaw`SELECT "id" FROM "job" WHERE "id" = ${jobId} AND "organizationId" = ${orgId} AND "deletedAt" IS NULL FOR UPDATE`;
+      }
+
+      const existing = await tx.pipelineStage.findMany({
+        where: { organizationId: orgId, jobId },
+        orderBy: [{ orderIndex: "asc" }, { createdAt: "asc" }],
+      });
+      if (existing.length > 0) {
+        return existing;
+      }
+
       await tx.pipelineStage.createMany({
         data: defaultStageDefs.map((s) => ({
           id: crypto.randomUUID(),
@@ -1440,7 +1486,9 @@ export class JobsService {
           category: s.category,
           orderIndex: s.orderIndex,
           isTerminal: s.isTerminal,
+          isDefault: true,
         })),
+        skipDuplicates: true,
       });
 
       return tx.pipelineStage.findMany({
@@ -1521,6 +1569,9 @@ export class JobsService {
               orderIndex: stageInput.orderIndex,
               color: stageInput.color ?? null,
               isTerminal: stageInput.isTerminal ?? false,
+              ...(existingStage.category !== stageInput.category
+                ? { isDefault: false }
+                : {}),
               version: { increment: 1 },
             },
           });

@@ -627,4 +627,28 @@ describe("SourcingService", () => {
     expect(log.data).toHaveLength(1);
     expect(log.data[0]?.candidateId).toBe("cand-active-1");
   });
+
+  it("caps getLinks & getAttributionLog limits at 100 and skips click increments on inactive links (M-06 / M-09)", async () => {
+    const linksPage = await service.getLinks("org-1", { limit: 500 });
+    expect(linksPage.limit).toBe(100);
+
+    const logPage = await service.getAttributionLog("org-1", { limit: 999 });
+    expect(logPage.limit).toBe(100);
+
+    inMemoryLinks.push({
+      id: "link-inactive",
+      organizationId: "org-1",
+      name: "Paused",
+      source: SourcingChannel.DIRECT,
+      token: "tok-paused",
+      isActive: false,
+      clicksCount: 5,
+      deletedAt: null,
+    });
+    const res = await service.recordClick("tok-paused");
+    expect(res.success).toBe(false);
+    expect(
+      inMemoryLinks.find((l) => l.id === "link-inactive")?.clicksCount,
+    ).toBe(5);
+  });
 });

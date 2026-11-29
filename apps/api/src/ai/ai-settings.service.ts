@@ -313,10 +313,6 @@ export class AiSettingsService {
       dto.defaultRouteTargets,
     );
 
-    const existing = await this.prisma.organizationAiSetting.findFirst({
-      where: { organizationId: orgId },
-    });
-
     const dataPayload = {
       isEnabled: dto.isEnabled,
       autoScoreApplications: dto.autoScoreApplications,
@@ -324,18 +320,24 @@ export class AiSettingsService {
       defaultRouteTargets: cleanTargets as unknown as Prisma.InputJsonValue,
     };
 
-    const saved = existing
-      ? await this.prisma.organizationAiSetting.update({
-          where: { id: existing.id, organizationId: orgId },
-          data: dataPayload,
-        })
-      : await this.prisma.organizationAiSetting.create({
-          data: {
+    const { existing, saved } = await runInTransaction(
+      this.prisma,
+      async (tx) => {
+        const beforeRow = await tx.organizationAiSetting.findFirst({
+          where: { organizationId: orgId },
+        });
+        const upserted = await tx.organizationAiSetting.upsert({
+          where: { organizationId: orgId },
+          update: dataPayload,
+          create: {
             id: randomUUID(),
             organizationId: orgId,
             ...dataPayload,
           },
         });
+        return { existing: beforeRow, saved: upserted };
+      },
+    );
 
     await this.auditLog
       ?.logOrgChange({
@@ -380,16 +382,6 @@ export class AiSettingsService {
       assertSafeAiEndpointUrl(dto.baseUrl);
     }
 
-    const currentCount = await this.prisma.organizationAiConnection.count({
-      where: { organizationId: orgId },
-    });
-    if (currentCount >= MAX_AI_CONNECTIONS_PER_ORG) {
-      throw new AppBadRequestException(
-        APP_ERROR_CODES.VALIDATION_ERROR,
-        `Maximum of ${MAX_AI_CONNECTIONS_PER_ORG} AI connections allowed per organization.`,
-      );
-    }
-
     const trimmedKey = dto.apiKey?.trim() || "";
     if (dto.provider !== "OPENAI_COMPATIBLE" && !trimmedKey) {
       throw new AppBadRequestException(
@@ -404,6 +396,20 @@ export class AiSettingsService {
     const apiKeyLast4 = trimmedKey ? trimmedKey.slice(-4) : null;
 
     const created = await runInTransaction(this.prisma, async (tx) => {
+      if (typeof (tx as { $queryRaw?: unknown }).$queryRaw === "function") {
+        await tx.$queryRaw`SELECT "id" FROM "organization" WHERE "id" = ${orgId} FOR UPDATE`;
+      }
+
+      const currentCount = await tx.organizationAiConnection.count({
+        where: { organizationId: orgId },
+      });
+      if (currentCount >= MAX_AI_CONNECTIONS_PER_ORG) {
+        throw new AppBadRequestException(
+          APP_ERROR_CODES.VALIDATION_ERROR,
+          `Maximum of ${MAX_AI_CONNECTIONS_PER_ORG} AI connections allowed per organization.`,
+        );
+      }
+
       const conn = await tx.organizationAiConnection.create({
         data: {
           id: randomUUID(),
@@ -429,27 +435,22 @@ export class AiSettingsService {
         const nextTargets: AiRouteTarget[] = [
           { connectionId: conn.id, modelId: null, weight: 1 },
         ];
-        if (existingSetting) {
-          await tx.organizationAiSetting.update({
-            where: { id: existingSetting.id, organizationId: orgId },
-            data: {
-              defaultRouteTargets:
-                nextTargets as unknown as Prisma.InputJsonValue,
-            },
-          });
-        } else {
-          await tx.organizationAiSetting.create({
-            data: {
-              id: randomUUID(),
-              organizationId: orgId,
-              isEnabled: true,
-              autoScoreApplications: false,
-              defaultRouteMode: "SINGLE",
-              defaultRouteTargets:
-                nextTargets as unknown as Prisma.InputJsonValue,
-            },
-          });
-        }
+        await tx.organizationAiSetting.upsert({
+          where: { organizationId: orgId },
+          update: {
+            defaultRouteTargets:
+              nextTargets as unknown as Prisma.InputJsonValue,
+          },
+          create: {
+            id: randomUUID(),
+            organizationId: orgId,
+            isEnabled: true,
+            autoScoreApplications: false,
+            defaultRouteMode: "SINGLE",
+            defaultRouteTargets:
+              nextTargets as unknown as Prisma.InputJsonValue,
+          },
+        });
       }
 
       return conn;
@@ -787,30 +788,27 @@ export class AiSettingsService {
     await runInTransaction(this.prisma, async (tx) => {
       for (const route of dto.routes) {
         const normalizedTargets = normalizeAiRouteTargets(route.targets);
-        const existing = await tx.organizationAiFeatureRoute.findFirst({
-          where: { organizationId: orgId, feature: route.feature },
-        });
-        if (existing) {
-          await tx.organizationAiFeatureRoute.update({
-            where: { id: existing.id, organizationId: orgId },
-            data: {
-              isEnabled: route.isEnabled,
-              mode: route.mode,
-              targets: normalizedTargets as unknown as Prisma.InputJsonValue,
-            },
-          });
-        } else {
-          await tx.organizationAiFeatureRoute.create({
-            data: {
-              id: randomUUID(),
+        await tx.organizationAiFeatureRoute.upsert({
+          where: {
+            organizationId_feature: {
               organizationId: orgId,
               feature: route.feature,
-              isEnabled: route.isEnabled,
-              mode: route.mode,
-              targets: normalizedTargets as unknown as Prisma.InputJsonValue,
             },
-          });
-        }
+          },
+          update: {
+            isEnabled: route.isEnabled,
+            mode: route.mode,
+            targets: normalizedTargets as unknown as Prisma.InputJsonValue,
+          },
+          create: {
+            id: randomUUID(),
+            organizationId: orgId,
+            feature: route.feature,
+            isEnabled: route.isEnabled,
+            mode: route.mode,
+            targets: normalizedTargets as unknown as Prisma.InputJsonValue,
+          },
+        });
       }
     });
 

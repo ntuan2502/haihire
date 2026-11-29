@@ -373,7 +373,7 @@ describe("ApplicationsSagaService", () => {
           firstName: "Timely",
           lastName: "Applicant",
           candidateEmail: "timely@example.com",
-          resumeUrl: "https://external.s3.com/timely.pdf",
+          resumeUrl: "https://minio.local/tenants/org-1/resumes/timely.pdf",
         },
         undefined,
         recruiterUser,
@@ -390,7 +390,7 @@ describe("ApplicationsSagaService", () => {
           firstName: "Resume URL",
           lastName: "Candidate",
           candidateEmail: "direct-url@example.com",
-          resumeUrl: "https://external.s3.com/my-cv.pdf",
+          resumeUrl: "https://minio.local/tenants/org-1/resumes/my-cv.pdf",
           resumeFileName: "my-cv.pdf",
         },
         undefined,
@@ -400,7 +400,9 @@ describe("ApplicationsSagaService", () => {
       expect(result).toBeDefined();
       expect(mockMinio.uploadFile).not.toHaveBeenCalled();
       const createdApp = applicationTable.store[0];
-      expect(createdApp?.resumeUrl).toBe("https://external.s3.com/my-cv.pdf");
+      expect(createdApp?.resumeUrl).toBe(
+        "https://minio.local/tenants/org-1/resumes/my-cv.pdf",
+      );
       expect(createdApp?.resumeFileName).toBe("my-cv.pdf");
     });
 
@@ -481,6 +483,20 @@ describe("ApplicationsSagaService", () => {
             candidateEmail: "attacker@test.local",
             resumeUrl:
               "https://minio.local/tenants/other-org/resumes/secret.pdf",
+          },
+          undefined,
+          recruiterUser,
+        ),
+      ).rejects.toThrow("Cross-tenant resume reference is not permitted");
+
+      await expect(
+        service.create(
+          {
+            jobId: "job-1",
+            firstName: "Attacker",
+            lastName: "User",
+            candidateEmail: "attacker2@test.local",
+            resumeUrl: "https://minio.local/users/user-1/avatar.png",
           },
           undefined,
           recruiterUser,
@@ -1152,6 +1168,34 @@ describe("ApplicationsSagaService", () => {
       ).rejects.toMatchObject({
         code: APP_ERROR_CODES.ORG_FORBIDDEN_ACTION,
       });
+    });
+
+    it("re-verifies job status and deletedAt inside runInTransaction to close TOCTOU window (H-05)", async () => {
+      const origTx = mockPrisma.$transaction;
+      vi.spyOn(mockPrisma, "$transaction").mockImplementationOnce(
+        async (cb: (tx: PrismaService) => Promise<unknown>) => {
+          // Mutate job right as transaction opens (simulating concurrent close/delete)
+          const j = jobTable.store.find((row) => row.id === "job-1");
+          if (j) j.status = "CLOSED";
+          return (
+            origTx as unknown as (
+              fn: (tx: PrismaService) => Promise<unknown>,
+            ) => Promise<unknown>
+          )(cb);
+        },
+      );
+
+      await expect(
+        service.create({
+          jobId: "job-1",
+          firstName: "Concurrent",
+          lastName: "Close",
+          candidateEmail: "toctou@example.com",
+        }),
+      ).rejects.toMatchObject({
+        code: APP_ERROR_CODES.JOB_NOT_ACCEPTING_APPLICATIONS,
+      });
+      expect(applicationTable.store).toHaveLength(0);
     });
   });
 });

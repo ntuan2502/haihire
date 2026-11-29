@@ -19,7 +19,9 @@ import {
 } from "../../common/app-exception";
 import { resolveOrgNameDisplayOrder } from "../../common/candidate-name.util";
 import { toInstant } from "../../common/date.util";
+import { assertValidTenantResumeKey } from "../../common/document-ref";
 import { findMatchingCandidateIds } from "../../common/person-search.util";
+import { isPrismaUniqueConstraintError } from "../../common/prisma-error.util";
 import {
   PrismaService,
   runInTransaction,
@@ -642,34 +644,13 @@ export class ApplicationsQueryService {
       };
     }
 
-    const [jobs, candidates] = await Promise.all([
-      this.prisma.job.findMany({
-        where: { organizationId: targetOrgId, deletedAt: null },
-        select: { id: true },
-      }),
-      this.prisma.candidate.findMany({
-        where: { organizationId: targetOrgId, deletedAt: null },
-        select: { id: true },
-      }),
-    ]);
-
-    const activeJobIds = new Set(jobs.map((j) => j.id));
-    const activeCandIds = new Set(candidates.map((c) => c.id));
-
-    if (activeJobIds.size === 0 || activeCandIds.size === 0) {
-      return {
-        totalApplications: 0,
-        byStage,
-        byJob: {},
-      };
-    }
-
     const grouped = await this.prisma.application.groupBy({
       by: ["jobId", "stage"],
       where: {
+        organizationId: targetOrgId,
         deletedAt: null,
-        jobId: { in: Array.from(activeJobIds) },
-        candidateId: { in: Array.from(activeCandIds) },
+        job: { deletedAt: null },
+        candidate: { deletedAt: null },
       },
       _count: { _all: true },
     });
@@ -754,7 +735,7 @@ export class ApplicationsQueryService {
       throw new AppForbiddenException(
         APP_ERROR_CODES.APPLICATION_INVALID_ORGANIZATION,
         "Access denied: application belongs to another organization.",
-        { id, organizationId: app.organizationId },
+        { id },
       );
     }
 
@@ -791,7 +772,7 @@ export class ApplicationsQueryService {
       throw new AppForbiddenException(
         APP_ERROR_CODES.APPLICATION_INVALID_ORGANIZATION,
         "Access denied: application belongs to another organization.",
-        { id, organizationId: appOrgId },
+        { id },
       );
     }
 
@@ -934,66 +915,79 @@ export class ApplicationsQueryService {
       if (dto.displayName !== undefined) {
         candidateUpdate.displayName = dto.displayName?.trim() || null;
       }
-      if (dto.candidateEmail !== undefined) {
-        const normalizedEmail = dto.candidateEmail.trim().toLowerCase();
-        if (targetOrgId && this.prisma.candidate?.findFirst) {
-          const dup = await this.prisma.candidate.findFirst({
-            where: {
-              organizationId: targetOrgId,
-              email: normalizedEmail,
-              id: { not: existing.candidateId },
-              deletedAt: null,
-            },
-            select: { id: true, organizationId: true },
-          });
-          if (dup) {
-            throw new AppConflictException(
-              APP_ERROR_CODES.CANDIDATE_EMAIL_EXISTS,
-              "A candidate with this email already exists in your organization.",
-            );
-          }
-        }
+      const normalizedEmail =
+        dto.candidateEmail !== undefined
+          ? dto.candidateEmail.trim().toLowerCase()
+          : undefined;
+      if (normalizedEmail !== undefined) {
         candidateUpdate.email = normalizedEmail;
       }
       if (dto.candidatePhone !== undefined)
         candidateUpdate.phone = dto.candidatePhone;
       if (dto.resumeUrl !== undefined) {
         if (dto.resumeUrl && targetOrgId) {
-          const safeTenant = targetOrgId.trim().replace(/[^a-zA-Z0-9_-]/g, "");
-          let cleanPath = dto.resumeUrl.trim();
-          try {
-            if (
-              cleanPath.startsWith("http://") ||
-              cleanPath.startsWith("https://")
-            ) {
-              cleanPath = new URL(cleanPath).pathname;
-            }
-          } catch {
-            // keep raw path
-          }
-          cleanPath = cleanPath.replace(/\\/g, "/").replace(/^\/+/, "");
-          if (cleanPath.startsWith("haihire-resumes/")) {
-            cleanPath = cleanPath.slice("haihire-resumes/".length);
-          }
-          if (
-            cleanPath.startsWith("tenants/") &&
-            !cleanPath.startsWith(`tenants/${safeTenant}/`)
-          ) {
-            throw new AppForbiddenException(
-              APP_ERROR_CODES.ORG_FORBIDDEN_ACTION,
-              "Cross-tenant resume URL is not allowed.",
-            );
-          }
+          assertValidTenantResumeKey(
+            dto.resumeUrl,
+            targetOrgId,
+            undefined,
+            APP_ERROR_CODES.ORG_FORBIDDEN_ACTION,
+            "Cross-tenant resume URL is not allowed.",
+          );
         }
         candidateUpdate.resumeUrl = dto.resumeUrl;
       }
       if (dto.resumeFileName !== undefined)
         candidateUpdate.resumeFileName = dto.resumeFileName;
 
-      await this.prisma.candidate.update({
-        where: { id: existing.candidateId },
-        data: candidateUpdate,
-      });
+      try {
+        await runInTransaction(this.prisma, async (tx) => {
+          if (
+            normalizedEmail !== undefined &&
+            targetOrgId &&
+            tx.candidate?.findFirst
+          ) {
+            const dup = await tx.candidate.findFirst({
+              where: {
+                organizationId: targetOrgId,
+                email: normalizedEmail,
+                id: { not: existing.candidateId },
+                deletedAt: null,
+              },
+              select: { id: true, organizationId: true },
+            });
+            if (dup) {
+              throw new AppConflictException(
+                APP_ERROR_CODES.CANDIDATE_EMAIL_EXISTS,
+                "A candidate with this email already exists in your organization.",
+              );
+            }
+          }
+
+          const updated = await tx.candidate.updateMany({
+            where: {
+              id: existing.candidateId,
+              ...(targetOrgId ? { organizationId: targetOrgId } : {}),
+              deletedAt: null,
+            },
+            data: candidateUpdate,
+          });
+          if (updated.count !== 1) {
+            throw new AppNotFoundException(
+              APP_ERROR_CODES.CANDIDATE_NOT_FOUND,
+              "Candidate not found or deleted.",
+              { id: existing.candidateId },
+            );
+          }
+        });
+      } catch (err: unknown) {
+        if (isPrismaUniqueConstraintError(err)) {
+          throw new AppConflictException(
+            APP_ERROR_CODES.CANDIDATE_EMAIL_EXISTS,
+            "A candidate with this email already exists in your organization.",
+          );
+        }
+        throw err;
+      }
 
       const orgId =
         existing.job?.organizationId ||
@@ -1030,7 +1024,7 @@ export class ApplicationsQueryService {
       throw new AppForbiddenException(
         APP_ERROR_CODES.APPLICATION_INVALID_ORGANIZATION,
         "Access denied: application belongs to another organization.",
-        { id, organizationId: existing.organizationId },
+        { id },
       );
     }
     const orgId =
@@ -1039,9 +1033,28 @@ export class ApplicationsQueryService {
       existing.organizationId ||
       tenantOrgId;
 
-    if (orgId && existing.candidate) {
-      try {
-        if (this.activitiesService) {
+    await runInTransaction(this.prisma, async (tx) => {
+      const deletedRes = await tx.application.updateMany({
+        where: {
+          id,
+          ...(orgId ? { organizationId: orgId } : {}),
+          deletedAt: null,
+        },
+        data: {
+          deletedAt: toInstant(),
+          deletedById: actorId ?? null,
+        },
+      });
+      if (deletedRes.count !== 1) {
+        throw new AppNotFoundException(
+          APP_ERROR_CODES.APPLICATION_NOT_FOUND,
+          `Application with ID ${id} not found`,
+          { id },
+        );
+      }
+
+      if (orgId && existing.candidate && this.activitiesService) {
+        try {
           await this.activitiesService.createActivity({
             organizationId: orgId,
             candidateId: existing.candidate.id,
@@ -1061,22 +1074,12 @@ export class ApplicationsQueryService {
               stageAtDeletion: existing.stage,
             },
           });
+        } catch (err) {
+          this.logger.warn(
+            `Failed to create audit activity log on application deletion: ${err instanceof Error ? err.message : String(err)}`,
+          );
         }
-      } catch (err) {
-        this.logger.warn(
-          `Failed to create audit activity log on application deletion: ${err instanceof Error ? err.message : String(err)}`,
-        );
       }
-    }
-
-    await runInTransaction(this.prisma, async (tx) => {
-      await tx.application.update({
-        where: { id },
-        data: {
-          deletedAt: toInstant(),
-          deletedById: actorId ?? null,
-        },
-      });
     });
     if (orgId) {
       this.eventsService?.emit({

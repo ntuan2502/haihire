@@ -26,6 +26,7 @@ import {
 import type { Prisma } from "@prisma/client";
 import { PermissionResolverService } from "../../auth/permission-resolver.service";
 import { resolveOrgNameDisplayOrder } from "../../common/candidate-name.util";
+import { assertValidTenantResumeKey } from "../../common/document-ref";
 import { parseDomain } from "../../sourcing/services";
 import {
   AppBadRequestException,
@@ -638,19 +639,9 @@ export class ApplicationsSagaService {
         uploadedFileInMinio = true;
       } else if (rawResumeUrl) {
         if (job.organizationId) {
-          const safeTenant = job.organizationId
-            .trim()
-            .replace(/[^a-zA-Z0-9_-]/g, "");
-          const objName = this.minioService.extractObjectName(rawResumeUrl);
-          if (
-            objName.startsWith("tenants/") &&
-            !objName.startsWith(`tenants/${safeTenant}/`)
-          ) {
-            throw new AppForbiddenException(
-              APP_ERROR_CODES.FORBIDDEN,
-              "Cross-tenant resume reference is not permitted",
-            );
-          }
+          assertValidTenantResumeKey(rawResumeUrl, job.organizationId, (url) =>
+            this.minioService.extractObjectName(url),
+          );
         }
         uploadResult = {
           url: rawResumeUrl,
@@ -767,6 +758,51 @@ export class ApplicationsSagaService {
               throw new AppBadRequestException(
                 APP_ERROR_CODES.JOB_INVALID_ORGANIZATION,
                 "Target job does not belong to a valid organization.",
+              );
+            }
+
+            if (
+              typeof (tx as { $queryRaw?: unknown }).$queryRaw === "function"
+            ) {
+              await tx.$queryRaw`SELECT "id" FROM "job" WHERE "id" = ${dto.jobId} AND "deletedAt" IS NULL FOR SHARE`;
+              await tx.$queryRaw`SELECT "id" FROM "organization" WHERE "id" = ${orgId} AND "deletedAt" IS NULL FOR SHARE`;
+            }
+
+            const [freshJob, freshOrg] = await Promise.all([
+              tx.job.findFirst({
+                where: {
+                  id: dto.jobId,
+                  organizationId: orgId,
+                  deletedAt: null,
+                },
+                select: {
+                  id: true,
+                  status: true,
+                  applicationDeadline: true,
+                },
+              }),
+              tx.organization.findFirst({
+                where: { id: orgId, deletedAt: null },
+                select: { id: true },
+              }),
+            ]);
+
+            if (!freshJob || !freshOrg) {
+              throw new AppNotFoundException(
+                APP_ERROR_CODES.JOB_NOT_FOUND,
+                `Job with ID ${dto.jobId} not found`,
+              );
+            }
+            if (freshJob.status !== "PUBLISHED") {
+              throw new AppBadRequestException(
+                APP_ERROR_CODES.JOB_NOT_ACCEPTING_APPLICATIONS,
+                "This job is not currently accepting applications.",
+              );
+            }
+            if (isJobApplicationDeadlinePassed(freshJob.applicationDeadline)) {
+              throw new AppBadRequestException(
+                APP_ERROR_CODES.JOB_NOT_ACCEPTING_APPLICATIONS,
+                "The application deadline for this job has passed.",
               );
             }
 

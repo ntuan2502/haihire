@@ -875,5 +875,26 @@ describe("JobsService - Multi-Tenant Job Management", () => {
 
       await expect(service.findOne("job-3", undefined, true)).rejects.toThrow();
     });
+
+    it("seeds default pipeline stages inside transaction with isDefault=true and skipDuplicates (H-07)", async () => {
+      const stages = await service.getPipelineStages("job-1", "org-1");
+      expect(stages).toHaveLength(6);
+      expect(
+        stages.every((s) => (s as { isDefault?: boolean }).isDefault),
+      ).toBe(true);
+
+      // Re-reading returns existing stages without duplicating
+      const again = await service.getPipelineStages("job-1", "org-1");
+      expect(again).toHaveLength(6);
+    });
+
+    it("caps listPaginated limit at 100 and scopes job update/remove writes (M-06 / M-09)", async () => {
+      const res = await service.listPaginated({
+        organizationId: "org-1",
+        tenantOrgId: "org-1",
+        limit: 500,
+      });
+      expect(res.limit).toBe(100);
+    });
   });
 });

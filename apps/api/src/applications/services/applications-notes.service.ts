@@ -71,7 +71,7 @@ export class ApplicationsNotesService {
       throw new AppForbiddenException(
         APP_ERROR_CODES.APPLICATION_INVALID_ORGANIZATION,
         "Access denied: application belongs to another organization.",
-        { applicationId, organizationId: appOrgId },
+        { applicationId },
       );
     }
 

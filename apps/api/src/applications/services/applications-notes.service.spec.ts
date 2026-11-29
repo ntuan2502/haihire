@@ -104,9 +104,16 @@ describe("ApplicationsNotesService", () => {
     });
 
     it("throws AppForbiddenException when application belongs to another organization", async () => {
-      await expect(service.findNotes("app-2", mockUser)).rejects.toThrow(
-        AppForbiddenException,
-      );
+      try {
+        await service.findNotes("app-2", mockUser);
+        expect.unreachable("Should have thrown AppForbiddenException");
+      } catch (err) {
+        expect(err).toBeInstanceOf(AppForbiddenException);
+        const body = JSON.stringify(
+          (err as AppForbiddenException).getResponse(),
+        );
+        expect(body).not.toContain("org-2");
+      }
     });
   });
 

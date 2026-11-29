@@ -239,7 +239,14 @@ export class OrganizationsController {
   @Post("my/leave")
   @HttpCode(HttpStatus.OK)
   async leaveMyOrg(
-    @Request() req: { user: { id: string; organizationId?: string | null } },
+    @Request()
+    req: {
+      user: {
+        id: string;
+        organizationId?: string | null;
+        sessionId?: string | null;
+      };
+    },
     @Res({ passthrough: true }) res?: Response,
   ) {
     const result = await this.orgsService.leaveOrganization(
@@ -247,7 +254,12 @@ export class OrganizationsController {
       req.user.organizationId,
     );
     const remainingOrg = await this.orgsService.getMyOrg(req.user.id);
-    await this.syncOrgCookies(res, req.user.id, remainingOrg?.id ?? null);
+    await this.syncOrgCookies(
+      res,
+      req.user.id,
+      remainingOrg?.id ?? null,
+      req.user.sessionId,
+    );
     return {
       ...result,
       nextOrganization: remainingOrg,
@@ -465,7 +477,14 @@ export class OrganizationsController {
   @RequirePermission("org:delete")
   @Delete("my")
   async deleteMyOrg(
-    @Request() req: { user: { id: string; organizationId?: string | null } },
+    @Request()
+    req: {
+      user: {
+        id: string;
+        organizationId?: string | null;
+        sessionId?: string | null;
+      };
+    },
     @Res({ passthrough: true }) res?: Response,
   ) {
     const result = await this.orgsService.deleteMyOrg(
@@ -473,7 +492,12 @@ export class OrganizationsController {
       req.user.organizationId,
     );
     const remainingOrg = await this.orgsService.getMyOrg(req.user.id);
-    await this.syncOrgCookies(res, req.user.id, remainingOrg?.id ?? null);
+    await this.syncOrgCookies(
+      res,
+      req.user.id,
+      remainingOrg?.id ?? null,
+      req.user.sessionId,
+    );
     return result;
   }
 

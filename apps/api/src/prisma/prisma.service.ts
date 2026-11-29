@@ -74,10 +74,18 @@ export class PrismaService
       max: 20,
       idleTimeoutMillis: 30000,
       connectionTimeoutMillis: 5000,
+      statement_timeout: 30000,
+      idle_in_transaction_session_timeout: 60000,
     });
     const adapter = createSerializedPgAdapter(pool);
     super({ adapter });
     this.pool = pool;
+    pool.on("error", (err: Error) => {
+      this.logger.error(
+        `Unexpected idle PostgreSQL pool error: ${err.message}`,
+        err.stack,
+      );
+    });
     const proxied = new Proxy(this, {
       get: (target, prop, receiver) => {
         if (typeof prop === "string" && PROXIED_PRISMA_DELEGATES.has(prop)) {

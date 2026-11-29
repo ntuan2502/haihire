@@ -6,6 +6,7 @@ import { Queue } from "bullmq";
 import {
   type EmailTemplateType,
   interpolateEmail as interpolate,
+  interpolateEmailSubject,
 } from "@haihire/shared";
 import { PrismaService } from "../../prisma/prisma.service";
 import { EncryptionService } from "../../common/encryption.service";
@@ -105,7 +106,7 @@ export class EmailSystemService {
   ) {
     const config = overrideConfig || this.getRawSystemEmailConfig();
     const variables = dto.variables || {};
-    const renderedSubject = interpolate(dto.subject, variables);
+    const renderedSubject = interpolateEmailSubject(dto.subject, variables);
     const renderedBody = interpolate(dto.body, variables);
 
     const transporter = EmailTransporterFactory.create(config);

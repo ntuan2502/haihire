@@ -10,6 +10,7 @@ import {
 import { CreateOrgDto } from "../dto/create-org.dto";
 import { UpdateOrgDto } from "../dto/update-org.dto";
 import { toInstant } from "../../common/date.util";
+import { isPrismaUniqueConstraintError } from "../../common/prisma-error.util";
 import {
   AppBadRequestException,
   AppConflictException,
@@ -641,27 +642,7 @@ export class OrganizationsCoreService {
       activeOrgId,
     );
 
-    if (dto.slug) {
-      const normalizedSlug = dto.slug.toLowerCase().trim();
-      if (normalizedSlug !== currentOrg.slug) {
-        const recoveryCutoff = getSoftDeleteRecoveryCutoff();
-        const existing = await this.prisma.organization.findFirst({
-          where: {
-            slug: normalizedSlug,
-            OR: [{ deletedAt: null }, { deletedAt: { gte: recoveryCutoff } }],
-          },
-          select: { id: true },
-        });
-
-        if (existing) {
-          throw new AppConflictException(
-            APP_ERROR_CODES.ORG_SLUG_ALREADY_EXISTS,
-            `Organization with slug '${normalizedSlug}' already exists. Please choose a different slug.`,
-            { slug: normalizedSlug },
-          );
-        }
-      }
-    }
+    const normalizedSlug = dto.slug ? dto.slug.toLowerCase().trim() : undefined;
 
     const updateData: {
       name?: string;
@@ -674,7 +655,7 @@ export class OrganizationsCoreService {
       defaultCurrency?: string;
     } = {};
     if (dto.name) updateData.name = dto.name.trim();
-    if (dto.slug) updateData.slug = dto.slug.toLowerCase().trim();
+    if (normalizedSlug) updateData.slug = normalizedSlug;
 
     const localizationKeys = [
       "defaultLanguage",
@@ -696,70 +677,116 @@ export class OrganizationsCoreService {
     }
 
     let auditWritten = false;
-    if (Object.keys(updateData).length > 0) {
-      await this.prisma.organization.update({
-        where: { id: orgId },
-        data: updateData,
-      });
-
-      const targetLabel = updateData.name ?? currentOrg.name ?? orgId;
-      const coreFields = [
-        ...(updateData.name !== undefined ? ["name"] : []),
-        ...(updateData.slug !== undefined ? ["slug"] : []),
-      ];
-      const coreChanges =
-        coreFields.length > 0
-          ? computeAuditDiff(
-              currentOrg as unknown as Record<string, unknown>,
-              {
-                ...(updateData.name !== undefined
-                  ? { name: updateData.name }
-                  : {}),
-                ...(updateData.slug !== undefined
-                  ? { slug: updateData.slug }
-                  : {}),
+    if (Object.keys(updateData).length > 0 || normalizedSlug) {
+      try {
+        await runInTransaction(this.prisma, async (tx) => {
+          if (normalizedSlug && normalizedSlug !== currentOrg.slug) {
+            const recoveryCutoff = getSoftDeleteRecoveryCutoff();
+            const existing = await tx.organization.findFirst({
+              where: {
+                slug: normalizedSlug,
+                id: { not: orgId },
+                OR: [
+                  { deletedAt: null },
+                  { deletedAt: { gte: recoveryCutoff } },
+                ],
               },
-              { fields: coreFields },
-            )
-          : [];
+              select: { id: true },
+            });
 
-      if (coreChanges.length > 0) {
-        await this.auditLog?.logOrg(
-          orgId,
-          userId,
-          "ORG_UPDATED",
-          "ORGANIZATION",
-          Object.fromEntries(coreChanges.map((c) => [c.field, c.after])),
-          undefined,
-          {
-            targetId: orgId,
-            targetLabel,
-            changes: coreChanges,
-          },
-        );
-        auditWritten = true;
+            if (existing) {
+              throw new AppConflictException(
+                APP_ERROR_CODES.ORG_SLUG_ALREADY_EXISTS,
+                `Organization with slug '${normalizedSlug}' already exists. Please choose a different slug.`,
+                { slug: normalizedSlug },
+              );
+            }
+          }
+
+          if (Object.keys(updateData).length > 0) {
+            const updatedRes = await tx.organization.updateMany({
+              where: { id: orgId, deletedAt: null },
+              data: updateData,
+            });
+            if (updatedRes.count !== 1) {
+              throw new AppNotFoundException(
+                APP_ERROR_CODES.ORG_NOT_FOUND,
+                "Organization not found",
+              );
+            }
+          }
+        });
+      } catch (error: unknown) {
+        if (isPrismaUniqueConstraintError(error) && normalizedSlug) {
+          throw new AppConflictException(
+            APP_ERROR_CODES.ORG_SLUG_ALREADY_EXISTS,
+            `Organization with slug '${normalizedSlug}' already exists. Please choose a different slug.`,
+            { slug: normalizedSlug },
+          );
+        }
+        throw error;
       }
 
-      if (Object.keys(localizationChanges).length > 0) {
-        const locDiffs = computeAuditDiff(
-          currentOrg as unknown as Record<string, unknown>,
-          localizationChanges,
-          { fields: Object.keys(localizationChanges) },
-        );
-        await this.auditLog?.logOrg(
-          orgId,
-          userId,
-          "ORG_LOCALIZATION_UPDATED",
-          "ORGANIZATION",
-          localizationChanges,
-          undefined,
-          {
-            targetId: orgId,
-            targetLabel,
-            changes: locDiffs.length > 0 ? locDiffs : null,
-          },
-        );
-        auditWritten = true;
+      if (Object.keys(updateData).length > 0) {
+        const targetLabel = updateData.name ?? currentOrg.name ?? orgId;
+        const coreFields = [
+          ...(updateData.name !== undefined ? ["name"] : []),
+          ...(updateData.slug !== undefined ? ["slug"] : []),
+        ];
+        const coreChanges =
+          coreFields.length > 0
+            ? computeAuditDiff(
+                currentOrg as unknown as Record<string, unknown>,
+                {
+                  ...(updateData.name !== undefined
+                    ? { name: updateData.name }
+                    : {}),
+                  ...(updateData.slug !== undefined
+                    ? { slug: updateData.slug }
+                    : {}),
+                },
+                { fields: coreFields },
+              )
+            : [];
+
+        if (coreChanges.length > 0) {
+          await this.auditLog?.logOrg(
+            orgId,
+            userId,
+            "ORG_UPDATED",
+            "ORGANIZATION",
+            Object.fromEntries(coreChanges.map((c) => [c.field, c.after])),
+            undefined,
+            {
+              targetId: orgId,
+              targetLabel,
+              changes: coreChanges,
+            },
+          );
+          auditWritten = true;
+        }
+
+        if (Object.keys(localizationChanges).length > 0) {
+          const locDiffs = computeAuditDiff(
+            currentOrg as unknown as Record<string, unknown>,
+            localizationChanges,
+            { fields: Object.keys(localizationChanges) },
+          );
+          await this.auditLog?.logOrg(
+            orgId,
+            userId,
+            "ORG_LOCALIZATION_UPDATED",
+            "ORGANIZATION",
+            localizationChanges,
+            undefined,
+            {
+              targetId: orgId,
+              targetLabel,
+              changes: locDiffs.length > 0 ? locDiffs : null,
+            },
+          );
+          auditWritten = true;
+        }
       }
     }
 
@@ -1111,14 +1138,6 @@ export class OrganizationsCoreService {
       );
     }
 
-    await this.auditLog?.logPlatform(
-      orgId,
-      userId,
-      "ORG_DELETED",
-      "ORGANIZATION",
-      { organizationName: currentOrg.name },
-    );
-
     const orgMembers =
       (await this.prisma.organizationMember?.findMany?.({
         where: { organizationId: orgId },
@@ -1130,11 +1149,15 @@ export class OrganizationsCoreService {
     ]);
 
     const deletedAt = toInstant();
-    // Execute atomic soft delete of organization while preserving child records and MinIO assets
+    // Execute atomic soft delete + platform audit log within single transaction (M-07)
     await runInTransaction(this.prisma, async (tx) => {
       const locked = await tx.organization.updateMany({
         where: { id: orgId, ownerId: userId, deletedAt: null },
-        data: { ownerId: userId },
+        data: {
+          deletedAt,
+          deletedById: userId,
+          updatedAt: deletedAt,
+        },
       });
       if (locked.count !== 1) {
         throw new AppForbiddenException(
@@ -1143,14 +1166,14 @@ export class OrganizationsCoreService {
         );
       }
 
-      await tx.organization.update({
-        where: { id: orgId },
-        data: {
-          deletedAt,
-          deletedById: userId,
-          updatedAt: deletedAt,
-        },
-      });
+      await this.auditLog?.logPlatform(
+        orgId,
+        userId,
+        "ORG_DELETED",
+        "ORGANIZATION",
+        { organizationName: currentOrg.name },
+        tx as unknown as PrismaService,
+      );
     });
 
     for (const targetUserId of affectedUserIds) {

@@ -54,8 +54,10 @@ export class InterviewsQueryService {
     const targetOrgId =
       options?.tenantOrgId || options?.organizationId || undefined;
 
-    const defaultLimit =
-      options?.limit && options.limit > 0 ? options.limit : 20;
+    const defaultLimit = Math.min(
+      100,
+      options?.limit && options.limit > 0 ? options.limit : 20,
+    );
     const defaultPage = options?.page && options.page > 0 ? options.page : 1;
 
     const interviewWhere: Prisma.InterviewWhereInput = {
@@ -127,9 +129,10 @@ export class InterviewsQueryService {
 
     const isCalendarMode = Boolean(options?.startDate && options?.endDate);
     const limit = isCalendarMode
-      ? options?.limit && options.limit > 0
-        ? options.limit
-        : 1000
+      ? Math.min(
+          1000,
+          options?.limit && options.limit > 0 ? options.limit : 1000,
+        )
       : defaultLimit;
     const page = isCalendarMode ? 1 : defaultPage;
     const skip = (page - 1) * limit;
@@ -286,7 +289,7 @@ export class InterviewsQueryService {
       throw new AppForbiddenException(
         APP_ERROR_CODES.INTERVIEW_INVALID_ORGANIZATION,
         "Access denied: interview belongs to another organization.",
-        { id, organizationId: interviewOrgId },
+        { id },
       );
     }
 

@@ -172,14 +172,22 @@ export class SourcingLockService {
                   .slice(0, 16)
               : null;
 
-            // Atomic update of click counter inside transaction
-            await tx.trackingLink.update({
-              where: { id: link.id },
+            // Atomic update of click counter inside transaction (M-09)
+            const clicked = await tx.trackingLink.updateMany({
+              where: {
+                id: link.id,
+                organizationId: link.organizationId,
+                isActive: true,
+                deletedAt: null,
+              },
               data: {
                 clicksCount: { increment: 1 },
                 updatedAt: toInstant(),
               },
             });
+            if (clicked.count !== 1) {
+              return;
+            }
 
             // Record click audit log in same atomic transaction
             await tx.trackingClick.create({

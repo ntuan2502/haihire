@@ -5,6 +5,7 @@ import {
   Get,
   Inject,
   Param,
+  ParseEnumPipe,
   ParseUUIDPipe,
   Post,
   Put,
@@ -13,6 +14,7 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import { AuthGuard } from "@nestjs/passport";
+import { EmailFlowKey, EmailTemplateType } from "@prisma/client";
 import { RolesGuard } from "../auth/roles.guard";
 import { RequirePermission } from "../auth/require-permission.decorator";
 import { EmailService } from "./email.service";
@@ -90,7 +92,8 @@ export class EmailController {
   @Put("templates/by-type/:type")
   @RequirePermission("email:manage_templates")
   updateTemplateByType(
-    @Param("type") type: string,
+    @Param("type", new ParseEnumPipe(EmailTemplateType))
+    type: EmailTemplateType,
     @Body(DtoPipe(UpdateEmailTemplateDto)) dto: UpdateEmailTemplateDto,
     @Request() req: { user: { id?: string; organizationId?: string | null } },
     @Query("organizationId") organizationId?: string,
@@ -148,7 +151,7 @@ export class EmailController {
   @Put("flows/:flowKey")
   @RequirePermission("email:manage_templates")
   updateFlow(
-    @Param("flowKey") flowKey: string,
+    @Param("flowKey", new ParseEnumPipe(EmailFlowKey)) flowKey: EmailFlowKey,
     @Body(DtoPipe(UpdateEmailFlowDto)) dto: UpdateEmailFlowDto,
     @Request() req: { user: { id?: string; organizationId?: string | null } },
     @Query("organizationId") organizationId?: string,

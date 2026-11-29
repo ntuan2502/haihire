@@ -5,6 +5,8 @@ import {
   Get,
   Inject,
   Param,
+  ParseEnumPipe,
+  ParseUUIDPipe,
   Patch,
   Post,
   Put,
@@ -13,6 +15,7 @@ import {
 } from "@nestjs/common";
 import { AuthGuard } from "@nestjs/passport";
 import { Throttle } from "@nestjs/throttler";
+import { AiFeatureKey } from "@prisma/client";
 import {
   APP_ERROR_CODES,
   createAiConnectionSchema,
@@ -99,7 +102,7 @@ export class AiSettingsController {
   @RequirePermission("settings:manage_integrations")
   updateConnection(
     @Request() req: AuthenticatedRequest,
-    @Param("id") id: string,
+    @Param("id", new ParseUUIDPipe()) id: string,
     @Body(DtoPipe(updateAiConnectionSchema)) dto: UpdateAiConnectionInput,
   ) {
     const orgId = this.getOrgId(req);
@@ -110,7 +113,7 @@ export class AiSettingsController {
   @RequirePermission("settings:manage_integrations")
   deleteConnection(
     @Request() req: AuthenticatedRequest,
-    @Param("id") id: string,
+    @Param("id", new ParseUUIDPipe()) id: string,
   ) {
     const orgId = this.getOrgId(req);
     return this.aiSettingsService.deleteConnection(orgId, req.user.id, id);
@@ -143,7 +146,7 @@ export class AiSettingsController {
   @RequirePermission("settings:manage_integrations")
   testFeatureRoute(
     @Request() req: AuthenticatedRequest,
-    @Param("feature") feature: string,
+    @Param("feature", new ParseEnumPipe(AiFeatureKey)) feature: AiFeatureKey,
   ) {
     const orgId = this.getOrgId(req);
     return this.aiSettingsService.testFeatureRoute(orgId, feature);

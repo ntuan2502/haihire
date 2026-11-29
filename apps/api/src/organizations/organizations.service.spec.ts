@@ -346,6 +346,7 @@ describe("OrganizationsService - Multi-Tenant Organization Management", () => {
         valid: false,
         code: APP_ERROR_CODES.ORG_INVITE_REVOKED,
       });
+      expect("link" in revokedRes).toBe(false);
 
       const expiredLink = await service.createInviteLink("usr-2", {
         role: "Member",
@@ -358,6 +359,7 @@ describe("OrganizationsService - Multi-Tenant Organization Management", () => {
         valid: false,
         code: APP_ERROR_CODES.ORG_INVITE_EXPIRED,
       });
+      expect("link" in expiredRes).toBe(false);
 
       const maxedLink = await service.createInviteLink("usr-2", {
         role: "Member",
@@ -369,6 +371,7 @@ describe("OrganizationsService - Multi-Tenant Organization Management", () => {
         valid: false,
         code: APP_ERROR_CODES.ORG_INVITE_MAX_USES_REACHED,
       });
+      expect("link" in maxedRes).toBe(false);
     });
 
     it("rejects revocation of another organization's invite link", async () => {
@@ -1060,6 +1063,83 @@ describe("OrganizationsService - Multi-Tenant Organization Management", () => {
       ).rejects.toMatchObject({
         code: APP_ERROR_CODES.ORG_INVITE_MAX_USES_REACHED,
       });
+    });
+
+    it("maps concurrent P2002 on joinByToken/join to ORG_MEMBER_ALREADY_EXISTS and expires link using post-increment usesCount (H-07)", async () => {
+      const link = await service.createInviteLink("usr-2", {
+        role: "Member",
+        maxUses: "2",
+      });
+      const rawLink = mockLinks.find((l) => l.id === link.id)!;
+
+      const prismaObj = mockPrismaService as {
+        inviteLink: {
+          findFirst: (...args: unknown[]) => Promise<unknown>;
+        };
+        organizationMember: {
+          create: (...args: unknown[]) => Promise<unknown>;
+        };
+      };
+
+      // Simulate another concurrent transaction consuming the last slot right after our increment
+      const findFirstSpy = vi.spyOn(prismaObj.inviteLink, "findFirst");
+      const origFindFirst = findFirstSpy.getMockImplementation()!;
+      findFirstSpy
+        .mockImplementationOnce(origFindFirst)
+        .mockImplementationOnce(async () => ({
+          usesCount: 2,
+          maxUses: 2,
+        }));
+
+      await service.joinByToken("usr-1", link.token);
+      expect(rawLink.status).toBe("EXPIRED");
+      findFirstSpy.mockRestore();
+
+      // Simulate concurrent duplicate member insert throwing P2002 -> maps to ORG_MEMBER_ALREADY_EXISTS
+      const createLink2 = await service.createInviteLink("usr-2", {
+        role: "Member",
+      });
+      vi.spyOn(prismaObj.organizationMember, "create")
+        .mockRejectedValueOnce(
+          Object.assign(new Error("Unique violation"), { code: "P2002" }),
+        )
+        .mockRejectedValueOnce(
+          Object.assign(new Error("Unique violation"), { code: "P2002" }),
+        );
+
+      await expect(
+        service.joinByToken("usr-race-a", createLink2.token),
+      ).rejects.toMatchObject({
+        code: APP_ERROR_CODES.ORG_MEMBER_ALREADY_EXISTS,
+      });
+
+      await expect(
+        service.join("usr-race-b", { inviteCodeOrSlug: createLink2.token }),
+      ).rejects.toMatchObject({
+        code: APP_ERROR_CODES.ORG_MEMBER_ALREADY_EXISTS,
+      });
+    });
+
+    it("emits member removal SSE events only after transaction commits cleanly (M-07)", async () => {
+      const mockEvents = { emit: vi.fn() };
+      const rollbackService = createTestOrganizationsService(
+        mockPrismaService as never,
+        mockEvents as never,
+      );
+      const prismaObj = mockPrismaService as {
+        organizationAuditLog?: {
+          create?: (...args: unknown[]) => Promise<unknown>;
+        };
+        $transaction: (...args: unknown[]) => Promise<unknown>;
+      };
+      vi.spyOn(prismaObj, "$transaction").mockRejectedValueOnce(
+        new Error("tx failed"),
+      );
+
+      await expect(
+        rollbackService.removeMember("usr-2", "usr-1", "org-1"),
+      ).rejects.toThrow("tx failed");
+      expect(mockEvents.emit).not.toHaveBeenCalled();
     });
   });
 });

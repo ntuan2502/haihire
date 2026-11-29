@@ -5,19 +5,9 @@ import { env } from "./config/env";
 import { GlobalExceptionFilter } from "./common/http-exception.filter";
 import { MetricsService } from "./metrics/metrics.service";
 import { CorrelationLogger } from "./common/logger/correlation-logger.service";
+import { sanitizeLogPath } from "./common/logger/sanitize-log-path";
 import { correlationStorage } from "./common/middleware/correlation-id.middleware";
 import type { IncomingMessage, ServerResponse } from "node:http";
-
-function sanitizeLogPath(path: string): string {
-  if (!path) return "/";
-  return path
-    .replace(/\/invites\/join\/[^/?#]+/i, "/invites/join/[REDACTED]")
-    .replace(
-      /\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi,
-      "/:id",
-    )
-    .replace(/\/\d+(?=\/|$)/g, "/:id");
-}
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {

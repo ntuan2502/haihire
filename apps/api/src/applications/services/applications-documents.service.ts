@@ -427,9 +427,15 @@ export class ApplicationsDocumentsService {
     ) {
       for (const url of urlsToDeleteFromMinio) {
         const objectName = this.minioService.extractObjectName(url);
-        if (objectName) {
-          await this.minioService.deleteFile(objectName).catch(() => {});
+        if (!objectName) continue;
+        if (typeof this.minioService?.assertTenantAccess === "function") {
+          try {
+            this.minioService.assertTenantAccess(objectName, organizationId);
+          } catch {
+            continue;
+          }
         }
+        await this.minioService.deleteFile(objectName).catch(() => {});
       }
     }
 

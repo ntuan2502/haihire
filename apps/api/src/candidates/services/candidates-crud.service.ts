@@ -15,11 +15,13 @@ import {
 } from "@haihire/shared";
 import { computeAuditDiff } from "../../common/audit-diff.util";
 import { resolveOrgNameDisplayOrder } from "../../common/candidate-name.util";
+import { assertValidTenantResumeKey } from "../../common/document-ref";
 import { findMatchingCandidateIds } from "../../common/person-search.util";
 import {
   AppBadRequestException,
   AppConflictException,
   AppForbiddenException,
+  AppNotFoundException,
 } from "../../common/app-exception";
 import { MinioService } from "../../minio/minio.service";
 import { PrismaService, runInTransaction } from "../../prisma/prisma.service";
@@ -84,18 +86,9 @@ export class CandidatesCrudService {
   ) {}
 
   private assertValidTenantResumeUrl(resumeUrl: string, orgId: string): void {
-    if (!resumeUrl || !resumeUrl.trim()) return;
-    const safeTenant = orgId.trim().replace(/[^a-zA-Z0-9_-]/g, "");
-    const objName = this.minioService.extractObjectName(resumeUrl);
-    if (objName.startsWith("tenants/")) {
-      const expectedPrefix = `tenants/${safeTenant}/`;
-      if (!objName.startsWith(expectedPrefix)) {
-        throw new AppForbiddenException(
-          APP_ERROR_CODES.FORBIDDEN,
-          "Cross-tenant resume reference is not permitted",
-        );
-      }
-    }
+    assertValidTenantResumeKey(resumeUrl, orgId, (url) =>
+      this.minioService.extractObjectName(url),
+    );
   }
 
   private buildHasResumeWhere(): Prisma.CandidateWhereInput {
@@ -353,20 +346,7 @@ export class CandidatesCrudService {
           ])
         : [[], []];
 
-    let activeApps = allApps;
-    if (allApps.length > 0 && typeof this.prisma.job?.findMany === "function") {
-      const appJobIds = [...new Set(allApps.map((a) => a.jobId))];
-      const activeJobs = await this.prisma.job.findMany({
-        where: {
-          id: { in: appJobIds },
-          organizationId: targetOrgId,
-          deletedAt: null,
-        },
-        select: { id: true },
-      });
-      const activeJobIds = new Set(activeJobs.map((j) => j.id));
-      activeApps = allApps.filter((a) => activeJobIds.has(a.jobId));
-    }
+    const activeApps = allApps;
 
     const appsByCandidate = new Map<string, typeof activeApps>();
     for (const app of activeApps) {
@@ -672,11 +652,23 @@ export class CandidatesCrudService {
     if (dto.resumeFileName !== undefined)
       updatePayload.resumeFileName = dto.resumeFileName;
 
+    const scopedOrgId = existing.organizationId || tenantOrgId;
     try {
-      await this.prisma.candidate.update({
-        where: { id },
+      const updatedCount = await this.prisma.candidate.updateMany({
+        where: {
+          id,
+          ...(scopedOrgId ? { organizationId: scopedOrgId } : {}),
+          deletedAt: null,
+        },
         data: updatePayload,
       });
+      if (updatedCount.count !== 1) {
+        throw new AppNotFoundException(
+          APP_ERROR_CODES.CANDIDATE_NOT_FOUND,
+          `Candidate with ID ${id} not found`,
+          { id },
+        );
+      }
     } catch (err: unknown) {
       if ((err as { code?: string })?.code === "P2002") {
         const conflictEmail =

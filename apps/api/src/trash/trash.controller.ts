@@ -42,6 +42,8 @@ export class TrashController {
       req.user.role,
       Boolean(req.user.isOwner),
       query.type,
+      query.page,
+      query.limit,
     );
   }
 

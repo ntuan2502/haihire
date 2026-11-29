@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Pool } from "pg";
 import { PrismaService, runInTransaction } from "./prisma.service";
 
 describe("PrismaService transaction context", () => {
@@ -227,5 +228,24 @@ describe("PrismaService transaction context", () => {
         prisma.withTenantRls("org-1", async () => "should-not-run"),
       ),
     ).rejects.toThrow("Cannot enforce PostgreSQL RLS");
+  });
+
+  it("configures statement/idle-in-transaction timeouts and logs idle pool error events (M-08)", () => {
+    const internal = prisma as unknown as {
+      pool: Pool;
+      logger: { error: (...args: unknown[]) => void };
+    };
+    expect(internal.pool.options.statement_timeout).toBe(30000);
+    expect(internal.pool.options.idle_in_transaction_session_timeout).toBe(
+      60000,
+    );
+    const errorSpy = vi
+      .spyOn(internal.logger, "error")
+      .mockImplementation(() => undefined);
+    internal.pool.emit("error", new Error("idle client lost"));
+    expect(errorSpy).toHaveBeenCalledWith(
+      expect.stringContaining("idle client lost"),
+      expect.any(String),
+    );
   });
 });

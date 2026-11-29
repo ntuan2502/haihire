@@ -1,14 +1,18 @@
+import { request as httpsRequest } from "node:https";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { APP_ERROR_CODES } from "@haihire/shared";
 import { AppNotFoundException } from "../common/app-exception";
 import { EncryptionService } from "../common/encryption.service";
 import type { PrismaService } from "../prisma/prisma.service";
+import { installMockAiHttp } from "../test/helpers/mock-ai-http";
 import {
   createMockPrismaService,
   createMockTable,
 } from "../test/helpers/prisma-composer-mock";
 import { AiGatewayService } from "./ai-gateway.service";
 import { AiSettingsService } from "./ai-settings.service";
+
+vi.mock("node:https", () => ({ request: vi.fn() }));
 
 describe("AiSettingsService", () => {
   let service: AiSettingsService;
@@ -193,16 +197,12 @@ describe("AiSettingsService", () => {
       isEnabled: true,
     });
 
-    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(() =>
-      Promise.resolve(
-        new Response(
-          JSON.stringify({
-            choices: [{ message: { content: "OK" } }],
-          }),
-          { status: 200, headers: { "Content-Type": "application/json" } },
-        ),
-      ),
-    );
+    const fetchSpy = installMockAiHttp(httpsRequest, () => ({
+      status: 200,
+      body: {
+        choices: [{ message: { content: "OK" } }],
+      },
+    }));
 
     const testRes = await service.testConnection("org-1", {
       connectionId: conn1.id,
@@ -235,5 +235,83 @@ describe("AiSettingsService", () => {
     expect(routeTest.ok).toBe(true);
     expect(routeTest.attempts).toHaveLength(1);
     expect(routeTest.attempts[0].connectionId).toBe(conn1.id);
+  });
+
+  it("enforces MAX_AI_CONNECTIONS_PER_ORG inside transaction and uses upsert for policy & routes (H-07)", async () => {
+    const mockPrisma = (service as unknown as { prisma: PrismaService }).prisma;
+    const txSpy = vi.spyOn(mockPrisma, "$transaction");
+    const settingUpsertSpy = vi.spyOn(
+      mockPrisma.organizationAiSetting,
+      "upsert",
+    );
+    const routeUpsertSpy = vi.spyOn(
+      mockPrisma.organizationAiFeatureRoute,
+      "upsert",
+    );
+
+    const conn1 = await service.createConnection("org-atomic", "user-1", {
+      name: "Conn 1",
+      provider: "OPENAI",
+      defaultModelId: "gpt-6.2-sol",
+      apiKey: "sk-key-1",
+      baseUrl: null,
+      isEnabled: true,
+    });
+    expect(conn1.id).toBeDefined();
+    expect(txSpy).toHaveBeenCalledTimes(1);
+    expect(settingUpsertSpy).toHaveBeenCalledTimes(1);
+
+    await service.updatePolicy("org-atomic", "user-1", {
+      isEnabled: true,
+      autoScoreApplications: true,
+      defaultRouteMode: "SINGLE",
+      defaultRouteTargets: [
+        { connectionId: conn1.id, modelId: null, weight: 1 },
+      ],
+    });
+    expect(settingUpsertSpy).toHaveBeenCalledTimes(2);
+
+    await service.updateFeatureRoutes("org-atomic", "user-1", {
+      routes: [
+        {
+          feature: "APPLICATION_SCORING",
+          isEnabled: true,
+          mode: "SINGLE",
+          targets: [{ connectionId: conn1.id, modelId: null, weight: 1 }],
+        },
+      ],
+    });
+    expect(routeUpsertSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          organizationId_feature: {
+            organizationId: "org-atomic",
+            feature: "APPLICATION_SCORING",
+          },
+        },
+      }),
+    );
+
+    // Seed up to limit inside connection table -> next createConnection inside tx rejects
+    while (connectionTable.store.length < 20) {
+      connectionTable.store.push({
+        id: `conn-fill-${connectionTable.store.length}`,
+        organizationId: "org-atomic",
+        name: "Filler",
+        provider: "OPENAI",
+        defaultModelId: "gpt-6.2-sol",
+        isEnabled: true,
+      });
+    }
+    await expect(
+      service.createConnection("org-atomic", "user-1", {
+        name: "Over Limit",
+        provider: "OPENAI",
+        defaultModelId: "gpt-6.2-sol",
+        apiKey: "sk-over",
+        baseUrl: null,
+        isEnabled: true,
+      }),
+    ).rejects.toThrow("Maximum of 20 AI connections");
   });
 });

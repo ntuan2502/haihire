@@ -176,49 +176,52 @@ export class EmailTemplatesService {
   async seedDefaultTemplates(
     organizationId: string,
   ): Promise<EnrichedEmailTemplate[]> {
-    const existing = await this.prisma.emailTemplate.findMany({
-      where: { organizationId, isSystem: true },
-      select: { type: true },
-    });
-    const existingTypes = new Set(existing.map((t) => t.type));
-    const templatesToCreate = DEFAULT_TEMPLATES.filter(
-      (def) => !existingTypes.has(def.type as PrismaEmailTemplateType),
-    );
+    const items = await runInTransaction(this.prisma, async (tx) => {
+      if (typeof (tx as { $queryRaw?: unknown }).$queryRaw === "function") {
+        const lockKey = `email_templates:${organizationId}`;
+        await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
+      }
 
-    if (templatesToCreate.length === 0) {
-      const existingTemplates = await this.prisma.emailTemplate.findMany({
+      const existing = await tx.emailTemplate.findMany({
+        where: { organizationId, isSystem: true },
+        select: { type: true },
+      });
+      const existingTypes = new Set(existing.map((t) => t.type));
+      const templatesToCreate = DEFAULT_TEMPLATES.filter(
+        (def) => !existingTypes.has(def.type as PrismaEmailTemplateType),
+      );
+
+      if (templatesToCreate.length > 0) {
+        const templatesData = templatesToCreate.map((def) => ({
+          id: crypto.randomUUID(),
+          organizationId,
+          type: def.type as PrismaEmailTemplateType,
+          name: def.name,
+          subject: def.subject,
+          body: def.body,
+          enabled: true,
+          isSystem: true,
+          variables: def.variables as unknown as Prisma.InputJsonValue,
+          updatedAt: toInstant(),
+        }));
+
+        if (typeof tx.emailTemplate.createMany === "function") {
+          await tx.emailTemplate.createMany({
+            data: templatesData,
+            skipDuplicates: true,
+          });
+        } else {
+          for (const data of templatesData) {
+            await tx.emailTemplate.create({ data });
+          }
+        }
+      }
+
+      return tx.emailTemplate.findMany({
         where: { organizationId, isSystem: true },
       });
-      return sortTemplates(existingTemplates.map(toEnrichedTemplate));
-    }
-
-    const templatesData = templatesToCreate.map((def) => ({
-      id: crypto.randomUUID(),
-      organizationId,
-      type: def.type as PrismaEmailTemplateType,
-      name: def.name,
-      subject: def.subject,
-      body: def.body,
-      enabled: true,
-      isSystem: true,
-      variables: def.variables as unknown as Prisma.InputJsonValue,
-      updatedAt: toInstant(),
-    }));
-
-    if (typeof this.prisma.emailTemplate.createMany === "function") {
-      await this.prisma.emailTemplate.createMany({
-        data: templatesData,
-        skipDuplicates: true,
-      });
-    } else {
-      for (const data of templatesData) {
-        await this.prisma.emailTemplate.create({ data });
-      }
-    }
-
-    const items = await this.prisma.emailTemplate.findMany({
-      where: { organizationId, isSystem: true },
     });
+
     return sortTemplates(items.map(toEnrichedTemplate));
   }
 

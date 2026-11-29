@@ -55,6 +55,10 @@ export interface TrashListResponse {
   items: TrashItem[];
   counts: Record<TrashEntityType, number>;
   allowedTypes: TrashEntityType[];
+  total?: number;
+  page?: number;
+  limit?: number;
+  totalPages?: number;
 }
 
 export interface DeletedOrganizationItem {
@@ -93,6 +97,8 @@ export type RestoreOrganizationSchema = z.infer<
 
 export const trashQuerySchema = z.object({
   type: z.enum(["all", ...TRASH_ENTITY_TYPES]).optional(),
+  page: z.coerce.number().int().min(1).optional(),
+  limit: z.coerce.number().int().min(1).max(100).optional(),
 });
 
 export type TrashQuerySchema = z.infer<typeof trashQuerySchema>;

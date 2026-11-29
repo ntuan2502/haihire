@@ -60,28 +60,24 @@ export class EmailSettingsService {
       return null;
     }
 
-    let settings = await this.prisma.emailSetting.findFirst({
+    const settings = await this.prisma.emailSetting.upsert({
       where: { organizationId: targetOrgId },
+      update: {},
+      create: {
+        id: crypto.randomUUID(),
+        organizationId: targetOrgId,
+        provider: "SIMULATED",
+        fromName: "Recruitment Team",
+        fromEmail: "careers@workspace.com",
+        smtpHost: null,
+        smtpPort: null,
+        smtpUser: null,
+        smtpPass: null,
+        resendApiKey: null,
+        sendgridApiKey: null,
+        updatedAt: toInstant(),
+      },
     });
-
-    if (!settings) {
-      settings = await this.prisma.emailSetting.create({
-        data: {
-          id: crypto.randomUUID(),
-          organizationId: targetOrgId,
-          provider: "SIMULATED",
-          fromName: "Recruitment Team",
-          fromEmail: "careers@workspace.com",
-          smtpHost: null,
-          smtpPort: null,
-          smtpUser: null,
-          smtpPass: null,
-          resendApiKey: null,
-          sendgridApiKey: null,
-          updatedAt: toInstant(),
-        },
-      });
-    }
 
     return {
       ...settings,
@@ -250,10 +246,16 @@ export class EmailSettingsService {
       }
     }
 
-    await this.prisma.emailSetting.update({
-      where: { id: currentId },
+    const updatedSetting = await this.prisma.emailSetting.updateMany({
+      where: { id: currentId, organizationId: targetOrgId },
       data: updateData,
     });
+    if (updatedSetting.count !== 1) {
+      throw new AppNotFoundException(
+        APP_ERROR_CODES.EMAIL_SETTINGS_NOT_FOUND,
+        "Email settings not found",
+      );
+    }
 
     const beforeAudit: Record<string, unknown> = {
       provider: rawCurrent?.provider ?? null,

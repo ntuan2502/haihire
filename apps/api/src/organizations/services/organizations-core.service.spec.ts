@@ -1034,5 +1034,48 @@ describe("OrganizationsCoreService", () => {
       );
       expect(mockEvents.emit).toHaveBeenCalledTimes(1);
     });
+
+    it("maps concurrent P2002 slug conflicts inside updateMyOrg to ORG_SLUG_ALREADY_EXISTS (H-06)", async () => {
+      vi.spyOn(mockPrisma.organization, "updateMany").mockRejectedValueOnce(
+        Object.assign(
+          new Error("Unique violation on uq_organization_slug_active"),
+          {
+            code: "P2002",
+          },
+        ),
+      );
+
+      await expect(
+        service.updateMyOrg("user-owner", { slug: "raced-slug" }, "org-1"),
+      ).rejects.toMatchObject({
+        code: APP_ERROR_CODES.ORG_SLUG_ALREADY_EXISTS,
+      });
+    });
+
+    it("executes deleteMyOrg platform audit log inside atomic transaction with tx client (M-07)", async () => {
+      const mockAuditLog = {
+        logOrg: vi.fn().mockResolvedValue(undefined),
+        logPlatform: vi.fn().mockRejectedValueOnce(new Error("audit down")),
+      };
+      const mockEvents = { emit: vi.fn() };
+      const coreSvc = new OrganizationsCoreService(
+        mockPrisma,
+        mockAuditLog as unknown as OrganizationsAuditLogService,
+        mockEvents as unknown as EventsService,
+      );
+
+      await expect(coreSvc.deleteMyOrg("user-owner", "org-1")).rejects.toThrow(
+        "audit down",
+      );
+      expect(mockAuditLog.logPlatform).toHaveBeenCalledWith(
+        "org-1",
+        "user-owner",
+        "ORG_DELETED",
+        "ORGANIZATION",
+        { organizationName: "Acme Corporation" },
+        expect.anything(),
+      );
+      expect(mockEvents.emit).not.toHaveBeenCalled();
+    });
   });
 });

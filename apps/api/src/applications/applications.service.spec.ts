@@ -12,7 +12,10 @@ import {
 } from "./applications.service";
 import { NotFoundException } from "@nestjs/common";
 import { ApplicationStage } from "./dto/update-stage.dto";
-import { AppConflictException } from "../common/app-exception";
+import {
+  AppConflictException,
+  AppForbiddenException,
+} from "../common/app-exception";
 import {
   APP_ERROR_CODES,
   AUDIT_ACTIONS,
@@ -1166,6 +1169,7 @@ describe("ApplicationsService - Multi-Tenant Candidate & Application Management"
       mockApps.push(
         {
           id: "app-4",
+          organizationId: "org-1",
           candidateId: "cand-1",
           jobId: "job-org1-a",
           stage: "SCREENING",
@@ -1175,6 +1179,7 @@ describe("ApplicationsService - Multi-Tenant Candidate & Application Management"
         },
         {
           id: "app-5",
+          organizationId: "org-1",
           candidateId: "cand-2",
           jobId: "job-org1-a",
           stage: "APPLIED",
@@ -1434,6 +1439,81 @@ describe("ApplicationsService - Multi-Tenant Candidate & Application Management"
           resumeUrl: "",
         }),
       ).rejects.toMatchObject({ code: APP_ERROR_CODES.JOB_NOT_FOUND });
+    });
+
+    it("rejects non-tenant or user-namespace resumeUrl in updateCandidate and guards deleteFile with assertTenantAccess (M-04)", async () => {
+      await expect(
+        service.updateCandidate(
+          "app-1",
+          {
+            resumeUrl: "https://minio.local/users/user-1/avatar.png",
+          },
+          "org-1",
+        ),
+      ).rejects.toThrow(AppForbiddenException);
+
+      (
+        mockMinioService as unknown as {
+          assertTenantAccess: ReturnType<typeof vi.fn>;
+        }
+      ).assertTenantAccess = vi.fn((objectName: string, orgId: string) => {
+        if (!objectName.startsWith(`tenants/${orgId}/`)) {
+          throw new AppForbiddenException(
+            APP_ERROR_CODES.FORBIDDEN,
+            "Access denied: file does not belong to this organization",
+          );
+        }
+      });
+      await service.deleteDocument(
+        "app-1",
+        {
+          documentId: "doc-app-1",
+          url: "https://s3.local/resumes/alice.pdf",
+        },
+        "org-1",
+      );
+      expect(mockMinioService.deleteFile).not.toHaveBeenCalled();
+    });
+
+    it("maps concurrent P2002 email conflicts inside updateCandidate to CANDIDATE_EMAIL_EXISTS (H-06)", async () => {
+      const prismaAny = mockPrismaService as unknown as {
+        candidate: { updateMany: (...args: unknown[]) => Promise<unknown> };
+      };
+      vi.spyOn(prismaAny.candidate, "updateMany").mockRejectedValueOnce(
+        Object.assign(
+          new Error("Unique violation on uq_candidate_org_email_active"),
+          {
+            code: "P2002",
+          },
+        ),
+      );
+
+      await expect(
+        service.updateCandidate(
+          "app-1",
+          { candidateEmail: "concurrent-dup@example.com" },
+          "org-1",
+        ),
+      ).rejects.toMatchObject({
+        code: APP_ERROR_CODES.CANDIDATE_EMAIL_EXISTS,
+      });
+    });
+
+    it("creates removal activity inside transaction after application updateMany succeeds (M-07)", async () => {
+      const txMock = mockPrismaService as unknown as {
+        application: { updateMany: ReturnType<typeof vi.fn> };
+      };
+      mockActivitiesService.createActivity.mockClear();
+      vi.spyOn(txMock.application, "updateMany").mockResolvedValueOnce({
+        count: 0,
+      });
+
+      await expect(
+        service.remove("app-1", "org-1", "rec-1"),
+      ).rejects.toMatchObject({
+        code: APP_ERROR_CODES.APPLICATION_NOT_FOUND,
+      });
+      expect(mockActivitiesService.createActivity).not.toHaveBeenCalled();
     });
   });
 });

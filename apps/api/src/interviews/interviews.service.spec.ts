@@ -8,7 +8,11 @@ import {
   AppBadRequestException,
   AppForbiddenException,
 } from "../common/app-exception";
-import { AUDIT_ACTIONS, AUDIT_RESOURCES } from "@haihire/shared";
+import {
+  APP_ERROR_CODES,
+  AUDIT_ACTIONS,
+  AUDIT_RESOURCES,
+} from "@haihire/shared";
 import { InterviewsService } from "./interviews.service";
 import { formatInterviewRecord } from "./constants";
 
@@ -587,17 +591,21 @@ describe("InterviewsService", () => {
       expect(list.total).toBe(0);
     });
 
-    it("increments application version on interview auto-advance and encodes context on cancelled interview notification", async () => {
+    it("increments application version on interview auto-advance and cancels via tenant-scoped updateMany (H-05)", async () => {
       const prismaAny = mockPrismaService as unknown as {
-        application: { update: ReturnType<typeof vi.fn> };
+        application: {
+          findFirst: ReturnType<typeof vi.fn>;
+          updateMany: ReturnType<typeof vi.fn>;
+        };
         pipelineStage: { findFirst: ReturnType<typeof vi.fn> };
+        $transaction: (...args: unknown[]) => Promise<unknown>;
       };
       prismaAny.pipelineStage = {
         findFirst: vi
           .fn()
           .mockResolvedValue({ id: "stage-intv", category: "INTERVIEW" }),
       };
-      const updateSpy = vi.spyOn(prismaAny.application, "update");
+      const updateManySpy = vi.spyOn(prismaAny.application, "updateMany");
 
       mockApps[0].stage = "APPLIED";
       await service.create(
@@ -610,9 +618,14 @@ describe("InterviewsService", () => {
         "org-1",
       );
 
-      expect(updateSpy).toHaveBeenCalledWith(
+      expect(updateManySpy).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({ id: "app-1" }),
+          where: expect.objectContaining({
+            id: "app-1",
+            organizationId: "org-1",
+            deletedAt: null,
+            stage: "APPLIED",
+          }),
           data: expect.objectContaining({
             stage: "INTERVIEW",
             stageId: "stage-intv",
@@ -620,6 +633,34 @@ describe("InterviewsService", () => {
           }),
         }),
       );
+
+      // Re-verifies inside tx that concurrent REJECTED state blocks scheduling without writing interview
+      mockApps[0].stage = "APPLIED";
+      const origImpl =
+        prismaAny.application.findFirst.getMockImplementation() as (
+          args: unknown,
+        ) => Promise<Record<string, unknown> | null>;
+      let calls = 0;
+      prismaAny.application.findFirst.mockImplementation(async (args) => {
+        calls += 1;
+        const res = await origImpl(args);
+        if (calls === 2 && res) {
+          return { ...res, stage: "REJECTED" };
+        }
+        return res;
+      });
+      await expect(
+        service.create(
+          {
+            applicationId: "app-1",
+            scheduledAt: "2026-10-01T10:00:00Z",
+            type: "TECHNICAL",
+            interviewer: "Lead",
+          },
+          "org-1",
+        ),
+      ).rejects.toMatchObject({ code: APP_ERROR_CODES.VALIDATION_ERROR });
+      prismaAny.application.findFirst.mockImplementation(origImpl);
     });
 
     it("records event-envelope audit logs on interview schedule, update diff, and cancel", async () => {

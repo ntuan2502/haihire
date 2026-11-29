@@ -124,8 +124,28 @@ export class ActivitiesService {
     const targetOrgId = tenantOrgId || organizationId || undefined;
 
     const page = pagination?.page && pagination.page > 0 ? pagination.page : 1;
-    const limit =
-      pagination?.limit && pagination.limit > 0 ? pagination.limit : 100;
+    const limit = Math.min(
+      100,
+      pagination?.limit && pagination.limit > 0 ? pagination.limit : 100,
+    );
+
+    if (typeof this.prisma.candidate?.findFirst === "function") {
+      const activeCandidate = await this.prisma.candidate.findFirst({
+        where: {
+          id: candidateId,
+          ...(targetOrgId ? { organizationId: targetOrgId } : {}),
+          deletedAt: null,
+        },
+        select: { id: true },
+      });
+      if (!activeCandidate) {
+        throw new AppNotFoundException(
+          APP_ERROR_CODES.CANDIDATE_NOT_FOUND,
+          `Candidate with ID ${candidateId} not found`,
+          { candidateId },
+        );
+      }
+    }
 
     const where = {
       candidateId,
@@ -167,8 +187,30 @@ export class ActivitiesService {
     const targetOrgId = tenantOrgId || organizationId || undefined;
 
     const page = pagination?.page && pagination.page > 0 ? pagination.page : 1;
-    const limit =
-      pagination?.limit && pagination.limit > 0 ? pagination.limit : 100;
+    const limit = Math.min(
+      100,
+      pagination?.limit && pagination.limit > 0 ? pagination.limit : 100,
+    );
+
+    if (typeof this.prisma.application?.findFirst === "function") {
+      const activeApp = await this.prisma.application.findFirst({
+        where: {
+          id: applicationId,
+          ...(targetOrgId ? { organizationId: targetOrgId } : {}),
+          deletedAt: null,
+          candidate: { deletedAt: null },
+          job: { deletedAt: null },
+        },
+        select: { id: true },
+      });
+      if (!activeApp) {
+        throw new AppNotFoundException(
+          APP_ERROR_CODES.APPLICATION_NOT_FOUND,
+          `Application with ID ${applicationId} not found`,
+          { applicationId },
+        );
+      }
+    }
 
     const where = {
       applicationId,

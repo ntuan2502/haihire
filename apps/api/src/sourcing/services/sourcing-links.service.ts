@@ -70,8 +70,10 @@ export class SourcingLinksService {
     },
   ): Promise<PaginatedResult<TrackingLinkItem>> {
     const page = pagination.page && pagination.page > 0 ? pagination.page : 1;
-    const limit =
-      pagination.limit && pagination.limit > 0 ? pagination.limit : 20;
+    const limit = Math.min(
+      100,
+      pagination.limit && pagination.limit > 0 ? pagination.limit : 20,
+    );
 
     const where: Prisma.TrackingLinkWhereInput = {
       organizationId,
@@ -407,10 +409,16 @@ export class SourcingLinksService {
       updateData.utmContent = dto.utmContent?.trim() || null;
     if (dto.isActive !== undefined) updateData.isActive = dto.isActive;
 
-    await this.prisma.trackingLink.update({
-      where: { id },
+    const updatedLink = await this.prisma.trackingLink.updateMany({
+      where: { id, organizationId, deletedAt: null },
       data: updateData,
     });
+    if (updatedLink.count !== 1) {
+      throw new AppNotFoundException(
+        APP_ERROR_CODES.TRACKING_LINK_NOT_FOUND,
+        "Tracking link not found",
+      );
+    }
 
     this.eventsService?.emit({
       type: "SOURCING_CHANGED",
@@ -515,14 +523,20 @@ export class SourcingLinksService {
       );
     }
 
-    await this.prisma.trackingLink.update({
-      where: { id },
+    const deletedLink = await this.prisma.trackingLink.updateMany({
+      where: { id, organizationId, deletedAt: null },
       data: {
         deletedAt: toInstant(),
         deletedById: actorId ?? null,
         updatedAt: toInstant(),
       },
     });
+    if (deletedLink.count !== 1) {
+      throw new AppNotFoundException(
+        APP_ERROR_CODES.TRACKING_LINK_NOT_FOUND,
+        "Tracking link not found",
+      );
+    }
 
     this.eventsService?.emit({
       type: "SOURCING_CHANGED",

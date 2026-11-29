@@ -1245,6 +1245,15 @@ export class OrganizationsCoreService {
           },
         });
 
+        await this.auditLog?.logPlatform(
+          org.id,
+          userId,
+          "ORG_RESTORED",
+          "ORGANIZATION",
+          { organizationName: updated.name, slug: updated.slug },
+          tx,
+        );
+
         return updated;
       });
     } catch (error: unknown) {
@@ -1262,14 +1271,6 @@ export class OrganizationsCoreService {
       }
       throw error;
     }
-
-    await this.auditLog?.logPlatform(
-      org.id,
-      userId,
-      "ORG_RESTORED",
-      "ORGANIZATION",
-      { organizationName: restoredOrg.name, slug: restoredOrg.slug },
-    );
 
     this.eventsService?.emit({
       type: "ORG_UPDATED",

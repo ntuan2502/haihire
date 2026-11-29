@@ -975,5 +975,64 @@ describe("OrganizationsCoreService", () => {
       );
       organizationTable.findFirst = originalFindFirst;
     });
+
+    it("rolls back org restoration when transactional platform audit log fails, allowing clean retry", async () => {
+      const deletedAt = daysAgo(4);
+      await organizationTable.create({
+        id: "org-audit-atomic",
+        name: "Atomic Org",
+        slug: "atomic-org",
+        ownerId: "user-owner",
+        deletedAt,
+        deletedById: "user-owner",
+      });
+
+      const mockAuditLog = {
+        logOrg: vi.fn().mockResolvedValue(undefined),
+        logPlatform: vi
+          .fn()
+          .mockRejectedValueOnce(new Error("audit insert failed"))
+          .mockResolvedValueOnce(undefined),
+      };
+      const mockEvents = { emit: vi.fn() };
+      const restoreService = new OrganizationsCoreService(
+        mockPrisma,
+        mockAuditLog as unknown as OrganizationsAuditLogService,
+        mockEvents as unknown as EventsService,
+      );
+
+      await expect(
+        restoreService.restoreOrg("user-owner", "org-audit-atomic"),
+      ).rejects.toThrow("audit insert failed");
+
+      // Rollback must preserve deletedAt and suppress ORG_UPDATED event
+      const rolledBack = organizationTable.store.find(
+        (o) => o.id === "org-audit-atomic",
+      );
+      expect((rolledBack?.deletedAt as Date | undefined)?.getTime()).toBe(
+        deletedAt.getTime(),
+      );
+      expect(mockEvents.emit).not.toHaveBeenCalled();
+
+      // Retry succeeds atomically with tx client passed to logPlatform
+      const retryResult = await restoreService.restoreOrg(
+        "user-owner",
+        "org-audit-atomic",
+      );
+      expect(retryResult.success).toBe(true);
+      expect(
+        organizationTable.store.find((o) => o.id === "org-audit-atomic")
+          ?.deletedAt,
+      ).toBeNull();
+      expect(mockAuditLog.logPlatform).toHaveBeenLastCalledWith(
+        "org-audit-atomic",
+        "user-owner",
+        "ORG_RESTORED",
+        "ORGANIZATION",
+        { organizationName: "Atomic Org", slug: "atomic-org" },
+        expect.anything(),
+      );
+      expect(mockEvents.emit).toHaveBeenCalledTimes(1);
+    });
   });
 });

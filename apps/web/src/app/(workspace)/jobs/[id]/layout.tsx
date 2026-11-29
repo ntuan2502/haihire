@@ -1,12 +1,15 @@
 "use client";
 
-import { useMemo, Suspense, type ReactNode } from "react";
+import { useMemo, useState, Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { useParams, useRouter, usePathname } from "next/navigation";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import { useJob, useUpdateJobMutation } from "@/hooks/use-queries";
+import { ConfirmDestructiveModal } from "@/components/shared";
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
 import { StatusState } from "@/components/shared/status-state";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { toast } from "@/lib/toast";
 import {
   Briefcase,
   ArrowLeft,
@@ -43,6 +46,8 @@ function JobDetailLayoutContent({ children }: { children: ReactNode }) {
 
   const { data: job, isLoading: jobLoading } = useJob(jobId);
   const updateJobMutation = useUpdateJobMutation();
+  const [pendingStatusChange, setPendingStatusChange] =
+    useState<JobStatus | null>(null);
 
   // Active tab based on pathname
   const activeNavTab = useMemo(() => {
@@ -54,16 +59,30 @@ function JobDetailLayoutContent({ children }: { children: ReactNode }) {
     return "pipeline";
   }, [pathname]);
 
-  const handleUpdateJobStatus = async (newStatus: JobStatus) => {
-    if (!job || job.status === newStatus) return;
+  const executeStatusChange = async (newStatus: JobStatus) => {
+    if (!job) return;
     try {
       await updateJobMutation.mutateAsync({
         id: job.id,
         data: { status: newStatus },
       });
+      toast.success(t("jobs.statusUpdateSuccess"));
+      setPendingStatusChange(null);
     } catch (err) {
-      console.error("Failed to update job status", err);
+      toast.error(getApiErrorMessage(err, t));
     }
+  };
+
+  const handleUpdateJobStatus = async (newStatus: JobStatus) => {
+    if (!job || job.status === newStatus) return;
+    if (
+      job.status === "PUBLISHED" &&
+      (newStatus === "CLOSED" || newStatus === "DRAFT")
+    ) {
+      setPendingStatusChange(newStatus);
+      return;
+    }
+    await executeStatusChange(newStatus);
   };
 
   const handleNavTabClick = (tabId: string) => {
@@ -295,6 +314,26 @@ function JobDetailLayoutContent({ children }: { children: ReactNode }) {
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
         {children}
       </div>
+
+      <ConfirmDestructiveModal
+        isOpen={Boolean(pendingStatusChange)}
+        onClose={() => setPendingStatusChange(null)}
+        onConfirm={() =>
+          pendingStatusChange
+            ? executeStatusChange(pendingStatusChange)
+            : undefined
+        }
+        title={t("jobs.statusConfirmTitle")}
+        description={
+          pendingStatusChange === "CLOSED"
+            ? t("jobs.statusConfirmCloseDesc")
+            : t("jobs.statusConfirmDraftDesc")
+        }
+        confirmButtonLabel={t("jobs.statusConfirmAction")}
+        cancelButtonLabel={t("common.cancel")}
+        isLoading={updateJobMutation.isPending}
+        variant="warning"
+      />
     </div>
   );
 }

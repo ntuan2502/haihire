@@ -679,18 +679,18 @@ describe("ApplicationsDataTable Component", () => {
       expect(within(drawer).getByText("Alice Recruiter")).toBeInTheDocument();
 
       const cancelBtn = within(drawer).getByRole("button", {
-        name: "Cancel this interview",
+        name: "Delete this interview",
       });
       fireEvent.click(cancelBtn);
 
       // Confirm in destructive modal
       const cancelInput = screen.getByPlaceholderText(
-        'Type exactly "CANCEL"...',
+        'Type exactly "DELETE"...',
       );
-      fireEvent.change(cancelInput, { target: { value: "CANCEL" } });
+      fireEvent.change(cancelInput, { target: { value: "DELETE" } });
 
       const confirmBtn = screen.getByRole("button", {
-        name: "Cancel this interview",
+        name: "Delete this interview",
       });
       fireEvent.click(confirmBtn);
 

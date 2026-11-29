@@ -372,7 +372,13 @@ export class AiScoringService {
     );
 
     const app = await this.prisma.application.findFirst({
-      where: { id: applicationId, organizationId },
+      where: {
+        id: applicationId,
+        organizationId,
+        deletedAt: null,
+        candidate: { deletedAt: null },
+        job: { deletedAt: null },
+      },
       select: { id: true },
     });
     if (!app) {
@@ -425,7 +431,12 @@ export class AiScoringService {
     );
 
     const jobApps = await this.prisma.application.findMany({
-      where: { organizationId, jobId },
+      where: {
+        organizationId,
+        jobId,
+        deletedAt: null,
+        candidate: { deletedAt: null },
+      },
       select: { id: true, matchScore: true },
       orderBy: { createdAt: "desc" },
     });
@@ -493,7 +504,12 @@ export class AiScoringService {
       let shouldAutoScore = Boolean(status.autoScoreApplications);
       if (!shouldAutoScore) {
         const app = await this.prisma.application.findFirst({
-          where: { id: applicationId, organizationId },
+          where: {
+            id: applicationId,
+            organizationId,
+            deletedAt: null,
+            candidate: { deletedAt: null },
+          },
           select: { jobId: true },
         });
         if (app?.jobId) {
@@ -566,7 +582,7 @@ export class AiScoringService {
           );
 
           const appRow = await db.application.findFirst({
-            where: { id: applicationId, organizationId },
+            where: { id: applicationId, organizationId, deletedAt: null },
             select: {
               id: true,
               jobId: true,
@@ -607,15 +623,29 @@ export class AiScoringService {
               select: { resumeUrl: true, resumeFileName: true },
             }),
             db.organization.findFirst({
-              where: { id: organizationId },
+              where: { id: organizationId, deletedAt: null },
               select: { defaultLanguage: true },
             }),
           ]);
+
+          if (!orgRow) {
+            throw new AppNotFoundException(
+              APP_ERROR_CODES.ORG_NOT_FOUND,
+              `Organization with ID ${organizationId} not found`,
+            );
+          }
 
           if (!jobRow) {
             throw new AppNotFoundException(
               APP_ERROR_CODES.JOB_NOT_FOUND,
               `Job with ID ${appRow.jobId} not found`,
+            );
+          }
+
+          if (!candidateRow) {
+            throw new AppNotFoundException(
+              APP_ERROR_CODES.CANDIDATE_NOT_FOUND,
+              `Candidate with ID ${appRow.candidateId} not found`,
             );
           }
 

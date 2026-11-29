@@ -105,6 +105,7 @@ export class SourcingLinksService {
             select: {
               applications: {
                 where: {
+                  deletedAt: null,
                   candidate: { deletedAt: null },
                   job: { deletedAt: null },
                 },
@@ -134,6 +135,9 @@ export class SourcingLinksService {
       const allApps = await this.prisma.application.findMany({
         where: {
           organizationId,
+          deletedAt: null,
+          candidate: { deletedAt: null },
+          job: { deletedAt: null },
           trackingLinkId: { in: links.map((l) => l.id) },
         },
         select: { trackingLinkId: true },
@@ -512,6 +516,7 @@ export class SourcingLinksService {
       where: { id },
       data: {
         deletedAt: toInstant(),
+        deletedById: actorId ?? null,
         isActive: false,
         updatedAt: toInstant(),
       },
@@ -547,7 +552,7 @@ export class SourcingLinksService {
   async findLinkByToken(token: string) {
     if (!token) return null;
     return this.prisma.trackingLink.findFirst({
-      where: { token, deletedAt: null },
+      where: { token, deletedAt: null, organization: { deletedAt: null } },
       select: {
         id: true,
         token: true,

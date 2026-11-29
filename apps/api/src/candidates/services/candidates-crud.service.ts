@@ -116,6 +116,7 @@ export class CandidatesCrudService {
   private async countOrgCandidateTabs(targetOrgId: string) {
     const activeAppWhere = {
       organizationId: targetOrgId,
+      deletedAt: null,
       job: { deletedAt: null },
     };
     const [all, withResume, hasApplications, unassigned] = await Promise.all([
@@ -184,6 +185,7 @@ export class CandidatesCrudService {
     const andClauses: Prisma.CandidateWhereInput[] = [];
     const activeAppWhere = {
       organizationId: targetOrgId,
+      deletedAt: null,
       job: { deletedAt: null },
     };
 
@@ -192,6 +194,7 @@ export class CandidatesCrudService {
         applications: {
           some: {
             organizationId: targetOrgId,
+            deletedAt: null,
             jobId: options.jobId,
             job: { deletedAt: null },
           },
@@ -322,6 +325,7 @@ export class CandidatesCrudService {
               where: {
                 candidateId: { in: candidateIds },
                 organizationId: targetOrgId,
+                deletedAt: null,
                 job: { deletedAt: null },
               },
               select: {
@@ -751,6 +755,7 @@ export class CandidatesCrudService {
         where: { id, ...(targetOrg ? { organizationId: targetOrg } : {}) },
         data: {
           deletedAt: toInstant(),
+          deletedById: actorId ?? null,
         },
       });
     });

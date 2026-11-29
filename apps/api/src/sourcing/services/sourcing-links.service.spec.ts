@@ -102,15 +102,27 @@ describe("SourcingLinksService", () => {
       },
     ]);
 
+    const candidateTable = createMockTable([
+      {
+        id: "cand-1",
+        organizationId: "org-1",
+        email: "cand1@example.com",
+      },
+    ]);
+
     applicationTable = createMockTable([
       {
         id: "app-1",
         organizationId: "org-1",
+        jobId: "job-1",
+        candidateId: "cand-1",
         trackingLinkId: "link-1",
       },
       {
         id: "app-2",
         organizationId: "org-1",
+        jobId: "job-1",
+        candidateId: "cand-1",
         trackingLinkId: "link-1",
       },
     ]);
@@ -118,6 +130,7 @@ describe("SourcingLinksService", () => {
     mockPrisma = createMockPrismaService({
       trackingLink: trackingLinkTable,
       job: jobTable,
+      candidate: candidateTable,
       application: applicationTable,
     });
 

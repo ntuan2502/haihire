@@ -162,6 +162,10 @@ vi.mock("@/i18n", () => ({
           "Đã gỡ ảnh đại diện về mặc định.",
         "settings.accountAvatar.saveError":
           "Không thể cập nhật ảnh đại diện. Vui lòng thử lại.",
+        "settings.accountAvatar.removeConfirmTitle": "Gỡ ảnh đại diện",
+        "settings.accountAvatar.removeConfirmDesc":
+          "Bạn có chắc chắn muốn gỡ ảnh đại diện hiện tại?",
+        "settings.accountAvatar.removeConfirmAction": "Gỡ ảnh",
         "nav.signOut": "Đăng xuất",
         "settings.changePasswordTitle": "Đổi mật khẩu",
         "settings.changePasswordSub": "Cập nhật mật khẩu tài khoản định kỳ",
@@ -576,6 +580,12 @@ describe("AccountPage Component", () => {
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Gỡ ảnh" }));
+
+    expect(authApi.updateAvatarSource).not.toHaveBeenCalledWith("NONE");
+    const confirmDialog = await screen.findByRole("dialog");
+    fireEvent.click(
+      within(confirmDialog).getByRole("button", { name: "Gỡ ảnh" }),
+    );
 
     await waitFor(() => {
       expect(authApi.updateAvatarSource).toHaveBeenCalledWith("NONE");

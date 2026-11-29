@@ -105,7 +105,7 @@ export default function GeneralSettingsPage() {
       setOrgName(null);
       setOrgSlug(null);
 
-      toast.success(t("common.save"));
+      toast.success(t("settings.orgSavedSuccess"));
     } catch (err: unknown) {
       toast.error(getApiErrorMessage(err, t));
     }
@@ -117,6 +117,7 @@ export default function GeneralSettingsPage() {
     try {
       await deleteOrgMutation.mutateAsync();
       await refreshUser();
+      toast.success(t("settings.deleteOrgSuccess"));
       setDeleteModalOpen(false);
       router.replace("/auth/onboarding");
     } catch (err) {

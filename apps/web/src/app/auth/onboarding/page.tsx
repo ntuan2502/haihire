@@ -23,6 +23,7 @@ import { getApiErrorMessage, type AppErrorSource } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
 import { OnboardingSelectView } from "@/components/auth/onboarding/onboarding-select-view";
 import { OnboardingCreateView } from "@/components/auth/onboarding/onboarding-create-view";
+import { DeletedOrganizationsCard } from "@/components/settings/account/deleted-organizations-card";
 
 function OnboardingContent() {
   const router = useRouter();
@@ -324,6 +325,8 @@ function OnboardingContent() {
           </div>
         </div>
       )}
+
+      <DeletedOrganizationsCard redirectToDashboard className="mt-6" />
     </div>
   );
 }

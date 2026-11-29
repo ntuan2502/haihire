@@ -32,6 +32,7 @@ import { useLocalization } from "@/components/providers/localization-provider";
 import { useI18n } from "@/i18n";
 import { createCandidateSchema } from "@haihire/shared";
 import { getApiErrorMessage } from "@/lib/api-error";
+import { toast } from "@/lib/toast";
 
 function AddCandidatePageContent() {
   const router = useRouter();
@@ -186,6 +187,7 @@ function AddCandidatePageContent() {
       }
 
       await createCandidateMutation.mutateAsync(formData);
+      toast.success(t("candidates.createSuccessToast"));
       router.push("/candidates");
     } catch (err: unknown) {
       setErrorMsg(getApiErrorMessage(err, t, "candidates.createFailed"));

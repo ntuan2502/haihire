@@ -107,7 +107,7 @@ export class JobsService {
 
     if (filter?.organizationSlug) {
       targetOrg = await this.prisma.organization.findFirst({
-        where: { slug: filter.organizationSlug as string },
+        where: { slug: filter.organizationSlug as string, deletedAt: null },
         select: {
           id: true,
           name: true,
@@ -122,7 +122,7 @@ export class JobsService {
       targetOrgId = targetOrg.id;
     } else if (targetOrgId) {
       targetOrg = await this.prisma.organization.findFirst({
-        where: { id: targetOrgId as string },
+        where: { id: targetOrgId as string, deletedAt: null },
         select: {
           id: true,
           name: true,
@@ -131,6 +131,9 @@ export class JobsService {
           logoUpdatedAt: true,
         },
       });
+      if (!targetOrg) {
+        return { data: [], total: 0, page, limit, totalPages: 0 };
+      }
     }
 
     const isPublic =
@@ -146,6 +149,7 @@ export class JobsService {
     const where: Prisma.JobWhereInput = {
       ...(targetOrgId ? { organizationId: targetOrgId } : {}),
       deletedAt: null,
+      organization: { deletedAt: null },
       ...(statuses
         ? {
             status: {
@@ -252,6 +256,7 @@ export class JobsService {
 
     const scopedAppWhere = {
       jobId: { in: jobIds },
+      deletedAt: null,
       ...(targetOrg
         ? { organizationId: targetOrg.id }
         : userOrgId
@@ -329,6 +334,7 @@ export class JobsService {
     } else {
       const allOrgs = await this.prisma.organization.findMany({
         where: {
+          deletedAt: null,
           id: {
             in: [
               ...new Set(
@@ -463,6 +469,7 @@ export class JobsService {
           id: true,
           name: true,
           slug: true,
+          deletedAt: true,
           logoObjectKey: true,
           logoUpdatedAt: true,
           defaultLanguage: true,
@@ -473,7 +480,17 @@ export class JobsService {
           defaultCurrency: true,
         },
       });
-      organization = orgRow ? attachOrganizationLogoUrl(orgRow) : null;
+      if (orgRow?.deletedAt) {
+        throw new AppNotFoundException(
+          APP_ERROR_CODES.JOB_NOT_FOUND,
+          `Job with ID ${id} not found`,
+          { id },
+        );
+      }
+      if (orgRow) {
+        const { deletedAt: _deletedAt, ...activeOrgRow } = orgRow;
+        organization = attachOrganizationLogoUrl(activeOrgRow);
+      }
     }
 
     if (isPublic) {
@@ -495,6 +512,7 @@ export class JobsService {
     const applications = await this.prisma.application.findMany({
       where: {
         jobId: id,
+        deletedAt: null,
         candidate: { deletedAt: null },
       },
       select: {
@@ -546,7 +564,7 @@ export class JobsService {
     const jobInterviews =
       appIds.length > 0
         ? await this.prisma.interview.findMany({
-            where: { applicationId: { in: appIds } },
+            where: { applicationId: { in: appIds }, deletedAt: null },
           })
         : [];
     const interviewsByApp = new Map<string, Array<Record<string, unknown>>>();
@@ -627,7 +645,7 @@ export class JobsService {
 
   async findBySlug(orgSlug: string, jobSlug: string) {
     const org = await this.prisma.organization.findFirst({
-      where: { slug: orgSlug },
+      where: { slug: orgSlug, deletedAt: null },
       select: {
         id: true,
         name: true,
@@ -1194,6 +1212,7 @@ export class JobsService {
         where: { id },
         data: {
           deletedAt: toInstant(),
+          deletedById: actorId ?? null,
         },
       });
     });
@@ -1352,6 +1371,7 @@ export class JobsService {
           where: {
             organizationId: orgId,
             jobId,
+            deletedAt: null,
             stageId: { in: removedIds },
           },
         });
@@ -1396,6 +1416,7 @@ export class JobsService {
               where: {
                 organizationId: orgId,
                 jobId,
+                deletedAt: null,
                 stageId: stageInput.id,
               },
               data: {

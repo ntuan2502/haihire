@@ -1118,6 +1118,15 @@ export function createMockPrismaService(
           ? appTbl.store.filter((a) => (a as MockRecord).jobId === item.id)
           : undefined;
       }
+      if (relKey === "organization") {
+        const orgTbl = getRegisteredTable("organization");
+        if (!orgTbl || orgTbl.store.length === 0) return undefined;
+        return (
+          orgTbl.store.find(
+            (o) => (o as MockRecord).id === item.organizationId,
+          ) ?? null
+        );
+      }
     }
     if (modelName === "interview") {
       if (relKey === "application") {

@@ -28,8 +28,8 @@ interface TrackingLinksTabProps {
   onPageChange: (newPage: number) => void;
   onPageSizeChange?: (newPageSize: number) => void;
   orgSlug: string;
-  onToggleStatus?: (id: string, currentActive: boolean) => void;
-  onDeleteLink?: (id: string) => void;
+  onToggleStatus?: (id: string, currentActive: boolean) => Promise<void> | void;
+  onDeleteLink?: (id: string) => Promise<void> | void;
   onEditLink?: (link: TrackingLinkItem) => void;
 }
 
@@ -51,6 +51,7 @@ export function TrackingLinksTab({
     null,
   );
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
 
   const buildCareerPath = (link: TrackingLinkItem) => {
     const titleSlug = link.jobTitle ? slugify(link.jobTitle) : "";
@@ -367,10 +368,15 @@ export function TrackingLinksTab({
         onClose={() => setIsDeleteModalOpen(false)}
         onConfirm={async () => {
           if (!linkToDelete || !onDeleteLink) return;
-          await onDeleteLink(linkToDelete.id);
-          setIsDeleteModalOpen(false);
+          setIsConfirmingDelete(true);
+          try {
+            await onDeleteLink(linkToDelete.id);
+            setIsDeleteModalOpen(false);
+          } finally {
+            setIsConfirmingDelete(false);
+          }
         }}
-        title={t("common.delete")}
+        title={t("sourcing.links.deleteTitle")}
         description={t("sourcing.links.deleteConfirm")}
         notice={
           linkToDelete ? (
@@ -386,6 +392,7 @@ export function TrackingLinksTab({
         }
         confirmButtonLabel={t("common.delete")}
         cancelButtonLabel={t("common.cancel")}
+        isLoading={isConfirmingDelete}
         variant="danger"
       />
     </div>

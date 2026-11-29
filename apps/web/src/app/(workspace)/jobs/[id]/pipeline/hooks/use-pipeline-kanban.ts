@@ -438,6 +438,7 @@ export function usePipelineKanban(jobId: string) {
           queryKey: queryKeys.applications(jobId, user?.organizationId),
         }),
       ]);
+      toast.success(t("applications.stageUpdateSuccess"));
       return true;
     } catch (err) {
       console.error("Failed to move candidate stage", err);
@@ -526,6 +527,7 @@ export function usePipelineKanban(jobId: string) {
     try {
       setIsDeletingApp(true);
       await deleteAppMutation.mutateAsync(selectedCandidate.id);
+      toast.success(t("applications.deleteSuccessToast"));
       setDeleteAppModalOpen(false);
       setSelectedAppId(null);
       setMobileDetailOpen(false);
@@ -576,10 +578,12 @@ export function usePipelineKanban(jobId: string) {
 
       if (targetId && typeof targetId === "string") {
         await deleteInterviewMutation.mutateAsync(targetId);
+        toast.success(t("interviews.deleteSuccessToast"));
       }
     } catch (err) {
       console.error("Failed to cancel interview:", err);
       toast.error(getApiErrorMessage(err, t));
+      throw err;
     }
   };
 

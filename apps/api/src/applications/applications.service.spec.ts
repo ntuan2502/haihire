@@ -1402,5 +1402,29 @@ describe("ApplicationsService - Multi-Tenant Candidate & Application Management"
         }),
       );
     });
+
+    it("rejects application creation when the target job's organization is soft-deleted", async () => {
+      await (
+        mockPrismaService as unknown as {
+          organization: {
+            update: (args: unknown) => Promise<unknown>;
+          };
+        }
+      ).organization.update({
+        where: { id: "org-1" },
+        data: { deletedAt: new Date(), deletedById: "user-1" },
+      });
+
+      await expect(
+        service.create({
+          jobId: "job-1",
+          firstName: "Blocked",
+          lastName: "Applicant",
+          email: "blocked@example.com",
+          phone: "0900000999",
+          resumeUrl: "",
+        }),
+      ).rejects.toMatchObject({ code: APP_ERROR_CODES.JOB_NOT_FOUND });
+    });
   });
 });

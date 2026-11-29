@@ -810,5 +810,26 @@ describe("JobsService - Multi-Tenant Job Management", () => {
         ),
       ).rejects.toThrow();
     });
+
+    it("hides published jobs and companies from careers directory & public detail when organization is soft-deleted", async () => {
+      await (
+        mockPrismaService as {
+          organization: {
+            update: (args: unknown) => Promise<unknown>;
+          };
+        }
+      ).organization.update({
+        where: { id: "org-2" },
+        data: { deletedAt: new Date(), deletedById: "usr-2" },
+      });
+
+      const publicList = await service.listPaginated({ status: "PUBLISHED" });
+      expect(publicList.data.map((j) => j.id)).toEqual(["job-1"]);
+      expect(publicList.data.some((j) => j.organization?.id === "org-2")).toBe(
+        false,
+      );
+
+      await expect(service.findOne("job-3", undefined, true)).rejects.toThrow();
+    });
   });
 });

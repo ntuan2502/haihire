@@ -180,7 +180,7 @@ enum AiScoreStatus {
 model Organization {
   id               String                       @id @default(uuid())
   name             String
-  slug             String                       @unique
+  slug             String
   ownerId          String
   logoObjectKey    String?
   logoMimeType     String?
@@ -225,8 +225,12 @@ model Organization {
 
   notificationPreferences NotificationPreference[]
   notifications           Notification[]
+  deletedAt               DateTime?
+  deletedById             String?
 
   @@index([ownerId])
+  @@index([deletedAt])
+  @@index([slug, deletedAt])
   @@map("organization")
 }
 
@@ -362,6 +366,7 @@ model Job {
   pipelineStages  PipelineStage[]
   version         Int              @default(1)
   deletedAt       DateTime?
+  deletedById     String?
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
 
@@ -393,6 +398,7 @@ model Candidate {
   candidateNotes CandidateNote[]
   version        Int                 @default(1)
   deletedAt      DateTime?
+  deletedById    String?
   createdAt      DateTime            @default(now())
   updatedAt      DateTime            @updatedAt
 
@@ -440,10 +446,13 @@ model Application {
   applicationNotes ApplicationNote[]
   aiEvaluation     ApplicationAiEvaluation?
   version          Int               @default(1)
+  deletedAt        DateTime?
+  deletedById      String?
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
 
-  @@unique([candidateId, jobId])
+  @@index([organizationId, deletedAt, createdAt])
+  @@index([candidateId, jobId, deletedAt])
   @@index([organizationId, jobId])
   @@index([organizationId, candidateId])
   @@index([organizationId, stage])
@@ -474,11 +483,15 @@ model Interview {
   scorecard       Json?           @db.JsonB
   notes           String?
   version         Int             @default(1)
+  deletedAt       DateTime?
+  deletedById     String?
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
 
   @@index([applicationId])
   @@index([organizationId, scheduledAt])
+  @@index([organizationId, deletedAt, scheduledAt])
+  @@index([applicationId, deletedAt])
   @@index([interviewerId])
   @@map("interview")
 }
@@ -643,6 +656,7 @@ model TrackingLink {
   applications   Application[]
   clicks         TrackingClick[]
   deletedAt      DateTime?
+  deletedById    String?
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
 

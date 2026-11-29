@@ -150,6 +150,7 @@ export function useJobWizardSubmit({
         });
 
         clearStorageDraft();
+        toast.success(t("jobs.wizard.createSuccess"));
         router.push("/jobs");
       } else if (mode === "edit" && initialJob) {
         await updateJobMutation.mutateAsync({
@@ -192,6 +193,7 @@ export function useJobWizardSubmit({
     if (!initialJob) return;
     try {
       await deleteJobMutation.mutateAsync(initialJob.id);
+      toast.success(t("jobs.deleteSuccessToast"));
       router.push("/jobs");
     } catch (err) {
       console.error("Failed to delete job:", err);

@@ -132,7 +132,9 @@ describe("InterviewsQueryService", () => {
       expect.objectContaining({
         where: {
           organizationId: "org-1",
+          deletedAt: null,
           application: {
+            deletedAt: null,
             candidate: { deletedAt: null },
             job: { deletedAt: null },
           },
@@ -144,7 +146,9 @@ describe("InterviewsQueryService", () => {
     expect(interviewTable.count).toHaveBeenCalledWith({
       where: {
         organizationId: "org-1",
+        deletedAt: null,
         application: {
+          deletedAt: null,
           candidate: { deletedAt: null },
           job: { deletedAt: null },
         },

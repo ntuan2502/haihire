@@ -32,6 +32,7 @@ import { setAuthCookies, setHasOrgCookie } from "../auth/auth-cookies";
 import { CreateOrgDto } from "./dto/create-org.dto";
 import { JoinOrgDto } from "./dto/join-org.dto";
 import { UpdateOrgDto } from "./dto/update-org.dto";
+import { RestoreOrganizationDto } from "./dto/restore-organization.dto";
 import { TransferOwnershipDto } from "./dto/transfer-ownership.dto";
 import {
   SwitchOrgDto,
@@ -131,6 +132,35 @@ export class OrganizationsController {
   @Get("my/all")
   getMyOrgs(@Request() req: { user: { id: string } }) {
     return this.orgsService.getMyOrgs(req.user.id);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get("deleted")
+  getDeletedOrgs(@Request() req: { user: { id: string } }) {
+    return this.orgsService.getDeletedOrgs(req.user.id);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post(":id/restore")
+  @HttpCode(HttpStatus.OK)
+  async restoreOrg(
+    @Request() req: { user: { id: string; sessionId?: string | null } },
+    @Param("id", new ParseUUIDPipe({ version: "4" })) id: string,
+    @Body(DtoPipe(RestoreOrganizationDto)) body: RestoreOrganizationDto,
+    @Res({ passthrough: true }) res?: Response,
+  ) {
+    const result = await this.orgsService.restoreOrg(
+      req.user.id,
+      id,
+      body?.newSlug,
+    );
+    await this.syncOrgCookies(
+      res,
+      req.user.id,
+      result.organization.id,
+      req.user.sessionId,
+    );
+    return result;
   }
 
   @UseGuards(JwtAuthGuard)

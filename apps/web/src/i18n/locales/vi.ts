@@ -54,7 +54,6 @@ export const vi: TranslationSchema = {
     confirmInputInstruction: 'Vui lòng nhập "{matchText}" để xác nhận:',
     confirmInputPlaceholder: 'Nhập chính xác "{matchText}"...',
     deleteConfirmWord: "XÓA",
-    cancelConfirmWord: "HỦY",
     revokeConfirmWord: "THU HỒI",
     skipToContent: "Bỏ qua đến nội dung chính",
     clearSearch: "Xóa tìm kiếm",
@@ -117,6 +116,17 @@ export const vi: TranslationSchema = {
       "Bạn không có quyền thực hiện thao tác này trong tổ chức ({organizationId}).",
     ORG_ADMIN_PERMISSIONS_IMMUTABLE:
       "Quyền hạn của vai trò Quản trị viên là cố định và không thể thay đổi.",
+    ORG_DELETED: "Tổ chức này đã bị xóa và đang trong trạng thái tạm khóa.",
+    RECOVERY_WINDOW_EXPIRED:
+      "Đã quá thời hạn 30 ngày tự khôi phục. Vui lòng liên hệ bộ phận Hỗ trợ để được xem xét khôi phục dữ liệu.",
+    RESTORE_PARENT_DELETED:
+      "Không thể khôi phục do dữ liệu cha liên quan ({parentType}) đang nằm trong thùng rác. Vui lòng khôi phục dữ liệu cha trước.",
+    RESTORE_CONFLICT_EMAIL:
+      "Không thể khôi phục vì đã có ứng viên đang hoạt động sử dụng email '{email}'.",
+    RESTORE_CONFLICT_APPLICATION:
+      "Không thể khôi phục vì ứng viên này đã có hồ sơ ứng tuyển đang hoạt động cho vị trí này.",
+    RESTORE_CONFLICT_SLUG:
+      "Đường dẫn định danh '{slug}' hiện đã được tổ chức khác sử dụng. Vui lòng nhập đường dẫn mới để khôi phục.",
     JOB_NOT_FOUND: "Không tìm thấy tin tuyển dụng ({id}).",
     JOB_ID_REQUIRED: "Vui lòng chọn vị trí tuyển dụng.",
     JOB_NOT_ACCEPTING_APPLICATIONS:
@@ -757,17 +767,17 @@ export const vi: TranslationSchema = {
       untitledJob: "Vị trí chưa đặt tên",
       dangerZoneTitle: "Khu vực nguy hiểm",
       dangerZoneDesc:
-        "Các thao tác không thể hoàn tác đối với vị trí tuyển dụng này.",
-      deletePermanentTitle: "Xóa vĩnh viễn vị trí tuyển dụng này",
+        "Các thao tác nhạy cảm có thể tạm ẩn dữ liệu vào Thùng rác trong 30 ngày.",
+      deletePermanentTitle: "Xóa vị trí tuyển dụng này",
       deletePermanentDesc:
-        "Sau khi xóa, toàn bộ hồ sơ ứng tuyển liên quan đến vị trí này sẽ bị xóa vĩnh viễn.",
+        "Vị trí này sẽ được chuyển vào Thùng rác và có thể khôi phục trong vòng 30 ngày mà không làm mất dữ liệu ứng viên.",
       deleteJobAction: "Xóa vị trí",
       continueToPublish: "Lưu & tiếp tục",
       // Delete confirmation modal
       deleteConfirmTitle: "Xóa vị trí tuyển dụng",
       deleteConfirmQuestion: 'Bạn có chắc chắn muốn xóa "{title}" không?',
       deleteConfirmNotice:
-        "Hành động này mang tính vĩnh viễn và không thể hoàn tác. Mọi dữ liệu ứng tuyển của vị trí này sẽ bị xóa bỏ.",
+        "Vị trí và các hồ sơ ứng tuyển liên quan sẽ tạm ẩn khỏi quy trình. Bạn có thể khôi phục lại trong Thùng rác trong vòng 30 ngày.",
       confirmDeleteButton: "Đồng ý, Xóa vị trí",
       // Preview modal
       previewModalTitle: "Xem trước giao diện ứng viên",
@@ -797,7 +807,27 @@ export const vi: TranslationSchema = {
         descRequired: "Vui lòng nhập mô tả công việc.",
         saveFailed: "Không thể lưu vị trí tuyển dụng. Vui lòng thử lại.",
       },
+      createSuccess: "Đã tạo vị trí tuyển dụng mới.",
+      aiScoringGeneratedSuccess:
+        "Đã tạo bộ tiêu chí chấm điểm từ mô tả công việc.",
+      aiScoringReplaceTitle: "Ghi đè bộ tiêu chí hiện tại?",
+      aiScoringReplaceDesc:
+        "Thao tác này sẽ thay thế toàn bộ các tiêu chí chấm điểm hiện có trong biểu mẫu bằng bộ tiêu chí mới do AI tạo.",
+      aiScoringReplaceAction: "Tạo và ghi đè",
+      clearCriteriaConfirmTitle: "Xóa toàn bộ tiêu chí chấm điểm?",
+      clearCriteriaConfirmDesc:
+        "Thao tác này sẽ xóa toàn bộ {count} tiêu chí chấm điểm đang cấu hình trong biểu mẫu.",
+      clearCriteriaConfirmAction: "Xóa toàn bộ tiêu chí",
     },
+    statusUpdateSuccess: "Đã cập nhật trạng thái vị trí tuyển dụng.",
+    deleteSuccessToast:
+      "Đã chuyển vị trí vào Thùng rác (khôi phục được trong 30 ngày).",
+    statusConfirmTitle: "Tạm ẩn vị trí khỏi trang tuyển dụng công khai?",
+    statusConfirmCloseDesc:
+      "Chuyển vị trí đang mở sang trạng thái Đã đóng sẽ ẩn tin tuyển dụng khỏi ứng viên bên ngoài ngay lập tức.",
+    statusConfirmDraftDesc:
+      "Chuyển vị trí đang mở về bản nháp sẽ ẩn tin tuyển dụng khỏi trang tuyển dụng công khai.",
+    statusConfirmAction: "Xác nhận đổi trạng thái",
   },
   candidates: {
     title: "Ứng viên",
@@ -909,6 +939,16 @@ export const vi: TranslationSchema = {
       reasonNameDob: "Trùng họ tên & ngày sinh",
       viewProfile: "Xem hồ sơ",
     },
+    createSuccessToast: "Đã thêm hồ sơ ứng viên mới.",
+    updateSuccessToast: "Đã cập nhật thông tin ứng viên.",
+    deleteSuccessToast:
+      "Đã chuyển ứng viên vào Thùng rác (khôi phục được trong 30 ngày).",
+    applySuccessToast: "Đã đưa ứng viên vào vị trí tuyển dụng.",
+    documentUploadSuccess: "Đã tải tài liệu lên thành công.",
+    documentDeleteSuccess: "Đã xóa tài liệu.",
+    noteAddSuccess: "Đã thêm ghi chú ứng viên.",
+    noteUpdateSuccess: "Đã cập nhật ghi chú ứng viên.",
+    noteDeleteSuccess: "Đã xóa ghi chú ứng viên.",
   },
   applications: {
     title: "Hồ sơ ứng tuyển",
@@ -946,6 +986,11 @@ export const vi: TranslationSchema = {
       },
       batchButton: "Chấm AI ({count})",
       batchSuccess: "Đã đưa {count} hồ sơ vào hàng đợi chấm điểm AI.",
+      queuedToast: "Đã đưa hồ sơ vào hàng đợi chấm điểm AI.",
+      batchConfirmTitle: "Chấm điểm AI hàng loạt?",
+      batchConfirmDesc:
+        "Hệ thống sẽ đưa tối đa {count} hồ sơ đủ điều kiện vào hàng đợi chấm điểm AI. Thao tác này sử dụng hạn mức AI của tổ chức và không thể dừng giữa chừng.",
+      batchConfirmAction: "Bắt đầu chấm ({count})",
       criteria: {
         skills: "Kỹ năng chuyên môn (40%)",
         experience: "Kinh nghiệm liên quan (30%)",
@@ -1008,6 +1053,9 @@ export const vi: TranslationSchema = {
       notesCount: "{count} ghi chú",
       save: "Lưu ghi chú",
       keyboardHint: "Ctrl+Enter để lưu",
+      addSuccess: "Đã thêm ghi chú hồ sơ.",
+      updateSuccess: "Đã cập nhật ghi chú hồ sơ.",
+      deleteSuccess: "Đã xóa ghi chú hồ sơ.",
     },
     columns: {
       candidate: "Ứng viên",
@@ -1042,11 +1090,11 @@ export const vi: TranslationSchema = {
     applyButton: "Ứng tuyển",
     deleteApplicationHeading: "Xóa hồ sơ ứng tuyển",
     deleteApplicationWarning:
-      "Các câu trả lời, lịch phỏng vấn, điểm đánh giá và tin nhắn của hồ sơ này sẽ bị xóa vĩnh viễn. Thông tin ứng viên vẫn được giữ lại trong danh bạ.",
+      "Hồ sơ ứng tuyển và các lịch phỏng vấn gắn kèm sẽ tạm ẩn và được chuyển vào Thùng rác trong 30 ngày để có thể khôi phục. Hồ sơ ứng viên gốc vẫn giữ nguyên trong danh bạ.",
     deleteCandidateHeading: "Xóa ứng viên",
     deleteCandidateDescription: "Bạn đang yêu cầu xóa ứng viên {name}.",
     deleteCandidateWarning:
-      "Hồ sơ ứng viên và các đơn ứng tuyển đang hoạt động sẽ được lưu trữ ẩn khỏi quy trình tuyển dụng và kết quả tìm kiếm, trong khi nhật ký kiểm toán lịch sử vẫn được giữ nguyên.",
+      "Hồ sơ ứng viên và các đơn ứng tuyển đang hoạt động sẽ được chuyển vào Thùng rác trong 30 ngày để có thể khôi phục, trong khi nhật ký kiểm toán lịch sử vẫn được giữ nguyên.",
     deleteDocumentHeading: "Xóa tài liệu",
     deleteDocumentWarning:
       "Bạn có chắc chắn muốn xóa tài liệu này không? Thao tác này không thể hoàn tác.",
@@ -1089,6 +1137,9 @@ export const vi: TranslationSchema = {
       coverLetter: "Thư xin việc",
       noAnswerProvided: "Không trả lời",
     },
+    stageUpdateSuccess: "Đã cập nhật giai đoạn tuyển dụng.",
+    deleteSuccessToast:
+      "Đã chuyển hồ sơ ứng tuyển vào Thùng rác (khôi phục được trong 30 ngày).",
   },
   interviews: {
     title: "Không gian Phỏng vấn",
@@ -1254,7 +1305,7 @@ export const vi: TranslationSchema = {
     timeLabel: "Thời gian",
     formatLabelShort: "Hình thức",
     notesAttached: "Ghi chú kèm theo:",
-    cancelThisSchedule: "Hủy lịch này",
+    cancelThisSchedule: "Xóa lịch này",
     editScheduleBtn: "Chỉnh sửa lịch phỏng vấn",
     updateBtn: "Cập nhật",
     ratingResult: "Đánh giá kết quả: {score} / 5 sao",
@@ -1268,9 +1319,9 @@ export const vi: TranslationSchema = {
     overallRatingTitle: "Đánh giá tổng quan",
     openMeetingShort: "Vào họp",
     viewEvaluation: "Xem đánh giá",
-    cancelInterviewTitle: "Hủy lịch phỏng vấn",
+    cancelInterviewTitle: "Xóa lịch phỏng vấn",
     cancelInterviewWarning:
-      "Buổi phỏng vấn này sẽ bị hủy và xóa khỏi lịch trình. Thao tác này không thể hoàn tác.",
+      "Lịch phỏng vấn này sẽ bị xóa khỏi lịch trình và chuyển vào Thùng rác. Bạn có thể khôi phục lại trong vòng 30 ngày.",
     interviewEventAria: "Phỏng vấn cùng {candidate} lúc {time}",
     errors: {
       selectCandidate: "Vui lòng chọn ứng viên.",
@@ -1283,6 +1334,11 @@ export const vi: TranslationSchema = {
       saveScorecardFailed:
         "Đã có lỗi xảy ra khi lưu phiếu đánh giá. Vui lòng thử lại.",
     },
+    scheduleSuccessToast: "Đã lên lịch phỏng vấn thành công.",
+    updateSuccessToast: "Đã cập nhật lịch phỏng vấn.",
+    scorecardSaveSuccessToast: "Đã lưu phiếu đánh giá phỏng vấn.",
+    deleteSuccessToast:
+      "Đã chuyển lịch phỏng vấn vào Thùng rác (khôi phục được trong 30 ngày).",
   },
   members: {
     title: "Thành viên nhóm",
@@ -1377,6 +1433,10 @@ export const vi: TranslationSchema = {
       "Các tài khoản đã tham gia tổ chức thông qua liên kết mời này.",
     noLinkUsages: "Chưa có tài khoản nào sử dụng liên kết mời này.",
     joinedAtLabel: "Tham gia lúc {date}",
+    changeRoleConfirmTitle: "Xác nhận đổi vai trò thành viên",
+    changeRoleConfirmDesc:
+      "Bạn có chắc chắn muốn đổi vai trò của {name} từ {oldRole} sang {newRole} không?",
+    changeRoleConfirmAction: "Đổi vai trò",
   },
   onboarding: {
     selectOrgTitle: "Chọn tổ chức làm việc",
@@ -1468,13 +1528,13 @@ export const vi: TranslationSchema = {
     applicationReceived: "Có hồ sơ ứng tuyển mới",
     interviewScheduled: "Đã lên lịch phỏng vấn",
     interviewChanged: "Lịch phỏng vấn đã thay đổi",
-    interviewCancelled: "Lịch phỏng vấn đã hủy",
+    interviewCancelled: "Lịch phỏng vấn đã xóa",
   },
   notificationSettings: {
     website: "Thông báo trên website",
     email: "Thông báo qua email",
     application: "Hồ sơ mới cho việc làm bạn phụ trách",
-    interview: "Lịch phỏng vấn được tạo, thay đổi hoặc hủy",
+    interview: "Lịch phỏng vấn được tạo, thay đổi hoặc xóa",
     saved: "Đã lưu tùy chọn thông báo",
     saveError: "Không thể lưu tùy chọn thông báo",
     loadError: "Không thể tải tùy chọn thông báo",
@@ -1488,13 +1548,14 @@ export const vi: TranslationSchema = {
     readOnlyAdmin:
       "Bạn chỉ có quyền xem và không có quyền chỉnh sửa cài đặt ở trang này.",
     dangerZone: "Khu vực nguy hiểm",
-    dangerZoneDesc: "Các thao tác phá hủy và không thể khôi phục.",
+    dangerZoneDesc:
+      "Các thao tác nhạy cảm có thể tạm ngưng quyền truy cập hoặc đưa dữ liệu vào danh sách khôi phục trong 30 ngày.",
     deleteOrg: "Xóa tổ chức",
     deleteOrgDesc:
-      "Xóa vĩnh viễn tổ chức này, toàn bộ tin tuyển dụng, hồ sơ ứng viên và quyền truy cập của thành viên.",
+      "Đưa tổ chức này vào danh sách Tổ chức đã xóa. Toàn bộ tin tuyển dụng, hồ sơ ứng viên và dữ liệu sẽ được bảo lưu trong 30 ngày để chủ sở hữu khôi phục.",
     deleteOrgConfirmPrompt:
-      "Hành động này không thể hoàn tác. Để xác nhận xóa, hãy nhập mã slug {slug} của bạn bên dưới:",
-    deleteOrgButton: "Xóa tổ chức vĩnh viễn",
+      "Tổ chức sẽ ngừng hoạt động ngay lập tức và có thể được khôi phục trong vòng 30 ngày từ mục Tổ chức đã xóa. Để xác nhận, hãy nhập mã slug {slug} bên dưới:",
+    deleteOrgButton: "Xác nhận xóa tổ chức",
     leaveOrg: "Rời khỏi tổ chức",
     leaveOrgDesc:
       "Rời khỏi không gian làm việc này và mất quyền truy cập vào tin tuyển dụng, ứng viên và cài đặt. Bạn sẽ cần lời mời mới để tham gia lại.",
@@ -1549,6 +1610,9 @@ export const vi: TranslationSchema = {
     },
     orgNameRequiredError: "Vui lòng nhập tên tổ chức.",
     orgSlugRequiredError: "Vui lòng nhập đường dẫn định danh.",
+    orgSavedSuccess: "Đã lưu thông tin tổ chức.",
+    deleteOrgSuccess:
+      "Đã chuyển tổ chức vào danh sách Tổ chức đã xóa (khôi phục được trong 30 ngày).",
     accountProfileDesc:
       "Quản lý thông tin tài khoản, bảo mật mật khẩu và tùy chọn cá nhân.",
     accountInfoSub:
@@ -1584,6 +1648,10 @@ export const vi: TranslationSchema = {
       gravatarSuccess: "Đã chuyển ảnh đại diện sang Gravatar.",
       removeSuccess: "Đã gỡ ảnh đại diện về mặc định.",
       saveError: "Không thể cập nhật ảnh đại diện. Vui lòng thử lại.",
+      removeConfirmTitle: "Gỡ ảnh đại diện",
+      removeConfirmDesc:
+        "Bạn có chắc chắn muốn gỡ ảnh đại diện hiện tại? Hệ thống sẽ hiển thị lại chữ viết tắt tên của bạn.",
+      removeConfirmAction: "Gỡ ảnh",
     },
     openPublicCareers: "Mở trang tuyển dụng",
     workspaceSummaryDesc:
@@ -1671,6 +1739,48 @@ export const vi: TranslationSchema = {
         "Cấu hình gửi và tự động hóa email dùng chung cho {workspace}.",
       roles: "Vai trò & Phân quyền",
       auditLog: "Nhật ký kiểm toán",
+      trash: "Thùng rác",
+    },
+    trash: {
+      title: "Thùng rác & Khôi phục",
+      description:
+        "Khôi phục các mục đã xóa mềm trong vòng 30 ngày kể từ lúc xóa.",
+      retentionNotice:
+        "Dữ liệu đã xóa được giữ lại tối đa 30 ngày để bạn tự khôi phục. Sau 30 ngày, mục sẽ bị khóa tự khôi phục và cần liên hệ đội ngũ Hỗ trợ để xử lý.",
+      filterAll: "Tất cả",
+      types: {
+        job: "Tin tuyển dụng",
+        candidate: "Ứng viên",
+        application: "Hồ sơ ứng tuyển",
+        interview: "Lịch phỏng vấn",
+        tracking_link: "Liên kết nguồn tuyển",
+      },
+      daysRemaining: "Còn {days} ngày",
+      deletedBy: "Xóa bởi {name}",
+      deletedAt: "Đã xóa lúc {date}",
+      blockedByParent: "Cần khôi phục {parentType} ({parentLabel}) trước",
+      restoreButton: "Khôi phục",
+      restoring: "Đang khôi phục...",
+      restoreSuccess: 'Đã khôi phục "{title}" thành công.',
+      restoreError: "Không thể khôi phục mục này. Vui lòng thử lại.",
+      loadError: "Không thể tải danh sách thùng rác.",
+      emptyTitle: "Thùng rác đang trống",
+      emptyDesc: "Không có mục nào đã xóa trong 30 ngày qua cho bộ lọc này.",
+      noAccessTitle: "Không có quyền truy cập Thùng rác",
+      noAccessDesc:
+        "Bạn cần có ít nhất một quyền xóa dữ liệu để xem và khôi phục mục đã xóa.",
+    },
+    deletedOrgs: {
+      title: "Tổ chức đã xóa",
+      description:
+        "Chủ sở hữu có thể khôi phục tổ chức cùng toàn bộ dữ liệu bên trong trong vòng 30 ngày kể từ khi xóa.",
+      slugTakenNotice:
+        "Đường dẫn hiện tại đã có tổ chức khác sử dụng. Hãy nhập đường dẫn mới để khôi phục:",
+      newSlugPlaceholder: "VD: ten-to-chuc-moi",
+      confirmRestoreSlug: "Khôi phục với slug mới",
+      restoreButton: "Khôi phục tổ chức",
+      restoreSuccess: "Đã khôi phục tổ chức {name} thành công.",
+      restoreError: "Không thể khôi phục tổ chức. Vui lòng thử lại.",
     },
     placeholders: {
       orgName: "VD: Acme Corp",
@@ -1819,6 +1929,18 @@ export const vi: TranslationSchema = {
         inheritingDefaultEmpty: "Chưa cấu hình kết nối mặc định ở phía trên.",
         disabledLockNotice:
           "Tính năng AI đang tắt. Bật lại công tắc kích hoạt AI ở trên để chỉnh sửa khóa API và cấu hình điều phối.",
+        disableMasterTitle: "Tắt tính năng AI toàn tổ chức?",
+        disableMasterDesc:
+          "Toàn bộ tính năng AI (chấm điểm hồ sơ, gợi ý câu hỏi và bộ tiêu chí) sẽ ngừng hoạt động ngay lập tức cho mọi thành viên.",
+        disableMasterAction: "Tắt AI",
+        disableConnectionTitle: "Tạm tắt kết nối AI?",
+        disableConnectionDesc:
+          'Bạn có chắc chắn muốn tạm tắt kết nối "{name}" không?',
+        disableConnectionInUseWarning:
+          "Kết nối này đang được dùng trong: {routes}. Tạm tắt có thể làm gián đoạn các luồng đó.",
+        disableConnectionAction: "Tạm tắt kết nối",
+        draftAutoSavedBeforeTest:
+          "Đã tự động lưu cấu hình điều phối trước khi kiểm tra.",
         providers: {
           OPENAI_DESC: "Các mô hình GPT với khả năng trả về JSON ổn định.",
           ANTHROPIC_DESC:
@@ -1868,6 +1990,9 @@ export const vi: TranslationSchema = {
       },
       webhooks: {
         addButton: "Thêm Webhook",
+        createSuccess: "Đã tạo cấu hình webhook mới.",
+        updateSuccess: "Đã cập nhật cấu hình webhook.",
+        deleteSuccess: "Đã xóa cấu hình webhook.",
         table: {
           eventType: "Loại sự kiện",
           provider: "Nền tảng",
@@ -1983,7 +2108,7 @@ export const vi: TranslationSchema = {
         interview_view: "Xem lịch phỏng vấn",
         interview_create: "Lên lịch phỏng vấn",
         interview_update: "Cập nhật lịch phỏng vấn",
-        interview_delete: "Hủy hoặc xóa lịch phỏng vấn",
+        interview_delete: "Xóa lịch phỏng vấn",
         interview_scorecard_submit: "Gửi phiếu đánh giá phỏng vấn",
         sourcing_view: "Xem theo dõi nguồn",
         sourcing_create: "Tạo liên kết theo dõi nguồn",
@@ -2068,6 +2193,10 @@ export const vi: TranslationSchema = {
         "Thay đổi sẽ được áp dụng cho tác vụ dọn dẹp tự động hằng ngày.",
       retentionSaveBtn: "Lưu chính sách",
       retentionSaveSuccess: "Đã cập nhật chính sách lưu trữ nhật ký.",
+      retentionShortenConfirmTitle: "Xác nhận rút ngắn thời hạn lưu trữ?",
+      retentionShortenConfirmDesc:
+        "Giảm thời hạn lưu trữ xuống {days} ngày sẽ khiến các bản ghi cũ hơn mốc này bị xóa vĩnh viễn trong lần dọn dẹp tự động lúc 03:00 sắp tới.",
+      retentionShortenConfirmAction: "Xác nhận rút ngắn",
       timelineHeaderTitle: "Dòng thời gian sự kiện đối tượng",
       timelineHeaderSubtitle: "Đã ghi nhận {count} sự kiện cho đối tượng này",
       timelineBackToTable: "Xem dạng bảng đầy đủ",
@@ -2082,6 +2211,7 @@ export const vi: TranslationSchema = {
         OWNERSHIP_TRANSFERRED: "Chuyển giao quyền sở hữu",
         ORG_UPDATED: "Cập nhật thông tin tổ chức",
         ORG_DELETED: "Xóa tổ chức",
+        ORG_RESTORED: "Khôi phục tổ chức",
         ORG_LOCALIZATION_UPDATED: "Cập nhật ngôn ngữ & khu vực",
         ORG_LOGO_UPDATED: "Cập nhật logo tổ chức",
         ORG_LOGO_REMOVED: "Xóa logo tổ chức",
@@ -2110,18 +2240,23 @@ export const vi: TranslationSchema = {
         JOB_UPDATED: "Cập nhật tin tuyển dụng",
         JOB_STATUS_CHANGED: "Đổi trạng thái tin tuyển dụng",
         JOB_DELETED: "Xóa tin tuyển dụng",
+        JOB_RESTORED: "Khôi phục tin tuyển dụng",
         CANDIDATE_CREATED: "Thêm ứng viên",
         CANDIDATE_UPDATED: "Cập nhật hồ sơ ứng viên",
         CANDIDATE_DELETED: "Xóa ứng viên",
+        CANDIDATE_RESTORED: "Khôi phục ứng viên",
         APPLICATION_CREATED: "Tạo hồ sơ ứng tuyển",
         APPLICATION_STAGE_CHANGED: "Chuyển giai đoạn tuyển dụng",
         APPLICATION_DELETED: "Xóa hồ sơ ứng tuyển",
+        APPLICATION_RESTORED: "Khôi phục hồ sơ ứng tuyển",
         INTERVIEW_SCHEDULED: "Lên lịch phỏng vấn",
         INTERVIEW_UPDATED: "Cập nhật lịch phỏng vấn",
-        INTERVIEW_CANCELED: "Hủy lịch phỏng vấn",
+        INTERVIEW_CANCELED: "Xóa lịch phỏng vấn",
+        INTERVIEW_RESTORED: "Khôi phục lịch phỏng vấn",
         SOURCING_LINK_CREATED: "Tạo liên kết nguồn",
         SOURCING_LINK_UPDATED: "Cập nhật liên kết nguồn",
         SOURCING_LINK_DELETED: "Xóa liên kết nguồn",
+        SOURCING_LINK_RESTORED: "Khôi phục liên kết nguồn",
       },
       verbLabels: {
         CREATE: "Tạo {resource}",
@@ -2432,7 +2567,8 @@ export const vi: TranslationSchema = {
     resetDefault: "Khôi phục mặc định",
     saveTemplate: "Lưu thay đổi mẫu thư",
     templateSavedSuccess: "Đã lưu mẫu email",
-    templateResetSuccess: "Đã khôi phục mẫu email về nội dung mặc định.",
+    templateResetSuccess:
+      "Đã khôi phục nội dung mặc định vào bản nháp. Hãy bấm Lưu thay đổi để áp dụng.",
     providerTitle: "Dịch vụ gửi Email",
     providerDesc:
       "Chọn phương thức gửi email của tổ chức. Chế độ 'Mô phỏng' được khuyến nghị cho môi trường thử nghiệm / phát triển.",
@@ -2578,6 +2714,10 @@ export const vi: TranslationSchema = {
     noActiveTemplates: "Hiện chưa có mẫu email nào đang hoạt động.",
     customAdHocOption: "Soạn nội dung trống (tùy chỉnh nhanh)",
     interviewTemplateSelectLabel: "Mẫu email mời phỏng vấn",
+    resetConfirmTitle: "Khôi phục mẫu email về mặc định?",
+    resetConfirmDesc:
+      "Thao tác này sẽ ghi đè toàn bộ tiêu đề và nội dung bạn vừa chỉnh sửa chưa lưu bằng mẫu mặc định của hệ thống.",
+    resetConfirmAction: "Khôi phục mặc định",
   },
   timeline: {
     title: "Dòng thời gian hoạt động",
@@ -2674,7 +2814,14 @@ export const vi: TranslationSchema = {
         "Tạo các liên kết tùy chỉnh để chia sẻ trên LinkedIn, Indeed, Facebook và theo dõi hiệu quả tuyển dụng.",
       searchPlaceholder: "Tìm kiếm theo tên liên kết, token, chiến dịch...",
       toggleStatus: "Bật/Tắt hoạt động",
-      deleteConfirm: "Bạn có chắc chắn muốn xóa liên kết này không?",
+      deleteConfirm:
+        "Bạn có chắc chắn muốn xóa liên kết này không? Liên kết sẽ được lưu trong Thùng rác 30 ngày để khôi phục.",
+      deleteTitle: "Xóa liên kết theo dõi",
+      deleteSuccess:
+        "Đã chuyển liên kết vào Thùng rác (khôi phục được trong 30 ngày).",
+      activateSuccess: "Đã kích hoạt lại liên kết theo dõi.",
+      pauseSuccess: "Đã tạm dừng liên kết theo dõi.",
+      copyError: "Không thể sao chép liên kết vào bộ nhớ tạm.",
     },
     attribution: {
       candidate: "Ứng viên",

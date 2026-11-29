@@ -8,6 +8,7 @@ import { useAuth } from "@/context/auth-context";
 import { DetailModal } from "@/components/shared";
 import { useI18n } from "@/i18n";
 import { getApiErrorMessage, type AppErrorSource } from "@/lib/api-error";
+import { toast } from "@/lib/toast";
 import { getJobTypeLabel } from "@/lib/jobs";
 import type { Job, Application } from "@/types";
 
@@ -123,6 +124,7 @@ export function ApplyToJobModal({
       }
 
       await createApplicationMutation.mutateAsync(formData);
+      toast.success(t("candidates.applySuccessToast"));
       setSuccessJobId(job.id);
       if (closeTimerRef.current) {
         clearTimeout(closeTimerRef.current);

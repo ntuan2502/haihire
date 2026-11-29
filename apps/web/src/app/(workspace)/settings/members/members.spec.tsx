@@ -119,6 +119,9 @@ vi.mock("@/i18n", () => ({
         "members.transferOwnershipConfirmButton": "Chuyển giao",
         "members.transferOwnershipSuccess": "Thành công",
         "members.removeMemberSuccess": "Đã xóa thành viên khỏi tổ chức.",
+        "members.changeRoleConfirmTitle": "Xác nhận đổi vai trò thành viên",
+        "members.changeRoleConfirmDesc": `Đổi ${params?.name ?? ""} từ ${params?.oldRole ?? ""} sang ${params?.newRole ?? ""}?`,
+        "members.changeRoleConfirmAction": "Đổi vai trò",
         "members.memberActionsTitle": "Thao tác thành viên",
         "members.searchPlaceholder": "Tìm theo tên hoặc email...",
         "members.allRoles": "Tất cả vai trò",
@@ -185,6 +188,11 @@ describe("MembersSettingsPage (/settings/members)", () => {
 
     const confirmBtn = screen.getByRole("button", { name: "Chuyển giao" });
     expect(confirmBtn).toBeInTheDocument();
+    expect(confirmBtn).toBeDisabled();
+
+    const confirmInput = screen.getByRole("textbox");
+    fireEvent.change(confirmInput, { target: { value: "Nguyen Recruiter" } });
+    expect(confirmBtn).toBeEnabled();
     fireEvent.click(confirmBtn);
 
     await waitFor(() => {
@@ -225,6 +233,12 @@ describe("MembersSettingsPage (/settings/members)", () => {
       const recruiterOption = screen.getByRole("option", { name: "Recruiter" });
       expect(recruiterOption).toBeInTheDocument();
       fireEvent.click(recruiterOption);
+
+      expect(mockUpdateRoleMutateAsync).not.toHaveBeenCalled();
+      const confirmRoleBtn = screen.getByRole("button", {
+        name: "Đổi vai trò",
+      });
+      fireEvent.click(confirmRoleBtn);
 
       await waitFor(() => {
         expect(mockUpdateRoleMutateAsync).toHaveBeenCalledWith({

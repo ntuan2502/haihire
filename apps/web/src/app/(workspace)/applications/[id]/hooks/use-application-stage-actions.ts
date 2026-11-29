@@ -61,6 +61,7 @@ export function useApplicationStageActions({
         id: app.id,
         stage: newStage,
       });
+      toast.success(t("applications.stageUpdateSuccess"));
     } catch (err) {
       console.error("Failed to update stage:", err);
       const errorMsg = getApiErrorMessage(err, t);
@@ -86,6 +87,7 @@ export function useApplicationStageActions({
           ? { emailTemplateId: payload.emailTemplateId }
           : {}),
       });
+      toast.success(t("applications.stageUpdateSuccess"));
       setIsRejectModalOpen(false);
     } catch (err) {
       console.error("Failed to reject application:", err);
@@ -110,6 +112,7 @@ export function useApplicationStageActions({
           ? { emailTemplateId: payload.emailTemplateId }
           : {}),
       });
+      toast.success(t("applications.stageUpdateSuccess"));
       setIsOfferModalOpen(false);
     } catch (err) {
       console.error("Failed to move application to offer:", err);
@@ -146,10 +149,12 @@ export function useApplicationStageActions({
 
       if (targetId && typeof targetId === "string") {
         await deleteInterviewMutation.mutateAsync(targetId);
+        toast.success(t("interviews.deleteSuccessToast"));
       }
     } catch (err) {
       console.error("Failed to cancel interview:", err);
       toast.error(getApiErrorMessage(err, t));
+      throw err;
     }
   };
 
@@ -158,6 +163,7 @@ export function useApplicationStageActions({
     try {
       setIsDeleting(true);
       await deleteAppMutation.mutateAsync(app.id);
+      toast.success(t("applications.deleteSuccessToast"));
       setIsDeleteModalOpen(false);
       router.push("/applications");
     } catch (err) {

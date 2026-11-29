@@ -27,6 +27,7 @@ export class SourcingQueryService {
     return this.prisma.application.findMany({
       where: {
         jobId: { in: jobIds },
+        deletedAt: null,
         ...(options?.organizationId
           ? { organizationId: options.organizationId }
           : {}),
@@ -226,6 +227,7 @@ export class SourcingQueryService {
     return this.prisma.trackingClick.findMany({
       where: {
         trackingLinkId: linkId,
+        deletedAt: null,
         ...(organizationId ? { organizationId } : {}),
         ...(options?.minTimestamp != null
           ? { createdAt: { gte: new Date(options.minTimestamp) } }
@@ -247,6 +249,7 @@ export class SourcingQueryService {
     return this.prisma.application.findMany({
       where: {
         trackingLinkId: linkId,
+        deletedAt: null,
         ...(organizationId ? { organizationId } : {}),
         candidate: { deletedAt: null },
         job: { deletedAt: null },

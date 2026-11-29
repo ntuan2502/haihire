@@ -4,7 +4,7 @@ HaiHire uses **PostgreSQL 17.6** managed through **Prisma `7.10.1`** with the na
 
 - **Models:** `34`
 - **Enums:** `25`
-- **Soft-Delete Models (`deletedAt`):** `Job`, `Candidate`, `TrackingLink` (`3` models)
+- **Soft-Delete Models (`deletedAt`, `deletedById`):** `Organization`, `Job`, `Candidate`, `Application`, `TrackingLink`, `Interview` (`6` models, 30-day self-service recovery window)
 - **PostgreSQL RLS:** `30` tenant-scoped tables enforced via `FORCE ROW LEVEL SECURITY` (`haihire_rls_user`, including `organization_member` and `platform_audit_log`) and `AsyncLocalStorage` transaction context
 - **Transaction Engine:** `AsyncLocalStorage`-backed `runInTransaction` / `PrismaService.transaction` (`apps/api/src/prisma/prisma.service.ts`)
 
@@ -13,7 +13,7 @@ HaiHire uses **PostgreSQL 17.6** managed through **Prisma `7.10.1`** with the na
 ## 1. Entity Relationship Overview
 
 ```text
-Organization (tenant root, ownerId -> User)
+Organization (tenant root, ownerId -> User, deletedAt?, deletedById?)
  ├── OrganizationMember (organizationId, userId, role, lastAccessedAt?)
  ├── OrganizationRolePermission (organizationId, role, permission, granted)
  ├── InviteLink (organizationId, token, role, status, invitedEmail?)
@@ -26,17 +26,17 @@ Organization (tenant root, ownerId -> User)
  ├── OrganizationAiSetting (organizationId unique, isEnabled, autoScoreApplications, defaultRouteMode)
  ├── OrganizationAiConnection (organizationId, provider, defaultModelId, encryptedApiKey, lastStatus)
  ├── OrganizationAiFeatureRoute (organizationId, feature, isEnabled, mode, targets)
- ├── Job (organizationId, deletedAt, status, salaryMin?, salaryMax?, salaryCurrency?, salaryPeriod?, salaryNegotiable)
+ ├── Job (organizationId, deletedAt, deletedById?, status, salaryMin?, salaryMax?, salaryCurrency?, salaryPeriod?, salaryNegotiable)
  │    ├── PipelineStage (organizationId, jobId?, name, category, orderIndex)
- │    ├── TrackingLink (organizationId, jobId?, token, deletedAt)
+ │    ├── TrackingLink (organizationId, jobId?, token, deletedAt, deletedById?)
  │    │    └── TrackingClick (organizationId, trackingLinkId, referrerDomain, ipHash)
- │    └── Application (organizationId, candidateId, jobId, stage, stageId?, resumeFileId?, trackingLinkId?)
- │         ├── Interview (organizationId, applicationId, interviewerId?, scheduledAt, type, format, scorecard)
+ │    └── Application (organizationId, candidateId, jobId, deletedAt?, deletedById?, stage, stageId?, resumeFileId?, trackingLinkId?)
+ │         ├── Interview (organizationId, applicationId, interviewerId?, scheduledAt, type, format, scorecard, deletedAt?, deletedById?)
  │         ├── ApplicationNote (organizationId, applicationId, authorId)
  │         ├── ApplicationAiEvaluation (organizationId, applicationId unique, status, overallScore?, provider?, modelId?)
  │         ├── EmailLog (scope, organizationId?, candidateId?, applicationId?)
  │         └── ActivityLog (organizationId, candidateId, applicationId?)
- ├── Candidate (organizationId, resumeFileId?, deletedAt)
+ ├── Candidate (organizationId, resumeFileId?, deletedAt, deletedById?)
  │    ├── CandidateDocument (candidateId, organizationId, storedFileId?, url)
  │    ├── CandidateNote (organizationId, candidateId, authorId)
  │    ├── EmailLog
@@ -88,42 +88,42 @@ User (email unique, tokenVersion, avatarSource, preferredLanguage?, preferredTim
 
 ## 3. Prisma Models Inventory (`34`)
 
-|  #  | Model                        | Table (`@@map`)                 | Tenant Isolation Column / Rule                                                                                                                                |    Soft Delete    |
-| :-: | :--------------------------- | :------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------ | :---------------: |
-|  1  | `Organization`               | `organization`                  | Root entity (`id`, `slug` unique, `ownerId` `Restrict`, optional `logoObjectKey` / `logoMimeType` / `logoUpdatedAt`)                                          |        No         |
-|  2  | `User`                       | `user`                          | Global identity (`email` unique, `tokenVersion`, `avatarSource`, `OrganizationMember` join)                                                                   |        No         |
-|  3  | `OrganizationMember`         | `organization_member`           | `organizationId` (Cascade), unique `[organizationId, userId]`, indexed `[userId, lastAccessedAt]`                                                             |        No         |
-|  4  | `OrganizationRolePermission` | `organization_role_permission`  | `organizationId` (Cascade), unique `[organizationId, role, permission]`                                                                                       |        No         |
-|  5  | `InviteLink`                 | `invite_link`                   | `organizationId` (Cascade), `token` unique, optional `invitedEmail`                                                                                           |        No         |
-|  6  | `Job`                        | `job`                           | `organizationId` (Cascade), indexed `[organizationId, deletedAt, status, createdAt]`, structured salary fields (`Min`/`Max`/`Currency`/`Period`/`Negotiable`) | Yes (`deletedAt`) |
-|  7  | `Candidate`                  | `candidate`                     | `organizationId` (Cascade), partial unique `[organizationId, email] WHERE "deletedAt" IS NULL`                                                                | Yes (`deletedAt`) |
-|  8  | `Application`                | `application`                   | Direct `organizationId` (Cascade) + `stageId` (`SetNull` -> `PipelineStage`); unique `[candidateId, jobId]`                                                   |        No         |
-|  9  | `Interview`                  | `interview`                     | Direct `organizationId` (Cascade) + `interviewerId` (`SetNull` -> `User`)                                                                                     |        No         |
-| 10  | `EmailTemplate`              | `email_template`                | `organizationId` (Cascade)                                                                                                                                    |        No         |
-| 11  | `EmailFlowConfig`            | `email_flow_config`             | `organizationId` (Cascade), unique `[organizationId, flowKey]`                                                                                                |        No         |
-| 12  | `EmailSetting`               | `email_setting`                 | `organizationId` unique (Cascade); holds AES-256 encrypted secrets                                                                                            |        No         |
-| 13  | `EmailLog`                   | `email_log`                     | `scope` (`SYSTEM` \| `ORGANIZATION`), optional `organizationId` (Cascade), `applicationId` (`SetNull`)                                                        |        No         |
-| 14  | `ActivityLog`                | `activity_log`                  | `organizationId` (Cascade), `candidateId` (Cascade), `applicationId` (`SetNull`)                                                                              |        No         |
-| 15  | `CandidateDocument`          | `candidate_document`            | `organizationId` (Cascade), `candidateId` (Cascade), optional `storedFileId` (`SetNull`)                                                                      |        No         |
-| 16  | `TrackingLink`               | `tracking_link`                 | `organizationId` (Cascade), partial unique `[token] WHERE "deletedAt" IS NULL`                                                                                | Yes (`deletedAt`) |
-| 17  | `TrackingClick`              | `tracking_click`                | Direct `organizationId` (Cascade), indexed `[organizationId, createdAt]` & `[trackingLinkId, createdAt]`                                                      |        No         |
-| 18  | `OrganizationWebhookSetting` | `organization_webhook_setting`  | `organizationId` (Cascade), unique `[organizationId, eventType, provider]`                                                                                    |        No         |
-| 19  | `OrganizationAuditLog`       | `organization_audit_log`        | `organizationId` (`Restrict`), `actorId` (`SetNull`)                                                                                                          |        No         |
-| 20  | `PlatformAuditLog`           | `platform_audit_log`            | Platform-wide security/admin event table (`organizationId`, `actorId`, `action`, `resource`)                                                                  |        No         |
-| 21  | `ApplicationNote`            | `application_note`              | `organizationId` (Cascade), `applicationId` (Cascade)                                                                                                         |        No         |
-| 22  | `CandidateNote`              | `candidate_note`                | `organizationId` (Cascade), `candidateId` (Cascade)                                                                                                           |        No         |
-| 23  | `PipelineStage`              | `pipeline_stage`                | `organizationId` (Cascade), optional `jobId` (Cascade), ordered `[organizationId, jobId, orderIndex]`                                                         |        No         |
-| 24  | `StoredFile`                 | `stored_file`                   | `organizationId` (Cascade), `objectKey` unique (`haihire-resumes` bucket metadata)                                                                            |        No         |
-| 25  | `OutboxEvent`                | `outbox_event`                  | `organizationId` (Cascade), transactional outbox (`status`, `nextAttemptAt`)                                                                                  |        No         |
-| 26  | `NotificationPreference`     | `notification_preference`       | Workspace and user form a composite primary key.                                                                                                              |        No         |
-| 27  | `Notification`               | `notification`                  | Workspace and recipient scope the inbox.                                                                                                                      |        No         |
-| 28  | `InviteLinkUsage`            | `invite_link_usage`             | `organizationId` (Cascade), `inviteLinkId` (Cascade), `userId` (`SetNull`), `userEmailSnapshot`, `usedAt`                                                     |        No         |
-| 29  | `UserSession`                | `user_session`                  | User-scoped (`userId` Cascade), indexed `[userId, revokedAt, expiresAt]`                                                                                      |        No         |
-| 30  | `UserSecurityLog`            | `user_security_log`             | User-scoped (`userId` Cascade), indexed `[userId, createdAt]` & `[userId, action]`                                                                            |        No         |
-| 31  | `OrganizationAiSetting`      | `organization_ai_setting`       | `organizationId` unique (Cascade), workspace AI toggle, auto-score flag & default proxy route                                                                 |        No         |
-| 32  | `OrganizationAiConnection`   | `organization_ai_connection`    | `organizationId` (Cascade), AES-256 encrypted API key, health status, indexed `[organizationId, isEnabled]`                                                   |        No         |
-| 33  | `OrganizationAiFeatureRoute` | `organization_ai_feature_route` | `organizationId` (Cascade), unique `[organizationId, feature]`, per-feature proxy routing                                                                     |        No         |
-| 34  | `ApplicationAiEvaluation`    | `application_ai_evaluation`     | `organizationId` (Cascade), `applicationId` unique (Cascade), AI score breakdown & status, indexed `[organizationId, status]`                                 |        No         |
+|  #  | Model                        | Table (`@@map`)                 | Tenant Isolation Column / Rule                                                                                                                                |           Soft Delete            |
+| :-: | :--------------------------- | :------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------ | :------------------------------: |
+|  1  | `Organization`               | `organization`                  | Root entity (`id`, partial unique `[slug] WHERE "deletedAt" IS NULL`, `ownerId` `Restrict`, optional `logoObjectKey` / `logoMimeType` / `logoUpdatedAt`)      | Yes (`deletedAt`, `deletedById`) |
+|  2  | `User`                       | `user`                          | Global identity (`email` unique, `tokenVersion`, `avatarSource`, `OrganizationMember` join)                                                                   |                No                |
+|  3  | `OrganizationMember`         | `organization_member`           | `organizationId` (Cascade), unique `[organizationId, userId]`, indexed `[userId, lastAccessedAt]`                                                             |                No                |
+|  4  | `OrganizationRolePermission` | `organization_role_permission`  | `organizationId` (Cascade), unique `[organizationId, role, permission]`                                                                                       |                No                |
+|  5  | `InviteLink`                 | `invite_link`                   | `organizationId` (Cascade), `token` unique, optional `invitedEmail`                                                                                           |                No                |
+|  6  | `Job`                        | `job`                           | `organizationId` (Cascade), indexed `[organizationId, deletedAt, status, createdAt]`, structured salary fields (`Min`/`Max`/`Currency`/`Period`/`Negotiable`) | Yes (`deletedAt`, `deletedById`) |
+|  7  | `Candidate`                  | `candidate`                     | `organizationId` (Cascade), partial unique `[organizationId, email] WHERE "deletedAt" IS NULL`                                                                | Yes (`deletedAt`, `deletedById`) |
+|  8  | `Application`                | `application`                   | Direct `organizationId` (Cascade) + `stageId` (`SetNull` -> `PipelineStage`); partial unique `[candidateId, jobId] WHERE "deletedAt" IS NULL`                 | Yes (`deletedAt`, `deletedById`) |
+|  9  | `Interview`                  | `interview`                     | Direct `organizationId` (Cascade) + `interviewerId` (`SetNull` -> `User`), indexed `[organizationId, deletedAt]`                                              | Yes (`deletedAt`, `deletedById`) |
+| 10  | `EmailTemplate`              | `email_template`                | `organizationId` (Cascade)                                                                                                                                    |                No                |
+| 11  | `EmailFlowConfig`            | `email_flow_config`             | `organizationId` (Cascade), unique `[organizationId, flowKey]`                                                                                                |                No                |
+| 12  | `EmailSetting`               | `email_setting`                 | `organizationId` unique (Cascade); holds AES-256 encrypted secrets                                                                                            |                No                |
+| 13  | `EmailLog`                   | `email_log`                     | `scope` (`SYSTEM` \| `ORGANIZATION`), optional `organizationId` (Cascade), `applicationId` (`SetNull`)                                                        |                No                |
+| 14  | `ActivityLog`                | `activity_log`                  | `organizationId` (Cascade), `candidateId` (Cascade), `applicationId` (`SetNull`)                                                                              |                No                |
+| 15  | `CandidateDocument`          | `candidate_document`            | `organizationId` (Cascade), `candidateId` (Cascade), optional `storedFileId` (`SetNull`)                                                                      |                No                |
+| 16  | `TrackingLink`               | `tracking_link`                 | `organizationId` (Cascade), partial unique `[token] WHERE "deletedAt" IS NULL`                                                                                | Yes (`deletedAt`, `deletedById`) |
+| 17  | `TrackingClick`              | `tracking_click`                | Direct `organizationId` (Cascade), indexed `[organizationId, createdAt]` & `[trackingLinkId, createdAt]`                                                      |                No                |
+| 18  | `OrganizationWebhookSetting` | `organization_webhook_setting`  | `organizationId` (Cascade), unique `[organizationId, eventType, provider]`                                                                                    |                No                |
+| 19  | `OrganizationAuditLog`       | `organization_audit_log`        | `organizationId` (`Restrict`), `actorId` (`SetNull`)                                                                                                          |                No                |
+| 20  | `PlatformAuditLog`           | `platform_audit_log`            | Platform-wide security/admin event table (`organizationId`, `actorId`, `action`, `resource`)                                                                  |                No                |
+| 21  | `ApplicationNote`            | `application_note`              | `organizationId` (Cascade), `applicationId` (Cascade)                                                                                                         |                No                |
+| 22  | `CandidateNote`              | `candidate_note`                | `organizationId` (Cascade), `candidateId` (Cascade)                                                                                                           |                No                |
+| 23  | `PipelineStage`              | `pipeline_stage`                | `organizationId` (Cascade), optional `jobId` (Cascade), ordered `[organizationId, jobId, orderIndex]`                                                         |                No                |
+| 24  | `StoredFile`                 | `stored_file`                   | `organizationId` (Cascade), `objectKey` unique (`haihire-resumes` bucket metadata)                                                                            |                No                |
+| 25  | `OutboxEvent`                | `outbox_event`                  | `organizationId` (Cascade), transactional outbox (`status`, `nextAttemptAt`)                                                                                  |                No                |
+| 26  | `NotificationPreference`     | `notification_preference`       | Workspace and user form a composite primary key.                                                                                                              |                No                |
+| 27  | `Notification`               | `notification`                  | Workspace and recipient scope the inbox.                                                                                                                      |                No                |
+| 28  | `InviteLinkUsage`            | `invite_link_usage`             | `organizationId` (Cascade), `inviteLinkId` (Cascade), `userId` (`SetNull`), `userEmailSnapshot`, `usedAt`                                                     |                No                |
+| 29  | `UserSession`                | `user_session`                  | User-scoped (`userId` Cascade), indexed `[userId, revokedAt, expiresAt]`                                                                                      |                No                |
+| 30  | `UserSecurityLog`            | `user_security_log`             | User-scoped (`userId` Cascade), indexed `[userId, createdAt]` & `[userId, action]`                                                                            |                No                |
+| 31  | `OrganizationAiSetting`      | `organization_ai_setting`       | `organizationId` unique (Cascade), workspace AI toggle, auto-score flag & default proxy route                                                                 |                No                |
+| 32  | `OrganizationAiConnection`   | `organization_ai_connection`    | `organizationId` (Cascade), AES-256 encrypted API key, health status, indexed `[organizationId, isEnabled]`                                                   |                No                |
+| 33  | `OrganizationAiFeatureRoute` | `organization_ai_feature_route` | `organizationId` (Cascade), unique `[organizationId, feature]`, per-feature proxy routing                                                                     |                No                |
+| 34  | `ApplicationAiEvaluation`    | `application_ai_evaluation`     | `organizationId` (Cascade), `applicationId` unique (Cascade), AI score breakdown & status, indexed `[organizationId, status]`                                 |                No                |
 
 ---
 
@@ -131,6 +131,6 @@ User (email unique, tokenVersion, avatarSource, preferredLanguage?, preferredTim
 
 - **PostgreSQL Datasource Configuration:** Since Prisma `7.10.1`, `datasource db` in `schema.prisma` omits inline `url`; database connections resolve from `apps/api/prisma.config.ts` (`env("DATABASE_URL")`) and `PrismaPg` at runtime.
 - **Schema Synchronization:** Versioned SQL migrations live in `apps/api/src/prisma/migrations/` and apply via `pnpm db:migrate` (`prisma migrate deploy`) + `pnpm db:generate`.
-- **Unique Email + Soft Delete:** `Candidate` and `TrackingLink` use partial unique indexes (`WHERE "deletedAt" IS NULL`), allowing soft-deleted records to be re-applied cleanly without violating uniqueness.
+- **Partial Unique Indexes & 30-Day Soft Delete Recovery:** All `6` core entities (`Organization`, `Job`, `Candidate`, `Application`, `TrackingLink`, `Interview`) support soft delete with `deletedAt` + `deletedById` and a 30-day self-service recovery window (`SOFT_DELETE_RECOVERY_DAYS = 30`), while remaining in PostgreSQL & MinIO indefinitely after expiry (support/super-admin recovery only). `Organization` (`uq_organization_slug_active` on `[slug]`), `Candidate` (`[organizationId, email]`), `Application` (`uq_application_candidate_job_active` on `[candidateId, jobId]`), and `TrackingLink` (`[token]`) use PostgreSQL partial unique indexes (`WHERE "deletedAt" IS NULL`); `Organization` additionally enforces a 30-day slug reservation window in `OrganizationsCoreService`. Deleting a parent (`Organization`, `Job`, `Candidate`, `Application`) preserves child `deletedAt` timestamps so restoring a parent brings back previously active children without touching previously deleted children.
 - **Strict Tenant Column Isolation & RLS:** `30` of `34` models carry `organizationId` (only `Organization`, `User`, `UserSession`, and `UserSecurityLog` omit it), and all `30` tenant-scoped tables enforce PostgreSQL `FORCE ROW LEVEL SECURITY` via `haihire_rls_user` (`SET LOCAL ROLE haihire_rls_user` inside `PrismaService.transaction()`).
 - **Operational Data Retention Sweep:** Daily BullMQ retention job (`audit-log-retention-queue`, `03:00`) purges expired org audit logs (under per-org `auditLogRetentionDays`) and cleans expired/revoked `UserSession`, old `UserSecurityLog`, aged `Notification`, and processed `OutboxEvent` rows inside `withSystemRlsBypass`.

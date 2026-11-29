@@ -115,7 +115,7 @@ export class InterviewsScheduleService {
     actorId?: string | null,
   ) {
     const app = await this.prisma.application.findFirst({
-      where: { id: dto.applicationId },
+      where: { id: dto.applicationId, deletedAt: null },
       select: {
         id: true,
         organizationId: true,
@@ -679,8 +679,12 @@ export class InterviewsScheduleService {
     actorId?: string | null,
   ) {
     const existing = await this.queryService.findOne(id, tenantOrgId);
-    await this.prisma.interview.delete({
+    await this.prisma.interview.update({
       where: { id },
+      data: {
+        deletedAt: toInstant(),
+        deletedById: actorId ?? null,
+      },
     });
     const orgId =
       existing.application?.candidate?.organizationId || tenantOrgId;

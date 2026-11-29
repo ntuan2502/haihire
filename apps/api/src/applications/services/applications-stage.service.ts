@@ -150,6 +150,7 @@ export class ApplicationsStageService {
         where: {
           id,
           stage: oldStage,
+          deletedAt: null,
           ...(dto.version !== undefined ? { version: dto.version } : {}),
           ...(tenantOrgId && existing.organizationId
             ? { organizationId: tenantOrgId }
@@ -421,9 +422,12 @@ export class ApplicationsStageService {
       let orgName = "Company";
       let orgOrder: "FIRST_LAST" | "LAST_FIRST" = "FIRST_LAST";
       const org = await this.prisma.organization.findFirst({
-        where: { id: orgId },
+        where: { id: orgId, deletedAt: null },
         select: { name: true, nameDisplayOrder: true },
       });
+      if (!org) {
+        return;
+      }
       if (org?.name) {
         orgName = org.name;
       }

@@ -171,6 +171,11 @@ vi.mock("@/i18n", () => ({
         "settings.auditLog.retentionSaveBtn": "Save policy",
         "settings.auditLog.retentionSaveSuccess":
           "Audit log retention policy updated.",
+        "settings.auditLog.retentionShortenConfirmTitle":
+          "Shorten audit log retention?",
+        "settings.auditLog.retentionShortenConfirmDesc":
+          "Reducing retention to {days} days will permanently purge older audit records.",
+        "settings.auditLog.retentionShortenConfirmAction": "Confirm Reduction",
         "settings.auditLog.timelineHeaderTitle": "Entity Event Timeline",
         "settings.auditLog.timelineHeaderSubtitle":
           "{count} recorded event(s) for this target",
@@ -552,5 +557,30 @@ describe("AuditLogPage", () => {
       within(timeline).getByRole("button", { name: "Full table view" }),
     );
     expect(window.location.search).not.toContain("targetId=");
+  });
+
+  it("opens secondary confirmation modal when shortening audit log retention", async () => {
+    render(<AuditLogPage />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Configure" }));
+
+    const formDialog = screen.getByRole("dialog");
+    fireEvent.click(
+      within(formDialog).getByRole("button", { name: "30 days" }),
+    );
+    fireEvent.click(
+      within(formDialog).getByRole("button", { name: "Save policy" }),
+    );
+
+    expect(mockUpdateRetentionMutate).not.toHaveBeenCalled();
+    expect(
+      screen.getByText("Shorten audit log retention?"),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Confirm Reduction" }));
+
+    await waitFor(() => {
+      expect(mockUpdateRetentionMutate).toHaveBeenCalledWith(30);
+    });
   });
 });

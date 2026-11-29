@@ -165,11 +165,13 @@ export class AuthService {
     let isOwner = false;
 
     if (activeOrgId) {
-      organization = await this.prisma.organization.findUnique({
+      const candidateOrg = await this.prisma.organization.findUnique({
         where: { id: activeOrgId },
-        select: ORG_SUMMARY_SELECT,
+        select: { ...ORG_SUMMARY_SELECT, deletedAt: true },
       });
-      if (organization) {
+      if (candidateOrg && !candidateOrg.deletedAt) {
+        const { deletedAt: _deletedAt, ...activeOrg } = candidateOrg;
+        organization = activeOrg;
         isOwner = Boolean(organization.ownerId === sanitizedUser.id);
         if (this.prisma.organizationMember?.findFirst) {
           const member = await this.prisma.organizationMember.findFirst({
@@ -181,8 +183,11 @@ export class AuthService {
           });
           if (member) activeRole = member.role as Role;
         }
+      } else {
+        activeOrgId = null;
       }
-    } else {
+    }
+    if (!organization) {
       if (this.prisma.organizationMember?.findFirst) {
         const member = await this.prisma.organizationMember.findFirst({
           where: { userId: sanitizedUser.id },
@@ -190,20 +195,50 @@ export class AuthService {
           select: { organizationId: true, role: true },
         });
         if (member) {
-          activeOrgId = member.organizationId;
-          activeRole = member.role as Role;
-          organization = await this.prisma.organization.findUnique({
+          const candidateOrg = await this.prisma.organization.findUnique({
             where: { id: member.organizationId },
-            select: ORG_SUMMARY_SELECT,
+            select: { ...ORG_SUMMARY_SELECT, deletedAt: true },
           });
-          if (organization) {
+          if (candidateOrg && !candidateOrg.deletedAt) {
+            const { deletedAt: _deletedAt, ...activeOrg } = candidateOrg;
+            activeOrgId = member.organizationId;
+            activeRole = member.role as Role;
+            organization = activeOrg;
             isOwner = Boolean(organization.ownerId === sanitizedUser.id);
+          } else if (
+            candidateOrg?.deletedAt &&
+            typeof this.prisma.organizationMember?.findMany === "function" &&
+            typeof this.prisma.organization?.findMany === "function"
+          ) {
+            const memberships = await this.prisma.organizationMember.findMany({
+              where: { userId: sanitizedUser.id },
+              orderBy: getPreferredMembershipOrderBy(),
+              select: { organizationId: true, role: true },
+            });
+            const orgIds = memberships.map((m) => m.organizationId);
+            if (orgIds.length > 0) {
+              const activeOrgs = await this.prisma.organization.findMany({
+                where: { id: { in: orgIds }, deletedAt: null },
+                select: ORG_SUMMARY_SELECT,
+              });
+              const orgMap = new Map(activeOrgs.map((o) => [o.id, o]));
+              for (const m of memberships) {
+                const activeOrg = orgMap.get(m.organizationId);
+                if (activeOrg) {
+                  activeOrgId = m.organizationId;
+                  activeRole = m.role as Role;
+                  organization = activeOrg;
+                  isOwner = Boolean(organization.ownerId === sanitizedUser.id);
+                  break;
+                }
+              }
+            }
           }
         }
       }
       if (!organization) {
         const owned = await this.prisma.organization.findFirst({
-          where: { ownerId: sanitizedUser.id },
+          where: { ownerId: sanitizedUser.id, deletedAt: null },
           orderBy: getPreferredOwnedOrgOrderBy(),
           select: ORG_SUMMARY_SELECT,
         });
@@ -290,9 +325,9 @@ export class AuthService {
     if (requestedOrgId) {
       const org = await this.prisma.organization?.findUnique?.({
         where: { id: requestedOrgId },
-        select: { id: true, ownerId: true },
+        select: { id: true, ownerId: true, deletedAt: true },
       });
-      if (org) {
+      if (org && !org.deletedAt) {
         const isOwner = Boolean(org.ownerId === userId);
         if (this.prisma.organizationMember?.findFirst) {
           const member = await this.prisma.organizationMember.findFirst({
@@ -325,19 +360,51 @@ export class AuthService {
         select: { organizationId: true, role: true },
       });
       if (member) {
-        activeOrgId = member.organizationId;
         const org = await this.prisma.organization?.findUnique?.({
           where: { id: member.organizationId },
-          select: { id: true, ownerId: true },
+          select: { id: true, ownerId: true, deletedAt: true },
         });
-        const isOwner = Boolean(org && org.ownerId === userId);
-        activeRole = (isOwner ? Role.ADMIN : member.role) as Role;
+        if (org && !org.deletedAt) {
+          activeOrgId = member.organizationId;
+          const isOwner = Boolean(org.ownerId === userId);
+          activeRole = (isOwner ? Role.ADMIN : member.role) as Role;
+        } else if (!org && !this.prisma.organization?.findUnique) {
+          activeOrgId = member.organizationId;
+          activeRole = member.role as Role;
+        } else if (
+          org?.deletedAt &&
+          typeof this.prisma.organizationMember?.findMany === "function" &&
+          typeof this.prisma.organization?.findMany === "function"
+        ) {
+          const memberships = await this.prisma.organizationMember.findMany({
+            where: { userId },
+            orderBy: getPreferredMembershipOrderBy(),
+            select: { organizationId: true, role: true },
+          });
+          const orgIds = memberships.map((m) => m.organizationId);
+          if (orgIds.length > 0) {
+            const activeOrgs = await this.prisma.organization.findMany({
+              where: { id: { in: orgIds }, deletedAt: null },
+              select: { id: true, ownerId: true },
+            });
+            const orgMap = new Map(activeOrgs.map((o) => [o.id, o]));
+            for (const m of memberships) {
+              const activeOrg = orgMap.get(m.organizationId);
+              if (activeOrg) {
+                activeOrgId = m.organizationId;
+                const isOwner = Boolean(activeOrg.ownerId === userId);
+                activeRole = (isOwner ? Role.ADMIN : m.role) as Role;
+                break;
+              }
+            }
+          }
+        }
       }
     }
 
     if (!activeOrgId && this.prisma.organization?.findFirst) {
       const owned = await this.prisma.organization.findFirst({
-        where: { ownerId: userId },
+        where: { ownerId: userId, deletedAt: null },
         orderBy: getPreferredOwnedOrgOrderBy(),
         select: { id: true },
       });
@@ -852,11 +919,13 @@ export class AuthService {
     const org = activeOrgId
       ? await this.prisma.organization.findUnique({
           where: { id: activeOrgId },
-          select: { nameDisplayOrder: true },
+          select: { nameDisplayOrder: true, deletedAt: true },
         })
       : null;
     const orgOrder: NameDisplayOrder =
-      org?.nameDisplayOrder === "LAST_FIRST" ? "LAST_FIRST" : "FIRST_LAST";
+      org && !org.deletedAt && org.nameDisplayOrder === "LAST_FIRST"
+        ? "LAST_FIRST"
+        : "FIRST_LAST";
 
     return {
       success: true,
@@ -906,26 +975,27 @@ export class AuthService {
     if (preferredOrgId) {
       const candidateOrg = await this.prisma.organization.findUnique({
         where: { id: preferredOrgId },
-        select: ORG_SUMMARY_SELECT,
+        select: { ...ORG_SUMMARY_SELECT, deletedAt: true },
       });
-      if (candidateOrg) {
-        const ownerMatch = Boolean(candidateOrg.ownerId === user.id);
+      if (candidateOrg && !candidateOrg.deletedAt) {
+        const { deletedAt: _deletedAt, ...activeCandidateOrg } = candidateOrg;
+        const ownerMatch = Boolean(activeCandidateOrg.ownerId === user.id);
         if (this.prisma.organizationMember?.findFirst) {
           const member = await this.prisma.organizationMember.findFirst({
-            where: { organizationId: candidateOrg.id, userId: user.id },
+            where: { organizationId: activeCandidateOrg.id, userId: user.id },
             select: { role: true },
           });
           if (member || ownerMatch) {
-            organization = candidateOrg;
-            activeOrgId = candidateOrg.id;
+            organization = activeCandidateOrg;
+            activeOrgId = activeCandidateOrg.id;
             isOwner = ownerMatch;
             activeRole = ownerMatch
               ? Role.ADMIN
               : (member?.role as Role) || Role.MEMBER;
           }
         } else {
-          organization = candidateOrg;
-          activeOrgId = candidateOrg.id;
+          organization = activeCandidateOrg;
+          activeOrgId = activeCandidateOrg.id;
           isOwner = ownerMatch;
           activeRole = ownerMatch
             ? Role.ADMIN
@@ -942,14 +1012,45 @@ export class AuthService {
           select: { organizationId: true, role: true },
         });
         if (member) {
-          activeOrgId = member.organizationId;
-          organization = await this.prisma.organization.findUnique({
+          const candidateOrg = await this.prisma.organization.findUnique({
             where: { id: member.organizationId },
-            select: ORG_SUMMARY_SELECT,
+            select: { ...ORG_SUMMARY_SELECT, deletedAt: true },
           });
-          if (organization) {
+          if (candidateOrg && !candidateOrg.deletedAt) {
+            const { deletedAt: _deletedAt, ...activeCandidateOrg } =
+              candidateOrg;
+            activeOrgId = member.organizationId;
+            organization = activeCandidateOrg;
             isOwner = Boolean(organization.ownerId === user.id);
             activeRole = isOwner ? Role.ADMIN : (member.role as Role);
+          } else if (
+            candidateOrg?.deletedAt &&
+            typeof this.prisma.organizationMember?.findMany === "function" &&
+            typeof this.prisma.organization?.findMany === "function"
+          ) {
+            const memberships = await this.prisma.organizationMember.findMany({
+              where: { userId: user.id },
+              orderBy: getPreferredMembershipOrderBy(),
+              select: { organizationId: true, role: true },
+            });
+            const orgIds = memberships.map((m) => m.organizationId);
+            if (orgIds.length > 0) {
+              const activeOrgs = await this.prisma.organization.findMany({
+                where: { id: { in: orgIds }, deletedAt: null },
+                select: ORG_SUMMARY_SELECT,
+              });
+              const orgMap = new Map(activeOrgs.map((o) => [o.id, o]));
+              for (const m of memberships) {
+                const activeCandidateOrg = orgMap.get(m.organizationId);
+                if (activeCandidateOrg) {
+                  activeOrgId = m.organizationId;
+                  organization = activeCandidateOrg;
+                  isOwner = Boolean(organization.ownerId === user.id);
+                  activeRole = isOwner ? Role.ADMIN : (m.role as Role);
+                  break;
+                }
+              }
+            }
           } else {
             activeOrgId = null;
           }
@@ -957,7 +1058,7 @@ export class AuthService {
       }
       if (!organization) {
         const owned = await this.prisma.organization.findFirst({
-          where: { ownerId: user.id },
+          where: { ownerId: user.id, deletedAt: null },
           orderBy: getPreferredOwnedOrgOrderBy(),
           select: ORG_SUMMARY_SELECT,
         });
@@ -1093,7 +1194,7 @@ export class AuthService {
     const ownedOrgs =
       typeof this.prisma.organization?.findMany === "function"
         ? await this.prisma.organization.findMany({
-            where: { ownerId: viewerId },
+            where: { ownerId: viewerId, deletedAt: null },
             select: { id: true },
           })
         : [];
@@ -1121,7 +1222,11 @@ export class AuthService {
     const sharedOwned =
       typeof this.prisma.organization?.findFirst === "function"
         ? await this.prisma.organization.findFirst({
-            where: { ownerId: targetUserId, id: { in: orgIdList } },
+            where: {
+              ownerId: targetUserId,
+              id: { in: orgIdList },
+              deletedAt: null,
+            },
             select: { id: true },
           })
         : null;

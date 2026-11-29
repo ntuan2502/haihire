@@ -37,6 +37,7 @@ export function useCandidatesDrawerState() {
     if (!candidateToDelete) return;
     try {
       await deleteCandidateMutation.mutateAsync(candidateToDelete.id);
+      toast.success(t("candidates.deleteSuccessToast"));
       setCandidateToDelete(null);
     } catch (err) {
       console.error("Failed to delete candidate:", err);

@@ -108,6 +108,21 @@ export function AiRoutingSection({
     try {
       const res = await testRouteMutation.mutateAsync("GLOBAL_DEFAULT");
       setDefaultTestResult(res);
+      const passedCount = res.attempts.filter((a) => a.ok).length;
+      if (res.ok) {
+        toast.success(
+          t("settings.integrations.ai.routeTestOk", {
+            ok: passedCount,
+            total: res.attempts.length,
+          }),
+        );
+      } else {
+        toast.error(
+          t("settings.integrations.ai.routeTestFailed", {
+            total: res.attempts.length,
+          }),
+        );
+      }
     } catch (err: unknown) {
       toast.error(getApiErrorMessage(err, t, "errors.AI_CONNECTION_FAILED"));
     } finally {

@@ -59,6 +59,14 @@ export class OrganizationsService {
     return this.core.deleteMyOrg(userId, activeOrgId);
   }
 
+  getDeletedOrgs(userId: string) {
+    return this.core.getDeletedOrgs(userId);
+  }
+
+  restoreOrg(userId: string, orgId: string, newSlug?: string) {
+    return this.core.restoreOrg(userId, orgId, newSlug);
+  }
+
   transferOwnership(
     userId: string,
     newOwnerUserId: string,

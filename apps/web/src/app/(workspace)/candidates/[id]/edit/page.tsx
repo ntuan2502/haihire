@@ -22,6 +22,7 @@ import type { Gender } from "@/types";
 import { useLocalization } from "@/components/providers/localization-provider";
 import { useI18n } from "@/i18n";
 import { getApiErrorMessage } from "@/lib/api-error";
+import { toast } from "@/lib/toast";
 
 function EditCandidatePageContent() {
   const params = useParams();
@@ -148,6 +149,7 @@ function EditCandidatePageContent() {
       });
 
       // Navigate back to Candidate Detail using UUID
+      toast.success(t("candidates.updateSuccessToast"));
       router.push(`/candidates/${candidate.id}`);
     } catch (err: unknown) {
       console.error("Failed to update candidate:", err);

@@ -147,6 +147,7 @@ export function AiScoreCard({
     prevEvalUpdatedAtRef.current = evaluation?.updatedAt ?? null;
     try {
       await scoreMutation.mutateAsync(application.id);
+      toast.info(t("applications.aiEvaluation.queuedToast"));
       setOptimisticPending(true);
       setPollingActive(true);
     } catch (err: unknown) {

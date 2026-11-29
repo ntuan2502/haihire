@@ -64,6 +64,7 @@ export class EmailDispatchService {
         where: {
           id: dto.applicationId,
           organizationId,
+          deletedAt: null,
           ...(dto.candidateId ? { candidateId: dto.candidateId } : {}),
         },
         select: { id: true },

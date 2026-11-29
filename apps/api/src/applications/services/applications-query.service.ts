@@ -18,6 +18,7 @@ import {
   AppNotFoundException,
 } from "../../common/app-exception";
 import { resolveOrgNameDisplayOrder } from "../../common/candidate-name.util";
+import { toInstant } from "../../common/date.util";
 import { findMatchingCandidateIds } from "../../common/person-search.util";
 import { PrismaService, runInTransaction } from "../../prisma/prisma.service";
 import { ActivitiesService } from "../../activities/activities.service";
@@ -166,6 +167,7 @@ export class ApplicationsQueryService {
     let applications = await this.prisma.application.findMany({
       where: {
         jobId,
+        deletedAt: null,
         ...(job.organizationId ? { organizationId: job.organizationId } : {}),
         candidate: {
           deletedAt: null,
@@ -173,7 +175,9 @@ export class ApplicationsQueryService {
       },
       include: {
         candidate: true,
-        interviews: true,
+        interviews: {
+          where: { deletedAt: null },
+        },
         applicationNotes: true,
       },
       orderBy: [{ orderIndex: "asc" }, { id: "asc" }],
@@ -263,9 +267,9 @@ export class ApplicationsQueryService {
           fallbackCand?.name ||
           "Unknown"
         : fallbackCand?.name || "Unknown";
-      const interviews = (app.interviews || []).map((intv) =>
-        formatInterviewRecord(intv),
-      );
+      const interviews = (app.interviews || [])
+        .filter((intv) => !(intv as { deletedAt?: Date | null }).deletedAt)
+        .map((intv) => formatInterviewRecord(intv));
       return {
         ...app,
         candidate: candidate
@@ -333,6 +337,7 @@ export class ApplicationsQueryService {
 
     const appWhere: Prisma.ApplicationWhereInput = {
       organizationId: targetOrgId,
+      deletedAt: null,
       job: { deletedAt: null },
       candidate: { deletedAt: null },
     };
@@ -527,7 +532,7 @@ export class ApplicationsQueryService {
           : Promise.resolve([]),
         fullCandidateAccess && appIds.length > 0
           ? this.prisma.interview.findMany({
-              where: { applicationId: { in: appIds } },
+              where: { applicationId: { in: appIds }, deletedAt: null },
             })
           : Promise.resolve([]),
         fullCandidateAccess &&
@@ -658,6 +663,7 @@ export class ApplicationsQueryService {
     const grouped = await this.prisma.application.groupBy({
       by: ["jobId", "stage"],
       where: {
+        deletedAt: null,
         jobId: { in: Array.from(activeJobIds) },
         candidateId: { in: Array.from(activeCandIds) },
       },
@@ -697,7 +703,10 @@ export class ApplicationsQueryService {
     tenantOrgId?: string | null,
     fullCandidateAccess = true,
   ) {
-    const where: { id: string; organizationId?: string } = { id };
+    const where: { id: string; organizationId?: string; deletedAt: null } = {
+      id,
+      deletedAt: null,
+    };
     if (tenantOrgId) {
       where.organizationId = tenantOrgId;
     }
@@ -709,7 +718,7 @@ export class ApplicationsQueryService {
     if (!app) {
       if (tenantOrgId) {
         const otherOrg = await this.prisma.application.findFirst({
-          where: { id },
+          where: { id, deletedAt: null },
           select: { id: true, organizationId: true },
         });
         if (
@@ -798,7 +807,7 @@ export class ApplicationsQueryService {
     const resolvedOrgId = appOrgId || tenantOrgId || app.organizationId;
     const [appInterviewsRaw, nameOrder, aiEvalRow] = await Promise.all([
       this.prisma.interview.findMany({
-        where: { applicationId: id },
+        where: { applicationId: id, deletedAt: null },
       }),
       resolveOrgNameDisplayOrder(this.prisma, appOrgId || tenantOrgId),
       resolvedOrgId &&
@@ -1055,20 +1064,12 @@ export class ApplicationsQueryService {
     }
 
     await runInTransaction(this.prisma, async (tx) => {
-      try {
-        await tx.interview.deleteMany({
-          where: {
-            applicationId: id,
-            ...(orgId && existing.organizationId
-              ? { organizationId: orgId }
-              : {}),
-          },
-        });
-      } catch {
-        // Cascade handles if schema level onDelete: Cascade is configured
-      }
-      await tx.application.delete({
+      await tx.application.update({
         where: { id },
+        data: {
+          deletedAt: toInstant(),
+          deletedById: actorId ?? null,
+        },
       });
     });
     if (orgId) {

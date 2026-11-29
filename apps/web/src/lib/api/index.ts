@@ -11,3 +11,4 @@ export * from "./sourcing";
 export * from "./webhook-settings";
 export * from "./ai-settings";
 export * from "./notifications";
+export * from "./trash";

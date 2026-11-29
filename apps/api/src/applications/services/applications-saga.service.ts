@@ -278,6 +278,19 @@ export class ApplicationsSagaService {
       }
     }
 
+    if (job.organizationId) {
+      const orgRow = await this.prisma.organization.findFirst({
+        where: { id: job.organizationId },
+        select: { id: true, deletedAt: true },
+      });
+      if (orgRow?.deletedAt) {
+        throw new AppNotFoundException(
+          APP_ERROR_CODES.JOB_NOT_FOUND,
+          `Job with ID ${dto.jobId} not found`,
+        );
+      }
+    }
+
     if (job.status !== "PUBLISHED") {
       throw new AppBadRequestException(
         APP_ERROR_CODES.JOB_NOT_ACCEPTING_APPLICATIONS,
@@ -535,6 +548,7 @@ export class ApplicationsSagaService {
           where: {
             candidateId: existingCandidateId,
             jobId: dto.jobId,
+            deletedAt: null,
           },
           select: { id: true },
         });
@@ -870,6 +884,7 @@ export class ApplicationsSagaService {
             where: {
               candidateId: candidateId as string,
               jobId: dto.jobId,
+              deletedAt: null,
             },
             select: { id: true },
           });
@@ -887,13 +902,13 @@ export class ApplicationsSagaService {
             "function"
           ) {
             const orderAgg = await tx.application.aggregate({
-              where: { jobId: dto.jobId },
+              where: { jobId: dto.jobId, deletedAt: null },
               _max: { orderIndex: true },
             });
             maxOrder = orderAgg._max.orderIndex ?? -1;
           } else {
             const existingApps = await tx.application.findMany({
-              where: { jobId: dto.jobId },
+              where: { jobId: dto.jobId, deletedAt: null },
               select: { orderIndex: true },
             });
             maxOrder =
@@ -1124,7 +1139,7 @@ export class ApplicationsSagaService {
             let orgName = "Company";
             let orgOrder: "FIRST_LAST" | "LAST_FIRST" = "FIRST_LAST";
             const org = await this.prisma.organization.findFirst({
-              where: { id: orgId },
+              where: { id: orgId, deletedAt: null },
               select: { name: true, nameDisplayOrder: true },
             });
             if (org?.name) {

@@ -220,7 +220,7 @@ export class OrganizationsInvitesService {
 
     if (!orgId && typeof this.prisma.organization?.findFirst === "function") {
       const ownedOrg = await this.prisma.organization.findFirst({
-        where: { ownerId: user.id },
+        where: { ownerId: user.id, deletedAt: null },
         orderBy: getPreferredOwnedOrgOrderBy(),
         select: { id: true },
       });
@@ -238,7 +238,7 @@ export class OrganizationsInvitesService {
     }
 
     const org = await this.prisma.organization.findFirst({
-      where: { id: orgId },
+      where: { id: orgId, deletedAt: null },
       select: {
         id: true,
         name: true,
@@ -247,6 +247,9 @@ export class OrganizationsInvitesService {
         nameDisplayOrder: true,
       },
     });
+    if (!org) {
+      return null;
+    }
 
     const membership =
       typeof prismaPartial.organizationMember?.findFirst === "function"
@@ -1100,7 +1103,7 @@ export class OrganizationsInvitesService {
     }
 
     const org = await this.prisma.organization.findFirst({
-      where: { id: link.organizationId },
+      where: { id: link.organizationId, deletedAt: null },
       select: {
         id: true,
         name: true,
@@ -1111,6 +1114,14 @@ export class OrganizationsInvitesService {
         nameDisplayOrder: true,
       },
     });
+    if (!org) {
+      return {
+        valid: false,
+        code: APP_ERROR_CODES.ORG_NOT_FOUND,
+        message: "Organization not found",
+        link,
+      };
+    }
     const orgOrder: NameDisplayOrder =
       org?.nameDisplayOrder === "LAST_FIRST" ? "LAST_FIRST" : "FIRST_LAST";
 
@@ -1235,6 +1246,17 @@ export class OrganizationsInvitesService {
         );
       }
 
+      const activeOrg = await tx.organization.findFirst({
+        where: { id: link.organizationId, deletedAt: null },
+        select: { id: true },
+      });
+      if (!activeOrg) {
+        throw new AppNotFoundException(
+          APP_ERROR_CODES.ORG_NOT_FOUND,
+          "Organization not found.",
+        );
+      }
+
       // Enforce email-bound invite BEFORE membership checks
       const user = await tx.user.findFirst({
         where: { id: userId },
@@ -1337,7 +1359,7 @@ export class OrganizationsInvitesService {
       );
 
       const orgRecord = await tx.organization.findFirst({
-        where: { id: link.organizationId },
+        where: { id: link.organizationId, deletedAt: null },
         select: {
           id: true,
           name: true,
@@ -1445,7 +1467,7 @@ export class OrganizationsInvitesService {
       }
 
       const orgRecord = await tx.organization.findFirst({
-        where: { id: inviteLink.organizationId },
+        where: { id: inviteLink.organizationId, deletedAt: null },
         select: {
           id: true,
           name: true,

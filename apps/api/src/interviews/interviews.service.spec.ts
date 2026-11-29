@@ -27,6 +27,8 @@ describe("InterviewsService", () => {
     round: number;
     scorecard: string | null;
     notes: string | null;
+    deletedAt?: Date | null;
+    deletedById?: string | null;
     createdAt: Date;
     updatedAt: Date;
     application?: unknown;
@@ -365,10 +367,13 @@ describe("InterviewsService", () => {
     );
   });
 
-  it("should delete an interview", async () => {
-    const res = await service.remove("intv-1", "org-1");
+  it("should soft-delete an interview", async () => {
+    const res = await service.remove("intv-1", "org-1", "actor-1");
     expect(res.success).toBe(true);
-    expect(mockInterviews).toHaveLength(0);
+    expect(mockInterviews).toHaveLength(1);
+    expect(mockInterviews[0].deletedAt).toBeDefined();
+    expect(mockInterviews[0].deletedById).toBe("actor-1");
+    await expect(service.findOne("intv-1", "org-1")).rejects.toThrow();
   });
 
   it("formats invitation email date/time in org timezone/format and candidate name using nameDisplayOrder", async () => {

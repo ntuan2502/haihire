@@ -87,6 +87,7 @@ export class CandidatesProfileService {
       where: {
         candidateId: id,
         ...(tenantOrgId ? { organizationId: tenantOrgId } : {}),
+        deletedAt: null,
         job: { deletedAt: null },
       },
       select: {
@@ -130,7 +131,7 @@ export class CandidatesProfileService {
     const candidateInterviews =
       appIds.length > 0
         ? await this.prisma.interview.findMany({
-            where: { applicationId: { in: appIds } },
+            where: { applicationId: { in: appIds }, deletedAt: null },
           })
         : [];
     const interviewsByApp = new Map<string, Array<Record<string, unknown>>>();

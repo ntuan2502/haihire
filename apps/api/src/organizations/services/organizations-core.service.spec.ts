@@ -306,7 +306,7 @@ describe("OrganizationsCoreService", () => {
       });
     });
 
-    it("atomically deletes memberships and organization on owner request", async () => {
+    it("atomically soft-deletes organization and preserves memberships on owner request", async () => {
       const membersBefore = organizationMemberTable.store.filter(
         (m) => m.organizationId === "org-1",
       );
@@ -314,19 +314,21 @@ describe("OrganizationsCoreService", () => {
 
       const res = await service.deleteMyOrg("user-owner");
       expect(res.success).toBe(true);
+      expect(res.message).toBe("Organization moved to deleted organizations");
 
       const remainingOrg = organizationTable.store.find(
         (o) => o.id === "org-1",
       );
-      expect(remainingOrg).toBeUndefined();
+      expect(remainingOrg?.deletedAt).toBeInstanceOf(Date);
+      expect(remainingOrg?.deletedById).toBe("user-owner");
 
       const remainingMembers = organizationMemberTable.store.filter(
         (m) => m.organizationId === "org-1",
       );
-      expect(remainingMembers).toHaveLength(0);
+      expect(remainingMembers).toHaveLength(3);
     });
 
-    it("deletes ON DELETE RESTRICT logs (emailLog, activityLog, organizationAuditLog) inside deleteMyOrg tx and purges tenant MinIO prefix", async () => {
+    it("preserves audit/activity logs and MinIO tenant prefix on soft delete", async () => {
       const emailLogDeleteMany = vi.fn().mockResolvedValue({ count: 2 });
       const activityLogDeleteMany = vi.fn().mockResolvedValue({ count: 3 });
       const orgAuditDeleteMany = vi.fn().mockResolvedValue({ count: 4 });
@@ -352,16 +354,10 @@ describe("OrganizationsCoreService", () => {
 
       const res = await logCleanupService.deleteMyOrg("user-owner");
       expect(res.success).toBe(true);
-      expect(emailLogDeleteMany).toHaveBeenCalledWith({
-        where: { organizationId: "org-1" },
-      });
-      expect(activityLogDeleteMany).toHaveBeenCalledWith({
-        where: { organizationId: "org-1" },
-      });
-      expect(orgAuditDeleteMany).toHaveBeenCalledWith({
-        where: { organizationId: "org-1" },
-      });
-      expect(deleteTenantPrefix).toHaveBeenCalledWith("org-1");
+      expect(emailLogDeleteMany).not.toHaveBeenCalled();
+      expect(activityLogDeleteMany).not.toHaveBeenCalled();
+      expect(orgAuditDeleteMany).not.toHaveBeenCalled();
+      expect(deleteTenantPrefix).not.toHaveBeenCalled();
     });
   });
 
@@ -578,7 +574,9 @@ describe("OrganizationsCoreService", () => {
       // 4. New owner calls deleteMyOrg -> succeeds 200 OK
       const deleteRes = await service.deleteMyOrg("user-admin");
       expect(deleteRes.success).toBe(true);
-      expect(deleteRes.message).toBe("Organization deleted successfully");
+      expect(deleteRes.message).toBe(
+        "Organization moved to deleted organizations",
+      );
     });
   });
 
@@ -816,16 +814,126 @@ describe("OrganizationsCoreService", () => {
       expect(afterUpdate[0]?.name).toBe("Acme Corporation Renamed");
       expect(findManySpy).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { ownerId: "user-owner" },
+          where: { ownerId: "user-owner", deletedAt: null },
           orderBy: [{ createdAt: "asc" }, { id: "asc" }],
         }),
       );
       expect(findManySpy).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: { in: ["org-2", "org-4"] } },
+          where: { id: { in: ["org-2", "org-4"] }, deletedAt: null },
           orderBy: [{ createdAt: "asc" }, { id: "asc" }],
         }),
       );
+    });
+  });
+
+  describe("Group 5: 30-Day Slug Reservation, Deleted Orgs & RestoreOrg", () => {
+    const daysAgo = (days: number) =>
+      new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+
+    it("reserves deleted org slug for 30 days and releases it after 30 days", async () => {
+      await organizationTable.create({
+        id: "org-del-recent",
+        name: "Recent Deleted",
+        slug: "reserved-slug",
+        ownerId: "user-owner",
+        deletedAt: daysAgo(10),
+        deletedById: "user-owner",
+      });
+      await organizationTable.create({
+        id: "org-del-expired",
+        name: "Expired Deleted",
+        slug: "reusable-slug",
+        ownerId: "user-owner",
+        deletedAt: daysAgo(31),
+        deletedById: "user-owner",
+      });
+
+      await expect(
+        service.create("user-admin", {
+          name: "Clone Org",
+          slug: "reserved-slug",
+        }),
+      ).rejects.toMatchObject({
+        code: APP_ERROR_CODES.ORG_SLUG_ALREADY_EXISTS,
+      });
+
+      const created = await service.create("user-admin", {
+        name: "Fresh Org",
+        slug: "reusable-slug",
+      });
+      expect(created.organization.slug).toBe("reusable-slug");
+    });
+
+    it("lists deleted orgs within 30 days and throws ORG_DELETED on switchOrg", async () => {
+      await organizationTable.create({
+        id: "org-del-29",
+        name: "Recoverable Org",
+        slug: "rec-org",
+        ownerId: "user-owner",
+        deletedAt: daysAgo(29),
+        deletedById: "user-owner",
+      });
+      await organizationTable.create({
+        id: "org-del-31",
+        name: "Expired Org",
+        slug: "exp-org",
+        ownerId: "user-owner",
+        deletedAt: daysAgo(31),
+        deletedById: "user-owner",
+      });
+
+      const list = await service.getDeletedOrgs("user-owner");
+      expect(list.map((o) => o.id)).toEqual(["org-del-29"]);
+      expect(list[0]?.daysRemaining).toBe(1);
+      expect(list[0]?.slugAvailable).toBe(true);
+
+      await expect(
+        service.switchOrg("user-owner", "org-del-29"),
+      ).rejects.toMatchObject({ code: APP_ERROR_CODES.ORG_DELETED });
+    });
+
+    it("restores deleted org within 30 days, blocks after 30 days, and supports newSlug on conflict", async () => {
+      await organizationTable.create({
+        id: "org-rec-1",
+        name: "Taken Slug Org",
+        slug: "acme", // Taken by active org-1
+        ownerId: "user-owner",
+        deletedAt: daysAgo(5),
+        deletedById: "user-owner",
+      });
+      await organizationTable.create({
+        id: "org-exp-1",
+        name: "Too Late Org",
+        slug: "too-late",
+        ownerId: "user-owner",
+        deletedAt: daysAgo(31),
+        deletedById: "user-owner",
+      });
+
+      await expect(
+        service.restoreOrg("user-owner", "org-exp-1"),
+      ).rejects.toMatchObject({
+        code: APP_ERROR_CODES.RECOVERY_WINDOW_EXPIRED,
+      });
+
+      await expect(
+        service.restoreOrg("user-owner", "org-rec-1"),
+      ).rejects.toMatchObject({ code: APP_ERROR_CODES.RESTORE_CONFLICT_SLUG });
+
+      const restored = await service.restoreOrg(
+        "user-owner",
+        "org-rec-1",
+        "acme-restored",
+      );
+      expect(restored.success).toBe(true);
+      expect(restored.organization.slug).toBe("acme-restored");
+
+      const updatedRow = organizationTable.store.find(
+        (o) => o.id === "org-rec-1",
+      );
+      expect(updatedRow?.deletedAt).toBeNull();
+      expect(updatedRow?.deletedById).toBeNull();
     });
   });
 });

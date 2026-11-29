@@ -19,3 +19,4 @@ export * from "./audit-log";
 export * from "./schemas";
 
 export * from "./notifications";
+export * from "./trash";

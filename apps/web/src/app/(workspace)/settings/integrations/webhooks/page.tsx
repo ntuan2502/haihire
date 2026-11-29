@@ -91,7 +91,11 @@ export default function WebhooksSettingsPage() {
           isEnabled: payload.isEnabled,
         });
       }
-      toast.success(t("common.save"));
+      toast.success(
+        payload.id
+          ? t("settings.integrations.webhooks.updateSuccess")
+          : t("settings.integrations.webhooks.createSuccess"),
+      );
       setIsModalOpen(false);
       setEditingSetting(null);
     } catch (err: unknown) {
@@ -103,7 +107,7 @@ export default function WebhooksSettingsPage() {
     if (!deletingTarget) return;
     try {
       await deleteMutation.mutateAsync(deletingTarget.id);
-      toast.success(t("common.delete"));
+      toast.success(t("settings.integrations.webhooks.deleteSuccess"));
       setIsDeleteModalOpen(false);
     } catch (err: unknown) {
       toast.error(getApiErrorMessage(err, t, "errors.GENERIC_ERROR"));

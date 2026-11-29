@@ -9,7 +9,10 @@ import {
   AppForbiddenException,
   AppNotFoundException,
 } from "../../common/app-exception";
-import { PrismaService } from "../../prisma/prisma.service";
+import {
+  PrismaService,
+  runWithSystemRlsBypass,
+} from "../../prisma/prisma.service";
 import { ActivitiesService } from "../../activities/activities.service";
 import { fixUtf8String } from "../../common/doc-utils";
 import { toTimestamp } from "../../common/date.util";
@@ -59,10 +62,12 @@ export class CandidatesProfileService {
 
     if (!candidate || candidate.deletedAt) {
       if (tenantOrgId) {
-        const otherOrg = await this.prisma.candidate.findFirst({
-          where: { id },
-          select: { id: true, organizationId: true, deletedAt: true },
-        });
+        const otherOrg = await runWithSystemRlsBypass(this.prisma, (tx) =>
+          tx.candidate.findFirst({
+            where: { id },
+            select: { id: true, organizationId: true, deletedAt: true },
+          }),
+        );
         if (
           otherOrg &&
           !otherOrg.deletedAt &&

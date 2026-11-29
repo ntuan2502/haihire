@@ -90,6 +90,15 @@ export async function cleanupOrphans(
 ): Promise<CleanupReport> {
   const dryRun = options.dryRun ?? false;
   const thresholdDays = options.thresholdDays ?? 30;
+  if (
+    typeof thresholdDays !== "number" ||
+    !Number.isInteger(thresholdDays) ||
+    thresholdDays < 0
+  ) {
+    throw new Error(
+      `MinIO Orphan Cleanup aborted: thresholdDays must be a non-negative integer (received ${String(thresholdDays)}).`,
+    );
+  }
   const bucketName =
     options.bucketName || process.env.MINIO_BUCKET_NAME || "haihire-resumes";
 

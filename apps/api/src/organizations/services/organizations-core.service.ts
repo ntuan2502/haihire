@@ -1,7 +1,12 @@
 import { Inject, Injectable, Logger, Optional } from "@nestjs/common";
 import crypto from "node:crypto";
 import { extname } from "node:path";
-import { PrismaService, runInTransaction } from "../../prisma/prisma.service";
+import {
+  PrismaService,
+  runInTransaction,
+  runWithSystemRlsBypass,
+  runWithTenantRls,
+} from "../../prisma/prisma.service";
 import { CreateOrgDto } from "../dto/create-org.dto";
 import { UpdateOrgDto } from "../dto/update-org.dto";
 import { toInstant } from "../../common/date.util";
@@ -234,106 +239,141 @@ export class OrganizationsCoreService {
     }
 
     if (activeOrgId) {
-      const org = await this.prisma.organization.findFirst({
-        where: { id: activeOrgId, deletedAt: null },
-        select: ORG_CORE_SELECT,
-      });
-      if (org) {
-        const isOwner = Boolean(org.ownerId === userId);
-        const member =
-          typeof this.prisma.organizationMember?.findFirst === "function"
-            ? await this.prisma.organizationMember.findFirst({
-                where: { organizationId: activeOrgId, userId },
-                select: { id: true },
-              })
-            : null;
-        if (
-          isOwner ||
-          member ||
-          legacyOrgId === activeOrgId ||
-          typeof this.prisma.organizationMember?.findFirst !== "function"
-        ) {
-          return this.withLocalization(org);
+      const resolvedActiveOrg = await runWithSystemRlsBypass(
+        this.prisma,
+        async (tx) => {
+          const org = await tx.organization.findFirst({
+            where: { id: activeOrgId, deletedAt: null },
+            select: ORG_CORE_SELECT,
+          });
+          if (org) {
+            const isOwner = Boolean(org.ownerId === userId);
+            const member =
+              typeof tx.organizationMember?.findFirst === "function"
+                ? await tx.organizationMember.findFirst({
+                    where: { organizationId: activeOrgId, userId },
+                    select: { id: true },
+                  })
+                : null;
+            if (
+              isOwner ||
+              member ||
+              legacyOrgId === activeOrgId ||
+              typeof tx.organizationMember?.findFirst !== "function"
+            ) {
+              return org;
+            }
+          }
+          return null;
+        },
+      );
+      return resolvedActiveOrg
+        ? this.withLocalization(resolvedActiveOrg)
+        : null;
+    }
+
+    const fallbackOrg = await runWithSystemRlsBypass(
+      this.prisma,
+      async (tx) => {
+        const member = await tx.organizationMember.findFirst({
+          where: { userId, organization: { deletedAt: null } },
+          orderBy: getPreferredMembershipOrderBy(),
+          select: {
+            organizationId: true,
+            organization: { select: { deletedAt: true } },
+          },
+        });
+        const memberOrg = (
+          member as {
+            organization?: { deletedAt?: Date | string | null } | null;
+          } | null
+        )?.organization;
+        const orgId =
+          (!memberOrg?.deletedAt ? member?.organizationId : undefined) ||
+          legacyOrgId;
+        if (orgId) {
+          const org = await tx.organization.findFirst({
+            where: { id: orgId, deletedAt: null },
+            select: ORG_CORE_SELECT,
+          });
+          if (org) return org;
         }
-      }
-      return null;
-    }
 
-    const member = await this.prisma.organizationMember.findFirst({
-      where: { userId },
-      orderBy: getPreferredMembershipOrderBy(),
-      select: { organizationId: true },
-    });
-    const orgId = member?.organizationId || legacyOrgId;
-    if (orgId) {
-      const org = await this.prisma.organization.findFirst({
-        where: { id: orgId, deletedAt: null },
-        select: ORG_CORE_SELECT,
-      });
-      if (org) return this.withLocalization(org);
-    }
+        if (
+          typeof tx.organizationMember?.findMany === "function" &&
+          typeof tx.organization?.findMany === "function"
+        ) {
+          const memberships = await tx.organizationMember.findMany({
+            where: { userId, organization: { deletedAt: null } },
+            orderBy: getPreferredMembershipOrderBy(),
+            select: { organizationId: true },
+          });
+          const memberIds = memberships.map((m) => m.organizationId);
+          if (memberIds.length > 0) {
+            const activeOrgs = await tx.organization.findMany({
+              where: { id: { in: memberIds }, deletedAt: null },
+              select: ORG_CORE_SELECT,
+            });
+            const orgMap = new Map(activeOrgs.map((o) => [o.id, o]));
+            for (const m of memberships) {
+              const activeOrg = orgMap.get(m.organizationId);
+              if (activeOrg) return activeOrg;
+            }
+          }
+        }
 
-    if (
-      typeof this.prisma.organizationMember?.findMany === "function" &&
-      typeof this.prisma.organization?.findMany === "function"
-    ) {
-      const memberships = await this.prisma.organizationMember.findMany({
-        where: { userId },
-        orderBy: getPreferredMembershipOrderBy(),
-        select: { organizationId: true },
-      });
-      const memberIds = memberships.map((m) => m.organizationId);
-      if (memberIds.length > 0) {
-        const activeOrgs = await this.prisma.organization.findMany({
-          where: { id: { in: memberIds }, deletedAt: null },
+        return tx.organization.findFirst({
+          where: { ownerId: userId, deletedAt: null },
+          orderBy: getPreferredOwnedOrgOrderBy(),
           select: ORG_CORE_SELECT,
         });
-        const orgMap = new Map(activeOrgs.map((o) => [o.id, o]));
-        for (const m of memberships) {
-          const activeOrg = orgMap.get(m.organizationId);
-          if (activeOrg) return this.withLocalization(activeOrg);
-        }
-      }
-    }
-
-    const owned = await this.prisma.organization.findFirst({
-      where: { ownerId: userId, deletedAt: null },
-      orderBy: getPreferredOwnedOrgOrderBy(),
-      select: ORG_CORE_SELECT,
-    });
-    return owned ? this.withLocalization(owned) : null;
+      },
+    );
+    return fallbackOrg ? this.withLocalization(fallbackOrg) : null;
   }
 
   async getMyOrgs(userId: string) {
-    const ownedOrgs = await this.prisma.organization.findMany({
-      where: { ownerId: userId, deletedAt: null },
-      orderBy: getPreferredOwnedOrgOrderBy(),
-      select: ORG_CORE_SELECT,
+    return runWithSystemRlsBypass(this.prisma, async (tx) => {
+      const ownedOrgs = await tx.organization.findMany({
+        where: { ownerId: userId, deletedAt: null },
+        orderBy: getPreferredOwnedOrgOrderBy(),
+        select: ORG_CORE_SELECT,
+      });
+
+      const userMemberships = await tx.organizationMember.findMany({
+        where: { userId, organization: { deletedAt: null } },
+        select: {
+          id: true,
+          organizationId: true,
+          role: true,
+          organization: { select: { deletedAt: true } },
+        },
+      });
+
+      const activeMemberships = userMemberships.filter((m) => {
+        const org = (
+          m as {
+            organization?: { deletedAt?: Date | string | null } | null;
+          }
+        ).organization;
+        return !org?.deletedAt;
+      });
+
+      const memberOrgIds = [
+        ...new Set(activeMemberships.map((m) => m.organizationId)),
+      ].filter((id) => !ownedOrgs.some((o) => o.id === id));
+
+      const memberOrgs =
+        memberOrgIds.length > 0
+          ? await tx.organization.findMany({
+              where: { id: { in: memberOrgIds }, deletedAt: null },
+              orderBy: getPreferredOwnedOrgOrderBy(),
+              select: ORG_CORE_SELECT,
+            })
+          : [];
+
+      return [...ownedOrgs, ...memberOrgs].map((o) => this.withLocalization(o));
     });
-
-    const userMemberships = await this.prisma.organizationMember.findMany({
-      where: { userId },
-      select: {
-        id: true,
-        organizationId: true,
-        role: true,
-      },
-    });
-
-    const memberOrgIds = [
-      ...new Set(userMemberships.map((m) => m.organizationId)),
-    ].filter((id) => !ownedOrgs.some((o) => o.id === id));
-
-    const memberOrgs =
-      memberOrgIds.length > 0
-        ? await this.prisma.organization.findMany({
-            where: { id: { in: memberOrgIds }, deletedAt: null },
-            orderBy: getPreferredOwnedOrgOrderBy(),
-            select: ORG_CORE_SELECT,
-          })
-        : [];
-
-    return [...ownedOrgs, ...memberOrgs].map((o) => this.withLocalization(o));
   }
 
   async switchOrg(userId: string, targetOrgId: string) {
@@ -377,56 +417,64 @@ export class OrganizationsCoreService {
     const { deletedAt: _deletedAt, ...activeOrg } = org;
 
     const isOwner = Boolean(org.ownerId && org.ownerId === userId);
-    const membership = await this.prisma.organizationMember.findFirst({
-      where: { organizationId: targetOrgId, userId },
-      select: {
-        id: true,
-        role: true,
-      },
-    });
-
-    if (!isOwner && !membership) {
-      throw new AppForbiddenException(
-        APP_ERROR_CODES.ORG_FORBIDDEN_ACTION,
-        "You do not have access to this organization. Please join via an invite link.",
-        { organizationId: targetOrgId },
-      );
-    }
-
-    const targetRole = isOwner ? "ADMIN" : membership?.role || "MEMBER";
-    const now = toInstant();
-
-    if (isOwner && !membership) {
-      await this.prisma.organizationMember.upsert({
-        where: {
-          organizationId_userId: {
-            organizationId: targetOrgId,
-            userId,
+    const targetRole = await runWithTenantRls(
+      this.prisma,
+      targetOrgId,
+      async (tx) => {
+        const membership = await tx.organizationMember.findFirst({
+          where: { organizationId: targetOrgId, userId },
+          select: {
+            id: true,
+            role: true,
           },
-        },
-        create: {
-          id: crypto.randomUUID(),
-          organizationId: targetOrgId,
-          userId,
-          role: "ADMIN",
-          lastAccessedAt: now,
-          updatedAt: now,
-        },
-        update: {
-          role: "ADMIN",
-          lastAccessedAt: now,
-          updatedAt: now,
-        },
-      });
-    } else if (
-      membership &&
-      typeof this.prisma.organizationMember?.updateMany === "function"
-    ) {
-      await this.prisma.organizationMember.updateMany({
-        where: { organizationId: targetOrgId, userId },
-        data: { lastAccessedAt: now },
-      });
-    }
+        });
+
+        if (!isOwner && !membership) {
+          throw new AppForbiddenException(
+            APP_ERROR_CODES.ORG_FORBIDDEN_ACTION,
+            "You do not have access to this organization. Please join via an invite link.",
+            { organizationId: targetOrgId },
+          );
+        }
+
+        const resolvedRole = isOwner ? "ADMIN" : membership?.role || "MEMBER";
+        const now = toInstant();
+
+        if (isOwner && !membership) {
+          await tx.organizationMember.upsert({
+            where: {
+              organizationId_userId: {
+                organizationId: targetOrgId,
+                userId,
+              },
+            },
+            create: {
+              id: crypto.randomUUID(),
+              organizationId: targetOrgId,
+              userId,
+              role: "ADMIN",
+              lastAccessedAt: now,
+              updatedAt: now,
+            },
+            update: {
+              role: "ADMIN",
+              lastAccessedAt: now,
+              updatedAt: now,
+            },
+          });
+        } else if (
+          membership &&
+          typeof tx.organizationMember?.updateMany === "function"
+        ) {
+          await tx.organizationMember.updateMany({
+            where: { organizationId: targetOrgId, userId },
+            data: { lastAccessedAt: now },
+          });
+        }
+
+        return resolvedRole;
+      },
+    );
 
     const normalizedOrg = this.withLocalization(activeOrg);
 
@@ -461,24 +509,44 @@ export class OrganizationsCoreService {
     let fallbackMemberRole: string | undefined;
 
     if (!orgId) {
-      const userMember = await this.prisma.organizationMember.findFirst({
-        where: { userId },
-        orderBy: getPreferredMembershipOrderBy(),
-        select: { organizationId: true, role: true },
-      });
-      const ownedOrg = await this.prisma.organization.findFirst({
-        where: { ownerId: userId, deletedAt: null },
-        orderBy: getPreferredOwnedOrgOrderBy(),
-        select: { id: true },
-      });
-      const user = await this.prisma.user.findFirst({
-        where: { id: userId },
-      });
-      const legacyOrgId = (user as unknown as { organizationId?: string })
-        ?.organizationId;
-      orgId = userMember?.organizationId || ownedOrg?.id || legacyOrgId || null;
-      fallbackMemberRole =
-        userMember?.role || (user as unknown as { role?: string })?.role;
+      const resolvedFallback = await runWithSystemRlsBypass(
+        this.prisma,
+        async (tx) => {
+          const userMember = await tx.organizationMember.findFirst({
+            where: { userId, organization: { deletedAt: null } },
+            orderBy: getPreferredMembershipOrderBy(),
+            select: {
+              organizationId: true,
+              role: true,
+              organization: { select: { deletedAt: true } },
+            },
+          });
+          const ownedOrg = await tx.organization.findFirst({
+            where: { ownerId: userId, deletedAt: null },
+            orderBy: getPreferredOwnedOrgOrderBy(),
+            select: { id: true },
+          });
+          const user = await tx.user.findFirst({
+            where: { id: userId },
+          });
+          const legacyOrgId = (user as unknown as { organizationId?: string })
+            ?.organizationId;
+          const activeMemberOrgId = !(
+            userMember as {
+              organization?: { deletedAt?: Date | string | null } | null;
+            } | null
+          )?.organization?.deletedAt
+            ? userMember?.organizationId
+            : undefined;
+          return {
+            orgId: activeMemberOrgId || ownedOrg?.id || legacyOrgId || null,
+            role:
+              userMember?.role || (user as unknown as { role?: string })?.role,
+          };
+        },
+      );
+      orgId = resolvedFallback.orgId;
+      fallbackMemberRole = resolvedFallback.role;
     }
 
     if (!orgId) {
@@ -954,25 +1022,45 @@ export class OrganizationsCoreService {
     let fallbackRole: string | undefined;
 
     if (!orgId) {
-      const userMember = await this.prisma.organizationMember.findFirst({
-        where: { userId },
-        orderBy: getPreferredMembershipOrderBy(),
-        select: { organizationId: true, role: true },
-      });
-      const ownedOrg = await this.prisma.organization.findFirst({
-        where: { ownerId: userId, deletedAt: null },
-        orderBy: getPreferredOwnedOrgOrderBy(),
-        select: { id: true, name: true, ownerId: true },
-      });
-      const user = await this.prisma.user.findFirst({
-        where: { id: userId },
-      });
-      const legacyOrgId = (user as unknown as { organizationId?: string })
-        ?.organizationId;
+      const resolvedFallback = await runWithSystemRlsBypass(
+        this.prisma,
+        async (tx) => {
+          const userMember = await tx.organizationMember.findFirst({
+            where: { userId, organization: { deletedAt: null } },
+            orderBy: getPreferredMembershipOrderBy(),
+            select: {
+              organizationId: true,
+              role: true,
+              organization: { select: { deletedAt: true } },
+            },
+          });
+          const ownedOrg = await tx.organization.findFirst({
+            where: { ownerId: userId, deletedAt: null },
+            orderBy: getPreferredOwnedOrgOrderBy(),
+            select: { id: true, name: true, ownerId: true },
+          });
+          const user = await tx.user.findFirst({
+            where: { id: userId },
+          });
+          const legacyOrgId = (user as unknown as { organizationId?: string })
+            ?.organizationId;
+          const activeMemberOrgId = !(
+            userMember as {
+              organization?: { deletedAt?: Date | string | null } | null;
+            } | null
+          )?.organization?.deletedAt
+            ? userMember?.organizationId
+            : undefined;
+          return {
+            orgId: ownedOrg?.id || activeMemberOrgId || legacyOrgId || null,
+            role:
+              userMember?.role || (user as unknown as { role?: string })?.role,
+          };
+        },
+      );
 
-      orgId = ownedOrg?.id || userMember?.organizationId || legacyOrgId || null;
-      fallbackRole =
-        userMember?.role || (user as unknown as { role?: string })?.role;
+      orgId = resolvedFallback.orgId;
+      fallbackRole = resolvedFallback.role;
     }
 
     if (!orgId) {

@@ -405,5 +405,152 @@ describe("prisma-composer-mock helper", () => {
       });
       expect(nonOrg1Users.map((u) => u.id)).toEqual(["u-2"]);
     });
+
+    it("implements startsWith, endsWith, nested not, strict null range guards, and fail-closed some/every quantifiers", async () => {
+      const cutoff = new Date("2026-11-10T00:00:00Z");
+      const mock = createMockPrismaService({
+        organization: [
+          { id: "org-active", name: "Alpha", deletedAt: null },
+          {
+            id: "org-deleted",
+            name: "Beta",
+            deletedAt: new Date("2026-11-01T00:00:00Z"),
+          },
+        ],
+        organizationMember: [
+          {
+            id: "m-1",
+            userId: "u-1",
+            organizationId: "org-active",
+            role: "ADMIN",
+          },
+          {
+            id: "m-2",
+            userId: "u-1",
+            organizationId: "org-deleted",
+            role: "MEMBER",
+          },
+        ],
+        user: [
+          { id: "u-1", email: "Alice.Dev@example.com" },
+          { id: "u-no-rel", email: "Bob.Ops@example.org", memberships: null },
+        ],
+        candidate: [
+          {
+            id: "c-1",
+            email: "alice@example.com",
+            phone: "0901234567",
+            deletedAt: null,
+            stage: "APPLIED",
+          },
+          {
+            id: "c-2",
+            email: "bob@test.org",
+            phone: null,
+            deletedAt: new Date("2026-11-05T00:00:00Z"),
+            stage: "REJECTED",
+          },
+          {
+            id: "c-3",
+            email: "carol@example.com",
+            phone: "0988888567",
+            deletedAt: new Date("2026-11-15T00:00:00Z"),
+            stage: "HIRED",
+          },
+        ],
+      });
+
+      const candTable = mock.candidate as unknown as {
+        findMany: (args: unknown) => Promise<Array<{ id: string }>>;
+      };
+
+      // startsWith / endsWith (case-sensitive & insensitive, null returns false)
+      expect(
+        (
+          await candTable.findMany({
+            where: { email: { startsWith: "ALICE", mode: "insensitive" } },
+          })
+        ).map((c) => c.id),
+      ).toEqual(["c-1"]);
+
+      expect(
+        (
+          await candTable.findMany({
+            where: { phone: { endsWith: "567" } },
+          })
+        ).map((c) => c.id),
+      ).toEqual(["c-1", "c-3"]);
+
+      // Range operators must return false on null (no Number(null) === 0 coercion)
+      expect(
+        (
+          await candTable.findMany({
+            where: { deletedAt: { lt: cutoff } },
+          })
+        ).map((c) => c.id),
+      ).toEqual(["c-2"]);
+
+      expect(
+        (
+          await candTable.findMany({
+            where: { deletedAt: { lte: new Date("2026-11-05T00:00:00Z") } },
+          })
+        ).map((c) => c.id),
+      ).toEqual(["c-2"]);
+
+      // Nested `not` object filters & Date `not`
+      expect(
+        (
+          await candTable.findMany({
+            where: { stage: { not: { equals: "REJECTED" } } },
+          })
+        ).map((c) => c.id),
+      ).toEqual(["c-1", "c-3"]);
+
+      expect(
+        (
+          await candTable.findMany({
+            where: {
+              deletedAt: {
+                not: null,
+                gt: cutoff,
+              },
+            },
+          })
+        ).map((c) => c.id),
+      ).toEqual(["c-3"]);
+
+      // Dynamic relation resolution on organizationMember -> organization & user -> memberships
+      const memberTable = mock.organizationMember as unknown as {
+        findMany: (args: unknown) => Promise<Array<{ id: string }>>;
+      };
+      expect(
+        (
+          await memberTable.findMany({
+            where: { userId: "u-1", organization: { deletedAt: null } },
+          })
+        ).map((m) => m.id),
+      ).toEqual(["m-1"]);
+
+      // Explicit null array relation fails closed for `some` and `every`
+      const userTable = mock.user as unknown as {
+        findMany: (args: unknown) => Promise<Array<{ id: string }>>;
+      };
+      expect(
+        (
+          await userTable.findMany({
+            where: { memberships: { some: { organizationId: "org-active" } } },
+          })
+        ).map((u) => u.id),
+      ).toEqual(["u-1"]);
+
+      expect(
+        (
+          await userTable.findMany({
+            where: { memberships: { every: { userId: "u-1" } } },
+          })
+        ).map((u) => u.id),
+      ).toEqual(["u-1"]);
+    });
   });
 });

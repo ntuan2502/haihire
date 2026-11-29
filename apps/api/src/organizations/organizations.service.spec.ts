@@ -934,9 +934,11 @@ describe("OrganizationsService - Multi-Tenant Organization Management", () => {
       expect(joined.success).toBe(true);
       expect(withSystemRlsBypass).toHaveBeenCalledTimes(1);
 
-      const secondLink = await service.createInviteLink("usr-2", {
-        role: "RECRUITER",
-      });
+      const secondLink = await service.createInviteLink(
+        "usr-2",
+        { role: "RECRUITER" },
+        "org-1",
+      );
       await service.join("usr-3", { inviteCodeOrSlug: secondLink.token });
       expect(withSystemRlsBypass).toHaveBeenCalledTimes(2);
     });

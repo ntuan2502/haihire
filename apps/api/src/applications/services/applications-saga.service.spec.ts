@@ -29,6 +29,13 @@ describe("ApplicationsSagaService", () => {
   let applicationTable: MockTable<Record<string, unknown>>;
   let trackingLinkTable: MockTable<Record<string, unknown>>;
   let organizationTable: MockTable<Record<string, unknown>>;
+  let organizationMemberTable: MockTable<Record<string, unknown>>;
+
+  const recruiterUser = {
+    id: "usr-recruiter",
+    role: "RECRUITER",
+    organizationId: "org-1",
+  };
 
   let mockPrisma: PrismaService;
   let mockMinio: Partial<MinioService>;
@@ -128,6 +135,35 @@ describe("ApplicationsSagaService", () => {
       {
         id: "org-1",
         name: "Acme Corp",
+        ownerId: "usr-owner",
+        deletedAt: null,
+      },
+      {
+        id: "org-2",
+        name: "Beta Corp",
+        ownerId: "usr-ext",
+        deletedAt: null,
+      },
+    ]);
+
+    organizationMemberTable = createMockTable([
+      {
+        id: "mem-recruiter",
+        organizationId: "org-1",
+        userId: "usr-recruiter",
+        role: "RECRUITER",
+      },
+      {
+        id: "mem-member",
+        organizationId: "org-1",
+        userId: "usr-member",
+        role: "MEMBER",
+      },
+      {
+        id: "mem-ext",
+        organizationId: "org-2",
+        userId: "usr-ext",
+        role: "MEMBER",
       },
     ]);
 
@@ -138,6 +174,7 @@ describe("ApplicationsSagaService", () => {
         Application: applicationTable,
         TrackingLink: trackingLinkTable,
         Organization: organizationTable,
+        OrganizationMember: organizationMemberTable,
       },
     };
 
@@ -151,6 +188,7 @@ describe("ApplicationsSagaService", () => {
       application: applicationTable,
       trackingLink: trackingLinkTable,
       organization: organizationTable,
+      organizationMember: organizationMemberTable,
     }) as unknown as PrismaService;
     mockMinio = {
       uploadFile: vi.fn().mockResolvedValue({
@@ -238,7 +276,7 @@ describe("ApplicationsSagaService", () => {
   });
 
   describe("Group 1: Pre-condition & RBAC", () => {
-    it("throws AppForbiddenException when current user has MEMBER role", async () => {
+    it("throws AppForbiddenException when current user has MEMBER role in the target organization", async () => {
       await expect(
         service.create(
           {
@@ -248,7 +286,7 @@ describe("ApplicationsSagaService", () => {
             candidateEmail: "test@example.com",
           },
           undefined,
-          { role: "MEMBER" },
+          { id: "usr-member", role: "MEMBER", organizationId: "org-1" },
         ),
       ).rejects.toThrow(AppForbiddenException);
     });
@@ -329,27 +367,35 @@ describe("ApplicationsSagaService", () => {
         code: APP_ERROR_CODES.JOB_NOT_ACCEPTING_APPLICATIONS,
       });
 
-      const created = await service.create({
-        jobId: "job-future-deadline",
-        firstName: "Timely",
-        lastName: "Applicant",
-        candidateEmail: "timely@example.com",
-        resumeUrl: "https://external.s3.com/timely.pdf",
-      });
+      const created = await service.create(
+        {
+          jobId: "job-future-deadline",
+          firstName: "Timely",
+          lastName: "Applicant",
+          candidateEmail: "timely@example.com",
+          resumeUrl: "https://external.s3.com/timely.pdf",
+        },
+        undefined,
+        recruiterUser,
+      );
       expect(created).toBeDefined();
     });
   });
 
   describe("Group 2: Resume & Candidate Options", () => {
     it("handles direct resumeUrl without Multer file upload", async () => {
-      const result = await service.create({
-        jobId: "job-1",
-        firstName: "Resume URL",
-        lastName: "Candidate",
-        candidateEmail: "direct-url@example.com",
-        resumeUrl: "https://external.s3.com/my-cv.pdf",
-        resumeFileName: "my-cv.pdf",
-      });
+      const result = await service.create(
+        {
+          jobId: "job-1",
+          firstName: "Resume URL",
+          lastName: "Candidate",
+          candidateEmail: "direct-url@example.com",
+          resumeUrl: "https://external.s3.com/my-cv.pdf",
+          resumeFileName: "my-cv.pdf",
+        },
+        undefined,
+        recruiterUser,
+      );
 
       expect(result).toBeDefined();
       expect(mockMinio.uploadFile).not.toHaveBeenCalled();
@@ -376,10 +422,14 @@ describe("ApplicationsSagaService", () => {
 
     it("throws AppNotFoundException when provided candidateId does not exist", async () => {
       await expect(
-        service.create({
-          jobId: "job-1",
-          candidateId: "non-existent-cand",
-        }),
+        service.create(
+          {
+            jobId: "job-1",
+            candidateId: "non-existent-cand",
+          },
+          undefined,
+          recruiterUser,
+        ),
       ).rejects.toMatchObject({
         code: APP_ERROR_CODES.CANDIDATE_NOT_FOUND,
       });
@@ -387,10 +437,14 @@ describe("ApplicationsSagaService", () => {
 
     it("throws AppForbiddenException when provided candidate belongs to a different org", async () => {
       await expect(
-        service.create({
-          jobId: "job-1",
-          candidateId: "cand-diff-org",
-        }),
+        service.create(
+          {
+            jobId: "job-1",
+            candidateId: "cand-diff-org",
+          },
+          undefined,
+          recruiterUser,
+        ),
       ).rejects.toMatchObject({
         code: APP_ERROR_CODES.CANDIDATE_ORG_MISMATCH,
       });
@@ -406,22 +460,31 @@ describe("ApplicationsSagaService", () => {
       });
 
       await expect(
-        service.create({
-          jobId: "job-1",
-          candidateId: "cand-existing",
-        }),
+        service.create(
+          {
+            jobId: "job-1",
+            candidateId: "cand-existing",
+          },
+          undefined,
+          recruiterUser,
+        ),
       ).rejects.toThrow(AppConflictException);
     });
 
     it("throws AppForbiddenException when resumeUrl belongs to another tenant (C-01)", async () => {
       await expect(
-        service.create({
-          jobId: "job-1",
-          firstName: "Attacker",
-          lastName: "User",
-          candidateEmail: "attacker@test.local",
-          resumeUrl: "https://minio.local/tenants/other-org/resumes/secret.pdf",
-        }),
+        service.create(
+          {
+            jobId: "job-1",
+            firstName: "Attacker",
+            lastName: "User",
+            candidateEmail: "attacker@test.local",
+            resumeUrl:
+              "https://minio.local/tenants/other-org/resumes/secret.pdf",
+          },
+          undefined,
+          recruiterUser,
+        ),
       ).rejects.toThrow("Cross-tenant resume reference is not permitted");
     });
 
@@ -435,12 +498,16 @@ describe("ApplicationsSagaService", () => {
       });
 
       await expect(
-        service.create({
-          jobId: "job-1",
-          candidateId: "cand-with-cv",
-          resumeUrl:
-            "https://minio.local/tenants/org-1/resumes/tampered-cv.pdf",
-        }),
+        service.create(
+          {
+            jobId: "job-1",
+            candidateId: "cand-with-cv",
+            resumeUrl:
+              "https://minio.local/tenants/org-1/resumes/tampered-cv.pdf",
+          },
+          undefined,
+          recruiterUser,
+        ),
       ).rejects.toThrow("Referenced resume does not belong to this candidate.");
     });
   });
@@ -530,13 +597,17 @@ describe("ApplicationsSagaService", () => {
     });
 
     it("falls back to dto.sourceChannel when neither ref nor referrer is matched", async () => {
-      const result = await service.create({
-        jobId: "job-1",
-        firstName: "Direct Source",
-        lastName: "User",
-        candidateEmail: "direct-source@example.com",
-        sourceChannel: SourcingChannel.CAREER_SITE,
-      });
+      const result = await service.create(
+        {
+          jobId: "job-1",
+          firstName: "Direct Source",
+          lastName: "User",
+          candidateEmail: "direct-source@example.com",
+          sourceChannel: SourcingChannel.CAREER_SITE,
+        },
+        undefined,
+        recruiterUser,
+      );
 
       expect(result).toBeDefined();
       const createdApp = applicationTable.store[0];
@@ -693,6 +764,7 @@ describe("ApplicationsSagaService", () => {
         candidateEmail: "existing@example.com",
       });
       const internalResult = await service.create(internalDto, undefined, {
+        id: "usr-recruiter",
         role: "RECRUITER",
         organizationId: "org-1",
       });
@@ -721,7 +793,12 @@ describe("ApplicationsSagaService", () => {
           candidateId: "cand-existing",
         },
         undefined,
-        { role: "MEMBER", organizationId: "org-1", isOwner: false },
+        {
+          id: "usr-member",
+          role: "MEMBER",
+          organizationId: "org-1",
+          isOwner: false,
+        },
       );
       expect(created).toBeDefined();
       expect(mockResolver.resolvePermission).toHaveBeenCalledWith(
@@ -743,7 +820,12 @@ describe("ApplicationsSagaService", () => {
             candidateEmail: "race@example.com",
           },
           undefined,
-          { role: "ADMIN", organizationId: "org-1", isOwner: true },
+          {
+            id: "usr-owner",
+            role: "ADMIN",
+            organizationId: "org-1",
+            isOwner: true,
+          },
         ),
       ).rejects.toBeInstanceOf(AppConflictException);
     });
@@ -980,6 +1062,96 @@ describe("ApplicationsSagaService", () => {
           }),
         },
       ]);
+    });
+
+    it("allows unattached and external org users to submit public applications while enforcing form validation and rejecting admin fields (H-01)", async () => {
+      await jobTable.create({
+        id: "job-public-cfg",
+        title: "Frontend Engineer",
+        status: "PUBLISHED",
+        organizationId: "org-1",
+        department: "Engineering",
+        location: "Remote",
+        applicationFormConfig: {
+          phone: "required",
+          resume: "optional",
+          coverLetter: "optional",
+          screeningQuestions: [],
+        },
+      });
+
+      const unattachedUser = {
+        id: "usr-unattached",
+        role: "ADMIN",
+        organizationId: null,
+      };
+      const externalOrgMember = {
+        id: "usr-ext",
+        role: "MEMBER",
+        organizationId: "org-2",
+        isOwner: false,
+      };
+
+      // Unattached user cannot pass admin fields
+      await expect(
+        service.create(
+          {
+            jobId: "job-public-cfg",
+            candidateId: "cand-existing",
+          },
+          undefined,
+          unattachedUser,
+        ),
+      ).rejects.toMatchObject({
+        code: APP_ERROR_CODES.VALIDATION_ERROR,
+      });
+
+      // Unattached user still gets required form validation enforced
+      await expect(
+        service.create(
+          {
+            jobId: "job-public-cfg",
+            firstName: "No",
+            lastName: "Phone",
+            candidateEmail: "nophone@example.com",
+          },
+          undefined,
+          unattachedUser,
+        ),
+      ).rejects.toBeInstanceOf(AppBadRequestException);
+
+      // External org MEMBER applying publicly succeeds cleanly with redacted response
+      const externalRes = await service.create(
+        {
+          jobId: "job-public-cfg",
+          firstName: "External",
+          lastName: "Member",
+          candidateEmail: "ext@example.com",
+          candidatePhone: "0901234567",
+        },
+        undefined,
+        externalOrgMember,
+      );
+      expect(Object.keys(externalRes).sort()).toEqual([
+        "createdAt",
+        "id",
+        "jobId",
+        "stage",
+      ]);
+
+      // Non-member spoofing target organizationId without OrganizationMember row cannot enter recruiter mode
+      await expect(
+        service.create(
+          {
+            jobId: "job-public-cfg",
+            candidateId: "cand-existing",
+          },
+          undefined,
+          { id: "usr-non-member", role: "ADMIN", organizationId: "org-1" },
+        ),
+      ).rejects.toMatchObject({
+        code: APP_ERROR_CODES.ORG_FORBIDDEN_ACTION,
+      });
     });
   });
 });

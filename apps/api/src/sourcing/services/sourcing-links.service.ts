@@ -15,7 +15,10 @@ import {
   AppForbiddenException,
   AppNotFoundException,
 } from "../../common/app-exception";
-import { PrismaService } from "../../prisma/prisma.service";
+import {
+  PrismaService,
+  runWithSystemRlsBypass,
+} from "../../prisma/prisma.service";
 import { ActivitiesService } from "../../activities/activities.service";
 import { CreateTrackingLinkDto } from "../dto/create-tracking-link.dto";
 import { UpdateTrackingLinkDto } from "../dto/update-tracking-link.dto";
@@ -550,21 +553,23 @@ export class SourcingLinksService {
 
   async findLinkByToken(token: string) {
     if (!token) return null;
-    return this.prisma.trackingLink.findFirst({
-      where: { token, deletedAt: null, organization: { deletedAt: null } },
-      select: {
-        id: true,
-        token: true,
-        name: true,
-        source: true,
-        customSource: true,
-        jobId: true,
-        campaign: true,
-        medium: true,
-        isActive: true,
-        deletedAt: true,
-        organizationId: true,
-      },
-    });
+    return runWithSystemRlsBypass(this.prisma, (tx) =>
+      tx.trackingLink.findFirst({
+        where: { token, deletedAt: null, organization: { deletedAt: null } },
+        select: {
+          id: true,
+          token: true,
+          name: true,
+          source: true,
+          customSource: true,
+          jobId: true,
+          campaign: true,
+          medium: true,
+          isActive: true,
+          deletedAt: true,
+          organizationId: true,
+        },
+      }),
+    );
   }
 }

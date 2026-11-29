@@ -1,44 +1,12 @@
 "use client";
 
-import DOMPurify from "dompurify";
 import { cn } from "cn";
-
-const ALLOWED_TAGS = [
-  "p",
-  "br",
-  "strong",
-  "b",
-  "em",
-  "i",
-  "u",
-  "s",
-  "h2",
-  "h3",
-  "ul",
-  "ol",
-  "li",
-  "blockquote",
-  "a",
-];
-
-const ALLOWED_ATTR = ["href", "target", "rel"];
+import { sanitizeRichTextHtml } from "@/lib/sanitize-rich-text";
 
 const HTML_TAG_REGEX = /<\/?[a-z][\s\S]*>/i;
 
-function sanitizeOnServer(html: string): string {
-  return html
-    .replace(/<(script|iframe|object|embed|style)[^>]*>[\s\S]*?<\/\1>/gi, "")
-    .replace(/<[^>]*(on\w+\s*=|javascript:)[^>]*>/gi, "");
-}
-
 function sanitizeHtml(content: string): string {
-  if (typeof window === "undefined") {
-    return sanitizeOnServer(content);
-  }
-  return DOMPurify.sanitize(content, {
-    ALLOWED_TAGS,
-    ALLOWED_ATTR,
-  });
+  return sanitizeRichTextHtml(content);
 }
 
 interface RichTextContentProps {

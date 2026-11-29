@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { Role } from "@haihire/shared";
+import { AppForbiddenException } from "../common/app-exception";
 import { JobsController } from "./jobs.controller";
 import { JobsService } from "./jobs.service";
 import type { PermissionResolverService } from "../auth/permission-resolver.service";
@@ -100,7 +101,12 @@ describe("JobsController public directory and detail privacy", () => {
   });
 
   it("honors tenant permission overrides when projecting details", async () => {
-    const resolvePermission = vi.fn().mockResolvedValue(false);
+    const resolvePermission = vi
+      .fn()
+      .mockImplementation(
+        async (_orgId: string, _role: Role, perm: string) =>
+          perm !== "candidate:view",
+      );
     const resolver = {
       resolvePermission,
     } as unknown as PermissionResolverService;
@@ -116,5 +122,66 @@ describe("JobsController public directory and detail privacy", () => {
       "candidate:view",
     );
     expect(result.applications[0]).not.toHaveProperty("notes");
+  });
+
+  it("blocks workspace GET /jobs and GET /jobs/:id when job:view is revoked (H-02)", async () => {
+    const resolvePermission = vi
+      .fn()
+      .mockImplementation(
+        async (_orgId: string, _role: Role, perm: string) =>
+          perm !== "job:view",
+      );
+    const resolver = {
+      resolvePermission,
+    } as unknown as PermissionResolverService;
+    const controller = new JobsController(makeService(), resolver);
+    const req = {
+      user: {
+        organizationId: "org-b",
+        role: Role.RECRUITER,
+        isOwner: false,
+      },
+    };
+
+    await expect(controller.listPaginated(req, "DRAFT")).rejects.toBeInstanceOf(
+      AppForbiddenException,
+    );
+    await expect(controller.findOne("draft-b", req)).rejects.toBeInstanceOf(
+      AppForbiddenException,
+    );
+    expect(resolvePermission).toHaveBeenCalledWith(
+      "org-b",
+      Role.RECRUITER,
+      "job:view",
+    );
+  });
+
+  it("hides applications and applicant counts on GET /jobs and GET /jobs/:id when application:view is revoked (H-02)", async () => {
+    const resolvePermission = vi
+      .fn()
+      .mockImplementation(
+        async (_orgId: string, _role: Role, perm: string) =>
+          perm === "job:view",
+      );
+    const resolver = {
+      resolvePermission,
+    } as unknown as PermissionResolverService;
+    const controller = new JobsController(makeService(), resolver);
+    const req = {
+      user: {
+        organizationId: "org-a",
+        role: Role.INTERVIEWER,
+        isOwner: false,
+      },
+    };
+
+    const listResult = await controller.listPaginated(req);
+    expect(listResult.data).toHaveLength(1);
+    expect(listResult.data[0].applicationsCount).toBe(0);
+    expect(listResult.data[0].applicationsByStage).toEqual({});
+
+    const detailResult = await controller.findOne("job-a", req);
+    expect(detailResult.applications).toEqual([]);
+    expect(detailResult.applicationsCount).toBe(0);
   });
 });

@@ -456,6 +456,23 @@ describe("ApplicationsController", () => {
         "00000000-0000-4000-8000-000000000002",
       );
     });
+
+    it("rejects administrative fields when caller is unattached (organizationId: null) or unauthenticated (H-01)", () => {
+      const dto = Object.assign(new PublicApplyDto(), {
+        jobId: "00000000-0000-4000-8000-000000000001",
+        candidateId: "00000000-0000-4000-8000-000000000002",
+      });
+
+      expect(() =>
+        controller.create(dto, [], {
+          user: { id: "usr-unattached", role: "ADMIN", organizationId: null },
+        }),
+      ).toThrow("Administrative fields");
+
+      expect(() => controller.create(dto, [], {})).toThrow(
+        "Administrative fields",
+      );
+    });
   });
 
   describe("GET /applications/:id/documents/download stream safety & Content-Disposition sanitization", () => {

@@ -405,5 +405,29 @@ describe("orphan-cleanup", () => {
       expect(report.deletedCount).toBe(1);
       loggerErrorSpy.mockRestore();
     });
+
+    it("aborts immediately before scanning or deleting when thresholdDays is NaN, negative, or fractional (C-04)", async () => {
+      const mockDb = {
+        candidateDocument: { findMany: vi.fn().mockResolvedValue([]) },
+        application: { findMany: vi.fn().mockResolvedValue([]) },
+        candidate: { findMany: vi.fn().mockResolvedValue([]) },
+        organization: { findMany: vi.fn().mockResolvedValue([]) },
+      };
+
+      for (const invalidThreshold of [Number.NaN, -1, 1.5, Infinity]) {
+        await expect(
+          cleanupOrphans({
+            dryRun: false,
+            thresholdDays: invalidThreshold,
+            dbClient: mockDb,
+            minioClient: mockMinioClient as unknown as Minio.Client,
+          }),
+        ).rejects.toThrow(/thresholdDays must be a non-negative integer/);
+      }
+
+      expect(mockMinioClient.listObjects).not.toHaveBeenCalled();
+      expect(mockMinioClient.removeObject).not.toHaveBeenCalled();
+      expect(mockDb.candidateDocument.findMany).not.toHaveBeenCalled();
+    });
   });
 });

@@ -1,5 +1,8 @@
 import { Injectable, Inject, Optional } from "@nestjs/common";
-import { PrismaService } from "../../prisma/prisma.service";
+import {
+  PrismaService,
+  runWithSystemRlsBypass,
+} from "../../prisma/prisma.service";
 import { ActivitiesService } from "../../activities/activities.service";
 import {
   AppNotFoundException,
@@ -181,10 +184,12 @@ export class CandidatesNotesService {
 
     if (!note) {
       if (user.organizationId) {
-        const otherOrgNote = await this.prisma.candidateNote.findFirst({
-          where: { id: noteId },
-          select: { id: true, organizationId: true },
-        });
+        const otherOrgNote = await runWithSystemRlsBypass(this.prisma, (tx) =>
+          tx.candidateNote.findFirst({
+            where: { id: noteId },
+            select: { id: true, organizationId: true },
+          }),
+        );
         if (
           otherOrgNote &&
           otherOrgNote.organizationId !== user.organizationId
@@ -253,10 +258,12 @@ export class CandidatesNotesService {
 
     if (!note) {
       if (user.organizationId) {
-        const otherOrgNote = await this.prisma.candidateNote.findFirst({
-          where: { id: noteId },
-          select: { id: true, organizationId: true },
-        });
+        const otherOrgNote = await runWithSystemRlsBypass(this.prisma, (tx) =>
+          tx.candidateNote.findFirst({
+            where: { id: noteId },
+            select: { id: true, organizationId: true },
+          }),
+        );
         if (
           otherOrgNote &&
           otherOrgNote.organizationId !== user.organizationId

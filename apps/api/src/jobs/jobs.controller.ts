@@ -36,6 +36,7 @@ import {
   type CreateJobSchema,
   type GenerateScoringCriteriaInput,
   type GenerateScreeningQuestionsInput,
+  type Permission,
   type UpdateJobSchema,
   type UpsertPipelineStagesSchema,
 } from "@haihire/shared";
@@ -54,12 +55,38 @@ export class JobsController {
     private readonly aiGenerationService?: AiGenerationService,
   ) {}
 
+  private async hasWorkspacePermission(
+    user:
+      | {
+          role?: string;
+          isOwner?: boolean;
+          organizationId?: string | null;
+        }
+      | undefined,
+    permission: Permission,
+  ): Promise<boolean> {
+    if (!user?.organizationId) return false;
+    if (user.isOwner) return true;
+    return this.permissionResolver
+      ? this.permissionResolver.resolvePermission(
+          user.organizationId,
+          user.role as Role,
+          permission,
+        )
+      : hasPermission(user.role || "", permission);
+  }
+
   @Get()
   @UseGuards(OptionalJwtAuthGuard, TenantGuard)
-  listPaginated(
+  async listPaginated(
     @Request()
     req: {
-      user?: { id?: string; role?: string; organizationId?: string | null };
+      user?: {
+        id?: string;
+        role?: string;
+        isOwner?: boolean;
+        organizationId?: string | null;
+      };
     },
     @Query("status") status?: string,
     @Query("department") department?: string,
@@ -74,6 +101,30 @@ export class JobsController {
     @Query("page") page?: string,
     @Query("limit") limit?: string,
   ) {
+    const tenantOrgId = req?.user?.organizationId;
+    const isWorkspaceQuery =
+      Boolean(tenantOrgId) &&
+      !organizationSlug &&
+      (!organizationId || organizationId === tenantOrgId);
+
+    let includeApplications = false;
+    if (isWorkspaceQuery) {
+      const canViewJobs = await this.hasWorkspacePermission(
+        req?.user,
+        "job:view",
+      );
+      if (!canViewJobs) {
+        throw new AppForbiddenException(
+          APP_ERROR_CODES.FORBIDDEN,
+          "Insufficient permissions to view organization jobs.",
+        );
+      }
+      includeApplications = await this.hasWorkspacePermission(
+        req?.user,
+        "application:view",
+      );
+    }
+
     return this.jobsService.listPaginated({
       status,
       department,
@@ -87,7 +138,8 @@ export class JobsController {
       organizationSlug: organizationSlug || undefined,
       page: page ? parseInt(page, 10) : undefined,
       limit: limit ? parseInt(limit, 10) : undefined,
-      tenantOrgId: req?.user?.organizationId,
+      tenantOrgId,
+      includeApplications,
     });
   }
 
@@ -122,20 +174,27 @@ export class JobsController {
   ) {
     const tenantOrgId = req?.user?.organizationId;
     const user = req?.user;
-    const fullAccess =
-      user?.isOwner ||
-      (this.permissionResolver
-        ? await this.permissionResolver.resolvePermission(
-            tenantOrgId,
-            user?.role as Role,
-            "candidate:view",
-          )
-        : hasPermission(user?.role || "", "candidate:view"));
+    if (tenantOrgId) {
+      const canViewJobs = await this.hasWorkspacePermission(user, "job:view");
+      if (!canViewJobs) {
+        throw new AppForbiddenException(
+          APP_ERROR_CODES.FORBIDDEN,
+          "Insufficient permissions to view organization jobs.",
+        );
+      }
+    }
+    const includeApplications = tenantOrgId
+      ? await this.hasWorkspacePermission(user, "application:view")
+      : false;
+    const fullAccess = tenantOrgId
+      ? await this.hasWorkspacePermission(user, "candidate:view")
+      : false;
     return this.jobsService.findOne(
       id,
       tenantOrgId,
       !tenantOrgId,
       Boolean(fullAccess),
+      Boolean(includeApplications),
     );
   }
 

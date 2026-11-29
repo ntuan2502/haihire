@@ -65,6 +65,7 @@ export class PrismaService
   private readonly pool: Pool;
   private readonly als = new AsyncLocalStorage<PrismaService>();
   private readonly tenantContextAls = new AsyncLocalStorage<TenantRlsContext>();
+  private readonly txRlsStates = new WeakMap<object, TenantRlsContext>();
   private readonly self: PrismaService;
 
   constructor() {
@@ -85,12 +86,107 @@ export class PrismaService
             const val = Reflect.get(txClient, prop, txClient);
             return typeof val === "function" ? val.bind(txClient) : val;
           }
+          const tenantCtx = target.tenantContextAls.getStore();
+          if (tenantCtx && !txClient) {
+            const baseVal = Reflect.get(target, prop, target);
+            if (typeof baseVal === "function") {
+              return (...args: unknown[]) =>
+                target.self.runWithActiveTenantRls(tenantCtx, (rlsTx) => {
+                  const txFn = Reflect.get(rlsTx, prop, rlsTx) as (
+                    ...a: unknown[]
+                  ) => Promise<unknown>;
+                  return txFn.apply(rlsTx, args);
+                });
+            }
+            if (baseVal && typeof baseVal === "object") {
+              return new Proxy(baseVal as object, {
+                get: (delegateTarget, methodProp, delegateReceiver) => {
+                  const delegateVal = Reflect.get(
+                    delegateTarget,
+                    methodProp,
+                    delegateReceiver,
+                  );
+                  if (typeof delegateVal !== "function") return delegateVal;
+                  return (...args: unknown[]) =>
+                    target.self.runWithActiveTenantRls(tenantCtx, (rlsTx) => {
+                      const txDelegate = Reflect.get(
+                        rlsTx,
+                        prop,
+                        rlsTx,
+                      ) as object;
+                      const txMethod = Reflect.get(
+                        txDelegate,
+                        methodProp,
+                        txDelegate,
+                      ) as (...a: unknown[]) => Promise<unknown>;
+                      return txMethod.apply(txDelegate, args);
+                    });
+                },
+              });
+            }
+          }
         }
         return Reflect.get(target, prop, receiver);
       },
     });
     this.self = proxied;
     return proxied;
+  }
+
+  private async applyTransactionRlsContext(
+    txClient: PrismaService,
+    ctx: { tenantOrgId: string | null; bypassRls: boolean },
+    requireRawExecutor: boolean,
+  ): Promise<void> {
+    const execRaw = (txClient as { $executeRaw?: unknown }).$executeRaw;
+    const execRawUnsafe = (txClient as { $executeRawUnsafe?: unknown })
+      .$executeRawUnsafe;
+    if (
+      requireRawExecutor &&
+      (typeof execRaw !== "function" || typeof execRawUnsafe !== "function")
+    ) {
+      throw new Error(
+        "Cannot enforce PostgreSQL RLS: raw SQL execution unavailable on transaction client.",
+      );
+    }
+    const orgVal = ctx.tenantOrgId ?? "";
+    const bypassVal = ctx.bypassRls ? "on" : "off";
+    if (typeof execRaw === "function") {
+      await txClient.$executeRaw`SELECT set_config('app.current_tenant_id', ${orgVal}, true), set_config('app.bypass_rls', ${bypassVal}, true)`;
+    }
+    if (typeof execRawUnsafe === "function") {
+      await txClient.$executeRawUnsafe("SET LOCAL ROLE haihire_rls_user;");
+      this.txRlsStates.set(txClient as unknown as object, {
+        tenantOrgId: ctx.tenantOrgId,
+        bypassRls: ctx.bypassRls,
+      });
+    }
+  }
+
+  private async runWithActiveTenantRls<T>(
+    tenantCtx: TenantRlsContext,
+    fn: (tx: PrismaService) => Promise<T>,
+  ): Promise<T> {
+    if (tenantCtx.bypassRls) {
+      return this.withSystemRlsBypass(fn);
+    }
+    if (tenantCtx.tenantOrgId) {
+      return this.withTenantRls(tenantCtx.tenantOrgId, fn);
+    }
+    return this.$transaction(async (txClient) => {
+      await this.applyTransactionRlsContext(
+        txClient as PrismaService,
+        { tenantOrgId: null, bypassRls: false },
+        true,
+      );
+      return this.tenantContextAls.run(
+        { tenantOrgId: null, bypassRls: false },
+        () =>
+          this.als.run(txClient as PrismaService, () =>
+            fn(txClient as PrismaService),
+          ),
+      );
+    }) as Promise<T>;
   }
 
   /**
@@ -138,21 +234,50 @@ export class PrismaService
     const existing = this.als.getStore();
     if (existing) {
       const tenantCtx = this.tenantContextAls.getStore();
-      if (tenantCtx?.bypassRls) {
+      const txState = this.txRlsStates.get(existing as unknown as object);
+      if (tenantCtx?.bypassRls || txState?.bypassRls) {
         throw new Error(
           "Cannot enter tenant RLS context inside an active system RLS bypass transaction.",
         );
       }
-      if (tenantCtx?.tenantOrgId && tenantCtx.tenantOrgId !== tenantOrgId) {
+      const activeOrgId = txState?.tenantOrgId ?? tenantCtx?.tenantOrgId;
+      if (activeOrgId && activeOrgId !== tenantOrgId) {
         throw new Error(
           "Cannot switch tenant RLS context inside an active tenant transaction.",
         );
       }
+      if (!activeOrgId) {
+        await this.applyTransactionRlsContext(
+          existing,
+          { tenantOrgId, bypassRls: false },
+          true,
+        );
+        let succeeded = false;
+        try {
+          const result = await this.tenantContextAls.run(
+            { tenantOrgId, bypassRls: false },
+            () => fn(existing),
+          );
+          succeeded = true;
+          return result;
+        } finally {
+          if (succeeded) {
+            await this.applyTransactionRlsContext(
+              existing,
+              { tenantOrgId: null, bypassRls: false },
+              true,
+            );
+          }
+        }
+      }
       return fn(existing);
     }
     return this.$transaction(async (txClient) => {
-      await txClient.$executeRaw`SELECT set_config('app.current_tenant_id', ${tenantOrgId}, true), set_config('app.bypass_rls', 'off', true)`;
-      await txClient.$executeRawUnsafe("SET LOCAL ROLE haihire_rls_user;");
+      await this.applyTransactionRlsContext(
+        txClient as PrismaService,
+        { tenantOrgId, bypassRls: false },
+        true,
+      );
       return this.tenantContextAls.run({ tenantOrgId, bypassRls: false }, () =>
         this.als.run(txClient as PrismaService, () =>
           fn(txClient as PrismaService),
@@ -171,7 +296,8 @@ export class PrismaService
     const existing = this.als.getStore();
     if (existing) {
       const tenantCtx = this.tenantContextAls.getStore();
-      if (!tenantCtx?.bypassRls) {
+      const txState = this.txRlsStates.get(existing as unknown as object);
+      if (!tenantCtx?.bypassRls && !txState?.bypassRls) {
         throw new Error(
           "Cannot enable system RLS bypass inside an active tenant-restricted transaction.",
         );
@@ -179,8 +305,11 @@ export class PrismaService
       return fn(existing);
     }
     return this.$transaction(async (txClient) => {
-      await txClient.$executeRaw`SELECT set_config('app.current_tenant_id', '', true), set_config('app.bypass_rls', 'on', true)`;
-      await txClient.$executeRawUnsafe("SET LOCAL ROLE haihire_rls_user;");
+      await this.applyTransactionRlsContext(
+        txClient as PrismaService,
+        { tenantOrgId: null, bypassRls: true },
+        true,
+      );
       return this.tenantContextAls.run(
         { tenantOrgId: null, bypassRls: true },
         () =>
@@ -202,16 +331,15 @@ export class PrismaService
     }
     const tenantCtx = this.tenantContextAls.getStore();
     return this.$transaction(async (txClient) => {
-      if (tenantCtx?.tenantOrgId || tenantCtx?.bypassRls) {
-        const orgVal = tenantCtx.tenantOrgId ?? "";
-        const bypassVal = tenantCtx.bypassRls ? "on" : "off";
-        await txClient.$executeRaw`SELECT set_config('app.current_tenant_id', ${orgVal}, true), set_config('app.bypass_rls', ${bypassVal}, true)`;
-        if (
-          typeof (txClient as { $executeRawUnsafe?: unknown })
-            .$executeRawUnsafe === "function"
-        ) {
-          await txClient.$executeRawUnsafe("SET LOCAL ROLE haihire_rls_user;");
-        }
+      if (tenantCtx) {
+        await this.applyTransactionRlsContext(
+          txClient as PrismaService,
+          {
+            tenantOrgId: tenantCtx.tenantOrgId ?? null,
+            bypassRls: Boolean(tenantCtx.bypassRls),
+          },
+          false,
+        );
       }
       return this.als.run(txClient as PrismaService, () =>
         fn(txClient as PrismaService),
@@ -297,6 +425,44 @@ export async function runInTransaction<T>(
   }
   if (typeof p.$transaction === "function") {
     return p.$transaction(fn);
+  }
+  return fn(prisma);
+}
+
+/**
+ * Executes a callback inside a tenant-scoped PostgreSQL RLS transaction when supported,
+ * falling back gracefully to plain execution in lightweight unit-test mocks.
+ */
+export async function runWithTenantRls<T>(
+  prisma: PrismaService,
+  tenantOrgId: string,
+  fn: (tx: PrismaService) => Promise<T>,
+): Promise<T> {
+  const p = prisma as unknown as {
+    withTenantRls?: (
+      orgId: string,
+      fn: (tx: PrismaService) => Promise<T>,
+    ) => Promise<T>;
+  };
+  if (typeof p.withTenantRls === "function") {
+    return p.withTenantRls(tenantOrgId, fn);
+  }
+  return fn(prisma);
+}
+
+/**
+ * Executes a callback inside a system RLS-bypass PostgreSQL transaction when supported,
+ * falling back gracefully to `runInTransaction` / plain execution in unit-test mocks.
+ */
+export async function runWithSystemRlsBypass<T>(
+  prisma: PrismaService,
+  fn: (tx: PrismaService) => Promise<T>,
+): Promise<T> {
+  const p = prisma as unknown as {
+    withSystemRlsBypass?: (fn: (tx: PrismaService) => Promise<T>) => Promise<T>;
+  };
+  if (typeof p.withSystemRlsBypass === "function") {
+    return p.withSystemRlsBypass(fn);
   }
   return fn(prisma);
 }

@@ -115,4 +115,117 @@ describe("PrismaService transaction context", () => {
     expect(txJobFindMany).toHaveBeenCalledTimes(1);
     expect(rows).toEqual([{ id: "tx-job-1" }]);
   });
+
+  it("enforces fail-closed PostgreSQL RLS for standalone queries inside runWithTenantContext even when tenantOrgId is null (C-01)", async () => {
+    const executedSql: string[] = [];
+    const executeRawUnsafe = vi.fn(async (sql: string) => {
+      executedSql.push(sql);
+      return 0;
+    });
+    const executeRaw = vi.fn(
+      async (strings: TemplateStringsArray, ...vals: unknown[]) => {
+        executedSql.push(`${strings.join("?")} [${vals.join(",")}]`);
+        return 0;
+      },
+    );
+    const txCandidateFindMany = vi.fn().mockResolvedValue([]);
+    const txClient = {
+      $executeRaw: executeRaw,
+      $executeRawUnsafe: executeRawUnsafe,
+      candidate: { findMany: txCandidateFindMany },
+    } as unknown as PrismaService;
+
+    vi.spyOn(prisma, "$transaction").mockImplementation((async (
+      callback: (tx: PrismaService) => Promise<unknown>,
+    ) => callback(txClient)) as unknown as PrismaService["$transaction"]);
+
+    // 1. Standalone query inside active tenant context executes inside RLS tx with tenant ID
+    await prisma.runWithTenantContext("org-alpha", () =>
+      prisma.candidate.findMany({ where: { organizationId: "org-alpha" } }),
+    );
+    expect(executeRaw).toHaveBeenLastCalledWith(
+      expect.anything(),
+      "org-alpha",
+      "off",
+    );
+    expect(executeRawUnsafe).toHaveBeenCalledWith(
+      "SET LOCAL ROLE haihire_rls_user;",
+    );
+    expect(txCandidateFindMany).toHaveBeenCalledTimes(1);
+
+    // 2. Standalone query inside null-tenant context still enters fail-closed RLS tx
+    executeRaw.mockClear();
+    executeRawUnsafe.mockClear();
+    await prisma.runWithTenantContext(null, () =>
+      prisma.candidate.findMany({}),
+    );
+    expect(executeRaw).toHaveBeenLastCalledWith(expect.anything(), "", "off");
+    expect(executeRawUnsafe).toHaveBeenCalledWith(
+      "SET LOCAL ROLE haihire_rls_user;",
+    );
+
+    // 3. transaction() inside null-tenant context also applies fail-closed RLS
+    executeRaw.mockClear();
+    executeRawUnsafe.mockClear();
+    await prisma.runWithTenantContext(null, () =>
+      prisma.transaction(async (tx) => tx.candidate.findMany({})),
+    );
+    expect(executeRaw).toHaveBeenLastCalledWith(expect.anything(), "", "off");
+    expect(executeRawUnsafe).toHaveBeenCalledWith(
+      "SET LOCAL ROLE haihire_rls_user;",
+    );
+  });
+
+  it("promotes non-RLS outer transactions on nested withTenantRls and fails closed if raw SQL executor is absent (C-01)", async () => {
+    const executeRaw = vi.fn().mockResolvedValue(0);
+    const executeRawUnsafe = vi.fn().mockResolvedValue(0);
+    const txWithRaw = {
+      $executeRaw: executeRaw,
+      $executeRawUnsafe: executeRawUnsafe,
+      candidate: { findMany: vi.fn().mockResolvedValue([]) },
+    } as unknown as PrismaService;
+
+    const txSpy = vi.spyOn(prisma, "$transaction");
+    txSpy.mockImplementationOnce((async (
+      callback: (tx: PrismaService) => Promise<unknown>,
+    ) => callback(txWithRaw)) as unknown as PrismaService["$transaction"]);
+
+    await prisma.runWithTenantContext(null, () =>
+      prisma.transaction(async () => {
+        await prisma.withTenantRls("org-promoted", async (innerTx) => {
+          expect(innerTx).toBe(txWithRaw);
+          await innerTx.candidate.findMany({});
+          // Switching tenant inside promoted transaction must throw
+          await expect(
+            prisma.withTenantRls("org-other", async () => "bad"),
+          ).rejects.toThrow("Cannot switch tenant RLS context");
+        });
+      }),
+    );
+
+    // Promoted transaction set org-promoted + SET LOCAL ROLE, then reset GUC on exit
+    expect(executeRaw).toHaveBeenCalledWith(
+      expect.anything(),
+      "org-promoted",
+      "off",
+    );
+    expect(executeRaw).toHaveBeenLastCalledWith(expect.anything(), "", "off");
+    expect(executeRawUnsafe).toHaveBeenCalledWith(
+      "SET LOCAL ROLE haihire_rls_user;",
+    );
+
+    // Outer tx lacking $executeRawUnsafe must fail closed instead of ignoring RLS
+    const txWithoutRaw = {
+      candidate: { findMany: vi.fn() },
+    } as unknown as PrismaService;
+    txSpy.mockImplementationOnce((async (
+      callback: (tx: PrismaService) => Promise<unknown>,
+    ) => callback(txWithoutRaw)) as unknown as PrismaService["$transaction"]);
+
+    await expect(
+      prisma.transaction(async () =>
+        prisma.withTenantRls("org-1", async () => "should-not-run"),
+      ),
+    ).rejects.toThrow("Cannot enforce PostgreSQL RLS");
+  });
 });

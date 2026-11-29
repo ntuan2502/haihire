@@ -33,7 +33,12 @@ import {
   AppForbiddenException,
   AppBadRequestException,
 } from "../common/app-exception";
-import { PrismaService, runInTransaction } from "../prisma/prisma.service";
+import {
+  PrismaService,
+  runInTransaction,
+  runWithSystemRlsBypass,
+  runWithTenantRls,
+} from "../prisma/prisma.service";
 import crypto from "node:crypto";
 import { toInstant } from "../common/date.util";
 import { formatInterviewRecord } from "../interviews/constants";
@@ -76,6 +81,7 @@ export class JobsService {
     page?: number;
     limit?: number;
     tenantOrgId?: string | null;
+    includeApplications?: boolean;
   }) {
     const page = filter?.page && filter.page > 0 ? filter.page : 1;
     const limit = filter?.limit && filter.limit > 0 ? filter.limit : 20;
@@ -140,6 +146,8 @@ export class JobsService {
       !userOrgId ||
       targetOrgId !== userOrgId ||
       Boolean(filter?.organizationSlug);
+    const includeApplications =
+      !isPublic && (filter?.includeApplications ?? true);
     const effectiveStatus = isPublic ? "PUBLISHED" : filter?.status;
 
     const parseValues = (value: string) =>
@@ -205,42 +213,83 @@ export class JobsService {
         : { createdAt: sortOrder },
       { id: "asc" },
     ];
-    const total = await this.prisma.job.count({ where });
+    const { total, pagedJobs } = isPublic
+      ? await runWithSystemRlsBypass(this.prisma, async (tx) => {
+          const count = await tx.job.count({ where });
+          const rows = await tx.job.findMany({
+            where,
+            orderBy,
+            skip: sortByApplicants ? undefined : (page - 1) * limit,
+            take: sortByApplicants ? undefined : limit,
+            select: {
+              id: true,
+              title: true,
+              department: true,
+              location: true,
+              postalCode: true,
+              experienceLevel: true,
+              workplace: true,
+              type: true,
+              description: true,
+              applicationDeadline: true,
+              startDate: true,
+              openings: true,
+              salaryRange: true,
+              salaryMin: true,
+              salaryMax: true,
+              salaryCurrency: true,
+              salaryPeriod: true,
+              salaryNegotiable: true,
+              status: true,
+              applicationFormConfig: true,
+              scoringConfig: true,
+              organizationId: true,
+              createdById: true,
+              createdAt: true,
+              updatedAt: true,
+              deletedAt: true,
+            },
+          });
+          return { total: count, pagedJobs: rows };
+        })
+      : {
+          total: await this.prisma.job.count({ where }),
+          pagedJobs: await this.prisma.job.findMany({
+            where,
+            orderBy,
+            skip: sortByApplicants ? undefined : (page - 1) * limit,
+            take: sortByApplicants ? undefined : limit,
+            select: {
+              id: true,
+              title: true,
+              department: true,
+              location: true,
+              postalCode: true,
+              experienceLevel: true,
+              workplace: true,
+              type: true,
+              description: true,
+              applicationDeadline: true,
+              startDate: true,
+              openings: true,
+              salaryRange: true,
+              salaryMin: true,
+              salaryMax: true,
+              salaryCurrency: true,
+              salaryPeriod: true,
+              salaryNegotiable: true,
+              status: true,
+              applicationFormConfig: true,
+              scoringConfig: true,
+              organizationId: true,
+              createdById: true,
+              createdAt: true,
+              updatedAt: true,
+              deletedAt: true,
+            },
+          }),
+        };
     const totalPages = Math.ceil(total / limit);
-    const pagedJobs = await this.prisma.job.findMany({
-      where,
-      orderBy,
-      skip: sortByApplicants ? undefined : (page - 1) * limit,
-      take: sortByApplicants ? undefined : limit,
-      select: {
-        id: true,
-        title: true,
-        department: true,
-        location: true,
-        postalCode: true,
-        experienceLevel: true,
-        workplace: true,
-        type: true,
-        description: true,
-        applicationDeadline: true,
-        startDate: true,
-        openings: true,
-        salaryRange: true,
-        salaryMin: true,
-        salaryMax: true,
-        salaryCurrency: true,
-        salaryPeriod: true,
-        salaryNegotiable: true,
-        status: true,
-        applicationFormConfig: true,
-        scoringConfig: true,
-        organizationId: true,
-        createdById: true,
-        createdAt: true,
-        updatedAt: true,
-        deletedAt: true,
-      },
-    });
 
     if (pagedJobs.length === 0) {
       return { data: [], total, page, limit, totalPages };
@@ -267,7 +316,7 @@ export class JobsService {
 
     // Use SQL GROUP BY aggregation instead of loading all application & candidate rows
     if (
-      !isPublic &&
+      includeApplications &&
       jobIds.length > 0 &&
       typeof this.prisma.application.groupBy === "function"
     ) {
@@ -290,7 +339,7 @@ export class JobsService {
         item.total += count;
         item.byStage[row.stage] = (item.byStage[row.stage] || 0) + count;
       }
-    } else if (!isPublic && jobIds.length > 0) {
+    } else if (includeApplications && jobIds.length > 0) {
       const allApps = await this.prisma.application.findMany({
         where: scopedAppWhere,
         select: {
@@ -389,46 +438,55 @@ export class JobsService {
     tenantOrgId?: string | null,
     isPublic = false,
     fullCandidateAccess = true,
+    includeApplications = true,
   ) {
-    const job = await this.prisma.job.findFirst({
-      where:
-        !isPublic && tenantOrgId ? { id, organizationId: tenantOrgId } : { id },
-      select: {
-        id: true,
-        organizationId: true,
-        title: true,
-        department: true,
-        location: true,
-        postalCode: true,
-        experienceLevel: true,
-        workplace: true,
-        type: true,
-        description: true,
-        applicationDeadline: true,
-        startDate: true,
-        openings: true,
-        salaryRange: true,
-        salaryMin: true,
-        salaryMax: true,
-        salaryCurrency: true,
-        salaryPeriod: true,
-        salaryNegotiable: true,
-        status: true,
-        applicationFormConfig: true,
-        scoringConfig: true,
-        createdById: true,
-        createdAt: true,
-        updatedAt: true,
-        deletedAt: true,
-      },
-    });
+    const queryJob = (client: PrismaService) =>
+      client.job.findFirst({
+        where:
+          !isPublic && tenantOrgId
+            ? { id, organizationId: tenantOrgId }
+            : { id },
+        select: {
+          id: true,
+          organizationId: true,
+          title: true,
+          department: true,
+          location: true,
+          postalCode: true,
+          experienceLevel: true,
+          workplace: true,
+          type: true,
+          description: true,
+          applicationDeadline: true,
+          startDate: true,
+          openings: true,
+          salaryRange: true,
+          salaryMin: true,
+          salaryMax: true,
+          salaryCurrency: true,
+          salaryPeriod: true,
+          salaryNegotiable: true,
+          status: true,
+          applicationFormConfig: true,
+          scoringConfig: true,
+          createdById: true,
+          createdAt: true,
+          updatedAt: true,
+          deletedAt: true,
+        },
+      });
+    const job = isPublic
+      ? await runWithSystemRlsBypass(this.prisma, queryJob)
+      : await queryJob(this.prisma);
 
     if (!job || job.deletedAt) {
       if (!isPublic && tenantOrgId) {
-        const otherOrgJob = await this.prisma.job.findFirst({
-          where: { id, deletedAt: null },
-          select: { id: true, organizationId: true },
-        });
+        const otherOrgJob = await runWithSystemRlsBypass(this.prisma, (tx) =>
+          tx.job.findFirst({
+            where: { id, deletedAt: null },
+            select: { id: true, organizationId: true },
+          }),
+        );
         if (
           otherOrgJob &&
           otherOrgJob.organizationId &&
@@ -502,6 +560,21 @@ export class JobsService {
         ...publicJob,
         applicationFormConfig: normalizeJobApplicationFormConfig(
           job.applicationFormConfig,
+        ),
+        organization,
+        applications: [],
+        applicationsCount: 0,
+      };
+    }
+
+    if (!includeApplications) {
+      return {
+        ...job,
+        applicationFormConfig: normalizeJobApplicationFormConfig(
+          job.applicationFormConfig,
+        ),
+        scoringConfig: normalizeJobScoringConfig(
+          (job as { scoringConfig?: unknown }).scoringConfig,
         ),
         organization,
         applications: [],
@@ -661,69 +734,75 @@ export class JobsService {
       );
     }
 
-    // First try direct lookup by ID if jobSlug is a UUID
-    let matchedJob = await this.prisma.job.findFirst({
-      where: {
-        organizationId: org.id,
-        deletedAt: null,
-        status: { in: ["PUBLISHED", "CLOSED"] },
-        id: jobSlug,
+    const matchedJob = await runWithTenantRls(
+      this.prisma,
+      org.id,
+      async (tx) => {
+        // First try direct lookup by ID if jobSlug is a UUID
+        const directMatch = await tx.job.findFirst({
+          where: {
+            organizationId: org.id,
+            deletedAt: null,
+            status: { in: ["PUBLISHED", "CLOSED"] },
+            id: jobSlug,
+          },
+          select: { id: true },
+        });
+        if (directMatch) return directMatch;
+
+        const activeJobs = await tx.job.findMany({
+          where: {
+            organizationId: org.id,
+            deletedAt: null,
+            status: { in: ["PUBLISHED", "CLOSED"] },
+          },
+          select: {
+            id: true,
+            title: true,
+            status: true,
+            createdAt: true,
+          },
+        });
+
+        const slugify = (str: string) =>
+          str
+            .toLowerCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .replace(/đ/g, "d")
+            .replace(/Đ/g, "D")
+            .replace(/[^a-z0-9]+/g, "-")
+            .replace(/^-+|-+$/g, "");
+
+        const statusRank = (status?: string) =>
+          status === "PUBLISHED" ? 0 : 1;
+        const sortedJobs = [...activeJobs].sort((a, b) => {
+          const rankDiff = statusRank(a.status) - statusRank(b.status);
+          if (rankDiff !== 0) return rankDiff;
+          const aTime = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+          const bTime = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+          return bTime - aTime;
+        });
+
+        return (
+          sortedJobs.find((j) => {
+            const titleSlug = slugify(j.title);
+            const fullSlug = titleSlug
+              ? `${titleSlug}-${j.id.slice(0, 8)}`
+              : j.id;
+            return fullSlug === jobSlug || jobSlug.endsWith(j.id);
+          }) ??
+          sortedJobs.find((j) => {
+            const titleSlug = slugify(j.title);
+            return Boolean(titleSlug && titleSlug === jobSlug);
+          }) ??
+          sortedJobs.find(
+            (j) => jobSlug.length >= 8 && j.id.startsWith(jobSlug),
+          ) ??
+          null
+        );
       },
-      select: { id: true },
-    });
-
-    if (!matchedJob) {
-      const activeJobs = await this.prisma.job.findMany({
-        where: {
-          organizationId: org.id,
-          deletedAt: null,
-          status: { in: ["PUBLISHED", "CLOSED"] },
-        },
-        select: {
-          id: true,
-          title: true,
-          status: true,
-          createdAt: true,
-        },
-      });
-
-      const slugify = (str: string) =>
-        str
-          .toLowerCase()
-          .normalize("NFD")
-          .replace(/[\u0300-\u036f]/g, "")
-          .replace(/đ/g, "d")
-          .replace(/Đ/g, "D")
-          .replace(/[^a-z0-9]+/g, "-")
-          .replace(/^-+|-+$/g, "");
-
-      const statusRank = (status?: string) => (status === "PUBLISHED" ? 0 : 1);
-      const sortedJobs = [...activeJobs].sort((a, b) => {
-        const rankDiff = statusRank(a.status) - statusRank(b.status);
-        if (rankDiff !== 0) return rankDiff;
-        const aTime = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-        const bTime = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-        return bTime - aTime;
-      });
-
-      const found =
-        sortedJobs.find((j) => {
-          const titleSlug = slugify(j.title);
-          const fullSlug = titleSlug
-            ? `${titleSlug}-${j.id.slice(0, 8)}`
-            : j.id;
-          return fullSlug === jobSlug || jobSlug.endsWith(j.id);
-        }) ??
-        sortedJobs.find((j) => {
-          const titleSlug = slugify(j.title);
-          return Boolean(titleSlug && titleSlug === jobSlug);
-        }) ??
-        sortedJobs.find((j) => jobSlug.length >= 8 && j.id.startsWith(jobSlug));
-
-      if (found) {
-        matchedJob = found;
-      }
-    }
+    );
 
     if (!matchedJob) {
       throw new AppNotFoundException(
@@ -1204,10 +1283,12 @@ export class JobsService {
 
     if (!job || job.deletedAt) {
       if (tenantOrgId) {
-        const otherOrgJob = await this.prisma.job.findFirst({
-          where: { id, deletedAt: null },
-          select: { id: true, organizationId: true },
-        });
+        const otherOrgJob = await runWithSystemRlsBypass(this.prisma, (tx) =>
+          tx.job.findFirst({
+            where: { id, deletedAt: null },
+            select: { id: true, organizationId: true },
+          }),
+        );
         if (
           otherOrgJob?.organizationId &&
           otherOrgJob.organizationId !== tenantOrgId

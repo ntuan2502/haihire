@@ -164,11 +164,20 @@ describe("ATS End-to-End Core Lifecycle Flow (E2E Integration)", () => {
     expect(createdCandidate).toBeDefined();
     expect(createdCandidate.name).toBe("Nguyen Van A");
 
-    const createdApp = await applicationsService.create({
-      candidateId: createdCandidate.id,
-      jobId: createdJob.id,
-      notes: "Direct application via portal",
-    });
+    const createdApp = await applicationsService.create(
+      {
+        candidateId: createdCandidate.id,
+        jobId: createdJob.id,
+        notes: "Direct application via portal",
+      },
+      undefined,
+      {
+        id: loginResult.user.id,
+        role: loginResult.user.role,
+        organizationId: loginResult.user.organizationId,
+        isOwner: true,
+      },
+    );
     expect(createdApp).toBeDefined();
     expect(createdApp.stage).toBe("APPLIED");
     expect(dbState.applications.length).toBe(1);

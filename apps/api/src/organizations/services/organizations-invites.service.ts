@@ -1,6 +1,10 @@
 import { Inject, Injectable, Optional } from "@nestjs/common";
 import crypto from "node:crypto";
-import { PrismaService, runInTransaction } from "../../prisma/prisma.service";
+import {
+  PrismaService,
+  runInTransaction,
+  runWithSystemRlsBypass,
+} from "../../prisma/prisma.service";
 import { PermissionResolverService } from "../../auth/permission-resolver.service";
 import { JoinOrgDto } from "../dto/join-org.dto";
 import { toTimestamp, toInstant } from "../../common/date.util";
@@ -207,12 +211,23 @@ export class OrganizationsInvitesService {
       !orgId &&
       typeof prismaPartial.organizationMember?.findFirst === "function"
     ) {
-      const firstMembership = await this.prisma.organizationMember.findFirst({
-        where: { userId: user.id },
-        orderBy: getPreferredMembershipOrderBy(),
-        select: { organizationId: true, role: true },
-      });
-      if (firstMembership?.organizationId) {
+      const firstMembership = await runWithSystemRlsBypass(this.prisma, (tx) =>
+        tx.organizationMember.findFirst({
+          where: { userId: user.id, organization: { deletedAt: null } },
+          orderBy: getPreferredMembershipOrderBy(),
+          select: {
+            organizationId: true,
+            role: true,
+            organization: { select: { deletedAt: true } },
+          },
+        }),
+      );
+      const memberOrg = (
+        firstMembership as {
+          organization?: { deletedAt?: Date | string | null } | null;
+        } | null
+      )?.organization;
+      if (firstMembership?.organizationId && !memberOrg?.deletedAt) {
         orgId = firstMembership.organizationId;
         fallbackMembershipRole = firstMembership.role;
       }
@@ -1051,142 +1066,143 @@ export class OrganizationsInvitesService {
   }
 
   async getPublicInvite(token: string, currentUserId?: string | null) {
-    const link = await this.prisma.inviteLink.findFirst({
-      where: { token },
-      select: {
-        id: true,
-        token: true,
-        role: true,
-        invitedEmail: true,
-        expiresAt: true,
-        maxUses: true,
-        usesCount: true,
-        status: true,
-        organizationId: true,
-        createdById: true,
-      },
-    });
+    return runWithSystemRlsBypass(this.prisma, async (tx) => {
+      const link = await tx.inviteLink.findFirst({
+        where: { token },
+        select: {
+          id: true,
+          token: true,
+          role: true,
+          invitedEmail: true,
+          expiresAt: true,
+          maxUses: true,
+          usesCount: true,
+          status: true,
+          organizationId: true,
+          createdById: true,
+        },
+      });
 
-    if (!link) {
-      return {
-        valid: false,
-        code: APP_ERROR_CODES.ORG_INVITE_INVALID,
-        message: "Invite link not found or invalid",
-      };
-    }
+      if (!link) {
+        return {
+          valid: false,
+          code: APP_ERROR_CODES.ORG_INVITE_INVALID,
+          message: "Invite link not found or invalid",
+        };
+      }
 
-    if (link.status === "REVOKED") {
-      return {
-        valid: false,
-        code: APP_ERROR_CODES.ORG_INVITE_REVOKED,
-        message: "This invitation link has been revoked by an administrator",
-        link,
-      };
-    }
+      if (link.status === "REVOKED") {
+        return {
+          valid: false,
+          code: APP_ERROR_CODES.ORG_INVITE_REVOKED,
+          message: "This invitation link has been revoked by an administrator",
+          link,
+        };
+      }
 
-    if (link.expiresAt && toTimestamp(link.expiresAt) < Date.now()) {
-      return {
-        valid: false,
-        code: APP_ERROR_CODES.ORG_INVITE_EXPIRED,
-        message: "This invitation link has expired",
-        link,
-      };
-    }
+      if (link.expiresAt && toTimestamp(link.expiresAt) < Date.now()) {
+        return {
+          valid: false,
+          code: APP_ERROR_CODES.ORG_INVITE_EXPIRED,
+          message: "This invitation link has expired",
+          link,
+        };
+      }
 
-    if (link.maxUses !== null && link.usesCount >= link.maxUses) {
-      return {
-        valid: false,
-        code: APP_ERROR_CODES.ORG_INVITE_MAX_USES_REACHED,
-        message: "This invitation link has reached its maximum allowed uses",
-        link,
-      };
-    }
+      if (link.maxUses !== null && link.usesCount >= link.maxUses) {
+        return {
+          valid: false,
+          code: APP_ERROR_CODES.ORG_INVITE_MAX_USES_REACHED,
+          message: "This invitation link has reached its maximum allowed uses",
+          link,
+        };
+      }
 
-    const org = await this.prisma.organization.findFirst({
-      where: { id: link.organizationId, deletedAt: null },
-      select: {
-        id: true,
-        name: true,
-        slug: true,
-        ownerId: true,
-        logoObjectKey: true,
-        logoUpdatedAt: true,
-        nameDisplayOrder: true,
-      },
-    });
-    if (!org) {
-      return {
-        valid: false,
-        code: APP_ERROR_CODES.ORG_NOT_FOUND,
-        message: "Organization not found",
-      };
-    }
-    const orgOrder: NameDisplayOrder =
-      org?.nameDisplayOrder === "LAST_FIRST" ? "LAST_FIRST" : "FIRST_LAST";
+      const org = await tx.organization.findFirst({
+        where: { id: link.organizationId, deletedAt: null },
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          ownerId: true,
+          logoObjectKey: true,
+          logoUpdatedAt: true,
+          nameDisplayOrder: true,
+        },
+      });
+      if (!org) {
+        return {
+          valid: false,
+          code: APP_ERROR_CODES.ORG_NOT_FOUND,
+          message: "Organization not found",
+        };
+      }
+      const orgOrder: NameDisplayOrder =
+        org?.nameDisplayOrder === "LAST_FIRST" ? "LAST_FIRST" : "FIRST_LAST";
 
-    let createdByName = "Team Member";
-    if (link.createdById) {
-      const creatorId = link.createdById as string;
-      const isOrgOwner = Boolean(org?.ownerId && org.ownerId === creatorId);
-      const isOrgMember =
-        isOrgOwner ||
-        typeof this.prisma.organizationMember?.findFirst !== "function"
-          ? true
-          : Boolean(
-              await this.prisma.organizationMember.findFirst({
-                where: {
-                  organizationId: link.organizationId,
-                  userId: creatorId,
-                },
-                select: { id: true },
-              }),
-            );
-      if (isOrgMember) {
-        const creator = await this.prisma.user.findFirst({
-          where: { id: creatorId },
-          select: { id: true, firstName: true, lastName: true },
-        });
-        const resolved = formatUserDisplayName(creator, orgOrder);
-        if (resolved) {
-          createdByName = resolved;
+      let createdByName = "Team Member";
+      if (link.createdById) {
+        const creatorId = link.createdById as string;
+        const isOrgOwner = Boolean(org?.ownerId && org.ownerId === creatorId);
+        const isOrgMember =
+          isOrgOwner || typeof tx.organizationMember?.findFirst !== "function"
+            ? true
+            : Boolean(
+                await tx.organizationMember.findFirst({
+                  where: {
+                    organizationId: link.organizationId,
+                    userId: creatorId,
+                  },
+                  select: { id: true },
+                }),
+              );
+        if (isOrgMember) {
+          const creator = await tx.user.findFirst({
+            where: { id: creatorId },
+            select: { id: true, firstName: true, lastName: true },
+          });
+          const resolved = formatUserDisplayName(creator, orgOrder);
+          if (resolved) {
+            createdByName = resolved;
+          }
         }
       }
-    }
 
-    const isEmailRestricted = Boolean(link.invitedEmail);
-    const maskedInvitedEmail = link.invitedEmail
-      ? maskEmail(link.invitedEmail)
-      : null;
-    let emailMismatch = false;
-    if (isEmailRestricted && link.invitedEmail && currentUserId) {
-      const currentUser = await this.prisma.user.findFirst({
-        where: { id: currentUserId },
-        select: { email: true },
-      });
-      const callerEmail = currentUser?.email?.trim().toLowerCase();
-      emailMismatch = Boolean(
-        !callerEmail || callerEmail !== link.invitedEmail.toLowerCase(),
-      );
-    }
+      const isEmailRestricted = Boolean(link.invitedEmail);
+      const maskedInvitedEmail = link.invitedEmail
+        ? maskEmail(link.invitedEmail)
+        : null;
+      let emailMismatch = false;
+      if (isEmailRestricted && link.invitedEmail && currentUserId) {
+        const currentUser = await tx.user.findFirst({
+          where: { id: currentUserId },
+          select: { email: true },
+        });
+        const callerEmail = currentUser?.email?.trim().toLowerCase();
+        emailMismatch = Boolean(
+          !callerEmail || callerEmail !== link.invitedEmail.toLowerCase(),
+        );
+      }
 
-    return {
-      valid: true,
-      token: link.token,
-      role: link.role,
-      organization: {
-        id: link.organizationId,
-        name: org?.name || "Organization",
-        slug: org?.slug || "org",
-        logoUrl: org ? buildOrganizationLogoUrl(org) : null,
-      },
-      createdByName,
-      expiresAt: link.expiresAt
-        ? new Date(toTimestamp(link.expiresAt)).toISOString()
-        : null,
-      isEmailRestricted,
-      maskedInvitedEmail,
-      emailMismatch,
-    };
+      return {
+        valid: true,
+        token: link.token,
+        role: link.role,
+        organization: {
+          id: link.organizationId,
+          name: org?.name || "Organization",
+          slug: org?.slug || "org",
+          logoUrl: org ? buildOrganizationLogoUrl(org) : null,
+        },
+        createdByName,
+        expiresAt: link.expiresAt
+          ? new Date(toTimestamp(link.expiresAt)).toISOString()
+          : null,
+        isEmailRestricted,
+        maskedInvitedEmail,
+        emailMismatch,
+      };
+    });
   }
 
   private runCrossOrgInviteTx<T>(

@@ -63,11 +63,11 @@ describe("Tenant Isolation & Cross-Tenant Security Verification", () => {
       AppForbiddenException,
     );
     expect(memberships).toHaveBeenCalledWith({
-      where: { userId: "usr-alpha" },
+      where: { userId: "usr-alpha", organization: { deletedAt: null } },
       select: {
         organizationId: true,
         role: true,
-        organization: { select: { id: true, ownerId: true } },
+        organization: { select: { id: true, ownerId: true, deletedAt: true } },
       },
     });
   });
@@ -95,11 +95,11 @@ describe("Tenant Isolation & Cross-Tenant Security Verification", () => {
     ]);
     expect(await guard.canActivate(context("org-beta"))).toBe(true);
     expect(prisma.organizationMember.findMany).toHaveBeenCalledWith({
-      where: { userId: "usr-alpha" },
+      where: { userId: "usr-alpha", organization: { deletedAt: null } },
       select: {
         organizationId: true,
         role: true,
-        organization: { select: { id: true, ownerId: true } },
+        organization: { select: { id: true, ownerId: true, deletedAt: true } },
       },
     });
   });
@@ -149,5 +149,38 @@ describe("Tenant Isolation & Cross-Tenant Security Verification", () => {
       candidates.listPaginated("org-beta", undefined, "org-alpha"),
     ).rejects.toThrow(AppForbiddenException);
     expect(query).not.toHaveBeenCalled();
+  });
+
+  it("rejects access to a soft-deleted organization even when the user retains an OrganizationMember record (C-02)", async () => {
+    const orgMock = createMockPrismaService({
+      organization: [
+        { id: "org-alpha", ownerId: "usr-alpha", deletedAt: null },
+        {
+          id: "org-deleted",
+          ownerId: "other-owner",
+          deletedAt: new Date("2026-11-20T00:00:00Z"),
+        },
+      ],
+      organizationMember: [
+        {
+          id: "m-alpha",
+          userId: "usr-alpha",
+          organizationId: "org-alpha",
+          role: "ADMIN",
+        },
+        {
+          id: "m-deleted",
+          userId: "usr-alpha",
+          organizationId: "org-deleted",
+          role: "ADMIN",
+        },
+      ],
+    });
+    const orgGuard = new TenantGuard(orgMock as unknown as PrismaService);
+
+    await expect(orgGuard.canActivate(context("org-deleted"))).rejects.toThrow(
+      AppForbiddenException,
+    );
+    expect(await orgGuard.canActivate(context("org-alpha"))).toBe(true);
   });
 });

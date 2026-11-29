@@ -1,6 +1,10 @@
 import { Inject, Injectable, Optional } from "@nestjs/common";
 import crypto from "node:crypto";
-import { PrismaService, runInTransaction } from "../../prisma/prisma.service";
+import {
+  PrismaService,
+  runInTransaction,
+  runWithSystemRlsBypass,
+} from "../../prisma/prisma.service";
 import { EventsService } from "../../events/events.service";
 import { toInstant, toTimestamp } from "../../common/date.util";
 import {
@@ -91,46 +95,71 @@ export class OrganizationsMembersService {
     if (activeOrgId) {
       return { orgId: activeOrgId };
     }
-    if (typeof client.organizationMember?.findFirst === "function") {
-      const userMember = await client.organizationMember.findFirst({
-        where: { userId },
-        orderBy: getPreferredMembershipOrderBy(),
-        select: { organizationId: true, role: true },
-      });
-      if (userMember?.organizationId) {
-        return {
-          orgId: userMember.organizationId,
-          legacyRole: userMember.role,
-        };
+    return runWithSystemRlsBypass(client as PrismaService, async (tx) => {
+      if (typeof tx.organizationMember?.findFirst === "function") {
+        const userMember = await tx.organizationMember.findFirst({
+          where: { userId, organization: { deletedAt: null } },
+          orderBy: getPreferredMembershipOrderBy(),
+          select: {
+            organizationId: true,
+            role: true,
+            organization: { select: { deletedAt: true } },
+          },
+        });
+        const memberOrg = (
+          userMember as {
+            organization?: { deletedAt?: Date | string | null } | null;
+          } | null
+        )?.organization;
+        if (userMember?.organizationId && !memberOrg?.deletedAt) {
+          return {
+            orgId: userMember.organizationId,
+            legacyRole: userMember.role,
+          };
+        }
       }
-    }
-    if (typeof client.organization?.findFirst === "function") {
-      const ownedOrg = await client.organization.findFirst({
-        where: { ownerId: userId, deletedAt: null },
-        orderBy: getPreferredOwnedOrgOrderBy(),
-        select: { id: true },
-      });
-      if (ownedOrg?.id) {
-        return { orgId: ownedOrg.id, legacyRole: "ADMIN" };
+      if (typeof tx.organization?.findFirst === "function") {
+        const ownedOrg = await tx.organization.findFirst({
+          where: { ownerId: userId, deletedAt: null },
+          orderBy: getPreferredOwnedOrgOrderBy(),
+          select: { id: true },
+        });
+        if (ownedOrg?.id) {
+          return { orgId: ownedOrg.id, legacyRole: "ADMIN" };
+        }
       }
-    }
-    return { orgId: null };
+      return { orgId: null };
+    });
   }
 
   async getMembers(userId: string, activeOrgId?: string | null) {
     let currentOrgId = activeOrgId || null;
     if (!currentOrgId) {
-      const userMember = await this.prisma.organizationMember.findFirst({
-        where: { userId },
-        orderBy: getPreferredMembershipOrderBy(),
-        select: { organizationId: true },
+      currentOrgId = await runWithSystemRlsBypass(this.prisma, async (tx) => {
+        const userMember = await tx.organizationMember.findFirst({
+          where: { userId, organization: { deletedAt: null } },
+          orderBy: getPreferredMembershipOrderBy(),
+          select: {
+            organizationId: true,
+            organization: { select: { deletedAt: true } },
+          },
+        });
+        const memberOrg = (
+          userMember as {
+            organization?: { deletedAt?: Date | string | null } | null;
+          } | null
+        )?.organization;
+        const ownedOrg = await tx.organization.findFirst({
+          where: { ownerId: userId, deletedAt: null },
+          orderBy: getPreferredOwnedOrgOrderBy(),
+          select: { id: true },
+        });
+        return (
+          (!memberOrg?.deletedAt ? userMember?.organizationId : undefined) ||
+          ownedOrg?.id ||
+          null
+        );
       });
-      const ownedOrg = await this.prisma.organization.findFirst({
-        where: { ownerId: userId, deletedAt: null },
-        orderBy: getPreferredOwnedOrgOrderBy(),
-        select: { id: true },
-      });
-      currentOrgId = userMember?.organizationId || ownedOrg?.id || null;
     }
 
     if (!currentOrgId) {

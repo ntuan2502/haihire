@@ -246,6 +246,14 @@ describe("ApplicationsService - Multi-Tenant Candidate & Application Management"
       { id: "org-1", name: "Org 1", slug: "org-1" },
       { id: "org-2", name: "Org 2", slug: "org-2" },
     ]);
+    const memberTable = createMockTable([
+      {
+        id: "member-rec-1",
+        organizationId: "org-1",
+        userId: "rec-1",
+        role: "RECRUITER",
+      },
+    ]);
 
     mockPrismaService = createMockPrismaService({
       job: jobTable,
@@ -255,6 +263,7 @@ describe("ApplicationsService - Multi-Tenant Candidate & Application Management"
       interview: interviewTable,
       trackingLink: trackingLinkTable,
       organization: orgTable,
+      organizationMember: memberTable,
     });
     mockActivitiesService = {
       createActivity: vi.fn().mockResolvedValue({}),

@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   pushMetrics,
   pushFailureMetric,
+  parseThresholdDays,
+  createConfiguredMinioClient,
   type CleanupReport,
 } from "../cleanup-orphan-minio.ts";
 
@@ -223,5 +225,53 @@ describe("MinIO Orphan Cleanup Pushgateway Metrics", () => {
       }),
     );
     expect(capturedBody).toContain("minio_orphan_cleanup_success 0");
+  });
+
+  it("Test 8: parseThresholdDays validates integer flags strictly without NaN bypass (C-04)", () => {
+    expect(parseThresholdDays(["node", "script.mjs"])).toBe(30);
+    expect(
+      parseThresholdDays(["node", "script.mjs", "--threshold-days=14"]),
+    ).toBe(14);
+    expect(
+      parseThresholdDays(["node", "script.mjs", "--threshold-days=0"]),
+    ).toBe(0);
+
+    for (const badFlag of [
+      "--threshold-days=abc",
+      "--threshold-days=-5",
+      "--threshold-days=7.5",
+      "--threshold-days=",
+      "--threshold-days",
+    ]) {
+      expect(() =>
+        parseThresholdDays(["node", "script.mjs", badFlag]),
+      ).toThrow();
+    }
+  });
+
+  it("Test 9: createConfiguredMinioClient requires explicit MINIO credentials and valid port without hardcoded secrets (C-04)", () => {
+    expect(() =>
+      createConfiguredMinioClient({
+        MINIO_ENDPOINT: "minio",
+        MINIO_PORT: "9000",
+      }),
+    ).toThrow(/MINIO_ACCESS_KEY and MINIO_SECRET_KEY/);
+
+    expect(() =>
+      createConfiguredMinioClient({
+        MINIO_ACCESS_KEY: "key",
+        MINIO_SECRET_KEY: "secret",
+        MINIO_PORT: "not-a-port",
+      }),
+    ).toThrow(/Invalid MINIO_PORT/);
+
+    const client = createConfiguredMinioClient({
+      MINIO_ENDPOINT: "minio",
+      MINIO_PORT: "9000",
+      MINIO_USE_SSL: "false",
+      MINIO_ACCESS_KEY: "explicit-key",
+      MINIO_SECRET_KEY: "explicit-secret",
+    });
+    expect(client).toBeDefined();
   });
 });

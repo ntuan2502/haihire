@@ -440,11 +440,64 @@ interface MatchContext {
 }
 
 const RELATION_TARGET_MODEL: Record<string, Record<string, string>> = {
+  organization: {
+    owner: "user",
+    jobs: "job",
+    candidates: "candidate",
+    applications: "application",
+    interviews: "interview",
+    trackingClicks: "trackingClick",
+    inviteLinks: "inviteLink",
+    inviteLinkUsages: "inviteLinkUsage",
+    members: "organizationMember",
+    emailLogs: "emailLog",
+    documents: "candidateDocument",
+    trackingLinks: "trackingLink",
+    rolePermissions: "organizationRolePermission",
+    auditLogs: "organizationAuditLog",
+    applicationNotes: "applicationNote",
+    candidateNotes: "candidateNote",
+    pipelineStages: "pipelineStage",
+    storedFiles: "storedFile",
+    notifications: "notification",
+  },
+  user: {
+    ownedOrganizations: "organization",
+    memberships: "organizationMember",
+    jobs: "job",
+    inviteLinks: "inviteLink",
+    inviteLinkUsages: "inviteLinkUsage",
+    trackingLinks: "trackingLink",
+    assignedInterviews: "interview",
+    sessions: "userSession",
+    securityLogs: "userSecurityLog",
+    notifications: "notification",
+  },
+  organizationMember: {
+    organization: "organization",
+    user: "user",
+  },
+  organizationRolePermission: {
+    organization: "organization",
+  },
+  inviteLink: {
+    organization: "organization",
+    createdBy: "user",
+    usages: "inviteLinkUsage",
+  },
+  inviteLinkUsage: {
+    inviteLink: "inviteLink",
+    organization: "organization",
+    user: "user",
+  },
   candidate: {
     applications: "application",
     documents: "candidateDocument",
     candidateNotes: "candidateNote",
     organization: "organization",
+    emailLogs: "emailLog",
+    activityLogs: "activityLog",
+    resumeFile: "storedFile",
   },
   application: {
     candidate: "candidate",
@@ -452,16 +505,102 @@ const RELATION_TARGET_MODEL: Record<string, Record<string, string>> = {
     interviews: "interview",
     applicationNotes: "applicationNote",
     organization: "organization",
+    pipelineStage: "pipelineStage",
+    trackingLink: "trackingLink",
+    emailLogs: "emailLog",
+    activityLogs: "activityLog",
+    aiEvaluation: "applicationAiEvaluation",
+    resumeFile: "storedFile",
   },
   job: {
     applications: "application",
     organization: "organization",
+    createdBy: "user",
+    pipelineStages: "pipelineStage",
+    trackingLinks: "trackingLink",
   },
   interview: {
     application: "application",
     organization: "organization",
+    interviewerUser: "user",
+  },
+  trackingLink: {
+    organization: "organization",
+    job: "job",
+    createdBy: "user",
+    applications: "application",
+    clicks: "trackingClick",
+  },
+  trackingClick: {
+    organization: "organization",
+    trackingLink: "trackingLink",
+  },
+  candidateDocument: {
+    candidate: "candidate",
+    organization: "organization",
+    storedFile: "storedFile",
+  },
+  applicationNote: {
+    application: "application",
+    organization: "organization",
+  },
+  candidateNote: {
+    candidate: "candidate",
+    organization: "organization",
+  },
+  pipelineStage: {
+    organization: "organization",
+    job: "job",
+    applications: "application",
+  },
+  notification: {
+    organization: "organization",
+    user: "user",
+  },
+  userSession: {
+    user: "user",
+  },
+  emailLog: {
+    organization: "organization",
+    candidate: "candidate",
+    application: "application",
+    template: "emailTemplate",
   },
 };
+
+function matchStringFilter(
+  raw: unknown,
+  targetRaw: unknown,
+  insensitive: boolean,
+  op: "contains" | "startsWith" | "endsWith",
+): boolean {
+  if (typeof raw !== "string" && typeof raw !== "number") return false;
+  const haystack = insensitive ? String(raw).toLowerCase() : String(raw);
+  const needle = insensitive
+    ? String(targetRaw ?? "").toLowerCase()
+    : String(targetRaw ?? "");
+  if (op === "contains") return haystack.includes(needle);
+  if (op === "startsWith") return haystack.startsWith(needle);
+  return haystack.endsWith(needle);
+}
+
+function toComparableNumber(raw: unknown): number | null {
+  if (raw === null || raw === undefined) return null;
+  if (raw instanceof Date) {
+    const ms = raw.getTime();
+    return Number.isFinite(ms) ? ms : null;
+  }
+  if (typeof raw === "number") return Number.isFinite(raw) ? raw : null;
+  if (typeof raw === "string") {
+    const trimmed = raw.trim();
+    if (!trimmed) return null;
+    const num = Number(trimmed);
+    if (Number.isFinite(num)) return num;
+    const ts = Date.parse(trimmed);
+    return Number.isNaN(ts) ? null : ts;
+  }
+  return null;
+}
 
 const tableRelationMeta = new WeakMap<
   object,
@@ -549,7 +688,13 @@ export function matchPrismaWhere<T extends MockRecord>(
                 resolveRelation: context.resolveRelation,
               }
             : undefined;
-          if (Array.isArray(itemVal)) {
+          const hasQuantifier =
+            "some" in objVal || "every" in objVal || "none" in objVal;
+          if (hasQuantifier) {
+            if (!Array.isArray(itemVal)) {
+              if ("some" in objVal || "every" in objVal) return false;
+              continue;
+            }
             if (
               "some" in objVal &&
               !itemVal.some((child) =>
@@ -580,8 +725,8 @@ export function matchPrismaWhere<T extends MockRecord>(
             if (objVal.is === null) {
               if (itemVal !== null && itemVal !== undefined) return false;
             } else if (
-              itemVal !== undefined &&
-              (itemVal === null ||
+              itemVal === null ||
+              (itemVal !== undefined &&
                 !matchPrismaWhere(itemVal as MockRecord, objVal.is, childCtx))
             ) {
               return false;
@@ -612,45 +757,74 @@ export function matchPrismaWhere<T extends MockRecord>(
           continue;
         }
       }
-      if ("in" in val && (!Array.isArray(val.in) || !val.in.includes(itemVal)))
-        return false;
-      if (
-        "notIn" in val &&
-        Array.isArray(val.notIn) &&
-        val.notIn.includes(itemVal)
-      )
-        return false;
-      if ("equals" in val && itemVal !== val.equals) return false;
-      if (
-        "not" in val &&
-        (val.not === null
-          ? itemVal === null || itemVal === undefined
-          : itemVal === val.not)
-      )
-        return false;
       const v = val as Record<string, unknown>;
-      if ("contains" in v) {
-        const str = String(itemVal ?? "");
-        const target = String(v.contains ?? "");
-        if (v.mode === "insensitive") {
-          if (!str.toLowerCase().includes(target.toLowerCase())) return false;
-        } else {
-          if (!str.includes(target)) return false;
+      if ("in" in v && (!Array.isArray(v.in) || !v.in.includes(itemVal)))
+        return false;
+      if ("notIn" in v && Array.isArray(v.notIn) && v.notIn.includes(itemVal))
+        return false;
+      if ("equals" in v) {
+        if (v.equals === null) {
+          if (itemVal !== null && itemVal !== undefined) return false;
+        } else if (itemVal instanceof Date && v.equals instanceof Date) {
+          if (itemVal.getTime() !== v.equals.getTime()) return false;
+        } else if (itemVal !== v.equals) {
+          return false;
         }
       }
-      const toNumeric = (raw: unknown, ref: unknown) => {
-        if (ref instanceof Date && typeof raw === "string") {
-          const parsed = Date.parse(raw);
-          if (!Number.isNaN(parsed)) return parsed;
+      if ("not" in v) {
+        if (v.not === null) {
+          if (itemVal === null || itemVal === undefined) return false;
+        } else if (typeof v.not === "object" && !(v.not instanceof Date)) {
+          if (matchPrismaWhere({ __val: itemVal }, { __val: v.not })) {
+            return false;
+          }
+        } else if (v.not instanceof Date) {
+          if (itemVal instanceof Date && itemVal.getTime() === v.not.getTime())
+            return false;
+        } else if (itemVal === v.not) {
+          return false;
         }
-        return Number(raw);
-      };
-      if ("gte" in v && !(toNumeric(itemVal, v.gte) >= Number(v.gte)))
+      }
+      const insensitive = v.mode === "insensitive";
+      if (
+        "contains" in v &&
+        !matchStringFilter(itemVal, v.contains, insensitive, "contains")
+      ) {
         return false;
-      if ("lte" in v && !(toNumeric(itemVal, v.lte) <= Number(v.lte)))
+      }
+      if (
+        "startsWith" in v &&
+        !matchStringFilter(itemVal, v.startsWith, insensitive, "startsWith")
+      ) {
         return false;
-      if ("gt" in v && !(toNumeric(itemVal, v.gt) > Number(v.gt))) return false;
-      if ("lt" in v && !(toNumeric(itemVal, v.lt) < Number(v.lt))) return false;
+      }
+      if (
+        "endsWith" in v &&
+        !matchStringFilter(itemVal, v.endsWith, insensitive, "endsWith")
+      ) {
+        return false;
+      }
+      const hasRange = "gte" in v || "lte" in v || "gt" in v || "lt" in v;
+      if (hasRange) {
+        const lhs = toComparableNumber(itemVal);
+        if (lhs === null) return false;
+        if ("gte" in v) {
+          const rhs = toComparableNumber(v.gte);
+          if (rhs === null || !(lhs >= rhs)) return false;
+        }
+        if ("lte" in v) {
+          const rhs = toComparableNumber(v.lte);
+          if (rhs === null || !(lhs <= rhs)) return false;
+        }
+        if ("gt" in v) {
+          const rhs = toComparableNumber(v.gt);
+          if (rhs === null || !(lhs > rhs)) return false;
+        }
+        if ("lt" in v) {
+          const rhs = toComparableNumber(v.lt);
+          if (rhs === null || !(lhs < rhs)) return false;
+        }
+      }
       continue;
     }
     if (itemVal instanceof Date && val instanceof Date) {
@@ -1062,88 +1236,301 @@ export function createMockPrismaService(
     return dynamicTables[lower];
   };
 
+  const relationSpecs: Record<
+    string,
+    Record<
+      string,
+      { kind: "one" | "many"; table: string; fk: string; ref?: string }
+    >
+  > = {
+    organization: {
+      owner: { kind: "one", table: "user", fk: "ownerId" },
+      jobs: { kind: "many", table: "job", fk: "organizationId" },
+      candidates: { kind: "many", table: "candidate", fk: "organizationId" },
+      applications: {
+        kind: "many",
+        table: "application",
+        fk: "organizationId",
+      },
+      interviews: { kind: "many", table: "interview", fk: "organizationId" },
+      trackingClicks: {
+        kind: "many",
+        table: "trackingClick",
+        fk: "organizationId",
+      },
+      inviteLinks: { kind: "many", table: "inviteLink", fk: "organizationId" },
+      inviteLinkUsages: {
+        kind: "many",
+        table: "inviteLinkUsage",
+        fk: "organizationId",
+      },
+      members: {
+        kind: "many",
+        table: "organizationMember",
+        fk: "organizationId",
+      },
+      documents: {
+        kind: "many",
+        table: "candidateDocument",
+        fk: "organizationId",
+      },
+      trackingLinks: {
+        kind: "many",
+        table: "trackingLink",
+        fk: "organizationId",
+      },
+      rolePermissions: {
+        kind: "many",
+        table: "organizationRolePermission",
+        fk: "organizationId",
+      },
+      auditLogs: {
+        kind: "many",
+        table: "organizationAuditLog",
+        fk: "organizationId",
+      },
+      applicationNotes: {
+        kind: "many",
+        table: "applicationNote",
+        fk: "organizationId",
+      },
+      candidateNotes: {
+        kind: "many",
+        table: "candidateNote",
+        fk: "organizationId",
+      },
+      pipelineStages: {
+        kind: "many",
+        table: "pipelineStage",
+        fk: "organizationId",
+      },
+      storedFiles: { kind: "many", table: "storedFile", fk: "organizationId" },
+      notifications: {
+        kind: "many",
+        table: "notification",
+        fk: "organizationId",
+      },
+      emailLogs: { kind: "many", table: "emailLog", fk: "organizationId" },
+    },
+    user: {
+      ownedOrganizations: {
+        kind: "many",
+        table: "organization",
+        fk: "ownerId",
+      },
+      memberships: { kind: "many", table: "organizationMember", fk: "userId" },
+      jobs: { kind: "many", table: "job", fk: "createdById" },
+      inviteLinks: { kind: "many", table: "inviteLink", fk: "createdById" },
+      inviteLinkUsages: {
+        kind: "many",
+        table: "inviteLinkUsage",
+        fk: "userId",
+      },
+      trackingLinks: { kind: "many", table: "trackingLink", fk: "createdById" },
+      assignedInterviews: {
+        kind: "many",
+        table: "interview",
+        fk: "interviewerId",
+      },
+      sessions: { kind: "many", table: "userSession", fk: "userId" },
+      securityLogs: { kind: "many", table: "userSecurityLog", fk: "userId" },
+      notifications: { kind: "many", table: "notification", fk: "userId" },
+    },
+    organizationMember: {
+      organization: {
+        kind: "one",
+        table: "organization",
+        fk: "organizationId",
+      },
+      user: { kind: "one", table: "user", fk: "userId" },
+    },
+    organizationRolePermission: {
+      organization: {
+        kind: "one",
+        table: "organization",
+        fk: "organizationId",
+      },
+    },
+    inviteLink: {
+      organization: {
+        kind: "one",
+        table: "organization",
+        fk: "organizationId",
+      },
+      createdBy: { kind: "one", table: "user", fk: "createdById" },
+      usages: { kind: "many", table: "inviteLinkUsage", fk: "inviteLinkId" },
+    },
+    inviteLinkUsage: {
+      inviteLink: { kind: "one", table: "inviteLink", fk: "inviteLinkId" },
+      organization: {
+        kind: "one",
+        table: "organization",
+        fk: "organizationId",
+      },
+      user: { kind: "one", table: "user", fk: "userId" },
+    },
+    candidate: {
+      applications: { kind: "many", table: "application", fk: "candidateId" },
+      documents: {
+        kind: "many",
+        table: "candidateDocument",
+        fk: "candidateId",
+      },
+      candidateNotes: {
+        kind: "many",
+        table: "candidateNote",
+        fk: "candidateId",
+      },
+      organization: {
+        kind: "one",
+        table: "organization",
+        fk: "organizationId",
+      },
+      emailLogs: { kind: "many", table: "emailLog", fk: "candidateId" },
+      activityLogs: { kind: "many", table: "activityLog", fk: "candidateId" },
+      resumeFile: { kind: "one", table: "storedFile", fk: "resumeFileId" },
+    },
+    application: {
+      job: { kind: "one", table: "job", fk: "jobId" },
+      candidate: { kind: "one", table: "candidate", fk: "candidateId" },
+      interviews: { kind: "many", table: "interview", fk: "applicationId" },
+      applicationNotes: {
+        kind: "many",
+        table: "applicationNote",
+        fk: "applicationId",
+      },
+      organization: {
+        kind: "one",
+        table: "organization",
+        fk: "organizationId",
+      },
+      pipelineStage: { kind: "one", table: "pipelineStage", fk: "stageId" },
+      trackingLink: {
+        kind: "one",
+        table: "trackingLink",
+        fk: "trackingLinkId",
+      },
+      emailLogs: { kind: "many", table: "emailLog", fk: "applicationId" },
+      activityLogs: { kind: "many", table: "activityLog", fk: "applicationId" },
+      resumeFile: { kind: "one", table: "storedFile", fk: "resumeFileId" },
+    },
+    job: {
+      applications: { kind: "many", table: "application", fk: "jobId" },
+      organization: {
+        kind: "one",
+        table: "organization",
+        fk: "organizationId",
+      },
+      createdBy: { kind: "one", table: "user", fk: "createdById" },
+      pipelineStages: { kind: "many", table: "pipelineStage", fk: "jobId" },
+      trackingLinks: { kind: "many", table: "trackingLink", fk: "jobId" },
+    },
+    interview: {
+      application: { kind: "one", table: "application", fk: "applicationId" },
+      organization: {
+        kind: "one",
+        table: "organization",
+        fk: "organizationId",
+      },
+      interviewerUser: { kind: "one", table: "user", fk: "interviewerId" },
+    },
+    trackingLink: {
+      organization: {
+        kind: "one",
+        table: "organization",
+        fk: "organizationId",
+      },
+      job: { kind: "one", table: "job", fk: "jobId" },
+      createdBy: { kind: "one", table: "user", fk: "createdById" },
+      applications: {
+        kind: "many",
+        table: "application",
+        fk: "trackingLinkId",
+      },
+      clicks: { kind: "many", table: "trackingClick", fk: "trackingLinkId" },
+    },
+    trackingClick: {
+      organization: {
+        kind: "one",
+        table: "organization",
+        fk: "organizationId",
+      },
+      trackingLink: {
+        kind: "one",
+        table: "trackingLink",
+        fk: "trackingLinkId",
+      },
+    },
+    candidateDocument: {
+      candidate: { kind: "one", table: "candidate", fk: "candidateId" },
+      organization: {
+        kind: "one",
+        table: "organization",
+        fk: "organizationId",
+      },
+      storedFile: { kind: "one", table: "storedFile", fk: "storedFileId" },
+    },
+    applicationNote: {
+      application: { kind: "one", table: "application", fk: "applicationId" },
+      organization: {
+        kind: "one",
+        table: "organization",
+        fk: "organizationId",
+      },
+    },
+    candidateNote: {
+      candidate: { kind: "one", table: "candidate", fk: "candidateId" },
+      organization: {
+        kind: "one",
+        table: "organization",
+        fk: "organizationId",
+      },
+    },
+    pipelineStage: {
+      organization: {
+        kind: "one",
+        table: "organization",
+        fk: "organizationId",
+      },
+      job: { kind: "one", table: "job", fk: "jobId" },
+      applications: { kind: "many", table: "application", fk: "stageId" },
+    },
+    notification: {
+      organization: {
+        kind: "one",
+        table: "organization",
+        fk: "organizationId",
+      },
+      user: { kind: "one", table: "user", fk: "userId" },
+    },
+    userSession: {
+      user: { kind: "one", table: "user", fk: "userId" },
+    },
+    emailLog: {
+      organization: {
+        kind: "one",
+        table: "organization",
+        fk: "organizationId",
+      },
+      candidate: { kind: "one", table: "candidate", fk: "candidateId" },
+      application: { kind: "one", table: "application", fk: "applicationId" },
+    },
+  };
+
   const resolveRelation: RelationResolver = (modelName, item, relKey) => {
-    if (modelName === "candidate") {
-      if (relKey === "applications") {
-        const appTbl = getRegisteredTable("application");
-        return appTbl
-          ? appTbl.store.filter(
-              (a) => (a as MockRecord).candidateId === item.id,
-            )
-          : undefined;
-      }
-      if (relKey === "documents") {
-        const docTbl = getRegisteredTable("candidateDocument");
-        return docTbl
-          ? docTbl.store.filter(
-              (d) => (d as MockRecord).candidateId === item.id,
-            )
-          : undefined;
-      }
-      if (relKey === "candidateNotes") {
-        const noteTbl = getRegisteredTable("candidateNote");
-        return noteTbl
-          ? noteTbl.store.filter(
-              (n) => (n as MockRecord).candidateId === item.id,
-            )
-          : undefined;
-      }
+    const spec = relationSpecs[modelName]?.[relKey];
+    if (!spec) return undefined;
+    const tbl = getRegisteredTable(spec.table);
+    const refField = spec.ref ?? "id";
+    if (spec.kind === "many") {
+      return tbl
+        ? tbl.store.filter((r) => (r as MockRecord)[spec.fk] === item[refField])
+        : undefined;
     }
-    if (modelName === "application") {
-      if (relKey === "job") {
-        const jobTbl = getRegisteredTable("job");
-        if (!jobTbl || jobTbl.store.length === 0) return undefined;
-        return (
-          jobTbl.store.find((j) => (j as MockRecord).id === item.jobId) ?? null
-        );
-      }
-      if (relKey === "candidate") {
-        const candTbl = getRegisteredTable("candidate");
-        if (!candTbl || candTbl.store.length === 0) return undefined;
-        return (
-          candTbl.store.find(
-            (c) => (c as MockRecord).id === item.candidateId,
-          ) ?? null
-        );
-      }
-      if (relKey === "interviews") {
-        const intvTbl = getRegisteredTable("interview");
-        return intvTbl
-          ? intvTbl.store.filter(
-              (i) => (i as MockRecord).applicationId === item.id,
-            )
-          : undefined;
-      }
-    }
-    if (modelName === "job") {
-      if (relKey === "applications") {
-        const appTbl = getRegisteredTable("application");
-        return appTbl
-          ? appTbl.store.filter((a) => (a as MockRecord).jobId === item.id)
-          : undefined;
-      }
-      if (relKey === "organization") {
-        const orgTbl = getRegisteredTable("organization");
-        if (!orgTbl || orgTbl.store.length === 0) return undefined;
-        return (
-          orgTbl.store.find(
-            (o) => (o as MockRecord).id === item.organizationId,
-          ) ?? null
-        );
-      }
-    }
-    if (modelName === "interview") {
-      if (relKey === "application") {
-        const appTbl = getRegisteredTable("application");
-        if (!appTbl || appTbl.store.length === 0) return undefined;
-        return (
-          appTbl.store.find(
-            (a) => (a as MockRecord).id === item.applicationId,
-          ) ?? null
-        );
-      }
-    }
-    return undefined;
+    if (!tbl || tbl.store.length === 0) return undefined;
+    const fkVal = item[spec.fk];
+    if (fkVal === null || fkVal === undefined) return null;
+    return tbl.store.find((r) => (r as MockRecord)[refField] === fkVal) ?? null;
   };
 
   const getTable = (prop: string): MockTable<object> => {

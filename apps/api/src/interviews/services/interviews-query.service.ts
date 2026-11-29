@@ -12,7 +12,10 @@ import {
 } from "../../common/app-exception";
 import { resolveOrgNameDisplayOrder } from "../../common/candidate-name.util";
 import { findMatchingCandidateIds } from "../../common/person-search.util";
-import { PrismaService } from "../../prisma/prisma.service";
+import {
+  PrismaService,
+  runWithSystemRlsBypass,
+} from "../../prisma/prisma.service";
 import { formatInterviewRecord } from "../constants";
 
 export interface ListPaginatedInterviewsOptions {
@@ -241,10 +244,12 @@ export class InterviewsQueryService {
     });
     if (!intv) {
       if (tenantOrgId) {
-        const otherOrg = await this.prisma.interview.findFirst({
-          where: { id, deletedAt: null },
-          select: { id: true, organizationId: true },
-        });
+        const otherOrg = await runWithSystemRlsBypass(this.prisma, (tx) =>
+          tx.interview.findFirst({
+            where: { id, deletedAt: null },
+            select: { id: true, organizationId: true },
+          }),
+        );
         if (otherOrg) {
           throw new AppForbiddenException(
             APP_ERROR_CODES.INTERVIEW_INVALID_ORGANIZATION,

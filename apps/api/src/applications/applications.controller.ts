@@ -255,7 +255,7 @@ export class ApplicationsController {
     },
   ) {
     if (
-      !req?.user &&
+      (!req?.user || !req.user.organizationId) &&
       (dto.candidateId || dto.resumeUrl || dto.resumeFileName)
     ) {
       throw new AppBadRequestException(

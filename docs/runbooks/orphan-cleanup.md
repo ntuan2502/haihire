@@ -36,21 +36,21 @@ Always run a `--dry-run` simulation before performing an out-of-band cleanup in 
 
 ```bash
 docker exec haihire-prod-api \
-  node --no-warnings --experimental-strip-types scripts/cleanup-orphan-minio.ts --dry-run
+  node dist/cleanup-orphan-minio.mjs --dry-run
 ```
 
 ### Custom Threshold Window (e.g., `14` days)
 
 ```bash
 docker exec haihire-prod-api \
-  node --no-warnings --experimental-strip-types scripts/cleanup-orphan-minio.ts --dry-run --threshold-days=14
+  node dist/cleanup-orphan-minio.mjs --dry-run --threshold-days=14
 ```
 
 ### Live Out-of-Band Run
 
 ```bash
 docker exec haihire-prod-api \
-  node --no-warnings --experimental-strip-types scripts/cleanup-orphan-minio.ts
+  node dist/cleanup-orphan-minio.mjs
 ```
 
 Local development run (against local Compose infrastructure):

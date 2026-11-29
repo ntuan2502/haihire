@@ -20,7 +20,11 @@ import {
 import { resolveOrgNameDisplayOrder } from "../../common/candidate-name.util";
 import { toInstant } from "../../common/date.util";
 import { findMatchingCandidateIds } from "../../common/person-search.util";
-import { PrismaService, runInTransaction } from "../../prisma/prisma.service";
+import {
+  PrismaService,
+  runInTransaction,
+  runWithSystemRlsBypass,
+} from "../../prisma/prisma.service";
 import { ActivitiesService } from "../../activities/activities.service";
 import { UpdateCandidateDto } from "../dto/update-candidate.dto";
 import { formatInterviewRecord } from "../../interviews/constants";
@@ -717,10 +721,12 @@ export class ApplicationsQueryService {
 
     if (!app) {
       if (tenantOrgId) {
-        const otherOrg = await this.prisma.application.findFirst({
-          where: { id, deletedAt: null },
-          select: { id: true, organizationId: true },
-        });
+        const otherOrg = await runWithSystemRlsBypass(this.prisma, (tx) =>
+          tx.application.findFirst({
+            where: { id, deletedAt: null },
+            select: { id: true, organizationId: true },
+          }),
+        );
         if (
           otherOrg &&
           otherOrg.organizationId &&

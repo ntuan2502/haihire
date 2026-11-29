@@ -1,5 +1,7 @@
-import * as fs from "fs";
-import * as path from "path";
+import * as fs from "node:fs";
+import * as path from "node:path";
+import ts from "typescript";
+import { PERMISSION_LIST } from "../packages/shared/src/permissions.ts";
 
 export interface EndpointAudit {
   controller: string;
@@ -15,6 +17,18 @@ export interface EndpointAudit {
   line: number;
 }
 
+type GuardToken =
+  "JWT" | "OPTIONAL_JWT" | "ROLES" | "TENANT" | "ACTIVE_TENANT" | string;
+
+const HTTP_METHOD_DECORATORS = new Set([
+  "Get",
+  "Post",
+  "Put",
+  "Patch",
+  "Delete",
+]);
+
+const VALID_PERMISSIONS = new Set<string>(PERMISSION_LIST);
 const backendDir = path.resolve(__dirname, "../apps/api/src");
 
 function getAllFiles(dir: string, ext = ".ts"): string[] {
@@ -32,6 +46,109 @@ function getAllFiles(dir: string, ext = ".ts"): string[] {
   return results;
 }
 
+function getDecoratorCalls(
+  node: ts.Node,
+  sourceFile: ts.SourceFile,
+): Array<{
+  name: string;
+  args: readonly ts.Expression[];
+  decorator: ts.Decorator;
+}> {
+  if (!ts.canHaveDecorators(node)) return [];
+  const decorators = ts.getDecorators(node);
+  if (!decorators) return [];
+
+  const parsed: Array<{
+    name: string;
+    args: readonly ts.Expression[];
+    decorator: ts.Decorator;
+  }> = [];
+  for (const decorator of decorators) {
+    if (!ts.isCallExpression(decorator.expression)) continue;
+    const expr = decorator.expression;
+    const calleeName = ts.isIdentifier(expr.expression)
+      ? expr.expression.text
+      : expr.expression.getText(sourceFile);
+    parsed.push({ name: calleeName, args: expr.arguments, decorator });
+  }
+  return parsed;
+}
+
+function readStringLiteral(node: ts.Expression | undefined): string | null {
+  if (!node) return null;
+  if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
+    return node.text;
+  }
+  return null;
+}
+
+function classifyGuardArg(
+  arg: ts.Expression,
+  sourceFile: ts.SourceFile,
+): GuardToken {
+  if (ts.isCallExpression(arg)) {
+    const callee = ts.isIdentifier(arg.expression)
+      ? arg.expression.text
+      : arg.expression.getText(sourceFile);
+    if (callee === "AuthGuard") {
+      const strategy = readStringLiteral(arg.arguments[0]);
+      if (strategy === "jwt") return "JWT";
+      return `AuthGuard(${strategy ?? "unknown"})`;
+    }
+    return arg.getText(sourceFile);
+  }
+
+  if (ts.isIdentifier(arg)) {
+    switch (arg.text) {
+      case "JwtAuthGuard":
+        return "JWT";
+      case "OptionalJwtAuthGuard":
+        return "OPTIONAL_JWT";
+      case "RolesGuard":
+        return "ROLES";
+      case "TenantGuard":
+        return "TENANT";
+      case "ActiveTenantGuard":
+        return "ACTIVE_TENANT";
+      default:
+        return arg.text;
+    }
+  }
+
+  return arg.getText(sourceFile);
+}
+
+function extractGuardOrder(
+  decorators: ReturnType<typeof getDecoratorCalls>,
+  sourceFile: ts.SourceFile,
+): GuardToken[] {
+  const guards: GuardToken[] = [];
+  for (const dec of decorators) {
+    if (dec.name === "UseGuards") {
+      for (const arg of dec.args) {
+        guards.push(classifyGuardArg(arg, sourceFile));
+      }
+    }
+  }
+  return guards;
+}
+
+function extractPermission(decorators: ReturnType<typeof getDecoratorCalls>): {
+  value: string | null;
+  invalidExpr: boolean;
+} {
+  for (const dec of decorators) {
+    if (dec.name === "RequirePermission") {
+      const literal = readStringLiteral(dec.args[0]);
+      if (literal !== null) {
+        return { value: literal, invalidExpr: false };
+      }
+      return { value: null, invalidExpr: true };
+    }
+  }
+  return { value: null, invalidExpr: false };
+}
+
 export function parseControllerContent(
   content: string,
   file: string = "dummy.controller.ts",
@@ -39,132 +156,74 @@ export function parseControllerContent(
   endpoints: EndpointAudit[];
   violations: string[];
 } {
-  const lines = content.split("\n");
+  const sourceFile = ts.createSourceFile(
+    file,
+    content,
+    ts.ScriptTarget.Latest,
+    true,
+  );
   const controllerName = path.basename(file);
+  const controllerFile = path
+    .relative(path.resolve(__dirname, ".."), file)
+    .replace(/\\/g, "/");
   const endpoints: EndpointAudit[] = [];
   const violations: string[] = [];
 
-  // 1. Inspect Class Level Header
-  const classIndex = lines.findIndex((l) => /export\s+class\s+/.test(l));
-  const classHeader =
-    classIndex !== -1 ? lines.slice(0, classIndex).join("\n") : "";
+  for (const stmt of sourceFile.statements) {
+    if (!ts.isClassDeclaration(stmt)) continue;
 
-  let baseRoute = "";
-  const baseRouteMatch = classHeader.match(
-    /@Controller\((?:["']([^"']*)["'])?\)/,
-  );
-  if (baseRouteMatch) {
-    baseRoute = baseRouteMatch[1] || "";
-  }
+    const classDecorators = getDecoratorCalls(stmt, sourceFile);
+    const controllerDec = classDecorators.find((d) => d.name === "Controller");
+    if (!controllerDec) continue;
 
-  const classHasJwt =
-    classHeader.includes("JwtAuthGuard") ||
-    classHeader.includes('AuthGuard("jwt")') ||
-    classHeader.includes("AuthGuard('jwt')");
-  const classHasRoles = classHeader.includes("RolesGuard");
+    const baseRoute = readStringLiteral(controllerDec.args[0]) ?? "";
+    const classGuards = extractGuardOrder(classDecorators, sourceFile);
+    const classPermInfo = extractPermission(classDecorators);
+    const classPermission = classPermInfo.value;
 
-  let classPermission: string | null = null;
-  const classPermMatch = classHeader.match(
-    /@RequirePermission\((?:["']([^"']*)["'])\)/,
-  );
-  if (classPermMatch) {
-    classPermission = classPermMatch[1];
-  }
+    if (classPermInfo.invalidExpr) {
+      violations.push(
+        `[INVALID_PERMISSION_DECORATOR] ${controllerName} has non-literal @RequirePermission() on class.`,
+      );
+    }
+    if (classPermission !== null && !VALID_PERMISSIONS.has(classPermission)) {
+      violations.push(
+        `[UNKNOWN_PERMISSION] ${controllerName} class declares unknown permission '${classPermission}' not in PERMISSION_LIST.`,
+      );
+    }
 
-  // 2. Inspect Method Handlers
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    const methodMatch = line.match(
-      /@(Get|Post|Put|Patch|Delete)\((?:["']([^"']*)["'])?\)/,
-    );
-    if (methodMatch) {
-      const httpMethod = methodMatch[1].toUpperCase();
-      const subRoute = methodMatch[2] || "";
+    for (const member of stmt.members) {
+      if (!ts.isMethodDeclaration(member)) continue;
 
-      // Find method name
-      let methodName = "unknown";
-      for (let j = i + 1; j < Math.min(lines.length, i + 15); j++) {
-        const nextLine = lines[j];
-        const fnMatch = nextLine.match(/(?:async\s+)?([a-zA-Z0-9_]+)\s*\(/);
-        if (fnMatch && !fnMatch[1].startsWith("@") && fnMatch[1] !== "if") {
-          methodName = fnMatch[1];
-          break;
-        }
-      }
+      const methodDecorators = getDecoratorCalls(member, sourceFile);
+      const routeDec = methodDecorators.find((d) =>
+        HTTP_METHOD_DECORATORS.has(d.name),
+      );
+      if (!routeDec) continue;
 
-      // Method level guards
-      let methodHasJwt = false;
-      let methodHasRoles = false;
-      let methodPermission: string | null = null;
+      const httpMethod = routeDec.name.toUpperCase();
+      const subRoute = readStringLiteral(routeDec.args[0]) ?? "";
+      const methodName = member.name.getText(sourceFile);
+      const methodGuards = extractGuardOrder(methodDecorators, sourceFile);
+      const methodPermInfo = extractPermission(methodDecorators);
+      const methodPermission = methodPermInfo.value;
 
-      // Collect preceding lines until another method or closing brace
-      for (let k = i - 1; k >= Math.max(0, i - 8); k--) {
-        const prevLine = lines[k].trim();
-        if (prevLine.startsWith("@UseGuards(")) {
-          if (
-            prevLine.includes("JwtAuthGuard") ||
-            prevLine.includes('AuthGuard("jwt")') ||
-            prevLine.includes("AuthGuard('jwt')")
-          ) {
-            methodHasJwt = true;
-          }
-          if (prevLine.includes("RolesGuard")) {
-            methodHasRoles = true;
-          }
-        }
-        if (prevLine.startsWith("@RequirePermission(")) {
-          const m = prevLine.match(
-            /@RequirePermission\((?:["']([^"']*)["'])\)/,
-          );
-          if (m) methodPermission = m[1];
-        }
-        if (
-          prevLine.endsWith("}") ||
-          prevLine.includes("class ") ||
-          prevLine.includes("@Get") ||
-          prevLine.includes("@Post") ||
-          prevLine.includes("@Put") ||
-          prevLine.includes("@Patch") ||
-          prevLine.includes("@Delete")
-        ) {
-          break;
-        }
-      }
+      const line =
+        sourceFile.getLineAndCharacterOfPosition(
+          routeDec.decorator.getStart(sourceFile),
+        ).line + 1;
 
-      // Also check if @RequirePermission is placed right after @Get/@Post
-      for (let k = i + 1; k < Math.min(lines.length, i + 6); k++) {
-        const nextLine = lines[k].trim();
-        if (nextLine.startsWith("@RequirePermission(")) {
-          const m = nextLine.match(
-            /@RequirePermission\((?:["']([^"']*)["'])\)/,
-          );
-          if (m) methodPermission = m[1];
-        }
-        if (nextLine.startsWith("@UseGuards(")) {
-          if (
-            nextLine.includes("JwtAuthGuard") ||
-            nextLine.includes('AuthGuard("jwt")') ||
-            nextLine.includes("AuthGuard('jwt')")
-          ) {
-            methodHasJwt = true;
-          }
-          if (nextLine.includes("RolesGuard")) {
-            methodHasRoles = true;
-          }
-        }
-        if (nextLine.includes("(") && !nextLine.startsWith("@")) {
-          break;
-        }
-      }
+      const combinedGuards = [...classGuards, ...methodGuards];
+      const hasJwtGuard = combinedGuards.includes("JWT");
+      const hasRolesGuard = combinedGuards.includes("ROLES");
 
-      const effectiveJwt = classHasJwt || methodHasJwt;
-      const effectiveRoles = classHasRoles || methodHasRoles;
-      const effectivePermission = methodPermission || classPermission;
-      const permissionSource: "method" | "class" | "none" = methodPermission
-        ? "method"
-        : classPermission
-          ? "class"
-          : "none";
+      const effectivePermission = methodPermission ?? classPermission;
+      const permissionSource: "method" | "class" | "none" =
+        methodPermission !== null
+          ? "method"
+          : classPermission !== null
+            ? "class"
+            : "none";
 
       const fullRoute = `/${baseRoute}${subRoute ? `/${subRoute}` : ""}`
         .replace(/\/+/g, "/")
@@ -172,31 +231,81 @@ export function parseControllerContent(
 
       const endpoint: EndpointAudit = {
         controller: controllerName,
-        controllerFile: path
-          .relative(path.resolve(__dirname, ".."), file)
-          .replace(/\\/g, "/"),
+        controllerFile,
         methodName,
         httpMethod,
         fullRoute: fullRoute || "/",
-        hasJwtGuard: effectiveJwt,
-        hasRolesGuard: effectiveRoles,
+        hasJwtGuard,
+        hasRolesGuard,
         permission: effectivePermission,
         permissionSource,
-        isPublic: !effectiveJwt,
-        line: i + 1,
+        isPublic: !hasJwtGuard,
+        line,
       };
 
       endpoints.push(endpoint);
 
-      // Validation: If permission is required, RolesGuard and JwtAuthGuard MUST be active
-      if (effectivePermission && !effectiveRoles) {
+      const label = `${endpoint.httpMethod} ${endpoint.fullRoute} (${endpoint.controller}#${endpoint.methodName}:${endpoint.line})`;
+
+      if (methodPermInfo.invalidExpr) {
         violations.push(
-          `[MISSING ROLES_GUARD] ${endpoint.httpMethod} ${endpoint.fullRoute} (${endpoint.controller}#${endpoint.methodName}:${endpoint.line}) requires '${effectivePermission}' but has no RolesGuard!`,
+          `[INVALID_PERMISSION_DECORATOR] ${label} uses a non-literal @RequirePermission() expression!`,
         );
       }
-      if (effectivePermission && !effectiveJwt) {
+
+      if (
+        methodPermission !== null &&
+        !VALID_PERMISSIONS.has(methodPermission)
+      ) {
         violations.push(
-          `[MISSING JWT_GUARD] ${endpoint.httpMethod} ${endpoint.fullRoute} (${endpoint.controller}#${endpoint.methodName}:${endpoint.line}) requires '${effectivePermission}' but has no JwtAuthGuard!`,
+          `[UNKNOWN_PERMISSION] ${label} requires unknown permission '${methodPermission}' not defined in PERMISSION_LIST!`,
+        );
+      }
+
+      if (effectivePermission !== null && !hasRolesGuard) {
+        violations.push(
+          `[MISSING ROLES_GUARD] ${label} requires '${effectivePermission}' but has no RolesGuard!`,
+        );
+      }
+
+      if ((effectivePermission !== null || hasRolesGuard) && !hasJwtGuard) {
+        violations.push(
+          `[MISSING JWT_GUARD] ${label} requires '${effectivePermission ?? "RolesGuard"}' but has no strict JwtAuthGuard!`,
+        );
+      }
+
+      const jwtIdx = combinedGuards.indexOf("JWT");
+      const rolesIdx = combinedGuards.indexOf("ROLES");
+      const tenantIdx = combinedGuards.indexOf("TENANT");
+      const activeTenantIdx = combinedGuards.indexOf("ACTIVE_TENANT");
+
+      if (rolesIdx !== -1 && jwtIdx !== -1 && jwtIdx > rolesIdx) {
+        violations.push(
+          `[INVALID_GUARD_ORDER] ${label} places RolesGuard before JwtAuthGuard!`,
+        );
+      }
+      if (tenantIdx !== -1 && jwtIdx !== -1 && tenantIdx < jwtIdx) {
+        violations.push(
+          `[INVALID_GUARD_ORDER] ${label} places TenantGuard before JwtAuthGuard!`,
+        );
+      }
+      if (tenantIdx !== -1 && rolesIdx !== -1 && tenantIdx > rolesIdx) {
+        violations.push(
+          `[INVALID_GUARD_ORDER] ${label} places RolesGuard before TenantGuard!`,
+        );
+      }
+      if (activeTenantIdx !== -1 && jwtIdx !== -1 && activeTenantIdx < jwtIdx) {
+        violations.push(
+          `[INVALID_GUARD_ORDER] ${label} places ActiveTenantGuard before JwtAuthGuard!`,
+        );
+      }
+      if (
+        activeTenantIdx !== -1 &&
+        rolesIdx !== -1 &&
+        activeTenantIdx > rolesIdx
+      ) {
+        violations.push(
+          `[INVALID_GUARD_ORDER] ${label} places RolesGuard before ActiveTenantGuard!`,
         );
       }
     }
@@ -255,7 +364,10 @@ export function runPermissionAudit(scanDir: string = backendDir): {
   };
 }
 
-if (process.argv[1]?.endsWith("audit-permissions.ts")) {
+if (
+  process.argv[1] &&
+  process.argv[1].replace(/\\/g, "/").endsWith("audit-permissions.ts")
+) {
   const result = runPermissionAudit();
 
   console.log(

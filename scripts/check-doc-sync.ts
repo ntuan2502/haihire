@@ -20,6 +20,30 @@ export interface CheckResult {
   details?: string[];
 }
 
+export function extractRepoPathsFromLine(line: string): string[] {
+  const pathRegex =
+    /(?:[`"'\s(]|^)((?:apps\/api|apps\/web|packages|scripts|docs)\/[a-zA-Z0-9._/[\]()-]+)(?=$|[`"'\s),:;])/g;
+  const results: string[] = [];
+  let match: RegExpExecArray | null;
+  while ((match = pathRegex.exec(line)) !== null) {
+    let candidate = match[1].replace(/[.,:;]+$/, "");
+    // Balance parentheses when markdown links wrap a path like [text](apps/web/src/app/(workspace)/layout.tsx)
+    while (candidate.endsWith(")")) {
+      const openCount = (candidate.match(/\(/g) || []).length;
+      const closeCount = (candidate.match(/\)/g) || []).length;
+      if (closeCount > openCount) {
+        candidate = candidate.slice(0, -1).replace(/[.,:;]+$/, "");
+      } else {
+        break;
+      }
+    }
+    if (candidate) {
+      results.push(candidate);
+    }
+  }
+  return results;
+}
+
 function getMarkdownFiles(dir: string, fileList: string[] = []): string[] {
   if (!existsSync(dir)) return fileList;
   const entries = readdirSync(dir, { withFileTypes: true });
@@ -44,11 +68,23 @@ function getMarkdownFiles(dir: string, fileList: string[] = []): string[] {
   return fileList;
 }
 
+function resolveWorkspaceRoot(explicitRoot?: string): string {
+  if (explicitRoot) return explicitRoot;
+  let curr = process.cwd();
+  while (curr && curr !== resolve(curr, "..")) {
+    if (existsSync(join(curr, "pnpm-workspace.yaml"))) {
+      return curr;
+    }
+    curr = resolve(curr, "..");
+  }
+  return resolve(import.meta.dirname, "..");
+}
+
 // -----------------------------------------------------------------------------
 // Check 1: Path Existence Across Markdown Docs
 // -----------------------------------------------------------------------------
-export function checkPathExistence(): CheckResult {
-  const root = process.cwd();
+export function checkPathExistence(explicitRoot?: string): CheckResult {
+  const root = resolveWorkspaceRoot(explicitRoot);
   const mdFiles: string[] = [];
 
   const targetDirs = [join(root, "docs")];
@@ -62,11 +98,6 @@ export function checkPathExistence(): CheckResult {
   }
 
   const brokenPaths: string[] = [];
-
-  // Match relative paths like apps/api/..., apps/web/..., packages/..., scripts/..., docs/...
-  // Exclude URLs (http/https), globs (*), ellipses (...), placeholders (<...>, {...}), and template tokens
-  const pathRegex =
-    /(?:[`"'\s(]|^)((?:apps\/api|apps\/web|packages|scripts|docs)\/[a-zA-Z0-9._/-]+)(?:[`"'\s)]|$)/g;
 
   for (const filePath of mdFiles) {
     const content = readFileSync(filePath, "utf-8");
@@ -93,12 +124,7 @@ export function checkPathExistence(): CheckResult {
         continue;
       }
 
-      let match: RegExpExecArray | null;
-      while ((match = pathRegex.exec(line)) !== null) {
-        let candidate = match[1];
-        // Strip trailing punctuation like ., :, ;, ,
-        candidate = candidate.replace(/[.,:;)]+$/, "");
-
+      for (const candidate of extractRepoPathsFromLine(line)) {
         // Skip build artifacts and templates
         if (
           candidate.includes("...") ||
@@ -114,7 +140,7 @@ export function checkPathExistence(): CheckResult {
 
         const absoluteTarget = resolve(root, candidate);
         if (!existsSync(absoluteTarget)) {
-          // Check if parent directory exists (for planned new files or parameterized paths like [id])
+          // Check if parameterized placeholder path like [id] / :id
           if (!candidate.includes("[id]") && !candidate.includes(":id")) {
             brokenPaths.push(
               `${filePath}:${i + 1} -> '${candidate}' does not exist on disk`,
@@ -139,12 +165,12 @@ export function checkPathExistence(): CheckResult {
 // -----------------------------------------------------------------------------
 // Check 2: Environment Variables Parity (Code vs .env.example)
 // -----------------------------------------------------------------------------
-export function checkEnvVarSync(): CheckResult {
-  const root = process.cwd();
+export function checkEnvVarSync(explicitRoot?: string): CheckResult {
+  const root = resolveWorkspaceRoot(explicitRoot);
   const devExamplePath = resolve(root, ".env.example");
   const devExampleKeys =
     parseDocumentedEnvKeys(devExamplePath) || new Set<string>();
-  const { usedVars } = scanCodebaseEnvVariables();
+  const { usedVars } = scanCodebaseEnvVariables(root);
 
   const missingInExample = Array.from(usedVars).filter(
     (v) => !devExampleKeys.has(v),
@@ -165,10 +191,12 @@ export function checkEnvVarSync(): CheckResult {
 // -----------------------------------------------------------------------------
 // Check 3: Stats Synchronization Against <!-- STATS:START -->
 // -----------------------------------------------------------------------------
-export function checkStatsSync(): CheckResult {
-  const expected = generateStatsMarkdown(collectRepoStats());
-  const actual = existsSync(statsDocument)
-    ? readFileSync(statsDocument, "utf-8").match(statsBlockPattern)?.[0]
+export function checkStatsSync(explicitRoot?: string): CheckResult {
+  const root = resolveWorkspaceRoot(explicitRoot);
+  const expected = generateStatsMarkdown(collectRepoStats(root));
+  const statsPath = resolve(root, statsDocument);
+  const actual = existsSync(statsPath)
+    ? readFileSync(statsPath, "utf-8").match(statsBlockPattern)?.[0]
     : undefined;
   const normalize = (block: string) =>
     block
@@ -198,9 +226,11 @@ export function checkStatsSync(): CheckResult {
 // -----------------------------------------------------------------------------
 // Check 4: Architecture Decision Log (DECISIONS.md) Coverage for Pre-Release Packages
 // -----------------------------------------------------------------------------
-export function checkAdrForPreReleasePackages(): CheckResult {
-  const root = process.cwd();
-  const preRelease = detectPreReleasePackages();
+export function checkAdrForPreReleasePackages(
+  explicitRoot?: string,
+): CheckResult {
+  const root = resolveWorkspaceRoot(explicitRoot);
+  const preRelease = detectPreReleasePackages(root);
   const decisionsPath = resolve(root, "docs", "decisions", "DECISIONS.md");
   const legacyAdrDir = resolve(root, "docs", "adr");
 

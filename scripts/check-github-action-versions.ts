@@ -30,24 +30,40 @@ export const MINIMUM_ACTION_VERSIONS: Record<string, string> = {
   "actions/download-artifact": "v6",
   "aquasecurity/trivy-action": "v0.36.0",
   "github/codeql-action/upload-sarif": "v4",
+  "docker/setup-buildx-action": "v4",
+  "docker/login-action": "v4",
+  "docker/metadata-action": "v6",
+  "docker/build-push-action": "v7",
+  "softprops/action-gh-release": "v3",
 };
 
+const FULL_COMMIT_SHA_REGEX = /^[0-9a-f]{40}$/i;
+
 export function parseMajorVersion(versionStr: string): number | null {
-  const clean = versionStr.replace(/^v/i, "").trim();
-  const major = parseInt(clean.split(".")[0], 10);
-  return isNaN(major) ? null : major;
+  const parsed = parseSemver(versionStr);
+  return parsed ? parsed[0] : null;
 }
 
 export function parseSemver(
   versionStr: string,
 ): [number, number, number] | null {
-  const clean = versionStr.replace(/^v/i, "").trim();
-  const parts = clean.split(".");
-  const major = parseInt(parts[0], 10);
-  if (isNaN(major)) return null;
-  const minor = parts.length > 1 ? parseInt(parts[1], 10) : 0;
-  const patch = parts.length > 2 ? parseInt(parts[2], 10) : 0;
-  return [major, isNaN(minor) ? 0 : minor, isNaN(patch) ? 0 : patch];
+  const match = versionStr.trim().match(/^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?$/i);
+  if (!match) return null;
+  const major = Number(match[1]);
+  const minor = match[2] !== undefined ? Number(match[2]) : 0;
+  const patch = match[3] !== undefined ? Number(match[3]) : 0;
+  return [major, minor, patch];
+}
+
+function isVersionOlder(
+  currentSem: [number, number, number] | null,
+  minSem: [number, number, number] | null,
+): boolean {
+  if (!currentSem) return true;
+  if (!minSem) return false;
+  if (currentSem[0] !== minSem[0]) return currentSem[0] < minSem[0];
+  if (currentSem[1] !== minSem[1]) return currentSem[1] < minSem[1];
+  return currentSem[2] < minSem[2];
 }
 
 export function auditWorkflowContent(
@@ -57,7 +73,7 @@ export function auditWorkflowContent(
   const violations: ActionViolation[] = [];
   const lines = content.split("\n");
 
-  const usesRegex = /uses:\s*([^@\s]+)@(\S+)/;
+  const usesRegex = /uses:\s*([^@\s]+)@([^\s#]+)(?:\s+#\s*(.+))?/;
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
@@ -65,42 +81,38 @@ export function auditWorkflowContent(
     if (!match) continue;
 
     const action = match[1].trim();
-    const version = match[2].trim();
+    const rawRef = match[2].trim();
+    const trailingComment = match[3]?.trim() || "";
 
     const minVersionStr = MINIMUM_ACTION_VERSIONS[action];
-    if (!minVersionStr) continue; // Skip unknown actions
+    if (!minVersionStr) continue;
 
-    const currentSem = parseSemver(version);
     const minSem = parseSemver(minVersionStr);
+    let versionForCheck = rawRef;
+    let displayRef = rawRef;
 
-    let isOlder = false;
-    if (!currentSem) {
-      isOlder = true; // unparsed branch or tag (e.g. master)
-    } else if (minSem) {
-      if (currentSem[0] < minSem[0]) {
-        isOlder = true;
-      } else if (currentSem[0] === minSem[0] && currentSem[1] < minSem[1]) {
-        isOlder = true;
-      } else if (
-        currentSem[0] === minSem[0] &&
-        currentSem[1] === minSem[1] &&
-        currentSem[2] < minSem[2]
-      ) {
-        isOlder = true;
+    if (FULL_COMMIT_SHA_REGEX.test(rawRef)) {
+      const commentVersion = trailingComment.match(/v?\d+(?:\.\d+){0,2}/i)?.[0];
+      if (!commentVersion) {
+        // Full 40-char commit SHA pin without trailing semver tag comment
+        continue;
       }
+      versionForCheck = commentVersion;
+      displayRef = `${rawRef} (# ${commentVersion})`;
     }
 
-    if (isOlder) {
+    const currentSem = parseSemver(versionForCheck);
+    if (isVersionOlder(currentSem, minSem)) {
       const message =
         action === "aquasecurity/trivy-action"
-          ? `${action}@${version} is deprecated or unpinned. Use ${action}@${minVersionStr} or newer.`
-          : `${action}@${version} is deprecated (Node 20). Use ${action}@${minVersionStr} or newer.`;
+          ? `${action}@${displayRef} is deprecated or unpinned. Use ${action}@${minVersionStr} or newer.`
+          : `${action}@${displayRef} is deprecated (Node 20). Use ${action}@${minVersionStr} or newer.`;
 
       violations.push({
         file: filePath,
         line: i + 1,
         action,
-        currentVersion: version,
+        currentVersion: displayRef,
         minimumVersion: minVersionStr,
         message,
       });

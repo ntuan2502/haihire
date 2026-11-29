@@ -33,6 +33,16 @@ import { CreateApplicationNoteDto } from "./dto/create-application-note.dto";
 import { UpdateApplicationNoteDto } from "./dto/update-application-note.dto";
 import { resumeFileFilter } from "../common/upload-utils";
 import { DtoPipe } from "../common/dto-validation.pipe";
+import {
+  optionalDocumentDispositionQuery,
+  optionalDocumentUrlQuery,
+  optionalNonNegativeIntQuery,
+  optionalPositiveIntQuery,
+  optionalQueryString,
+  optionalUuidQuery,
+  requiredDocumentNameQuery,
+  requiredDocumentUrlQuery,
+} from "../common/query-schemas";
 import { ActiveTenantGuard } from "../common/guards/active-tenant.guard";
 import { TenantGuard } from "../common/guards/tenant.guard";
 import { OptionalJwtAuthGuard } from "../auth/optional-jwt-auth.guard";
@@ -126,7 +136,8 @@ export class ApplicationsController {
   @RequirePermission("application:view")
   getStats(
     @Request() req: { user?: { id?: string; organizationId?: string | null } },
-    @Query("organizationId") organizationId?: string,
+    @Query("organizationId", DtoPipe(optionalUuidQuery))
+    organizationId?: string,
   ) {
     return this.applicationsService.getStats(
       organizationId,
@@ -139,8 +150,8 @@ export class ApplicationsController {
   @RequirePermission("application:view")
   async findByJob(
     @Param("jobId", new ParseUUIDPipe()) jobId: string,
-    @Query("limit") limit?: string,
-    @Query("offset") offset?: string,
+    @Query("limit", DtoPipe(optionalPositiveIntQuery)) limit?: number,
+    @Query("offset", DtoPipe(optionalNonNegativeIntQuery)) offset?: number,
     @Request()
     req?: {
       user?: {
@@ -151,15 +162,13 @@ export class ApplicationsController {
       };
     },
   ) {
-    const parsedLimit = limit ? Number.parseInt(limit, 10) : undefined;
-    const parsedOffset = offset ? Number.parseInt(offset, 10) : undefined;
     const fullCandidateAccess = await this.resolveCandidateAccess(req);
     return this.applicationsService.findByJob(
       jobId,
       req?.user?.organizationId || undefined,
       {
-        limit: Number.isFinite(parsedLimit) ? parsedLimit : undefined,
-        offset: Number.isFinite(parsedOffset) ? parsedOffset : undefined,
+        limit,
+        offset,
       },
       fullCandidateAccess,
     );
@@ -337,7 +346,7 @@ export class ApplicationsController {
   uploadDocument(
     @Param("id", new ParseUUIDPipe()) id: string,
     @UploadedFile() file: Express.Multer.File,
-    @Query("type") documentType?: string,
+    @Query("type", DtoPipe(optionalQueryString)) documentType?: string,
     @Request() req?: { user?: { organizationId?: string | null } },
   ) {
     return this.applicationsService.uploadDocument(
@@ -353,14 +362,15 @@ export class ApplicationsController {
   @RequirePermission("application:document_download")
   async downloadDocument(
     @Param("id", new ParseUUIDPipe()) id: string,
-    @Query("url") targetUrl: string,
-    @Query("name") targetName: string,
+    @Query("url", DtoPipe(requiredDocumentUrlQuery)) targetUrl: string,
+    @Query("name", DtoPipe(requiredDocumentNameQuery)) targetName: string,
     @Res() res: Response,
     @Request()
     req: {
       user?: { id?: string; name?: string; organizationId?: string | null };
     },
-    @Query("disposition") disposition?: string,
+    @Query("disposition", DtoPipe(optionalDocumentDispositionQuery))
+    disposition?: string,
   ) {
     const { asciiFallback, encodedFileName, mimeType, stream } =
       await this.applicationsService.prepareDocumentDownload(
@@ -410,8 +420,8 @@ export class ApplicationsController {
   @RequirePermission("application:document_delete")
   deleteDocument(
     @Param("id", new ParseUUIDPipe()) id: string,
-    @Query("documentId") documentId?: string,
-    @Query("url") url?: string,
+    @Query("documentId", DtoPipe(optionalQueryString)) documentId?: string,
+    @Query("url", DtoPipe(optionalDocumentUrlQuery)) url?: string,
     @Request() req?: { user?: { organizationId?: string | null } },
   ) {
     return this.applicationsService.deleteDocument(

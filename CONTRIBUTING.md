@@ -35,7 +35,7 @@ Run these commands from the repository root before pushing:
 pnpm format               # Format files with Prettier
 pnpm lint:env-sync        # Verify .env.example vs backend/frontend env schemas
 pnpm lint:i18n            # Verify vi/en i18n parity & zero hardcoded UI strings
-pnpm lint:error-i18n      # Verify 64 APP_ERROR_CODES localization parity
+pnpm lint:error-i18n      # Verify 78 APP_ERROR_CODES localization parity
 pnpm lint:dtopipe         # Verify DtoPipe coverage across all controllers
 pnpm lint:tenant-scope    # Verify 100% tenant isolation across backend services
 pnpm lint:doc-links       # Verify markdown relative links

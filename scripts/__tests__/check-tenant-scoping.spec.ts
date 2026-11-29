@@ -276,4 +276,91 @@ export class SelectMaskService {
     expect(result.compliant).toBe(false);
     expect(result.unsafeQueries).toBe(1);
   });
+
+  it("Test 12: bare throw new AppForbiddenException without organizationId verification does not exempt subsequent queries", () => {
+    const testFile = path.join(tempDir, "unrelated-forbidden.service.ts");
+    const code = `
+@Injectable()
+export class UnrelatedForbiddenService {
+  async listAll(hasFeatureFlag: boolean) {
+    if (!hasFeatureFlag) {
+      throw new AppForbiddenException("Feature disabled");
+    }
+    return this.prisma.candidate.findMany();
+  }
+}
+`;
+    fs.writeFileSync(testFile, code, "utf-8");
+
+    const result = checkTenantScoping({ files: [testFile] });
+    expect(result.compliant).toBe(false);
+    expect(result.unsafeQueries).toBe(1);
+  });
+
+  it("Test 13: includes controllers and resolves local variable filter bindings while rejecting long select masks", () => {
+    const allFiles = findTenantServiceFiles().map((f) => f.replace(/\\/g, "/"));
+    expect(
+      allFiles.some((f) => f.endsWith("notifications.controller.ts")),
+    ).toBe(true);
+    expect(allFiles.some((f) => f.endsWith("notification-recipient.ts"))).toBe(
+      true,
+    );
+
+    const helperFile = path.join(tempDir, "notification.controller.ts");
+    const safeCode = `
+export class SampleController {
+  async list(orgId: string, userId: string) {
+    const baseWhere = { organizationId: orgId, userId };
+    const filteredWhere = { ...baseWhere, readAt: null };
+    return this.prisma.withTenantRls(orgId, async (tx) => {
+      return tx.notification.findMany({ where: filteredWhere });
+    });
+  }
+}
+`;
+    fs.writeFileSync(helperFile, safeCode, "utf-8");
+    expect(checkTenantScoping({ files: [helperFile] }).compliant).toBe(true);
+
+    const longSelectMaskFile = path.join(tempDir, "long-select.service.ts");
+    const padding = "x".repeat(400);
+    const unsafeCode = `
+export class LongSelectService {
+  async leaky(id: string) {
+    return this.prisma.trackingLink.findFirst({
+      where: { id },
+      select: {
+        id: true,
+        // ${padding}
+        organizationId: true,
+      },
+    });
+  }
+}
+`;
+    fs.writeFileSync(longSelectMaskFile, unsafeCode, "utf-8");
+    const unsafeResult = checkTenantScoping({ files: [longSelectMaskFile] });
+    expect(unsafeResult.compliant).toBe(false);
+    expect(unsafeResult.unsafeQueries).toBe(1);
+  });
+
+  it("Test 14: audits $queryRaw queries and requires organizationId filter or safe pattern", () => {
+    const testFile = path.join(tempDir, "raw-sql.service.ts");
+    const code = `
+export class RawSqlService {
+  async unsafeRaw(id: string) {
+    return this.prisma.$queryRaw\`SELECT "id" FROM "candidate" WHERE "id" = \${id}\`;
+  }
+  async safeRaw(id: string, organizationId: string) {
+    return this.prisma.$queryRaw\`SELECT "id" FROM "candidate" WHERE "id" = \${id} AND "organizationId" = \${organizationId}\`;
+  }
+}
+`;
+    fs.writeFileSync(testFile, code, "utf-8");
+
+    const result = checkTenantScoping({ files: [testFile] });
+    expect(result.compliant).toBe(false);
+    expect(result.totalQueries).toBe(2);
+    expect(result.unsafeQueries).toBe(1);
+    expect(result.explicitFilterCount).toBe(1);
+  });
 });

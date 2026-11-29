@@ -67,12 +67,10 @@ RUN for dir in /app/node_modules/.pnpm/@prisma+client*/node_modules; do \
       mkdir -p "$dir/.prisma" && cp -r /tmp/.prisma-generated/* "$dir/.prisma/"; \
     done && rm -rf /tmp/.prisma-generated
 
-# Copy compiled code and Prisma schema with non-root ownership
-COPY --chown=node:node --from=builder /app/packages/shared/src ./packages/shared/src
+# Copy compiled bundles and Prisma schema/config with non-root ownership
 COPY --chown=node:node --from=builder /app/apps/api/dist ./apps/api/dist
 COPY --chown=node:node --from=builder /app/apps/api/prisma.config.ts ./apps/api/prisma.config.ts
 COPY --chown=node:node --from=builder /app/apps/api/src/prisma ./apps/api/src/prisma
-COPY --chown=node:node --from=builder /app/apps/api/src/config/database-url.ts ./apps/api/src/config/database-url.ts
 
 WORKDIR /app/apps/api
 

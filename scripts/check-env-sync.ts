@@ -163,26 +163,51 @@ function collectFiles(
         entry.name !== ".next" &&
         entry.name !== "dist" &&
         entry.name !== ".git" &&
-        entry.name !== "coverage"
+        entry.name !== "coverage" &&
+        entry.name !== "__tests__"
       ) {
         collectFiles(fullPath, extensions, result);
       }
-    } else if (entry.isFile() && extensions.includes(extname(entry.name))) {
+    } else if (
+      entry.isFile() &&
+      extensions.includes(extname(entry.name)) &&
+      (!entry.name.endsWith(".spec.ts") ||
+        fullPath.includes("tests") ||
+        fullPath.includes("e2e"))
+    ) {
       result.push(fullPath);
     }
   }
   return result;
 }
 
-export function scanCodebaseEnvVariables(): {
+function resolveWorkspaceRoot(explicitRoot?: string): string {
+  if (explicitRoot) return explicitRoot;
+  let curr = process.cwd();
+  while (curr && curr !== pathDirname(curr)) {
+    if (existsSync(join(curr, "pnpm-workspace.yaml"))) {
+      return curr;
+    }
+    curr = pathDirname(curr);
+  }
+  return resolve(import.meta.dirname, "..");
+}
+
+function pathDirname(p: string): string {
+  return resolve(p, "..");
+}
+
+export function scanCodebaseEnvVariables(explicitRoot?: string): {
   usedVars: Set<string>;
   varLocations: Map<string, string[]>;
 } {
-  const root = process.cwd();
+  const root = resolveWorkspaceRoot(explicitRoot);
   const files: string[] = [];
 
   collectFiles(join(root, "apps", "api", "src"), [".ts"], files);
+  collectFiles(join(root, "apps", "api", "test"), [".ts"], files);
   collectFiles(join(root, "apps", "web", "src"), [".ts", ".tsx"], files);
+  collectFiles(join(root, "apps", "web", "tests"), [".ts", ".tsx"], files);
   collectFiles(join(root, "packages"), [".ts"], files);
   collectFiles(join(root, "scripts"), [".ts"], files);
 
@@ -278,12 +303,14 @@ export function scanCodebaseEnvVariables(): {
   return { usedVars, varLocations };
 }
 
-function auditComposeTemplateCoverage(
+export function auditComposeTemplateCoverage(
   composeFile: string,
   templateFile: string,
+  explicitRoot?: string,
 ): boolean {
-  const composePath = resolve(process.cwd(), composeFile);
-  const templatePath = resolve(process.cwd(), templateFile);
+  const root = resolveWorkspaceRoot(explicitRoot);
+  const composePath = resolve(root, composeFile);
+  const templatePath = resolve(root, templateFile);
   if (!existsSync(composePath)) return true;
 
   const { required, defaulted, all } =
@@ -326,7 +353,8 @@ function auditComposeTemplateCoverage(
   return ok;
 }
 
-export function runEnvSyncAudit(): boolean {
+export function runEnvSyncAudit(explicitRoot?: string): boolean {
+  const root = resolveWorkspaceRoot(explicitRoot);
   console.log(
     "==================================================================",
   );
@@ -360,8 +388,8 @@ export function runEnvSyncAudit(): boolean {
   ];
 
   for (const pair of envPairs) {
-    const examplePath = resolve(process.cwd(), pair.exampleFile);
-    const targetPath = resolve(process.cwd(), pair.targetFile);
+    const examplePath = resolve(root, pair.exampleFile);
+    const targetPath = resolve(root, pair.targetFile);
 
     const activeExampleKeys = parseEnvKeys(examplePath);
     const documentedExampleKeys = parseDocumentedEnvKeys(examplePath);
@@ -422,19 +450,25 @@ export function runEnvSyncAudit(): boolean {
     }
   }
 
-  // 2. Audit Docker Compose variables against Staging & Production templates
+  // 2. Audit Docker Compose variables against Dev, Staging & Production templates
   console.log(
     "\n------------------------------------------------------------------",
   );
-  console.log("🐳 Verifying Staging & Production Docker Compose Coverage");
+  console.log("🐳 Verifying Dev, Staging & Production Docker Compose Coverage");
   console.log(
     "------------------------------------------------------------------",
   );
 
   if (
+    !auditComposeTemplateCoverage("docker-compose.yml", ".env.example", root)
+  ) {
+    hasError = true;
+  }
+  if (
     !auditComposeTemplateCoverage(
       "docker-compose.staging.yml",
       ".env.staging.example",
+      root,
     )
   ) {
     hasError = true;
@@ -443,6 +477,7 @@ export function runEnvSyncAudit(): boolean {
     !auditComposeTemplateCoverage(
       "docker-compose.prod.yml",
       ".env.production.example",
+      root,
     )
   ) {
     hasError = true;
@@ -457,7 +492,7 @@ export function runEnvSyncAudit(): boolean {
     "------------------------------------------------------------------",
   );
 
-  const rootEnv = parseEnvKeyValueMap(resolve(process.cwd(), ".env"));
+  const rootEnv = parseEnvKeyValueMap(resolve(root, ".env"));
 
   if (rootEnv.size > 0) {
     const backendPort = rootEnv.get("BACKEND_PORT") || "3001";
@@ -504,11 +539,11 @@ export function runEnvSyncAudit(): boolean {
     "------------------------------------------------------------------",
   );
 
-  const devExamplePath = resolve(process.cwd(), ".env.example");
+  const devExamplePath = resolve(root, ".env.example");
   const devActiveKeys = parseEnvKeys(devExamplePath) || new Set<string>();
   const devDocumentedKeys =
     parseDocumentedEnvKeys(devExamplePath) || new Set<string>();
-  const { usedVars } = scanCodebaseEnvVariables();
+  const { usedVars } = scanCodebaseEnvVariables(root);
 
   // (a) Missing in .env.example: Variables used in code/infra must be documented (active or optional override)
   const missingInExample = Array.from(usedVars).filter(

@@ -87,7 +87,7 @@ runs:
           -e API_UPSTREAM=host.docker.internal:3001 \
           -e WEB_UPSTREAM=host.docker.internal:3000 \
           -v "${{ github.workspace }}/deploy/caddy/Caddyfile:/etc/caddy/Caddyfile:ro" \
-          caddy:2-alpine
+          caddy:2.11.9-alpine
 
         nohup pnpm start > /tmp/haihire-e2e.log 2>&1 &
         timeout 180s bash -c '

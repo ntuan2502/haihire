@@ -9,7 +9,7 @@ HaiHire implements defense-in-depth security across network boundaries, authenti
 - **HttpOnly Cookie JWT + Bearer Fallback:** `AuthController` (`POST /auth/login`, `POST /auth/register`, `POST /auth/refresh`, `POST /auth/logout`) issues signed JWT access/refresh tokens (`haihire_token`, `haihire_refresh_token`) alongside a client-readable org-membership hint cookie (`haihire_has_org`) evaluated by [apps/web/src/proxy.ts](../../apps/web/src/proxy.ts).
 - **Immediate Session Revocation (`tokenVersion`):** `User.tokenVersion` increments on logout-all and `POST /auth/change-password`; `JwtStrategy` validates `payload.tokenVersion === user.tokenVersion` against PostgreSQL on authenticated requests.
 - **Frontend Silent Refresh Queue:** Axios interceptors ([apps/web/src/lib/api/client.ts](../../apps/web/src/lib/api/client.ts)) queue concurrent `401` failures behind a single `POST /auth/refresh` exchange before replaying or logging out cleanly.
-- **SSE Authentication (`GET /events/sse`):** Accepts cookie/Bearer/query JWT token via `EventsService.subscribeWithToken`, rejecting invalid streams with `APP_ERROR_CODES.SSE_UNAUTHORIZED`.
+- **SSE Authentication (`GET /events/sse`):** Accepts HttpOnly `haihire_token` cookie or `Authorization: Bearer <jwt>` header (no query string tokens) via `EventsService.subscribeWithToken`, rejecting invalid streams with `APP_ERROR_CODES.SSE_UNAUTHORIZED`.
 
 ---
 
@@ -17,7 +17,7 @@ HaiHire implements defense-in-depth security across network boundaries, authenti
 
 - **Global Request Boundary (`TenantGuard`):** [apps/api/src/common/guards/tenant.guard.ts](../../apps/api/src/common/guards/tenant.guard.ts) inspects `req.query.organizationId`, `req.body.organizationId`, and `req.params.organizationId` (rejecting conflicting or non-string inputs), validates active membership, and synchronizes `req.user.organizationId`, `req.user.role`, `req.user.isOwner`, and `req.user.organization` before `RolesGuard` executes, throwing `AppForbiddenException(ORG_FORBIDDEN_ACTION)` on unauthorized cross-tenant targets.
 - **Service-Layer `organizationId` Scoping:** All **12 tenant-scoped backend modules** (`applications`, `candidates`, `jobs`, `interviews`, `sourcing`, `activities`, `organizations`, `webhook-settings`, `ai`, `email`, `notifications`, `trash`) enforce `organizationId` filtering in Prisma `where` clauses or parent relation verification.
-- **Automated Static Gate (`pnpm lint:tenant-scope`):** [scripts/check-tenant-scoping.ts](../../scripts/check-tenant-scoping.ts) audits `454` Prisma queries across `43` service files, stripping `select: { ... }` projections before lookahead, ignoring non-call `typeof` checks, and isolating function boundaries per method so guards in earlier methods never mask later queries.
+- **Automated Static Gate (`pnpm lint:tenant-scope`):** [scripts/check-tenant-scoping.ts](../../scripts/check-tenant-scoping.ts) performs TypeScript AST analysis across all non-test files (controllers, services, processors, utilities) in the 12 tenant-scoped modules (`499` Prisma ORM and `$queryRaw` queries across `123` files), resolving local filter bindings, excluding `select`/`orderBy` projections, requiring `.organizationId` verification on parent/post guards, and isolating boundaries per method.
 
 ---
 

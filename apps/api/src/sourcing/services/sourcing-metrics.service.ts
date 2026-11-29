@@ -338,7 +338,10 @@ export class SourcingMetricsService {
       );
     }
 
-    const link = await this.queryService.getTrackingLinkById(id);
+    const link = await this.queryService.getTrackingLinkById(
+      id,
+      organizationId,
+    );
     if (!link || link.deletedAt) {
       throw new AppNotFoundException(
         APP_ERROR_CODES.TRACKING_LINK_NOT_FOUND,

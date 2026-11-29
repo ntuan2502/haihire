@@ -1,11 +1,14 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  auditComposeTemplateCoverage,
   extractComposeVariableDetails,
   parseDocumentedEnvKeys,
   parseEnvKeys,
+  runEnvSyncAudit,
+  scanCodebaseEnvVariables,
 } from "../check-env-sync";
 
 describe("check-env-sync helpers", () => {
@@ -69,5 +72,44 @@ describe("check-env-sync helpers", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  it("scans E2E/integration test files for process.env usage and audits compose templates", () => {
+    const dir = mkdtempSync(join(tmpdir(), "haihire-env-e2e-scan-"));
+    try {
+      mkdirSync(join(dir, "apps", "web", "tests", "e2e"), { recursive: true });
+      mkdirSync(join(dir, "apps", "api", "test"), { recursive: true });
+      writeFileSync(
+        join(dir, "apps", "web", "tests", "e2e", "sample.spec.ts"),
+        'const x = process.env.E2E_CUSTOM_FLAG || "false";\n',
+      );
+      writeFileSync(
+        join(dir, "apps", "api", "test", "sample.e2e-spec.ts"),
+        'const y = process.env.API_TEST_CUSTOM || "ok";\n',
+      );
+      writeFileSync(
+        join(dir, "docker-compose.yml"),
+        "services:\n  api:\n    environment:\n      PORT: ${BACKEND_PORT:-3001}\n",
+      );
+      writeFileSync(join(dir, ".env.example"), "# BACKEND_PORT=3001\n");
+
+      const { usedVars } = scanCodebaseEnvVariables(dir);
+      expect(usedVars.has("E2E_CUSTOM_FLAG")).toBe(true);
+      expect(usedVars.has("API_TEST_CUSTOM")).toBe(true);
+      expect(
+        auditComposeTemplateCoverage("docker-compose.yml", ".env.example", dir),
+      ).toBe(true);
+
+      writeFileSync(join(dir, ".env.example"), "NODE_ENV=development\n");
+      expect(
+        auditComposeTemplateCoverage("docker-compose.yml", ".env.example", dir),
+      ).toBe(false);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("passes full workspace env sync audit including docker-compose.yml parity", () => {
+    expect(runEnvSyncAudit()).toBe(true);
   });
 });

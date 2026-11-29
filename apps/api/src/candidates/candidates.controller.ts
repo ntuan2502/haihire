@@ -26,6 +26,13 @@ import { UpdateCandidateNoteDto } from "./dto/update-candidate-note.dto";
 import { QueryCandidatesDto } from "./dto/query-candidates.dto";
 import { resumeFileFilter } from "../common/upload-utils";
 import { DtoPipe } from "../common/dto-validation.pipe";
+import {
+  optionalDocumentDispositionQuery,
+  optionalDocumentUrlQuery,
+  optionalQueryString,
+  requiredDocumentNameQuery,
+  requiredDocumentUrlQuery,
+} from "../common/query-schemas";
 import { ActiveTenantGuard } from "../common/guards/active-tenant.guard";
 import { TenantGuard } from "../common/guards/tenant.guard";
 import {
@@ -156,7 +163,7 @@ export class CandidatesController {
   uploadDocument(
     @Param("id", new ParseUUIDPipe()) id: string,
     @UploadedFile() file: Express.Multer.File,
-    @Query("type") documentType?: string,
+    @Query("type", DtoPipe(optionalQueryString)) documentType?: string,
     @Request() req?: { user?: { organizationId?: string | null } },
   ) {
     return this.candidatesService.uploadDocument(
@@ -172,14 +179,15 @@ export class CandidatesController {
   @RequirePermission("candidate:document_download")
   async downloadDocument(
     @Param("id", new ParseUUIDPipe()) id: string,
-    @Query("url") targetUrl: string,
-    @Query("name") targetName: string,
+    @Query("url", DtoPipe(requiredDocumentUrlQuery)) targetUrl: string,
+    @Query("name", DtoPipe(requiredDocumentNameQuery)) targetName: string,
     @Res() res: Response,
     @Request()
     req: {
       user?: { id?: string; name?: string; organizationId?: string | null };
     },
-    @Query("disposition") disposition?: string,
+    @Query("disposition", DtoPipe(optionalDocumentDispositionQuery))
+    disposition?: string,
   ) {
     const { asciiFallback, encodedFileName, mimeType, stream } =
       await this.candidatesService.prepareDocumentDownload(
@@ -229,8 +237,8 @@ export class CandidatesController {
   @RequirePermission("candidate:document_delete")
   deleteDocument(
     @Param("id", new ParseUUIDPipe()) id: string,
-    @Query("documentId") documentId?: string,
-    @Query("url") url?: string,
+    @Query("documentId", DtoPipe(optionalQueryString)) documentId?: string,
+    @Query("url", DtoPipe(optionalDocumentUrlQuery)) url?: string,
     @Request() req?: { user?: { organizationId?: string | null } },
   ) {
     return this.candidatesService.deleteDocument(

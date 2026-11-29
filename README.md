@@ -13,7 +13,7 @@ See [Project Metrics](docs/PROJECT_METRICS.md) for the source-derived inventory.
 - **Multi-Tenant Isolation:** Row-level `organizationId` filtering enforced at API guards (`TenantGuard`), controller/service boundaries, and static CI analysis ([scripts/check-tenant-scoping.ts](scripts/check-tenant-scoping.ts) inspecting 10 scoped backend modules).
 - **Dynamic Owner + 5-Role / 41-Permission RBAC:** Mutable per-organization permission overrides (`OrganizationRolePermission`) with `ADMIN` immutability, dynamic `Organization.ownerId` ownership transfer, and `@haihire/shared` defaults.
 - **Atomic Application Saga & Private Resume Storage:** `AsyncLocalStorage`-backed interactive Prisma transactions paired with private MinIO object prefixes (`tenants/<orgId>/...`), authenticated document downloads, and BullMQ dead-letter orphan cleanup (`orphan-cleanup-queue` / `orphan-cleanup-dlq`).
-- **Real-Time Collaborative Workspace:** Redis/Valkey-backed Server-Sent Events (`GET /events/sse`) dispatching 17 `AppEventType`s into a debounced `createRealtimeInvalidator` over TanStack Query v5 caches.
+- **Real-Time Collaborative Workspace:** Redis/Valkey-backed Server-Sent Events (`GET /events/sse`) dispatching 20 `AppEventType`s into a debounced `createRealtimeInvalidator` over TanStack Query v5 caches.
 - **Two-Tier Localization (`vi` / `en`):** Shared `TranslationSchema` enforced in CI (`pnpm lint:i18n` & `pnpm lint:error-i18n`) combined with user personal overrides (`preferredLanguage`, `preferredTimezone`) falling back to organization settings.
 
 ---
@@ -28,7 +28,7 @@ haihire/
 ├── packages/
 │   └── shared/              # Pure TS schemas (Zod), RBAC matrix (5 roles / 41 perms), 72 error codes
 ├── monitoring/prometheus/   # Prometheus alert rules + rule unit specs
-├── scripts/                 # 18 CI architecture gates, backup, orphan cleanup, stats sync
+├── scripts/                 # 19 CI architecture gates, backup, orphan cleanup, stats sync
 └── docs/                    # Architecture, API contracts, guides, decisions, and SRE runbooks
 ```
 
@@ -78,7 +78,7 @@ pnpm test            # Backend (api + scripts + monitoring) and Frontend Vitest 
 pnpm lint            # ESLint across api, web, and shared
 pnpm typecheck       # TypeScript 6 compiler checks
 pnpm build           # Production esbuild server.mjs + Next.js standalone bundles
-pnpm check:all       # Full 18-gate CI architecture, security, i18n, doc, and build verification
+pnpm check:all       # Full 19-gate CI architecture, security, i18n, doc, and build verification (18 default + optional --e2e)
 ```
 
 ---
@@ -87,10 +87,10 @@ pnpm check:all       # Full 18-gate CI architecture, security, i18n, doc, and bu
 
 - **Portal:** [docs/README.md](docs/README.md)
 - **System Overview:** [docs/architecture/system-overview.md](docs/architecture/system-overview.md)
-- **Database Schema (`27` Models / `18` Enums):** [docs/architecture/data-model.md](docs/architecture/data-model.md)
+- **Database Schema (`34` Models / `25` Enums):** [docs/architecture/data-model.md](docs/architecture/data-model.md)
 - **Security & RBAC:** [docs/architecture/security-rbac.md](docs/architecture/security-rbac.md)
 - **Engineering Conventions:** [docs/architecture/conventions.md](docs/architecture/conventions.md)
-- **REST & SSE API (`14` Controllers / `145` Endpoints):** [docs/api/overview.md](docs/api/overview.md)
+- **REST & SSE API (`15` Controllers / `149` Endpoints):** [docs/api/overview.md](docs/api/overview.md)
 - **Decisions Log:** [docs/decisions/DECISIONS.md](docs/decisions/DECISIONS.md)
 - **Onboarding & QA:** [docs/guides/onboarding.md](docs/guides/onboarding.md)
 - **SRE Runbooks:** [docs/runbooks/alerts.md](docs/runbooks/alerts.md)

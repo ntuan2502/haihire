@@ -1,10 +1,8 @@
-import * as fs from "fs";
-import * as path from "path";
+import * as fs from "node:fs";
+import * as path from "node:path";
+import ts from "typescript";
 
-const backendDir = path.resolve(__dirname, "../apps/api/src");
-const frontendDir = path.resolve(__dirname, "../apps/web/src");
-
-interface EndpointDef {
+export interface EndpointDef {
   controller: string;
   baseRoute: string;
   httpMethod: string;
@@ -15,7 +13,55 @@ interface EndpointDef {
   line: number;
 }
 
+export interface ApiContractAuditResult {
+  compliant: boolean;
+  controllersCount: number;
+  endpoints: EndpointDef[];
+  bodyEndpointsCount: number;
+  expectedControllersCount: number;
+  missingControllers: string[];
+  rawStringifyErrors: number;
+  alertGenericErrors: number;
+}
+
+export const EXPECTED_DOMAIN_CONTROLLERS = [
+  "activities.controller.ts",
+  "ai-settings.controller.ts",
+  "applications.controller.ts",
+  "auth.controller.ts",
+  "candidates.controller.ts",
+  "email.controller.ts",
+  "interviews.controller.ts",
+  "jobs.controller.ts",
+  "notifications.controller.ts",
+  "organizations.controller.ts",
+  "sourcing.controller.ts",
+  "trash.controller.ts",
+  "webhook-settings.controller.ts",
+];
+
+const ROUTE_DECORATORS = new Set([
+  "Get",
+  "Post",
+  "Put",
+  "Patch",
+  "Delete",
+  "Sse",
+]);
+
+function resolveWorkspaceRoot(): string {
+  let curr = process.cwd();
+  while (curr && curr !== path.dirname(curr)) {
+    if (fs.existsSync(path.join(curr, "pnpm-workspace.yaml"))) {
+      return curr;
+    }
+    curr = path.dirname(curr);
+  }
+  return path.resolve(import.meta.dirname, "..");
+}
+
 function getAllFiles(dir: string, exts: string[] = [".ts"]): string[] {
+  if (!fs.existsSync(dir)) return [];
   let results: string[] = [];
   const list = fs.readdirSync(dir);
   for (const file of list) {
@@ -34,174 +80,221 @@ function getAllFiles(dir: string, exts: string[] = [".ts"]): string[] {
   return results;
 }
 
-const controllerFiles = getAllFiles(backendDir).filter((f) =>
-  f.endsWith(".controller.ts"),
-);
-
-const endpoints: EndpointDef[] = [];
-
-for (const file of controllerFiles) {
-  const content = fs.readFileSync(file, "utf8");
-  const lines = content.split("\n");
-  const controllerName = path.basename(file);
-
-  // Extract base route from @Controller('...')
-  let baseRoute = "";
-  const controllerMatch = content.match(/@Controller\((?:["']([^"']*)["'])?\)/);
-  if (controllerMatch) {
-    baseRoute = controllerMatch[1] || "";
+function extractFirstStringArg(callExpr: ts.CallExpression): string {
+  if (callExpr.arguments.length === 0) return "";
+  const first = callExpr.arguments[0];
+  if (ts.isStringLiteral(first) || ts.isNoSubstitutionTemplateLiteral(first)) {
+    return first.text;
   }
+  return "";
+}
 
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    const methodMatch = line.match(
-      /@(Get|Post|Put|Patch|Delete)\((?:["']([^"']*)["'])?\)/,
-    );
-    if (methodMatch) {
-      const httpMethod = methodMatch[1].toUpperCase();
-      const subRoute = methodMatch[2] || "";
+/**
+ * Extracts NestJS route endpoints and `@Body` coverage from a controller source string via AST.
+ */
+export function parseControllerEndpoints(
+  content: string,
+  filePath: string,
+): EndpointDef[] {
+  const sourceFile = ts.createSourceFile(
+    filePath,
+    content,
+    ts.ScriptTarget.Latest,
+    true,
+  );
+  const controllerName = path.basename(filePath);
+  const endpoints: EndpointDef[] = [];
 
-      // Find the method definition following this decorator
-      let methodName = "unknown";
-      let hasBody = false;
-      for (let j = i + 1; j < Math.min(lines.length, i + 15); j++) {
-        const nextLine = lines[j];
-        if (nextLine.includes("@Body(")) {
-          hasBody = true;
-        }
-        const fnMatch = nextLine.match(
-          /(?:async\s+)?([a-zA-Z0-9_]+)\s*\(([\s\S]*?)\)/,
-        );
-        if (fnMatch && !fnMatch[1].startsWith("@")) {
-          methodName = fnMatch[1];
-          // Check if method signature has @Body
-          const sig = lines.slice(i, j + 1).join(" ");
-          if (sig.includes("@Body")) {
-            hasBody = true;
-          }
-          break;
-        }
+  for (const stmt of sourceFile.statements) {
+    if (!ts.isClassDeclaration(stmt)) continue;
+    const classDecorators = ts.getDecorators(stmt);
+    if (!classDecorators) continue;
+
+    let baseRoute = "";
+    let isController = false;
+    for (const dec of classDecorators) {
+      if (
+        ts.isCallExpression(dec.expression) &&
+        ts.isIdentifier(dec.expression.expression) &&
+        dec.expression.expression.text === "Controller"
+      ) {
+        isController = true;
+        baseRoute = extractFirstStringArg(dec.expression);
+        break;
       }
+    }
+    if (!isController) continue;
 
-      const fullRoute = `/${baseRoute}${subRoute ? `/${subRoute}` : ""}`
-        .replace(/\/+/g, "/")
-        .replace(/\/$/, "");
+    for (const member of stmt.members) {
+      if (!ts.isMethodDeclaration(member)) continue;
+      const methodDecorators = ts.getDecorators(member);
+      if (!methodDecorators) continue;
 
-      endpoints.push({
-        controller: controllerName,
-        baseRoute,
-        httpMethod,
-        subRoute,
-        fullRoute: fullRoute || "/",
-        hasBody,
-        methodName,
-        line: i + 1,
-      });
+      for (const dec of methodDecorators) {
+        if (
+          !ts.isCallExpression(dec.expression) ||
+          !ts.isIdentifier(dec.expression.expression)
+        ) {
+          continue;
+        }
+        const decName = dec.expression.expression.text;
+        if (!ROUTE_DECORATORS.has(decName)) continue;
+
+        const httpMethod = decName.toUpperCase();
+        const subRoute = extractFirstStringArg(dec.expression);
+        const methodName = member.name.getText(sourceFile);
+        const hasBody = member.parameters.some((param) =>
+          (ts.getDecorators(param) || []).some(
+            (pDec) =>
+              ts.isCallExpression(pDec.expression) &&
+              ts.isIdentifier(pDec.expression.expression) &&
+              pDec.expression.expression.text === "Body",
+          ),
+        );
+
+        const fullRoute = `/${baseRoute}${subRoute ? `/${subRoute}` : ""}`
+          .replace(/\/+/g, "/")
+          .replace(/\/$/, "");
+        const { line } = sourceFile.getLineAndCharacterOfPosition(
+          dec.getStart(sourceFile),
+        );
+
+        endpoints.push({
+          controller: controllerName,
+          baseRoute,
+          httpMethod,
+          subRoute,
+          fullRoute: fullRoute || "/",
+          hasBody,
+          methodName,
+          line: line + 1,
+        });
+      }
     }
   }
+
+  return endpoints;
 }
 
-// Read frontend files for error handling checks
-const frontendFiles = getAllFiles(frontendDir, [".ts", ".tsx"]);
+/**
+ * Audits backend controller <-> frontend API module parity and raw error leak guards.
+ */
+export function auditApiContract(options?: {
+  backendDir?: string;
+  frontendDir?: string;
+}): ApiContractAuditResult {
+  const root = resolveWorkspaceRoot();
+  const backendDir = options?.backendDir || path.join(root, "apps/api/src");
+  const frontendDir = options?.frontendDir || path.join(root, "apps/web/src");
 
-console.log(
-  "==================================================================",
-);
-console.log(
-  "       CI ARCHITECTURE GATE: API CONTRACT COVERAGE AUDIT          ",
-);
-console.log(
-  "==================================================================",
-);
-console.log(`Backend Controllers Scanned: ${controllerFiles.length}`);
-console.log(`Total Endpoints Discovered: ${endpoints.length}`);
+  const controllerFiles = getAllFiles(backendDir).filter((f) =>
+    f.endsWith(".controller.ts"),
+  );
+  const endpoints: EndpointDef[] = [];
 
-const bodyEndpoints = endpoints.filter((e) => e.hasBody);
-console.log(`Endpoints with @Body(): ${bodyEndpoints.length}`);
-console.log(
-  "------------------------------------------------------------------",
-);
-
-// Verify every backend resource controller has frontend coverage
-const expectedControllers = [
-  "activities.controller.ts",
-  "ai-settings.controller.ts",
-  "applications.controller.ts",
-  "auth.controller.ts",
-  "candidates.controller.ts",
-  "email.controller.ts",
-  "interviews.controller.ts",
-  "jobs.controller.ts",
-  "notifications.controller.ts",
-  "organizations.controller.ts",
-  "sourcing.controller.ts",
-  "webhook-settings.controller.ts",
-];
-
-const missingControllers: string[] = [];
-for (const ctrl of expectedControllers) {
-  const baseName = ctrl.replace(".controller.ts", "");
-  const apiFile = path.join(frontendDir, "lib", "api", `${baseName}.ts`);
-  if (!fs.existsSync(apiFile)) {
-    missingControllers.push(ctrl);
+  for (const file of controllerFiles) {
+    const content = fs.readFileSync(file, "utf8");
+    endpoints.push(...parseControllerEndpoints(content, file));
   }
-}
 
-if (missingControllers.length > 0) {
-  console.error(
-    `[FAIL] Missing frontend API client modules for controllers:`,
+  const missingControllers: string[] = [];
+  for (const ctrl of EXPECTED_DOMAIN_CONTROLLERS) {
+    const baseName = ctrl.replace(".controller.ts", "");
+    const apiFile = path.join(frontendDir, "lib", "api", `${baseName}.ts`);
+    if (!fs.existsSync(apiFile)) {
+      missingControllers.push(ctrl);
+    }
+  }
+
+  const frontendFiles = getAllFiles(frontendDir, [".ts", ".tsx"]);
+  let rawStringifyErrors = 0;
+  let alertGenericErrors = 0;
+
+  for (const file of frontendFiles) {
+    const content = fs.readFileSync(file, "utf8");
+    if (
+      content.includes("JSON.stringify(err") ||
+      content.includes("JSON.stringify(error")
+    ) {
+      rawStringifyErrors++;
+    }
+    if (/\b(?:window\.)?alert\s*\(/.test(content) && !file.includes(".spec.")) {
+      alertGenericErrors++;
+    }
+  }
+
+  const bodyEndpointsCount = endpoints.filter((e) => e.hasBody).length;
+  const compliant =
+    missingControllers.length === 0 &&
+    rawStringifyErrors === 0 &&
+    alertGenericErrors === 0;
+
+  return {
+    compliant,
+    controllersCount: controllerFiles.length,
+    endpoints,
+    bodyEndpointsCount,
+    expectedControllersCount: EXPECTED_DOMAIN_CONTROLLERS.length,
     missingControllers,
-  );
-  process.exit(1);
-} else {
+    rawStringifyErrors,
+    alertGenericErrors,
+  };
+}
+
+if (
+  process.argv[1] &&
+  process.argv[1].replace(/\\/g, "/").endsWith("check-api-contract-coverage.ts")
+) {
+  const result = auditApiContract();
+
   console.log(
-    `[PASS] 100% of core domain controllers have corresponding frontend API client modules (${expectedControllers.length}/${expectedControllers.length}).`,
+    "==================================================================",
   );
-}
-
-// Verify frontend error handling coverage
-let rawStringifyErrors = 0;
-let alertGenericErrors = 0;
-
-for (const file of frontendFiles) {
-  const content = fs.readFileSync(file, "utf8");
-  if (
-    content.includes("JSON.stringify(err") ||
-    content.includes("JSON.stringify(error")
-  ) {
-    rawStringifyErrors++;
-  }
-  if (/\b(?:window\.)?alert\s*\(/.test(content) && !file.includes(".spec.")) {
-    alertGenericErrors++;
-  }
-}
-
-if (rawStringifyErrors > 0) {
-  console.error(
-    `[FAIL] Found ${rawStringifyErrors} file(s) leaking raw JSON.stringify(err)`,
+  console.log(
+    "       CI ARCHITECTURE GATE: API CONTRACT COVERAGE AUDIT          ",
   );
-  process.exit(1);
-} else {
+  console.log(
+    "==================================================================",
+  );
+  console.log(`Backend Controllers Scanned: ${result.controllersCount}`);
+  console.log(`Total Endpoints Discovered: ${result.endpoints.length}`);
+  console.log(`Endpoints with @Body(): ${result.bodyEndpointsCount}`);
+  console.log(
+    "------------------------------------------------------------------",
+  );
+
+  if (result.missingControllers.length > 0) {
+    console.error(
+      `[FAIL] Missing frontend API client modules for controllers:`,
+      result.missingControllers,
+    );
+    process.exit(1);
+  }
+  console.log(
+    `[PASS] 100% of core domain controllers have corresponding frontend API client modules (${result.expectedControllersCount}/${result.expectedControllersCount}).`,
+  );
+
+  if (result.rawStringifyErrors > 0) {
+    console.error(
+      `[FAIL] Found ${result.rawStringifyErrors} file(s) leaking raw JSON.stringify(err)`,
+    );
+    process.exit(1);
+  }
   console.log(
     `[PASS] Zero raw JSON.stringify(err) leaks detected in frontend.`,
   );
-}
 
-if (alertGenericErrors > 0) {
-  console.error(
-    `[FAIL] Found ${alertGenericErrors} file(s) using blocking alert() instead of localized toast / inline error.`,
-  );
-  process.exit(1);
-} else {
+  if (result.alertGenericErrors > 0) {
+    console.error(
+      `[FAIL] Found ${result.alertGenericErrors} file(s) using blocking alert() instead of localized toast / inline error.`,
+    );
+    process.exit(1);
+  }
   console.log(
     `[PASS] Zero blocking alert() calls found in frontend application code.`,
   );
-}
 
-console.log(
-  "==================================================================",
-);
-console.log("[CI GATE PASSED] API Contract and Frontend Coverage Validated.");
-console.log(
-  "==================================================================",
-);
+  console.log(
+    `\n[CI GATE PASSED] 100% API Contract & Error Handling Compliance Verified.`,
+  );
+}

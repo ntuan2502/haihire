@@ -28,6 +28,11 @@ import { UpdateEmailFlowDto } from "./dto/update-flow.dto";
 import { UpdateEmailSettingDto } from "./dto/update-setting.dto";
 import { SendEmailDto, SendTestEmailDto } from "./dto/send-email.dto";
 import { DtoPipe } from "../common/dto-validation.pipe";
+import {
+  emailLogsQuerySchema,
+  optionalUuidQuery,
+  type EmailLogsQuerySchema,
+} from "../common/query-schemas";
 import { ActiveTenantGuard } from "../common/guards/active-tenant.guard";
 import { TenantGuard } from "../common/guards/tenant.guard";
 
@@ -49,7 +54,8 @@ export class EmailController {
   @RequirePermission("email:view")
   getTemplates(
     @Request() req: { user: { organizationId?: string | null } },
-    @Query("organizationId") organizationId?: string,
+    @Query("organizationId", DtoPipe(optionalUuidQuery))
+    organizationId?: string,
   ) {
     return this.emailService.getTemplates(
       organizationId,
@@ -62,7 +68,8 @@ export class EmailController {
   createTemplate(
     @Body(DtoPipe(CreateEmailTemplateDto)) dto: CreateEmailTemplateDto,
     @Request() req: { user: { id?: string; organizationId?: string | null } },
-    @Query("organizationId") organizationId?: string,
+    @Query("organizationId", DtoPipe(optionalUuidQuery))
+    organizationId?: string,
   ) {
     return this.emailService.createTemplate(
       organizationId,
@@ -78,7 +85,8 @@ export class EmailController {
     @Param("id", new ParseUUIDPipe()) id: string,
     @Body(DtoPipe(DuplicateEmailTemplateDto)) dto: DuplicateEmailTemplateDto,
     @Request() req: { user: { id?: string; organizationId?: string | null } },
-    @Query("organizationId") organizationId?: string,
+    @Query("organizationId", DtoPipe(optionalUuidQuery))
+    organizationId?: string,
   ) {
     return this.emailService.duplicateTemplate(
       organizationId,
@@ -96,7 +104,8 @@ export class EmailController {
     type: EmailTemplateType,
     @Body(DtoPipe(UpdateEmailTemplateDto)) dto: UpdateEmailTemplateDto,
     @Request() req: { user: { id?: string; organizationId?: string | null } },
-    @Query("organizationId") organizationId?: string,
+    @Query("organizationId", DtoPipe(optionalUuidQuery))
+    organizationId?: string,
   ) {
     return this.emailService.updateTemplate(
       organizationId,
@@ -113,7 +122,8 @@ export class EmailController {
     @Param("id", new ParseUUIDPipe()) id: string,
     @Body(DtoPipe(UpdateEmailTemplateDto)) dto: UpdateEmailTemplateDto,
     @Request() req: { user: { id?: string; organizationId?: string | null } },
-    @Query("organizationId") organizationId?: string,
+    @Query("organizationId", DtoPipe(optionalUuidQuery))
+    organizationId?: string,
   ) {
     return this.emailService.updateTemplate(
       organizationId,
@@ -129,7 +139,8 @@ export class EmailController {
   deleteTemplate(
     @Param("id", new ParseUUIDPipe()) id: string,
     @Request() req: { user: { id?: string; organizationId?: string | null } },
-    @Query("organizationId") organizationId?: string,
+    @Query("organizationId", DtoPipe(optionalUuidQuery))
+    organizationId?: string,
   ) {
     return this.emailService.deleteTemplate(
       organizationId,
@@ -143,7 +154,8 @@ export class EmailController {
   @RequirePermission("email:view")
   getFlows(
     @Request() req: { user: { organizationId?: string | null } },
-    @Query("organizationId") organizationId?: string,
+    @Query("organizationId", DtoPipe(optionalUuidQuery))
+    organizationId?: string,
   ) {
     return this.emailService.getFlows(organizationId, req.user.organizationId);
   }
@@ -154,7 +166,8 @@ export class EmailController {
     @Param("flowKey", new ParseEnumPipe(EmailFlowKey)) flowKey: EmailFlowKey,
     @Body(DtoPipe(UpdateEmailFlowDto)) dto: UpdateEmailFlowDto,
     @Request() req: { user: { id?: string; organizationId?: string | null } },
-    @Query("organizationId") organizationId?: string,
+    @Query("organizationId", DtoPipe(optionalUuidQuery))
+    organizationId?: string,
   ) {
     return this.emailService.updateFlow(
       organizationId,
@@ -169,7 +182,8 @@ export class EmailController {
   @RequirePermission("email:view")
   getSettings(
     @Request() req: { user: { organizationId?: string | null } },
-    @Query("organizationId") organizationId?: string,
+    @Query("organizationId", DtoPipe(optionalUuidQuery))
+    organizationId?: string,
   ) {
     return this.emailService.getSettings(
       organizationId,
@@ -182,7 +196,8 @@ export class EmailController {
   updateSettings(
     @Body(DtoPipe(UpdateEmailSettingDto)) dto: UpdateEmailSettingDto,
     @Request() req: { user: { id?: string; organizationId?: string | null } },
-    @Query("organizationId") organizationId?: string,
+    @Query("organizationId", DtoPipe(optionalUuidQuery))
+    organizationId?: string,
   ) {
     return this.emailService.updateSettings(
       organizationId,
@@ -205,7 +220,8 @@ export class EmailController {
         organizationId?: string | null;
       };
     },
-    @Query("organizationId") organizationId?: string,
+    @Query("organizationId", DtoPipe(optionalUuidQuery))
+    organizationId?: string,
   ) {
     return this.emailService.sendEmail(
       dto,
@@ -221,7 +237,8 @@ export class EmailController {
     @Body(DtoPipe(SendTestEmailDto)) dto: SendTestEmailDto,
     @Request()
     req: { user: { id: string; name: string; organizationId?: string | null } },
-    @Query("organizationId") organizationId?: string,
+    @Query("organizationId", DtoPipe(optionalUuidQuery))
+    organizationId?: string,
   ) {
     return this.emailService.sendTestEmail(
       dto,
@@ -235,21 +252,16 @@ export class EmailController {
   @RequirePermission("email:view")
   getLogs(
     @Request() req: { user: { organizationId?: string | null } },
-    @Query("organizationId") organizationId?: string,
-    @Query("candidateId") candidateId?: string,
-    @Query("page") page?: string,
-    @Query("limit") limit?: string,
-    @Query("search") search?: string,
-    @Query("status") status?: string,
+    @Query(DtoPipe(emailLogsQuerySchema)) query?: EmailLogsQuerySchema,
   ) {
     return this.emailService.getLogs(
-      organizationId,
+      query?.organizationId,
       {
-        candidateId,
-        page: page ? parseInt(page, 10) : undefined,
-        limit: limit ? parseInt(limit, 10) : undefined,
-        search,
-        status,
+        candidateId: query?.candidateId,
+        page: query?.page,
+        limit: query?.limit,
+        search: query?.search,
+        status: query?.status,
       },
       req.user.organizationId,
     );

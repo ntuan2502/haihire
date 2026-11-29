@@ -6,9 +6,9 @@ description: Builds and reviews Next.js 16 App Router pages, React 19 UI compone
 # HaiHire Next.js 16, React 19, Tailwind v4 & shadcn/ui Skill
 
 Stack baselines verified in `apps/web/package.json` and `apps/web/components.json`:
-- **Next.js**: `16.4.5` (`output: "standalone"`, Turbopack/App Router, `src/proxy.ts` exporting `proxy`)
+- **Next.js**: `16.4.6` (`output: "standalone"`, Turbopack/App Router, `src/proxy.ts` exporting `proxy`)
 - **React**: `19.3.1` (`react`, `react-dom`)
-- **UI Primitives**: `shadcn@^4.23.0` (`style: "new-york"`, `radix-ui@^1.8.1`, `lucide-react@^1.70.0`, `class-variance-authority@^0.7.1`)
+- **UI Primitives**: `shadcn@^4.23.0` (`style: "new-york"`, `radix-ui@^1.8.1`, `lucide-react@^1.79.0`, `class-variance-authority@^0.7.1`)
 - **Utility Merging**: standalone `cn@^0.5.2` re-exported from `apps/web/src/lib/utils.ts` (`export { cn } from "cn"`)
 - **Styling**: Tailwind CSS `^4.3.5` CSS-first configuration (`@import "tailwindcss"`, `@theme inline`, `oklch(...)` tokens) with `tw-animate-css@^1.4.0`
 

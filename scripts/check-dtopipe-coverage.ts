@@ -1,37 +1,135 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
+import ts from "typescript";
 
-interface Violation {
+export interface Violation {
   file: string;
   line: number;
+  decorator: "Body" | "Query";
   snippet: string;
 }
 
-export function checkDtoPipeCoverage(baseDir?: string): {
+export interface DtoPipeCoverageResult {
   compliant: boolean;
   totalControllers: number;
   totalPiped: number;
   totalQueryPiped: number;
   violations: Violation[];
-} {
-  const targetDir = baseDir || path.resolve(process.cwd(), "apps/api/src");
+}
 
-  function findControllers(dir: string): string[] {
-    const list: string[] = [];
-    if (!fs.existsSync(dir)) return list;
-    const items = fs.readdirSync(dir);
-    for (const item of items) {
-      const fullPath = path.join(dir, item);
-      const stat = fs.statSync(fullPath);
-      if (stat.isDirectory()) {
-        list.push(...findControllers(fullPath));
-      } else if (item.endsWith(".controller.ts")) {
-        list.push(fullPath);
+function resolveWorkspaceRoot(): string {
+  let curr = process.cwd();
+  while (curr && curr !== path.dirname(curr)) {
+    if (fs.existsSync(path.join(curr, "pnpm-workspace.yaml"))) {
+      return curr;
+    }
+    curr = path.dirname(curr);
+  }
+  return path.resolve(import.meta.dirname, "..");
+}
+
+function findControllers(dir: string): string[] {
+  const list: string[] = [];
+  if (!fs.existsSync(dir)) return list;
+  const items = fs.readdirSync(dir);
+  for (const item of items) {
+    const fullPath = path.join(dir, item);
+    const stat = fs.statSync(fullPath);
+    if (stat.isDirectory()) {
+      list.push(...findControllers(fullPath));
+    } else if (
+      item.endsWith(".controller.ts") &&
+      !item.endsWith(".spec.ts") &&
+      !item.endsWith(".test.ts")
+    ) {
+      list.push(fullPath);
+    }
+  }
+  return list;
+}
+
+function isDtoPipeCall(expr: ts.Expression): boolean {
+  return (
+    ts.isCallExpression(expr) &&
+    ts.isIdentifier(expr.expression) &&
+    expr.expression.text === "DtoPipe"
+  );
+}
+
+/**
+ * Inspects a TypeScript controller source string and verifies that every `@Body`
+ * and `@Query` parameter decorator passes a `DtoPipe(...)` validator.
+ */
+export function auditControllerDtoPipeSource(
+  sourceText: string,
+  filePath: string,
+): {
+  bodyPiped: number;
+  queryPiped: number;
+  violations: Violation[];
+} {
+  const sourceFile = ts.createSourceFile(
+    filePath,
+    sourceText,
+    ts.ScriptTarget.Latest,
+    true,
+  );
+  let bodyPiped = 0;
+  let queryPiped = 0;
+  const violations: Violation[] = [];
+  const relativeFile = path.isAbsolute(filePath)
+    ? path.relative(process.cwd(), filePath)
+    : filePath;
+
+  const visit = (node: ts.Node): void => {
+    if (ts.isParameter(node)) {
+      const decorators = ts.getDecorators(node);
+      if (decorators) {
+        for (const decorator of decorators) {
+          const expr = decorator.expression;
+          if (!ts.isCallExpression(expr) || !ts.isIdentifier(expr.expression)) {
+            continue;
+          }
+          const decoratorName = expr.expression.text;
+          if (decoratorName !== "Body" && decoratorName !== "Query") {
+            continue;
+          }
+
+          const hasDtoPipe = expr.arguments.some(isDtoPipeCall);
+          if (hasDtoPipe) {
+            if (decoratorName === "Body") {
+              bodyPiped++;
+            } else {
+              queryPiped++;
+            }
+          } else {
+            const { line } = sourceFile.getLineAndCharacterOfPosition(
+              decorator.getStart(sourceFile),
+            );
+            violations.push({
+              file: relativeFile,
+              line: line + 1,
+              decorator: decoratorName,
+              snippet: decorator.getText(sourceFile).replace(/\s+/g, " "),
+            });
+          }
+        }
       }
     }
-    return list;
-  }
+    ts.forEachChild(node, visit);
+  };
 
+  visit(sourceFile);
+  return { bodyPiped, queryPiped, violations };
+}
+
+/**
+ * Scans all NestJS controllers under `baseDir` for `@Body(...)` and `@Query(...)`
+ * `DtoPipe(...)` validation coverage using the TypeScript AST.
+ */
+export function checkDtoPipeCoverage(baseDir?: string): DtoPipeCoverageResult {
+  const root = resolveWorkspaceRoot();
+  const targetDir = baseDir || path.resolve(root, "apps/api/src");
   const controllers = findControllers(targetDir);
   const violations: Violation[] = [];
   let totalPiped = 0;
@@ -39,38 +137,10 @@ export function checkDtoPipeCoverage(baseDir?: string): {
 
   for (const file of controllers) {
     const content = fs.readFileSync(file, "utf-8");
-    const lines = content.split("\n");
-
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i];
-
-      // Check if line contains unpiped or non-DtoPipe @Body parameter
-      if (line.includes("@Body(") && !line.includes("@Body(DtoPipe")) {
-        violations.push({
-          file: path.relative(process.cwd(), file),
-          line: i + 1,
-          snippet: line.trim(),
-        });
-      } else if (line.includes("@Body()")) {
-        violations.push({
-          file: path.relative(process.cwd(), file),
-          line: i + 1,
-          snippet: line.trim(),
-        });
-      } else if (line.includes("@Body(DtoPipe")) {
-        totalPiped++;
-      }
-
-      if (line.includes("@Query()")) {
-        violations.push({
-          file: path.relative(process.cwd(), file),
-          line: i + 1,
-          snippet: line.trim(),
-        });
-      } else if (line.includes("@Query(DtoPipe")) {
-        totalQueryPiped++;
-      }
-    }
+    const res = auditControllerDtoPipeSource(content, file);
+    totalPiped += res.bodyPiped;
+    totalQueryPiped += res.queryPiped;
+    violations.push(...res.violations);
   }
 
   return {
@@ -83,7 +153,10 @@ export function checkDtoPipeCoverage(baseDir?: string): {
 }
 
 // Standalone execution
-if (process.argv[1]?.endsWith("check-dtopipe-coverage.ts")) {
+if (
+  process.argv[1] &&
+  process.argv[1].replace(/\\/g, "/").endsWith("check-dtopipe-coverage.ts")
+) {
   console.log(
     "==================================================================",
   );
@@ -106,22 +179,18 @@ if (process.argv[1]?.endsWith("check-dtopipe-coverage.ts")) {
 
   if (!result.compliant) {
     console.error(
-      `\n[CI GATE FAILED] Found ${result.violations.length} unpiped @Body() parameters:`,
+      `\n[CI GATE FAILED] Found ${result.violations.length} unpiped @Body/@Query parameter(s):`,
     );
     for (const v of result.violations) {
       console.error(`  - ${v.file}:${v.line} -> ${v.snippet}`);
     }
     console.error(
-      "\nRemediation: Wrap the DTO class with DtoPipe(<DtoClass>) in @Body decorator.",
+      "\nRemediation: Wrap DTOs or Zod schemas with DtoPipe(<DtoOrSchema>) in @Body / @Query decorators.",
     );
     process.exit(1);
   } else {
     console.log(
-      `\n[CI GATE PASSED] 100% of @Body() parameters are protected by DtoPipe.`,
+      `\n[CI GATE PASSED] 100% of @Body() and @Query() parameters are protected by DtoPipe.`,
     );
-    console.log(
-      "==================================================================",
-    );
-    process.exit(0);
   }
 }

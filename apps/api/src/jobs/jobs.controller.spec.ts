@@ -72,7 +72,9 @@ describe("JobsController public directory and detail privacy", () => {
     );
 
   it("public directory lists published jobs across organizations", async () => {
-    const result = await new JobsController(makeService()).findPublic("1000");
+    const result = await new JobsController(makeService()).findPublic({
+      limit: 1000,
+    });
     expect(result.data.map((job) => job.id).sort()).toEqual(["job-a", "job-b"]);
     expect(result.data.every((job) => job.applicationsCount === 0)).toBe(true);
   });
@@ -143,9 +145,9 @@ describe("JobsController public directory and detail privacy", () => {
       },
     };
 
-    await expect(controller.listPaginated(req, "DRAFT")).rejects.toBeInstanceOf(
-      AppForbiddenException,
-    );
+    await expect(
+      controller.listPaginated(req, { status: "DRAFT" }),
+    ).rejects.toBeInstanceOf(AppForbiddenException);
     await expect(controller.findOne("draft-b", req)).rejects.toBeInstanceOf(
       AppForbiddenException,
     );

@@ -22,6 +22,12 @@ import { RolesGuard } from "../auth/roles.guard";
 import { RequirePermission } from "../auth/require-permission.decorator";
 import { JobsService } from "./jobs.service";
 import { DtoPipe } from "../common/dto-validation.pipe";
+import {
+  jobsListQuerySchema,
+  jobsPublicQuerySchema,
+  type JobsListQuerySchema,
+  type JobsPublicQuerySchema,
+} from "../common/query-schemas";
 import { ActiveTenantGuard } from "../common/guards/active-tenant.guard";
 import { TenantGuard } from "../common/guards/tenant.guard";
 import {
@@ -88,24 +94,13 @@ export class JobsController {
         organizationId?: string | null;
       };
     },
-    @Query("status") status?: string,
-    @Query("department") department?: string,
-    @Query("search") search?: string,
-    @Query("type") type?: string,
-    @Query("experienceLevel") experienceLevel?: string,
-    @Query("workplace") workplace?: string,
-    @Query("sortBy") sortBy?: string,
-    @Query("sortOrder") sortOrder?: string,
-    @Query("organizationId") organizationId?: string,
-    @Query("organizationSlug") organizationSlug?: string,
-    @Query("page") page?: string,
-    @Query("limit") limit?: string,
+    @Query(DtoPipe(jobsListQuerySchema)) query?: JobsListQuerySchema,
   ) {
     const tenantOrgId = req?.user?.organizationId;
     const isWorkspaceQuery =
       Boolean(tenantOrgId) &&
-      !organizationSlug &&
-      (!organizationId || organizationId === tenantOrgId);
+      !query?.organizationSlug &&
+      (!query?.organizationId || query.organizationId === tenantOrgId);
 
     let includeApplications = false;
     if (isWorkspaceQuery) {
@@ -126,28 +121,30 @@ export class JobsController {
     }
 
     return this.jobsService.listPaginated({
-      status,
-      department,
-      search,
-      type,
-      experienceLevel,
-      workplace,
-      sortBy,
-      sortOrder,
-      organizationId,
-      organizationSlug: organizationSlug || undefined,
-      page: page ? parseInt(page, 10) : undefined,
-      limit: limit ? parseInt(limit, 10) : undefined,
+      status: query?.status,
+      department: query?.department,
+      search: query?.search,
+      type: query?.type,
+      experienceLevel: query?.experienceLevel,
+      workplace: query?.workplace,
+      sortBy: query?.sortBy,
+      sortOrder: query?.sortOrder,
+      organizationId: query?.organizationId,
+      organizationSlug: query?.organizationSlug || undefined,
+      page: query?.page,
+      limit: query?.limit,
       tenantOrgId,
       includeApplications,
     });
   }
 
   @Get("public")
-  findPublic(@Query("limit") limit?: string) {
+  findPublic(
+    @Query(DtoPipe(jobsPublicQuerySchema)) query?: JobsPublicQuerySchema,
+  ) {
     return this.jobsService.listPaginated({
       status: "PUBLISHED",
-      limit: limit ? parseInt(limit, 10) : undefined,
+      limit: query?.limit,
     });
   }
 

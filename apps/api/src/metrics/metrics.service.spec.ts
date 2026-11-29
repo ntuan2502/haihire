@@ -462,4 +462,59 @@ describe("MetricsService", () => {
     expect(metrics).toContain("haihire_redis_used_memory_bytes 104857600");
     expect(metrics).toContain("haihire_redis_maxmemory_bytes 402653184");
   });
+
+  it("Case 16: exports ai-scoring-dlq-queue, audit-log-retention-dlq, outbox-relay-queue, and outbox-relay-dlq metrics", async () => {
+    const makeCountsQueue = (waiting: number, active = 0): Queue =>
+      ({
+        getJobCounts: vi.fn().mockResolvedValue({
+          waiting,
+          active,
+          completed: 3,
+          failed: 0,
+          delayed: 0,
+          paused: 0,
+        }),
+      }) as unknown as Queue;
+
+    const dlqAwareService = new MetricsService(
+      mockOrphanQueue as Queue,
+      mockDlqQueue as Queue,
+      mockEmailQueue as Queue,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      makeCountsQueue(4, 1),
+      makeCountsQueue(2, 0),
+      makeCountsQueue(9, 2),
+      makeCountsQueue(6, 0),
+    );
+
+    const metrics = await dlqAwareService.getMetrics();
+    expect(metrics).toContain(
+      'bullmq_queue_depth{queue="ai-scoring-dlq-queue",state="waiting"} 4',
+    );
+    expect(metrics).toContain(
+      'bullmq_dlq_size{queue_name="ai-scoring-dlq-queue"} 5',
+    );
+    expect(metrics).toContain(
+      'bullmq_queue_depth{queue="audit-log-retention-dlq",state="waiting"} 2',
+    );
+    expect(metrics).toContain(
+      'bullmq_dlq_size{queue_name="audit-log-retention-dlq"} 2',
+    );
+    expect(metrics).toContain(
+      'bullmq_queue_depth{queue="outbox-relay-queue",state="waiting"} 9',
+    );
+    expect(metrics).not.toContain(
+      'bullmq_dlq_size{queue_name="outbox-relay-queue"}',
+    );
+    expect(metrics).toContain(
+      'bullmq_queue_depth{queue="outbox-relay-dlq",state="waiting"} 6',
+    );
+    expect(metrics).toContain(
+      'bullmq_dlq_size{queue_name="outbox-relay-dlq"} 6',
+    );
+  });
 });

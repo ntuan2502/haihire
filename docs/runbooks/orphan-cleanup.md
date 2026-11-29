@@ -63,7 +63,7 @@ npx tsx scripts/cleanup-orphan-minio.ts --dry-run
 
 ## 4. Pushgateway Telemetry & Failure Handling
 
-When `PUSHGATEWAY_URL` is configured (passed to `api` in [docker-compose.prod.yml](../../docker-compose.prod.yml)), [scripts/cleanup-orphan-minio.ts](../../scripts/cleanup-orphan-minio.ts) publishes job status to `/metrics/job/minio_orphan_cleanup`:
+When `PUSHGATEWAY_URL` is configured (`docker-compose.prod.yml` hardcodes `http://pushgateway:9091` on `api`, while host cron scripts target `http://127.0.0.1:9091`), [scripts/cleanup-orphan-minio.ts](../../scripts/cleanup-orphan-minio.ts) and [OrphanCleanupProcessor](../../apps/api/src/applications/orphan-cleanup.processor.ts) publish job status to `/metrics/job/minio_orphan_cleanup`:
 
 - **Pushgateway unreachable:** Logged as non-fatal (`[ERROR] Failed to push metrics to Pushgateway`), allowing the cleanup job itself to exit `0` if deletions succeeded.
 - **Cleanup exception (DB / MinIO error):** Logs error, calls `pushFailureMetric()` to post `minio_orphan_cleanup_success 0`, and exits with code `1`.

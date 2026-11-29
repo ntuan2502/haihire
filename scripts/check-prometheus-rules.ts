@@ -3,7 +3,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { parse } from "yaml";
 
-interface PrometheusAlertRule {
+export interface PrometheusAlertRule {
   alert?: string;
   expr?: string;
   for?: string;
@@ -11,13 +11,20 @@ interface PrometheusAlertRule {
   annotations?: Record<string, string>;
 }
 
-interface PrometheusRuleGroup {
+export interface PrometheusRuleGroup {
   name?: string;
   rules?: PrometheusAlertRule[];
 }
 
-interface PrometheusAlertFile {
+export interface PrometheusAlertFile {
   groups?: PrometheusRuleGroup[];
+}
+
+export interface PrometheusRulesAuditResult {
+  passed: boolean;
+  groupsCount: number;
+  totalRules: number;
+  errors: string[];
 }
 
 const colors = {
@@ -30,14 +37,24 @@ const colors = {
   gray: "\x1b[90m",
 };
 
-function validateExprSyntax(expr: string): { valid: boolean; reason?: string } {
+function resolveWorkspaceRoot(): string {
+  let curr = process.cwd();
+  while (curr && curr !== path.dirname(curr)) {
+    if (fs.existsSync(path.join(curr, "pnpm-workspace.yaml"))) return curr;
+    curr = path.dirname(curr);
+  }
+  return path.resolve(import.meta.dirname, "..");
+}
+
+export function validateExprSyntax(expr: string): {
+  valid: boolean;
+  reason?: string;
+} {
   if (!expr || typeof expr !== "string" || expr.trim() === "") {
     return { valid: false, reason: "Expression is empty" };
   }
 
   const trimmed = expr.trim();
-
-  // Check balanced parentheses, braces, and brackets
   const stack: string[] = [];
   const pairs: Record<string, string> = { "(": ")", "{": "}", "[": "]" };
 
@@ -85,7 +102,6 @@ function validateExprSyntax(expr: string): { valid: boolean; reason?: string } {
     };
   }
 
-  // Check that expression contains an identifier or function
   if (!/[a-zA-Z_][a-zA-Z0-9_]*/.test(trimmed)) {
     return {
       valid: false,
@@ -96,47 +112,32 @@ function validateExprSyntax(expr: string): { valid: boolean; reason?: string } {
   return { valid: true };
 }
 
-function runPrometheusRulesAudit(): void {
-  console.log(
-    `${colors.cyan}==================================================================${colors.reset}`,
-  );
-  console.log(
-    `${colors.bold}      CI ARCHITECTURE GATE: PROMETHEUS ALERT RULES AUDIT         ${colors.reset}`,
-  );
-  console.log(
-    `${colors.cyan}==================================================================${colors.reset}`,
-  );
-
-  const filePath = path.resolve(
-    process.cwd(),
-    "monitoring/prometheus/alert-rules.yml",
-  );
-
-  if (!fs.existsSync(filePath)) {
-    console.error(
-      `${colors.red}[FAIL] Alert rules file not found at: ${filePath}${colors.reset}`,
-    );
-    process.exit(1);
-  }
-
-  const fileContent = fs.readFileSync(filePath, "utf-8");
+/**
+ * Parses and validates Prometheus YAML alert rules content without exiting the process.
+ */
+export function auditPrometheusRulesContent(
+  yamlContent: string,
+): PrometheusRulesAuditResult {
   let parsed: PrometheusAlertFile;
-
   try {
-    parsed = parse(fileContent) as PrometheusAlertFile;
+    parsed = parse(yamlContent) as PrometheusAlertFile;
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
-    console.error(
-      `${colors.red}[FAIL] Failed to parse YAML: ${message}${colors.reset}`,
-    );
-    process.exit(1);
+    return {
+      passed: false,
+      groupsCount: 0,
+      totalRules: 0,
+      errors: [`Failed to parse YAML: ${message}`],
+    };
   }
 
   if (!parsed || !Array.isArray(parsed.groups) || parsed.groups.length === 0) {
-    console.error(
-      `${colors.red}[FAIL] No rule groups found in alert-rules.yml${colors.reset}`,
-    );
-    process.exit(1);
+    return {
+      passed: false,
+      groupsCount: 0,
+      totalRules: 0,
+      errors: ["No rule groups found in alert-rules.yml"],
+    };
   }
 
   const errors: string[] = [];
@@ -168,14 +169,12 @@ function runPrometheusRulesAudit(): void {
         continue;
       }
 
-      // 1. Uniqueness check
       if (alertNames.has(alertName)) {
         errors.push(`Duplicate alert rule name detected: "${alertName}".`);
       } else {
         alertNames.add(alertName);
       }
 
-      // 2. Expr check
       if (!rule.expr) {
         errors.push(`Rule "${alertName}" is missing 'expr'.`);
       } else {
@@ -187,7 +186,6 @@ function runPrometheusRulesAudit(): void {
         }
       }
 
-      // 3. For duration check
       if (
         !rule.for ||
         typeof rule.for !== "string" ||
@@ -198,7 +196,6 @@ function runPrometheusRulesAudit(): void {
         );
       }
 
-      // 4. Labels check (severity + team)
       if (!rule.labels || typeof rule.labels !== "object") {
         errors.push(`Rule "${alertName}" is missing 'labels' block.`);
       } else {
@@ -220,7 +217,6 @@ function runPrometheusRulesAudit(): void {
         }
       }
 
-      // 5. Annotations check (summary + description)
       if (!rule.annotations || typeof rule.annotations !== "object") {
         errors.push(`Rule "${alertName}" is missing 'annotations' block.`);
       } else {
@@ -243,24 +239,70 @@ function runPrometheusRulesAudit(): void {
     }
   }
 
-  console.log(`Groups verified: ${parsed.groups.length}`);
-  console.log(`Total alert rules inspected: ${totalRules}`);
+  return {
+    passed: errors.length === 0,
+    groupsCount: parsed.groups.length,
+    totalRules,
+    errors,
+  };
+}
+
+export function runPrometheusRulesAudit(
+  customFilePath?: string,
+): PrometheusRulesAuditResult {
+  const filePath =
+    customFilePath ||
+    path.resolve(
+      resolveWorkspaceRoot(),
+      "monitoring/prometheus/alert-rules.yml",
+    );
+
+  if (!fs.existsSync(filePath)) {
+    return {
+      passed: false,
+      groupsCount: 0,
+      totalRules: 0,
+      errors: [`Alert rules file not found at: ${filePath}`],
+    };
+  }
+
+  const fileContent = fs.readFileSync(filePath, "utf-8");
+  return auditPrometheusRulesContent(fileContent);
+}
+
+if (
+  process.argv[1] &&
+  process.argv[1].replace(/\\/g, "/").endsWith("check-prometheus-rules.ts")
+) {
+  console.log(
+    `${colors.cyan}==================================================================${colors.reset}`,
+  );
+  console.log(
+    `${colors.bold}      CI ARCHITECTURE GATE: PROMETHEUS ALERT RULES AUDIT         ${colors.reset}`,
+  );
+  console.log(
+    `${colors.cyan}==================================================================${colors.reset}`,
+  );
+
+  const result = runPrometheusRulesAudit();
+  console.log(`Groups verified: ${result.groupsCount}`);
+  console.log(`Total alert rules inspected: ${result.totalRules}`);
   console.log(
     "------------------------------------------------------------------",
   );
 
-  if (errors.length > 0) {
+  if (!result.passed) {
     console.error(
-      `${colors.red}[CI GATE FAILED] Found ${errors.length} validation error(s):${colors.reset}`,
+      `${colors.red}[CI GATE FAILED] Found ${result.errors.length} validation error(s):${colors.reset}`,
     );
-    for (const error of errors) {
+    for (const error of result.errors) {
       console.error(`  ❌ ${error}`);
     }
     process.exit(1);
   }
 
   console.log(
-    `${colors.green}[CI GATE PASSED] All ${totalRules} Prometheus alert rules are 100% compliant!${colors.reset}`,
+    `${colors.green}[CI GATE PASSED] All ${result.totalRules} Prometheus alert rules are 100% compliant!${colors.reset}`,
   );
   console.log(`  • Valid PromQL expr syntax verified on all rules`);
   console.log(
@@ -273,5 +315,3 @@ function runPrometheusRulesAudit(): void {
     `${colors.cyan}==================================================================${colors.reset}`,
   );
 }
-
-runPrometheusRulesAudit();

@@ -6,12 +6,12 @@ HaiHire persists authoritative relational state in **PostgreSQL 17.6** and uploa
 
 ## 1. Automated Backup Script (`scripts/backup-production.ts`)
 
-`backup-production.ts` reads configuration from root `.env` / environment variables:
+`backup-production.ts` reads `.env.production` first when present and falls back to root `.env` (in non-production mode) / process environment variables:
 
 - `BACKUP_DIR` (default `./backups`)
 - `BACKUP_RETENTION_DAYS` (default `7`)
-- `POSTGRES_HOST` (`localhost`), `POSTGRES_PORT` (`5432`), `POSTGRES_USER`, `POSTGRES_DB`, `POSTGRES_CONTAINER` (`haihire-postgres`)
-- `MINIO_CONTAINER` (`haihire-minio`)
+- `POSTGRES_HOST` (`localhost`), `POSTGRES_PORT` (`5432`), `POSTGRES_USER`, `POSTGRES_DB`, `POSTGRES_CONTAINER` (`haihire-postgres` or `haihire-prod-postgres` when `.env.production` / `NODE_ENV=production`)
+- `MINIO_CONTAINER` (`haihire-minio` or `haihire-prod-minio`), `PUSHGATEWAY_URL` (`http://127.0.0.1:9091` on host)
 
 Concurrence safety uses a `.backup.lock` file inside `BACKUP_DIR` with automatic `30m` stale lock expiration.
 

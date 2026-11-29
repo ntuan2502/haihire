@@ -25,6 +25,8 @@ export const NON_TENANT_SCOPED_FILES = [
   "apps/api/src/common/webhook/webhook-notifier.service.ts",
   "apps/api/src/email/email.service.ts",
   "apps/api/src/email/services/email-system.service.ts",
+  // Enforces ScopedEmailLogFilter ({ organizationId } | { scope: "SYSTEM" }) at TypeScript compile time
+  "apps/api/src/email/services/email-log-query.ts",
   "apps/api/src/events/events.service.ts",
   "apps/api/src/metrics/metrics.service.ts",
   "apps/api/src/minio/minio.service.ts",
@@ -57,10 +59,14 @@ export const SAFE_QUERY_PATTERNS: RegExp[] = [
   /healthCheck/,
   // Public tracking link click recording by token
   /recordClick/,
-  // Public/cross-org invite token resolution before org membership exists
+  // Public/cross-org invite token resolution before org membership exists (ORM & row-lock SQL)
   /where:\s*\{\s*token\b/,
+  /WHERE\s+"token"\s*=/,
   // User-scoped default membership lookup when no active organization is selected yet
   /where:\s*\{\s*userId\s*\}/,
+  /where:\s*\{\s*userId(?::[^,}]+)?\s*,\s*organization:\s*\{\s*deletedAt:\s*null\s*\}/,
+  // Platform-wide audit log query (cross-organization administrative view)
+  /findAllPlatform/,
   // Scheduled cross-org system maintenance retention sweeps guarded by withSystemRlsBypass
   /purgeExpiredOrgLogs/,
   /purgeExpiredOperationalData/,

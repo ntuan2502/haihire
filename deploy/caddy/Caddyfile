@@ -8,11 +8,28 @@
 
 :80 {
 	request_body {
-		max_size 15MB
+		max_size 128MB
 	}
 
 	handle /gateway-health {
 		respond "ok" 200
+	}
+
+	# Block internal Prometheus metrics endpoint from external/edge exposure
+	handle /metrics* {
+		respond "Forbidden" 403
+	}
+
+	handle /api/metrics* {
+		respond "Forbidden" 403
+	}
+
+	# Real-time Server-Sent Events (SSE) via /api proxy — strip /api prefix and stream unbuffered
+	handle /api/events/* {
+		uri strip_prefix /api
+		reverse_proxy {$API_UPSTREAM} {
+			flush_interval -1
+		}
 	}
 
 	handle_path /api/* {

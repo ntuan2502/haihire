@@ -329,7 +329,7 @@ describe("ApplicationsController", () => {
         false,
       );
 
-      await controller.findByJob("job-1", "50", "0", memberReq as never);
+      await controller.findByJob("job-1", 50, 0, memberReq as never);
       expect(mockService.findByJob).toHaveBeenCalledWith(
         "job-1",
         "org-1",

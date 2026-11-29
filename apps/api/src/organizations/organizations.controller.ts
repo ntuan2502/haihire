@@ -50,6 +50,7 @@ import { OptionalJwtAuthGuard } from "../auth/optional-jwt-auth.guard";
 import { RolesGuard } from "../auth/roles.guard";
 import { RequirePermission } from "../auth/require-permission.decorator";
 import { DtoPipe } from "../common/dto-validation.pipe";
+import { optionalQueryString } from "../common/query-schemas";
 import { ActiveTenantGuard } from "../common/guards/active-tenant.guard";
 import { logoFileFilter } from "../common/upload-utils";
 
@@ -609,7 +610,7 @@ export class OrganizationsController {
   async getPublicOrgLogo(
     @Param("id", new ParseUUIDPipe()) id: string,
     @Res() res: Response,
-    @Query("v") version?: string,
+    @Query("v", DtoPipe(optionalQueryString)) version?: string,
   ) {
     const { stream, mimeType } =
       await this.orgsService.preparePublicOrgLogo(id);

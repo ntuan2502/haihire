@@ -6,10 +6,13 @@ HaiHire isolates permanent worker failures into dedicated BullMQ Dead-Letter Que
 
 ## 1. DLQ Inventory
 
-| Primary Queue          | Dead-Letter Queue (`DLQ`) | Producer / Consumer                                                                                                  |
-| :--------------------- | :------------------------ | :------------------------------------------------------------------------------------------------------------------- |
-| `email-queue`          | `email-dlq-queue`         | [apps/api/src/email/email.processor.ts](../../apps/api/src/email/email.processor.ts)                                 |
-| `orphan-cleanup-queue` | `orphan-cleanup-dlq`      | [apps/api/src/applications/orphan-cleanup.processor.ts](../../apps/api/src/applications/orphan-cleanup.processor.ts) |
+| Primary Queue               | Dead-Letter Queue (`DLQ`) | Producer / Consumer                                                                                                              |
+| :-------------------------- | :------------------------ | :------------------------------------------------------------------------------------------------------------------------------- |
+| `email-queue`               | `email-dlq-queue`         | [apps/api/src/email/email.processor.ts](../../apps/api/src/email/email.processor.ts)                                             |
+| `orphan-cleanup-queue`      | `orphan-cleanup-dlq`      | [apps/api/src/applications/orphan-cleanup.processor.ts](../../apps/api/src/applications/orphan-cleanup.processor.ts)             |
+| `ai-scoring-queue`          | `ai-scoring-dlq-queue`    | [apps/api/src/ai/ai-scoring.processor.ts](../../apps/api/src/ai/ai-scoring.processor.ts)                                         |
+| `audit-log-retention-queue` | `audit-log-retention-dlq` | [apps/api/src/organizations/audit-log-retention.processor.ts](../../apps/api/src/organizations/audit-log-retention.processor.ts) |
+| `outbox-relay-queue`        | `outbox-relay-dlq`        | [apps/api/src/events/outbox-relay.processor.ts](../../apps/api/src/events/outbox-relay.processor.ts)                             |
 
 ---
 

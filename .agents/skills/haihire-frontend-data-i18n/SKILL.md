@@ -6,9 +6,9 @@ description: Manages TanStack Query v5 caches, Axios URL Gatekeeper and 401 refr
 # HaiHire Frontend Data Fetching, Real-Time & i18n Skill
 
 Stack baselines verified in `apps/web/package.json` and `apps/web/src/lib/`:
-- **Server State**: `@tanstack/react-query@^5.107.1` with centralized `queryKeys` (`apps/web/src/hooks/query-keys.ts`)
-- **HTTP Client**: `axios@^1.21.0` (`apps/web/src/lib/api/client.ts`)
-- **Real-Time Sync**: SSE (`apps/api/src/events/`) + `createRealtimeInvalidator` (`apps/web/src/lib/realtime-sync.ts`) consuming 17 `AppEventType`s from `@haihire/shared`
+- **Server State**: `@tanstack/react-query@^5.108.4` with centralized `queryKeys` (`apps/web/src/hooks/query-keys.ts`)
+- **HTTP Client**: `axios@^1.21.1` (`apps/web/src/lib/api/client.ts`)
+- **Real-Time Sync**: SSE (`apps/api/src/events/`) + `createRealtimeInvalidator` (`apps/web/src/lib/realtime-sync.ts`) consuming 20 `AppEventType`s from `@haihire/shared`
 - **Toasts**: Shadcn `sonner` (`apps/web/src/components/ui/sonner.tsx`) wrapped strictly via `apps/web/src/lib/toast.ts` (`@/lib/toast`)
 - **Localization**: 2-tier 2-way i18n (`I18nProvider` in `apps/web/src/i18n/index.tsx` + `LocalizationProvider` in `apps/web/src/components/providers/localization-provider.tsx`)
 
@@ -39,7 +39,7 @@ Per TanStack Query v5 official guidelines:
 
 ## 3. SSE Real-Time Cache Sync (`src/lib/realtime-sync.ts`)
 
-- **17 Event Types:** Defined in `packages/shared/src/events.ts` (`APP_EVENT_TYPES`: `CONNECTED`, `HEARTBEAT`, `ORG_UPDATED`, `MEMBERS_CHANGED`, `MEMBER_ROLE_UPDATED`, `MEMBER_REMOVED`, `INVITE_LINKS_CHANGED`, `PERMISSIONS_CHANGED`, `JOBS_CHANGED`, `CANDIDATES_CHANGED`, `APPLICATIONS_CHANGED`, `INTERVIEWS_CHANGED`, `SOURCING_CHANGED`, `EMAIL_CHANGED`, `WEBHOOKS_CHANGED`, `AUDIT_LOGS_CHANGED`, `ACTIVITIES_CHANGED`).
+- **20 Event Types:** Defined in `packages/shared/src/events.ts` (`APP_EVENT_TYPES`: `CONNECTED`, `HEARTBEAT`, `ORG_UPDATED`, `MEMBERS_CHANGED`, `MEMBER_ROLE_UPDATED`, `MEMBER_REMOVED`, `INVITE_LINKS_CHANGED`, `PERMISSIONS_CHANGED`, `JOBS_CHANGED`, `CANDIDATES_CHANGED`, `APPLICATIONS_CHANGED`, `INTERVIEWS_CHANGED`, `SOURCING_CHANGED`, `EMAIL_CHANGED`, `WEBHOOKS_CHANGED`, `AI_SETTINGS_CHANGED`, `AUDIT_LOGS_CHANGED`, `ACTIVITIES_CHANGED`, `NOTIFICATIONS_CHANGED`, `USER_PREFERENCES_CHANGED`).
 - **Debounced Prefix Deduplication:** Always route incoming SSE events through `createRealtimeInvalidator(queryClient, 100)`, which deduplicates serialized prefixes inside a `Map` over a `100ms` window so burst emissions (e.g., application creation emitting multiple events) collapse into a single `invalidateQueries` per unique key prefix.
 
 ---

@@ -18,7 +18,7 @@
     "typecheck": "turbo run typecheck",
     "lint:env-sync": "tsx scripts/check-env-sync.ts",
     "lint:i18n": "pnpm --filter web run lint:i18n",
-    "lint:dtopipe": "node --no-warnings --experimental-strip-types scripts/check-dtopipe-coverage.ts",
+    "lint:dtopipe": "tsx scripts/check-dtopipe-coverage.ts",
     "lint:error-i18n": "tsx scripts/check-error-code-i18n.ts",
     "lint:api-contract": "tsx scripts/check-api-contract-coverage.ts",
     "lint:prometheus-rules": "tsx scripts/check-prometheus-rules.ts",

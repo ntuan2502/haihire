@@ -1,4 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
+import { APP_ERROR_CODES } from "@haihire/shared";
+import { AppForbiddenException } from "../../common/app-exception";
 import { PrismaService } from "../../prisma/prisma.service";
 
 @Injectable()
@@ -88,8 +90,8 @@ export class SourcingQueryService {
     });
   }
 
-  async getTrackingLinkById(id: string) {
-    return this.prisma.trackingLink.findFirst({
+  async getTrackingLinkById(id: string, expectedOrganizationId?: string) {
+    const link = await this.prisma.trackingLink.findFirst({
       where: { id },
       select: {
         id: true,
@@ -113,6 +115,18 @@ export class SourcingQueryService {
         updatedAt: true,
       },
     });
+    if (
+      expectedOrganizationId &&
+      link &&
+      !link.deletedAt &&
+      link.organizationId !== expectedOrganizationId
+    ) {
+      throw new AppForbiddenException(
+        APP_ERROR_CODES.FORBIDDEN_READ_ONLY,
+        "Access denied",
+      );
+    }
+    return link;
   }
 
   async getJobById(organizationId: string, id: string) {

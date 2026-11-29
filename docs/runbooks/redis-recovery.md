@@ -20,7 +20,7 @@ Production runs **Valkey `8.0.2-alpine`** (`redis` service, container `haihire-p
 Triggers from [monitoring/prometheus/alert-rules.yml](../../monitoring/prometheus/alert-rules.yml):
 
 - `HaiHireRedisDown` (`severity: critical`) — Redis healthcheck unreachable from API.
-- `HaiHireBullMqRedisDown` (`severity: critical`) — BullMQ workers (`email-queue`, `orphan-cleanup-queue`) lost Redis connectivity.
+- `HaiHireBullMqRedisDown` (`severity: critical`) — BullMQ workers (`email-queue`, `orphan-cleanup-queue`, `ai-scoring-queue`, `audit-log-retention-queue`, `outbox-relay-queue` and DLQs) lost Redis connectivity.
 
 ---
 

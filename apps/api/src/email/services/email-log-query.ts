@@ -2,9 +2,15 @@ import { EmailDeliveryStatus, type Prisma } from "@prisma/client";
 import type { PrismaService } from "../../prisma/prisma.service";
 import type { GetLogsOptions } from "./email-system.service";
 
+export type ScopedEmailLogFilter =
+  | (Prisma.EmailLogWhereInput & {
+      organizationId: string | Prisma.StringFilter<"EmailLog">;
+    })
+  | (Prisma.EmailLogWhereInput & { scope: "SYSTEM" });
+
 export async function queryEmailLogs(
   prisma: PrismaService,
-  scope: Prisma.EmailLogWhereInput,
+  scope: ScopedEmailLogFilter,
   opts: GetLogsOptions = {},
 ) {
   const page = opts.page && opts.page > 0 ? opts.page : 1;

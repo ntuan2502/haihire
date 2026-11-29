@@ -16,10 +16,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
-  packages: write
-  security-events: write
-  actions: read
+  contents: read
 
 env:
   REGISTRY: ghcr.io
@@ -28,12 +25,73 @@ env:
 
 jobs:
   # ============================================================================
+  # 0. PRE-RELEASE FULL CI ARCHITECTURE & TEST GATE
+  # ============================================================================
+  verify:
+    name: Pre-Release Verification Gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+    services:
+      postgres:
+        image: postgres:17.6-alpine
+        env:
+          POSTGRES_USER: haihire_test
+          POSTGRES_PASSWORD: haihire_test_password
+          POSTGRES_DB: haihire_test_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U haihire_test -d haihire_test_db"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: valkey/valkey:8.0.2-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup Workspace
+        uses: ./.github/actions/setup-workspace
+
+      - name: Setup CI Single Root Environment
+        run: |
+          cp .env.example .env
+          sed -i 's/POSTGRES_USER=haihire_user/POSTGRES_USER=haihire_test/g' .env
+          sed -i 's/POSTGRES_PASSWORD=haihire_password/POSTGRES_PASSWORD=haihire_test_password/g' .env
+          sed -i 's/POSTGRES_DB=haihire_db/POSTGRES_DB=haihire_test_db/g' .env
+          sed -i 's/postgresql:\/\/haihire_user:haihire_password@localhost:5432\/haihire_db/postgresql:\/\/haihire_test:haihire_test_password@localhost:5432\/haihire_test_db/g' .env
+          sed -i 's/NODE_ENV=development/NODE_ENV=test/g' .env
+          pnpm db:generate
+          pnpm db:migrate
+
+      - name: Run Full CI Quality & Build Pipeline
+        run: pnpm check:all
+
+  # ============================================================================
   # 1. BUILD & PUSH IMMUTABLE CANDIDATE IMAGES (SHA TAG ONLY)
   # ============================================================================
   publish-images:
     name: Build & Push Candidate Images
+    needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
     outputs:
       tag-name: ${{ steps.vars.outputs.TAG_NAME }}
       sha-tag: ${{ steps.vars.outputs.SHA_TAG }}
@@ -115,6 +173,11 @@ jobs:
     needs: publish-images
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: read
+      security-events: write
+      actions: read
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -210,6 +273,9 @@ jobs:
     needs: [publish-images, trivy-scan]
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: write
+      packages: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7

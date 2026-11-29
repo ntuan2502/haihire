@@ -6,10 +6,10 @@ description: Develops NestJS 12 ESM backend modules, controllers, validation pip
 # HaiHire NestJS 12 Backend, Auth, RBAC & Queues Skill
 
 Stack baselines verified in `apps/api/package.json` and `apps/api/src/`:
-- **Framework**: NestJS `^12.4.0` on `@nestjs/platform-express`, ESM (`"type": "module"`), bundled to `dist/server.mjs` via `esbuild --platform=node --format=esm --packages=external`
-- **Architecture**: Follow `apps/api/src/app.module.ts` for module composition, including Notifications. See `docs/api/overview.md` for routes and `docs/PROJECT_METRICS.md` for generated counts.
-- **Validation**: `DtoPipe()` supporting both `class-validator` DTO classes and `@haihire/shared` Zod schemas (`apps/api/src/common/dto-validation.pipe.ts`)
-- **Queues**: `@nestjs/bullmq@^12.0.1` + `bullmq@^6.7.2` on Valkey/Redis (`ioredis@^6.0.0`)
+- **Framework**: NestJS `^12.6.0` on `@nestjs/platform-express`, ESM (`"type": "module"`), bundled to `dist/server.mjs` (and `dist/cleanup-orphan-minio.mjs`) via `esbuild --platform=node --format=esm --packages=external`
+- **Architecture**: Follow `apps/api/src/app.module.ts` for module composition (`18` modules), including `NotificationsModule` and `TrashModule`. See `docs/api/overview.md` for routes and `docs/PROJECT_METRICS.md` for generated counts.
+- **Validation**: `DtoPipe()` supporting both `class-validator` DTO classes and `@haihire/shared` Zod schemas (`apps/api/src/common/dto-validation.pipe.ts`), including centralized `@Query` schemas (`apps/api/src/common/query-schemas.ts`)
+- **Queues**: `@nestjs/bullmq@^12.0.2` + `bullmq@^6.7.10` on Valkey/Redis (`ioredis@^6.1.0`)
 
 ---
 
@@ -29,6 +29,7 @@ Stack baselines verified in `apps/api/package.json` and `apps/api/src/`:
   - Duck-types `ThrottlerException` (HTTP `429`, `code: "TOO_MANY_REQUESTS"`), preserves `AppException` `{ statusCode, code, message, params }` envelopes, attaches `code: "VALIDATION_ERROR"` to Nest validation errors, and hides internal details behind `500 Internal server error`.
 - **HTTP Hardening (`apps/api/src/main.ts` & `src/app.controller.ts`):**
   - Strict CORS from comma-separated `FRONTEND_URL` with `credentials: true`.
+  - Protocol-aware HTTPS enforcement (`apps/api/src/common/https-redirect.ts`): emits HSTS on HTTPS requests and 301 HTTPS redirects in `NODE_ENV=production` only when `FRONTEND_URL` uses `https://` or `FORCE_HTTPS_REDIRECT=true` is explicitly set (keeps local HTTP staging on `:8081` functional).
   - Security headers (`nosniff`, `DENY`, CSP `default-src 'self'; frame-ancestors 'none'`).
   - `GET /metrics` checks `METRICS_TOKEN` via `crypto.timingSafeEqual` and throws `NotFoundException` in `production` when `METRICS_TOKEN` is unset.
 
@@ -57,7 +58,12 @@ Per BullMQ official patterns and HaiHire processors:
   - Worker listens to `@OnWorkerEvent("failed")` and routes exhausted jobs to the DLQ for audit/replay + optional webhook alert.
 - **Orphan File Cleanup Queue (`apps/api/src/applications/orphan-cleanup.processor.ts`):**
   - Queues: `ORPHAN_CLEANUP_QUEUE = "orphan-cleanup-queue"` and `ORPHAN_CLEANUP_DLQ = "orphan-cleanup-dlq"`.
-  - Used by saga compensation when DB persistence fails after MinIO upload; bulk reconciliation (`orphan-cleanup` script) runs via CLI only (no `@Cron` scheduler).
+  - Used by saga compensation when DB persistence fails after MinIO upload; bulk reconciliation (`dist/cleanup-orphan-minio.mjs` / CLI) runs manually or via cron (no `@Cron` scheduler).
+- **AI Scoring, Audit Retention & Outbox Queues:**
+  - `AI_SCORING_QUEUE` (`ai-scoring-queue`) / `AI_SCORING_DLQ_NAME` (`ai-scoring-dlq-queue`) in `apps/api/src/ai/ai-scoring.processor.ts`
+  - `AUDIT_LOG_RETENTION_QUEUE` (`audit-log-retention-queue`) / `AUDIT_LOG_RETENTION_DLQ` (`audit-log-retention-dlq`) in `apps/api/src/organizations/audit-log-retention.processor.ts`
+  - `OUTBOX_RELAY_QUEUE` (`outbox-relay-queue`) / `OUTBOX_RELAY_DLQ` (`outbox-relay-dlq`) in `apps/api/src/events/outbox-relay.processor.ts`
+  - All 5 primary queues and 5 DLQs (`bullmq_queue_depth` and `bullmq_dlq_size`) are scraped by `MetricsService` (`apps/api/src/metrics/metrics.module.ts`).
 - **MinIO (`apps/api/src/minio/minio.service.ts`):**
   - Bucket `haihire-resumes` is private (no public read policy).
   - Always scope object keys under `tenants/${safeTenant}/...`, normalize filenames via `sanitizeFilename`, delete MinIO objects best-effort on document removal or saga failure, and serve files exclusively via authenticated download endpoints.

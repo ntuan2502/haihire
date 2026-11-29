@@ -162,7 +162,7 @@ groups:
             Cron cleanup detected over 50 orphan files in its last run.
             Investigate root cause before the 30-day grace period expires.
             Could be due to upload flow bug or MinIO connectivity issue.
-            See runbook: docs/runbooks/dlq-recovery.md
+            See runbook: docs/runbooks/orphan-cleanup.md
 
       - alert: HaiHireOrphanCleanupSpikeCritical
         expr: minio_orphan_cleanup_orphans_found_total > 500
@@ -176,7 +176,7 @@ groups:
             Cron cleanup detected over 500 orphan files in its last run.
             Escalate immediately. Check MinIO connectivity and Saga rollback logic.
             Possible production incident occurring.
-            See runbook: docs/runbooks/dlq-recovery.md
+            See runbook: docs/runbooks/orphan-cleanup.md
 
       - alert: HaiHireOrphanCleanupCronMissing
         expr: time() - minio_orphan_cleanup_last_run_timestamp_seconds > 90000
@@ -191,7 +191,7 @@ groups:
             Cron is scheduled to run daily at 4:00 AM. If not running,
             orphan files accumulate without being purged.
             Check if the orphan-cleanup container is running.
-            See runbook: docs/runbooks/dlq-recovery.md
+            See runbook: docs/runbooks/orphan-cleanup.md
 
       - alert: HaiHireRedisMemoryHigh
         expr: haihire_redis_maxmemory_bytes > 0 and (haihire_redis_used_memory_bytes / haihire_redis_maxmemory_bytes) > 0.85

@@ -31,11 +31,12 @@ GATEWAY_URL="http://127.0.0.1:${GATEWAY_PORT}"
 echo "==> Building and starting local staging stack (migrate -> api -> web -> gateway on :${GATEWAY_PORT})..."
 docker compose --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" up -d --build --remove-orphans
 
-echo "==> Verifying Caddy gateway & API health at ${GATEWAY_URL}..."
+echo "==> Verifying Caddy gateway, API health & non-health HTTP route at ${GATEWAY_URL}..."
 for attempt in $(seq 1 30); do
   if curl -fsS "${GATEWAY_URL}/gateway-health" >/dev/null 2>&1 \
-    && curl -fsS "${GATEWAY_URL}/api/health" >/dev/null 2>&1; then
-    echo "SUCCESS: Local staging stack is healthy at ${GATEWAY_URL}"
+    && curl -fsS "${GATEWAY_URL}/api/health" >/dev/null 2>&1 \
+    && curl -fsS "${GATEWAY_URL}/api/jobs/public" >/dev/null 2>&1; then
+    echo "SUCCESS: Local staging stack is healthy and serving API routes over HTTP at ${GATEWAY_URL}"
     docker compose --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" ps
     exit 0
   fi

@@ -42,6 +42,11 @@ jobs:
               - 'packages/**'
               - 'package.json'
               - 'pnpm-lock.yaml'
+              - '.env*.example'
+              - 'docker-compose*.yml'
+              - 'deploy/**'
+              - 'monitoring/**'
+              - '.dockerignore'
               - '.github/workflows/**'
               - '.github/actions/**'
               - 'scripts/**'
@@ -56,13 +61,17 @@ jobs:
               - 'apps/web/Dockerfile'
               - 'apps/api/prisma.config.ts'
               - 'apps/api/src/prisma/schema.prisma'
+              - 'package.json'
+              - 'packages/shared/**'
+              - 'docker-compose*.yml'
+              - '.dockerignore'
               - 'pnpm-lock.yaml'
 
   # ============================================================================
-  # 1. ARCHITECTURAL QUALITY GATES (THE 15 GATES)
+  # 1. ARCHITECTURAL QUALITY GATES (THE 16 FAST GATES)
   # ============================================================================
   ci-gates:
-    name: 15 CI Architecture Gates
+    name: 16 CI Architecture Gates
     needs: path-filter
     if: |
       (github.event_name == 'pull_request' ||
@@ -93,7 +102,7 @@ jobs:
           sed -i 's/NODE_ENV=development/NODE_ENV=test/g' .env
           pnpm db:generate
 
-      - name: Run 15 Architecture Quality Gates (Fast)
+      - name: Run 16 Architecture Quality Gates (Fast)
         run: pnpm check:all:fast
 
   # ============================================================================

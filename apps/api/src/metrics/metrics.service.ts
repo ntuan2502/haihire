@@ -6,7 +6,15 @@ import {
   ORPHAN_CLEANUP_DLQ,
 } from "../applications/orphan-cleanup.processor";
 import { AI_SCORING_QUEUE } from "../ai/ai-scoring.service";
-import { AUDIT_LOG_RETENTION_QUEUE } from "../organizations/audit-log-retention.processor";
+import { AI_SCORING_DLQ_NAME } from "../ai/ai-scoring.processor";
+import {
+  AUDIT_LOG_RETENTION_DLQ,
+  AUDIT_LOG_RETENTION_QUEUE,
+} from "../organizations/audit-log-retention.processor";
+import {
+  OUTBOX_RELAY_DLQ,
+  OUTBOX_RELAY_QUEUE,
+} from "../events/outbox-relay.processor";
 import { PrismaService } from "../prisma/prisma.service";
 import { MinioService } from "../minio/minio.service";
 
@@ -81,6 +89,18 @@ export class MetricsService {
     @Optional()
     @InjectQueue(AUDIT_LOG_RETENTION_QUEUE)
     private readonly auditRetentionQueue?: Queue,
+    @Optional()
+    @InjectQueue(AI_SCORING_DLQ_NAME)
+    private readonly aiScoringDlqQueue?: Queue,
+    @Optional()
+    @InjectQueue(AUDIT_LOG_RETENTION_DLQ)
+    private readonly auditRetentionDlqQueue?: Queue,
+    @Optional()
+    @InjectQueue(OUTBOX_RELAY_QUEUE)
+    private readonly outboxRelayQueue?: Queue,
+    @Optional()
+    @InjectQueue(OUTBOX_RELAY_DLQ)
+    private readonly outboxRelayDlqQueue?: Queue,
   ) {}
 
   private static readonly MAX_CARDINALITY = 500;
@@ -126,26 +146,44 @@ export class MetricsService {
       { name: EMAIL_QUEUE_NAME, queue: this.emailQueue, isDlq: false },
     ];
 
-    if (this.emailDlqQueue) {
-      queueDefs.push({
-        name: EMAIL_DLQ_NAME,
-        queue: this.emailDlqQueue,
+    const optionalQueues: Array<{
+      name: string;
+      queue?: Queue;
+      isDlq: boolean;
+    }> = [
+      { name: EMAIL_DLQ_NAME, queue: this.emailDlqQueue, isDlq: true },
+      { name: AI_SCORING_QUEUE, queue: this.aiScoringQueue, isDlq: false },
+      {
+        name: AI_SCORING_DLQ_NAME,
+        queue: this.aiScoringDlqQueue,
         isDlq: true,
-      });
-    }
-    if (this.aiScoringQueue) {
-      queueDefs.push({
-        name: AI_SCORING_QUEUE,
-        queue: this.aiScoringQueue,
-        isDlq: false,
-      });
-    }
-    if (this.auditRetentionQueue) {
-      queueDefs.push({
+      },
+      {
         name: AUDIT_LOG_RETENTION_QUEUE,
         queue: this.auditRetentionQueue,
         isDlq: false,
-      });
+      },
+      {
+        name: AUDIT_LOG_RETENTION_DLQ,
+        queue: this.auditRetentionDlqQueue,
+        isDlq: true,
+      },
+      {
+        name: OUTBOX_RELAY_QUEUE,
+        queue: this.outboxRelayQueue,
+        isDlq: false,
+      },
+      { name: OUTBOX_RELAY_DLQ, queue: this.outboxRelayDlqQueue, isDlq: true },
+    ];
+
+    for (const item of optionalQueues) {
+      if (item.queue) {
+        queueDefs.push({
+          name: item.name,
+          queue: item.queue,
+          isDlq: item.isDlq,
+        });
+      }
     }
 
     const depthLines: string[] = [];

@@ -19,6 +19,10 @@ import { InterviewsService } from "./interviews.service";
 import { CreateInterviewDto } from "./dto/create-interview.dto";
 import { UpdateInterviewDto } from "./dto/update-interview.dto";
 import { DtoPipe } from "../common/dto-validation.pipe";
+import {
+  interviewsListQuerySchema,
+  type InterviewsListQuerySchema,
+} from "../common/query-schemas";
 import { ActiveTenantGuard } from "../common/guards/active-tenant.guard";
 import { TenantGuard } from "../common/guards/tenant.guard";
 import { SubmitScorecardDto } from "./dto/submit-scorecard.dto";
@@ -35,30 +39,20 @@ export class InterviewsController {
   @RequirePermission("interview:view")
   listPaginated(
     @Request() req: { user?: { organizationId?: string | null } },
-    @Query("organizationId") organizationId?: string,
-    @Query("jobId") jobId?: string,
-    @Query("applicationId") applicationId?: string,
-    @Query("startDate") startDate?: string,
-    @Query("endDate") endDate?: string,
-    @Query("page") page?: string,
-    @Query("limit") limit?: string,
-    @Query("search") search?: string,
-    @Query("tab") tab?: string,
-    @Query("sortBy") sortBy?: string,
+    @Query(DtoPipe(interviewsListQuerySchema))
+    query?: InterviewsListQuerySchema,
   ) {
-    const pageNum = page ? parseInt(page, 10) : undefined;
-    const limitNum = limit ? parseInt(limit, 10) : undefined;
     return this.interviewsService.listPaginated({
-      organizationId,
-      jobId,
-      applicationId,
-      startDate,
-      endDate,
-      page: pageNum,
-      limit: limitNum,
-      search,
-      tab,
-      sortBy,
+      organizationId: query?.organizationId,
+      jobId: query?.jobId,
+      applicationId: query?.applicationId,
+      startDate: query?.startDate,
+      endDate: query?.endDate,
+      page: query?.page,
+      limit: query?.limit,
+      search: query?.search,
+      tab: query?.tab,
+      sortBy: query?.sortBy,
       tenantOrgId: req?.user?.organizationId,
     });
   }

@@ -15,17 +15,17 @@
 | [apps/api/src/config/database-url.ts](../../apps/api/src/config/database-url.ts) | Resolves `DATABASE_URL` directly or derives it automatically from `POSTGRES_USER`/`PASSWORD`/`DB` | Shared by `env.ts`, Vitest & cleanup    |
 | [apps/api/src/config/env.ts](../../apps/api/src/config/env.ts)                   | Backend startup Zod schema, `MINIO_PUBLIC_URL` default derivation, and cross-field `superRefine`  | Enforced at API boot                    |
 | [apps/web/src/lib/env.ts](../../apps/web/src/lib/env.ts)                         | Frontend split validation (`NEXT_PUBLIC_API_URL` client vs `INTERNAL_API_URL` auto-default SSR)   | Enforced on server & browser            |
-| [scripts/check-env-sync.ts](../../scripts/check-env-sync.ts)                     | Parity audit (active core keys + `# OPTIONAL OVERRIDES`) and Staging/Prod Compose coverage        | Required CI gate (`pnpm lint:env-sync`) |
+| [scripts/check-env-sync.ts](../../scripts/check-env-sync.ts)                     | Parity audit (active core keys + `# OPTIONAL OVERRIDES`) and Dev/Staging/Prod Compose coverage    | Required CI gate (`pnpm lint:env-sync`) |
 
 ---
 
 ## 2. Parity Enforcement (`pnpm lint:env-sync`)
 
-Template parity distinguishes **core active keys** (required in local `.env` / `.env.staging` / `.env.production`) from documented `# OPTIONAL OVERRIDES` (commented out unless needed, such as `DATABASE_URL`, `INTERNAL_API_URL`, `NEXT_PUBLIC_API_URL`, or inactive email providers):
+Template parity distinguishes **core active keys** (required in local `.env` / `.env.staging` / `.env.production`) from documented `# OPTIONAL OVERRIDES` (commented out unless needed, such as `DATABASE_URL`, `INTERNAL_API_URL`, `NEXT_PUBLIC_API_URL`, `FORCE_HTTPS_REDIRECT`, `PUSHGATEWAY_URL`, or inactive email providers):
 
 1. Update `.env.example` (plus `.env.staging.example` / `.env.production.example` when applicable) — keep required keys active and place rare/derived overrides under `# OPTIONAL OVERRIDES`.
 2. Update the Zod schema in [apps/api/src/config/env.ts](../../apps/api/src/config/env.ts) or [apps/web/src/lib/env.ts](../../apps/web/src/lib/env.ts).
-3. Pass any container-required overrides into [docker-compose.yml](../../docker-compose.yml), [docker-compose.staging.yml](../../docker-compose.staging.yml), and [docker-compose.prod.yml](../../docker-compose.prod.yml).
+3. Pass any container-required overrides into [docker-compose.yml](../../docker-compose.yml), [docker-compose.staging.yml](../../docker-compose.staging.yml), and [docker-compose.prod.yml](../../docker-compose.prod.yml) (`staging` & `prod` leave `DATABASE_URL: ""` so `POSTGRES_*` passwords with special characters are URL-encoded automatically, and `prod` hardcodes `PUSHGATEWAY_URL: http://pushgateway:9091` on `api` while host scripts target `http://127.0.0.1:9091`).
 4. Run verification before committing:
 
 ```bash
@@ -33,7 +33,7 @@ pnpm lint:env-sync
 pnpm check:prod-email-provider
 ```
 
-`scripts/check-env-sync.ts` verifies core key parity, allows uncommenting documented optional overrides locally (such as local SMTP settings in `.env`), validates Compose coverage for both `docker-compose.staging.yml` and `docker-compose.prod.yml`, and confirms every variable referenced in code exists in `.env.example`.
+`scripts/check-env-sync.ts` verifies core key parity, allows uncommenting documented optional overrides locally (such as local SMTP settings in `.env`), validates Compose coverage for `docker-compose.yml`, `docker-compose.staging.yml`, and `docker-compose.prod.yml`, and confirms every variable referenced in source and E2E tests exists in `.env.example`.
 
 ---
 

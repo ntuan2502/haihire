@@ -66,9 +66,11 @@ function assertCleanWorkingTree(): void {
 
 export function bumpVersion(
   bumpTypeOrVersion = "patch",
-  options: { dryRun?: boolean; tag?: boolean } = {},
+  options: { dryRun?: boolean; tag?: boolean; rootDir?: string } = {},
 ): string {
-  const rootPkg = JSON.parse(fs.readFileSync(rootPkgPath, "utf-8"));
+  const activeRoot = options.rootDir ?? rootDir;
+  const activeRootPkgPath = path.join(activeRoot, "package.json");
+  const rootPkg = JSON.parse(fs.readFileSync(activeRootPkgPath, "utf-8"));
   const currentVersion = rootPkg.version || "1.0.0";
   let newVersion: string;
 
@@ -127,7 +129,7 @@ export function bumpVersion(
     "------------------------------------------------------------------",
   );
 
-  syncVersions(newVersion, options.dryRun);
+  syncVersions(newVersion, options.dryRun, activeRoot);
 
   if (options.tag) {
     if (options.dryRun) {
@@ -141,7 +143,7 @@ export function bumpVersion(
       );
       try {
         const existingVersionFiles = VERSION_FILES.filter((f) =>
-          fs.existsSync(path.join(rootDir, f)),
+          fs.existsSync(path.join(activeRoot, f)),
         );
         if (existingVersionFiles.length > 0) {
           execFileSync("git", ["add", ...existingVersionFiles], {

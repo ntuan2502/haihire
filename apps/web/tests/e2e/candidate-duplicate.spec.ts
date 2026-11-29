@@ -38,8 +38,10 @@ test.describe("Candidate Duplicate Detection E2E Flow", () => {
     createdIds.push(baseCandidate.id);
 
     // 2. Navigate to /candidates/new: test BLOCKING email duplicate
-    await adminPage.goto("/candidates/new");
-    await adminPage.waitForLoadState("networkidle").catch(() => undefined);
+    await adminPage.goto("/candidates/new", { waitUntil: "domcontentloaded" });
+    await expect(adminPage.locator('form[data-hydrated="true"]')).toBeVisible({
+      timeout: 10000,
+    });
 
     const emailInput = adminPage.locator('form input[type="email"]').first();
     const phoneInput = adminPage.locator('form input[type="tel"]').first();

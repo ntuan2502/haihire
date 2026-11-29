@@ -448,4 +448,56 @@ describe("OrganizationsAuditLogService", () => {
       ]);
     });
   });
+
+  describe("purgeExpiredOperationalData", () => {
+    it("deletes expired sessions, stale security logs, old read/unread notifications, and old PROCESSED outbox rows", async () => {
+      const now = Date.now();
+      const dayMs = 24 * 60 * 60 * 1000;
+      const daysAgo = (d: number) => new Date(now - d * dayMs);
+
+      const userSession = [
+        { id: "sess-exp", expiresAt: daysAgo(31), revokedAt: null },
+        { id: "sess-rev", expiresAt: daysAgo(-10), revokedAt: daysAgo(31) },
+        { id: "sess-active", expiresAt: daysAgo(-5), revokedAt: null },
+      ];
+      const userSecurityLog = [
+        { id: "sec-old", createdAt: daysAgo(181) },
+        { id: "sec-recent", createdAt: daysAgo(10) },
+      ];
+      const notification = [
+        { id: "n-read-old", readAt: daysAgo(91), createdAt: daysAgo(95) },
+        { id: "n-unread-old", readAt: null, createdAt: daysAgo(181) },
+        { id: "n-unread-recent", readAt: null, createdAt: daysAgo(30) },
+      ];
+      const outboxEvent = [
+        { id: "evt-old-proc", status: "PROCESSED", processedAt: daysAgo(31) },
+        { id: "evt-recent-proc", status: "PROCESSED", processedAt: daysAgo(5) },
+        { id: "evt-pending", status: "PENDING", processedAt: null },
+      ];
+
+      const prisma = createMockPrismaService({
+        userSession,
+        userSecurityLog,
+        notification,
+        outboxEvent,
+      }) as unknown as PrismaService;
+
+      const retentionService = new OrganizationsAuditLogService(prisma);
+      const summary = await retentionService.purgeExpiredOperationalData();
+
+      expect(summary).toEqual({
+        expiredSessions: 2,
+        oldSecurityLogs: 1,
+        oldNotifications: 2,
+        processedOutboxEvents: 1,
+      });
+      expect(userSession.map((s) => s.id)).toEqual(["sess-active"]);
+      expect(userSecurityLog.map((s) => s.id)).toEqual(["sec-recent"]);
+      expect(notification.map((n) => n.id)).toEqual(["n-unread-recent"]);
+      expect(outboxEvent.map((e) => e.id)).toEqual([
+        "evt-recent-proc",
+        "evt-pending",
+      ]);
+    });
+  });
 });

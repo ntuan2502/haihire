@@ -26,9 +26,12 @@ describe("PageHeader component", () => {
     expect(
       screen.getByRole("button", { name: "Save Changes" }),
     ).toBeInTheDocument();
+    expect(
+      container.querySelector("svg[aria-hidden='true']"),
+    ).toBeInTheDocument();
 
-    const root = container.firstChild as HTMLElement;
-    expect(root.className).toContain("border-b");
+    const root = container.firstElementChild as HTMLElement;
+    expect(root).toHaveAttribute("data-bordered", "true");
   });
 
   it("renders clean header without divider or icon when optional props are omitted", () => {
@@ -37,12 +40,13 @@ describe("PageHeader component", () => {
       screen.getByRole("heading", { level: 1, name: "Simple Page" }),
     ).toBeInTheDocument();
 
-    const root = container.firstChild as HTMLElement;
-    expect(root.className).not.toContain("border-b");
+    const root = container.firstElementChild as HTMLElement;
+    expect(root).not.toHaveAttribute("data-bordered");
+    expect(container.querySelector("svg")).not.toBeInTheDocument();
   });
 
-  it("uses single-row wrapping layout with bold heading and pill badge for compact list headers", () => {
-    const { container } = render(
+  it("renders compact list header with heading, numeric badge, and action slot", () => {
+    render(
       <PageHeader
         title="Jobs"
         badge={42}
@@ -50,15 +54,12 @@ describe("PageHeader component", () => {
       />,
     );
 
-    const root = container.firstChild as HTMLElement;
-    expect(root.className).toContain("flex-row");
-    expect(root.className).toContain("flex-wrap");
-    expect(root.className).toContain("min-h-9");
-
-    const heading = screen.getByRole("heading", { level: 1, name: "Jobs" });
-    expect(heading.className).toContain("font-bold");
-
-    const badge = screen.getByText("42");
-    expect(badge.className).toContain("rounded-full");
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Jobs" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("42")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Create Job" }),
+    ).toBeInTheDocument();
   });
 });

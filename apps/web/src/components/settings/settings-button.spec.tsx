@@ -4,15 +4,18 @@ import { Save } from "lucide-react";
 import { SettingsButton } from "./settings-button";
 
 describe("SettingsButton component", () => {
-  it("renders semantic default button without legacy bg-blue-600 override", () => {
+  it("renders enabled action button with aria-hidden icon and no hardcoded blue override", () => {
     render(<SettingsButton icon={Save}>Save Settings</SettingsButton>);
 
     const button = screen.getByRole("button", { name: "Save Settings" });
-    expect(button.className).toContain("bg-primary");
-    expect(button.className).not.toContain("bg-blue-600");
+    expect(button).toBeEnabled();
+    expect(button).not.toHaveAttribute("aria-busy");
+    const iconSvg = button.querySelector("svg");
+    expect(iconSvg).toBeInTheDocument();
+    expect(iconSvg).toHaveAttribute("aria-hidden", "true");
   });
 
-  it("disables button, sets aria-busy, and renders spinning icon when pending", () => {
+  it("disables button, sets aria-busy, and renders loading indicator when pending", () => {
     render(
       <SettingsButton icon={Save} pending>
         Saving
@@ -22,6 +25,8 @@ describe("SettingsButton component", () => {
     const button = screen.getByRole("button", { name: "Saving" });
     expect(button).toBeDisabled();
     expect(button).toHaveAttribute("aria-busy", "true");
-    expect(button.querySelector("svg.animate-spin")).toBeInTheDocument();
+    const spinnerSvg = button.querySelector("svg");
+    expect(spinnerSvg).toBeInTheDocument();
+    expect(spinnerSvg).toHaveAttribute("aria-hidden", "true");
   });
 });

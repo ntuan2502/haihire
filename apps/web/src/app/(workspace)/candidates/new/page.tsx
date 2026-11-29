@@ -72,7 +72,12 @@ function AddCandidatePageContent() {
   // Status & Validation
   const [errorMsg, setErrorMsg] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isHydrated, setIsHydrated] = useState(false);
   const submittingRef = useRef(false);
+
+  useEffect(() => {
+    setIsHydrated(true);
+  }, []);
 
   const { data: duplicateCheck } = useDebouncedCandidateDuplicateCheck({
     email,
@@ -241,7 +246,11 @@ function AddCandidatePageContent() {
       </div>
 
       {/* Form */}
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form
+        onSubmit={handleSubmit}
+        data-hydrated={isHydrated ? "true" : undefined}
+        className="space-y-6"
+      >
         {/* CV Upload Dropzone Container */}
         <div
           onDragOver={handleDragOver}

@@ -40,7 +40,12 @@ function LoginForm() {
   const [loading, setLoading] = useState(false);
   const [demoLoadingEmail, setDemoLoadingEmail] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [isHydrated, setIsHydrated] = useState(false);
   const showDemoLogin = isDemoLoginEnabled();
+
+  useEffect(() => {
+    setIsHydrated(true);
+  }, []);
 
   // If already logged in, redirect immediately
   useEffect(() => {
@@ -221,7 +226,11 @@ function LoginForm() {
       )}
 
       {/* Login Form */}
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form
+        onSubmit={handleSubmit}
+        data-hydrated={isHydrated ? "true" : undefined}
+        className="space-y-4"
+      >
         <div>
           <label
             htmlFor="login-email"

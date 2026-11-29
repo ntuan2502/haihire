@@ -66,6 +66,8 @@ export function ApplicationDetailTabs({
         <button
           key={tab.id}
           type="button"
+          aria-pressed={activeTab === tab.id}
+          aria-current={activeTab === tab.id ? "page" : undefined}
           onClick={() => onSelectTab(tab.id)}
           className={`px-3.5 py-2.5 flex items-center gap-1.5 whitespace-nowrap transition-colors border-b-2 -mb-[1px] cursor-pointer ${
             activeTab === tab.id

@@ -6,8 +6,11 @@ test.describe("E2E Flow 2: Authentication & Login Flow Verification", () => {
     context,
   }) => {
     // 1. Navigate to /auth/login
-    await page.goto("/auth/login", { waitUntil: "networkidle" });
+    await page.goto("/auth/login", { waitUntil: "domcontentloaded" });
     await expect(page).toHaveURL(/.*\/auth\/login/);
+    await expect(page.locator('form[data-hydrated="true"]')).toBeVisible({
+      timeout: 10000,
+    });
 
     // 2. Fill login form
     const emailInput = page.locator('input[type="email"]');

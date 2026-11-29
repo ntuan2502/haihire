@@ -22,6 +22,7 @@ export function PageHeader({
 }: PageHeaderProps) {
   return (
     <div
+      data-bordered={bordered ? "true" : undefined}
       className={cn(
         !Icon && !subtitle
           ? "flex flex-row items-center justify-between gap-3 flex-wrap min-h-9"

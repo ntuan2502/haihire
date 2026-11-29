@@ -6,7 +6,7 @@ test.describe("Theme Toggle E2E Flow", () => {
   }) => {
     // 1. Navigate to auth/login page
     await page.goto("/auth/login");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("domcontentloaded");
 
     // 2. Locate theme toggle button by aria-label or button selector
     const toggleButton = page
@@ -33,7 +33,7 @@ test.describe("Theme Toggle E2E Flow", () => {
 
     // 6. Refresh page and verify dark theme persists
     await page.reload();
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("domcontentloaded");
 
     await expect(page.locator("html")).toHaveClass(/dark/, { timeout: 5000 });
 
@@ -60,7 +60,7 @@ test.describe("Theme Toggle E2E Flow", () => {
 
     // 9. Refresh again and verify light theme persists
     await page.reload();
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("domcontentloaded");
     await expect(page.locator("html")).not.toHaveClass(/dark/, {
       timeout: 5000,
     });
@@ -71,7 +71,7 @@ test.describe("Theme Toggle E2E Flow", () => {
   }) => {
     await page.emulateMedia({ colorScheme: "dark" });
     await page.goto("/auth/login");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("domcontentloaded");
 
     // Switch to explicit light first so System selection is tested as an active change
     const toggleButton = page
@@ -108,7 +108,7 @@ test.describe("Theme Toggle E2E Flow", () => {
 
     // Persist System dark across full page reload
     await page.reload();
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("domcontentloaded");
     await expect(page.locator("html")).toHaveClass(/dark/, { timeout: 5000 });
 
     // Live update when OS switches back to light

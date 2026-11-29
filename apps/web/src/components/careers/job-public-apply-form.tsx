@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useEffect,
   useState,
   useRef,
   useId,
@@ -107,6 +108,11 @@ export function JobPublicApplyForm({
   const [fileError, setFileError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [isHydrated, setIsHydrated] = useState(false);
+
+  useEffect(() => {
+    setIsHydrated(true);
+  }, []);
 
   const submittingRef = useRef(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -250,7 +256,12 @@ export function JobPublicApplyForm({
           onViewOtherJobs={() => router.push(`/careers/${orgSlug}`)}
         />
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-6" noValidate>
+        <form
+          onSubmit={handleSubmit}
+          data-hydrated={isHydrated ? "true" : undefined}
+          className="space-y-6"
+          noValidate
+        >
           {submitError && (
             <div
               role="alert"

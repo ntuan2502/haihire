@@ -177,9 +177,9 @@ export class EmailTemplatesService {
     organizationId: string,
   ): Promise<EnrichedEmailTemplate[]> {
     const items = await runInTransaction(this.prisma, async (tx) => {
-      if (typeof (tx as { $queryRaw?: unknown }).$queryRaw === "function") {
+      if (typeof (tx as { $executeRaw?: unknown }).$executeRaw === "function") {
         const lockKey = `email_templates:${organizationId}`;
-        await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
       }
 
       const existing = await tx.emailTemplate.findMany({

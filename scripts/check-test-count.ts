@@ -1,21 +1,192 @@
-#!/usr/bin/env node
+#!/usr/bin/env tsx
 import { execFileSync } from "node:child_process";
+import ts from "typescript";
+
+export interface TestDeclaration {
+  title: string;
+  kind: string;
+  line: number;
+}
+
+const TEST_REGISTRARS = new Set(["it", "test"]);
+const TEST_MODIFIERS = new Set(["only", "skip", "todo", "concurrent", "fails"]);
+
+function extractStringArg(node: ts.Expression | undefined): string {
+  if (!node) return "<unnamed>";
+  if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
+    return node.text;
+  }
+  if (ts.isTemplateExpression(node)) {
+    return node.head.text + "...";
+  }
+  return node.getText();
+}
+
+function isRegistrarChain(expr: ts.Expression): {
+  valid: boolean;
+  hasEach: boolean;
+  kind: string;
+} {
+  if (ts.isIdentifier(expr) && TEST_REGISTRARS.has(expr.text)) {
+    return { valid: true, hasEach: false, kind: expr.text };
+  }
+  if (ts.isPropertyAccessExpression(expr)) {
+    const propName = expr.name.text;
+    const base = isRegistrarChain(expr.expression);
+    if (!base.valid) return { valid: false, hasEach: false, kind: "" };
+    if (propName === "each") {
+      return { valid: true, hasEach: true, kind: `${base.kind}.each` };
+    }
+    if (TEST_MODIFIERS.has(propName)) {
+      return {
+        valid: true,
+        hasEach: base.hasEach,
+        kind: `${base.kind}.${propName}`,
+      };
+    }
+  }
+  return { valid: false, hasEach: false, kind: "" };
+}
+
+/**
+ * Extracts test declarations (`it`/`test`, multiline declarations, `.each`,
+ * `.concurrent`, `.skip`, `.only`, `.todo`, `.fails`) using TypeScript's AST.
+ */
+export function extractTestDeclarationsFromSource(
+  source: string,
+  fileName = "test.spec.ts",
+): TestDeclaration[] {
+  const sourceFile = ts.createSourceFile(
+    fileName,
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    fileName.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+  );
+  const declarations: TestDeclaration[] = [];
+
+  const visit = (node: ts.Node) => {
+    if (ts.isCallExpression(node)) {
+      const expr = node.expression;
+
+      // Case 1: Curried `.each` call: `it.each(cases)("title %s", ...)` or ``it.each`...`("title", ...)``
+      if (ts.isCallExpression(expr) || ts.isTaggedTemplateExpression(expr)) {
+        const innerTarget = ts.isCallExpression(expr)
+          ? expr.expression
+          : expr.tag;
+        const innerChain = isRegistrarChain(innerTarget);
+        if (
+          innerChain.valid &&
+          innerChain.hasEach &&
+          node.arguments.length >= 1
+        ) {
+          const pos = sourceFile.getLineAndCharacterOfPosition(
+            node.getStart(sourceFile),
+          );
+          declarations.push({
+            title: extractStringArg(node.arguments[0]),
+            kind: innerChain.kind,
+            line: pos.line + 1,
+          });
+          // Visit test body callback without re-visiting the inner `.each(...)` factory expression
+          for (const arg of node.arguments) {
+            ts.forEachChild(arg, visit);
+          }
+          return;
+        }
+      }
+
+      // Case 2: Standard or modifier call: `it("...")`, `test.skip("...")`, `it.concurrent("...")`
+      const directChain = isRegistrarChain(expr);
+      if (
+        directChain.valid &&
+        !directChain.hasEach &&
+        node.arguments.length >= 1
+      ) {
+        const pos = sourceFile.getLineAndCharacterOfPosition(
+          node.getStart(sourceFile),
+        );
+        declarations.push({
+          title: extractStringArg(node.arguments[0]),
+          kind: directChain.kind,
+          line: pos.line + 1,
+        });
+      }
+    }
+
+    ts.forEachChild(node, visit);
+  };
+
+  visit(sourceFile);
+  return declarations;
+}
+
+export function diffTestDeclarations(
+  baseList: Array<{ file: string; title: string }>,
+  targetList: Array<{ file: string; title: string }>,
+): { addedTests: string[]; removedTests: string[]; netNew: number } {
+  const baseCounts = new Map<string, number>();
+  const targetCounts = new Map<string, number>();
+
+  for (const item of baseList) {
+    const key = `${item.file}::${item.title}`;
+    baseCounts.set(key, (baseCounts.get(key) ?? 0) + 1);
+  }
+  for (const item of targetList) {
+    const key = `${item.file}::${item.title}`;
+    targetCounts.set(key, (targetCounts.get(key) ?? 0) + 1);
+  }
+
+  const allKeys = new Set([...baseCounts.keys(), ...targetCounts.keys()]);
+  const addedTests: string[] = [];
+  const removedTests: string[] = [];
+
+  for (const key of allKeys) {
+    const b = baseCounts.get(key) ?? 0;
+    const t = targetCounts.get(key) ?? 0;
+    const [, title] = key.split("::");
+    if (t > b) {
+      for (let i = 0; i < t - b; i++) addedTests.push(title);
+    } else if (b > t) {
+      for (let i = 0; i < b - t; i++) removedTests.push(title);
+    }
+  }
+
+  return {
+    addedTests,
+    removedTests,
+    netNew: targetList.length - baseList.length,
+  };
+}
+
+function gitShowOrEmpty(ref: string, filePath: string): string {
+  try {
+    return execFileSync("git", ["show", `${ref}:${filePath}`], {
+      encoding: "utf-8",
+      maxBuffer: 50 * 1024 * 1024,
+      stdio: ["ignore", "pipe", "ignore"],
+    });
+  } catch {
+    return "";
+  }
+}
 
 /**
  * Automates counting added, renamed, and removed tests from git diff
- * to prevent human reporting discrepancies (IVV3-01).
+ * via TypeScript AST traversal to prevent single-line regex blind spots.
  */
-function analyzeTestChanges(baseRef = "HEAD~1", targetRef = "HEAD") {
+export function analyzeTestChanges(baseRef = "HEAD~1", targetRef = "HEAD") {
   console.log(
     `Analyzing test changes between [${baseRef}] and [${targetRef}]...\n`,
   );
 
   try {
-    const diff = execFileSync(
+    const changedRaw = execFileSync(
       "git",
       [
         "diff",
-        "-U0",
+        "--name-status",
+        "--no-renames",
         `${baseRef}..${targetRef}`,
         "--",
         "*.spec.ts",
@@ -30,29 +201,47 @@ function analyzeTestChanges(baseRef = "HEAD~1", targetRef = "HEAD") {
       },
     );
 
-    const lines = diff.split("\n");
-    let addedCount = 0;
-    let removedCount = 0;
-    const addedTests: string[] = [];
-    const removedTests: string[] = [];
+    const baseTests: Array<{ file: string; title: string }> = [];
+    const targetTests: Array<{ file: string; title: string }> = [];
 
-    for (const line of lines) {
-      if (line.startsWith("+") && !line.startsWith("+++")) {
-        const match = line.match(/^\+\s*(?:it|test)\s*\(\s*["'`](.*?)["'`]/);
-        if (match) {
-          addedCount++;
-          addedTests.push(match[1]);
+    for (const rawLine of changedRaw.split(/\r?\n/)) {
+      const line = rawLine.trim();
+      if (!line) continue;
+      const tabIdx = line.indexOf("\t");
+      if (tabIdx === -1) continue;
+      const status = line.slice(0, tabIdx).trim();
+      const filePath = line.slice(tabIdx + 1).trim();
+
+      if (status === "M" || status === "D") {
+        const baseSrc = gitShowOrEmpty(baseRef, filePath);
+        if (baseSrc) {
+          for (const decl of extractTestDeclarationsFromSource(
+            baseSrc,
+            filePath,
+          )) {
+            baseTests.push({ file: filePath, title: decl.title });
+          }
         }
-      } else if (line.startsWith("-") && !line.startsWith("---")) {
-        const match = line.match(/^-\s*(?:it|test)\s*\(\s*["'`](.*?)["'`]/);
-        if (match) {
-          removedCount++;
-          removedTests.push(match[1]);
+      }
+      if (status === "M" || status === "A") {
+        const targetSrc = gitShowOrEmpty(targetRef, filePath);
+        if (targetSrc) {
+          for (const decl of extractTestDeclarationsFromSource(
+            targetSrc,
+            filePath,
+          )) {
+            targetTests.push({ file: filePath, title: decl.title });
+          }
         }
       }
     }
 
-    const netNew = addedCount - removedCount;
+    const { addedTests, removedTests, netNew } = diffTestDeclarations(
+      baseTests,
+      targetTests,
+    );
+    const addedCount = addedTests.length;
+    const removedCount = removedTests.length;
 
     console.log("=================================================");
     console.log("            TEST SUITE DIFF AUDIT REPORT         ");
@@ -86,8 +275,7 @@ function analyzeTestChanges(baseRef = "HEAD~1", targetRef = "HEAD") {
   }
 }
 
-const args = process.argv.slice(2);
-function resolveDefaultBaseRef(): string {
+export function resolveDefaultBaseRef(): string {
   if (process.env.TEST_DIFF_BASE) {
     return process.env.TEST_DIFF_BASE;
   }
@@ -104,6 +292,13 @@ function resolveDefaultBaseRef(): string {
   }
   return "HEAD~1";
 }
-const base = args[0] || resolveDefaultBaseRef();
-const target = args[1] || "HEAD";
-analyzeTestChanges(base, target);
+
+if (
+  process.argv[1] &&
+  process.argv[1].replace(/\\/g, "/").endsWith("scripts/check-test-count.ts")
+) {
+  const args = process.argv.slice(2);
+  const base = args[0] || resolveDefaultBaseRef();
+  const target = args[1] || "HEAD";
+  analyzeTestChanges(base, target);
+}

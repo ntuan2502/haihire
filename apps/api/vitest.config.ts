@@ -46,7 +46,15 @@ export default defineConfig({
     },
     coverage: {
       provider: "v8",
-      exclude: ["service.ts"],
+      include: ["src/**/*.ts"],
+      exclude: [
+        "src/**/*.spec.ts",
+        "src/**/*.test.ts",
+        "src/**/*.d.ts",
+        "src/test/**",
+        "src/main.ts",
+        "src/prisma/seed.ts",
+      ],
       thresholds: {
         lines: 83,
         functions: 82,

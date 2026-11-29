@@ -83,13 +83,11 @@ export class MinioService implements OnModuleInit {
         },
       );
     } catch (error: unknown) {
-      if (process.env.NODE_ENV === "test") {
-        this.logger.warn(
-          `MinIO putObject bypassed in test mode: ${(error as Error)?.message}`,
-        );
-      } else {
-        throw error;
-      }
+      this.logger.error(
+        `Failed to upload object '${uniqueFileName}' to MinIO`,
+        error,
+      );
+      throw error;
     }
     const url = `${this.publicUrl}/${this.bucketName}/${uniqueFileName}`;
     return {
@@ -185,12 +183,6 @@ export class MinioService implements OnModuleInit {
     try {
       await this.client.removeObjects(this.bucketName, objectNames);
     } catch (error: unknown) {
-      if (process.env.NODE_ENV === "test") {
-        this.logger.warn(
-          `MinIO removeObjects bypassed in test mode: ${(error as Error)?.message}`,
-        );
-        return objectNames.length;
-      }
       this.logger.error(
         `Failed to delete tenant objects under '${prefix}'`,
         error,
@@ -203,12 +195,6 @@ export class MinioService implements OnModuleInit {
     try {
       await this.client.removeObject(this.bucketName, fileName);
     } catch (error: unknown) {
-      if (process.env.NODE_ENV === "test") {
-        this.logger.warn(
-          `MinIO removeObject bypassed in test mode: ${(error as Error)?.message}`,
-        );
-        return;
-      }
       this.logger.error(
         `Failed to delete file '${fileName}' from MinIO`,
         error,

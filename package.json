@@ -37,7 +37,7 @@
     "test:api": "pnpm --filter api run test",
     "test:web": "pnpm --filter web run test",
     "test:coverage": "pnpm --filter api run test:coverage && pnpm --filter web run test:coverage",
-    "test:diff": "node --no-warnings --experimental-strip-types scripts/check-test-count.ts",
+    "test:diff": "tsx scripts/check-test-count.ts",
     "test:e2e": "playwright test",
     "db:setup": "pnpm --filter api run db:update && pnpm --filter api run db:seed",
     "db:migrate": "pnpm --filter api run db:migrate",

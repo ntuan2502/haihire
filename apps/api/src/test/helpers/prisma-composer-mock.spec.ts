@@ -552,5 +552,208 @@ describe("prisma-composer-mock helper", () => {
         ).map((u) => u.id),
       ).toEqual(["u-1"]);
     });
+
+    it("throws P2025 on update/delete misses and propagates relation matchCtx in update/delete mutations", async () => {
+      const mock = createMockPrismaService({
+        organization: [{ id: "org-1", slug: "alpha", deletedAt: null }],
+        candidate: [
+          {
+            id: "c-1",
+            organizationId: "org-1",
+            email: "alice@alpha.io",
+            firstName: "Alice",
+            deletedAt: null,
+          },
+          {
+            id: "c-2",
+            organizationId: "org-2",
+            email: "bob@beta.io",
+            firstName: "Bob",
+            deletedAt: null,
+          },
+        ],
+      });
+
+      const cand = mock.candidate as unknown as {
+        findMany: (args?: unknown) => Promise<Array<Record<string, unknown>>>;
+        update: (args: unknown) => Promise<Record<string, unknown>>;
+        updateMany: (args: unknown) => Promise<{ count: number }>;
+        delete: (args: unknown) => Promise<Record<string, unknown>>;
+        deleteMany: (args: unknown) => Promise<{ count: number }>;
+      };
+
+      await expect(
+        cand.update({ where: { id: "missing" }, data: { firstName: "X" } }),
+      ).rejects.toMatchObject({ code: "P2025" });
+
+      await expect(
+        cand.delete({ where: { id: "missing" } }),
+      ).rejects.toMatchObject({ code: "P2025" });
+
+      // Relation-filtered updateMany / deleteMany / update / delete using matchCtx
+      const updatedCount = await cand.updateMany({
+        where: { organization: { slug: "alpha" } },
+        data: { firstName: "AliceUpdated" },
+      });
+      expect(updatedCount).toEqual({ count: 1 });
+      const rowsAfterUpdate = await cand.findMany({ where: { id: "c-1" } });
+      expect(rowsAfterUpdate[0]?.firstName).toBe("AliceUpdated");
+
+      const deletedCount = await cand.deleteMany({
+        where: { organization: { slug: "alpha" } },
+      });
+      expect(deletedCount).toEqual({ count: 1 });
+      expect(await cand.findMany()).toHaveLength(1);
+    });
+
+    it("enforces unique & partial unique constraints with P2002 and supports createMany skipDuplicates", async () => {
+      const mock = createMockPrismaService({
+        candidate: [
+          {
+            id: "c-active",
+            organizationId: "org-1",
+            email: "Alice@Test.io",
+            deletedAt: null,
+          },
+          {
+            id: "c-trashed",
+            organizationId: "org-1",
+            email: "trashed@test.io",
+            deletedAt: new Date(),
+          },
+        ],
+        application: [],
+      });
+
+      const cand = mock.candidate as unknown as {
+        create: (args: unknown) => Promise<Record<string, unknown>>;
+        createMany: (args: unknown) => Promise<{ count: number }>;
+        update: (args: unknown) => Promise<Record<string, unknown>>;
+      };
+
+      // Case-insensitive active email conflict throws P2002
+      await expect(
+        cand.create({
+          data: {
+            id: "c-dup",
+            organizationId: "org-1",
+            email: "alice@test.io",
+            deletedAt: null,
+          },
+        }),
+      ).rejects.toMatchObject({ code: "P2002" });
+
+      // Re-creating a soft-deleted email succeeds (partial unique WHERE deletedAt IS NULL)
+      await expect(
+        cand.create({
+          data: {
+            id: "c-recreated",
+            organizationId: "org-1",
+            email: "trashed@test.io",
+            deletedAt: null,
+          },
+        }),
+      ).resolves.toMatchObject({ id: "c-recreated" });
+
+      // Updating a record into another active record's email throws P2002 without mutating target
+      await expect(
+        cand.update({
+          where: { id: "c-recreated" },
+          data: { email: "ALICE@TEST.IO" },
+        }),
+      ).rejects.toMatchObject({ code: "P2002" });
+
+      // createMany with skipDuplicates skips violating row cleanly
+      const batch = await cand.createMany({
+        data: [
+          { id: "c-skip", organizationId: "org-1", email: "alice@test.io" },
+          { id: "c-ok", organizationId: "org-1", email: "fresh@test.io" },
+        ],
+        skipDuplicates: true,
+      });
+      expect(batch).toEqual({ count: 1 });
+    });
+
+    it("deep-clones nested JSON/arrays on $transaction rollback and exposes tx, RLS helpers, and raw stubs", async () => {
+      const orgRows = [
+        {
+          id: "org-1",
+          slug: "alpha",
+          meta: { settings: { theme: "dark" }, tags: ["a"] },
+        },
+      ];
+      const mock = createMockPrismaService(
+        { organization: orgRows },
+        { rawSql: true },
+      );
+
+      expect(mock.tx).toBe(mock);
+      await expect(mock.$executeRaw`SELECT 1`).resolves.toBe(0);
+      await expect(mock.$queryRaw`SELECT 1`).resolves.toEqual([]);
+
+      await expect(
+        mock.$transaction(async (txClient) => {
+          expect((txClient as unknown as { tx: unknown }).tx).toBe(txClient);
+          const orgTable = (
+            txClient as unknown as {
+              organization: {
+                findFirst: (args: unknown) => Promise<{
+                  meta: { settings: { theme: string }; tags: string[] };
+                } | null>;
+              };
+            }
+          ).organization;
+          // Mutate nested fields in-place inside transaction before failing
+          orgRows[0].meta.settings.theme = "mutated";
+          orgRows[0].meta.tags.push("mutated-tag");
+          expect(
+            (await orgTable.findFirst({ where: { id: "org-1" } }))?.meta
+              .settings.theme,
+          ).toBe("mutated");
+          throw new Error("Force rollback");
+        }),
+      ).rejects.toThrow("Force rollback");
+
+      // Nested properties restored cleanly (structuredClone rollback)
+      expect(orgRows[0].meta).toEqual({
+        settings: { theme: "dark" },
+        tags: ["a"],
+      });
+
+      // RLS context propagation & cross-context guards
+      await mock.withTenantRls("org-1", async (rlsTx) => {
+        expect(
+          (
+            rlsTx as unknown as {
+              getCurrentTenantContext: () => {
+                tenantOrgId: string | null;
+                bypassRls: boolean;
+              };
+            }
+          ).getCurrentTenantContext(),
+        ).toEqual({ tenantOrgId: "org-1", bypassRls: false });
+
+        await expect(
+          (
+            rlsTx as unknown as {
+              withSystemRlsBypass: (fn: () => Promise<void>) => Promise<void>;
+            }
+          ).withSystemRlsBypass(async () => {}),
+        ).rejects.toThrow("Cannot enable system RLS bypass");
+      });
+
+      await mock.withSystemRlsBypass(async (sysTx) => {
+        expect(
+          (
+            sysTx as unknown as {
+              getCurrentTenantContext: () => {
+                tenantOrgId: string | null;
+                bypassRls: boolean;
+              };
+            }
+          ).getCurrentTenantContext(),
+        ).toEqual({ tenantOrgId: null, bypassRls: true });
+      });
+    });
   });
 });

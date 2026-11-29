@@ -67,6 +67,18 @@ jobs:
       - name: Setup Workspace
         uses: ./.github/actions/setup-workspace
 
+      - name: Start MinIO Object Storage & Wait for Readiness
+        run: |
+          docker rm -f minio >/dev/null 2>&1 || true
+          docker run -d --name minio \
+            --user 0:0 \
+            -p 9000:9000 -p 9001:9001 \
+            -e MINIO_ROOT_USER=minioadmin \
+            -e MINIO_ROOT_PASSWORD=minioadmin \
+            alpine/minio@sha256:cf23643a6cf9ce159c57643ceb88279e431262282428c9e0bf3a7ef1a97e84b4 \
+            server /data --console-address ":9001"
+          timeout 60s bash -c 'until curl -sf http://localhost:9000/minio/health/live > /dev/null; do sleep 2; done'
+
       - name: Setup CI Single Root Environment
         run: |
           cp .env.example .env

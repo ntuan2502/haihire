@@ -424,7 +424,8 @@ describe("ApplicationDetailPage Component - Characterization Tests", () => {
       const appFormTab = screen.getByRole("button", {
         name: "Biểu mẫu ứng tuyển",
       });
-      expect(appFormTab.className).toContain("border-primary");
+      expect(appFormTab).toHaveAttribute("aria-pressed", "true");
+      expect(appFormTab).toHaveAttribute("aria-current", "page");
       expect(
         screen.getByText(
           "Ứng viên chưa điền thư xin việc hoặc câu hỏi sàng lọc cho hồ sơ này.",

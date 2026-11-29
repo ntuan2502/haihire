@@ -41,6 +41,7 @@ export function CalendarMonthView({
             {dayHeaders.map((day, idx) => (
               <div
                 key={day}
+                data-weekend={idx >= 5 ? "true" : undefined}
                 className={
                   idx >= 5 ? "text-rose-500/80 dark:text-rose-400/80" : ""
                 }

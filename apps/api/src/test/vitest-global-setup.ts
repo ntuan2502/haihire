@@ -14,6 +14,23 @@ const __dirname = path.dirname(__filename);
 const API_ROOT = path.resolve(__dirname, "..", "..");
 const require = createRequire(import.meta.url);
 
+function isTargetedUnitOnlyInvocation(): boolean {
+  if (process.env.CI === "true") return false;
+  const targets = process.argv
+    .slice(2)
+    .filter(
+      (arg) => arg && !arg.startsWith("-") && arg !== "run" && arg !== "vitest",
+    );
+  if (targets.length === 0) return false;
+  return targets.every(
+    (target) =>
+      !target.includes("integration") &&
+      !target.includes(".e2e-spec") &&
+      !target.includes("test/e2e") &&
+      !target.includes("test\\e2e"),
+  );
+}
+
 export default async function globalSetup() {
   const testDbUrl = process.env.DATABASE_URL?.trim();
   if (!testDbUrl) {
@@ -48,8 +65,14 @@ export default async function globalSetup() {
     }
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
+    if (!isTargetedUnitOnlyInvocation()) {
+      throw new Error(
+        `[vitest-global-setup] PostgreSQL unreachable at ${adminUrl.host}: ${msg}`,
+        { cause: err },
+      );
+    }
     console.warn(
-      `[vitest-global-setup] PostgreSQL unreachable at ${adminUrl.host} (${msg}); skipping test DB bootstrap.`,
+      `[vitest-global-setup] PostgreSQL unreachable at ${adminUrl.host} (${msg}); skipping test DB bootstrap for targeted unit run.`,
     );
     reachable = false;
   } finally {

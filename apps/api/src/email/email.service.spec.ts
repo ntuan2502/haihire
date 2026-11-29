@@ -1274,12 +1274,14 @@ describe("EmailService", () => {
       expect(s2?.organizationId).toBe("org-concurrent-email");
 
       const txSpy = vi.spyOn(mockPrismaService, "$transaction");
+      const executeRawSpy = vi.spyOn(mockPrismaService, "$executeRaw");
       const createManySpy = vi.spyOn(
         mockPrismaService.emailTemplate,
         "createMany",
       );
       const tpls = await service.seedDefaultTemplates("org-concurrent-tpl");
       expect(txSpy).toHaveBeenCalled();
+      expect(executeRawSpy).toHaveBeenCalledTimes(1);
       expect(createManySpy).toHaveBeenCalledWith(
         expect.objectContaining({ skipDuplicates: true }),
       );

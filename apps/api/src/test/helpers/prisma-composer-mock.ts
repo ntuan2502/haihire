@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { vi } from "vitest";
 import type { PrismaService } from "../../prisma/prisma.service";
 
@@ -873,10 +874,235 @@ export function applyPrismaPatch<T extends object>(
   }
 }
 
+type UniqueFieldSpec = string | { field: string; caseInsensitive?: boolean };
+
+interface UniqueConstraintSpec {
+  name: string;
+  fields: UniqueFieldSpec[];
+  where?: (rec: MockRecord) => boolean;
+}
+
+const UNIQUE_CONSTRAINT_SPECS: Record<string, UniqueConstraintSpec[]> = {
+  organization: [
+    {
+      name: "uq_organization_slug_active",
+      fields: ["slug"],
+      where: (r) => r.deletedAt == null,
+    },
+  ],
+  user: [{ name: "user_email_key", fields: ["email"] }],
+  organizationMember: [
+    {
+      name: "organization_member_organizationId_userId_key",
+      fields: ["organizationId", "userId"],
+    },
+  ],
+  organizationRolePermission: [
+    {
+      name: "organization_role_permission_organizationId_role_permission_key",
+      fields: ["organizationId", "role", "permission"],
+    },
+  ],
+  inviteLink: [{ name: "invite_link_token_key", fields: ["token"] }],
+  trackingLink: [
+    {
+      name: "uq_tracking_link_token_active",
+      fields: ["token"],
+      where: (r) => r.deletedAt == null,
+    },
+  ],
+  candidate: [
+    {
+      name: "uq_candidate_org_email_active",
+      fields: ["organizationId", { field: "email", caseInsensitive: true }],
+      where: (r) => r.deletedAt == null,
+    },
+  ],
+  application: [
+    {
+      name: "uq_application_candidate_job_active",
+      fields: ["candidateId", "jobId"],
+      where: (r) => r.deletedAt == null,
+    },
+  ],
+  emailTemplate: [
+    {
+      name: "uq_email_template_org_type_system",
+      fields: ["organizationId", "type"],
+      where: (r) => r.isSystem === true,
+    },
+  ],
+  pipelineStage: [
+    {
+      name: "uq_pipeline_stage_default_job_category",
+      fields: ["organizationId", "jobId", "category"],
+      where: (r) => r.isDefault === true && r.jobId != null,
+    },
+  ],
+  emailFlowConfig: [
+    {
+      name: "email_flow_config_organizationId_flowKey_key",
+      fields: ["organizationId", "flowKey"],
+    },
+  ],
+  emailSetting: [
+    { name: "email_setting_organizationId_key", fields: ["organizationId"] },
+  ],
+  organizationWebhookSetting: [
+    {
+      name: "organization_webhook_setting_organizationId_eventType_provider_key",
+      fields: ["organizationId", "eventType", "provider"],
+    },
+  ],
+  storedFile: [{ name: "stored_file_objectKey_key", fields: ["objectKey"] }],
+  organizationAiSetting: [
+    {
+      name: "organization_ai_setting_organizationId_key",
+      fields: ["organizationId"],
+    },
+  ],
+  organizationAiFeatureRoute: [
+    {
+      name: "organization_ai_feature_route_organizationId_feature_key",
+      fields: ["organizationId", "feature"],
+    },
+  ],
+  applicationAiEvaluation: [
+    {
+      name: "application_ai_evaluation_applicationId_key",
+      fields: ["applicationId"],
+    },
+  ],
+};
+
+function createPrismaKnownRequestError(
+  code: string,
+  message: string,
+  meta?: Record<string, unknown>,
+): Error & { code: string; meta?: Record<string, unknown> } {
+  const err = new Error(message) as Error & {
+    code: string;
+    meta?: Record<string, unknown>;
+  };
+  err.name = "PrismaClientKnownRequestError";
+  err.code = code;
+  if (meta) err.meta = meta;
+  return err;
+}
+
+function normalizeDbNullValues(record: MockRecord): void {
+  for (const [k, v] of Object.entries(record)) {
+    if (
+      v &&
+      typeof v === "object" &&
+      (v.constructor?.name === "DbNull" ||
+        (v as Record<string | symbol, unknown>)[
+          Symbol.for("prisma.objectEnumValue")
+        ])
+    ) {
+      record[k] = null;
+    }
+  }
+}
+
+function normalizeUniqueFieldValue(
+  value: unknown,
+  caseInsensitive?: boolean,
+): unknown {
+  if (value === null || value === undefined) return null;
+  if (caseInsensitive && typeof value === "string") {
+    return value.toLowerCase();
+  }
+  if (value instanceof Date) return value.getTime();
+  return value;
+}
+
+function findUniqueConstraintConflict(
+  modelName: string | undefined,
+  candidate: MockRecord,
+  existingRows: MockRecord[],
+  excludeRow?: unknown,
+): string | null {
+  if (candidate.id !== undefined && candidate.id !== null) {
+    const pkConflict = existingRows.some(
+      (row) => row !== excludeRow && row.id === candidate.id,
+    );
+    if (pkConflict) return "id";
+  }
+  if (!modelName) return null;
+  const specs = UNIQUE_CONSTRAINT_SPECS[modelName];
+  if (!specs) return null;
+  for (const spec of specs) {
+    if (spec.where && !spec.where(candidate)) continue;
+    const vals = spec.fields.map((f) => {
+      const fieldName = typeof f === "string" ? f : f.field;
+      const ci = typeof f === "string" ? false : Boolean(f.caseInsensitive);
+      return {
+        fieldName,
+        ci,
+        val: normalizeUniqueFieldValue(candidate[fieldName], ci),
+      };
+    });
+    if (vals.some((entry) => entry.val === null)) continue;
+    const hit = existingRows.some((row) => {
+      if (row === excludeRow) return false;
+      if (spec.where && !spec.where(row)) return false;
+      return vals.every(
+        (entry) =>
+          normalizeUniqueFieldValue(row[entry.fieldName], entry.ci) ===
+          entry.val,
+      );
+    });
+    if (hit) return spec.name;
+  }
+  return null;
+}
+
+function cloneMockValue<T>(value: T, seen = new WeakMap<object, unknown>()): T {
+  if (value === null || typeof value !== "object") return value;
+  try {
+    return structuredClone(value);
+  } catch {
+    if (seen.has(value as object)) {
+      return seen.get(value as object) as T;
+    }
+    if (value instanceof Date) return new Date(value.getTime()) as unknown as T;
+    if (Array.isArray(value)) {
+      const arr: unknown[] = [];
+      seen.set(value as object, arr);
+      for (const item of value) arr.push(cloneMockValue(item, seen));
+      return arr as unknown as T;
+    }
+    if (value instanceof Map) {
+      const m = new Map();
+      seen.set(value as object, m);
+      for (const [k, v] of value.entries()) {
+        m.set(cloneMockValue(k, seen), cloneMockValue(v, seen));
+      }
+      return m as unknown as T;
+    }
+    if (value instanceof Set) {
+      const s = new Set();
+      seen.set(value as object, s);
+      for (const v of value.values()) s.add(cloneMockValue(v, seen));
+      return s as unknown as T;
+    }
+    const copy: Record<string, unknown> = {};
+    seen.set(value as object, copy);
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      copy[k] = typeof v === "function" ? v : cloneMockValue(v, seen);
+    }
+    return copy as T;
+  }
+}
+
 export function createMockTable<T = MockRecord>(
   initialItems: T[] = [],
+  modelName?: string,
 ): MockTable<T> {
   const store = initialItems;
+  const resolveModelName = () =>
+    tableRelationMeta.get(table)?.modelName ?? modelName;
 
   const table: MockTable<T> = {
     store,
@@ -895,18 +1121,19 @@ export function createMockTable<T = MockRecord>(
           (data as { data: Partial<T> }).data
             ? (data as { data: Partial<T> }).data
             : data;
-        const record = { ...payload } as Record<string, unknown>;
-        for (const [k, v] of Object.entries(record)) {
-          if (
-            v &&
-            typeof v === "object" &&
-            (v.constructor?.name === "DbNull" ||
-              (v as Record<string | symbol, unknown>)[
-                Symbol.for("prisma.objectEnumValue")
-              ])
-          ) {
-            record[k] = null;
-          }
+        const record = { ...payload } as MockRecord;
+        normalizeDbNullValues(record);
+        const conflict = findUniqueConstraintConflict(
+          resolveModelName(),
+          record,
+          store as MockRecord[],
+        );
+        if (conflict) {
+          throw createPrismaKnownRequestError(
+            "P2002",
+            `Unique constraint failed on the constraint: \`${conflict}\``,
+            { target: [conflict] },
+          );
         }
         store.push(record as T);
         return { ...record } as T;
@@ -918,10 +1145,30 @@ export function createMockTable<T = MockRecord>(
         skipDuplicates?: boolean;
       }): Promise<{ count: number }> => {
         const items = Array.isArray(args?.data) ? args.data : [];
+        const skipDuplicates = Boolean(args?.skipDuplicates);
+        const mName = resolveModelName();
+        const pending: MockRecord[] = [];
         for (const item of items) {
-          store.push({ ...item } as T);
+          const record = { ...item } as MockRecord;
+          normalizeDbNullValues(record);
+          const conflict = findUniqueConstraintConflict(mName, record, [
+            ...(store as MockRecord[]),
+            ...pending,
+          ]);
+          if (conflict) {
+            if (skipDuplicates) continue;
+            throw createPrismaKnownRequestError(
+              "P2002",
+              `Unique constraint failed on the constraint: \`${conflict}\``,
+              { target: [conflict] },
+            );
+          }
+          pending.push(record);
         }
-        return { count: items.length };
+        for (const rec of pending) {
+          store.push(rec as T);
+        }
+        return { count: pending.length };
       },
     ),
     upsert: vi.fn(
@@ -953,13 +1200,42 @@ export function createMockTable<T = MockRecord>(
             }),
           );
         }
+        const mName = resolveModelName();
         if (match) {
+          const draft = cloneMockValue(match);
+          applyPrismaPatch(draft as object, args.update);
+          const conflict = findUniqueConstraintConflict(
+            mName,
+            draft as MockRecord,
+            store as MockRecord[],
+            match,
+          );
+          if (conflict) {
+            throw createPrismaKnownRequestError(
+              "P2002",
+              `Unique constraint failed on the constraint: \`${conflict}\``,
+              { target: [conflict] },
+            );
+          }
           applyPrismaPatch(match as object, args.update);
           return { ...match };
         } else {
-          const record = { ...args.create } as T;
-          store.push(record);
-          return { ...record };
+          const record = { ...args.create } as MockRecord;
+          normalizeDbNullValues(record);
+          const conflict = findUniqueConstraintConflict(
+            mName,
+            record,
+            store as MockRecord[],
+          );
+          if (conflict) {
+            throw createPrismaKnownRequestError(
+              "P2002",
+              `Unique constraint failed on the constraint: \`${conflict}\``,
+              { target: [conflict] },
+            );
+          }
+          store.push(record as T);
+          return { ...record } as T;
         }
       },
     ),
@@ -1149,8 +1425,10 @@ export function createMockTable<T = MockRecord>(
     ),
     update: vi.fn(
       async (
-        args: Partial<T> | { where?: unknown; data: Partial<T> },
+        args:
+          Partial<T> | { where?: unknown; data: Partial<T>; select?: unknown },
       ): Promise<T> => {
+        const matchCtx = tableRelationMeta.get(table);
         const isWrapped =
           args && typeof args === "object" && "data" in args && "where" in args;
         const where = isWrapped
@@ -1159,12 +1437,39 @@ export function createMockTable<T = MockRecord>(
         const data = isWrapped
           ? (args as { data: Partial<T> }).data
           : (args as Partial<T>);
+        const select = isWrapped
+          ? (args as { select?: unknown }).select
+          : undefined;
         const target = where
-          ? store.find((item) => matchPrismaWhere(item as MockRecord, where))
+          ? store.find((item) =>
+              matchPrismaWhere(item as MockRecord, where, matchCtx),
+            )
           : store[0];
         if (target) {
+          const draft = cloneMockValue(target);
+          applyPrismaPatch(draft as object, data);
+          const conflict = findUniqueConstraintConflict(
+            resolveModelName(),
+            draft as MockRecord,
+            store as MockRecord[],
+            target,
+          );
+          if (conflict) {
+            throw createPrismaKnownRequestError(
+              "P2002",
+              `Unique constraint failed on the constraint: \`${conflict}\``,
+              { target: [conflict] },
+            );
+          }
           applyPrismaPatch(target as object, data);
-          return { ...target };
+          return projectPrismaSelect(target, select);
+        }
+        if (where !== undefined) {
+          throw createPrismaKnownRequestError(
+            "P2025",
+            "An operation failed because it depends on one or more records that were required but not found.",
+            { cause: "Record to update not found." },
+          );
         }
         return { ...data } as T;
       },
@@ -1174,9 +1479,10 @@ export function createMockTable<T = MockRecord>(
         where?: unknown;
         data: Partial<T>;
       }): Promise<{ count: number }> => {
+        const matchCtx = tableRelationMeta.get(table);
         let count = 0;
         for (const item of store) {
-          if (matchPrismaWhere(item as MockRecord, args?.where)) {
+          if (matchPrismaWhere(item as MockRecord, args?.where, matchCtx)) {
             applyPrismaPatch(item as object, args?.data);
             count++;
           }
@@ -1185,20 +1491,26 @@ export function createMockTable<T = MockRecord>(
       },
     ),
     delete: vi.fn(async (args: { where: unknown }): Promise<T> => {
+      const matchCtx = tableRelationMeta.get(table);
       const idx = store.findIndex((item) =>
-        matchPrismaWhere(item as MockRecord, args.where),
+        matchPrismaWhere(item as MockRecord, args.where, matchCtx),
       );
       if (idx !== -1) {
         const [removed] = store.splice(idx, 1);
         return removed;
       }
-      return {} as T;
+      throw createPrismaKnownRequestError(
+        "P2025",
+        "An operation failed because it depends on one or more records that were required but not found.",
+        { cause: "Record to delete not found." },
+      );
     }),
     deleteMany: vi.fn(
       async (args?: { where?: unknown }): Promise<{ count: number }> => {
+        const matchCtx = tableRelationMeta.get(table);
         let count = 0;
         for (let i = store.length - 1; i >= 0; i--) {
-          if (matchPrismaWhere(store[i] as MockRecord, args?.where)) {
+          if (matchPrismaWhere(store[i] as MockRecord, args?.where, matchCtx)) {
             store.splice(i, 1);
             count++;
           }
@@ -1211,8 +1523,18 @@ export function createMockTable<T = MockRecord>(
   return table;
 }
 
+export interface MockPrismaOptions {
+  /**
+   * Enable `$queryRaw` and `$queryRawUnsafe` vi.fn stubs returning `[]`.
+   * Off by default so services checking `typeof tx.$queryRaw === "function"` use
+   * their Prisma ORM fallback paths against the in-memory mock tables.
+   */
+  rawSql?: boolean;
+}
+
 export function createMockPrismaService(
   tableMap: Record<string, unknown> = {},
+  options: MockPrismaOptions = {},
 ): PrismaService & {
   db: { orm: { public: Record<string, MockTable<object>> } };
   client: { orm: { public: Record<string, MockTable<object>> } };
@@ -1227,7 +1549,7 @@ export function createMockPrismaService(
     if (raw) {
       if (Array.isArray(raw)) {
         if (!dynamicTables[lower]) {
-          dynamicTables[lower] = createMockTable(raw);
+          dynamicTables[lower] = createMockTable(raw, lower);
         }
         return dynamicTables[lower];
       }
@@ -1542,7 +1864,7 @@ export function createMockPrismaService(
       }
       return existing;
     }
-    const created = createMockTable();
+    const created = createMockTable([], lower);
     tableRelationMeta.set(created, { modelName: lower, resolveRelation });
     dynamicTables[lower] = created;
     return created;
@@ -1565,6 +1887,13 @@ export function createMockPrismaService(
     },
   };
 
+  const txAls = new AsyncLocalStorage<unknown>();
+  const rlsModeAls = new AsyncLocalStorage<"tenant" | "bypass">();
+  const tenantContextAls = new AsyncLocalStorage<{
+    tenantOrgId: string | null;
+    bypassRls: boolean;
+  }>();
+
   const proxyTarget: Record<string, unknown> = {
     db: dbProxy,
     client: dbProxy,
@@ -1573,9 +1902,15 @@ export function createMockPrismaService(
 
   const proxyInstance = new Proxy(proxyTarget, {
     get: (target, prop: string) => {
-      if (prop in target) return target[prop];
+      if (prop in target) return Reflect.get(target, prop, target);
       return getTable(prop);
     },
+  });
+
+  Object.defineProperty(proxyTarget, "tx", {
+    configurable: true,
+    enumerable: true,
+    get: () => txAls.getStore() ?? proxyInstance,
   });
 
   const snapshotStores = () => {
@@ -1591,9 +1926,7 @@ export function createMockPrismaService(
         if (!snapshots.has(store)) {
           snapshots.set(
             store,
-            store.map((row) =>
-              row && typeof row === "object" ? { ...row } : row,
-            ),
+            store.map((row) => cloneMockValue(row)),
           );
         }
       }
@@ -1618,22 +1951,111 @@ export function createMockPrismaService(
     }
   };
 
-  const txSpy = vi.fn(async (fn: unknown) => {
+  const runWithStoreRollback = async (fn: unknown): Promise<unknown> => {
+    const existing = txAls.getStore();
+    if (existing && typeof fn === "function") {
+      return await (fn as (client: unknown) => unknown)(existing);
+    }
     const snapshots = snapshotStores();
     try {
-      if (typeof fn === "function")
-        return await (fn as (client: unknown) => unknown)(proxyInstance);
+      if (typeof fn === "function") {
+        return await txAls.run(proxyInstance, () =>
+          (fn as (client: unknown) => unknown)(proxyInstance),
+        );
+      }
       if (Array.isArray(fn)) return await Promise.all(fn);
       return fn;
     } catch (err) {
       restoreStores(snapshots);
       throw err;
     }
-  });
+  };
+
+  const txSpy = vi.fn(runWithStoreRollback);
+
+  const withTenantRls = vi.fn(
+    async <T>(
+      tenantOrgId: string,
+      fn: (tx: PrismaService) => Promise<T>,
+    ): Promise<T> => {
+      if (!tenantOrgId) {
+        throw new Error("withTenantRls requires a non-empty tenantOrgId.");
+      }
+      const rlsMode = rlsModeAls.getStore();
+      const tenantCtx = tenantContextAls.getStore();
+      if (rlsMode === "bypass" || tenantCtx?.bypassRls) {
+        throw new Error(
+          "Cannot enter tenant RLS context inside an active system RLS bypass transaction.",
+        );
+      }
+      if (tenantCtx?.tenantOrgId && tenantCtx.tenantOrgId !== tenantOrgId) {
+        throw new Error(
+          "Cannot switch tenant RLS context inside an active tenant transaction.",
+        );
+      }
+      return (await runWithStoreRollback((txClient: unknown) =>
+        rlsModeAls.run("tenant", () =>
+          tenantContextAls.run({ tenantOrgId, bypassRls: false }, () =>
+            fn(txClient as PrismaService),
+          ),
+        ),
+      )) as T;
+    },
+  );
+
+  const withSystemRlsBypass = vi.fn(
+    async <T>(fn: (tx: PrismaService) => Promise<T>): Promise<T> => {
+      const rlsMode = rlsModeAls.getStore();
+      const tenantCtx = tenantContextAls.getStore();
+      if (rlsMode === "tenant") {
+        throw new Error(
+          "Cannot enable system RLS bypass inside an active tenant-restricted transaction.",
+        );
+      }
+      if (
+        txAls.getStore() &&
+        tenantCtx &&
+        !tenantCtx.bypassRls &&
+        tenantCtx.tenantOrgId
+      ) {
+        throw new Error(
+          "Cannot enable system RLS bypass inside an active tenant-restricted transaction.",
+        );
+      }
+      return (await runWithStoreRollback((txClient: unknown) =>
+        rlsModeAls.run("bypass", () =>
+          tenantContextAls.run({ tenantOrgId: null, bypassRls: true }, () =>
+            fn(txClient as PrismaService),
+          ),
+        ),
+      )) as T;
+    },
+  );
 
   proxyTarget.$transaction = txSpy;
   proxyTarget.transaction = txSpy;
   proxyTarget.executeTx = txSpy;
+  proxyTarget.withTenantRls = withTenantRls;
+  proxyTarget.withSystemRlsBypass = withSystemRlsBypass;
+  proxyTarget.runWithTenantContext = <T>(
+    tenantOrgId: string | null | undefined,
+    fn: () => T,
+    optionsArg?: { bypassRls?: boolean },
+  ): T =>
+    tenantContextAls.run(
+      {
+        tenantOrgId: tenantOrgId ?? null,
+        bypassRls: optionsArg?.bypassRls ?? false,
+      },
+      fn,
+    );
+  proxyTarget.getCurrentTenantContext = () => tenantContextAls.getStore();
+  proxyTarget.$queryRaw = options.rawSql ? vi.fn(async () => []) : undefined;
+  proxyTarget.$queryRawUnsafe = options.rawSql
+    ? vi.fn(async () => [])
+    : undefined;
+  proxyTarget.$executeRaw = vi.fn(async () => 0);
+  proxyTarget.$executeRawUnsafe = vi.fn(async () => 0);
 
   return proxyInstance as unknown as PrismaService & {
     db: { orm: { public: Record<string, MockTable<object>> } };

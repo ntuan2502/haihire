@@ -564,14 +564,18 @@ describe("EventsService - SSE Streaming", () => {
         received.push(msg.data);
       });
 
-      await new Promise((r) => setTimeout(r, 10));
+      await vi.waitFor(() => {
+        expect(received.length).toBeGreaterThanOrEqual(1);
+      });
       const initialFindUniqueCalls = findUnique.mock.calls.length;
 
       s.emit({ type: "APPLICATIONS_CHANGED", organizationId: "org-1" });
       s.emit({ type: "JOBS_CHANGED", organizationId: "org-1" });
       s.emit({ type: "CANDIDATES_CHANGED", organizationId: "org-1" });
 
-      await new Promise((r) => setTimeout(r, 20));
+      await vi.waitFor(() => {
+        expect(received.length).toBeGreaterThanOrEqual(4);
+      });
       // 3 rapid domain events should reuse cached validation (at most 1 fresh check, not 3 additional queries)
       expect(
         findUnique.mock.calls.length - initialFindUniqueCalls,
@@ -580,8 +584,9 @@ describe("EventsService - SSE Streaming", () => {
       // Emitting MEMBERS_CHANGED must evict validation cache so DB is queried fresh
       const beforeEvictCalls = findUnique.mock.calls.length;
       s.emit({ type: "MEMBERS_CHANGED", organizationId: "org-1" });
-      await new Promise((r) => setTimeout(r, 15));
-      expect(findUnique.mock.calls.length).toBeGreaterThan(beforeEvictCalls);
+      await vi.waitFor(() => {
+        expect(findUnique.mock.calls.length).toBeGreaterThan(beforeEvictCalls);
+      });
 
       sub.unsubscribe();
     });

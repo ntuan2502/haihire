@@ -1,151 +1,122 @@
+import { randomUUID } from "node:crypto";
 import { test, expect } from "./fixtures/auth-fixtures";
 
 test.describe("Webhook Settings E2E Flow", () => {
-  test("Case 1: Admin creates Telegram webhook setting and verifies it appears in list", async ({
-    adminPage: page,
+  test("Case 1: Admin creates Telegram webhook setting against real API and verifies masked URL persists", async ({
+    betaAdminPage: page,
   }) => {
-    const webhooksList = [
-      {
-        id: "webhook-existing-1",
-        organizationId: "00000000-0000-4000-8000-000000000010",
-        eventType: "DLQ_ALERT",
-        provider: "DISCORD",
-        webhookUrl: "https://discord.com/api/webhooks/123/***",
-        secretToken: null,
-        chatId: null,
-        isEnabled: true,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-        createdBy: "admin-user-id",
-        updatedBy: "admin-user-id",
-      },
-    ];
+    let createdWebhookId: string | undefined;
 
-    // Mock GET / POST /webhook-settings (auth verified by real adminPage session)
-    await page.route("**/api/webhook-settings", async (route) => {
-      if (route.request().method() === "GET") {
-        await route.fulfill({
-          status: 200,
-          contentType: "application/json",
-          body: JSON.stringify(webhooksList),
-        });
-      } else if (route.request().method() === "POST") {
-        const postData = JSON.parse(route.request().postData() || "{}");
-        const createdItem = {
-          id: "webhook-created-2",
-          organizationId: "00000000-0000-4000-8000-000000000010",
-          eventType: postData.eventType || "DLQ_ALERT",
-          provider: postData.provider || "TELEGRAM",
-          webhookUrl: "https://api.telegram.org/bot***/sendMessage",
-          secretToken: null,
-          chatId: postData.chatId || "-100123456789",
-          isEnabled: true,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-          createdBy: "admin-user-id",
-          updatedBy: "admin-user-id",
-        };
-        webhooksList.push(createdItem);
-        await route.fulfill({
-          status: 201,
-          contentType: "application/json",
-          body: JSON.stringify(createdItem),
-        });
-      } else {
-        await route.continue();
+    try {
+      await page.goto("/settings/integrations/webhooks");
+
+      const addBtn = page.locator("#add-webhook-btn");
+      await expect(addBtn).toBeVisible({ timeout: 10000 });
+      await addBtn.click();
+
+      const urlInput = page.locator("input[placeholder*='telegram.org']");
+      await expect(urlInput).toBeVisible({ timeout: 5000 });
+      await urlInput.fill(
+        "https://api.telegram.org/bot123456:ABC-DEF/sendMessage",
+      );
+
+      const chatIdInput = page.locator("input[placeholder='-100123456789']");
+      await expect(chatIdInput).toBeVisible();
+      await chatIdInput.fill("-100123456789");
+
+      const saveBtn = page
+        .locator("button:has-text('Save'), button:has-text('Lưu')")
+        .last();
+
+      const [createRes] = await Promise.all([
+        page.waitForResponse(
+          (res) =>
+            res.url().includes("/api/webhook-settings") &&
+            res.request().method() === "POST",
+          { timeout: 10000 },
+        ),
+        saveBtn.click(),
+      ]);
+      expect(createRes.status()).toBe(201);
+      const createdBody = (await createRes.json()) as {
+        id: string;
+        webhookUrl: string;
+      };
+      createdWebhookId = createdBody.id;
+      expect(createdBody.webhookUrl).toBe(
+        "https://api.telegram.org/bot***/sendMessage",
+      );
+
+      await expect(page.locator("text=Telegram").first()).toBeVisible({
+        timeout: 8000,
+      });
+      await expect(
+        page
+          .locator("text=https://api.telegram.org/bot***/sendMessage")
+          .first(),
+      ).toBeVisible({ timeout: 8000 });
+    } finally {
+      if (createdWebhookId) {
+        await page.request
+          .delete(`/api/webhook-settings/${createdWebhookId}`)
+          .catch(() => {});
       }
-    });
-
-    await page.goto("/settings/integrations/webhooks");
-    await page.waitForLoadState("networkidle");
-
-    const addBtn = page.locator("#add-webhook-btn");
-    await expect(addBtn).toBeVisible({ timeout: 10000 });
-    await addBtn.click();
-
-    const urlInput = page.locator("input[placeholder*='telegram.org']");
-    await expect(urlInput).toBeVisible({ timeout: 5000 });
-    await urlInput.fill(
-      "https://api.telegram.org/bot123456:ABC-DEF/sendMessage",
-    );
-
-    const chatIdInput = page.locator("input[placeholder='-100123456789']");
-    await expect(chatIdInput).toBeVisible();
-    await chatIdInput.fill("-100123456789");
-
-    const saveBtn = page
-      .locator("button:has-text('Save'), button:has-text('Lưu')")
-      .last();
-    await saveBtn.click();
-
-    await expect(page.locator("text=Telegram").first()).toBeVisible({
-      timeout: 5000,
-    });
-    await expect(
-      page.locator("text=https://api.telegram.org/bot***/sendMessage").first(),
-    ).toBeVisible({ timeout: 5000 });
+    }
   });
 
-  test("Case 2: Admin tests webhook connection and receives toast notification", async ({
-    adminPage: page,
+  test("Case 2: Admin tests real webhook connection and receives server feedback toast", async ({
+    betaAdminPage: page,
   }) => {
-    await page.route("**/api/webhook-settings", async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify([
-          {
-            id: "webhook-test-1",
-            organizationId: "00000000-0000-4000-8000-000000000010",
-            eventType: "DLQ_ALERT",
-            provider: "TELEGRAM",
-            webhookUrl: "https://api.telegram.org/bot***/sendMessage",
-            secretToken: null,
-            chatId: "-100123456789",
-            isEnabled: true,
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-          },
-        ]),
-      });
+    const seedRes = await page.request.post("/api/webhook-settings", {
+      data: {
+        eventType: "DLQ_ALERT",
+        provider: "DISCORD",
+        webhookUrl: `https://discord.com/api/webhooks/123456/token-${randomUUID().slice(0, 8)}`,
+        isEnabled: true,
+      },
     });
+    expect(seedRes.status()).toBe(201);
+    const seeded = (await seedRes.json()) as { id: string };
 
-    await page.route("**/api/webhook-settings/test", async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({
-          success: true,
-          message: "Webhook test sent successfully",
-        }),
-      });
-    });
+    try {
+      await page.goto("/settings/integrations/webhooks");
 
-    await page.goto("/settings/integrations/webhooks");
-    await page.waitForLoadState("networkidle");
+      const testRowBtn = page.locator("button:has(svg.lucide-send)").first();
+      await expect(testRowBtn).toBeVisible({ timeout: 10000 });
 
-    const testRowBtn = page.locator("button:has(svg.lucide-send)").first();
-    await expect(testRowBtn).toBeVisible({ timeout: 10000 });
-    await testRowBtn.click();
+      const [testRes] = await Promise.all([
+        page.waitForResponse(
+          (res) =>
+            res.url().includes("/api/webhook-settings/test") &&
+            res.request().method() === "POST",
+          { timeout: 15000 },
+        ),
+        testRowBtn.click(),
+      ]);
+      expect([200, 201, 400]).toContain(testRes.status());
 
-    const toast = page.locator(
-      "[data-sonner-toast], div[role='alert'], div[role='status']",
-    );
-    await expect(toast.first()).toBeVisible({ timeout: 5000 });
+      const toast = page.locator(
+        "[data-sonner-toast], div[role='alert'], div[role='status']",
+      );
+      await expect(toast.first()).toBeVisible({ timeout: 8000 });
+    } finally {
+      await page.request
+        .delete(`/api/webhook-settings/${seeded.id}`)
+        .catch(() => {});
+    }
   });
 
   test("Case 3: Member cannot see Add Webhook button and sees admin-only warning", async ({
     memberPage: page,
   }) => {
     await page.goto("/settings/integrations/webhooks");
-    await page.waitForLoadState("networkidle");
-
-    const addBtn = page.locator("#add-webhook-btn");
-    await expect(addBtn).not.toBeVisible();
 
     const adminNotice = page
       .locator("[data-testid='status-state-403'], svg.lucide-shield-alert")
       .first();
     await expect(adminNotice).toBeVisible({ timeout: 10000 });
+
+    const addBtn = page.locator("#add-webhook-btn");
+    await expect(addBtn).not.toBeVisible();
   });
 });

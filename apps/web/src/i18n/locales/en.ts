@@ -50,6 +50,7 @@ export const en: TranslationSchema = {
     exitFullscreen: "Exit Fullscreen",
     copy: "Copy",
     copied: "Copied",
+    copyFailed: "Failed to copy to clipboard.",
     copyKeyword: "Copy keyword",
     confirmInputInstruction: 'Please enter "{matchText}" to confirm:',
     confirmInputPlaceholder: 'Type exactly "{matchText}"...',
@@ -72,6 +73,8 @@ export const en: TranslationSchema = {
     systemNotifications: "Notifications",
     workspace: "Workspace",
     current: "Current",
+    sortBy: "Sort by",
+    sortDirection: "Sort order",
     docTypes: {
       resume: "Resume",
       coverLetter: "Cover Letter",
@@ -280,6 +283,8 @@ export const en: TranslationSchema = {
     errorRegisterRequired: "Please fill in all required fields.",
     errorPasswordMinLength: "Password must be at least 6 characters long.",
     minPasswordLength: "Min 6 characters",
+    showPassword: "Show password",
+    hidePassword: "Hide password",
     sseRoleChanged: "Your role has been updated to {role}.",
     sseOrgRemoved:
       "You have been removed from this organization or the workspace was deleted.",
@@ -409,6 +414,10 @@ export const en: TranslationSchema = {
     footerSecurity: "Security & MinIO",
     footerPrivacy: "Privacy Policy",
     footerTerms: "Terms of Service",
+    privacySummaryBody:
+      "HaiHire collects only the workspace account and recruiting workflow data necessary to operate your hiring pipeline. Uploaded resumes and candidate records are isolated per organization in private encrypted storage and are never sold or shared with third parties.",
+    termsSummaryBody:
+      "By using HaiHire, workspace administrators remain responsible for lawful candidate data processing, role-based access assignments, and compliance with applicable employment and privacy regulations within their organization.",
     footerSystemsNormal: "All systems normal",
     footerRights: "Copyright {brand}. All rights reserved.",
   },
@@ -466,7 +475,6 @@ export const en: TranslationSchema = {
     focusCandidate: "Focus candidate in pipeline",
     viewCandidateLabel: "View candidate {name}, stage {stage}",
     noEmail: "No email",
-    filterOptions: "Filter options",
   },
   jobs: {
     title: "Job Openings",
@@ -917,6 +925,8 @@ export const en: TranslationSchema = {
       firstNameRequired: "First name is required.",
       lastNameRequired: "Last name is required.",
       validEmailRequired: "Please enter a valid email address.",
+      fileInvalidType: "Unsupported file format. Please upload a PDF file.",
+      fileTooLarge: "File size exceeds the 10MB limit.",
     },
     createFailed: "Failed to create candidate. Please try again.",
     updateFailed: "Failed to update candidate. Please try again.",
@@ -1887,6 +1897,8 @@ export const en: TranslationSchema = {
         modelSearchPlaceholder: "Search models...",
         browseModelsLink: "Browse all models",
         apiKeyLabel: "API Key",
+        showApiKey: "Show API key",
+        hideApiKey: "Hide API key",
         apiKeyKeepHint: "Leave blank to keep current key",
         apiKeyOptionalHint: "Optional for local endpoints without auth",
         apiKeyPlaceholder: "Enter API key...",
@@ -2759,6 +2771,7 @@ export const en: TranslationSchema = {
   },
   sourcing: {
     title: "Source Tracking",
+    timeRangeLabel: "Time range",
     time7d: "7D",
     time30d: "30D",
     time90d: "90D",

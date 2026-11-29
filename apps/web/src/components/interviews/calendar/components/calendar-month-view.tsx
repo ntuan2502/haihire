@@ -88,10 +88,11 @@ export function CalendarMonthView({
                       <button
                         type="button"
                         onClick={() => onScheduleDate(day.dateStr)}
-                        className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 h-7 w-7 sm:h-5 sm:w-5 rounded-md hover:bg-primary/10 text-primary flex items-center justify-center transition-colors cursor-pointer"
+                        className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring h-7 w-7 sm:h-6 sm:w-6 rounded-md hover:bg-primary/10 text-primary flex items-center justify-center transition-colors cursor-pointer"
+                        aria-label={`${t("interviews.scheduleNew")} ${formatDate(day.dateStr, "numeric", locOverrides)}`}
                         title={`${t("interviews.scheduleNew")} ${formatDate(day.dateStr, "numeric", locOverrides)}`}
                       >
-                        <Plus className="h-3 w-3" />
+                        <Plus className="h-3 w-3" aria-hidden="true" />
                       </button>
                     )}
                   </div>

@@ -192,4 +192,16 @@ describe("TrashSettingsPage", () => {
       screen.getByText("Không có quyền truy cập Thùng rác"),
     ).toBeInTheDocument();
   });
+
+  it("renders LoadingSpinner directly on initial load without extra wrapper padding", () => {
+    mockUseTrashItems.mockImplementation(() => ({
+      data: undefined,
+      isLoading: true,
+      isError: false,
+      isPlaceholderData: false,
+    }));
+
+    const { container } = renderWithProviders(<TrashSettingsPage />);
+    expect(container.querySelector(".animate-spin")).toBeInTheDocument();
+  });
 });

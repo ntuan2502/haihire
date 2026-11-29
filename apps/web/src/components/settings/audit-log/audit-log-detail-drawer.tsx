@@ -18,6 +18,7 @@ import { useLocalization } from "@/components/providers/localization-provider";
 import { formatDateTime, getUserDisplayName } from "@/lib/utils";
 import { SlideOver, UserAvatar } from "@/components/shared";
 import { SettingsButton } from "@/components/settings/settings-button";
+import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import {
   formatAuditFieldLabel,
   formatAuditMetadataLines,
@@ -43,18 +44,10 @@ export function AuditLogDetailDrawer({
   const { t } = useI18n();
   const { localization } = useLocalization();
   const [showRawJson, setShowRawJson] = useState(false);
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const { copiedKey, copy } = useCopyToClipboard();
 
-  const handleCopy = async (key: string, value: string) => {
-    try {
-      await navigator.clipboard?.writeText(value);
-      setCopiedKey(key);
-      setTimeout(() => {
-        setCopiedKey((prev) => (prev === key ? null : prev));
-      }, 2000);
-    } catch {
-      // Clipboard may be blocked in restricted browser contexts
-    }
+  const handleCopy = (key: string, value: string) => {
+    void copy(value, key);
   };
 
   if (!log) {

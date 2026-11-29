@@ -9,6 +9,7 @@ import {
   type CustomSelectOption,
 } from "@/components/shared/custom-select";
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
+import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import { Badge } from "@/components/ui/badge";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { Link2, Plus, X, Shield, Copy, Check, Trash2 } from "lucide-react";
@@ -62,7 +63,7 @@ export function InviteLinksCard({
   const [linkRole, setLinkRole] = useState<Role>(Role.MEMBER);
   const [linkExpiresIn, setLinkExpiresIn] = useState("7 days");
   const [linkMaxUses, setLinkMaxUses] = useState("1");
-  const [copiedLinkId, setCopiedLinkId] = useState<string | null>(null);
+  const { copiedKey: copiedLinkId, copy } = useCopyToClipboard();
 
   if (!canEdit) return null;
 
@@ -93,9 +94,7 @@ export function InviteLinksCard({
         ? window.location.origin
         : `http://${displayHost}`;
     const fullUrl = `${origin}/auth/join/${link.token}`;
-    navigator.clipboard.writeText(fullUrl);
-    setCopiedLinkId(link.id);
-    setTimeout(() => setCopiedLinkId(null), 2000);
+    void copy(fullUrl, link.id);
   };
 
   return (
@@ -147,10 +146,15 @@ export function InviteLinksCard({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-end gap-3">
             <div>
-              <label className="block text-[11px] font-medium text-muted-foreground mb-1">
+              <label
+                htmlFor="invite-link-role-trigger"
+                className="block text-[11px] font-medium text-muted-foreground mb-1"
+              >
                 {t("members.roleLabel")}
               </label>
               <CustomSelect
+                id="invite-link-role"
+                aria-label={t("members.roleLabel")}
                 value={linkRole}
                 onChange={(val) => setLinkRole(val)}
                 options={resolvedRoleOptions}
@@ -160,10 +164,15 @@ export function InviteLinksCard({
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-muted-foreground mb-1">
+              <label
+                htmlFor="invite-link-expires-trigger"
+                className="block text-[11px] font-medium text-muted-foreground mb-1"
+              >
                 {t("members.expiresInLabel")}
               </label>
               <CustomSelect
+                id="invite-link-expires"
+                aria-label={t("members.expiresInLabel")}
                 value={linkExpiresIn}
                 onChange={(val) => setLinkExpiresIn(val)}
                 options={[
@@ -178,10 +187,15 @@ export function InviteLinksCard({
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-muted-foreground mb-1">
+              <label
+                htmlFor="invite-link-max-uses-trigger"
+                className="block text-[11px] font-medium text-muted-foreground mb-1"
+              >
                 {t("members.maxUsesLabel")} ({t("common.optional")})
               </label>
               <CustomSelect
+                id="invite-link-max-uses"
+                aria-label={`${t("members.maxUsesLabel")} (${t("common.optional")})`}
                 value={linkMaxUses}
                 onChange={(val) => setLinkMaxUses(val)}
                 options={[

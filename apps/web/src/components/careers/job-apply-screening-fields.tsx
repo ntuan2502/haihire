@@ -52,33 +52,32 @@ export function JobApplyScreeningFields({
         {screeningQuestions.map((q, index) => {
           const val = screeningAnswers[q.id];
           const fieldId = `career-q-${q.id}`;
+          const isGroupField =
+            q.type === "yes_no" ||
+            q.type === "single_choice" ||
+            q.type === "multiple_choice";
 
-          return (
-            <div
-              key={q.id}
-              className="rounded-xl border border-border/70 bg-muted/20 p-4 space-y-3"
-            >
-              {/* Direct-child <label htmlFor="career-q-..."> preserved for E2E & a11y */}
-              <label
-                htmlFor={fieldId}
-                className="flex items-baseline gap-2 text-sm font-medium text-foreground leading-snug"
-              >
-                <span className="text-xs font-mono text-muted-foreground tabular-nums shrink-0">
-                  {String(index + 1).padStart(2, "0")}.
-                </span>
-                <span>
-                  {q.text}{" "}
-                  {q.required ? (
-                    <span className="text-rose-500">*</span>
-                  ) : (
-                    <span className="text-muted-foreground font-normal">
-                      ({t("jobs.wizard.optionalOption")})
-                    </span>
-                  )}
-                </span>
-              </label>
+          const questionLabelContent = (
+            <>
+              <span className="text-xs font-mono text-muted-foreground tabular-nums shrink-0">
+                {String(index + 1).padStart(2, "0")}.
+              </span>
+              <span>
+                {q.text}{" "}
+                {q.required ? (
+                  <span className="text-rose-500">*</span>
+                ) : (
+                  <span className="text-muted-foreground font-normal">
+                    ({t("jobs.wizard.optionalOption")})
+                  </span>
+                )}
+              </span>
+            </>
+          );
 
-              {q.type === "yes_no" ? (
+          const renderControl = () => {
+            if (q.type === "yes_no") {
+              return (
                 <div className="grid grid-cols-2 sm:inline-grid sm:grid-cols-2 gap-2.5 max-w-xs">
                   {[
                     { optionValue: true, label: t("common.yes") },
@@ -111,7 +110,11 @@ export function JobApplyScreeningFields({
                     );
                   })}
                 </div>
-              ) : q.type === "single_choice" ? (
+              );
+            }
+
+            if (q.type === "single_choice") {
+              return (
                 <div className="space-y-2">
                   {(q.options ?? []).map((opt) => {
                     const selected = val === opt;
@@ -141,7 +144,11 @@ export function JobApplyScreeningFields({
                     );
                   })}
                 </div>
-              ) : q.type === "multiple_choice" ? (
+              );
+            }
+
+            if (q.type === "multiple_choice") {
+              return (
                 <div className="space-y-2">
                   {(q.options ?? []).map((opt) => {
                     const selectedList = Array.isArray(val) ? val : [];
@@ -166,7 +173,43 @@ export function JobApplyScreeningFields({
                     );
                   })}
                 </div>
-              ) : q.type === "long_text" ? (
+              );
+            }
+
+            return null;
+          };
+
+          if (isGroupField) {
+            return (
+              <fieldset
+                key={q.id}
+                className="rounded-xl border border-border/70 bg-muted/20 p-4 space-y-3"
+              >
+                <legend
+                  id={fieldId}
+                  className="flex items-baseline gap-2 text-sm font-medium text-foreground leading-snug float-left w-full mb-3"
+                >
+                  {questionLabelContent}
+                </legend>
+                <div className="clear-both">{renderControl()}</div>
+              </fieldset>
+            );
+          }
+
+          return (
+            <div
+              key={q.id}
+              className="rounded-xl border border-border/70 bg-muted/20 p-4 space-y-3"
+            >
+              {/* Direct-child <label htmlFor="career-q-..."> preserved for E2E & a11y */}
+              <label
+                htmlFor={fieldId}
+                className="flex items-baseline gap-2 text-sm font-medium text-foreground leading-snug"
+              >
+                {questionLabelContent}
+              </label>
+
+              {q.type === "long_text" ? (
                 <Textarea
                   id={fieldId}
                   rows={3}
@@ -247,7 +290,7 @@ export function JobApplyScreeningFields({
                     onChange={(e) => {
                       onValidateAndSetScreeningFile(q.id, e.target.files?.[0]);
                     }}
-                    className="sr-only"
+                    className="sr-only peer"
                     aria-label={q.text}
                   />
                   {screeningFiles[q.id] ? (
@@ -274,7 +317,7 @@ export function JobApplyScreeningFields({
                         type="button"
                         onClick={() => onClearScreeningFile(q.id)}
                         aria-label={t("common.delete")}
-                        className="h-7 w-7 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                        className="h-7 w-7 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         <X className="h-4 w-4" aria-hidden="true" />
                       </button>
@@ -282,7 +325,7 @@ export function JobApplyScreeningFields({
                   ) : (
                     <label
                       htmlFor={fieldId}
-                      className="border border-dashed border-border hover:border-primary rounded-lg p-3.5 text-center cursor-pointer transition-colors bg-background flex items-center justify-center gap-2 text-xs text-muted-foreground hover:text-foreground"
+                      className="border border-dashed border-border hover:border-primary rounded-lg p-3.5 text-center cursor-pointer transition-colors bg-background flex items-center justify-center gap-2 text-xs text-muted-foreground hover:text-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:border-primary"
                     >
                       <UploadCloud
                         className="h-4 w-4 shrink-0"

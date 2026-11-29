@@ -52,6 +52,7 @@ export function WizardPasteQuestionsModal({
         rows={6}
         value={pasteText}
         onChange={(e) => setPasteText(e.target.value)}
+        aria-label={t("jobs.wizard.pasteModalTitle")}
         placeholder={t("jobs.wizard.pasteModalPlaceholder")}
         className="text-xs bg-background"
         autoFocus

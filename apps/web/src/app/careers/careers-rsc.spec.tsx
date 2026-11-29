@@ -124,6 +124,10 @@ describe("Career Pages React Server Components (RSC) Audit (Phase 16A)", () => {
       expect(container.innerHTML).toContain("TechCorp Global");
       expect(container.innerHTML).toContain("Staff Platform Engineer");
       expect(container.innerHTML).toContain("Infrastructure");
+      const crawlerLink = container.querySelector(
+        'a[href="/careers/techcorp/staff-platform-engineer-job-1"]',
+      );
+      expect(crawlerLink).not.toBeNull();
     });
   });
 

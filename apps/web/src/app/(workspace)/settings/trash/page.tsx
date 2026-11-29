@@ -67,11 +67,7 @@ export default function TrashSettingsPage() {
   };
 
   if (isLoading && !data) {
-    return (
-      <div className="flex flex-1 items-center justify-center py-16">
-        <LoadingSpinner />
-      </div>
-    );
+    return <LoadingSpinner />;
   }
 
   const allowedTypes = data?.allowedTypes ?? [];
@@ -160,9 +156,7 @@ export default function TrashSettingsPage() {
       )}
 
       {isPlaceholderData ? (
-        <div className="flex items-center justify-center py-12">
-          <LoadingSpinner />
-        </div>
+        <LoadingSpinner />
       ) : isError ? (
         <SettingsCard className="flex items-center gap-2.5 text-sm text-destructive">
           <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />

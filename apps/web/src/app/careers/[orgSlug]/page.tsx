@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { extractPlainTextFromHtml } from "@haihire/shared";
 import { OrgCareersClient } from "@/components/careers/org-careers-client";
 import { getApiBaseUrl } from "@/lib/api/client";
+import { buildCareerJobPath } from "@/lib/jobs";
 import type { Organization, Job } from "@/types";
 
 interface PageProps {
@@ -91,7 +92,7 @@ export default async function OrgCareersPage({ params }: PageProps) {
           {jobs.map((job) => (
             <li key={job.id}>
               <a
-                href={`/careers/${orgSlug}/${job.id}`}
+                href={buildCareerJobPath(orgSlug, job)}
                 tabIndex={-1}
               >{`${job.title} - ${job.department} (${job.location})`}</a>
               <p>{extractPlainTextFromHtml(job.description || "")}</p>

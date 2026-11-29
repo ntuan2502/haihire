@@ -48,6 +48,7 @@ export interface TranslationSchema {
     exitFullscreen: string;
     copy: string;
     copied: string;
+    copyFailed: string;
     copyKeyword: string;
     confirmInputInstruction: string;
     confirmInputPlaceholder: string;
@@ -70,6 +71,8 @@ export interface TranslationSchema {
     systemNotifications: string;
     workspace: string;
     current: string;
+    sortBy: string;
+    sortDirection: string;
     docTypes: {
       resume: string;
       coverLetter: string;
@@ -231,6 +234,8 @@ export interface TranslationSchema {
     errorRegisterRequired: string;
     errorPasswordMinLength: string;
     minPasswordLength: string;
+    showPassword: string;
+    hidePassword: string;
     sseRoleChanged: string;
     sseOrgRemoved: string;
     ssePermissionsChanged: string;
@@ -330,6 +335,8 @@ export interface TranslationSchema {
     footerSecurity: string;
     footerPrivacy: string;
     footerTerms: string;
+    privacySummaryBody: string;
+    termsSummaryBody: string;
     footerSystemsNormal: string;
     footerRights: string;
   };
@@ -385,7 +392,6 @@ export interface TranslationSchema {
     focusCandidate: string;
     viewCandidateLabel: string;
     noEmail: string;
-    filterOptions: string;
   };
   jobs: {
     title: string;
@@ -795,6 +801,8 @@ export interface TranslationSchema {
       firstNameRequired: string;
       lastNameRequired: string;
       validEmailRequired: string;
+      fileInvalidType: string;
+      fileTooLarge: string;
     };
     createFailed: string;
     updateFailed: string;
@@ -1671,6 +1679,8 @@ export interface TranslationSchema {
         modelSearchPlaceholder: string;
         browseModelsLink: string;
         apiKeyLabel: string;
+        showApiKey: string;
+        hideApiKey: string;
         apiKeyKeepHint: string;
         apiKeyOptionalHint: string;
         apiKeyPlaceholder: string;
@@ -2460,6 +2470,7 @@ export interface TranslationSchema {
   };
   sourcing: {
     title: string;
+    timeRangeLabel: string;
     time7d: string;
     time30d: string;
     time90d: string;

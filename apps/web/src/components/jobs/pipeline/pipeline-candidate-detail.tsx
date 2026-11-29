@@ -245,10 +245,11 @@ export function PipelineCandidateDetail({
                 type="button"
                 onClick={onPrevCandidate}
                 disabled={currentIndex <= 0}
-                className="h-8 w-8 rounded-md border border-input bg-background flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-accent disabled:opacity-40 transition-colors cursor-pointer"
+                className="h-8 w-8 rounded-md border border-input bg-background flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-accent disabled:opacity-40 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                aria-label={t("common.back")}
                 title={t("common.back")}
               >
-                <ChevronLeft className="h-3.5 w-3.5" />
+                <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
 
               <span className="px-1 text-xs font-semibold text-foreground tabular-nums whitespace-nowrap shrink-0">
@@ -259,10 +260,11 @@ export function PipelineCandidateDetail({
                 type="button"
                 onClick={onNextCandidate}
                 disabled={currentIndex >= totalCandidates - 1}
-                className="h-8 w-8 rounded-md border border-input bg-background flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-accent disabled:opacity-40 transition-colors cursor-pointer"
+                className="h-8 w-8 rounded-md border border-input bg-background flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-accent disabled:opacity-40 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                aria-label={t("common.next")}
                 title={t("common.next")}
               >
-                <ChevronRight className="h-3.5 w-3.5" />
+                <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
 
               <Link
@@ -271,10 +273,11 @@ export function PipelineCandidateDetail({
                     ? `/applications/${selectedCandidate.id}?tab=${candidateTab}`
                     : `/applications/${selectedCandidate.id}`
                 }
-                className="h-8 w-8 rounded-md border border-input bg-background flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-accent transition-colors cursor-pointer"
+                className="h-8 w-8 rounded-md border border-input bg-background flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-accent transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                aria-label={t("applications.openFullPage")}
                 title={t("applications.openFullPage")}
               >
-                <ExternalLink className="h-3.5 w-3.5" />
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             </div>
           }

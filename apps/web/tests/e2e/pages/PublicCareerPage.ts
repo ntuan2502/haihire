@@ -53,7 +53,7 @@ export class PublicCareerPage {
 
   async fillRequiredScreeningQuestions() {
     const questionBlocks = this.page.locator(
-      "form div:has(> label[for^='career-q-'])",
+      "form div:has(> label[for^='career-q-']), form fieldset:has(> legend[id^='career-q-'])",
     );
     const count = await questionBlocks.count();
     for (let i = 0; i < count; i++) {

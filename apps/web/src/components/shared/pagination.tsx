@@ -77,8 +77,12 @@ export function Pagination({
 
         {showPageSizeSelector && onPageSizeChange && (
           <div className="flex items-center gap-1.5">
-            <span>{t("common.rows")}</span>
+            <label htmlFor="pagination-page-size-trigger">
+              {t("common.rows")}
+            </label>
             <CustomSelect
+              id="pagination-page-size"
+              aria-label={t("common.rows")}
               value={String(pageSize)}
               onChange={(val) => {
                 const nextSize = Number(val);

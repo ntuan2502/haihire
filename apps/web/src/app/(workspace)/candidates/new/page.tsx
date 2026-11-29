@@ -33,6 +33,7 @@ import { useI18n } from "@/i18n";
 import { createCandidateSchema } from "@haihire/shared";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
+import { validatePdfFile } from "@/lib/utils";
 
 function AddCandidatePageContent() {
   const router = useRouter();
@@ -71,6 +72,7 @@ function AddCandidatePageContent() {
   // Status & Validation
   const [errorMsg, setErrorMsg] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submittingRef = useRef(false);
 
   const { data: duplicateCheck } = useDebouncedCandidateDuplicateCheck({
     email,
@@ -105,6 +107,20 @@ function AddCandidatePageContent() {
   };
 
   const processFile = (file: File) => {
+    const fileError = validatePdfFile(file);
+    if (fileError) {
+      setErrorMsg(
+        fileError === "tooLarge"
+          ? t("candidates.errors.fileTooLarge")
+          : t("candidates.errors.fileInvalidType"),
+      );
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+      return;
+    }
+
+    setErrorMsg("");
     setSelectedFile(file);
     // Auto-fill mock/parsed name if fields are empty
     if (!firstName && !lastName) {
@@ -121,6 +137,7 @@ function AddCandidatePageContent() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current || isSubmitting) return;
     setErrorMsg("");
 
     const validation = createCandidateSchema.safeParse({
@@ -163,6 +180,7 @@ function AddCandidatePageContent() {
       return;
     }
 
+    submittingRef.current = true;
     try {
       setIsSubmitting(true);
       const formData = new FormData();
@@ -192,6 +210,7 @@ function AddCandidatePageContent() {
     } catch (err: unknown) {
       setErrorMsg(getApiErrorMessage(err, t, "candidates.createFailed"));
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   };
@@ -240,6 +259,7 @@ function AddCandidatePageContent() {
             ref={fileInputRef}
             type="file"
             accept=".pdf"
+            aria-label={t("candidates.chooseFile")}
             onChange={handleFileChange}
             className="hidden"
           />
@@ -247,7 +267,7 @@ function AddCandidatePageContent() {
           {selectedFile ? (
             <div className="flex flex-col items-center justify-center space-y-2 max-w-full">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 dark:text-emerald-400">
-                <FileText className="h-5 w-5" />
+                <FileText className="h-5 w-5" aria-hidden="true" />
               </div>
               <div className="flex items-center gap-2 max-w-full min-w-0">
                 <span className="text-xs font-semibold text-foreground truncate min-w-0">
@@ -255,15 +275,19 @@ function AddCandidatePageContent() {
                 </span>
                 <button
                   type="button"
-                  onClick={() => setSelectedFile(null)}
-                  className="text-muted-foreground hover:text-destructive cursor-pointer p-1 shrink-0"
+                  onClick={() => {
+                    setSelectedFile(null);
+                    if (fileInputRef.current) fileInputRef.current.value = "";
+                  }}
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-accent cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  aria-label={t("candidates.removeFile")}
                   title={t("candidates.removeFile")}
                 >
-                  <X className="h-3.5 w-3.5" />
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               </div>
               <p className="text-[11px] text-emerald-600 dark:text-emerald-400 flex items-center gap-1 font-medium">
-                <CheckCircle2 className="h-3 w-3" />
+                <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
                 {t("candidates.cvAttached", {
                   size: (selectedFile.size / 1024).toFixed(0),
                 })}
@@ -272,11 +296,11 @@ function AddCandidatePageContent() {
           ) : (
             <div className="flex flex-col items-center justify-center space-y-1.5">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-muted text-muted-foreground mb-1">
-                <UploadCloud className="h-5 w-5" />
+                <UploadCloud className="h-5 w-5" aria-hidden="true" />
               </div>
-              <h4 className="text-xs font-semibold text-foreground">
+              <h2 className="text-xs font-semibold text-foreground">
                 {t("candidates.dropCv")}
-              </h4>
+              </h2>
               <p className="text-[11px] text-muted-foreground max-w-sm">
                 {t("candidates.dropCvHint")}
               </p>
@@ -327,10 +351,14 @@ function AddCandidatePageContent() {
               ]
           ).map((field) => (
             <div key={field.key} className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">
+              <label
+                htmlFor={`candidate-new-${field.key}`}
+                className="text-xs font-medium text-foreground"
+              >
                 {field.label} <span className="text-destructive">*</span>
               </label>
               <Input
+                id={`candidate-new-${field.key}`}
                 required
                 placeholder={field.placeholder}
                 value={field.value}
@@ -343,13 +371,17 @@ function AddCandidatePageContent() {
 
         {/* Display Name */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-foreground">
+          <label
+            htmlFor="candidate-new-displayName"
+            className="text-xs font-medium text-foreground"
+          >
             {t("candidates.displayName")}{" "}
             <span className="text-[11px] font-normal text-muted-foreground">
               {t("candidates.displayNameHint")}
             </span>
           </label>
           <Input
+            id="candidate-new-displayName"
             placeholder={t("candidates.placeholders.displayName")}
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
@@ -359,10 +391,14 @@ function AddCandidatePageContent() {
 
         {/* Email */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-foreground">
+          <label
+            htmlFor="candidate-new-email"
+            className="text-xs font-medium text-foreground"
+          >
             {t("candidates.email")} <span className="text-destructive">*</span>
           </label>
           <Input
+            id="candidate-new-email"
             type="email"
             required
             placeholder={t("candidates.placeholders.email")}
@@ -374,10 +410,14 @@ function AddCandidatePageContent() {
 
         {/* Phone */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-foreground">
+          <label
+            htmlFor="candidate-new-phone"
+            className="text-xs font-medium text-foreground"
+          >
             {t("candidates.phone")}
           </label>
           <Input
+            id="candidate-new-phone"
             type="tel"
             placeholder={t("candidates.placeholders.phone")}
             value={phone}
@@ -390,10 +430,15 @@ function AddCandidatePageContent() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {/* Gender */}
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-foreground">
+            <label
+              htmlFor="candidate-new-gender-trigger"
+              className="text-xs font-medium text-foreground"
+            >
               {t("candidates.gender")}
             </label>
             <CustomSelect
+              id="candidate-new-gender"
+              aria-label={t("candidates.gender")}
               value={gender}
               onChange={(val) => setGender(val as Gender | "NOT_SPECIFIED")}
               options={[
@@ -412,10 +457,14 @@ function AddCandidatePageContent() {
 
           {/* Date of Birth */}
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-foreground">
+            <label
+              htmlFor="candidate-new-dob"
+              className="text-xs font-medium text-foreground"
+            >
               {t("candidates.dateOfBirth")}
             </label>
             <Input
+              id="candidate-new-dob"
               type="date"
               placeholder={t("candidates.placeholders.dob")}
               value={dateOfBirth}

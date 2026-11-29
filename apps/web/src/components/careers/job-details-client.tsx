@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { isJobApplicationDeadlinePassed } from "@haihire/shared";
+import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import { sourcingApi } from "@/lib/api";
 import { JobDetailsShell } from "@/components/careers/job-details-shell";
 import {
@@ -33,7 +34,9 @@ export function JobDetailsClient({
     org?.nameDisplayOrder === "LAST_FIRST" ? "LAST_FIRST" : "FIRST_LAST";
   const searchParams = useSearchParams();
   const refParam = searchParams.get("ref");
-  const [copiedLink, setCopiedLink] = useState(false);
+  const { copied: copiedLink, copy: copyUrl } = useCopyToClipboard({
+    resetDelayMs: 2500,
+  });
 
   // Record click on public tracking link (with session deduplication)
   useEffect(() => {
@@ -59,9 +62,7 @@ export function JobDetailsClient({
 
   const handleCopyLink = () => {
     if (typeof window !== "undefined") {
-      navigator.clipboard.writeText(window.location.href);
-      setCopiedLink(true);
-      setTimeout(() => setCopiedLink(false), 2500);
+      void copyUrl(window.location.href);
     }
   };
 

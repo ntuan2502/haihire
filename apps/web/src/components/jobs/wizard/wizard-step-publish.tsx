@@ -73,7 +73,7 @@ export function WizardStepPublish({
       >
         {/* Card 1: Publish Now */}
         <label
-          className={`w-full block text-left relative p-5 rounded-xl border transition-colors cursor-pointer shadow-xs space-y-3 ${
+          className={`w-full block text-left relative p-5 rounded-xl border transition-colors cursor-pointer shadow-xs space-y-3 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:border-primary ${
             publishMode === "publish"
               ? "border-primary bg-accent/40 ring-1 ring-ring/30"
               : "border-border bg-card hover:bg-accent/20"
@@ -117,7 +117,7 @@ export function WizardStepPublish({
 
         {/* Card 2: Save as draft */}
         <label
-          className={`w-full block text-left relative p-5 rounded-xl border transition-colors cursor-pointer shadow-xs space-y-3 ${
+          className={`w-full block text-left relative p-5 rounded-xl border transition-colors cursor-pointer shadow-xs space-y-3 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:border-primary ${
             publishMode === "draft"
               ? "border-primary bg-accent/40 ring-1 ring-ring/30"
               : "border-border bg-card hover:bg-accent/20"
@@ -156,7 +156,7 @@ export function WizardStepPublish({
         {/* Card 3: Closed (Edit mode only) */}
         {mode === "edit" && (
           <label
-            className={`w-full block text-left relative p-5 rounded-xl border transition-colors cursor-pointer shadow-xs space-y-3 ${
+            className={`w-full block text-left relative p-5 rounded-xl border transition-colors cursor-pointer shadow-xs space-y-3 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:border-primary ${
               publishMode === "closed"
                 ? "border-primary bg-accent/40 ring-1 ring-ring/30"
                 : "border-border bg-card hover:bg-accent/20"

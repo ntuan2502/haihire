@@ -101,8 +101,8 @@ export const STAGE_CONFIG_MAP: Record<ApplicationStage, StageConfig> = {
       "bg-amber-50 text-amber-700 border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800",
     pillBadge:
       "bg-amber-100 text-amber-700 dark:bg-amber-900/60 dark:text-amber-300",
-    btnBg: "bg-amber-500",
-    btnHover: "hover:bg-amber-600",
+    btnBg: "bg-amber-700",
+    btnHover: "hover:bg-amber-800",
   },
   OFFER: {
     id: "OFFER",

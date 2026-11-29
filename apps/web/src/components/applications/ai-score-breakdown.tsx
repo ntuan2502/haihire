@@ -277,6 +277,7 @@ export function AiScoreQuestionsToggle({
       <button
         type="button"
         onClick={onToggle}
+        aria-expanded={showQuestions}
         className="w-full flex items-center justify-between px-3 py-2 text-xs font-medium text-foreground hover:bg-accent/50 transition-colors cursor-pointer rounded-lg"
       >
         <span className="flex items-center gap-1.5">

@@ -336,5 +336,11 @@ describe("audit-log-formatters", () => {
         mockT,
       ),
     ).toBe("Created Organization: Screening Auto-Assign");
+
+    const viewBadge = getAuditActionBadge("VIEW_PROFILE", mockT);
+    expect(viewBadge.className).toBe(
+      "bg-secondary text-secondary-foreground border-border",
+    );
+    expect(viewBadge.className).not.toContain("slate-");
   });
 });

@@ -113,4 +113,10 @@ describe("Application Stage State Machine (canTransition)", () => {
     const invalidMsg = getTransitionDisabledReason("SCREENING", "APPLIED");
     expect(invalidMsg).toBe("Cannot transition from SCREENING to APPLIED");
   });
+
+  it("uses WCAG AA contrast amber classes for INTERVIEW button styling (L-09)", async () => {
+    const { STAGE_CONFIG_MAP } = await import("./stages");
+    expect(STAGE_CONFIG_MAP.INTERVIEW.btnBg).toBe("bg-amber-700");
+    expect(STAGE_CONFIG_MAP.INTERVIEW.btnHover).toBe("hover:bg-amber-800");
+  });
 });

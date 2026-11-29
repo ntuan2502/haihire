@@ -130,7 +130,6 @@ export function SendEmailPreviewPane({
       <EmailHtmlPreview
         title={interpolateTemplate(subject, variablesMap)}
         body={interpolateTemplate(body, variablesMap)}
-        className="prose prose-xs dark:prose-invert max-w-none text-xs text-foreground leading-relaxed"
       />
     </div>
   );

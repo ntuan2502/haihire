@@ -1,0 +1,237 @@
+import {
+  formatCandidateDisplayName,
+  isValidDateOnlyString,
+  isValidHttpUrl,
+  parseFormattedNumber,
+  type ScreeningAnswerValue,
+  type ScreeningQuestion,
+} from "@haihire/shared";
+
+type TranslateFn = (
+  key: string,
+  params?: Record<string, string | number>,
+) => string;
+
+export function isQuestionAnswered(
+  q: ScreeningQuestion,
+  value: ScreeningAnswerValue | undefined,
+  file?: File | null,
+): boolean {
+  if (q.type === "file_upload") {
+    return Boolean(file);
+  }
+  if (q.type === "yes_no") {
+    return typeof value === "boolean";
+  }
+  if (q.type === "multiple_choice") {
+    return Array.isArray(value) && value.length > 0;
+  }
+  if (typeof value === "number") {
+    return Number.isFinite(value);
+  }
+  return typeof value === "string" && value.trim().length > 0;
+}
+
+export interface ValidatePublicApplicationInput {
+  isLastFirst: boolean;
+  firstName: string;
+  lastName: string;
+  candidateEmail: string;
+  candidatePhone: string;
+  coverLetter: string;
+  phoneMode: "hidden" | "optional" | "required";
+  resumeMode: "hidden" | "optional" | "required";
+  coverLetterMode: "hidden" | "optional" | "required";
+  resumeFile: File | null;
+  screeningQuestions: ScreeningQuestion[];
+  screeningAnswers: Record<string, ScreeningAnswerValue>;
+  screeningFiles: Record<string, File | null>;
+  decimalSeparator: "." | ",";
+}
+
+export function validatePublicApplicationForm(
+  input: ValidatePublicApplicationInput,
+  t: TranslateFn,
+): string | null {
+  const {
+    isLastFirst,
+    firstName,
+    lastName,
+    candidateEmail,
+    candidatePhone,
+    coverLetter,
+    phoneMode,
+    resumeMode,
+    coverLetterMode,
+    resumeFile,
+    screeningQuestions,
+    screeningAnswers,
+    screeningFiles,
+    decimalSeparator,
+  } = input;
+
+  if (isLastFirst) {
+    if (!lastName.trim()) return t("careers.errorLastName");
+    if (!firstName.trim()) return t("careers.errorFirstName");
+  } else {
+    if (!firstName.trim()) return t("careers.errorFirstName");
+    if (!lastName.trim()) return t("careers.errorLastName");
+  }
+
+  if (!candidateEmail.trim() || !candidateEmail.includes("@")) {
+    return t("careers.errorEmail");
+  }
+  if (phoneMode === "required" && !candidatePhone.trim()) {
+    return t("careers.errorPhoneRequired");
+  }
+  if (resumeMode === "required" && !resumeFile) {
+    return t("careers.errorResume");
+  }
+  if (coverLetterMode === "required" && !coverLetter.trim()) {
+    return t("careers.errorCoverLetterRequired");
+  }
+
+  for (const q of screeningQuestions) {
+    const answerVal = screeningAnswers[q.id];
+    const attachedFile = screeningFiles[q.id] ?? null;
+
+    if (q.required && !isQuestionAnswered(q, answerVal, attachedFile)) {
+      return t("careers.errorScreeningRequired", { question: q.text });
+    }
+
+    if (
+      q.type === "number" &&
+      typeof answerVal === "string" &&
+      answerVal.trim() &&
+      parseFormattedNumber(answerVal, { decimalSeparator }) === null
+    ) {
+      return t("careers.errorInvalidNumber", { question: q.text });
+    }
+
+    if (
+      q.type === "date" &&
+      typeof answerVal === "string" &&
+      answerVal.trim() &&
+      !isValidDateOnlyString(answerVal)
+    ) {
+      return t("careers.errorInvalidDate", { question: q.text });
+    }
+
+    if (
+      q.type === "url" &&
+      typeof answerVal === "string" &&
+      answerVal.trim() &&
+      !isValidHttpUrl(answerVal)
+    ) {
+      return t("careers.errorInvalidUrl", { question: q.text });
+    }
+  }
+
+  return null;
+}
+
+export interface BuildPublicApplicationFormDataInput {
+  jobId: string;
+  firstName: string;
+  lastName: string;
+  candidateEmail: string;
+  candidatePhone: string;
+  coverLetter: string;
+  notes: string;
+  phoneMode: "hidden" | "optional" | "required";
+  resumeMode: "hidden" | "optional" | "required";
+  coverLetterMode: "hidden" | "optional" | "required";
+  resumeFile: File | null;
+  screeningQuestions: ScreeningQuestion[];
+  screeningAnswers: Record<string, ScreeningAnswerValue>;
+  screeningFiles: Record<string, File | null>;
+  decimalSeparator: "." | ",";
+  refParam: string | null;
+}
+
+export function buildPublicApplicationFormData(
+  input: BuildPublicApplicationFormDataInput,
+): FormData {
+  const formData = new FormData();
+  formData.append("jobId", input.jobId);
+  formData.append("firstName", input.firstName.trim());
+  formData.append("lastName", input.lastName.trim());
+  formData.append("candidateEmail", input.candidateEmail.trim());
+
+  if (input.phoneMode !== "hidden" && input.candidatePhone.trim()) {
+    formData.append("candidatePhone", input.candidatePhone.trim());
+  }
+  if (input.coverLetterMode !== "hidden" && input.coverLetter.trim()) {
+    formData.append("coverLetter", input.coverLetter.trim());
+  }
+  if (input.screeningQuestions.length > 0) {
+    const payload = input.screeningQuestions.map((q) => {
+      if (q.type === "file_upload") {
+        const attached = input.screeningFiles[q.id];
+        if (attached) {
+          formData.append(`screeningFile:${q.id}`, attached);
+        }
+        return { questionId: q.id, answer: null };
+      }
+      const rawVal = input.screeningAnswers[q.id];
+      if (q.type === "number") {
+        return {
+          questionId: q.id,
+          answer: parseFormattedNumber(
+            rawVal as string | number | null | undefined,
+            { decimalSeparator: input.decimalSeparator },
+          ),
+        };
+      }
+      return {
+        questionId: q.id,
+        answer: rawVal ?? null,
+      };
+    });
+    formData.append("screeningAnswers", JSON.stringify(payload));
+  }
+  if (input.notes.trim()) {
+    formData.append("notes", input.notes.trim());
+  }
+  if (input.resumeMode !== "hidden" && input.resumeFile) {
+    formData.append("resume", input.resumeFile);
+  }
+
+  const activeRef =
+    input.refParam ||
+    (typeof sessionStorage !== "undefined"
+      ? sessionStorage.getItem("haihire_sourcing_ref")
+      : null);
+  if (activeRef) {
+    formData.append("ref", activeRef);
+  }
+  if (typeof document !== "undefined" && document.referrer) {
+    formData.append("referrer", document.referrer);
+  }
+  if (typeof window !== "undefined" && window.location.search) {
+    const urlParams = new URLSearchParams(window.location.search);
+    const utmMap: Array<[string, string]> = [
+      ["utm_source", "utmSource"],
+      ["utm_medium", "utmMedium"],
+      ["utm_campaign", "utmCampaign"],
+      ["utm_term", "utmTerm"],
+      ["utm_content", "utmContent"],
+    ];
+    for (const [paramKey, fieldKey] of utmMap) {
+      const val = urlParams.get(paramKey)?.trim();
+      if (val) {
+        formData.append(fieldKey, val);
+      }
+    }
+  }
+
+  return formData;
+}
+
+export function formatSuccessCandidateName(
+  firstName: string,
+  lastName: string,
+  nameDisplayOrder: "LAST_FIRST" | "FIRST_LAST",
+): string {
+  return formatCandidateDisplayName({ firstName, lastName }, nameDisplayOrder);
+}

@@ -97,12 +97,15 @@ export function PipelineStageSelector({
               <button
                 type="button"
                 onClick={onToggleCollapse}
-                className="hidden md:flex h-7 px-2.5 rounded-md border border-input bg-background text-xs font-medium text-muted-foreground items-center gap-1.5 hover:text-foreground hover:bg-accent transition-colors cursor-pointer"
+                className="hidden md:flex h-7 px-2.5 rounded-md border border-input bg-background text-xs font-medium text-muted-foreground items-center gap-1.5 hover:text-foreground hover:bg-accent transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                aria-label={
+                  isListCollapsed ? t("common.expand") : t("common.collapse")
+                }
                 title={
                   isListCollapsed ? t("common.expand") : t("common.collapse")
                 }
               >
-                <Menu className="h-3.5 w-3.5" />
+                <Menu className="h-3.5 w-3.5" aria-hidden="true" />
                 <span className="hidden lg:inline">
                   {isListCollapsed ? t("common.expand") : t("common.collapse")}
                 </span>
@@ -111,7 +114,12 @@ export function PipelineStageSelector({
               <button
                 type="button"
                 onClick={onToggleFullscreen}
-                className="h-7 w-7 rounded-md border border-input bg-background flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-accent transition-colors cursor-pointer"
+                className="h-7 w-7 rounded-md border border-input bg-background flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-accent transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                aria-label={
+                  isFullscreen
+                    ? t("common.exitFullscreen")
+                    : t("common.fullscreen")
+                }
                 title={
                   isFullscreen
                     ? t("common.exitFullscreen")
@@ -119,9 +127,9 @@ export function PipelineStageSelector({
                 }
               >
                 {isFullscreen ? (
-                  <Minimize2 className="h-3.5 w-3.5" />
+                  <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
                 ) : (
-                  <Maximize2 className="h-3.5 w-3.5" />
+                  <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
                 )}
               </button>
             </>

@@ -31,7 +31,7 @@ export function ConversionBySource({ data }: ConversionBySourceProps) {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[540px] text-left text-xs">
             <thead>
-              <tr className="border-b border-border text-[10px] font-bold text-muted-foreground">
+              <tr className="border-b border-border text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                 <th
                   scope="col"
                   className="pb-3 pr-4 font-bold whitespace-nowrap"

@@ -13,6 +13,7 @@ import {
 import { useRouter } from "next/navigation";
 import { cn } from "cn";
 import type { WebsiteNotification } from "@haihire/shared";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -151,6 +152,7 @@ export function NotificationBell({
           <div className="flex items-center gap-1.5 border-b border-border bg-background/60 px-3.5 py-2">
             <button
               type="button"
+              aria-pressed={filter === "all"}
               onClick={() => setFilter("all")}
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer",
@@ -166,6 +168,7 @@ export function NotificationBell({
             </button>
             <button
               type="button"
+              aria-pressed={filter === "unread"}
               onClick={() => setFilter("unread")}
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer",
@@ -190,11 +193,11 @@ export function NotificationBell({
             <div className="divide-y divide-border/60" aria-busy="true">
               {[0, 1, 2].map((idx) => (
                 <div key={idx} className="flex items-start gap-3 px-3.5 py-3">
-                  <div className="size-8 shrink-0 animate-pulse rounded-lg bg-muted" />
+                  <Skeleton className="size-8 shrink-0 rounded-lg" />
                   <div className="flex-1 space-y-2">
-                    <div className="h-3.5 w-3/4 animate-pulse rounded bg-muted" />
-                    <div className="h-3 w-5/6 animate-pulse rounded bg-muted" />
-                    <div className="h-2.5 w-1/3 animate-pulse rounded bg-muted" />
+                    <Skeleton className="h-3.5 w-3/4" />
+                    <Skeleton className="h-3 w-5/6" />
+                    <Skeleton className="h-2.5 w-1/3" />
                   </div>
                 </div>
               ))}

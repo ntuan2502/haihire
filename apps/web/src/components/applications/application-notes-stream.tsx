@@ -24,6 +24,7 @@ import { getOrgRoleBadgeClass, getOrgRoleLabel } from "@/lib/roles";
 import { useI18n } from "@/i18n";
 import { useLocalization } from "@/components/providers";
 import { ApplicationSectionCard } from "@/components/applications/detail/application-section-card";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { ApplicationNote } from "@/types";
 
 interface ApplicationNotesStreamProps {
@@ -241,18 +242,18 @@ export function ApplicationNotesStream({
         }`}
       >
         {isLoading && (
-          <div className="space-y-2">
+          <div className="space-y-2" aria-busy="true">
             {[1, 2].map((i) => (
               <div
                 key={i}
-                className="animate-pulse rounded-xl border border-border bg-card p-3"
+                className="rounded-xl border border-border bg-card p-3"
               >
                 <div className="flex items-center gap-2 mb-2">
-                  <div className="h-6 w-6 rounded-full bg-muted" />
-                  <div className="h-3 w-24 rounded bg-muted" />
-                  <div className="h-3 w-16 rounded bg-muted" />
+                  <Skeleton className="h-6 w-6 rounded-full" />
+                  <Skeleton className="h-3 w-24" />
+                  <Skeleton className="h-3 w-16" />
                 </div>
-                <div className="h-3 w-3/4 rounded bg-muted" />
+                <Skeleton className="h-3 w-3/4" />
               </div>
             ))}
           </div>
@@ -330,19 +331,21 @@ export function ApplicationNotesStream({
                           <button
                             type="button"
                             onClick={() => handleStartEdit(note)}
+                            aria-label={t("common.edit")}
                             title={t("common.edit")}
-                            className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors cursor-pointer"
+                            className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                           >
-                            <Pencil className="h-3 w-3" />
+                            <Pencil className="h-3 w-3" aria-hidden="true" />
                           </button>
 
                           <button
                             type="button"
                             onClick={() => setDeletingNoteId(note.id)}
+                            aria-label={t("common.delete")}
                             title={t("common.delete")}
-                            className="p-1.5 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer"
+                            className="p-1.5 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                           >
-                            <Trash2 className="h-3 w-3" />
+                            <Trash2 className="h-3 w-3" aria-hidden="true" />
                           </button>
                         </div>
                       )}

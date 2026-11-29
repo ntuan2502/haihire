@@ -9,5 +9,9 @@ export default function RootError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  return <ErrorFallback error={error} reset={reset} variant="default" />;
+  return (
+    <main id="main-content" className="flex-1 flex flex-col">
+      <ErrorFallback error={error} reset={reset} variant="default" />
+    </main>
+  );
 }

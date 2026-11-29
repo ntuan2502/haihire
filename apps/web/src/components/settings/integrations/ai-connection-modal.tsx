@@ -396,8 +396,13 @@ export function AiConnectionModal({
           <button
             type="button"
             onClick={() => setShowApiKey((prev) => !prev)}
-            aria-label={t("settings.integrations.ai.apiKeyLabel")}
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+            aria-label={
+              showApiKey
+                ? t("settings.integrations.ai.hideApiKey")
+                : t("settings.integrations.ai.showApiKey")
+            }
+            aria-pressed={showApiKey}
+            className="absolute right-1 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-sm text-muted-foreground hover:text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {showApiKey ? (
               <EyeOff className="h-4 w-4" aria-hidden="true" />

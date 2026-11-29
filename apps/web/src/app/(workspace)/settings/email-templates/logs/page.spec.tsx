@@ -120,7 +120,11 @@ describe("EmailLogsPage", () => {
       limit: 50,
     });
 
-    const statusTrigger = screen.getByRole("button", { name: /Đã gửi/i });
+    const statusTrigger = document.getElementById(
+      "email-logs-status-filter-trigger",
+    )!;
+    expect(statusTrigger).toHaveAttribute("aria-label", "Tất cả");
+    expect(statusTrigger).toHaveTextContent(/Đã gửi/i);
     fireEvent.click(statusTrigger);
     fireEvent.click(screen.getByRole("option", { name: "Thất bại" }));
 

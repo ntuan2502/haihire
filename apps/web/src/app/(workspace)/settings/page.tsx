@@ -198,10 +198,14 @@ export default function GeneralSettingsPage() {
           <form onSubmit={handleSaveProfile} className="space-y-4">
             {/* Organization name */}
             <div>
-              <label className="block text-xs font-medium text-foreground mb-1.5">
+              <label
+                htmlFor="org-name-input"
+                className="block text-xs font-medium text-foreground mb-1.5"
+              >
                 {t("settings.workspaceName")}
               </label>
               <Input
+                id="org-name-input"
                 type="text"
                 placeholder={t("settings.placeholders.orgName")}
                 value={orgName}
@@ -216,7 +220,10 @@ export default function GeneralSettingsPage() {
 
             {/* URL slug */}
             <div>
-              <label className="block text-xs font-medium text-foreground mb-1.5">
+              <label
+                htmlFor="org-slug-input"
+                className="block text-xs font-medium text-foreground mb-1.5"
+              >
                 {t("settings.urlSlug")}
               </label>
               <div className="flex flex-col sm:flex-row sm:items-center rounded-md border border-input bg-transparent dark:bg-input/30 overflow-hidden shadow-xs focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">

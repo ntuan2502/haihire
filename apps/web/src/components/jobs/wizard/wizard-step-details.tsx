@@ -152,11 +152,15 @@ export function WizardStepDetails({
         {/* Field 1 & 1.5: Job Title & Department */}
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
           <div className="sm:col-span-8">
-            <label className="block text-xs font-medium text-foreground mb-1.5">
+            <label
+              htmlFor="wizard-job-title"
+              className="block text-xs font-medium text-foreground mb-1.5"
+            >
               {t("jobs.wizard.jobTitleLabel")}{" "}
               <span className="text-destructive">*</span>
             </label>
             <Input
+              id="wizard-job-title"
               type="text"
               placeholder={t("jobs.wizard.placeholders.title")}
               value={jobTitle}
@@ -177,10 +181,14 @@ export function WizardStepDetails({
           </div>
 
           <div className="sm:col-span-4">
-            <label className="block text-xs font-medium text-foreground mb-1.5">
+            <label
+              htmlFor="wizard-job-department"
+              className="block text-xs font-medium text-foreground mb-1.5"
+            >
               {t("jobs.wizard.departmentLabel")}
             </label>
             <Input
+              id="wizard-job-department"
               type="text"
               placeholder={t("jobs.wizard.placeholders.department")}
               value={department}
@@ -196,13 +204,20 @@ export function WizardStepDetails({
         {/* Field 2 & 3: Location & Postal Code */}
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
           <div className="sm:col-span-8">
-            <label className="block text-xs font-medium text-foreground mb-1.5">
+            <label
+              htmlFor="wizard-job-location"
+              className="block text-xs font-medium text-foreground mb-1.5"
+            >
               {t("jobs.wizard.locationLabel")}{" "}
               <span className="text-destructive">*</span>
             </label>
             <div className="relative">
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Search
+                className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground"
+                aria-hidden="true"
+              />
               <Input
+                id="wizard-job-location"
                 type="text"
                 placeholder={t("jobs.wizard.placeholders.location")}
                 value={location}
@@ -230,13 +245,17 @@ export function WizardStepDetails({
           </div>
 
           <div className="sm:col-span-4">
-            <label className="block text-xs font-medium text-foreground mb-1.5">
+            <label
+              htmlFor="wizard-job-postal-code"
+              className="block text-xs font-medium text-foreground mb-1.5"
+            >
               {t("jobs.wizard.postalCodeLabel")}{" "}
               <span className="text-muted-foreground font-normal">
                 ({t("common.optional")})
               </span>
             </label>
             <Input
+              id="wizard-job-postal-code"
               type="text"
               placeholder={t("jobs.wizard.placeholders.postalCode")}
               value={postalCode}
@@ -298,11 +317,14 @@ export function WizardStepDetails({
         />
 
         {/* Field 8: Unified Description (WYSIWYG) */}
-        <div>
-          <label className="block text-xs font-medium text-foreground mb-1.5">
+        <div role="group" aria-labelledby="wizard-description-label">
+          <span
+            id="wizard-description-label"
+            className="block text-xs font-medium text-foreground mb-1.5"
+          >
             {t("jobs.wizard.descriptionTitle")}{" "}
             <span className="text-destructive">*</span>
-          </label>
+          </span>
           <RichTextEditor
             value={description}
             onChange={setDescription}

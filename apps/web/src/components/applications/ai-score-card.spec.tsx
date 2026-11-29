@@ -375,4 +375,31 @@ describe("AiScoreCard", () => {
       resetActiveLocalization();
     }
   });
+
+  it("toggles aria-expanded on card collapse and resets state cleanly when switching application.id", () => {
+    const { rerender } = render(
+      <AiScoreCard canScore={true} application={baseApplication} />,
+    );
+
+    const collapseToggle = screen.getByRole("button", {
+      name: "Collapse all",
+    });
+    expect(collapseToggle).toHaveAttribute("aria-expanded", "true");
+
+    fireEvent.click(collapseToggle);
+    expect(screen.getByRole("button", { name: "Expand all" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+
+    rerender(
+      <AiScoreCard
+        canScore={true}
+        application={{ ...baseApplication, id: "app-2" }}
+      />,
+    );
+    expect(
+      screen.getByRole("button", { name: "Collapse all" }),
+    ).toHaveAttribute("aria-expanded", "true");
+  });
 });

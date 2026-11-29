@@ -43,9 +43,9 @@ export function StartRecruiting({ onOpenCreateJob }: StartRecruitingProps) {
                   <Plus className="h-5 w-5 stroke-[2.5]" />
                 </div>
                 <div className="min-w-0">
-                  <h3 className="text-sm font-bold text-primary-foreground">
+                  <h2 className="text-sm font-bold text-primary-foreground">
                     {t("dashboard.createNewJob")}
-                  </h3>
+                  </h2>
                   <p className="text-xs text-primary-foreground/80">
                     {t("dashboard.createNewJobDesc")}
                   </p>

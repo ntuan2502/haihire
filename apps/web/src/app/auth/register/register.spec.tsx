@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import RegisterPage from "./page";
+import { vi as viLocale } from "@/i18n/locales/vi";
 
 const mockRegister = vi.fn();
 const mockPush = vi.fn();
@@ -61,6 +62,8 @@ vi.mock("@/i18n", () => ({
         "auth.signingUp": "Đang tạo tài khoản...",
         "auth.hasAccount": "Đã có tài khoản?",
         "auth.loginLink": "Đăng nhập ngay",
+        "auth.showPassword": viLocale.auth.showPassword,
+        "auth.hidePassword": viLocale.auth.hidePassword,
       };
       return translations[key] || key;
     },
@@ -173,5 +176,24 @@ describe("RegisterPage Component Tests", () => {
     expect(
       screen.queryByText("Đã đăng nhập thành công. Đang chuyển hướng..."),
     ).not.toBeInTheDocument();
+  });
+
+  it("toggles password visibility with action aria-label and aria-pressed (H-15)", () => {
+    render(<RegisterPage />);
+
+    const showBtn = screen.getByRole("button", {
+      name: viLocale.auth.showPassword,
+    });
+    expect(showBtn).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(showBtn);
+    const hideBtn = screen.getByRole("button", {
+      name: viLocale.auth.hidePassword,
+    });
+    expect(hideBtn).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByPlaceholderText("••••••••")).toHaveAttribute(
+      "type",
+      "text",
+    );
   });
 });

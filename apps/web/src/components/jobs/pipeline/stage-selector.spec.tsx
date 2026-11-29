@@ -37,21 +37,25 @@ describe("StageSelector Component", () => {
         />,
       );
 
-      // Verify dropdown select is present
-      const select = screen.getByRole("combobox");
-      expect(select).toBeInTheDocument();
+      // Verify CustomSelect dropdown trigger is present and open it
+      const trigger = screen.getByRole("button", {
+        name: "Chuyển giai đoạn...",
+      });
+      expect(trigger).toBeInTheDocument();
+      fireEvent.click(trigger);
 
-      // Check all option values inside select
-      const options = screen.getAllByRole("option");
-      const values = options.map((opt) => (opt as HTMLOptionElement).value);
+      // Check rendered option labels inside listbox
+      const optionTexts = screen
+        .getAllByRole("option")
+        .map((opt) => opt.textContent);
 
       // Must not contain APPLIED or SCREENING
-      expect(values).not.toContain("APPLIED");
-      expect(values).not.toContain("SCREENING");
+      expect(optionTexts).not.toContain("APPLIED");
+      expect(optionTexts).not.toContain("SCREENING");
 
       // Must contain valid next stages: INTERVIEW, REJECTED
-      expect(values).toContain("INTERVIEW");
-      expect(values).toContain("REJECTED");
+      expect(optionTexts).toContain("INTERVIEW");
+      expect(optionTexts).toContain("REJECTED");
     });
 
     it("triggers onSelectStage when selecting a valid next stage", () => {
@@ -64,8 +68,11 @@ describe("StageSelector Component", () => {
         />,
       );
 
-      const select = screen.getByRole("combobox");
-      fireEvent.change(select, { target: { value: "INTERVIEW" } });
+      const trigger = screen.getByRole("button", {
+        name: "Chuyển giai đoạn...",
+      });
+      fireEvent.click(trigger);
+      fireEvent.click(screen.getByRole("option", { name: "INTERVIEW" }));
 
       expect(onSelectStage).toHaveBeenCalledTimes(1);
       expect(onSelectStage).toHaveBeenCalledWith("INTERVIEW");

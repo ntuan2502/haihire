@@ -173,8 +173,9 @@ describe("MemberInvitationsPage (/settings/members/invitations)", () => {
     const inviteForm = emailInput.closest("form")!;
 
     const memberRoleTrigger = within(inviteForm).getByRole("button", {
-      name: "Member",
+      name: "members.roleLabel",
     });
+    expect(memberRoleTrigger).toHaveTextContent("Member");
     fireEvent.click(memberRoleTrigger);
 
     for (const expectedLabel of [
@@ -232,9 +233,11 @@ describe("MemberInvitationsPage (/settings/members/invitations)", () => {
       fireEvent.click(screen.getByRole("button", { name: "Mời thành viên" }));
       const emailInput = screen.getByPlaceholderText("name@example.com");
       const inviteForm = emailInput.closest("form")!;
-      fireEvent.click(
-        within(inviteForm).getByRole("button", { name: "Member" }),
-      );
+      const roleTrigger = within(inviteForm).getByRole("button", {
+        name: "members.roleLabel",
+      });
+      expect(roleTrigger).toHaveTextContent("Member");
+      fireEvent.click(roleTrigger);
 
       expect(
         screen.queryByRole("option", { name: "Admin" }),

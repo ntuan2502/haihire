@@ -8,8 +8,8 @@ HaiHire verifies application correctness across **unit**, **integration**, **sta
 
 | Workspace Command | Included Test Roots                                                           |       Verified Scope        | Coverage Thresholds (`L / F / B / S`) |
 | :---------------- | :---------------------------------------------------------------------------- | :-------------------------: | :------------------------------------ |
-| `pnpm test:api`   | `apps/api/src`, `apps/api/test`, `scripts/__tests__`, `monitoring/prometheus` | `123` files / `1,357` tests | `83%` / `82%` / `66%` / `83%`         |
-| `pnpm test:web`   | `apps/web/src` (RTL + `jsdom` on `vmThreads`)                                 |  `139` files / `870` tests  | `65%` / `56%` / `59%` / `65%`         |
+| `pnpm test:api`   | `apps/api/src`, `apps/api/test`, `scripts/__tests__`, `monitoring/prometheus` | `135` files / `1,398` tests | `83%` / `82%` / `66%` / `83%`         |
+| `pnpm test:web`   | `apps/web/src` (RTL + `jsdom` on `vmThreads`)                                 |  `160` files / `916` tests  | `65%` / `56%` / `59%` / `65%`         |
 | `pnpm test`       | Both workspaces via Turborepo                                                 | Unit and integration tests  | Enforced via `pnpm test:coverage`     |
 
 ### Key Backend Test Harnesses
@@ -20,7 +20,7 @@ HaiHire verifies application correctness across **unit**, **integration**, **sta
 
 ---
 
-## 2. Playwright E2E Suite (`apps/web/tests/e2e/` — `14` Files / `68` Tests)
+## 2. Playwright E2E Suite (`apps/web/tests/e2e/` — `14` Files / `74` Tests)
 
 Configured in [playwright.config.ts](../../playwright.config.ts) (`baseURL`: `http://localhost:8080`, Chromium Desktop, `trace: "on-first-retry"`, `retries: 2` on CI, `workers: 1` on CI):
 

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import Link from "next/link";
 import { useI18n } from "@/i18n";
 import { BrandLogo, DetailModal } from "@/components/shared";
@@ -10,6 +10,7 @@ export const LandingFooter: React.FC = () => {
   const [activeLegalDoc, setActiveLegalDoc] = useState<
     "privacy" | "terms" | null
   >(null);
+  const legalTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   return (
     <>
@@ -99,7 +100,10 @@ export const LandingFooter: React.FC = () => {
                 <li>
                   <button
                     type="button"
-                    onClick={() => setActiveLegalDoc("privacy")}
+                    onClick={(e) => {
+                      legalTriggerRef.current = e.currentTarget;
+                      setActiveLegalDoc("privacy");
+                    }}
                     className="text-muted-foreground hover:text-primary transition-colors cursor-pointer rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     {t("landing.footerPrivacy")}
@@ -108,7 +112,10 @@ export const LandingFooter: React.FC = () => {
                 <li>
                   <button
                     type="button"
-                    onClick={() => setActiveLegalDoc("terms")}
+                    onClick={(e) => {
+                      legalTriggerRef.current = e.currentTarget;
+                      setActiveLegalDoc("terms");
+                    }}
                     className="text-muted-foreground hover:text-primary transition-colors cursor-pointer rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     {t("landing.footerTerms")}
@@ -139,6 +146,13 @@ export const LandingFooter: React.FC = () => {
       <DetailModal
         isOpen={activeLegalDoc !== null}
         onClose={() => setActiveLegalDoc(null)}
+        onCloseAutoFocus={(event) => {
+          const trigger = legalTriggerRef.current;
+          if (trigger && trigger.isConnected) {
+            event.preventDefault();
+            trigger.focus();
+          }
+        }}
         size="md"
         title={
           activeLegalDoc === "privacy"

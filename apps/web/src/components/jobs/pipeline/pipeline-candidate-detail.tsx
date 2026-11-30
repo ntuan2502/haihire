@@ -290,6 +290,7 @@ export function PipelineCandidateDetail({
           interviewsCount={candidateInterviews.length}
           documentsCount={candidateDocuments.length}
           notesCount={resolvedNotesCount}
+          idPrefix="pipeline-candidate"
         />
 
         {/* Active Tab Body */}
@@ -306,6 +307,7 @@ export function PipelineCandidateDetail({
           onScheduleInterview={onScheduleInterview}
           onCancelInterview={onCancelInterview}
           customNotesContent={customNotesContent}
+          idPrefix="pipeline-candidate"
           timelineInitialEvents={[
             {
               id: `applied-${selectedCandidate.id}`,

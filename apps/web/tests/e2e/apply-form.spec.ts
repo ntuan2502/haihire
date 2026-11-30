@@ -121,13 +121,26 @@ test.describe("Apply Form E2E Flow", () => {
       );
       await expect(successTitle.first()).toBeVisible({ timeout: 10000 });
     } finally {
+      if (createdAppId && !createdCandidateId) {
+        const appRes = await adminPage.request
+          .get(`/api/applications/${createdAppId}`)
+          .catch(() => null);
+        if (appRes && appRes.ok()) {
+          const appData = (await appRes.json().catch(() => ({}))) as {
+            candidateId?: string;
+            candidate?: { id?: string };
+          };
+          createdCandidateId = appData.candidateId ?? appData.candidate?.id;
+        }
+      }
+      if (createdAppId) {
+        await adminPage.request
+          .delete(`/api/applications/${createdAppId}`)
+          .catch(() => {});
+      }
       if (createdCandidateId) {
         await adminPage.request
           .delete(`/api/candidates/${createdCandidateId}`)
-          .catch(() => {});
-      } else if (createdAppId) {
-        await adminPage.request
-          .delete(`/api/applications/${createdAppId}`)
           .catch(() => {});
       }
     }

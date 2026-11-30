@@ -6,6 +6,7 @@ import {
   useEffect,
   useCallback,
   useMemo,
+  useRef,
   type ReactNode,
 } from "react";
 import {
@@ -79,11 +80,14 @@ export function I18nProvider({
   const [locale, setLocaleState] = useState<SupportedLocale>(initialLocale);
   const [isReady, setIsReady] = useState(Boolean(initialDictionary));
 
+  const generationRef = useRef(0);
+
   // Initialize locale from LocalStorage, Cookie, SSR-resolved initialLocale, or Browser Detect
   useEffect(() => {
     let active = true;
 
     async function initLocale(preferBrowserOnReset = false) {
+      const generation = ++generationRef.current;
       let targetLocale: SupportedLocale = preferBrowserOnReset
         ? detectBrowserLocale()
         : initialLocale;
@@ -127,7 +131,7 @@ export function I18nProvider({
         await loadLocaleDictionary(targetLocale);
       }
 
-      if (active) {
+      if (active && generationRef.current === generation) {
         setLocaleState(targetLocale);
         setIsReady(true);
       }
@@ -148,8 +152,12 @@ export function I18nProvider({
 
   const setLocale = useCallback(async (newLocale: SupportedLocale) => {
     if (!(newLocale in SUPPORTED_LOCALES)) return;
+    const generation = ++generationRef.current;
     if (!getLocaleDictionary(newLocale)) {
       await loadLocaleDictionary(newLocale);
+    }
+    if (generationRef.current !== generation) {
+      return;
     }
     setLocaleState(newLocale);
 

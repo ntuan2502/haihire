@@ -82,7 +82,15 @@ function EmailLogsPageContent() {
 
           <CustomSelect
             id="email-logs-status-filter"
-            aria-label={t("email.allStatuses")}
+            aria-label={`${t("common.status")}: ${
+              logStatusFilter === "SENT"
+                ? t("email.statusSent")
+                : logStatusFilter === "SIMULATED"
+                  ? t("email.statusSimulated")
+                  : logStatusFilter === "FAILED"
+                    ? t("email.statusFailed")
+                    : t("email.allStatuses")
+            }`}
             value={logStatusFilter}
             onChange={(val) =>
               setParam("status", val === "ALL" ? null : val, true)

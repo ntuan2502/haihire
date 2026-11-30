@@ -119,16 +119,20 @@ export function getApiErrorMessage(
         ? (error as { message: string }).message
         : "";
 
+    const hasResponse =
+      "response" in error &&
+      Boolean((error as { response?: unknown }).response);
     const isTimeoutError =
       TIMEOUT_ERROR_CODES.has(errCode) || /\btimeout\b/i.test(errMessage);
     const isNetworkError =
       NETWORK_ERROR_CODES.has(errCode) || errMessage.includes("Network Error");
     const isAxiosWithoutResponse =
-      axios.isAxiosError(error) ||
-      errCode.startsWith("ERR_") ||
-      errCode.startsWith("ECONN") ||
-      TIMEOUT_ERROR_CODES.has(errCode) ||
-      NETWORK_ERROR_CODES.has(errCode);
+      !hasResponse &&
+      (axios.isAxiosError(error) ||
+        errCode.startsWith("ERR_") ||
+        errCode.startsWith("ECONN") ||
+        TIMEOUT_ERROR_CODES.has(errCode) ||
+        NETWORK_ERROR_CODES.has(errCode));
 
     if (isAxiosWithoutResponse) {
       if (isTimeoutError) {

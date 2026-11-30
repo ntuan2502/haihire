@@ -51,6 +51,11 @@ test.describe("E2E Flow 1: Careers Page & SEO Metadata Verification (Phase 18.1)
     expect(jsonLdContent).toContain('"@type":"JobPosting"');
     expect(jsonLdContent).toContain("Senior Backend Engineer");
 
+    // Wait for client hydration before inspecting console messages
+    await expect(page.locator("form[data-hydrated='true']")).toBeVisible({
+      timeout: 15000,
+    });
+
     // 4. Verify ZERO React 19 script tag warnings across ALL console messages
     const scriptTagErrors = rawConsoleLogs.filter((log) =>
       log.text.includes(
@@ -90,6 +95,11 @@ test.describe("E2E Flow 1: Careers Page & SEO Metadata Verification (Phase 18.1)
     expect(await heading.first().innerText()).toContain(
       "Senior Technical Recruiter",
     );
+
+    // Wait for client hydration before inspecting console messages
+    await expect(page.locator("form[data-hydrated='true']")).toBeVisible({
+      timeout: 15000,
+    });
 
     // Verify ZERO script tag warnings from React 19 across all console messages
     const scriptTagErrors = rawConsoleLogs.filter((log) =>

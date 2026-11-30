@@ -414,7 +414,7 @@ export const vi: TranslationSchema = {
     footerPrivacy: "Chính sách quyền riêng tư",
     footerTerms: "Điều khoản dịch vụ",
     privacySummaryBody:
-      "HaiHire chỉ thu thập thông tin tài khoản không gian làm việc và dữ liệu quy trình tuyển dụng cần thiết để vận hành hệ thống. Hồ sơ ứng viên và CV được cô lập theo từng tổ chức trong kho lưu trữ riêng có mã hóa và không bao giờ được bán hay chia sẻ cho bên thứ ba.",
+      "HaiHire chỉ thu thập thông tin tài khoản không gian làm việc và dữ liệu quy trình tuyển dụng cần thiết để vận hành hệ thống. Hồ sơ ứng viên và CV được cô lập theo từng tổ chức trong kho lưu trữ riêng và không bao giờ được bán; khi bật chấm điểm AI cho tin tuyển dụng, nội dung CV và câu hỏi sàng lọc có thể được gửi tới nhà cung cấp AI đã cấu hình.",
     termsSummaryBody:
       "Khi sử dụng HaiHire, quản trị viên tổ chức chịu trách nhiệm về việc xử lý dữ liệu ứng viên hợp pháp, phân quyền truy cập theo vai trò và tuân thủ các quy định pháp luật hiện hành về lao động và bảo mật dữ liệu.",
     footerSystemsNormal: "Tất cả hệ thống hoạt động bình thường",

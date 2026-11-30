@@ -296,7 +296,7 @@ describe("Silent Token Refresh Response Interceptor (client.ts)", () => {
       expect(postSpy).toHaveBeenCalledWith(
         expect.stringContaining("/auth/logout"),
         {},
-        { withCredentials: true },
+        { withCredentials: true, timeout: 3000 },
       );
       expect(localStorage.getItem("haihire_recruiter_user")).toBeNull();
     }
@@ -325,7 +325,7 @@ describe("Silent Token Refresh Response Interceptor (client.ts)", () => {
       expect(postSpy).toHaveBeenCalledWith(
         expect.stringContaining("/auth/logout"),
         {},
-        { withCredentials: true },
+        { withCredentials: true, timeout: 3000 },
       );
     }
   });
@@ -452,7 +452,7 @@ describe("Silent Token Refresh Response Interceptor (client.ts)", () => {
       expect(postSpy).toHaveBeenCalledWith(
         expect.stringContaining("/auth/logout"),
         {},
-        { withCredentials: true },
+        { withCredentials: true, timeout: 3000 },
       );
       expect(expiredListener).toHaveBeenCalledTimes(1);
     } finally {

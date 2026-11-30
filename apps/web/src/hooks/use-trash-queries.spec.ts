@@ -54,7 +54,22 @@ describe("use-trash-queries", () => {
 
     const { result } = renderHook(() => useTrashItems("job"), { wrapper });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(trashApi.list).toHaveBeenCalledWith("job");
+    expect(trashApi.list).toHaveBeenCalledWith({
+      type: "job",
+      page: 1,
+      limit: 20,
+    });
+
+    const pagedHook = renderHook(
+      () => useTrashItems("all", { page: 2, limit: 50 }),
+      { wrapper },
+    );
+    await waitFor(() => expect(pagedHook.result.current.isSuccess).toBe(true));
+    expect(trashApi.list).toHaveBeenLastCalledWith({
+      type: "all",
+      page: 2,
+      limit: 50,
+    });
   });
 
   it("invalidates trash, audit-logs, and related entity caches after restoring an item", async () => {

@@ -152,6 +152,7 @@ export function AccountProfileCard({
                 placeholder={field.placeholder}
                 value={field.value}
                 onChange={(e) => field.onChange(e.target.value)}
+                disabled={isSavingProfile}
                 className="text-xs w-full"
               />
             </div>

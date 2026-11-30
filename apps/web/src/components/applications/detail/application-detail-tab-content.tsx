@@ -28,6 +28,7 @@ export interface ApplicationDetailTabContentProps {
   onCancelInterview?: (intvOrId?: ScheduledInterviewInfo | string) => void;
   customNotesContent?: ReactNode;
   timelineInitialEvents?: ActivityEvent[];
+  idPrefix?: string;
 }
 
 /**
@@ -49,6 +50,7 @@ export function ApplicationDetailTabContent({
   onCancelInterview,
   customNotesContent,
   timelineInitialEvents,
+  idPrefix = "application-detail",
 }: ApplicationDetailTabContentProps) {
   const { t } = useI18n();
   const hasUpdateApplication = useHasPermission("application:update");
@@ -75,7 +77,12 @@ export function ApplicationDetailTabContent({
   );
 
   return (
-    <div className="space-y-4">
+    <div
+      id={`${idPrefix}-tabpanel-${activeTab}`}
+      role="tabpanel"
+      aria-labelledby={`${idPrefix}-tab-${activeTab}`}
+      className="space-y-4"
+    >
       {activeTab === "overview" && (
         <>
           {app && (

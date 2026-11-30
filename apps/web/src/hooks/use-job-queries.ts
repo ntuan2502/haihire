@@ -77,6 +77,27 @@ export function useJobs(
   });
 }
 
+const JOB_PICKER_PAGE_LIMIT = 100;
+const MAX_JOB_PICKER_PAGES = 100;
+
+async function fetchAllJobPages(
+  fetchPage: (page: number, limit: number) => Promise<PaginatedResult<Job>>,
+): Promise<Job[]> {
+  const items: Job[] = [];
+  let page = 1;
+  while (page <= MAX_JOB_PICKER_PAGES) {
+    const res = await fetchPage(page, JOB_PICKER_PAGE_LIMIT);
+    const batch = res.data ?? [];
+    items.push(...batch);
+    const totalPages = res.totalPages ?? 1;
+    if (page >= totalPages || batch.length === 0) {
+      break;
+    }
+    page += 1;
+  }
+  return items;
+}
+
 export function useAllJobs(organizationId?: string | null) {
   const { user } = useAuth();
   const effectiveOrgId =
@@ -86,11 +107,13 @@ export function useAllJobs(organizationId?: string | null) {
     queryKey: queryKeys.allJobs(effectiveOrgId),
     queryFn: async () => {
       if (!effectiveOrgId) return [];
-      const res = await jobsApi.getAll({
-        organizationId: effectiveOrgId,
-        limit: 1000,
-      });
-      return res.data;
+      return fetchAllJobPages((page, limit) =>
+        jobsApi.getAll({
+          organizationId: effectiveOrgId,
+          page,
+          limit,
+        }),
+      );
     },
     enabled: Boolean(effectiveOrgId),
   });
@@ -105,12 +128,14 @@ export function useOpenJobs(organizationId?: string | null) {
     queryKey: queryKeys.openJobs(effectiveOrgId),
     queryFn: async () => {
       if (!effectiveOrgId) return [];
-      const res = await jobsApi.getAll({
-        organizationId: effectiveOrgId,
-        status: "PUBLISHED",
-        limit: 1000,
-      });
-      return res.data;
+      return fetchAllJobPages((page, limit) =>
+        jobsApi.getAll({
+          organizationId: effectiveOrgId,
+          status: "PUBLISHED",
+          page,
+          limit,
+        }),
+      );
     },
     enabled: Boolean(effectiveOrgId),
   });
@@ -132,10 +157,8 @@ export function useJob(id: string | null) {
 export function useAllPublicJobs(initialData?: Job[]) {
   return useQuery<Job[]>({
     queryKey: queryKeys.publicJobs(),
-    queryFn: async () => {
-      const res = await jobsApi.getPublic({ limit: 1000 });
-      return res.data;
-    },
+    queryFn: () =>
+      fetchAllJobPages((page, limit) => jobsApi.getPublic({ page, limit })),
     ...(initialData !== undefined
       ? {
           initialData,

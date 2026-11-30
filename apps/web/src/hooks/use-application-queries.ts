@@ -1,6 +1,11 @@
 "use client";
 
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  useQuery,
+  useMutation,
+  useQueryClient,
+  type Query,
+} from "@tanstack/react-query";
 import { applicationsApi } from "@/lib/api";
 import { useAuth } from "@/context/auth-context";
 import type {
@@ -119,7 +124,10 @@ export function useJobApplications(
 export function useApplication(
   id: string | null | undefined,
   organizationId?: string | null,
-  options?: { refetchInterval?: number | false },
+  options?: {
+    refetchInterval?:
+      number | false | ((query: Query<Application>) => number | false);
+  },
 ) {
   const { user } = useAuth();
   const effectiveOrgId =

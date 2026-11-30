@@ -165,6 +165,10 @@ function parseAttributes(attrSource: string): Record<string, string> {
 
     const nameStart = i;
     while (i < len && !/[\s=/>]/.test(attrSource[i])) i++;
+    if (i === nameStart) {
+      i++;
+      continue;
+    }
     const name = attrSource.slice(nameStart, i).toLowerCase();
 
     while (i < len && /\s/.test(attrSource[i])) i++;

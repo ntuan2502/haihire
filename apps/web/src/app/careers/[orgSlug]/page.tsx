@@ -31,13 +31,22 @@ async function fetchOrg(slug: string): Promise<Organization | null> {
 
 async function fetchJobs(orgSlug: string): Promise<Job[]> {
   try {
-    const res = await fetch(
-      `${getApiBase()}/jobs?organizationSlug=${encodeURIComponent(orgSlug)}&status=PUBLISHED&limit=1000`,
-      { cache: "no-store" },
-    );
-    if (!res.ok) return [];
-    const data = await res.json();
-    return data.data || [];
+    const allJobs: Job[] = [];
+    let page = 1;
+    while (page <= 100) {
+      const res = await fetch(
+        `${getApiBase()}/jobs?organizationSlug=${encodeURIComponent(orgSlug)}&status=PUBLISHED&page=${page}&limit=100`,
+        { cache: "no-store" },
+      );
+      if (!res.ok) break;
+      const data = await res.json();
+      const items: Job[] = Array.isArray(data) ? data : data.data || [];
+      allJobs.push(...items);
+      const totalPages = Array.isArray(data) ? 1 : (data.totalPages ?? 1);
+      if (page >= totalPages || items.length === 0) break;
+      page += 1;
+    }
+    return allJobs;
   } catch {
     return [];
   }

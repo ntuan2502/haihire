@@ -72,6 +72,7 @@ export function JobApplyDocumentsFields({
             onChange={onFileChange}
             className="sr-only peer"
             aria-label={t("careers.resume")}
+            aria-required={resumeMode === "required"}
           />
 
           {resumeFile ? (

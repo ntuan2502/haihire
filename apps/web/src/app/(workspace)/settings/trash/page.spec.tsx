@@ -24,7 +24,8 @@ const {
 }));
 
 vi.mock("@/hooks/use-trash-queries", () => ({
-  useTrashItems: (type: string) => mockUseTrashItems(type),
+  useTrashItems: (type: string, options?: unknown) =>
+    mockUseTrashItems(type, options),
   useRestoreTrashItemMutation: () => ({
     mutateAsync: mockRestoreMutateAsync,
     isPending: false,
@@ -156,8 +157,39 @@ describe("TrashSettingsPage", () => {
     expect(jobFilter).toHaveAttribute("aria-pressed", "false");
 
     fireEvent.click(jobFilter);
-    expect(mockUseTrashItems).toHaveBeenLastCalledWith("job");
+    expect(mockUseTrashItems).toHaveBeenLastCalledWith("job", {
+      page: 1,
+      limit: 20,
+    });
     expect(jobFilter).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("renders pagination controls and resets page to 1 when changing filter", () => {
+    mockTrashData.current = {
+      ...mockTrashData.current!,
+      total: 45,
+      page: 1,
+      limit: 20,
+      totalPages: 3,
+    };
+
+    renderWithProviders(<TrashSettingsPage />);
+
+    const nextPageButton = screen.getByRole("button", {
+      name: viLocale.common.next,
+    });
+    fireEvent.click(nextPageButton);
+    expect(mockUseTrashItems).toHaveBeenLastCalledWith("all", {
+      page: 2,
+      limit: 20,
+    });
+
+    const jobFilter = screen.getByRole("button", { name: /Tin tuyển dụng/ });
+    fireEvent.click(jobFilter);
+    expect(mockUseTrashItems).toHaveBeenLastCalledWith("job", {
+      page: 1,
+      limit: 20,
+    });
   });
 
   it("hides stale rows behind a spinner while placeholder data is active", () => {

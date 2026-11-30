@@ -117,8 +117,22 @@ export const queryKeys = {
   myOrgs: () => ["organization", "my-all"] as const,
   deletedOrgs: (userId?: string | null) =>
     ["organization", "deleted", { userId: userId ?? null }] as const,
-  trash: (orgId?: string | null, type?: string) =>
-    ["trash", { orgId: orgId ?? null, ...(type ? { type } : {}) }] as const,
+  trash: (
+    orgId?: string | null,
+    params?: string | { type?: string; page?: number; limit?: number },
+  ) => {
+    const normalized =
+      typeof params === "string" ? { type: params } : (params ?? {});
+    return [
+      "trash",
+      {
+        orgId: orgId ?? null,
+        ...(normalized.type ? { type: normalized.type } : {}),
+        ...(normalized.page !== undefined ? { page: normalized.page } : {}),
+        ...(normalized.limit !== undefined ? { limit: normalized.limit } : {}),
+      },
+    ] as const;
+  },
   orgMembers: (orgId?: string | null) =>
     ["organization", "members", { orgId: orgId ?? null }] as const,
   orgInterviewers: (orgId?: string | null) =>

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import type { Job } from "@/types";
 import { LandingFooter } from "@/components/landing/landing-footer";
 import { WizardStepPublish } from "@/components/jobs/wizard/wizard-step-publish";
@@ -55,7 +55,7 @@ describe("Wave 4 UI, A11y & SEO Remediation Coverage", () => {
     vi.clearAllMocks();
   });
 
-  it("LandingFooter uses h2 headings and keyboard-accessible Privacy/Terms modal triggers (H-15, M-15)", () => {
+  it("LandingFooter uses h2 headings and keyboard-accessible Privacy/Terms modal triggers (H-15, M-15)", async () => {
     render(<LandingFooter />);
 
     const headings = screen.getAllByRole("heading", { level: 2 });
@@ -65,13 +65,17 @@ describe("Wave 4 UI, A11y & SEO Remediation Coverage", () => {
       "landing.footerColCompany",
     ]);
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "landing.footerPrivacy" }),
-    );
+    const privacyButton = screen.getByRole("button", {
+      name: "landing.footerPrivacy",
+    });
+    fireEvent.click(privacyButton);
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.getByText("landing.privacySummaryBody")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() => {
+      expect(privacyButton).toHaveFocus();
+    });
     fireEvent.click(
       screen.getByRole("button", { name: "landing.footerTerms" }),
     );

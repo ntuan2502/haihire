@@ -580,13 +580,13 @@ describe("ApplicationsDataTable Component", () => {
 
       // Overview active (tab button + card header both show "AI Evaluation")
       const drawer = screen.getByRole("dialog");
-      const aiEvalTab = within(drawer).getByRole("button", {
+      const aiEvalTab = within(drawer).getByRole("tab", {
         name: "AI Evaluation",
       });
-      const appFormTab = within(drawer).getByRole("button", {
+      const appFormTab = within(drawer).getByRole("tab", {
         name: "Application Form",
       });
-      const notesTab = within(drawer).getByRole("button", {
+      const notesTab = within(drawer).getByRole("tab", {
         name: /^Notes(\s*\(\d+\))?$/i,
       });
       expect(aiEvalTab).toBeInTheDocument();
@@ -644,7 +644,7 @@ describe("ApplicationsDataTable Component", () => {
       renderTable();
       fireEvent.click(screen.getByText("Nguyen Van An"));
 
-      const notesTab = screen.getByRole("button", {
+      const notesTab = screen.getByRole("tab", {
         name: /^notes(\s*\(\d+\))?$/i,
       });
       fireEvent.click(notesTab);

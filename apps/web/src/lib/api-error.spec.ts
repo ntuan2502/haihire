@@ -434,6 +434,34 @@ describe("getApiErrorMessage", () => {
     expect(getApiErrorMessage({ response: { status: 408 } }, tVi)).toBe(
       vi.errors.requestTimeout,
     );
+
+    // AxiosError WITH a response (e.g. unhandled 422) must NOT be misclassified as a transport/network error
+    const axios422WithResponse = new AxiosError(
+      "Request failed with status code 422",
+      "ERR_BAD_REQUEST",
+      undefined,
+      undefined,
+      {
+        status: 422,
+        statusText: "Unprocessable Entity",
+        headers: {},
+        config: {} as never,
+        data: {},
+      },
+    );
+    expect(getApiErrorMessage(axios422WithResponse, tVi)).toBe(
+      "Request failed with status code 422",
+    );
+    expect(
+      getApiErrorMessage(
+        {
+          isAxiosError: true,
+          code: "ERR_BAD_REQUEST",
+          response: { status: 422, data: {} },
+        },
+        tVi,
+      ),
+    ).toBe(vi.errors.generic);
   });
 
   it("ensures axios client is configured with withCredentials for cookie auth", async () => {

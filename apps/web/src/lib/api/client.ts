@@ -267,7 +267,7 @@ async function clearServerAndClientSession(): Promise<void> {
       await axios.post(
         `${getApiBaseUrl()}/auth/logout`,
         {},
-        { withCredentials: true },
+        { withCredentials: true, timeout: 3000 },
       );
     } catch {
       // Best-effort cleanup of HttpOnly session cookies
@@ -351,6 +351,9 @@ export async function refreshAuthSession(): Promise<string> {
     return nextToken;
   } catch (refreshErr) {
     queueError = refreshErr;
+    if (failedQueue.length > 0) {
+      processQueue(queueError, queueToken);
+    }
     if (!isTransientRefreshError(refreshErr)) {
       try {
         if (hasClientSessionState()) {

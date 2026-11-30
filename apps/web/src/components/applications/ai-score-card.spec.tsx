@@ -17,15 +17,30 @@ let mockAiStatus: OrganizationAiStatusResponse = {
 let mockCanManageIntegrations = true;
 const mockTriggerMutateAsync = vi.fn();
 let mockDetailedApplication: Application | undefined;
+let lastUseApplicationOptions:
+  | {
+      refetchInterval?:
+        | number
+        | false
+        | ((query: { state: { data?: Application } }) => number | false);
+    }
+  | undefined;
 
 vi.mock("@/hooks/use-ai-setting-queries", () => ({
   useAiStatusQuery: () => ({ data: mockAiStatus }),
 }));
 
 vi.mock("@/hooks/use-application-queries", () => ({
-  useApplication: (id: string | null | undefined) => ({
-    data: id ? mockDetailedApplication : undefined,
-  }),
+  useApplication: (
+    id: string | null | undefined,
+    _orgId?: string | null,
+    options?: typeof lastUseApplicationOptions,
+  ) => {
+    lastUseApplicationOptions = options;
+    return {
+      data: id ? mockDetailedApplication : undefined,
+    };
+  },
   useTriggerAiScoreMutation: () => ({
     mutateAsync: mockTriggerMutateAsync,
     isPending: false,
@@ -401,5 +416,47 @@ describe("AiScoreCard", () => {
     expect(
       screen.getByRole("button", { name: "Collapse all" }),
     ).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("stops refetchInterval polling once detail evaluation resolves to a terminal status even when parent prop remains PROCESSING", () => {
+    mockDetailedApplication = undefined;
+    render(
+      <AiScoreCard
+        canScore={true}
+        application={{
+          ...baseApplication,
+          aiScoreStatus: "PROCESSING",
+          aiEvaluation: null,
+        }}
+      />,
+    );
+
+    const intervalFn = lastUseApplicationOptions?.refetchInterval;
+    expect(typeof intervalFn).toBe("function");
+    if (typeof intervalFn === "function") {
+      expect(intervalFn({ state: { data: undefined } })).toBe(2500);
+      expect(
+        intervalFn({
+          state: {
+            data: {
+              ...baseApplication,
+              aiScoreStatus: "PROCESSING",
+              aiEvaluation: {
+                id: "eval-done",
+                applicationId: "app-1",
+                status: "COMPLETED",
+                overallScore: 85,
+                summary: "Done",
+                strengths: [],
+                gaps: [],
+                suggestedQuestions: [],
+                createdAt: "2026-11-26T00:00:00Z",
+                updatedAt: "2026-11-26T00:05:00Z",
+              } as never,
+            },
+          },
+        }),
+      ).toBe(false);
+    }
   });
 });

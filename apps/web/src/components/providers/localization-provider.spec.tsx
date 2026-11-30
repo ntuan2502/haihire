@@ -31,10 +31,15 @@ function ProbeConsumer() {
     <div>
       <span data-testid="configured">{String(isConfigured)}</span>
       <span data-testid="currency">{localization.defaultCurrency}</span>
-      <span data-testid="date">{formatDate("2026-08-27", "numeric")}</span>
-      <span data-testid="time">{formatTime("14:30")}</span>
+      <span data-testid="date">
+        {formatDate("2026-08-27", "numeric", localization)}
+      </span>
+      <span data-testid="time">{formatTime("14:30", localization)}</span>
       <span data-testid="name">
-        {getCandidateDisplayName({ firstName: "An", lastName: "Nguyễn" })}
+        {getCandidateDisplayName(
+          { firstName: "An", lastName: "Nguyễn" },
+          localization,
+        )}
       </span>
     </div>
   );

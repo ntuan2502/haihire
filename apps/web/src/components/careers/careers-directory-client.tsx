@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef, type KeyboardEvent } from "react";
 import { useAllPublicJobs } from "@/hooks/use-queries";
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
 import { CareersHeader } from "@/components/careers/careers-header";
@@ -31,6 +31,30 @@ export function CareersDirectoryClient({
   const [search, setSearch] = useState("");
   const [selectedDept, setSelectedDept] = useState("all");
   const [viewMode, setViewMode] = useState<"companies" | "jobs">("companies");
+  const companiesTabRef = useRef<HTMLButtonElement>(null);
+  const jobsTabRef = useRef<HTMLButtonElement>(null);
+
+  const handleViewTabKeyDown = (
+    event: KeyboardEvent<HTMLButtonElement>,
+    current: "companies" | "jobs",
+  ) => {
+    let next: "companies" | "jobs" | null = null;
+    if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+      next = current === "companies" ? "jobs" : "companies";
+    } else if (event.key === "Home") {
+      next = "companies";
+    } else if (event.key === "End") {
+      next = "jobs";
+    }
+    if (!next) return;
+    event.preventDefault();
+    setViewMode(next);
+    if (next === "companies") {
+      companiesTabRef.current?.focus();
+    } else {
+      jobsTabRef.current?.focus();
+    }
+  };
 
   // Group published jobs by Organization
   const companiesList = useMemo(() => {
@@ -167,10 +191,15 @@ export function CareersDirectoryClient({
             className="grid grid-cols-2 sm:inline-flex items-center gap-1 p-1 bg-muted rounded-lg border border-border w-full sm:w-fit"
           >
             <button
+              ref={companiesTabRef}
+              id="careers-tab-companies"
               type="button"
               role="tab"
               aria-selected={viewMode === "companies"}
+              aria-controls="careers-tabpanel-companies"
+              tabIndex={viewMode === "companies" ? 0 : -1}
               onClick={() => setViewMode("companies")}
+              onKeyDown={(e) => handleViewTabKeyDown(e, "companies")}
               className={`px-2.5 sm:px-3.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap min-w-0 ${
                 viewMode === "companies"
                   ? "bg-background text-foreground shadow-xs"
@@ -186,10 +215,15 @@ export function CareersDirectoryClient({
             </button>
 
             <button
+              ref={jobsTabRef}
+              id="careers-tab-jobs"
               type="button"
               role="tab"
               aria-selected={viewMode === "jobs"}
+              aria-controls="careers-tabpanel-jobs"
+              tabIndex={viewMode === "jobs" ? 0 : -1}
               onClick={() => setViewMode("jobs")}
+              onKeyDown={(e) => handleViewTabKeyDown(e, "jobs")}
               className={`px-2.5 sm:px-3.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap min-w-0 ${
                 viewMode === "jobs"
                   ? "bg-background text-foreground shadow-xs"
@@ -234,13 +268,21 @@ export function CareersDirectoryClient({
         {/* Content Loading State */}
         {isLoading ? (
           <LoadingSpinner text={t("careers.loadingCompanies")} />
-        ) : viewMode === "companies" ? (
-          <CareersDirectoryCompanies
-            companies={filteredCompanies}
-            searchQuery={search}
-          />
         ) : (
-          <CareersDirectoryJobs jobs={filteredJobs} />
+          <div
+            id={`careers-tabpanel-${viewMode}`}
+            role="tabpanel"
+            aria-labelledby={`careers-tab-${viewMode}`}
+          >
+            {viewMode === "companies" ? (
+              <CareersDirectoryCompanies
+                companies={filteredCompanies}
+                searchQuery={search}
+              />
+            ) : (
+              <CareersDirectoryJobs jobs={filteredJobs} />
+            )}
+          </div>
         )}
       </main>
       <CareersFooter />

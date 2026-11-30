@@ -122,6 +122,7 @@ export function CandidateQuickDrawer({
           interviewsCount={allScheduledInterviews.length}
           documentsCount={drawerCandidateDocuments.length}
           notesCount={notesCount}
+          idPrefix="candidate-drawer"
         />
 
         <ApplicationDetailTabContent
@@ -136,6 +137,7 @@ export function CandidateQuickDrawer({
           onDownloadDoc={onDownloadDoc}
           onScheduleInterview={onScheduleInterview}
           onCancelInterview={onCancelInterview}
+          idPrefix="candidate-drawer"
         />
       </div>
     </SlideOver>

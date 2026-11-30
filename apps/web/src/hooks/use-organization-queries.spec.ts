@@ -136,9 +136,12 @@ describe("use-organization-queries", () => {
       wrapper,
     });
     const permsHook = renderHook(() => useMyPermissions(), { wrapper });
-    const logsHook = renderHook(() => useAuditLogsQuery({ page: 1 }), {
-      wrapper,
-    });
+    const logsHook = renderHook(
+      () => useAuditLogsQuery({ limit: 20, offset: 0 }),
+      {
+        wrapper,
+      },
+    );
     const statsHook = renderHook(() => useAuditLogStatsQuery(), { wrapper });
 
     await waitFor(() => expect(myOrgHook.result.current.isSuccess).toBe(true));
@@ -263,7 +266,7 @@ describe("use-organization-queries", () => {
       await rmMemberMut.result.current.mutateAsync("m-1");
       await updPermMut.result.current.mutateAsync({
         role: "RECRUITER" as never,
-        permissions: ["job:view"],
+        permissions: [{ permission: "job:view", granted: true }],
       });
       await resetPermMut.result.current.mutateAsync("RECRUITER" as never);
       await retentionMut.result.current.mutateAsync(90);

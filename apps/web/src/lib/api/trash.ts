@@ -5,10 +5,32 @@ import type {
   TrashListResponse,
 } from "@haihire/shared";
 
+export interface TrashListParams {
+  type?: "all" | TrashEntityType;
+  page?: number;
+  limit?: number;
+}
+
 export const trashApi = {
-  list: async (type?: "all" | TrashEntityType): Promise<TrashListResponse> => {
+  list: async (
+    params?: "all" | TrashEntityType | TrashListParams,
+  ): Promise<TrashListResponse> => {
+    const normalized =
+      typeof params === "string" || params === undefined
+        ? { type: params }
+        : params;
+    const query: Record<string, string | number> = {};
+    if (normalized.type && normalized.type !== "all") {
+      query.type = normalized.type;
+    }
+    if (normalized.page !== undefined) {
+      query.page = normalized.page;
+    }
+    if (normalized.limit !== undefined) {
+      query.limit = normalized.limit;
+    }
     const response = await api.get<TrashListResponse>("/trash", {
-      params: type && type !== "all" ? { type } : undefined,
+      params: Object.keys(query).length > 0 ? query : undefined,
     });
     return response.data;
   },

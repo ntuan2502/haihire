@@ -415,7 +415,7 @@ export const en: TranslationSchema = {
     footerPrivacy: "Privacy Policy",
     footerTerms: "Terms of Service",
     privacySummaryBody:
-      "HaiHire collects only the workspace account and recruiting workflow data necessary to operate your hiring pipeline. Uploaded resumes and candidate records are isolated per organization in private encrypted storage and are never sold or shared with third parties.",
+      "HaiHire collects only the workspace account and recruiting workflow data necessary to operate your hiring pipeline. Uploaded resumes and candidate records are isolated per organization in private storage and are never sold; when AI scoring is enabled for a job, candidate resume and screening content may be sent to the configured AI provider.",
     termsSummaryBody:
       "By using HaiHire, workspace administrators remain responsible for lawful candidate data processing, role-based access assignments, and compliance with applicable employment and privacy regulations within their organization.",
     footerSystemsNormal: "All systems normal",

@@ -102,18 +102,25 @@ test.describe("Tier 2: Boundary & Corner Cases (E2E Web)", () => {
     const seededBeta = (await seedRes.json()) as { id: string };
 
     try {
-      await adminPage.goto(`/candidates?organizationId=${foreignOrgId}`);
+      const candidatesListPromise = adminPage.waitForResponse(
+        (res) =>
+          res.url().includes("/api/candidates") &&
+          res.request().method() === "GET",
+        { timeout: 15000 },
+      );
 
-      // Wait for candidates view content or table to render
+      await adminPage.goto(`/candidates?organizationId=${foreignOrgId}`);
+      await candidatesListPromise;
+
+      // Wait for actual candidates table or empty state (never h1 alone) before inspecting body text
       const contentArea = adminPage
-        .locator("table, [role='table'], [data-testid='candidate-list'], h1")
+        .locator("table, [role='table'], [data-testid='candidate-list'], h3")
         .first();
       await expect(contentArea).toBeVisible({ timeout: 10000 });
 
       // 1. Presentation Layer Defense: Seeded Beta candidate records must NEVER render in caller's DOM
-      const bodyContent = await adminPage.locator("body").textContent();
-      expect(bodyContent).not.toContain(betaEmail);
-      expect(bodyContent).not.toContain("Beta Tran");
+      await expect(adminPage.locator("body")).not.toContainText(betaEmail);
+      await expect(adminPage.locator("body")).not.toContainText("Beta Tran");
 
       // 2. Gateway Layer Defense: TenantGuard actively blocks cross-tenant query tampering with HTTP 403
       const crossTenantProbe = await adminPage.request.get(

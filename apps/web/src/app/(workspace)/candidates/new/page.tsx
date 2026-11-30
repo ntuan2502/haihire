@@ -71,6 +71,7 @@ function AddCandidatePageContent() {
 
   // Status & Validation
   const [errorMsg, setErrorMsg] = useState("");
+  const [isFileError, setIsFileError] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isHydrated, setIsHydrated] = useState(false);
   const submittingRef = useRef(false);
@@ -114,6 +115,7 @@ function AddCandidatePageContent() {
   const processFile = (file: File) => {
     const fileError = validatePdfFile(file);
     if (fileError) {
+      setIsFileError(true);
       setErrorMsg(
         fileError === "tooLarge"
           ? t("candidates.errors.fileTooLarge")
@@ -125,6 +127,7 @@ function AddCandidatePageContent() {
       return;
     }
 
+    setIsFileError(false);
     setErrorMsg("");
     setSelectedFile(file);
     // Auto-fill mock/parsed name if fields are empty
@@ -143,6 +146,7 @@ function AddCandidatePageContent() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (submittingRef.current || isSubmitting) return;
+    setIsFileError(false);
     setErrorMsg("");
 
     const validation = createCandidateSchema.safeParse({
@@ -269,6 +273,10 @@ function AddCandidatePageContent() {
             type="file"
             accept=".pdf"
             aria-label={t("candidates.chooseFile")}
+            aria-invalid={isFileError || undefined}
+            aria-describedby={
+              isFileError && errorMsg ? "candidate-new-error" : undefined
+            }
             onChange={handleFileChange}
             className="hidden"
           />
@@ -315,6 +323,9 @@ function AddCandidatePageContent() {
               </p>
               <button
                 type="button"
+                aria-describedby={
+                  isFileError && errorMsg ? "candidate-new-error" : undefined
+                }
                 onClick={() => fileInputRef.current?.click()}
                 className="mt-2.5 inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-1.5 text-xs font-medium text-foreground shadow-xs hover:bg-accent transition-colors cursor-pointer"
               >
@@ -487,7 +498,12 @@ function AddCandidatePageContent() {
 
         {/* Error Message Display */}
         {errorMsg && (
-          <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/30 text-destructive text-xs font-medium">
+          <div
+            id="candidate-new-error"
+            role="alert"
+            aria-live="assertive"
+            className="p-3 rounded-lg bg-destructive/10 border border-destructive/30 text-destructive text-xs font-medium"
+          >
             {errorMsg}
           </div>
         )}

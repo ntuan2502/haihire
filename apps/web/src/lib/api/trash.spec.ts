@@ -31,6 +31,11 @@ describe("trashApi client", () => {
 
     await trashApi.list("job");
     expect(api.get).toHaveBeenCalledWith("/trash", { params: { type: "job" } });
+
+    await trashApi.list({ type: "job", page: 2, limit: 20 });
+    expect(api.get).toHaveBeenLastCalledWith("/trash", {
+      params: { type: "job", page: 2, limit: 20 },
+    });
   });
 
   it("posts restore request to /trash/:entityType/:id/restore", async () => {

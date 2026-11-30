@@ -10,16 +10,24 @@ import type {
 } from "@haihire/shared";
 import { keepPreviousDataForSameOrg, queryKeys } from "./query-keys";
 
+export interface UseTrashItemsOptions {
+  enabled?: boolean;
+  page?: number;
+  limit?: number;
+}
+
 export function useTrashItems(
   type: "all" | TrashEntityType = "all",
-  options?: { enabled?: boolean },
+  options?: UseTrashItemsOptions,
 ) {
   const { user } = useAuth();
   const orgId = user?.organizationId;
+  const page = options?.page ?? 1;
+  const limit = options?.limit ?? 20;
 
   return useQuery<TrashListResponse>({
-    queryKey: queryKeys.trash(orgId, type),
-    queryFn: () => trashApi.list(type),
+    queryKey: queryKeys.trash(orgId, { type, page, limit }),
+    queryFn: () => trashApi.list({ type, page, limit }),
     placeholderData: keepPreviousDataForSameOrg(orgId),
     enabled: Boolean(orgId) && (options?.enabled ?? true),
   });

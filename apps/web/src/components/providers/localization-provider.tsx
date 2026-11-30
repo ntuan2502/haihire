@@ -57,12 +57,6 @@ export function LocalizationProvider({ children }: { children: ReactNode }) {
     [orgLocalization, effectiveTimezone],
   );
 
-  if (hasOrg && activeOrg) {
-    setActiveLocalization(localization, locale);
-  } else {
-    resetActiveLocalization();
-  }
-
   // 2-tier language precedence: DB user.preferredLanguage -> localStorage/cookie -> org.defaultLanguage
   useEffect(() => {
     const userPrefLang = user?.preferredLanguage;

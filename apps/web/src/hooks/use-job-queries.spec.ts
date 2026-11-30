@@ -83,6 +83,63 @@ describe("use-job-queries", () => {
     expect(allHook.result.current.data).toEqual([{ id: "job-1" }]);
   });
 
+  it("paginates all pages when totalPages > 1 for useAllJobs and useAllPublicJobs", async () => {
+    vi.mocked(jobsApi.getAll).mockImplementation(async (params) => {
+      if (params?.page === 1) {
+        return {
+          data: [{ id: "job-1" }],
+          total: 2,
+          page: 1,
+          limit: 100,
+          totalPages: 2,
+        } as never;
+      }
+      return {
+        data: [{ id: "job-2" }],
+        total: 2,
+        page: 2,
+        limit: 100,
+        totalPages: 2,
+      } as never;
+    });
+    vi.mocked(jobsApi.getPublic).mockImplementation(async (params) => {
+      if (params?.page === 1) {
+        return {
+          data: [{ id: "pub-1" }],
+          total: 2,
+          page: 1,
+          limit: 100,
+          totalPages: 2,
+        } as never;
+      }
+      return {
+        data: [{ id: "pub-2" }],
+        total: 2,
+        page: 2,
+        limit: 100,
+        totalPages: 2,
+      } as never;
+    });
+
+    const { wrapper } = createWrapper();
+    const allHook = renderHook(() => useAllJobs("org-1"), { wrapper });
+    const publicHook = renderHook(() => useAllPublicJobs(), { wrapper });
+
+    await waitFor(() => expect(allHook.result.current.isSuccess).toBe(true));
+    await waitFor(() => expect(publicHook.result.current.isSuccess).toBe(true));
+
+    expect(allHook.result.current.data).toEqual([
+      { id: "job-1" },
+      { id: "job-2" },
+    ]);
+    expect(publicHook.result.current.data).toEqual([
+      { id: "pub-1" },
+      { id: "pub-2" },
+    ]);
+    expect(jobsApi.getPublic).toHaveBeenCalledWith({ page: 1, limit: 100 });
+    expect(jobsApi.getPublic).toHaveBeenCalledWith({ page: 2, limit: 100 });
+  });
+
   it("handles job create, update, delete, and pipeline stages update mutations", async () => {
     vi.mocked(jobsApi.create).mockResolvedValue({ id: "job-1" } as never);
     vi.mocked(jobsApi.update).mockResolvedValue({ id: "job-1" } as never);

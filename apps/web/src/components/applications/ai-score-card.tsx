@@ -69,19 +69,28 @@ function AiScoreCardInner({
           propStatus === "COMPLETED" ||
           propStatus === "FAILED")));
 
-  // Compute preliminary polling hint prior to detailedApplication lookup
-  const [cachedPollingNeeded, setCachedPollingNeeded] = useState(false);
-
   const { data: detailedApplication } = useApplication(
     shouldHydrateInitial ? application.id : null,
     undefined,
     {
-      refetchInterval:
-        cachedPollingNeeded ||
-        propStatus === "PENDING" ||
-        propStatus === "PROCESSING"
+      refetchInterval: (query) => {
+        const latestEval = query.state.data?.aiEvaluation ?? null;
+        const latestStatus =
+          latestEval?.status ?? query.state.data?.aiScoreStatus ?? propStatus;
+
+        if (runTrigger) {
+          const finishedTriggeredRun =
+            Boolean(latestEval) &&
+            (latestEval?.status === "COMPLETED" ||
+              latestEval?.status === "FAILED") &&
+            latestEval?.updatedAt !== runTrigger.prevUpdatedAt;
+          return finishedTriggeredRun ? false : 2500;
+        }
+
+        return latestStatus === "PENDING" || latestStatus === "PROCESSING"
           ? 2500
-          : false,
+          : false;
+      },
     },
   );
 
@@ -97,13 +106,6 @@ function AiScoreCardInner({
   const isOptimisticPending = Boolean(
     runTrigger && !hasServerStartedRun && !hasServerFinishedTriggeredRun,
   );
-  const pollingActive = Boolean(runTrigger && !hasServerFinishedTriggeredRun);
-  const isStatusPolling =
-    pollingActive || propStatus === "PENDING" || propStatus === "PROCESSING";
-
-  if (cachedPollingNeeded !== pollingActive) {
-    setCachedPollingNeeded(pollingActive);
-  }
 
   const evaluation = detailEval ?? propEvaluation;
   const effectiveStatus = isOptimisticPending
@@ -167,8 +169,6 @@ function AiScoreCardInner({
       : [...expandedKeys, key];
     setExpandedState({ evalKey: currentEvalKey, keys: next });
   };
-
-  void isStatusPolling;
 
   return (
     <div

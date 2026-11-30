@@ -440,134 +440,306 @@ interface MatchContext {
   resolveRelation?: RelationResolver;
 }
 
-const RELATION_TARGET_MODEL: Record<string, Record<string, string>> = {
+interface RelationSpec {
+  kind: "one" | "many";
+  table: string;
+  fk: string;
+  ref?: string;
+}
+
+const MODEL_RELATION_SPECS: Record<string, Record<string, RelationSpec>> = {
   organization: {
-    owner: "user",
-    jobs: "job",
-    candidates: "candidate",
-    applications: "application",
-    interviews: "interview",
-    trackingClicks: "trackingClick",
-    inviteLinks: "inviteLink",
-    inviteLinkUsages: "inviteLinkUsage",
-    members: "organizationMember",
-    emailLogs: "emailLog",
-    documents: "candidateDocument",
-    trackingLinks: "trackingLink",
-    rolePermissions: "organizationRolePermission",
-    auditLogs: "organizationAuditLog",
-    applicationNotes: "applicationNote",
-    candidateNotes: "candidateNote",
-    pipelineStages: "pipelineStage",
-    storedFiles: "storedFile",
-    notifications: "notification",
+    owner: { kind: "one", table: "user", fk: "ownerId" },
+    jobs: { kind: "many", table: "job", fk: "organizationId" },
+    candidates: { kind: "many", table: "candidate", fk: "organizationId" },
+    applications: {
+      kind: "many",
+      table: "application",
+      fk: "organizationId",
+    },
+    interviews: { kind: "many", table: "interview", fk: "organizationId" },
+    trackingClicks: {
+      kind: "many",
+      table: "trackingClick",
+      fk: "organizationId",
+    },
+    inviteLinks: { kind: "many", table: "inviteLink", fk: "organizationId" },
+    inviteLinkUsages: {
+      kind: "many",
+      table: "inviteLinkUsage",
+      fk: "organizationId",
+    },
+    members: {
+      kind: "many",
+      table: "organizationMember",
+      fk: "organizationId",
+    },
+    documents: {
+      kind: "many",
+      table: "candidateDocument",
+      fk: "organizationId",
+    },
+    trackingLinks: {
+      kind: "many",
+      table: "trackingLink",
+      fk: "organizationId",
+    },
+    rolePermissions: {
+      kind: "many",
+      table: "organizationRolePermission",
+      fk: "organizationId",
+    },
+    auditLogs: {
+      kind: "many",
+      table: "organizationAuditLog",
+      fk: "organizationId",
+    },
+    applicationNotes: {
+      kind: "many",
+      table: "applicationNote",
+      fk: "organizationId",
+    },
+    candidateNotes: {
+      kind: "many",
+      table: "candidateNote",
+      fk: "organizationId",
+    },
+    pipelineStages: {
+      kind: "many",
+      table: "pipelineStage",
+      fk: "organizationId",
+    },
+    storedFiles: { kind: "many", table: "storedFile", fk: "organizationId" },
+    notifications: {
+      kind: "many",
+      table: "notification",
+      fk: "organizationId",
+    },
+    emailLogs: { kind: "many", table: "emailLog", fk: "organizationId" },
   },
   user: {
-    ownedOrganizations: "organization",
-    memberships: "organizationMember",
-    jobs: "job",
-    inviteLinks: "inviteLink",
-    inviteLinkUsages: "inviteLinkUsage",
-    trackingLinks: "trackingLink",
-    assignedInterviews: "interview",
-    sessions: "userSession",
-    securityLogs: "userSecurityLog",
-    notifications: "notification",
+    ownedOrganizations: {
+      kind: "many",
+      table: "organization",
+      fk: "ownerId",
+    },
+    memberships: { kind: "many", table: "organizationMember", fk: "userId" },
+    jobs: { kind: "many", table: "job", fk: "createdById" },
+    inviteLinks: { kind: "many", table: "inviteLink", fk: "createdById" },
+    inviteLinkUsages: {
+      kind: "many",
+      table: "inviteLinkUsage",
+      fk: "userId",
+    },
+    trackingLinks: { kind: "many", table: "trackingLink", fk: "createdById" },
+    assignedInterviews: {
+      kind: "many",
+      table: "interview",
+      fk: "interviewerId",
+    },
+    sessions: { kind: "many", table: "userSession", fk: "userId" },
+    securityLogs: { kind: "many", table: "userSecurityLog", fk: "userId" },
+    notifications: { kind: "many", table: "notification", fk: "userId" },
   },
   organizationMember: {
-    organization: "organization",
-    user: "user",
+    organization: {
+      kind: "one",
+      table: "organization",
+      fk: "organizationId",
+    },
+    user: { kind: "one", table: "user", fk: "userId" },
   },
   organizationRolePermission: {
-    organization: "organization",
+    organization: {
+      kind: "one",
+      table: "organization",
+      fk: "organizationId",
+    },
   },
   inviteLink: {
-    organization: "organization",
-    createdBy: "user",
-    usages: "inviteLinkUsage",
+    organization: {
+      kind: "one",
+      table: "organization",
+      fk: "organizationId",
+    },
+    createdBy: { kind: "one", table: "user", fk: "createdById" },
+    usages: { kind: "many", table: "inviteLinkUsage", fk: "inviteLinkId" },
   },
   inviteLinkUsage: {
-    inviteLink: "inviteLink",
-    organization: "organization",
-    user: "user",
+    inviteLink: { kind: "one", table: "inviteLink", fk: "inviteLinkId" },
+    organization: {
+      kind: "one",
+      table: "organization",
+      fk: "organizationId",
+    },
+    user: { kind: "one", table: "user", fk: "userId" },
   },
   candidate: {
-    applications: "application",
-    documents: "candidateDocument",
-    candidateNotes: "candidateNote",
-    organization: "organization",
-    emailLogs: "emailLog",
-    activityLogs: "activityLog",
-    resumeFile: "storedFile",
+    applications: { kind: "many", table: "application", fk: "candidateId" },
+    documents: {
+      kind: "many",
+      table: "candidateDocument",
+      fk: "candidateId",
+    },
+    candidateNotes: {
+      kind: "many",
+      table: "candidateNote",
+      fk: "candidateId",
+    },
+    organization: {
+      kind: "one",
+      table: "organization",
+      fk: "organizationId",
+    },
+    emailLogs: { kind: "many", table: "emailLog", fk: "candidateId" },
+    activityLogs: { kind: "many", table: "activityLog", fk: "candidateId" },
+    resumeFile: { kind: "one", table: "storedFile", fk: "resumeFileId" },
   },
   application: {
-    candidate: "candidate",
-    job: "job",
-    interviews: "interview",
-    applicationNotes: "applicationNote",
-    organization: "organization",
-    pipelineStage: "pipelineStage",
-    trackingLink: "trackingLink",
-    emailLogs: "emailLog",
-    activityLogs: "activityLog",
-    aiEvaluation: "applicationAiEvaluation",
-    resumeFile: "storedFile",
+    job: { kind: "one", table: "job", fk: "jobId" },
+    candidate: { kind: "one", table: "candidate", fk: "candidateId" },
+    interviews: { kind: "many", table: "interview", fk: "applicationId" },
+    applicationNotes: {
+      kind: "many",
+      table: "applicationNote",
+      fk: "applicationId",
+    },
+    organization: {
+      kind: "one",
+      table: "organization",
+      fk: "organizationId",
+    },
+    pipelineStage: { kind: "one", table: "pipelineStage", fk: "stageId" },
+    trackingLink: {
+      kind: "one",
+      table: "trackingLink",
+      fk: "trackingLinkId",
+    },
+    emailLogs: { kind: "many", table: "emailLog", fk: "applicationId" },
+    activityLogs: { kind: "many", table: "activityLog", fk: "applicationId" },
+    aiEvaluation: {
+      kind: "one",
+      table: "applicationAiEvaluation",
+      fk: "id",
+      ref: "applicationId",
+    },
+    resumeFile: { kind: "one", table: "storedFile", fk: "resumeFileId" },
   },
   job: {
-    applications: "application",
-    organization: "organization",
-    createdBy: "user",
-    pipelineStages: "pipelineStage",
-    trackingLinks: "trackingLink",
+    applications: { kind: "many", table: "application", fk: "jobId" },
+    organization: {
+      kind: "one",
+      table: "organization",
+      fk: "organizationId",
+    },
+    createdBy: { kind: "one", table: "user", fk: "createdById" },
+    pipelineStages: { kind: "many", table: "pipelineStage", fk: "jobId" },
+    trackingLinks: { kind: "many", table: "trackingLink", fk: "jobId" },
   },
   interview: {
-    application: "application",
-    organization: "organization",
-    interviewerUser: "user",
+    application: { kind: "one", table: "application", fk: "applicationId" },
+    organization: {
+      kind: "one",
+      table: "organization",
+      fk: "organizationId",
+    },
+    interviewerUser: { kind: "one", table: "user", fk: "interviewerId" },
   },
   trackingLink: {
-    organization: "organization",
-    job: "job",
-    createdBy: "user",
-    applications: "application",
-    clicks: "trackingClick",
+    organization: {
+      kind: "one",
+      table: "organization",
+      fk: "organizationId",
+    },
+    job: { kind: "one", table: "job", fk: "jobId" },
+    createdBy: { kind: "one", table: "user", fk: "createdById" },
+    applications: {
+      kind: "many",
+      table: "application",
+      fk: "trackingLinkId",
+    },
+    clicks: { kind: "many", table: "trackingClick", fk: "trackingLinkId" },
   },
   trackingClick: {
-    organization: "organization",
-    trackingLink: "trackingLink",
+    organization: {
+      kind: "one",
+      table: "organization",
+      fk: "organizationId",
+    },
+    trackingLink: {
+      kind: "one",
+      table: "trackingLink",
+      fk: "trackingLinkId",
+    },
   },
   candidateDocument: {
-    candidate: "candidate",
-    organization: "organization",
-    storedFile: "storedFile",
+    candidate: { kind: "one", table: "candidate", fk: "candidateId" },
+    organization: {
+      kind: "one",
+      table: "organization",
+      fk: "organizationId",
+    },
+    storedFile: { kind: "one", table: "storedFile", fk: "storedFileId" },
   },
   applicationNote: {
-    application: "application",
-    organization: "organization",
+    application: { kind: "one", table: "application", fk: "applicationId" },
+    organization: {
+      kind: "one",
+      table: "organization",
+      fk: "organizationId",
+    },
   },
   candidateNote: {
-    candidate: "candidate",
-    organization: "organization",
+    candidate: { kind: "one", table: "candidate", fk: "candidateId" },
+    organization: {
+      kind: "one",
+      table: "organization",
+      fk: "organizationId",
+    },
   },
   pipelineStage: {
-    organization: "organization",
-    job: "job",
-    applications: "application",
+    organization: {
+      kind: "one",
+      table: "organization",
+      fk: "organizationId",
+    },
+    job: { kind: "one", table: "job", fk: "jobId" },
+    applications: { kind: "many", table: "application", fk: "stageId" },
   },
   notification: {
-    organization: "organization",
-    user: "user",
+    organization: {
+      kind: "one",
+      table: "organization",
+      fk: "organizationId",
+    },
+    user: { kind: "one", table: "user", fk: "userId" },
   },
   userSession: {
-    user: "user",
+    user: { kind: "one", table: "user", fk: "userId" },
   },
   emailLog: {
-    organization: "organization",
-    candidate: "candidate",
-    application: "application",
-    template: "emailTemplate",
+    organization: {
+      kind: "one",
+      table: "organization",
+      fk: "organizationId",
+    },
+    candidate: { kind: "one", table: "candidate", fk: "candidateId" },
+    application: { kind: "one", table: "application", fk: "applicationId" },
+    template: { kind: "one", table: "emailTemplate", fk: "templateId" },
   },
 };
+
+const RELATION_TARGET_MODEL: Record<
+  string,
+  Record<string, string>
+> = Object.fromEntries(
+  Object.entries(MODEL_RELATION_SPECS).map(([model, rels]) => [
+    model,
+    Object.fromEntries(
+      Object.entries(rels).map(([relKey, spec]) => [relKey, spec.table]),
+    ),
+  ]),
+);
 
 function matchStringFilter(
   raw: unknown,
@@ -1480,14 +1652,42 @@ export function createMockTable<T = MockRecord>(
         data: Partial<T>;
       }): Promise<{ count: number }> => {
         const matchCtx = tableRelationMeta.get(table);
-        let count = 0;
-        for (const item of store) {
-          if (matchPrismaWhere(item as MockRecord, args?.where, matchCtx)) {
-            applyPrismaPatch(item as object, args?.data);
-            count++;
+        const matched: Array<{ index: number; draft: MockRecord }> = [];
+        for (let i = 0; i < store.length; i++) {
+          const item = store[i] as MockRecord;
+          if (matchPrismaWhere(item, args?.where, matchCtx)) {
+            const draft = cloneMockValue(item);
+            applyPrismaPatch(draft as object, args?.data);
+            matched.push({ index: i, draft });
           }
         }
-        return { count };
+        if (matched.length === 0) {
+          return { count: 0 };
+        }
+        const modelName = resolveModelName();
+        const stagedTable = store.map((row) => row as MockRecord);
+        for (const { index, draft } of matched) {
+          stagedTable[index] = draft;
+        }
+        for (const { index, draft } of matched) {
+          const conflict = findUniqueConstraintConflict(
+            modelName,
+            draft,
+            stagedTable,
+            stagedTable[index],
+          );
+          if (conflict) {
+            throw createPrismaKnownRequestError(
+              "P2002",
+              `Unique constraint failed on the constraint: \`${conflict}\``,
+              { target: [conflict] },
+            );
+          }
+        }
+        for (const { index } of matched) {
+          applyPrismaPatch(store[index] as object, args?.data);
+        }
+        return { count: matched.length };
       },
     ),
     delete: vi.fn(async (args: { where: unknown }): Promise<T> => {
@@ -1558,289 +1758,8 @@ export function createMockPrismaService(
     return dynamicTables[lower];
   };
 
-  const relationSpecs: Record<
-    string,
-    Record<
-      string,
-      { kind: "one" | "many"; table: string; fk: string; ref?: string }
-    >
-  > = {
-    organization: {
-      owner: { kind: "one", table: "user", fk: "ownerId" },
-      jobs: { kind: "many", table: "job", fk: "organizationId" },
-      candidates: { kind: "many", table: "candidate", fk: "organizationId" },
-      applications: {
-        kind: "many",
-        table: "application",
-        fk: "organizationId",
-      },
-      interviews: { kind: "many", table: "interview", fk: "organizationId" },
-      trackingClicks: {
-        kind: "many",
-        table: "trackingClick",
-        fk: "organizationId",
-      },
-      inviteLinks: { kind: "many", table: "inviteLink", fk: "organizationId" },
-      inviteLinkUsages: {
-        kind: "many",
-        table: "inviteLinkUsage",
-        fk: "organizationId",
-      },
-      members: {
-        kind: "many",
-        table: "organizationMember",
-        fk: "organizationId",
-      },
-      documents: {
-        kind: "many",
-        table: "candidateDocument",
-        fk: "organizationId",
-      },
-      trackingLinks: {
-        kind: "many",
-        table: "trackingLink",
-        fk: "organizationId",
-      },
-      rolePermissions: {
-        kind: "many",
-        table: "organizationRolePermission",
-        fk: "organizationId",
-      },
-      auditLogs: {
-        kind: "many",
-        table: "organizationAuditLog",
-        fk: "organizationId",
-      },
-      applicationNotes: {
-        kind: "many",
-        table: "applicationNote",
-        fk: "organizationId",
-      },
-      candidateNotes: {
-        kind: "many",
-        table: "candidateNote",
-        fk: "organizationId",
-      },
-      pipelineStages: {
-        kind: "many",
-        table: "pipelineStage",
-        fk: "organizationId",
-      },
-      storedFiles: { kind: "many", table: "storedFile", fk: "organizationId" },
-      notifications: {
-        kind: "many",
-        table: "notification",
-        fk: "organizationId",
-      },
-      emailLogs: { kind: "many", table: "emailLog", fk: "organizationId" },
-    },
-    user: {
-      ownedOrganizations: {
-        kind: "many",
-        table: "organization",
-        fk: "ownerId",
-      },
-      memberships: { kind: "many", table: "organizationMember", fk: "userId" },
-      jobs: { kind: "many", table: "job", fk: "createdById" },
-      inviteLinks: { kind: "many", table: "inviteLink", fk: "createdById" },
-      inviteLinkUsages: {
-        kind: "many",
-        table: "inviteLinkUsage",
-        fk: "userId",
-      },
-      trackingLinks: { kind: "many", table: "trackingLink", fk: "createdById" },
-      assignedInterviews: {
-        kind: "many",
-        table: "interview",
-        fk: "interviewerId",
-      },
-      sessions: { kind: "many", table: "userSession", fk: "userId" },
-      securityLogs: { kind: "many", table: "userSecurityLog", fk: "userId" },
-      notifications: { kind: "many", table: "notification", fk: "userId" },
-    },
-    organizationMember: {
-      organization: {
-        kind: "one",
-        table: "organization",
-        fk: "organizationId",
-      },
-      user: { kind: "one", table: "user", fk: "userId" },
-    },
-    organizationRolePermission: {
-      organization: {
-        kind: "one",
-        table: "organization",
-        fk: "organizationId",
-      },
-    },
-    inviteLink: {
-      organization: {
-        kind: "one",
-        table: "organization",
-        fk: "organizationId",
-      },
-      createdBy: { kind: "one", table: "user", fk: "createdById" },
-      usages: { kind: "many", table: "inviteLinkUsage", fk: "inviteLinkId" },
-    },
-    inviteLinkUsage: {
-      inviteLink: { kind: "one", table: "inviteLink", fk: "inviteLinkId" },
-      organization: {
-        kind: "one",
-        table: "organization",
-        fk: "organizationId",
-      },
-      user: { kind: "one", table: "user", fk: "userId" },
-    },
-    candidate: {
-      applications: { kind: "many", table: "application", fk: "candidateId" },
-      documents: {
-        kind: "many",
-        table: "candidateDocument",
-        fk: "candidateId",
-      },
-      candidateNotes: {
-        kind: "many",
-        table: "candidateNote",
-        fk: "candidateId",
-      },
-      organization: {
-        kind: "one",
-        table: "organization",
-        fk: "organizationId",
-      },
-      emailLogs: { kind: "many", table: "emailLog", fk: "candidateId" },
-      activityLogs: { kind: "many", table: "activityLog", fk: "candidateId" },
-      resumeFile: { kind: "one", table: "storedFile", fk: "resumeFileId" },
-    },
-    application: {
-      job: { kind: "one", table: "job", fk: "jobId" },
-      candidate: { kind: "one", table: "candidate", fk: "candidateId" },
-      interviews: { kind: "many", table: "interview", fk: "applicationId" },
-      applicationNotes: {
-        kind: "many",
-        table: "applicationNote",
-        fk: "applicationId",
-      },
-      organization: {
-        kind: "one",
-        table: "organization",
-        fk: "organizationId",
-      },
-      pipelineStage: { kind: "one", table: "pipelineStage", fk: "stageId" },
-      trackingLink: {
-        kind: "one",
-        table: "trackingLink",
-        fk: "trackingLinkId",
-      },
-      emailLogs: { kind: "many", table: "emailLog", fk: "applicationId" },
-      activityLogs: { kind: "many", table: "activityLog", fk: "applicationId" },
-      resumeFile: { kind: "one", table: "storedFile", fk: "resumeFileId" },
-    },
-    job: {
-      applications: { kind: "many", table: "application", fk: "jobId" },
-      organization: {
-        kind: "one",
-        table: "organization",
-        fk: "organizationId",
-      },
-      createdBy: { kind: "one", table: "user", fk: "createdById" },
-      pipelineStages: { kind: "many", table: "pipelineStage", fk: "jobId" },
-      trackingLinks: { kind: "many", table: "trackingLink", fk: "jobId" },
-    },
-    interview: {
-      application: { kind: "one", table: "application", fk: "applicationId" },
-      organization: {
-        kind: "one",
-        table: "organization",
-        fk: "organizationId",
-      },
-      interviewerUser: { kind: "one", table: "user", fk: "interviewerId" },
-    },
-    trackingLink: {
-      organization: {
-        kind: "one",
-        table: "organization",
-        fk: "organizationId",
-      },
-      job: { kind: "one", table: "job", fk: "jobId" },
-      createdBy: { kind: "one", table: "user", fk: "createdById" },
-      applications: {
-        kind: "many",
-        table: "application",
-        fk: "trackingLinkId",
-      },
-      clicks: { kind: "many", table: "trackingClick", fk: "trackingLinkId" },
-    },
-    trackingClick: {
-      organization: {
-        kind: "one",
-        table: "organization",
-        fk: "organizationId",
-      },
-      trackingLink: {
-        kind: "one",
-        table: "trackingLink",
-        fk: "trackingLinkId",
-      },
-    },
-    candidateDocument: {
-      candidate: { kind: "one", table: "candidate", fk: "candidateId" },
-      organization: {
-        kind: "one",
-        table: "organization",
-        fk: "organizationId",
-      },
-      storedFile: { kind: "one", table: "storedFile", fk: "storedFileId" },
-    },
-    applicationNote: {
-      application: { kind: "one", table: "application", fk: "applicationId" },
-      organization: {
-        kind: "one",
-        table: "organization",
-        fk: "organizationId",
-      },
-    },
-    candidateNote: {
-      candidate: { kind: "one", table: "candidate", fk: "candidateId" },
-      organization: {
-        kind: "one",
-        table: "organization",
-        fk: "organizationId",
-      },
-    },
-    pipelineStage: {
-      organization: {
-        kind: "one",
-        table: "organization",
-        fk: "organizationId",
-      },
-      job: { kind: "one", table: "job", fk: "jobId" },
-      applications: { kind: "many", table: "application", fk: "stageId" },
-    },
-    notification: {
-      organization: {
-        kind: "one",
-        table: "organization",
-        fk: "organizationId",
-      },
-      user: { kind: "one", table: "user", fk: "userId" },
-    },
-    userSession: {
-      user: { kind: "one", table: "user", fk: "userId" },
-    },
-    emailLog: {
-      organization: {
-        kind: "one",
-        table: "organization",
-        fk: "organizationId",
-      },
-      candidate: { kind: "one", table: "candidate", fk: "candidateId" },
-      application: { kind: "one", table: "application", fk: "applicationId" },
-    },
-  };
-
   const resolveRelation: RelationResolver = (modelName, item, relKey) => {
-    const spec = relationSpecs[modelName]?.[relKey];
+    const spec = MODEL_RELATION_SPECS[modelName]?.[relKey];
     if (!spec) return undefined;
     const tbl = getRegisteredTable(spec.table);
     const refField = spec.ref ?? "id";
@@ -1849,7 +1768,8 @@ export function createMockPrismaService(
         ? tbl.store.filter((r) => (r as MockRecord)[spec.fk] === item[refField])
         : undefined;
     }
-    if (!tbl || tbl.store.length === 0) return undefined;
+    if (!tbl) return undefined;
+    if (tbl.store.length === 0) return null;
     const fkVal = item[spec.fk];
     if (fkVal === null || fkVal === undefined) return null;
     return tbl.store.find((r) => (r as MockRecord)[refField] === fkVal) ?? null;
@@ -1889,6 +1809,10 @@ export function createMockPrismaService(
 
   const txAls = new AsyncLocalStorage<unknown>();
   const rlsModeAls = new AsyncLocalStorage<"tenant" | "bypass">();
+  const txTenantAls = new AsyncLocalStorage<{
+    tenantOrgId: string | null;
+    bypassRls: boolean;
+  }>();
   const tenantContextAls = new AsyncLocalStorage<{
     tenantOrgId: string | null;
     bypassRls: boolean;
@@ -1981,22 +1905,26 @@ export function createMockPrismaService(
       if (!tenantOrgId) {
         throw new Error("withTenantRls requires a non-empty tenantOrgId.");
       }
-      const rlsMode = rlsModeAls.getStore();
-      const tenantCtx = tenantContextAls.getStore();
-      if (rlsMode === "bypass" || tenantCtx?.bypassRls) {
-        throw new Error(
-          "Cannot enter tenant RLS context inside an active system RLS bypass transaction.",
-        );
-      }
-      if (tenantCtx?.tenantOrgId && tenantCtx.tenantOrgId !== tenantOrgId) {
-        throw new Error(
-          "Cannot switch tenant RLS context inside an active tenant transaction.",
-        );
+      if (txAls.getStore()) {
+        const rlsMode = rlsModeAls.getStore();
+        const txTenant = txTenantAls.getStore();
+        if (rlsMode === "bypass" || txTenant?.bypassRls) {
+          throw new Error(
+            "Cannot enter tenant RLS context inside an active system RLS bypass transaction.",
+          );
+        }
+        if (txTenant?.tenantOrgId && txTenant.tenantOrgId !== tenantOrgId) {
+          throw new Error(
+            "Cannot switch tenant RLS context inside an active tenant transaction.",
+          );
+        }
       }
       return (await runWithStoreRollback((txClient: unknown) =>
         rlsModeAls.run("tenant", () =>
-          tenantContextAls.run({ tenantOrgId, bypassRls: false }, () =>
-            fn(txClient as PrismaService),
+          txTenantAls.run({ tenantOrgId, bypassRls: false }, () =>
+            tenantContextAls.run({ tenantOrgId, bypassRls: false }, () =>
+              fn(txClient as PrismaService),
+            ),
           ),
         ),
       )) as T;
@@ -2005,27 +1933,24 @@ export function createMockPrismaService(
 
   const withSystemRlsBypass = vi.fn(
     async <T>(fn: (tx: PrismaService) => Promise<T>): Promise<T> => {
-      const rlsMode = rlsModeAls.getStore();
-      const tenantCtx = tenantContextAls.getStore();
-      if (rlsMode === "tenant") {
-        throw new Error(
-          "Cannot enable system RLS bypass inside an active tenant-restricted transaction.",
-        );
-      }
-      if (
-        txAls.getStore() &&
-        tenantCtx &&
-        !tenantCtx.bypassRls &&
-        tenantCtx.tenantOrgId
-      ) {
-        throw new Error(
-          "Cannot enable system RLS bypass inside an active tenant-restricted transaction.",
-        );
+      if (txAls.getStore()) {
+        const rlsMode = rlsModeAls.getStore();
+        const txTenant = txTenantAls.getStore();
+        if (
+          rlsMode === "tenant" ||
+          (txTenant && !txTenant.bypassRls && txTenant.tenantOrgId)
+        ) {
+          throw new Error(
+            "Cannot enable system RLS bypass inside an active tenant-restricted transaction.",
+          );
+        }
       }
       return (await runWithStoreRollback((txClient: unknown) =>
         rlsModeAls.run("bypass", () =>
-          tenantContextAls.run({ tenantOrgId: null, bypassRls: true }, () =>
-            fn(txClient as PrismaService),
+          txTenantAls.run({ tenantOrgId: null, bypassRls: true }, () =>
+            tenantContextAls.run({ tenantOrgId: null, bypassRls: true }, () =>
+              fn(txClient as PrismaService),
+            ),
           ),
         ),
       )) as T;

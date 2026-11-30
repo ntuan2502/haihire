@@ -44,6 +44,7 @@ describe("JobsController public directory and detail privacy", () => {
         application: createMockTable([
           {
             id: "app-1",
+            organizationId: "org-a",
             jobId: "job-a",
             candidateId: "candidate-1",
             stage: "APPLIED",
@@ -185,5 +186,15 @@ describe("JobsController public directory and detail privacy", () => {
     const detailResult = await controller.findOne("job-a", req);
     expect(detailResult.applications).toEqual([]);
     expect(detailResult.applicationsCount).toBe(0);
+
+    // Control: with application:view granted, listPaginated exposes count=1
+    const fullResolver = {
+      resolvePermission: vi.fn().mockResolvedValue(true),
+    } as unknown as PermissionResolverService;
+    const allowedResult = await new JobsController(
+      makeService(),
+      fullResolver,
+    ).listPaginated(req);
+    expect(allowedResult.data[0].applicationsCount).toBe(1);
   });
 });

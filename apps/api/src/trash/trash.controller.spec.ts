@@ -22,7 +22,7 @@ describe("TrashController", () => {
     );
   });
 
-  it("applies JwtAuthGuard and ActiveTenantGuard at controller level and ParseUUIDPipe v4 on :id", () => {
+  it("applies JwtAuthGuard and ActiveTenantGuard at controller level and ParseUUIDPipe v4 on :id", async () => {
     const guards = Reflect.getMetadata(GUARDS_METADATA, TrashController);
     expect(guards).toEqual([JwtAuthGuard, ActiveTenantGuard]);
 
@@ -32,7 +32,17 @@ describe("TrashController", () => {
       "restoreItem",
     ) as Record<string, { data?: string; pipes?: unknown[] }>;
     const idMeta = Object.values(metadata).find((m) => m.data === "id");
-    expect(idMeta?.pipes?.some((p) => p instanceof ParseUUIDPipe)).toBe(true);
+    const uuidPipe = idMeta?.pipes?.find((p) => p instanceof ParseUUIDPipe);
+    expect(uuidPipe).toBeDefined();
+
+    const validV4 = "550e8400-e29b-41d4-a716-446655440000";
+    const validV1 = "6ba7b810-9dad-11d1-80b4-00c04fd430c8";
+    await expect(
+      uuidPipe!.transform(validV4, { type: "param", data: "id" }),
+    ).resolves.toBe(validV4);
+    await expect(
+      uuidPipe!.transform(validV1, { type: "param", data: "id" }),
+    ).rejects.toThrow();
   });
 
   it("listTrash delegates organization context, ownership flag, type filter, and pagination", async () => {

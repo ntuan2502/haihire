@@ -603,7 +603,9 @@ describe("prisma-composer-mock helper", () => {
         where: { organization: { slug: "alpha" } },
       });
       expect(deletedCount).toEqual({ count: 1 });
-      expect(await cand.findMany()).toHaveLength(1);
+      const surviving = await cand.findMany();
+      expect(surviving).toHaveLength(1);
+      expect(surviving[0]?.id).toBe("c-2");
     });
 
     it("enforces unique & partial unique constraints with P2002 and supports createMany skipDuplicates", async () => {
@@ -626,9 +628,11 @@ describe("prisma-composer-mock helper", () => {
       });
 
       const cand = mock.candidate as unknown as {
+        findFirst: (args: unknown) => Promise<Record<string, unknown> | null>;
         create: (args: unknown) => Promise<Record<string, unknown>>;
         createMany: (args: unknown) => Promise<{ count: number }>;
         update: (args: unknown) => Promise<Record<string, unknown>>;
+        updateMany: (args: unknown) => Promise<{ count: number }>;
       };
 
       // Case-insensitive active email conflict throws P2002
@@ -662,6 +666,23 @@ describe("prisma-composer-mock helper", () => {
           data: { email: "ALICE@TEST.IO" },
         }),
       ).rejects.toMatchObject({ code: "P2002" });
+      const unchangedRecreated = await cand.findFirst({
+        where: { id: "c-recreated" },
+      });
+      expect(unchangedRecreated?.email).toBe("trashed@test.io");
+
+      // updateMany validates active uniqueness before mutating any row
+      await expect(
+        cand.updateMany({
+          where: { id: "c-trashed" },
+          data: { deletedAt: null, email: "alice@test.io" },
+        }),
+      ).rejects.toMatchObject({ code: "P2002" });
+      const stillTrashed = await cand.findFirst({
+        where: { id: "c-trashed" },
+      });
+      expect(stillTrashed?.deletedAt).toBeInstanceOf(Date);
+      expect(stillTrashed?.email).toBe("trashed@test.io");
 
       // createMany with skipDuplicates skips violating row cleanly
       const batch = await cand.createMany({
@@ -754,6 +775,49 @@ describe("prisma-composer-mock helper", () => {
           ).getCurrentTenantContext(),
         ).toEqual({ tenantOrgId: null, bypassRls: true });
       });
+    });
+
+    it("enforces empty registered to-one relation filters, emailLog.template relation, and tx-scoped tenant RLS separation", async () => {
+      const relMock = createMockPrismaService({
+        organization: [],
+        candidate: [
+          { id: "c-orphan", organizationId: "org-missing", deletedAt: null },
+        ],
+        emailTemplate: [{ id: "tpl-1", isSystem: true, type: "OFFER" }],
+        emailLog: [{ id: "log-1", templateId: "tpl-1" }],
+      });
+
+      // Empty registered to-one table must reject positive relation predicate
+      const orphanMatches = await relMock.candidate.findMany({
+        where: { organization: { deletedAt: null } },
+      });
+      expect(orphanMatches).toHaveLength(0);
+
+      // emailLog.template relation filter resolves via templateId FK
+      const matchedLogs = await (
+        relMock as unknown as {
+          emailLog: { findMany: (args: unknown) => Promise<unknown[]> };
+        }
+      ).emailLog.findMany({
+        where: { template: { isSystem: true } },
+      });
+      expect(matchedLogs).toHaveLength(1);
+
+      // Ambient runWithTenantContext outside a tx does NOT block starting a new withTenantRls for another org
+      await expect(
+        relMock.runWithTenantContext("org-a", () =>
+          relMock.withTenantRls("org-b", async () => "ok"),
+        ),
+      ).resolves.toBe("ok");
+
+      // Inside an active tenant tx, ambient runWithTenantContext override must NOT bypass switching guard
+      await expect(
+        relMock.withTenantRls("org-a", async () =>
+          relMock.runWithTenantContext("org-b", () =>
+            relMock.withTenantRls("org-b", async () => "bad"),
+          ),
+        ),
+      ).rejects.toThrow("Cannot switch tenant RLS context");
     });
   });
 });

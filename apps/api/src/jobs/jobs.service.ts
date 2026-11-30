@@ -209,7 +209,8 @@ export class JobsService {
         : {}),
     };
     const sortOrder = filter?.sortOrder === "asc" ? "asc" : "desc";
-    const sortByApplicants = filter?.sortBy === "applicants" && !isPublic;
+    const sortByApplicants =
+      filter?.sortBy === "applicants" && includeApplications;
     const orderBy: Prisma.JobOrderByWithRelationInput[] = [
       filter?.sortBy === "title"
         ? { title: sortOrder }
@@ -245,7 +246,6 @@ export class JobsService {
               salaryNegotiable: true,
               status: true,
               applicationFormConfig: true,
-              scoringConfig: true,
               organizationId: true,
               createdById: true,
               createdAt: true,
@@ -1133,86 +1133,80 @@ export class JobsService {
     }
 
     const scopedOrgId = job.organizationId || tenantOrgId;
-    const updateRes = await this.prisma.job.updateMany({
-      where: {
-        id,
-        ...(scopedOrgId ? { organizationId: scopedOrgId } : {}),
-        deletedAt: null,
-      },
-      data: {
-        ...(dto.title !== undefined ? { title: dto.title } : {}),
-        ...(dto.department !== undefined ? { department: dto.department } : {}),
-        ...(dto.location !== undefined ? { location: dto.location } : {}),
-        ...(dto.postalCode !== undefined ? { postalCode: dto.postalCode } : {}),
-        ...(dto.experienceLevel !== undefined
-          ? { experienceLevel: dto.experienceLevel }
-          : {}),
-        ...(dto.workplace !== undefined ? { workplace: dto.workplace } : {}),
-        ...(dto.type !== undefined ? { type: dto.type } : {}),
-        ...(sanitizedDescription !== undefined
-          ? { description: sanitizedDescription }
-          : {}),
-        ...(applicationDeadline !== undefined ? { applicationDeadline } : {}),
-        ...(startDate !== undefined ? { startDate } : {}),
-        ...(dto.openings !== undefined ? { openings: dto.openings } : {}),
-        ...(dto.salaryRange !== undefined
-          ? {
-              salaryRange: dto.salaryRange?.trim()
-                ? formatSalaryRangeDisplay(dto.salaryRange)
-                : dto.salaryRange,
-            }
-          : {}),
-        ...(dto.salaryMin !== undefined ? { salaryMin: dto.salaryMin } : {}),
-        ...(dto.salaryMax !== undefined ? { salaryMax: dto.salaryMax } : {}),
-        ...(dto.salaryCurrency !== undefined
-          ? { salaryCurrency: dto.salaryCurrency }
-          : {}),
-        ...(dto.salaryPeriod !== undefined
-          ? { salaryPeriod: dto.salaryPeriod }
-          : {}),
-        ...(derivedSalaryNegotiable !== undefined
-          ? { salaryNegotiable: derivedSalaryNegotiable }
-          : {}),
-        ...(dto.status !== undefined ? { status: dto.status } : {}),
-        ...(validatedFormConfig !== undefined
-          ? {
-              applicationFormConfig:
-                validatedFormConfig === null
-                  ? Prisma.DbNull
-                  : (validatedFormConfig as unknown as Prisma.InputJsonValue),
-            }
-          : {}),
-        ...(validatedScoringConfig !== undefined
-          ? {
-              scoringConfig:
-                validatedScoringConfig === null
-                  ? Prisma.DbNull
-                  : (validatedScoringConfig as unknown as Prisma.InputJsonValue),
-            }
-          : {}),
-      },
-    });
-    if (updateRes.count !== 1) {
-      throw new AppNotFoundException(
-        APP_ERROR_CODES.JOB_NOT_FOUND,
-        `Job with ID ${id} not found`,
-        { id },
-      );
-    }
-
-    const updated = await this.prisma.job.findFirst({
-      where: {
-        id,
-        ...(scopedOrgId ? { organizationId: scopedOrgId } : {}),
-        deletedAt: null,
-      },
-    });
-    if (!updated) {
-      throw new AppNotFoundException(
-        APP_ERROR_CODES.JOB_NOT_FOUND,
-        `Job with ID ${id} not found`,
-        { id },
-      );
+    let updated;
+    try {
+      updated = await this.prisma.job.update({
+        where: {
+          id,
+          ...(scopedOrgId ? { organizationId: scopedOrgId } : {}),
+          deletedAt: null,
+        },
+        data: {
+          ...(dto.title !== undefined ? { title: dto.title } : {}),
+          ...(dto.department !== undefined
+            ? { department: dto.department }
+            : {}),
+          ...(dto.location !== undefined ? { location: dto.location } : {}),
+          ...(dto.postalCode !== undefined
+            ? { postalCode: dto.postalCode }
+            : {}),
+          ...(dto.experienceLevel !== undefined
+            ? { experienceLevel: dto.experienceLevel }
+            : {}),
+          ...(dto.workplace !== undefined ? { workplace: dto.workplace } : {}),
+          ...(dto.type !== undefined ? { type: dto.type } : {}),
+          ...(sanitizedDescription !== undefined
+            ? { description: sanitizedDescription }
+            : {}),
+          ...(applicationDeadline !== undefined ? { applicationDeadline } : {}),
+          ...(startDate !== undefined ? { startDate } : {}),
+          ...(dto.openings !== undefined ? { openings: dto.openings } : {}),
+          ...(dto.salaryRange !== undefined
+            ? {
+                salaryRange: dto.salaryRange?.trim()
+                  ? formatSalaryRangeDisplay(dto.salaryRange)
+                  : dto.salaryRange,
+              }
+            : {}),
+          ...(dto.salaryMin !== undefined ? { salaryMin: dto.salaryMin } : {}),
+          ...(dto.salaryMax !== undefined ? { salaryMax: dto.salaryMax } : {}),
+          ...(dto.salaryCurrency !== undefined
+            ? { salaryCurrency: dto.salaryCurrency }
+            : {}),
+          ...(dto.salaryPeriod !== undefined
+            ? { salaryPeriod: dto.salaryPeriod }
+            : {}),
+          ...(derivedSalaryNegotiable !== undefined
+            ? { salaryNegotiable: derivedSalaryNegotiable }
+            : {}),
+          ...(dto.status !== undefined ? { status: dto.status } : {}),
+          ...(validatedFormConfig !== undefined
+            ? {
+                applicationFormConfig:
+                  validatedFormConfig === null
+                    ? Prisma.DbNull
+                    : (validatedFormConfig as unknown as Prisma.InputJsonValue),
+              }
+            : {}),
+          ...(validatedScoringConfig !== undefined
+            ? {
+                scoringConfig:
+                  validatedScoringConfig === null
+                    ? Prisma.DbNull
+                    : (validatedScoringConfig as unknown as Prisma.InputJsonValue),
+              }
+            : {}),
+        },
+      });
+    } catch (err: unknown) {
+      if ((err as { code?: string })?.code === "P2025") {
+        throw new AppNotFoundException(
+          APP_ERROR_CODES.JOB_NOT_FOUND,
+          `Job with ID ${id} not found`,
+          { id },
+        );
+      }
+      throw err;
     }
 
     const orgId = updated.organizationId || job.organizationId || tenantOrgId;
@@ -1466,7 +1460,16 @@ export class JobsService {
 
     return runInTransaction(this.prisma, async (tx) => {
       if (typeof (tx as { $queryRaw?: unknown }).$queryRaw === "function") {
-        await tx.$queryRaw`SELECT "id" FROM "job" WHERE "id" = ${jobId} AND "organizationId" = ${orgId} AND "deletedAt" IS NULL FOR UPDATE`;
+        const lockedJobs = await tx.$queryRaw<Array<{ id: string }>>`
+          SELECT "id" FROM "job" WHERE "id" = ${jobId} AND "organizationId" = ${orgId} AND "deletedAt" IS NULL FOR UPDATE
+        `;
+        if (Array.isArray(lockedJobs) && lockedJobs.length === 0) {
+          throw new AppNotFoundException(
+            APP_ERROR_CODES.JOB_NOT_FOUND,
+            `Job with ID ${jobId} not found`,
+            { id: jobId },
+          );
+        }
       }
 
       const existing = await tx.pipelineStage.findMany({

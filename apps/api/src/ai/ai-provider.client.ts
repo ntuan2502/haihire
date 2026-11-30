@@ -6,6 +6,7 @@ import {
 } from "node:http";
 import { request as httpsRequest } from "node:https";
 import { isIP } from "node:net";
+import { brotliDecompressSync, gunzipSync, inflateSync } from "node:zlib";
 import {
   APP_ERROR_CODES,
   type AiProvider,
@@ -320,6 +321,7 @@ async function fetchWithTimeout(
           ...(isAllowedInternalHost ? {} : { lookup: lookupPublicAiAddress }),
           method: init.method,
           headers: {
+            "Accept-Encoding": "identity",
             ...init.headers,
             "Content-Length": String(Buffer.byteLength(init.body)),
           },
@@ -364,8 +366,61 @@ async function fetchWithTimeout(
           res.on("error", fail);
           res.on("end", () => {
             if (settled) return;
+            const rawBuf = Buffer.concat(chunks);
+            const rawEncoding = res.headers?.["content-encoding"];
+            const encoding = Array.isArray(rawEncoding)
+              ? rawEncoding[0]?.trim().toLowerCase()
+              : rawEncoding?.trim().toLowerCase();
+            let decodedBuf: Buffer = rawBuf;
+            try {
+              if (encoding === "gzip" || encoding === "x-gzip") {
+                decodedBuf = gunzipSync(rawBuf, {
+                  maxOutputLength: AI_MAX_RESPONSE_BYTES,
+                });
+              } else if (encoding === "deflate") {
+                decodedBuf = inflateSync(rawBuf, {
+                  maxOutputLength: AI_MAX_RESPONSE_BYTES,
+                });
+              } else if (encoding === "br") {
+                decodedBuf = brotliDecompressSync(rawBuf, {
+                  maxOutputLength: AI_MAX_RESPONSE_BYTES,
+                });
+              }
+            } catch (decodeErr) {
+              const isSizeLimit =
+                (decodeErr as { code?: string })?.code ===
+                "ERR_BUFFER_TOO_LARGE";
+              fail(
+                new AiProviderCallError(
+                  APP_ERROR_CODES.AI_CONNECTION_FAILED,
+                  isSizeLimit
+                    ? "AI provider response exceeded maximum allowed size."
+                    : "Failed to decode AI provider response.",
+                  {
+                    retryable: false,
+                    isAuthError: false,
+                    isRateLimited: false,
+                  },
+                ),
+              );
+              return;
+            }
+            if (decodedBuf.length > AI_MAX_RESPONSE_BYTES) {
+              fail(
+                new AiProviderCallError(
+                  APP_ERROR_CODES.AI_CONNECTION_FAILED,
+                  "AI provider response exceeded maximum allowed size.",
+                  {
+                    retryable: false,
+                    isAuthError: false,
+                    isRateLimited: false,
+                  },
+                ),
+              );
+              return;
+            }
             settled = true;
-            const bodyText = Buffer.concat(chunks).toString("utf8");
+            const bodyText = decodedBuf.toString("utf8");
             resolve({
               ok: status >= 200 && status < 300,
               status,

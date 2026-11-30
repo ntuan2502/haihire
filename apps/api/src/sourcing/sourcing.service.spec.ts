@@ -149,11 +149,17 @@ describe("SourcingService", () => {
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     });
+    inMemoryCandidates.push({
+      id: "cand-1",
+      organizationId: "org-1",
+      deletedAt: null,
+    });
     inMemoryApps.push({
       id: "app-1",
       organizationId: "org-1",
       trackingLinkId: "link-1",
       jobId: "job-1",
+      candidateId: "cand-1",
     });
 
     const result = await service.getLinks("org-1", { page: 1, limit: 10 });
@@ -180,6 +186,11 @@ describe("SourcingService", () => {
       isActive: true,
       deletedAt: null,
     });
+    inMemoryCandidates.push(
+      { id: "cand-1", organizationId: "org-1", deletedAt: null },
+      { id: "cand-2", organizationId: "org-1", deletedAt: null },
+      { id: "cand-3", organizationId: "org-1", deletedAt: null },
+    );
     inMemoryApps.push(
       {
         id: "app-1",

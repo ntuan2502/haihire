@@ -260,23 +260,30 @@ export class PrismaService
           { tenantOrgId, bypassRls: false },
           true,
         );
-        let succeeded = false;
+        let result!: T;
         try {
-          const result = await this.tenantContextAls.run(
+          result = await this.tenantContextAls.run(
             { tenantOrgId, bypassRls: false },
             () => fn(existing),
           );
-          succeeded = true;
-          return result;
-        } finally {
-          if (succeeded) {
+        } catch (err) {
+          try {
             await this.applyTransactionRlsContext(
               existing,
               { tenantOrgId: null, bypassRls: false },
               true,
             );
+          } catch {
+            // Preserve the callback's original error if the SQL transaction is already aborted.
           }
+          throw err;
         }
+        await this.applyTransactionRlsContext(
+          existing,
+          { tenantOrgId: null, bypassRls: false },
+          true,
+        );
+        return result;
       }
       return fn(existing);
     }

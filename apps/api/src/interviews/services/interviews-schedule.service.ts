@@ -302,32 +302,47 @@ export class InterviewsScheduleService {
       });
 
       if (freshApp.stage === "APPLIED" || freshApp.stage === "SCREENING") {
-        const interviewStage =
-          orgId &&
-          typeof (
-            tx as unknown as {
-              pipelineStage?: {
-                findFirst?: (args: unknown) => Promise<{ id: string } | null>;
-              };
-            }
-          ).pipelineStage?.findFirst === "function"
-            ? await (
-                tx as unknown as {
-                  pipelineStage: {
-                    findFirst: (
-                      args: unknown,
-                    ) => Promise<{ id: string } | null>;
-                  };
-                }
-              ).pipelineStage.findFirst({
-                where: {
-                  organizationId: orgId,
-                  jobId: freshApp.jobId,
-                  category: "INTERVIEW",
-                },
-                select: { id: true },
-              })
-            : null;
+        let interviewStage: { id: string } | null = null;
+        if (orgId) {
+          if (typeof (tx as { $queryRaw?: unknown }).$queryRaw === "function") {
+            const lockedStages = await tx.$queryRaw<Array<{ id: string }>>(
+              Prisma.sql`
+                SELECT "id"
+                FROM "pipeline_stage"
+                WHERE "organizationId" = ${orgId}
+                  AND "jobId" = ${freshApp.jobId}
+                  AND "category" = 'INTERVIEW'
+                ORDER BY "isDefault" DESC, "orderIndex" ASC, "createdAt" ASC
+                LIMIT 1
+                FOR SHARE
+              `,
+            );
+            interviewStage = lockedStages[0] ?? null;
+          } else if (
+            typeof (
+              tx as unknown as {
+                pipelineStage?: {
+                  findFirst?: (args: unknown) => Promise<{ id: string } | null>;
+                };
+              }
+            ).pipelineStage?.findFirst === "function"
+          ) {
+            interviewStage = await (
+              tx as unknown as {
+                pipelineStage: {
+                  findFirst: (args: unknown) => Promise<{ id: string } | null>;
+                };
+              }
+            ).pipelineStage.findFirst({
+              where: {
+                organizationId: orgId,
+                jobId: freshApp.jobId,
+                category: "INTERVIEW",
+              },
+              select: { id: true },
+            });
+          }
+        }
         const appUpdateRes = await tx.application.updateMany({
           where: {
             id: freshApp.id,
@@ -337,7 +352,7 @@ export class InterviewsScheduleService {
           },
           data: {
             stage: "INTERVIEW",
-            ...(interviewStage ? { stageId: interviewStage.id } : {}),
+            stageId: interviewStage?.id ?? null,
             version: { increment: 1 },
           },
         });
@@ -652,7 +667,18 @@ export class InterviewsScheduleService {
 
     await runInTransaction(this.prisma, async (tx) => {
       if (typeof (tx as { $queryRaw?: unknown }).$queryRaw === "function") {
-        await tx.$queryRaw`SELECT "id" FROM "application" WHERE "id" = ${existing.applicationId} AND "deletedAt" IS NULL FOR SHARE`;
+        const lockedApps = await tx.$queryRaw<Array<{ id: string }>>(
+          effectiveOrgId
+            ? Prisma.sql`SELECT "id" FROM "application" WHERE "id" = ${existing.applicationId} AND "organizationId" = ${effectiveOrgId} AND "deletedAt" IS NULL FOR SHARE`
+            : Prisma.sql`SELECT "id" FROM "application" WHERE "id" = ${existing.applicationId} AND "deletedAt" IS NULL FOR SHARE`,
+        );
+        if (Array.isArray(lockedApps) && lockedApps.length === 0) {
+          throw new AppNotFoundException(
+            APP_ERROR_CODES.INTERVIEW_NOT_FOUND,
+            `Interview with ID ${id} not found`,
+            { id },
+          );
+        }
       }
       const updatedRes = await tx.interview.updateMany({
         where: {

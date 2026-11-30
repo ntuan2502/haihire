@@ -23,6 +23,14 @@ import { REDIS_CLIENT } from "../redis/redis.module";
 export const OUTBOX_RELAY_QUEUE = "outbox-relay-queue";
 export const OUTBOX_RELAY_DLQ = "outbox-relay-dlq";
 export const OUTBOX_RELAY_SWEEP_JOB = "scheduled-outbox-relay";
+/**
+ * Dedicated Redis/Valkey Pub/Sub channel for external/downstream domain-event
+ * consumers subscribing to durable transactional outbox events.
+ * Distinct from `haihire:events` (internal SSE UI cache-invalidation channel).
+ *
+ * Message JSON envelope contract:
+ * `{ id, organizationId, eventType, aggregateType, aggregateId, payload, createdAt }`
+ */
 export const OUTBOX_PUBSUB_CHANNEL = "haihire:outbox";
 export const OUTBOX_BATCH_SIZE = 50;
 export const OUTBOX_MAX_ATTEMPTS = 5;
@@ -36,6 +44,7 @@ export interface ClaimedOutboxRow {
   payload: unknown;
   attempts: number;
   createdAt: Date;
+  leasedUntil?: Date;
 }
 
 export interface OutboxRelaySummary {
@@ -47,8 +56,9 @@ export interface OutboxRelaySummary {
 
 /**
  * BullMQ worker & scheduler consuming durable `OutboxEvent` rows written inside
- * domain transactions so `PENDING` events are delivered and transitioned to
- * `PROCESSED` (eligible for retention cleanup) or `FAILED` -> DLQ.
+ * domain transactions so `PENDING` events are published to downstream consumers
+ * on {@link OUTBOX_PUBSUB_CHANNEL} (`haihire:outbox`) and transitioned to
+ * `PROCESSED` (eligible for retention cleanup) or `FAILED` after DLQ handoff.
  */
 @Processor(OUTBOX_RELAY_QUEUE)
 @Injectable()
@@ -109,9 +119,11 @@ export class OutboxRelayProcessor extends WorkerHost implements OnModuleInit {
   async relayPendingEvents(
     batchSize = OUTBOX_BATCH_SIZE,
   ): Promise<OutboxRelaySummary> {
-    const claimed = await runWithSystemRlsBypass(this.prisma, async (tx) => {
-      if (typeof (tx as { $queryRaw?: unknown }).$queryRaw === "function") {
-        return tx.$queryRaw<ClaimedOutboxRow[]>(Prisma.sql`
+    const claimed: ClaimedOutboxRow[] = await runWithSystemRlsBypass(
+      this.prisma,
+      async (tx) => {
+        if (typeof (tx as { $queryRaw?: unknown }).$queryRaw === "function") {
+          return tx.$queryRaw<ClaimedOutboxRow[]>(Prisma.sql`
           UPDATE "outbox_event"
           SET "nextAttemptAt" = NOW() + INTERVAL '60 seconds',
               "updatedAt" = NOW()
@@ -132,30 +144,32 @@ export class OutboxRelayProcessor extends WorkerHost implements OnModuleInit {
             "aggregateId",
             "payload",
             "attempts",
-            "createdAt"
+            "createdAt",
+            "nextAttemptAt" AS "leasedUntil"
         `);
-      }
+        }
 
-      const now = new Date();
-      const rows = await tx.outboxEvent.findMany({
-        where: {
-          status: "PENDING",
-          nextAttemptAt: { lte: now },
-        },
-        orderBy: [{ nextAttemptAt: "asc" }, { createdAt: "asc" }],
-        take: batchSize,
-      });
-      return rows.map((row) => ({
-        id: row.id,
-        organizationId: row.organizationId,
-        eventType: row.eventType,
-        aggregateType: row.aggregateType,
-        aggregateId: row.aggregateId,
-        payload: row.payload,
-        attempts: row.attempts,
-        createdAt: row.createdAt,
-      }));
-    });
+        const now = new Date();
+        const rows = await tx.outboxEvent.findMany({
+          where: {
+            status: "PENDING",
+            nextAttemptAt: { lte: now },
+          },
+          orderBy: [{ nextAttemptAt: "asc" }, { createdAt: "asc" }],
+          take: batchSize,
+        });
+        return rows.map((row) => ({
+          id: row.id,
+          organizationId: row.organizationId,
+          eventType: row.eventType,
+          aggregateType: row.aggregateType,
+          aggregateId: row.aggregateId,
+          payload: row.payload,
+          attempts: row.attempts,
+          createdAt: row.createdAt,
+        }));
+      },
+    );
 
     if (claimed.length === 0) {
       return { claimed: 0, processed: 0, retried: 0, failed: 0 };
@@ -166,15 +180,19 @@ export class OutboxRelayProcessor extends WorkerHost implements OnModuleInit {
     let failed = 0;
 
     for (const evt of claimed) {
+      const claimWhere = {
+        id: evt.id,
+        organizationId: evt.organizationId,
+        status: "PENDING" as const,
+        attempts: evt.attempts,
+        ...(evt.leasedUntil ? { nextAttemptAt: evt.leasedUntil } : {}),
+      };
       try {
         await this.dispatchOutboxRow(evt);
         const now = new Date();
         await runWithSystemRlsBypass(this.prisma, async (tx) => {
           await tx.outboxEvent.updateMany({
-            where: {
-              id: evt.id,
-              organizationId: evt.organizationId,
-            },
+            where: claimWhere,
             data: {
               status: "PROCESSED",
               processedAt: now,
@@ -196,30 +214,11 @@ export class OutboxRelayProcessor extends WorkerHost implements OnModuleInit {
         const now = new Date();
         const nextRetryAt = new Date(now.getTime() + backoffMs);
 
-        await runWithSystemRlsBypass(this.prisma, async (tx) => {
-          await tx.outboxEvent.updateMany({
-            where: {
-              id: evt.id,
-              organizationId: evt.organizationId,
-            },
-            data: {
-              status: terminal ? "FAILED" : "PENDING",
-              attempts: nextAttemptCount,
-              nextAttemptAt: nextRetryAt,
-              lastError: errorMessage.slice(0, 500),
-              updatedAt: now,
-            },
-          });
-        });
-
         if (terminal) {
-          failed += 1;
-          this.logger.error(
-            `[OutboxRelay] Outbox event ${evt.id} (${evt.eventType}) exhausted ${OUTBOX_MAX_ATTEMPTS} attempts: ${errorMessage}`,
-          );
+          let dlqHandedOff = true;
           if (this.dlqQueue) {
-            await this.dlqQueue
-              .add(
+            try {
+              await this.dlqQueue.add(
                 "outbox-failed",
                 {
                   outboxEventId: evt.id,
@@ -230,11 +229,66 @@ export class OutboxRelayProcessor extends WorkerHost implements OnModuleInit {
                   attempts: nextAttemptCount,
                   error: errorMessage.slice(0, 500),
                 },
-                { removeOnComplete: 100, removeOnFail: 200 },
-              )
-              .catch(() => {});
+                {
+                  jobId: `outbox-dlq-${evt.id}`,
+                  removeOnComplete: 100,
+                  removeOnFail: 200,
+                },
+              );
+            } catch (dlqErr: unknown) {
+              dlqHandedOff = false;
+              const dlqMsg =
+                dlqErr instanceof Error ? dlqErr.message : String(dlqErr);
+              this.logger.warn(
+                `[OutboxRelay] Failed to enqueue terminal outbox event ${evt.id} to DLQ; keeping row PENDING for retry: ${dlqMsg}`,
+              );
+            }
+          }
+
+          if (dlqHandedOff) {
+            await runWithSystemRlsBypass(this.prisma, async (tx) => {
+              await tx.outboxEvent.updateMany({
+                where: claimWhere,
+                data: {
+                  status: "FAILED",
+                  attempts: nextAttemptCount,
+                  nextAttemptAt: nextRetryAt,
+                  lastError: errorMessage.slice(0, 500),
+                  updatedAt: now,
+                },
+              });
+            });
+            failed += 1;
+            this.logger.error(
+              `[OutboxRelay] Outbox event ${evt.id} (${evt.eventType}) exhausted ${OUTBOX_MAX_ATTEMPTS} attempts: ${errorMessage}`,
+            );
+          } else {
+            await runWithSystemRlsBypass(this.prisma, async (tx) => {
+              await tx.outboxEvent.updateMany({
+                where: claimWhere,
+                data: {
+                  status: "PENDING",
+                  nextAttemptAt: nextRetryAt,
+                  lastError: errorMessage.slice(0, 500),
+                  updatedAt: now,
+                },
+              });
+            });
+            retried += 1;
           }
         } else {
+          await runWithSystemRlsBypass(this.prisma, async (tx) => {
+            await tx.outboxEvent.updateMany({
+              where: claimWhere,
+              data: {
+                status: "PENDING",
+                attempts: nextAttemptCount,
+                nextAttemptAt: nextRetryAt,
+                lastError: errorMessage.slice(0, 500),
+                updatedAt: now,
+              },
+            });
+          });
           retried += 1;
           this.logger.warn(
             `[OutboxRelay] Transient failure delivering event ${evt.id} (attempt ${nextAttemptCount}/${OUTBOX_MAX_ATTEMPTS}): ${errorMessage}`,

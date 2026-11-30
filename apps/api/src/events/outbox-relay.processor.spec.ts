@@ -193,4 +193,67 @@ describe("OutboxRelayProcessor (H-08)", () => {
       expect.anything(),
     );
   });
+
+  it("keeps terminal row PENDING when DLQ enqueue fails and enforces claim ownership on status updates", async () => {
+    const past = new Date(Date.now() - 5000);
+    await outboxTable.create({
+      id: "evt-dlq-fail",
+      organizationId: "org-1",
+      eventType: "APPLICATION_STAGE_CHANGED",
+      aggregateType: "Application",
+      aggregateId: "app-dlq-fail",
+      payload: {},
+      status: "PENDING",
+      attempts: OUTBOX_MAX_ATTEMPTS - 1,
+      nextAttemptAt: past,
+    });
+    mockRedis.publish.mockRejectedValue(new Error("Redis unavailable"));
+    mockDlqQueue.add.mockRejectedValue(new Error("DLQ queue down"));
+
+    const summary = await processor.relayPendingEvents();
+    expect(summary).toEqual({
+      claimed: 1,
+      processed: 0,
+      retried: 1,
+      failed: 0,
+    });
+    const row = outboxTable.store.find((r) => r.id === "evt-dlq-fail");
+    expect(row?.status).toBe("PENDING");
+    expect(row?.attempts).toBe(OUTBOX_MAX_ATTEMPTS - 1);
+
+    // Stale worker whose lease was reclaimed by another worker must not overwrite the row
+    const staleDate = new Date("2026-01-01T00:00:00Z");
+    const newerDate = new Date("2026-01-01T01:00:00Z");
+    await outboxTable.create({
+      id: "evt-stolen",
+      organizationId: "org-1",
+      eventType: "APPLICATION_STAGE_CHANGED",
+      aggregateType: "Application",
+      aggregateId: "app-stolen",
+      payload: {},
+      status: "PROCESSED",
+      attempts: 1,
+      nextAttemptAt: newerDate,
+    });
+    (mockPrisma as unknown as { $queryRaw?: unknown }).$queryRaw = vi
+      .fn()
+      .mockResolvedValueOnce([
+        {
+          id: "evt-stolen",
+          organizationId: "org-1",
+          eventType: "APPLICATION_STAGE_CHANGED",
+          aggregateType: "Application",
+          aggregateId: "app-stolen",
+          payload: {},
+          attempts: 0,
+          createdAt: staleDate,
+          leasedUntil: staleDate,
+        },
+      ]);
+    mockRedis.publish.mockResolvedValue(1);
+    await processor.relayPendingEvents();
+    const stolenRow = outboxTable.store.find((r) => r.id === "evt-stolen");
+    expect(stolenRow?.attempts).toBe(1);
+    delete (mockPrisma as unknown as { $queryRaw?: unknown }).$queryRaw;
+  });
 });

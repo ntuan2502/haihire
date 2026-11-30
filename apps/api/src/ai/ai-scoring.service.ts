@@ -513,25 +513,77 @@ export class AiScoringService {
 
       if (this.scoringQueue) {
         if (typeof this.scoringQueue.addBulk === "function") {
-          await this.scoringQueue.addBulk(
-            selected.map((target) => ({
-              name: "score-application",
-              data: { organizationId, applicationId: target.id },
-              opts: {
-                jobId: `ai-score-${target.id}`,
-                attempts: 3,
-                backoff: { type: "exponential", delay: 3000 },
-                removeOnComplete: true,
-                removeOnFail: 200,
-              },
-            })),
-          );
+          try {
+            await this.scoringQueue.addBulk(
+              selected.map((target) => ({
+                name: "score-application",
+                data: { organizationId, applicationId: target.id },
+                opts: {
+                  jobId: `ai-score-${target.id}`,
+                  attempts: 3,
+                  backoff: { type: "exponential", delay: 3000 },
+                  removeOnComplete: true,
+                  removeOnFail: 200,
+                },
+              })),
+            );
+          } catch (err: unknown) {
+            const reason =
+              err instanceof Error ? err.message : "Failed to enqueue job";
+            await this.prisma.applicationAiEvaluation
+              .updateMany({
+                where: {
+                  organizationId,
+                  applicationId: { in: enqueuedIds },
+                  status: "PENDING",
+                },
+                data: {
+                  status: "FAILED",
+                  errorMessage: reason.slice(0, 500),
+                },
+              })
+              .catch(() => {});
+            throw err;
+          }
         } else {
-          await Promise.all(
+          const results = await Promise.allSettled(
             selected.map((target) =>
               this.addQueueJob(organizationId, target.id),
             ),
           );
+          const failedIds: string[] = [];
+          let firstRejection: unknown = null;
+          results.forEach((res, idx) => {
+            if (res.status === "rejected") {
+              if (firstRejection === null) {
+                firstRejection = res.reason;
+              }
+              const target = selected[idx];
+              if (target) {
+                failedIds.push(target.id);
+              }
+            }
+          });
+          if (failedIds.length > 0) {
+            const reason =
+              firstRejection instanceof Error
+                ? firstRejection.message
+                : "Failed to enqueue job";
+            await this.prisma.applicationAiEvaluation
+              .updateMany({
+                where: {
+                  organizationId,
+                  applicationId: { in: failedIds },
+                  status: "PENDING",
+                },
+                data: {
+                  status: "FAILED",
+                  errorMessage: reason.slice(0, 500),
+                },
+              })
+              .catch(() => {});
+            throw firstRejection;
+          }
         }
       }
 

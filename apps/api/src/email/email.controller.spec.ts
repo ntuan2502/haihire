@@ -101,10 +101,31 @@ describe("EmailController route parameter validation (L-04)", () => {
 
     await expect(
       pipe.transform(
+        { fromEmail: 123 },
+        { type: "body", metatype: UpdateEmailSettingDto },
+      ),
+    ).rejects.toThrow(BadRequestException);
+
+    await expect(
+      pipe.transform(
+        { fromEmail: " ".repeat(255) },
+        { type: "body", metatype: UpdateEmailSettingDto },
+      ),
+    ).rejects.toThrow(BadRequestException);
+
+    await expect(
+      pipe.transform(
         { provider: "SMTP", smtpPort: 2525, fromEmail: "" },
         { type: "body", metatype: UpdateEmailSettingDto },
       ),
     ).resolves.toMatchObject({ provider: "SMTP", smtpPort: 2525 });
+
+    await expect(
+      pipe.transform(
+        { fromEmail: "hr@haihire.local" },
+        { type: "body", metatype: UpdateEmailSettingDto },
+      ),
+    ).resolves.toMatchObject({ fromEmail: "hr@haihire.local" });
   });
 });
 

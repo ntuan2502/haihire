@@ -528,17 +528,18 @@ describe("Vitest Integration: Tier 2 Boundary & Corner Cases", () => {
 
     // Nested withTenantRls(orgB) inside null-tenant transaction enforces orgB then resets to fail-closed
     await ctx.prisma.runWithTenantContext(null, () =>
-      runInTransaction(ctx.prisma, async () => {
-        const inner = await ctx.prisma.withTenantRls(orgB.id, (rlsTx) =>
-          rlsTx.candidate.findMany({
+      runInTransaction(ctx.prisma, async (outerTx) => {
+        const inner = await ctx.prisma.withTenantRls(orgB.id, (rlsTx) => {
+          expect(rlsTx).toBe(outerTx);
+          return rlsTx.candidate.findMany({
             where: emailFilter,
             select: { organizationId: true },
-          }),
-        );
+          });
+        });
         expect(inner).toHaveLength(1);
         expect(inner[0].organizationId).toBe(orgB.id);
 
-        const afterInner = await ctx.prisma.candidate.findMany({
+        const afterInner = await outerTx.candidate.findMany({
           where: emailFilter,
         });
         expect(afterInner).toHaveLength(0);

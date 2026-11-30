@@ -35,6 +35,14 @@ import { EventsService } from "../events/events.service";
 import { OrganizationsAuditLogService } from "../organizations/services/organizations-audit-log.service";
 import { PrismaService, runInTransaction } from "../prisma/prisma.service";
 
+const TRASH_ENTITY_TABLES: Record<TrashEntityType, string> = {
+  job: "job",
+  candidate: "candidate",
+  application: "application",
+  interview: "interview",
+  tracking_link: "tracking_link",
+};
+
 @Injectable()
 export class TrashService {
   constructor(
@@ -168,11 +176,60 @@ export class TrashService {
     const shouldFetch = (entity: TrashEntityType) =>
       allowedSet.has(entity) &&
       (activeFilter === "all" || activeFilter === entity);
-    const sliceSkip =
-      activeFilter === "all" ? undefined : (safePage - 1) * safeLimit;
-    const sliceTake =
-      activeFilter === "all" ? Math.min(1000, safePage * safeLimit) : safeLimit;
-    const sliceWindow = { skip: sliceSkip, take: sliceTake };
+
+    const hasQueryRaw =
+      typeof (this.prisma as { $queryRaw?: unknown }).$queryRaw === "function";
+    let sqlPagedIdsByType: Map<TrashEntityType, string[]> | null = null;
+    if (activeFilter === "all" && hasQueryRaw && allowedTypes.length > 0) {
+      const unionQueries = allowedTypes.map(
+        (entity) =>
+          Prisma.sql`SELECT ${entity} AS "entityType", "id", "deletedAt" FROM ${Prisma.raw(`"${TRASH_ENTITY_TABLES[entity]}"`)} WHERE "organizationId" = ${organizationId} AND "deletedAt" IS NOT NULL AND "deletedAt" >= ${cutoff}`,
+      );
+      const offset = (safePage - 1) * safeLimit;
+      const pageRefs = await this.prisma.$queryRaw<
+        Array<{ entityType: TrashEntityType; id: string }>
+      >(Prisma.sql`
+        SELECT "entityType", "id"
+        FROM (${Prisma.join(unionQueries, " UNION ALL ")}) AS combined
+        ORDER BY "deletedAt" DESC, "entityType" ASC, "id" DESC
+        LIMIT ${safeLimit}
+        OFFSET ${offset}
+      `);
+      sqlPagedIdsByType = new Map<TrashEntityType, string[]>();
+      for (const ref of pageRefs) {
+        const list = sqlPagedIdsByType.get(ref.entityType);
+        if (list) {
+          list.push(ref.id);
+        } else {
+          sqlPagedIdsByType.set(ref.entityType, [ref.id]);
+        }
+      }
+    }
+
+    const sliceWhere = (entity: TrashEntityType) =>
+      sqlPagedIdsByType
+        ? {
+            organizationId,
+            id: { in: sqlPagedIdsByType.get(entity) ?? [] },
+          }
+        : { ...countWhere, organizationId };
+    const sliceOrderBy = [
+      { deletedAt: "desc" as const },
+      { id: "desc" as const },
+    ];
+    const sliceSkip: number | undefined = sqlPagedIdsByType
+      ? undefined
+      : activeFilter === "all"
+        ? undefined
+        : (safePage - 1) * safeLimit;
+    const sliceTake: number | undefined = sqlPagedIdsByType
+      ? undefined
+      : activeFilter === "all"
+        ? safePage * safeLimit
+        : safeLimit;
+    const shouldQueryEntity = (entity: TrashEntityType) =>
+      shouldFetch(entity) &&
+      (!sqlPagedIdsByType || (sqlPagedIdsByType.get(entity)?.length ?? 0) > 0);
 
     const [
       jobCount,
@@ -209,11 +266,12 @@ export class TrashService {
             where: { ...countWhere, organizationId },
           })
         : Promise.resolve(0),
-      shouldFetch("job")
+      shouldQueryEntity("job")
         ? this.prisma.job.findMany({
-            where: { ...countWhere, organizationId },
-            orderBy: { deletedAt: "desc" },
-            ...sliceWindow,
+            where: sliceWhere("job"),
+            orderBy: sliceOrderBy,
+            skip: sliceSkip,
+            take: sliceTake,
             select: {
               id: true,
               title: true,
@@ -224,11 +282,12 @@ export class TrashService {
             },
           })
         : Promise.resolve([]),
-      shouldFetch("candidate")
+      shouldQueryEntity("candidate")
         ? this.prisma.candidate.findMany({
-            where: { ...countWhere, organizationId },
-            orderBy: { deletedAt: "desc" },
-            ...sliceWindow,
+            where: sliceWhere("candidate"),
+            orderBy: sliceOrderBy,
+            skip: sliceSkip,
+            take: sliceTake,
             select: {
               id: true,
               firstName: true,
@@ -240,11 +299,12 @@ export class TrashService {
             },
           })
         : Promise.resolve([]),
-      shouldFetch("application")
+      shouldQueryEntity("application")
         ? this.prisma.application.findMany({
-            where: { ...countWhere, organizationId },
-            orderBy: { deletedAt: "desc" },
-            ...sliceWindow,
+            where: sliceWhere("application"),
+            orderBy: sliceOrderBy,
+            skip: sliceSkip,
+            take: sliceTake,
             select: {
               id: true,
               stage: true,
@@ -268,11 +328,12 @@ export class TrashService {
             },
           })
         : Promise.resolve([]),
-      shouldFetch("interview")
+      shouldQueryEntity("interview")
         ? this.prisma.interview.findMany({
-            where: { ...countWhere, organizationId },
-            orderBy: { deletedAt: "desc" },
-            ...sliceWindow,
+            where: sliceWhere("interview"),
+            orderBy: sliceOrderBy,
+            skip: sliceSkip,
+            take: sliceTake,
             select: {
               id: true,
               type: true,
@@ -303,11 +364,12 @@ export class TrashService {
             },
           })
         : Promise.resolve([]),
-      shouldFetch("tracking_link")
+      shouldQueryEntity("tracking_link")
         ? this.prisma.trackingLink.findMany({
-            where: { ...countWhere, organizationId },
-            orderBy: { deletedAt: "desc" },
-            ...sliceWindow,
+            where: sliceWhere("tracking_link"),
+            orderBy: sliceOrderBy,
+            skip: sliceSkip,
+            take: sliceTake,
             select: {
               id: true,
               name: true,
@@ -587,13 +649,21 @@ export class TrashService {
       });
     }
 
-    allItems.sort(
-      (a, b) =>
-        new Date(b.deletedAt).getTime() - new Date(a.deletedAt).getTime(),
-    );
+    allItems.sort((a, b) => {
+      const timeDiff =
+        new Date(b.deletedAt).getTime() - new Date(a.deletedAt).getTime();
+      if (timeDiff !== 0) return timeDiff;
+      if (a.entityType !== b.entityType) {
+        return a.entityType < b.entityType ? -1 : 1;
+      }
+      if (b.id !== a.id) {
+        return b.id < a.id ? -1 : 1;
+      }
+      return 0;
+    });
 
     const pagedItems =
-      activeFilter === "all"
+      activeFilter === "all" && !sqlPagedIdsByType
         ? allItems.slice((safePage - 1) * safeLimit, safePage * safeLimit)
         : allItems;
     const total =
@@ -916,22 +986,43 @@ export class TrashService {
           const hasQueryRaw =
             typeof (tx as { $queryRaw?: unknown }).$queryRaw === "function";
           if (hasQueryRaw) {
-            await tx.$queryRaw(Prisma.sql`
-              SELECT "id"
-              FROM "job"
-              WHERE "id" = ${app.jobId}
-                AND "organizationId" = ${organizationId}
-                AND "deletedAt" IS NULL
-              FOR SHARE
-            `);
-            await tx.$queryRaw(Prisma.sql`
-              SELECT "id"
-              FROM "candidate"
-              WHERE "id" = ${app.candidateId}
-                AND "organizationId" = ${organizationId}
-                AND "deletedAt" IS NULL
-              FOR SHARE
-            `);
+            const lockedJobs = await tx.$queryRaw<Array<{ id: string }>>(
+              Prisma.sql`
+                SELECT "id"
+                FROM "job"
+                WHERE "id" = ${app.jobId}
+                  AND "organizationId" = ${organizationId}
+                  AND "deletedAt" IS NULL
+                FOR SHARE
+              `,
+            );
+            if (Array.isArray(lockedJobs) && lockedJobs.length === 0) {
+              throw new AppConflictException(
+                APP_ERROR_CODES.RESTORE_PARENT_DELETED,
+                "Parent job is still deleted. Please restore the job first.",
+                { parentType: "job", parentId: app.jobId },
+              );
+            }
+            const lockedCandidates = await tx.$queryRaw<Array<{ id: string }>>(
+              Prisma.sql`
+                SELECT "id"
+                FROM "candidate"
+                WHERE "id" = ${app.candidateId}
+                  AND "organizationId" = ${organizationId}
+                  AND "deletedAt" IS NULL
+                FOR SHARE
+              `,
+            );
+            if (
+              Array.isArray(lockedCandidates) &&
+              lockedCandidates.length === 0
+            ) {
+              throw new AppConflictException(
+                APP_ERROR_CODES.RESTORE_PARENT_DELETED,
+                "Parent candidate is still deleted. Please restore the candidate first.",
+                { parentType: "candidate", parentId: app.candidateId },
+              );
+            }
           }
 
           const [jobInTx, candidateInTx] = await Promise.all([
@@ -1139,30 +1230,60 @@ export class TrashService {
         formatCandidateDisplayName(candidate, nameOrder) || candidate.email;
       await runInTransaction(this.prisma, async (tx) => {
         if (typeof (tx as { $queryRaw?: unknown }).$queryRaw === "function") {
-          await tx.$queryRaw(Prisma.sql`
-            SELECT "id"
-            FROM "application"
-            WHERE "id" = ${interview.applicationId}
-              AND "organizationId" = ${organizationId}
-              AND "deletedAt" IS NULL
-            FOR SHARE
-          `);
-          await tx.$queryRaw(Prisma.sql`
-            SELECT "id"
-            FROM "job"
-            WHERE "id" = ${app.jobId}
-              AND "organizationId" = ${organizationId}
-              AND "deletedAt" IS NULL
-            FOR SHARE
-          `);
-          await tx.$queryRaw(Prisma.sql`
-            SELECT "id"
-            FROM "candidate"
-            WHERE "id" = ${app.candidateId}
-              AND "organizationId" = ${organizationId}
-              AND "deletedAt" IS NULL
-            FOR SHARE
-          `);
+          const lockedApps = await tx.$queryRaw<Array<{ id: string }>>(
+            Prisma.sql`
+              SELECT "id"
+              FROM "application"
+              WHERE "id" = ${interview.applicationId}
+                AND "organizationId" = ${organizationId}
+                AND "deletedAt" IS NULL
+              FOR SHARE
+            `,
+          );
+          if (Array.isArray(lockedApps) && lockedApps.length === 0) {
+            throw new AppConflictException(
+              APP_ERROR_CODES.RESTORE_PARENT_DELETED,
+              "Parent application is still deleted. Please restore the application first.",
+              { parentType: "application", parentId: interview.applicationId },
+            );
+          }
+          const lockedJobs = await tx.$queryRaw<Array<{ id: string }>>(
+            Prisma.sql`
+              SELECT "id"
+              FROM "job"
+              WHERE "id" = ${app.jobId}
+                AND "organizationId" = ${organizationId}
+                AND "deletedAt" IS NULL
+              FOR SHARE
+            `,
+          );
+          if (Array.isArray(lockedJobs) && lockedJobs.length === 0) {
+            throw new AppConflictException(
+              APP_ERROR_CODES.RESTORE_PARENT_DELETED,
+              "Parent job is still deleted. Please restore the job first.",
+              { parentType: "job", parentId: app.jobId },
+            );
+          }
+          const lockedCandidates = await tx.$queryRaw<Array<{ id: string }>>(
+            Prisma.sql`
+              SELECT "id"
+              FROM "candidate"
+              WHERE "id" = ${app.candidateId}
+                AND "organizationId" = ${organizationId}
+                AND "deletedAt" IS NULL
+              FOR SHARE
+            `,
+          );
+          if (
+            Array.isArray(lockedCandidates) &&
+            lockedCandidates.length === 0
+          ) {
+            throw new AppConflictException(
+              APP_ERROR_CODES.RESTORE_PARENT_DELETED,
+              "Parent candidate is still deleted. Please restore the candidate first.",
+              { parentType: "candidate", parentId: app.candidateId },
+            );
+          }
         }
 
         const [appInTx, jobInTx, candidateInTx] = await Promise.all([
@@ -1280,14 +1401,23 @@ export class TrashService {
       await runInTransaction(this.prisma, async (tx) => {
         if (link.jobId) {
           if (typeof (tx as { $queryRaw?: unknown }).$queryRaw === "function") {
-            await tx.$queryRaw(Prisma.sql`
-              SELECT "id"
-              FROM "job"
-              WHERE "id" = ${link.jobId}
-                AND "organizationId" = ${organizationId}
-                AND "deletedAt" IS NULL
-              FOR SHARE
-            `);
+            const lockedJobs = await tx.$queryRaw<Array<{ id: string }>>(
+              Prisma.sql`
+                SELECT "id"
+                FROM "job"
+                WHERE "id" = ${link.jobId}
+                  AND "organizationId" = ${organizationId}
+                  AND "deletedAt" IS NULL
+                FOR SHARE
+              `,
+            );
+            if (Array.isArray(lockedJobs) && lockedJobs.length === 0) {
+              throw new AppConflictException(
+                APP_ERROR_CODES.RESTORE_PARENT_DELETED,
+                "Parent job is still deleted. Please restore the job first.",
+                { parentType: "job", parentId: link.jobId },
+              );
+            }
           }
           const jobInTx = await tx.job.findFirst({
             where: { id: link.jobId, organizationId, deletedAt: null },

@@ -86,8 +86,15 @@ export class CandidatesCrudService {
   ) {}
 
   private assertValidTenantResumeUrl(resumeUrl: string, orgId: string): void {
-    assertValidTenantResumeKey(resumeUrl, orgId, (url) =>
-      this.minioService.extractObjectName(url),
+    assertValidTenantResumeKey(
+      resumeUrl,
+      orgId,
+      (url) => this.minioService.extractObjectName(url),
+      undefined,
+      undefined,
+      (
+        this.minioService as unknown as { getBucketName?: () => string }
+      ).getBucketName?.(),
     );
   }
 

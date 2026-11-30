@@ -11,8 +11,10 @@ import {
 } from "@haihire/shared";
 import {
   AppBadRequestException,
+  AppConflictException,
   AppNotFoundException,
 } from "../../common/app-exception";
+import { isPrismaUniqueConstraintError } from "../../common/prisma-error.util";
 import { PrismaService, runInTransaction } from "../../prisma/prisma.service";
 import { EmailSettingsService } from "./email-settings.service";
 import { CreateEmailTemplateDto } from "../dto/create-template.dto";
@@ -384,10 +386,44 @@ export class EmailTemplatesService {
       ) as unknown as Prisma.InputJsonValue;
     }
 
-    await this.prisma.emailTemplate.updateMany({
-      where: { id: current.id, organizationId: targetOrgId },
-      data: updateData,
-    });
+    if (
+      current.isSystem &&
+      dto.type !== undefined &&
+      dto.type !== current.type
+    ) {
+      const existingSystemForType = await this.prisma.emailTemplate.findFirst({
+        where: {
+          organizationId: targetOrgId,
+          type: dto.type,
+          isSystem: true,
+          id: { not: current.id },
+        },
+        select: { id: true },
+      });
+      if (existingSystemForType) {
+        throw new AppConflictException(
+          APP_ERROR_CODES.EMAIL_TEMPLATE_SYSTEM_PROTECTED,
+          `A system email template of type '${dto.type}' already exists for this organization.`,
+          { templateId: current.id, type: dto.type },
+        );
+      }
+    }
+
+    try {
+      await this.prisma.emailTemplate.updateMany({
+        where: { id: current.id, organizationId: targetOrgId },
+        data: updateData,
+      });
+    } catch (error: unknown) {
+      if (isPrismaUniqueConstraintError(error)) {
+        throw new AppConflictException(
+          APP_ERROR_CODES.EMAIL_TEMPLATE_SYSTEM_PROTECTED,
+          `A system email template of type '${dto.type ?? current.type}' already exists for this organization.`,
+          { templateId: current.id, type: dto.type ?? current.type },
+        );
+      }
+      throw error;
+    }
 
     const templateChanges = computeAuditDiff(
       current as unknown as Record<string, unknown>,

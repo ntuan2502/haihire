@@ -1,7 +1,6 @@
 import "reflect-metadata";
 import {
   BadRequestException,
-  ParseEnumPipe,
   ParseUUIDPipe,
   type PipeTransform,
 } from "@nestjs/common";
@@ -57,24 +56,31 @@ describe("AiSettingsController route parameter validation (L-04)", () => {
     }
   });
 
-  it("enforces ParseEnumPipe(AiFeatureKey) on testFeatureRoute :feature param", async () => {
+  it("validates testFeatureRoute :feature param for AiFeatureKey and GLOBAL_DEFAULT", () => {
     const pipes = getParamPipes("testFeatureRoute", "feature");
-    const enumPipe = pipes.find((p) => p instanceof ParseEnumPipe);
-    expect(enumPipe).toBeDefined();
-    await expect(
-      enumPipe!.transform("INVALID_FEATURE", {
+    const dtoPipe = pipes[0];
+    expect(dtoPipe).toBeDefined();
+    expect(() =>
+      dtoPipe!.transform("INVALID_FEATURE", {
         type: "param",
         metatype: String,
         data: "feature",
       }),
-    ).rejects.toThrow(BadRequestException);
-    await expect(
-      enumPipe!.transform(AiFeatureKey.APPLICATION_SCORING, {
+    ).toThrow(BadRequestException);
+    expect(
+      dtoPipe!.transform(AiFeatureKey.APPLICATION_SCORING, {
         type: "param",
         metatype: String,
         data: "feature",
       }),
-    ).resolves.toBe(AiFeatureKey.APPLICATION_SCORING);
+    ).toBe(AiFeatureKey.APPLICATION_SCORING);
+    expect(
+      dtoPipe!.transform("GLOBAL_DEFAULT", {
+        type: "param",
+        metatype: String,
+        data: "feature",
+      }),
+    ).toBe("GLOBAL_DEFAULT");
   });
 });
 

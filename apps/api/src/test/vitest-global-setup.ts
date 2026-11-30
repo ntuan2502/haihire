@@ -14,21 +14,60 @@ const __dirname = path.dirname(__filename);
 const API_ROOT = path.resolve(__dirname, "..", "..");
 const require = createRequire(import.meta.url);
 
+const OPTIONS_WITH_VALUES = new Set([
+  "-r",
+  "--reporter",
+  "-c",
+  "--config",
+  "--root",
+  "--dir",
+  "-m",
+  "--mode",
+  "--environment",
+  "--pool",
+  "-t",
+  "--testNamePattern",
+  "--project",
+  "-o",
+  "--outputFile",
+  "--bail",
+  "--maxWorkers",
+  "--minWorkers",
+  "--teardownTimeout",
+  "--testTimeout",
+  "--hookTimeout",
+]);
+
 function isTargetedUnitOnlyInvocation(): boolean {
   if (process.env.CI === "true") return false;
-  const targets = process.argv
-    .slice(2)
-    .filter(
-      (arg) => arg && !arg.startsWith("-") && arg !== "run" && arg !== "vitest",
-    );
+  if (process.env.VITEST_SKIP_DB_BOOTSTRAP === "true") return true;
+
+  const args = process.argv.slice(2);
+  const targets: string[] = [];
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (!arg || arg === "vitest" || arg === "run") continue;
+    if (arg.startsWith("-")) {
+      if (!arg.includes("=") && OPTIONS_WITH_VALUES.has(arg)) {
+        i += 1;
+      }
+      continue;
+    }
+    targets.push(arg);
+  }
+
   if (targets.length === 0) return false;
-  return targets.every(
-    (target) =>
-      !target.includes("integration") &&
-      !target.includes(".e2e-spec") &&
-      !target.includes("test/e2e") &&
-      !target.includes("test\\e2e"),
-  );
+  return targets.every((target) => {
+    const normalized = target.replace(/\\/g, "/");
+    return (
+      /\.(spec|test)\.[cm]?tsx?$/.test(normalized) &&
+      !normalized.includes("/integration/") &&
+      !normalized.includes("tier1-") &&
+      !normalized.includes("tier2-") &&
+      !normalized.includes(".e2e-spec") &&
+      !normalized.includes("test/e2e")
+    );
+  });
 }
 
 export default async function globalSetup() {

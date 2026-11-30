@@ -29,9 +29,9 @@ import { DtoPipe } from "../common/dto-validation.pipe";
 import {
   optionalDocumentDispositionQuery,
   optionalDocumentUrlQuery,
+  optionalNonBlankDocumentUrlQuery,
+  optionalNonBlankQueryString,
   optionalQueryString,
-  requiredDocumentNameQuery,
-  requiredDocumentUrlQuery,
 } from "../common/query-schemas";
 import { ActiveTenantGuard } from "../common/guards/active-tenant.guard";
 import { TenantGuard } from "../common/guards/tenant.guard";
@@ -179,8 +179,9 @@ export class CandidatesController {
   @RequirePermission("candidate:document_download")
   async downloadDocument(
     @Param("id", new ParseUUIDPipe()) id: string,
-    @Query("url", DtoPipe(requiredDocumentUrlQuery)) targetUrl: string,
-    @Query("name", DtoPipe(requiredDocumentNameQuery)) targetName: string,
+    @Query("url", DtoPipe(optionalDocumentUrlQuery))
+    targetUrl: string | undefined,
+    @Query("name", DtoPipe(optionalQueryString)) targetName: string | undefined,
     @Res() res: Response,
     @Request()
     req: {
@@ -237,8 +238,9 @@ export class CandidatesController {
   @RequirePermission("candidate:document_delete")
   deleteDocument(
     @Param("id", new ParseUUIDPipe()) id: string,
-    @Query("documentId", DtoPipe(optionalQueryString)) documentId?: string,
-    @Query("url", DtoPipe(optionalDocumentUrlQuery)) url?: string,
+    @Query("documentId", DtoPipe(optionalNonBlankQueryString))
+    documentId?: string,
+    @Query("url", DtoPipe(optionalNonBlankDocumentUrlQuery)) url?: string,
     @Request() req?: { user?: { organizationId?: string | null } },
   ) {
     return this.candidatesService.deleteDocument(

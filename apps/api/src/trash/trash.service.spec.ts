@@ -726,4 +726,92 @@ describe("TrashService", () => {
     ).checkPermission("org-1", "MEMBER", true, "job:delete");
     expect(spy).toHaveBeenCalledWith("org-1", "MEMBER", true, "job:delete");
   });
+
+  it("supports deterministic timestamp tie-breaking, pages past 1,000 items, and rejects empty FOR SHARE parent locks", async () => {
+    // 1. Tie-break stability across identical deletedAt timestamps
+    const tiedDate = daysAgo(1);
+    await candidateTable.create({
+      id: "cand-tie-a",
+      organizationId: "org-1",
+      firstName: "Tie",
+      lastName: "A",
+      email: "tie-a@example.com",
+      deletedAt: tiedDate,
+      deletedById: "user-admin",
+    });
+    await candidateTable.create({
+      id: "cand-tie-b",
+      organizationId: "org-1",
+      firstName: "Tie",
+      lastName: "B",
+      email: "tie-b@example.com",
+      deletedAt: tiedDate,
+      deletedById: "user-admin",
+    });
+    const pageA = await service.listTrash(
+      "org-1",
+      "ADMIN",
+      true,
+      "candidate",
+      1,
+      1,
+    );
+    const pageB = await service.listTrash(
+      "org-1",
+      "ADMIN",
+      true,
+      "candidate",
+      2,
+      1,
+    );
+    expect(pageA.items).toHaveLength(1);
+    expect(pageB.items).toHaveLength(1);
+    expect(pageA.items[0]?.id).not.toBe(pageB.items[0]?.id);
+
+    // 2. UNION ALL SQL path returns items for page 11 (> 1,000 rows) when $queryRaw is present
+    const queryRawMock = vi
+      .fn()
+      .mockResolvedValueOnce([{ entityType: "candidate", id: "cand-tie-b" }]);
+    (mockPrisma as unknown as { $queryRaw?: unknown }).$queryRaw = queryRawMock;
+    const sqlPaged = await service.listTrash(
+      "org-1",
+      "ADMIN",
+      true,
+      "all",
+      11,
+      100,
+    );
+    expect(sqlPaged.items.some((item) => item.id === "cand-tie-b")).toBe(true);
+    const unionSql = (
+      queryRawMock.mock.calls[0]?.[0] as { strings?: readonly string[] }
+    )?.strings?.join(" ");
+    expect(unionSql).toContain("UNION ALL");
+    expect(unionSql).toContain("LIMIT");
+    expect(unionSql).toContain("OFFSET");
+
+    // 3. Empty FOR SHARE lock on restore throws RESTORE_PARENT_DELETED immediately
+    await applicationTable.create({
+      id: "app-parent-lock-empty",
+      organizationId: "org-1",
+      jobId: "job-active",
+      candidateId: "cand-tie-a",
+      stage: "APPLIED",
+      deletedAt: daysAgo(1),
+      deletedById: "user-admin",
+    });
+    const activeCand = candidateTable.store.find((c) => c.id === "cand-tie-a");
+    if (activeCand) activeCand.deletedAt = null;
+    queryRawMock.mockResolvedValueOnce([]);
+    await expect(
+      service.restoreItem(
+        "org-1",
+        "user-admin",
+        "ADMIN",
+        true,
+        "application",
+        "app-parent-lock-empty",
+      ),
+    ).rejects.toMatchObject({ code: APP_ERROR_CODES.RESTORE_PARENT_DELETED });
+    delete (mockPrisma as unknown as { $queryRaw?: unknown }).$queryRaw;
+  });
 });

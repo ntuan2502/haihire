@@ -1053,9 +1053,27 @@ describe("OrganizationsCoreService", () => {
     });
 
     it("executes deleteMyOrg platform audit log inside atomic transaction with tx client (M-07)", async () => {
+      let deletedInTx = false;
       const mockAuditLog = {
         logOrg: vi.fn().mockResolvedValue(undefined),
-        logPlatform: vi.fn().mockRejectedValueOnce(new Error("audit down")),
+        logPlatform: vi.fn(
+          async (
+            orgId: string,
+            _actorId: string | null,
+            _action: string,
+            _resource: string,
+            _metadata: unknown,
+            txClient?: typeof mockPrisma,
+          ) => {
+            const orgInTx = await (
+              txClient ?? mockPrisma
+            ).organization.findFirst({
+              where: { id: orgId },
+            });
+            deletedInTx = orgInTx?.deletedAt != null;
+            throw new Error("audit down");
+          },
+        ),
       };
       const mockEvents = { emit: vi.fn() };
       const coreSvc = new OrganizationsCoreService(
@@ -1067,6 +1085,11 @@ describe("OrganizationsCoreService", () => {
       await expect(coreSvc.deleteMyOrg("user-owner", "org-1")).rejects.toThrow(
         "audit down",
       );
+      expect(deletedInTx).toBe(true);
+      const orgAfterRollback = await mockPrisma.organization.findFirst({
+        where: { id: "org-1" },
+      });
+      expect(orgAfterRollback?.deletedAt ?? null).toBeNull();
       expect(mockAuditLog.logPlatform).toHaveBeenCalledWith(
         "org-1",
         "user-owner",

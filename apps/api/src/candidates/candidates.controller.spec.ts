@@ -1,15 +1,17 @@
+import "reflect-metadata";
+import { ROUTE_ARGS_METADATA } from "@nestjs/common/constants";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { CandidatesController } from "./candidates.controller";
 import { CandidatesService } from "./candidates.service";
 import { RolesGuard } from "../auth/roles.guard";
 import { Reflector } from "@nestjs/core";
+import { BadRequestException, type ExecutionContext } from "@nestjs/common";
+import type { Response } from "express";
 import {
   AppForbiddenException,
   AppUnauthorizedException,
 } from "../common/app-exception";
 import { Role } from "@haihire/shared";
-import type { ExecutionContext } from "@nestjs/common";
-import type { Response } from "express";
 
 describe("CandidatesController", () => {
   let controller: CandidatesController;
@@ -31,6 +33,7 @@ describe("CandidatesController", () => {
     checkDuplicates: vi.fn(),
     uploadDocument: vi.fn(),
     prepareDocumentDownload: vi.fn(),
+    deleteDocument: vi.fn(),
     findNotes: vi.fn(),
     createNote: vi.fn(),
     updateNote: vi.fn(),
@@ -242,6 +245,83 @@ describe("CandidatesController", () => {
         "application/pdf",
       );
       expect(mockStream.pipe).toHaveBeenCalledWith(mockRes);
+    });
+
+    it("Case 5: allows omitted url/name defaults on downloadDocument and rejects blank delete selectors", async () => {
+      const downloadMeta = Reflect.getMetadata(
+        ROUTE_ARGS_METADATA,
+        CandidatesController,
+        "downloadDocument",
+      ) as Record<
+        string,
+        {
+          data?: string;
+          pipes?: Array<{ transform: (v: unknown, m: unknown) => unknown }>;
+        }
+      >;
+      const dlUrlPipe = Object.values(downloadMeta).find(
+        (m) => m.data === "url",
+      )?.pipes?.[0];
+      const dlNamePipe = Object.values(downloadMeta).find(
+        (m) => m.data === "name",
+      )?.pipes?.[0];
+      expect(
+        dlUrlPipe?.transform(undefined, { type: "query" }),
+      ).toBeUndefined();
+      expect(
+        dlNamePipe?.transform(undefined, { type: "query" }),
+      ).toBeUndefined();
+
+      mockService.prepareDocumentDownload.mockResolvedValue({
+        asciiFallback: "primary.pdf",
+        encodedFileName: "primary.pdf",
+        mimeType: "application/pdf",
+        stream: mockStream,
+      });
+      await controller.downloadDocument(
+        "cand-1",
+        undefined,
+        undefined,
+        mockRes,
+        recruiterReq,
+      );
+      expect(mockService.prepareDocumentDownload).toHaveBeenCalledWith(
+        "cand-1",
+        undefined,
+        undefined,
+        "org-1",
+        recruiterReq.user,
+      );
+
+      const deleteMeta = Reflect.getMetadata(
+        ROUTE_ARGS_METADATA,
+        CandidatesController,
+        "deleteDocument",
+      ) as Record<
+        string,
+        {
+          data?: string;
+          pipes?: Array<{ transform: (v: unknown, m: unknown) => unknown }>;
+        }
+      >;
+      const delDocIdPipe = Object.values(deleteMeta).find(
+        (m) => m.data === "documentId",
+      )?.pipes?.[0];
+      const delUrlPipe = Object.values(deleteMeta).find((m) => m.data === "url")
+        ?.pipes?.[0];
+
+      expect(
+        delDocIdPipe?.transform(undefined, { type: "query" }),
+      ).toBeUndefined();
+      expect(
+        delUrlPipe?.transform(undefined, { type: "query" }),
+      ).toBeUndefined();
+      expect(() => delDocIdPipe?.transform("   ", { type: "query" })).toThrow(
+        BadRequestException,
+      );
+      expect(() => delUrlPipe?.transform(" ", { type: "query" })).toThrow(
+        BadRequestException,
+      );
     });
   });
 

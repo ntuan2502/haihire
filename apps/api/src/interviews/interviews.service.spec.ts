@@ -740,5 +740,76 @@ describe("InterviewsService", () => {
         }),
       );
     });
+
+    it("locks INTERVIEW stage with FOR SHARE, clears stageId when missing, and aborts update when application lock is empty", async () => {
+      const prismaAny = mockPrismaService as {
+        application: {
+          findFirst: (
+            args: unknown,
+          ) => Promise<{ stage: string; stageId?: string | null } | null>;
+          update: (args: unknown) => Promise<unknown>;
+        };
+        outboxEvent?: { create: ReturnType<typeof vi.fn> };
+        $queryRaw?: ReturnType<typeof vi.fn>;
+      };
+      await prismaAny.application.update({
+        where: { id: "app-1" },
+        data: { stage: "APPLIED", stageId: "old-applied-stage" },
+      });
+      const outboxCreate = vi.fn().mockResolvedValue({ id: "outbox-1" });
+      prismaAny.outboxEvent = { create: outboxCreate };
+
+      // Return locked candidate/app/job rows and empty INTERVIEW stage row
+      prismaAny.$queryRaw = vi.fn(
+        async (sqlObj: { strings?: readonly string[] }) => {
+          const sql = sqlObj?.strings?.join(" ") ?? "";
+          if (sql.includes('"pipeline_stage"')) {
+            return [];
+          }
+          return [{ id: "row-locked" }];
+        },
+      );
+
+      const scheduled = await service.create(
+        {
+          applicationId: "app-1",
+          scheduledAt: "2026-10-10T09:00:00Z",
+          type: "TECHNICAL",
+          interviewer: "Lead Eng",
+        },
+        "org-1",
+      );
+
+      expect(prismaAny.$queryRaw).toHaveBeenCalledWith(
+        expect.objectContaining({
+          strings: expect.arrayContaining([
+            expect.stringContaining("pipeline_stage"),
+          ]),
+        }),
+      );
+      const updatedApp = await prismaAny.application.findFirst({
+        where: { id: "app-1" },
+      });
+      expect(updatedApp?.stage).toBe("INTERVIEW");
+      expect(updatedApp?.stageId).toBeNull();
+      expect(outboxCreate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            payload: expect.objectContaining({
+              nextStage: "INTERVIEW",
+              stageId: null,
+            }),
+          }),
+        }),
+      );
+
+      // update() must throw INTERVIEW_NOT_FOUND without updating when application FOR SHARE lock returns []
+      prismaAny.$queryRaw = vi.fn().mockResolvedValueOnce([]);
+      await expect(
+        service.update(scheduled.id, { notes: "Should abort" }, "org-1"),
+      ).rejects.toMatchObject({ code: APP_ERROR_CODES.INTERVIEW_NOT_FOUND });
+
+      delete prismaAny.$queryRaw;
+    });
   });
 });

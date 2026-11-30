@@ -230,6 +230,39 @@ describe("PrismaService transaction context", () => {
     ).rejects.toThrow("Cannot enforce PostgreSQL RLS");
   });
 
+  it("restores null outer tenant scope when a nested withTenantRls callback throws a caught application error", async () => {
+    const executeRaw = vi.fn().mockResolvedValue(0);
+    const executeRawUnsafe = vi.fn().mockResolvedValue(0);
+    const txWithRaw = {
+      $executeRaw: executeRaw,
+      $executeRawUnsafe: executeRawUnsafe,
+    } as unknown as PrismaService;
+
+    const txSpy = vi.spyOn(prisma, "$transaction");
+    txSpy.mockImplementationOnce((async (
+      callback: (tx: PrismaService) => Promise<unknown>,
+    ) => callback(txWithRaw)) as unknown as PrismaService["$transaction"]);
+
+    await prisma.runWithTenantContext(null, () =>
+      prisma.transaction(async () => {
+        await expect(
+          prisma.withTenantRls("org-a", async () => {
+            throw new Error("recoverable domain error");
+          }),
+        ).rejects.toThrow("recoverable domain error");
+
+        // Outer null-tenant scope must be restored so switching to org-b succeeds
+        await prisma.withTenantRls("org-b", async (innerTx) => {
+          expect(innerTx).toBe(txWithRaw);
+        });
+      }),
+    );
+
+    expect(executeRaw).toHaveBeenCalledWith(expect.anything(), "org-a", "off");
+    expect(executeRaw).toHaveBeenCalledWith(expect.anything(), "org-b", "off");
+    expect(executeRaw).toHaveBeenLastCalledWith(expect.anything(), "", "off");
+  });
+
   it("configures statement/idle-in-transaction timeouts and logs idle pool error events (M-08)", () => {
     const internal = prisma as unknown as {
       pool: Pool;

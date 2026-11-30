@@ -625,100 +625,9 @@ export class ApplicationsSagaService {
       };
 
       let uploadedFileInMinio = false;
-
-      if (file) {
-        validateUploadedFile(file);
-        uploadResult = await this.minioService.uploadFile(
-          file,
-          "resumes",
-          job.organizationId,
-        );
-        uploadResult.originalName = sanitizeFilename(
-          fixUtf8String(file.originalname || "resume.pdf"),
-        );
-        uploadedFileInMinio = true;
-      } else if (rawResumeUrl) {
-        if (job.organizationId) {
-          assertValidTenantResumeKey(rawResumeUrl, job.organizationId, (url) =>
-            this.minioService.extractObjectName(url),
-          );
-        }
-        uploadResult = {
-          url: rawResumeUrl,
-          originalName: rawResumeFileName || "Candidate Resume",
-          size: 0,
-          mimeType: "application/pdf",
-        };
-      }
-
-      // Upload per-question PDF attachments to MinIO in the same SAGA upload phase
       const uploadedScreeningObjects: string[] = [];
-      const uploadedScreeningAnswers = new Map<string, ScreeningFileAnswer>();
-      for (const q of formConfig.screeningQuestions) {
-        if (q.type !== "file_upload") continue;
-        const qFile = screeningFiles?.get(q.id);
-        if (!qFile) continue;
-        validateUploadedFile(qFile);
-        const uploadedScreening = await this.minioService.uploadFile(
-          qFile,
-          "screening-files",
-          job.organizationId,
-        );
-        const cleanName = sanitizeFilename(
-          fixUtf8String(qFile.originalname || "attachment.pdf"),
-        );
-        const objKey =
-          uploadedScreening.fileName ||
-          this.minioService.extractObjectName(uploadedScreening.url);
-        if (objKey) {
-          uploadedScreeningObjects.push(objKey);
-        }
-        uploadedScreeningAnswers.set(q.id, {
-          url: uploadedScreening.url,
-          fileName: cleanName,
-          mimeType: uploadedScreening.mimeType || "application/pdf",
-          size: uploadedScreening.size ?? qFile.size ?? 0,
-        });
-      }
+      let dbCommitted = false;
 
-      const screeningAnswersSnapshot: ScreeningAnswerItem[] | null =
-        formConfig.screeningQuestions.length > 0
-          ? formConfig.screeningQuestions.map((q) => {
-              if (q.type === "file_upload") {
-                return {
-                  questionId: q.id,
-                  questionText: q.text,
-                  questionType: q.type,
-                  answer: uploadedScreeningAnswers.get(q.id) ?? null,
-                };
-              }
-              const rawVal = parsedAnswersMap.get(q.id);
-              let cleanVal: ScreeningAnswerValue = null;
-              if (q.type === "number") {
-                if (typeof rawVal === "number" && Number.isFinite(rawVal)) {
-                  cleanVal = rawVal;
-                } else if (typeof rawVal === "string" && rawVal.trim()) {
-                  const parsedNum = Number(rawVal.trim());
-                  cleanVal = Number.isFinite(parsedNum) ? parsedNum : null;
-                }
-              } else if (typeof rawVal === "string") {
-                cleanVal = rawVal.trim() || null;
-              } else if (typeof rawVal === "boolean") {
-                cleanVal = rawVal;
-              } else if (Array.isArray(rawVal)) {
-                const items = rawVal.map((x) => x.trim()).filter(Boolean);
-                cleanVal = items.length > 0 ? items : null;
-              }
-              return {
-                questionId: q.id,
-                questionText: q.text,
-                questionType: q.type,
-                answer: cleanVal,
-              };
-            })
-          : null;
-
-      // SAGA Step 2 & 3: Database writes inside atomic transaction with compensating action on failure
       let created!: {
         id: string;
         sourceChannel?: string | null;
@@ -740,427 +649,547 @@ export class ApplicationsSagaService {
       let utmTerm: string | null = baseUtmTerm;
       let utmContent: string | null = baseUtmContent;
 
-      for (let attempt = 0; attempt < 2; attempt++) {
-        trackingLinkId = null;
-        sourceChannel = SourcingChannel.DIRECT;
-        sourceDetails = null;
-        referrerDomain = null;
-        utmSource = baseUtmSource;
-        utmMedium = baseUtmMedium;
-        utmCampaign = baseUtmCampaign;
-        utmTerm = baseUtmTerm;
-        utmContent = baseUtmContent;
-
-        try {
-          created = await runInTransaction(this.prisma, async (tx) => {
-            const orgId = job.organizationId;
-            if (!orgId) {
-              throw new AppBadRequestException(
-                APP_ERROR_CODES.JOB_INVALID_ORGANIZATION,
-                "Target job does not belong to a valid organization.",
-              );
-            }
-
-            if (
-              typeof (tx as { $queryRaw?: unknown }).$queryRaw === "function"
-            ) {
-              await tx.$queryRaw`SELECT "id" FROM "job" WHERE "id" = ${dto.jobId} AND "deletedAt" IS NULL FOR SHARE`;
-              await tx.$queryRaw`SELECT "id" FROM "organization" WHERE "id" = ${orgId} AND "deletedAt" IS NULL FOR SHARE`;
-            }
-
-            const [freshJob, freshOrg] = await Promise.all([
-              tx.job.findFirst({
-                where: {
-                  id: dto.jobId,
-                  organizationId: orgId,
-                  deletedAt: null,
-                },
-                select: {
-                  id: true,
-                  status: true,
-                  applicationDeadline: true,
-                },
-              }),
-              tx.organization.findFirst({
-                where: { id: orgId, deletedAt: null },
-                select: { id: true },
-              }),
-            ]);
-
-            if (!freshJob || !freshOrg) {
-              throw new AppNotFoundException(
-                APP_ERROR_CODES.JOB_NOT_FOUND,
-                `Job with ID ${dto.jobId} not found`,
-              );
-            }
-            if (freshJob.status !== "PUBLISHED") {
-              throw new AppBadRequestException(
-                APP_ERROR_CODES.JOB_NOT_ACCEPTING_APPLICATIONS,
-                "This job is not currently accepting applications.",
-              );
-            }
-            if (isJobApplicationDeadlinePassed(freshJob.applicationDeadline)) {
-              throw new AppBadRequestException(
-                APP_ERROR_CODES.JOB_NOT_ACCEPTING_APPLICATIONS,
-                "The application deadline for this job has passed.",
-              );
-            }
-
-            // 2. Resolve or create Candidate
-            const candidateEmail = (
-              (dto as unknown as { email?: string }).email || dto.candidateEmail
-            )
-              ?.trim()
-              .toLowerCase();
-            const candidatePhone =
+      try {
+        if (file) {
+          validateUploadedFile(file);
+          uploadResult = await this.minioService.uploadFile(
+            file,
+            "resumes",
+            job.organizationId,
+          );
+          uploadResult.originalName = sanitizeFilename(
+            fixUtf8String(file.originalname || "resume.pdf"),
+          );
+          uploadedFileInMinio = true;
+        } else if (rawResumeUrl) {
+          if (job.organizationId) {
+            assertValidTenantResumeKey(
+              rawResumeUrl,
+              job.organizationId,
+              (url) => this.minioService.extractObjectName(url),
+              undefined,
+              undefined,
               (
-                (dto as unknown as { phone?: string }).phone ||
-                dto.candidatePhone
-              )?.trim() || null;
-            const trackingToken =
-              (
-                (dto as unknown as { trackingToken?: string }).trackingToken ||
-                dto.ref
-              )?.trim() || null;
+                this.minioService as unknown as { getBucketName?: () => string }
+              ).getBucketName?.(),
+            );
+          }
+          uploadResult = {
+            url: rawResumeUrl,
+            originalName: rawResumeFileName || "Candidate Resume",
+            size: 0,
+            mimeType: "application/pdf",
+          };
+        }
 
-            // Strip caller-supplied admin fields if caller is anonymous / public apply
-            let candidateId = isAnonymousPublicApply
-              ? undefined
-              : dto.candidateId;
-            const nameOrder = await resolveOrgNameDisplayOrder(tx, orgId);
-            let applicantName = "";
+        // Upload per-question PDF attachments to MinIO in the same SAGA upload phase
+        const uploadedScreeningAnswers = new Map<string, ScreeningFileAnswer>();
+        for (const q of formConfig.screeningQuestions) {
+          if (q.type !== "file_upload") continue;
+          const qFile = screeningFiles?.get(q.id);
+          if (!qFile) continue;
+          validateUploadedFile(qFile);
+          const uploadedScreening = await this.minioService.uploadFile(
+            qFile,
+            "screening-files",
+            job.organizationId,
+          );
+          const cleanName = sanitizeFilename(
+            fixUtf8String(qFile.originalname || "attachment.pdf"),
+          );
+          const objKey =
+            uploadedScreening.fileName ||
+            this.minioService.extractObjectName(uploadedScreening.url);
+          if (objKey) {
+            uploadedScreeningObjects.push(objKey);
+          }
+          uploadedScreeningAnswers.set(q.id, {
+            url: uploadedScreening.url,
+            fileName: cleanName,
+            mimeType: uploadedScreening.mimeType || "application/pdf",
+            size: uploadedScreening.size ?? qFile.size ?? 0,
+          });
+        }
 
-            if (!candidateId) {
-              const firstName = normalizeNameInput(dto.firstName);
-              const lastName = normalizeNameInput(dto.lastName);
-              if (!candidateEmail || !firstName || !lastName) {
+        const screeningAnswersSnapshot: ScreeningAnswerItem[] | null =
+          formConfig.screeningQuestions.length > 0
+            ? formConfig.screeningQuestions.map((q) => {
+                if (q.type === "file_upload") {
+                  return {
+                    questionId: q.id,
+                    questionText: q.text,
+                    questionType: q.type,
+                    answer: uploadedScreeningAnswers.get(q.id) ?? null,
+                  };
+                }
+                const rawVal = parsedAnswersMap.get(q.id);
+                let cleanVal: ScreeningAnswerValue = null;
+                if (q.type === "number") {
+                  if (typeof rawVal === "number" && Number.isFinite(rawVal)) {
+                    cleanVal = rawVal;
+                  } else if (typeof rawVal === "string" && rawVal.trim()) {
+                    const parsedNum = Number(rawVal.trim());
+                    cleanVal = Number.isFinite(parsedNum) ? parsedNum : null;
+                  }
+                } else if (typeof rawVal === "string") {
+                  cleanVal = rawVal.trim() || null;
+                } else if (typeof rawVal === "boolean") {
+                  cleanVal = rawVal;
+                } else if (Array.isArray(rawVal)) {
+                  const items = rawVal.map((x) => x.trim()).filter(Boolean);
+                  cleanVal = items.length > 0 ? items : null;
+                }
+                return {
+                  questionId: q.id,
+                  questionText: q.text,
+                  questionType: q.type,
+                  answer: cleanVal,
+                };
+              })
+            : null;
+
+        // SAGA Step 2 & 3: Database writes inside atomic transaction with compensating action on failure
+        for (let attempt = 0; attempt < 2; attempt++) {
+          trackingLinkId = null;
+          sourceChannel = SourcingChannel.DIRECT;
+          sourceDetails = null;
+          referrerDomain = null;
+          utmSource = baseUtmSource;
+          utmMedium = baseUtmMedium;
+          utmCampaign = baseUtmCampaign;
+          utmTerm = baseUtmTerm;
+          utmContent = baseUtmContent;
+
+          try {
+            created = await runInTransaction(this.prisma, async (tx) => {
+              const orgId = job.organizationId;
+              if (!orgId) {
                 throw new AppBadRequestException(
-                  APP_ERROR_CODES.CANDIDATE_INFO_REQUIRED,
-                  "Either candidateId or both firstName/lastName and candidateEmail are required.",
+                  APP_ERROR_CODES.JOB_INVALID_ORGANIZATION,
+                  "Target job does not belong to a valid organization.",
                 );
               }
 
-              const displayName =
-                (dto as CreateApplicationDto).displayName?.trim() || null;
-              applicantName = formatCandidateDisplayName(
-                { firstName, lastName, displayName },
-                nameOrder,
-              );
+              if (
+                typeof (tx as { $queryRaw?: unknown }).$queryRaw === "function"
+              ) {
+                await tx.$queryRaw`SELECT "id" FROM "job" WHERE "id" = ${dto.jobId} AND "deletedAt" IS NULL FOR SHARE`;
+                await tx.$queryRaw`SELECT "id" FROM "organization" WHERE "id" = ${orgId} AND "deletedAt" IS NULL FOR SHARE`;
+              }
 
-              const existingCandidate = await tx.candidate.findFirst({
-                where: {
-                  organizationId: orgId,
-                  email: candidateEmail,
-                  deletedAt: null,
-                },
-                select: {
-                  id: true,
-                  firstName: true,
-                  lastName: true,
-                  displayName: true,
-                  phone: true,
-                },
-              });
+              const [freshJob, freshOrg] = await Promise.all([
+                tx.job.findFirst({
+                  where: {
+                    id: dto.jobId,
+                    organizationId: orgId,
+                    deletedAt: null,
+                  },
+                  select: {
+                    id: true,
+                    status: true,
+                    applicationDeadline: true,
+                  },
+                }),
+                tx.organization.findFirst({
+                  where: { id: orgId, deletedAt: null },
+                  select: { id: true },
+                }),
+              ]);
 
-              if (existingCandidate) {
-                candidateId = existingCandidate.id;
+              if (!freshJob || !freshOrg) {
+                throw new AppNotFoundException(
+                  APP_ERROR_CODES.JOB_NOT_FOUND,
+                  `Job with ID ${dto.jobId} not found`,
+                );
+              }
+              if (freshJob.status !== "PUBLISHED") {
+                throw new AppBadRequestException(
+                  APP_ERROR_CODES.JOB_NOT_ACCEPTING_APPLICATIONS,
+                  "This job is not currently accepting applications.",
+                );
+              }
+              if (
+                isJobApplicationDeadlinePassed(freshJob.applicationDeadline)
+              ) {
+                throw new AppBadRequestException(
+                  APP_ERROR_CODES.JOB_NOT_ACCEPTING_APPLICATIONS,
+                  "The application deadline for this job has passed.",
+                );
+              }
+
+              // 2. Resolve or create Candidate
+              const candidateEmail = (
+                (dto as unknown as { email?: string }).email ||
+                dto.candidateEmail
+              )
+                ?.trim()
+                .toLowerCase();
+              const candidatePhone =
+                (
+                  (dto as unknown as { phone?: string }).phone ||
+                  dto.candidatePhone
+                )?.trim() || null;
+              const trackingToken =
+                (
+                  (dto as unknown as { trackingToken?: string })
+                    .trackingToken || dto.ref
+                )?.trim() || null;
+
+              // Strip caller-supplied admin fields if caller is anonymous / public apply
+              let candidateId = isAnonymousPublicApply
+                ? undefined
+                : dto.candidateId;
+              const nameOrder = await resolveOrgNameDisplayOrder(tx, orgId);
+              let applicantName = "";
+
+              if (!candidateId) {
+                const firstName = normalizeNameInput(dto.firstName);
+                const lastName = normalizeNameInput(dto.lastName);
+                if (!candidateEmail || !firstName || !lastName) {
+                  throw new AppBadRequestException(
+                    APP_ERROR_CODES.CANDIDATE_INFO_REQUIRED,
+                    "Either candidateId or both firstName/lastName and candidateEmail are required.",
+                  );
+                }
+
+                const displayName =
+                  (dto as CreateApplicationDto).displayName?.trim() || null;
+                applicantName = formatCandidateDisplayName(
+                  { firstName, lastName, displayName },
+                  nameOrder,
+                );
+
+                const existingCandidate = await tx.candidate.findFirst({
+                  where: {
+                    organizationId: orgId,
+                    email: candidateEmail,
+                    deletedAt: null,
+                  },
+                  select: {
+                    id: true,
+                    firstName: true,
+                    lastName: true,
+                    displayName: true,
+                    phone: true,
+                  },
+                });
+
+                if (existingCandidate) {
+                  candidateId = existingCandidate.id;
+                  applicantName = formatCandidateDisplayName(
+                    existingCandidate,
+                    nameOrder,
+                  );
+                  if (!existingCandidate.phone && candidatePhone) {
+                    await tx.candidate.updateMany({
+                      where: {
+                        id: existingCandidate.id,
+                        organizationId: orgId,
+                        deletedAt: null,
+                      },
+                      data: {
+                        phone: candidatePhone,
+                        updatedAt: toInstant(),
+                      },
+                    });
+                  }
+                } else {
+                  const newCandidate = await tx.candidate.create({
+                    data: {
+                      id: crypto.randomUUID(),
+                      organizationId: orgId,
+                      firstName,
+                      lastName,
+                      displayName,
+                      email: candidateEmail,
+                      phone: candidatePhone,
+                      resumeUrl: uploadResult.url || null,
+                      resumeFileName: uploadResult.originalName || null,
+                      resumeFileSize: uploadResult.size || null,
+                      resumeMimeType:
+                        uploadResult.mimeType || "application/pdf",
+                      updatedAt: toInstant(),
+                    },
+                  });
+                  candidateId = newCandidate.id;
+                }
+              } else {
+                // Validate candidate exists and belongs to the same organization as the target job
+                const existingCandidate = await tx.candidate.findFirst({
+                  where: { id: candidateId as string, deletedAt: null },
+                  select: {
+                    id: true,
+                    firstName: true,
+                    lastName: true,
+                    displayName: true,
+                    organizationId: true,
+                    resumeUrl: true,
+                    resumeFileName: true,
+                    resumeFileSize: true,
+                    resumeMimeType: true,
+                  },
+                });
+
+                if (!existingCandidate) {
+                  throw new AppNotFoundException(
+                    APP_ERROR_CODES.CANDIDATE_NOT_FOUND,
+                    `Candidate with ID ${candidateId} not found`,
+                  );
+                }
                 applicantName = formatCandidateDisplayName(
                   existingCandidate,
                   nameOrder,
                 );
-                if (!existingCandidate.phone && candidatePhone) {
-                  await tx.candidate.updateMany({
-                    where: {
-                      id: existingCandidate.id,
-                      organizationId: orgId,
-                      deletedAt: null,
-                    },
-                    data: {
-                      phone: candidatePhone,
-                      updatedAt: toInstant(),
-                    },
-                  });
-                }
-              } else {
-                const newCandidate = await tx.candidate.create({
-                  data: {
-                    id: crypto.randomUUID(),
-                    organizationId: orgId,
-                    firstName,
-                    lastName,
-                    displayName,
-                    email: candidateEmail,
-                    phone: candidatePhone,
-                    resumeUrl: uploadResult.url || null,
-                    resumeFileName: uploadResult.originalName || null,
-                    resumeFileSize: uploadResult.size || null,
-                    resumeMimeType: uploadResult.mimeType || "application/pdf",
-                    updatedAt: toInstant(),
-                  },
-                });
-                candidateId = newCandidate.id;
-              }
-            } else {
-              // Validate candidate exists and belongs to the same organization as the target job
-              const existingCandidate = await tx.candidate.findFirst({
-                where: { id: candidateId as string, deletedAt: null },
-                select: {
-                  id: true,
-                  firstName: true,
-                  lastName: true,
-                  displayName: true,
-                  organizationId: true,
-                  resumeUrl: true,
-                  resumeFileName: true,
-                  resumeFileSize: true,
-                  resumeMimeType: true,
-                },
-              });
-
-              if (!existingCandidate) {
-                throw new AppNotFoundException(
-                  APP_ERROR_CODES.CANDIDATE_NOT_FOUND,
-                  `Candidate with ID ${candidateId} not found`,
-                );
-              }
-              applicantName = formatCandidateDisplayName(
-                existingCandidate,
-                nameOrder,
-              );
-              if (
-                job.organizationId &&
-                existingCandidate.organizationId !== job.organizationId
-              ) {
-                throw new AppForbiddenException(
-                  APP_ERROR_CODES.CANDIDATE_ORG_MISMATCH,
-                  "Candidate does not belong to the target job's organization.",
-                );
-              }
-
-              if (!uploadedFileInMinio && rawResumeUrl) {
-                const matchesPrimary =
-                  existingCandidate.resumeUrl === rawResumeUrl;
-                let matchesDoc = false;
-                if (!matchesPrimary) {
-                  const doc = await tx.candidateDocument.findFirst({
-                    where: {
-                      candidateId: existingCandidate.id,
-                      url: rawResumeUrl,
-                    },
-                    select: { id: true },
-                  });
-                  matchesDoc = Boolean(doc);
-                }
-                if (!matchesPrimary && !matchesDoc) {
+                if (
+                  job.organizationId &&
+                  existingCandidate.organizationId !== job.organizationId
+                ) {
                   throw new AppForbiddenException(
-                    APP_ERROR_CODES.FORBIDDEN,
-                    "Referenced resume does not belong to this candidate.",
+                    APP_ERROR_CODES.CANDIDATE_ORG_MISMATCH,
+                    "Candidate does not belong to the target job's organization.",
                   );
                 }
-                if (matchesPrimary) {
-                  uploadResult.size = existingCandidate.resumeFileSize || 0;
-                  uploadResult.mimeType =
-                    existingCandidate.resumeMimeType || "application/pdf";
+
+                if (!uploadedFileInMinio && rawResumeUrl) {
+                  const matchesPrimary =
+                    existingCandidate.resumeUrl === rawResumeUrl;
+                  let matchesDoc = false;
+                  if (!matchesPrimary) {
+                    const doc = await tx.candidateDocument.findFirst({
+                      where: {
+                        candidateId: existingCandidate.id,
+                        url: rawResumeUrl,
+                      },
+                      select: { id: true },
+                    });
+                    matchesDoc = Boolean(doc);
+                  }
+                  if (!matchesPrimary && !matchesDoc) {
+                    throw new AppForbiddenException(
+                      APP_ERROR_CODES.FORBIDDEN,
+                      "Referenced resume does not belong to this candidate.",
+                    );
+                  }
+                  if (matchesPrimary) {
+                    uploadResult.size = existingCandidate.resumeFileSize || 0;
+                    uploadResult.mimeType =
+                      existingCandidate.resumeMimeType || "application/pdf";
+                  }
                 }
               }
-            }
 
-            const existingApplication = await tx.application.findFirst({
-              where: {
-                candidateId: candidateId as string,
-                jobId: dto.jobId,
-                deletedAt: null,
-              },
-              select: { id: true },
-            });
-
-            if (existingApplication) {
-              throw new AppConflictException(
-                APP_ERROR_CODES.CANDIDATE_ALREADY_APPLIED,
-                "Candidate has already applied to this job.",
-              );
-            }
-
-            let maxOrder = -1;
-            if (
-              typeof (tx.application as { aggregate?: unknown }).aggregate ===
-              "function"
-            ) {
-              const orderAgg = await tx.application.aggregate({
-                where: { jobId: dto.jobId, deletedAt: null },
-                _max: { orderIndex: true },
-              });
-              maxOrder = orderAgg._max.orderIndex ?? -1;
-            } else {
-              const existingApps = await tx.application.findMany({
-                where: { jobId: dto.jobId, deletedAt: null },
-                select: { orderIndex: true },
-              });
-              maxOrder =
-                existingApps.length > 0
-                  ? Math.max(...existingApps.map((a) => a.orderIndex || 0))
-                  : -1;
-            }
-
-            // 5. Resolve Sourcing / Attribution
-            if (trackingToken) {
-              const link = await tx.trackingLink.findFirst({
-                where: { token: trackingToken as string, deletedAt: null },
-                select: {
-                  id: true,
-                  organizationId: true,
-                  source: true,
-                  customSource: true,
-                  campaign: true,
-                  utmSource: true,
-                  utmMedium: true,
-                  utmCampaign: true,
-                  utmTerm: true,
-                  utmContent: true,
-                  isActive: true,
-                  deletedAt: true,
+              const existingApplication = await tx.application.findFirst({
+                where: {
+                  candidateId: candidateId as string,
+                  jobId: dto.jobId,
+                  deletedAt: null,
                 },
+                select: { id: true },
               });
+
+              if (existingApplication) {
+                throw new AppConflictException(
+                  APP_ERROR_CODES.CANDIDATE_ALREADY_APPLIED,
+                  "Candidate has already applied to this job.",
+                );
+              }
+
+              let maxOrder = -1;
+              if (
+                typeof (tx.application as { aggregate?: unknown }).aggregate ===
+                "function"
+              ) {
+                const orderAgg = await tx.application.aggregate({
+                  where: { jobId: dto.jobId, deletedAt: null },
+                  _max: { orderIndex: true },
+                });
+                maxOrder = orderAgg._max.orderIndex ?? -1;
+              } else {
+                const existingApps = await tx.application.findMany({
+                  where: { jobId: dto.jobId, deletedAt: null },
+                  select: { orderIndex: true },
+                });
+                maxOrder =
+                  existingApps.length > 0
+                    ? Math.max(...existingApps.map((a) => a.orderIndex || 0))
+                    : -1;
+              }
+
+              // 5. Resolve Sourcing / Attribution
+              if (trackingToken) {
+                const link = await tx.trackingLink.findFirst({
+                  where: { token: trackingToken as string, deletedAt: null },
+                  select: {
+                    id: true,
+                    organizationId: true,
+                    source: true,
+                    customSource: true,
+                    campaign: true,
+                    utmSource: true,
+                    utmMedium: true,
+                    utmCampaign: true,
+                    utmTerm: true,
+                    utmContent: true,
+                    isActive: true,
+                    deletedAt: true,
+                  },
+                });
+
+                if (
+                  link &&
+                  !link.deletedAt &&
+                  link.isActive &&
+                  (!job.organizationId ||
+                    link.organizationId === job.organizationId)
+                ) {
+                  trackingLinkId = link.id;
+                  sourceChannel =
+                    (link.source as SourcingChannel) || SourcingChannel.DIRECT;
+                  sourceDetails = link.customSource || null;
+                  if (!utmSource && link.utmSource) {
+                    utmSource = link.utmSource;
+                  }
+                  if (!utmMedium && link.utmMedium) {
+                    utmMedium = link.utmMedium;
+                  }
+                  if (!utmCampaign && (link.utmCampaign || link.campaign)) {
+                    utmCampaign = link.utmCampaign || link.campaign;
+                  }
+                  if (!utmTerm && link.utmTerm) {
+                    utmTerm = link.utmTerm;
+                  }
+                  if (!utmContent && link.utmContent) {
+                    utmContent = link.utmContent;
+                  }
+                }
+              }
+
+              if (!trackingLinkId && dto.referrer) {
+                referrerDomain = parseDomain(dto.referrer);
+                if (referrerDomain) {
+                  sourceChannel = resolveChannelFromDomain(referrerDomain);
+                }
+              }
 
               if (
-                link &&
-                !link.deletedAt &&
-                link.isActive &&
-                (!job.organizationId ||
-                  link.organizationId === job.organizationId)
+                !isAnonymousPublicApply &&
+                !trackingLinkId &&
+                !referrerDomain &&
+                (dto as CreateApplicationDto).sourceChannel
               ) {
-                trackingLinkId = link.id;
-                sourceChannel =
-                  (link.source as SourcingChannel) || SourcingChannel.DIRECT;
-                sourceDetails = link.customSource || null;
-                if (!utmSource && link.utmSource) {
-                  utmSource = link.utmSource;
-                }
-                if (!utmMedium && link.utmMedium) {
-                  utmMedium = link.utmMedium;
-                }
-                if (!utmCampaign && (link.utmCampaign || link.campaign)) {
-                  utmCampaign = link.utmCampaign || link.campaign;
-                }
-                if (!utmTerm && link.utmTerm) {
-                  utmTerm = link.utmTerm;
-                }
-                if (!utmContent && link.utmContent) {
-                  utmContent = link.utmContent;
-                }
+                sourceChannel = (dto as CreateApplicationDto)
+                  .sourceChannel as SourcingChannel;
               }
-            }
 
-            if (!trackingLinkId && dto.referrer) {
-              referrerDomain = parseDomain(dto.referrer);
-              if (referrerDomain) {
-                sourceChannel = resolveChannelFromDomain(referrerDomain);
+              if (
+                isAnonymousPublicApply &&
+                !trackingLinkId &&
+                !referrerDomain
+              ) {
+                sourceChannel = SourcingChannel.DIRECT;
               }
-            }
 
-            if (
-              !isAnonymousPublicApply &&
-              !trackingLinkId &&
-              !referrerDomain &&
-              (dto as CreateApplicationDto).sourceChannel
-            ) {
-              sourceChannel = (dto as CreateApplicationDto)
-                .sourceChannel as SourcingChannel;
-            }
+              // 6. Resolve APPLIED pipeline stage if initialized and save Application record
+              const appliedPipelineStage =
+                typeof (
+                  tx as unknown as {
+                    pipelineStage?: {
+                      findFirst?: (
+                        args: unknown,
+                      ) => Promise<{ id: string } | null>;
+                    };
+                  }
+                ).pipelineStage?.findFirst === "function"
+                  ? await (
+                      tx as unknown as {
+                        pipelineStage: {
+                          findFirst: (
+                            args: unknown,
+                          ) => Promise<{ id: string } | null>;
+                        };
+                      }
+                    ).pipelineStage.findFirst({
+                      where: {
+                        organizationId: orgId,
+                        jobId: dto.jobId,
+                        category: "APPLIED",
+                      },
+                      select: { id: true },
+                    })
+                  : null;
 
-            if (isAnonymousPublicApply && !trackingLinkId && !referrerDomain) {
-              sourceChannel = SourcingChannel.DIRECT;
-            }
-
-            // 6. Resolve APPLIED pipeline stage if initialized and save Application record
-            const appliedPipelineStage =
-              typeof (
-                tx as unknown as {
-                  pipelineStage?: {
-                    findFirst?: (
-                      args: unknown,
-                    ) => Promise<{ id: string } | null>;
-                  };
-                }
-              ).pipelineStage?.findFirst === "function"
-                ? await (
-                    tx as unknown as {
-                      pipelineStage: {
-                        findFirst: (
-                          args: unknown,
-                        ) => Promise<{ id: string } | null>;
-                      };
-                    }
-                  ).pipelineStage.findFirst({
-                    where: {
-                      organizationId: orgId,
-                      jobId: dto.jobId,
-                      category: "APPLIED",
-                    },
-                    select: { id: true },
-                  })
-                : null;
-
-            const savedApp = await tx.application.create({
-              data: {
-                id: crypto.randomUUID(),
-                organizationId: orgId,
-                candidateId: candidateId as string,
-                jobId: dto.jobId,
-                stage: "APPLIED",
-                ...(appliedPipelineStage
-                  ? { stageId: appliedPipelineStage.id }
-                  : {}),
-                resumeUrl: uploadResult.url || null,
-                resumeFileName: uploadResult.originalName || null,
-                resumeFileSize: uploadResult.size || null,
-                resumeMimeType: uploadResult.mimeType || "application/pdf",
-                coverLetter: effectiveCoverLetter,
-                ...(screeningAnswersSnapshot
-                  ? {
-                      screeningAnswers:
-                        screeningAnswersSnapshot as unknown as Prisma.InputJsonValue,
-                    }
-                  : {}),
-                orderIndex: maxOrder + 1,
-                trackingLinkId,
-                sourceChannel,
-                sourceDetails,
-                referrerDomain,
-                utmSource,
-                utmMedium,
-                utmCampaign,
-                utmTerm,
-                utmContent,
-                updatedAt: toInstant(),
-              },
-            });
-
-            if (dto.notes && dto.notes.trim()) {
-              await tx.applicationNote.create({
+              const savedApp = await tx.application.create({
                 data: {
+                  id: crypto.randomUUID(),
                   organizationId: orgId,
-                  applicationId: savedApp.id,
-                  authorId: candidateId as string,
-                  authorName: applicantName || "Applicant",
-                  authorRole: "APPLICANT",
-                  content: dto.notes.trim(),
+                  candidateId: candidateId as string,
+                  jobId: dto.jobId,
+                  stage: "APPLIED",
+                  ...(appliedPipelineStage
+                    ? { stageId: appliedPipelineStage.id }
+                    : {}),
+                  resumeUrl: uploadResult.url || null,
+                  resumeFileName: uploadResult.originalName || null,
+                  resumeFileSize: uploadResult.size || null,
+                  resumeMimeType: uploadResult.mimeType || "application/pdf",
+                  coverLetter: effectiveCoverLetter,
+                  ...(screeningAnswersSnapshot
+                    ? {
+                        screeningAnswers:
+                          screeningAnswersSnapshot as unknown as Prisma.InputJsonValue,
+                      }
+                    : {}),
+                  orderIndex: maxOrder + 1,
+                  trackingLinkId,
+                  sourceChannel,
+                  sourceDetails,
+                  referrerDomain,
+                  utmSource,
+                  utmMedium,
+                  utmCampaign,
+                  utmTerm,
+                  utmContent,
+                  updatedAt: toInstant(),
                 },
               });
-            }
 
-            return savedApp;
-          });
-          break;
-        } catch (dbError) {
-          if (
-            attempt === 0 &&
-            isCandidateEmailUniqueViolation(dbError) &&
-            (isAnonymousPublicApply || !dto.candidateId)
-          ) {
-            continue;
+              if (dto.notes && dto.notes.trim()) {
+                await tx.applicationNote.create({
+                  data: {
+                    organizationId: orgId,
+                    applicationId: savedApp.id,
+                    authorId: candidateId as string,
+                    authorName: applicantName || "Applicant",
+                    authorRole: "APPLICANT",
+                    content: dto.notes.trim(),
+                  },
+                });
+              }
+
+              return savedApp;
+            });
+            dbCommitted = true;
+            break;
+          } catch (dbError) {
+            if (
+              attempt === 0 &&
+              isCandidateEmailUniqueViolation(dbError) &&
+              (isAnonymousPublicApply || !dto.candidateId)
+            ) {
+              continue;
+            }
+            if ((dbError as { code?: string })?.code === "P2002") {
+              throw new AppConflictException(
+                APP_ERROR_CODES.CANDIDATE_ALREADY_APPLIED,
+                "This candidate has already applied to this job.",
+              );
+            }
+            throw dbError;
           }
-          // Step 3: Compensating action — rollback MinIO uploaded files
+        }
+      } catch (sagaError) {
+        if (!dbCommitted) {
+          // Step 3: Compensating action — rollback any MinIO files uploaded by this request
           if (
             uploadedFileInMinio &&
             (uploadResult.fileName || uploadResult.url)
@@ -1179,14 +1208,8 @@ export class ApplicationsSagaService {
               job.organizationId,
             );
           }
-          if ((dbError as { code?: string })?.code === "P2002") {
-            throw new AppConflictException(
-              APP_ERROR_CODES.CANDIDATE_ALREADY_APPLIED,
-              "This candidate has already applied to this job.",
-            );
-          }
-          throw dbError;
         }
+        throw sagaError;
       }
 
       const result = await this.query.findOne(created.id, job.organizationId);

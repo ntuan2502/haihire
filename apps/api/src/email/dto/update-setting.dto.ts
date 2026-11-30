@@ -1,5 +1,4 @@
 import {
-  IsEmail,
   IsIn,
   IsInt,
   IsOptional,
@@ -7,7 +6,10 @@ import {
   Max,
   MaxLength,
   Min,
-  ValidateIf,
+  Validate,
+  ValidatorConstraint,
+  type ValidatorConstraintInterface,
+  isEmail,
 } from "class-validator";
 
 const EMAIL_SETTING_PROVIDERS = [
@@ -16,6 +18,19 @@ const EMAIL_SETTING_PROVIDERS = [
   "RESEND",
   "SENDGRID",
 ] as const;
+
+@ValidatorConstraint({ name: "isOptionalNonBlankEmail", async: false })
+class OptionalNonBlankEmailConstraint implements ValidatorConstraintInterface {
+  validate(value: unknown): boolean {
+    if (typeof value !== "string") return false;
+    if (value.trim().length === 0) return true;
+    return isEmail(value);
+  }
+
+  defaultMessage(): string {
+    return "fromEmail must be an email";
+  }
+}
 
 export class UpdateEmailSettingDto {
   @IsIn(EMAIL_SETTING_PROVIDERS)
@@ -27,11 +42,10 @@ export class UpdateEmailSettingDto {
   @IsOptional()
   fromName?: string;
 
+  @IsOptional()
   @IsString()
   @MaxLength(254)
-  @ValidateIf((_, val) => typeof val === "string" && val.trim().length > 0)
-  @IsEmail()
-  @IsOptional()
+  @Validate(OptionalNonBlankEmailConstraint)
   fromEmail?: string;
 
   @IsString()

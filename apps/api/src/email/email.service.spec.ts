@@ -1286,6 +1286,36 @@ describe("EmailService", () => {
         expect.objectContaining({ skipDuplicates: true }),
       );
       expect(tpls).toHaveLength(DEFAULT_TEMPLATES.length);
+
+      // Concurrent first-access P2002 on empty-update upsert falls back to reading the winning row
+      await service.getSettings("org-race-read");
+      upsertSpy.mockRejectedValueOnce(
+        Object.assign(new Error("Unique violation"), { code: "P2002" }),
+      );
+      const raced = await service.getSettings("org-race-read");
+      expect(raced?.organizationId).toBe("org-race-read");
+    });
+
+    it("rejects changing a system template type when another system template of that type exists", async () => {
+      const tpls = await service.getTemplates("org-sys-type");
+      const offerTpl = tpls.find((t) => t.type === "OFFER" && t.isSystem)!;
+
+      await expect(
+        service.updateTemplate("org-sys-type", offerTpl.id, {
+          type: "REJECTION",
+        }),
+      ).rejects.toMatchObject({
+        code: "EMAIL_TEMPLATE_SYSTEM_PROTECTED",
+      });
+
+      const updated = await service.updateTemplate(
+        "org-sys-type",
+        offerTpl.id,
+        {
+          subject: "Updated Offer Subject",
+        },
+      );
+      expect(updated.subject).toBe("Updated Offer Subject");
     });
   });
 });

@@ -8,10 +8,24 @@ export const optionalQueryString = z.preprocess(
   z.string().trim().max(500).optional(),
 );
 
+export const optionalNonBlankQueryString = z
+  .string()
+  .trim()
+  .min(1, "Value must not be blank")
+  .max(500)
+  .optional();
+
 export const optionalDocumentUrlQuery = z.preprocess(
   emptyToUndefined,
   z.string().trim().max(2048).optional(),
 );
+
+export const optionalNonBlankDocumentUrlQuery = z
+  .string()
+  .trim()
+  .min(1, "url must not be blank")
+  .max(2048)
+  .optional();
 
 export const requiredDocumentUrlQuery = z
   .string()
@@ -100,6 +114,7 @@ export const jobsListQuerySchema = z.strictObject({
 export type JobsListQuerySchema = z.infer<typeof jobsListQuerySchema>;
 
 export const jobsPublicQuerySchema = z.strictObject({
+  page: optionalPositiveIntQuery,
   limit: optionalPositiveIntQuery,
 });
 export type JobsPublicQuerySchema = z.infer<typeof jobsPublicQuerySchema>;

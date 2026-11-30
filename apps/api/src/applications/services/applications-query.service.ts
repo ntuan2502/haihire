@@ -1052,35 +1052,35 @@ export class ApplicationsQueryService {
           { id },
         );
       }
-
-      if (orgId && existing.candidate && this.activitiesService) {
-        try {
-          await this.activitiesService.createActivity({
-            organizationId: orgId,
-            candidateId: existing.candidate.id,
-            applicationId: null, // Detach from application record so log persists when application is deleted
-            type: "NOTE_ADDED",
-            title: `Application Removed: ${existing.job?.title || "Position"}`,
-            description: `Application for job '${existing.job?.title || ""}' was deleted from the system.`,
-            actorName: "HR Team",
-            actorRole: "ADMIN",
-            metadata: {
-              action: "APPLICATION_DELETED",
-              applicationId: existing.id,
-              candidateName: existing.candidateName || existing.candidate.name,
-              candidateEmail: existing.candidate.email,
-              jobId: existing.job?.id,
-              jobTitle: existing.job?.title,
-              stageAtDeletion: existing.stage,
-            },
-          });
-        } catch (err) {
-          this.logger.warn(
-            `Failed to create audit activity log on application deletion: ${err instanceof Error ? err.message : String(err)}`,
-          );
-        }
-      }
     });
+
+    if (orgId && existing.candidate && this.activitiesService) {
+      try {
+        await this.activitiesService.createActivity({
+          organizationId: orgId,
+          candidateId: existing.candidate.id,
+          applicationId: null, // Detach from application record so log persists when application is deleted
+          type: "NOTE_ADDED",
+          title: `Application Removed: ${existing.job?.title || "Position"}`,
+          description: `Application for job '${existing.job?.title || ""}' was deleted from the system.`,
+          actorName: "HR Team",
+          actorRole: "ADMIN",
+          metadata: {
+            action: "APPLICATION_DELETED",
+            applicationId: existing.id,
+            candidateName: existing.candidateName || existing.candidate.name,
+            candidateEmail: existing.candidate.email,
+            jobId: existing.job?.id,
+            jobTitle: existing.job?.title,
+            stageAtDeletion: existing.stage,
+          },
+        });
+      } catch (err) {
+        this.logger.warn(
+          `Failed to create audit activity log on application deletion: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
+    }
     if (orgId) {
       this.eventsService?.emit({
         type: "APPLICATIONS_CHANGED",

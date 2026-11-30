@@ -3,7 +3,7 @@ import { AppBadRequestException, AppForbiddenException } from "./app-exception";
 
 export function extractNormalizedObjectKey(
   urlOrPath: string,
-  bucketName = "haihire-resumes",
+  bucketName = process.env.MINIO_BUCKET_NAME?.trim() || "haihire-resumes",
 ): string {
   if (!urlOrPath) return "";
   let clean = urlOrPath.trim();
@@ -43,10 +43,11 @@ export function assertValidTenantResumeKey(
   extractObjectName?: (url: string) => string,
   errorCode: AppErrorCode = APP_ERROR_CODES.FORBIDDEN,
   message = "Cross-tenant resume reference is not permitted",
+  bucketName?: string,
 ): void {
   if (!resumeUrl || !resumeUrl.trim()) return;
   const safeTenant = orgId.trim().replace(/[^a-zA-Z0-9_-]/g, "");
-  const normalized = extractNormalizedObjectKey(resumeUrl);
+  const normalized = extractNormalizedObjectKey(resumeUrl, bucketName);
   const resolved = extractObjectName
     ? extractObjectName(resumeUrl)
     : normalized;

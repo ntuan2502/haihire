@@ -144,6 +144,7 @@ export class JobsController {
   ) {
     return this.jobsService.listPaginated({
       status: "PUBLISHED",
+      page: query?.page,
       limit: query?.limit,
     });
   }

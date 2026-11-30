@@ -12,6 +12,7 @@ import { EncryptionService } from "../../common/encryption.service";
 import { UpdateEmailSettingDto } from "../dto/update-setting.dto";
 import { toInstant } from "../../common/date.util";
 import { validatePublicHost } from "../../common/network.util";
+import { isPrismaUniqueConstraintError } from "../../common/prisma-error.util";
 import { env } from "../../config/env";
 import { EventsService } from "../../events/events.service";
 import { computeAuditDiff } from "../../common/audit-diff.util";
@@ -60,24 +61,38 @@ export class EmailSettingsService {
       return null;
     }
 
-    const settings = await this.prisma.emailSetting.upsert({
-      where: { organizationId: targetOrgId },
-      update: {},
-      create: {
-        id: crypto.randomUUID(),
-        organizationId: targetOrgId,
-        provider: "SIMULATED",
-        fromName: "Recruitment Team",
-        fromEmail: "careers@workspace.com",
-        smtpHost: null,
-        smtpPort: null,
-        smtpUser: null,
-        smtpPass: null,
-        resendApiKey: null,
-        sendgridApiKey: null,
-        updatedAt: toInstant(),
-      },
-    });
+    let settings: Awaited<ReturnType<typeof this.prisma.emailSetting.upsert>>;
+    try {
+      settings = await this.prisma.emailSetting.upsert({
+        where: { organizationId: targetOrgId },
+        update: {},
+        create: {
+          id: crypto.randomUUID(),
+          organizationId: targetOrgId,
+          provider: "SIMULATED",
+          fromName: "Recruitment Team",
+          fromEmail: "careers@workspace.com",
+          smtpHost: null,
+          smtpPort: null,
+          smtpUser: null,
+          smtpPass: null,
+          resendApiKey: null,
+          sendgridApiKey: null,
+          updatedAt: toInstant(),
+        },
+      });
+    } catch (error: unknown) {
+      if (!isPrismaUniqueConstraintError(error)) {
+        throw error;
+      }
+      const existing = await this.prisma.emailSetting.findFirst({
+        where: { organizationId: targetOrgId },
+      });
+      if (!existing) {
+        throw error;
+      }
+      settings = existing;
+    }
 
     return {
       ...settings,

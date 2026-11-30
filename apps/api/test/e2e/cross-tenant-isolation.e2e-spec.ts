@@ -251,7 +251,7 @@ describe("Cross-Tenant Isolation E2E Security Test Suite (Real HTTP + DB + RLS +
     expect(candidateRow?.lastName).toBe("Alpha");
   });
 
-  it("Case 6: User B calling PATCH /applications/:id/stage returns 403/404 and leaves stage APPLIED untouched", async () => {
+  it("Case 6: User B calling PATCH /applications/:id/stage returns 403/404 and leaves stage APPLIED untouched (and User A can advance its own)", async () => {
     const res = await agentB.patch(`/applications/${appAId}/stage`, {
       stage: ApplicationStage.OFFER,
     });
@@ -261,6 +261,39 @@ describe("Cross-Tenant Isolation E2E Security Test Suite (Real HTTP + DB + RLS +
       where: { id: appAId },
     });
     expect(applicationRow?.stage).toBe(ApplicationStage.APPLIED);
+
+    // Positive control on an independent fixture proves PATCH /applications/:id/stage persists OFFER
+    const controlCand = await ctx.prisma.candidate.create({
+      data: {
+        organizationId: orgAId,
+        firstName: "Stage",
+        lastName: "Control",
+        email: `stage-ctrl-${randomUUID().slice(0, 8)}@alpha-candidate.com`,
+      },
+    });
+    const controlJob = await ctx.prisma.job.findFirstOrThrow({
+      where: { organizationId: orgAId, deletedAt: null },
+      select: { id: true },
+    });
+    const controlApp = await ctx.prisma.application.create({
+      data: {
+        organizationId: orgAId,
+        candidateId: controlCand.id,
+        jobId: controlJob.id,
+        stage: ApplicationStage.INTERVIEW,
+      },
+    });
+    const controlRes = await agentA.patch(
+      `/applications/${controlApp.id}/stage`,
+      {
+        stage: ApplicationStage.OFFER,
+      },
+    );
+    expect(controlRes.status).toBe(200);
+    const updatedControl = await ctx.prisma.application.findUnique({
+      where: { id: controlApp.id },
+    });
+    expect(updatedControl?.stage).toBe(ApplicationStage.OFFER);
   });
 
   it("Case 7: Legitimate User A accesses Candidate A, Application A, and streams real PDF downloads", async () => {

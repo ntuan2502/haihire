@@ -12,16 +12,18 @@ describe("Tenant Isolation & Cross-Tenant Security Verification", () => {
   let guard: TenantGuard;
   let candidates: CandidatesService;
 
-  const context = (organizationId: string): ExecutionContext =>
-    ({
+  const context = (organizationId: string): ExecutionContext => {
+    const req = {
+      user: { id: "usr-alpha", organizationId: "org-alpha" },
+      query: { organizationId },
+      body: {},
+    };
+    return {
       switchToHttp: () => ({
-        getRequest: () => ({
-          user: { id: "usr-alpha", organizationId: "org-alpha" },
-          query: { organizationId },
-          body: {},
-        }),
+        getRequest: () => req,
       }),
-    }) as unknown as ExecutionContext;
+    } as unknown as ExecutionContext;
+  };
 
   beforeEach(() => {
     prisma = createMockPrismaService({
@@ -155,6 +157,7 @@ describe("Tenant Isolation & Cross-Tenant Security Verification", () => {
     const orgMock = createMockPrismaService({
       organization: [
         { id: "org-alpha", ownerId: "usr-alpha", deletedAt: null },
+        { id: "org-beta", ownerId: "other-owner", deletedAt: null },
         {
           id: "org-deleted",
           ownerId: "other-owner",
@@ -166,6 +169,12 @@ describe("Tenant Isolation & Cross-Tenant Security Verification", () => {
           id: "m-alpha",
           userId: "usr-alpha",
           organizationId: "org-alpha",
+          role: "ADMIN",
+        },
+        {
+          id: "m-beta",
+          userId: "usr-alpha",
+          organizationId: "org-beta",
           role: "ADMIN",
         },
         {
@@ -181,6 +190,12 @@ describe("Tenant Isolation & Cross-Tenant Security Verification", () => {
     await expect(orgGuard.canActivate(context("org-deleted"))).rejects.toThrow(
       AppForbiddenException,
     );
-    expect(await orgGuard.canActivate(context("org-alpha"))).toBe(true);
+    const activeCtx = context("org-beta");
+    expect(await orgGuard.canActivate(activeCtx)).toBe(true);
+    const activeReq = activeCtx.switchToHttp().getRequest<{
+      user?: { organizationId?: string; organization?: { id?: string } };
+    }>();
+    expect(activeReq.user?.organizationId).toBe("org-beta");
+    expect(activeReq.user?.organization?.id).toBe("org-beta");
   });
 });

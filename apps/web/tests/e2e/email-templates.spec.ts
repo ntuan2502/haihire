@@ -103,15 +103,17 @@ test.describe("Email Templates, Flows & Sub-Routes E2E Flow", () => {
       timeout: 8000,
     });
 
-    await page.goto("/settings/email-templates/logs");
-    await expect(page.locator("h1, h2").first()).toBeVisible({
+    const logsNav = await page.goto("/settings/email-templates/logs");
+    expect(logsNav?.status()).toBe(200);
+    await expect(page.locator("input[name='email-logs-search']")).toBeVisible({
       timeout: 10000,
     });
 
-    await page.goto("/settings/email-templates/settings");
-    await expect(page.locator("form, input").first()).toBeVisible({
-      timeout: 10000,
-    });
+    const settingsNav = await page.goto("/settings/email-templates/settings");
+    expect(settingsNav?.status()).toBe(200);
+    await expect(
+      page.locator("button:has(svg.lucide-save)").first(),
+    ).toBeVisible({ timeout: 10000 });
 
     expect(pageErrors).toEqual([]);
     expect(serverErrors).toEqual([]);

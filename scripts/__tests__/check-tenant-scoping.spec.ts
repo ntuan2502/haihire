@@ -686,6 +686,48 @@ export class RawSqlService {
           }
         }`,
       },
+      {
+        name: "Batch count >= 0 guard can be true on zero rows and fails (#7b)",
+        expectedCompliant: false,
+        code: `export class NonStrictBatchCountService {
+          async run(id: string, organizationId: string) {
+            const res = await this.prisma.candidate.updateMany({ where: { id, organizationId }, data: { firstName: "X" } });
+            if (res.count >= 0) {
+              return this.prisma.candidate.update({ where: { id }, data: { lastName: "Y" } });
+            }
+          }
+        }`,
+      },
+      {
+        name: "Batch array length !== 1 guard can be true on empty array and fails (#7c)",
+        expectedCompliant: false,
+        code: `export class NonStrictArrayLengthService {
+          async run(id: string, organizationId: string) {
+            const rows = await this.prisma.candidate.updateManyAndReturn({ where: { id, organizationId }, data: { firstName: "X" } });
+            if (rows.length !== 1) {
+              return this.prisma.candidate.update({ where: { id }, data: { lastName: "Y" } });
+            }
+          }
+        }`,
+      },
+      {
+        name: "Batch count >= 1 and array length !== 0 guards pass (#7d)",
+        expectedCompliant: true,
+        code: `export class StrictBatchGuardsService {
+          async runCount(id: string, organizationId: string) {
+            const res = await this.prisma.candidate.updateMany({ where: { id, organizationId }, data: { firstName: "X" } });
+            if (res.count >= 1) {
+              return this.prisma.candidate.update({ where: { id }, data: { lastName: "Y" } });
+            }
+          }
+          async runArray(id: string, organizationId: string) {
+            const rows = await this.prisma.candidate.updateManyAndReturn({ where: { id, organizationId }, data: { firstName: "X" } });
+            if (rows.length !== 0) {
+              return this.prisma.candidate.update({ where: { id }, data: { lastName: "Y" } });
+            }
+          }
+        }`,
+      },
     ];
 
     for (const tc of cases) {

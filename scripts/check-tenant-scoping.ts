@@ -995,7 +995,7 @@ function hasPositiveCountExitGuardForVar(
       }
       if (isNodeContainedIn(queryNode, n.thenStatement)) {
         const checksPositive =
-          new RegExp(`\\b${esc}\\.count\\s*(?:>|>=)\\s*(?:0|1)\\b`).test(
+          new RegExp(`\\b${esc}\\.count\\s*(?:>\\s*(?:0|1)|>=\\s*1)\\b`).test(
             condText,
           ) || new RegExp(`\\b${esc}\\.count\\s*!==?\\s*0\\b`).test(condText);
         if (checksPositive) {
@@ -1036,7 +1036,7 @@ function hasNonEmptyArrayExitGuardForVar(
       }
       if (isNodeContainedIn(queryNode, n.thenStatement)) {
         const checksNonEmpty = new RegExp(
-          `\\b${esc}\\.length\\s*(?:>|>=|!==?)\\s*(?:0|1)\\b`,
+          `\\b${esc}\\.length\\s*(?:>\\s*(?:0|1)|>=\\s*1|!==?\\s*0)\\b`,
         ).test(condText);
         if (checksNonEmpty) {
           guarded = true;

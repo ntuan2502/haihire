@@ -64,6 +64,8 @@ docker compose --env-file .env.production -f docker-compose.prod.yml run --rm mi
 
 To re-run migrations manually if needed:
 
+> **Drain Writers Before Table-Locking Migrations:** Stop the running `api` container (`docker compose --env-file .env.production -f docker-compose.prod.yml stop api`) before running `prisma migrate deploy` manually on live instances so migrations that acquire `SHARE ROW EXCLUSIVE` table locks (for example `20261129000000_wave2_unique_indexes_and_default_stages`) do not block in-flight requests, then bring `api` back up via Step 3 (`pnpm docker:prod:up`).
+
 ```bash
 docker compose --env-file .env.production -f docker-compose.prod.yml run --rm migrate pnpm exec prisma migrate deploy
 ```

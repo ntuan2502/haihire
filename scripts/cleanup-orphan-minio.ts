@@ -214,6 +214,7 @@ export async function runCli(
     }
 
     const activeEnv = overrides?.env ?? process.env;
+    const bucketName = activeEnv.MINIO_BUCKET_NAME || "haihire-resumes";
 
     console.log(
       "==================================================================",
@@ -228,9 +229,7 @@ export async function runCli(
       `Execution Mode:       ${isDryRun ? "DRY-RUN (Safe Simulation - No Deletions)" : "LIVE DELETION"}`,
     );
     console.log(`Age Threshold:        ${thresholdDays} days`);
-    console.log(
-      `Target Bucket:        ${activeEnv.MINIO_BUCKET_NAME || "haihire-resumes"}`,
-    );
+    console.log(`Target Bucket:        ${bucketName}`);
     console.log(
       "------------------------------------------------------------------",
     );
@@ -240,6 +239,7 @@ export async function runCli(
     const report = await cleanupOrphans({
       dryRun: isDryRun,
       thresholdDays,
+      bucketName,
       minioClient,
       ...(overrides?.dbClient !== undefined
         ? { dbClient: overrides.dbClient }

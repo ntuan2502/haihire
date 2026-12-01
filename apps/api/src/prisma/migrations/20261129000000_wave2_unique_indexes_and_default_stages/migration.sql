@@ -80,7 +80,8 @@ ALTER TABLE "pipeline_stage"
   ADD COLUMN IF NOT EXISTS "isDefault" BOOLEAN NOT NULL DEFAULT false;
 
 -- Reconcile default job-scoped pipeline stages without deleting custom or ambiguous rows:
--- 1) Acquire SHARE ROW EXCLUSIVE locks across pipeline_stage and application.
+-- 1) Acquire SHARE ROW EXCLUSIVE lock on pipeline_stage so stage writers cannot race
+--    reconciliation or partial unique index creation (application rows are not mutated here).
 -- 2) If multiple rows already have isDefault = true for (organizationId, jobId, category),
 --    keep one survivor (preferring application-referenced, earliest createdAt, smallest id)
 --    and demote the rest to isDefault = false (preserving all rows and assignments).
@@ -90,7 +91,7 @@ ALTER TABLE "pipeline_stage"
 -- 4) Install the partial unique index across (organizationId, jobId, category).
 DO $$
 BEGIN
-  LOCK TABLE "pipeline_stage", "application" IN SHARE ROW EXCLUSIVE MODE;
+  LOCK TABLE "pipeline_stage" IN SHARE ROW EXCLUSIVE MODE;
 
   WITH ranked_existing_defaults AS (
     SELECT

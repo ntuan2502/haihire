@@ -76,15 +76,15 @@ WHERE id = '<event-uuid>'
 
 #### Consumer Catch-Up / Replay for `PROCESSED` Events (Best-Effort Pub/Sub)
 
-`haihire:outbox` uses best-effort Redis/Valkey Pub/Sub fan-out: if Redis is healthy while a downstream subscriber is offline, `PUBLISH` succeeds with `0` receivers and the relay transitions the row to `PROCESSED`. Before retention cleanup removes aged `PROCESSED` rows, disconnected consumers can catch up monotonically using `(organizationId, processedAt, id)` watermarks:
+`haihire:outbox` uses best-effort Redis/Valkey Pub/Sub fan-out: if Redis is healthy while a downstream subscriber is offline, `PUBLISH` succeeds with `0` receivers and the relay transitions the row to `PROCESSED`. Because concurrent relay sweeps (`FOR UPDATE SKIP LOCKED` with a 60-second lease) can commit `processedAt` slightly out of timestamp order, catch-up consumers must query an **overlapping lookback window** (subtracting at least 5 minutes from the last watermark / disconnect timestamp) and **deduplicate idempotently by `id`** before advancing their checkpoint:
 
 ```sql
 SELECT id, "organizationId", "eventType", "aggregateType", "aggregateId", payload, "processedAt", "createdAt"
 FROM "outbox_event"
 WHERE "organizationId" = '<org-uuid>'
   AND status = 'PROCESSED'
-  AND "processedAt" >= '<disconnect-timestamp>'
+  AND "processedAt" >= ('<disconnect-timestamp>'::timestamptz - INTERVAL '5 minutes')
 ORDER BY "processedAt" ASC, id ASC;
 ```
 
-To force re-broadcast over `haihire:outbox` after a subscriber reconnects, scope a targeted `UPDATE` back to `status = 'PENDING'` for only the verified window (`"organizationId" = '<org-uuid>' AND status = 'PROCESSED' AND "processedAt" >= '<disconnect-timestamp>'`).
+To force re-broadcast over `haihire:outbox` after a subscriber reconnects, scope a targeted `UPDATE` back to `status = 'PENDING'` for only the verified window (`"organizationId" = '<org-uuid>' AND status = 'PROCESSED' AND "processedAt" >= ('<disconnect-timestamp>'::timestamptz - INTERVAL '5 minutes')`) and ensure consumers deduplicate by `id`.

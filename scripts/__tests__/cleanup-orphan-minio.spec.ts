@@ -440,4 +440,38 @@ describe("MinIO Orphan Cleanup Pushgateway Metrics", () => {
       bodies.some((b) => b.includes("minio_orphan_cleanup_success 1")),
     ).toBe(false);
   });
+
+  it("Test 14: runCli forwards the resolved bucketName from overrides.env to cleanupOrphans", async () => {
+    process.env.MINIO_BUCKET_NAME = "prod-resumes";
+
+    const fakeStream = {
+      on: vi.fn((event: string, cb: () => void) => {
+        if (event === "end") queueMicrotask(cb);
+        return fakeStream;
+      }),
+    };
+    const fakeMinio = {
+      listObjects: vi.fn(() => fakeStream),
+      removeObject: vi.fn(),
+    };
+    const dbClient = {
+      candidateDocument: { findMany: vi.fn(async () => []) },
+      application: { findMany: vi.fn(async () => []) },
+      candidate: { findMany: vi.fn(async () => []) },
+      organization: { findMany: vi.fn(async () => []) },
+      user: { findMany: vi.fn(async () => []) },
+    };
+
+    await runCli(["node", "cleanup.mjs", "--dry-run", "--threshold-days=0"], {
+      env: { MINIO_BUCKET_NAME: "staging-resumes" },
+      minioClient: fakeMinio as never,
+      dbClient,
+    });
+
+    expect(fakeMinio.listObjects).toHaveBeenCalledWith(
+      "staging-resumes",
+      "",
+      true,
+    );
+  });
 });

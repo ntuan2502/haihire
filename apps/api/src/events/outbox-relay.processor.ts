@@ -33,9 +33,11 @@ export const OUTBOX_RELAY_SWEEP_JOB = "scheduled-outbox-relay";
  *   `PUBLISH` succeeds even when 0 subscribers are connected and transitions the
  *   durable outbox row to `PROCESSED`.
  * - Downstream consumers requiring lossless catch-up after offline windows must
- *   replay `PROCESSED` rows from PostgreSQL `"outbox_event"` using
- *   `("organizationId", "processedAt", "id")` watermarks before retention cleanup
- *   (see `docs/runbooks/dlq-recovery.md`).
+ *   replay `PROCESSED` rows from PostgreSQL `"outbox_event"` using an
+ *   overlapping lookback window (at least 5 minutes before the last watermark,
+ *   because overlapping sweeps with `FOR UPDATE SKIP LOCKED` and 60s leases can
+ *   commit `processedAt` out of timestamp order) and deduplicate idempotently
+ *   by `id` before retention cleanup (see `docs/runbooks/dlq-recovery.md`).
  *
  * Message JSON envelope contract:
  * `{ id, organizationId, eventType, aggregateType, aggregateId, payload, createdAt }`

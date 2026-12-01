@@ -209,4 +209,34 @@ describe("archiveContainerDirectoryToTarGz", () => {
     );
     expect(existsSync(archivePath)).toBe(false);
   });
+
+  it("settles write stream before removing archive when docker cp emits an async spawn error", async () => {
+    const dir = makeTempDir();
+    const archivePath = join(dir, "spawn-err-storage.tar.gz");
+
+    const spawnMock = vi.fn(() => {
+      const proc = new EventEmitter() as EventEmitter & {
+        stdout: PassThrough;
+        stderr: PassThrough;
+      };
+      proc.stdout = new PassThrough();
+      proc.stderr = new PassThrough();
+      queueMicrotask(() => {
+        proc.emit("error", new Error("spawn docker ENOENT"));
+      });
+      return proc;
+    });
+
+    await expect(
+      archiveContainerDirectoryToTarGz(
+        "haihire-prod-minio",
+        "/data",
+        archivePath,
+        spawnMock as never,
+      ),
+    ).rejects.toThrow(/spawn docker ENOENT/);
+    // Allow any microtask/IO tick after promise settlement and confirm file stays absent
+    await new Promise((r) => setTimeout(r, 20));
+    expect(existsSync(archivePath)).toBe(false);
+  });
 });

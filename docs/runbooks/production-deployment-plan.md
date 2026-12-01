@@ -52,6 +52,8 @@ Update `IMAGE_TAG` in `.env.production`, then pull signed images from GHCR:
 docker compose --env-file .env.production -f docker-compose.prod.yml pull api web gateway
 ```
 
+> **PostgreSQL 17 -> 19 Major Cluster Cutover:** Existing `haihire_prod_postgres_data` volumes initialized on PostgreSQL 17 cannot be mounted directly into `postgres:19.0-alpine` (whose default `PGDATA` is `/var/lib/postgresql/19/docker` under `/var/lib/postgresql`). Fresh deployments initialize cleanly; when upgrading an existing PG 17 instance, take a full `pg_dump` (`pnpm db:backup`) before changing the image, stop the stack (`docker compose --env-file .env.production -f docker-compose.prod.yml down`), recreate `haihire_prod_postgres_data` (or run `pg_upgrade`), start `postgres` cleanly on `19.0-alpine`, restore the dump, and then run `migrate` and `api`.
+
 ### Step 2: Database Schema & Automatic Migrations (`migrate`)
 
 `docker-compose.prod.yml` runs a one-shot `migrate` init service (`pnpm exec prisma migrate deploy`) automatically after `postgres` is healthy and before `api` starts (`depends_on: migrate: condition: service_completed_successfully`).
@@ -119,7 +121,7 @@ pnpm docker:prod:up
 ### Full Rollback (After Destructive / Non-Backward-Compatible Migration)
 
 1. Stop `api` and `web` (`docker compose --env-file .env.production -f docker-compose.prod.yml stop api web`).
-2. Restore PostgreSQL and MinIO from the pre-deploy backup taken in Section 2 following [Backup and Restore Runbook](backup-and-restore.md).
+2. Restore PostgreSQL and Silo / MinIO from the pre-deploy backup taken in Section 2 following [Backup and Restore Runbook](backup-and-restore.md) (including reverting Compose `postgres`/`minio` service definitions and pre-cutover volumes if rolling back an engine upgrade).
 3. Set `IMAGE_TAG` back to the prior release tag and start the stack (`pnpm docker:prod:up`).
 
 ---

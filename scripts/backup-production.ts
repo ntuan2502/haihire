@@ -147,28 +147,36 @@ export async function archiveContainerDirectoryToTarGz(
     stderrOutput += chunk.toString();
   });
 
+  const writeStream = fs.createWriteStream(targetArchivePath);
+
   const exitPromise = new Promise<number | null>((resolve, reject) => {
-    child.once("error", (err) => reject(err));
+    child.once("error", (err) => {
+      child.stdout?.destroy(err);
+      writeStream.destroy(err);
+      reject(err);
+    });
     child.once("close", (code) => resolve(code));
   });
 
-  try {
-    const [exitCode] = await Promise.all([
-      exitPromise,
-      pipeline(
-        child.stdout,
-        createGzip(),
-        fs.createWriteStream(targetArchivePath),
-      ),
-    ]);
-    if (exitCode !== 0) {
-      throw new Error(
-        `docker cp exited with code ${String(exitCode)}${stderrOutput.trim() ? `: ${stderrOutput.trim()}` : ""}`,
-      );
-    }
-  } catch (err: unknown) {
+  const [exitResult, pipelineResult] = await Promise.allSettled([
+    exitPromise,
+    pipeline(child.stdout, createGzip(), writeStream),
+  ]);
+
+  let failure: unknown;
+  if (exitResult.status === "rejected") {
+    failure = exitResult.reason;
+  } else if (exitResult.value !== 0) {
+    failure = new Error(
+      `docker cp exited with code ${String(exitResult.value)}${stderrOutput.trim() ? `: ${stderrOutput.trim()}` : ""}`,
+    );
+  } else if (pipelineResult.status === "rejected") {
+    failure = pipelineResult.reason;
+  }
+
+  if (failure !== undefined) {
     fs.rmSync(targetArchivePath, { force: true });
-    throw err;
+    throw failure;
   }
 }
 

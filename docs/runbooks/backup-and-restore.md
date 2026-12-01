@@ -43,6 +43,6 @@ Never overwrite live production databases without first stopping API write traff
 
 ## 3. Silo / MinIO Object Storage Backup
 
-- `pnpm db:backup` produces `./backups/haihire-minio-<timestamp>.tar.gz` with entries relative to `/data`. Validate an archive with `tar -tzf ./backups/haihire-minio-*.tar.gz | head` and restore into a stopped container's `/data` volume with `docker cp -` or `tar -xzf <archive> -C <mount>` before starting `minio`.
+- `pnpm db:backup` produces `./backups/haihire-minio-<timestamp>.tar.gz` with entries relative to `/data`. Validate a specific archive with `tar -tzf ./backups/haihire-minio-<timestamp>.tar.gz | head` (or loop `for f in ./backups/haihire-minio-*.tar.gz; do tar -tzf "$f" >/dev/null; done`), and restore into a stopped container's `/data` volume with `docker cp -` or `tar -xzf <archive> -C <mount>` before starting `minio`.
 - Synchronize the `haihire-resumes` bucket (`tenants/<orgId>/...` prefix structure) using `mc mirror` against off-site encrypted S3-compatible storage or snapshot the `minio_data` Docker volume during maintenance windows.
 - After restoring Silo + PostgreSQL together, execute a dry-run of [Orphan MinIO Cleanup](orphan-cleanup.md) to confirm DB references and S3 keys match cleanly.

@@ -22,6 +22,8 @@ pnpm install
 cp .env.example .env
 
 # 3. Start infrastructure services (PostgreSQL 19.0, Silo pgsty/silo, Valkey 9.2.1, Caddy Gateway :8080)
+# Note: if upgrading an existing local PG 17 volume (`haihire_postgres_data` or `staging_postgres_data`),
+# remove or dump/restore that volume first before starting postgres:19.0-alpine (`/var/lib/postgresql`).
 docker compose up -d
 
 # 4. Generate Prisma 7 client and push schema

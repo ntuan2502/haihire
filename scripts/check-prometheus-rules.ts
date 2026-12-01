@@ -145,18 +145,31 @@ export function auditPrometheusRulesContent(
   let totalRules = 0;
 
   for (let gIdx = 0; gIdx < parsed.groups.length; gIdx++) {
-    const group = parsed.groups[gIdx];
-    const groupName = group.name || `group[${gIdx}]`;
+    const group = parsed.groups[gIdx] as unknown;
+    if (!group || typeof group !== "object" || Array.isArray(group)) {
+      errors.push(`Group #${gIdx + 1} is malformed (expected mapping object).`);
+      continue;
+    }
+    const typedGroup = group as PrometheusAlertFile["groups"][number];
+    const groupName = typedGroup.name || `group[${gIdx}]`;
 
-    if (!Array.isArray(group.rules) || group.rules.length === 0) {
+    if (!Array.isArray(typedGroup.rules) || typedGroup.rules.length === 0) {
       errors.push(`Group "${groupName}" contains no rules.`);
       continue;
     }
 
-    for (let rIdx = 0; rIdx < group.rules.length; rIdx++) {
+    for (let rIdx = 0; rIdx < typedGroup.rules.length; rIdx++) {
       totalRules++;
-      const rule = group.rules[rIdx];
-      const alertName = rule.alert;
+      const rule = typedGroup.rules[rIdx] as unknown;
+      if (!rule || typeof rule !== "object" || Array.isArray(rule)) {
+        errors.push(
+          `Rule #${rIdx + 1} in group "${groupName}" is malformed (expected mapping object).`,
+        );
+        continue;
+      }
+      const typedRule =
+        rule as PrometheusAlertFile["groups"][number]["rules"][number];
+      const alertName = typedRule.alert;
 
       if (
         !alertName ||
@@ -175,10 +188,10 @@ export function auditPrometheusRulesContent(
         alertNames.add(alertName);
       }
 
-      if (!rule.expr) {
+      if (!typedRule.expr) {
         errors.push(`Rule "${alertName}" is missing 'expr'.`);
       } else {
-        const syntaxResult = validateExprSyntax(rule.expr);
+        const syntaxResult = validateExprSyntax(typedRule.expr);
         if (!syntaxResult.valid) {
           errors.push(
             `Rule "${alertName}" has invalid 'expr' syntax: ${syntaxResult.reason}.`,
@@ -187,7 +200,7 @@ export function auditPrometheusRulesContent(
       }
 
       if (
-        !rule.for ||
+        !typedRule.for ||
         typeof rule.for !== "string" ||
         !/^\d+[smhd]$/.test(rule.for.trim())
       ) {

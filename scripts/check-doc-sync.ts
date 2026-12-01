@@ -140,8 +140,14 @@ export function checkPathExistence(explicitRoot?: string): CheckResult {
 
         const absoluteTarget = resolve(root, candidate);
         if (!existsSync(absoluteTarget)) {
-          // Check if parameterized placeholder path like [id] / :id
-          if (!candidate.includes("[id]") && !candidate.includes(":id")) {
+          // Next.js App Router dynamic segments (e.g. apps/web/src/app/(workspace)/jobs/[id]/...) are literal filenames on disk
+          const isNextAppBracketPath =
+            candidate.startsWith("apps/web/src/app/") &&
+            candidate.includes("[");
+          if (
+            isNextAppBracketPath ||
+            (!candidate.includes("[id]") && !candidate.includes(":id"))
+          ) {
             brokenPaths.push(
               `${filePath}:${i + 1} -> '${candidate}' does not exist on disk`,
             );

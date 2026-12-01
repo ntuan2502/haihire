@@ -22,6 +22,8 @@ export interface ApiContractAuditResult {
   missingControllers: string[];
   rawStringifyErrors: number;
   alertGenericErrors: number;
+  backendMissing?: boolean;
+  unsupportedRouteExpressions?: string[];
 }
 
 export const EXPECTED_DOMAIN_CONTROLLERS = [
@@ -80,13 +82,28 @@ function getAllFiles(dir: string, exts: string[] = [".ts"]): string[] {
   return results;
 }
 
-function extractFirstStringArg(callExpr: ts.CallExpression): string {
-  if (callExpr.arguments.length === 0) return "";
+function extractRoutePaths(
+  callExpr: ts.CallExpression,
+  sourceFile: ts.SourceFile,
+): { paths: string[]; unsupportedExpr?: string } {
+  if (callExpr.arguments.length === 0) return { paths: [""] };
   const first = callExpr.arguments[0];
   if (ts.isStringLiteral(first) || ts.isNoSubstitutionTemplateLiteral(first)) {
-    return first.text;
+    return { paths: [first.text] };
   }
-  return "";
+  if (ts.isArrayLiteralExpression(first)) {
+    if (first.elements.length === 0) return { paths: [""] };
+    const paths: string[] = [];
+    for (const el of first.elements) {
+      if (ts.isStringLiteral(el) || ts.isNoSubstitutionTemplateLiteral(el)) {
+        paths.push(el.text);
+      } else {
+        return { paths: [], unsupportedExpr: first.getText(sourceFile) };
+      }
+    }
+    return { paths };
+  }
+  return { paths: [], unsupportedExpr: first.getText(sourceFile) };
 }
 
 /**
@@ -95,6 +112,7 @@ function extractFirstStringArg(callExpr: ts.CallExpression): string {
 export function parseControllerEndpoints(
   content: string,
   filePath: string,
+  unsupportedRouteExpressions?: string[],
 ): EndpointDef[] {
   const sourceFile = ts.createSourceFile(
     filePath,
@@ -110,7 +128,7 @@ export function parseControllerEndpoints(
     const classDecorators = ts.getDecorators(stmt);
     if (!classDecorators) continue;
 
-    let baseRoute = "";
+    let baseRoutes: string[] = [""];
     let isController = false;
     for (const dec of classDecorators) {
       if (
@@ -119,7 +137,15 @@ export function parseControllerEndpoints(
         dec.expression.expression.text === "Controller"
       ) {
         isController = true;
-        baseRoute = extractFirstStringArg(dec.expression);
+        const parsedBase = extractRoutePaths(dec.expression, sourceFile);
+        if (parsedBase.unsupportedExpr) {
+          unsupportedRouteExpressions?.push(
+            `${controllerName}: @Controller(${parsedBase.unsupportedExpr})`,
+          );
+          baseRoutes = [];
+        } else {
+          baseRoutes = parsedBase.paths;
+        }
         break;
       }
     }
@@ -141,8 +167,18 @@ export function parseControllerEndpoints(
         if (!ROUTE_DECORATORS.has(decName)) continue;
 
         const httpMethod = decName.toUpperCase();
-        const subRoute = extractFirstStringArg(dec.expression);
+        const parsedSub = extractRoutePaths(dec.expression, sourceFile);
         const methodName = member.name.getText(sourceFile);
+        const { line } = sourceFile.getLineAndCharacterOfPosition(
+          dec.getStart(sourceFile),
+        );
+        if (parsedSub.unsupportedExpr) {
+          unsupportedRouteExpressions?.push(
+            `${controllerName}#${methodName}:${line + 1} -> @${decName}(${parsedSub.unsupportedExpr})`,
+          );
+          continue;
+        }
+
         const hasBody = member.parameters.some((param) =>
           (ts.getDecorators(param) || []).some(
             (pDec) =>
@@ -152,23 +188,24 @@ export function parseControllerEndpoints(
           ),
         );
 
-        const fullRoute = `/${baseRoute}${subRoute ? `/${subRoute}` : ""}`
-          .replace(/\/+/g, "/")
-          .replace(/\/$/, "");
-        const { line } = sourceFile.getLineAndCharacterOfPosition(
-          dec.getStart(sourceFile),
-        );
+        for (const baseRoute of baseRoutes) {
+          for (const subRoute of parsedSub.paths) {
+            const fullRoute = `/${baseRoute}${subRoute ? `/${subRoute}` : ""}`
+              .replace(/\/+/g, "/")
+              .replace(/\/$/, "");
 
-        endpoints.push({
-          controller: controllerName,
-          baseRoute,
-          httpMethod,
-          subRoute,
-          fullRoute: fullRoute || "/",
-          hasBody,
-          methodName,
-          line: line + 1,
-        });
+            endpoints.push({
+              controller: controllerName,
+              baseRoute,
+              httpMethod,
+              subRoute,
+              fullRoute: fullRoute || "/",
+              hasBody,
+              methodName,
+              line: line + 1,
+            });
+          }
+        }
       }
     }
   }
@@ -187,14 +224,18 @@ export function auditApiContract(options?: {
   const backendDir = options?.backendDir || path.join(root, "apps/api/src");
   const frontendDir = options?.frontendDir || path.join(root, "apps/web/src");
 
-  const controllerFiles = getAllFiles(backendDir).filter((f) =>
-    f.endsWith(".controller.ts"),
-  );
+  const backendExists = fs.existsSync(backendDir);
+  const controllerFiles = backendExists
+    ? getAllFiles(backendDir).filter((f) => f.endsWith(".controller.ts"))
+    : [];
   const endpoints: EndpointDef[] = [];
+  const unsupportedRouteExpressions: string[] = [];
 
   for (const file of controllerFiles) {
     const content = fs.readFileSync(file, "utf8");
-    endpoints.push(...parseControllerEndpoints(content, file));
+    endpoints.push(
+      ...parseControllerEndpoints(content, file, unsupportedRouteExpressions),
+    );
   }
 
   const missingControllers: string[] = [];
@@ -224,7 +265,10 @@ export function auditApiContract(options?: {
   }
 
   const bodyEndpointsCount = endpoints.filter((e) => e.hasBody).length;
+  const backendMissing = !backendExists || controllerFiles.length === 0;
   const compliant =
+    !backendMissing &&
+    unsupportedRouteExpressions.length === 0 &&
     missingControllers.length === 0 &&
     rawStringifyErrors === 0 &&
     alertGenericErrors === 0;
@@ -238,6 +282,8 @@ export function auditApiContract(options?: {
     missingControllers,
     rawStringifyErrors,
     alertGenericErrors,
+    backendMissing,
+    unsupportedRouteExpressions,
   };
 }
 
@@ -263,6 +309,22 @@ if (
     "------------------------------------------------------------------",
   );
 
+  if (result.backendMissing) {
+    console.error(
+      `[FAIL] Backend directory missing or zero controllers discovered.`,
+    );
+    process.exit(1);
+  }
+  if (
+    result.unsupportedRouteExpressions &&
+    result.unsupportedRouteExpressions.length > 0
+  ) {
+    console.error(
+      `[FAIL] Unsupported dynamic route path expression(s):`,
+      result.unsupportedRouteExpressions,
+    );
+    process.exit(1);
+  }
   if (result.missingControllers.length > 0) {
     console.error(
       `[FAIL] Missing frontend API client modules for controllers:`,

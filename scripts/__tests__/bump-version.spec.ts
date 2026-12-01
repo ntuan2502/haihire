@@ -8,6 +8,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { execFileSync } from "node:child_process";
 import { bumpVersion } from "../bump-version.ts";
 
 describe("bump-version", () => {
@@ -68,5 +69,36 @@ describe("bump-version", () => {
     expect(() =>
       bumpVersion("not-a-semver", { dryRun: true, rootDir: root }),
     ).toThrow("Invalid bump argument");
+  });
+
+  it("executes all git staging, commit, and non-forcing tag operations inside rootDir", () => {
+    const root = setupTempMonorepo("0.1.0");
+    execFileSync("git", ["init"], { cwd: root, stdio: "ignore" });
+    execFileSync("git", ["config", "user.email", "ci@example.com"], {
+      cwd: root,
+      stdio: "ignore",
+    });
+    execFileSync("git", ["config", "user.name", "CI Bot"], {
+      cwd: root,
+      stdio: "ignore",
+    });
+    execFileSync("git", ["add", "."], { cwd: root, stdio: "ignore" });
+    execFileSync("git", ["commit", "-m", "chore: init"], {
+      cwd: root,
+      stdio: "ignore",
+    });
+
+    const next = bumpVersion("patch", {
+      dryRun: false,
+      tag: true,
+      rootDir: root,
+    });
+    expect(next).toBe("0.1.1");
+
+    const tags = execFileSync("git", ["tag", "-l"], {
+      cwd: root,
+      encoding: "utf-8",
+    }).trim();
+    expect(tags).toBe("v0.1.1");
   });
 });

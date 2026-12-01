@@ -18,7 +18,12 @@ export interface EndpointAudit {
 }
 
 type GuardToken =
-  "JWT" | "OPTIONAL_JWT" | "ROLES" | "TENANT" | "ACTIVE_TENANT" | string;
+  | "JWT"
+  | "OPTIONAL_JWT"
+  | "ROLES"
+  | "TENANT"
+  | "ACTIVE_TENANT"
+  | `UNKNOWN:${string}`;
 
 const HTTP_METHOD_DECORATORS = new Set([
   "Get",
@@ -26,6 +31,7 @@ const HTTP_METHOD_DECORATORS = new Set([
   "Put",
   "Patch",
   "Delete",
+  "Sse",
 ]);
 
 const VALID_PERMISSIONS = new Set<string>(PERMISSION_LIST);
@@ -93,9 +99,9 @@ function classifyGuardArg(
     if (callee === "AuthGuard") {
       const strategy = readStringLiteral(arg.arguments[0]);
       if (strategy === "jwt") return "JWT";
-      return `AuthGuard(${strategy ?? "unknown"})`;
+      return `UNKNOWN:AuthGuard(${strategy ?? "unknown"})`;
     }
-    return arg.getText(sourceFile);
+    return `UNKNOWN:${arg.getText(sourceFile)}`;
   }
 
   if (ts.isIdentifier(arg)) {
@@ -111,23 +117,25 @@ function classifyGuardArg(
       case "ActiveTenantGuard":
         return "ACTIVE_TENANT";
       default:
-        return arg.text;
+        return `UNKNOWN:${arg.text}`;
     }
   }
 
-  return arg.getText(sourceFile);
+  return `UNKNOWN:${arg.getText(sourceFile)}`;
 }
 
 function extractGuardOrder(
   decorators: ReturnType<typeof getDecoratorCalls>,
   sourceFile: ts.SourceFile,
 ): GuardToken[] {
+  const useGuardsDecorators = decorators.filter(
+    (dec) => dec.name === "UseGuards",
+  );
   const guards: GuardToken[] = [];
-  for (const dec of decorators) {
-    if (dec.name === "UseGuards") {
-      for (const arg of dec.args) {
-        guards.push(classifyGuardArg(arg, sourceFile));
-      }
+  // Stacked TypeScript/Nest decorators evaluate bottom-up, so reverse @UseGuards groups within a scope
+  for (let i = useGuardsDecorators.length - 1; i >= 0; i--) {
+    for (const arg of useGuardsDecorators[i].args) {
+      guards.push(classifyGuardArg(arg, sourceFile));
     }
   }
   return guards;

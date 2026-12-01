@@ -147,6 +147,12 @@ export async function cleanupOrphans(
     withSystemRlsBypass?: <T>(
       fn: (tx: DbQueryable) => Promise<T>,
     ) => Promise<T>;
+    $transaction?: <T>(fn: (tx: DbQueryable) => Promise<T>) => Promise<T>;
+    $executeRaw?: (...args: unknown[]) => Promise<unknown>;
+    $executeRawUnsafe?: (
+      query: string,
+      ...values: unknown[]
+    ) => Promise<unknown>;
     $disconnect?: () => Promise<void>;
   }
   const createdOwnDbClient = !options.dbClient;
@@ -162,7 +168,7 @@ export async function cleanupOrphans(
     }
     rootDb = new PrismaClient({
       adapter: new PrismaPg({ connectionString }),
-    });
+    }) as unknown as DbQueryable;
   }
 
   // 1. Gather all active DB references for resume, screening, logo, and avatar files
@@ -282,6 +288,29 @@ export async function cleanupOrphans(
   try {
     if (typeof rootDb.withSystemRlsBypass === "function") {
       await rootDb.withSystemRlsBypass((txDb) => collectReferences(txDb));
+    } else if (typeof rootDb.$transaction === "function") {
+      await rootDb.$transaction(async (txDb) => {
+        if (typeof txDb.$executeRawUnsafe === "function") {
+          await txDb.$executeRawUnsafe(
+            `SELECT set_config('app.bypass_rls', 'on', true)`,
+          );
+        } else if (typeof txDb.$executeRaw === "function") {
+          const strings = Object.assign(
+            ["SELECT set_config('app.bypass_rls', 'on', true)"],
+            { raw: ["SELECT set_config('app.bypass_rls', 'on', true)"] },
+          ) as unknown as TemplateStringsArray;
+          await txDb.$executeRaw(strings);
+        } else {
+          throw new Error(
+            "MinIO Orphan Cleanup aborted: transaction client cannot enable app.bypass_rls.",
+          );
+        }
+        await collectReferences(txDb);
+      });
+    } else if (createdOwnDbClient) {
+      throw new Error(
+        "MinIO Orphan Cleanup aborted: unable to establish RLS bypass visibility for standalone cleanup.",
+      );
     } else {
       await collectReferences(rootDb);
     }

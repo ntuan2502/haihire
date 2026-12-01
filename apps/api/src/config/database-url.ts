@@ -26,7 +26,7 @@ export function resolveDatabaseUrlFromEnv(
   }
 
   const user = source.POSTGRES_USER?.trim();
-  const password = source.POSTGRES_PASSWORD?.trim();
+  const password = source.POSTGRES_PASSWORD ?? "";
   const db = source.POSTGRES_DB?.trim();
   if (!user || !password || !db) {
     return "";

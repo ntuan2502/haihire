@@ -55,4 +55,27 @@ describe("check-api-contract-coverage AST gate", () => {
     expect(result.endpoints.some((e) => e.httpMethod === "SSE")).toBe(true);
     expect(result.missingControllers).toEqual([]);
   });
+
+  it("expands literal path arrays into separate endpoints, rejects unsupported expressions, and fails on missing backend dir", () => {
+    const unsupported: string[] = [];
+    const multi = parseControllerEndpoints(
+      `@Controller("jobs")
+       export class JobsController {
+         @Get(["old", "new"])
+         legacyList() {}
+         @Get(DYNAMIC_ROUTE)
+         dyn() {}
+       }`,
+      "jobs.controller.ts",
+      unsupported,
+    );
+    expect(multi.map((e) => e.fullRoute)).toEqual(["/jobs/old", "/jobs/new"]);
+    expect(unsupported).toHaveLength(1);
+
+    const missingBackend = auditApiContract({
+      backendDir: "Z:/non-existent-backend-dir",
+    });
+    expect(missingBackend.compliant).toBe(false);
+    expect(missingBackend.backendMissing).toBe(true);
+  });
 });

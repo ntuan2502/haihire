@@ -169,10 +169,31 @@ export function createConfiguredMinioClient(
   });
 }
 
+export function parseCliArgs(argv: string[] = process.argv): {
+  dryRun: boolean;
+  thresholdDays: number;
+} {
+  let dryRun = false;
+  for (const arg of argv.slice(2)) {
+    if (arg === "--dry-run") {
+      dryRun = true;
+    } else if (arg.startsWith("--threshold-days=")) {
+      // Validated below by parseThresholdDays
+    } else {
+      throw new Error(
+        `Unknown CLI argument '${arg}'. Allowed options: --dry-run, --threshold-days=<non-negative integer>.`,
+      );
+    }
+  }
+  return {
+    dryRun,
+    thresholdDays: parseThresholdDays(argv),
+  };
+}
+
 export async function runCli(): Promise<void> {
   try {
-    const isDryRun = process.argv.includes("--dry-run");
-    const thresholdDays = parseThresholdDays(process.argv);
+    const { dryRun: isDryRun, thresholdDays } = parseCliArgs(process.argv);
 
     console.log(
       "==================================================================",

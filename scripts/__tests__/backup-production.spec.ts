@@ -96,4 +96,19 @@ describe("backup-production env resolution", () => {
     expect(targetEnv.POSTGRES_USER).toBe("already_set");
     expect(targetEnv.POSTGRES_DB).toBe("db_from_file");
   });
+
+  it("rejects non-positive or non-integer BACKUP_RETENTION_DAYS before running backup", () => {
+    const dir = makeTempDir();
+    writeFileSync(join(dir, ".env"), "BACKUP_RETENTION_DAYS=-1\n");
+
+    expect(() => resolveConfig(dir, {})).toThrow(
+      /Invalid BACKUP_RETENTION_DAYS/,
+    );
+    expect(() => resolveConfig(dir, { BACKUP_RETENTION_DAYS: "0" })).toThrow(
+      /Invalid BACKUP_RETENTION_DAYS/,
+    );
+    expect(() => resolveConfig(dir, { BACKUP_RETENTION_DAYS: "abc" })).toThrow(
+      /Invalid BACKUP_RETENTION_DAYS/,
+    );
+  });
 });

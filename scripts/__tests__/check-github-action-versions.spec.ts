@@ -246,4 +246,28 @@ runs:
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
+
+  it("Test 8: handles single/double-quoted YAML scalars and explicit SHA version annotations", () => {
+    const quotedAndAnnotated = {
+      "quoted.yml": `
+name: Quoted Checks
+jobs:
+  build:
+    steps:
+      - uses: "docker/login-action@v3"
+      - uses: 'docker/setup-buildx-action@v3'
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # reviewed in PR 2
+      - uses: docker/login-action@65b78e6e13532edd9afa3aa52ac7964289d1a9c8 # issue 12; v3.0.0
+`,
+    };
+    const res = checkGithubActionVersions({ files: quotedAndAnnotated });
+    expect(res.passed).toBe(false);
+    expect(res.violations).toHaveLength(3);
+    expect(res.violations.map((v) => v.action)).toEqual([
+      "docker/login-action",
+      "docker/setup-buildx-action",
+      "docker/login-action",
+    ]);
+    expect(res.violations[2]?.currentVersion).toContain("v3.0.0");
+  });
 });

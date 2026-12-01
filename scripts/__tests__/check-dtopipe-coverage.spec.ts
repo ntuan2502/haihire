@@ -84,4 +84,34 @@ describe("check-dtopipe-coverage AST gate", () => {
     expect(result.totalControllers).toBeGreaterThanOrEqual(15);
     expect(result.violations).toEqual([]);
   });
+
+  it("resolves aliased and namespace @nestjs/common Body/Query imports", () => {
+    const aliasedSource = `
+      import { Controller, Get, Post, Query as RequestQuery } from "@nestjs/common";
+      import * as NestCommon from "@nestjs/common";
+
+      @Controller("aliased")
+      export class AliasedController {
+        @Get("bad-alias")
+        list(@RequestQuery() q: unknown) {}
+
+        @Get("good-alias")
+        listSafe(@RequestQuery(DtoPipe(QueryDto)) q: QueryDto) {}
+
+        @Post("bad-ns")
+        create(@NestCommon.Body() body: unknown) {}
+
+        @Post("good-ns")
+        createSafe(@NestCommon.Body(DtoPipe(BodyDto)) body: BodyDto) {}
+      }
+    `;
+    const res = auditControllerDtoPipeSource(
+      aliasedSource,
+      "apps/api/src/aliased/aliased.controller.ts",
+    );
+    expect(res.violations).toHaveLength(2);
+    expect(res.violations.map((v) => v.decorator)).toEqual(["Query", "Body"]);
+    expect(res.queryPiped).toBe(1);
+    expect(res.bodyPiped).toBe(1);
+  });
 });

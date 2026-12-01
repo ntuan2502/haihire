@@ -35,7 +35,7 @@ echo "==> Verifying Caddy gateway, API health & non-health HTTP route at ${GATEW
 for attempt in $(seq 1 30); do
   if curl -fsS "${GATEWAY_URL}/gateway-health" >/dev/null 2>&1 \
     && curl -fsS "${GATEWAY_URL}/api/health" >/dev/null 2>&1 \
-    && curl -fsS "${GATEWAY_URL}/api/jobs/public" >/dev/null 2>&1; then
+    && [[ "$(curl -sS -o /dev/null -w '%{http_code}' "${GATEWAY_URL}/api/jobs/public" 2>/dev/null)" == "200" ]]; then
     echo "SUCCESS: Local staging stack is healthy and serving API routes over HTTP at ${GATEWAY_URL}"
     docker compose --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" ps
     exit 0

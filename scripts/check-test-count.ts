@@ -48,6 +48,49 @@ function isRegistrarChain(expr: ts.Expression): {
   return { valid: false, hasEach: false, kind: "" };
 }
 
+function isTitleArg(node: ts.Expression | undefined): boolean {
+  if (!node) return false;
+  return (
+    ts.isStringLiteral(node) ||
+    ts.isNoSubstitutionTemplateLiteral(node) ||
+    ts.isTemplateExpression(node)
+  );
+}
+
+function isRuntimeSkipAnnotation(
+  chainKind: string,
+  args: readonly ts.Expression[],
+): boolean {
+  if (args.length === 0) return true;
+  if (!isTitleArg(args[0])) return true;
+  // Exclude Playwright runtime skip annotations like `test.skip("tag", "reason")`
+  if (
+    (chainKind.endsWith(".skip") || chainKind.endsWith(".fails")) &&
+    args.length >= 2 &&
+    isTitleArg(args[1])
+  ) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Parses NUL-delimited `git diff --name-status -z --no-renames` output without trimming filenames.
+ */
+export function parseNameStatusZ(
+  raw: string,
+): Array<{ status: string; filePath: string }> {
+  const fields = raw.split("\0");
+  const entries: Array<{ status: string; filePath: string }> = [];
+  for (let i = 0; i + 1 < fields.length; i += 2) {
+    const status = fields[i];
+    const filePath = fields[i + 1];
+    if (!status || filePath === undefined || filePath === "") continue;
+    entries.push({ status, filePath });
+  }
+  return entries;
+}
+
 /**
  * Extracts test declarations (`it`/`test`, multiline declarations, `.each`,
  * `.concurrent`, `.skip`, `.only`, `.todo`, `.fails`) using TypeScript's AST.
@@ -96,12 +139,12 @@ export function extractTestDeclarationsFromSource(
         }
       }
 
-      // Case 2: Standard or modifier call: `it("...")`, `test.skip("...")`, `it.concurrent("...")`
+      // Case 2: Standard or modifier call: `it("...")`, `test.skip("...", fn)`, `it.concurrent("...")`
       const directChain = isRegistrarChain(expr);
       if (
         directChain.valid &&
         !directChain.hasEach &&
-        node.arguments.length >= 1
+        !isRuntimeSkipAnnotation(directChain.kind, node.arguments)
       ) {
         const pos = sourceFile.getLineAndCharacterOfPosition(
           node.getStart(sourceFile),
@@ -159,16 +202,12 @@ export function diffTestDeclarations(
   };
 }
 
-function gitShowOrEmpty(ref: string, filePath: string): string {
-  try {
-    return execFileSync("git", ["show", `${ref}:${filePath}`], {
-      encoding: "utf-8",
-      maxBuffer: 50 * 1024 * 1024,
-      stdio: ["ignore", "pipe", "ignore"],
-    });
-  } catch {
-    return "";
-  }
+function gitShowStrict(ref: string, filePath: string): string {
+  return execFileSync("git", ["show", `${ref}:${filePath}`], {
+    encoding: "utf-8",
+    maxBuffer: 50 * 1024 * 1024,
+    stdio: ["ignore", "pipe", "pipe"],
+  });
 }
 
 /**
@@ -186,6 +225,7 @@ export function analyzeTestChanges(baseRef = "HEAD~1", targetRef = "HEAD") {
       [
         "diff",
         "--name-status",
+        "-z",
         "--no-renames",
         `${baseRef}..${targetRef}`,
         "--",
@@ -204,34 +244,23 @@ export function analyzeTestChanges(baseRef = "HEAD~1", targetRef = "HEAD") {
     const baseTests: Array<{ file: string; title: string }> = [];
     const targetTests: Array<{ file: string; title: string }> = [];
 
-    for (const rawLine of changedRaw.split(/\r?\n/)) {
-      const line = rawLine.trim();
-      if (!line) continue;
-      const tabIdx = line.indexOf("\t");
-      if (tabIdx === -1) continue;
-      const status = line.slice(0, tabIdx).trim();
-      const filePath = line.slice(tabIdx + 1).trim();
-
+    for (const { status, filePath } of parseNameStatusZ(changedRaw)) {
       if (status === "M" || status === "D") {
-        const baseSrc = gitShowOrEmpty(baseRef, filePath);
-        if (baseSrc) {
-          for (const decl of extractTestDeclarationsFromSource(
-            baseSrc,
-            filePath,
-          )) {
-            baseTests.push({ file: filePath, title: decl.title });
-          }
+        const baseSrc = gitShowStrict(baseRef, filePath);
+        for (const decl of extractTestDeclarationsFromSource(
+          baseSrc,
+          filePath,
+        )) {
+          baseTests.push({ file: filePath, title: decl.title });
         }
       }
       if (status === "M" || status === "A") {
-        const targetSrc = gitShowOrEmpty(targetRef, filePath);
-        if (targetSrc) {
-          for (const decl of extractTestDeclarationsFromSource(
-            targetSrc,
-            filePath,
-          )) {
-            targetTests.push({ file: filePath, title: decl.title });
-          }
+        const targetSrc = gitShowStrict(targetRef, filePath);
+        for (const decl of extractTestDeclarationsFromSource(
+          targetSrc,
+          filePath,
+        )) {
+          targetTests.push({ file: filePath, title: decl.title });
         }
       }
     }

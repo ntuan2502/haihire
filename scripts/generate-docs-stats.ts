@@ -149,21 +149,23 @@ export function generateStatsMarkdown(stats: RepoStats): string {
 <!-- STATS:END -->`;
 }
 
-export function runStatsCli(): void {
-  const stats = collectRepoStats();
+export function runStatsCli(explicitRoot?: string): void {
+  const root = resolveWorkspaceRoot(explicitRoot);
+  const stats = collectRepoStats(root);
   const block = generateStatsMarkdown(stats);
+  const statsDocPath = resolve(root, statsDocument);
 
   if (process.argv.includes("--write")) {
-    const content = readFileSync(statsDocument, "utf-8");
+    const content = readFileSync(statsDocPath, "utf-8");
     if (!statsBlockPattern.test(content)) {
-      throw new Error(`Missing stats block in ${statsDocument}`);
+      throw new Error(`Missing stats block in ${statsDocPath}`);
     }
     writeFileSync(
-      statsDocument,
+      statsDocPath,
       content.replace(statsBlockPattern, block),
       "utf-8",
     );
-    console.log(`Updated metrics in ${statsDocument}`);
+    console.log(`Updated metrics in ${statsDocPath}`);
   } else {
     console.log(JSON.stringify(stats, null, 2));
     console.log(block);

@@ -1,5 +1,6 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { LineCounter, isPair, isScalar, parseDocument, visit } from "yaml";
 
 export interface ActionViolation {
   file: string;
@@ -66,23 +67,49 @@ function isVersionOlder(
   return currentSem[2] < minSem[2];
 }
 
+const EXPLICIT_SHA_VERSION_COMMENT_REGEX =
+  /(?:^|[\s;(])(v\d+(?:\.\d+){0,2})(?=$|[\s;),])/i;
+
 export function auditWorkflowContent(
   content: string,
   filePath: string,
 ): ActionViolation[] {
   const violations: ActionViolation[] = [];
-  const lines = content.split("\n");
+  const lineCounter = new LineCounter();
+  const doc = parseDocument(content, { lineCounter });
 
-  const usesRegex = /uses:\s*([^@\s]+)@([^\s#]+)(?:\s+#\s*(.+))?/;
+  const refs: Array<{
+    usesValue: string;
+    line: number;
+    trailingComment: string;
+  }> = [];
 
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    const match = line.match(usesRegex);
-    if (!match) continue;
+  visit(doc, {
+    Pair(_key, pair) {
+      if (!isPair(pair) || !isScalar(pair.key) || pair.key.value !== "uses") {
+        return;
+      }
+      if (!isScalar(pair.value) || typeof pair.value.value !== "string") {
+        return;
+      }
+      const rangeStart = pair.value.range?.[0] ?? pair.key.range?.[0] ?? 0;
+      const line = lineCounter.linePos(rangeStart).line;
+      const comment = (pair.value.comment ?? "").trim();
+      refs.push({
+        usesValue: pair.value.value.trim(),
+        line,
+        trailingComment: comment,
+      });
+    },
+  });
 
-    const action = match[1].trim();
-    const rawRef = match[2].trim();
-    const trailingComment = match[3]?.trim() || "";
+  for (const ref of refs) {
+    const atIndex = ref.usesValue.lastIndexOf("@");
+    if (atIndex <= 0) continue;
+
+    const action = ref.usesValue.slice(0, atIndex).trim();
+    const rawRef = ref.usesValue.slice(atIndex + 1).trim();
+    const trailingComment = ref.trailingComment;
 
     const minVersionStr = MINIMUM_ACTION_VERSIONS[action];
     if (!minVersionStr) continue;
@@ -92,9 +119,11 @@ export function auditWorkflowContent(
     let displayRef = rawRef;
 
     if (FULL_COMMIT_SHA_REGEX.test(rawRef)) {
-      const commentVersion = trailingComment.match(/v?\d+(?:\.\d+){0,2}/i)?.[0];
+      const commentVersion = trailingComment.match(
+        EXPLICIT_SHA_VERSION_COMMENT_REGEX,
+      )?.[1];
       if (!commentVersion) {
-        // Full 40-char commit SHA pin without trailing semver tag comment
+        // Full 40-char commit SHA pin without an explicit v-prefixed version annotation
         continue;
       }
       versionForCheck = commentVersion;
@@ -110,7 +139,7 @@ export function auditWorkflowContent(
 
       violations.push({
         file: filePath,
-        line: i + 1,
+        line: ref.line,
         action,
         currentVersion: displayRef,
         minimumVersion: minVersionStr,

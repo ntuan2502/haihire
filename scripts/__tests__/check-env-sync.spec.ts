@@ -54,6 +54,7 @@ describe("check-env-sync helpers", () => {
           "    environment:",
           "      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD:?missing}@postgres:5432/${POSTGRES_DB:-haihire}",
           "      REDIS_HOST: ${REDIS_HOST:-redis}",
+          "      PORT: $BACKEND_PORT",
           "      SHELL_ESC: $${REDIS_PASSWORD}",
         ].join("\n"),
       );
@@ -61,6 +62,7 @@ describe("check-env-sync helpers", () => {
       const details = extractComposeVariableDetails(composeFile);
 
       expect(Array.from(details.required).sort()).toEqual([
+        "BACKEND_PORT",
         "POSTGRES_PASSWORD",
         "POSTGRES_USER",
       ]);
@@ -111,5 +113,28 @@ describe("check-env-sync helpers", () => {
 
   it("passes full workspace env sync audit including docker-compose.yml parity", () => {
     expect(runEnvSyncAudit()).toBe(true);
+  });
+
+  it("excludes API unit specs even when checkout directory contains 'tests' and includes plain .spec.ts under apps/api/test", () => {
+    const outer = mkdtempSync(join(tmpdir(), "haihire-contests-"));
+    const root = join(outer, "contests", "work");
+    try {
+      mkdirSync(join(root, "apps", "api", "src", "jobs"), { recursive: true });
+      mkdirSync(join(root, "apps", "api", "test"), { recursive: true });
+      writeFileSync(
+        join(root, "apps", "api", "src", "jobs", "jobs.service.spec.ts"),
+        "const x = process.env.UNIT_SPEC_ONLY_VAR;\n",
+      );
+      writeFileSync(
+        join(root, "apps", "api", "test", "plain.spec.ts"),
+        "const y = process.env.INTEGRATION_TEST_ONLY_VAR;\n",
+      );
+
+      const { usedVars } = scanCodebaseEnvVariables(root);
+      expect(usedVars.has("UNIT_SPEC_ONLY_VAR")).toBe(false);
+      expect(usedVars.has("INTEGRATION_TEST_ONLY_VAR")).toBe(true);
+    } finally {
+      rmSync(outer, { recursive: true, force: true });
+    }
   });
 });

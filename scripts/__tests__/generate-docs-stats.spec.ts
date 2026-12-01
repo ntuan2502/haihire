@@ -1,11 +1,18 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   collectRepoStats,
   detectPreReleasePackages,
   generateStatsMarkdown,
+  runStatsCli,
   statsBlockPattern,
 } from "../generate-docs-stats.ts";
 
@@ -50,5 +57,47 @@ describe("generate-docs-stats", () => {
       "baz@3.0.0-beta.2",
       "foo@^1.0.0-rc.1",
     ]);
+  });
+
+  it("writes docs/PROJECT_METRICS.md relative to discovered explicit root", () => {
+    const root = mkdtempSync(join(tmpdir(), "haihire-stats-write-"));
+    tempDirs.push(root);
+    mkdirSync(join(root, "apps", "api", "src", "prisma"), { recursive: true });
+    mkdirSync(join(root, "apps", "web", "tests", "e2e"), { recursive: true });
+    mkdirSync(join(root, "scripts"), { recursive: true });
+    mkdirSync(join(root, "docs"), { recursive: true });
+
+    writeFileSync(
+      join(root, "apps", "api", "src", "prisma", "schema.prisma"),
+      "model Job {}\n",
+    );
+    writeFileSync(
+      join(root, "apps", "api", "src", "app.module.ts"),
+      "export class AppModule {\n  imports: [\n    JobsModule,\n  ],\n}\n",
+    );
+    writeFileSync(
+      join(root, "scripts", "check-all.ts"),
+      'name: "CI Gate 1: Test"\n',
+    );
+    writeFileSync(join(root, ".env.example"), "PORT=3001\n");
+    writeFileSync(
+      join(root, "docs", "PROJECT_METRICS.md"),
+      "# Metrics\n<!-- STATS:START -->\nold\n<!-- STATS:END -->\n",
+    );
+
+    const prevArgv = process.argv;
+    process.argv = ["node", "generate-docs-stats.ts", "--write"];
+    try {
+      runStatsCli(root);
+    } finally {
+      process.argv = prevArgv;
+    }
+
+    const updated = readFileSync(
+      join(root, "docs", "PROJECT_METRICS.md"),
+      "utf-8",
+    );
+    expect(updated).toContain("| Prisma models | 1 |");
+    expect(updated).not.toContain("\nold\n");
   });
 });

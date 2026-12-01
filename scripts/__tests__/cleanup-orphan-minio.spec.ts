@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
+  cleanupOrphans,
   pushMetrics,
   pushFailureMetric,
+  parseCliArgs,
   parseThresholdDays,
   createConfiguredMinioClient,
   type CleanupReport,
@@ -273,5 +275,67 @@ describe("MinIO Orphan Cleanup Pushgateway Metrics", () => {
       MINIO_SECRET_KEY: "explicit-secret",
     });
     expect(client).toBeDefined();
+  });
+
+  it("Test 10: parseCliArgs rejects unknown options like --dryrun before live cleanup", () => {
+    expect(parseCliArgs(["node", "cleanup.mjs"])).toEqual({
+      dryRun: false,
+      thresholdDays: 30,
+    });
+    expect(
+      parseCliArgs(["node", "cleanup.mjs", "--dry-run", "--threshold-days=7"]),
+    ).toEqual({
+      dryRun: true,
+      thresholdDays: 7,
+    });
+    expect(() => parseCliArgs(["node", "cleanup.mjs", "--dryrun"])).toThrow(
+      /Unknown CLI argument '--dryrun'/,
+    );
+  });
+
+  it("Test 11: cleanupOrphans executes SELECT set_config('app.bypass_rls', 'on', true) inside $transaction when withSystemRlsBypass is absent", async () => {
+    const calls: string[] = [];
+    const txDb = {
+      $executeRawUnsafe: vi.fn(async (sql: string) => {
+        calls.push(sql);
+        return 1;
+      }),
+      candidateDocument: {
+        findMany: vi.fn(async () => {
+          calls.push("candidateDocument.findMany");
+          return [];
+        }),
+      },
+      application: { findMany: vi.fn(async () => []) },
+      candidate: { findMany: vi.fn(async () => []) },
+      organization: { findMany: vi.fn(async () => []) },
+      user: { findMany: vi.fn(async () => []) },
+    };
+    const dbClient = {
+      $transaction: vi.fn(async (fn: (tx: typeof txDb) => Promise<void>) =>
+        fn(txDb),
+      ),
+    };
+    const fakeStream = {
+      on: vi.fn((event: string, cb: () => void) => {
+        if (event === "end") queueMicrotask(cb);
+        return fakeStream;
+      }),
+    };
+    const fakeMinio = {
+      listObjects: vi.fn(() => fakeStream),
+      removeObjects: vi.fn(),
+    };
+
+    await cleanupOrphans({
+      dryRun: true,
+      thresholdDays: 30,
+      minioClient: fakeMinio as never,
+      dbClient,
+    });
+
+    expect(dbClient.$transaction).toHaveBeenCalledTimes(1);
+    expect(calls[0]).toContain("app.bypass_rls");
+    expect(calls[1]).toBe("candidateDocument.findMany");
   });
 });

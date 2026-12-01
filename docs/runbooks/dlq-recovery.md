@@ -29,11 +29,13 @@ HaiHire isolates permanent worker failures into dedicated BullMQ Dead-Letter Que
 1. **Check Backing Services First:**
    - For `orphan-cleanup-dlq`: inspect `haihire-minio` connectivity, credentials (`MINIO_ACCESS_KEY`/`MINIO_SECRET_KEY`), and disk saturation.
    - For `email-dlq-queue`: inspect SMTP/Resend/SendGrid provider status, API key validity (`ENCRYPTION_SECRET` decryption), and recent `EmailLog` records (`status = FAILED`).
+   - For `outbox-relay-dlq`: inspect webhook endpoints / SSE Redis pub-sub health (`haihire-redis`) and PostgreSQL `outbox_event` rows where `status = 'FAILED'`.
 2. **Inspect Queued Payloads in Valkey (`haihire-redis`):**
 
 ```bash
 docker exec -it haihire-prod-redis valkey-cli LLEN bull:orphan-cleanup-dlq:wait
 docker exec -it haihire-prod-redis valkey-cli LLEN bull:email-dlq-queue:wait
+docker exec -it haihire-prod-redis valkey-cli LLEN bull:outbox-relay-dlq:wait
 ```
 
 ---
@@ -43,3 +45,31 @@ docker exec -it haihire-prod-redis valkey-cli LLEN bull:email-dlq-queue:wait
 1. Resolve the underlying root cause (network route, MinIO outage, invalid API key) and confirm `GET /health` reports all services healthy.
 2. Execute a controlled Node/BullMQ replay script inside the maintenance shell to inspect failed job data (`originalJobId`, `data`, `failedReason`), re-enqueue valid payloads back to `email-queue` or `orphan-cleanup-queue`, and remove replayed DLQ entries only after downstream completion succeeds.
 3. For stale orphan files in `orphan-cleanup-dlq`, optionally run [Orphan MinIO Cleanup](orphan-cleanup.md) in dry-run mode afterward to confirm storage hygiene.
+
+### Outbox Event Recovery (`outbox-relay-dlq`)
+
+Because the relay processor only polls PostgreSQL `outbox_event` rows with `status = 'PENDING'`, enqueueing another `outbox-relay-queue` sweep alone will not reprocess an event that has already been marked `FAILED`. Follow these targeted steps:
+
+1. **Inspect the DLQ job & matching PostgreSQL row:** Read the DLQ payload (`eventId`, `organizationId`, `eventType`, `failedReason`) and verify the exact `outbox_event` record before mutating state:
+
+```sql
+SELECT id, "organizationId", "eventType", "aggregateType", "aggregateId", status, attempts, "lastError", "nextAttemptAt", "createdAt"
+FROM "outbox_event"
+WHERE id = '<event-uuid>'
+  AND "organizationId" = '<org-uuid>';
+```
+
+2. **Reset only the verified event to `PENDING`:** Confirm the downstream webhook/subscriber failure is resolved, then reset ONLY that `id` + `"organizationId"` + `'FAILED'` row so the next relay sweep can pick it up safely:
+
+```sql
+UPDATE "outbox_event"
+SET status = 'PENDING',
+    attempts = 0,
+    "nextAttemptAt" = NOW(),
+    "lastError" = NULL
+WHERE id = '<event-uuid>'
+  AND "organizationId" = '<org-uuid>'
+  AND status = 'FAILED';
+```
+
+3. **Confirm delivery before removing the DLQ entry:** Wait for or trigger the relay sweep, verify `"outbox_event"` reaches `status = 'PROCESSED'` (`"processedAt" IS NOT NULL`), and remove the corresponding job from `outbox-relay-dlq` **only after** delivery is confirmed.

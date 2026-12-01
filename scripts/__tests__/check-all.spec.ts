@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildVerificationSteps } from "../check-all.ts";
+import { buildVerificationSteps, resolveStepOutcome } from "../check-all.ts";
 
 describe("check-all pipeline builder", () => {
   it("schedules 16 architecture gates plus test:coverage and build by default (18 steps)", () => {
@@ -25,5 +25,17 @@ describe("check-all pipeline builder", () => {
     });
     expect(fullE2eSteps).toHaveLength(19);
     expect(fullE2eSteps[fullE2eSteps.length - 1]?.id).toBe("test:e2e");
+  });
+
+  it("treats null status or terminated signal as failure while preserving status 0 pass", () => {
+    expect(resolveStepOutcome({ status: 0 })).toEqual({ exitCode: 0 });
+    expect(resolveStepOutcome({ status: null, signal: "SIGTERM" })).toEqual({
+      exitCode: 1,
+      failureReason: "terminated by signal SIGTERM",
+    });
+    expect(resolveStepOutcome({ status: null })).toEqual({
+      exitCode: 1,
+      failureReason: "exit code 1",
+    });
   });
 });

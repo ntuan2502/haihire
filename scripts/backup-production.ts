@@ -60,18 +60,34 @@ export function resolveConfig(
   const prodEnvPath = path.resolve(cwd, ".env.production");
   const devEnvPath = path.resolve(cwd, ".env");
 
-  if (fs.existsSync(prodEnvPath)) {
+  const hasProdEnv = fs.existsSync(prodEnvPath);
+  if (hasProdEnv) {
     loadEnvFileIfExists(prodEnvPath, targetEnv);
   } else if (targetEnv.NODE_ENV !== "production") {
     loadEnvFileIfExists(devEnvPath, targetEnv);
   }
 
-  const isProd =
-    targetEnv.NODE_ENV === "production" || fs.existsSync(prodEnvPath);
+  const isProd = targetEnv.NODE_ENV === "production" || hasProdEnv;
+  const rawRetention = targetEnv.BACKUP_RETENTION_DAYS;
+  const trimmedRetention =
+    rawRetention !== undefined && rawRetention.trim() !== ""
+      ? rawRetention.trim()
+      : "7";
+  if (!/^\d+$/.test(trimmedRetention)) {
+    throw new Error(
+      `Invalid BACKUP_RETENTION_DAYS '${rawRetention}'. Expected a positive integer.`,
+    );
+  }
+  const retentionDays = Number.parseInt(trimmedRetention, 10);
+  if (!Number.isSafeInteger(retentionDays) || retentionDays < 1) {
+    throw new Error(
+      `Invalid BACKUP_RETENTION_DAYS '${rawRetention}'. Expected a positive integer >= 1.`,
+    );
+  }
 
   return {
     backupDir: targetEnv.BACKUP_DIR || path.resolve(cwd, "backups"),
-    retentionDays: parseInt(targetEnv.BACKUP_RETENTION_DAYS || "7", 10),
+    retentionDays,
     dbHost: targetEnv.POSTGRES_HOST || "localhost",
     dbPort: targetEnv.POSTGRES_PORT || "5432",
     dbUser:

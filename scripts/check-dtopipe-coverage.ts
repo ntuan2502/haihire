@@ -74,6 +74,35 @@ export function auditControllerDtoPipeSource(
     ts.ScriptTarget.Latest,
     true,
   );
+  const paramBindingMap = new Map<string, "Body" | "Query">();
+  const nestCommonNamespaces = new Set<string>();
+  let hasNestCommonImport = false;
+
+  for (const stmt of sourceFile.statements) {
+    if (
+      ts.isImportDeclaration(stmt) &&
+      ts.isStringLiteral(stmt.moduleSpecifier) &&
+      stmt.moduleSpecifier.text === "@nestjs/common"
+    ) {
+      hasNestCommonImport = true;
+      const bindings = stmt.importClause?.namedBindings;
+      if (bindings && ts.isNamedImports(bindings)) {
+        for (const spec of bindings.elements) {
+          const origName = (spec.propertyName ?? spec.name).text;
+          if (origName === "Body" || origName === "Query") {
+            paramBindingMap.set(spec.name.text, origName);
+          }
+        }
+      } else if (bindings && ts.isNamespaceImport(bindings)) {
+        nestCommonNamespaces.add(bindings.name.text);
+      }
+    }
+  }
+  if (!hasNestCommonImport) {
+    paramBindingMap.set("Body", "Body");
+    paramBindingMap.set("Query", "Query");
+  }
+
   let bodyPiped = 0;
   let queryPiped = 0;
   const violations: Violation[] = [];
@@ -87,11 +116,23 @@ export function auditControllerDtoPipeSource(
       if (decorators) {
         for (const decorator of decorators) {
           const expr = decorator.expression;
-          if (!ts.isCallExpression(expr) || !ts.isIdentifier(expr.expression)) {
+          if (!ts.isCallExpression(expr)) {
             continue;
           }
-          const decoratorName = expr.expression.text;
-          if (decoratorName !== "Body" && decoratorName !== "Query") {
+          let decoratorName: "Body" | "Query" | undefined;
+          if (ts.isIdentifier(expr.expression)) {
+            decoratorName = paramBindingMap.get(expr.expression.text);
+          } else if (
+            ts.isPropertyAccessExpression(expr.expression) &&
+            ts.isIdentifier(expr.expression.expression) &&
+            nestCommonNamespaces.has(expr.expression.expression.text)
+          ) {
+            const memberName = expr.expression.name.text;
+            if (memberName === "Body" || memberName === "Query") {
+              decoratorName = memberName;
+            }
+          }
+          if (!decoratorName) {
             continue;
           }
 

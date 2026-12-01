@@ -363,4 +363,119 @@ export class RawSqlService {
     expect(result.unsafeQueries).toBe(1);
     expect(result.explicitFilterCount).toBe(1);
   });
+
+  it("Test 15: hardens OR, write data, reassigned local vars, non-branch comparisons, post-write checks, prior lookups, and raw SQL rules", () => {
+    const cases: Array<{
+      name: string;
+      code: string;
+      expectedCompliant: boolean;
+    }> = [
+      {
+        name: "OR with only one tenant branch fails",
+        expectedCompliant: false,
+        code: `export class OrLeakService {
+          async find(id: string, organizationId: string) {
+            return this.prisma.candidate.findMany({ where: { OR: [{ organizationId }, { id }] } });
+          }
+        }`,
+      },
+      {
+        name: "OR where every branch has tenant filter passes",
+        expectedCompliant: true,
+        code: `export class OrSafeService {
+          async find(id: string, organizationId: string) {
+            return this.prisma.candidate.findMany({ where: { OR: [{ organizationId, id }, { organizationId, email: "a@b.com" }] } });
+          }
+        }`,
+      },
+      {
+        name: "Reassigned local where binding to {} fails",
+        expectedCompliant: false,
+        code: `export class ReassignService {
+          async find(organizationId: string) {
+            let where = { organizationId };
+            where = {};
+            return this.prisma.candidate.findMany({ where });
+          }
+        }`,
+      },
+      {
+        name: "Reassigned local where binding inside completed branch fails",
+        expectedCompliant: false,
+        code: `export class ConditionalReassignService {
+          async find(organizationId: string, overrideAll: boolean) {
+            let where = { organizationId };
+            if (overrideAll) {
+              where = {};
+            }
+            return this.prisma.candidate.findMany({ where });
+          }
+        }`,
+      },
+      {
+        name: "Unused org comparison without control-flow exit fails",
+        expectedCompliant: false,
+        code: `export class UnusedCompareService {
+          async run(row: { organizationId: string }, organizationId: string) {
+            const matches = row.organizationId === organizationId;
+            return this.prisma.candidate.findMany();
+          }
+        }`,
+      },
+      {
+        name: "updateMany with organizationId only in data fails",
+        expectedCompliant: false,
+        code: `export class WriteDataService {
+          async run(id: string, organizationId: string) {
+            return this.prisma.candidate.updateMany({ where: { id }, data: { organizationId } });
+          }
+        }`,
+      },
+      {
+        name: "Post-write ownership check does not guard mutating write",
+        expectedCompliant: false,
+        code: `export class PostWriteService {
+          async run(id: string, organizationId: string) {
+            const updated = await this.prisma.candidate.update({ where: { id }, data: { firstName: "X" } });
+            if (updated.organizationId !== organizationId) {
+              throw new AppForbiddenException("Forbidden");
+            }
+            return updated;
+          }
+        }`,
+      },
+      {
+        name: "Unrelated prior scoped lookup without non-null target match fails",
+        expectedCompliant: false,
+        code: `export class UnrelatedPriorService {
+          async run(candA: string, candB: string, organizationId: string) {
+            await this.prisma.candidate.findFirst({ where: { id: candA, organizationId } });
+            return this.prisma.candidate.findUnique({ where: { id: candB } });
+          }
+        }`,
+      },
+      {
+        name: "Raw SQL comment pg_advisory_xact_lock and projected organizationId fail",
+        expectedCompliant: false,
+        code: `export class RawTrapService {
+          async commentBypass() {
+            return this.prisma.$queryRaw\`SELECT "id" FROM "candidate" /* pg_advisory_xact_lock */\`;
+          }
+          async projectOnly() {
+            return this.prisma.$queryRaw\`SELECT "organizationId" FROM "candidate"\`;
+          }
+        }`,
+      },
+    ];
+
+    for (const tc of cases) {
+      const file = path.join(
+        tempDir,
+        `${tc.name.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.service.ts`,
+      );
+      fs.writeFileSync(file, tc.code, "utf-8");
+      const res = checkTenantScoping({ files: [file] });
+      expect(res.compliant, tc.name).toBe(tc.expectedCompliant);
+    }
+  });
 });

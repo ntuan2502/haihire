@@ -82,7 +82,7 @@ export function parseEnvKeyValueMap(filePath: string): Map<string, string> {
   return map;
 }
 
-/** Extracts `${VAR}` references, separating required vs defaulted variables. */
+/** Extracts `${VAR}` and unbraced `$VAR` Compose references, ignoring escaped `$$`. */
 export function extractComposeVariableDetails(
   filePath: string,
 ): ComposeVarUsage {
@@ -95,14 +95,16 @@ export function extractComposeVariableDetails(
 
   const content = readFileSync(filePath, "utf-8");
   const regex =
-    /(?<!\$)\$\{([A-Za-z_][A-Za-z0-9_]*)(?:(:-|:\?|\?|-|=|:=)([^}]*))?\}/g;
+    /(\$+)(?:\{([A-Za-z_][A-Za-z0-9_]*)(?:(:-|:\?|\?|-|=|:=)([^}]*))?\}|([A-Za-z_][A-Za-z0-9_]*))/g;
   let match: RegExpExecArray | null;
   while ((match = regex.exec(content)) !== null) {
-    const varName = match[1];
-    const operator = match[2];
+    // Even count of leading `$` (e.g. `$$VAR`, `$$${VAR}`) escapes interpolation
+    if (match[1].length % 2 === 0) continue;
+    const varName = match[2] || match[5];
+    const operator = match[3];
     if (!varName) continue;
     all.add(varName);
-    if (!operator || operator === ":?" || operator === "?") {
+    if (match[5] || !operator || operator === ":?" || operator === "?") {
       required.add(varName);
       defaulted.delete(varName);
     } else if (!required.has(varName)) {
@@ -152,6 +154,7 @@ function collectFiles(
   dir: string,
   extensions: string[],
   result: string[] = [],
+  options: { includeSpecs: boolean } = { includeSpecs: false },
 ): string[] {
   if (!existsSync(dir)) return result;
   const entries = readdirSync(dir, { withFileTypes: true });
@@ -166,14 +169,16 @@ function collectFiles(
         entry.name !== "coverage" &&
         entry.name !== "__tests__"
       ) {
-        collectFiles(fullPath, extensions, result);
+        collectFiles(fullPath, extensions, result, options);
       }
     } else if (
       entry.isFile() &&
       extensions.includes(extname(entry.name)) &&
-      (!entry.name.endsWith(".spec.ts") ||
-        fullPath.includes("tests") ||
-        fullPath.includes("e2e"))
+      (options.includeSpecs ||
+        (!entry.name.endsWith(".spec.ts") &&
+          !entry.name.endsWith(".spec.tsx") &&
+          !entry.name.endsWith(".test.ts") &&
+          !entry.name.endsWith(".test.tsx")))
     ) {
       result.push(fullPath);
     }
@@ -204,12 +209,24 @@ export function scanCodebaseEnvVariables(explicitRoot?: string): {
   const root = resolveWorkspaceRoot(explicitRoot);
   const files: string[] = [];
 
-  collectFiles(join(root, "apps", "api", "src"), [".ts"], files);
-  collectFiles(join(root, "apps", "api", "test"), [".ts"], files);
-  collectFiles(join(root, "apps", "web", "src"), [".ts", ".tsx"], files);
-  collectFiles(join(root, "apps", "web", "tests"), [".ts", ".tsx"], files);
-  collectFiles(join(root, "packages"), [".ts"], files);
-  collectFiles(join(root, "scripts"), [".ts"], files);
+  collectFiles(join(root, "apps", "api", "src"), [".ts"], files, {
+    includeSpecs: false,
+  });
+  collectFiles(join(root, "apps", "api", "test"), [".ts"], files, {
+    includeSpecs: true,
+  });
+  collectFiles(join(root, "apps", "web", "src"), [".ts", ".tsx"], files, {
+    includeSpecs: false,
+  });
+  collectFiles(join(root, "apps", "web", "tests"), [".ts", ".tsx"], files, {
+    includeSpecs: true,
+  });
+  collectFiles(join(root, "packages"), [".ts"], files, {
+    includeSpecs: false,
+  });
+  collectFiles(join(root, "scripts"), [".ts"], files, {
+    includeSpecs: false,
+  });
 
   const individualFiles = [
     join(root, "apps", "web", "next.config.ts"),

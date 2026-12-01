@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { auditMarkdownLinks } from "../verify-doc-links.ts";
 
 describe("verify-doc-links", () => {
@@ -14,10 +15,14 @@ describe("verify-doc-links", () => {
   });
 
   it("passes with zero broken or non-portable links on the live repository", () => {
-    const result = auditMarkdownLinks();
+    const workspaceRoot = resolve(
+      dirname(fileURLToPath(import.meta.url)),
+      "../..",
+    );
+    const result = auditMarkdownLinks(workspaceRoot);
     expect(result.compliant).toBe(true);
     expect(result.violations).toEqual([]);
-    expect(result.filesScanned).toBeGreaterThan(0);
+    expect(result.filesScanned).toBeGreaterThan(5);
   });
 
   it("rejects file:// URLs, Windows backslashes, and missing targets while ignoring fenced code blocks", () => {

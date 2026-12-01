@@ -195,9 +195,53 @@ export class OrderAndPermController {
 
     expect(result.violations).toHaveLength(0);
     expect(result.controllersScanned).toBe(15);
-    expect(result.endpoints.length).toBe(148);
+    expect(result.endpoints.length).toBe(149);
     expect(result.permissionProtectedCount).toBe(103);
     expect(result.methodExplicitCount).toBe(103);
     expect(result.classInheritedCount).toBe(0);
+  });
+
+  it("checks runtime bottom-up order for stacked @UseGuards, audits @Sse() routes, and rejects unknown guard named JWT", () => {
+    const stackedAndSseCode = `
+@Controller("stacked")
+export class StackedController {
+  @Get("stacked-order")
+  @UseGuards(JwtAuthGuard)
+  @UseGuards(RolesGuard)
+  @RequirePermission("job:view")
+  stackedOrder() { return []; }
+
+  @Sse("stream")
+  @RequirePermission("job:view")
+  stream() { return null; }
+
+  @Get("fake-jwt")
+  @UseGuards(JWT, RolesGuard)
+  @RequirePermission("job:view")
+  fakeJwt() { return []; }
+}
+`;
+    const { violations } = parseControllerContent(
+      stackedAndSseCode,
+      "stacked.controller.ts",
+    );
+    expect(
+      violations.some(
+        (v) =>
+          v.includes("[INVALID_GUARD_ORDER]") && v.includes("stackedOrder"),
+      ),
+    ).toBe(true);
+    expect(
+      violations.some(
+        (v) =>
+          v.includes("[MISSING JWT_GUARD]") &&
+          v.includes("SSE /stacked/stream"),
+      ),
+    ).toBe(true);
+    expect(
+      violations.some(
+        (v) => v.includes("[MISSING JWT_GUARD]") && v.includes("fakeJwt"),
+      ),
+    ).toBe(true);
   });
 });

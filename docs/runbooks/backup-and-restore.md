@@ -16,7 +16,7 @@ HaiHire persists authoritative relational state in **PostgreSQL 17.6** and uploa
 Concurrence safety uses a `.backup.lock` file inside `BACKUP_DIR` with automatic `30m` stale lock expiration.
 
 ```bash
-pnpm --filter api exec tsx ../../scripts/backup-production.ts
+pnpm db:backup
 ```
 
 ---

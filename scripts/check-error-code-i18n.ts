@@ -9,6 +9,17 @@ export interface ErrorCodeI18nAuditResult {
   compliant: boolean;
 }
 
+function hasNonBlankOwnString(
+  obj: Record<string, unknown>,
+  key: string,
+): boolean {
+  return (
+    Object.prototype.hasOwnProperty.call(obj, key) &&
+    typeof obj[key] === "string" &&
+    (obj[key] as string).trim().length > 0
+  );
+}
+
 export function auditErrorCodeI18n(
   errorCodes: Record<string, unknown> = APP_ERROR_CODES,
   viErrors: Record<string, unknown> = vi.errors,
@@ -19,10 +30,10 @@ export function auditErrorCodeI18n(
   const missingEn: string[] = [];
 
   for (const code of codes) {
-    if (!(code in viErrors)) {
+    if (!hasNonBlankOwnString(viErrors, code)) {
       missingVi.push(code);
     }
-    if (!(code in enErrors)) {
+    if (!hasNonBlankOwnString(enErrors, code)) {
       missingEn.push(code);
     }
   }

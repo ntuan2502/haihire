@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   diffTestDeclarations,
   extractTestDeclarationsFromSource,
+  parseNameStatusZ,
 } from "../check-test-count.ts";
 
 describe("check-test-count AST parser and diff audit", () => {
@@ -70,5 +71,29 @@ describe("check-test-count AST parser and diff audit", () => {
     expect(diff.addedTests).toEqual(["new multiline test", "parameterized %s"]);
     expect(diff.removedTests).toEqual(["old test 1"]);
     expect(diff.netNew).toBe(1);
+  });
+
+  it("ignores Playwright runtime test.skip(condition, reason) annotations while keeping declaration overloads and parses -z paths cleanly", () => {
+    const sample = `
+      import { test } from "@playwright/test";
+      test("surviving test", async () => {
+        test.skip(Boolean(process.env.CI), "skip in CI");
+        test.skip();
+      });
+      test.skip("declared skipped test", async () => {});
+    `;
+    const extracted = extractTestDeclarationsFromSource(sample, "e2e.spec.ts");
+    expect(extracted.map((d) => [d.kind, d.title])).toEqual([
+      ["test", "surviving test"],
+      ["test.skip", "declared skipped test"],
+    ]);
+
+    const parsed = parseNameStatusZ(
+      "M\0apps/web/src/café.spec.ts\0D\0apps/api/src/ leading-space.spec.ts\0",
+    );
+    expect(parsed).toEqual([
+      { status: "M", filePath: "apps/web/src/café.spec.ts" },
+      { status: "D", filePath: "apps/api/src/ leading-space.spec.ts" },
+    ]);
   });
 });

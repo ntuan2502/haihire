@@ -75,4 +75,28 @@ groups:
     expect(result.totalRules).toBe(20);
     expect(result.errors).toEqual([]);
   });
+
+  it("returns indexed diagnostics without throwing on malformed null group or rule entries", () => {
+    const nullGroupYaml = `
+groups:
+  - null
+`;
+    const nullGroupRes = auditPrometheusRulesContent(nullGroupYaml);
+    expect(nullGroupRes.passed).toBe(false);
+    expect(nullGroupRes.errors).toContain(
+      "Group #1 is malformed (expected mapping object).",
+    );
+
+    const nullRuleYaml = `
+groups:
+  - name: mixed
+    rules:
+      - null
+`;
+    const nullRuleRes = auditPrometheusRulesContent(nullRuleYaml);
+    expect(nullRuleRes.passed).toBe(false);
+    expect(nullRuleRes.errors).toContain(
+      'Rule #1 in group "mixed" is malformed (expected mapping object).',
+    );
+  });
 });

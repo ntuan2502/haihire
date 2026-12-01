@@ -205,6 +205,30 @@ export function buildVerificationSteps(
   return steps;
 }
 
+export function resolveStepOutcome(execution: {
+  status: number | null;
+  error?: Error;
+  signal?: NodeJS.Signals | null;
+}): { exitCode: number; failureReason?: string } {
+  if (execution.status === 0 && !execution.error && !execution.signal) {
+    return { exitCode: 0 };
+  }
+  const exitCode =
+    typeof execution.status === "number" && execution.status !== 0
+      ? execution.status
+      : 1;
+  if (execution.signal) {
+    return {
+      exitCode,
+      failureReason: `terminated by signal ${execution.signal}`,
+    };
+  }
+  if (execution.error) {
+    return { exitCode, failureReason: execution.error.message };
+  }
+  return { exitCode, failureReason: `exit code ${exitCode}` };
+}
+
 function runCheckAllCli(): void {
   const args = process.argv.slice(2);
   const withE2e = args.includes("--e2e") || args.includes("--with-e2e");
@@ -264,7 +288,7 @@ function runCheckAllCli(): void {
     });
     const stepEnd = performance.now();
     const durationSec = Number(((stepEnd - stepStart) / 1000).toFixed(2));
-    const exitCode = execution.status ?? (execution.error ? 1 : 0);
+    const { exitCode, failureReason } = resolveStepOutcome(execution);
 
     if (exitCode === 0) {
       console.log(
@@ -278,7 +302,7 @@ function runCheckAllCli(): void {
       });
     } else {
       console.log(
-        `\n${colors.red}✖ ${stepNum} FAILED${colors.reset} with exit code ${exitCode} after ${colors.bold}${durationSec}s${colors.reset}\n`,
+        `\n${colors.red}✖ ${stepNum} FAILED${colors.reset} (${failureReason}) after ${colors.bold}${durationSec}s${colors.reset}\n`,
       );
       results.push({
         step,

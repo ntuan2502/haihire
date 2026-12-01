@@ -20,4 +20,23 @@ describe("check-error-code-i18n", () => {
     expect(result.missingVi).toEqual(["CODE_B"]);
     expect(result.missingEn).toEqual(["CODE_A"]);
   });
+
+  it("rejects empty strings, whitespace-only values, and inherited prototype keys", () => {
+    const inheritedEn = Object.create({ CODE_PROTO: "Inherited" }) as Record<
+      string,
+      unknown
+    >;
+    const result = auditErrorCodeI18n(
+      {
+        CODE_EMPTY: "CODE_EMPTY",
+        CODE_WS: "CODE_WS",
+        CODE_PROTO: "CODE_PROTO",
+      },
+      { CODE_EMPTY: "", CODE_WS: "   ", CODE_PROTO: "Hợp lệ" },
+      inheritedEn,
+    );
+    expect(result.compliant).toBe(false);
+    expect(result.missingVi).toEqual(["CODE_EMPTY", "CODE_WS"]);
+    expect(result.missingEn).toEqual(["CODE_EMPTY", "CODE_WS", "CODE_PROTO"]);
+  });
 });

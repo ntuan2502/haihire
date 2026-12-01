@@ -1,5 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
+  DeleteObjectCommand,
+  ListObjectsV2Command,
+} from "../../apps/api/src/common/s3-client.ts";
+import {
   cleanupOrphans,
   pushMetrics,
   pushFailureMetric,
@@ -317,15 +321,8 @@ describe("MinIO Orphan Cleanup Pushgateway Metrics", () => {
         fn(txDb),
       ),
     };
-    const fakeStream = {
-      on: vi.fn((event: string, cb: () => void) => {
-        if (event === "end") queueMicrotask(cb);
-        return fakeStream;
-      }),
-    };
     const fakeMinio = {
-      listObjects: vi.fn(() => fakeStream),
-      removeObjects: vi.fn(),
+      send: vi.fn(async () => ({ Contents: [], IsTruncated: false })),
     };
 
     await cleanupOrphans({
@@ -355,41 +352,33 @@ describe("MinIO Orphan Cleanup Pushgateway Metrics", () => {
 
   it("Test 13: cleanupOrphans preserves completed deletions alongside failedDeletions and runCli exits 1 on partial failures", async () => {
     const oldDate = new Date(Date.now() - 40 * 24 * 60 * 60 * 1000);
-    const makeStream = () => {
-      const stream = {
-        on: vi.fn((event: string, cb: (...args: unknown[]) => void) => {
-          if (event === "data") {
-            queueMicrotask(() => {
-              cb({
-                name: "tenants/org-1/resumes/orphan-ok.pdf",
-                size: 1024,
-                lastModified: oldDate,
-              });
-              cb({
-                name: "tenants/org-1/resumes/orphan-fail.pdf",
-                size: 2048,
-                lastModified: oldDate,
-              });
-            });
-          } else if (event === "end") {
-            queueMicrotask(() => queueMicrotask(() => cb()));
-          }
-          return stream;
-        }),
-      };
-      return stream;
-    };
-
-    const removeObject = vi
-      .fn()
-      .mockResolvedValueOnce(undefined)
-      .mockRejectedValueOnce(new Error("AccessDenied"))
-      .mockResolvedValueOnce(undefined)
-      .mockRejectedValueOnce(new Error("AccessDenied"));
-
     const fakeMinio = {
-      listObjects: vi.fn(() => makeStream()),
-      removeObject,
+      send: vi.fn(async (command: unknown) => {
+        if (command instanceof ListObjectsV2Command) {
+          return {
+            Contents: [
+              {
+                Key: "tenants/org-1/resumes/orphan-ok.pdf",
+                Size: 1024,
+                LastModified: oldDate,
+              },
+              {
+                Key: "tenants/org-1/resumes/orphan-fail.pdf",
+                Size: 2048,
+                LastModified: oldDate,
+              },
+            ],
+            IsTruncated: false,
+          };
+        }
+        if (command instanceof DeleteObjectCommand) {
+          if (command.input.Key?.endsWith("orphan-fail.pdf")) {
+            throw new Error("AccessDenied");
+          }
+          return {};
+        }
+        return {};
+      }),
     };
     const dbClient = {
       candidateDocument: { findMany: vi.fn(async () => []) },
@@ -444,15 +433,8 @@ describe("MinIO Orphan Cleanup Pushgateway Metrics", () => {
   it("Test 14: runCli forwards the resolved bucketName from overrides.env to cleanupOrphans", async () => {
     process.env.MINIO_BUCKET_NAME = "prod-resumes";
 
-    const fakeStream = {
-      on: vi.fn((event: string, cb: () => void) => {
-        if (event === "end") queueMicrotask(cb);
-        return fakeStream;
-      }),
-    };
     const fakeMinio = {
-      listObjects: vi.fn(() => fakeStream),
-      removeObject: vi.fn(),
+      send: vi.fn(async () => ({ Contents: [], IsTruncated: false })),
     };
     const dbClient = {
       candidateDocument: { findMany: vi.fn(async () => []) },
@@ -468,10 +450,8 @@ describe("MinIO Orphan Cleanup Pushgateway Metrics", () => {
       dbClient,
     });
 
-    expect(fakeMinio.listObjects).toHaveBeenCalledWith(
-      "staging-resumes",
-      "",
-      true,
-    );
+    const listCmd = fakeMinio.send.mock.calls[0]?.[0] as ListObjectsV2Command;
+    expect(listCmd).toBeInstanceOf(ListObjectsV2Command);
+    expect(listCmd.input.Bucket).toBe("staging-resumes");
   });
 });

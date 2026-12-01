@@ -1,4 +1,12 @@
+import { Readable } from "node:stream";
 import { describe, expect, it, vi } from "vitest";
+import {
+  DeleteObjectCommand,
+  DeleteObjectsCommand,
+  GetObjectCommand,
+  ListObjectsV2Command,
+  PutObjectCommand,
+} from "../common/s3-client";
 import { MinioService } from "./minio.service";
 
 describe("MinioService Security", () => {
@@ -67,9 +75,9 @@ describe("MinioService Security", () => {
     });
 
     it("should sanitize traversal tenantOrgId '../../../etc/passwd' to 'etcpasswd'", async () => {
-      const putSpy = vi
-        .spyOn(service["client"], "putObject")
-        .mockResolvedValue({ etag: "mock", versionId: null });
+      const sendSpy = vi
+        .spyOn(service["client"], "send")
+        .mockResolvedValue({ ETag: "mock" } as never);
       const res = await service.uploadFile(
         dummyFile,
         "resumes",
@@ -77,16 +85,18 @@ describe("MinioService Security", () => {
       );
       expect(res.fileName).toContain("tenants/etcpasswd/resumes/");
       expect(res.fileName).not.toContain("..");
-      putSpy.mockRestore();
+      expect(sendSpy).toHaveBeenCalledTimes(1);
+      expect(sendSpy.mock.calls[0]?.[0]).toBeInstanceOf(PutObjectCommand);
+      sendSpy.mockRestore();
     });
 
     it("should preserve valid tenantOrgId 'org-abc_123'", async () => {
-      const putSpy = vi
-        .spyOn(service["client"], "putObject")
-        .mockResolvedValue({ etag: "mock", versionId: null });
+      const sendSpy = vi
+        .spyOn(service["client"], "send")
+        .mockResolvedValue({ ETag: "mock" } as never);
       const res = await service.uploadFile(dummyFile, "resumes", "org-abc_123");
       expect(res.fileName).toContain("tenants/org-abc_123/resumes/");
-      putSpy.mockRestore();
+      sendSpy.mockRestore();
     });
 
     it("should throw AppBadRequestException when tenantOrgId contains only special characters '!!!@@@###'", async () => {
@@ -96,12 +106,12 @@ describe("MinioService Security", () => {
     });
 
     it("should trim whitespace in tenantOrgId '  abc  ' to 'abc'", async () => {
-      const putSpy = vi
-        .spyOn(service["client"], "putObject")
-        .mockResolvedValue({ etag: "mock", versionId: null });
+      const sendSpy = vi
+        .spyOn(service["client"], "send")
+        .mockResolvedValue({ ETag: "mock" } as never);
       const res = await service.uploadFile(dummyFile, "resumes", "  abc  ");
       expect(res.fileName).toContain("tenants/abc/resumes/");
-      putSpy.mockRestore();
+      sendSpy.mockRestore();
     });
 
     it("should reject non-pdf extensions by default and allow custom allowedExtensions for logos", async () => {
@@ -116,9 +126,9 @@ describe("MinioService Security", () => {
         service.uploadFile(pngFile, "logos", "org-1"),
       ).rejects.toThrow("Disallowed or missing file extension");
 
-      const putSpy = vi
-        .spyOn(service["client"], "putObject")
-        .mockResolvedValue({ etag: "mock", versionId: null });
+      const sendSpy = vi
+        .spyOn(service["client"], "send")
+        .mockResolvedValue({ ETag: "mock" } as never);
       const res = await service.uploadFile(
         pngFile,
         "logos",
@@ -126,23 +136,32 @@ describe("MinioService Security", () => {
         new Set([".png", ".jpg", ".jpeg", ".webp"]),
       );
       expect(res.fileName).toMatch(/^tenants\/org-1\/logos\/.+\.png$/);
-      putSpy.mockRestore();
+      const cmd = sendSpy.mock.calls[0]?.[0] as PutObjectCommand;
+      expect(cmd.input).toMatchObject({
+        Bucket: "haihire-resumes",
+        Key: res.fileName,
+        ContentType: "image/png",
+      });
+      sendSpy.mockRestore();
     });
   });
 
   describe("getObjectStream and getPresignedUrl Tenant Boundary (C-01)", () => {
     it("should allow getObjectStream when tenantOrgId matches prefix", async () => {
-      const getSpy = vi
-        .spyOn(service["client"], "getObject")
-        .mockResolvedValue({} as never);
+      const sendSpy = vi.spyOn(service["client"], "send").mockResolvedValue({
+        Body: Readable.from([Buffer.from("ok")]),
+      } as never);
       await expect(
         service.getObjectStream("tenants/org-123/resumes/doc.pdf", "org-123"),
-      ).resolves.toBeDefined();
-      expect(getSpy).toHaveBeenCalledWith(
-        "haihire-resumes",
-        "tenants/org-123/resumes/doc.pdf",
-      );
-      getSpy.mockRestore();
+      ).resolves.toBeInstanceOf(Readable);
+      expect(sendSpy).toHaveBeenCalledTimes(1);
+      const cmd = sendSpy.mock.calls[0]?.[0] as GetObjectCommand;
+      expect(cmd).toBeInstanceOf(GetObjectCommand);
+      expect(cmd.input).toEqual({
+        Bucket: "haihire-resumes",
+        Key: "tenants/org-123/resumes/doc.pdf",
+      });
+      sendSpy.mockRestore();
     });
 
     it("should throw AppForbiddenException when tenantOrgId does not match key prefix", async () => {
@@ -157,16 +176,14 @@ describe("MinioService Security", () => {
     });
 
     it("should allow getPresignedUrl when tenantOrgId matches prefix", async () => {
-      const presignedSpy = vi
-        .spyOn(service["client"], "presignedGetObject")
-        .mockResolvedValue("https://minio.test/presigned");
       const url = await service.getPresignedUrl(
         "tenants/org-abc/resumes/doc.pdf",
         3600,
         "org-abc",
       );
-      expect(url).toBe("https://minio.test/presigned");
-      presignedSpy.mockRestore();
+      expect(url).toContain("haihire-resumes/tenants/org-abc/resumes/doc.pdf");
+      expect(url).toContain("X-Amz-Signature=");
+      expect(url).toContain("X-Amz-Expires=3600");
     });
 
     it("should throw AppForbiddenException in getPresignedUrl when tenantOrgId mismatches", async () => {
@@ -190,7 +207,7 @@ describe("MinioService Security", () => {
       ).toThrow("Access denied: missing organization context");
     });
 
-    it("propagates MinIO errors instead of suppressing them in test mode", async () => {
+    it("propagates S3 errors instead of suppressing them in test mode", async () => {
       const dummyFile = {
         originalname: "resume.pdf",
         mimetype: "application/pdf",
@@ -199,20 +216,73 @@ describe("MinioService Security", () => {
       } as Express.Multer.File;
 
       const putSpy = vi
-        .spyOn(service["client"], "putObject")
-        .mockRejectedValueOnce(new Error("MinIO write timeout"));
+        .spyOn(service["client"], "send")
+        .mockRejectedValueOnce(new Error("S3 write timeout"));
       await expect(
         service.uploadFile(dummyFile, "resumes", "org-1"),
-      ).rejects.toThrow("MinIO write timeout");
+      ).rejects.toThrow("S3 write timeout");
       putSpy.mockRestore();
 
       const delSpy = vi
-        .spyOn(service["client"], "removeObject")
-        .mockRejectedValueOnce(new Error("MinIO delete failed"));
+        .spyOn(service["client"], "send")
+        .mockRejectedValueOnce(new Error("S3 delete failed"));
       await expect(
         service.deleteFile("tenants/org-1/resumes/doc.pdf"),
-      ).rejects.toThrow("MinIO delete failed");
+      ).rejects.toThrow("S3 delete failed");
+      expect(delSpy.mock.calls[0]?.[0]).toBeInstanceOf(DeleteObjectCommand);
       delSpy.mockRestore();
+    });
+
+    it("deletes all listed objects in deleteTenantPrefix and throws if S3 reports partial Errors", async () => {
+      const sendSpy = vi
+        .spyOn(service["client"], "send")
+        .mockResolvedValueOnce({
+          Contents: [
+            { Key: "tenants/org-1/resumes/a.pdf" },
+            { Key: "tenants/org-1/resumes/" },
+            { Key: "tenants/org-1/resumes/b.pdf" },
+          ],
+          IsTruncated: false,
+        } as never)
+        .mockResolvedValueOnce({ Errors: [] } as never);
+
+      const deleted = await service.deleteTenantPrefix("org-1");
+      expect(deleted).toBe(2);
+      expect(sendSpy.mock.calls[0]?.[0]).toBeInstanceOf(ListObjectsV2Command);
+      const delCmd = sendSpy.mock.calls[1]?.[0] as DeleteObjectsCommand;
+      expect(delCmd).toBeInstanceOf(DeleteObjectsCommand);
+      expect(delCmd.input).toEqual({
+        Bucket: "haihire-resumes",
+        Delete: {
+          Objects: [
+            { Key: "tenants/org-1/resumes/a.pdf" },
+            { Key: "tenants/org-1/resumes/b.pdf" },
+          ],
+          Quiet: true,
+        },
+      });
+      sendSpy.mockRestore();
+
+      const errorSpy = vi
+        .spyOn(service["client"], "send")
+        .mockResolvedValueOnce({
+          Contents: [{ Key: "tenants/org-1/resumes/locked.pdf" }],
+          IsTruncated: false,
+        } as never)
+        .mockResolvedValueOnce({
+          Errors: [
+            {
+              Key: "tenants/org-1/resumes/locked.pdf",
+              Code: "AccessDenied",
+              Message: "Access Denied",
+            },
+          ],
+        } as never);
+
+      await expect(service.deleteTenantPrefix("org-1")).rejects.toThrow(
+        "Failed to delete object 'tenants/org-1/resumes/locked.pdf'",
+      );
+      errorSpy.mockRestore();
     });
   });
 });

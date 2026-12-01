@@ -9,7 +9,7 @@ x-logging: &default-logging
 services:
   # PostgreSQL Database
   postgres:
-    image: postgres:17.6-alpine
+    image: postgres:19.0-alpine
     container_name: haihire-postgres
     restart: unless-stopped
     environment:
@@ -19,7 +19,7 @@ services:
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql
     networks:
       - haihire-network
     logging: *default-logging
@@ -33,9 +33,9 @@ services:
       timeout: 5s
       retries: 5
 
-  # MinIO Object Storage (S3 Compatible)
+  # Silo (pgsty/silo) S3 Object Storage (MinIO-compatible)
   minio:
-    image: alpine/minio@sha256:cf23643a6cf9ce159c57643ceb88279e431262282428c9e0bf3a7ef1a97e84b4
+    image: pgsty/silo:RELEASE.2026-11-12T00-00-00Z
     container_name: haihire-minio
     user: "0:0"
     restart: unless-stopped
@@ -52,18 +52,14 @@ services:
       - haihire-network
     logging: *default-logging
     healthcheck:
-      test:
-        [
-          "CMD-SHELL",
-          "wget -q -O - http://127.0.0.1:$${PORT:-9000}/minio/health/live || exit 1",
-        ]
+      test: ["CMD", "curl", "-sf", "http://127.0.0.1:9000/minio/health/live"]
       interval: 5s
       timeout: 5s
       retries: 5
 
   # Redis / Valkey (Cache & Asynchronous Queue)
   redis:
-    image: valkey/valkey:8.0.2-alpine
+    image: valkey/valkey:9.2.1-alpine
     container_name: haihire-redis
     restart: unless-stopped
     command: >

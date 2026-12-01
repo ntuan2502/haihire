@@ -1,6 +1,5 @@
 import { Injectable, Logger } from "@nestjs/common";
 import type { OnModuleInit } from "@nestjs/common";
-import * as Minio from "minio";
 import { randomUUID } from "node:crypto";
 import { extname } from "node:path";
 import type { Readable } from "node:stream";
@@ -9,6 +8,19 @@ import {
   AppBadRequestException,
   AppForbiddenException,
 } from "../common/app-exception";
+import {
+  DeleteObjectCommand,
+  DeleteObjectsCommand,
+  GetObjectCommand,
+  ListObjectsV2Command,
+  PutObjectCommand,
+  bodyToNodeReadable,
+  bucketExists,
+  createS3Client,
+  ensureBucketExists,
+  getSignedUrl,
+  type S3Client,
+} from "../common/s3-client";
 import { APP_ERROR_CODES } from "@haihire/shared";
 export interface UploadResult {
   url: string;
@@ -20,13 +32,13 @@ export interface UploadResult {
 @Injectable()
 export class MinioService implements OnModuleInit {
   private readonly logger = new Logger(MinioService.name);
-  private client: Minio.Client;
+  private client: S3Client;
   private bucketName: string;
   private publicUrl: string;
   constructor() {
     this.bucketName = env.MINIO_BUCKET_NAME;
     this.publicUrl = env.MINIO_PUBLIC_URL;
-    this.client = new Minio.Client({
+    this.client = createS3Client({
       endPoint: env.MINIO_ENDPOINT,
       port: env.MINIO_PORT,
       useSSL: env.MINIO_USE_SSL,
@@ -36,24 +48,23 @@ export class MinioService implements OnModuleInit {
   }
   async onModuleInit() {
     try {
-      const exists = await this.client.bucketExists(this.bucketName);
-      if (!exists) {
-        await this.client.makeBucket(this.bucketName, "us-east-1");
+      const created = await ensureBucketExists(this.client, this.bucketName);
+      if (created) {
         this.logger.log(
           `Bucket '${this.bucketName}' created (private access).`,
         );
       }
       this.logger.log(
-        `MinIO successfully connected to bucket: ${this.bucketName}`,
+        `S3 storage successfully connected to bucket: ${this.bucketName}`,
       );
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : String(error);
-      this.logger.warn(`MinIO initialization notice: ${msg}`);
+      this.logger.warn(`S3 storage initialization notice: ${msg}`);
     }
   }
   async checkHealth(): Promise<boolean> {
     try {
-      return await this.client.bucketExists(this.bucketName);
+      return await bucketExists(this.client, this.bucketName);
     } catch {
       return false;
     }
@@ -73,18 +84,18 @@ export class MinioService implements OnModuleInit {
     }
     const uniqueFileName = `${namespacePrefix}${folder}/${Date.now()}-${randomUUID()}${ext}`;
     try {
-      await this.client.putObject(
-        this.bucketName,
-        uniqueFileName,
-        file.buffer,
-        file.size,
-        {
-          "Content-Type": file.mimetype,
-        },
+      await this.client.send(
+        new PutObjectCommand({
+          Bucket: this.bucketName,
+          Key: uniqueFileName,
+          Body: file.buffer,
+          ContentLength: file.size,
+          ContentType: file.mimetype,
+        }),
       );
     } catch (error: unknown) {
       this.logger.error(
-        `Failed to upload object '${uniqueFileName}' to MinIO`,
+        `Failed to upload object '${uniqueFileName}' to S3 storage`,
         error,
       );
       throw error;
@@ -149,7 +160,7 @@ export class MinioService implements OnModuleInit {
       allowedExtensions,
     );
   }
-  getClient(): Minio.Client {
+  getClient(): S3Client {
     return this.client;
   }
   getBucketName(): string {
@@ -165,23 +176,45 @@ export class MinioService implements OnModuleInit {
     }
     const prefix = `tenants/${safeTenant}/`;
     const objectNames: string[] = [];
-    await new Promise<void>((resolve, reject) => {
-      try {
-        const stream = this.client.listObjects(this.bucketName, prefix, true);
-        stream.on("data", (obj: Minio.BucketItem) => {
-          if (obj.name && !obj.name.endsWith("/")) {
-            objectNames.push(obj.name);
-          }
-        });
-        stream.on("error", (err: unknown) => reject(err));
-        stream.on("end", () => resolve());
-      } catch (err) {
-        reject(err);
+    let continuationToken: string | undefined;
+    do {
+      const response = await this.client.send(
+        new ListObjectsV2Command({
+          Bucket: this.bucketName,
+          Prefix: prefix,
+          ContinuationToken: continuationToken,
+        }),
+      );
+      for (const obj of response.Contents ?? []) {
+        if (obj.Key && !obj.Key.endsWith("/")) {
+          objectNames.push(obj.Key);
+        }
       }
-    });
+      continuationToken = response.IsTruncated
+        ? response.NextContinuationToken
+        : undefined;
+    } while (continuationToken);
     if (objectNames.length === 0) return 0;
     try {
-      await this.client.removeObjects(this.bucketName, objectNames);
+      const chunkSize = 1000;
+      for (let i = 0; i < objectNames.length; i += chunkSize) {
+        const chunk = objectNames.slice(i, i + chunkSize);
+        const delResult = await this.client.send(
+          new DeleteObjectsCommand({
+            Bucket: this.bucketName,
+            Delete: {
+              Objects: chunk.map((Key) => ({ Key })),
+              Quiet: true,
+            },
+          }),
+        );
+        if (delResult.Errors && delResult.Errors.length > 0) {
+          const first = delResult.Errors[0];
+          throw new Error(
+            `Failed to delete object '${first?.Key ?? "unknown"}': ${first?.Message ?? first?.Code ?? "Unknown S3 error"}`,
+          );
+        }
+      }
     } catch (error: unknown) {
       this.logger.error(
         `Failed to delete tenant objects under '${prefix}'`,
@@ -193,10 +226,15 @@ export class MinioService implements OnModuleInit {
   }
   async deleteFile(fileName: string): Promise<void> {
     try {
-      await this.client.removeObject(this.bucketName, fileName);
+      await this.client.send(
+        new DeleteObjectCommand({
+          Bucket: this.bucketName,
+          Key: fileName,
+        }),
+      );
     } catch (error: unknown) {
       this.logger.error(
-        `Failed to delete file '${fileName}' from MinIO`,
+        `Failed to delete file '${fileName}' from S3 storage`,
         error,
       );
       throw error;
@@ -274,7 +312,13 @@ export class MinioService implements OnModuleInit {
   ): Promise<Readable> {
     const objectName = this.extractObjectName(urlOrPath);
     this.assertTenantAccess(objectName, tenantOrgId);
-    return await this.client.getObject(this.bucketName, objectName);
+    const response = await this.client.send(
+      new GetObjectCommand({
+        Bucket: this.bucketName,
+        Key: objectName,
+      }),
+    );
+    return bodyToNodeReadable(response.Body);
   }
   async getUserObjectStream(
     urlOrPath: string,
@@ -282,7 +326,13 @@ export class MinioService implements OnModuleInit {
   ): Promise<Readable> {
     const objectName = this.extractObjectName(urlOrPath);
     this.assertUserAccess(objectName, userId);
-    return await this.client.getObject(this.bucketName, objectName);
+    const response = await this.client.send(
+      new GetObjectCommand({
+        Bucket: this.bucketName,
+        Key: objectName,
+      }),
+    );
+    return bodyToNodeReadable(response.Body);
   }
   async getPresignedUrl(
     urlOrPath: string,
@@ -291,10 +341,13 @@ export class MinioService implements OnModuleInit {
   ): Promise<string> {
     const objectName = this.extractObjectName(urlOrPath);
     this.assertTenantAccess(objectName, tenantOrgId);
-    return await this.client.presignedGetObject(
-      this.bucketName,
-      objectName,
-      expirySeconds,
+    return await getSignedUrl(
+      this.client,
+      new GetObjectCommand({
+        Bucket: this.bucketName,
+        Key: objectName,
+      }),
+      { expiresIn: expirySeconds },
     );
   }
   getFileUrl(fileName: string): string {

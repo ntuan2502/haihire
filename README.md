@@ -1,6 +1,6 @@
 # HaiHire — Enterprise Multi-Tenant Applicant Tracking System (ATS)
 
-HaiHire is a multi-tenant Applicant Tracking System built as a TypeScript monorepo with **Next.js 16**, **NestJS 12**, **Prisma 7**, **PostgreSQL 17**, **Valkey 8 / BullMQ**, and **MinIO S3 storage**.
+HaiHire is a multi-tenant Applicant Tracking System built as a TypeScript monorepo with **Next.js 16**, **NestJS 12**, **Prisma 7**, **PostgreSQL 19**, **Valkey 9 / BullMQ**, and **Silo (`pgsty/silo`) S3 storage**.
 
 ---
 
@@ -40,7 +40,7 @@ haihire/
 
 - **Node.js** `26.x`
 - **pnpm** `12.18.0+`
-- **Docker** (PostgreSQL 17.6, Valkey 8.0.2, MinIO)
+- **Docker** (PostgreSQL 19.0, Valkey 9.2.1, Silo `pgsty/silo`)
 
 ### Setup & Run
 

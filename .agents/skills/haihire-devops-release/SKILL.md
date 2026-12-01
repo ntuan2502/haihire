@@ -7,7 +7,7 @@ description: Governs HaiHire pnpm 12 monorepo tooling, Turborepo pipelines, Node
 
 Stack baselines verified in `package.json`, `pnpm-workspace.yaml`, `scripts/check-all.ts`, and `.github/workflows/`:
 - **Package Manager**: `pnpm@12.18.0` with workspace catalog (`typescript@^6.0.3`, `vitest@5.1.1`, `@vitest/coverage-v8@5.1.1`, `eslint@^10.15.0`, `prettier@^3.10.1`, `zod@^4.6.7`, `@types/node@^26.6.7`, `tsx@^4.23.15`), `allowBuilds`, and `minimumReleaseAge: 1440`
-- **Build Orchestrator**: `turbo@^2.11.13`, `node:26-alpine` containers (`apps/api/Dockerfile`, `apps/web/Dockerfile`)
+- **Build Orchestrator**: `turbo@^2.11.13`, `node:26-alpine` containers (`apps/api/Dockerfile`, `apps/web/Dockerfile`), `pgsty/silo` S3 storage (`curl -sf /minio/health/live` probe, host-side `docker cp` gzip backup)
 - **Verification**: `pnpm check:all` (`scripts/check-all.ts` defining **19 CI gates**: 16 fast architecture gates, `test`, `build`, and opt-in `--e2e`; `18` checks run by default without `--e2e`)
 - **Workflows**: `.github/workflows/{ci-dev,ci-main,cd-release,e2e-weekly,security-weekly}.yml` + `.github/actions/{setup-workspace,setup-e2e}`
 

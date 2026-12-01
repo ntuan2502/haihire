@@ -23,7 +23,7 @@ services:
   # 1. PostgreSQL Staging Database (Internal Only)
   # ----------------------------------------------------------------------------
   postgres:
-    image: postgres:17.6-alpine
+    image: postgres:19.0-alpine
     container_name: haihire-staging-postgres
     restart: unless-stopped
     environment:
@@ -31,7 +31,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
       POSTGRES_DB: ${POSTGRES_DB:-haihire_staging}
     volumes:
-      - staging_postgres_data:/var/lib/postgresql/data
+      - staging_postgres_data:/var/lib/postgresql
     logging: *staging-logging
     healthcheck:
       test:
@@ -49,7 +49,7 @@ services:
   # 2. Valkey / Redis Staging Cache & Queue (Internal Only)
   # ----------------------------------------------------------------------------
   redis:
-    image: valkey/valkey:8.0.2-alpine
+    image: valkey/valkey:9.2.1-alpine
     container_name: haihire-staging-redis
     restart: unless-stopped
     command: >
@@ -78,10 +78,10 @@ services:
       - haihire-staging-network
 
   # ----------------------------------------------------------------------------
-  # 3. MinIO Staging Object Storage (Internal Only)
+  # 3. Silo (pgsty/silo) Staging S3 Object Storage (MinIO-compatible, Internal Only)
   # ----------------------------------------------------------------------------
   minio:
-    image: alpine/minio@sha256:cf23643a6cf9ce159c57643ceb88279e431262282428c9e0bf3a7ef1a97e84b4
+    image: pgsty/silo:RELEASE.2026-11-12T00-00-00Z
     container_name: haihire-staging-minio
     user: "0:0"
     restart: unless-stopped
@@ -93,11 +93,7 @@ services:
       - staging_minio_data:/data
     logging: *staging-logging
     healthcheck:
-      test:
-        [
-          "CMD-SHELL",
-          "wget -q -O - http://127.0.0.1:9000/minio/health/live || exit 1",
-        ]
+      test: ["CMD", "curl", "-sf", "http://127.0.0.1:9000/minio/health/live"]
       interval: 10s
       timeout: 5s
       retries: 5

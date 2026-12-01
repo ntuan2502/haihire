@@ -1,8 +1,13 @@
-import * as Minio from "minio";
 import { Logger } from "@nestjs/common";
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { resolveDatabaseUrlFromEnv } from "../config/database-url";
+import {
+  DeleteObjectCommand,
+  ListObjectsV2Command,
+  createS3Client,
+  type S3Client,
+} from "./s3-client";
 
 const logger = new Logger("OrphanCleanup");
 
@@ -10,7 +15,7 @@ export interface CleanupOptions {
   dryRun?: boolean;
   thresholdDays?: number;
   bucketName?: string;
-  minioClient?: Minio.Client;
+  minioClient?: S3Client;
   dbClient?: unknown;
 }
 
@@ -117,7 +122,7 @@ export async function cleanupOrphans(
         "MinIO Orphan Cleanup aborted: MINIO_ACCESS_KEY and MINIO_SECRET_KEY are required when minioClient is omitted.",
       );
     }
-    minioClient = new Minio.Client({
+    minioClient = createS3Client({
       endPoint: process.env.MINIO_ENDPOINT || "localhost",
       port: Number(process.env.MINIO_PORT || "9000"),
       useSSL: process.env.MINIO_USE_SSL === "true",
@@ -326,37 +331,41 @@ export async function cleanupOrphans(
     }
   }
 
-  // 2. Stream managed objects across both tenant prefixes (`tenants/`) and user avatars (`users/`)
+  // 2. Scan managed objects across both tenant prefixes (`tenants/`) and user avatars (`users/`)
   const scannedByName = new Map<
     string,
     { name: string; size: number; lastModified: Date }
   >();
 
-  await new Promise<void>((resolve, reject) => {
-    try {
-      const stream = minioClient.listObjects(bucketName, "", true);
-      stream.on("data", (obj: Minio.BucketItem) => {
-        if (
-          obj.name &&
-          !obj.name.endsWith("/") &&
-          (obj.name.startsWith("tenants/") || obj.name.startsWith("users/")) &&
-          !scannedByName.has(obj.name)
-        ) {
-          scannedByName.set(obj.name, {
-            name: obj.name,
-            size: obj.size || 0,
-            lastModified: obj.lastModified
-              ? new Date(obj.lastModified)
-              : new Date(),
-          });
-        }
-      });
-      stream.on("error", (err: unknown) => reject(err));
-      stream.on("end", () => resolve());
-    } catch (streamErr) {
-      reject(streamErr);
+  let continuationToken: string | undefined;
+  do {
+    const response = await minioClient.send(
+      new ListObjectsV2Command({
+        Bucket: bucketName,
+        ContinuationToken: continuationToken,
+      }),
+    );
+    for (const obj of response.Contents ?? []) {
+      const name = obj.Key;
+      if (
+        name &&
+        !name.endsWith("/") &&
+        (name.startsWith("tenants/") || name.startsWith("users/")) &&
+        !scannedByName.has(name)
+      ) {
+        scannedByName.set(name, {
+          name,
+          size: obj.Size ?? 0,
+          lastModified: obj.LastModified
+            ? new Date(obj.LastModified)
+            : new Date(),
+        });
+      }
     }
-  });
+    continuationToken = response.IsTruncated
+      ? response.NextContinuationToken
+      : undefined;
+  } while (continuationToken);
 
   const scannedObjects = Array.from(scannedByName.values());
   const now = Date.now();
@@ -396,7 +405,12 @@ export async function cleanupOrphans(
     }
 
     try {
-      await minioClient.removeObject(bucketName, obj.name);
+      await minioClient.send(
+        new DeleteObjectCommand({
+          Bucket: bucketName,
+          Key: obj.name,
+        }),
+      );
       report.deletedCount++;
       report.bytesFreed += obj.size;
       report.deletedFiles.push(obj.name);

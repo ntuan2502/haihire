@@ -9,7 +9,11 @@ import {
 import { cleanupOrphans, type CleanupOptions } from "../common/orphan-cleanup";
 import { createMockPrismaService } from "./helpers/prisma-composer-mock";
 import type { Job, Queue } from "bullmq";
-import * as Minio from "minio";
+import {
+  DeleteObjectCommand,
+  ListObjectsV2Command,
+  type S3Client,
+} from "../common/s3-client";
 import type { PrismaService } from "../prisma/prisma.service";
 import type { MinioService } from "../minio/minio.service";
 import type { ActivitiesService } from "../activities/activities.service";
@@ -392,28 +396,24 @@ describe("MinIO Compensating DLQ & Orphan File Cleanup Verification (Phase 17 It
       const deletedFromMinio: string[] = [];
 
       const mockMinioClient = {
-        listObjects: vi.fn().mockImplementation(() => {
-          const listeners: Record<string, (arg?: unknown) => void> = {};
-          const stream = {
-            on: (event: string, handler: (arg?: unknown) => void) => {
-              listeners[event] = handler;
-              return stream;
-            },
-          };
-          setTimeout(() => {
-            for (const obj of mockMinioObjects) {
-              listeners["data"]?.(obj);
-            }
-            listeners["end"]?.();
-          }, 5);
-          return stream;
+        send: vi.fn().mockImplementation(async (command: unknown) => {
+          if (command instanceof ListObjectsV2Command) {
+            return {
+              Contents: mockMinioObjects.map((obj) => ({
+                Key: obj.name,
+                Size: obj.size,
+                LastModified: obj.lastModified,
+              })),
+              IsTruncated: false,
+            };
+          }
+          if (command instanceof DeleteObjectCommand) {
+            deletedFromMinio.push(command.input.Key ?? "");
+            return {};
+          }
+          throw new Error("Unexpected S3 command");
         }),
-        removeObject: vi
-          .fn()
-          .mockImplementation(async (_bucket: string, objectName: string) => {
-            deletedFromMinio.push(objectName);
-          }),
-      } as unknown as Minio.Client;
+      } as unknown as S3Client;
 
       const mockDb = {
         candidateDocument: {
@@ -480,30 +480,27 @@ describe("MinIO Compensating DLQ & Orphan File Cleanup Verification (Phase 17 It
       ];
 
       const deletedFromMinio: string[] = [];
+      const sendSpy = vi.fn().mockImplementation(async (command: unknown) => {
+        if (command instanceof ListObjectsV2Command) {
+          return {
+            Contents: mockMinioObjects.map((obj) => ({
+              Key: obj.name,
+              Size: obj.size,
+              LastModified: obj.lastModified,
+            })),
+            IsTruncated: false,
+          };
+        }
+        if (command instanceof DeleteObjectCommand) {
+          deletedFromMinio.push(command.input.Key ?? "");
+          return {};
+        }
+        throw new Error("Unexpected S3 command");
+      });
 
       const mockMinioClient = {
-        listObjects: vi.fn().mockImplementation(() => {
-          const listeners: Record<string, (arg?: unknown) => void> = {};
-          const stream = {
-            on: (event: string, handler: (arg?: unknown) => void) => {
-              listeners[event] = handler;
-              return stream;
-            },
-          };
-          setTimeout(() => {
-            for (const obj of mockMinioObjects) {
-              listeners["data"]?.(obj);
-            }
-            listeners["end"]?.();
-          }, 5);
-          return stream;
-        }),
-        removeObject: vi
-          .fn()
-          .mockImplementation(async (_bucket: string, objectName: string) => {
-            deletedFromMinio.push(objectName);
-          }),
-      } as unknown as Minio.Client;
+        send: sendSpy,
+      } as unknown as S3Client;
 
       const mockDb = {
         candidateDocument: {
@@ -527,9 +524,13 @@ describe("MinIO Compensating DLQ & Orphan File Cleanup Verification (Phase 17 It
       expect(report.orphanCount).toBe(1);
       expect(report.deletedCount).toBe(1);
       expect(report.bytesFreed).toBe(8000);
-      // MinIO removeObject must NEVER be called in dry-run mode!
+      // S3 DeleteObjectCommand must NEVER be called in dry-run mode!
       expect(deletedFromMinio.length).toBe(0);
-      expect(mockMinioClient.removeObject).not.toHaveBeenCalled();
+      expect(
+        sendSpy.mock.calls.filter(
+          (call) => call[0] instanceof DeleteObjectCommand,
+        ),
+      ).toHaveLength(0);
     });
 
     it("Test 7: Preserves screeningAnswers PDFs, sweeps orphaned user avatars, and excludes failed deletions from report counts", async () => {
@@ -557,30 +558,26 @@ describe("MinIO Compensating DLQ & Orphan File Cleanup Verification (Phase 17 It
       ];
 
       const mockMinioClient = {
-        listObjects: vi.fn().mockImplementation(() => {
-          const listeners: Record<string, (arg?: unknown) => void> = {};
-          const stream = {
-            on: (event: string, handler: (arg?: unknown) => void) => {
-              listeners[event] = handler;
-              return stream;
-            },
-          };
-          setTimeout(() => {
-            for (const obj of [...tenantObjects, ...userObjects]) {
-              listeners["data"]?.(obj);
+        send: vi.fn().mockImplementation(async (command: unknown) => {
+          if (command instanceof ListObjectsV2Command) {
+            return {
+              Contents: [...tenantObjects, ...userObjects].map((obj) => ({
+                Key: obj.name,
+                Size: obj.size,
+                LastModified: obj.lastModified,
+              })),
+              IsTruncated: false,
+            };
+          }
+          if (command instanceof DeleteObjectCommand) {
+            if (command.input.Key?.endsWith("fail-delete.pdf")) {
+              throw new Error("S3 delete failed");
             }
-            listeners["end"]?.();
-          }, 5);
-          return stream;
+            return {};
+          }
+          throw new Error("Unexpected S3 command");
         }),
-        removeObject: vi
-          .fn()
-          .mockImplementation(async (_bucket: string, objectName: string) => {
-            if (objectName.endsWith("fail-delete.pdf")) {
-              throw new Error("MinIO delete failed");
-            }
-          }),
-      } as unknown as Minio.Client;
+      } as unknown as S3Client;
 
       const mockDb = {
         candidateDocument: { findMany: vi.fn().mockResolvedValue([]) },

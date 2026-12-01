@@ -7,9 +7,9 @@ Multi-tenant NestJS 12 REST & SSE backend bundled as a standalone ESM artifact (
 ## Stack Summary
 
 - **Framework:** NestJS `^12.6.0` (`@nestjs/platform-express`, `"type": "module"`)
-- **Database:** PostgreSQL 17 + Prisma `7.10.1` (`@prisma/adapter-pg` + `pg.Pool`) in [src/prisma/schema.prisma](src/prisma/schema.prisma) (`34` models, `25` enums)
-- **Cache & Queues:** Valkey 8 (`ioredis@^6.1.0`) + `@nestjs/bullmq@^12.0.2` (`bullmq@^6.7.10`) for `email-queue`/`email-dlq-queue`, `orphan-cleanup-queue`/`orphan-cleanup-dlq`, `ai-scoring-queue`/`ai-scoring-dlq-queue`, `audit-log-retention-queue`/`audit-log-retention-dlq`, and `outbox-relay-queue`/`outbox-relay-dlq`
-- **Object Storage:** MinIO S3 (`minio@^8.0.7`) with private bucket `haihire-resumes` and `tenants/<orgId>/` object key isolation
+- **Database:** PostgreSQL 19 + Prisma `7.10.1` (`@prisma/adapter-pg` + `pg.Pool`) in [src/prisma/schema.prisma](src/prisma/schema.prisma) (`34` models, `25` enums)
+- **Cache & Queues:** Valkey 9 (`ioredis@^6.1.0`) + `@nestjs/bullmq@^12.0.2` (`bullmq@^6.7.10`) for `email-queue`/`email-dlq-queue`, `orphan-cleanup-queue`/`orphan-cleanup-dlq`, `ai-scoring-queue`/`ai-scoring-dlq-queue`, `audit-log-retention-queue`/`audit-log-retention-dlq`, and `outbox-relay-queue`/`outbox-relay-dlq`
+- **Object Storage:** Silo (`pgsty/silo`, MinIO-compatible S3 via `@aws-sdk/client-s3`) with private bucket `haihire-resumes` and `tenants/<orgId>/` object key isolation
 - **Validation & Security:** `DtoPipe` (`class-validator` + `@haihire/shared` Zod), `GlobalExceptionFilter`, `ThrottlerGuard`, `JwtAuthGuard`, `RolesGuard`, `TenantGuard`, constant-time `METRICS_TOKEN` check (`GET /metrics`), and encrypted per-org email/webhook secrets (`ENCRYPTION_SECRET`)
 
 ---

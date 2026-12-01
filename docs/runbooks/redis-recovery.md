@@ -1,16 +1,16 @@
 # Redis (Valkey) Recovery Runbook
 
-> Triage and disaster recovery procedures for HaiHire's Valkey 8.0.2 instance backing BullMQ queues, real-time SSE pub/sub, distributed Throttler rate limiting, and PermissionResolver multi-replica caching.
+> Triage and disaster recovery procedures for HaiHire's Valkey 9.2.1 instance backing BullMQ queues, real-time SSE pub/sub, distributed Throttler rate limiting, and PermissionResolver multi-replica caching.
 
 ---
 
 ## 1. Configuration Baseline
 
-Production runs **Valkey `8.0.2-alpine`** (`redis` service, container `haihire-prod-redis`) configured in [docker-compose.prod.yml](../../docker-compose.prod.yml):
+Production runs **Valkey `9.2.1-alpine`** (`redis` service, container `haihire-prod-redis`) configured in [docker-compose.prod.yml](../../docker-compose.prod.yml):
 
 | Parameter           | Value                                                       | Why                                                                                                 |
 | :------------------ | :---------------------------------------------------------- | :-------------------------------------------------------------------------------------------------- |
-| **Image**           | `valkey/valkey:8.0.2-alpine`                                | Redis-compatible in-memory store for BullMQ, SSE, distributed Throttler, and Permission Resolver L2 |
+| **Image**           | `valkey/valkey:9.2.1-alpine`                                | Redis-compatible in-memory store for BullMQ, SSE, distributed Throttler, and Permission Resolver L2 |
 | **Max Memory**      | `--maxmemory 384mb` (container limit `512M`)                | Leaves OS/overhead headroom inside container                                                        |
 | **Eviction Policy** | `--maxmemory-policy noeviction`                             | Prevents silent dropping of BullMQ delayed/retry/DLQ keys                                           |
 | **Persistence**     | `--appendonly yes --appendfsync everysec`                   | Caps AOF data loss on crash to at most ~1 second                                                    |

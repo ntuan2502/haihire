@@ -10,14 +10,14 @@
 
 | Service       | Container Name             | Image / Baseline                                                           | Port / Network                             | Healthcheck                                    |
 | :------------ | :------------------------- | :------------------------------------------------------------------------- | :----------------------------------------- | :--------------------------------------------- |
-| `postgres`    | `haihire-prod-postgres`    | `postgres:17.6-alpine`                                                     | `haihire-prod-network` (internal `5432`)   | `pg_isready`                                   |
-| `redis`       | `haihire-prod-redis`       | `valkey/valkey:8.0.2-alpine` (`noeviction`, AOF `everysec`, `384mb` limit) | `haihire-prod-network` (internal `6379`)   | `redis-cli ping`                               |
-| `minio`       | `haihire-prod-minio`       | `alpine/minio`                                                             | `haihire-prod-network` (internal `9000`)   | HTTP `/minio/health/live`                      |
+| `postgres`    | `haihire-prod-postgres`    | `postgres:19.0-alpine`                                                     | `haihire-prod-network` (internal `5432`)   | `pg_isready`                                   |
+| `redis`       | `haihire-prod-redis`       | `valkey/valkey:9.2.1-alpine` (`noeviction`, AOF `everysec`, `384mb` limit) | `haihire-prod-network` (internal `6379`)   | `valkey-cli ping`                              |
+| `minio`       | `haihire-prod-minio`       | `pgsty/silo:RELEASE.2026-11-12T00-00-00Z`                                  | `haihire-prod-network` (internal `9000`)   | `curl -sf /minio/health/live`                  |
 | `migrate`     | `haihire-prod-migrate`     | `ghcr.io/<owner>/haihire-api:<IMAGE_TAG>`                                  | `haihire-prod-network` (one-shot init)     | Exits `0` (`service_completed_successfully`)   |
 | `api`         | `haihire-prod-api`         | `ghcr.io/<owner>/haihire-api:<IMAGE_TAG>`                                  | `haihire-prod-network` (internal `3001`)   | HTTP `GET /health` (starts after `migrate`)    |
 | `web`         | `haihire-prod-web`         | `ghcr.io/<owner>/haihire-web:<IMAGE_TAG>`                                  | `haihire-prod-network` (internal `3000`)   | HTTP `GET /` (starts after healthy `api`)      |
 | `gateway`     | `haihire-prod-gateway`     | `caddy:2.11.9-alpine` (`deploy/caddy/Caddyfile`, `128MB` limit)            | `127.0.0.1:${GATEWAY_PORT:-8080}:80`       | HTTP `GET /gateway-health` (Host Nginx target) |
-| `pushgateway` | `haihire-prod-pushgateway` | `prom/pushgateway:v1.10.0`                                                 | `127.0.0.1:${PUSHGATEWAY_PORT:-9091}:9091` | HTTP `/-/healthy`                              |
+| `pushgateway` | `haihire-prod-pushgateway` | `prom/pushgateway:v1.11.5`                                                 | `127.0.0.1:${PUSHGATEWAY_PORT:-9091}:9091` | HTTP `/-/healthy`                              |
 
 Persistent named volumes in [docker-compose.prod.yml](../../docker-compose.prod.yml): `haihire_prod_postgres_data`, `haihire_prod_redis_data`, `haihire_prod_minio_data`.
 
@@ -51,6 +51,8 @@ Update `IMAGE_TAG` in `.env.production`, then pull signed images from GHCR:
 ```bash
 docker compose --env-file .env.production -f docker-compose.prod.yml pull api web gateway
 ```
+
+> **PostgreSQL 17 -> 19 Major Cluster Cutover:** Existing `haihire_prod_postgres_data` volumes initialized on PostgreSQL 17 cannot be mounted directly into `postgres:19.0-alpine` (whose default `PGDATA` is `/var/lib/postgresql/19/docker` under `/var/lib/postgresql`). Fresh deployments initialize cleanly; when upgrading an existing PG 17 instance, take a full `pg_dump` (`pnpm db:backup`) before changing the image, stop the stack (`docker compose --env-file .env.production -f docker-compose.prod.yml down`), recreate `haihire_prod_postgres_data` (or run `pg_upgrade`), start `postgres` cleanly on `19.0-alpine`, restore the dump, and then run `migrate` and `api`.
 
 ### Step 2: Database Schema & Automatic Migrations (`migrate`)
 
@@ -119,7 +121,7 @@ pnpm docker:prod:up
 ### Full Rollback (After Destructive / Non-Backward-Compatible Migration)
 
 1. Stop `api` and `web` (`docker compose --env-file .env.production -f docker-compose.prod.yml stop api web`).
-2. Restore PostgreSQL and MinIO from the pre-deploy backup taken in Section 2 following [Backup and Restore Runbook](backup-and-restore.md).
+2. Restore PostgreSQL and Silo / MinIO from the pre-deploy backup taken in Section 2 following [Backup and Restore Runbook](backup-and-restore.md) (including reverting Compose `postgres`/`minio` service definitions and pre-cutover volumes if rolling back an engine upgrade).
 3. Set `IMAGE_TAG` back to the prior release tag and start the stack (`pnpm docker:prod:up`).
 
 ---

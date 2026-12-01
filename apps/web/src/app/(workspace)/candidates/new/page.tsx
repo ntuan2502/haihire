@@ -12,22 +12,19 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/auth-context";
 import { usePermissionState } from "@/hooks/use-has-permission";
+import { useAiStatusQuery } from "@/hooks/use-ai-setting-queries";
 import {
   useCreateCandidateMutation,
   useDebouncedCandidateDuplicateCheck,
+  useParseCandidateCvMutation,
 } from "@/hooks/use-queries";
+import { CandidateCvUploadZone } from "@/components/candidates/candidate-cv-upload-zone";
 import { CandidateDuplicateAlert } from "@/components/candidates/candidate-duplicate-alert";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { CustomSelect } from "@/components/shared/custom-select";
 import type { Gender } from "@/types";
-import {
-  ArrowLeft,
-  UploadCloud,
-  FileText,
-  X,
-  CheckCircle2,
-} from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { useLocalization } from "@/components/providers/localization-provider";
 import { useI18n } from "@/i18n";
 import { createCandidateSchema } from "@haihire/shared";
@@ -44,6 +41,10 @@ function AddCandidatePageContent() {
   const canCreateCandidateState = usePermissionState("candidate:create");
   const canCreateCandidate = canCreateCandidateState.allowed;
   const permLoading = canCreateCandidateState.isLoading;
+  const canViewJobs = usePermissionState("job:view").allowed;
+  const canManageAiSettings = usePermissionState(
+    "settings:manage_integrations",
+  ).allowed;
 
   useEffect(() => {
     if (!authLoading && !permLoading && !canCreateCandidate) {
@@ -52,6 +53,13 @@ function AddCandidatePageContent() {
   }, [authLoading, permLoading, canCreateCandidate, router]);
 
   const createCandidateMutation = useCreateCandidateMutation();
+  const parseCvMutation = useParseCandidateCvMutation();
+  const { data: aiStatus } = useAiStatusQuery({
+    enabled: !authLoading && canCreateCandidate && canViewJobs,
+  });
+  const isCvParsingAiEnabled = Boolean(
+    aiStatus?.features?.CV_PARSING?.enabled ?? aiStatus?.enabled,
+  );
 
   // Form State
   const [firstName, setFirstName] = useState("");
@@ -64,10 +72,23 @@ function AddCandidatePageContent() {
   );
   const [dateOfBirth, setDateOfBirth] = useState("");
 
-  // File Upload State
+  // File Upload & AI Parse State
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const parseRequestIdRef = useRef(0);
+  const [previousFormSnapshot, setPreviousFormSnapshot] = useState<{
+    firstName: string;
+    lastName: string;
+    displayName: string;
+    email: string;
+    phone: string;
+    gender: Gender | "NOT_SPECIFIED";
+    dateOfBirth: string;
+  } | null>(null);
+  const [parsedBanner, setParsedBanner] = useState<{ count: number } | null>(
+    null,
+  );
 
   // Status & Validation
   const [errorMsg, setErrorMsg] = useState("");
@@ -127,20 +148,113 @@ function AddCandidatePageContent() {
       return;
     }
 
+    parseRequestIdRef.current += 1;
     setIsFileError(false);
     setErrorMsg("");
+    setParsedBanner(null);
+    setPreviousFormSnapshot(null);
     setSelectedFile(file);
-    // Auto-fill mock/parsed name if fields are empty
-    if (!firstName && !lastName) {
-      const baseName = file.name.replace(/\.[^/.]+$/, "").replace(/[-_]/g, " ");
-      const parts = baseName.split(" ");
-      if (parts.length > 1) {
-        setFirstName(parts[0]);
-        setLastName(parts.slice(1).join(" "));
-      } else {
-        setFirstName(parts[0]);
-      }
+  };
+
+  const handleRemoveFile = () => {
+    if (parseCvMutation.isPending) return;
+    parseRequestIdRef.current += 1;
+    setSelectedFile(null);
+    setParsedBanner(null);
+    setPreviousFormSnapshot(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const handleParseCv = async () => {
+    if (!selectedFile || parseCvMutation.isPending || !isCvParsingAiEnabled) {
+      return;
     }
+
+    const reqId = ++parseRequestIdRef.current;
+    const snapshot = {
+      firstName,
+      lastName,
+      displayName,
+      email,
+      phone,
+      gender,
+      dateOfBirth,
+    };
+
+    setIsFileError(false);
+    setErrorMsg("");
+    setParsedBanner(null);
+
+    try {
+      const result = await parseCvMutation.mutateAsync(selectedFile);
+      if (reqId !== parseRequestIdRef.current) {
+        return;
+      }
+
+      const { fields } = result;
+      let appliedCount = 0;
+
+      if (fields.firstName !== null) {
+        setFirstName(fields.firstName);
+        appliedCount++;
+      }
+      if (fields.lastName !== null) {
+        setLastName(fields.lastName);
+        appliedCount++;
+      }
+      if (fields.displayName !== null) {
+        setDisplayName(fields.displayName);
+        appliedCount++;
+      }
+      if (fields.email !== null) {
+        setEmail(fields.email);
+        appliedCount++;
+      }
+      if (fields.phone !== null) {
+        setPhone(fields.phone);
+        appliedCount++;
+      }
+      if (fields.gender !== null) {
+        setGender(fields.gender as Gender);
+        appliedCount++;
+      }
+      if (fields.dateOfBirth !== null) {
+        setDateOfBirth(fields.dateOfBirth);
+        appliedCount++;
+      }
+
+      if (appliedCount === 0) {
+        toast.info(t("candidates.aiParse.noFieldsFound"));
+        return;
+      }
+
+      setPreviousFormSnapshot(snapshot);
+      setParsedBanner({ count: appliedCount });
+      toast.success(
+        t("candidates.aiParse.successToast", { count: appliedCount }),
+      );
+    } catch (err: unknown) {
+      if (reqId !== parseRequestIdRef.current) {
+        return;
+      }
+      const message = getApiErrorMessage(err, t, "errors.AI_GENERATION_FAILED");
+      setErrorMsg(message);
+      toast.error(message);
+    }
+  };
+
+  const handleUndoParse = () => {
+    if (!previousFormSnapshot) return;
+    setFirstName(previousFormSnapshot.firstName);
+    setLastName(previousFormSnapshot.lastName);
+    setDisplayName(previousFormSnapshot.displayName);
+    setEmail(previousFormSnapshot.email);
+    setPhone(previousFormSnapshot.phone);
+    setGender(previousFormSnapshot.gender);
+    setDateOfBirth(previousFormSnapshot.dateOfBirth);
+    setPreviousFormSnapshot(null);
+    setParsedBanner(null);
+    toast.success(t("candidates.aiParse.undoneToast"));
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -255,85 +369,25 @@ function AddCandidatePageContent() {
         data-hydrated={isHydrated ? "true" : undefined}
         className="space-y-6"
       >
-        {/* CV Upload Dropzone Container */}
-        <div
+        {/* CV Upload Dropzone + AI CV Parse */}
+        <CandidateCvUploadZone
+          selectedFile={selectedFile}
+          isDragging={isDragging}
+          isFileError={isFileError}
+          errorMsg={errorMsg}
+          fileInputRef={fileInputRef}
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
-          className={`rounded-xl border-2 border-dashed p-7 text-center transition-colors ${
-            isDragging
-              ? "border-primary bg-accent/50"
-              : selectedFile
-                ? "border-emerald-300 bg-emerald-50/30 dark:border-emerald-900/40 dark:bg-emerald-950/20"
-                : "border-border bg-muted/30"
-          }`}
-        >
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".pdf"
-            aria-label={t("candidates.chooseFile")}
-            aria-invalid={isFileError || undefined}
-            aria-describedby={
-              isFileError && errorMsg ? "candidate-new-error" : undefined
-            }
-            onChange={handleFileChange}
-            className="hidden"
-          />
-
-          {selectedFile ? (
-            <div className="flex flex-col items-center justify-center space-y-2 max-w-full">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 dark:text-emerald-400">
-                <FileText className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <div className="flex items-center gap-2 max-w-full min-w-0">
-                <span className="text-xs font-semibold text-foreground truncate min-w-0">
-                  {selectedFile.name}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedFile(null);
-                    if (fileInputRef.current) fileInputRef.current.value = "";
-                  }}
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-accent cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  aria-label={t("candidates.removeFile")}
-                  title={t("candidates.removeFile")}
-                >
-                  <X className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              </div>
-              <p className="text-[11px] text-emerald-600 dark:text-emerald-400 flex items-center gap-1 font-medium">
-                <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                {t("candidates.cvAttached", {
-                  size: (selectedFile.size / 1024).toFixed(0),
-                })}
-              </p>
-            </div>
-          ) : (
-            <div className="flex flex-col items-center justify-center space-y-1.5">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-muted text-muted-foreground mb-1">
-                <UploadCloud className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <h2 className="text-xs font-semibold text-foreground">
-                {t("candidates.dropCv")}
-              </h2>
-              <p className="text-[11px] text-muted-foreground max-w-sm">
-                {t("candidates.dropCvHint")}
-              </p>
-              <button
-                type="button"
-                aria-describedby={
-                  isFileError && errorMsg ? "candidate-new-error" : undefined
-                }
-                onClick={() => fileInputRef.current?.click()}
-                className="mt-2.5 inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-1.5 text-xs font-medium text-foreground shadow-xs hover:bg-accent transition-colors cursor-pointer"
-              >
-                {t("candidates.chooseFile")}
-              </button>
-            </div>
-          )}
-        </div>
+          onFileChange={handleFileChange}
+          onRemoveFile={handleRemoveFile}
+          isParsing={parseCvMutation.isPending}
+          isAiEnabled={isCvParsingAiEnabled}
+          canManageAiSettings={canManageAiSettings}
+          parsedBanner={parsedBanner}
+          onParseCv={handleParseCv}
+          onUndoParse={handleUndoParse}
+        />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {(isLastFirst
@@ -513,7 +567,9 @@ function AddCandidatePageContent() {
           <Button
             type="submit"
             disabled={
-              isSubmitting || Boolean(duplicateCheck?.hasBlockingDuplicate)
+              isSubmitting ||
+              parseCvMutation.isPending ||
+              Boolean(duplicateCheck?.hasBlockingDuplicate)
             }
             className="h-9 px-4 text-xs font-semibold cursor-pointer"
           >

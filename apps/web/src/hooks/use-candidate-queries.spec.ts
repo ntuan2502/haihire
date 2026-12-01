@@ -14,6 +14,7 @@ import {
   useDeleteCandidateDocumentMutation,
   useDeleteCandidateMutation,
   useDeleteCandidateNoteMutation,
+  useParseCandidateCvMutation,
   useUpdateCandidateDetailsMutation,
   useUpdateCandidateNoteMutation,
   useUploadCandidateDocumentMutation,
@@ -33,6 +34,7 @@ vi.mock("@/lib/api", () => ({
     getById: vi.fn(),
     checkDuplicates: vi.fn(),
     create: vi.fn(),
+    parseCv: vi.fn(),
     update: vi.fn(),
     delete: vi.fn(),
     uploadDocument: vi.fn(),
@@ -121,6 +123,21 @@ describe("use-candidate-queries", () => {
     vi.mocked(candidatesApi.create).mockResolvedValue({
       id: "cand-1",
     } as never);
+    vi.mocked(candidatesApi.parseCv).mockResolvedValue({
+      fields: {
+        firstName: "An",
+        lastName: "Nguyen",
+        displayName: null,
+        email: "an@example.com",
+        phone: null,
+        gender: null,
+        dateOfBirth: null,
+      },
+      extractedFieldCount: 3,
+      provider: "GEMINI",
+      modelId: "gemini-4-hydrogen",
+      usedPdfAttachment: true,
+    } as never);
     vi.mocked(candidatesApi.update).mockResolvedValue({
       id: "cand-1",
     } as never);
@@ -139,6 +156,9 @@ describe("use-candidate-queries", () => {
     const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
 
     const createMut = renderHook(() => useCreateCandidateMutation(), {
+      wrapper,
+    });
+    const parseCvMut = renderHook(() => useParseCandidateCvMutation(), {
       wrapper,
     });
     const updateMut = renderHook(() => useUpdateCandidateDetailsMutation(), {
@@ -166,6 +186,9 @@ describe("use-candidate-queries", () => {
 
     await act(async () => {
       await createMut.result.current.mutateAsync(new FormData());
+      await parseCvMut.result.current.mutateAsync(
+        new File(["%PDF"], "cv.pdf", { type: "application/pdf" }),
+      );
       await updateMut.result.current.mutateAsync({
         id: "cand-1",
         data: { firstName: "Edited" } as never,
@@ -196,5 +219,6 @@ describe("use-candidate-queries", () => {
 
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["candidates"] });
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["trash"] });
+    expect(candidatesApi.parseCv).toHaveBeenCalledTimes(1);
   });
 });

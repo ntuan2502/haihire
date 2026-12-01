@@ -190,6 +190,10 @@ vi.mock("@/i18n", () => ({
           "Job Scoring Rubric Generator",
         "settings.integrations.ai.features.SCORING_CRITERIA_DESC":
           "Generate criteria",
+        "settings.integrations.ai.features.CV_PARSING":
+          "CV Resume Auto-Fill Parser",
+        "settings.integrations.ai.features.CV_PARSING_DESC":
+          "Extract candidate contact details",
         "common.edit": "Edit",
         "common.delete": "Delete",
         "common.saveChanges": "Save changes",
@@ -276,6 +280,12 @@ describe("AiSettingsTab (Option 1 Refactored UI)", () => {
         },
         {
           feature: "SCORING_CRITERIA",
+          isEnabled: true,
+          mode: "INHERIT_DEFAULT",
+          targets: [],
+        },
+        {
+          feature: "CV_PARSING",
           isEnabled: true,
           mode: "INHERIT_DEFAULT",
           targets: [],
@@ -415,6 +425,12 @@ describe("AiSettingsTab (Option 1 Refactored UI)", () => {
           },
           {
             feature: "SCORING_CRITERIA",
+            isEnabled: true,
+            mode: "INHERIT_DEFAULT",
+            targets: [],
+          },
+          {
+            feature: "CV_PARSING",
             isEnabled: true,
             mode: "INHERIT_DEFAULT",
             targets: [],

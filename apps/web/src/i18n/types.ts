@@ -749,6 +749,17 @@ export interface TranslationSchema {
     chooseFile: string;
     cvAttached: string;
     removeFile: string;
+    aiParse: {
+      button: string;
+      parsing: string;
+      notConfiguredHint: string;
+      configureLink: string;
+      filledBanner: string;
+      undoButton: string;
+      successToast: string;
+      noFieldsFound: string;
+      undoneToast: string;
+    };
     firstName: string;
     lastName: string;
     displayName: string;
@@ -1759,6 +1770,8 @@ export interface TranslationSchema {
           SCREENING_QUESTIONS_DESC: string;
           SCORING_CRITERIA: string;
           SCORING_CRITERIA_DESC: string;
+          CV_PARSING: string;
+          CV_PARSING_DESC: string;
         };
       };
       webhooks: {

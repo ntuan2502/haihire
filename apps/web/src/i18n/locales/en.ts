@@ -869,6 +869,17 @@ export const en: TranslationSchema = {
     chooseFile: "Choose a file",
     cvAttached: "CV attached ({size} KB)",
     removeFile: "Remove file",
+    aiParse: {
+      button: "Extract with AI",
+      parsing: "Extracting CV...",
+      notConfiguredHint: "AI CV parsing is not enabled yet.",
+      configureLink: "Configure AI",
+      filledBanner: "AI filled {count} field(s) from CV. Review before saving.",
+      undoButton: "Revert AI fill",
+      successToast: "Extracted {count} field(s) from CV",
+      noFieldsFound: "No candidate details could be extracted from this CV",
+      undoneToast: "Restored previous form values",
+    },
     firstName: "First name",
     lastName: "Last name",
     displayName: "Display name",
@@ -1993,6 +2004,9 @@ export const en: TranslationSchema = {
           SCORING_CRITERIA: "Job Scoring Rubric Generator",
           SCORING_CRITERIA_DESC:
             "Generate weighted evaluation criteria tailored to the job description.",
+          CV_PARSING: "CV Resume Auto-Fill Parser",
+          CV_PARSING_DESC:
+            "Extract candidate contact details from uploaded PDF resumes when adding a new candidate.",
         },
       },
       webhooks: {

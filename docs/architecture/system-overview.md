@@ -28,7 +28,7 @@ NestJS 12 ESM Backend (apps/api, port 3001, dist/server.mjs)
    ├── Valkey 8.0.2     ◄── ioredis + BullMQ (email, orphan-cleanup, ai-scoring,
    │                        audit-log-retention, outbox-relay queues + DLQs), SSE pub/sub,
    │                        Distributed Rate Limiting, and Permission Resolver L2 Cache
-   └── MinIO S3         ◄── Private bucket `haihire-resumes` (`tenants/<orgId>/...`)
+   └── Silo (`pgsty/silo`) ◄── MinIO-compatible S3 (`@aws-sdk/client-s3`), private bucket `haihire-resumes` (`tenants/<orgId>/...`)
 ```
 
 ---

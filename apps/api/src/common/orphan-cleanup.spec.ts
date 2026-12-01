@@ -1,8 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { Logger } from "@nestjs/common";
 import { cleanupOrphans, extractObjectNameFromUrl } from "./orphan-cleanup";
-import { EventEmitter } from "node:events";
-import type * as Minio from "minio";
+import {
+  DeleteObjectCommand,
+  ListObjectsV2Command,
+  type S3Client,
+} from "./s3-client";
 
 describe("orphan-cleanup", () => {
   describe("extractObjectNameFromUrl", () => {
@@ -28,29 +31,50 @@ describe("orphan-cleanup", () => {
   });
 
   describe("cleanupOrphans safety and execution", () => {
-    let mockMinioClient: {
-      listObjects: ReturnType<typeof vi.fn>;
-      removeObject: ReturnType<typeof vi.fn>;
+    let mockS3Client: {
+      send: ReturnType<typeof vi.fn>;
     };
 
-    const createMockStream = (
+    const mockS3Objects = (
       items: Array<{ name: string; size?: number; lastModified?: Date }>,
+      deleteBehavior?: (bucket: string, key: string) => Promise<void>,
     ) => {
-      const emitter = new EventEmitter();
-      process.nextTick(() => {
-        for (const item of items) {
-          emitter.emit("data", item);
+      mockS3Client.send.mockImplementation(async (command: unknown) => {
+        if (command instanceof ListObjectsV2Command) {
+          return {
+            Contents: items.map((item) => ({
+              Key: item.name,
+              Size: item.size,
+              LastModified: item.lastModified,
+            })),
+            IsTruncated: false,
+          };
         }
-        emitter.emit("end");
+        if (command instanceof DeleteObjectCommand) {
+          if (deleteBehavior) {
+            await deleteBehavior(
+              command.input.Bucket ?? "",
+              command.input.Key ?? "",
+            );
+          }
+          return {};
+        }
+        throw new Error("Unexpected S3 command in test");
       });
-      return emitter;
     };
+
+    const getDeleteCalls = () =>
+      mockS3Client.send.mock.calls
+        .map((call) => call[0])
+        .filter(
+          (cmd): cmd is DeleteObjectCommand =>
+            cmd instanceof DeleteObjectCommand,
+        );
 
     beforeEach(() => {
       vi.clearAllMocks();
-      mockMinioClient = {
-        listObjects: vi.fn(),
-        removeObject: vi.fn().mockResolvedValue(undefined),
+      mockS3Client = {
+        send: vi.fn(),
       };
     });
 
@@ -66,15 +90,14 @@ describe("orphan-cleanup", () => {
       await expect(
         cleanupOrphans({
           dbClient: mockDb,
-          minioClient: mockMinioClient as unknown as Minio.Client,
+          minioClient: mockS3Client as unknown as S3Client,
         }),
       ).rejects.toThrow(
         /MinIO Orphan Cleanup aborted: Failed to query CandidateDocument references: PostgreSQL timeout/,
       );
 
-      // Verify no MinIO deletion or stream occurred
-      expect(mockMinioClient.removeObject).not.toHaveBeenCalled();
-      expect(mockMinioClient.listObjects).not.toHaveBeenCalled();
+      // Verify no S3 list or delete occurred
+      expect(mockS3Client.send).not.toHaveBeenCalled();
     });
 
     it("aborts and throws immediately if Application query fails (F01 safety lock)", async () => {
@@ -94,14 +117,13 @@ describe("orphan-cleanup", () => {
       await expect(
         cleanupOrphans({
           dbClient: mockDb,
-          minioClient: mockMinioClient as unknown as Minio.Client,
+          minioClient: mockS3Client as unknown as S3Client,
         }),
       ).rejects.toThrow(
         /MinIO Orphan Cleanup aborted: Failed to query Application references: Connection reset by peer/,
       );
 
-      expect(mockMinioClient.removeObject).not.toHaveBeenCalled();
-      expect(mockMinioClient.listObjects).not.toHaveBeenCalled();
+      expect(mockS3Client.send).not.toHaveBeenCalled();
     });
 
     it("aborts and throws immediately if Candidate query fails (F01 safety lock)", async () => {
@@ -122,14 +144,13 @@ describe("orphan-cleanup", () => {
       await expect(
         cleanupOrphans({
           dbClient: mockDb,
-          minioClient: mockMinioClient as unknown as Minio.Client,
+          minioClient: mockS3Client as unknown as S3Client,
         }),
       ).rejects.toThrow(
         /MinIO Orphan Cleanup aborted: Failed to query Candidate references: Deadlock detected/,
       );
 
-      expect(mockMinioClient.removeObject).not.toHaveBeenCalled();
-      expect(mockMinioClient.listObjects).not.toHaveBeenCalled();
+      expect(mockS3Client.send).not.toHaveBeenCalled();
     });
 
     it("successfully deletes orphans older than threshold and preserves referenced or grace period files", async () => {
@@ -172,14 +193,14 @@ describe("orphan-cleanup", () => {
         },
       ];
 
-      mockMinioClient.listObjects.mockReturnValue(createMockStream(items));
+      mockS3Objects(items);
 
       // Act
       const report = await cleanupOrphans({
         dryRun: false,
         thresholdDays: 30,
         dbClient: mockDb,
-        minioClient: mockMinioClient as unknown as Minio.Client,
+        minioClient: mockS3Client as unknown as S3Client,
       });
 
       // Assert
@@ -196,11 +217,12 @@ describe("orphan-cleanup", () => {
         "tenants/org-1/resumes/recent-orphan.pdf",
       ]);
 
-      expect(mockMinioClient.removeObject).toHaveBeenCalledTimes(1);
-      expect(mockMinioClient.removeObject).toHaveBeenCalledWith(
-        "haihire-resumes",
-        "tenants/org-1/resumes/old-orphan.pdf",
-      );
+      const deleteCalls = getDeleteCalls();
+      expect(deleteCalls).toHaveLength(1);
+      expect(deleteCalls[0]?.input).toEqual({
+        Bucket: "haihire-resumes",
+        Key: "tenants/org-1/resumes/old-orphan.pdf",
+      });
     });
 
     it("does not delete files when dryRun is true", async () => {
@@ -222,19 +244,19 @@ describe("orphan-cleanup", () => {
         },
       ];
 
-      mockMinioClient.listObjects.mockReturnValue(createMockStream(items));
+      mockS3Objects(items);
 
       // Act
       const report = await cleanupOrphans({
         dryRun: true,
         thresholdDays: 30,
         dbClient: mockDb,
-        minioClient: mockMinioClient as unknown as Minio.Client,
+        minioClient: mockS3Client as unknown as S3Client,
       });
 
       // Assert
       expect(report.deletedCount).toBe(1);
-      expect(mockMinioClient.removeObject).not.toHaveBeenCalled();
+      expect(getDeleteCalls()).toHaveLength(0);
     });
 
     it("preserves active organization logos referenced via logoObjectKey while removing stale replaced logos", async () => {
@@ -267,23 +289,24 @@ describe("orphan-cleanup", () => {
         },
       ];
 
-      mockMinioClient.listObjects.mockReturnValue(createMockStream(items));
+      mockS3Objects(items);
 
       const report = await cleanupOrphans({
         dryRun: false,
         thresholdDays: 30,
         dbClient: mockDb,
-        minioClient: mockMinioClient as unknown as Minio.Client,
+        minioClient: mockS3Client as unknown as S3Client,
       });
 
       expect(report.deletedFiles).toEqual([
         "tenants/org-1/logos/replaced-old-logo.png",
       ]);
-      expect(mockMinioClient.removeObject).toHaveBeenCalledTimes(1);
-      expect(mockMinioClient.removeObject).toHaveBeenCalledWith(
-        "haihire-resumes",
-        "tenants/org-1/logos/replaced-old-logo.png",
-      );
+      const deleteCalls = getDeleteCalls();
+      expect(deleteCalls).toHaveLength(1);
+      expect(deleteCalls[0]?.input).toEqual({
+        Bucket: "haihire-resumes",
+        Key: "tenants/org-1/logos/replaced-old-logo.png",
+      });
     });
 
     it("preserves active user avatars referenced via avatarObjectKey while removing stale replaced avatars", async () => {
@@ -317,23 +340,24 @@ describe("orphan-cleanup", () => {
         },
       ];
 
-      mockMinioClient.listObjects.mockReturnValue(createMockStream(items));
+      mockS3Objects(items);
 
       const report = await cleanupOrphans({
         dryRun: false,
         thresholdDays: 30,
         dbClient: mockDb,
-        minioClient: mockMinioClient as unknown as Minio.Client,
+        minioClient: mockS3Client as unknown as S3Client,
       });
 
       expect(report.deletedFiles).toEqual([
         "users/usr-1/avatars/stale-avatar.webp",
       ]);
-      expect(mockMinioClient.removeObject).toHaveBeenCalledTimes(1);
-      expect(mockMinioClient.removeObject).toHaveBeenCalledWith(
-        "haihire-resumes",
-        "users/usr-1/avatars/stale-avatar.webp",
-      );
+      const deleteCalls = getDeleteCalls();
+      expect(deleteCalls).toHaveLength(1);
+      expect(deleteCalls[0]?.input).toEqual({
+        Bucket: "haihire-resumes",
+        Key: "users/usr-1/avatars/stale-avatar.webp",
+      });
     });
 
     it("wraps reference queries inside withSystemRlsBypass when provided on dbClient", async () => {
@@ -346,19 +370,19 @@ describe("orphan-cleanup", () => {
       const withSystemRlsBypass = vi.fn(
         async (fn: (tx: typeof txDb) => Promise<unknown>) => fn(txDb),
       );
-      mockMinioClient.listObjects.mockReturnValue(createMockStream([]));
+      mockS3Objects([]);
 
       await cleanupOrphans({
         dryRun: true,
         dbClient: { withSystemRlsBypass } as never,
-        minioClient: mockMinioClient as unknown as Minio.Client,
+        minioClient: mockS3Client as unknown as S3Client,
       });
 
       expect(withSystemRlsBypass).toHaveBeenCalledTimes(1);
       expect(txDb.candidateDocument.findMany).toHaveBeenCalledTimes(1);
     });
 
-    it("logs via Nest Logger and continues deleting remaining orphans when removeObject fails once", async () => {
+    it("logs via Nest Logger and continues deleting remaining orphans when DeleteObjectCommand fails once", async () => {
       const fortyDaysAgo = new Date(Date.now() - 40 * 24 * 60 * 60 * 1000);
       const mockDb = {
         candidateDocument: { findMany: vi.fn().mockResolvedValue([]) },
@@ -380,10 +404,11 @@ describe("orphan-cleanup", () => {
         },
       ];
 
-      mockMinioClient.listObjects.mockReturnValue(createMockStream(items));
-      mockMinioClient.removeObject
-        .mockRejectedValueOnce(new Error("MinIO busy"))
-        .mockResolvedValueOnce(undefined);
+      mockS3Objects(items, async (_bucket, key) => {
+        if (key.endsWith("fail.pdf")) {
+          throw new Error("S3 busy");
+        }
+      });
 
       const loggerErrorSpy = vi
         .spyOn(Logger.prototype, "error")
@@ -393,17 +418,70 @@ describe("orphan-cleanup", () => {
         dryRun: false,
         thresholdDays: 30,
         dbClient: mockDb,
-        minioClient: mockMinioClient as unknown as Minio.Client,
+        minioClient: mockS3Client as unknown as S3Client,
       });
 
       expect(loggerErrorSpy).toHaveBeenCalledWith(
         expect.stringContaining(
-          "Failed to remove orphan object tenants/org-1/resumes/fail.pdf: MinIO busy",
+          "Failed to remove orphan object tenants/org-1/resumes/fail.pdf: S3 busy",
         ),
       );
       expect(report.deletedFiles).toEqual(["tenants/org-1/resumes/ok.pdf"]);
       expect(report.deletedCount).toBe(1);
       loggerErrorSpy.mockRestore();
+    });
+
+    it("paginates ListObjectsV2Command across ContinuationToken pages", async () => {
+      const fortyDaysAgo = new Date(Date.now() - 40 * 24 * 60 * 60 * 1000);
+      const mockDb = {
+        candidateDocument: { findMany: vi.fn().mockResolvedValue([]) },
+        application: { findMany: vi.fn().mockResolvedValue([]) },
+        candidate: { findMany: vi.fn().mockResolvedValue([]) },
+        organization: { findMany: vi.fn().mockResolvedValue([]) },
+      };
+
+      mockS3Client.send.mockImplementation(async (command: unknown) => {
+        if (command instanceof ListObjectsV2Command) {
+          if (!command.input.ContinuationToken) {
+            return {
+              Contents: [
+                {
+                  Key: "tenants/org-1/resumes/page1.pdf",
+                  Size: 100,
+                  LastModified: fortyDaysAgo,
+                },
+              ],
+              IsTruncated: true,
+              NextContinuationToken: "token-page-2",
+            };
+          }
+          return {
+            Contents: [
+              {
+                Key: "users/user-2/avatars/page2.png",
+                Size: 200,
+                LastModified: fortyDaysAgo,
+              },
+            ],
+            IsTruncated: false,
+          };
+        }
+        return {};
+      });
+
+      const report = await cleanupOrphans({
+        dryRun: true,
+        thresholdDays: 30,
+        dbClient: mockDb,
+        minioClient: mockS3Client as unknown as S3Client,
+      });
+
+      expect(report.scannedCount).toBe(2);
+      expect(report.deletedFiles).toEqual([
+        "tenants/org-1/resumes/page1.pdf",
+        "users/user-2/avatars/page2.png",
+      ]);
+      expect(report.bytesFreed).toBe(300);
     });
 
     it("aborts immediately before scanning or deleting when thresholdDays is NaN, negative, or fractional (C-04)", async () => {
@@ -420,13 +498,12 @@ describe("orphan-cleanup", () => {
             dryRun: false,
             thresholdDays: invalidThreshold,
             dbClient: mockDb,
-            minioClient: mockMinioClient as unknown as Minio.Client,
+            minioClient: mockS3Client as unknown as S3Client,
           }),
         ).rejects.toThrow(/thresholdDays must be a non-negative integer/);
       }
 
-      expect(mockMinioClient.listObjects).not.toHaveBeenCalled();
-      expect(mockMinioClient.removeObject).not.toHaveBeenCalled();
+      expect(mockS3Client.send).not.toHaveBeenCalled();
       expect(mockDb.candidateDocument.findMany).not.toHaveBeenCalled();
     });
   });

@@ -1,8 +1,21 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { EventEmitter } from "node:events";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
-import { loadEnvFileIfExists, resolveConfig } from "../backup-production.ts";
+import { PassThrough } from "node:stream";
+import { gunzipSync } from "node:zlib";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  archiveContainerDirectoryToTarGz,
+  loadEnvFileIfExists,
+  resolveConfig,
+} from "../backup-production.ts";
 
 describe("backup-production env resolution", () => {
   const tempDirs: string[] = [];
@@ -110,5 +123,90 @@ describe("backup-production env resolution", () => {
     expect(() => resolveConfig(dir, { BACKUP_RETENTION_DAYS: "abc" })).toThrow(
       /Invalid BACKUP_RETENTION_DAYS/,
     );
+  });
+});
+
+describe("archiveContainerDirectoryToTarGz", () => {
+  const tempDirs: string[] = [];
+
+  function makeTempDir(): string {
+    const dir = mkdtempSync(join(tmpdir(), "haihire-backup-archive-test-"));
+    tempDirs.push(dir);
+    return dir;
+  }
+
+  afterEach(() => {
+    while (tempDirs.length > 0) {
+      const dir = tempDirs.pop();
+      if (dir) rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("streams docker cp stdout through gzip without invoking tar inside container", async () => {
+    const dir = makeTempDir();
+    const archivePath = join(dir, "storage.tar.gz");
+    const payload = Buffer.from("tar-stream-payload-for-silo-data");
+
+    const spawnMock = vi.fn(() => {
+      const proc = new EventEmitter() as EventEmitter & {
+        stdout: PassThrough;
+        stderr: PassThrough;
+      };
+      proc.stdout = new PassThrough();
+      proc.stderr = new PassThrough();
+      queueMicrotask(() => {
+        proc.stdout.end(payload);
+        proc.stderr.end();
+        proc.emit("close", 0);
+      });
+      return proc;
+    });
+
+    await archiveContainerDirectoryToTarGz(
+      "haihire-prod-minio",
+      "/data",
+      archivePath,
+      spawnMock as never,
+    );
+
+    expect(spawnMock).toHaveBeenCalledWith(
+      "docker",
+      ["cp", "haihire-prod-minio:/data", "-"],
+      { stdio: ["ignore", "pipe", "pipe"] },
+    );
+    expect(existsSync(archivePath)).toBe(true);
+    expect(gunzipSync(readFileSync(archivePath))).toEqual(payload);
+  });
+
+  it("cleans up partial archive and rejects when docker cp exits non-zero", async () => {
+    const dir = makeTempDir();
+    const archivePath = join(dir, "failed-storage.tar.gz");
+
+    const spawnMock = vi.fn(() => {
+      const proc = new EventEmitter() as EventEmitter & {
+        stdout: PassThrough;
+        stderr: PassThrough;
+      };
+      proc.stdout = new PassThrough();
+      proc.stderr = new PassThrough();
+      queueMicrotask(() => {
+        proc.stderr.end("No such container: haihire-prod-minio");
+        proc.stdout.end(Buffer.from("partial"));
+        proc.emit("close", 1);
+      });
+      return proc;
+    });
+
+    await expect(
+      archiveContainerDirectoryToTarGz(
+        "haihire-prod-minio",
+        "/data",
+        archivePath,
+        spawnMock as never,
+      ),
+    ).rejects.toThrow(
+      /docker cp exited with code 1: No such container: haihire-prod-minio/,
+    );
+    expect(existsSync(archivePath)).toBe(false);
   });
 });

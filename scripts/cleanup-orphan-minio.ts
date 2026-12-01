@@ -1,4 +1,3 @@
-import * as Minio from "minio";
 import dotenv from "dotenv";
 import path from "node:path";
 import {
@@ -7,6 +6,10 @@ import {
   type CleanupOptions,
   type CleanupReport,
 } from "../apps/api/src/common/orphan-cleanup";
+import {
+  createS3Client,
+  type S3Client,
+} from "../apps/api/src/common/s3-client";
 
 dotenv.config({ path: path.resolve(process.cwd(), ".env") });
 dotenv.config();
@@ -142,7 +145,7 @@ export function parseThresholdDays(argv: string[] = process.argv): number {
 
 export function createConfiguredMinioClient(
   envMap: Record<string, string | undefined> = process.env,
-): Minio.Client {
+): S3Client {
   const accessKey = envMap.MINIO_ACCESS_KEY?.trim();
   const secretKey = envMap.MINIO_SECRET_KEY?.trim();
   if (!accessKey || !secretKey) {
@@ -160,7 +163,7 @@ export function createConfiguredMinioClient(
     throw new Error(`Invalid MINIO_PORT ${port}. Must be between 1 and 65535.`);
   }
 
-  return new Minio.Client({
+  return createS3Client({
     endPoint: envMap.MINIO_ENDPOINT?.trim() || "localhost",
     port,
     useSSL: envMap.MINIO_USE_SSL === "true",
@@ -201,7 +204,7 @@ export async function runCli(
   argv: string[] = process.argv,
   overrides?: {
     env?: NodeJS.ProcessEnv;
-    minioClient?: Minio.Client;
+    minioClient?: S3Client;
     dbClient?: unknown;
   },
 ): Promise<void> {

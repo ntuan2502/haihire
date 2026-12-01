@@ -1,6 +1,11 @@
 import crypto from "node:crypto";
-import * as Minio from "minio";
 import { env } from "../config/env";
+import {
+  PutObjectCommand,
+  createS3Client,
+  ensureBucketExists,
+  type S3Client,
+} from "../common/s3-client";
 
 export interface SeedCvExperienceEntry {
   role: string;
@@ -388,16 +393,16 @@ export function buildCandidateCvPdf(input: CandidateCvTemplateInput): Buffer {
  * Uploads tailored seed CV PDFs into MinIO under tenants/<orgId>/resumes/ so preview & download work.
  */
 export class SeedCvStorage {
-  private readonly client: Minio.Client;
+  private readonly client: S3Client;
   private readonly bucket: string;
   private minioAvailable = true;
   private initialized = false;
 
   constructor() {
     this.bucket = env.MINIO_BUCKET_NAME || "haihire-resumes";
-    this.client = new Minio.Client({
+    this.client = createS3Client({
       endPoint: env.MINIO_ENDPOINT || "localhost",
-      port: env.MINIO_PORT || 19000,
+      port: env.MINIO_PORT || 9000,
       useSSL: Boolean(env.MINIO_USE_SSL),
       accessKey: env.MINIO_ACCESS_KEY || "minioadmin",
       secretKey: env.MINIO_SECRET_KEY || "minioadmin",
@@ -408,16 +413,13 @@ export class SeedCvStorage {
     if (this.initialized) return this.minioAvailable;
     this.initialized = true;
     try {
-      const exists = await this.client.bucketExists(this.bucket);
-      if (!exists) {
-        await this.client.makeBucket(this.bucket, "us-east-1");
-      }
+      await ensureBucketExists(this.client, this.bucket);
       this.minioAvailable = true;
     } catch (err) {
       this.minioAvailable = false;
       const msg = err instanceof Error ? err.message : String(err);
       console.warn(
-        `⚠️ MinIO unreachable during seed (${msg}); skipping binary upload and seeding StoredFile metadata only.`,
+        `⚠️ Object storage unreachable during seed (${msg}); skipping binary upload and seeding StoredFile metadata only.`,
       );
     }
     return this.minioAvailable;
@@ -438,14 +440,14 @@ export class SeedCvStorage {
       .digest("hex");
 
     if (this.minioAvailable) {
-      await this.client.putObject(
-        this.bucket,
-        objectKey,
-        pdfBuffer,
-        pdfBuffer.length,
-        {
-          "Content-Type": "application/pdf",
-        },
+      await this.client.send(
+        new PutObjectCommand({
+          Bucket: this.bucket,
+          Key: objectKey,
+          Body: pdfBuffer,
+          ContentLength: pdfBuffer.length,
+          ContentType: "application/pdf",
+        }),
       );
     }
 

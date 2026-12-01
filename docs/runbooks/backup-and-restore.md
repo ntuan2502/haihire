@@ -1,6 +1,6 @@
 # Backup and Restore Runbook
 
-HaiHire persists authoritative relational state in **PostgreSQL 17.6** and uploaded candidate documents in **MinIO (`haihire-resumes`)**. Automated backup orchestration lives in [scripts/backup-production.ts](../../scripts/backup-production.ts).
+HaiHire persists authoritative relational state in **PostgreSQL 17.6** and uploaded candidate documents in **Silo (`pgsty/silo`, MinIO-compatible S3 bucket `haihire-resumes`)**. Automated backup orchestration lives in [scripts/backup-production.ts](../../scripts/backup-production.ts) and archives `/data` via host-side `docker cp` + `node:zlib` gzip streaming (avoiding in-container `tar` dependencies).
 
 ---
 

@@ -67,7 +67,7 @@ jobs:
       - name: Setup Workspace
         uses: ./.github/actions/setup-workspace
 
-      - name: Start MinIO Object Storage & Wait for Readiness
+      - name: Start Silo (MinIO-compatible) Object Storage & Wait for Readiness
         run: |
           docker rm -f minio >/dev/null 2>&1 || true
           docker run -d --name minio \
@@ -75,7 +75,7 @@ jobs:
             -p 9000:9000 -p 9001:9001 \
             -e MINIO_ROOT_USER=minioadmin \
             -e MINIO_ROOT_PASSWORD=minioadmin \
-            alpine/minio@sha256:cf23643a6cf9ce159c57643ceb88279e431262282428c9e0bf3a7ef1a97e84b4 \
+            pgsty/silo:RELEASE.2026-11-12T00-00-00Z@sha256:c20d112390b9a9ce8c11b8af95ad35bcaa62f4759663c09c936cd8d2b511f329 \
             server /data --console-address ":9001"
           timeout 60s bash -c 'until curl -sf http://localhost:9000/minio/health/live > /dev/null; do sleep 2; done'
 

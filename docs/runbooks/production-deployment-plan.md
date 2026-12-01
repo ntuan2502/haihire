@@ -12,7 +12,7 @@
 | :------------ | :------------------------- | :------------------------------------------------------------------------- | :----------------------------------------- | :--------------------------------------------- |
 | `postgres`    | `haihire-prod-postgres`    | `postgres:17.6-alpine`                                                     | `haihire-prod-network` (internal `5432`)   | `pg_isready`                                   |
 | `redis`       | `haihire-prod-redis`       | `valkey/valkey:8.0.2-alpine` (`noeviction`, AOF `everysec`, `384mb` limit) | `haihire-prod-network` (internal `6379`)   | `redis-cli ping`                               |
-| `minio`       | `haihire-prod-minio`       | `alpine/minio`                                                             | `haihire-prod-network` (internal `9000`)   | HTTP `/minio/health/live`                      |
+| `minio`       | `haihire-prod-minio`       | `pgsty/silo:RELEASE.2026-11-12T00-00-00Z`                                  | `haihire-prod-network` (internal `9000`)   | `curl -sf /minio/health/live`                  |
 | `migrate`     | `haihire-prod-migrate`     | `ghcr.io/<owner>/haihire-api:<IMAGE_TAG>`                                  | `haihire-prod-network` (one-shot init)     | Exits `0` (`service_completed_successfully`)   |
 | `api`         | `haihire-prod-api`         | `ghcr.io/<owner>/haihire-api:<IMAGE_TAG>`                                  | `haihire-prod-network` (internal `3001`)   | HTTP `GET /health` (starts after `migrate`)    |
 | `web`         | `haihire-prod-web`         | `ghcr.io/<owner>/haihire-web:<IMAGE_TAG>`                                  | `haihire-prod-network` (internal `3000`)   | HTTP `GET /` (starts after healthy `api`)      |

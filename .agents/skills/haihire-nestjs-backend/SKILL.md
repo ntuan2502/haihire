@@ -64,6 +64,7 @@ Per BullMQ official patterns and HaiHire processors:
   - `AUDIT_LOG_RETENTION_QUEUE` (`audit-log-retention-queue`) / `AUDIT_LOG_RETENTION_DLQ` (`audit-log-retention-dlq`) in `apps/api/src/organizations/audit-log-retention.processor.ts`
   - `OUTBOX_RELAY_QUEUE` (`outbox-relay-queue`) / `OUTBOX_RELAY_DLQ` (`outbox-relay-dlq`) in `apps/api/src/events/outbox-relay.processor.ts`
   - All 5 primary queues and 5 DLQs (`bullmq_queue_depth` and `bullmq_dlq_size`) are scraped by `MetricsService` (`apps/api/src/metrics/metrics.module.ts`).
-- **MinIO (`apps/api/src/minio/minio.service.ts`):**
+- **Silo / MinIO (`apps/api/src/minio/minio.service.ts` & `apps/api/src/common/s3-client.ts`):**
+  - Connects to MinIO-compatible `pgsty/silo` via `@aws-sdk/client-s3` + `@aws-sdk/s3-request-presigner` (`forcePathStyle: true`, `WHEN_REQUIRED` checksums).
   - Bucket `haihire-resumes` is private (no public read policy).
-  - Always scope object keys under `tenants/${safeTenant}/...`, normalize filenames via `sanitizeFilename`, delete MinIO objects best-effort on document removal or saga failure, and serve files exclusively via authenticated download endpoints.
+  - Always scope object keys under `tenants/${safeTenant}/...` (or `users/${safeUserId}/...` for avatars), normalize filenames via `sanitizeFilename`, delete S3 objects best-effort on document removal or saga failure, and serve files exclusively via authenticated download endpoints.

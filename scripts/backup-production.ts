@@ -1,6 +1,8 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { pipeline } from "node:stream/promises";
+import { createGzip } from "node:zlib";
 
 export interface BackupConfig {
   backupDir: string;
@@ -115,6 +117,58 @@ function dockerExecFile(
 ): string {
   const out = execFileSync("docker", args, options);
   return typeof out === "string" ? out : "";
+}
+
+/**
+ * Streams `docker cp <container>:<sourceDir> -` through host-side gzip into `.tar.gz`,
+ * avoiding any `tar` binary dependency inside minimal/distroless containers (e.g. `pgsty/silo`).
+ */
+export async function archiveContainerDirectoryToTarGz(
+  containerName: string,
+  sourceDir: string,
+  targetArchivePath: string,
+  spawnImpl: typeof spawn = spawn,
+): Promise<void> {
+  const child = spawnImpl(
+    "docker",
+    ["cp", `${containerName}:${sourceDir}`, "-"],
+    {
+      stdio: ["ignore", "pipe", "pipe"],
+    },
+  );
+
+  if (!child.stdout) {
+    throw new Error("docker cp did not expose a readable stdout stream.");
+  }
+
+  let stderrOutput = "";
+  child.stderr?.on("data", (chunk: Buffer | string) => {
+    stderrOutput += chunk.toString();
+  });
+
+  const exitPromise = new Promise<number | null>((resolve, reject) => {
+    child.once("error", (err) => reject(err));
+    child.once("close", (code) => resolve(code));
+  });
+
+  try {
+    const [exitCode] = await Promise.all([
+      exitPromise,
+      pipeline(
+        child.stdout,
+        createGzip(),
+        fs.createWriteStream(targetArchivePath),
+      ),
+    ]);
+    if (exitCode !== 0) {
+      throw new Error(
+        `docker cp exited with code ${String(exitCode)}${stderrOutput.trim() ? `: ${stderrOutput.trim()}` : ""}`,
+      );
+    }
+  } catch (err: unknown) {
+    fs.rmSync(targetArchivePath, { force: true });
+    throw err;
+  }
 }
 
 async function pushBackupMetrics(
@@ -344,31 +398,14 @@ export async function runBackup(): Promise<BackupResult> {
       `[Backup:Postgres] Plain SQL dump: ${sqlFilename} (${(sqlStats.size / 1024).toFixed(2)} KB)`,
     );
 
-    // Step 3: MinIO Object Storage Backup
-    console.log(`[Backup:MinIO] Archiving MinIO object storage (/data)...`);
-    const containerTmpMinio = `/tmp/${minioFilename}`;
-
-    dockerExecFile(
-      [
-        "exec",
-        "-i",
-        config.minioContainer,
-        "tar",
-        "-czf",
-        containerTmpMinio,
-        "-C",
-        "/data",
-        ".",
-      ],
-      { stdio: "inherit" },
+    // Step 3: Silo / MinIO Object Storage Backup (host-side gzip stream via docker cp)
+    console.log(
+      `[Backup:MinIO] Archiving object storage (/data) via docker cp...`,
     );
-    dockerExecFile(
-      ["cp", `${config.minioContainer}:${containerTmpMinio}`, targetMinioPath],
-      { stdio: "pipe" },
-    );
-    dockerExecFile(
-      ["exec", "-i", config.minioContainer, "rm", "-f", containerTmpMinio],
-      { stdio: "pipe" },
+    await archiveContainerDirectoryToTarGz(
+      config.minioContainer,
+      "/data",
+      targetMinioPath,
     );
 
     const minioStats = fs.statSync(targetMinioPath);

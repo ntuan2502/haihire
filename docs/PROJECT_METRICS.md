@@ -11,8 +11,8 @@ This inventory is generated from the Prisma schema, API controllers, AppModule, 
 | Project modules registered directly in AppModule |                     18 |
 | Backend controllers                              |                     15 |
 | API endpoints                                    | 149 (148 REST + 1 SSE) |
-| Playwright spec files                            |                     14 |
-| Playwright test declarations                     |                     74 |
+| Playwright spec files                            |                     19 |
+| Playwright test declarations                     |                     89 |
 | CI gates defined in check-all                    |                     19 |
 | Keys in the local environment template           |                     24 |
 | Pre-release dependency declarations              |                      0 |

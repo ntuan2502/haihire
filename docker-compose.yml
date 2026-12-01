@@ -9,7 +9,7 @@ x-logging: &default-logging
 services:
   # PostgreSQL Database
   postgres:
-    image: postgres:17.6-alpine
+    image: postgres:19.0-alpine
     container_name: haihire-postgres
     restart: unless-stopped
     environment:
@@ -19,7 +19,7 @@ services:
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql
     networks:
       - haihire-network
     logging: *default-logging
@@ -35,7 +35,7 @@ services:
 
   # Silo (pgsty/silo) S3 Object Storage (MinIO-compatible)
   minio:
-    image: pgsty/silo:RELEASE.2026-11-12T00-00-00Z@sha256:c20d112390b9a9ce8c11b8af95ad35bcaa62f4759663c09c936cd8d2b511f329
+    image: pgsty/silo:RELEASE.2026-11-12T00-00-00Z
     container_name: haihire-minio
     user: "0:0"
     restart: unless-stopped
@@ -59,7 +59,7 @@ services:
 
   # Redis / Valkey (Cache & Asynchronous Queue)
   redis:
-    image: valkey/valkey:8.0.2-alpine
+    image: valkey/valkey:9.2.1-alpine
     container_name: haihire-redis
     restart: unless-stopped
     command: >

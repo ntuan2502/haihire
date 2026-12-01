@@ -11,7 +11,7 @@ services:
   # 1. PostgreSQL Database Service (Internal Network Only - No Exposed Ports)
   # ------------------------------------------------------------------------------
   postgres:
-    image: postgres:17.6-alpine
+    image: postgres:19.0-alpine
     container_name: haihire-prod-postgres
     restart: unless-stopped
     env_file:
@@ -22,7 +22,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
       POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql
     networks:
       - haihire-prod-network
     logging: *prod-logging
@@ -45,7 +45,7 @@ services:
   # 2. Valkey Cache & Async Job Queue (Internal Network Only - No Exposed Ports)
   # ------------------------------------------------------------------------------
   redis:
-    image: valkey/valkey:8.0.2-alpine
+    image: valkey/valkey:9.2.1-alpine
     container_name: haihire-prod-redis
     restart: unless-stopped
     env_file:
@@ -93,7 +93,7 @@ services:
   # 3. Silo (pgsty/silo) S3 Object Storage (MinIO-compatible, Internal Only)
   # ------------------------------------------------------------------------------
   minio:
-    image: pgsty/silo:RELEASE.2026-11-12T00-00-00Z@sha256:c20d112390b9a9ce8c11b8af95ad35bcaa62f4759663c09c936cd8d2b511f329
+    image: pgsty/silo:RELEASE.2026-11-12T00-00-00Z
     container_name: haihire-prod-minio
     user: "0:0"
     restart: unless-stopped
@@ -278,7 +278,7 @@ services:
   # 8. Prometheus Pushgateway Service (Metrics for Batch & Cron Jobs)
   # ------------------------------------------------------------------------------
   pushgateway:
-    image: prom/pushgateway:v1.10.0
+    image: prom/pushgateway:v1.11.5
     container_name: haihire-prod-pushgateway
     restart: unless-stopped
     ports:

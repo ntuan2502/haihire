@@ -171,7 +171,7 @@ describe("archiveContainerDirectoryToTarGz", () => {
 
     expect(spawnMock).toHaveBeenCalledWith(
       "docker",
-      ["cp", "haihire-prod-minio:/data", "-"],
+      ["cp", "haihire-prod-minio:/data/.", "-"],
       { stdio: ["ignore", "pipe", "pipe"] },
     );
     expect(existsSync(archivePath)).toBe(true);

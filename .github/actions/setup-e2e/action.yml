@@ -24,7 +24,7 @@ runs:
           -p 9000:9000 -p 9001:9001 \
           -e MINIO_ROOT_USER=minioadmin \
           -e MINIO_ROOT_PASSWORD=minioadmin \
-          pgsty/silo:RELEASE.2026-11-12T00-00-00Z@sha256:c20d112390b9a9ce8c11b8af95ad35bcaa62f4759663c09c936cd8d2b511f329 \
+          pgsty/silo:RELEASE.2026-11-12T00-00-00Z \
           server /data --console-address ":9001"
 
         timeout 60s bash -c '

@@ -120,8 +120,8 @@ function dockerExecFile(
 }
 
 /**
- * Streams `docker cp <container>:<sourceDir> -` through host-side gzip into `.tar.gz`,
- * avoiding any `tar` binary dependency inside minimal/distroless containers (e.g. `pgsty/silo`).
+ * Streams `docker cp <container>:<sourceDir>/. -` through host-side gzip into `.tar.gz`,
+ * preserving entries relative to `<sourceDir>` and avoiding any in-container `tar` dependency.
  */
 export async function archiveContainerDirectoryToTarGz(
   containerName: string,
@@ -129,9 +129,10 @@ export async function archiveContainerDirectoryToTarGz(
   targetArchivePath: string,
   spawnImpl: typeof spawn = spawn,
 ): Promise<void> {
+  const normalizedSource = `${sourceDir.replace(/\/+$/, "") || "/"}/.`;
   const child = spawnImpl(
     "docker",
-    ["cp", `${containerName}:${sourceDir}`, "-"],
+    ["cp", `${containerName}:${normalizedSource}`, "-"],
     {
       stdio: ["ignore", "pipe", "pipe"],
     },

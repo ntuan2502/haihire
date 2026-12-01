@@ -24,8 +24,8 @@ NestJS 12 ESM Backend (apps/api, port 3001, dist/server.mjs)
    │                      -> TenantGuard -> DtoPipe (Zod validation coverage)
    ├── Error Handling:    GlobalExceptionFilter + AppException (78 APP_ERROR_CODES)
    │
-   ├── PostgreSQL 17.6 ◄── Prisma 7.10.1 (@prisma/adapter-pg + pg.Pool + AsyncLocalStorage tx)
-   ├── Valkey 8.0.2     ◄── ioredis + BullMQ (email, orphan-cleanup, ai-scoring,
+   ├── PostgreSQL 19.0 ◄── Prisma 7.10.1 (@prisma/adapter-pg + pg.Pool + AsyncLocalStorage tx)
+   ├── Valkey 9.2.1     ◄── ioredis + BullMQ (email, orphan-cleanup, ai-scoring,
    │                        audit-log-retention, outbox-relay queues + DLQs), SSE pub/sub,
    │                        Distributed Rate Limiting, and Permission Resolver L2 Cache
    └── Silo (`pgsty/silo`) ◄── MinIO-compatible S3 (`@aws-sdk/client-s3`), private bucket `haihire-resumes` (`tenants/<orgId>/...`)

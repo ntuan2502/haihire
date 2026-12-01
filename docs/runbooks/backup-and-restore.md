@@ -1,6 +1,6 @@
 # Backup and Restore Runbook
 
-HaiHire persists authoritative relational state in **PostgreSQL 17.6** and uploaded candidate documents in **Silo (`pgsty/silo`, MinIO-compatible S3 bucket `haihire-resumes`)**. Automated backup orchestration lives in [scripts/backup-production.ts](../../scripts/backup-production.ts) and archives `/data` via host-side `docker cp` + `node:zlib` gzip streaming (avoiding in-container `tar` dependencies).
+HaiHire persists authoritative relational state in **PostgreSQL 19.0** and uploaded candidate documents in **Silo (`pgsty/silo`, MinIO-compatible S3 bucket `haihire-resumes`)**. Automated backup orchestration lives in [scripts/backup-production.ts](../../scripts/backup-production.ts) and archives `/data/.` via host-side `docker cp` + `node:zlib` gzip streaming (avoiding in-container `tar` dependencies).
 
 ---
 
@@ -41,7 +41,8 @@ Never overwrite live production databases without first stopping API write traff
 
 ---
 
-## 3. MinIO Object Storage Backup
+## 3. Silo / MinIO Object Storage Backup
 
+- `pnpm db:backup` produces `./backups/haihire-minio-<timestamp>.tar.gz` with entries relative to `/data`. Validate an archive with `tar -tzf ./backups/haihire-minio-*.tar.gz | head` and restore into a stopped container's `/data` volume with `docker cp -` or `tar -xzf <archive> -C <mount>` before starting `minio`.
 - Synchronize the `haihire-resumes` bucket (`tenants/<orgId>/...` prefix structure) using `mc mirror` against off-site encrypted S3-compatible storage or snapshot the `minio_data` Docker volume during maintenance windows.
-- After restoring MinIO + PostgreSQL together, execute a dry-run of [Orphan MinIO Cleanup](orphan-cleanup.md) to confirm DB references and S3 keys match cleanly.
+- After restoring Silo + PostgreSQL together, execute a dry-run of [Orphan MinIO Cleanup](orphan-cleanup.md) to confirm DB references and S3 keys match cleanly.

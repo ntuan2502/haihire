@@ -1,6 +1,6 @@
 # Developer Onboarding Guide
 
-Welcome to **HaiHire**. This guide sets up a complete local multi-tenant workspace (Next.js 16 frontend, NestJS 12 backend, PostgreSQL 17, Valkey 8, and MinIO S3 storage).
+Welcome to **HaiHire**. This guide sets up a complete local multi-tenant workspace (Next.js 16 frontend, NestJS 12 backend, PostgreSQL 19, Valkey 9, and Silo S3 storage).
 
 ---
 
@@ -21,7 +21,7 @@ pnpm install
 # 2. Copy root environment template (Single Source of Truth)
 cp .env.example .env
 
-# 3. Start infrastructure services (PostgreSQL 17.6, MinIO, Valkey 8.0.2, Caddy Gateway :8080)
+# 3. Start infrastructure services (PostgreSQL 19.0, Silo pgsty/silo, Valkey 9.2.1, Caddy Gateway :8080)
 docker compose up -d
 
 # 4. Generate Prisma 7 client and push schema
@@ -58,7 +58,7 @@ Verify core infrastructure ports from [docker-compose.yml](../../docker-compose.
 | Caddy App Gateway  | `GATEWAY_PORT`                      |       `8080`       | Unified entry point (`/api/*`, `/events/*`, `/*`) |
 | Next.js Portal     | `FRONTEND_PORT`                     |       `3000`       | Upstream SSR/UI server behind Caddy               |
 | NestJS API         | `BACKEND_PORT`                      |       `3001`       | Upstream REST/SSE backend behind Caddy            |
-| PostgreSQL 17      | `POSTGRES_PORT`                     |       `5432`       | Primary relational database (`haihire_db`)        |
+| PostgreSQL 19      | `POSTGRES_PORT`                     |       `5432`       | Primary relational database (`haihire_db`)        |
 | Valkey / Redis     | `REDIS_PORT`                        |       `6379`       | BullMQ queues, rate limiting, SSE pub/sub         |
 | MinIO S3 / Console | `MINIO_PORT` / `MINIO_CONSOLE_PORT` |  `9000` / `9001`   | Private S3 resume/logo object storage             |
 

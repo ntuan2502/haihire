@@ -80,15 +80,42 @@ const PRISMA_MODEL_METHODS = new Set([
   "groupBy",
 ]);
 
-const DEFAULT_EXCLUDED_OBJECT_KEYS = new Set(["select", "orderBy"]);
+const DEFAULT_EXCLUDED_OBJECT_KEYS = new Set([
+  "select",
+  "orderBy",
+  "include",
+  "_count",
+  "distinct",
+  "cursor",
+]);
 const NON_CREATE_EXCLUDED_OBJECT_KEYS = new Set([
   "select",
   "orderBy",
+  "include",
+  "_count",
+  "distinct",
+  "cursor",
   "data",
   "update",
   "create",
 ]);
 const CREATE_METHODS = new Set(["create", "createMany", "createManyAndReturn"]);
+const BATCH_CREATE_METHODS = new Set(["createMany", "createManyAndReturn"]);
+const SINGLE_RECORD_WRITE_METHODS = new Set([
+  "create",
+  "update",
+  "upsert",
+  "delete",
+]);
+const BATCH_COUNT_WRITE_METHODS = new Set([
+  "updateMany",
+  "deleteMany",
+  "createMany",
+]);
+const BATCH_ARRAY_WRITE_METHODS = new Set([
+  "updateManyAndReturn",
+  "createManyAndReturn",
+]);
 const WRITE_METHODS = new Set([
   "create",
   "createMany",
@@ -330,26 +357,33 @@ function unwrapExpr(expr: ts.Expression): ts.Expression {
   return curr;
 }
 
-function resolveIdentifierExpr(
+interface LocalBinding {
+  expr: ts.Expression;
+  env: Map<string, LocalBinding>;
+}
+
+function resolveIdentifierBinding(
   expr: ts.Expression,
-  localVars: Map<string, ts.Expression>,
+  localVars: Map<string, LocalBinding>,
   visitedVars: Set<string>,
-): ts.Expression | null {
+): { expr: ts.Expression; env: Map<string, LocalBinding> } | null {
   const unwrapped = unwrapExpr(expr);
-  if (!ts.isIdentifier(unwrapped)) return unwrapped;
+  if (!ts.isIdentifier(unwrapped)) {
+    return { expr: unwrapped, env: localVars };
+  }
   if (visitedVars.has(unwrapped.text)) return null;
   const bound = localVars.get(unwrapped.text);
-  if (!bound) return unwrapped;
+  if (!bound) return { expr: unwrapped, env: localVars };
   const nextVisited = new Set(visitedVars);
   nextVisited.add(unwrapped.text);
-  return resolveIdentifierExpr(bound, localVars, nextVisited);
+  return resolveIdentifierBinding(bound.expr, bound.env, nextVisited);
 }
 
 function collectReachingLocalBindings(
   boundary: ts.Node,
   beforePos: number,
-): Map<string, ts.Expression> {
-  const vars = new Map<string, ts.Expression>();
+): Map<string, LocalBinding> {
+  const vars = new Map<string, LocalBinding>();
 
   const isConditionalOrLoop = (n: ts.Node): boolean =>
     ts.isIfStatement(n) ||
@@ -362,6 +396,16 @@ function collectReachingLocalBindings(
     ts.isSwitchStatement(n) ||
     ts.isTryStatement(n);
 
+  const deleteAliasesOf = (targetName: string): void => {
+    for (const [k, binding] of Array.from(vars.entries())) {
+      const inner = unwrapExpr(binding.expr);
+      if (ts.isIdentifier(inner) && inner.text === targetName) {
+        vars.delete(k);
+      }
+    }
+    vars.delete(targetName);
+  };
+
   const visit = (n: ts.Node, inCompletedBranch: boolean): void => {
     if (n.getStart() >= beforePos) return;
 
@@ -371,7 +415,10 @@ function collectReachingLocalBindings(
         const decl = n.initializer.declarations[0];
         if (decl && ts.isIdentifier(decl.name)) {
           if (!inCompletedBranch) {
-            vars.set(decl.name.text, n.expression);
+            vars.set(decl.name.text, {
+              expr: n.expression,
+              env: new Map(vars),
+            });
           } else {
             vars.delete(decl.name.text);
           }
@@ -384,7 +431,7 @@ function collectReachingLocalBindings(
       n.initializer.getStart() < beforePos
     ) {
       if (!inCompletedBranch) {
-        vars.set(n.name.text, n.initializer);
+        vars.set(n.name.text, { expr: n.initializer, env: new Map(vars) });
       } else {
         vars.delete(n.name.text);
       }
@@ -394,7 +441,7 @@ function collectReachingLocalBindings(
     ) {
       if (ts.isIdentifier(n.left)) {
         if (!inCompletedBranch) {
-          vars.set(n.left.text, n.right);
+          vars.set(n.left.text, { expr: n.right, env: new Map(vars) });
         } else {
           vars.delete(n.left.text);
         }
@@ -403,7 +450,7 @@ function collectReachingLocalBindings(
         ts.isIdentifier(n.left.expression) &&
         isTenantFilterKey(n.left.name.text)
       ) {
-        vars.delete(n.left.expression.text);
+        deleteAliasesOf(n.left.expression.text);
       }
     } else if (
       ts.isDeleteExpression(n) &&
@@ -411,7 +458,7 @@ function collectReachingLocalBindings(
       ts.isIdentifier(n.expression.expression) &&
       isTenantFilterKey(n.expression.name.text)
     ) {
-      vars.delete(n.expression.expression.text);
+      deleteAliasesOf(n.expression.expression.text);
     }
 
     // Branches/loops that ALREADY completed before `beforePos` cannot leak bindings or safe initializers;
@@ -427,7 +474,7 @@ function collectReachingLocalBindings(
 
 function exprContainsTenantFilter(
   expr: ts.Node,
-  localVars: Map<string, ts.Expression>,
+  localVars: Map<string, LocalBinding>,
   visitedVars: Set<string>,
   inExcludedSubtree = false,
   excludedKeys: Set<string> = DEFAULT_EXCLUDED_OBJECT_KEYS,
@@ -441,19 +488,19 @@ function exprContainsTenantFilter(
     }
     if (key === "OR") {
       const resolved = ts.isExpression(expr.initializer)
-        ? resolveIdentifierExpr(expr.initializer, localVars, visitedVars)
+        ? resolveIdentifierBinding(expr.initializer, localVars, visitedVars)
         : null;
       if (
         !resolved ||
-        !ts.isArrayLiteralExpression(resolved) ||
-        resolved.elements.length === 0
+        !ts.isArrayLiteralExpression(resolved.expr) ||
+        resolved.expr.elements.length === 0
       ) {
         return false;
       }
-      return resolved.elements.every((branch) =>
+      return resolved.expr.elements.every((branch) =>
         exprContainsTenantFilter(
           branch,
-          localVars,
+          resolved.env,
           new Set(visitedVars),
           false,
           excludedKeys,
@@ -481,8 +528,8 @@ function exprContainsTenantFilter(
       const nextVisited = new Set(visitedVars);
       nextVisited.add(expr.name.text);
       return exprContainsTenantFilter(
-        referenced,
-        localVars,
+        referenced.expr,
+        referenced.env,
         nextVisited,
         false,
         excludedKeys,
@@ -500,8 +547,8 @@ function exprContainsTenantFilter(
       const nextVisited = new Set(visitedVars);
       nextVisited.add(expr.text);
       return exprContainsTenantFilter(
-        referenced,
-        localVars,
+        referenced.expr,
+        referenced.env,
         nextVisited,
         false,
         excludedKeys,
@@ -526,6 +573,127 @@ function exprContainsTenantFilter(
     }
   });
   return found;
+}
+
+function getObjectPropertyInitializer(
+  obj: ts.ObjectLiteralExpression,
+  propName: string,
+): ts.Expression | null {
+  for (const prop of obj.properties) {
+    if (
+      ts.isPropertyAssignment(prop) &&
+      getPropertyNameText(prop.name) === propName
+    ) {
+      return prop.initializer;
+    }
+    if (ts.isShorthandPropertyAssignment(prop) && prop.name.text === propName) {
+      return prop.name;
+    }
+  }
+  return null;
+}
+
+function queryArgsHaveExplicitTenantScope(
+  methodName: string,
+  args: readonly ts.Expression[],
+  localVars: Map<string, LocalBinding>,
+): boolean {
+  if (args.length === 0) return false;
+
+  if (BATCH_CREATE_METHODS.has(methodName)) {
+    const firstArg = resolveIdentifierBinding(args[0], localVars, new Set());
+    if (!firstArg || !ts.isObjectLiteralExpression(firstArg.expr)) {
+      return args.some((arg) =>
+        exprContainsTenantFilter(
+          arg,
+          localVars,
+          new Set(),
+          false,
+          DEFAULT_EXCLUDED_OBJECT_KEYS,
+        ),
+      );
+    }
+    const dataInit = getObjectPropertyInitializer(firstArg.expr, "data");
+    if (!dataInit) return false;
+    const resolvedData = resolveIdentifierBinding(
+      dataInit,
+      firstArg.env,
+      new Set(),
+    );
+    if (!resolvedData) return false;
+    if (ts.isArrayLiteralExpression(resolvedData.expr)) {
+      return (
+        resolvedData.expr.elements.length > 0 &&
+        resolvedData.expr.elements.every(
+          (el) =>
+            !ts.isSpreadElement(el) &&
+            exprContainsTenantFilter(
+              el,
+              resolvedData.env,
+              new Set(),
+              false,
+              DEFAULT_EXCLUDED_OBJECT_KEYS,
+            ),
+        )
+      );
+    }
+    return exprContainsTenantFilter(
+      resolvedData.expr,
+      resolvedData.env,
+      new Set(),
+      false,
+      DEFAULT_EXCLUDED_OBJECT_KEYS,
+    );
+  }
+
+  if (CREATE_METHODS.has(methodName)) {
+    return args.some((arg) =>
+      exprContainsTenantFilter(
+        arg,
+        localVars,
+        new Set(),
+        false,
+        DEFAULT_EXCLUDED_OBJECT_KEYS,
+      ),
+    );
+  }
+
+  // Reads, updates, upserts, deletes, counts, aggregates: scope must constrain top-level `where`
+  const firstArg = resolveIdentifierBinding(args[0], localVars, new Set());
+  if (firstArg && ts.isObjectLiteralExpression(firstArg.expr)) {
+    const whereInit = getObjectPropertyInitializer(firstArg.expr, "where");
+    if (whereInit) {
+      return exprContainsTenantFilter(
+        whereInit,
+        firstArg.env,
+        new Set(),
+        false,
+        NON_CREATE_EXCLUDED_OBJECT_KEYS,
+      );
+    }
+    // Support top-level spread args like `{ ...scopedArgs }` that supply `where`
+    return firstArg.expr.properties.some(
+      (prop) =>
+        ts.isSpreadAssignment(prop) &&
+        exprContainsTenantFilter(
+          prop.expression,
+          firstArg.env,
+          new Set(),
+          false,
+          NON_CREATE_EXCLUDED_OBJECT_KEYS,
+        ),
+    );
+  }
+
+  return args.some((arg) =>
+    exprContainsTenantFilter(
+      arg,
+      localVars,
+      new Set(),
+      false,
+      NON_CREATE_EXCLUDED_OBJECT_KEYS,
+    ),
+  );
 }
 
 function isParentCheckIdentifier(name: string): boolean {
@@ -557,38 +725,132 @@ function expressionReferencesOrgIdCheck(node: ts.Node): boolean {
   return found;
 }
 
-function subtreeThrowsForbidden(node: ts.Node): boolean {
-  let found = false;
-  const visit = (n: ts.Node): void => {
-    if (found) return;
-    if (ts.isThrowStatement(n) && n.expression) {
-      const txt = n.expression.getText();
-      if (
-        txt.includes("AppForbiddenException") ||
-        txt.includes("ForbiddenException")
-      ) {
-        found = true;
-        return;
-      }
-    }
-    ts.forEachChild(n, visit);
-  };
-  visit(node);
-  return found;
+function statementAlwaysThrowsAuthOrAppError(stmt: ts.Statement): boolean {
+  if (ts.isThrowStatement(stmt) && stmt.expression) {
+    const txt = stmt.expression.getText();
+    return (
+      txt.includes("AppForbiddenException") ||
+      txt.includes("ForbiddenException") ||
+      txt.includes("AppNotFoundException") ||
+      txt.includes("NotFoundException") ||
+      txt.includes("AppBadRequestException") ||
+      txt.includes("BadRequestException")
+    );
+  }
+  if (ts.isBlock(stmt)) {
+    return stmt.statements.some((s) => statementAlwaysThrowsAuthOrAppError(s));
+  }
+  if (ts.isIfStatement(stmt)) {
+    return (
+      stmt.elseStatement !== undefined &&
+      statementAlwaysThrowsAuthOrAppError(stmt.thenStatement) &&
+      statementAlwaysThrowsAuthOrAppError(stmt.elseStatement)
+    );
+  }
+  if (ts.isTryStatement(stmt)) {
+    const tryThrows = statementAlwaysThrowsAuthOrAppError(stmt.tryBlock);
+    const catchThrows =
+      !stmt.catchClause ||
+      statementAlwaysThrowsAuthOrAppError(stmt.catchClause.block);
+    const finallyThrows =
+      stmt.finallyBlock !== undefined &&
+      statementAlwaysThrowsAuthOrAppError(stmt.finallyBlock);
+    return finallyThrows || (tryThrows && catchThrows);
+  }
+  return false;
 }
 
-function subtreeExitsExecution(node: ts.Node): boolean {
-  let exits = false;
-  const visit = (n: ts.Node): void => {
-    if (exits) return;
-    if (ts.isThrowStatement(n) || ts.isReturnStatement(n)) {
-      exits = true;
-      return;
+function statementAlwaysExits(stmt: ts.Statement): boolean {
+  if (ts.isThrowStatement(stmt) || ts.isReturnStatement(stmt)) {
+    return true;
+  }
+  if (ts.isBlock(stmt)) {
+    return stmt.statements.some((s) => statementAlwaysExits(s));
+  }
+  if (ts.isIfStatement(stmt)) {
+    return (
+      stmt.elseStatement !== undefined &&
+      statementAlwaysExits(stmt.thenStatement) &&
+      statementAlwaysExits(stmt.elseStatement)
+    );
+  }
+  if (ts.isTryStatement(stmt)) {
+    const tryExits = statementAlwaysExits(stmt.tryBlock);
+    const catchExits =
+      !stmt.catchClause || statementAlwaysExits(stmt.catchClause.block);
+    const finallyExits =
+      stmt.finallyBlock !== undefined &&
+      statementAlwaysExits(stmt.finallyBlock);
+    return finallyExits || (tryExits && catchExits);
+  }
+  return false;
+}
+
+function classifyOrgGuardCondition(
+  expr: ts.Expression,
+): "match" | "mismatch" | "conditional_mismatch" | "unknown" {
+  const unwrapped = unwrapExpr(expr);
+  if (
+    ts.isPrefixUnaryExpression(unwrapped) &&
+    unwrapped.operator === ts.SyntaxKind.ExclamationToken
+  ) {
+    const inner = classifyOrgGuardCondition(unwrapped.operand);
+    if (inner === "match") return "mismatch";
+    if (inner === "mismatch") return "match";
+    return "unknown";
+  }
+  if (ts.isBinaryExpression(unwrapped)) {
+    const op = unwrapped.operatorToken.kind;
+    if (
+      op === ts.SyntaxKind.ExclamationEqualsEqualsToken ||
+      op === ts.SyntaxKind.ExclamationEqualsToken
+    ) {
+      if (
+        expressionReferencesOrgIdCheck(unwrapped.left) ||
+        expressionReferencesOrgIdCheck(unwrapped.right)
+      ) {
+        return "mismatch";
+      }
     }
-    ts.forEachChild(n, visit);
-  };
-  visit(node);
-  return exits;
+    if (
+      op === ts.SyntaxKind.EqualsEqualsEqualsToken ||
+      op === ts.SyntaxKind.EqualsEqualsToken
+    ) {
+      if (
+        expressionReferencesOrgIdCheck(unwrapped.left) ||
+        expressionReferencesOrgIdCheck(unwrapped.right)
+      ) {
+        return "match";
+      }
+    }
+    if (op === ts.SyntaxKind.BarBarToken) {
+      const l = classifyOrgGuardCondition(unwrapped.left);
+      const r = classifyOrgGuardCondition(unwrapped.right);
+      if (l === "mismatch" || r === "mismatch") return "mismatch";
+      if (l === "match" && r === "match") return "match";
+      if (l === "conditional_mismatch" && r !== "match" && r !== "unknown") {
+        return "conditional_mismatch";
+      }
+      if (r === "conditional_mismatch" && l !== "match" && l !== "unknown") {
+        return "conditional_mismatch";
+      }
+      return "unknown";
+    }
+    if (op === ts.SyntaxKind.AmpersandAmpersandToken) {
+      const l = classifyOrgGuardCondition(unwrapped.left);
+      const r = classifyOrgGuardCondition(unwrapped.right);
+      if (l === "match" || r === "match") return "match";
+      if (l === "mismatch" && r === "mismatch") return "mismatch";
+      if ((l === "mismatch" || l === "conditional_mismatch") && r !== "match") {
+        return "conditional_mismatch";
+      }
+      if ((r === "mismatch" || r === "conditional_mismatch") && l !== "match") {
+        return "conditional_mismatch";
+      }
+      return "unknown";
+    }
+  }
+  return "unknown";
 }
 
 function getAssignedBindingName(callNode: ts.Node): string | null {
@@ -623,6 +885,10 @@ function collectWhereTargetIdentifiers(
     "deletedAt",
     "select",
     "orderBy",
+    "include",
+    "_count",
+    "distinct",
+    "cursor",
     "data",
     "update",
     "create",
@@ -675,6 +941,7 @@ function hasNullExitGuardForVar(
   boundary: ts.Node,
   sourceFile: ts.SourceFile,
 ): boolean {
+  const esc = varName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   let guarded = false;
   const visit = (n: ts.Node): void => {
     if (guarded) return;
@@ -685,11 +952,9 @@ function hasNullExitGuardForVar(
     ) {
       const condText = n.expression.getText(sourceFile);
       const checksMissing =
-        new RegExp(`!\\s*${varName}\\b`).test(condText) ||
-        new RegExp(`\\b${varName}\\b\\s*===?\\s*(?:null|undefined)`).test(
-          condText,
-        );
-      if (checksMissing && subtreeExitsExecution(n.thenStatement)) {
+        new RegExp(`!\\s*${esc}\\b`).test(condText) ||
+        new RegExp(`\\b${esc}\\b\\s*===?\\s*(?:null|undefined)`).test(condText);
+      if (checksMissing && statementAlwaysExits(n.thenStatement)) {
         guarded = true;
         return;
       }
@@ -698,6 +963,198 @@ function hasNullExitGuardForVar(
   };
   visit(boundary);
   return guarded;
+}
+
+function hasPositiveCountExitGuardForVar(
+  varName: string,
+  afterPos: number,
+  beforePos: number,
+  queryNode: ts.Node,
+  boundary: ts.Node,
+  sourceFile: ts.SourceFile,
+): boolean {
+  const esc = varName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  let guarded = false;
+  const visit = (n: ts.Node): void => {
+    if (guarded) return;
+    if (ts.isIfStatement(n) && n.getStart(sourceFile) >= afterPos) {
+      const condText = n.expression.getText(sourceFile);
+      if (n.getEnd() <= beforePos) {
+        const checksEmpty =
+          new RegExp(`!\\s*${esc}\\.count\\b`).test(condText) ||
+          new RegExp(`\\b${esc}\\.count\\s*(?:===?\\s*0|<=\\s*0|<\\s*1)`).test(
+            condText,
+          ) ||
+          new RegExp(
+            `\\b(?:0\\s*===?|0\\s*>=|1\\s*>)\\s*${esc}\\.count\\b`,
+          ).test(condText);
+        if (checksEmpty && statementAlwaysExits(n.thenStatement)) {
+          guarded = true;
+          return;
+        }
+      }
+      if (isNodeContainedIn(queryNode, n.thenStatement)) {
+        const checksPositive =
+          new RegExp(`\\b${esc}\\.count\\s*(?:>|>=)\\s*(?:0|1)\\b`).test(
+            condText,
+          ) || new RegExp(`\\b${esc}\\.count\\s*!==?\\s*0\\b`).test(condText);
+        if (checksPositive) {
+          guarded = true;
+          return;
+        }
+      }
+    }
+    ts.forEachChild(n, visit);
+  };
+  visit(boundary);
+  return guarded;
+}
+
+function hasNonEmptyArrayExitGuardForVar(
+  varName: string,
+  afterPos: number,
+  beforePos: number,
+  queryNode: ts.Node,
+  boundary: ts.Node,
+  sourceFile: ts.SourceFile,
+): boolean {
+  const esc = varName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  let guarded = false;
+  const visit = (n: ts.Node): void => {
+    if (guarded) return;
+    if (ts.isIfStatement(n) && n.getStart(sourceFile) >= afterPos) {
+      const condText = n.expression.getText(sourceFile);
+      if (n.getEnd() <= beforePos) {
+        const checksEmpty =
+          new RegExp(`\\b${esc}\\.length\\s*(?:===?\\s*0|<=\\s*0|<\\s*1)`).test(
+            condText,
+          ) || new RegExp(`!\\s*${esc}\\.length\\b`).test(condText);
+        if (checksEmpty && statementAlwaysExits(n.thenStatement)) {
+          guarded = true;
+          return;
+        }
+      }
+      if (isNodeContainedIn(queryNode, n.thenStatement)) {
+        const checksNonEmpty = new RegExp(
+          `\\b${esc}\\.length\\s*(?:>|>=|!==?)\\s*(?:0|1)\\b`,
+        ).test(condText);
+        if (checksNonEmpty) {
+          guarded = true;
+          return;
+        }
+      }
+    }
+    ts.forEachChild(n, visit);
+  };
+  visit(boundary);
+  return guarded;
+}
+
+function assignmentTargetsIdentifier(
+  target: ts.Expression,
+  rootName: string,
+  fullExpr: string,
+  sourceFile: ts.SourceFile,
+): boolean {
+  const unwrapped = unwrapExpr(target);
+  if (ts.isIdentifier(unwrapped)) {
+    return unwrapped.text === rootName || unwrapped.text === fullExpr;
+  }
+  if (ts.isPropertyAccessExpression(unwrapped)) {
+    const txt = unwrapped.getText(sourceFile);
+    return txt === fullExpr || txt === rootName;
+  }
+  if (ts.isObjectLiteralExpression(unwrapped)) {
+    return unwrapped.properties.some((prop) => {
+      if (ts.isShorthandPropertyAssignment(prop)) {
+        return prop.name.text === rootName;
+      }
+      if (ts.isPropertyAssignment(prop)) {
+        return assignmentTargetsIdentifier(
+          prop.initializer,
+          rootName,
+          fullExpr,
+          sourceFile,
+        );
+      }
+      if (ts.isSpreadAssignment(prop)) {
+        return assignmentTargetsIdentifier(
+          prop.expression,
+          rootName,
+          fullExpr,
+          sourceFile,
+        );
+      }
+      return false;
+    });
+  }
+  if (ts.isArrayLiteralExpression(unwrapped)) {
+    return unwrapped.elements.some((el) =>
+      assignmentTargetsIdentifier(el, rootName, fullExpr, sourceFile),
+    );
+  }
+  return false;
+}
+
+function isIdentifierReassignedBetween(
+  identExpr: string,
+  afterPos: number,
+  beforePos: number,
+  boundary: ts.Node,
+  sourceFile: ts.SourceFile,
+): boolean {
+  const rootName = identExpr.split(".")[0];
+  let reassigned = false;
+  const ASSIGNMENT_OPS = new Set([
+    ts.SyntaxKind.EqualsToken,
+    ts.SyntaxKind.PlusEqualsToken,
+    ts.SyntaxKind.MinusEqualsToken,
+    ts.SyntaxKind.QuestionQuestionEqualsToken,
+    ts.SyntaxKind.BarBarEqualsToken,
+    ts.SyntaxKind.AmpersandAmpersandEqualsToken,
+  ]);
+
+  const visit = (n: ts.Node): void => {
+    if (reassigned) return;
+    const start = n.getStart(sourceFile);
+    if (start >= beforePos || n.getEnd() <= afterPos) return;
+
+    if (
+      start >= afterPos &&
+      ts.isBinaryExpression(n) &&
+      ASSIGNMENT_OPS.has(n.operatorToken.kind) &&
+      assignmentTargetsIdentifier(n.left, rootName, identExpr, sourceFile)
+    ) {
+      reassigned = true;
+      return;
+    }
+
+    if (
+      start >= afterPos &&
+      (ts.isPrefixUnaryExpression(n) || ts.isPostfixUnaryExpression(n)) &&
+      (n.operator === ts.SyntaxKind.PlusPlusToken ||
+        n.operator === ts.SyntaxKind.MinusMinusToken) &&
+      assignmentTargetsIdentifier(n.operand, rootName, identExpr, sourceFile)
+    ) {
+      reassigned = true;
+      return;
+    }
+
+    if (
+      start >= afterPos &&
+      ts.isVariableDeclaration(n) &&
+      ts.isIdentifier(n.name) &&
+      n.name.text === rootName
+    ) {
+      reassigned = true;
+      return;
+    }
+
+    ts.forEachChild(n, visit);
+  };
+
+  visit(boundary);
+  return reassigned;
 }
 
 function queryReferencesIdentifier(
@@ -738,32 +1195,44 @@ function hasValidParentGuard(
 
     // 1. If-statement guard before query whose condition controls execution on org mismatch
     if (ts.isIfStatement(n) && n.getEnd() <= queryStart) {
+      const condKind = classifyOrgGuardCondition(n.expression);
       if (
-        expressionReferencesOrgIdCheck(n.expression) &&
-        subtreeExitsExecution(n.thenStatement)
+        ((condKind === "mismatch" || condKind === "conditional_mismatch") &&
+          statementAlwaysExits(n.thenStatement)) ||
+        (condKind === "match" &&
+          n.elseStatement !== undefined &&
+          statementAlwaysExits(n.elseStatement))
       ) {
         verified = true;
         return;
       }
     }
 
-    // 2. Enclosing If-statement checking org identity around queryNode
-    if (
-      ts.isIfStatement(n) &&
-      isNodeContainedIn(queryNode, n.thenStatement) &&
-      expressionReferencesOrgIdCheck(n.expression)
-    ) {
-      verified = true;
-      return;
+    // 2. Enclosing If-statement branch guaranteeing org match around queryNode
+    if (ts.isIfStatement(n)) {
+      const condKind = classifyOrgGuardCondition(n.expression);
+      if (
+        (isNodeContainedIn(queryNode, n.thenStatement) &&
+          condKind === "match") ||
+        (n.elseStatement !== undefined &&
+          isNodeContainedIn(queryNode, n.elseStatement) &&
+          condKind === "mismatch")
+      ) {
+        verified = true;
+        return;
+      }
     }
 
-    // 3. Prior helper verification or parent lookup call in the same method referencing organizationId/tenantOrgId
+    // 3. Prior helper verification or parent lookup call on `this` (or `this.<service>`) referencing organizationId/tenantOrgId
     if (
       ts.isCallExpression(n) &&
       n !== queryNode &&
       !n.getText(sourceFile).includes("AppForbiddenException") &&
       ts.isPropertyAccessExpression(n.expression) &&
-      n.expression.expression.kind === ts.SyntaxKind.ThisKeyword
+      (n.expression.expression.kind === ts.SyntaxKind.ThisKeyword ||
+        (ts.isPropertyAccessExpression(n.expression.expression) &&
+          n.expression.expression.expression.kind ===
+            ts.SyntaxKind.ThisKeyword))
     ) {
       const method = n.expression.name.text;
       const argsText = n.arguments.map((a) => a.getText(sourceFile)).join(" ");
@@ -778,50 +1247,85 @@ function hasValidParentGuard(
       }
     }
 
-    // 4. Prior scoped Prisma query inside the same method verified non-empty and tied to queryNode's target
+    // 4. Prior scoped Prisma query inside the same method verified non-empty and tied to queryNode's non-reassigned target
     const priorCall = n !== queryNode ? extractPrismaCall(n) : null;
     if (priorCall && !priorCall.isRaw) {
       const localVars = collectReachingLocalBindings(
         boundary,
         n.getStart(sourceFile),
       );
-      const priorExcluded = CREATE_METHODS.has(priorCall.methodName)
-        ? DEFAULT_EXCLUDED_OBJECT_KEYS
-        : NON_CREATE_EXCLUDED_OBJECT_KEYS;
-      const isScopedPrior = priorCall.args.some((arg) =>
-        exprContainsTenantFilter(
-          arg,
-          localVars,
-          new Set<string>(),
-          false,
-          priorExcluded,
-        ),
+      const isScopedPrior = queryArgsHaveExplicitTenantScope(
+        priorCall.methodName,
+        priorCall.args,
+        localVars,
       );
       if (isScopedPrior) {
         const boundVar = getAssignedBindingName(n);
-        const guaranteedNonEmpty =
+        let guaranteedNonEmpty = false;
+        if (
           priorCall.methodName === "findFirstOrThrow" ||
           priorCall.methodName === "findUniqueOrThrow" ||
-          WRITE_METHODS.has(priorCall.methodName) ||
-          (boundVar !== null &&
-            hasNullExitGuardForVar(
-              boundVar,
-              n.getEnd(),
-              queryStart,
-              boundary,
-              sourceFile,
-            ));
+          SINGLE_RECORD_WRITE_METHODS.has(priorCall.methodName)
+        ) {
+          guaranteedNonEmpty = true;
+        } else if (
+          BATCH_COUNT_WRITE_METHODS.has(priorCall.methodName) &&
+          boundVar !== null
+        ) {
+          guaranteedNonEmpty = hasPositiveCountExitGuardForVar(
+            boundVar,
+            n.getEnd(),
+            queryStart,
+            queryNode,
+            boundary,
+            sourceFile,
+          );
+        } else if (
+          BATCH_ARRAY_WRITE_METHODS.has(priorCall.methodName) &&
+          boundVar !== null
+        ) {
+          guaranteedNonEmpty = hasNonEmptyArrayExitGuardForVar(
+            boundVar,
+            n.getEnd(),
+            queryStart,
+            queryNode,
+            boundary,
+            sourceFile,
+          );
+        } else if (boundVar !== null) {
+          guaranteedNonEmpty = hasNullExitGuardForVar(
+            boundVar,
+            n.getEnd(),
+            queryStart,
+            boundary,
+            sourceFile,
+          );
+        }
 
         const priorTargets = collectWhereTargetIdentifiers(priorCall.args);
         const tiedToBoundVar =
           boundVar !== null &&
-          queryReferencesIdentifier(queryNode, boundVar, sourceFile);
+          queryReferencesIdentifier(queryNode, boundVar, sourceFile) &&
+          !isIdentifierReassignedBetween(
+            boundVar,
+            n.getEnd(),
+            queryStart,
+            boundary,
+            sourceFile,
+          );
         const sharesTargetId = Array.from(priorTargets).some(
           (id) =>
-            queryTargets.has(id) ||
-            new RegExp(
-              `\\b${id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`,
-            ).test(queryText),
+            (queryTargets.has(id) ||
+              new RegExp(
+                `\\b${id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`,
+              ).test(queryText)) &&
+            !isIdentifierReassignedBetween(
+              id,
+              n.getEnd(),
+              queryStart,
+              boundary,
+              sourceFile,
+            ),
         );
 
         if (guaranteedNonEmpty && (tiedToBoundVar || sharesTargetId)) {
@@ -837,13 +1341,14 @@ function hasValidParentGuard(
   inspectPre(boundary);
   if (verified || isWrite) return verified;
 
-  // Post-query verification is ONLY permitted for reads (never mutating writes)
+  // Post-query verification is ONLY permitted for verified read-only queries (never writes)
   const inspectPost = (n: ts.Node): void => {
     if (verified) return;
     if (ts.isIfStatement(n) && n.getStart(sourceFile) >= queryEnd) {
+      const condKind = classifyOrgGuardCondition(n.expression);
       if (
-        expressionReferencesOrgIdCheck(n.expression) &&
-        subtreeThrowsForbidden(n.thenStatement)
+        (condKind === "mismatch" || condKind === "conditional_mismatch") &&
+        statementAlwaysThrowsAuthOrAppError(n.thenStatement)
       ) {
         verified = true;
         return;
@@ -879,27 +1384,347 @@ function unwrapSqlTemplate(sqlText: string): string {
   return stripped.replace(/^`|`$/g, "").trim();
 }
 
+function findMatchingParenEnd(text: string, openParenIdx: number): number {
+  let depth = 0;
+  let inSingleQuote = false;
+  let inDoubleQuote = false;
+  for (let i = openParenIdx; i < text.length; i++) {
+    const ch = text[i];
+    if (inSingleQuote) {
+      if (ch === "'" && text[i + 1] === "'") {
+        i++;
+        continue;
+      }
+      if (ch === "'") inSingleQuote = false;
+      continue;
+    }
+    if (inDoubleQuote) {
+      if (ch === '"' && text[i + 1] === '"') {
+        i++;
+        continue;
+      }
+      if (ch === '"') inDoubleQuote = false;
+      continue;
+    }
+    if (ch === "'") {
+      inSingleQuote = true;
+      continue;
+    }
+    if (ch === '"') {
+      inDoubleQuote = true;
+      continue;
+    }
+    if (ch === "(") depth++;
+    else if (ch === ")") {
+      depth--;
+      if (depth === 0) return i;
+    }
+  }
+  return -1;
+}
+
+function isStandaloneSqlCall(
+  inner: string,
+  fnName: string,
+  argValidator?: (argsInner: string) => boolean,
+): boolean {
+  const prefixMatch = inner.match(
+    new RegExp(`^SELECT\\s+${fnName}\\s*\\(`, "i"),
+  );
+  if (!prefixMatch) return false;
+  const openIdx = inner.indexOf("(", prefixMatch[0].length - 1);
+  if (openIdx < 0) return false;
+  const closeIdx = findMatchingParenEnd(inner, openIdx);
+  if (closeIdx < 0) return false;
+  const trailing = inner.slice(closeIdx + 1).trim();
+  if (trailing !== "" && trailing !== ";") return false;
+  const argsInner = inner.slice(openIdx + 1, closeIdx);
+  const maskedArgs = argsInner.replace(/'(?:''|[^'])*'/g, "''");
+  if (/\b(?:FROM|JOIN|SELECT)\b/i.test(maskedArgs)) return false;
+  if (argValidator && !argValidator(argsInner)) return false;
+  return true;
+}
+
 function isRawSqlSafeInfrastructure(sqlText: string): boolean {
   const inner = unwrapSqlTemplate(sqlText);
   return (
-    /^SELECT\s+1;?$/i.test(inner) ||
-    /^SELECT\s+pg_advisory_xact_lock\s*\([^;]+\);?$/i.test(inner) ||
-    /^SELECT\s+set_config\s*\(\s*'app\.current_tenant_id'\s*,[^;]+\);?$/i.test(
-      inner,
+    /^SELECT\s+1\s*;?$/i.test(inner) ||
+    isStandaloneSqlCall(inner, "pg_advisory_xact_lock") ||
+    isStandaloneSqlCall(inner, "set_config", (argsInner) =>
+      /^\s*'app\.current_tenant_id'\s*,/i.test(argsInner),
     ) ||
     /^SET\s+LOCAL\s+ROLE\s+[A-Za-z0-9_"]+;?$/i.test(inner)
   );
 }
 
+function splitTopLevelSqlKeyword(
+  clause: string,
+  keyword: "AND" | "OR",
+): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let inSingleQuote = false;
+  let inDoubleQuote = false;
+  let inTemplateHole = 0;
+  let lastSplit = 0;
+  const kwLen = keyword.length;
+
+  const isIdentChar = (c: string | undefined): boolean =>
+    Boolean(c && /[A-Za-z0-9_$]/.test(c));
+
+  for (let i = 0; i < clause.length; i++) {
+    const ch = clause[i];
+    if (inTemplateHole > 0) {
+      if (ch === "{") inTemplateHole++;
+      else if (ch === "}") inTemplateHole--;
+      continue;
+    }
+    if (ch === "$" && clause[i + 1] === "{") {
+      inTemplateHole = 1;
+      i++;
+      continue;
+    }
+    if (inSingleQuote) {
+      if (ch === "'" && clause[i + 1] === "'") {
+        i++;
+        continue;
+      }
+      if (ch === "'") inSingleQuote = false;
+      continue;
+    }
+    if (inDoubleQuote) {
+      if (ch === '"' && clause[i + 1] === '"') {
+        i++;
+        continue;
+      }
+      if (ch === '"') inDoubleQuote = false;
+      continue;
+    }
+    if (ch === "'") {
+      inSingleQuote = true;
+      continue;
+    }
+    if (ch === '"') {
+      inDoubleQuote = true;
+      continue;
+    }
+    if (ch === "(") {
+      depth++;
+      continue;
+    }
+    if (ch === ")") {
+      if (depth > 0) depth--;
+      continue;
+    }
+    if (
+      depth === 0 &&
+      clause.slice(i, i + kwLen).toUpperCase() === keyword &&
+      !isIdentChar(clause[i - 1]) &&
+      !isIdentChar(clause[i + kwLen])
+    ) {
+      parts.push(clause.slice(lastSplit, i).trim());
+      lastSplit = i + kwLen;
+      i += kwLen - 1;
+    }
+  }
+  parts.push(clause.slice(lastSplit).trim());
+  return parts.filter(Boolean);
+}
+
+function unwrapOuterSqlParens(clause: string): string {
+  let curr = clause.trim();
+  while (curr.startsWith("(") && curr.endsWith(")")) {
+    if (findMatchingParenEnd(curr, 0) === curr.length - 1) {
+      curr = curr.slice(1, -1).trim();
+    } else {
+      break;
+    }
+  }
+  return curr;
+}
+
+function sqlExprEnforcesTenant(clause: string): boolean {
+  const trimmed = unwrapOuterSqlParens(clause);
+  if (!trimmed) return false;
+
+  const orParts = splitTopLevelSqlKeyword(trimmed, "OR");
+  if (orParts.length > 1) {
+    return orParts.every((part) => sqlExprEnforcesTenant(part));
+  }
+
+  const andParts = splitTopLevelSqlKeyword(trimmed, "AND");
+  if (andParts.length > 1) {
+    return andParts.some((part) => sqlExprEnforcesTenant(part));
+  }
+
+  if (/^NOT\b/i.test(trimmed)) {
+    return false;
+  }
+
+  return (
+    /(?:^|[\s(])(?:[a-zA-Z0-9_"]+\.)?"?(?:organizationId|organization_id)"?\s*(?:=|IN\s*\(|IS\s+NOT\s+DISTINCT\s+FROM\b)/i.test(
+      trimmed,
+    ) ||
+    /^(?:\$\{[^}]+\}|\$\d+)\s*=\s*(?:[a-zA-Z0-9_"]+\.)?"?(?:organizationId|organization_id)"?/i.test(
+      trimmed,
+    )
+  );
+}
+
+function extractTopLevelWhereClauses(inner: string): string[] {
+  const clauses: string[] = [];
+  let depth = 0;
+  let inSingleQuote = false;
+  let inDoubleQuote = false;
+  let inTemplateHole = 0;
+
+  const isIdentChar = (c: string | undefined): boolean =>
+    Boolean(c && /[A-Za-z0-9_$]/.test(c));
+
+  const TERMINATORS =
+    /^(?:GROUP\s+BY|ORDER\s+BY|LIMIT|OFFSET|HAVING|RETURNING|FOR\s+(?:NO\s+KEY\s+)?(?:UPDATE|SHARE)|UNION|INTERSECT|EXCEPT)\b/i;
+
+  let whereStart = -1;
+  for (let i = 0; i < inner.length; i++) {
+    const ch = inner[i];
+    if (inTemplateHole > 0) {
+      if (ch === "{") inTemplateHole++;
+      else if (ch === "}") inTemplateHole--;
+      continue;
+    }
+    if (ch === "$" && inner[i + 1] === "{") {
+      inTemplateHole = 1;
+      i++;
+      continue;
+    }
+    if (inSingleQuote) {
+      if (ch === "'" && inner[i + 1] === "'") {
+        i++;
+        continue;
+      }
+      if (ch === "'") inSingleQuote = false;
+      continue;
+    }
+    if (inDoubleQuote) {
+      if (ch === '"' && inner[i + 1] === '"') {
+        i++;
+        continue;
+      }
+      if (ch === '"') inDoubleQuote = false;
+      continue;
+    }
+    if (ch === "'") {
+      inSingleQuote = true;
+      continue;
+    }
+    if (ch === '"') {
+      inDoubleQuote = true;
+      continue;
+    }
+    if (ch === "(") {
+      depth++;
+      continue;
+    }
+    if (ch === ")") {
+      if (whereStart >= 0 && depth === 0) {
+        clauses.push(inner.slice(whereStart, i).trim());
+        whereStart = -1;
+      }
+      if (depth > 0) depth--;
+      continue;
+    }
+    if (ch === ";" && depth === 0 && whereStart >= 0) {
+      clauses.push(inner.slice(whereStart, i).trim());
+      whereStart = -1;
+      continue;
+    }
+
+    if (depth === 0 && !isIdentChar(inner[i - 1])) {
+      if (
+        whereStart < 0 &&
+        inner.slice(i, i + 5).toUpperCase() === "WHERE" &&
+        !isIdentChar(inner[i + 5])
+      ) {
+        whereStart = i + 5;
+        i += 4;
+        continue;
+      }
+      if (whereStart >= 0 && TERMINATORS.test(inner.slice(i))) {
+        clauses.push(inner.slice(whereStart, i).trim());
+        whereStart = -1;
+      }
+    }
+  }
+  if (whereStart >= 0) {
+    clauses.push(inner.slice(whereStart).trim());
+  }
+  return clauses.filter(Boolean);
+}
+
 function rawSqlHasTenantPredicate(sqlText: string): boolean {
   const inner = unwrapSqlTemplate(sqlText);
-  return (
-    /(?:WHERE|AND|ON)\b[\s\S]*?(?:[a-zA-Z0-9_"]+\.)?"?(?:organizationId|organization_id)"?\s*(?:=|IN\s*\(|IS\s+NOT\s+DISTINCT\s+FROM\b)/i.test(
-      inner,
-    ) ||
-    /\$\{[^}]+\}\s*=\s*(?:[a-zA-Z0-9_"]+\.)?"?(?:organizationId|organization_id)"?/i.test(
-      inner,
+  const whereClauses = extractTopLevelWhereClauses(inner);
+  return whereClauses.some((clause) => sqlExprEnforcesTenant(clause));
+}
+
+function extractReferencedRawTables(sqlText: string): string[] {
+  const inner = unwrapSqlTemplate(sqlText)
+    .replace(/'(?:''|[^'])*'/g, "''")
+    .replace(/\$\{[^}]+\}/g, " $param ");
+
+  const cteNames = new Set<string>();
+  const cteRegex =
+    /(?:^|,|\bWITH(?:\s+RECURSIVE)?)\s+"?([A-Za-z_][A-Za-z0-9_]*)"?\s+AS\s*\(/gi;
+  let cteMatch: RegExpExecArray | null;
+  while ((cteMatch = cteRegex.exec(inner)) !== null) {
+    cteNames.add(cteMatch[1].toLowerCase());
+  }
+
+  const ignoredTokens = new Set([
+    "lateral",
+    "only",
+    "select",
+    "values",
+    "unnest",
+    "generate_series",
+    "json_to_recordset",
+    "jsonb_to_recordset",
+  ]);
+  const tables: string[] = [];
+  const tableRegex =
+    /\b(?:FROM|JOIN|UPDATE|INTO)\s+(?:ONLY\s+)?(?:(?:"?[A-Za-z0-9_]+"?\.)?"?([A-Za-z_][A-Za-z0-9_]*)"?)/gi;
+  let m: RegExpExecArray | null;
+  while ((m = tableRegex.exec(inner)) !== null) {
+    const rawName = m[1];
+    const lower = rawName.toLowerCase();
+    if (ignoredTokens.has(lower) || cteNames.has(lower)) {
+      continue;
+    }
+    tables.push(rawName);
+  }
+  return tables;
+}
+
+function isRawSqlMutating(sqlText: string, methodName: string): boolean {
+  if (methodName === "$executeRaw" || methodName === "$executeRawUnsafe") {
+    return true;
+  }
+  const inner = unwrapSqlTemplate(sqlText);
+  if (!inner) return true;
+  const masked = inner
+    .replace(/'(?:''|[^'])*'/g, "''")
+    .replace(
+      /\bFOR\s+(?:NO\s+KEY\s+)?(?:UPDATE|SHARE)(?:\s+OF\s+[^\s;]+)?(?:\s+(?:NOWAIT|SKIP\s+LOCKED))?\b/gi,
+      " ",
     )
+    .trim();
+
+  if (!/^(?:SELECT|WITH)\b/i.test(masked)) {
+    return true;
+  }
+
+  return /\b(?:INSERT\s+INTO|UPDATE\s+["A-Za-z_]|DELETE\s+FROM|MERGE\s+INTO|TRUNCATE\b|ALTER\s+(?:TABLE|INDEX|VIEW)|DROP\b|CREATE\b)/i.test(
+    masked,
   );
 }
 
@@ -919,11 +1744,11 @@ function analyzeRawSql(
     return "explicit";
   }
 
-  const fromMatch = unwrapSqlTemplate(sqlText).match(
-    /\bFROM\s+"?([A-Za-z0-9_]+)"?/i,
-  );
-  const tableName = fromMatch?.[1]?.replace(/_/g, "");
-  if (tableName && isModelWithoutOrg(tableName)) {
+  const referencedTables = extractReferencedRawTables(sqlText);
+  if (
+    referencedTables.length > 0 &&
+    referencedTables.every((t) => isModelWithoutOrg(t.replace(/_/g, "")))
+  ) {
     return "whitelist";
   }
 
@@ -991,7 +1816,7 @@ export function checkTenantScoping(options?: {
             node,
             boundary,
             sourceFile,
-            WRITE_METHODS.has(detected.methodName),
+            isRawSqlMutating(detected.rawSqlText, detected.methodName),
           );
           if (outcome !== "skip") {
             totalQueries++;
@@ -1020,17 +1845,10 @@ export function checkTenantScoping(options?: {
               boundary,
               node.getStart(sourceFile),
             );
-            const excludedKeys = CREATE_METHODS.has(detected.methodName)
-              ? DEFAULT_EXCLUDED_OBJECT_KEYS
-              : NON_CREATE_EXCLUDED_OBJECT_KEYS;
-            const hasExplicit = detected.args.some((arg) =>
-              exprContainsTenantFilter(
-                arg,
-                localVars,
-                new Set<string>(),
-                false,
-                excludedKeys,
-              ),
+            const hasExplicit = queryArgsHaveExplicitTenantScope(
+              detected.methodName,
+              detected.args,
+              localVars,
             );
 
             if (hasExplicit) {

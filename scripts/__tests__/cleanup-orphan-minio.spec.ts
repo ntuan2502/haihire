@@ -6,6 +6,7 @@ import {
   parseCliArgs,
   parseThresholdDays,
   createConfiguredMinioClient,
+  runCli,
   type CleanupReport,
 } from "../cleanup-orphan-minio.ts";
 
@@ -337,5 +338,106 @@ describe("MinIO Orphan Cleanup Pushgateway Metrics", () => {
     expect(dbClient.$transaction).toHaveBeenCalledTimes(1);
     expect(calls[0]).toContain("app.bypass_rls");
     expect(calls[1]).toBe("candidateDocument.findMany");
+  });
+
+  it("Test 12: parseCliArgs rejects --threshold-days=0 in live mode while permitting it with --dry-run", () => {
+    expect(() =>
+      parseCliArgs(["node", "cleanup.mjs", "--threshold-days=0"]),
+    ).toThrow(/Live cleanup requires --threshold-days of at least 1/);
+
+    expect(
+      parseCliArgs(["node", "cleanup.mjs", "--dry-run", "--threshold-days=0"]),
+    ).toEqual({
+      dryRun: true,
+      thresholdDays: 0,
+    });
+  });
+
+  it("Test 13: cleanupOrphans preserves completed deletions alongside failedDeletions and runCli exits 1 on partial failures", async () => {
+    const oldDate = new Date(Date.now() - 40 * 24 * 60 * 60 * 1000);
+    const makeStream = () => {
+      const stream = {
+        on: vi.fn((event: string, cb: (...args: unknown[]) => void) => {
+          if (event === "data") {
+            queueMicrotask(() => {
+              cb({
+                name: "tenants/org-1/resumes/orphan-ok.pdf",
+                size: 1024,
+                lastModified: oldDate,
+              });
+              cb({
+                name: "tenants/org-1/resumes/orphan-fail.pdf",
+                size: 2048,
+                lastModified: oldDate,
+              });
+            });
+          } else if (event === "end") {
+            queueMicrotask(() => queueMicrotask(() => cb()));
+          }
+          return stream;
+        }),
+      };
+      return stream;
+    };
+
+    const removeObject = vi
+      .fn()
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error("AccessDenied"))
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error("AccessDenied"));
+
+    const fakeMinio = {
+      listObjects: vi.fn(() => makeStream()),
+      removeObject,
+    };
+    const dbClient = {
+      candidateDocument: { findMany: vi.fn(async () => []) },
+      application: { findMany: vi.fn(async () => []) },
+      candidate: { findMany: vi.fn(async () => []) },
+      organization: { findMany: vi.fn(async () => []) },
+      user: { findMany: vi.fn(async () => []) },
+    };
+
+    const report = await cleanupOrphans({
+      dryRun: false,
+      thresholdDays: 30,
+      minioClient: fakeMinio as never,
+      dbClient,
+    });
+
+    expect(report.deletedCount).toBe(1);
+    expect(report.deletedFiles).toEqual([
+      "tenants/org-1/resumes/orphan-ok.pdf",
+    ]);
+    expect(report.failedDeletions).toEqual([
+      {
+        file: "tenants/org-1/resumes/orphan-fail.pdf",
+        reason: "AccessDenied",
+      },
+    ]);
+
+    process.env.PUSHGATEWAY_URL = "http://pushgateway:9091";
+    const bodies: string[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (_url, init) => {
+      bodies.push(init?.body as string);
+      return { ok: true, status: 200, text: async () => "OK" } as Response;
+    });
+    const exitSpy = vi
+      .spyOn(process, "exit")
+      .mockImplementation((() => {}) as never);
+
+    await runCli(["node", "cleanup.mjs", "--threshold-days=30"], {
+      minioClient: fakeMinio as never,
+      dbClient,
+    });
+
+    expect(exitSpy).toHaveBeenCalledWith(1);
+    expect(
+      bodies.some((b) => b.includes("minio_orphan_cleanup_success 0")),
+    ).toBe(true);
+    expect(
+      bodies.some((b) => b.includes("minio_orphan_cleanup_success 1")),
+    ).toBe(false);
   });
 });

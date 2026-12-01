@@ -73,19 +73,35 @@ describe("check-test-count AST parser and diff audit", () => {
     expect(diff.netNew).toBe(1);
   });
 
-  it("ignores Playwright runtime test.skip(condition, reason) annotations while keeping declaration overloads and parses -z paths cleanly", () => {
+  it("ignores Playwright runtime skip/fixme/fail annotations while counting declarations with string constants or details objects and parsing -z paths", () => {
     const sample = `
       import { test } from "@playwright/test";
-      test("surviving test", async () => {
+      const SURVIVING_TITLE = "surviving constant title";
+      const SKIPPED_TITLE = "skipped constant title";
+      const SKIP_REASON = "dynamic skip reason";
+
+      test(SURVIVING_TITLE, async () => {
         test.skip(Boolean(process.env.CI), "skip in CI");
+        test.skip(true, SKIP_REASON);
+        test.skip("skip reason only");
+        test.skip(({ browserName }) => browserName === "webkit");
+        test.fixme(process.platform === "win32", "flaky on windows");
+        test.fail();
         test.skip();
       });
+
       test.skip("declared skipped test", async () => {});
+      test.skip(SKIPPED_TITLE, async () => {});
+      test.fixme("declared fixme test", async () => {});
+      test.fail("declared failing test", { tag: "@e2e" }, async () => {});
     `;
     const extracted = extractTestDeclarationsFromSource(sample, "e2e.spec.ts");
     expect(extracted.map((d) => [d.kind, d.title])).toEqual([
-      ["test", "surviving test"],
+      ["test", "SURVIVING_TITLE"],
       ["test.skip", "declared skipped test"],
+      ["test.skip", "SKIPPED_TITLE"],
+      ["test.fixme", "declared fixme test"],
+      ["test.fail", "declared failing test"],
     ]);
 
     const parsed = parseNameStatusZ(

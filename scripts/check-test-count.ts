@@ -9,7 +9,16 @@ export interface TestDeclaration {
 }
 
 const TEST_REGISTRARS = new Set(["it", "test"]);
-const TEST_MODIFIERS = new Set(["only", "skip", "todo", "concurrent", "fails"]);
+const TEST_MODIFIERS = new Set([
+  "only",
+  "skip",
+  "todo",
+  "concurrent",
+  "fails",
+  "fail",
+  "fixme",
+]);
+const ANNOTATION_CAPABLE_MODIFIERS = new Set(["skip", "fixme", "fail"]);
 
 function extractStringArg(node: ts.Expression | undefined): string {
   if (!node) return "<unnamed>";
@@ -48,7 +57,7 @@ function isRegistrarChain(expr: ts.Expression): {
   return { valid: false, hasEach: false, kind: "" };
 }
 
-function isTitleArg(node: ts.Expression | undefined): boolean {
+function isStringLikeLiteral(node: ts.Expression | undefined): boolean {
   if (!node) return false;
   return (
     ts.isStringLiteral(node) ||
@@ -57,21 +66,73 @@ function isTitleArg(node: ts.Expression | undefined): boolean {
   );
 }
 
-function isRuntimeSkipAnnotation(
-  chainKind: string,
-  args: readonly ts.Expression[],
-): boolean {
-  if (args.length === 0) return true;
-  if (!isTitleArg(args[0])) return true;
-  // Exclude Playwright runtime skip annotations like `test.skip("tag", "reason")`
+function isNonFunctionLiteral(node: ts.Expression | undefined): boolean {
+  if (!node) return true;
+  if (isStringLikeLiteral(node)) return true;
   if (
-    (chainKind.endsWith(".skip") || chainKind.endsWith(".fails")) &&
-    args.length >= 2 &&
-    isTitleArg(args[1])
+    ts.isNumericLiteral(node) ||
+    node.kind === ts.SyntaxKind.TrueKeyword ||
+    node.kind === ts.SyntaxKind.FalseKeyword ||
+    node.kind === ts.SyntaxKind.NullKeyword ||
+    ts.isObjectLiteralExpression(node) ||
+    ts.isArrayLiteralExpression(node)
   ) {
     return true;
   }
   return false;
+}
+
+function isConditionLikeFirstArg(node: ts.Expression | undefined): boolean {
+  if (!node) return false;
+  if (
+    node.kind === ts.SyntaxKind.TrueKeyword ||
+    node.kind === ts.SyntaxKind.FalseKeyword ||
+    ts.isArrowFunction(node) ||
+    ts.isFunctionExpression(node) ||
+    ts.isCallExpression(node)
+  ) {
+    return true;
+  }
+  if (
+    ts.isPrefixUnaryExpression(node) &&
+    node.operator === ts.SyntaxKind.ExclamationToken
+  ) {
+    return true;
+  }
+  if (ts.isBinaryExpression(node)) {
+    return node.operatorToken.kind !== ts.SyntaxKind.PlusToken;
+  }
+  return false;
+}
+
+function isRuntimeAnnotationCall(
+  chainKind: string,
+  args: readonly ts.Expression[],
+): boolean {
+  if (args.length === 0) return true;
+  const lastSegment = chainKind.split(".").pop() ?? "";
+  if (!ANNOTATION_CAPABLE_MODIFIERS.has(lastSegment)) {
+    // Only `.skip`, `.fixme`, and `.fail` have Playwright runtime annotation overloads;
+    // regular `it(TITLE_CONST, fn)` / `test(TITLE_CONST, fn)` remain declarations.
+    return false;
+  }
+
+  // Runtime annotations: `test.skip()`, `test.skip("reason")`, `test.skip(cond)`, `test.skip(({ browserName }) => ...)`
+  if (args.length < 2) return true;
+
+  // Declaration 2-arg form: `test.{skip,fixme,fail}(titleExpr, callbackFn)`
+  if (args.length === 2) {
+    if (isConditionLikeFirstArg(args[0])) return true;
+    if (isNonFunctionLiteral(args[1])) return true;
+    return false;
+  }
+
+  // Declaration 3-arg form: `test.{skip,fixme,fail}(titleExpr, detailsObj, callbackFn)`
+  return (
+    isConditionLikeFirstArg(args[0]) ||
+    isStringLikeLiteral(args[1]) ||
+    isStringLikeLiteral(args[2])
+  );
 }
 
 /**
@@ -144,7 +205,7 @@ export function extractTestDeclarationsFromSource(
       if (
         directChain.valid &&
         !directChain.hasEach &&
-        !isRuntimeSkipAnnotation(directChain.kind, node.arguments)
+        !isRuntimeAnnotationCall(directChain.kind, node.arguments)
       ) {
         const pos = sourceFile.getLineAndCharacterOfPosition(
           node.getStart(sourceFile),

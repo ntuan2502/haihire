@@ -478,4 +478,224 @@ export class RawSqlService {
       expect(res.compliant, tc.name).toBe(tc.expectedCompliant);
     }
   });
+
+  it("Test 16: enforces alias snapshots, full-path mismatch exits, branch polarity, batch write count checks, target ID reassignment, strict raw SQL rules, createMany row checks, and excludes nested include filters", () => {
+    const cases: Array<{
+      name: string;
+      code: string;
+      expectedCompliant: boolean;
+    }> = [
+      {
+        name: "Alias captured before late mutation resolves initial empty filter (#4)",
+        expectedCompliant: false,
+        code: `export class AliasLateMutationService {
+          async find(organizationId: string) {
+            let filter = {};
+            const where = filter;
+            filter = { organizationId };
+            return this.prisma.candidate.findMany({ where });
+          }
+        }`,
+      },
+      {
+        name: "Alias captured from safe snapshot stays safe when original changes later (#4)",
+        expectedCompliant: true,
+        code: `export class AliasSafeSnapshotService {
+          async find(organizationId: string) {
+            let filter = { organizationId };
+            const where = filter;
+            filter = {};
+            return this.prisma.candidate.findMany({ where });
+          }
+        }`,
+      },
+      {
+        name: "Mismatch branch with non-exhaustive conditional return fails (#5)",
+        expectedCompliant: false,
+        code: `export class PartialExitGuardService {
+          async run(row: { organizationId: string }, organizationId: string, id: string, flag: boolean) {
+            if (row.organizationId !== organizationId) {
+              if (flag) return;
+            }
+            return this.prisma.candidate.update({ where: { id }, data: { firstName: "X" } });
+          }
+        }`,
+      },
+      {
+        name: "Mismatch branch where all paths exit passes (#5)",
+        expectedCompliant: true,
+        code: `export class ExhaustiveExitGuardService {
+          async run(row: { organizationId: string }, organizationId: string, id: string, flag: boolean) {
+            if (row.organizationId !== organizationId) {
+              if (flag) return;
+              throw new AppForbiddenException("Forbidden");
+            }
+            return this.prisma.candidate.update({ where: { id }, data: { firstName: "X" } });
+          }
+        }`,
+      },
+      {
+        name: "Write inside mismatch if branch fails (#6)",
+        expectedCompliant: false,
+        code: `export class MismatchBranchWriteService {
+          async run(row: { organizationId: string }, organizationId: string, id: string) {
+            if (row.organizationId !== organizationId) {
+              return this.prisma.candidate.update({ where: { id }, data: { firstName: "X" } });
+            }
+          }
+        }`,
+      },
+      {
+        name: "Write inside equality match if branch passes (#6)",
+        expectedCompliant: true,
+        code: `export class MatchBranchWriteService {
+          async run(row: { organizationId: string }, organizationId: string, id: string) {
+            if (row.organizationId === organizationId) {
+              return this.prisma.candidate.update({ where: { id }, data: { firstName: "X" } });
+            }
+          }
+        }`,
+      },
+      {
+        name: "Empty-possible updateMany without positive count guard fails (#7)",
+        expectedCompliant: false,
+        code: `export class UncheckedBatchWriteService {
+          async run(id: string, organizationId: string) {
+            await this.prisma.candidate.updateMany({ where: { id, organizationId }, data: { firstName: "X" } });
+            return this.prisma.candidate.update({ where: { id }, data: { lastName: "Y" } });
+          }
+        }`,
+      },
+      {
+        name: "updateMany with positive count exit guard passes (#7)",
+        expectedCompliant: true,
+        code: `export class CheckedBatchWriteService {
+          async run(id: string, organizationId: string) {
+            const res = await this.prisma.candidate.updateMany({ where: { id, organizationId }, data: { firstName: "X" } });
+            if (res.count === 0) throw new AppForbiddenException("Forbidden");
+            return this.prisma.candidate.update({ where: { id }, data: { lastName: "Y" } });
+          }
+        }`,
+      },
+      {
+        name: "Reassigned shared target ID after scoped lookup fails (#8)",
+        expectedCompliant: false,
+        code: `export class ReassignedIdGuardService {
+          async run(id: string, otherId: string, organizationId: string) {
+            await this.prisma.candidate.findFirstOrThrow({ where: { id, organizationId } });
+            id = otherId;
+            return this.prisma.candidate.update({ where: { id }, data: { firstName: "X" } });
+          }
+        }`,
+      },
+      {
+        name: "Advisory lock followed by FROM candidate is not skipped (#9)",
+        expectedCompliant: false,
+        code: `export class LockWithFromService {
+          async run() {
+            return this.prisma.$queryRaw\`SELECT pg_advisory_xact_lock(1) FROM "candidate" WHERE (true)\`;
+          }
+        }`,
+      },
+      {
+        name: "Standalone advisory lock passes as skipped infra (#9)",
+        expectedCompliant: true,
+        code: `export class StandaloneLockService {
+          async run() {
+            await this.prisma.$executeRaw\`SELECT pg_advisory_xact_lock(1)\`;
+          }
+        }`,
+      },
+      {
+        name: "Raw SQL OR with unscoped alternative fails (#10)",
+        expectedCompliant: false,
+        code: `export class RawOrLeakService {
+          async run(organizationId: string) {
+            return this.prisma.$queryRaw\`SELECT "id" FROM "candidate" WHERE "organizationId" = \${organizationId} OR "deletedAt" IS NULL\`;
+          }
+        }`,
+      },
+      {
+        name: "Raw SQL OR with tenant check in every branch passes (#10)",
+        expectedCompliant: true,
+        code: `export class RawOrSafeService {
+          async run(id: string, organizationId: string) {
+            return this.prisma.$queryRaw\`SELECT "id" FROM "candidate" WHERE ("organizationId" = \${organizationId} AND "id" = \${id}) OR ("organizationId" = \${organizationId} AND "email" = 'a')\`;
+          }
+        }`,
+      },
+      {
+        name: "Joined whitelisted and tenant-scoped table fails without tenant filter (#11)",
+        expectedCompliant: false,
+        code: `export class RawJoinLeakService {
+          async run() {
+            return this.prisma.$queryRaw\`SELECT u."id" FROM "user" u JOIN "candidate" c ON c."userId" = u."id"\`;
+          }
+        }`,
+      },
+      {
+        name: "Raw UPDATE RETURNING via $queryRaw is classified as write so post-query check fails (#12)",
+        expectedCompliant: false,
+        code: `export class RawReturningWriteService {
+          async run(id: string, organizationId: string) {
+            const rows = await this.prisma.$queryRaw\`UPDATE "candidate" SET "firstName" = 'X' WHERE "id" = \${id} RETURNING "organizationId"\`;
+            if (rows[0].organizationId !== organizationId) {
+              throw new AppForbiddenException("Forbidden");
+            }
+            return rows;
+          }
+        }`,
+      },
+      {
+        name: "Raw SELECT FOR UPDATE passes post-query read guard (#12)",
+        expectedCompliant: true,
+        code: `export class RawForUpdateReadService {
+          async run(id: string, organizationId: string) {
+            const rows = await this.prisma.$queryRaw\`SELECT "id", "organizationId" FROM "candidate" WHERE "id" = \${id} FOR UPDATE\`;
+            if (rows[0].organizationId !== organizationId) {
+              throw new AppForbiddenException("Forbidden");
+            }
+            return rows;
+          }
+        }`,
+      },
+      {
+        name: "createMany batch with one unscoped row fails (#13)",
+        expectedCompliant: false,
+        code: `export class BatchPartialInsertService {
+          async run(organizationId: string) {
+            return this.prisma.candidate.createMany({ data: [{ id: "1", organizationId }, { id: "2" }] });
+          }
+        }`,
+      },
+      {
+        name: "createMany batch with all rows scoped passes (#13)",
+        expectedCompliant: true,
+        code: `export class BatchFullInsertService {
+          async run(organizationId: string) {
+            return this.prisma.candidate.createMany({ data: [{ id: "1", organizationId }, { id: "2", organizationId }] });
+          }
+        }`,
+      },
+      {
+        name: "Root findMany with org filter only inside include.applications.where fails (#14)",
+        expectedCompliant: false,
+        code: `export class IncludeOnlyScopeService {
+          async run(organizationId: string) {
+            return this.prisma.candidate.findMany({ include: { applications: { where: { organizationId } } } });
+          }
+        }`,
+      },
+    ];
+
+    for (const tc of cases) {
+      const file = path.join(
+        tempDir,
+        `test16-${tc.name.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.service.ts`,
+      );
+      fs.writeFileSync(file, tc.code, "utf-8");
+      const res = checkTenantScoping({ files: [file] });
+      expect(res.compliant, tc.name).toBe(tc.expectedCompliant);
+    }
+  });
 });

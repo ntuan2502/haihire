@@ -24,9 +24,18 @@ export const OUTBOX_RELAY_QUEUE = "outbox-relay-queue";
 export const OUTBOX_RELAY_DLQ = "outbox-relay-dlq";
 export const OUTBOX_RELAY_SWEEP_JOB = "scheduled-outbox-relay";
 /**
- * Dedicated Redis/Valkey Pub/Sub channel for external/downstream domain-event
- * consumers subscribing to durable transactional outbox events.
+ * Dedicated Redis/Valkey Pub/Sub channel for best-effort real-time fan-out to
+ * downstream domain-event subscribers consuming transactional outbox events.
  * Distinct from `haihire:events` (internal SSE UI cache-invalidation channel).
+ *
+ * Delivery contract:
+ * - Redis Pub/Sub is at-most-once / best-effort for connected subscribers:
+ *   `PUBLISH` succeeds even when 0 subscribers are connected and transitions the
+ *   durable outbox row to `PROCESSED`.
+ * - Downstream consumers requiring lossless catch-up after offline windows must
+ *   replay `PROCESSED` rows from PostgreSQL `"outbox_event"` using
+ *   `("organizationId", "processedAt", "id")` watermarks before retention cleanup
+ *   (see `docs/runbooks/dlq-recovery.md`).
  *
  * Message JSON envelope contract:
  * `{ id, organizationId, eventType, aggregateType, aggregateId, payload, createdAt }`
@@ -323,7 +332,15 @@ export class OutboxRelayProcessor extends WorkerHost implements OnModuleInit {
           : String(evt.createdAt),
     });
 
-    await this.redisClient.publish(OUTBOX_PUBSUB_CHANNEL, message);
+    const receivers = await this.redisClient.publish(
+      OUTBOX_PUBSUB_CHANNEL,
+      message,
+    );
+    if (receivers === 0) {
+      this.logger.debug(
+        `[OutboxRelay] Best-effort publish for ${evt.id} (${evt.eventType}) reached 0 active subscribers; row remains queryable in outbox_event for consumer replay.`,
+      );
+    }
   }
 
   async process(job: Job | undefined): Promise<OutboxRelaySummary> {

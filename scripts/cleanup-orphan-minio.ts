@@ -185,15 +185,35 @@ export function parseCliArgs(argv: string[] = process.argv): {
       );
     }
   }
+  const thresholdDays = parseThresholdDays(argv);
+  if (!dryRun && thresholdDays === 0) {
+    throw new Error(
+      "Live cleanup requires --threshold-days of at least 1. Use --dry-run to inspect zero-day candidates.",
+    );
+  }
   return {
     dryRun,
-    thresholdDays: parseThresholdDays(argv),
+    thresholdDays,
   };
 }
 
-export async function runCli(): Promise<void> {
+export async function runCli(
+  argv: string[] = process.argv,
+  overrides?: {
+    env?: NodeJS.ProcessEnv;
+    minioClient?: Minio.Client;
+    dbClient?: unknown;
+  },
+): Promise<void> {
   try {
-    const { dryRun: isDryRun, thresholdDays } = parseCliArgs(process.argv);
+    const { dryRun: isDryRun, thresholdDays } = parseCliArgs(argv);
+    if (!isDryRun && thresholdDays === 0) {
+      throw new Error(
+        "Live cleanup requires --threshold-days of at least 1. Use --dry-run to inspect zero-day candidates.",
+      );
+    }
+
+    const activeEnv = overrides?.env ?? process.env;
 
     console.log(
       "==================================================================",
@@ -209,17 +229,21 @@ export async function runCli(): Promise<void> {
     );
     console.log(`Age Threshold:        ${thresholdDays} days`);
     console.log(
-      `Target Bucket:        ${process.env.MINIO_BUCKET_NAME || "haihire-resumes"}`,
+      `Target Bucket:        ${activeEnv.MINIO_BUCKET_NAME || "haihire-resumes"}`,
     );
     console.log(
       "------------------------------------------------------------------",
     );
 
-    const minioClient = createConfiguredMinioClient(process.env);
+    const minioClient =
+      overrides?.minioClient ?? createConfiguredMinioClient(activeEnv);
     const report = await cleanupOrphans({
       dryRun: isDryRun,
       thresholdDays,
       minioClient,
+      ...(overrides?.dbClient !== undefined
+        ? { dbClient: overrides.dbClient }
+        : {}),
     });
 
     console.log(`Total Objects Scanned:     ${report.scannedCount}`);
@@ -248,6 +272,24 @@ export async function runCli(): Promise<void> {
       if (report.deletedFiles.length > 20) {
         console.log(`  ... and ${report.deletedFiles.length - 20} more files.`);
       }
+    }
+
+    const failedDeletions = report.failedDeletions ?? [];
+    if (failedDeletions.length > 0) {
+      console.error(
+        `\nFiles that failed to delete (${failedDeletions.length}; completed deletions: ${report.deletedCount}):`,
+      );
+      failedDeletions
+        .slice(0, 20)
+        .forEach((f, i) => console.error(`  ${i + 1}. ${f.file}: ${f.reason}`));
+      if (failedDeletions.length > 20) {
+        console.error(
+          `  ... and ${failedDeletions.length - 20} more failures.`,
+        );
+      }
+      throw new Error(
+        `Partial deletion failure: ${failedDeletions.length} object(s) failed to delete while ${report.deletedCount} deletion(s) completed.`,
+      );
     }
 
     await pushMetrics(report);

@@ -50,7 +50,7 @@ docker exec -it haihire-prod-redis valkey-cli LLEN bull:outbox-relay-dlq:wait
 
 Because the relay processor only polls PostgreSQL `outbox_event` rows with `status = 'PENDING'`, enqueueing another `outbox-relay-queue` sweep alone will not reprocess an event that has already been marked `FAILED`. Follow these targeted steps:
 
-1. **Inspect the DLQ job & matching PostgreSQL row:** Read the DLQ payload (`eventId`, `organizationId`, `eventType`, `failedReason`) and verify the exact `outbox_event` record before mutating state:
+1. **Inspect the DLQ job & matching PostgreSQL row:** Read the DLQ payload (`outboxEventId`, `organizationId`, `eventType`, `error`) and verify the exact `outbox_event` record before mutating state:
 
 ```sql
 SELECT id, "organizationId", "eventType", "aggregateType", "aggregateId", status, attempts, "lastError", "nextAttemptAt", "createdAt"
@@ -73,3 +73,18 @@ WHERE id = '<event-uuid>'
 ```
 
 3. **Confirm delivery before removing the DLQ entry:** Wait for or trigger the relay sweep, verify `"outbox_event"` reaches `status = 'PROCESSED'` (`"processedAt" IS NOT NULL`), and remove the corresponding job from `outbox-relay-dlq` **only after** delivery is confirmed.
+
+#### Consumer Catch-Up / Replay for `PROCESSED` Events (Best-Effort Pub/Sub)
+
+`haihire:outbox` uses best-effort Redis/Valkey Pub/Sub fan-out: if Redis is healthy while a downstream subscriber is offline, `PUBLISH` succeeds with `0` receivers and the relay transitions the row to `PROCESSED`. Before retention cleanup removes aged `PROCESSED` rows, disconnected consumers can catch up monotonically using `(organizationId, processedAt, id)` watermarks:
+
+```sql
+SELECT id, "organizationId", "eventType", "aggregateType", "aggregateId", payload, "processedAt", "createdAt"
+FROM "outbox_event"
+WHERE "organizationId" = '<org-uuid>'
+  AND status = 'PROCESSED'
+  AND "processedAt" >= '<disconnect-timestamp>'
+ORDER BY "processedAt" ASC, id ASC;
+```
+
+To force re-broadcast over `haihire:outbox` after a subscriber reconnects, scope a targeted `UPDATE` back to `status = 'PENDING'` for only the verified window (`"organizationId" = '<org-uuid>' AND status = 'PROCESSED' AND "processedAt" >= '<disconnect-timestamp>'`).

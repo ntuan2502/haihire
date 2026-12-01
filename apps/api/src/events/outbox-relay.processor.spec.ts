@@ -256,4 +256,30 @@ describe("OutboxRelayProcessor (H-08)", () => {
     expect(stolenRow?.attempts).toBe(1);
     delete (mockPrisma as unknown as { $queryRaw?: unknown }).$queryRaw;
   });
+
+  it("marks best-effort Pub/Sub events PROCESSED when 0 subscribers are connected", async () => {
+    await outboxTable.create({
+      id: "evt-zero-subs",
+      organizationId: "org-1",
+      eventType: "APPLICATION_STAGE_CHANGED",
+      aggregateType: "Application",
+      aggregateId: "app-zero",
+      payload: {},
+      status: "PENDING",
+      attempts: 0,
+      nextAttemptAt: new Date(Date.now() - 1000),
+      processedAt: null,
+    });
+    mockRedis.publish.mockResolvedValue(0);
+
+    const summary = await processor.relayPendingEvents();
+    expect(summary).toEqual({
+      claimed: 1,
+      processed: 1,
+      retried: 0,
+      failed: 0,
+    });
+    const row = outboxTable.store.find((r) => r.id === "evt-zero-subs");
+    expect(row?.status).toBe("PROCESSED");
+  });
 });

@@ -14,6 +14,11 @@ export interface CleanupOptions {
   dbClient?: unknown;
 }
 
+export interface FailedDeletion {
+  file: string;
+  reason: string;
+}
+
 export interface CleanupReport {
   scannedCount: number;
   dbRefCount: number;
@@ -23,6 +28,7 @@ export interface CleanupReport {
   bytesFreed: number;
   deletedFiles: string[];
   preservedFiles: string[];
+  failedDeletions?: FailedDeletion[];
 }
 
 export function extractObjectNameFromUrl(
@@ -365,6 +371,7 @@ export async function cleanupOrphans(
     bytesFreed: 0,
     deletedFiles: [],
     preservedFiles: [],
+    failedDeletions: [],
   };
 
   for (const obj of scannedObjects) {
@@ -394,9 +401,9 @@ export async function cleanupOrphans(
       report.bytesFreed += obj.size;
       report.deletedFiles.push(obj.name);
     } catch (delErr) {
-      logger.error(
-        `Failed to remove orphan object ${obj.name}: ${delErr instanceof Error ? delErr.message : String(delErr)}`,
-      );
+      const reason = delErr instanceof Error ? delErr.message : String(delErr);
+      logger.error(`Failed to remove orphan object ${obj.name}: ${reason}`);
+      report.failedDeletions?.push({ file: obj.name, reason });
     }
   }
 

@@ -163,5 +163,17 @@ describe("Frontend interview helpers", () => {
         time: "1:30 AM",
       });
     });
+
+    it("resolves getRecommendationLabel with t or neutral English defaults instead of hardcoded Vietnamese (L-06)", async () => {
+      const { getRecommendationLabel } = await import("./interviews");
+      expect(getRecommendationLabel("STRONG_YES")).toBe("Strong Yes");
+      expect(getRecommendationLabel("YES")).toBe("Yes");
+      expect(getRecommendationLabel("NEUTRAL")).toBe("Neutral");
+      expect(getRecommendationLabel("NO")).toBe("No");
+      expect(getRecommendationLabel("STRONG_NO")).toBe("Strong No");
+      expect(getRecommendationLabel("STRONG_YES", (k) => `t:${k}`)).toBe(
+        "t:interviews.recommendations.strongYes",
+      );
+    });
   });
 });

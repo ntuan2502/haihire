@@ -175,4 +175,31 @@ describe("useTableParams hook", () => {
 
     expect(replaceStateSpy).not.toHaveBeenCalled();
   });
+
+  it("supports immediate setSearch and synchronizes on browser popstate navigation", () => {
+    mockSearchParams = new URLSearchParams("search=initial&page=2");
+    const { result } = renderHook(() => useTableParams());
+
+    act(() => {
+      result.current.setSearch("  immediate term  ");
+    });
+
+    expect(result.current.search).toBe("immediate term");
+    expect(result.current.page).toBe(1);
+    expect(replaceStateSpy).toHaveBeenCalledWith(
+      null,
+      "",
+      "/candidates?search=immediate+term",
+    );
+
+    // Restore native history.replaceState so JSDOM updates window.location.search before popstate
+    replaceStateSpy.mockRestore();
+    window.history.replaceState(null, "", "/candidates?search=backnav&page=4");
+    act(() => {
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+
+    expect(result.current.search).toBe("backnav");
+    expect(result.current.page).toBe(4);
+  });
 });

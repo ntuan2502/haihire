@@ -189,5 +189,30 @@ describe("MinioService Security", () => {
         service.assertTenantAccess("tenants/org-1/resumes/cv.pdf", "   "),
       ).toThrow("Access denied: missing organization context");
     });
+
+    it("propagates MinIO errors instead of suppressing them in test mode", async () => {
+      const dummyFile = {
+        originalname: "resume.pdf",
+        mimetype: "application/pdf",
+        buffer: Buffer.from("%PDF-1.4\n%%EOF"),
+        size: 16,
+      } as Express.Multer.File;
+
+      const putSpy = vi
+        .spyOn(service["client"], "putObject")
+        .mockRejectedValueOnce(new Error("MinIO write timeout"));
+      await expect(
+        service.uploadFile(dummyFile, "resumes", "org-1"),
+      ).rejects.toThrow("MinIO write timeout");
+      putSpy.mockRestore();
+
+      const delSpy = vi
+        .spyOn(service["client"], "removeObject")
+        .mockRejectedValueOnce(new Error("MinIO delete failed"));
+      await expect(
+        service.deleteFile("tenants/org-1/resumes/doc.pdf"),
+      ).rejects.toThrow("MinIO delete failed");
+      delSpy.mockRestore();
+    });
   });
 });

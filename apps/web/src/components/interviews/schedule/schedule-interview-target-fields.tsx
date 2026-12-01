@@ -46,10 +46,15 @@ export function ScheduleInterviewTargetFields({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-foreground">
+          <label
+            htmlFor="schedule-interview-job-trigger"
+            className="text-xs font-semibold text-foreground"
+          >
             {t("interviews.targetJob")}
           </label>
           <CustomSelect
+            id="schedule-interview-job"
+            aria-label={t("interviews.targetJob")}
             value={modalJobId}
             onChange={onJobChange}
             disabled={isSaving || isJobLocked}
@@ -80,7 +85,10 @@ export function ScheduleInterviewTargetFields({
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-foreground flex flex-wrap items-center justify-between gap-2">
+          <label
+            htmlFor="schedule-interview-candidate-trigger"
+            className="text-xs font-semibold text-foreground flex flex-wrap items-center justify-between gap-2"
+          >
             <span>
               {t("interviews.targetCandidate")}{" "}
               <span className="text-rose-500">*</span>
@@ -95,6 +103,8 @@ export function ScheduleInterviewTargetFields({
             )}
           </label>
           <CustomSelect
+            id="schedule-interview-candidate"
+            aria-label={t("interviews.targetCandidate")}
             value={modalCandidateId}
             onChange={onCandidateChange}
             disabled={isSaving || isCandidateLocked}

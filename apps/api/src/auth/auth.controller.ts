@@ -36,6 +36,7 @@ import { UpdateUserPreferencesDto } from "./dto/update-user-preferences.dto";
 import { JwtAuthGuard } from "./jwt-auth.guard";
 import { OptionalJwtAuthGuard } from "./optional-jwt-auth.guard";
 import { DtoPipe } from "../common/dto-validation.pipe";
+import { optionalQueryString } from "../common/query-schemas";
 import { env } from "../config/env";
 import { AppUnauthorizedException } from "../common/app-exception";
 import { avatarFileFilter } from "../common/upload-utils";
@@ -306,7 +307,7 @@ export class AuthController {
     @Request() req: { user: { id: string } },
     @Param("userId", new ParseUUIDPipe()) userId: string,
     @Res() res: Response,
-    @Query("v") version?: string,
+    @Query("v", DtoPipe(optionalQueryString)) version?: string,
   ) {
     const { stream, mimeType } = await this.authService.prepareUserAvatarStream(
       req.user.id,

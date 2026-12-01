@@ -30,10 +30,13 @@ export function DashboardPipeline({
       {/* Header */}
       <div className="flex items-center justify-between gap-2 shrink-0 pb-3 border-b border-border">
         <div className="flex items-center gap-2 min-w-0">
-          <Activity className="h-4 w-4 text-muted-foreground shrink-0" />
-          <h3 className="text-sm font-bold text-foreground truncate">
+          <Activity
+            className="h-4 w-4 text-muted-foreground shrink-0"
+            aria-hidden="true"
+          />
+          <h2 className="text-sm font-bold text-foreground truncate">
             {t("dashboard.hiringPipeline")}
-          </h3>
+          </h2>
           <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-900/60 shrink-0">
             {pipelineJobs.length}
           </span>

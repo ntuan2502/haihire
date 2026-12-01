@@ -6,9 +6,9 @@ description: Manages TanStack Query v5 caches, Axios URL Gatekeeper and 401 refr
 # HaiHire Frontend Data Fetching, Real-Time & i18n Skill
 
 Stack baselines verified in `apps/web/package.json` and `apps/web/src/lib/`:
-- **Server State**: `@tanstack/react-query@^5.107.1` with centralized `queryKeys` (`apps/web/src/hooks/query-keys.ts`)
-- **HTTP Client**: `axios@^1.21.0` (`apps/web/src/lib/api/client.ts`)
-- **Real-Time Sync**: SSE (`apps/api/src/events/`) + `createRealtimeInvalidator` (`apps/web/src/lib/realtime-sync.ts`) consuming 17 `AppEventType`s from `@haihire/shared`
+- **Server State**: `@tanstack/react-query@^5.108.4` with centralized `queryKeys` (`apps/web/src/hooks/query-keys.ts`)
+- **HTTP Client**: `axios@^1.21.1` (`apps/web/src/lib/api/client.ts`)
+- **Real-Time Sync**: SSE (`apps/api/src/events/`) + `createRealtimeInvalidator` (`apps/web/src/lib/realtime-sync.ts`) consuming 20 `AppEventType`s from `@haihire/shared`
 - **Toasts**: Shadcn `sonner` (`apps/web/src/components/ui/sonner.tsx`) wrapped strictly via `apps/web/src/lib/toast.ts` (`@/lib/toast`)
 - **Localization**: 2-tier 2-way i18n (`I18nProvider` in `apps/web/src/i18n/index.tsx` + `LocalizationProvider` in `apps/web/src/components/providers/localization-provider.tsx`)
 
@@ -39,7 +39,7 @@ Per TanStack Query v5 official guidelines:
 
 ## 3. SSE Real-Time Cache Sync (`src/lib/realtime-sync.ts`)
 
-- **17 Event Types:** Defined in `packages/shared/src/events.ts` (`APP_EVENT_TYPES`: `CONNECTED`, `HEARTBEAT`, `ORG_UPDATED`, `MEMBERS_CHANGED`, `MEMBER_ROLE_UPDATED`, `MEMBER_REMOVED`, `INVITE_LINKS_CHANGED`, `PERMISSIONS_CHANGED`, `JOBS_CHANGED`, `CANDIDATES_CHANGED`, `APPLICATIONS_CHANGED`, `INTERVIEWS_CHANGED`, `SOURCING_CHANGED`, `EMAIL_CHANGED`, `WEBHOOKS_CHANGED`, `AUDIT_LOGS_CHANGED`, `ACTIVITIES_CHANGED`).
+- **20 Event Types:** Defined in `packages/shared/src/events.ts` (`APP_EVENT_TYPES`: `CONNECTED`, `HEARTBEAT`, `ORG_UPDATED`, `MEMBERS_CHANGED`, `MEMBER_ROLE_UPDATED`, `MEMBER_REMOVED`, `INVITE_LINKS_CHANGED`, `PERMISSIONS_CHANGED`, `JOBS_CHANGED`, `CANDIDATES_CHANGED`, `APPLICATIONS_CHANGED`, `INTERVIEWS_CHANGED`, `SOURCING_CHANGED`, `EMAIL_CHANGED`, `WEBHOOKS_CHANGED`, `AI_SETTINGS_CHANGED`, `AUDIT_LOGS_CHANGED`, `ACTIVITIES_CHANGED`, `NOTIFICATIONS_CHANGED`, `USER_PREFERENCES_CHANGED`).
 - **Debounced Prefix Deduplication:** Always route incoming SSE events through `createRealtimeInvalidator(queryClient, 100)`, which deduplicates serialized prefixes inside a `Map` over a `100ms` window so burst emissions (e.g., application creation emitting multiple events) collapse into a single `invalidateQueries` per unique key prefix.
 
 ---
@@ -49,7 +49,7 @@ Per TanStack Query v5 official guidelines:
 - **Notifications:** Always import `{ toast } from "@/lib/toast"`, never `sonner` directly.
 - **API Error Localization (`apps/web/src/lib/api-error.ts`):**
   - Use `getApiErrorMessage(error, t)` everywhere errors are shown to users.
-  - It maps backend `payload.code` (`72` `APP_ERROR_CODES` in `@haihire/shared`) -> `t("errors.<CODE>", payload.params)`, falling back cleanly to `payload.message`, status-code fallback (`401`, `403`, `404`, `429`, `500`), or `errors.generic`.
+  - It maps backend `payload.code` (`78` `APP_ERROR_CODES` in `@haihire/shared`) -> `t("errors.<CODE>", payload.params)`, falling back cleanly to `payload.message`, status-code fallback (`401`, `403`, `404`, `429`, `500`), or `errors.generic`.
 - **Two-Way Dictionary Parity (`pnpm lint:i18n` & `pnpm lint:error-i18n`):**
   - Keep `apps/web/src/i18n/types.ts` (`TranslationSchema`), `apps/web/src/i18n/locales/en.ts`, and `apps/web/src/i18n/locales/vi.ts` 100% synchronized—zero missing keys and zero hardcoded user-facing strings in UI JSX.
   - Every `APP_ERROR_CODES` entry in `packages/shared/src/errors.ts` must have matching keys in `en.ts` and `vi.ts`.

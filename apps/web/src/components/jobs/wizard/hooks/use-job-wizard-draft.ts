@@ -30,9 +30,15 @@ export function useJobWizardDraft({
   const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
   const [draftBannerDismissed, setDraftBannerDismissed] = useState(false);
   const restorationAttempted = useRef(false);
+  const formRef = useRef(form);
+
+  useEffect(() => {
+    formRef.current = form;
+  });
 
   // Restore draft on mount if in create mode
   useEffect(() => {
+    const activeForm = formRef.current;
     if (mode === "create" && !initialJob && typeof window !== "undefined") {
       if (restorationAttempted.current) return;
       restorationAttempted.current = true;
@@ -44,25 +50,28 @@ export function useJobWizardDraft({
             draft &&
             (draft.jobTitle || draft.description || draft.location)
           ) {
-            if (draft.jobTitle !== undefined) form.setJobTitle(draft.jobTitle);
+            if (draft.jobTitle !== undefined)
+              activeForm.setJobTitle(draft.jobTitle);
             if (draft.department !== undefined)
-              form.setDepartment(draft.department);
-            if (draft.location !== undefined) form.setLocation(draft.location);
+              activeForm.setDepartment(draft.department);
+            if (draft.location !== undefined)
+              activeForm.setLocation(draft.location);
             if (draft.postalCode !== undefined)
-              form.setPostalCode(draft.postalCode);
+              activeForm.setPostalCode(draft.postalCode);
             if (draft.employmentType !== undefined)
-              form.setEmploymentType(draft.employmentType);
+              activeForm.setEmploymentType(draft.employmentType);
             if (draft.experienceLevel !== undefined)
-              form.setExperienceLevel(draft.experienceLevel);
+              activeForm.setExperienceLevel(draft.experienceLevel);
             if (draft.workplace !== undefined)
-              form.setWorkplace(draft.workplace);
+              activeForm.setWorkplace(draft.workplace);
             if (draft.scheduleOpen !== undefined)
-              form.setScheduleOpen(draft.scheduleOpen);
+              activeForm.setScheduleOpen(draft.scheduleOpen);
             if (draft.applicationDeadline !== undefined)
-              form.setApplicationDeadline(draft.applicationDeadline);
+              activeForm.setApplicationDeadline(draft.applicationDeadline);
             if (draft.startDate !== undefined)
-              form.setStartDate(draft.startDate);
-            if (draft.openings !== undefined) form.setOpenings(draft.openings);
+              activeForm.setStartDate(draft.startDate);
+            if (draft.openings !== undefined)
+              activeForm.setOpenings(draft.openings);
             if (draft.description !== undefined || draft.requirements) {
               const mergedDescription = [
                 draft.description || "",
@@ -70,36 +79,40 @@ export function useJobWizardDraft({
               ]
                 .filter(Boolean)
                 .join("\n\n");
-              form.setDescription(mergedDescription);
+              activeForm.setDescription(mergedDescription);
             }
             if (draft.compensationOpen !== undefined)
-              form.setCompensationOpen(draft.compensationOpen);
+              activeForm.setCompensationOpen(draft.compensationOpen);
             if (draft.payNegotiable !== undefined)
-              form.setPayNegotiable(draft.payNegotiable);
+              activeForm.setPayNegotiable(draft.payNegotiable);
             if (draft.minSalary !== undefined)
-              form.setMinSalary(
+              activeForm.setMinSalary(
                 formatNumericInputWithSeparators(draft.minSalary),
               );
             if (draft.maxSalary !== undefined)
-              form.setMaxSalary(
+              activeForm.setMaxSalary(
                 formatNumericInputWithSeparators(draft.maxSalary),
               );
-            if (draft.currency !== undefined) form.setCurrency(draft.currency);
+            if (draft.currency !== undefined)
+              activeForm.setCurrency(draft.currency);
             if (draft.salaryPer !== undefined)
-              form.setSalaryPer(normalizeSalaryPeriod(draft.salaryPer));
+              activeForm.setSalaryPer(normalizeSalaryPeriod(draft.salaryPer));
             if (draft.publishMode !== undefined)
-              form.setPublishMode(draft.publishMode);
+              activeForm.setPublishMode(draft.publishMode);
             if (draft.phoneSetting !== undefined)
-              form.setPhoneSetting(draft.phoneSetting);
+              activeForm.setPhoneSetting(draft.phoneSetting);
             if (draft.resumeSetting !== undefined)
-              form.setResumeSetting(draft.resumeSetting);
+              activeForm.setResumeSetting(draft.resumeSetting);
             if (draft.coverLetterSetting !== undefined)
-              form.setCoverLetterSetting(draft.coverLetterSetting);
+              activeForm.setCoverLetterSetting(draft.coverLetterSetting);
             if (Array.isArray(draft.screeningQuestions))
-              form.setScreeningQuestions(draft.screeningQuestions);
-            if (Array.isArray(draft.criteria)) form.setCriteria(draft.criteria);
+              activeForm.setScreeningQuestions(draft.screeningQuestions);
+            if (Array.isArray(draft.criteria))
+              activeForm.setCriteria(draft.criteria);
             if (draft.autoScoreApplicants !== undefined)
-              form.setAutoScoreApplicants(Boolean(draft.autoScoreApplicants));
+              activeForm.setAutoScoreApplicants(
+                Boolean(draft.autoScoreApplicants),
+              );
             if (
               draft.currentStep !== undefined &&
               (draft.currentStep === 1 ||
@@ -119,7 +132,7 @@ export function useJobWizardDraft({
         console.error("Failed to restore draft from localStorage:", err);
       }
     }
-  }, [mode, initialJob, setCurrentStep, form]);
+  }, [mode, initialJob, setCurrentStep]);
 
   // Debounced auto-save effect
   useEffect(() => {

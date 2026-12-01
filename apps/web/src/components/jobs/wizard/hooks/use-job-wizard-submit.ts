@@ -185,7 +185,9 @@ export function useJobWizardSubmit({
       }
     } catch (err) {
       console.error("Failed to save job opening:", err);
-      form.setFormError(t("jobs.wizard.errors.saveFailed"));
+      form.setFormError(
+        getApiErrorMessage(err, t, "jobs.wizard.errors.saveFailed"),
+      );
     }
   };
 

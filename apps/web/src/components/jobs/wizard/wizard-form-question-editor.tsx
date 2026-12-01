@@ -175,6 +175,9 @@ export function WizardQuestionEditorCard({
                       value={opt}
                       onChange={(e) => onChangeOption(idx, e.target.value)}
                       onKeyDown={(e) => onOptionInputKeyDown(e, idx)}
+                      aria-label={t("jobs.wizard.optionPlaceholder", {
+                        index: idx + 1,
+                      })}
                       placeholder={t("jobs.wizard.optionPlaceholder", {
                         index: idx + 1,
                       })}

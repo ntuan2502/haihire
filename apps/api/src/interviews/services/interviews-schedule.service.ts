@@ -14,6 +14,7 @@ import {
 import { computeAuditDiff } from "../../common/audit-diff.util";
 import {
   AppBadRequestException,
+  AppConflictException,
   AppForbiddenException,
   AppNotFoundException,
 } from "../../common/app-exception";
@@ -197,7 +198,7 @@ export class InterviewsScheduleService {
     const scheduledInstant = toInstant(parsedScheduledAt);
 
     let stageUpdated = false;
-    const previousStage = app.stage;
+    let previousStage = app.stage;
 
     const targetOrgId = orgId || app.organizationId || organizationId || "";
 
@@ -212,6 +213,76 @@ export class InterviewsScheduleService {
     }
 
     await runInTransaction(this.prisma, async (tx) => {
+      if (typeof (tx as { $queryRaw?: unknown }).$queryRaw === "function") {
+        await tx.$queryRaw`SELECT "id" FROM "application" WHERE "id" = ${app.id} AND "deletedAt" IS NULL FOR UPDATE`;
+        if (app.candidateId) {
+          await tx.$queryRaw`SELECT "id" FROM "candidate" WHERE "id" = ${app.candidateId} AND "deletedAt" IS NULL FOR SHARE`;
+        }
+        if (app.jobId) {
+          await tx.$queryRaw`SELECT "id" FROM "job" WHERE "id" = ${app.jobId} AND "deletedAt" IS NULL FOR SHARE`;
+        }
+      }
+
+      const freshApp = await tx.application.findFirst({
+        where: {
+          id: app.id,
+          ...(targetOrgId ? { organizationId: targetOrgId } : {}),
+          deletedAt: null,
+        },
+        select: {
+          id: true,
+          organizationId: true,
+          candidateId: true,
+          jobId: true,
+          stage: true,
+        },
+      });
+      if (!freshApp) {
+        throw new AppNotFoundException(
+          APP_ERROR_CODES.INTERVIEW_APP_NOT_FOUND,
+          `Application with ID ${dto.applicationId} not found`,
+          { applicationId: dto.applicationId, id: dto.applicationId },
+        );
+      }
+      if (freshApp.stage === "REJECTED") {
+        throw new AppBadRequestException(
+          APP_ERROR_CODES.VALIDATION_ERROR,
+          "Cannot schedule an interview for a rejected application.",
+        );
+      }
+      previousStage = freshApp.stage;
+
+      const freshCandidate = freshApp.candidateId
+        ? await tx.candidate.findFirst({
+            where: {
+              id: freshApp.candidateId,
+              ...(targetOrgId ? { organizationId: targetOrgId } : {}),
+              deletedAt: null,
+            },
+            select: { id: true },
+          })
+        : null;
+      const freshJob = freshApp.jobId
+        ? await tx.job.findFirst({
+            where: {
+              id: freshApp.jobId,
+              ...(targetOrgId ? { organizationId: targetOrgId } : {}),
+              deletedAt: null,
+            },
+            select: { id: true },
+          })
+        : null;
+      if (
+        (freshApp.candidateId && !freshCandidate) ||
+        (freshApp.jobId && !freshJob)
+      ) {
+        throw new AppNotFoundException(
+          APP_ERROR_CODES.APPLICATION_NOT_FOUND,
+          "Cannot schedule an interview for a deleted candidate or job.",
+          { applicationId: dto.applicationId },
+        );
+      }
+
       await tx.interview.create({
         data: {
           id,
@@ -230,41 +301,96 @@ export class InterviewsScheduleService {
         },
       });
 
-      if (app.stage === "APPLIED" || app.stage === "SCREENING") {
-        const interviewStage =
-          orgId &&
-          typeof (
-            tx as unknown as {
-              pipelineStage?: {
-                findFirst?: (args: unknown) => Promise<{ id: string } | null>;
-              };
-            }
-          ).pipelineStage?.findFirst === "function"
-            ? await (
-                tx as unknown as {
-                  pipelineStage: {
-                    findFirst: (
-                      args: unknown,
-                    ) => Promise<{ id: string } | null>;
-                  };
-                }
-              ).pipelineStage.findFirst({
-                where: {
-                  organizationId: orgId,
-                  jobId: app.jobId,
-                  category: "INTERVIEW",
-                },
-                select: { id: true },
-              })
-            : null;
-        await tx.application.update({
-          where: { id: app.id },
+      if (freshApp.stage === "APPLIED" || freshApp.stage === "SCREENING") {
+        let interviewStage: { id: string } | null = null;
+        if (orgId) {
+          if (typeof (tx as { $queryRaw?: unknown }).$queryRaw === "function") {
+            const lockedStages = await tx.$queryRaw<Array<{ id: string }>>(
+              Prisma.sql`
+                SELECT "id"
+                FROM "pipeline_stage"
+                WHERE "organizationId" = ${orgId}
+                  AND "jobId" = ${freshApp.jobId}
+                  AND "category" = 'INTERVIEW'
+                ORDER BY "isDefault" DESC, "orderIndex" ASC, "createdAt" ASC
+                LIMIT 1
+                FOR SHARE
+              `,
+            );
+            interviewStage = lockedStages[0] ?? null;
+          } else if (
+            typeof (
+              tx as unknown as {
+                pipelineStage?: {
+                  findFirst?: (args: unknown) => Promise<{ id: string } | null>;
+                };
+              }
+            ).pipelineStage?.findFirst === "function"
+          ) {
+            interviewStage = await (
+              tx as unknown as {
+                pipelineStage: {
+                  findFirst: (args: unknown) => Promise<{ id: string } | null>;
+                };
+              }
+            ).pipelineStage.findFirst({
+              where: {
+                organizationId: orgId,
+                jobId: freshApp.jobId,
+                category: "INTERVIEW",
+              },
+              select: { id: true },
+            });
+          }
+        }
+        const appUpdateRes = await tx.application.updateMany({
+          where: {
+            id: freshApp.id,
+            ...(targetOrgId ? { organizationId: targetOrgId } : {}),
+            deletedAt: null,
+            stage: freshApp.stage,
+          },
           data: {
             stage: "INTERVIEW",
-            ...(interviewStage ? { stageId: interviewStage.id } : {}),
+            stageId: interviewStage?.id ?? null,
             version: { increment: 1 },
           },
         });
+        if (!appUpdateRes || appUpdateRes.count !== 1) {
+          throw new AppConflictException(
+            APP_ERROR_CODES.APPLICATION_STAGE_CONFLICT,
+            `Application stage conflict while scheduling interview. Current stage is no longer '${freshApp.stage}'.`,
+          );
+        }
+
+        if (
+          targetOrgId &&
+          typeof (
+            tx as unknown as {
+              outboxEvent?: { create?: (args: unknown) => Promise<unknown> };
+            }
+          ).outboxEvent?.create === "function"
+        ) {
+          await (
+            tx as unknown as {
+              outboxEvent: { create: (args: unknown) => Promise<unknown> };
+            }
+          ).outboxEvent.create({
+            data: {
+              organizationId: targetOrgId,
+              eventType: "APPLICATION_STAGE_CHANGED",
+              aggregateType: "Application",
+              aggregateId: freshApp.id,
+              payload: {
+                applicationId: freshApp.id,
+                previousStage: freshApp.stage,
+                nextStage: "INTERVIEW",
+                stageId: interviewStage?.id ?? null,
+              },
+            },
+          });
+        }
+
         stageUpdated = true;
       }
     });
@@ -533,9 +659,42 @@ export class InterviewsScheduleService {
     }
     updateData.updatedAt = toInstant();
 
-    await this.prisma.interview.update({
-      where: { id },
-      data: updateData,
+    const effectiveOrgId =
+      tenantOrgId ||
+      existing.organizationId ||
+      existing.application?.candidate?.organizationId ||
+      undefined;
+
+    await runInTransaction(this.prisma, async (tx) => {
+      if (typeof (tx as { $queryRaw?: unknown }).$queryRaw === "function") {
+        const lockedApps = await tx.$queryRaw<Array<{ id: string }>>(
+          effectiveOrgId
+            ? Prisma.sql`SELECT "id" FROM "application" WHERE "id" = ${existing.applicationId} AND "organizationId" = ${effectiveOrgId} AND "deletedAt" IS NULL FOR SHARE`
+            : Prisma.sql`SELECT "id" FROM "application" WHERE "id" = ${existing.applicationId} AND "deletedAt" IS NULL FOR SHARE`,
+        );
+        if (Array.isArray(lockedApps) && lockedApps.length === 0) {
+          throw new AppNotFoundException(
+            APP_ERROR_CODES.INTERVIEW_NOT_FOUND,
+            `Interview with ID ${id} not found`,
+            { id },
+          );
+        }
+      }
+      const updatedRes = await tx.interview.updateMany({
+        where: {
+          id,
+          ...(effectiveOrgId ? { organizationId: effectiveOrgId } : {}),
+          deletedAt: null,
+        },
+        data: updateData,
+      });
+      if (updatedRes.count !== 1) {
+        throw new AppNotFoundException(
+          APP_ERROR_CODES.INTERVIEW_NOT_FOUND,
+          `Interview with ID ${id} not found`,
+          { id },
+        );
+      }
     });
     const updated = await this.queryService.findOne(id, tenantOrgId);
 
@@ -679,15 +838,28 @@ export class InterviewsScheduleService {
     actorId?: string | null,
   ) {
     const existing = await this.queryService.findOne(id, tenantOrgId);
-    await this.prisma.interview.update({
-      where: { id },
-      data: {
-        deletedAt: toInstant(),
-        deletedById: actorId ?? null,
-      },
-    });
     const orgId =
       existing.application?.candidate?.organizationId || tenantOrgId;
+    await runInTransaction(this.prisma, async (tx) => {
+      const removedRes = await tx.interview.updateMany({
+        where: {
+          id,
+          ...(orgId ? { organizationId: orgId } : {}),
+          deletedAt: null,
+        },
+        data: {
+          deletedAt: toInstant(),
+          deletedById: actorId ?? null,
+        },
+      });
+      if (removedRes.count !== 1) {
+        throw new AppNotFoundException(
+          APP_ERROR_CODES.INTERVIEW_NOT_FOUND,
+          `Interview with ID ${id} not found`,
+          { id },
+        );
+      }
+    });
     if (orgId) {
       const scheduledIso =
         (existing.scheduledAt as unknown) instanceof Date

@@ -1,0 +1,99 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import EditCandidatePage from "./page";
+
+const VALID_CAND_ID = "550e8400-e29b-41d4-a716-446655440000";
+let mockParamId = VALID_CAND_ID;
+const mockPush = vi.fn();
+const mockReplace = vi.fn();
+const mockUseCandidate = vi.fn();
+const mockUpdateMutate = vi.fn();
+const mockPermState = vi.fn(() => ({ allowed: true, isLoading: false }));
+
+vi.mock("next/navigation", () => ({
+  useParams: () => ({ id: mockParamId }),
+  useRouter: () => ({ push: mockPush, replace: mockReplace }),
+}));
+
+vi.mock("@/context/auth-context", () => ({
+  useAuth: () => ({
+    user: { id: "usr-1", organizationId: "org-1" },
+    loading: false,
+  }),
+}));
+
+vi.mock("@/hooks/use-has-permission", () => ({
+  usePermissionState: () => mockPermState(),
+}));
+
+vi.mock("@/hooks/use-queries", () => ({
+  useCandidate: (...args: unknown[]) => mockUseCandidate(...args),
+  useDebouncedCandidateDuplicateCheck: () => ({ data: undefined }),
+  useUpdateCandidateDetailsMutation: () => ({ mutateAsync: mockUpdateMutate }),
+}));
+
+vi.mock("@/lib/toast", () => ({
+  toast: { success: vi.fn(), error: vi.fn() },
+}));
+
+describe("EditCandidatePage (/candidates/[id]/edit)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockParamId = VALID_CAND_ID;
+    mockPermState.mockReturnValue({ allowed: true, isLoading: false });
+    mockUpdateMutate.mockResolvedValue({ id: VALID_CAND_ID });
+    mockUseCandidate.mockReturnValue({
+      isLoading: false,
+      data: {
+        id: VALID_CAND_ID,
+        firstName: "Alice",
+        lastName: "Tran",
+        displayName: "Tran Alice",
+        email: "alice@example.com",
+        phone: "0901234567",
+        gender: "FEMALE",
+        dateOfBirth: "1996-05-01T00:00:00.000Z",
+      },
+    });
+  });
+
+  it("renders 404 StatusState when candidate UUID is invalid", () => {
+    mockParamId = "not-a-uuid";
+    mockUseCandidate.mockReturnValue({ isLoading: false, data: undefined });
+    render(<EditCandidatePage />);
+
+    expect(mockUpdateMutate).not.toHaveBeenCalled();
+    const backBtn = screen.getByRole("button");
+    fireEvent.click(backBtn);
+    expect(mockPush).toHaveBeenCalledWith("/candidates");
+  });
+
+  it("hydrates candidate fields and submits updated payload", async () => {
+    const { container } = render(<EditCandidatePage />);
+
+    const emailInput = container.querySelector(
+      "#candidate-edit-email",
+    ) as HTMLInputElement;
+    await waitFor(() => expect(emailInput.value).toBe("alice@example.com"));
+
+    fireEvent.change(emailInput, {
+      target: { value: "alice.new@example.com" },
+    });
+
+    const form = container.querySelector("form") as HTMLFormElement;
+    fireEvent.submit(form);
+
+    await waitFor(() => {
+      expect(mockUpdateMutate).toHaveBeenCalledWith({
+        id: VALID_CAND_ID,
+        data: expect.objectContaining({
+          firstName: "Alice",
+          lastName: "Tran",
+          email: "alice.new@example.com",
+          gender: "FEMALE",
+        }),
+      });
+    });
+    expect(mockPush).toHaveBeenCalledWith(`/candidates/${VALID_CAND_ID}`);
+  });
+});

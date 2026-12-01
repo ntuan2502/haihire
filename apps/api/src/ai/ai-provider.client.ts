@@ -1,14 +1,44 @@
 import { lookup } from "node:dns/promises";
+import {
+  request as httpRequest,
+  type ClientRequest,
+  type IncomingMessage,
+} from "node:http";
+import { request as httpsRequest } from "node:https";
 import { isIP } from "node:net";
+import { brotliDecompressSync, gunzipSync, inflateSync } from "node:zlib";
 import {
   APP_ERROR_CODES,
   type AiProvider,
   type AppErrorCode,
 } from "@haihire/shared";
 import { AppBadRequestException } from "../common/app-exception";
-import { isPublicAddress, validatePublicHost } from "../common/network.util";
+import {
+  createLookupPublicAddress,
+  isPublicAddress,
+  validatePublicHost,
+} from "../common/network.util";
 
 const AI_REQUEST_TIMEOUT_MS = 20_000;
+const AI_MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
+const AI_NON_PUBLIC_DNS_ERROR =
+  "Target AI endpoint host resolves to a non-public address.";
+const lookupPublicAiAddress = createLookupPublicAddress(
+  AI_NON_PUBLIC_DNS_ERROR,
+);
+
+interface AiHttpRequestInit {
+  method: "POST";
+  headers: Record<string, string>;
+  body: string;
+}
+
+interface AiHttpResponse {
+  ok: boolean;
+  status: number;
+  text: () => Promise<string>;
+  json: () => Promise<unknown>;
+}
 
 export interface AiPdfAttachment {
   base64: string;
@@ -263,31 +293,168 @@ function classifyHttpStatus(status: number): AiProviderErrorMeta {
 
 async function fetchWithTimeout(
   url: string,
-  init: RequestInit,
+  init: AiHttpRequestInit,
   timeoutMs = AI_REQUEST_TIMEOUT_MS,
-): Promise<Response> {
+): Promise<AiHttpResponse> {
   const parsed = assertSafeAiEndpointUrl(url);
-  if (process.env.NODE_ENV !== "test") {
-    await assertResolvedPublicAiHost(parsed.hostname);
-  }
+  const hostname = normalizeAiHostname(parsed.hostname);
+  const isAllowedInternalHost = getAllowedInternalAiHosts().has(hostname);
+  const requestFn = parsed.protocol === "http:" ? httpRequest : httpsRequest;
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  let outbound: ClientRequest | null = null;
   try {
-    return await fetch(url, {
-      ...init,
-      redirect: "error",
-      signal: controller.signal,
+    return await new Promise<AiHttpResponse>((resolve, reject) => {
+      let settled = false;
+      const fail = (err: unknown) => {
+        if (settled) return;
+        settled = true;
+        reject(err);
+      };
+
+      // Pin DNS validation to the exact non-pooled TCP connection to prevent DNS rebinding (M-03).
+      outbound = requestFn(
+        parsed,
+        {
+          agent: false,
+          ...(isAllowedInternalHost ? {} : { lookup: lookupPublicAiAddress }),
+          method: init.method,
+          headers: {
+            "Accept-Encoding": "identity",
+            ...init.headers,
+            "Content-Length": String(Buffer.byteLength(init.body)),
+          },
+          signal: controller.signal,
+        },
+        (res: IncomingMessage) => {
+          const status = res.statusCode ?? 0;
+          if (status >= 300 && status < 400) {
+            res.destroy();
+            fail(
+              new AiProviderCallError(
+                APP_ERROR_CODES.AI_CONNECTION_FAILED,
+                "AI provider endpoint attempted an HTTP redirect.",
+                { retryable: false, isAuthError: false, isRateLimited: false },
+              ),
+            );
+            return;
+          }
+
+          const chunks: Buffer[] = [];
+          let totalBytes = 0;
+          res.on("data", (chunk: Buffer | string) => {
+            const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+            totalBytes += buf.length;
+            if (totalBytes > AI_MAX_RESPONSE_BYTES) {
+              res.destroy();
+              fail(
+                new AiProviderCallError(
+                  APP_ERROR_CODES.AI_CONNECTION_FAILED,
+                  "AI provider response exceeded maximum allowed size.",
+                  {
+                    retryable: false,
+                    isAuthError: false,
+                    isRateLimited: false,
+                  },
+                ),
+              );
+              return;
+            }
+            chunks.push(buf);
+          });
+          res.on("error", fail);
+          res.on("end", () => {
+            if (settled) return;
+            const rawBuf = Buffer.concat(chunks);
+            const rawEncoding = res.headers?.["content-encoding"];
+            const encoding = Array.isArray(rawEncoding)
+              ? rawEncoding[0]?.trim().toLowerCase()
+              : rawEncoding?.trim().toLowerCase();
+            let decodedBuf: Buffer = rawBuf;
+            try {
+              if (encoding === "gzip" || encoding === "x-gzip") {
+                decodedBuf = gunzipSync(rawBuf, {
+                  maxOutputLength: AI_MAX_RESPONSE_BYTES,
+                });
+              } else if (encoding === "deflate") {
+                decodedBuf = inflateSync(rawBuf, {
+                  maxOutputLength: AI_MAX_RESPONSE_BYTES,
+                });
+              } else if (encoding === "br") {
+                decodedBuf = brotliDecompressSync(rawBuf, {
+                  maxOutputLength: AI_MAX_RESPONSE_BYTES,
+                });
+              }
+            } catch (decodeErr) {
+              const isSizeLimit =
+                (decodeErr as { code?: string })?.code ===
+                "ERR_BUFFER_TOO_LARGE";
+              fail(
+                new AiProviderCallError(
+                  APP_ERROR_CODES.AI_CONNECTION_FAILED,
+                  isSizeLimit
+                    ? "AI provider response exceeded maximum allowed size."
+                    : "Failed to decode AI provider response.",
+                  {
+                    retryable: false,
+                    isAuthError: false,
+                    isRateLimited: false,
+                  },
+                ),
+              );
+              return;
+            }
+            if (decodedBuf.length > AI_MAX_RESPONSE_BYTES) {
+              fail(
+                new AiProviderCallError(
+                  APP_ERROR_CODES.AI_CONNECTION_FAILED,
+                  "AI provider response exceeded maximum allowed size.",
+                  {
+                    retryable: false,
+                    isAuthError: false,
+                    isRateLimited: false,
+                  },
+                ),
+              );
+              return;
+            }
+            settled = true;
+            const bodyText = decodedBuf.toString("utf8");
+            resolve({
+              ok: status >= 200 && status < 300,
+              status,
+              text: async () => bodyText,
+              json: async () => JSON.parse(bodyText) as unknown,
+            });
+          });
+        },
+      );
+
+      outbound.on("error", fail);
+      outbound.end(init.body);
     });
   } catch (err: unknown) {
-    if (err instanceof AppBadRequestException) {
+    if (
+      err instanceof AppBadRequestException ||
+      err instanceof AiProviderCallError
+    ) {
       throw err;
     }
-    if (err instanceof Error && err.name === "AbortError") {
+    if (
+      err instanceof Error &&
+      (err.name === "AbortError" || controller.signal.aborted)
+    ) {
       throw new AiProviderCallError(
         APP_ERROR_CODES.AI_CONNECTION_FAILED,
         "AI provider request timed out.",
         { retryable: true, isAuthError: false, isRateLimited: false },
+      );
+    }
+    if (err instanceof Error && err.message === AI_NON_PUBLIC_DNS_ERROR) {
+      throw new AppBadRequestException(
+        APP_ERROR_CODES.VALIDATION_ERROR,
+        err.message,
       );
     }
     throw new AiProviderCallError(
@@ -297,10 +464,13 @@ async function fetchWithTimeout(
     );
   } finally {
     clearTimeout(timeout);
+    if (controller.signal.aborted && outbound) {
+      (outbound as ClientRequest).destroy();
+    }
   }
 }
 
-async function extractProviderError(res: Response): Promise<string> {
+async function extractProviderError(res: AiHttpResponse): Promise<string> {
   try {
     const bodyText = await res.text();
     if (!bodyText) return `HTTP ${res.status}`;

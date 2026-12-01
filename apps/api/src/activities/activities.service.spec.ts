@@ -118,4 +118,36 @@ describe("ActivitiesService", () => {
     expect(result.total).toBe(1);
     expect(result.data[0].metadata).toEqual({ note: "Great candidate" });
   });
+
+  it("caps pagination limit at 100 and rejects soft-deleted candidate or application targets (M-06 / M-09)", async () => {
+    const capped = await service.findByCandidate(
+      "cand-1",
+      "org-1",
+      { page: 1, limit: 500 },
+      "org-1",
+    );
+    expect(capped.limit).toBe(100);
+
+    const appCapped = await service.findByApplication(
+      "app-1",
+      "org-1",
+      { page: 1, limit: 999 },
+      "org-1",
+    );
+    expect(appCapped.limit).toBe(100);
+
+    const scopedPrisma = {
+      ...(mockPrismaService as Record<string, unknown>),
+      candidate: { findFirst: vi.fn().mockResolvedValue(null) },
+      application: { findFirst: vi.fn().mockResolvedValue(null) },
+    };
+    const strictService = new ActivitiesService(scopedPrisma as never);
+
+    await expect(
+      strictService.findByCandidate("cand-deleted", "org-1", {}, "org-1"),
+    ).rejects.toThrow("Candidate with ID cand-deleted not found");
+    await expect(
+      strictService.findByApplication("app-deleted", "org-1", {}, "org-1"),
+    ).rejects.toThrow("Application with ID app-deleted not found");
+  });
 });

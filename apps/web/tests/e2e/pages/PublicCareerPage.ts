@@ -16,10 +16,15 @@ export class PublicCareerPage {
   ) {
     const url = `/careers/demo-1/${slug}${refQuery ? `?ref=${refQuery}` : ""}`;
     const res = await this.page.goto(url, { waitUntil: "domcontentloaded" });
-    await this.page.waitForLoadState("networkidle").catch(() => undefined);
     await expect(
-      this.page.locator("form, #career-email, h1").first(),
+      this.page.locator("form[data-hydrated='true'], main h2, main h1").first(),
     ).toBeVisible({ timeout: 10000 });
+    const formLocator = this.page.locator("form");
+    if ((await formLocator.count()) > 0) {
+      await expect(
+        this.page.locator("form[data-hydrated='true']").first(),
+      ).toBeVisible({ timeout: 10000 });
+    }
     return res;
   }
 
@@ -53,7 +58,7 @@ export class PublicCareerPage {
 
   async fillRequiredScreeningQuestions() {
     const questionBlocks = this.page.locator(
-      "form div:has(> label[for^='career-q-'])",
+      "form div:has(> label[for^='career-q-']), form fieldset:has(> legend[id^='career-q-'])",
     );
     const count = await questionBlocks.count();
     for (let i = 0; i < count; i++) {

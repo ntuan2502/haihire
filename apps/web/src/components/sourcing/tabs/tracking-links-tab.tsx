@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { useI18n } from "@/i18n";
+import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
+import { buildCareerJobSlug } from "@/lib/jobs";
 import type { TrackingLinkItem, PaginatedResult } from "@haihire/shared";
 import { ChannelBadge } from "../channel-badge";
 import {
@@ -18,7 +20,6 @@ import { ConfirmDestructiveModal } from "@/components/shared";
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
 import { Pagination } from "@/components/shared/pagination";
 import Link from "next/link";
-import { slugify } from "@/lib/utils";
 
 interface TrackingLinksTabProps {
   data?: PaginatedResult<TrackingLinkItem>;
@@ -46,7 +47,9 @@ export function TrackingLinksTab({
   onEditLink,
 }: TrackingLinksTabProps) {
   const { t } = useI18n();
-  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const { copiedKey: copiedId, copy } = useCopyToClipboard({
+    errorMessage: t("sourcing.links.copyError"),
+  });
   const [linkToDelete, setLinkToDelete] = useState<TrackingLinkItem | null>(
     null,
   );
@@ -54,11 +57,9 @@ export function TrackingLinksTab({
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
 
   const buildCareerPath = (link: TrackingLinkItem) => {
-    const titleSlug = link.jobTitle ? slugify(link.jobTitle) : "";
-    const jobSlug =
-      titleSlug && link.jobId
-        ? `${titleSlug}-${link.jobId.slice(0, 8)}`
-        : titleSlug || link.jobId || "";
+    const jobSlug = link.jobId
+      ? buildCareerJobSlug({ id: link.jobId, title: link.jobTitle })
+      : "";
     const jobSegment = jobSlug ? `/${jobSlug}` : "";
     const params = new URLSearchParams({ ref: link.token });
     if (link.utmSource) params.set("utm_source", link.utmSource);
@@ -72,11 +73,7 @@ export function TrackingLinksTab({
   const handleCopyLink = (link: TrackingLinkItem) => {
     const origin = typeof window !== "undefined" ? window.location.origin : "";
     const url = `${origin}${buildCareerPath(link)}`;
-
-    navigator.clipboard.writeText(url).then(() => {
-      setCopiedId(link.id);
-      setTimeout(() => setCopiedId(null), 2000);
-    });
+    void copy(url, link.id);
   };
 
   const links = data?.data ?? [];
@@ -105,7 +102,7 @@ export function TrackingLinksTab({
           <div className="overflow-x-auto">
             <table className="w-full min-w-[820px] text-left text-xs">
               <thead>
-                <tr className="border-b border-border bg-muted/50 text-[11px] font-semibold text-muted-foreground">
+                <tr className="border-b border-border bg-muted/50 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   <th scope="col" className="py-3.5 px-5 whitespace-nowrap">
                     {t("sourcing.links.name")}
                   </th>

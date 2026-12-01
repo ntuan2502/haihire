@@ -1,11 +1,14 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  auditComposeTemplateCoverage,
   extractComposeVariableDetails,
   parseDocumentedEnvKeys,
   parseEnvKeys,
+  runEnvSyncAudit,
+  scanCodebaseEnvVariables,
 } from "../check-env-sync";
 
 describe("check-env-sync helpers", () => {
@@ -51,6 +54,7 @@ describe("check-env-sync helpers", () => {
           "    environment:",
           "      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD:?missing}@postgres:5432/${POSTGRES_DB:-haihire}",
           "      REDIS_HOST: ${REDIS_HOST:-redis}",
+          "      PORT: $BACKEND_PORT",
           "      SHELL_ESC: $${REDIS_PASSWORD}",
         ].join("\n"),
       );
@@ -58,6 +62,7 @@ describe("check-env-sync helpers", () => {
       const details = extractComposeVariableDetails(composeFile);
 
       expect(Array.from(details.required).sort()).toEqual([
+        "BACKEND_PORT",
         "POSTGRES_PASSWORD",
         "POSTGRES_USER",
       ]);
@@ -68,6 +73,68 @@ describe("check-env-sync helpers", () => {
       expect(details.all.has("REDIS_PASSWORD")).toBe(false);
     } finally {
       rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("scans E2E/integration test files for process.env usage and audits compose templates", () => {
+    const dir = mkdtempSync(join(tmpdir(), "haihire-env-e2e-scan-"));
+    try {
+      mkdirSync(join(dir, "apps", "web", "tests", "e2e"), { recursive: true });
+      mkdirSync(join(dir, "apps", "api", "test"), { recursive: true });
+      writeFileSync(
+        join(dir, "apps", "web", "tests", "e2e", "sample.spec.ts"),
+        'const x = process.env.E2E_CUSTOM_FLAG || "false";\n',
+      );
+      writeFileSync(
+        join(dir, "apps", "api", "test", "sample.e2e-spec.ts"),
+        'const y = process.env.API_TEST_CUSTOM || "ok";\n',
+      );
+      writeFileSync(
+        join(dir, "docker-compose.yml"),
+        "services:\n  api:\n    environment:\n      PORT: ${BACKEND_PORT:-3001}\n",
+      );
+      writeFileSync(join(dir, ".env.example"), "# BACKEND_PORT=3001\n");
+
+      const { usedVars } = scanCodebaseEnvVariables(dir);
+      expect(usedVars.has("E2E_CUSTOM_FLAG")).toBe(true);
+      expect(usedVars.has("API_TEST_CUSTOM")).toBe(true);
+      expect(
+        auditComposeTemplateCoverage("docker-compose.yml", ".env.example", dir),
+      ).toBe(true);
+
+      writeFileSync(join(dir, ".env.example"), "NODE_ENV=development\n");
+      expect(
+        auditComposeTemplateCoverage("docker-compose.yml", ".env.example", dir),
+      ).toBe(false);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("passes full workspace env sync audit including docker-compose.yml parity", () => {
+    expect(runEnvSyncAudit()).toBe(true);
+  });
+
+  it("excludes API unit specs even when checkout directory contains 'tests' and includes plain .spec.ts under apps/api/test", () => {
+    const outer = mkdtempSync(join(tmpdir(), "haihire-contests-"));
+    const root = join(outer, "contests", "work");
+    try {
+      mkdirSync(join(root, "apps", "api", "src", "jobs"), { recursive: true });
+      mkdirSync(join(root, "apps", "api", "test"), { recursive: true });
+      writeFileSync(
+        join(root, "apps", "api", "src", "jobs", "jobs.service.spec.ts"),
+        "const x = process.env.UNIT_SPEC_ONLY_VAR;\n",
+      );
+      writeFileSync(
+        join(root, "apps", "api", "test", "plain.spec.ts"),
+        "const y = process.env.INTEGRATION_TEST_ONLY_VAR;\n",
+      );
+
+      const { usedVars } = scanCodebaseEnvVariables(root);
+      expect(usedVars.has("UNIT_SPEC_ONLY_VAR")).toBe(false);
+      expect(usedVars.has("INTEGRATION_TEST_ONLY_VAR")).toBe(true);
+    } finally {
+      rmSync(outer, { recursive: true, force: true });
     }
   });
 });

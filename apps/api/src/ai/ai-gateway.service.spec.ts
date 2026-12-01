@@ -1,13 +1,17 @@
+import { request as httpsRequest } from "node:https";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { APP_ERROR_CODES } from "@haihire/shared";
 import { AppBadRequestException } from "../common/app-exception";
 import { EncryptionService } from "../common/encryption.service";
 import type { PrismaService } from "../prisma/prisma.service";
+import { installMockAiHttp } from "../test/helpers/mock-ai-http";
 import {
   createMockPrismaService,
   createMockTable,
 } from "../test/helpers/prisma-composer-mock";
 import { AiGatewayService } from "./ai-gateway.service";
+
+vi.mock("node:https", () => ({ request: vi.fn() }));
 
 describe("AiGatewayService (Multi-Key Proxy, Failover & Load Balance)", () => {
   let gateway: AiGatewayService;
@@ -92,22 +96,26 @@ describe("AiGatewayService (Multi-Key Proxy, Failover & Load Balance)", () => {
   });
 
   it("fails over on 429 rate limit, sets cooldown, and uses per-target model override on #2", async () => {
-    const fetchSpy = vi
-      .spyOn(globalThis, "fetch")
-      .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({ error: { message: "Rate limit exceeded" } }),
-          { status: 429 },
-        ),
-      )
-      .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({
-            choices: [{ message: { content: '{"ok":true}' } }],
-          }),
-          { status: 200, headers: { "Content-Type": "application/json" } },
-        ),
-      );
+    let callNum = 0;
+    const fetchSpy = installMockAiHttp(httpsRequest, () => {
+      callNum += 1;
+      if (callNum === 1) {
+        return {
+          status: 429,
+          body: { error: { message: "Rate limit exceeded" } },
+        };
+      }
+      if (callNum === 2) {
+        return {
+          status: 200,
+          body: { choices: [{ message: { content: '{"ok":true}' } }] },
+        };
+      }
+      return {
+        status: 200,
+        body: { choices: [{ message: { content: "second-ok" } }] },
+      };
+    });
 
     const result = await gateway.execute("org-1", "SCREENING_QUESTIONS", {
       systemPrompt: "Sys",
@@ -129,14 +137,6 @@ describe("AiGatewayService (Multi-Key Proxy, Failover & Load Balance)", () => {
     expect(cooldowns[conn2Id]).toBe(0);
 
     // Next call prefers conn2 immediately while conn1 is in cooldown
-    fetchSpy.mockResolvedValueOnce(
-      new Response(
-        JSON.stringify({
-          choices: [{ message: { content: "second-ok" } }],
-        }),
-        { status: 200, headers: { "Content-Type": "application/json" } },
-      ),
-    );
     const nextRes = await gateway.execute("org-1", "SCREENING_QUESTIONS", {
       systemPrompt: "Sys",
       userPrompt: "User",
@@ -159,25 +159,22 @@ describe("AiGatewayService (Multi-Key Proxy, Failover & Load Balance)", () => {
     });
 
     const promptFlags: boolean[] = [];
-    const fetchSpy = vi
-      .spyOn(globalThis, "fetch")
-      .mockImplementation(async (input) => {
-        const url = String(input);
-        if (url.includes("generativelanguage")) {
-          return new Response(
-            JSON.stringify({
-              candidates: [{ content: { parts: [{ text: "gemini-ok" }] } }],
-            }),
-            { status: 200 },
-          );
-        }
-        return new Response(
-          JSON.stringify({
-            choices: [{ message: { content: "openrouter-ok" } }],
-          }),
-          { status: 200 },
-        );
-      });
+    const fetchSpy = installMockAiHttp(httpsRequest, (url) => {
+      if (url.includes("generativelanguage")) {
+        return {
+          status: 200,
+          body: {
+            candidates: [{ content: { parts: [{ text: "gemini-ok" }] } }],
+          },
+        };
+      }
+      return {
+        status: 200,
+        body: {
+          choices: [{ message: { content: "openrouter-ok" } }],
+        },
+      };
+    });
 
     const r1 = await gateway.execute("org-1", "APPLICATION_SCORING", {
       systemPrompt: "Sys",
@@ -234,9 +231,13 @@ describe("AiGatewayService (Multi-Key Proxy, Failover & Load Balance)", () => {
       code: APP_ERROR_CODES.AI_NOT_CONFIGURED,
     });
 
-    vi.spyOn(globalThis, "fetch")
-      .mockResolvedValueOnce(new Response("err1", { status: 500 }))
-      .mockResolvedValueOnce(new Response("err2", { status: 401 }));
+    let errAttempt = 0;
+    installMockAiHttp(httpsRequest, () => {
+      errAttempt += 1;
+      return errAttempt === 1
+        ? { status: 500, body: "err1" }
+        : { status: 401, body: "err2" };
+    });
 
     let caught: unknown;
     try {

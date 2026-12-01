@@ -22,12 +22,12 @@ NestJS 12 ESM Backend (apps/api, port 3001, dist/server.mjs)
    ├── Security Pipeline: CorrelationIdMiddleware -> ThrottlerGuard (ThrottlerStorageRedisService)
    │                      -> JwtAuthGuard -> RolesGuard (PermissionResolverService 2-tier cache)
    │                      -> TenantGuard -> DtoPipe (Zod validation coverage)
-   ├── Error Handling:    GlobalExceptionFilter + AppException (72 APP_ERROR_CODES)
+   ├── Error Handling:    GlobalExceptionFilter + AppException (78 APP_ERROR_CODES)
    │
    ├── PostgreSQL 17.6 ◄── Prisma 7.10.1 (@prisma/adapter-pg + pg.Pool + AsyncLocalStorage tx)
-   ├── Valkey 8.0.2     ◄── ioredis + BullMQ (email-queue, email-dlq-queue, orphan-cleanup-queue,
-   │                        orphan-cleanup-dlq), SSE pub/sub, Distributed Rate Limiting,
-   │                        and Permission Resolver L2 Cache with Cross-Replica Pub/Sub Invalidation
+   ├── Valkey 8.0.2     ◄── ioredis + BullMQ (email, orphan-cleanup, ai-scoring,
+   │                        audit-log-retention, outbox-relay queues + DLQs), SSE pub/sub,
+   │                        Distributed Rate Limiting, and Permission Resolver L2 Cache
    └── MinIO S3         ◄── Private bucket `haihire-resumes` (`tenants/<orgId>/...`)
 ```
 
@@ -40,19 +40,19 @@ NestJS 12 ESM Backend (apps/api, port 3001, dist/server.mjs)
 Consumed directly by both `apps/api` and `apps/web` without build drift:
 
 - `permissions.ts`: `5` roles (`ADMIN`, `RECRUITER`, `HIRING_MANAGER`, `INTERVIEWER`, `MEMBER`), `41` permission strings, `PERMISSIONS` default matrix, and `hasPermission`.
-- `errors.ts`: `72` `APP_ERROR_CODES`, `ApiErrorPayload`, `ErrorLocaleDictionary`.
-- `events.ts`: `17` `APP_EVENT_TYPES` powering server SSE broadcasts and frontend cache invalidation.
+- `errors.ts`: `78` `APP_ERROR_CODES`, `ApiErrorPayload`, `ErrorLocaleDictionary`.
+- `events.ts`: `20` `APP_EVENT_TYPES` powering server SSE broadcasts and frontend cache invalidation.
 - `schemas/`: Zod contracts (`auth`, `job`, `candidate`, `application`) plus domain helpers (`applications`, `candidates`, `jobs`, `interviews`, `sourcing`, `email-templates`, `webhooks`, `person-name`, `organizations`).
 
-### `apps/api` (NestJS `12.4.0` Backend)
+### `apps/api` (NestJS `^12.6.0` Backend)
 
-Compiled into a single ESM artifact (`dist/server.mjs`) via `esbuild`.
+Compiled into standalone ESM artifacts (`dist/server.mjs` and `dist/cleanup-orphan-minio.mjs`) via `esbuild`.
 
-- **Domain & Infrastructure Modules** wired in [apps/api/src/app.module.ts](../../apps/api/src/app.module.ts): `PrismaModule`, `RedisModule`, `MinioModule`, `AuthModule`, `EventsModule`, `OrganizationsModule`, `JobsModule`, `ApplicationsModule`, `CandidatesModule`, `InterviewsModule`, `NotificationsModule`, `ActivitiesModule`, `EmailModule`, `SourcingModule`, `WebhookSettingsModule`, `AiModule`, `MetricsModule`.
+- **Domain & Infrastructure Modules** wired in [apps/api/src/app.module.ts](../../apps/api/src/app.module.ts) (`18` modules): `PrismaModule`, `RedisModule`, `MinioModule`, `AuthModule`, `EventsModule`, `OrganizationsModule`, `JobsModule`, `ApplicationsModule`, `CandidatesModule`, `InterviewsModule`, `NotificationsModule`, `ActivitiesModule`, `EmailModule`, `SourcingModule`, `WebhookSettingsModule`, `AiModule`, `TrashModule`, `MetricsModule`.
 - **API Surface:** Full REST and SSE surface documented in [API Overview](../api/overview.md).
 - **Observability:** `GET /health` probes PostgreSQL, Valkey/Redis, and MinIO; `GET /metrics` exposes Prometheus gauges gated by constant-time `METRICS_TOKEN` verification (`404` in production if unset).
 
-### `apps/web` (Next.js `16.4.5` Portal)
+### `apps/web` (Next.js `16.4.6` Portal)
 
 - **App Router & `output: "standalone"`:** Configured in [apps/web/next.config.ts](../../apps/web/next.config.ts) with dynamic local network `allowedDevOrigins` (supporting `FRONTEND_PORT` and `GATEWAY_PORT`). Public HTTP routing is unified through Caddy App Gateway ([deploy/caddy/Caddyfile](../../deploy/caddy/Caddyfile)), while SSR uses `INTERNAL_API_URL`. Features shared dashboard shell (`src/app/(workspace)/layout.tsx`), React Server Components (RSC) for landing, auth layouts, and careers directories, and modular UI components under 500 LOC.
 - **Request Boundary (`src/proxy.ts`):** Uses Next.js 16 `proxy()` convention (with zero legacy `middleware.ts` files).

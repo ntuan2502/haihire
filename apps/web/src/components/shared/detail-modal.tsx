@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { cn } from "cn";
 import {
   Dialog,
@@ -38,6 +38,7 @@ export interface DetailModalProps {
   panelClassName?: string;
   bodyClassName?: string;
   footerClassName?: string;
+  onCloseAutoFocus?: (event: Event) => void;
   children: ReactNode;
 }
 
@@ -55,8 +56,11 @@ export function DetailModal({
   panelClassName,
   bodyClassName,
   footerClassName,
+  onCloseAutoFocus,
   children,
 }: DetailModalProps) {
+  const openerRef = useRef<HTMLElement | null>(null);
+
   return (
     <Dialog
       open={isOpen}
@@ -68,6 +72,36 @@ export function DetailModal({
     >
       <DialogContent
         showCloseButton={false}
+        onOpenAutoFocus={(event) => {
+          if (typeof document !== "undefined") {
+            const active = document.activeElement;
+            if (
+              active instanceof HTMLElement &&
+              active !== document.body &&
+              !(
+                event.currentTarget instanceof Node &&
+                event.currentTarget.contains(active)
+              )
+            ) {
+              openerRef.current = active;
+            }
+          }
+        }}
+        onCloseAutoFocus={(event) => {
+          if (onCloseAutoFocus) {
+            onCloseAutoFocus(event);
+            if (event.defaultPrevented) {
+              openerRef.current = null;
+              return;
+            }
+          }
+          const opener = openerRef.current;
+          openerRef.current = null;
+          if (opener && opener.isConnected) {
+            event.preventDefault();
+            opener.focus();
+          }
+        }}
         {...createOverlayDismissGuard({ disableClose })}
         {...(description ? {} : { "aria-describedby": undefined })}
         className={cn(

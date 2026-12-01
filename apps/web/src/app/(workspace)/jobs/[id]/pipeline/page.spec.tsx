@@ -263,13 +263,13 @@ describe("JobPipelinePage - handleDownloadDoc (Caller #4)", () => {
 
     render(<JobPipelinePage />);
 
-    const overviewTab = screen.getByRole("button", {
+    const overviewTab = screen.getByRole("tab", {
       name: "applications.tabs.overview",
     });
-    const aiEvalTab = screen.getByRole("button", {
+    const aiEvalTab = screen.getByRole("tab", {
       name: "applications.tabs.aiEvaluation",
     });
-    const appFormTab = screen.getByRole("button", {
+    const appFormTab = screen.getByRole("tab", {
       name: "applications.tabs.applicationForm",
     });
 
@@ -277,22 +277,22 @@ describe("JobPipelinePage - handleDownloadDoc (Caller #4)", () => {
     expect(aiEvalTab).toBeInTheDocument();
     expect(appFormTab).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /applications\.tabs\.interviews/i }),
+      screen.getByRole("tab", { name: /applications\.tabs\.interviews/i }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /applications\.tabs\.documents/i }),
+      screen.getByRole("tab", { name: /applications\.tabs\.documents/i }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "applications.tabs.notes" }),
+      screen.getByRole("tab", { name: "applications.tabs.notes" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "applications.tabs.timeline" }),
+      screen.getByRole("tab", { name: "applications.tabs.timeline" }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: /applications\.tabs\.inbox/i }),
+      screen.queryByRole("tab", { name: /applications\.tabs\.inbox/i }),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: /applications\.tabs\.responses/i }),
+      screen.queryByRole("tab", { name: /applications\.tabs\.responses/i }),
     ).not.toBeInTheDocument();
 
     // Verify clicking AI Evaluation tab switches cleanly and does NOT get reset to Overview

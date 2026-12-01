@@ -81,6 +81,16 @@ function EmailLogsPageContent() {
           </div>
 
           <CustomSelect
+            id="email-logs-status-filter"
+            aria-label={`${t("common.status")}: ${
+              logStatusFilter === "SENT"
+                ? t("email.statusSent")
+                : logStatusFilter === "SIMULATED"
+                  ? t("email.statusSimulated")
+                  : logStatusFilter === "FAILED"
+                    ? t("email.statusFailed")
+                    : t("email.allStatuses")
+            }`}
             value={logStatusFilter}
             onChange={(val) =>
               setParam("status", val === "ALL" ? null : val, true)
@@ -120,7 +130,7 @@ function EmailLogsPageContent() {
         }
       >
         <table className="w-full text-left text-xs min-w-[640px]">
-          <thead className="bg-muted/50 border-b border-border text-[11px] font-semibold text-muted-foreground">
+          <thead className="bg-muted/50 border-b border-border text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
             <tr>
               <th scope="col" className="px-4 py-3">
                 {t("email.thSentAt")}

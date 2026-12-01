@@ -1,5 +1,8 @@
 import { Injectable, Inject, Optional } from "@nestjs/common";
-import { PrismaService } from "../../prisma/prisma.service";
+import {
+  PrismaService,
+  runWithSystemRlsBypass,
+} from "../../prisma/prisma.service";
 import { ActivitiesService } from "../../activities/activities.service";
 import {
   AppNotFoundException,
@@ -63,7 +66,7 @@ export class CandidatesNotesService {
       throw new AppForbiddenException(
         APP_ERROR_CODES.CANDIDATE_ORG_MISMATCH,
         "Access denied: candidate belongs to another organization.",
-        { candidateId, organizationId: candidate.organizationId },
+        { candidateId },
       );
     }
 
@@ -176,15 +179,18 @@ export class CandidatesNotesService {
         id: noteId,
         candidateId,
         ...(user.organizationId ? { organizationId: user.organizationId } : {}),
+        candidate: { deletedAt: null },
       },
     });
 
     if (!note) {
       if (user.organizationId) {
-        const otherOrgNote = await this.prisma.candidateNote.findFirst({
-          where: { id: noteId },
-          select: { id: true, organizationId: true },
-        });
+        const otherOrgNote = await runWithSystemRlsBypass(this.prisma, (tx) =>
+          tx.candidateNote.findFirst({
+            where: { id: noteId },
+            select: { id: true, organizationId: true },
+          }),
+        );
         if (
           otherOrgNote &&
           otherOrgNote.organizationId !== user.organizationId
@@ -213,13 +219,40 @@ export class CandidatesNotesService {
       );
     }
 
-    const updatedNote = await this.prisma.candidateNote.update({
-      where: { id: noteId },
+    const noteOrgId = note.organizationId || user.organizationId;
+    const updatedRes = await this.prisma.candidateNote.updateMany({
+      where: {
+        id: noteId,
+        candidateId,
+        ...(noteOrgId ? { organizationId: noteOrgId } : {}),
+        candidate: { deletedAt: null },
+      },
       data: {
         content: dto.content.trim(),
         isEdited: true,
       },
     });
+    if (updatedRes.count !== 1) {
+      throw new AppNotFoundException(
+        APP_ERROR_CODES.RESOURCE_NOT_FOUND,
+        `Note with ID ${noteId} not found`,
+        { noteId, candidateId },
+      );
+    }
+    const updatedNote = await this.prisma.candidateNote.findFirst({
+      where: {
+        id: noteId,
+        candidateId,
+        ...(noteOrgId ? { organizationId: noteOrgId } : {}),
+      },
+    });
+    if (!updatedNote) {
+      throw new AppNotFoundException(
+        APP_ERROR_CODES.RESOURCE_NOT_FOUND,
+        `Note with ID ${noteId} not found`,
+        { noteId, candidateId },
+      );
+    }
 
     const orgId = note.organizationId || user.organizationId;
     if (orgId) {
@@ -248,15 +281,18 @@ export class CandidatesNotesService {
         id: noteId,
         candidateId,
         ...(user.organizationId ? { organizationId: user.organizationId } : {}),
+        candidate: { deletedAt: null },
       },
     });
 
     if (!note) {
       if (user.organizationId) {
-        const otherOrgNote = await this.prisma.candidateNote.findFirst({
-          where: { id: noteId },
-          select: { id: true, organizationId: true },
-        });
+        const otherOrgNote = await runWithSystemRlsBypass(this.prisma, (tx) =>
+          tx.candidateNote.findFirst({
+            where: { id: noteId },
+            select: { id: true, organizationId: true },
+          }),
+        );
         if (
           otherOrgNote &&
           otherOrgNote.organizationId !== user.organizationId
@@ -285,9 +321,22 @@ export class CandidatesNotesService {
       );
     }
 
-    await this.prisma.candidateNote.delete({
-      where: { id: noteId },
+    const noteOrgId = note.organizationId || user.organizationId;
+    const deletedRes = await this.prisma.candidateNote.deleteMany({
+      where: {
+        id: noteId,
+        candidateId,
+        ...(noteOrgId ? { organizationId: noteOrgId } : {}),
+        candidate: { deletedAt: null },
+      },
     });
+    if (deletedRes.count !== 1) {
+      throw new AppNotFoundException(
+        APP_ERROR_CODES.RESOURCE_NOT_FOUND,
+        `Note with ID ${noteId} not found`,
+        { noteId, candidateId },
+      );
+    }
 
     const orgId = note.organizationId || user.organizationId;
     if (orgId) {

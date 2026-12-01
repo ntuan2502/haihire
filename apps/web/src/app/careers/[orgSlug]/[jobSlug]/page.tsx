@@ -7,6 +7,7 @@ import {
   toDateOnlyString,
 } from "@haihire/shared";
 import { JobDetailsClient } from "@/components/careers/job-details-client";
+import { getApiBaseUrl } from "@/lib/api/client";
 import { JobClosed } from "./job-closed";
 import type { Job, Organization } from "@/types";
 
@@ -16,13 +17,7 @@ interface PageProps {
 
 export const dynamic = "force-dynamic";
 
-const getApiBase = () => {
-  return (
-    process.env.INTERNAL_API_URL ||
-    process.env.NEXT_PUBLIC_API_URL ||
-    "http://127.0.0.1:3001"
-  );
-};
+const getApiBase = () => getApiBaseUrl().replace(/\/+$/, "");
 
 async function fetchJob(orgSlug: string, jobSlug: string): Promise<Job | null> {
   try {

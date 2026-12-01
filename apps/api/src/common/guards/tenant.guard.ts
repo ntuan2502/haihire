@@ -2,7 +2,10 @@ import type { CanActivate, ExecutionContext } from "@nestjs/common";
 import { Inject, Injectable } from "@nestjs/common";
 import { APP_ERROR_CODES } from "@haihire/shared";
 import { AppForbiddenException } from "../app-exception";
-import { PrismaService } from "../../prisma/prisma.service";
+import {
+  PrismaService,
+  runWithSystemRlsBypass,
+} from "../../prisma/prisma.service";
 
 @Injectable()
 export class TenantGuard implements CanActivate {
@@ -47,14 +50,18 @@ export class TenantGuard implements CanActivate {
 
     // Check persistent membership across organizations
     try {
-      const userMemberships = await this.prisma.organizationMember.findMany({
-        where: { userId: req.user.id },
-        select: {
-          organizationId: true,
-          role: true,
-          organization: { select: { id: true, ownerId: true } },
-        },
-      });
+      const userMemberships = await runWithSystemRlsBypass(this.prisma, (tx) =>
+        tx.organizationMember.findMany({
+          where: { userId: req.user.id, organization: { deletedAt: null } },
+          select: {
+            organizationId: true,
+            role: true,
+            organization: {
+              select: { id: true, ownerId: true, deletedAt: true },
+            },
+          },
+        }),
+      );
 
       const matchedMembership = userMemberships.find(
         (m) => m.organizationId === requestedOrgId,
@@ -65,10 +72,11 @@ export class TenantGuard implements CanActivate {
             organization?: {
               id?: string;
               ownerId?: string | null;
+              deletedAt?: Date | string | null;
             } | null;
           }
         | undefined;
-      if (!matchedMembership) {
+      if (!matchedMembership || matchedMembership.organization?.deletedAt) {
         throw new AppForbiddenException(
           APP_ERROR_CODES.ORG_FORBIDDEN_ACTION,
           "Access denied: You do not have permission to access resources in this organization.",
@@ -84,26 +92,40 @@ export class TenantGuard implements CanActivate {
         typeof (this.prisma.organizationMember as { findFirst?: unknown })
           ?.findFirst === "function"
       ) {
-        const membershipDetail =
-          (await this.prisma.organizationMember.findFirst({
-            where: {
-              userId: req.user.id,
-              organizationId: requestedOrgId,
-            },
-            select: {
-              role: true,
-              organization: { select: { id: true, ownerId: true } },
-            },
-          })) as
-            | {
-                role?: string;
-                organization?: {
-                  id?: string;
-                  ownerId?: string | null;
-                } | null;
-              }
-            | null
-            | undefined;
+        const membershipDetail = (await runWithSystemRlsBypass(
+          this.prisma,
+          (tx) =>
+            tx.organizationMember.findFirst({
+              where: {
+                userId: req.user.id,
+                organizationId: requestedOrgId,
+                organization: { deletedAt: null },
+              },
+              select: {
+                role: true,
+                organization: {
+                  select: { id: true, ownerId: true, deletedAt: true },
+                },
+              },
+            }),
+        )) as
+          | {
+              role?: string;
+              organization?: {
+                id?: string;
+                ownerId?: string | null;
+                deletedAt?: Date | string | null;
+              } | null;
+            }
+          | null
+          | undefined;
+        if (membershipDetail?.organization?.deletedAt) {
+          throw new AppForbiddenException(
+            APP_ERROR_CODES.ORG_FORBIDDEN_ACTION,
+            "Access denied: You do not have permission to access resources in this organization.",
+            { organizationId: requestedOrgId },
+          );
+        }
         resolvedRole = membershipDetail?.role ?? resolvedRole;
         if (membershipDetail?.organization?.ownerId !== undefined) {
           resolvedOwnerId = membershipDetail.organization.ownerId;

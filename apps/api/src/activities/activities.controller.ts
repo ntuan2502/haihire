@@ -12,6 +12,10 @@ import {
 } from "@nestjs/common";
 import { AuthGuard } from "@nestjs/passport";
 import { DtoPipe } from "../common/dto-validation.pipe";
+import {
+  activitiesQuerySchema,
+  type ActivitiesQuerySchema,
+} from "../common/query-schemas";
 import { ActivitiesService } from "./activities.service";
 import { CreateActivityRecordDto } from "./dto/create-activity-record.dto";
 import { ActiveTenantGuard } from "../common/guards/active-tenant.guard";
@@ -32,16 +36,14 @@ export class ActivitiesController {
   findByCandidate(
     @Param("candidateId", new ParseUUIDPipe()) candidateId: string,
     @Request() req: { user?: { organizationId?: string | null } },
-    @Query("organizationId") organizationId?: string,
-    @Query("page") page?: string,
-    @Query("limit") limit?: string,
+    @Query(DtoPipe(activitiesQuerySchema)) query?: ActivitiesQuerySchema,
   ) {
     return this.activitiesService.findByCandidate(
       candidateId,
-      organizationId,
+      query?.organizationId,
       {
-        page: page ? parseInt(page, 10) : undefined,
-        limit: limit ? parseInt(limit, 10) : undefined,
+        page: query?.page,
+        limit: query?.limit,
       },
       req?.user?.organizationId,
     );
@@ -52,16 +54,14 @@ export class ActivitiesController {
   findByApplication(
     @Param("applicationId", new ParseUUIDPipe()) applicationId: string,
     @Request() req: { user?: { organizationId?: string | null } },
-    @Query("organizationId") organizationId?: string,
-    @Query("page") page?: string,
-    @Query("limit") limit?: string,
+    @Query(DtoPipe(activitiesQuerySchema)) query?: ActivitiesQuerySchema,
   ) {
     return this.activitiesService.findByApplication(
       applicationId,
-      organizationId,
+      query?.organizationId,
       {
-        page: page ? parseInt(page, 10) : undefined,
-        limit: limit ? parseInt(limit, 10) : undefined,
+        page: query?.page,
+        limit: query?.limit,
       },
       req?.user?.organizationId,
     );

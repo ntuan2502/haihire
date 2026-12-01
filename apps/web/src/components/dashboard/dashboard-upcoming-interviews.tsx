@@ -59,10 +59,13 @@ export function DashboardUpcomingInterviews({
       {/* Header */}
       <div className="flex items-center justify-between gap-2 shrink-0 pb-3 border-b border-border">
         <div className="flex items-center gap-2 min-w-0">
-          <Calendar className="h-4 w-4 text-muted-foreground shrink-0" />
-          <h3 className="text-sm font-bold text-foreground truncate">
+          <Calendar
+            className="h-4 w-4 text-muted-foreground shrink-0"
+            aria-hidden="true"
+          />
+          <h2 className="text-sm font-bold text-foreground truncate">
             {t("dashboard.upcomingInterviews")}
-          </h3>
+          </h2>
           {badgeCount > 0 && (
             <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/10 text-primary border border-primary/20 shrink-0">
               {badgeCount}
@@ -82,11 +85,11 @@ export function DashboardUpcomingInterviews({
       {upcomingInterviews.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center py-10 text-center space-y-2">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-muted text-muted-foreground mb-1">
-            <Calendar className="h-5 w-5" />
+            <Calendar className="h-5 w-5" aria-hidden="true" />
           </div>
-          <h4 className="text-xs font-bold text-foreground">
+          <h3 className="text-xs font-bold text-foreground">
             {t("dashboard.noUpcomingInterviews")}
-          </h4>
+          </h3>
           <p className="text-[11px] text-muted-foreground">
             {t("dashboard.next7Days")}
           </p>

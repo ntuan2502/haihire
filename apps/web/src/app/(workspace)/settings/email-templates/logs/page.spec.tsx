@@ -120,7 +120,10 @@ describe("EmailLogsPage", () => {
       limit: 50,
     });
 
-    const statusTrigger = screen.getByRole("button", { name: /Đã gửi/i });
+    const statusTrigger = screen.getByRole("button", {
+      name: /Trạng thái: Đã gửi/i,
+    });
+    expect(statusTrigger).toHaveTextContent(/Đã gửi/i);
     fireEvent.click(statusTrigger);
     fireEvent.click(screen.getByRole("option", { name: "Thất bại" }));
 

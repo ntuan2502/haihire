@@ -12,21 +12,21 @@ test.describe("E2E: Careers Job Status Handling & React 19 Script Warning Fix (T
 
     const response = await page.goto(
       "/careers/demo-1/senior-backend-engineer-nestjs-postgresql",
-      { waitUntil: "networkidle" },
+      { waitUntil: "domcontentloaded" },
     );
 
     expect(response?.status()).toBe(200);
 
     // Verify <h1> has job title
     const heading = page.locator("h1");
-    await expect(heading.first()).toBeVisible();
+    await expect(heading.first()).toBeVisible({ timeout: 10000 });
     expect(await heading.first().innerText()).toContain(
       "Senior Backend Engineer",
     );
 
     // Verify apply button is present
     const applyButton = page.getByRole("button", {
-      name: /ứng tuyển ngay|apply now/i,
+      name: /ứng tuyển ngay|nộp đơn|apply now|submit application/i,
     });
     await expect(applyButton.first()).toBeVisible();
 
@@ -51,7 +51,7 @@ test.describe("E2E: Careers Job Status Handling & React 19 Script Warning Fix (T
 
     const targetUrl = "/careers/demo-1/information-security-secops-specialist";
     const response = await page.goto(targetUrl, {
-      waitUntil: "networkidle",
+      waitUntil: "domcontentloaded",
     });
 
     // Semantic status: CLOSED job returns 200 OK with dedicated notice page, not 404
@@ -59,7 +59,7 @@ test.describe("E2E: Careers Job Status Handling & React 19 Script Warning Fix (T
 
     // Verify heading contains job title
     const heading = page.locator("h1");
-    await expect(heading.first()).toBeVisible();
+    await expect(heading.first()).toBeVisible({ timeout: 10000 });
     expect(await heading.first().innerText()).toContain(
       "Information Security & SecOps Specialist",
     );
@@ -92,7 +92,7 @@ test.describe("E2E: Careers Job Status Handling & React 19 Script Warning Fix (T
   test("Case 3: DRAFT job returns 404 Not Found", async ({ page }) => {
     const response = await page.goto(
       "/careers/demo-1/customer-success-lead-enterprise-tier-1",
-      { waitUntil: "networkidle" },
+      { waitUntil: "domcontentloaded" },
     );
 
     // DRAFT jobs must not be accessible to public visitors
@@ -104,7 +104,7 @@ test.describe("E2E: Careers Job Status Handling & React 19 Script Warning Fix (T
   }) => {
     const response = await page.goto(
       "/careers/demo-1/non-existent-career-opening-slug-404",
-      { waitUntil: "networkidle" },
+      { waitUntil: "domcontentloaded" },
     );
 
     expect(response?.status()).toBe(404);

@@ -1,5 +1,6 @@
 import "@testing-library/jest-dom";
-import { vi } from "vitest";
+import { cleanup } from "@testing-library/react";
+import { afterEach, vi } from "vitest";
 import { vi as viLocale } from "@/i18n/locales/vi";
 import { en as enLocale } from "@/i18n/locales/en";
 import { setLocaleDictionary } from "@/i18n/optional";
@@ -83,4 +84,9 @@ vi.mock("@/i18n", async (importOriginal) => {
       isReady: true,
     }),
   };
+});
+
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
 });

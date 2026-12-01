@@ -74,9 +74,13 @@ export function useUpdateAiPolicyMutation() {
     {
       mutationFn: (data: UpdateAiPolicyInput) =>
         aiSettingsApi.updatePolicy(data),
-      onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: ["ai-settings"] });
-      },
+      onSuccess: () =>
+        Promise.all([
+          queryClient.invalidateQueries({ queryKey: ["ai-settings"] }),
+          queryClient.invalidateQueries({
+            queryKey: ["organization", "audit-logs"],
+          }),
+        ]),
     },
     queryClient,
   );
@@ -89,9 +93,13 @@ export function useCreateAiConnectionMutation() {
     {
       mutationFn: (data: CreateAiConnectionInput) =>
         aiSettingsApi.createConnection(data),
-      onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: ["ai-settings"] });
-      },
+      onSuccess: () =>
+        Promise.all([
+          queryClient.invalidateQueries({ queryKey: ["ai-settings"] }),
+          queryClient.invalidateQueries({
+            queryKey: ["organization", "audit-logs"],
+          }),
+        ]),
     },
     queryClient,
   );
@@ -109,9 +117,13 @@ export function useUpdateAiConnectionMutation() {
         id: string;
         data: UpdateAiConnectionInput;
       }) => aiSettingsApi.updateConnection(id, data),
-      onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: ["ai-settings"] });
-      },
+      onSuccess: () =>
+        Promise.all([
+          queryClient.invalidateQueries({ queryKey: ["ai-settings"] }),
+          queryClient.invalidateQueries({
+            queryKey: ["organization", "audit-logs"],
+          }),
+        ]),
     },
     queryClient,
   );
@@ -123,9 +135,13 @@ export function useDeleteAiConnectionMutation() {
   return useMutation(
     {
       mutationFn: (id: string) => aiSettingsApi.deleteConnection(id),
-      onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: ["ai-settings"] });
-      },
+      onSuccess: () =>
+        Promise.all([
+          queryClient.invalidateQueries({ queryKey: ["ai-settings"] }),
+          queryClient.invalidateQueries({
+            queryKey: ["organization", "audit-logs"],
+          }),
+        ]),
     },
     queryClient,
   );
@@ -138,9 +154,13 @@ export function useTestAiConnectionMutation() {
     {
       mutationFn: (data: TestAiConnectionInput) =>
         aiSettingsApi.testConnection(data),
-      onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: ["ai-settings"] });
-      },
+      onSuccess: () =>
+        Promise.all([
+          queryClient.invalidateQueries({ queryKey: ["ai-settings"] }),
+          queryClient.invalidateQueries({
+            queryKey: ["organization", "audit-logs"],
+          }),
+        ]),
     },
     queryClient,
   );
@@ -153,9 +173,13 @@ export function useUpdateAiRoutesMutation() {
     {
       mutationFn: (data: UpdateAiFeatureRoutesInput) =>
         aiSettingsApi.updateRoutes(data),
-      onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: ["ai-settings"] });
-      },
+      onSuccess: () =>
+        Promise.all([
+          queryClient.invalidateQueries({ queryKey: ["ai-settings"] }),
+          queryClient.invalidateQueries({
+            queryKey: ["organization", "audit-logs"],
+          }),
+        ]),
     },
     queryClient,
   );
@@ -168,9 +192,8 @@ export function useTestAiRouteMutation() {
     {
       mutationFn: (feature: AiRouteTestTarget) =>
         aiSettingsApi.testRoute(feature),
-      onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: ["ai-settings"] });
-      },
+      onSuccess: () =>
+        queryClient.invalidateQueries({ queryKey: ["ai-settings"] }),
     },
     queryClient,
   );

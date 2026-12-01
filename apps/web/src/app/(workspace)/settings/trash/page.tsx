@@ -10,7 +10,13 @@ import {
 import { SettingsButton } from "@/components/settings/settings-button";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { useLocalization } from "@/components/providers/localization-provider";
-import { LoadingSpinner, PageHeader, StatusState } from "@/components/shared";
+import {
+  DEFAULT_PAGE_SIZE,
+  LoadingSpinner,
+  PageHeader,
+  Pagination,
+  StatusState,
+} from "@/components/shared";
 import { Badge } from "@/components/ui/badge";
 import {
   useRestoreTrashItemMutation,
@@ -44,11 +50,20 @@ export default function TrashSettingsPage() {
   const [selectedType, setSelectedType] = useState<"all" | TrashEntityType>(
     "all",
   );
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [restoringKey, setRestoringKey] = useState<string | null>(null);
 
-  const { data, isLoading, isError, isPlaceholderData } =
-    useTrashItems(selectedType);
+  const { data, isLoading, isError, isPlaceholderData } = useTrashItems(
+    selectedType,
+    { page, limit: pageSize },
+  );
   const restoreMutation = useRestoreTrashItemMutation();
+
+  const handleTypeChange = (nextType: "all" | TrashEntityType) => {
+    setSelectedType(nextType);
+    setPage(1);
+  };
 
   const handleRestore = async (item: TrashItem) => {
     const key = `${item.entityType}:${item.id}`;
@@ -58,6 +73,9 @@ export default function TrashSettingsPage() {
         entityType: item.entityType,
         id: item.id,
       });
+      if ((data?.items?.length ?? 0) === 1 && page > 1) {
+        setPage((prev) => Math.max(1, prev - 1));
+      }
       toast.success(t("settings.trash.restoreSuccess", { title: item.title }));
     } catch (err: unknown) {
       toast.error(getApiErrorMessage(err, t, "settings.trash.restoreError"));
@@ -67,11 +85,7 @@ export default function TrashSettingsPage() {
   };
 
   if (isLoading && !data) {
-    return (
-      <div className="flex flex-1 items-center justify-center py-16">
-        <LoadingSpinner />
-      </div>
-    );
+    return <LoadingSpinner />;
   }
 
   const allowedTypes = data?.allowedTypes ?? [];
@@ -123,7 +137,7 @@ export default function TrashSettingsPage() {
           <button
             type="button"
             aria-pressed={selectedType === "all"}
-            onClick={() => setSelectedType("all")}
+            onClick={() => handleTypeChange("all")}
             className={cn(
               "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer",
               selectedType === "all"
@@ -143,7 +157,7 @@ export default function TrashSettingsPage() {
                 key={type}
                 type="button"
                 aria-pressed={active}
-                onClick={() => setSelectedType(type)}
+                onClick={() => handleTypeChange(type)}
                 className={cn(
                   "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer",
                   active
@@ -160,9 +174,7 @@ export default function TrashSettingsPage() {
       )}
 
       {isPlaceholderData ? (
-        <div className="flex items-center justify-center py-12">
-          <LoadingSpinner />
-        </div>
+        <LoadingSpinner />
       ) : isError ? (
         <SettingsCard className="flex items-center gap-2.5 text-sm text-destructive">
           <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -181,96 +193,128 @@ export default function TrashSettingsPage() {
           </p>
         </SettingsCard>
       ) : (
-        <SettingsCard className="divide-y divide-border p-0 sm:p-0">
-          {items.map((item) => {
-            const itemKey = `${item.entityType}:${item.id}`;
-            const isRestoring = restoringKey === itemKey;
-            const isBlocked = Boolean(item.blockedByParent);
-            const blockedMessage = item.blockedByParent
-              ? t("settings.trash.blockedByParent", {
-                  parentType: t(PARENT_TYPE_LABELS[item.blockedByParent.type]),
-                  parentLabel: item.blockedByParent.label,
-                })
-              : null;
+        <div className="space-y-4">
+          <SettingsCard className="divide-y divide-border p-0 sm:p-0">
+            {items.map((item) => {
+              const itemKey = `${item.entityType}:${item.id}`;
+              const isRestoring = restoringKey === itemKey;
+              const isBlocked = Boolean(item.blockedByParent);
+              const blockedMessage = item.blockedByParent
+                ? t("settings.trash.blockedByParent", {
+                    parentType: t(
+                      PARENT_TYPE_LABELS[item.blockedByParent.type],
+                    ),
+                    parentLabel: item.blockedByParent.label,
+                  })
+                : null;
 
-            return (
-              <div
-                key={itemKey}
-                data-testid={`trash-item-${item.id}`}
-                className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6"
-              >
-                <div className="min-w-0 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant="secondary" className="text-[11px]">
-                      {t(ENTITY_TYPE_LABELS[item.entityType])}
-                    </Badge>
-                    <Badge
-                      variant={
-                        item.daysRemaining <= 5 ? "destructive" : "outline"
-                      }
-                      className="text-[11px]"
-                    >
-                      {t("settings.trash.daysRemaining", {
-                        days: item.daysRemaining,
-                      })}
-                    </Badge>
-                  </div>
+              return (
+                <div
+                  key={itemKey}
+                  data-testid={`trash-item-${item.id}`}
+                  className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6"
+                >
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge variant="secondary" className="text-[11px]">
+                        {t(ENTITY_TYPE_LABELS[item.entityType])}
+                      </Badge>
+                      <Badge
+                        variant={
+                          item.daysRemaining <= 5 ? "destructive" : "outline"
+                        }
+                        className="text-[11px]"
+                      >
+                        {t("settings.trash.daysRemaining", {
+                          days: item.daysRemaining,
+                        })}
+                      </Badge>
+                    </div>
 
-                  <p className="truncate text-sm font-semibold text-foreground">
-                    {item.title}
-                  </p>
-
-                  {item.subtitle && (
-                    <p className="truncate text-xs text-muted-foreground">
-                      {item.subtitle}
+                    <p className="truncate text-sm font-semibold text-foreground">
+                      {item.title}
                     </p>
-                  )}
 
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
-                    <span>
-                      {t("settings.trash.deletedAt", {
-                        date: formatDateTime(item.deletedAt, localization),
-                      })}
-                    </span>
-                    {item.deletedByName && (
+                    {item.subtitle && (
+                      <p className="truncate text-xs text-muted-foreground">
+                        {item.subtitle}
+                      </p>
+                    )}
+
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
                       <span>
-                        {t("settings.trash.deletedBy", {
-                          name: item.deletedByName,
+                        {t("settings.trash.deletedAt", {
+                          date: formatDateTime(item.deletedAt, localization),
                         })}
                       </span>
+                      {item.deletedByName && (
+                        <span>
+                          {t("settings.trash.deletedBy", {
+                            name: item.deletedByName,
+                          })}
+                        </span>
+                      )}
+                    </div>
+
+                    {blockedMessage && (
+                      <div className="mt-1 inline-flex items-center gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
+                        <AlertCircle
+                          className="h-3.5 w-3.5 shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span>{blockedMessage}</span>
+                      </div>
                     )}
                   </div>
 
-                  {blockedMessage && (
-                    <div className="mt-1 inline-flex items-center gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
-                      <AlertCircle
-                        className="h-3.5 w-3.5 shrink-0"
-                        aria-hidden="true"
-                      />
-                      <span>{blockedMessage}</span>
-                    </div>
-                  )}
+                  <div className="shrink-0">
+                    <SettingsButton
+                      type="button"
+                      variant="outline"
+                      icon={RotateCcw}
+                      disabled={isBlocked || restoreMutation.isPending}
+                      pending={isRestoring}
+                      title={blockedMessage ?? undefined}
+                      onClick={() => void handleRestore(item)}
+                    >
+                      {isRestoring
+                        ? t("settings.trash.restoring")
+                        : t("settings.trash.restoreButton")}
+                    </SettingsButton>
+                  </div>
                 </div>
+              );
+            })}
+          </SettingsCard>
 
-                <div className="shrink-0">
-                  <SettingsButton
-                    type="button"
-                    variant="outline"
-                    icon={RotateCcw}
-                    disabled={isBlocked || restoreMutation.isPending}
-                    pending={isRestoring}
-                    title={blockedMessage ?? undefined}
-                    onClick={() => void handleRestore(item)}
-                  >
-                    {isRestoring
-                      ? t("settings.trash.restoring")
-                      : t("settings.trash.restoreButton")}
-                  </SettingsButton>
-                </div>
-              </div>
-            );
-          })}
-        </SettingsCard>
+          <Pagination
+            currentPage={data?.page ?? page}
+            totalPages={
+              data?.totalPages ??
+              Math.max(
+                1,
+                Math.ceil(
+                  (data?.total ??
+                    (selectedType === "all"
+                      ? totalCount
+                      : (counts?.[selectedType] ?? items.length))) / pageSize,
+                ),
+              )
+            }
+            totalItems={
+              data?.total ??
+              (selectedType === "all"
+                ? totalCount
+                : (counts?.[selectedType] ?? items.length))
+            }
+            pageSize={data?.limit ?? pageSize}
+            onPageChange={setPage}
+            onPageSizeChange={(nextSize) => {
+              setPageSize(nextSize);
+              setPage(1);
+            }}
+          />
+        </div>
       )}
     </div>
   );

@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { Building2, MapPin, ArrowRight } from "lucide-react";
 import { OrganizationLogo } from "@/components/shared/organization-logo";
-import { formatLocalizedSalary } from "@/lib/jobs";
-import { slugify } from "@/lib/utils";
+import { buildCareerJobPath, formatLocalizedSalary } from "@/lib/jobs";
 import type { Job } from "@/types";
 import { useI18n } from "@/i18n";
 
@@ -123,7 +122,7 @@ export function CareersDirectoryCompanies({
                   return (
                     <Link
                       key={job.id}
-                      href={`/careers/${company.slug}/${slugify(job.title)}`}
+                      href={buildCareerJobPath(company.slug, job)}
                       className="block p-2.5 rounded-lg bg-muted/50 hover:bg-accent/60 border border-border transition-colors"
                     >
                       <div className="flex items-center justify-between gap-2">

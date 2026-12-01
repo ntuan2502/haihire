@@ -312,7 +312,7 @@ function AuditLogPageContent() {
               }
             >
               <table className="w-full min-w-[740px] text-left text-xs border-collapse">
-                <thead className="bg-muted/50 border-b border-border text-[11px] font-semibold text-muted-foreground">
+                <thead className="bg-muted/50 border-b border-border text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   <tr>
                     <th scope="col" className="py-3 px-4">
                       {t("settings.auditLog.colTimestamp")}

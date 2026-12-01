@@ -112,48 +112,138 @@ export async function pushFailureMetric(): Promise<void> {
   }
 }
 
-export async function runCli(): Promise<void> {
-  const isDryRun = process.argv.includes("--dry-run");
-  const thresholdArg = process.argv.find((arg) =>
-    arg.startsWith("--threshold-days="),
+export function parseThresholdDays(argv: string[] = process.argv): number {
+  const thresholdArgs = argv.filter(
+    (arg) => arg === "--threshold-days" || arg.startsWith("--threshold-days="),
   );
-  const thresholdDays = thresholdArg
-    ? parseInt(thresholdArg.split("=")[1], 10)
-    : 30;
+  if (thresholdArgs.length === 0) {
+    return 30;
+  }
+  const thresholdArg = thresholdArgs[thresholdArgs.length - 1];
+  if (!thresholdArg.startsWith("--threshold-days=")) {
+    throw new Error(
+      `Invalid argument '${thresholdArg}'. Expected --threshold-days=<non-negative integer>.`,
+    );
+  }
+  const rawValue = thresholdArg.slice("--threshold-days=".length).trim();
+  if (!/^\d+$/.test(rawValue)) {
+    throw new Error(
+      `Invalid --threshold-days value '${rawValue}'. Must be a non-negative integer.`,
+    );
+  }
+  const parsed = Number.parseInt(rawValue, 10);
+  if (!Number.isSafeInteger(parsed) || parsed < 0) {
+    throw new Error(
+      `Invalid --threshold-days value '${rawValue}'. Must be a safe non-negative integer.`,
+    );
+  }
+  return parsed;
+}
 
-  console.log(
-    "==================================================================",
-  );
-  console.log(
-    "       HAIHIRE ENTERPRISE ATS: MINIO ORPHAN CLEANUP CRON          ",
-  );
-  console.log(
-    "==================================================================",
-  );
-  console.log(
-    `Execution Mode:       ${isDryRun ? "DRY-RUN (Safe Simulation - No Deletions)" : "LIVE DELETION"}`,
-  );
-  console.log(`Age Threshold:        ${thresholdDays} days`);
-  console.log(
-    `Target Bucket:        ${process.env.MINIO_BUCKET_NAME || "haihire-resumes"}`,
-  );
-  console.log(
-    "------------------------------------------------------------------",
-  );
+export function createConfiguredMinioClient(
+  envMap: Record<string, string | undefined> = process.env,
+): Minio.Client {
+  const accessKey = envMap.MINIO_ACCESS_KEY?.trim();
+  const secretKey = envMap.MINIO_SECRET_KEY?.trim();
+  if (!accessKey || !secretKey) {
+    throw new Error(
+      "MinIO credentials missing: MINIO_ACCESS_KEY and MINIO_SECRET_KEY environment variables are required.",
+    );
+  }
 
-  const minioClient = new Minio.Client({
-    endPoint: process.env.MINIO_ENDPOINT ?? "localhost",
-    port: parseInt(process.env.MINIO_PORT ?? "9000", 10),
-    useSSL: process.env.MINIO_USE_SSL === "true",
-    accessKey: process.env.MINIO_ACCESS_KEY ?? "haihire_minio_admin",
-    secretKey: process.env.MINIO_SECRET_KEY ?? "HaiHireMinioPass2026Secure",
+  const rawPort = (envMap.MINIO_PORT ?? "9000").trim();
+  if (!/^\d+$/.test(rawPort)) {
+    throw new Error(`Invalid MINIO_PORT '${rawPort}'. Must be an integer.`);
+  }
+  const port = Number.parseInt(rawPort, 10);
+  if (port < 1 || port > 65535) {
+    throw new Error(`Invalid MINIO_PORT ${port}. Must be between 1 and 65535.`);
+  }
+
+  return new Minio.Client({
+    endPoint: envMap.MINIO_ENDPOINT?.trim() || "localhost",
+    port,
+    useSSL: envMap.MINIO_USE_SSL === "true",
+    accessKey,
+    secretKey,
   });
+}
 
+export function parseCliArgs(argv: string[] = process.argv): {
+  dryRun: boolean;
+  thresholdDays: number;
+} {
+  let dryRun = false;
+  for (const arg of argv.slice(2)) {
+    if (arg === "--dry-run") {
+      dryRun = true;
+    } else if (arg.startsWith("--threshold-days=")) {
+      // Validated below by parseThresholdDays
+    } else {
+      throw new Error(
+        `Unknown CLI argument '${arg}'. Allowed options: --dry-run, --threshold-days=<non-negative integer>.`,
+      );
+    }
+  }
+  const thresholdDays = parseThresholdDays(argv);
+  if (!dryRun && thresholdDays === 0) {
+    throw new Error(
+      "Live cleanup requires --threshold-days of at least 1. Use --dry-run to inspect zero-day candidates.",
+    );
+  }
+  return {
+    dryRun,
+    thresholdDays,
+  };
+}
+
+export async function runCli(
+  argv: string[] = process.argv,
+  overrides?: {
+    env?: NodeJS.ProcessEnv;
+    minioClient?: Minio.Client;
+    dbClient?: unknown;
+  },
+): Promise<void> {
   try {
+    const { dryRun: isDryRun, thresholdDays } = parseCliArgs(argv);
+    if (!isDryRun && thresholdDays === 0) {
+      throw new Error(
+        "Live cleanup requires --threshold-days of at least 1. Use --dry-run to inspect zero-day candidates.",
+      );
+    }
+
+    const activeEnv = overrides?.env ?? process.env;
+    const bucketName = activeEnv.MINIO_BUCKET_NAME || "haihire-resumes";
+
+    console.log(
+      "==================================================================",
+    );
+    console.log(
+      "       HAIHIRE ENTERPRISE ATS: MINIO ORPHAN CLEANUP CRON          ",
+    );
+    console.log(
+      "==================================================================",
+    );
+    console.log(
+      `Execution Mode:       ${isDryRun ? "DRY-RUN (Safe Simulation - No Deletions)" : "LIVE DELETION"}`,
+    );
+    console.log(`Age Threshold:        ${thresholdDays} days`);
+    console.log(`Target Bucket:        ${bucketName}`);
+    console.log(
+      "------------------------------------------------------------------",
+    );
+
+    const minioClient =
+      overrides?.minioClient ?? createConfiguredMinioClient(activeEnv);
     const report = await cleanupOrphans({
       dryRun: isDryRun,
       thresholdDays,
+      bucketName,
       minioClient,
+      ...(overrides?.dbClient !== undefined
+        ? { dbClient: overrides.dbClient }
+        : {}),
     });
 
     console.log(`Total Objects Scanned:     ${report.scannedCount}`);
@@ -184,6 +274,24 @@ export async function runCli(): Promise<void> {
       }
     }
 
+    const failedDeletions = report.failedDeletions ?? [];
+    if (failedDeletions.length > 0) {
+      console.error(
+        `\nFiles that failed to delete (${failedDeletions.length}; completed deletions: ${report.deletedCount}):`,
+      );
+      failedDeletions
+        .slice(0, 20)
+        .forEach((f, i) => console.error(`  ${i + 1}. ${f.file}: ${f.reason}`));
+      if (failedDeletions.length > 20) {
+        console.error(
+          `  ... and ${failedDeletions.length - 20} more failures.`,
+        );
+      }
+      throw new Error(
+        `Partial deletion failure: ${failedDeletions.length} object(s) failed to delete while ${report.deletedCount} deletion(s) completed.`,
+      );
+    }
+
     await pushMetrics(report);
     console.log("\n[SUCCESS] MinIO orphan cleanup finished successfully.");
   } catch (err: unknown) {
@@ -194,10 +302,12 @@ export async function runCli(): Promise<void> {
   }
 }
 
-// Auto-run if executed as script
+// Auto-run if executed as script (supports tsx TypeScript and compiled ESM .mjs bundle)
+const entryPath = process.argv[1]?.replace(/\\/g, "/");
 if (
-  process.argv[1] &&
-  process.argv[1].replace(/\\/g, "/").endsWith("cleanup-orphan-minio.ts")
+  entryPath &&
+  (entryPath.endsWith("cleanup-orphan-minio.ts") ||
+    entryPath.endsWith("cleanup-orphan-minio.mjs"))
 ) {
   runCli();
 }

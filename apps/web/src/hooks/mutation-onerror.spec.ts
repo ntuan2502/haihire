@@ -166,7 +166,7 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
           channel: "LINKEDIN",
         } as never),
       ).rejects.toThrow();
-      expect(spy).toHaveBeenCalledTimes(2);
+      expect(spy).toHaveBeenCalledTimes(3);
       expect(spy).toHaveBeenLastCalledWith({ queryKey: ["sourcing"] });
     });
 
@@ -192,7 +192,7 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
       await expect(
         result.current.mutateAsync({ id: "link-1", data: { name: "Fail" } }),
       ).rejects.toThrow();
-      expect(spy).toHaveBeenCalledTimes(2);
+      expect(spy).toHaveBeenCalledTimes(3);
     });
 
     it("useDeleteTrackingLinkMutation invalidates on success and error", async () => {
@@ -207,12 +207,13 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
       });
       await result.current.mutateAsync("link-1");
       expect(spy).toHaveBeenCalledWith({ queryKey: ["sourcing"] });
+      expect(spy).toHaveBeenCalledWith({ queryKey: ["trash"] });
 
       vi.mocked(sourcingApi.deleteLink).mockRejectedValueOnce(
         new Error("Delete failed"),
       );
       await expect(result.current.mutateAsync("link-1")).rejects.toThrow();
-      expect(spy).toHaveBeenCalledTimes(2);
+      expect(spy).toHaveBeenCalledTimes(4);
     });
   });
 
@@ -231,6 +232,8 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
       });
       expect(spy).toHaveBeenCalledWith({ queryKey: ["jobs"] });
       expect(spy).toHaveBeenCalledWith({ queryKey: ["jobs", "job-100"] });
+      expect(spy).toHaveBeenCalledWith({ queryKey: ["applications"] });
+      expect(spy).toHaveBeenCalledWith({ queryKey: ["sourcing"] });
 
       vi.mocked(jobsApi.update).mockRejectedValueOnce(
         new Error("Job update failed"),
@@ -243,7 +246,7 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
       ).rejects.toThrow();
       expect(spy).toHaveBeenCalledWith({ queryKey: ["jobs"] });
       expect(spy).toHaveBeenCalledWith({ queryKey: ["jobs", "job-100"] });
-      expect(spy).toHaveBeenCalledTimes(4);
+      expect(spy).toHaveBeenCalledTimes(7);
     });
 
     it("useCreateJobMutation invalidates on success and error", async () => {
@@ -263,7 +266,7 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
       await expect(
         result.current.mutateAsync({ title: "New Job" } as never),
       ).rejects.toThrow();
-      expect(spy).toHaveBeenCalledTimes(2);
+      expect(spy).toHaveBeenCalledTimes(3);
     });
 
     it("useDeleteJobMutation invalidates jobs and applications on success and error", async () => {
@@ -277,6 +280,7 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
       await result.current.mutateAsync("job-100");
       expect(spy).toHaveBeenCalledWith({ queryKey: ["jobs"] });
       expect(spy).toHaveBeenCalledWith({ queryKey: ["applications"] });
+      expect(spy).toHaveBeenCalledWith({ queryKey: ["trash"] });
 
       vi.mocked(jobsApi.delete).mockRejectedValueOnce(
         new Error("Delete failed"),
@@ -286,7 +290,7 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
       expect(spy).toHaveBeenCalledWith({ queryKey: ["applications"] });
       expect(spy).toHaveBeenCalledWith({ queryKey: ["interviews"] });
       expect(spy).toHaveBeenCalledWith({ queryKey: ["sourcing"] });
-      expect(spy).toHaveBeenCalledTimes(6);
+      expect(spy).toHaveBeenCalledTimes(8);
     });
   });
 
@@ -321,7 +325,10 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
         wrapper,
       });
       await result.current.mutateAsync({ name: "HaiHire Corp" });
-      expect(spy).toHaveBeenCalledWith({ queryKey: queryKeys.myOrg() });
+      expect(spy).toHaveBeenCalledWith({ queryKey: ["organization", "my"] });
+      expect(spy).toHaveBeenCalledWith({
+        queryKey: ["organization", "audit-logs"],
+      });
 
       vi.mocked(organizationsApi.updateMyOrg).mockRejectedValueOnce(
         new Error("Update failed"),
@@ -329,7 +336,7 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
       await expect(
         result.current.mutateAsync({ name: "HaiHire Corp" }),
       ).rejects.toThrow();
-      expect(spy).toHaveBeenCalledTimes(2);
+      expect(spy).toHaveBeenCalledTimes(3);
     });
 
     it("useUploadOrgLogoMutation and useDeleteOrgLogoMutation invalidate myOrg on error", async () => {
@@ -346,13 +353,13 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
         { wrapper },
       );
       await uploadHook.current.mutateAsync(mockFile);
-      expect(spy).toHaveBeenCalledWith({ queryKey: queryKeys.myOrg() });
+      expect(spy).toHaveBeenCalledWith({ queryKey: ["organization", "my"] });
 
       vi.mocked(organizationsApi.uploadMyOrgLogo).mockRejectedValueOnce(
         new Error("Upload failed"),
       );
       await expect(uploadHook.current.mutateAsync(mockFile)).rejects.toThrow();
-      expect(spy).toHaveBeenCalledWith({ queryKey: queryKeys.myOrg() });
+      expect(spy).toHaveBeenCalledWith({ queryKey: ["organization", "my"] });
 
       const callsAfterUpload = spy.mock.calls.length;
       vi.mocked(organizationsApi.deleteMyOrgLogo).mockRejectedValueOnce(
@@ -364,11 +371,22 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
       );
       await expect(deleteHook.current.mutateAsync()).rejects.toThrow();
       expect(spy.mock.calls.length).toBe(callsAfterUpload + 1);
-      expect(spy).toHaveBeenLastCalledWith({ queryKey: queryKeys.myOrg() });
+      expect(spy).toHaveBeenLastCalledWith({
+        queryKey: ["organization", "my"],
+      });
     });
 
-    it("useDeleteMyOrgMutation invalidates myOrg on success and error", async () => {
+    it("useDeleteMyOrgMutation clears tenant caches on success and invalidates myOrg on error (H-11)", async () => {
       const { queryClient, wrapper } = createWrapper();
+      queryClient.setQueryData(["candidates", { orgId: "org-123" }], ["c1"]);
+      queryClient.setQueryData(
+        ["ai-settings", "status", { orgId: "org-123" }],
+        {
+          configured: true,
+        },
+      );
+      queryClient.setQueryData(queryKeys.myOrgs(), [{ id: "org-123" }]);
+
       const spy = vi.spyOn(queryClient, "invalidateQueries");
       vi.mocked(organizationsApi.deleteMyOrg).mockResolvedValueOnce({
         success: true,
@@ -378,7 +396,21 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
         wrapper,
       });
       await result.current.mutateAsync();
-      expect(spy).toHaveBeenCalledWith({ queryKey: queryKeys.myOrg() });
+      expect(
+        queryClient.getQueryData(["candidates", { orgId: "org-123" }]),
+      ).toBeUndefined();
+      expect(
+        queryClient.getQueryData([
+          "ai-settings",
+          "status",
+          { orgId: "org-123" },
+        ]),
+      ).toBeUndefined();
+      expect(queryClient.getQueryData(queryKeys.myOrgs())).toBeDefined();
+      expect(spy).toHaveBeenCalledWith({ queryKey: queryKeys.myOrgs() });
+      expect(spy).toHaveBeenCalledWith({
+        queryKey: ["organization", "deleted"],
+      });
       const callsAfterSuccess = spy.mock.calls.length;
 
       vi.mocked(organizationsApi.deleteMyOrg).mockRejectedValueOnce(
@@ -386,7 +418,9 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
       );
       await expect(result.current.mutateAsync()).rejects.toThrow();
       expect(spy.mock.calls.length).toBe(callsAfterSuccess + 1);
-      expect(spy).toHaveBeenLastCalledWith({ queryKey: queryKeys.myOrg() });
+      expect(spy).toHaveBeenLastCalledWith({
+        queryKey: ["organization", "my"],
+      });
     });
 
     it("useCreateInviteLinkMutation invalidates inviteLinks on success and error", async () => {
@@ -400,7 +434,9 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
         wrapper,
       });
       await result.current.mutateAsync({ role: "MEMBER" });
-      expect(spy).toHaveBeenCalledWith({ queryKey: queryKeys.inviteLinks() });
+      expect(spy).toHaveBeenCalledWith({
+        queryKey: ["organization", "invite-links"],
+      });
 
       vi.mocked(organizationsApi.createInviteLink).mockRejectedValueOnce(
         new Error("Create invite failed"),
@@ -408,7 +444,7 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
       await expect(
         result.current.mutateAsync({ role: "MEMBER" }),
       ).rejects.toThrow();
-      expect(spy).toHaveBeenCalledTimes(2);
+      expect(spy).toHaveBeenCalledTimes(3);
     });
 
     it("useRevokeInviteLinkMutation invalidates inviteLinks on success and error", async () => {
@@ -422,16 +458,18 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
         wrapper,
       });
       await result.current.mutateAsync("inv-1");
-      expect(spy).toHaveBeenCalledWith({ queryKey: queryKeys.inviteLinks() });
+      expect(spy).toHaveBeenCalledWith({
+        queryKey: ["organization", "invite-links"],
+      });
 
       vi.mocked(organizationsApi.revokeInviteLink).mockRejectedValueOnce(
         new Error("Revoke failed"),
       );
       await expect(result.current.mutateAsync("inv-1")).rejects.toThrow();
-      expect(spy).toHaveBeenCalledTimes(2);
+      expect(spy).toHaveBeenCalledTimes(3);
     });
 
-    it("useUpdateMemberRoleMutation invalidates orgMembers on success and error", async () => {
+    it("useUpdateMemberRoleMutation invalidates orgMembers and orgInterviewers on success and error", async () => {
       const { queryClient, wrapper } = createWrapper();
       const spy = vi.spyOn(queryClient, "invalidateQueries");
       vi.mocked(organizationsApi.updateMemberRole).mockResolvedValueOnce({
@@ -442,7 +480,12 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
         wrapper,
       });
       await result.current.mutateAsync({ memberId: "mem-1", role: "ADMIN" });
-      expect(spy).toHaveBeenCalledWith({ queryKey: queryKeys.orgMembers() });
+      expect(spy).toHaveBeenCalledWith({
+        queryKey: ["organization", "members"],
+      });
+      expect(spy).toHaveBeenCalledWith({
+        queryKey: ["organization", "interviewers"],
+      });
 
       vi.mocked(organizationsApi.updateMemberRole).mockRejectedValueOnce(
         new Error("Update role failed"),
@@ -450,10 +493,10 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
       await expect(
         result.current.mutateAsync({ memberId: "mem-1", role: "ADMIN" }),
       ).rejects.toThrow();
-      expect(spy).toHaveBeenCalledTimes(2);
+      expect(spy).toHaveBeenCalledTimes(5);
     });
 
-    it("useRemoveMemberMutation invalidates orgMembers on success and error", async () => {
+    it("useRemoveMemberMutation invalidates orgMembers and orgInterviewers on success and error", async () => {
       const { queryClient, wrapper } = createWrapper();
       const spy = vi.spyOn(queryClient, "invalidateQueries");
       vi.mocked(organizationsApi.removeMember).mockResolvedValueOnce({
@@ -464,13 +507,18 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
         wrapper,
       });
       await result.current.mutateAsync("mem-1");
-      expect(spy).toHaveBeenCalledWith({ queryKey: queryKeys.orgMembers() });
+      expect(spy).toHaveBeenCalledWith({
+        queryKey: ["organization", "members"],
+      });
+      expect(spy).toHaveBeenCalledWith({
+        queryKey: ["organization", "interviewers"],
+      });
 
       vi.mocked(organizationsApi.removeMember).mockRejectedValueOnce(
         new Error("Remove failed"),
       );
       await expect(result.current.mutateAsync("mem-1")).rejects.toThrow();
-      expect(spy).toHaveBeenCalledTimes(2);
+      expect(spy).toHaveBeenCalledTimes(5);
     });
   });
 
@@ -491,6 +539,7 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
       } as never);
       expect(spy).toHaveBeenCalledWith({ queryKey: ["interviews"] });
       expect(spy).toHaveBeenCalledWith({ queryKey: ["applications"] });
+      expect(spy).toHaveBeenCalledWith({ queryKey: ["candidates"] });
 
       vi.mocked(interviewsApi.create).mockRejectedValueOnce(
         new Error("Conflict 409"),
@@ -505,7 +554,7 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
       expect(spy).toHaveBeenCalledWith({ queryKey: ["applications"] });
       expect(spy).toHaveBeenCalledWith({ queryKey: ["activities"] });
       expect(spy).toHaveBeenCalledWith({ queryKey: ["notifications"] });
-      expect(spy).toHaveBeenCalledTimes(6);
+      expect(spy).toHaveBeenCalledTimes(8);
     });
 
     it("useUpdateInterviewMutation invalidates interviews, detail, and applications on success and error", async () => {
@@ -524,9 +573,10 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
       });
       expect(spy).toHaveBeenCalledWith({ queryKey: ["interviews"] });
       expect(spy).toHaveBeenCalledWith({
-        queryKey: queryKeys.interview("int-1"),
+        queryKey: ["interviews", "detail", "int-1"],
       });
       expect(spy).toHaveBeenCalledWith({ queryKey: ["applications"] });
+      expect(spy).toHaveBeenCalledWith({ queryKey: ["candidates"] });
 
       vi.mocked(interviewsApi.update).mockRejectedValueOnce(
         new Error("Update failed"),
@@ -539,12 +589,12 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
       ).rejects.toThrow();
       expect(spy).toHaveBeenCalledWith({ queryKey: ["interviews"] });
       expect(spy).toHaveBeenCalledWith({
-        queryKey: queryKeys.interview("int-1"),
+        queryKey: ["interviews", "detail", "int-1"],
       });
       expect(spy).toHaveBeenCalledWith({ queryKey: ["applications"] });
       expect(spy).toHaveBeenCalledWith({ queryKey: ["activities"] });
       expect(spy).toHaveBeenCalledWith({ queryKey: ["notifications"] });
-      expect(spy).toHaveBeenCalledTimes(8);
+      expect(spy).toHaveBeenCalledTimes(10);
     });
 
     it("useDeleteInterviewMutation invalidates interviews, applications, and candidates on success and error", async () => {
@@ -561,6 +611,7 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
       expect(spy).toHaveBeenCalledWith({ queryKey: ["interviews"] });
       expect(spy).toHaveBeenCalledWith({ queryKey: ["applications"] });
       expect(spy).toHaveBeenCalledWith({ queryKey: ["candidates"] });
+      expect(spy).toHaveBeenCalledWith({ queryKey: ["trash"] });
 
       vi.mocked(interviewsApi.delete).mockRejectedValueOnce(
         new Error("Delete failed"),
@@ -571,7 +622,7 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
       expect(spy).toHaveBeenCalledWith({ queryKey: ["candidates"] });
       expect(spy).toHaveBeenCalledWith({ queryKey: ["activities"] });
       expect(spy).toHaveBeenCalledWith({ queryKey: ["notifications"] });
-      expect(spy).toHaveBeenCalledTimes(8);
+      expect(spy).toHaveBeenCalledTimes(10);
     });
   });
 
@@ -604,7 +655,7 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
       ).rejects.toThrow();
       expect(spy).toHaveBeenCalledWith({ queryKey: ["email", "templates"] });
       expect(spy).toHaveBeenCalledWith({ queryKey: ["email", "flows"] });
-      expect(spy).toHaveBeenCalledTimes(4);
+      expect(spy).toHaveBeenCalledTimes(5);
     });
 
     it("useUpdateEmailSettingsMutation invalidates email settings on success and error", async () => {
@@ -626,7 +677,7 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
       await expect(
         result.current.mutateAsync({ senderName: "HaiHire HR" } as never),
       ).rejects.toThrow();
-      expect(spy).toHaveBeenCalledTimes(2);
+      expect(spy).toHaveBeenCalledTimes(3);
     });
 
     it("useSendEmailMutation conditionally invalidates candidate activities on success and error", async () => {
@@ -709,7 +760,7 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
       expect(spy).toHaveBeenCalledWith({ queryKey: ["jobs"] });
       expect(spy).toHaveBeenCalledWith({ queryKey: ["sourcing"] });
       expect(spy).toHaveBeenCalledWith({ queryKey: ["notifications"] });
-      expect(spy).toHaveBeenCalledTimes(5);
+      expect(spy).toHaveBeenCalledTimes(7);
     });
 
     it("useUpdateStageMutation invalidates applications on success and error", async () => {
@@ -725,6 +776,9 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
       });
       await result.current.mutateAsync({ id: "app-1", stage: "INTERVIEW" });
       expect(spy).toHaveBeenCalledWith({ queryKey: ["applications"] });
+      expect(spy).toHaveBeenCalledWith({
+        queryKey: ["applications", "detail", "app-1"],
+      });
 
       vi.mocked(applicationsApi.updateStage).mockRejectedValueOnce(
         new Error("Stage conflict 409"),
@@ -738,7 +792,7 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
       expect(spy).toHaveBeenCalledWith({ queryKey: ["activities"] });
       expect(spy).toHaveBeenCalledWith({ queryKey: ["interviews"] });
       expect(spy).toHaveBeenCalledWith({ queryKey: ["notifications"] });
-      expect(spy).toHaveBeenCalledTimes(7);
+      expect(spy).toHaveBeenCalledTimes(9);
     });
 
     it("useUpdateCandidateMutation invalidates applications on success and error", async () => {
@@ -756,6 +810,10 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
         data: { firstName: "Updated" },
       });
       expect(spy).toHaveBeenCalledWith({ queryKey: ["applications"] });
+      expect(spy).toHaveBeenCalledWith({
+        queryKey: ["applications", "detail", "app-1"],
+      });
+      expect(spy).toHaveBeenCalledWith({ queryKey: ["candidates"] });
 
       vi.mocked(applicationsApi.updateCandidate).mockRejectedValueOnce(
         new Error("Candidate update failed"),
@@ -766,7 +824,7 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
           data: { firstName: "Updated" },
         }),
       ).rejects.toThrow();
-      expect(spy).toHaveBeenCalledTimes(2);
+      expect(spy).toHaveBeenCalledTimes(4);
     });
 
     it("useUploadDocumentMutation invalidates applications and candidates on success and error", async () => {
@@ -784,6 +842,9 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
       });
       await result.current.mutateAsync({ id: "app-1", file: mockFile });
       expect(spy).toHaveBeenCalledWith({ queryKey: ["applications"] });
+      expect(spy).toHaveBeenCalledWith({
+        queryKey: ["applications", "detail", "app-1"],
+      });
       expect(spy).toHaveBeenCalledWith({ queryKey: ["candidates"] });
 
       vi.mocked(applicationsApi.uploadDocument).mockRejectedValueOnce(
@@ -794,7 +855,7 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
       ).rejects.toThrow();
       expect(spy).toHaveBeenCalledWith({ queryKey: ["applications"] });
       expect(spy).toHaveBeenCalledWith({ queryKey: ["candidates"] });
-      expect(spy).toHaveBeenCalledTimes(4);
+      expect(spy).toHaveBeenCalledTimes(6);
     });
 
     it("useDeleteApplicationMutation invalidates applications and candidates on success and error", async () => {
@@ -810,6 +871,7 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
       await result.current.mutateAsync("app-1");
       expect(spy).toHaveBeenCalledWith({ queryKey: ["applications"] });
       expect(spy).toHaveBeenCalledWith({ queryKey: ["candidates"] });
+      expect(spy).toHaveBeenCalledWith({ queryKey: ["trash"] });
 
       vi.mocked(applicationsApi.delete).mockRejectedValueOnce(
         new Error("Delete failed"),
@@ -821,7 +883,7 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
       expect(spy).toHaveBeenCalledWith({ queryKey: ["interviews"] });
       expect(spy).toHaveBeenCalledWith({ queryKey: ["sourcing"] });
       expect(spy).toHaveBeenCalledWith({ queryKey: ["notifications"] });
-      expect(spy).toHaveBeenCalledTimes(8);
+      expect(spy).toHaveBeenCalledTimes(10);
     });
 
     it("useDeleteDocumentMutation invalidates applications and candidates on success and error", async () => {
@@ -836,6 +898,9 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
       });
       await result.current.mutateAsync({ id: "app-1", documentId: "doc-1" });
       expect(spy).toHaveBeenCalledWith({ queryKey: ["applications"] });
+      expect(spy).toHaveBeenCalledWith({
+        queryKey: ["applications", "detail", "app-1"],
+      });
       expect(spy).toHaveBeenCalledWith({ queryKey: ["candidates"] });
 
       vi.mocked(applicationsApi.deleteDocument).mockRejectedValueOnce(
@@ -846,7 +911,7 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
       ).rejects.toThrow();
       expect(spy).toHaveBeenCalledWith({ queryKey: ["applications"] });
       expect(spy).toHaveBeenCalledWith({ queryKey: ["candidates"] });
-      expect(spy).toHaveBeenCalledTimes(4);
+      expect(spy).toHaveBeenCalledTimes(6);
     });
   });
 
@@ -870,7 +935,7 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
       await expect(
         result.current.mutateAsync(new FormData()),
       ).rejects.toThrow();
-      expect(spy).toHaveBeenCalledTimes(2);
+      expect(spy).toHaveBeenCalledTimes(3);
     });
 
     it("useUpdateCandidateDetailsMutation invalidates candidates, candidate detail, and applications on success and error", async () => {
@@ -889,9 +954,11 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
       });
       expect(spy).toHaveBeenCalledWith({ queryKey: ["candidates"] });
       expect(spy).toHaveBeenCalledWith({
-        queryKey: queryKeys.candidate("cand-1"),
+        queryKey: ["candidates", "cand-1"],
       });
       expect(spy).toHaveBeenCalledWith({ queryKey: ["applications"] });
+      expect(spy).toHaveBeenCalledWith({ queryKey: ["interviews"] });
+      expect(spy).toHaveBeenCalledWith({ queryKey: ["activities"] });
 
       vi.mocked(candidatesApi.update).mockRejectedValueOnce(
         new Error("Update failed"),
@@ -904,10 +971,10 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
       ).rejects.toThrow();
       expect(spy).toHaveBeenCalledWith({ queryKey: ["candidates"] });
       expect(spy).toHaveBeenCalledWith({
-        queryKey: queryKeys.candidate("cand-1"),
+        queryKey: ["candidates", "cand-1"],
       });
       expect(spy).toHaveBeenCalledWith({ queryKey: ["applications"] });
-      expect(spy).toHaveBeenCalledTimes(6);
+      expect(spy).toHaveBeenCalledTimes(9);
     });
 
     it("useDeleteCandidateMutation invalidates candidates, applications, and interviews on success and error", async () => {
@@ -924,6 +991,7 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
       expect(spy).toHaveBeenCalledWith({ queryKey: ["candidates"] });
       expect(spy).toHaveBeenCalledWith({ queryKey: ["applications"] });
       expect(spy).toHaveBeenCalledWith({ queryKey: ["interviews"] });
+      expect(spy).toHaveBeenCalledWith({ queryKey: ["trash"] });
 
       vi.mocked(candidatesApi.delete).mockRejectedValueOnce(
         new Error("Delete candidate failed"),
@@ -934,7 +1002,7 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
       expect(spy).toHaveBeenCalledWith({ queryKey: ["interviews"] });
       expect(spy).toHaveBeenCalledWith({ queryKey: ["sourcing"] });
       expect(spy).toHaveBeenCalledWith({ queryKey: ["activities"] });
-      expect(spy).toHaveBeenCalledTimes(8);
+      expect(spy).toHaveBeenCalledTimes(10);
     });
 
     it("useUploadCandidateDocumentMutation invalidates candidate detail and candidates on success and error", async () => {
@@ -953,7 +1021,7 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
       });
       await result.current.mutateAsync({ id: "cand-1", file: mockFile });
       expect(spy).toHaveBeenCalledWith({
-        queryKey: queryKeys.candidate("cand-1"),
+        queryKey: ["candidates", "cand-1"],
       });
       expect(spy).toHaveBeenCalledWith({ queryKey: ["candidates"] });
 
@@ -964,10 +1032,10 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
         result.current.mutateAsync({ id: "cand-1", file: mockFile }),
       ).rejects.toThrow();
       expect(spy).toHaveBeenCalledWith({
-        queryKey: queryKeys.candidate("cand-1"),
+        queryKey: ["candidates", "cand-1"],
       });
       expect(spy).toHaveBeenCalledWith({ queryKey: ["candidates"] });
-      expect(spy).toHaveBeenCalledTimes(4);
+      expect(spy).toHaveBeenCalledTimes(6);
     });
 
     it("useDeleteCandidateDocumentMutation invalidates candidate detail and candidates on success and error", async () => {
@@ -983,7 +1051,7 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
       );
       await result.current.mutateAsync({ id: "cand-1", documentId: "doc-1" });
       expect(spy).toHaveBeenCalledWith({
-        queryKey: queryKeys.candidate("cand-1"),
+        queryKey: ["candidates", "cand-1"],
       });
       expect(spy).toHaveBeenCalledWith({ queryKey: ["candidates"] });
 
@@ -994,10 +1062,10 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
         result.current.mutateAsync({ id: "cand-1", documentId: "doc-1" }),
       ).rejects.toThrow();
       expect(spy).toHaveBeenCalledWith({
-        queryKey: queryKeys.candidate("cand-1"),
+        queryKey: ["candidates", "cand-1"],
       });
       expect(spy).toHaveBeenCalledWith({ queryKey: ["candidates"] });
-      expect(spy).toHaveBeenCalledTimes(4);
+      expect(spy).toHaveBeenCalledTimes(6);
     });
   });
 
@@ -1039,19 +1107,53 @@ describe("Mutation Hooks onError Cache Invalidation Standardization", () => {
       ).toBeUndefined();
     });
 
-    it("produces org-scoped keys when orgId is provided while preserving base prefixes for invalidation", () => {
-      expect(queryKeys.myOrg()).toEqual(["organization", "my"]);
+    it("always includes explicit orgId/userId scoping object even when undefined (H-11)", () => {
+      expect(queryKeys.myOrg()).toEqual([
+        "organization",
+        "my",
+        { orgId: null },
+      ]);
       expect(queryKeys.myOrg("org-2")).toEqual([
         "organization",
         "my",
         { orgId: "org-2" },
       ]);
-      expect(queryKeys.myPermissions()).toEqual(["auth", "me", "permissions"]);
+      expect(queryKeys.myPermissions()).toEqual([
+        "auth",
+        "me",
+        "permissions",
+        { orgId: null },
+      ]);
       expect(queryKeys.myPermissions("org-2", "RECRUITER")).toEqual([
         "auth",
         "me",
         "permissions",
         { orgId: "org-2", role: "RECRUITER" },
+      ]);
+      expect(queryKeys.candidate("c-1")).toEqual([
+        "candidates",
+        "c-1",
+        { orgId: null },
+      ]);
+      expect(queryKeys.interview("i-1")).toEqual([
+        "interviews",
+        "detail",
+        "i-1",
+        { orgId: null },
+      ]);
+      expect(queryKeys.orgMembers()).toEqual([
+        "organization",
+        "members",
+        { orgId: null },
+      ]);
+      expect(queryKeys.deletedOrgs()).toEqual([
+        "organization",
+        "deleted",
+        { userId: null },
+      ]);
+      expect(queryKeys.notificationPreferences("org-2", "u-1")).toEqual([
+        "notification-preferences",
+        { orgId: "org-2", userId: "u-1" },
       ]);
     });
   });

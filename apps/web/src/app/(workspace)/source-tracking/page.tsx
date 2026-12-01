@@ -249,6 +249,8 @@ function SourceTrackingContent() {
 
           {/* Job Filter CustomSelect */}
           <CustomSelect
+            id="sourcing-job-filter"
+            aria-label={t("sourcing.allJobs")}
             value={selectedJobId || "ALL"}
             onChange={(val) => {
               setParams({ jobId: val === "ALL" ? null : val, page: 1 });
@@ -264,6 +266,8 @@ function SourceTrackingContent() {
 
           {/* Time Range Filter CustomSelect */}
           <CustomSelect
+            id="sourcing-time-range"
+            aria-label={t("sourcing.timeRangeLabel")}
             value={timeRange}
             onChange={(val) => {
               setParams({

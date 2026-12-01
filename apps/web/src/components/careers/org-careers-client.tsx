@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { CareersHeader } from "@/components/careers/careers-header";
 import { CareersFooter } from "@/components/careers/careers-footer";
 import { CustomSelect } from "@/components/shared/custom-select";
-import { slugify } from "@/lib/utils";
+import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import {
   Briefcase,
   Building2,
@@ -25,6 +25,7 @@ import {
 import { extractPlainTextFromHtml } from "@haihire/shared";
 import { useI18n } from "@/i18n";
 import {
+  buildCareerJobSlug,
   formatLocalizedSalary,
   getJobTypeLabel,
   getJobTypeOptions,
@@ -74,7 +75,6 @@ export function OrgCareersClient({
   const [search, setSearch] = useState("");
   const [selectedDept, setSelectedDept] = useState("all");
   const [selectedType, setSelectedType] = useState("all");
-  const [copiedLink, setCopiedLink] = useState(false);
 
   // Departments list
   const departments = useMemo(() => {
@@ -117,11 +117,13 @@ export function OrgCareersClient({
     });
   }, [initialJobs, search, selectedDept, selectedType]);
 
+  const { copied: copiedLink, copy: copyUrl } = useCopyToClipboard({
+    resetDelayMs: 2500,
+  });
+
   const handleCopyPortalLink = () => {
     if (typeof window !== "undefined") {
-      navigator.clipboard.writeText(window.location.href);
-      setCopiedLink(true);
-      setTimeout(() => setCopiedLink(false), 2500);
+      void copyUrl(window.location.href);
     }
   };
 
@@ -230,6 +232,8 @@ export function OrgCareersClient({
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full md:w-auto">
             {departments.length > 0 && (
               <CustomSelect
+                id="org-careers-dept-filter"
+                aria-label={t("careers.allDepartmentsOption")}
                 value={selectedDept}
                 onChange={(val) => setSelectedDept(val)}
                 options={[
@@ -245,6 +249,8 @@ export function OrgCareersClient({
             )}
 
             <CustomSelect
+              id="org-careers-type-filter"
+              aria-label={t("careers.allTypesOption")}
               value={selectedType}
               onChange={(val) => setSelectedType(val)}
               options={[
@@ -287,10 +293,7 @@ export function OrgCareersClient({
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {filteredJobs.map((job) => {
-              const baseSlug = slugify(job.title);
-              const jobSlug = baseSlug
-                ? `${baseSlug}-${job.id.slice(0, 8)}`
-                : job.id;
+              const jobSlug = buildCareerJobSlug(job);
               const linkParams = new URLSearchParams();
               for (const key of [
                 "ref",

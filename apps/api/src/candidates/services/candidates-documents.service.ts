@@ -287,7 +287,7 @@ export class CandidatesDocumentsService {
       throw new AppForbiddenException(
         APP_ERROR_CODES.CANDIDATE_ORG_MISMATCH,
         "Access denied: candidate belongs to another organization.",
-        { id, organizationId: candidate.organizationId },
+        { id },
       );
     }
 
@@ -407,11 +407,18 @@ export class CandidatesDocumentsService {
       typeof this.minioService?.extractObjectName === "function" &&
       typeof this.minioService?.deleteFile === "function"
     ) {
+      const effectiveOrgId = candidate.organizationId || tenantOrgId;
       for (const url of urlsToDeleteFromMinio) {
         const objectName = this.minioService.extractObjectName(url);
-        if (objectName) {
-          await this.minioService.deleteFile(objectName).catch(() => {});
+        if (!objectName) continue;
+        if (typeof this.minioService?.assertTenantAccess === "function") {
+          try {
+            this.minioService.assertTenantAccess(objectName, effectiveOrgId);
+          } catch {
+            continue;
+          }
         }
+        await this.minioService.deleteFile(objectName).catch(() => {});
       }
     }
 

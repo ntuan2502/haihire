@@ -24,10 +24,16 @@ export interface BackupResult {
   error?: string;
 }
 
-function loadEnvFileIfExists(filePath: string): void {
+/**
+ * Loads KEY=VALUE pairs from an env file into `targetEnv` when not already set.
+ */
+export function loadEnvFileIfExists(
+  filePath: string,
+  targetEnv: Record<string, string | undefined> = process.env,
+): void {
   if (!fs.existsSync(filePath)) return;
   const raw = fs.readFileSync(filePath, "utf-8");
-  for (const line of raw.split("\n")) {
+  for (const line of raw.split(/\r?\n/)) {
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith("#")) continue;
     const eqIdx = trimmed.indexOf("=");
@@ -37,35 +43,65 @@ function loadEnvFileIfExists(filePath: string): void {
       .slice(eqIdx + 1)
       .trim()
       .replace(/^["']|["']$/g, "");
-    if (key && process.env[key] === undefined) {
-      process.env[key] = val;
+    if (key && targetEnv[key] === undefined) {
+      targetEnv[key] = val;
     }
   }
 }
 
-function resolveConfig(): BackupConfig {
-  const prodEnvPath = path.resolve(process.cwd(), ".env.production");
-  loadEnvFileIfExists(prodEnvPath);
-  const isProd =
-    process.env.NODE_ENV === "production" || fs.existsSync(prodEnvPath);
+/**
+ * Resolves backup runtime settings, preferring `.env.production` in production
+ * and falling back to `.env` in non-production environments when absent.
+ */
+export function resolveConfig(
+  cwd: string = process.cwd(),
+  targetEnv: Record<string, string | undefined> = process.env,
+): BackupConfig {
+  const prodEnvPath = path.resolve(cwd, ".env.production");
+  const devEnvPath = path.resolve(cwd, ".env");
+
+  const hasProdEnv = fs.existsSync(prodEnvPath);
+  if (hasProdEnv) {
+    loadEnvFileIfExists(prodEnvPath, targetEnv);
+  } else if (targetEnv.NODE_ENV !== "production") {
+    loadEnvFileIfExists(devEnvPath, targetEnv);
+  }
+
+  const isProd = targetEnv.NODE_ENV === "production" || hasProdEnv;
+  const rawRetention = targetEnv.BACKUP_RETENTION_DAYS;
+  const trimmedRetention =
+    rawRetention !== undefined && rawRetention.trim() !== ""
+      ? rawRetention.trim()
+      : "7";
+  if (!/^\d+$/.test(trimmedRetention)) {
+    throw new Error(
+      `Invalid BACKUP_RETENTION_DAYS '${rawRetention}'. Expected a positive integer.`,
+    );
+  }
+  const retentionDays = Number.parseInt(trimmedRetention, 10);
+  if (!Number.isSafeInteger(retentionDays) || retentionDays < 1) {
+    throw new Error(
+      `Invalid BACKUP_RETENTION_DAYS '${rawRetention}'. Expected a positive integer >= 1.`,
+    );
+  }
 
   return {
-    backupDir: process.env.BACKUP_DIR || path.resolve(process.cwd(), "backups"),
-    retentionDays: parseInt(process.env.BACKUP_RETENTION_DAYS || "7", 10),
-    dbHost: process.env.POSTGRES_HOST || "localhost",
-    dbPort: process.env.POSTGRES_PORT || "5432",
+    backupDir: targetEnv.BACKUP_DIR || path.resolve(cwd, "backups"),
+    retentionDays,
+    dbHost: targetEnv.POSTGRES_HOST || "localhost",
+    dbPort: targetEnv.POSTGRES_PORT || "5432",
     dbUser:
-      process.env.POSTGRES_USER || (isProd ? "haihire_prod" : "haihire_user"),
+      targetEnv.POSTGRES_USER || (isProd ? "haihire_prod" : "haihire_user"),
     dbName:
-      process.env.POSTGRES_DB || (isProd ? "haihire_production" : "haihire_db"),
+      targetEnv.POSTGRES_DB || (isProd ? "haihire_production" : "haihire_db"),
     postgresContainer:
-      process.env.POSTGRES_CONTAINER ||
+      targetEnv.POSTGRES_CONTAINER ||
       (isProd ? "haihire-prod-postgres" : "haihire-postgres"),
     minioContainer:
-      process.env.MINIO_CONTAINER ||
+      targetEnv.MINIO_CONTAINER ||
       (isProd ? "haihire-prod-minio" : "haihire-minio"),
-    restoreDrill: process.env.BACKUP_RESTORE_DRILL !== "false",
-    pushgatewayUrl: process.env.PUSHGATEWAY_URL?.replace(/\/$/, ""),
+    restoreDrill: targetEnv.BACKUP_RESTORE_DRILL !== "false",
+    pushgatewayUrl: targetEnv.PUSHGATEWAY_URL?.replace(/\/$/, ""),
   };
 }
 

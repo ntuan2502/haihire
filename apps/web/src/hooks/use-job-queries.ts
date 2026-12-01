@@ -32,20 +32,19 @@ export function useJobs(
     organizationId !== undefined ? organizationId : user?.organizationId;
 
   return useQuery<PaginatedResult<Job>>({
-    queryKey: [
-      ...queryKeys.jobs(effectiveOrgId),
-      options?.page,
-      options?.limit,
-      options?.search,
-      options?.status,
-      options?.department,
-      options?.type,
-      options?.experienceLevel,
-      options?.workplace,
-      options?.sortBy,
-      options?.sortOrder,
-      options?.organizationSlug,
-    ],
+    queryKey: queryKeys.jobs(effectiveOrgId, {
+      page: options?.page,
+      limit: options?.limit,
+      search: options?.search,
+      status: options?.status,
+      department: options?.department,
+      type: options?.type,
+      experienceLevel: options?.experienceLevel,
+      workplace: options?.workplace,
+      sortBy: options?.sortBy,
+      sortOrder: options?.sortOrder,
+      organizationSlug: options?.organizationSlug,
+    }),
     queryFn: async () => {
       if (!effectiveOrgId && !options?.organizationSlug) {
         return {
@@ -78,6 +77,27 @@ export function useJobs(
   });
 }
 
+const JOB_PICKER_PAGE_LIMIT = 100;
+const MAX_JOB_PICKER_PAGES = 100;
+
+async function fetchAllJobPages(
+  fetchPage: (page: number, limit: number) => Promise<PaginatedResult<Job>>,
+): Promise<Job[]> {
+  const items: Job[] = [];
+  let page = 1;
+  while (page <= MAX_JOB_PICKER_PAGES) {
+    const res = await fetchPage(page, JOB_PICKER_PAGE_LIMIT);
+    const batch = res.data ?? [];
+    items.push(...batch);
+    const totalPages = res.totalPages ?? 1;
+    if (page >= totalPages || batch.length === 0) {
+      break;
+    }
+    page += 1;
+  }
+  return items;
+}
+
 export function useAllJobs(organizationId?: string | null) {
   const { user } = useAuth();
   const effectiveOrgId =
@@ -87,11 +107,13 @@ export function useAllJobs(organizationId?: string | null) {
     queryKey: queryKeys.allJobs(effectiveOrgId),
     queryFn: async () => {
       if (!effectiveOrgId) return [];
-      const res = await jobsApi.getAll({
-        organizationId: effectiveOrgId,
-        limit: 1000,
-      });
-      return res.data;
+      return fetchAllJobPages((page, limit) =>
+        jobsApi.getAll({
+          organizationId: effectiveOrgId,
+          page,
+          limit,
+        }),
+      );
     },
     enabled: Boolean(effectiveOrgId),
   });
@@ -106,12 +128,14 @@ export function useOpenJobs(organizationId?: string | null) {
     queryKey: queryKeys.openJobs(effectiveOrgId),
     queryFn: async () => {
       if (!effectiveOrgId) return [];
-      const res = await jobsApi.getAll({
-        organizationId: effectiveOrgId,
-        status: "PUBLISHED",
-        limit: 1000,
-      });
-      return res.data;
+      return fetchAllJobPages((page, limit) =>
+        jobsApi.getAll({
+          organizationId: effectiveOrgId,
+          status: "PUBLISHED",
+          page,
+          limit,
+        }),
+      );
     },
     enabled: Boolean(effectiveOrgId),
   });
@@ -121,25 +145,20 @@ export function useJob(id: string | null) {
   const { user } = useAuth();
   const orgId = user?.organizationId;
   return useQuery<Job>({
-    queryKey:
-      orgId !== undefined
-        ? (["jobs", id, { orgId }] as const)
-        : (["jobs", id] as const),
+    queryKey: queryKeys.job(id, orgId),
     queryFn: () => {
       if (!id) throw new Error("Job ID is required");
       return jobsApi.getById(id);
     },
-    enabled: Boolean(id),
+    enabled: Boolean(id && orgId),
   });
 }
 
 export function useAllPublicJobs(initialData?: Job[]) {
   return useQuery<Job[]>({
-    queryKey: ["jobs", "public-all-published"],
-    queryFn: async () => {
-      const res = await jobsApi.getPublic({ limit: 1000 });
-      return res.data;
-    },
+    queryKey: queryKeys.publicJobs(),
+    queryFn: () =>
+      fetchAllJobPages((page, limit) => jobsApi.getPublic({ page, limit })),
     ...(initialData !== undefined
       ? {
           initialData,
@@ -161,14 +180,21 @@ export function useUpdateJobMutation() {
       id: string;
       data: Parameters<typeof jobsApi.update>[1];
     }) => jobsApi.update(id, data),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["jobs"] });
-      queryClient.invalidateQueries({ queryKey: ["jobs", variables.id] });
-    },
-    onError: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["jobs"] });
-      queryClient.invalidateQueries({ queryKey: ["jobs", variables.id] });
-    },
+    onSuccess: (_, variables) =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["jobs"] }),
+        queryClient.invalidateQueries({ queryKey: ["jobs", variables.id] }),
+        queryClient.invalidateQueries({ queryKey: ["applications"] }),
+        queryClient.invalidateQueries({ queryKey: ["sourcing"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["organization", "audit-logs"],
+        }),
+      ]),
+    onError: (_, variables) =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["jobs"] }),
+        queryClient.invalidateQueries({ queryKey: ["jobs", variables.id] }),
+      ]),
   });
 }
 
@@ -178,13 +204,14 @@ export function useCreateJobMutation() {
   return useMutation({
     mutationFn: (data: Parameters<typeof jobsApi.create>[0]) =>
       jobsApi.create(data),
-    onSuccess: () => {
-      // Invalidate all jobs queries to instantly refresh
-      queryClient.invalidateQueries({ queryKey: ["jobs"] });
-    },
-    onError: () => {
-      queryClient.invalidateQueries({ queryKey: ["jobs"] });
-    },
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["jobs"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["organization", "audit-logs"],
+        }),
+      ]),
+    onError: () => queryClient.invalidateQueries({ queryKey: ["jobs"] }),
   });
 }
 
@@ -193,16 +220,22 @@ export function useDeleteJobMutation() {
 
   return useMutation({
     mutationFn: (id: string) => jobsApi.delete(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["jobs"] });
-      queryClient.invalidateQueries({ queryKey: ["applications"] });
-      queryClient.invalidateQueries({ queryKey: ["interviews"] });
-      queryClient.invalidateQueries({ queryKey: ["sourcing"] });
-    },
-    onError: () => {
-      queryClient.invalidateQueries({ queryKey: ["jobs"] });
-      queryClient.invalidateQueries({ queryKey: ["applications"] });
-    },
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["jobs"] }),
+        queryClient.invalidateQueries({ queryKey: ["applications"] }),
+        queryClient.invalidateQueries({ queryKey: ["interviews"] }),
+        queryClient.invalidateQueries({ queryKey: ["sourcing"] }),
+        queryClient.invalidateQueries({ queryKey: ["trash"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["organization", "audit-logs"],
+        }),
+      ]),
+    onError: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["jobs"] }),
+        queryClient.invalidateQueries({ queryKey: ["applications"] }),
+      ]),
   });
 }
 
@@ -214,7 +247,7 @@ export function useJobStages(jobId: string | null) {
       if (!jobId) return [];
       return jobsApi.getStages(jobId);
     },
-    enabled: Boolean(jobId),
+    enabled: Boolean(jobId && user?.organizationId),
   });
 }
 
@@ -230,16 +263,20 @@ export function useUpdateJobStagesMutation() {
       jobId: string;
       stages: UpsertPipelineStagesSchema["stages"];
     }) => jobsApi.updateStages(jobId, { stages }),
-    onSuccess: (_, variables) => {
+    onSuccess: (_, variables) =>
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.jobStages(variables.jobId, user?.organizationId),
+        }),
+        queryClient.invalidateQueries({ queryKey: ["jobs", variables.jobId] }),
+        queryClient.invalidateQueries({ queryKey: ["applications"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["organization", "audit-logs"],
+        }),
+      ]),
+    onError: (_, variables) =>
       queryClient.invalidateQueries({
         queryKey: queryKeys.jobStages(variables.jobId, user?.organizationId),
-      });
-      queryClient.invalidateQueries({ queryKey: ["jobs", variables.jobId] });
-    },
-    onError: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.jobStages(variables.jobId, user?.organizationId),
-      });
-    },
+      }),
   });
 }

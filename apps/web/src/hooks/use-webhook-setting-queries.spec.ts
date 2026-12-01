@@ -61,6 +61,7 @@ describe("use-webhook-setting-queries", () => {
       "webhook-settings",
       "detail",
       "s-1",
+      { orgId: null },
     ]);
   });
 

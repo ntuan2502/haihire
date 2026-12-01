@@ -16,7 +16,7 @@
 | `migrate`     | `haihire-prod-migrate`     | `ghcr.io/<owner>/haihire-api:<IMAGE_TAG>`                                  | `haihire-prod-network` (one-shot init)     | Exits `0` (`service_completed_successfully`)   |
 | `api`         | `haihire-prod-api`         | `ghcr.io/<owner>/haihire-api:<IMAGE_TAG>`                                  | `haihire-prod-network` (internal `3001`)   | HTTP `GET /health` (starts after `migrate`)    |
 | `web`         | `haihire-prod-web`         | `ghcr.io/<owner>/haihire-web:<IMAGE_TAG>`                                  | `haihire-prod-network` (internal `3000`)   | HTTP `GET /` (starts after healthy `api`)      |
-| `gateway`     | `haihire-prod-gateway`     | `caddy:2-alpine` (`deploy/caddy/Caddyfile`)                                | `127.0.0.1:${GATEWAY_PORT:-8080}:80`       | HTTP `GET /gateway-health` (Host Nginx target) |
+| `gateway`     | `haihire-prod-gateway`     | `caddy:2.11.9-alpine` (`deploy/caddy/Caddyfile`, `128MB` limit)            | `127.0.0.1:${GATEWAY_PORT:-8080}:80`       | HTTP `GET /gateway-health` (Host Nginx target) |
 | `pushgateway` | `haihire-prod-pushgateway` | `prom/pushgateway:v1.10.0`                                                 | `127.0.0.1:${PUSHGATEWAY_PORT:-9091}:9091` | HTTP `/-/healthy`                              |
 
 Persistent named volumes in [docker-compose.prod.yml](../../docker-compose.prod.yml): `haihire_prod_postgres_data`, `haihire_prod_redis_data`, `haihire_prod_minio_data`.
@@ -63,6 +63,8 @@ docker compose --env-file .env.production -f docker-compose.prod.yml run --rm mi
 ```
 
 To re-run migrations manually if needed:
+
+> **Drain Writers Before Table-Locking Migrations:** Stop the running `api` container (`docker compose --env-file .env.production -f docker-compose.prod.yml stop api`) before running `prisma migrate deploy` manually on live instances so migrations that acquire `SHARE ROW EXCLUSIVE` table locks (for example `20261129000000_wave2_unique_indexes_and_default_stages`) do not block in-flight requests, then bring `api` back up via Step 3 (`pnpm docker:prod:up`).
 
 ```bash
 docker compose --env-file .env.production -f docker-compose.prod.yml run --rm migrate pnpm exec prisma migrate deploy

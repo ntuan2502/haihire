@@ -1,8 +1,12 @@
+import { EventEmitter } from "node:events";
+import { request as httpsRequest } from "node:https";
 import { Readable } from "node:stream";
+import { gzipSync } from "node:zlib";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { EncryptionService } from "../common/encryption.service";
 import type { MinioService } from "../minio/minio.service";
 import type { PrismaService } from "../prisma/prisma.service";
+import { installMockAiHttp } from "../test/helpers/mock-ai-http";
 import {
   createMockPrismaService,
   createMockTable,
@@ -18,6 +22,8 @@ import { AiSettingsService } from "./ai-settings.service";
 const { mockExtractPdfTextFromBuffer } = vi.hoisted(() => ({
   mockExtractPdfTextFromBuffer: vi.fn(),
 }));
+
+vi.mock("node:https", () => ({ request: vi.fn() }));
 
 vi.mock("./pdf-text.util", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./pdf-text.util")>();
@@ -241,48 +247,46 @@ describe("AiScoringService", () => {
       rawLength: longCv.length,
     });
 
-    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
-      new Response(
-        JSON.stringify({
-          candidates: [
-            {
-              content: {
-                parts: [
-                  {
-                    text: JSON.stringify({
-                      criteria: [
-                        {
-                          key: "react_ts",
-                          score: 10,
-                          confidence: 95,
-                          evidence:
-                            "5 years building enterprise React and TypeScript platforms.",
-                          strengths: ["5 years TS", "Next.js App Router"],
-                          gaps: [],
-                        },
-                        {
-                          key: "product_thinking",
-                          score: 8,
-                          confidence: 80,
-                          evidence: "Led SaaS onboarding redesign.",
-                          strengths: ["Reduced onboarding friction"],
-                          gaps: ["No B2B analytics metrics listed"],
-                        },
-                      ],
-                      summary: "Excellent frontend match across all criteria.",
-                      suggestedQuestions: [
-                        "Walk through your Next.js caching strategy.",
-                      ],
-                    }),
-                  },
-                ],
-              },
+    installMockAiHttp(httpsRequest, () => ({
+      status: 200,
+      body: {
+        candidates: [
+          {
+            content: {
+              parts: [
+                {
+                  text: JSON.stringify({
+                    criteria: [
+                      {
+                        key: "react_ts",
+                        score: 10,
+                        confidence: 95,
+                        evidence:
+                          "5 years building enterprise React and TypeScript platforms.",
+                        strengths: ["5 years TS", "Next.js App Router"],
+                        gaps: [],
+                      },
+                      {
+                        key: "product_thinking",
+                        score: 8,
+                        confidence: 80,
+                        evidence: "Led SaaS onboarding redesign.",
+                        strengths: ["Reduced onboarding friction"],
+                        gaps: ["No B2B analytics metrics listed"],
+                      },
+                    ],
+                    summary: "Excellent frontend match across all criteria.",
+                    suggestedQuestions: [
+                      "Walk through your Next.js caching strategy.",
+                    ],
+                  }),
+                },
+              ],
             },
-          ],
-        }),
-        { status: 200, headers: { "Content-Type": "application/json" } },
-      ),
-    );
+          },
+        ],
+      },
+    }));
 
     const evaluation = await service.scoreApplicationNow("org-1", "app-1");
 
@@ -316,9 +320,12 @@ describe("AiScoringService", () => {
       rawLength: 12,
     });
 
-    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
-      new Response(
-        JSON.stringify({
+    let capturedRequestBody = "";
+    installMockAiHttp(httpsRequest, (_url, _opts, body) => {
+      capturedRequestBody = body;
+      return {
+        status: 200,
+        body: {
           candidates: [
             {
               content: {
@@ -351,16 +358,15 @@ describe("AiScoringService", () => {
               },
             },
           ],
-        }),
-        { status: 200, headers: { "Content-Type": "application/json" } },
-      ),
-    );
+        },
+      };
+    });
 
     const evaluation = await service.scoreApplicationNow("org-1", "app-1");
 
     expect(evaluation.status).toBe("COMPLETED");
     expect(evaluation.warningCode).toBeNull();
-    const requestBody = JSON.parse(fetchSpy.mock.calls[0]?.[1]?.body as string);
+    const requestBody = JSON.parse(capturedRequestBody);
     expect(requestBody.contents[0].parts[0].inlineData.mimeType).toBe(
       "application/pdf",
     );
@@ -383,6 +389,22 @@ describe("AiScoringService", () => {
     const batch = await service.enqueueJobPendingScores("org-1", "job-1", 20);
     expect(batch.enqueued).toBe(2);
     expect(mockQueue.add).toHaveBeenCalledTimes(2);
+
+    // Supports addBulk fast path when BullMQ Queue.addBulk is present (M-06)
+    evalTable.store.splice(0, evalTable.store.length);
+    const addBulk = vi.fn().mockResolvedValue([]);
+    (mockQueue as unknown as { addBulk?: ReturnType<typeof vi.fn> }).addBulk =
+      addBulk;
+    const bulkBatch = await service.enqueueJobPendingScores(
+      "org-1",
+      "job-1",
+      20,
+    );
+    expect(bulkBatch.enqueued).toBe(2);
+    expect(addBulk).toHaveBeenCalledTimes(1);
+    expect(addBulk.mock.calls[0]?.[0]).toHaveLength(2);
+    delete (mockQueue as unknown as { addBulk?: ReturnType<typeof vi.fn> })
+      .addBulk;
   });
 
   it("executes external AI HTTP fetch outside active withTenantRls DB transactions", async () => {
@@ -437,10 +459,11 @@ describe("AiScoringService", () => {
       rawLength: 420,
     });
 
-    vi.spyOn(globalThis, "fetch").mockImplementationOnce(async () => {
+    installMockAiHttp(httpsRequest, async () => {
       fetchDepthObserved = activeRlsTxDepth;
-      return new Response(
-        JSON.stringify({
+      return {
+        status: 200,
+        body: {
           candidates: [
             {
               content: {
@@ -473,9 +496,8 @@ describe("AiScoringService", () => {
               },
             },
           ],
-        }),
-        { status: 200, headers: { "Content-Type": "application/json" } },
-      );
+        },
+      };
     });
 
     const evaluation = await isolatedService.scoreApplicationNow(
@@ -495,26 +517,17 @@ describe("AiScoringService", () => {
       rawLength: 420,
     });
 
-    const highDemandBody = JSON.stringify({
+    const highDemandBody = {
       error: {
         message:
           "This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
       },
-    });
+    };
 
-    vi.spyOn(globalThis, "fetch")
-      .mockResolvedValueOnce(
-        new Response(highDemandBody, {
-          status: 503,
-          headers: { "Content-Type": "application/json" },
-        }),
-      )
-      .mockResolvedValueOnce(
-        new Response(highDemandBody, {
-          status: 503,
-          headers: { "Content-Type": "application/json" },
-        }),
-      );
+    installMockAiHttp(httpsRequest, () => ({
+      status: 503,
+      body: highDemandBody,
+    }));
 
     await expect(
       service.scoreApplicationNow("org-1", "app-1", {
@@ -541,5 +554,109 @@ describe("AiScoringService", () => {
     };
     expect(finalRow.status).toBe("FAILED");
     expect(finalRow.errorMessage).toMatch(/high demand/i);
+  });
+
+  it("resets PENDING evaluations to FAILED when addBulk or partial queue dispatch rejects, preserving retryability", async () => {
+    // 1. addBulk rejection resets all selected PENDING evaluations to FAILED
+    evalTable.store.splice(0, evalTable.store.length);
+    const addBulk = vi.fn().mockRejectedValue(new Error("Redis ECONNREFUSED"));
+    (mockQueue as unknown as { addBulk?: ReturnType<typeof vi.fn> }).addBulk =
+      addBulk;
+
+    await expect(
+      service.enqueueJobPendingScores("org-1", "job-1", 20),
+    ).rejects.toThrow("Redis ECONNREFUSED");
+
+    expect(evalTable.store).toHaveLength(2);
+    expect(
+      evalTable.store.every(
+        (r) => (r as { status: string }).status === "FAILED",
+      ),
+    ).toBe(true);
+    delete (mockQueue as unknown as { addBulk?: ReturnType<typeof vi.fn> })
+      .addBulk;
+
+    // Subsequent batch attempt can immediately retry the FAILED rows once addBulk recovers
+    mockQueue.add.mockClear();
+    mockQueue.add
+      .mockResolvedValueOnce({ id: "q-1" })
+      .mockRejectedValueOnce(new Error("Partial enqueue failure"));
+
+    await expect(
+      service.enqueueJobPendingScores("org-1", "job-1", 20),
+    ).rejects.toThrow("Partial enqueue failure");
+
+    const statuses = evalTable.store.map(
+      (r) => (r as { status: string }).status,
+    );
+    expect(statuses).toContain("PENDING");
+    expect(statuses).toContain("FAILED");
+  });
+
+  it("decodes gzip-encoded AI provider responses when upstream ignores Accept-Encoding: identity", async () => {
+    const gzipPayload = gzipSync(
+      Buffer.from(
+        JSON.stringify({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    text: JSON.stringify({
+                      criteria: [
+                        {
+                          key: "react_ts",
+                          score: 9,
+                          confidence: 90,
+                          evidence: "Strong TypeScript background.",
+                          strengths: ["TypeScript"],
+                          gaps: [],
+                        },
+                      ],
+                      summary: "Gzip decoded successfully.",
+                      suggestedQuestions: [],
+                    }),
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+        "utf8",
+      ),
+    );
+    mockExtractPdfTextFromBuffer.mockResolvedValue({
+      text: "Senior TypeScript engineer. ".repeat(15),
+      truncated: false,
+      rawLength: 420,
+    });
+
+    vi.mocked(httpsRequest).mockImplementation(((
+      _url: unknown,
+      _opts: unknown,
+      onResponse: unknown,
+    ) => {
+      const outbound = new EventEmitter();
+      const end = vi.fn(() => {
+        const res = new EventEmitter() as EventEmitter & {
+          statusCode: number;
+          headers: Record<string, string>;
+          destroy: ReturnType<typeof vi.fn>;
+        };
+        res.statusCode = 200;
+        res.headers = { "content-encoding": "gzip" };
+        res.destroy = vi.fn();
+        (onResponse as (r: unknown) => void)?.(res);
+        queueMicrotask(() => {
+          res.emit("data", gzipPayload);
+          res.emit("end");
+        });
+      });
+      return Object.assign(outbound, { end, destroy: vi.fn() }) as never;
+    }) as never);
+
+    const result = await service.scoreApplicationNow("org-1", "app-1");
+    expect(result.status).toBe("COMPLETED");
+    expect(result.overallScore).toBeGreaterThan(0);
   });
 });

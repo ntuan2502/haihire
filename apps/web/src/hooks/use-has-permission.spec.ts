@@ -216,5 +216,50 @@ describe("useHasPermission hook", () => {
       const { result } = renderHook(() => usePermissionState("job:create"));
       expect(result.current).toEqual({ allowed: false, isLoading: true });
     });
+
+    it("disables permission queries and sets isLoading=false when user has no organizationId", () => {
+      vi.spyOn(AuthContextModule, "useAuth").mockReturnValue({
+        user: {
+          id: "u-no-org",
+          email: "noorg@test.com",
+          name: "No Org",
+          role: Role.MEMBER,
+          organizationId: null,
+          createdAt: "2026-01-01T00:00:00.000Z",
+        },
+        token: "tok",
+        loading: false,
+        canEdit: false,
+        isAdmin: false,
+        isMember: true,
+        isOwner: false,
+        isAuthenticated: true,
+        initialPermissions: null,
+        login: vi.fn(),
+        register: vi.fn(),
+        logout: vi.fn(),
+        updateUserOrg: vi.fn(),
+        updateUser: vi.fn(),
+        setSession: vi.fn(),
+        refreshUser: vi.fn(),
+      } as ReturnType<typeof AuthContextModule.useAuth>);
+
+      const matrixSpy = vi
+        .spyOn(OrgQueriesModule, "useRolePermissionsMatrix")
+        .mockReturnValue({
+          data: undefined,
+        } as ReturnType<typeof OrgQueriesModule.useRolePermissionsMatrix>);
+      const myPermsSpy = vi
+        .spyOn(OrgQueriesModule, "useMyPermissions")
+        .mockReturnValue({
+          data: undefined,
+          isLoading: false,
+        } as ReturnType<typeof OrgQueriesModule.useMyPermissions>);
+
+      const { result } = renderHook(() => usePermissionState("job:create"));
+      expect(matrixSpy).toHaveBeenCalledWith({ enabled: false });
+      expect(myPermsSpy).toHaveBeenCalledWith({ enabled: false });
+      expect(result.current.isLoading).toBe(false);
+    });
   });
 });

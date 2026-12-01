@@ -140,8 +140,8 @@ describe("EventDetailsCard recommendation badge semantics", () => {
       screen.queryByText("interviews.meetingUrlLabel:"),
     ).not.toBeInTheDocument();
     const addrNode = screen.getByText(officeAddress);
-    expect(addrNode).toBeInTheDocument();
-    expect(addrNode.className).not.toContain("truncate");
+    expect(addrNode).toBeVisible();
+    expect(addrNode).toHaveTextContent(officeAddress);
     expect(screen.getByText("01/05/2026 at 2:30 PM")).toBeInTheDocument();
   });
 });

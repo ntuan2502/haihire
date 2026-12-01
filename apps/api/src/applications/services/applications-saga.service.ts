@@ -26,6 +26,7 @@ import {
 import type { Prisma } from "@prisma/client";
 import { PermissionResolverService } from "../../auth/permission-resolver.service";
 import { resolveOrgNameDisplayOrder } from "../../common/candidate-name.util";
+import { assertValidTenantResumeKey } from "../../common/document-ref";
 import { parseDomain } from "../../sourcing/services";
 import {
   AppBadRequestException,
@@ -34,7 +35,11 @@ import {
   AppNotFoundException,
 } from "../../common/app-exception";
 import { MinioService } from "../../minio/minio.service";
-import { PrismaService, runInTransaction } from "../../prisma/prisma.service";
+import {
+  PrismaService,
+  runInTransaction,
+  runWithSystemRlsBypass,
+} from "../../prisma/prisma.service";
 import { ActivitiesService } from "../../activities/activities.service";
 import { EmailService } from "../../email/email.service";
 import { buildDynamicEmailContext } from "../../email/variable-registry";
@@ -184,17 +189,6 @@ export class ApplicationsSagaService {
     } | null,
     screeningFiles?: Map<string, Express.Multer.File>,
   ) {
-    if (
-      !this.permissionResolver &&
-      currentUser?.role === "MEMBER" &&
-      !currentUser?.isOwner
-    ) {
-      throw new AppForbiddenException(
-        APP_ERROR_CODES.FORBIDDEN_READ_ONLY,
-        "Members have read-only access. Only Admins can perform this action.",
-      );
-    }
-
     if (!dto.jobId) {
       throw new AppBadRequestException(
         APP_ERROR_CODES.JOB_ID_REQUIRED,
@@ -202,72 +196,131 @@ export class ApplicationsSagaService {
       );
     }
 
-    const isAnonymousPublicApply =
-      !currentUser &&
-      (dto instanceof PublicApplyDto ||
-        (!("candidateId" in dto) &&
-          !("sourceChannel" in dto) &&
-          "email" in dto));
-
-    const rawResumeUrl =
-      !isAnonymousPublicApply && "resumeUrl" in dto ? dto.resumeUrl : undefined;
-    const rawResumeFileName =
-      !isAnonymousPublicApply && "resumeFileName" in dto
-        ? dto.resumeFileName
-        : undefined;
     const rawUtmSource = "utmSource" in dto ? dto.utmSource : undefined;
     const rawUtmMedium = "utmMedium" in dto ? dto.utmMedium : undefined;
     const rawUtmCampaign = "utmCampaign" in dto ? dto.utmCampaign : undefined;
     const rawUtmTerm = "utmTerm" in dto ? dto.utmTerm : undefined;
     const rawUtmContent = "utmContent" in dto ? dto.utmContent : undefined;
 
-    const job = await this.prisma.job.findFirst({
-      where: { id: dto.jobId, deletedAt: null },
-      select: {
-        createdById: true,
-        id: true,
-        title: true,
-        status: true,
-        applicationDeadline: true,
-        applicationFormConfig: true,
-        organizationId: true,
-        department: true,
-        location: true,
-      },
-    });
+    const { job, orgRow, verifiedMembership, isVerifiedOwner } =
+      await runWithSystemRlsBypass(this.prisma, async (tx) => {
+        const fetchedJob = await tx.job.findFirst({
+          where: { id: dto.jobId, deletedAt: null },
+          select: {
+            createdById: true,
+            id: true,
+            title: true,
+            status: true,
+            applicationDeadline: true,
+            applicationFormConfig: true,
+            organizationId: true,
+            department: true,
+            location: true,
+          },
+        });
+        if (!fetchedJob) {
+          return {
+            job: null,
+            orgRow: null,
+            verifiedMembership: null,
+            isVerifiedOwner: false,
+          };
+        }
+        const fetchedOrg = fetchedJob.organizationId
+          ? await tx.organization.findFirst({
+              where: { id: fetchedJob.organizationId },
+              select: { id: true, ownerId: true, deletedAt: true },
+            })
+          : null;
 
-    if (!job) {
+        let ownerMatch = false;
+        let membership: { id: string; role: string } | null = null;
+        if (
+          currentUser?.id &&
+          currentUser.organizationId &&
+          fetchedJob.organizationId &&
+          currentUser.organizationId === fetchedJob.organizationId &&
+          fetchedOrg &&
+          !fetchedOrg.deletedAt
+        ) {
+          ownerMatch = Boolean(fetchedOrg.ownerId === currentUser.id);
+          if (
+            !ownerMatch &&
+            typeof tx.organizationMember?.findFirst === "function"
+          ) {
+            membership = (await tx.organizationMember.findFirst({
+              where: {
+                organizationId: fetchedJob.organizationId,
+                userId: currentUser.id,
+                organization: { deletedAt: null },
+              },
+              select: { id: true, role: true },
+            })) as { id: string; role: string } | null;
+          }
+        }
+        return {
+          job: fetchedJob,
+          orgRow: fetchedOrg,
+          verifiedMembership: membership,
+          isVerifiedOwner: ownerMatch,
+        };
+      });
+
+    if (!job || orgRow?.deletedAt) {
       throw new AppNotFoundException(
         APP_ERROR_CODES.JOB_NOT_FOUND,
         `Job with ID ${dto.jobId} not found`,
       );
     }
 
-    if (currentUser) {
-      if (
-        currentUser.organizationId &&
-        job.organizationId &&
-        currentUser.organizationId !== job.organizationId
-      ) {
-        throw new AppForbiddenException(
-          APP_ERROR_CODES.ORG_FORBIDDEN_ACTION,
-          "Cannot create application for another organization's job.",
+    const isRecruiterMode = Boolean(
+      currentUser &&
+      job.organizationId &&
+      currentUser.organizationId === job.organizationId &&
+      (isVerifiedOwner || verifiedMembership),
+    );
+
+    const isAnonymousDtoPayload =
+      !currentUser &&
+      dto instanceof PublicApplyDto &&
+      !("candidateId" in dto && !dto.candidateEmail && !("email" in dto));
+
+    const hasAdminFields = Boolean(
+      dto.candidateId ||
+      ("resumeUrl" in dto && dto.resumeUrl) ||
+      ("resumeFileName" in dto && dto.resumeFileName),
+    );
+    if (!isRecruiterMode && hasAdminFields && !isAnonymousDtoPayload) {
+      if (currentUser && !currentUser.organizationId) {
+        throw new AppBadRequestException(
+          APP_ERROR_CODES.VALIDATION_ERROR,
+          "Administrative fields (candidateId, resumeUrl, resumeFileName) are not permitted for public or unattached applications.",
         );
       }
+      throw new AppForbiddenException(
+        APP_ERROR_CODES.ORG_FORBIDDEN_ACTION,
+        "Cannot use administrative application fields without active membership in the target organization.",
+      );
+    }
 
-      if (
-        currentUser.role &&
-        !currentUser.isOwner &&
-        currentUser.role !== Role.ADMIN
-      ) {
+    if (isRecruiterMode) {
+      const effectiveRole = (
+        isVerifiedOwner
+          ? Role.ADMIN
+          : verifiedMembership?.role || currentUser?.role
+      ) as Role | undefined;
+      if (!isVerifiedOwner && effectiveRole !== Role.ADMIN) {
         const canCreate =
           this.permissionResolver && job.organizationId
             ? await this.permissionResolver.resolvePermission(
                 job.organizationId,
-                currentUser.role as Role,
+                effectiveRole as Role,
                 "application:create",
               )
-            : hasPermission(currentUser.role as Role, "application:create");
+            : hasPermission(
+                (effectiveRole as string) || "",
+                "application:create",
+              );
 
         if (!canCreate) {
           throw new AppForbiddenException(
@@ -278,18 +331,13 @@ export class ApplicationsSagaService {
       }
     }
 
-    if (job.organizationId) {
-      const orgRow = await this.prisma.organization.findFirst({
-        where: { id: job.organizationId },
-        select: { id: true, deletedAt: true },
-      });
-      if (orgRow?.deletedAt) {
-        throw new AppNotFoundException(
-          APP_ERROR_CODES.JOB_NOT_FOUND,
-          `Job with ID ${dto.jobId} not found`,
-        );
-      }
-    }
+    const isAnonymousPublicApply = !isRecruiterMode;
+    const rawResumeUrl =
+      isRecruiterMode && "resumeUrl" in dto ? dto.resumeUrl : undefined;
+    const rawResumeFileName =
+      isRecruiterMode && "resumeFileName" in dto
+        ? dto.resumeFileName
+        : undefined;
 
     if (job.status !== "PUBLISHED") {
       throw new AppBadRequestException(
@@ -363,7 +411,7 @@ export class ApplicationsSagaService {
         (dto as unknown as { phone?: string }).phone || dto.candidatePhone
       )?.trim() || null;
 
-    if (!currentUser && hasExplicitFormConfig) {
+    if (!isRecruiterMode && hasExplicitFormConfig) {
       if (formConfig.phone === "required" && !submittedPhone) {
         throw new AppBadRequestException(
           APP_ERROR_CODES.VALIDATION_ERROR,
@@ -522,729 +570,806 @@ export class ApplicationsSagaService {
       ?.trim()
       .toLowerCase();
 
-    if (
-      job.organizationId &&
-      typeof this.prisma.application?.findFirst === "function"
-    ) {
-      let existingCandidateId = precheckCandidateId;
+    const runSagaInTenant = async () => {
       if (
-        !existingCandidateId &&
-        precheckEmail &&
-        typeof this.prisma.candidate?.findFirst === "function"
+        job.organizationId &&
+        typeof this.prisma.application?.findFirst === "function"
       ) {
-        const matchedCandidate = await this.prisma.candidate.findFirst({
-          where: {
-            organizationId: job.organizationId,
-            email: precheckEmail,
-            deletedAt: null,
-          },
-          select: { id: true },
-        });
-        existingCandidateId = matchedCandidate?.id;
-      }
-
-      if (existingCandidateId) {
-        const duplicateApp = await this.prisma.application.findFirst({
-          where: {
-            candidateId: existingCandidateId,
-            jobId: dto.jobId,
-            deletedAt: null,
-          },
-          select: { id: true },
-        });
-        if (duplicateApp) {
-          throw new AppConflictException(
-            APP_ERROR_CODES.CANDIDATE_ALREADY_APPLIED,
-            "Candidate has already applied to this job.",
-          );
-        }
-      }
-    }
-
-    // 1. Upload CV to MinIO S3 Object Storage if file is provided (SAGA Step 1: Pre-transaction storage upload)
-    let uploadResult: {
-      url: string;
-      originalName: string;
-      size: number;
-      mimeType: string;
-      fileName?: string;
-    } = {
-      url: "",
-      originalName: "Candidate Resume",
-      size: 0,
-      mimeType: "application/pdf",
-    };
-
-    let uploadedFileInMinio = false;
-
-    if (file) {
-      validateUploadedFile(file);
-      uploadResult = await this.minioService.uploadFile(
-        file,
-        "resumes",
-        job.organizationId,
-      );
-      uploadResult.originalName = sanitizeFilename(
-        fixUtf8String(file.originalname || "resume.pdf"),
-      );
-      uploadedFileInMinio = true;
-    } else if (rawResumeUrl) {
-      if (job.organizationId) {
-        const safeTenant = job.organizationId
-          .trim()
-          .replace(/[^a-zA-Z0-9_-]/g, "");
-        const objName = this.minioService.extractObjectName(rawResumeUrl);
+        let existingCandidateId = precheckCandidateId;
         if (
-          objName.startsWith("tenants/") &&
-          !objName.startsWith(`tenants/${safeTenant}/`)
+          !existingCandidateId &&
+          precheckEmail &&
+          typeof this.prisma.candidate?.findFirst === "function"
         ) {
-          throw new AppForbiddenException(
-            APP_ERROR_CODES.FORBIDDEN,
-            "Cross-tenant resume reference is not permitted",
-          );
-        }
-      }
-      uploadResult = {
-        url: rawResumeUrl,
-        originalName: rawResumeFileName || "Candidate Resume",
-        size: 0,
-        mimeType: "application/pdf",
-      };
-    }
-
-    // Upload per-question PDF attachments to MinIO in the same SAGA upload phase
-    const uploadedScreeningObjects: string[] = [];
-    const uploadedScreeningAnswers = new Map<string, ScreeningFileAnswer>();
-    for (const q of formConfig.screeningQuestions) {
-      if (q.type !== "file_upload") continue;
-      const qFile = screeningFiles?.get(q.id);
-      if (!qFile) continue;
-      validateUploadedFile(qFile);
-      const uploadedScreening = await this.minioService.uploadFile(
-        qFile,
-        "screening-files",
-        job.organizationId,
-      );
-      const cleanName = sanitizeFilename(
-        fixUtf8String(qFile.originalname || "attachment.pdf"),
-      );
-      const objKey =
-        uploadedScreening.fileName ||
-        this.minioService.extractObjectName(uploadedScreening.url);
-      if (objKey) {
-        uploadedScreeningObjects.push(objKey);
-      }
-      uploadedScreeningAnswers.set(q.id, {
-        url: uploadedScreening.url,
-        fileName: cleanName,
-        mimeType: uploadedScreening.mimeType || "application/pdf",
-        size: uploadedScreening.size ?? qFile.size ?? 0,
-      });
-    }
-
-    const screeningAnswersSnapshot: ScreeningAnswerItem[] | null =
-      formConfig.screeningQuestions.length > 0
-        ? formConfig.screeningQuestions.map((q) => {
-            if (q.type === "file_upload") {
-              return {
-                questionId: q.id,
-                questionText: q.text,
-                questionType: q.type,
-                answer: uploadedScreeningAnswers.get(q.id) ?? null,
-              };
-            }
-            const rawVal = parsedAnswersMap.get(q.id);
-            let cleanVal: ScreeningAnswerValue = null;
-            if (q.type === "number") {
-              if (typeof rawVal === "number" && Number.isFinite(rawVal)) {
-                cleanVal = rawVal;
-              } else if (typeof rawVal === "string" && rawVal.trim()) {
-                const parsedNum = Number(rawVal.trim());
-                cleanVal = Number.isFinite(parsedNum) ? parsedNum : null;
-              }
-            } else if (typeof rawVal === "string") {
-              cleanVal = rawVal.trim() || null;
-            } else if (typeof rawVal === "boolean") {
-              cleanVal = rawVal;
-            } else if (Array.isArray(rawVal)) {
-              const items = rawVal.map((x) => x.trim()).filter(Boolean);
-              cleanVal = items.length > 0 ? items : null;
-            }
-            return {
-              questionId: q.id,
-              questionText: q.text,
-              questionType: q.type,
-              answer: cleanVal,
-            };
-          })
-        : null;
-
-    // SAGA Step 2 & 3: Database writes inside atomic transaction with compensating action on failure
-    let created!: {
-      id: string;
-      sourceChannel?: string | null;
-      sourceDetails?: string | null;
-      utmCampaign?: string | null;
-    };
-    let trackingLinkId: string | null = null;
-    let sourceChannel: SourcingChannel = SourcingChannel.DIRECT;
-    let sourceDetails: string | null = null;
-    let referrerDomain: string | null = null;
-    const baseUtmSource: string | null = rawUtmSource?.trim() || null;
-    const baseUtmMedium: string | null = rawUtmMedium?.trim() || null;
-    const baseUtmCampaign: string | null = rawUtmCampaign?.trim() || null;
-    const baseUtmTerm: string | null = rawUtmTerm?.trim() || null;
-    const baseUtmContent: string | null = rawUtmContent?.trim() || null;
-    let utmSource: string | null = baseUtmSource;
-    let utmMedium: string | null = baseUtmMedium;
-    let utmCampaign: string | null = baseUtmCampaign;
-    let utmTerm: string | null = baseUtmTerm;
-    let utmContent: string | null = baseUtmContent;
-
-    for (let attempt = 0; attempt < 2; attempt++) {
-      trackingLinkId = null;
-      sourceChannel = SourcingChannel.DIRECT;
-      sourceDetails = null;
-      referrerDomain = null;
-      utmSource = baseUtmSource;
-      utmMedium = baseUtmMedium;
-      utmCampaign = baseUtmCampaign;
-      utmTerm = baseUtmTerm;
-      utmContent = baseUtmContent;
-
-      try {
-        created = await runInTransaction(this.prisma, async (tx) => {
-          const orgId = job.organizationId;
-          if (!orgId) {
-            throw new AppBadRequestException(
-              APP_ERROR_CODES.JOB_INVALID_ORGANIZATION,
-              "Target job does not belong to a valid organization.",
-            );
-          }
-
-          // 2. Resolve or create Candidate
-          const candidateEmail = (
-            (dto as unknown as { email?: string }).email || dto.candidateEmail
-          )
-            ?.trim()
-            .toLowerCase();
-          const candidatePhone =
-            (
-              (dto as unknown as { phone?: string }).phone || dto.candidatePhone
-            )?.trim() || null;
-          const trackingToken =
-            (
-              (dto as unknown as { trackingToken?: string }).trackingToken ||
-              dto.ref
-            )?.trim() || null;
-
-          // Strip caller-supplied admin fields if caller is anonymous / public apply
-          let candidateId = isAnonymousPublicApply
-            ? undefined
-            : dto.candidateId;
-          const nameOrder = await resolveOrgNameDisplayOrder(tx, orgId);
-          let applicantName = "";
-
-          if (!candidateId) {
-            const firstName = normalizeNameInput(dto.firstName);
-            const lastName = normalizeNameInput(dto.lastName);
-            if (!candidateEmail || !firstName || !lastName) {
-              throw new AppBadRequestException(
-                APP_ERROR_CODES.CANDIDATE_INFO_REQUIRED,
-                "Either candidateId or both firstName/lastName and candidateEmail are required.",
-              );
-            }
-
-            const displayName =
-              (dto as CreateApplicationDto).displayName?.trim() || null;
-            applicantName = formatCandidateDisplayName(
-              { firstName, lastName, displayName },
-              nameOrder,
-            );
-
-            const existingCandidate = await tx.candidate.findFirst({
-              where: {
-                organizationId: orgId,
-                email: candidateEmail,
-                deletedAt: null,
-              },
-              select: {
-                id: true,
-                firstName: true,
-                lastName: true,
-                displayName: true,
-                phone: true,
-              },
-            });
-
-            if (existingCandidate) {
-              candidateId = existingCandidate.id;
-              applicantName = formatCandidateDisplayName(
-                existingCandidate,
-                nameOrder,
-              );
-              if (!existingCandidate.phone && candidatePhone) {
-                await tx.candidate.updateMany({
-                  where: {
-                    id: existingCandidate.id,
-                    organizationId: orgId,
-                    deletedAt: null,
-                  },
-                  data: {
-                    phone: candidatePhone,
-                    updatedAt: toInstant(),
-                  },
-                });
-              }
-            } else {
-              const newCandidate = await tx.candidate.create({
-                data: {
-                  id: crypto.randomUUID(),
-                  organizationId: orgId,
-                  firstName,
-                  lastName,
-                  displayName,
-                  email: candidateEmail,
-                  phone: candidatePhone,
-                  resumeUrl: uploadResult.url || null,
-                  resumeFileName: uploadResult.originalName || null,
-                  resumeFileSize: uploadResult.size || null,
-                  resumeMimeType: uploadResult.mimeType || "application/pdf",
-                  updatedAt: toInstant(),
-                },
-              });
-              candidateId = newCandidate.id;
-            }
-          } else {
-            // Validate candidate exists and belongs to the same organization as the target job
-            const existingCandidate = await tx.candidate.findFirst({
-              where: { id: candidateId as string, deletedAt: null },
-              select: {
-                id: true,
-                firstName: true,
-                lastName: true,
-                displayName: true,
-                organizationId: true,
-                resumeUrl: true,
-                resumeFileName: true,
-                resumeFileSize: true,
-                resumeMimeType: true,
-              },
-            });
-
-            if (!existingCandidate) {
-              throw new AppNotFoundException(
-                APP_ERROR_CODES.CANDIDATE_NOT_FOUND,
-                `Candidate with ID ${candidateId} not found`,
-              );
-            }
-            applicantName = formatCandidateDisplayName(
-              existingCandidate,
-              nameOrder,
-            );
-            if (
-              job.organizationId &&
-              existingCandidate.organizationId !== job.organizationId
-            ) {
-              throw new AppForbiddenException(
-                APP_ERROR_CODES.CANDIDATE_ORG_MISMATCH,
-                "Candidate does not belong to the target job's organization.",
-              );
-            }
-
-            if (!uploadedFileInMinio && rawResumeUrl) {
-              const matchesPrimary =
-                existingCandidate.resumeUrl === rawResumeUrl;
-              let matchesDoc = false;
-              if (!matchesPrimary) {
-                const doc = await tx.candidateDocument.findFirst({
-                  where: {
-                    candidateId: existingCandidate.id,
-                    url: rawResumeUrl,
-                  },
-                  select: { id: true },
-                });
-                matchesDoc = Boolean(doc);
-              }
-              if (!matchesPrimary && !matchesDoc) {
-                throw new AppForbiddenException(
-                  APP_ERROR_CODES.FORBIDDEN,
-                  "Referenced resume does not belong to this candidate.",
-                );
-              }
-              if (matchesPrimary) {
-                uploadResult.size = existingCandidate.resumeFileSize || 0;
-                uploadResult.mimeType =
-                  existingCandidate.resumeMimeType || "application/pdf";
-              }
-            }
-          }
-
-          const existingApplication = await tx.application.findFirst({
+          const matchedCandidate = await this.prisma.candidate.findFirst({
             where: {
-              candidateId: candidateId as string,
+              organizationId: job.organizationId,
+              email: precheckEmail,
+              deletedAt: null,
+            },
+            select: { id: true },
+          });
+          existingCandidateId = matchedCandidate?.id;
+        }
+
+        if (existingCandidateId) {
+          const duplicateApp = await this.prisma.application.findFirst({
+            where: {
+              candidateId: existingCandidateId,
               jobId: dto.jobId,
               deletedAt: null,
             },
             select: { id: true },
           });
-
-          if (existingApplication) {
+          if (duplicateApp) {
             throw new AppConflictException(
               APP_ERROR_CODES.CANDIDATE_ALREADY_APPLIED,
               "Candidate has already applied to this job.",
             );
           }
+        }
+      }
 
-          let maxOrder = -1;
-          if (
-            typeof (tx.application as { aggregate?: unknown }).aggregate ===
-            "function"
-          ) {
-            const orderAgg = await tx.application.aggregate({
-              where: { jobId: dto.jobId, deletedAt: null },
-              _max: { orderIndex: true },
-            });
-            maxOrder = orderAgg._max.orderIndex ?? -1;
-          } else {
-            const existingApps = await tx.application.findMany({
-              where: { jobId: dto.jobId, deletedAt: null },
-              select: { orderIndex: true },
-            });
-            maxOrder =
-              existingApps.length > 0
-                ? Math.max(...existingApps.map((a) => a.orderIndex || 0))
-                : -1;
+      // 1. Upload CV to MinIO S3 Object Storage if file is provided (SAGA Step 1: Pre-transaction storage upload)
+      let uploadResult: {
+        url: string;
+        originalName: string;
+        size: number;
+        mimeType: string;
+        fileName?: string;
+      } = {
+        url: "",
+        originalName: "Candidate Resume",
+        size: 0,
+        mimeType: "application/pdf",
+      };
+
+      let uploadedFileInMinio = false;
+      const uploadedScreeningObjects: string[] = [];
+      let dbCommitted = false;
+
+      let created!: {
+        id: string;
+        sourceChannel?: string | null;
+        sourceDetails?: string | null;
+        utmCampaign?: string | null;
+      };
+      let trackingLinkId: string | null = null;
+      let sourceChannel: SourcingChannel = SourcingChannel.DIRECT;
+      let sourceDetails: string | null = null;
+      let referrerDomain: string | null = null;
+      const baseUtmSource: string | null = rawUtmSource?.trim() || null;
+      const baseUtmMedium: string | null = rawUtmMedium?.trim() || null;
+      const baseUtmCampaign: string | null = rawUtmCampaign?.trim() || null;
+      const baseUtmTerm: string | null = rawUtmTerm?.trim() || null;
+      const baseUtmContent: string | null = rawUtmContent?.trim() || null;
+      let utmSource: string | null = baseUtmSource;
+      let utmMedium: string | null = baseUtmMedium;
+      let utmCampaign: string | null = baseUtmCampaign;
+      let utmTerm: string | null = baseUtmTerm;
+      let utmContent: string | null = baseUtmContent;
+
+      try {
+        if (file) {
+          validateUploadedFile(file);
+          uploadResult = await this.minioService.uploadFile(
+            file,
+            "resumes",
+            job.organizationId,
+          );
+          uploadResult.originalName = sanitizeFilename(
+            fixUtf8String(file.originalname || "resume.pdf"),
+          );
+          uploadedFileInMinio = true;
+        } else if (rawResumeUrl) {
+          if (job.organizationId) {
+            assertValidTenantResumeKey(
+              rawResumeUrl,
+              job.organizationId,
+              (url) => this.minioService.extractObjectName(url),
+              undefined,
+              undefined,
+              (
+                this.minioService as unknown as { getBucketName?: () => string }
+              ).getBucketName?.(),
+            );
           }
+          uploadResult = {
+            url: rawResumeUrl,
+            originalName: rawResumeFileName || "Candidate Resume",
+            size: 0,
+            mimeType: "application/pdf",
+          };
+        }
 
-          // 5. Resolve Sourcing / Attribution
-          if (trackingToken) {
-            const link = await tx.trackingLink.findFirst({
-              where: { token: trackingToken as string, deletedAt: null },
-              select: {
-                id: true,
-                organizationId: true,
-                source: true,
-                customSource: true,
-                campaign: true,
-                utmSource: true,
-                utmMedium: true,
-                utmCampaign: true,
-                utmTerm: true,
-                utmContent: true,
-                isActive: true,
-                deletedAt: true,
-              },
-            });
-
-            if (
-              link &&
-              !link.deletedAt &&
-              link.isActive &&
-              (!job.organizationId ||
-                link.organizationId === job.organizationId)
-            ) {
-              trackingLinkId = link.id;
-              sourceChannel =
-                (link.source as SourcingChannel) || SourcingChannel.DIRECT;
-              sourceDetails = link.customSource || null;
-              if (!utmSource && link.utmSource) {
-                utmSource = link.utmSource;
-              }
-              if (!utmMedium && link.utmMedium) {
-                utmMedium = link.utmMedium;
-              }
-              if (!utmCampaign && (link.utmCampaign || link.campaign)) {
-                utmCampaign = link.utmCampaign || link.campaign;
-              }
-              if (!utmTerm && link.utmTerm) {
-                utmTerm = link.utmTerm;
-              }
-              if (!utmContent && link.utmContent) {
-                utmContent = link.utmContent;
-              }
-            }
+        // Upload per-question PDF attachments to MinIO in the same SAGA upload phase
+        const uploadedScreeningAnswers = new Map<string, ScreeningFileAnswer>();
+        for (const q of formConfig.screeningQuestions) {
+          if (q.type !== "file_upload") continue;
+          const qFile = screeningFiles?.get(q.id);
+          if (!qFile) continue;
+          validateUploadedFile(qFile);
+          const uploadedScreening = await this.minioService.uploadFile(
+            qFile,
+            "screening-files",
+            job.organizationId,
+          );
+          const cleanName = sanitizeFilename(
+            fixUtf8String(qFile.originalname || "attachment.pdf"),
+          );
+          const objKey =
+            uploadedScreening.fileName ||
+            this.minioService.extractObjectName(uploadedScreening.url);
+          if (objKey) {
+            uploadedScreeningObjects.push(objKey);
           }
+          uploadedScreeningAnswers.set(q.id, {
+            url: uploadedScreening.url,
+            fileName: cleanName,
+            mimeType: uploadedScreening.mimeType || "application/pdf",
+            size: uploadedScreening.size ?? qFile.size ?? 0,
+          });
+        }
 
-          if (!trackingLinkId && dto.referrer) {
-            referrerDomain = parseDomain(dto.referrer);
-            if (referrerDomain) {
-              sourceChannel = resolveChannelFromDomain(referrerDomain);
-            }
-          }
-
-          if (
-            !isAnonymousPublicApply &&
-            !trackingLinkId &&
-            !referrerDomain &&
-            (dto as CreateApplicationDto).sourceChannel
-          ) {
-            sourceChannel = (dto as CreateApplicationDto)
-              .sourceChannel as SourcingChannel;
-          }
-
-          if (isAnonymousPublicApply && !trackingLinkId && !referrerDomain) {
-            sourceChannel = SourcingChannel.DIRECT;
-          }
-
-          // 6. Resolve APPLIED pipeline stage if initialized and save Application record
-          const appliedPipelineStage =
-            typeof (
-              tx as unknown as {
-                pipelineStage?: {
-                  findFirst?: (args: unknown) => Promise<{ id: string } | null>;
+        const screeningAnswersSnapshot: ScreeningAnswerItem[] | null =
+          formConfig.screeningQuestions.length > 0
+            ? formConfig.screeningQuestions.map((q) => {
+                if (q.type === "file_upload") {
+                  return {
+                    questionId: q.id,
+                    questionText: q.text,
+                    questionType: q.type,
+                    answer: uploadedScreeningAnswers.get(q.id) ?? null,
+                  };
+                }
+                const rawVal = parsedAnswersMap.get(q.id);
+                let cleanVal: ScreeningAnswerValue = null;
+                if (q.type === "number") {
+                  if (typeof rawVal === "number" && Number.isFinite(rawVal)) {
+                    cleanVal = rawVal;
+                  } else if (typeof rawVal === "string" && rawVal.trim()) {
+                    const parsedNum = Number(rawVal.trim());
+                    cleanVal = Number.isFinite(parsedNum) ? parsedNum : null;
+                  }
+                } else if (typeof rawVal === "string") {
+                  cleanVal = rawVal.trim() || null;
+                } else if (typeof rawVal === "boolean") {
+                  cleanVal = rawVal;
+                } else if (Array.isArray(rawVal)) {
+                  const items = rawVal.map((x) => x.trim()).filter(Boolean);
+                  cleanVal = items.length > 0 ? items : null;
+                }
+                return {
+                  questionId: q.id,
+                  questionText: q.text,
+                  questionType: q.type,
+                  answer: cleanVal,
                 };
+              })
+            : null;
+
+        // SAGA Step 2 & 3: Database writes inside atomic transaction with compensating action on failure
+        for (let attempt = 0; attempt < 2; attempt++) {
+          trackingLinkId = null;
+          sourceChannel = SourcingChannel.DIRECT;
+          sourceDetails = null;
+          referrerDomain = null;
+          utmSource = baseUtmSource;
+          utmMedium = baseUtmMedium;
+          utmCampaign = baseUtmCampaign;
+          utmTerm = baseUtmTerm;
+          utmContent = baseUtmContent;
+
+          try {
+            created = await runInTransaction(this.prisma, async (tx) => {
+              const orgId = job.organizationId;
+              if (!orgId) {
+                throw new AppBadRequestException(
+                  APP_ERROR_CODES.JOB_INVALID_ORGANIZATION,
+                  "Target job does not belong to a valid organization.",
+                );
               }
-            ).pipelineStage?.findFirst === "function"
-              ? await (
+
+              if (
+                typeof (tx as { $queryRaw?: unknown }).$queryRaw === "function"
+              ) {
+                await tx.$queryRaw`SELECT "id" FROM "job" WHERE "id" = ${dto.jobId} AND "deletedAt" IS NULL FOR SHARE`;
+                await tx.$queryRaw`SELECT "id" FROM "organization" WHERE "id" = ${orgId} AND "deletedAt" IS NULL FOR SHARE`;
+              }
+
+              const [freshJob, freshOrg] = await Promise.all([
+                tx.job.findFirst({
+                  where: {
+                    id: dto.jobId,
+                    organizationId: orgId,
+                    deletedAt: null,
+                  },
+                  select: {
+                    id: true,
+                    status: true,
+                    applicationDeadline: true,
+                  },
+                }),
+                tx.organization.findFirst({
+                  where: { id: orgId, deletedAt: null },
+                  select: { id: true },
+                }),
+              ]);
+
+              if (!freshJob || !freshOrg) {
+                throw new AppNotFoundException(
+                  APP_ERROR_CODES.JOB_NOT_FOUND,
+                  `Job with ID ${dto.jobId} not found`,
+                );
+              }
+              if (freshJob.status !== "PUBLISHED") {
+                throw new AppBadRequestException(
+                  APP_ERROR_CODES.JOB_NOT_ACCEPTING_APPLICATIONS,
+                  "This job is not currently accepting applications.",
+                );
+              }
+              if (
+                isJobApplicationDeadlinePassed(freshJob.applicationDeadline)
+              ) {
+                throw new AppBadRequestException(
+                  APP_ERROR_CODES.JOB_NOT_ACCEPTING_APPLICATIONS,
+                  "The application deadline for this job has passed.",
+                );
+              }
+
+              // 2. Resolve or create Candidate
+              const candidateEmail = (
+                (dto as unknown as { email?: string }).email ||
+                dto.candidateEmail
+              )
+                ?.trim()
+                .toLowerCase();
+              const candidatePhone =
+                (
+                  (dto as unknown as { phone?: string }).phone ||
+                  dto.candidatePhone
+                )?.trim() || null;
+              const trackingToken =
+                (
+                  (dto as unknown as { trackingToken?: string })
+                    .trackingToken || dto.ref
+                )?.trim() || null;
+
+              // Strip caller-supplied admin fields if caller is anonymous / public apply
+              let candidateId = isAnonymousPublicApply
+                ? undefined
+                : dto.candidateId;
+              const nameOrder = await resolveOrgNameDisplayOrder(tx, orgId);
+              let applicantName = "";
+
+              if (!candidateId) {
+                const firstName = normalizeNameInput(dto.firstName);
+                const lastName = normalizeNameInput(dto.lastName);
+                if (!candidateEmail || !firstName || !lastName) {
+                  throw new AppBadRequestException(
+                    APP_ERROR_CODES.CANDIDATE_INFO_REQUIRED,
+                    "Either candidateId or both firstName/lastName and candidateEmail are required.",
+                  );
+                }
+
+                const displayName =
+                  (dto as CreateApplicationDto).displayName?.trim() || null;
+                applicantName = formatCandidateDisplayName(
+                  { firstName, lastName, displayName },
+                  nameOrder,
+                );
+
+                const existingCandidate = await tx.candidate.findFirst({
+                  where: {
+                    organizationId: orgId,
+                    email: candidateEmail,
+                    deletedAt: null,
+                  },
+                  select: {
+                    id: true,
+                    firstName: true,
+                    lastName: true,
+                    displayName: true,
+                    phone: true,
+                  },
+                });
+
+                if (existingCandidate) {
+                  candidateId = existingCandidate.id;
+                  applicantName = formatCandidateDisplayName(
+                    existingCandidate,
+                    nameOrder,
+                  );
+                  if (!existingCandidate.phone && candidatePhone) {
+                    await tx.candidate.updateMany({
+                      where: {
+                        id: existingCandidate.id,
+                        organizationId: orgId,
+                        deletedAt: null,
+                      },
+                      data: {
+                        phone: candidatePhone,
+                        updatedAt: toInstant(),
+                      },
+                    });
+                  }
+                } else {
+                  const newCandidate = await tx.candidate.create({
+                    data: {
+                      id: crypto.randomUUID(),
+                      organizationId: orgId,
+                      firstName,
+                      lastName,
+                      displayName,
+                      email: candidateEmail,
+                      phone: candidatePhone,
+                      resumeUrl: uploadResult.url || null,
+                      resumeFileName: uploadResult.originalName || null,
+                      resumeFileSize: uploadResult.size || null,
+                      resumeMimeType:
+                        uploadResult.mimeType || "application/pdf",
+                      updatedAt: toInstant(),
+                    },
+                  });
+                  candidateId = newCandidate.id;
+                }
+              } else {
+                // Validate candidate exists and belongs to the same organization as the target job
+                const existingCandidate = await tx.candidate.findFirst({
+                  where: { id: candidateId as string, deletedAt: null },
+                  select: {
+                    id: true,
+                    firstName: true,
+                    lastName: true,
+                    displayName: true,
+                    organizationId: true,
+                    resumeUrl: true,
+                    resumeFileName: true,
+                    resumeFileSize: true,
+                    resumeMimeType: true,
+                  },
+                });
+
+                if (!existingCandidate) {
+                  throw new AppNotFoundException(
+                    APP_ERROR_CODES.CANDIDATE_NOT_FOUND,
+                    `Candidate with ID ${candidateId} not found`,
+                  );
+                }
+                applicantName = formatCandidateDisplayName(
+                  existingCandidate,
+                  nameOrder,
+                );
+                if (
+                  job.organizationId &&
+                  existingCandidate.organizationId !== job.organizationId
+                ) {
+                  throw new AppForbiddenException(
+                    APP_ERROR_CODES.CANDIDATE_ORG_MISMATCH,
+                    "Candidate does not belong to the target job's organization.",
+                  );
+                }
+
+                if (!uploadedFileInMinio && rawResumeUrl) {
+                  const matchesPrimary =
+                    existingCandidate.resumeUrl === rawResumeUrl;
+                  let matchesDoc = false;
+                  if (!matchesPrimary) {
+                    const doc = await tx.candidateDocument.findFirst({
+                      where: {
+                        candidateId: existingCandidate.id,
+                        url: rawResumeUrl,
+                      },
+                      select: { id: true },
+                    });
+                    matchesDoc = Boolean(doc);
+                  }
+                  if (!matchesPrimary && !matchesDoc) {
+                    throw new AppForbiddenException(
+                      APP_ERROR_CODES.FORBIDDEN,
+                      "Referenced resume does not belong to this candidate.",
+                    );
+                  }
+                  if (matchesPrimary) {
+                    uploadResult.size = existingCandidate.resumeFileSize || 0;
+                    uploadResult.mimeType =
+                      existingCandidate.resumeMimeType || "application/pdf";
+                  }
+                }
+              }
+
+              const existingApplication = await tx.application.findFirst({
+                where: {
+                  candidateId: candidateId as string,
+                  jobId: dto.jobId,
+                  deletedAt: null,
+                },
+                select: { id: true },
+              });
+
+              if (existingApplication) {
+                throw new AppConflictException(
+                  APP_ERROR_CODES.CANDIDATE_ALREADY_APPLIED,
+                  "Candidate has already applied to this job.",
+                );
+              }
+
+              let maxOrder = -1;
+              if (
+                typeof (tx.application as { aggregate?: unknown }).aggregate ===
+                "function"
+              ) {
+                const orderAgg = await tx.application.aggregate({
+                  where: { jobId: dto.jobId, deletedAt: null },
+                  _max: { orderIndex: true },
+                });
+                maxOrder = orderAgg._max.orderIndex ?? -1;
+              } else {
+                const existingApps = await tx.application.findMany({
+                  where: { jobId: dto.jobId, deletedAt: null },
+                  select: { orderIndex: true },
+                });
+                maxOrder =
+                  existingApps.length > 0
+                    ? Math.max(...existingApps.map((a) => a.orderIndex || 0))
+                    : -1;
+              }
+
+              // 5. Resolve Sourcing / Attribution
+              if (trackingToken) {
+                const link = await tx.trackingLink.findFirst({
+                  where: { token: trackingToken as string, deletedAt: null },
+                  select: {
+                    id: true,
+                    organizationId: true,
+                    source: true,
+                    customSource: true,
+                    campaign: true,
+                    utmSource: true,
+                    utmMedium: true,
+                    utmCampaign: true,
+                    utmTerm: true,
+                    utmContent: true,
+                    isActive: true,
+                    deletedAt: true,
+                  },
+                });
+
+                if (
+                  link &&
+                  !link.deletedAt &&
+                  link.isActive &&
+                  (!job.organizationId ||
+                    link.organizationId === job.organizationId)
+                ) {
+                  trackingLinkId = link.id;
+                  sourceChannel =
+                    (link.source as SourcingChannel) || SourcingChannel.DIRECT;
+                  sourceDetails = link.customSource || null;
+                  if (!utmSource && link.utmSource) {
+                    utmSource = link.utmSource;
+                  }
+                  if (!utmMedium && link.utmMedium) {
+                    utmMedium = link.utmMedium;
+                  }
+                  if (!utmCampaign && (link.utmCampaign || link.campaign)) {
+                    utmCampaign = link.utmCampaign || link.campaign;
+                  }
+                  if (!utmTerm && link.utmTerm) {
+                    utmTerm = link.utmTerm;
+                  }
+                  if (!utmContent && link.utmContent) {
+                    utmContent = link.utmContent;
+                  }
+                }
+              }
+
+              if (!trackingLinkId && dto.referrer) {
+                referrerDomain = parseDomain(dto.referrer);
+                if (referrerDomain) {
+                  sourceChannel = resolveChannelFromDomain(referrerDomain);
+                }
+              }
+
+              if (
+                !isAnonymousPublicApply &&
+                !trackingLinkId &&
+                !referrerDomain &&
+                (dto as CreateApplicationDto).sourceChannel
+              ) {
+                sourceChannel = (dto as CreateApplicationDto)
+                  .sourceChannel as SourcingChannel;
+              }
+
+              if (
+                isAnonymousPublicApply &&
+                !trackingLinkId &&
+                !referrerDomain
+              ) {
+                sourceChannel = SourcingChannel.DIRECT;
+              }
+
+              // 6. Resolve APPLIED pipeline stage if initialized and save Application record
+              const appliedPipelineStage =
+                typeof (
                   tx as unknown as {
-                    pipelineStage: {
-                      findFirst: (
+                    pipelineStage?: {
+                      findFirst?: (
                         args: unknown,
                       ) => Promise<{ id: string } | null>;
                     };
                   }
-                ).pipelineStage.findFirst({
-                  where: {
+                ).pipelineStage?.findFirst === "function"
+                  ? await (
+                      tx as unknown as {
+                        pipelineStage: {
+                          findFirst: (
+                            args: unknown,
+                          ) => Promise<{ id: string } | null>;
+                        };
+                      }
+                    ).pipelineStage.findFirst({
+                      where: {
+                        organizationId: orgId,
+                        jobId: dto.jobId,
+                        category: "APPLIED",
+                      },
+                      select: { id: true },
+                    })
+                  : null;
+
+              const savedApp = await tx.application.create({
+                data: {
+                  id: crypto.randomUUID(),
+                  organizationId: orgId,
+                  candidateId: candidateId as string,
+                  jobId: dto.jobId,
+                  stage: "APPLIED",
+                  ...(appliedPipelineStage
+                    ? { stageId: appliedPipelineStage.id }
+                    : {}),
+                  resumeUrl: uploadResult.url || null,
+                  resumeFileName: uploadResult.originalName || null,
+                  resumeFileSize: uploadResult.size || null,
+                  resumeMimeType: uploadResult.mimeType || "application/pdf",
+                  coverLetter: effectiveCoverLetter,
+                  ...(screeningAnswersSnapshot
+                    ? {
+                        screeningAnswers:
+                          screeningAnswersSnapshot as unknown as Prisma.InputJsonValue,
+                      }
+                    : {}),
+                  orderIndex: maxOrder + 1,
+                  trackingLinkId,
+                  sourceChannel,
+                  sourceDetails,
+                  referrerDomain,
+                  utmSource,
+                  utmMedium,
+                  utmCampaign,
+                  utmTerm,
+                  utmContent,
+                  updatedAt: toInstant(),
+                },
+              });
+
+              if (dto.notes && dto.notes.trim()) {
+                await tx.applicationNote.create({
+                  data: {
                     organizationId: orgId,
-                    jobId: dto.jobId,
-                    category: "APPLIED",
+                    applicationId: savedApp.id,
+                    authorId: candidateId as string,
+                    authorName: applicantName || "Applicant",
+                    authorRole: "APPLICANT",
+                    content: dto.notes.trim(),
                   },
-                  select: { id: true },
-                })
-              : null;
+                });
+              }
 
-          const savedApp = await tx.application.create({
-            data: {
-              id: crypto.randomUUID(),
-              organizationId: orgId,
-              candidateId: candidateId as string,
-              jobId: dto.jobId,
-              stage: "APPLIED",
-              ...(appliedPipelineStage
-                ? { stageId: appliedPipelineStage.id }
-                : {}),
-              resumeUrl: uploadResult.url || null,
-              resumeFileName: uploadResult.originalName || null,
-              resumeFileSize: uploadResult.size || null,
-              resumeMimeType: uploadResult.mimeType || "application/pdf",
-              coverLetter: effectiveCoverLetter,
-              ...(screeningAnswersSnapshot
-                ? {
-                    screeningAnswers:
-                      screeningAnswersSnapshot as unknown as Prisma.InputJsonValue,
-                  }
-                : {}),
-              orderIndex: maxOrder + 1,
-              trackingLinkId,
-              sourceChannel,
-              sourceDetails,
-              referrerDomain,
-              utmSource,
-              utmMedium,
-              utmCampaign,
-              utmTerm,
-              utmContent,
-              updatedAt: toInstant(),
-            },
-          });
-
-          if (dto.notes && dto.notes.trim()) {
-            await tx.applicationNote.create({
-              data: {
-                organizationId: orgId,
-                applicationId: savedApp.id,
-                authorId: candidateId as string,
-                authorName: applicantName || "Applicant",
-                authorRole: "APPLICANT",
-                content: dto.notes.trim(),
-              },
+              return savedApp;
             });
+            dbCommitted = true;
+            break;
+          } catch (dbError) {
+            if (
+              attempt === 0 &&
+              isCandidateEmailUniqueViolation(dbError) &&
+              (isAnonymousPublicApply || !dto.candidateId)
+            ) {
+              continue;
+            }
+            if ((dbError as { code?: string })?.code === "P2002") {
+              throw new AppConflictException(
+                APP_ERROR_CODES.CANDIDATE_ALREADY_APPLIED,
+                "This candidate has already applied to this job.",
+              );
+            }
+            throw dbError;
           }
-
-          return savedApp;
-        });
-        break;
-      } catch (dbError) {
-        if (
-          attempt === 0 &&
-          isCandidateEmailUniqueViolation(dbError) &&
-          (isAnonymousPublicApply || !dto.candidateId)
-        ) {
-          continue;
         }
-        // Step 3: Compensating action — rollback MinIO uploaded files
-        if (
-          uploadedFileInMinio &&
-          (uploadResult.fileName || uploadResult.url)
-        ) {
-          const objectToDelete =
-            uploadResult.fileName ||
-            this.minioService.extractObjectName(uploadResult.url);
-          await this.compensateMinioObject(objectToDelete, job.organizationId);
-        }
-        for (const screeningObjectKey of uploadedScreeningObjects) {
-          await this.compensateMinioObject(
-            screeningObjectKey,
-            job.organizationId,
-          );
-        }
-        if ((dbError as { code?: string })?.code === "P2002") {
-          throw new AppConflictException(
-            APP_ERROR_CODES.CANDIDATE_ALREADY_APPLIED,
-            "This candidate has already applied to this job.",
-          );
-        }
-        throw dbError;
-      }
-    }
-
-    const result = await this.query.findOne(created.id, job.organizationId);
-
-    // Record activity log & send confirmation email
-    const orgId = job.organizationId;
-    if (orgId && result.candidate) {
-      await this.activitiesService.createActivity({
-        organizationId: orgId,
-        candidateId: result.candidate.id,
-        applicationId: result.id,
-        type: "APPLIED",
-        title: "Application Submitted",
-        description: `Applied for ${job.title}`,
-        actorName: result.candidateName || result.candidate.name,
-        actorRole: "CANDIDATE",
-        metadata: {
-          jobId: job.id,
-          jobTitle: job.title,
-          resumeFileName: result.resumeFileName,
-          sourceChannel,
-          sourceDetails,
-          utmCampaign,
-        },
-      });
-
-      if (result.candidate.email) {
-        try {
-          const template =
-            typeof this.emailService.resolveFlowTemplate === "function"
-              ? await this.emailService.resolveFlowTemplate(
-                  orgId,
-                  "APPLICATION_RECEIVED",
-                )
-              : await this.emailService.getTemplateByType(
-                  orgId,
-                  "APPLICATION_CONFIRMATION",
-                );
-          if (template && template.enabled) {
-            let orgName = "Company";
-            let orgOrder: "FIRST_LAST" | "LAST_FIRST" = "FIRST_LAST";
-            const org = await this.prisma.organization.findFirst({
-              where: { id: orgId, deletedAt: null },
-              select: { name: true, nameDisplayOrder: true },
-            });
-            if (org?.name) {
-              orgName = org.name;
-            }
-            if (org?.nameDisplayOrder === "LAST_FIRST") {
-              orgOrder = "LAST_FIRST";
-            }
-            const resolvedCandidateName = formatCandidateDisplayName(
-              result.candidate,
-              orgOrder,
-            );
-
-            await this.emailService.sendEmail(
-              {
-                to: result.candidate.email,
-                recipientName: resolvedCandidateName,
-                subject: template.subject,
-                body: template.body,
-                templateType: template.type || "APPLICATION_CONFIRMATION",
-                templateId: template.id,
-                templateName: template.name,
-                candidateId: result.candidate.id,
-                applicationId: result.id,
-                variables: buildDynamicEmailContext({
-                  candidate: {
-                    name: resolvedCandidateName,
-                    email: result.candidate.email,
-                    phone: result.candidate.phone,
-                  },
-                  job: {
-                    title: job.title,
-                    department: job.department,
-                    location: job.location,
-                  },
-                  organization: { name: orgName },
-                }),
-              },
-              orgId,
+      } catch (sagaError) {
+        if (!dbCommitted) {
+          // Step 3: Compensating action — rollback any MinIO files uploaded by this request
+          if (
+            uploadedFileInMinio &&
+            (uploadResult.fileName || uploadResult.url)
+          ) {
+            const objectToDelete =
+              uploadResult.fileName ||
+              this.minioService.extractObjectName(uploadResult.url);
+            await this.compensateMinioObject(
+              objectToDelete,
+              job.organizationId,
             );
           }
-        } catch (emailErr) {
-          this.logger.warn(
-            `Failed to send confirmation email: ${emailErr instanceof Error ? emailErr.message : String(emailErr)}`,
-          );
+          for (const screeningObjectKey of uploadedScreeningObjects) {
+            await this.compensateMinioObject(
+              screeningObjectKey,
+              job.organizationId,
+            );
+          }
         }
+        throw sagaError;
       }
-    }
 
-    if (orgId) {
-      await this.notifications?.publish(
-        orgId,
-        job.createdById,
-        "applicationReceived",
-        result.id,
-      );
-      this.eventsService?.emit({
-        type: "APPLICATIONS_CHANGED",
-        organizationId: orgId,
-        data: { applicationId: result.id, jobId: result.jobId },
-      });
-      await this.aiScoringService?.maybeAutoEnqueueOnApply(orgId, result.id);
-      this.eventsService?.emit({
-        type: "CANDIDATES_CHANGED",
-        organizationId: orgId,
-        data: { candidateId: result.candidate?.id },
-      });
-      this.eventsService?.emit({
-        type: "ACTIVITIES_CHANGED",
-        organizationId: orgId,
-        data: { candidateId: result.candidate?.id, applicationId: result.id },
-      });
-      this.eventsService?.emit({
-        type: "SOURCING_CHANGED",
-        organizationId: orgId,
-        data: { jobId: job.id },
-      });
+      const result = await this.query.findOne(created.id, job.organizationId);
 
-      const targetCandidateName =
-        result.candidateName || result.candidate?.name || "Candidate";
-      const targetJobTitle = job.title || result.job?.title || "Job";
-      try {
-        await this.auditLog?.logOrg(
-          orgId,
-          currentUser?.id ?? null,
-          AUDIT_ACTIONS.APPLICATION_CREATED,
-          AUDIT_RESOURCES.APPLICATION,
-          {
-            jobId: result.jobId,
-            candidateId: result.candidate?.id,
-            stage: result.stage,
+      // Record activity log & send confirmation email
+      const orgId = job.organizationId;
+      if (orgId && result.candidate) {
+        await this.activitiesService.createActivity({
+          organizationId: orgId,
+          candidateId: result.candidate.id,
+          applicationId: result.id,
+          type: "APPLIED",
+          title: "Application Submitted",
+          description: `Applied for ${job.title}`,
+          actorName: result.candidateName || result.candidate.name,
+          actorRole: "CANDIDATE",
+          metadata: {
+            jobId: job.id,
+            jobTitle: job.title,
+            resumeFileName: result.resumeFileName,
             sourceChannel,
+            sourceDetails,
+            utmCampaign,
           },
-          undefined,
-          {
-            targetId: result.id,
-            targetLabel: `${targetCandidateName} — ${targetJobTitle}`,
-          },
-        );
-      } catch {
-        // Fail-open audit logging
-      }
-    }
+        });
 
-    if (!currentUser) {
+        if (result.candidate.email) {
+          try {
+            const template =
+              typeof this.emailService.resolveFlowTemplate === "function"
+                ? await this.emailService.resolveFlowTemplate(
+                    orgId,
+                    "APPLICATION_RECEIVED",
+                  )
+                : await this.emailService.getTemplateByType(
+                    orgId,
+                    "APPLICATION_CONFIRMATION",
+                  );
+            if (template && template.enabled) {
+              let orgName = "Company";
+              let orgOrder: "FIRST_LAST" | "LAST_FIRST" = "FIRST_LAST";
+              const org = await this.prisma.organization.findFirst({
+                where: { id: orgId, deletedAt: null },
+                select: { name: true, nameDisplayOrder: true },
+              });
+              if (org?.name) {
+                orgName = org.name;
+              }
+              if (org?.nameDisplayOrder === "LAST_FIRST") {
+                orgOrder = "LAST_FIRST";
+              }
+              const resolvedCandidateName = formatCandidateDisplayName(
+                result.candidate,
+                orgOrder,
+              );
+
+              await this.emailService.sendEmail(
+                {
+                  to: result.candidate.email,
+                  recipientName: resolvedCandidateName,
+                  subject: template.subject,
+                  body: template.body,
+                  templateType: template.type || "APPLICATION_CONFIRMATION",
+                  templateId: template.id,
+                  templateName: template.name,
+                  candidateId: result.candidate.id,
+                  applicationId: result.id,
+                  variables: buildDynamicEmailContext({
+                    candidate: {
+                      name: resolvedCandidateName,
+                      email: result.candidate.email,
+                      phone: result.candidate.phone,
+                    },
+                    job: {
+                      title: job.title,
+                      department: job.department,
+                      location: job.location,
+                    },
+                    organization: { name: orgName },
+                  }),
+                },
+                orgId,
+              );
+            }
+          } catch (emailErr) {
+            this.logger.warn(
+              `Failed to send confirmation email: ${emailErr instanceof Error ? emailErr.message : String(emailErr)}`,
+            );
+          }
+        }
+      }
+
+      if (orgId) {
+        await this.notifications?.publish(
+          orgId,
+          job.createdById,
+          "applicationReceived",
+          result.id,
+        );
+        this.eventsService?.emit({
+          type: "APPLICATIONS_CHANGED",
+          organizationId: orgId,
+          data: { applicationId: result.id, jobId: result.jobId },
+        });
+        await this.aiScoringService?.maybeAutoEnqueueOnApply(orgId, result.id);
+        this.eventsService?.emit({
+          type: "CANDIDATES_CHANGED",
+          organizationId: orgId,
+          data: { candidateId: result.candidate?.id },
+        });
+        this.eventsService?.emit({
+          type: "ACTIVITIES_CHANGED",
+          organizationId: orgId,
+          data: { candidateId: result.candidate?.id, applicationId: result.id },
+        });
+        this.eventsService?.emit({
+          type: "SOURCING_CHANGED",
+          organizationId: orgId,
+          data: { jobId: job.id },
+        });
+
+        const targetCandidateName =
+          result.candidateName || result.candidate?.name || "Candidate";
+        const targetJobTitle = job.title || result.job?.title || "Job";
+        try {
+          await this.auditLog?.logOrg(
+            orgId,
+            isRecruiterMode ? (currentUser?.id ?? null) : null,
+            AUDIT_ACTIONS.APPLICATION_CREATED,
+            AUDIT_RESOURCES.APPLICATION,
+            {
+              jobId: result.jobId,
+              candidateId: result.candidate?.id,
+              stage: result.stage,
+              sourceChannel,
+            },
+            undefined,
+            {
+              targetId: result.id,
+              targetLabel: `${targetCandidateName} — ${targetJobTitle}`,
+            },
+          );
+        } catch {
+          // Fail-open audit logging
+        }
+      }
+
+      return result;
+    };
+
+    const result =
+      job.organizationId &&
+      typeof this.prisma.runWithTenantContext === "function"
+        ? await this.prisma.runWithTenantContext(
+            job.organizationId,
+            runSagaInTenant,
+          )
+        : await runSagaInTenant();
+
+    if (!isRecruiterMode) {
       return {
         id: result.id,
         jobId: result.jobId,

@@ -405,5 +405,419 @@ describe("prisma-composer-mock helper", () => {
       });
       expect(nonOrg1Users.map((u) => u.id)).toEqual(["u-2"]);
     });
+
+    it("implements startsWith, endsWith, nested not, strict null range guards, and fail-closed some/every quantifiers", async () => {
+      const cutoff = new Date("2026-11-10T00:00:00Z");
+      const mock = createMockPrismaService({
+        organization: [
+          { id: "org-active", name: "Alpha", deletedAt: null },
+          {
+            id: "org-deleted",
+            name: "Beta",
+            deletedAt: new Date("2026-11-01T00:00:00Z"),
+          },
+        ],
+        organizationMember: [
+          {
+            id: "m-1",
+            userId: "u-1",
+            organizationId: "org-active",
+            role: "ADMIN",
+          },
+          {
+            id: "m-2",
+            userId: "u-1",
+            organizationId: "org-deleted",
+            role: "MEMBER",
+          },
+        ],
+        user: [
+          { id: "u-1", email: "Alice.Dev@example.com" },
+          { id: "u-no-rel", email: "Bob.Ops@example.org", memberships: null },
+        ],
+        candidate: [
+          {
+            id: "c-1",
+            email: "alice@example.com",
+            phone: "0901234567",
+            deletedAt: null,
+            stage: "APPLIED",
+          },
+          {
+            id: "c-2",
+            email: "bob@test.org",
+            phone: null,
+            deletedAt: new Date("2026-11-05T00:00:00Z"),
+            stage: "REJECTED",
+          },
+          {
+            id: "c-3",
+            email: "carol@example.com",
+            phone: "0988888567",
+            deletedAt: new Date("2026-11-15T00:00:00Z"),
+            stage: "HIRED",
+          },
+        ],
+      });
+
+      const candTable = mock.candidate as unknown as {
+        findMany: (args: unknown) => Promise<Array<{ id: string }>>;
+      };
+
+      // startsWith / endsWith (case-sensitive & insensitive, null returns false)
+      expect(
+        (
+          await candTable.findMany({
+            where: { email: { startsWith: "ALICE", mode: "insensitive" } },
+          })
+        ).map((c) => c.id),
+      ).toEqual(["c-1"]);
+
+      expect(
+        (
+          await candTable.findMany({
+            where: { phone: { endsWith: "567" } },
+          })
+        ).map((c) => c.id),
+      ).toEqual(["c-1", "c-3"]);
+
+      // Range operators must return false on null (no Number(null) === 0 coercion)
+      expect(
+        (
+          await candTable.findMany({
+            where: { deletedAt: { lt: cutoff } },
+          })
+        ).map((c) => c.id),
+      ).toEqual(["c-2"]);
+
+      expect(
+        (
+          await candTable.findMany({
+            where: { deletedAt: { lte: new Date("2026-11-05T00:00:00Z") } },
+          })
+        ).map((c) => c.id),
+      ).toEqual(["c-2"]);
+
+      // Nested `not` object filters & Date `not`
+      expect(
+        (
+          await candTable.findMany({
+            where: { stage: { not: { equals: "REJECTED" } } },
+          })
+        ).map((c) => c.id),
+      ).toEqual(["c-1", "c-3"]);
+
+      expect(
+        (
+          await candTable.findMany({
+            where: {
+              deletedAt: {
+                not: null,
+                gt: cutoff,
+              },
+            },
+          })
+        ).map((c) => c.id),
+      ).toEqual(["c-3"]);
+
+      // Dynamic relation resolution on organizationMember -> organization & user -> memberships
+      const memberTable = mock.organizationMember as unknown as {
+        findMany: (args: unknown) => Promise<Array<{ id: string }>>;
+      };
+      expect(
+        (
+          await memberTable.findMany({
+            where: { userId: "u-1", organization: { deletedAt: null } },
+          })
+        ).map((m) => m.id),
+      ).toEqual(["m-1"]);
+
+      // Explicit null array relation fails closed for `some` and `every`
+      const userTable = mock.user as unknown as {
+        findMany: (args: unknown) => Promise<Array<{ id: string }>>;
+      };
+      expect(
+        (
+          await userTable.findMany({
+            where: { memberships: { some: { organizationId: "org-active" } } },
+          })
+        ).map((u) => u.id),
+      ).toEqual(["u-1"]);
+
+      expect(
+        (
+          await userTable.findMany({
+            where: { memberships: { every: { userId: "u-1" } } },
+          })
+        ).map((u) => u.id),
+      ).toEqual(["u-1"]);
+    });
+
+    it("throws P2025 on update/delete misses and propagates relation matchCtx in update/delete mutations", async () => {
+      const mock = createMockPrismaService({
+        organization: [{ id: "org-1", slug: "alpha", deletedAt: null }],
+        candidate: [
+          {
+            id: "c-1",
+            organizationId: "org-1",
+            email: "alice@alpha.io",
+            firstName: "Alice",
+            deletedAt: null,
+          },
+          {
+            id: "c-2",
+            organizationId: "org-2",
+            email: "bob@beta.io",
+            firstName: "Bob",
+            deletedAt: null,
+          },
+        ],
+      });
+
+      const cand = mock.candidate as unknown as {
+        findMany: (args?: unknown) => Promise<Array<Record<string, unknown>>>;
+        update: (args: unknown) => Promise<Record<string, unknown>>;
+        updateMany: (args: unknown) => Promise<{ count: number }>;
+        delete: (args: unknown) => Promise<Record<string, unknown>>;
+        deleteMany: (args: unknown) => Promise<{ count: number }>;
+      };
+
+      await expect(
+        cand.update({ where: { id: "missing" }, data: { firstName: "X" } }),
+      ).rejects.toMatchObject({ code: "P2025" });
+
+      await expect(
+        cand.delete({ where: { id: "missing" } }),
+      ).rejects.toMatchObject({ code: "P2025" });
+
+      // Relation-filtered updateMany / deleteMany / update / delete using matchCtx
+      const updatedCount = await cand.updateMany({
+        where: { organization: { slug: "alpha" } },
+        data: { firstName: "AliceUpdated" },
+      });
+      expect(updatedCount).toEqual({ count: 1 });
+      const rowsAfterUpdate = await cand.findMany({ where: { id: "c-1" } });
+      expect(rowsAfterUpdate[0]?.firstName).toBe("AliceUpdated");
+
+      const deletedCount = await cand.deleteMany({
+        where: { organization: { slug: "alpha" } },
+      });
+      expect(deletedCount).toEqual({ count: 1 });
+      const surviving = await cand.findMany();
+      expect(surviving).toHaveLength(1);
+      expect(surviving[0]?.id).toBe("c-2");
+    });
+
+    it("enforces unique & partial unique constraints with P2002 and supports createMany skipDuplicates", async () => {
+      const mock = createMockPrismaService({
+        candidate: [
+          {
+            id: "c-active",
+            organizationId: "org-1",
+            email: "Alice@Test.io",
+            deletedAt: null,
+          },
+          {
+            id: "c-trashed",
+            organizationId: "org-1",
+            email: "trashed@test.io",
+            deletedAt: new Date(),
+          },
+        ],
+        application: [],
+      });
+
+      const cand = mock.candidate as unknown as {
+        findFirst: (args: unknown) => Promise<Record<string, unknown> | null>;
+        create: (args: unknown) => Promise<Record<string, unknown>>;
+        createMany: (args: unknown) => Promise<{ count: number }>;
+        update: (args: unknown) => Promise<Record<string, unknown>>;
+        updateMany: (args: unknown) => Promise<{ count: number }>;
+      };
+
+      // Case-insensitive active email conflict throws P2002
+      await expect(
+        cand.create({
+          data: {
+            id: "c-dup",
+            organizationId: "org-1",
+            email: "alice@test.io",
+            deletedAt: null,
+          },
+        }),
+      ).rejects.toMatchObject({ code: "P2002" });
+
+      // Re-creating a soft-deleted email succeeds (partial unique WHERE deletedAt IS NULL)
+      await expect(
+        cand.create({
+          data: {
+            id: "c-recreated",
+            organizationId: "org-1",
+            email: "trashed@test.io",
+            deletedAt: null,
+          },
+        }),
+      ).resolves.toMatchObject({ id: "c-recreated" });
+
+      // Updating a record into another active record's email throws P2002 without mutating target
+      await expect(
+        cand.update({
+          where: { id: "c-recreated" },
+          data: { email: "ALICE@TEST.IO" },
+        }),
+      ).rejects.toMatchObject({ code: "P2002" });
+      const unchangedRecreated = await cand.findFirst({
+        where: { id: "c-recreated" },
+      });
+      expect(unchangedRecreated?.email).toBe("trashed@test.io");
+
+      // updateMany validates active uniqueness before mutating any row
+      await expect(
+        cand.updateMany({
+          where: { id: "c-trashed" },
+          data: { deletedAt: null, email: "alice@test.io" },
+        }),
+      ).rejects.toMatchObject({ code: "P2002" });
+      const stillTrashed = await cand.findFirst({
+        where: { id: "c-trashed" },
+      });
+      expect(stillTrashed?.deletedAt).toBeInstanceOf(Date);
+      expect(stillTrashed?.email).toBe("trashed@test.io");
+
+      // createMany with skipDuplicates skips violating row cleanly
+      const batch = await cand.createMany({
+        data: [
+          { id: "c-skip", organizationId: "org-1", email: "alice@test.io" },
+          { id: "c-ok", organizationId: "org-1", email: "fresh@test.io" },
+        ],
+        skipDuplicates: true,
+      });
+      expect(batch).toEqual({ count: 1 });
+    });
+
+    it("deep-clones nested JSON/arrays on $transaction rollback and exposes tx, RLS helpers, and raw stubs", async () => {
+      const orgRows = [
+        {
+          id: "org-1",
+          slug: "alpha",
+          meta: { settings: { theme: "dark" }, tags: ["a"] },
+        },
+      ];
+      const mock = createMockPrismaService(
+        { organization: orgRows },
+        { rawSql: true },
+      );
+
+      expect(mock.tx).toBe(mock);
+      await expect(mock.$executeRaw`SELECT 1`).resolves.toBe(0);
+      await expect(mock.$queryRaw`SELECT 1`).resolves.toEqual([]);
+
+      await expect(
+        mock.$transaction(async (txClient) => {
+          expect((txClient as unknown as { tx: unknown }).tx).toBe(txClient);
+          const orgTable = (
+            txClient as unknown as {
+              organization: {
+                findFirst: (args: unknown) => Promise<{
+                  meta: { settings: { theme: string }; tags: string[] };
+                } | null>;
+              };
+            }
+          ).organization;
+          // Mutate nested fields in-place inside transaction before failing
+          orgRows[0].meta.settings.theme = "mutated";
+          orgRows[0].meta.tags.push("mutated-tag");
+          expect(
+            (await orgTable.findFirst({ where: { id: "org-1" } }))?.meta
+              .settings.theme,
+          ).toBe("mutated");
+          throw new Error("Force rollback");
+        }),
+      ).rejects.toThrow("Force rollback");
+
+      // Nested properties restored cleanly (structuredClone rollback)
+      expect(orgRows[0].meta).toEqual({
+        settings: { theme: "dark" },
+        tags: ["a"],
+      });
+
+      // RLS context propagation & cross-context guards
+      await mock.withTenantRls("org-1", async (rlsTx) => {
+        expect(
+          (
+            rlsTx as unknown as {
+              getCurrentTenantContext: () => {
+                tenantOrgId: string | null;
+                bypassRls: boolean;
+              };
+            }
+          ).getCurrentTenantContext(),
+        ).toEqual({ tenantOrgId: "org-1", bypassRls: false });
+
+        await expect(
+          (
+            rlsTx as unknown as {
+              withSystemRlsBypass: (fn: () => Promise<void>) => Promise<void>;
+            }
+          ).withSystemRlsBypass(async () => {}),
+        ).rejects.toThrow("Cannot enable system RLS bypass");
+      });
+
+      await mock.withSystemRlsBypass(async (sysTx) => {
+        expect(
+          (
+            sysTx as unknown as {
+              getCurrentTenantContext: () => {
+                tenantOrgId: string | null;
+                bypassRls: boolean;
+              };
+            }
+          ).getCurrentTenantContext(),
+        ).toEqual({ tenantOrgId: null, bypassRls: true });
+      });
+    });
+
+    it("enforces empty registered to-one relation filters, emailLog.template relation, and tx-scoped tenant RLS separation", async () => {
+      const relMock = createMockPrismaService({
+        organization: [],
+        candidate: [
+          { id: "c-orphan", organizationId: "org-missing", deletedAt: null },
+        ],
+        emailTemplate: [{ id: "tpl-1", isSystem: true, type: "OFFER" }],
+        emailLog: [{ id: "log-1", templateId: "tpl-1" }],
+      });
+
+      // Empty registered to-one table must reject positive relation predicate
+      const orphanMatches = await relMock.candidate.findMany({
+        where: { organization: { deletedAt: null } },
+      });
+      expect(orphanMatches).toHaveLength(0);
+
+      // emailLog.template relation filter resolves via templateId FK
+      const matchedLogs = await (
+        relMock as unknown as {
+          emailLog: { findMany: (args: unknown) => Promise<unknown[]> };
+        }
+      ).emailLog.findMany({
+        where: { template: { isSystem: true } },
+      });
+      expect(matchedLogs).toHaveLength(1);
+
+      // Ambient runWithTenantContext outside a tx does NOT block starting a new withTenantRls for another org
+      await expect(
+        relMock.runWithTenantContext("org-a", () =>
+          relMock.withTenantRls("org-b", async () => "ok"),
+        ),
+      ).resolves.toBe("ok");
+
+      // Inside an active tenant tx, ambient runWithTenantContext override must NOT bypass switching guard
+      await expect(
+        relMock.withTenantRls("org-a", async () =>
+          relMock.runWithTenantContext("org-b", () =>
+            relMock.withTenantRls("org-b", async () => "bad"),
+          ),
+        ),
+      ).rejects.toThrow("Cannot switch tenant RLS context");
+    });
   });
 });

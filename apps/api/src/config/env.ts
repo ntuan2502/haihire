@@ -115,6 +115,13 @@ const backendEnvSchema = z
       .enum(["true", "false", "1", "0"])
       .default("false")
       .transform((val) => val === "true" || val === "1"),
+    FORCE_HTTPS_REDIRECT: z.preprocess(
+      (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+      z
+        .enum(["true", "false", "1", "0"])
+        .transform((val) => val === "true" || val === "1")
+        .optional(),
+    ),
   })
   .superRefine((data, ctx) => {
     if (data.NODE_ENV === "production" && data.SEED_DEMO_ON_BOOT) {

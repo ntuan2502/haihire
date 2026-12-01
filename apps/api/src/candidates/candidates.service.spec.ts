@@ -660,6 +660,20 @@ describe("CandidatesService (Characterization Tests)", () => {
           "org-1",
         ),
       ).rejects.toThrow("Cross-tenant resume reference is not permitted");
+
+      await expect(
+        service.create(
+          {
+            firstName: "Hacker",
+            lastName: "Candidate",
+            email: "hacker-user-prefix@test.local",
+            organizationId: "org-1",
+            resumeUrl: "https://minio.local/users/user-99/avatar.png",
+          },
+          undefined,
+          "org-1",
+        ),
+      ).rejects.toThrow("Cross-tenant resume reference is not permitted");
     });
 
     it("rejects candidate update with cross-tenant resumeUrl (C-01)", async () => {
@@ -894,7 +908,7 @@ describe("CandidatesService (Characterization Tests)", () => {
         email: "nguyenvana@example.com",
       });
 
-      vi.spyOn(mockPrisma.candidate, "update").mockRejectedValueOnce({
+      vi.spyOn(mockPrisma.candidate, "updateMany").mockRejectedValueOnce({
         code: "P2002",
       });
       let updateRaceErr: unknown;
@@ -996,18 +1010,50 @@ describe("CandidatesService (Characterization Tests)", () => {
       );
       expect(mockMinio.deleteFile).not.toHaveBeenCalled();
 
-      // Restore candidate resumeUrl, unlink from application, then delete again -> 0 refs
-      candidateTable.store[0].resumeUrl = sharedUrl;
+      // Install assertTenantAccess guard BEFORE testing both unreferenced same-tenant and rejected users/ keys (M-04)
+      (
+        mockMinio as unknown as {
+          assertTenantAccess: ReturnType<typeof vi.fn>;
+        }
+      ).assertTenantAccess = vi.fn((objectName: string, orgId: string) => {
+        if (!objectName.startsWith(`tenants/${orgId}/`)) {
+          throw new AppForbiddenException(
+            APP_ERROR_CODES.FORBIDDEN,
+            "Access denied: file does not belong to this organization",
+          );
+        }
+      });
+      mockMinio.extractObjectName = vi.fn((url: string) =>
+        url.replace(/^https?:\/\/[^/]+\/(?:haihire-resumes\/)?/, ""),
+      );
+
+      // Restore candidate resumeUrl with a real tenants/ key, unlink from application -> unreferenced same-tenant file is deleted
+      const tenantResumeUrl =
+        "https://minio.local/tenants/org-1/resumes/resume-1.pdf";
+      candidateTable.store[0].resumeUrl = tenantResumeUrl;
       applicationTable.store[0].resumeUrl =
-        "https://minio.local/resumes/org-1/other-app-cv.pdf";
+        "https://minio.local/tenants/org-1/resumes/other-app-cv.pdf";
 
       await service.deleteDocument(
         "cand-1",
-        { documentId: "doc-cand-1", url: sharedUrl },
+        { documentId: "doc-cand-1", url: tenantResumeUrl },
         "org-1",
       );
       expect(mockMinio.deleteFile).toHaveBeenCalledTimes(1);
-      expect(mockMinio.deleteFile).toHaveBeenCalledWith("resume-1.pdf");
+      expect(mockMinio.deleteFile).toHaveBeenCalledWith(
+        "tenants/org-1/resumes/resume-1.pdf",
+      );
+
+      // With users/ prefix key, deleteDocument triggers assertTenantAccess and never calls deleteFile
+      (mockMinio.deleteFile as ReturnType<typeof vi.fn>).mockClear();
+      const userPrefixUrl = "https://minio.local/users/other-user/avatar.png";
+      candidateTable.store[0].resumeUrl = userPrefixUrl;
+      await service.deleteDocument(
+        "cand-1",
+        { documentId: "doc-cand-1", url: userPrefixUrl },
+        "org-1",
+      );
+      expect(mockMinio.deleteFile).not.toHaveBeenCalled();
     });
 
     it("records event-envelope audit logs on candidate create, update diff, and delete", async () => {

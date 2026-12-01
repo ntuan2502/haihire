@@ -30,8 +30,11 @@ test.describe("Kanban Drag and Drop E2E Flow", () => {
     page,
   }) => {
     // 1. Login to obtain session
-    await page.goto("/auth/login");
-    await page.waitForLoadState("networkidle");
+    await page.goto("/auth/login", { waitUntil: "domcontentloaded" });
+    await expect(page).toHaveURL(/\/dashboard|\/auth\/login/);
+    await expect(page.locator('form[data-hydrated="true"]')).toBeVisible({
+      timeout: 10000,
+    });
 
     await page.locator('input[type="email"]').fill(DEMO_EMAIL);
     await page.locator('input[type="password"]').fill(DEMO_PASSWORD);

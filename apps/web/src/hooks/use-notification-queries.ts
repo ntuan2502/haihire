@@ -7,6 +7,7 @@ import type {
 } from "@haihire/shared";
 import { notificationsApi } from "@/lib/api/notifications";
 import { useI18n } from "@/i18n";
+import { getApiErrorMessage } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
 import { keepPreviousDataForSameOrg, queryKeys } from "./query-keys";
 
@@ -39,12 +40,11 @@ export function useMarkNotificationReadMutation() {
 
   return useMutation({
     mutationFn: (id?: string) => notificationsApi.markRead(id),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["notifications"] });
-    },
-    onError: () => {
-      toast.error(t("notificationInbox.readError"));
-      void queryClient.invalidateQueries({ queryKey: ["notifications"] });
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ["notifications"] }),
+    onError: (err) => {
+      toast.error(getApiErrorMessage(err, t, "notificationInbox.readError"));
+      return queryClient.invalidateQueries({ queryKey: ["notifications"] });
     },
   });
 }
@@ -55,12 +55,11 @@ export function useMarkAllNotificationsReadMutation() {
 
   return useMutation({
     mutationFn: () => notificationsApi.markRead(),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["notifications"] });
-    },
-    onError: () => {
-      toast.error(t("notificationInbox.readError"));
-      void queryClient.invalidateQueries({ queryKey: ["notifications"] });
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ["notifications"] }),
+    onError: (err) => {
+      toast.error(getApiErrorMessage(err, t, "notificationInbox.readError"));
+      return queryClient.invalidateQueries({ queryKey: ["notifications"] });
     },
   });
 }
@@ -71,12 +70,11 @@ export function useMarkNotificationUnreadMutation() {
 
   return useMutation({
     mutationFn: (id: string) => notificationsApi.markUnread(id),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["notifications"] });
-    },
-    onError: () => {
-      toast.error(t("notificationInbox.unreadError"));
-      void queryClient.invalidateQueries({ queryKey: ["notifications"] });
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ["notifications"] }),
+    onError: (err) => {
+      toast.error(getApiErrorMessage(err, t, "notificationInbox.unreadError"));
+      return queryClient.invalidateQueries({ queryKey: ["notifications"] });
     },
   });
 }

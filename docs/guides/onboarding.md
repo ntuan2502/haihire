@@ -6,7 +6,7 @@ Welcome to **HaiHire**. This guide sets up a complete local multi-tenant workspa
 
 ## 1. Prerequisites
 
-- **Node.js `26.x`** (matching `node:26-alpine` production images and `@types/node@^26.6.6`)
+- **Node.js `26.x`** (matching `node:26-alpine` production images and `@types/node@^26.6.7`)
 - **`pnpm@12.18.0`** (`corepack enable` or `npm i -g pnpm@12`)
 - **Docker Engine / Docker Desktop** with Compose v2
 

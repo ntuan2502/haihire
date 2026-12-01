@@ -4,6 +4,8 @@ import {
   useState,
   useEffect,
   useMemo,
+  useRef,
+  useSyncExternalStore,
   Suspense,
   type ChangeEvent,
   type FormEvent,
@@ -25,6 +27,14 @@ import { OnboardingSelectView } from "@/components/auth/onboarding/onboarding-se
 import { OnboardingCreateView } from "@/components/auth/onboarding/onboarding-create-view";
 import { DeletedOrganizationsCard } from "@/components/settings/account/deleted-organizations-card";
 
+const subscribeNoop = () => () => {};
+
+function getClientHost(): string {
+  return typeof window !== "undefined" ? window.location.host : "";
+}
+
+type OnboardingMode = "select" | "create" | "join";
+
 function OnboardingContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -40,37 +50,51 @@ function OnboardingContent() {
     enabled: isAuthenticated,
   });
   const switchOrgMutation = useSwitchOrgMutation();
-  const [displayHost, setDisplayHost] = useState("");
-
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      setDisplayHost(window.location.host);
-    }
-  }, []);
-
-  // Derive initial mode: "select" | "create" | "join"
-  const urlMode = searchParams.get("mode");
-  const [mode, setMode] = useState<"select" | "create" | "join">(() =>
-    urlMode === "create" || urlMode === "join" ? urlMode : "select",
+  const displayHost = useSyncExternalStore(
+    subscribeNoop,
+    getClientHost,
+    () => "",
   );
 
+  // Derive initial mode: "select" | "create" | "join" without setState in useEffect
+  const urlMode = searchParams.get("mode");
+  const normalizedUrlMode: OnboardingMode | null =
+    urlMode === "create" || urlMode === "join" || urlMode === "select"
+      ? urlMode
+      : null;
+  const [manualModeSelection, setManualModeSelection] = useState<{
+    mode: OnboardingMode;
+    urlKey: string | null;
+  } | null>(null);
+
+  const defaultDerivedMode: OnboardingMode =
+    !authLoading && !orgsLoading && !user?.organizationId && myOrgs.length === 0
+      ? "create"
+      : "select";
+
+  const mode: OnboardingMode =
+    normalizedUrlMode === "create" || normalizedUrlMode === "join"
+      ? normalizedUrlMode
+      : manualModeSelection && manualModeSelection.urlKey === urlMode
+        ? manualModeSelection.mode
+        : defaultDerivedMode;
+
+  const submittingRef = useRef(false);
+  const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   useEffect(() => {
-    if (urlMode === "create") {
-      setMode("create");
-    } else if (urlMode === "join") {
-      setMode("join");
-    } else if (!authLoading && !orgsLoading) {
-      if (!user?.organizationId && myOrgs.length === 0) {
-        setMode("create");
-      } else if (user?.organizationId || myOrgs.length > 0) {
-        setMode("select");
+    return () => {
+      if (redirectTimerRef.current) {
+        clearTimeout(redirectTimerRef.current);
+        redirectTimerRef.current = null;
       }
-    }
-  }, [urlMode, user?.organizationId, myOrgs.length, authLoading, orgsLoading]);
+    };
+  }, []);
 
   // Handle switching view mode and updating URL query string
-  const handleSwitchMode = (newMode: "select" | "create" | "join") => {
-    setMode(newMode);
+  const handleSwitchMode = (newMode: OnboardingMode) => {
+    const targetUrlKey = newMode === "select" ? null : newMode;
+    setManualModeSelection({ mode: newMode, urlKey: targetUrlKey });
     setErrorSource(null);
 
     const params = new URLSearchParams(searchParams.toString());
@@ -144,8 +168,9 @@ function OnboardingContent() {
 
   const handleCreateOrg = async (e: FormEvent) => {
     e.preventDefault();
-    if (!orgName.trim() || !slug.trim()) return;
+    if (!orgName.trim() || !slug.trim() || submittingRef.current) return;
 
+    submittingRef.current = true;
     setSubmitting(true);
     setErrorSource(null);
 
@@ -163,21 +188,27 @@ function OnboardingContent() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.myOrgs() });
       toast.success(t("onboarding.orgCreatedToast", { name: newOrg.name }));
 
-      setTimeout(() => {
+      if (redirectTimerRef.current) {
+        clearTimeout(redirectTimerRef.current);
+      }
+      redirectTimerRef.current = setTimeout(() => {
+        redirectTimerRef.current = null;
         router.push("/dashboard");
       }, 700);
     } catch (err: unknown) {
       console.error(err);
       setErrorSource(err);
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
 
   const handleJoinOrg = async () => {
     const target = inviteCodeOrSlug.trim();
-    if (!target) return;
+    if (!target || submittingRef.current) return;
 
+    submittingRef.current = true;
     setSubmitting(true);
     setErrorSource(null);
 
@@ -195,13 +226,18 @@ function OnboardingContent() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.myOrgs() });
       toast.success(t("onboarding.orgJoinedToast", { name: joinedOrg.name }));
 
-      setTimeout(() => {
+      if (redirectTimerRef.current) {
+        clearTimeout(redirectTimerRef.current);
+      }
+      redirectTimerRef.current = setTimeout(() => {
+        redirectTimerRef.current = null;
         router.push("/dashboard");
       }, 700);
     } catch (err: unknown) {
       console.error(err);
       setErrorSource(err);
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
@@ -286,7 +322,9 @@ function OnboardingContent() {
                 className="flex flex-col sm:flex-row sm:items-center gap-2.5"
               >
                 <Input
+                  id="onboarding-invite-code"
                   type="text"
+                  aria-label={t("onboarding.inviteLinkBoxTitle")}
                   placeholder={t("onboarding.inviteLinkPlaceholder")}
                   value={inviteCodeOrSlug}
                   onChange={(e) => {

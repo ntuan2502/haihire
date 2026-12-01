@@ -1,6 +1,10 @@
 import { Inject, Injectable, Optional } from "@nestjs/common";
 import crypto from "node:crypto";
-import { PrismaService, runInTransaction } from "../../prisma/prisma.service";
+import {
+  PrismaService,
+  runInTransaction,
+  runWithSystemRlsBypass,
+} from "../../prisma/prisma.service";
 import { EventsService } from "../../events/events.service";
 import { toInstant, toTimestamp } from "../../common/date.util";
 import {
@@ -91,46 +95,71 @@ export class OrganizationsMembersService {
     if (activeOrgId) {
       return { orgId: activeOrgId };
     }
-    if (typeof client.organizationMember?.findFirst === "function") {
-      const userMember = await client.organizationMember.findFirst({
-        where: { userId },
-        orderBy: getPreferredMembershipOrderBy(),
-        select: { organizationId: true, role: true },
-      });
-      if (userMember?.organizationId) {
-        return {
-          orgId: userMember.organizationId,
-          legacyRole: userMember.role,
-        };
+    return runWithSystemRlsBypass(client as PrismaService, async (tx) => {
+      if (typeof tx.organizationMember?.findFirst === "function") {
+        const userMember = await tx.organizationMember.findFirst({
+          where: { userId, organization: { deletedAt: null } },
+          orderBy: getPreferredMembershipOrderBy(),
+          select: {
+            organizationId: true,
+            role: true,
+            organization: { select: { deletedAt: true } },
+          },
+        });
+        const memberOrg = (
+          userMember as {
+            organization?: { deletedAt?: Date | string | null } | null;
+          } | null
+        )?.organization;
+        if (userMember?.organizationId && !memberOrg?.deletedAt) {
+          return {
+            orgId: userMember.organizationId,
+            legacyRole: userMember.role,
+          };
+        }
       }
-    }
-    if (typeof client.organization?.findFirst === "function") {
-      const ownedOrg = await client.organization.findFirst({
-        where: { ownerId: userId, deletedAt: null },
-        orderBy: getPreferredOwnedOrgOrderBy(),
-        select: { id: true },
-      });
-      if (ownedOrg?.id) {
-        return { orgId: ownedOrg.id, legacyRole: "ADMIN" };
+      if (typeof tx.organization?.findFirst === "function") {
+        const ownedOrg = await tx.organization.findFirst({
+          where: { ownerId: userId, deletedAt: null },
+          orderBy: getPreferredOwnedOrgOrderBy(),
+          select: { id: true },
+        });
+        if (ownedOrg?.id) {
+          return { orgId: ownedOrg.id, legacyRole: "ADMIN" };
+        }
       }
-    }
-    return { orgId: null };
+      return { orgId: null };
+    });
   }
 
   async getMembers(userId: string, activeOrgId?: string | null) {
     let currentOrgId = activeOrgId || null;
     if (!currentOrgId) {
-      const userMember = await this.prisma.organizationMember.findFirst({
-        where: { userId },
-        orderBy: getPreferredMembershipOrderBy(),
-        select: { organizationId: true },
+      currentOrgId = await runWithSystemRlsBypass(this.prisma, async (tx) => {
+        const userMember = await tx.organizationMember.findFirst({
+          where: { userId, organization: { deletedAt: null } },
+          orderBy: getPreferredMembershipOrderBy(),
+          select: {
+            organizationId: true,
+            organization: { select: { deletedAt: true } },
+          },
+        });
+        const memberOrg = (
+          userMember as {
+            organization?: { deletedAt?: Date | string | null } | null;
+          } | null
+        )?.organization;
+        const ownedOrg = await tx.organization.findFirst({
+          where: { ownerId: userId, deletedAt: null },
+          orderBy: getPreferredOwnedOrgOrderBy(),
+          select: { id: true },
+        });
+        return (
+          (!memberOrg?.deletedAt ? userMember?.organizationId : undefined) ||
+          ownedOrg?.id ||
+          null
+        );
       });
-      const ownedOrg = await this.prisma.organization.findFirst({
-        where: { ownerId: userId, deletedAt: null },
-        orderBy: getPreferredOwnedOrgOrderBy(),
-        select: { id: true },
-      });
-      currentOrgId = userMember?.organizationId || ownedOrg?.id || null;
     }
 
     if (!currentOrgId) {
@@ -417,169 +446,177 @@ export class OrganizationsMembersService {
     targetMemberId: string,
     activeOrgId?: string | null,
   ) {
-    return runInTransaction(this.prisma, async (tx) => {
-      const caller = await tx.user.findFirst({
-        where: { id: callerId },
-        select: { id: true, firstName: true, lastName: true, email: true },
-      });
+    const { result, targetOrgId } = await runInTransaction(
+      this.prisma,
+      async (tx) => {
+        const caller = await tx.user.findFirst({
+          where: { id: callerId },
+          select: { id: true, firstName: true, lastName: true, email: true },
+        });
 
-      const resolved = caller
-        ? await this.resolveTargetOrgId(tx, callerId, activeOrgId)
-        : { orgId: null };
+        const resolved = caller
+          ? await this.resolveTargetOrgId(tx, callerId, activeOrgId)
+          : { orgId: null };
 
-      if (!caller || !resolved.orgId) {
-        throw new AppNotFoundException(
-          APP_ERROR_CODES.ORG_USER_NO_ORG,
-          "User is not associated with an organization",
-        );
-      }
-
-      const targetOrgId = resolved.orgId;
-      const org = await tx.organization.findFirst({
-        where: { id: targetOrgId, deletedAt: null },
-        select: {
-          id: true,
-          ownerId: true,
-        },
-      });
-
-      if (!org) {
-        throw new AppNotFoundException(
-          APP_ERROR_CODES.ORG_NOT_FOUND,
-          "Organization not found",
-        );
-      }
-      // Serialize membership removal with ownership transfer on the organization row.
-      const locked = await tx.organization.updateMany({
-        where: { id: targetOrgId, ownerId: org.ownerId },
-        data: { ownerId: org.ownerId },
-      });
-      if (locked.count !== 1) {
-        throw new AppForbiddenException(
-          APP_ERROR_CODES.ORG_FORBIDDEN_ACTION,
-          "Organization ownership changed; retry the request.",
-        );
-      }
-
-      const callerMembership =
-        typeof tx.organizationMember?.findFirst === "function"
-          ? await tx.organizationMember.findFirst({
-              where: { organizationId: targetOrgId, userId: caller.id },
-              select: { role: true },
-            })
-          : null;
-
-      const isCallerOwner = Boolean(org && org.ownerId === caller.id);
-      const effectiveCallerRole = isCallerOwner
-        ? "ADMIN"
-        : callerMembership?.role || resolved.legacyRole || "MEMBER";
-      const canManageMembers = await this.resolveCanManageMembers(
-        tx,
-        targetOrgId,
-        effectiveCallerRole,
-        isCallerOwner,
-      );
-
-      if (!canManageMembers) {
-        throw new AppForbiddenException(
-          APP_ERROR_CODES.ORG_FORBIDDEN_ACTION,
-          "Only organization owners and administrators can remove members.",
-        );
-      }
-
-      if (callerId === targetMemberId) {
-        throw new AppBadRequestException(
-          APP_ERROR_CODES.ORG_CANNOT_REMOVE_SELF,
-          "You cannot remove yourself from the organization",
-        );
-      }
-
-      // Cannot remove Owner
-      if (org && org.ownerId === targetMemberId) {
-        throw new AppBadRequestException(
-          APP_ERROR_CODES.ORG_CANNOT_REMOVE_OWNER,
-          "Cannot remove the organization owner",
-        );
-      }
-
-      const targetMembership =
-        typeof tx.organizationMember?.findFirst === "function"
-          ? await tx.organizationMember.findFirst({
-              where: {
-                organizationId: targetOrgId,
-                userId: targetMemberId,
-              },
-              select: { role: true },
-            })
-          : null;
-
-      if (!isCallerOwner && effectiveCallerRole !== "ADMIN") {
-        if (targetMembership?.role === "ADMIN") {
-          throw new AppForbiddenException(
-            APP_ERROR_CODES.ORG_FORBIDDEN_ACTION,
-            "Only organization owners and administrators can remove an administrator.",
+        if (!caller || !resolved.orgId) {
+          throw new AppNotFoundException(
+            APP_ERROR_CODES.ORG_USER_NO_ORG,
+            "User is not associated with an organization",
           );
         }
-      }
 
-      const memberTargetLabel = await this.resolveMemberLabel(
-        tx,
-        targetMemberId,
-      );
+        const targetOrgId = resolved.orgId;
+        const org = await tx.organization.findFirst({
+          where: { id: targetOrgId, deletedAt: null },
+          select: {
+            id: true,
+            ownerId: true,
+          },
+        });
 
-      // Remove from OrganizationMember
-      await tx.organizationMember.deleteMany({
-        where: {
-          organizationId: targetOrgId,
-          userId: targetMemberId,
-        },
-      });
+        if (!org) {
+          throw new AppNotFoundException(
+            APP_ERROR_CODES.ORG_NOT_FOUND,
+            "Organization not found",
+          );
+        }
+        // Serialize membership removal with ownership transfer on the organization row.
+        const locked = await tx.organization.updateMany({
+          where: { id: targetOrgId, ownerId: org.ownerId },
+          data: { ownerId: org.ownerId },
+        });
+        if (locked.count !== 1) {
+          throw new AppForbiddenException(
+            APP_ERROR_CODES.ORG_FORBIDDEN_ACTION,
+            "Organization ownership changed; retry the request.",
+          );
+        }
 
-      await this.auditLog?.logOrg(
-        targetOrgId,
-        caller.id,
-        "MEMBER_REMOVED",
-        "MEMBER",
-        { memberId: targetMemberId },
-        tx as unknown as PrismaService,
-        {
-          targetId: targetMemberId,
-          targetLabel: memberTargetLabel,
-          changes: [
-            {
-              field: "membership",
-              before: targetMembership?.role ?? "MEMBER",
-              after: null,
-            },
-          ],
-        },
-      );
+        const callerMembership =
+          typeof tx.organizationMember?.findFirst === "function"
+            ? await tx.organizationMember.findFirst({
+                where: { organizationId: targetOrgId, userId: caller.id },
+                select: { role: true },
+              })
+            : null;
 
-      // Broadcast SSE event
-      this.eventsService?.emit({
-        type: "MEMBER_REMOVED",
-        targetUserId: targetMemberId,
-        organizationId: targetOrgId,
-      });
-      this.eventsService?.emit({
-        type: "MEMBERS_CHANGED",
-        organizationId: targetOrgId,
-        data: { memberId: targetMemberId },
-      });
-      this.eventsService?.emit({
-        type: "AUDIT_LOGS_CHANGED",
-        organizationId: targetOrgId,
-      });
+        const isCallerOwner = Boolean(org && org.ownerId === caller.id);
+        const effectiveCallerRole = isCallerOwner
+          ? "ADMIN"
+          : callerMembership?.role || resolved.legacyRole || "MEMBER";
+        const canManageMembers = await this.resolveCanManageMembers(
+          tx,
+          targetOrgId,
+          effectiveCallerRole,
+          isCallerOwner,
+        );
 
-      return {
-        success: true,
-        message: "Member successfully removed from organization",
-      };
+        if (!canManageMembers) {
+          throw new AppForbiddenException(
+            APP_ERROR_CODES.ORG_FORBIDDEN_ACTION,
+            "Only organization owners and administrators can remove members.",
+          );
+        }
+
+        if (callerId === targetMemberId) {
+          throw new AppBadRequestException(
+            APP_ERROR_CODES.ORG_CANNOT_REMOVE_SELF,
+            "You cannot remove yourself from the organization",
+          );
+        }
+
+        // Cannot remove Owner
+        if (org && org.ownerId === targetMemberId) {
+          throw new AppBadRequestException(
+            APP_ERROR_CODES.ORG_CANNOT_REMOVE_OWNER,
+            "Cannot remove the organization owner",
+          );
+        }
+
+        const targetMembership =
+          typeof tx.organizationMember?.findFirst === "function"
+            ? await tx.organizationMember.findFirst({
+                where: {
+                  organizationId: targetOrgId,
+                  userId: targetMemberId,
+                },
+                select: { role: true },
+              })
+            : null;
+
+        if (!isCallerOwner && effectiveCallerRole !== "ADMIN") {
+          if (targetMembership?.role === "ADMIN") {
+            throw new AppForbiddenException(
+              APP_ERROR_CODES.ORG_FORBIDDEN_ACTION,
+              "Only organization owners and administrators can remove an administrator.",
+            );
+          }
+        }
+
+        const memberTargetLabel = await this.resolveMemberLabel(
+          tx,
+          targetMemberId,
+        );
+
+        // Remove from OrganizationMember
+        await tx.organizationMember.deleteMany({
+          where: {
+            organizationId: targetOrgId,
+            userId: targetMemberId,
+          },
+        });
+
+        await this.auditLog?.logOrg(
+          targetOrgId,
+          caller.id,
+          "MEMBER_REMOVED",
+          "MEMBER",
+          { memberId: targetMemberId },
+          tx as unknown as PrismaService,
+          {
+            targetId: targetMemberId,
+            targetLabel: memberTargetLabel,
+            changes: [
+              {
+                field: "membership",
+                before: targetMembership?.role ?? "MEMBER",
+                after: null,
+              },
+            ],
+          },
+        );
+
+        return {
+          targetOrgId,
+          result: {
+            success: true,
+            message: "Member successfully removed from organization",
+          },
+        };
+      },
+    );
+
+    // Broadcast SSE events only after transaction commits cleanly (M-07)
+    this.eventsService?.emit({
+      type: "MEMBER_REMOVED",
+      targetUserId: targetMemberId,
+      organizationId: targetOrgId,
     });
+    this.eventsService?.emit({
+      type: "MEMBERS_CHANGED",
+      organizationId: targetOrgId,
+      data: { memberId: targetMemberId },
+    });
+    this.eventsService?.emit({
+      type: "AUDIT_LOGS_CHANGED",
+      organizationId: targetOrgId,
+    });
+
+    return result;
   }
 
   async leaveOrganization(callerId: string, activeOrgId?: string | null) {
-    return runInTransaction(this.prisma, async (tx) => {
+    const result = await runInTransaction(this.prisma, async (tx) => {
       const caller = await tx.user.findFirst({
         where: { id: callerId },
         select: { id: true, firstName: true, lastName: true, email: true },
@@ -699,16 +736,6 @@ export class OrganizationsMembersService {
         },
       );
 
-      this.eventsService?.emit({
-        type: "MEMBERS_CHANGED",
-        organizationId: targetOrgId,
-        data: { memberId: callerId },
-      });
-      this.eventsService?.emit({
-        type: "AUDIT_LOGS_CHANGED",
-        organizationId: targetOrgId,
-      });
-
       return {
         success: true,
         organizationId: targetOrgId,
@@ -716,6 +743,19 @@ export class OrganizationsMembersService {
         message: "Successfully left the organization",
       };
     });
+
+    // Broadcast SSE events only after transaction commits cleanly (M-07)
+    this.eventsService?.emit({
+      type: "MEMBERS_CHANGED",
+      organizationId: result.organizationId,
+      data: { memberId: callerId },
+    });
+    this.eventsService?.emit({
+      type: "AUDIT_LOGS_CHANGED",
+      organizationId: result.organizationId,
+    });
+
+    return result;
   }
 
   private async resolveCanManageMembers(

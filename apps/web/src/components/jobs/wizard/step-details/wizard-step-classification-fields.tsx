@@ -41,11 +41,16 @@ export function WizardStepClassificationFields({
   return (
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
       <div>
-        <label className="block text-xs font-medium text-foreground mb-1.5">
+        <label
+          htmlFor="wizard-employment-type-trigger"
+          className="block text-xs font-medium text-foreground mb-1.5"
+        >
           {t("jobs.wizard.employmentTypeLabel")}{" "}
           <span className="text-destructive">*</span>
         </label>
         <CustomSelect
+          id="wizard-employment-type"
+          aria-label={t("jobs.wizard.employmentTypeLabel")}
           value={employmentType || ""}
           onChange={(val) => {
             setEmploymentType(val as JobType);
@@ -68,11 +73,16 @@ export function WizardStepClassificationFields({
       </div>
 
       <div>
-        <label className="block text-xs font-medium text-foreground mb-1.5">
+        <label
+          htmlFor="wizard-experience-level-trigger"
+          className="block text-xs font-medium text-foreground mb-1.5"
+        >
           {t("jobs.wizard.experienceLevelLabel")}{" "}
           <span className="text-destructive">*</span>
         </label>
         <CustomSelect
+          id="wizard-experience-level"
+          aria-label={t("jobs.wizard.experienceLevelLabel")}
           value={experienceLevel || ""}
           onChange={(val) => {
             setExperienceLevel(val as ExperienceLevel);
@@ -95,11 +105,16 @@ export function WizardStepClassificationFields({
       </div>
 
       <div>
-        <label className="block text-xs font-medium text-foreground mb-1.5">
+        <label
+          htmlFor="wizard-workplace-trigger"
+          className="block text-xs font-medium text-foreground mb-1.5"
+        >
           {t("jobs.wizard.workplaceLabel")}{" "}
           <span className="text-destructive">*</span>
         </label>
         <CustomSelect
+          id="wizard-workplace"
+          aria-label={t("jobs.wizard.workplaceLabel")}
           value={workplace || ""}
           onChange={(val) => {
             setWorkplace(val as WorkplaceType);

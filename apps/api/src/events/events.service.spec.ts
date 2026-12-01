@@ -564,14 +564,18 @@ describe("EventsService - SSE Streaming", () => {
         received.push(msg.data);
       });
 
-      await new Promise((r) => setTimeout(r, 10));
+      await vi.waitFor(() => {
+        expect(received.length).toBeGreaterThanOrEqual(1);
+      });
       const initialFindUniqueCalls = findUnique.mock.calls.length;
 
       s.emit({ type: "APPLICATIONS_CHANGED", organizationId: "org-1" });
       s.emit({ type: "JOBS_CHANGED", organizationId: "org-1" });
       s.emit({ type: "CANDIDATES_CHANGED", organizationId: "org-1" });
 
-      await new Promise((r) => setTimeout(r, 20));
+      await vi.waitFor(() => {
+        expect(received.length).toBeGreaterThanOrEqual(4);
+      });
       // 3 rapid domain events should reuse cached validation (at most 1 fresh check, not 3 additional queries)
       expect(
         findUnique.mock.calls.length - initialFindUniqueCalls,
@@ -580,8 +584,9 @@ describe("EventsService - SSE Streaming", () => {
       // Emitting MEMBERS_CHANGED must evict validation cache so DB is queried fresh
       const beforeEvictCalls = findUnique.mock.calls.length;
       s.emit({ type: "MEMBERS_CHANGED", organizationId: "org-1" });
-      await new Promise((r) => setTimeout(r, 15));
-      expect(findUnique.mock.calls.length).toBeGreaterThan(beforeEvictCalls);
+      await vi.waitFor(() => {
+        expect(findUnique.mock.calls.length).toBeGreaterThan(beforeEvictCalls);
+      });
 
       sub.unsubscribe();
     });
@@ -618,6 +623,31 @@ describe("EventsService - SSE Streaming", () => {
           });
         }),
       ).rejects.toThrow("User session revoked");
+    });
+
+    it("excludes soft-deleted organizations when resolving SSE subscriptions for a user (C-02)", async () => {
+      const findMany = vi.fn().mockResolvedValue([
+        { organizationId: "org-active", organization: { deletedAt: null } },
+        {
+          organizationId: "org-deleted",
+          organization: { deletedAt: new Date("2026-11-20T00:00:00Z") },
+        },
+      ]);
+      const mockPrisma = {
+        organizationMember: { findMany },
+      };
+
+      const s = new EventsService(undefined, mockPrisma as never);
+      const orgIds = await s.resolveUserOrgIds("user-1");
+
+      expect(findMany).toHaveBeenCalledWith({
+        where: { userId: "user-1", organization: { deletedAt: null } },
+        select: {
+          organizationId: true,
+          organization: { select: { deletedAt: true } },
+        },
+      });
+      expect(Array.from(orgIds)).toEqual(["org-active"]);
     });
   });
 });

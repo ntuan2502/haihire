@@ -68,6 +68,17 @@ describe("resolveDatabaseUrlFromEnv", () => {
     );
   });
 
+  it("preserves exact POSTGRES_PASSWORD whitespace bytes and URL-encodes them", () => {
+    const resolved = resolveDatabaseUrlFromEnv({
+      POSTGRES_USER: "haihire_user",
+      POSTGRES_PASSWORD: " db-secret ",
+      POSTGRES_DB: "haihire_db",
+    });
+    expect(resolved).toBe(
+      "postgresql://haihire_user:%20db-secret%20@localhost:5432/haihire_db?schema=public",
+    );
+  });
+
   it("rewrites loopback port on explicit DATABASE_URL when POSTGRES_PORT is set", () => {
     const resolved = resolveDatabaseUrlFromEnv({
       DATABASE_URL:

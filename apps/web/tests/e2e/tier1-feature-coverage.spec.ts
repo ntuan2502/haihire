@@ -68,16 +68,22 @@ test.describe("Tier 1: Feature Coverage (E2E Web)", () => {
       expect(app.candidate.email).toBe("");
     }
 
-    // 2. UI Verification: member visits job pipeline; candidate real emails are not leaked in DOM
+    // 2. UI Verification: member visits job pipeline, clicks candidate card, and PII remains masked in detail view
     await memberPage.goto(`/jobs/${seededJobId}/pipeline`);
-    const pipelineContainer = memberPage
-      .locator("[data-testid^='stage-pill-'], [data-testid^='candidate-card-']")
+    const candidateCard = memberPage
+      .locator("[data-testid^='candidate-card-']")
       .first();
-    await expect(pipelineContainer).toBeVisible({ timeout: 10000 });
+    await expect(candidateCard).toBeVisible({ timeout: 10000 });
+    await candidateCard.click();
+
+    await expect(memberPage.getByText("[Masked]").first()).toBeVisible({
+      timeout: 8000,
+    });
 
     const pipelineContent = await memberPage.content();
-    expect(pipelineContent).not.toContain("test.applicant@example.com");
-    expect(pipelineContent).not.toContain("Test Applicant");
+    expect(pipelineContent).not.toContain("test-applicant@tun.io.vn");
+    expect(pipelineContent).not.toContain("kanban-candidate@tun.io.vn");
+    expect(pipelineContent).not.toContain("Test Applicant Nguyen");
     expect(pipelineContent).toContain("[Masked]");
   });
 
@@ -95,7 +101,7 @@ test.describe("Tier 1: Feature Coverage (E2E Web)", () => {
     });
 
     // Visit landing page as an authenticated user (triggers LocalizationProvider)
-    await adminPage.goto("/", { waitUntil: "networkidle" });
+    await adminPage.goto("/");
     await expect(adminPage.locator("main h1").first()).toBeVisible({
       timeout: 10000,
     });
@@ -166,16 +172,35 @@ test.describe("Tier 1: Feature Coverage (E2E Web)", () => {
     await expect(html).not.toHaveClass(/dark/, { timeout: 5000 });
   });
 
-  test("T1-E2E-06 [F01]: Multi-tenant candidate list renders and does not leak foreign candidates", async ({
+  test("T1-E2E-06 [F01]: Multi-tenant candidate list renders and does not leak seeded foreign candidates", async ({
     adminPage,
+    betaAdminPage,
   }) => {
-    await adminPage.goto("/candidates");
-    await expect(
-      adminPage.locator("table, [data-testid='candidate-list']").first(),
-    ).toBeVisible({ timeout: 10000 });
+    const betaEmail = `beta-isolated-${Date.now()}@beta.test`;
+    const seedRes = await betaAdminPage.request.post("/api/candidates", {
+      data: {
+        firstName: "Beta",
+        lastName: "Tran",
+        email: betaEmail,
+      },
+    });
+    expect(seedRes.ok()).toBe(true);
+    const seededBetaCand = (await seedRes.json()) as { id: string };
 
-    const bodyText = await adminPage.locator("body").textContent();
-    expect(bodyText).not.toContain("candidate@beta.test");
+    try {
+      await adminPage.goto("/candidates");
+      await expect(
+        adminPage.locator("table, [data-testid='candidate-list']").first(),
+      ).toBeVisible({ timeout: 10000 });
+
+      const bodyText = await adminPage.locator("body").textContent();
+      expect(bodyText).not.toContain(betaEmail);
+      expect(bodyText).not.toContain("Beta Tran");
+    } finally {
+      await betaAdminPage.request
+        .delete(`/api/candidates/${seededBetaCand.id}`)
+        .catch(() => {});
+    }
   });
 
   test("T1-E2E-07 [F14]: Candidate table renders search filter input and pagination controls", async ({

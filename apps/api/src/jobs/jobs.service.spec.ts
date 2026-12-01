@@ -104,18 +104,21 @@ describe("JobsService - Multi-Tenant Job Management", () => {
         id: "app-1",
         organizationId: "org-1",
         jobId: "job-1",
+        candidateId: "cand-1",
         stage: "APPLIED",
       },
       {
         id: "app-2",
         organizationId: "org-1",
         jobId: "job-1",
+        candidateId: "cand-2",
         stage: "INTERVIEW",
       },
       {
         id: "app-3",
         organizationId: "org-2",
         jobId: "job-3", // App for org-2's job
+        candidateId: "cand-3",
         stage: "APPLIED",
       },
     ];
@@ -126,7 +129,11 @@ describe("JobsService - Multi-Tenant Job Management", () => {
       { id: "org-1", name: "Acme Corp", slug: "acme-corp" },
       { id: "org-2", name: "Beta Corp", slug: "beta-corp" },
     ]);
-    const candidateTable = createMockTable();
+    const candidateTable = createMockTable([
+      { id: "cand-1", organizationId: "org-1", deletedAt: null },
+      { id: "cand-2", organizationId: "org-1", deletedAt: null },
+      { id: "cand-3", organizationId: "org-2", deletedAt: null },
+    ]);
     const interviewTable = createMockTable();
 
     mockPrismaService = createMockPrismaService({
@@ -874,6 +881,80 @@ describe("JobsService - Multi-Tenant Job Management", () => {
       );
 
       await expect(service.findOne("job-3", undefined, true)).rejects.toThrow();
+    });
+
+    it("seeds default pipeline stages inside transaction with isDefault=true and skipDuplicates (H-07)", async () => {
+      const stages = await service.getPipelineStages("job-1", "org-1");
+      expect(stages).toHaveLength(6);
+      expect(
+        stages.every((s) => (s as { isDefault?: boolean }).isDefault),
+      ).toBe(true);
+
+      // Re-reading returns existing stages without duplicating
+      const again = await service.getPipelineStages("job-1", "org-1");
+      expect(again).toHaveLength(6);
+    });
+
+    it("caps listPaginated limit at 100 and scopes job update/remove writes (M-06 / M-09)", async () => {
+      const res = await service.listPaginated({
+        organizationId: "org-1",
+        tenantOrgId: "org-1",
+        limit: 500,
+      });
+      expect(res.limit).toBe(100);
+
+      // Public job listing must never expose internal scoringConfig rubric
+      const prismaWithJob = mockPrismaService as {
+        job: {
+          update: (args: unknown) => Promise<unknown>;
+        };
+      };
+      await prismaWithJob.job.update({
+        where: { id: "job-1" },
+        data: {
+          scoringConfig: {
+            autoScore: true,
+            criteria: [{ name: "Secret Rubric", weight: 100 }],
+          },
+        },
+      });
+      const publicRes = await service.listPaginated({ status: "PUBLISHED" });
+      expect(publicRes.data.length).toBeGreaterThan(0);
+      for (const item of publicRes.data) {
+        expect("scoringConfig" in item).toBe(false);
+      }
+
+      // When includeApplications is false, sortBy="applicants" falls back to normal DB pagination instead of ignoring page/limit
+      const hiddenAppsRes = await service.listPaginated({
+        organizationId: "org-1",
+        tenantOrgId: "org-1",
+        sortBy: "applicants",
+        includeApplications: false,
+        page: 2,
+        limit: 1,
+      });
+      expect(hiddenAppsRes.data).toHaveLength(1);
+    });
+
+    it("throws JOB_NOT_FOUND when singular job.update misses row (P2025) or getPipelineStages job lock returns empty", async () => {
+      const prismaAny = mockPrismaService as {
+        job: { update: ReturnType<typeof vi.fn> };
+        $queryRaw?: ReturnType<typeof vi.fn>;
+      };
+      vi.spyOn(prismaAny.job, "update").mockRejectedValueOnce(
+        Object.assign(new Error("Record to update not found"), {
+          code: "P2025",
+        }),
+      );
+      await expect(
+        service.update("job-1", { title: "Updated Title" }, "org-1"),
+      ).rejects.toMatchObject({ code: "JOB_NOT_FOUND" });
+
+      prismaAny.$queryRaw = vi.fn().mockResolvedValueOnce([]);
+      await expect(
+        service.getPipelineStages("job-1", "org-1"),
+      ).rejects.toMatchObject({ code: "JOB_NOT_FOUND" });
+      delete prismaAny.$queryRaw;
     });
   });
 });

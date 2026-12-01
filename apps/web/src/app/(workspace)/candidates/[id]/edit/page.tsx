@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, type FormEvent } from "react";
+import { useState, useEffect, useRef, type FormEvent } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@/context/auth-context";
@@ -64,6 +64,7 @@ function EditCandidatePageContent() {
   // Status & Validation
   const [errorMsg, setErrorMsg] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submittingRef = useRef(false);
 
   const { data: duplicateCheck } = useDebouncedCandidateDuplicateCheck({
     email,
@@ -104,7 +105,7 @@ function EditCandidatePageContent() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!candidate) return;
+    if (!candidate || submittingRef.current || isSubmitting) return;
 
     setErrorMsg("");
 
@@ -132,6 +133,7 @@ function EditCandidatePageContent() {
       return;
     }
 
+    submittingRef.current = true;
     try {
       setIsSubmitting(true);
 
@@ -155,6 +157,7 @@ function EditCandidatePageContent() {
       console.error("Failed to update candidate:", err);
       setErrorMsg(getApiErrorMessage(err, t, "candidates.updateFailed"));
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   };
@@ -250,10 +253,14 @@ function EditCandidatePageContent() {
               ]
           ).map((field) => (
             <div key={field.key} className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">
+              <label
+                htmlFor={`candidate-edit-${field.key}`}
+                className="text-xs font-medium text-foreground"
+              >
                 {field.label} <span className="text-destructive">*</span>
               </label>
               <Input
+                id={`candidate-edit-${field.key}`}
                 required
                 placeholder={field.placeholder}
                 value={field.value}
@@ -266,10 +273,14 @@ function EditCandidatePageContent() {
 
         {/* Email */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-foreground">
+          <label
+            htmlFor="candidate-edit-email"
+            className="text-xs font-medium text-foreground"
+          >
             {t("candidates.email")} <span className="text-destructive">*</span>
           </label>
           <Input
+            id="candidate-edit-email"
             type="email"
             required
             placeholder={t("candidates.placeholders.email")}
@@ -281,10 +292,14 @@ function EditCandidatePageContent() {
 
         {/* Phone */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-foreground">
+          <label
+            htmlFor="candidate-edit-phone"
+            className="text-xs font-medium text-foreground"
+          >
             {t("candidates.phone")}
           </label>
           <Input
+            id="candidate-edit-phone"
             type="tel"
             placeholder={t("candidates.placeholders.phone")}
             value={phone}
@@ -295,13 +310,17 @@ function EditCandidatePageContent() {
 
         {/* Display Name */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-foreground">
+          <label
+            htmlFor="candidate-edit-displayName"
+            className="text-xs font-medium text-foreground"
+          >
             {t("candidates.displayName")}{" "}
             <span className="text-[11px] font-normal text-muted-foreground">
               {t("candidates.displayNameHint")}
             </span>
           </label>
           <Input
+            id="candidate-edit-displayName"
             placeholder={t("candidates.placeholders.displayName")}
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
@@ -313,10 +332,15 @@ function EditCandidatePageContent() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {/* Gender */}
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-foreground">
+            <label
+              htmlFor="candidate-edit-gender-trigger"
+              className="text-xs font-medium text-foreground"
+            >
               {t("candidates.gender")}
             </label>
             <CustomSelect
+              id="candidate-edit-gender"
+              aria-label={t("candidates.gender")}
               value={gender}
               onChange={(val) => setGender(val as Gender | "NOT_SPECIFIED")}
               options={[
@@ -335,10 +359,14 @@ function EditCandidatePageContent() {
 
           {/* Date of Birth (Calendar date picker) */}
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-foreground">
+            <label
+              htmlFor="candidate-edit-dob"
+              className="text-xs font-medium text-foreground"
+            >
               {t("candidates.dateOfBirth")}
             </label>
             <Input
+              id="candidate-edit-dob"
               type="date"
               value={dateOfBirth}
               onChange={(e) => setDateOfBirth(e.target.value)}

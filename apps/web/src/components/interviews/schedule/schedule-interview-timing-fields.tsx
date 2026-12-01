@@ -99,7 +99,10 @@ export function ScheduleInterviewTimingFields({
       {/* Round & Format Selection */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-1.5">
-          <label className="text-xs font-bold text-foreground flex items-center gap-1">
+          <label
+            htmlFor="schedule-interview-type-trigger"
+            className="text-xs font-bold text-foreground flex items-center gap-1"
+          >
             <Layers
               className="h-3.5 w-3.5 text-muted-foreground"
               aria-hidden="true"
@@ -110,6 +113,8 @@ export function ScheduleInterviewTimingFields({
             </span>
           </label>
           <CustomSelect
+            id="schedule-interview-type"
+            aria-label={t("interviews.roundType")}
             value={interviewType}
             onChange={(val) => onTypeChange(val as InterviewType)}
             disabled={disabled}
@@ -124,7 +129,10 @@ export function ScheduleInterviewTimingFields({
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-xs font-bold text-foreground flex items-center gap-1">
+          <label
+            htmlFor="schedule-interview-format-trigger"
+            className="text-xs font-bold text-foreground flex items-center gap-1"
+          >
             {interviewFormat === "OFFICE" ? (
               <MapPin
                 className="h-3.5 w-3.5 text-rose-500"
@@ -142,6 +150,8 @@ export function ScheduleInterviewTimingFields({
             </span>
           </label>
           <CustomSelect
+            id="schedule-interview-format"
+            aria-label={t("interviews.formatLabel")}
             value={interviewFormat}
             onChange={(val) => onFormatChange(val as InterviewFormat)}
             disabled={disabled}

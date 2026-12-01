@@ -257,7 +257,7 @@ export function PdfCanvasViewer({
             className="h-7 px-2 rounded-md border border-input bg-background text-xs font-medium text-foreground hover:bg-accent disabled:opacity-40 inline-flex items-center gap-1 cursor-pointer transition-colors ml-1"
           >
             <RotateCcw className="h-3 w-3" aria-hidden="true" />
-            <span className="hidden xs:inline">
+            <span className="hidden sm:inline">
               {t("candidates.resetZoom")}
             </span>
           </button>

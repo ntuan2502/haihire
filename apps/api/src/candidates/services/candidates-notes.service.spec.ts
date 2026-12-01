@@ -211,5 +211,25 @@ describe("CandidatesNotesService", () => {
         service.deleteNote("cand-1", "note-1", otherUser),
       ).rejects.toThrow(AppForbiddenException);
     });
+
+    it("rejects updateNote and deleteNote when parent candidate is soft-deleted (M-09)", async () => {
+      const targetCand = candidateTable.store.find((c) => c.id === "cand-1");
+      if (targetCand) {
+        targetCand.deletedAt = new Date();
+      }
+
+      await expect(
+        service.updateNote(
+          "cand-1",
+          "note-1",
+          { content: "Stale edit" },
+          mockUser,
+        ),
+      ).rejects.toThrow(AppNotFoundException);
+
+      await expect(
+        service.deleteNote("cand-1", "note-1", mockUser),
+      ).rejects.toThrow(AppNotFoundException);
+    });
   });
 });

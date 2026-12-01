@@ -83,56 +83,54 @@ export function EmailTemplateLibrarySidebar({
           return (
             <div
               key={tpl.id}
-              onClick={() => onSelectTemplate(tpl)}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  onSelectTemplate(tpl);
-                }
-              }}
               className={cn(
-                "w-full p-3.5 rounded-lg border text-left transition-colors cursor-pointer space-y-2",
+                "w-full p-3.5 rounded-lg border text-left transition-colors space-y-2",
                 isSelected
                   ? "border-primary bg-accent/60 ring-1 ring-ring/30"
                   : "border-border bg-background hover:bg-accent/40",
               )}
             >
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <div
+              <button
+                type="button"
+                onClick={() => onSelectTemplate(tpl)}
+                aria-pressed={isSelected}
+                className="w-full text-left space-y-2 cursor-pointer rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <div
+                      className={cn(
+                        "p-1.5 rounded-md shrink-0",
+                        isSelected
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-muted text-muted-foreground",
+                      )}
+                    >
+                      <IconComp className="h-3.5 w-3.5" aria-hidden="true" />
+                    </div>
+                    <span className="text-xs font-semibold text-foreground truncate">
+                      {tpl.name}
+                    </span>
+                  </div>
+
+                  <span
                     className={cn(
-                      "p-1.5 rounded-md shrink-0",
-                      isSelected
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-muted text-muted-foreground",
+                      "text-[10px] font-semibold px-2 py-0.5 rounded-full border shrink-0",
+                      tpl.enabled
+                        ? "bg-emerald-50 border-emerald-200 text-emerald-700 dark:bg-emerald-950/50 dark:border-emerald-800 dark:text-emerald-300"
+                        : "bg-secondary border-border text-muted-foreground",
                     )}
                   >
-                    <IconComp className="h-3.5 w-3.5" aria-hidden="true" />
-                  </div>
-                  <span className="text-xs font-semibold text-foreground truncate">
-                    {tpl.name}
+                    {tpl.enabled
+                      ? t("email.statusEnabled")
+                      : t("email.statusDisabled")}
                   </span>
                 </div>
 
-                <span
-                  className={cn(
-                    "text-[10px] font-semibold px-2 py-0.5 rounded-full border shrink-0",
-                    tpl.enabled
-                      ? "bg-emerald-50 border-emerald-200 text-emerald-700 dark:bg-emerald-950/50 dark:border-emerald-800 dark:text-emerald-300"
-                      : "bg-secondary border-border text-muted-foreground",
-                  )}
-                >
-                  {tpl.enabled
-                    ? t("email.statusEnabled")
-                    : t("email.statusDisabled")}
-                </span>
-              </div>
-
-              <p className="text-[11px] text-muted-foreground line-clamp-1">
-                {tpl.subject}
-              </p>
+                <p className="text-[11px] text-muted-foreground line-clamp-1">
+                  {tpl.subject}
+                </p>
+              </button>
 
               <div className="flex items-center justify-between gap-2 pt-0.5">
                 <div className="flex items-center gap-1.5 flex-wrap">
@@ -158,14 +156,11 @@ export function EmailTemplateLibrarySidebar({
                     variant="ghost"
                     size="icon-sm"
                     type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      void onDuplicateTemplate(tpl);
-                    }}
+                    onClick={() => void onDuplicateTemplate(tpl)}
                     title={t("email.duplicateBtn")}
                     aria-label={t("email.duplicateBtn")}
                   >
-                    <Copy className="h-3.5 w-3.5" />
+                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                   </SettingsButton>
                 )}
               </div>

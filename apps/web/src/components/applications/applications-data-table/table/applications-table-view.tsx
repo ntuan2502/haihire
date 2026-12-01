@@ -83,7 +83,7 @@ export function ApplicationsTableView({
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">
           {/* Table Header */}
-          <thead className="border-b border-border bg-muted/50 text-[11px] font-semibold text-muted-foreground">
+          <thead className="border-b border-border bg-muted/50 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
             <tr>
               {/* Candidate */}
               {visibleColumns.candidate && (

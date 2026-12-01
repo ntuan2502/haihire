@@ -50,6 +50,7 @@ export const vi: TranslationSchema = {
     exitFullscreen: "Thoát toàn màn hình",
     copy: "Sao chép",
     copied: "Đã sao chép",
+    copyFailed: "Không thể sao chép vào bộ nhớ tạm.",
     copyKeyword: "Sao chép từ khóa",
     confirmInputInstruction: 'Vui lòng nhập "{matchText}" để xác nhận:',
     confirmInputPlaceholder: 'Nhập chính xác "{matchText}"...',
@@ -72,6 +73,8 @@ export const vi: TranslationSchema = {
     systemNotifications: "Thông báo hệ thống",
     workspace: "Không gian làm việc",
     current: "Hiện tại",
+    sortBy: "Sắp xếp theo",
+    sortDirection: "Thứ tự sắp xếp",
     docTypes: {
       resume: "CV / Sơ yếu lý lịch",
       coverLetter: "Thư xin việc",
@@ -82,6 +85,7 @@ export const vi: TranslationSchema = {
     generic: "Đã xảy ra lỗi không xác định. Vui lòng thử lại sau.",
     networkError:
       "Không thể kết nối đến máy chủ. Vui lòng kiểm tra đường truyền mạng.",
+    requestTimeout: "Yêu cầu đã quá thời gian chờ. Vui lòng thử lại.",
     cannotDownloadDocument:
       "Không thể tải tài liệu do thiếu thông tin hồ sơ hoặc ứng viên.",
     ORG_SLUG_ALREADY_EXISTS:
@@ -278,6 +282,8 @@ export const vi: TranslationSchema = {
     errorRegisterRequired: "Vui lòng điền đầy đủ các thông tin bắt buộc.",
     errorPasswordMinLength: "Mật khẩu phải có ít nhất 6 ký tự.",
     minPasswordLength: "Tối thiểu 6 ký tự",
+    showPassword: "Hiện mật khẩu",
+    hidePassword: "Ẩn mật khẩu",
     sseRoleChanged: "Vai trò của bạn đã được cập nhật thành {role}.",
     sseOrgRemoved:
       "Bạn đã bị xóa khỏi tổ chức này hoặc không gian làm việc đã bị xóa.",
@@ -407,6 +413,10 @@ export const vi: TranslationSchema = {
     footerSecurity: "Bảo mật & MinIO",
     footerPrivacy: "Chính sách quyền riêng tư",
     footerTerms: "Điều khoản dịch vụ",
+    privacySummaryBody:
+      "HaiHire chỉ thu thập thông tin tài khoản không gian làm việc và dữ liệu quy trình tuyển dụng cần thiết để vận hành hệ thống. Hồ sơ ứng viên và CV được cô lập theo từng tổ chức trong kho lưu trữ riêng và không bao giờ được bán; khi bật chấm điểm AI cho tin tuyển dụng, nội dung CV và câu hỏi sàng lọc có thể được gửi tới nhà cung cấp AI đã cấu hình.",
+    termsSummaryBody:
+      "Khi sử dụng HaiHire, quản trị viên tổ chức chịu trách nhiệm về việc xử lý dữ liệu ứng viên hợp pháp, phân quyền truy cập theo vai trò và tuân thủ các quy định pháp luật hiện hành về lao động và bảo mật dữ liệu.",
     footerSystemsNormal: "Tất cả hệ thống hoạt động bình thường",
     footerRights: "Bản quyền thuộc về {brand}. Mọi quyền được bảo lưu.",
   },
@@ -464,7 +474,6 @@ export const vi: TranslationSchema = {
     focusCandidate: "Tập trung ứng viên trong quy trình",
     viewCandidateLabel: "Xem ứng viên {name}, giai đoạn {stage}",
     noEmail: "Chưa có email",
-    filterOptions: "Tùy chọn bộ lọc",
   },
   jobs: {
     title: "Tin tuyển dụng",
@@ -917,6 +926,8 @@ export const vi: TranslationSchema = {
       firstNameRequired: "Vui lòng nhập tên ứng viên.",
       lastNameRequired: "Vui lòng nhập họ và tên đệm.",
       validEmailRequired: "Vui lòng nhập địa chỉ email hợp lệ.",
+      fileInvalidType: "Định dạng tệp không hợp lệ. Vui lòng chọn tệp PDF.",
+      fileTooLarge: "Kích thước tệp vượt quá giới hạn 10MB.",
     },
     createFailed: "Không thể thêm ứng viên. Vui lòng thử lại sau.",
     updateFailed: "Không thể cập nhật ứng viên. Vui lòng thử lại sau.",
@@ -1892,6 +1903,8 @@ export const vi: TranslationSchema = {
         modelSearchPlaceholder: "Tìm kiếm mô hình...",
         browseModelsLink: "Xem tất cả mô hình",
         apiKeyLabel: "Khóa API",
+        showApiKey: "Hiện khóa API",
+        hideApiKey: "Ẩn khóa API",
         apiKeyKeepHint: "Để trống để giữ nguyên khóa đang được mã hóa",
         apiKeyOptionalHint: "Không bắt buộc với dịch vụ nội bộ không xác thực",
         apiKeyPlaceholder: "Nhập khóa API...",
@@ -2763,6 +2776,7 @@ export const vi: TranslationSchema = {
   },
   sourcing: {
     title: "Theo dõi nguồn",
+    timeRangeLabel: "Khoảng thời gian",
     time7d: "7 ngày",
     time30d: "30 ngày",
     time90d: "90 ngày",

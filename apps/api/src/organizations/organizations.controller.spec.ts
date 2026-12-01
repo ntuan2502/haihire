@@ -933,5 +933,42 @@ describe("OrganizationsController", () => {
       );
       expect(res.nextOrganization).toBeNull();
     });
+
+    it("forwards req.user.sessionId on leaveMyOrg and deleteMyOrg so existing session is updated instead of duplicated (M-02)", async () => {
+      mockService.leaveOrganization.mockResolvedValueOnce({
+        success: true,
+        organizationId: "org-1",
+      });
+      mockService.getMyOrg.mockResolvedValueOnce({ id: "org-2" });
+
+      await controller.leaveMyOrg({
+        user: {
+          id: "user-session",
+          organizationId: "org-1",
+          sessionId: "sess-123",
+        },
+      });
+      expect(mockAuthService.issueOrgSessionTokens).toHaveBeenCalledWith(
+        "user-session",
+        "org-2",
+        "sess-123",
+      );
+
+      mockService.deleteMyOrg.mockResolvedValueOnce({ success: true });
+      mockService.getMyOrg.mockResolvedValueOnce(null);
+
+      await controller.deleteMyOrg({
+        user: {
+          id: "user-owner",
+          organizationId: "org-1",
+          sessionId: "sess-owner-99",
+        },
+      });
+      expect(mockAuthService.issueOrgSessionTokens).toHaveBeenCalledWith(
+        "user-owner",
+        null,
+        "sess-owner-99",
+      );
+    });
   });
 });

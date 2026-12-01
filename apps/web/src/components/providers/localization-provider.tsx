@@ -6,7 +6,6 @@ import {
   useEffect,
   useMemo,
   useRef,
-  useState,
   type ReactNode,
 } from "react";
 import {
@@ -38,7 +37,6 @@ export function LocalizationProvider({ children }: { children: ReactNode }) {
   const { data: myOrg } = useMyOrg({ enabled: hasOrg });
   const seededOrgLocaleRef = useRef<string | null>(null);
   const syncedUserPrefRef = useRef<string | null>(null);
-  const [appliedKey, setAppliedKey] = useState<string>("");
 
   const activeOrg = myOrg ?? user?.organization ?? null;
   const orgLocalization = useMemo(
@@ -59,11 +57,6 @@ export function LocalizationProvider({ children }: { children: ReactNode }) {
     [orgLocalization, effectiveTimezone],
   );
 
-  const syncKey =
-    hasOrg && activeOrg
-      ? `${activeOrg.id}:${localization.defaultLanguage}:${localization.timezone}:${localization.dateFormat}:${localization.timeFormat}:${localization.nameDisplayOrder}:${localization.defaultCurrency}:${locale}`
-      : "none";
-
   // 2-tier language precedence: DB user.preferredLanguage -> localStorage/cookie -> org.defaultLanguage
   useEffect(() => {
     const userPrefLang = user?.preferredLanguage;
@@ -79,10 +72,15 @@ export function LocalizationProvider({ children }: { children: ReactNode }) {
     }
 
     syncedUserPrefRef.current = null;
-    if (!hasOrg || !activeOrg || seededOrgLocaleRef.current === activeOrg.id) {
+    if (!hasOrg || !activeOrg) {
+      seededOrgLocaleRef.current = null;
       return;
     }
-    seededOrgLocaleRef.current = activeOrg.id;
+    const orgLocaleSeedKey = `${activeOrg.id}:${localization.defaultLanguage}`;
+    if (seededOrgLocaleRef.current === orgLocaleSeedKey) {
+      return;
+    }
+    seededOrgLocaleRef.current = orgLocaleSeedKey;
 
     if (typeof window === "undefined") return;
     const savedStorage = window.localStorage.getItem(LOCALE_STORAGE_KEY);
@@ -119,18 +117,18 @@ export function LocalizationProvider({ children }: { children: ReactNode }) {
     } else {
       resetActiveLocalization();
     }
-    setAppliedKey(syncKey);
     return () => {
       resetActiveLocalization();
     };
-  }, [hasOrg, activeOrg, localization, locale, syncKey]);
+  }, [hasOrg, activeOrg, localization, locale]);
 
+  const isConfigured = Boolean(hasOrg && activeOrg);
   const value = useMemo<LocalizationContextValue>(
     () => ({
       localization,
-      isConfigured: Boolean(hasOrg && activeOrg && appliedKey === syncKey),
+      isConfigured,
     }),
-    [localization, hasOrg, activeOrg, appliedKey, syncKey],
+    [localization, isConfigured],
   );
 
   return (

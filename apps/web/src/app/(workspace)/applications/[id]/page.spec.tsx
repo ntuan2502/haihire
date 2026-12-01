@@ -372,27 +372,27 @@ describe("ApplicationDetailPage Component - Characterization Tests", () => {
     it("renders overview tab as active by default and hides removed placeholder tabs", () => {
       renderWithClient(<ApplicationDetailPage />);
 
-      const overviewTab = screen.getByRole("button", { name: "Tổng quan" });
+      const overviewTab = screen.getByRole("tab", { name: "Tổng quan" });
       expect(overviewTab).toBeInTheDocument();
       expect(
-        screen.queryByRole("button", { name: "Hộp thư" }),
+        screen.queryByRole("tab", { name: "Hộp thư" }),
       ).not.toBeInTheDocument();
       expect(
-        screen.queryByRole("button", { name: "Phân tích AI" }),
+        screen.queryByRole("tab", { name: "Phân tích AI" }),
       ).not.toBeInTheDocument();
       expect(
-        screen.queryByRole("button", { name: "Câu trả lời" }),
+        screen.queryByRole("tab", { name: "Câu trả lời" }),
       ).not.toBeInTheDocument();
     });
 
     it("switches active tab between interviews and documents and syncs tab query param to URL", () => {
       renderWithClient(<ApplicationDetailPage />);
 
-      const aiEvalTab = screen.getByRole("button", { name: "Đánh giá AI" });
+      const aiEvalTab = screen.getByRole("tab", { name: "Đánh giá AI" });
       fireEvent.click(aiEvalTab);
       expect(window.location.search).toBe("?tab=ai-evaluation");
 
-      const interviewsTab = screen.getByRole("button", {
+      const interviewsTab = screen.getByRole("tab", {
         name: /^Phỏng vấn(\s*\(\d+\))?$/i,
       });
       fireEvent.click(interviewsTab);
@@ -400,13 +400,13 @@ describe("ApplicationDetailPage Component - Characterization Tests", () => {
       expect(screen.getAllByText("Phỏng vấn").length).toBeGreaterThan(0);
 
       // Documents tab
-      const docsTab = screen.getByRole("button", { name: /Tài liệu \(1\)/i });
+      const docsTab = screen.getByRole("tab", { name: /Tài liệu \(1\)/i });
       fireEvent.click(docsTab);
       expect(window.location.search).toBe("?tab=documents");
       expect(screen.getByText("tran-van-b-cv.pdf")).toBeInTheDocument();
 
       // Overview tab clears ?tab param
-      const overviewTab = screen.getByRole("button", { name: "Tổng quan" });
+      const overviewTab = screen.getByRole("tab", { name: "Tổng quan" });
       fireEvent.click(overviewTab);
       expect(window.location.search).toBe("");
     });
@@ -421,10 +421,11 @@ describe("ApplicationDetailPage Component - Characterization Tests", () => {
 
       renderWithClient(<ApplicationDetailPage />);
 
-      const appFormTab = screen.getByRole("button", {
+      const appFormTab = screen.getByRole("tab", {
         name: "Biểu mẫu ứng tuyển",
       });
-      expect(appFormTab.className).toContain("border-primary");
+      expect(appFormTab).toHaveAttribute("aria-selected", "true");
+      expect(appFormTab).not.toHaveAttribute("aria-current");
       expect(
         screen.getByText(
           "Ứng viên chưa điền thư xin việc hoặc câu hỏi sàng lọc cho hồ sơ này.",
@@ -436,7 +437,7 @@ describe("ApplicationDetailPage Component - Characterization Tests", () => {
       renderWithClient(<ApplicationDetailPage />);
 
       // Notes tab
-      const notesTab = screen.getByRole("button", {
+      const notesTab = screen.getByRole("tab", {
         name: /^Ghi chú(\s*\(\d+\))?$/i,
       });
       expect(notesTab).toHaveTextContent("Ghi chú (2)");
@@ -447,7 +448,7 @@ describe("ApplicationDetailPage Component - Characterization Tests", () => {
       ).toBeInTheDocument();
 
       // Timeline tab
-      const timelineTab = screen.getByRole("button", {
+      const timelineTab = screen.getByRole("tab", {
         name: "Dòng thời gian",
       });
       fireEvent.click(timelineTab);

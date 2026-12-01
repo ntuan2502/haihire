@@ -424,4 +424,55 @@ describe("JobPublicApplyForm", () => {
       { questionId: "q-years", answer: 5.5 },
     ]);
   });
+
+  it("blocks duplicate rapid submissions via synchronous submittingRef guard (M-14)", async () => {
+    let resolveSubmit!: () => void;
+    mockMutateAsync.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveSubmit = resolve;
+        }),
+    );
+
+    const minimalJob: Job = {
+      ...configuredJob,
+      id: "job-double-submit",
+      applicationFormConfig: {
+        phone: "hidden",
+        resume: "hidden",
+        coverLetter: "hidden",
+        screeningQuestions: [],
+      },
+    };
+
+    const { container } = render(
+      <JobPublicApplyForm
+        job={minimalJob}
+        orgName="Acme"
+        orgSlug="acme"
+        nameDisplayOrder="FIRST_LAST"
+        refParam={null}
+      />,
+    );
+
+    fireEvent.change(screen.getByPlaceholderText("Jane"), {
+      target: { value: "Jane" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("Doe"), {
+      target: { value: "Doe" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("jane@example.com"), {
+      target: { value: "jane@example.com" },
+    });
+
+    const form = container.querySelector("form")!;
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+
+    expect(mockMutateAsync).toHaveBeenCalledTimes(1);
+    resolveSubmit();
+    await waitFor(() => {
+      expect(mockMutateAsync).toHaveBeenCalledTimes(1);
+    });
+  });
 });

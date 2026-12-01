@@ -40,7 +40,12 @@ function LoginForm() {
   const [loading, setLoading] = useState(false);
   const [demoLoadingEmail, setDemoLoadingEmail] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [isHydrated, setIsHydrated] = useState(false);
   const showDemoLogin = isDemoLoginEnabled();
+
+  useEffect(() => {
+    setIsHydrated(true);
+  }, []);
 
   // If already logged in, redirect immediately
   useEffect(() => {
@@ -221,7 +226,11 @@ function LoginForm() {
       )}
 
       {/* Login Form */}
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form
+        onSubmit={handleSubmit}
+        data-hydrated={isHydrated ? "true" : undefined}
+        className="space-y-4"
+      >
         <div>
           <label
             htmlFor="login-email"
@@ -264,7 +273,9 @@ function LoginForm() {
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              aria-label={t("auth.passwordLabel")}
+              aria-label={
+                showPassword ? t("auth.hidePassword") : t("auth.showPassword")
+              }
               aria-pressed={showPassword}
               className="absolute right-1 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >

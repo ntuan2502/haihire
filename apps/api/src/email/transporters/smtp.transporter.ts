@@ -26,14 +26,13 @@ export class SmtpTransporter implements IEmailTransporter {
     const port = config.smtpPort || 587;
 
     // Port 465 → implicit SSL/TLS (secure: true)
-    // Port 587/25 → STARTTLS (secure: false + requireTLS: true)
-    // User can override via smtpSecure, but we auto-derive if undefined
+    // Port 587/25/custom → STARTTLS required unless implicit SSL is used
     const isImplicitSsl = port === 465;
     const secure =
       config.smtpSecure !== undefined
         ? config.smtpSecure && isImplicitSsl
         : isImplicitSsl;
-    const requireTLS = !secure && port === 587;
+    const requireTLS = !secure;
 
     const isProduction = env.NODE_ENV === "production";
 

@@ -34,7 +34,7 @@ const VERB_BADGE_STYLES: Record<AuditVerb, string> = {
     "bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800",
   SECURITY:
     "bg-indigo-100 dark:bg-indigo-900/40 text-indigo-800 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800",
-  VIEW: "bg-slate-100 dark:bg-slate-900/40 text-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700",
+  VIEW: "bg-secondary text-secondary-foreground border-border",
 };
 
 /**

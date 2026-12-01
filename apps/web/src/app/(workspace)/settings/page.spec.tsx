@@ -6,27 +6,32 @@ import {
   within,
   waitFor,
 } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import GeneralSettingsPage from "./page";
 import * as AuthContextModule from "@/context/auth-context";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import { Role, type Permission, type User } from "@haihire/shared";
 import { toast } from "@/lib/toast";
 
-const { mockUploadLogoMutate, mockDeleteLogoMutate, mockOrgState } = vi.hoisted(
-  () => ({
-    mockUploadLogoMutate: vi.fn(),
-    mockDeleteLogoMutate: vi.fn(),
-    mockOrgState: {
-      current: {
-        id: "org-1",
-        name: "Acme Corp",
-        slug: "acme-corp",
-        ownerId: "owner-1",
-        logoUrl: null as string | null,
-      },
+const {
+  mockUploadLogoMutate,
+  mockDeleteLogoMutate,
+  mockDeleteOrgMutate,
+  mockOrgState,
+} = vi.hoisted(() => ({
+  mockUploadLogoMutate: vi.fn(),
+  mockDeleteLogoMutate: vi.fn(),
+  mockDeleteOrgMutate: vi.fn(),
+  mockOrgState: {
+    current: {
+      id: "org-1",
+      name: "Acme Corp",
+      slug: "acme-corp",
+      ownerId: "owner-1",
+      logoUrl: null as string | null,
     },
-  }),
-);
+  },
+}));
 
 vi.mock("@/lib/toast", () => ({
   toast: {
@@ -64,7 +69,7 @@ vi.mock("@/hooks/use-queries", () => ({
     isPending: false,
   }),
   useDeleteMyOrgMutation: () => ({
-    mutateAsync: vi.fn(),
+    mutateAsync: mockDeleteOrgMutate,
     isPending: false,
   }),
   useLeaveOrganizationMutation: () => ({
@@ -264,5 +269,44 @@ describe("GeneralSettingsPage - Ownership Controls", () => {
         name: /settings\.logo\.(upload|change|remove)Button/,
       }),
     ).not.toBeInTheDocument();
+  });
+
+  it("clears QueryClient caches on handleDeleteOrg before refreshing user (H-11)", async () => {
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(
+      ["candidates", { orgId: "org-1" }],
+      [{ id: "c1" }],
+    );
+    queryClient.setQueryData(["email", "templates", { orgId: "org-1" }], []);
+    const clearSpy = vi.spyOn(queryClient, "clear");
+
+    mockDeleteOrgMutate.mockResolvedValueOnce({ deleted: true });
+    setupAuthMock(true);
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <GeneralSettingsPage />
+      </QueryClientProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "common.delete" }));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.change(within(dialog).getByRole("textbox"), {
+      target: { value: "acme-corp" },
+    });
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "settings.deleteOrgButton" }),
+    );
+
+    await waitFor(() => {
+      expect(mockDeleteOrgMutate).toHaveBeenCalledTimes(1);
+      expect(clearSpy).toHaveBeenCalledTimes(1);
+    });
+    expect(
+      queryClient.getQueryData(["candidates", { orgId: "org-1" }]),
+    ).toBeUndefined();
+    expect(
+      queryClient.getQueryData(["email", "templates", { orgId: "org-1" }]),
+    ).toBeUndefined();
   });
 });

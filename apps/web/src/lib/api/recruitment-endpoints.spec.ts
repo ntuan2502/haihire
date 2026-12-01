@@ -33,9 +33,9 @@ describe("Recruitment Web API Clients (jobs, candidates, applications, interview
 
   describe("jobsApi", () => {
     it("covers public, workspace CRUD, stages, and AI generation endpoints", async () => {
-      await jobsApi.getPublic({ limit: 6 });
+      await jobsApi.getPublic({ page: 2, limit: 6 });
       expect(mockApi.get).toHaveBeenCalledWith("/jobs/public", {
-        params: { limit: 6 },
+        params: { page: 2, limit: 6 },
       });
 
       await jobsApi.getAll({ status: "OPEN", search: "nest", page: 1 });

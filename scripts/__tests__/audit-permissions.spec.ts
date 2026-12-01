@@ -14,7 +14,7 @@ import { RequirePermission } from "../auth/decorators/permissions.decorator";
 
 @Controller("test-settings")
 @UseGuards(JwtAuthGuard, RolesGuard)
-@RequirePermission("test:manage")
+@RequirePermission("org:view")
 export class TestSettingsController {
   @Get()
   async getSettings() {
@@ -22,7 +22,7 @@ export class TestSettingsController {
   }
 
   @Post()
-  @RequirePermission("test:create")
+  @RequirePermission("org:update")
   async createSetting() {
     return {};
   }
@@ -39,14 +39,14 @@ export class TestSettingsController {
 
     const getEndpoint = endpoints.find((e) => e.httpMethod === "GET");
     expect(getEndpoint).toBeDefined();
-    expect(getEndpoint?.permission).toBe("test:manage");
+    expect(getEndpoint?.permission).toBe("org:view");
     expect(getEndpoint?.permissionSource).toBe("class");
     expect(getEndpoint?.hasJwtGuard).toBe(true);
     expect(getEndpoint?.hasRolesGuard).toBe(true);
 
     const postEndpoint = endpoints.find((e) => e.httpMethod === "POST");
     expect(postEndpoint).toBeDefined();
-    expect(postEndpoint?.permission).toBe("test:create");
+    expect(postEndpoint?.permission).toBe("org:update");
     expect(postEndpoint?.permissionSource).toBe("method");
   });
 
@@ -54,7 +54,7 @@ export class TestSettingsController {
     const mockCode = `
 @Controller("missing-roles")
 @UseGuards(JwtAuthGuard)
-@RequirePermission("test:manage")
+@RequirePermission("org:view")
 export class MissingRolesController {
   @Get()
   async getSettings() {
@@ -76,7 +76,7 @@ export class MissingRolesController {
     const mockCode = `
 @Controller("missing-jwt")
 @UseGuards(RolesGuard)
-@RequirePermission("test:manage")
+@RequirePermission("org:view")
 export class MissingJwtController {
   @Get()
   async getSettings() {
@@ -94,14 +94,154 @@ export class MissingJwtController {
     expect(violations[0]).toContain("[MISSING JWT_GUARD]");
   });
 
+  it("does not treat imports or OptionalJwtAuthGuard as JwtAuthGuard and supports multiline decorators (C-05)", () => {
+    const mockCode = `
+import { JwtAuthGuard, OptionalJwtAuthGuard, RolesGuard } from "../auth";
+
+@Controller("traps")
+export class TrapsController {
+  @Get("optional")
+  @UseGuards(
+    OptionalJwtAuthGuard,
+    RolesGuard,
+  )
+  @RequirePermission("job:view")
+  async optionalTrap() {
+    return [];
+  }
+
+  @Post("multiline-ok")
+  @UseGuards(
+    AuthGuard("jwt"),
+    TenantGuard,
+    RolesGuard,
+  )
+  @RequirePermission(
+    "job:create",
+  )
+  async multilineOk() {
+    return {};
+  }
+}
+`;
+    const { endpoints, violations } = parseControllerContent(
+      mockCode,
+      "traps.controller.ts",
+    );
+
+    expect(endpoints).toHaveLength(2);
+    expect(endpoints[0].hasJwtGuard).toBe(false);
+    expect(endpoints[1].hasJwtGuard).toBe(true);
+    expect(endpoints[1].hasRolesGuard).toBe(true);
+    expect(endpoints[1].permission).toBe("job:create");
+    expect(violations).toHaveLength(1);
+    expect(violations[0]).toContain("[MISSING JWT_GUARD]");
+    expect(violations[0]).toContain("optionalTrap");
+  });
+
+  it("flags inverted guard order and unknown permissions not in PERMISSION_LIST (C-05)", () => {
+    const mockCode = `
+@Controller("order-and-perm")
+export class OrderAndPermController {
+  @Get("bad-order")
+  @UseGuards(RolesGuard, AuthGuard("jwt"))
+  @RequirePermission("job:view")
+  async badOrder() {
+    return [];
+  }
+
+  @Post("tenant-after-roles")
+  @UseGuards(AuthGuard("jwt"), RolesGuard, TenantGuard)
+  @RequirePermission("job:create")
+  async tenantAfterRoles() {
+    return {};
+  }
+
+  @Patch("unknown-perm")
+  @UseGuards(AuthGuard("jwt"), RolesGuard)
+  @RequirePermission("nonexistent:permission")
+  async unknownPerm() {
+    return {};
+  }
+}
+`;
+    const { violations } = parseControllerContent(
+      mockCode,
+      "order-and-perm.controller.ts",
+    );
+
+    expect(
+      violations.some(
+        (v) => v.includes("[INVALID_GUARD_ORDER]") && v.includes("badOrder"),
+      ),
+    ).toBe(true);
+    expect(
+      violations.some(
+        (v) =>
+          v.includes("[INVALID_GUARD_ORDER]") && v.includes("tenantAfterRoles"),
+      ),
+    ).toBe(true);
+    expect(
+      violations.some(
+        (v) =>
+          v.includes("[UNKNOWN_PERMISSION]") &&
+          v.includes("nonexistent:permission"),
+      ),
+    ).toBe(true);
+  });
+
   it("requires explicit method decorators on permission-protected production routes", () => {
     const result = runPermissionAudit();
 
     expect(result.violations).toHaveLength(0);
     expect(result.controllersScanned).toBe(15);
-    expect(result.endpoints.length).toBe(148);
+    expect(result.endpoints.length).toBe(149);
     expect(result.permissionProtectedCount).toBe(103);
     expect(result.methodExplicitCount).toBe(103);
     expect(result.classInheritedCount).toBe(0);
+  });
+
+  it("checks runtime bottom-up order for stacked @UseGuards, audits @Sse() routes, and rejects unknown guard named JWT", () => {
+    const stackedAndSseCode = `
+@Controller("stacked")
+export class StackedController {
+  @Get("stacked-order")
+  @UseGuards(JwtAuthGuard)
+  @UseGuards(RolesGuard)
+  @RequirePermission("job:view")
+  stackedOrder() { return []; }
+
+  @Sse("stream")
+  @RequirePermission("job:view")
+  stream() { return null; }
+
+  @Get("fake-jwt")
+  @UseGuards(JWT, RolesGuard)
+  @RequirePermission("job:view")
+  fakeJwt() { return []; }
+}
+`;
+    const { violations } = parseControllerContent(
+      stackedAndSseCode,
+      "stacked.controller.ts",
+    );
+    expect(
+      violations.some(
+        (v) =>
+          v.includes("[INVALID_GUARD_ORDER]") && v.includes("stackedOrder"),
+      ),
+    ).toBe(true);
+    expect(
+      violations.some(
+        (v) =>
+          v.includes("[MISSING JWT_GUARD]") &&
+          v.includes("SSE /stacked/stream"),
+      ),
+    ).toBe(true);
+    expect(
+      violations.some(
+        (v) => v.includes("[MISSING JWT_GUARD]") && v.includes("fakeJwt"),
+      ),
+    ).toBe(true);
   });
 });

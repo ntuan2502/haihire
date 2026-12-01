@@ -30,10 +30,13 @@ export function DashboardRecentApplications({
       {/* Header */}
       <div className="flex items-center justify-between gap-2 shrink-0 pb-3 border-b border-border">
         <div className="flex items-center gap-2 min-w-0">
-          <Clock className="h-4 w-4 text-muted-foreground shrink-0" />
-          <h3 className="text-sm font-bold text-foreground truncate">
+          <Clock
+            className="h-4 w-4 text-muted-foreground shrink-0"
+            aria-hidden="true"
+          />
+          <h2 className="text-sm font-bold text-foreground truncate">
             {t("dashboard.recentApplications")}
-          </h3>
+          </h2>
           {badgeCount > 0 && (
             <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/10 text-primary border border-primary/20 shrink-0">
               {badgeCount}
@@ -53,11 +56,11 @@ export function DashboardRecentApplications({
       {applications.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center py-10 text-center space-y-2">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-muted text-muted-foreground mb-1">
-            <FileText className="h-5 w-5" />
+            <FileText className="h-5 w-5" aria-hidden="true" />
           </div>
-          <h4 className="text-xs font-semibold text-foreground">
+          <h3 className="text-xs font-semibold text-foreground">
             {t("dashboard.noApplicationsYet")}
-          </h4>
+          </h3>
         </div>
       ) : (
         <div className="flex-1 overflow-y-auto pt-1 pr-1.5 -mr-1.5 divide-y divide-border/60">

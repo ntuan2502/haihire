@@ -50,6 +50,7 @@ import { OptionalJwtAuthGuard } from "../auth/optional-jwt-auth.guard";
 import { RolesGuard } from "../auth/roles.guard";
 import { RequirePermission } from "../auth/require-permission.decorator";
 import { DtoPipe } from "../common/dto-validation.pipe";
+import { optionalQueryString } from "../common/query-schemas";
 import { ActiveTenantGuard } from "../common/guards/active-tenant.guard";
 import { logoFileFilter } from "../common/upload-utils";
 
@@ -239,7 +240,14 @@ export class OrganizationsController {
   @Post("my/leave")
   @HttpCode(HttpStatus.OK)
   async leaveMyOrg(
-    @Request() req: { user: { id: string; organizationId?: string | null } },
+    @Request()
+    req: {
+      user: {
+        id: string;
+        organizationId?: string | null;
+        sessionId?: string | null;
+      };
+    },
     @Res({ passthrough: true }) res?: Response,
   ) {
     const result = await this.orgsService.leaveOrganization(
@@ -247,7 +255,12 @@ export class OrganizationsController {
       req.user.organizationId,
     );
     const remainingOrg = await this.orgsService.getMyOrg(req.user.id);
-    await this.syncOrgCookies(res, req.user.id, remainingOrg?.id ?? null);
+    await this.syncOrgCookies(
+      res,
+      req.user.id,
+      remainingOrg?.id ?? null,
+      req.user.sessionId,
+    );
     return {
       ...result,
       nextOrganization: remainingOrg,
@@ -465,7 +478,14 @@ export class OrganizationsController {
   @RequirePermission("org:delete")
   @Delete("my")
   async deleteMyOrg(
-    @Request() req: { user: { id: string; organizationId?: string | null } },
+    @Request()
+    req: {
+      user: {
+        id: string;
+        organizationId?: string | null;
+        sessionId?: string | null;
+      };
+    },
     @Res({ passthrough: true }) res?: Response,
   ) {
     const result = await this.orgsService.deleteMyOrg(
@@ -473,7 +493,12 @@ export class OrganizationsController {
       req.user.organizationId,
     );
     const remainingOrg = await this.orgsService.getMyOrg(req.user.id);
-    await this.syncOrgCookies(res, req.user.id, remainingOrg?.id ?? null);
+    await this.syncOrgCookies(
+      res,
+      req.user.id,
+      remainingOrg?.id ?? null,
+      req.user.sessionId,
+    );
     return result;
   }
 
@@ -585,7 +610,7 @@ export class OrganizationsController {
   async getPublicOrgLogo(
     @Param("id", new ParseUUIDPipe()) id: string,
     @Res() res: Response,
-    @Query("v") version?: string,
+    @Query("v", DtoPipe(optionalQueryString)) version?: string,
   ) {
     const { stream, mimeType } =
       await this.orgsService.preparePublicOrgLogo(id);

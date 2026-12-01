@@ -66,6 +66,8 @@ export function CandidatesFilterDrawer({
           {t("applications.filterByJob")}
         </h4>
         <CustomSelect
+          id="candidates-filter-job"
+          aria-label={t("applications.filterByJob")}
           value={selectedJobId}
           onChange={onJobChange}
           options={[
@@ -99,6 +101,8 @@ export function CandidatesFilterDrawer({
         </h4>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <CustomSelect
+            id="candidates-sort-field"
+            aria-label={t("common.sortBy")}
             value={sortField}
             onChange={(val) => onSortFieldChange(val as SortField)}
             options={[
@@ -116,6 +120,8 @@ export function CandidatesFilterDrawer({
           />
 
           <CustomSelect
+            id="candidates-sort-direction"
+            aria-label={t("common.sortDirection")}
             value={sortDirection}
             onChange={(val) => onSortDirectionChange(val as SortDirection)}
             options={[

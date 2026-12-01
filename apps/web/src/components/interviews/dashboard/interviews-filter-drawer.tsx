@@ -66,6 +66,8 @@ export function InterviewsFilterDrawer({
           {t("applications.filterByJob")}
         </h4>
         <CustomSelect
+          id="interviews-filter-job"
+          aria-label={t("applications.filterByJob")}
           value={selectedJobFilter}
           onChange={onJobFilterChange}
           options={[
@@ -115,6 +117,8 @@ export function InterviewsFilterDrawer({
               {t("jobs.sortByUpper")}
             </h4>
             <CustomSelect
+              id="interviews-sort-by"
+              aria-label={t("common.sortBy")}
               value={sortBy}
               onChange={(val) => onSortByChange(val as SortOption)}
               icon={ArrowUpDown}

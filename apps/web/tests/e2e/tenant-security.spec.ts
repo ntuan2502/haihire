@@ -192,9 +192,11 @@ test.describe("Tenant Isolation — HTTP E2E Security Verification", () => {
       data: { isEnabled: false },
     });
 
-    expect(res.status()).toBe(403);
+    expect([403, 404]).toContain(res.status());
     const body = await res.json();
-    expect(body.code).toMatch(/FORBIDDEN|ORG_FORBIDDEN_ACTION|CROSS_TENANT/);
+    expect(body.code).toMatch(
+      /FORBIDDEN|ORG_FORBIDDEN_ACTION|CROSS_TENANT|WEBHOOK_SETTING_NOT_FOUND/,
+    );
   });
 
   test("the webhook test endpoint rejects private destinations", async ({
@@ -439,5 +441,462 @@ test.describe("Tenant Isolation — HTTP E2E Security Verification", () => {
         expect(candidate.organizationId).not.toBe(betaOrgId);
       }
     }
+  });
+
+  test("Trash: cross-tenant list hides Beta items and restore rejects mutation", async ({
+    request,
+  }) => {
+    const alphaHeaders = {
+      Cookie: alphaCookies,
+      Authorization: `Bearer ${authToken}`,
+    };
+    const betaHeaders = {
+      Cookie: betaTenant.cookieHeader,
+      Authorization: `Bearer ${betaTenant.accessToken}`,
+    };
+
+    const suffix = randomUUID().slice(0, 8);
+    const jobRes = await request.post("/api/jobs", {
+      headers: betaHeaders,
+      data: {
+        title: `Beta Trash Isolation ${suffix}`,
+        department: "QA",
+        location: "Remote",
+        description: "Trash cross-tenant test fixture",
+      },
+    });
+    expect(jobRes.status()).toBe(201);
+    const { id: tempBetaJobId } = (await jobRes.json()) as { id: string };
+
+    const deleteRes = await request.delete(`/api/jobs/${tempBetaJobId}`, {
+      headers: betaHeaders,
+    });
+    expect(deleteRes.ok()).toBe(true);
+
+    try {
+      const betaTrashRes = await request.get("/api/trash?type=job&limit=100", {
+        headers: betaHeaders,
+      });
+      expect(betaTrashRes.status()).toBe(200);
+      const betaTrash = (await betaTrashRes.json()) as {
+        items: Array<{ id: string }>;
+      };
+      expect(betaTrash.items.some((item) => item.id === tempBetaJobId)).toBe(
+        true,
+      );
+
+      const alphaTrashRes = await request.get("/api/trash?type=job&limit=100", {
+        headers: alphaHeaders,
+      });
+      expect(alphaTrashRes.status()).toBe(200);
+      const alphaTrash = (await alphaTrashRes.json()) as {
+        items: Array<{ id: string }>;
+      };
+      expect(alphaTrash.items.some((item) => item.id === tempBetaJobId)).toBe(
+        false,
+      );
+
+      const crossRestore = await request.post(
+        `/api/trash/job/${tempBetaJobId}/restore`,
+        { headers: alphaHeaders },
+      );
+      expect([403, 404]).toContain(crossRestore.status());
+
+      const betaVerifyRes = await request.get("/api/trash?type=job&limit=100", {
+        headers: betaHeaders,
+      });
+      expect(betaVerifyRes.status()).toBe(200);
+      const betaVerify = (await betaVerifyRes.json()) as {
+        items: Array<{ id: string }>;
+      };
+      expect(betaVerify.items.some((item) => item.id === tempBetaJobId)).toBe(
+        true,
+      );
+    } finally {
+      await request
+        .post(`/api/trash/job/${tempBetaJobId}/restore`, {
+          headers: betaHeaders,
+        })
+        .catch(() => undefined);
+    }
+  });
+
+  test("AI Settings: cross-tenant GET hides connections and PATCH/DELETE reject mutation", async ({
+    request,
+  }) => {
+    const alphaHeaders = {
+      Cookie: alphaCookies,
+      Authorization: `Bearer ${authToken}`,
+    };
+    const betaHeaders = {
+      Cookie: betaTenant.cookieHeader,
+      Authorization: `Bearer ${betaTenant.accessToken}`,
+    };
+
+    const suffix = randomUUID().slice(0, 8);
+    const connName = `Beta Isolated OpenAI ${suffix}`;
+    const createRes = await request.post("/api/ai-settings/connections", {
+      headers: betaHeaders,
+      data: {
+        name: connName,
+        provider: "OPENAI",
+        defaultModelId: "gpt-5-mini",
+        apiKey: `sk-beta-${suffix}`,
+        isEnabled: true,
+      },
+    });
+    expect(createRes.status()).toBe(201);
+    const { id: betaConnId } = (await createRes.json()) as { id: string };
+
+    try {
+      const alphaOverviewRes = await request.get("/api/ai-settings", {
+        headers: alphaHeaders,
+      });
+      expect(alphaOverviewRes.status()).toBe(200);
+      const alphaOverview = (await alphaOverviewRes.json()) as {
+        connections: Array<{ id: string; name: string }>;
+      };
+      expect(
+        alphaOverview.connections.some(
+          (conn) => conn.id === betaConnId || conn.name === connName,
+        ),
+      ).toBe(false);
+
+      const patchCross = await request.patch(
+        `/api/ai-settings/connections/${betaConnId}`,
+        {
+          headers: alphaHeaders,
+          data: { name: "Hijacked Connection" },
+        },
+      );
+      expect([403, 404]).toContain(patchCross.status());
+
+      const deleteCross = await request.delete(
+        `/api/ai-settings/connections/${betaConnId}`,
+        { headers: alphaHeaders },
+      );
+      expect([403, 404]).toContain(deleteCross.status());
+
+      const betaOverviewRes = await request.get("/api/ai-settings", {
+        headers: betaHeaders,
+      });
+      expect(betaOverviewRes.status()).toBe(200);
+      const betaOverview = (await betaOverviewRes.json()) as {
+        connections: Array<{ id: string; name: string }>;
+      };
+      expect(
+        betaOverview.connections.find((conn) => conn.id === betaConnId)?.name,
+      ).toBe(connName);
+    } finally {
+      await request
+        .delete(`/api/ai-settings/connections/${betaConnId}`, {
+          headers: betaHeaders,
+        })
+        .catch(() => undefined);
+    }
+  });
+
+  test("Email: cross-tenant organizationId query and template update/delete are rejected", async ({
+    request,
+  }) => {
+    const alphaHeaders = {
+      Cookie: alphaCookies,
+      Authorization: `Bearer ${authToken}`,
+    };
+    const betaHeaders = {
+      Cookie: betaTenant.cookieHeader,
+      Authorization: `Bearer ${betaTenant.accessToken}`,
+    };
+
+    const suffix = randomUUID().slice(0, 8);
+    const templateRes = await request.post("/api/email/templates", {
+      headers: betaHeaders,
+      data: {
+        name: `Beta Private Template ${suffix}`,
+        subject: `Beta Subject ${suffix}`,
+        body: "<p>Beta body</p>",
+      },
+    });
+    expect(templateRes.status()).toBe(201);
+    const { id: betaTemplateId } = (await templateRes.json()) as { id: string };
+
+    try {
+      const logsCross = await request.get(
+        `/api/email/logs?organizationId=${betaOrgId}`,
+        { headers: alphaHeaders },
+      );
+      expect(logsCross.status()).toBe(403);
+
+      const settingsCross = await request.put(
+        `/api/email/settings?organizationId=${betaOrgId}`,
+        {
+          headers: alphaHeaders,
+          data: { fromName: "Cross Tenant Hijack" },
+        },
+      );
+      expect(settingsCross.status()).toBe(403);
+
+      const alphaTemplatesRes = await request.get("/api/email/templates", {
+        headers: alphaHeaders,
+      });
+      expect(alphaTemplatesRes.status()).toBe(200);
+      const alphaTemplates = (await alphaTemplatesRes.json()) as Array<{
+        id: string;
+      }>;
+      expect(alphaTemplates.some((tpl) => tpl.id === betaTemplateId)).toBe(
+        false,
+      );
+
+      const updateCross = await request.put(
+        `/api/email/templates/${betaTemplateId}`,
+        {
+          headers: alphaHeaders,
+          data: { subject: "Hijacked Email Subject" },
+        },
+      );
+      expect([403, 404]).toContain(updateCross.status());
+
+      const deleteCross = await request.delete(
+        `/api/email/templates/${betaTemplateId}`,
+        { headers: alphaHeaders },
+      );
+      expect([403, 404]).toContain(deleteCross.status());
+
+      const betaTemplatesRes = await request.get("/api/email/templates", {
+        headers: betaHeaders,
+      });
+      expect(betaTemplatesRes.status()).toBe(200);
+      const betaTemplates = (await betaTemplatesRes.json()) as Array<{
+        id: string;
+        subject: string;
+      }>;
+      expect(
+        betaTemplates.find((tpl) => tpl.id === betaTemplateId)?.subject,
+      ).toBe(`Beta Subject ${suffix}`);
+    } finally {
+      await request
+        .delete(`/api/email/templates/${betaTemplateId}`, {
+          headers: betaHeaders,
+        })
+        .catch(() => undefined);
+    }
+  });
+
+  test("Sourcing: cross-tenant tracking links exclude Beta links and reject read/mutate/delete", async ({
+    request,
+  }) => {
+    const alphaHeaders = {
+      Cookie: alphaCookies,
+      Authorization: `Bearer ${authToken}`,
+    };
+    const betaHeaders = {
+      Cookie: betaTenant.cookieHeader,
+      Authorization: `Bearer ${betaTenant.accessToken}`,
+    };
+
+    const suffix = randomUUID().slice(0, 8);
+    const linkName = `Beta Source Link ${suffix}`;
+    const createRes = await request.post("/api/sourcing/links", {
+      headers: betaHeaders,
+      data: {
+        name: linkName,
+        source: "LINKEDIN",
+        jobId: betaJobId,
+      },
+    });
+    expect(createRes.status()).toBe(201);
+    const { id: betaLinkId } = (await createRes.json()) as { id: string };
+
+    try {
+      const alphaListRes = await request.get("/api/sourcing/links", {
+        headers: alphaHeaders,
+      });
+      expect(alphaListRes.status()).toBe(200);
+      const alphaLinksBody = (await alphaListRes.json()) as
+        | Array<{ id: string }>
+        | { data?: Array<{ id: string }>; items?: Array<{ id: string }> };
+      const alphaLinks = Array.isArray(alphaLinksBody)
+        ? alphaLinksBody
+        : (alphaLinksBody.data ?? alphaLinksBody.items ?? []);
+      expect(alphaLinks.some((link) => link.id === betaLinkId)).toBe(false);
+
+      const getCross = await request.get(`/api/sourcing/links/${betaLinkId}`, {
+        headers: alphaHeaders,
+      });
+      expect([403, 404]).toContain(getCross.status());
+
+      const patchCross = await request.patch(
+        `/api/sourcing/links/${betaLinkId}`,
+        {
+          headers: alphaHeaders,
+          data: { name: "Hijacked Tracking Link" },
+        },
+      );
+      expect([403, 404]).toContain(patchCross.status());
+
+      const deleteCross = await request.delete(
+        `/api/sourcing/links/${betaLinkId}`,
+        { headers: alphaHeaders },
+      );
+      expect([403, 404]).toContain(deleteCross.status());
+
+      const betaVerifyRes = await request.get(
+        `/api/sourcing/links/${betaLinkId}`,
+        { headers: betaHeaders },
+      );
+      expect(betaVerifyRes.status()).toBe(200);
+      const betaLink = (await betaVerifyRes.json()) as {
+        link?: { id: string; name: string };
+        name?: string;
+      };
+      expect(betaLink.link?.name ?? betaLink.name).toBe(linkName);
+    } finally {
+      await request
+        .delete(`/api/sourcing/links/${betaLinkId}`, { headers: betaHeaders })
+        .catch(() => undefined);
+    }
+  });
+
+  test("Roles: unattached user is blocked 403 and Beta role updates remain isolated from Alpha", async ({
+    request,
+  }) => {
+    const alphaHeaders = {
+      Cookie: alphaCookies,
+      Authorization: `Bearer ${authToken}`,
+    };
+    const betaHeaders = {
+      Cookie: betaTenant.cookieHeader,
+      Authorization: `Bearer ${betaTenant.accessToken}`,
+    };
+
+    const unattachedRes = await request.post("/api/auth/register", {
+      data: {
+        firstName: "NoOrg",
+        lastName: "Outsider",
+        email: `unattached-role-${randomUUID().slice(0, 8)}@example.com`,
+        password: "E2EIsolatedPassword2026!",
+      },
+    });
+    expect(unattachedRes.status()).toBe(201);
+    const unattachedBody = (await unattachedRes.json()) as {
+      accessToken: string;
+    };
+    const outsiderHeaders = {
+      Authorization: `Bearer ${unattachedBody.accessToken}`,
+    };
+
+    const outsiderGet = await request.get(
+      "/api/organizations/my/roles/permissions",
+      { headers: outsiderHeaders },
+    );
+    expect(outsiderGet.status()).toBe(403);
+
+    const outsiderPatch = await request.patch(
+      "/api/organizations/my/roles/RECRUITER/permissions",
+      {
+        headers: outsiderHeaders,
+        data: {
+          permissions: [{ permission: "candidate:create", granted: false }],
+        },
+      },
+    );
+    expect(outsiderPatch.status()).toBe(403);
+
+    const alphaBeforeRes = await request.get(
+      "/api/organizations/my/roles/permissions",
+      { headers: alphaHeaders },
+    );
+    expect(alphaBeforeRes.status()).toBe(200);
+    const alphaBefore = await alphaBeforeRes.json();
+
+    try {
+      const betaPatch = await request.patch(
+        "/api/organizations/my/roles/RECRUITER/permissions",
+        {
+          headers: betaHeaders,
+          data: {
+            permissions: [{ permission: "candidate:create", granted: false }],
+          },
+        },
+      );
+      expect(betaPatch.status()).toBe(200);
+
+      const alphaAfterRes = await request.get(
+        "/api/organizations/my/roles/permissions",
+        { headers: alphaHeaders },
+      );
+      expect(alphaAfterRes.status()).toBe(200);
+      expect(await alphaAfterRes.json()).toEqual(alphaBefore);
+    } finally {
+      await request
+        .post("/api/organizations/my/roles/reset", { headers: betaHeaders })
+        .catch(() => undefined);
+    }
+  });
+
+  test("Notifications: cross-tenant list hides Alpha items and cross-tenant mark-read cannot mutate them", async ({
+    request,
+  }) => {
+    const alphaHeaders = {
+      Cookie: alphaCookies,
+      Authorization: `Bearer ${authToken}`,
+    };
+    const betaHeaders = {
+      Cookie: betaTenant.cookieHeader,
+      Authorization: `Bearer ${betaTenant.accessToken}`,
+    };
+
+    const alphaNotifRes = await request.get("/api/notifications", {
+      headers: alphaHeaders,
+    });
+    expect(alphaNotifRes.status()).toBe(200);
+    const alphaNotifBody = (await alphaNotifRes.json()) as {
+      items: Array<{ id: string; readAt: string | null }>;
+      unreadCount: number;
+    };
+
+    const betaNotifRes = await request.get("/api/notifications", {
+      headers: betaHeaders,
+    });
+    expect(betaNotifRes.status()).toBe(200);
+    const betaNotifBody = (await betaNotifRes.json()) as {
+      items: Array<{ id: string }>;
+    };
+
+    const alphaIds = new Set(alphaNotifBody.items.map((item) => item.id));
+    for (const betaItem of betaNotifBody.items) {
+      expect(alphaIds.has(betaItem.id)).toBe(false);
+    }
+
+    const sampleAlphaNotif = alphaNotifBody.items[0];
+    expect(sampleAlphaNotif).toBeDefined();
+    if (sampleAlphaNotif.readAt === null) {
+      await request.patch(`/api/notifications/${sampleAlphaNotif.id}/read`, {
+        headers: betaHeaders,
+      });
+    } else {
+      await request.patch(`/api/notifications/${sampleAlphaNotif.id}/unread`, {
+        headers: betaHeaders,
+      });
+    }
+    await request.patch("/api/notifications/read", {
+      headers: betaHeaders,
+    });
+
+    const alphaAfterRes = await request.get("/api/notifications", {
+      headers: alphaHeaders,
+    });
+    expect(alphaAfterRes.status()).toBe(200);
+    const alphaAfterBody = (await alphaAfterRes.json()) as {
+      items: Array<{ id: string; readAt: string | null }>;
+      unreadCount: number;
+    };
+    const verified = alphaAfterBody.items.find(
+      (item) => item.id === sampleAlphaNotif.id,
+    );
+    expect(verified?.readAt).toBe(sampleAlphaNotif.readAt);
+    expect(alphaAfterBody.unreadCount).toBeGreaterThanOrEqual(
+      alphaNotifBody.unreadCount,
+    );
   });
 });

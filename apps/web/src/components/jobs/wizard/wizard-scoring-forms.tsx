@@ -56,7 +56,7 @@ export function WizardScoringCriterionCard({
         <button
           type="button"
           onClick={() => onRemoveCriterion(criterion.id)}
-          className="text-muted-foreground hover:text-destructive p-1 transition-colors cursor-pointer"
+          className="text-muted-foreground hover:text-destructive p-1 rounded-sm transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           title={t("jobs.wizard.deleteCriterion")}
           aria-label={`${t("jobs.wizard.deleteCriterion")}: ${criterion.title}`}
         >
@@ -137,10 +137,14 @@ export function WizardAddCriterionForm({
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="sm:col-span-2">
-          <label className="block text-[11px] font-medium text-foreground mb-1">
+          <label
+            htmlFor="wizard-criterion-title"
+            className="block text-[11px] font-medium text-foreground mb-1"
+          >
             {t("jobs.wizard.criterionTitleLabel")}
           </label>
           <Input
+            id="wizard-criterion-title"
             type="text"
             placeholder={t("jobs.wizard.placeholders.criterionTitle")}
             value={newCriterionTitle}
@@ -150,10 +154,15 @@ export function WizardAddCriterionForm({
           />
         </div>
         <div>
-          <label className="block text-[11px] font-medium text-foreground mb-1">
+          <label
+            htmlFor="wizard-criterion-category-trigger"
+            className="block text-[11px] font-medium text-foreground mb-1"
+          >
             {t("jobs.wizard.categoryLabel")}
           </label>
           <CustomSelect
+            id="wizard-criterion-category"
+            aria-label={t("jobs.wizard.categoryLabel")}
             value={newCriterionCategory}
             onChange={(val) =>
               setNewCriterionCategory(
@@ -185,10 +194,14 @@ export function WizardAddCriterionForm({
       </div>
 
       <div>
-        <label className="block text-[11px] font-medium text-foreground mb-1">
+        <label
+          htmlFor="wizard-criterion-desc"
+          className="block text-[11px] font-medium text-foreground mb-1"
+        >
           {t("jobs.wizard.evaluationDescLabel")}
         </label>
         <Textarea
+          id="wizard-criterion-desc"
           placeholder={t("jobs.wizard.placeholders.criterionDesc")}
           value={newCriterionDesc}
           onChange={(e) => setNewCriterionDesc(e.target.value)}

@@ -4,6 +4,7 @@ import type {
   Application,
   OrganizationAiStatusResponse,
 } from "@haihire/shared";
+import { resetActiveLocalization, setActiveLocalization } from "@/lib/utils";
 import { AiScoreCard } from "./ai-score-card";
 
 let mockAiStatus: OrganizationAiStatusResponse = {
@@ -16,15 +17,30 @@ let mockAiStatus: OrganizationAiStatusResponse = {
 let mockCanManageIntegrations = true;
 const mockTriggerMutateAsync = vi.fn();
 let mockDetailedApplication: Application | undefined;
+let lastUseApplicationOptions:
+  | {
+      refetchInterval?:
+        | number
+        | false
+        | ((query: { state: { data?: Application } }) => number | false);
+    }
+  | undefined;
 
 vi.mock("@/hooks/use-ai-setting-queries", () => ({
   useAiStatusQuery: () => ({ data: mockAiStatus }),
 }));
 
 vi.mock("@/hooks/use-application-queries", () => ({
-  useApplication: (id: string | null | undefined) => ({
-    data: id ? mockDetailedApplication : undefined,
-  }),
+  useApplication: (
+    id: string | null | undefined,
+    _orgId?: string | null,
+    options?: typeof lastUseApplicationOptions,
+  ) => {
+    lastUseApplicationOptions = options;
+    return {
+      data: id ? mockDetailedApplication : undefined,
+    };
+  },
   useTriggerAiScoreMutation: () => ({
     mutateAsync: mockTriggerMutateAsync,
     isPending: false,
@@ -325,6 +341,122 @@ describe("AiScoreCard", () => {
       ).toBeInTheDocument();
     } finally {
       mockDetailedApplication = undefined;
+    }
+  });
+
+  it("formats scoredAt using active organization localization settings instead of raw hardcoded locale (M-12)", () => {
+    setActiveLocalization({
+      defaultLanguage: "en",
+      timezone: "America/New_York",
+      dateFormat: "DD/MM/YYYY",
+      timeFormat: "24H",
+      nameDisplayOrder: "FIRST_LAST",
+      defaultCurrency: "USD",
+    });
+
+    try {
+      render(
+        <AiScoreCard
+          canScore={true}
+          application={{
+            ...baseApplication,
+            aiEvaluation: {
+              id: "eval-loc",
+              organizationId: "org-1",
+              applicationId: "app-1",
+              status: "COMPLETED",
+              overallScore: 88,
+              criteriaScores: [],
+              summary: "Great fit",
+              strengths: [],
+              gaps: [],
+              suggestedQuestions: [],
+              warningCode: null,
+              cvExtractedChars: 900,
+              provider: "GEMINI",
+              modelId: "gemini-3.5-flash-lite",
+              errorMessage: null,
+              isStale: false,
+              scoredAt: "2026-08-27T16:30:00.000Z", // 12:30 EDT in America/New_York
+              createdAt: "2026-08-27T16:00:00.000Z",
+              updatedAt: "2026-08-27T16:30:00.000Z",
+            },
+          }}
+        />,
+      );
+
+      expect(screen.getByText("27/08/2026 12:30")).toBeInTheDocument();
+    } finally {
+      resetActiveLocalization();
+    }
+  });
+
+  it("toggles aria-expanded on card collapse and resets state cleanly when switching application.id", () => {
+    const { rerender } = render(
+      <AiScoreCard canScore={true} application={baseApplication} />,
+    );
+
+    const collapseToggle = screen.getByRole("button", {
+      name: "Collapse all",
+    });
+    expect(collapseToggle).toHaveAttribute("aria-expanded", "true");
+
+    fireEvent.click(collapseToggle);
+    expect(screen.getByRole("button", { name: "Expand all" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+
+    rerender(
+      <AiScoreCard
+        canScore={true}
+        application={{ ...baseApplication, id: "app-2" }}
+      />,
+    );
+    expect(
+      screen.getByRole("button", { name: "Collapse all" }),
+    ).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("stops refetchInterval polling once detail evaluation resolves to a terminal status even when parent prop remains PROCESSING", () => {
+    mockDetailedApplication = undefined;
+    render(
+      <AiScoreCard
+        canScore={true}
+        application={{
+          ...baseApplication,
+          aiScoreStatus: "PROCESSING",
+          aiEvaluation: null,
+        }}
+      />,
+    );
+
+    const intervalFn = lastUseApplicationOptions?.refetchInterval;
+    expect(typeof intervalFn).toBe("function");
+    if (typeof intervalFn === "function") {
+      expect(intervalFn({ state: { data: undefined } })).toBe(2500);
+      expect(
+        intervalFn({
+          state: {
+            data: {
+              ...baseApplication,
+              aiScoreStatus: "PROCESSING",
+              aiEvaluation: {
+                id: "eval-done",
+                applicationId: "app-1",
+                status: "COMPLETED",
+                overallScore: 85,
+                summary: "Done",
+                strengths: [],
+                gaps: [],
+                suggestedQuestions: [],
+                createdAt: "2026-11-26T00:00:00Z",
+                updatedAt: "2026-11-26T00:05:00Z",
+              } as never,
+            },
+          },
+        }),
+      ).toBe(false);
     }
   });
 });

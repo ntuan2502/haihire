@@ -1,9 +1,14 @@
 import { Inject, Injectable, Optional } from "@nestjs/common";
 import crypto from "node:crypto";
-import { PrismaService, runInTransaction } from "../../prisma/prisma.service";
+import {
+  PrismaService,
+  runInTransaction,
+  runWithSystemRlsBypass,
+} from "../../prisma/prisma.service";
 import { PermissionResolverService } from "../../auth/permission-resolver.service";
 import { JoinOrgDto } from "../dto/join-org.dto";
 import { toTimestamp, toInstant } from "../../common/date.util";
+import { isPrismaUniqueConstraintError } from "../../common/prisma-error.util";
 import {
   AppBadRequestException,
   AppConflictException,
@@ -207,12 +212,23 @@ export class OrganizationsInvitesService {
       !orgId &&
       typeof prismaPartial.organizationMember?.findFirst === "function"
     ) {
-      const firstMembership = await this.prisma.organizationMember.findFirst({
-        where: { userId: user.id },
-        orderBy: getPreferredMembershipOrderBy(),
-        select: { organizationId: true, role: true },
-      });
-      if (firstMembership?.organizationId) {
+      const firstMembership = await runWithSystemRlsBypass(this.prisma, (tx) =>
+        tx.organizationMember.findFirst({
+          where: { userId: user.id, organization: { deletedAt: null } },
+          orderBy: getPreferredMembershipOrderBy(),
+          select: {
+            organizationId: true,
+            role: true,
+            organization: { select: { deletedAt: true } },
+          },
+        }),
+      );
+      const memberOrg = (
+        firstMembership as {
+          organization?: { deletedAt?: Date | string | null } | null;
+        } | null
+      )?.organization;
+      if (firstMembership?.organizationId && !memberOrg?.deletedAt) {
         orgId = firstMembership.organizationId;
         fallbackMembershipRole = firstMembership.role;
       }
@@ -1051,142 +1067,140 @@ export class OrganizationsInvitesService {
   }
 
   async getPublicInvite(token: string, currentUserId?: string | null) {
-    const link = await this.prisma.inviteLink.findFirst({
-      where: { token },
-      select: {
-        id: true,
-        token: true,
-        role: true,
-        invitedEmail: true,
-        expiresAt: true,
-        maxUses: true,
-        usesCount: true,
-        status: true,
-        organizationId: true,
-        createdById: true,
-      },
-    });
+    return runWithSystemRlsBypass(this.prisma, async (tx) => {
+      const link = await tx.inviteLink.findFirst({
+        where: { token },
+        select: {
+          id: true,
+          token: true,
+          role: true,
+          invitedEmail: true,
+          expiresAt: true,
+          maxUses: true,
+          usesCount: true,
+          status: true,
+          organizationId: true,
+          createdById: true,
+        },
+      });
 
-    if (!link) {
-      return {
-        valid: false,
-        code: APP_ERROR_CODES.ORG_INVITE_INVALID,
-        message: "Invite link not found or invalid",
-      };
-    }
+      if (!link) {
+        return {
+          valid: false,
+          code: APP_ERROR_CODES.ORG_INVITE_INVALID,
+          message: "Invite link not found or invalid",
+        };
+      }
 
-    if (link.status === "REVOKED") {
-      return {
-        valid: false,
-        code: APP_ERROR_CODES.ORG_INVITE_REVOKED,
-        message: "This invitation link has been revoked by an administrator",
-        link,
-      };
-    }
+      if (link.status === "REVOKED") {
+        return {
+          valid: false,
+          code: APP_ERROR_CODES.ORG_INVITE_REVOKED,
+          message: "This invitation link has been revoked by an administrator",
+        };
+      }
 
-    if (link.expiresAt && toTimestamp(link.expiresAt) < Date.now()) {
-      return {
-        valid: false,
-        code: APP_ERROR_CODES.ORG_INVITE_EXPIRED,
-        message: "This invitation link has expired",
-        link,
-      };
-    }
+      if (link.expiresAt && toTimestamp(link.expiresAt) < Date.now()) {
+        return {
+          valid: false,
+          code: APP_ERROR_CODES.ORG_INVITE_EXPIRED,
+          message: "This invitation link has expired",
+        };
+      }
 
-    if (link.maxUses !== null && link.usesCount >= link.maxUses) {
-      return {
-        valid: false,
-        code: APP_ERROR_CODES.ORG_INVITE_MAX_USES_REACHED,
-        message: "This invitation link has reached its maximum allowed uses",
-        link,
-      };
-    }
+      if (link.maxUses !== null && link.usesCount >= link.maxUses) {
+        return {
+          valid: false,
+          code: APP_ERROR_CODES.ORG_INVITE_MAX_USES_REACHED,
+          message: "This invitation link has reached its maximum allowed uses",
+        };
+      }
 
-    const org = await this.prisma.organization.findFirst({
-      where: { id: link.organizationId, deletedAt: null },
-      select: {
-        id: true,
-        name: true,
-        slug: true,
-        ownerId: true,
-        logoObjectKey: true,
-        logoUpdatedAt: true,
-        nameDisplayOrder: true,
-      },
-    });
-    if (!org) {
-      return {
-        valid: false,
-        code: APP_ERROR_CODES.ORG_NOT_FOUND,
-        message: "Organization not found",
-      };
-    }
-    const orgOrder: NameDisplayOrder =
-      org?.nameDisplayOrder === "LAST_FIRST" ? "LAST_FIRST" : "FIRST_LAST";
+      const org = await tx.organization.findFirst({
+        where: { id: link.organizationId, deletedAt: null },
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          ownerId: true,
+          logoObjectKey: true,
+          logoUpdatedAt: true,
+          nameDisplayOrder: true,
+        },
+      });
+      if (!org) {
+        return {
+          valid: false,
+          code: APP_ERROR_CODES.ORG_NOT_FOUND,
+          message: "Organization not found",
+        };
+      }
+      const orgOrder: NameDisplayOrder =
+        org?.nameDisplayOrder === "LAST_FIRST" ? "LAST_FIRST" : "FIRST_LAST";
 
-    let createdByName = "Team Member";
-    if (link.createdById) {
-      const creatorId = link.createdById as string;
-      const isOrgOwner = Boolean(org?.ownerId && org.ownerId === creatorId);
-      const isOrgMember =
-        isOrgOwner ||
-        typeof this.prisma.organizationMember?.findFirst !== "function"
-          ? true
-          : Boolean(
-              await this.prisma.organizationMember.findFirst({
-                where: {
-                  organizationId: link.organizationId,
-                  userId: creatorId,
-                },
-                select: { id: true },
-              }),
-            );
-      if (isOrgMember) {
-        const creator = await this.prisma.user.findFirst({
-          where: { id: creatorId },
-          select: { id: true, firstName: true, lastName: true },
-        });
-        const resolved = formatUserDisplayName(creator, orgOrder);
-        if (resolved) {
-          createdByName = resolved;
+      let createdByName = "Team Member";
+      if (link.createdById) {
+        const creatorId = link.createdById as string;
+        const isOrgOwner = Boolean(org?.ownerId && org.ownerId === creatorId);
+        const isOrgMember =
+          isOrgOwner || typeof tx.organizationMember?.findFirst !== "function"
+            ? true
+            : Boolean(
+                await tx.organizationMember.findFirst({
+                  where: {
+                    organizationId: link.organizationId,
+                    userId: creatorId,
+                  },
+                  select: { id: true },
+                }),
+              );
+        if (isOrgMember) {
+          const creator = await tx.user.findFirst({
+            where: { id: creatorId },
+            select: { id: true, firstName: true, lastName: true },
+          });
+          const resolved = formatUserDisplayName(creator, orgOrder);
+          if (resolved) {
+            createdByName = resolved;
+          }
         }
       }
-    }
 
-    const isEmailRestricted = Boolean(link.invitedEmail);
-    const maskedInvitedEmail = link.invitedEmail
-      ? maskEmail(link.invitedEmail)
-      : null;
-    let emailMismatch = false;
-    if (isEmailRestricted && link.invitedEmail && currentUserId) {
-      const currentUser = await this.prisma.user.findFirst({
-        where: { id: currentUserId },
-        select: { email: true },
-      });
-      const callerEmail = currentUser?.email?.trim().toLowerCase();
-      emailMismatch = Boolean(
-        !callerEmail || callerEmail !== link.invitedEmail.toLowerCase(),
-      );
-    }
+      const isEmailRestricted = Boolean(link.invitedEmail);
+      const maskedInvitedEmail = link.invitedEmail
+        ? maskEmail(link.invitedEmail)
+        : null;
+      let emailMismatch = false;
+      if (isEmailRestricted && link.invitedEmail && currentUserId) {
+        const currentUser = await tx.user.findFirst({
+          where: { id: currentUserId },
+          select: { email: true },
+        });
+        const callerEmail = currentUser?.email?.trim().toLowerCase();
+        emailMismatch = Boolean(
+          !callerEmail || callerEmail !== link.invitedEmail.toLowerCase(),
+        );
+      }
 
-    return {
-      valid: true,
-      token: link.token,
-      role: link.role,
-      organization: {
-        id: link.organizationId,
-        name: org?.name || "Organization",
-        slug: org?.slug || "org",
-        logoUrl: org ? buildOrganizationLogoUrl(org) : null,
-      },
-      createdByName,
-      expiresAt: link.expiresAt
-        ? new Date(toTimestamp(link.expiresAt)).toISOString()
-        : null,
-      isEmailRestricted,
-      maskedInvitedEmail,
-      emailMismatch,
-    };
+      return {
+        valid: true,
+        token: link.token,
+        role: link.role,
+        organization: {
+          id: link.organizationId,
+          name: org?.name || "Organization",
+          slug: org?.slug || "org",
+          logoUrl: org ? buildOrganizationLogoUrl(org) : null,
+        },
+        createdByName,
+        expiresAt: link.expiresAt
+          ? new Date(toTimestamp(link.expiresAt)).toISOString()
+          : null,
+        isEmailRestricted,
+        maskedInvitedEmail,
+        emailMismatch,
+      };
+    });
   }
 
   private runCrossOrgInviteTx<T>(
@@ -1201,194 +1215,220 @@ export class OrganizationsInvitesService {
   }
 
   async joinByToken(userId: string, token: string) {
-    const result = await this.runCrossOrgInviteTx(async (tx) => {
-      const link = await tx.inviteLink.findFirst({
-        where: { token },
-        select: {
-          id: true,
-          token: true,
-          role: true,
-          invitedEmail: true,
-          expiresAt: true,
-          maxUses: true,
-          usesCount: true,
-          status: true,
-          organizationId: true,
-        },
+    let result: {
+      success: boolean;
+      organization: ReturnType<typeof attachOrganizationLogoUrl> | null;
+      role: string;
+      message: string;
+    };
+    try {
+      result = await this.runCrossOrgInviteTx(async (tx) => {
+        if (typeof (tx as { $queryRaw?: unknown }).$queryRaw === "function") {
+          await tx.$queryRaw`SELECT "id" FROM "invite_link" WHERE "token" = ${token} FOR UPDATE`;
+        }
+
+        const link = await tx.inviteLink.findFirst({
+          where: { token },
+          select: {
+            id: true,
+            token: true,
+            role: true,
+            invitedEmail: true,
+            expiresAt: true,
+            maxUses: true,
+            usesCount: true,
+            status: true,
+            organizationId: true,
+          },
+        });
+
+        if (!link) {
+          throw new AppNotFoundException(
+            APP_ERROR_CODES.ORG_INVITE_INVALID,
+            "Invite link not found or invalid",
+          );
+        }
+
+        if (link.status === "REVOKED") {
+          throw new AppBadRequestException(
+            APP_ERROR_CODES.ORG_INVITE_REVOKED,
+            "This invitation link has been revoked",
+          );
+        }
+
+        if (link.expiresAt && toTimestamp(link.expiresAt) < Date.now()) {
+          throw new AppBadRequestException(
+            APP_ERROR_CODES.ORG_INVITE_EXPIRED,
+            "This invitation link has expired",
+          );
+        }
+
+        if (link.maxUses !== null && link.usesCount >= link.maxUses) {
+          throw new AppBadRequestException(
+            APP_ERROR_CODES.ORG_INVITE_MAX_USES_REACHED,
+            "This invitation link has reached its maximum allowed uses",
+          );
+        }
+
+        const activeOrg = await tx.organization.findFirst({
+          where: { id: link.organizationId, deletedAt: null },
+          select: { id: true },
+        });
+        if (!activeOrg) {
+          throw new AppNotFoundException(
+            APP_ERROR_CODES.ORG_NOT_FOUND,
+            "Organization not found.",
+          );
+        }
+
+        // Enforce email-bound invite BEFORE membership checks
+        const user = await tx.user.findFirst({
+          where: { id: userId },
+          select: { id: true, email: true },
+        });
+        this.assertInviteEmailMatch(link.invitedEmail, user?.email);
+
+        const userMemberships = await tx.organizationMember.findMany({
+          where: { userId, organizationId: link.organizationId },
+          select: {
+            id: true,
+            organizationId: true,
+            role: true,
+          },
+        });
+
+        const isAlreadyMember = userMemberships.length > 0;
+
+        if (isAlreadyMember) {
+          throw new AppBadRequestException(
+            APP_ERROR_CODES.ORG_MEMBER_ALREADY_EXISTS,
+            "You are already a member of this organization.",
+          );
+        }
+
+        // Atomic conditional update on invite link uses (H-08)
+        const now = new Date();
+        const incResult = await tx.inviteLink.updateMany({
+          where: {
+            id: link.id,
+            organizationId: link.organizationId,
+            status: "ACTIVE",
+            OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+            AND: [
+              {
+                OR: [
+                  { maxUses: null },
+                  { usesCount: { lt: link.maxUses ?? 999999999 } },
+                ],
+              },
+            ],
+          },
+          data: {
+            usesCount: { increment: 1 },
+          },
+        });
+
+        if (incResult.count === 0) {
+          throw new AppBadRequestException(
+            APP_ERROR_CODES.ORG_INVITE_INVALID,
+            "This invitation link has reached its maximum allowed uses or expired",
+          );
+        }
+
+        const assignedRole = this.resolveValidInviteRole(link.role);
+
+        // Record persistent membership in OrganizationMember
+        const newMemberId = crypto.randomUUID();
+        const nowTimestamp = toInstant();
+        await tx.organizationMember.create({
+          data: {
+            id: newMemberId,
+            organizationId: link.organizationId,
+            userId,
+            role: assignedRole,
+            lastAccessedAt: nowTimestamp,
+            updatedAt: nowTimestamp,
+          },
+        });
+
+        await this.recordInviteUsage(tx, {
+          inviteLinkId: link.id,
+          organizationId: link.organizationId,
+          userId,
+          userEmailSnapshot: user?.email ?? link.invitedEmail ?? "",
+          usedAt: nowTimestamp,
+        });
+
+        // Re-read post-increment usesCount so concurrent last-slot joins still expire cleanly (H-07)
+        const refreshedLink = await tx.inviteLink.findFirst({
+          where: { id: link.id, organizationId: link.organizationId },
+          select: { usesCount: true, maxUses: true },
+        });
+        const nextUses = refreshedLink?.usesCount ?? link.usesCount + 1;
+        const effectiveMaxUses = refreshedLink?.maxUses ?? link.maxUses;
+        if (effectiveMaxUses !== null && nextUses >= effectiveMaxUses) {
+          await tx.inviteLink.updateMany({
+            where: { id: link.id, organizationId: link.organizationId },
+            data: { status: "EXPIRED" },
+          });
+        }
+
+        const memberTargetLabel = user?.email ?? link.invitedEmail ?? userId;
+        await this.auditLog?.logOrg(
+          link.organizationId,
+          userId,
+          "MEMBER_JOINED",
+          "MEMBER",
+          { memberId: userId, role: assignedRole, inviteLinkId: link.id },
+          tx as unknown as PrismaService,
+          {
+            targetId: userId,
+            targetLabel: memberTargetLabel,
+            changes: [{ field: "role", before: null, after: assignedRole }],
+          },
+        );
+
+        const orgRecord = await tx.organization.findFirst({
+          where: { id: link.organizationId, deletedAt: null },
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+            ownerId: true,
+            logoObjectKey: true,
+            logoUpdatedAt: true,
+            defaultLanguage: true,
+            timezone: true,
+            dateFormat: true,
+            timeFormat: true,
+            nameDisplayOrder: true,
+            defaultCurrency: true,
+            createdAt: true,
+          },
+        });
+        const org = orgRecord
+          ? attachOrganizationLogoUrl({
+              ...orgRecord,
+              ...normalizeOrgLocalization(orgRecord),
+            })
+          : null;
+
+        return {
+          success: true,
+          organization: org,
+          role: assignedRole,
+          message: `Successfully joined ${org?.name || "organization"}`,
+        };
       });
-
-      if (!link) {
-        throw new AppNotFoundException(
-          APP_ERROR_CODES.ORG_INVITE_INVALID,
-          "Invite link not found or invalid",
-        );
-      }
-
-      if (link.status === "REVOKED") {
-        throw new AppBadRequestException(
-          APP_ERROR_CODES.ORG_INVITE_REVOKED,
-          "This invitation link has been revoked",
-        );
-      }
-
-      if (link.expiresAt && toTimestamp(link.expiresAt) < Date.now()) {
-        throw new AppBadRequestException(
-          APP_ERROR_CODES.ORG_INVITE_EXPIRED,
-          "This invitation link has expired",
-        );
-      }
-
-      if (link.maxUses !== null && link.usesCount >= link.maxUses) {
-        throw new AppBadRequestException(
-          APP_ERROR_CODES.ORG_INVITE_MAX_USES_REACHED,
-          "This invitation link has reached its maximum allowed uses",
-        );
-      }
-
-      const activeOrg = await tx.organization.findFirst({
-        where: { id: link.organizationId, deletedAt: null },
-        select: { id: true },
-      });
-      if (!activeOrg) {
-        throw new AppNotFoundException(
-          APP_ERROR_CODES.ORG_NOT_FOUND,
-          "Organization not found.",
-        );
-      }
-
-      // Enforce email-bound invite BEFORE membership checks
-      const user = await tx.user.findFirst({
-        where: { id: userId },
-        select: { id: true, email: true },
-      });
-      this.assertInviteEmailMatch(link.invitedEmail, user?.email);
-
-      const userMemberships = await tx.organizationMember.findMany({
-        where: { userId, organizationId: link.organizationId },
-        select: {
-          id: true,
-          organizationId: true,
-          role: true,
-        },
-      });
-
-      const isAlreadyMember = userMemberships.length > 0;
-
-      if (isAlreadyMember) {
-        throw new AppBadRequestException(
+    } catch (error: unknown) {
+      if (isPrismaUniqueConstraintError(error)) {
+        throw new AppConflictException(
           APP_ERROR_CODES.ORG_MEMBER_ALREADY_EXISTS,
           "You are already a member of this organization.",
         );
       }
-
-      // Atomic conditional update on invite link uses (H-08)
-      const now = new Date();
-      const incResult = await tx.inviteLink.updateMany({
-        where: {
-          id: link.id,
-          status: "ACTIVE",
-          OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
-          AND: [
-            {
-              OR: [
-                { maxUses: null },
-                { usesCount: { lt: link.maxUses ?? 999999999 } },
-              ],
-            },
-          ],
-        },
-        data: {
-          usesCount: { increment: 1 },
-        },
-      });
-
-      if (incResult.count === 0) {
-        throw new AppBadRequestException(
-          APP_ERROR_CODES.ORG_INVITE_INVALID,
-          "This invitation link has reached its maximum allowed uses or expired",
-        );
-      }
-
-      const assignedRole = this.resolveValidInviteRole(link.role);
-
-      // Record persistent membership in OrganizationMember
-      const newMemberId = crypto.randomUUID();
-      const nowTimestamp = toInstant();
-      await tx.organizationMember.create({
-        data: {
-          id: newMemberId,
-          organizationId: link.organizationId,
-          userId,
-          role: assignedRole,
-          lastAccessedAt: nowTimestamp,
-          updatedAt: nowTimestamp,
-        },
-      });
-
-      await this.recordInviteUsage(tx, {
-        inviteLinkId: link.id,
-        organizationId: link.organizationId,
-        userId,
-        userEmailSnapshot: user?.email ?? link.invitedEmail ?? "",
-        usedAt: nowTimestamp,
-      });
-
-      // Update status to EXPIRED if maxUses reached
-      const nextUses = link.usesCount + 1;
-      if (link.maxUses !== null && nextUses >= link.maxUses) {
-        await tx.inviteLink.update({
-          where: { id: link.id },
-          data: { status: "EXPIRED" },
-        });
-      }
-
-      const memberTargetLabel = user?.email ?? link.invitedEmail ?? userId;
-      await this.auditLog?.logOrg(
-        link.organizationId,
-        userId,
-        "MEMBER_JOINED",
-        "MEMBER",
-        { memberId: userId, role: assignedRole, inviteLinkId: link.id },
-        tx as unknown as PrismaService,
-        {
-          targetId: userId,
-          targetLabel: memberTargetLabel,
-          changes: [{ field: "role", before: null, after: assignedRole }],
-        },
-      );
-
-      const orgRecord = await tx.organization.findFirst({
-        where: { id: link.organizationId, deletedAt: null },
-        select: {
-          id: true,
-          name: true,
-          slug: true,
-          ownerId: true,
-          logoObjectKey: true,
-          logoUpdatedAt: true,
-          defaultLanguage: true,
-          timezone: true,
-          dateFormat: true,
-          timeFormat: true,
-          nameDisplayOrder: true,
-          defaultCurrency: true,
-          createdAt: true,
-        },
-      });
-      const org = orgRecord
-        ? attachOrganizationLogoUrl({
-            ...orgRecord,
-            ...normalizeOrgLocalization(orgRecord),
-          })
-        : null;
-
-      return {
-        success: true,
-        organization: org,
-        role: assignedRole,
-        message: `Successfully joined ${org?.name || "organization"}`,
-      };
-    });
+      throw error;
+    }
 
     this.eventsService?.emit({
       type: "MEMBERS_CHANGED",
@@ -1423,201 +1463,225 @@ export class OrganizationsInvitesService {
     }
 
     let joinedNewMember = false;
-    const result = await this.runCrossOrgInviteTx(async (tx) => {
-      const inviteLink = await tx.inviteLink.findFirst({
-        where: { token: rawInput },
-        select: {
-          id: true,
-          organizationId: true,
-          role: true,
-          invitedEmail: true,
-          status: true,
-          expiresAt: true,
-          maxUses: true,
-          usesCount: true,
-        },
-      });
+    let result: {
+      organization: ReturnType<typeof attachOrganizationLogoUrl>;
+      role: string;
+      message: string;
+    };
+    try {
+      result = await this.runCrossOrgInviteTx(async (tx) => {
+        if (typeof (tx as { $queryRaw?: unknown }).$queryRaw === "function") {
+          await tx.$queryRaw`SELECT "id" FROM "invite_link" WHERE "token" = ${rawInput} FOR UPDATE`;
+        }
 
-      if (!inviteLink || inviteLink.status !== "ACTIVE") {
-        throw new AppNotFoundException(
-          APP_ERROR_CODES.ORG_INVITE_INVALID,
-          "Invalid or inactive invite link. Please ask an administrator for a new invite link.",
-        );
-      }
+        const inviteLink = await tx.inviteLink.findFirst({
+          where: { token: rawInput },
+          select: {
+            id: true,
+            organizationId: true,
+            role: true,
+            invitedEmail: true,
+            status: true,
+            expiresAt: true,
+            maxUses: true,
+            usesCount: true,
+          },
+        });
 
-      if (
-        inviteLink.expiresAt &&
-        toTimestamp(inviteLink.expiresAt) < Date.now()
-      ) {
-        throw new AppBadRequestException(
-          APP_ERROR_CODES.ORG_INVITE_EXPIRED,
-          "This invite link has expired.",
-        );
-      }
+        if (!inviteLink || inviteLink.status !== "ACTIVE") {
+          throw new AppNotFoundException(
+            APP_ERROR_CODES.ORG_INVITE_INVALID,
+            "Invalid or inactive invite link. Please ask an administrator for a new invite link.",
+          );
+        }
 
-      if (
-        inviteLink.maxUses !== null &&
-        inviteLink.usesCount >= inviteLink.maxUses
-      ) {
-        throw new AppBadRequestException(
-          APP_ERROR_CODES.ORG_INVITE_MAX_USES_REACHED,
-          "This invite link has reached its maximum allowed uses.",
-        );
-      }
+        if (
+          inviteLink.expiresAt &&
+          toTimestamp(inviteLink.expiresAt) < Date.now()
+        ) {
+          throw new AppBadRequestException(
+            APP_ERROR_CODES.ORG_INVITE_EXPIRED,
+            "This invite link has expired.",
+          );
+        }
 
-      const orgRecord = await tx.organization.findFirst({
-        where: { id: inviteLink.organizationId, deletedAt: null },
-        select: {
-          id: true,
-          name: true,
-          slug: true,
-          ownerId: true,
-          logoObjectKey: true,
-          logoUpdatedAt: true,
-          defaultLanguage: true,
-          timezone: true,
-          dateFormat: true,
-          timeFormat: true,
-          nameDisplayOrder: true,
-          defaultCurrency: true,
-          createdAt: true,
-        },
-      });
+        if (
+          inviteLink.maxUses !== null &&
+          inviteLink.usesCount >= inviteLink.maxUses
+        ) {
+          throw new AppBadRequestException(
+            APP_ERROR_CODES.ORG_INVITE_MAX_USES_REACHED,
+            "This invite link has reached its maximum allowed uses.",
+          );
+        }
 
-      if (!orgRecord) {
-        throw new AppNotFoundException(
-          APP_ERROR_CODES.ORG_NOT_FOUND,
-          "Organization not found.",
-        );
-      }
-      const org = attachOrganizationLogoUrl({
-        ...orgRecord,
-        ...normalizeOrgLocalization(orgRecord),
-      });
+        const orgRecord = await tx.organization.findFirst({
+          where: { id: inviteLink.organizationId, deletedAt: null },
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+            ownerId: true,
+            logoObjectKey: true,
+            logoUpdatedAt: true,
+            defaultLanguage: true,
+            timezone: true,
+            dateFormat: true,
+            timeFormat: true,
+            nameDisplayOrder: true,
+            defaultCurrency: true,
+            createdAt: true,
+          },
+        });
 
-      const assignedRole = this.resolveValidInviteRole(inviteLink.role);
+        if (!orgRecord) {
+          throw new AppNotFoundException(
+            APP_ERROR_CODES.ORG_NOT_FOUND,
+            "Organization not found.",
+          );
+        }
+        const org = attachOrganizationLogoUrl({
+          ...orgRecord,
+          ...normalizeOrgLocalization(orgRecord),
+        });
 
-      // Enforce email-bound invite BEFORE membership checks / org switch
-      const callerUser = await tx.user.findFirst({
-        where: { id: userId },
-        select: { id: true, email: true },
-      });
-      this.assertInviteEmailMatch(inviteLink.invitedEmail, callerUser?.email);
+        const assignedRole = this.resolveValidInviteRole(inviteLink.role);
 
-      // Check if user already has an active membership in this organization
-      const existingMembership = await tx.organizationMember.findFirst({
-        where: { userId, organizationId: org.id },
-        select: {
-          id: true,
-          organizationId: true,
-          role: true,
-        },
-      });
+        // Enforce email-bound invite BEFORE membership checks / org switch
+        const callerUser = await tx.user.findFirst({
+          where: { id: userId },
+          select: { id: true, email: true },
+        });
+        this.assertInviteEmailMatch(inviteLink.invitedEmail, callerUser?.email);
 
-      if (existingMembership) {
-        // User is already a member - switch active organization to this org
-        if (typeof tx.organizationMember?.updateMany === "function") {
-          await tx.organizationMember.updateMany({
-            where: { userId, organizationId: org.id },
-            data: { lastAccessedAt: toInstant() },
+        // Check if user already has an active membership in this organization
+        const existingMembership = await tx.organizationMember.findFirst({
+          where: { userId, organizationId: org.id },
+          select: {
+            id: true,
+            organizationId: true,
+            role: true,
+          },
+        });
+
+        if (existingMembership) {
+          // User is already a member - switch active organization to this org
+          if (typeof tx.organizationMember?.updateMany === "function") {
+            await tx.organizationMember.updateMany({
+              where: { userId, organizationId: org.id },
+              data: { lastAccessedAt: toInstant() },
+            });
+          }
+
+          return {
+            organization: org,
+            role: existingMembership.role,
+            message: `Switched to ${org.name}`,
+          };
+        }
+
+        // Atomic conditional update on invite link uses (H-08)
+        const now = new Date();
+        const incResult = await tx.inviteLink.updateMany({
+          where: {
+            id: inviteLink.id,
+            organizationId: org.id,
+            status: "ACTIVE",
+            OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+            AND: [
+              {
+                OR: [
+                  { maxUses: null },
+                  { usesCount: { lt: inviteLink.maxUses ?? 999999999 } },
+                ],
+              },
+            ],
+          },
+          data: {
+            usesCount: { increment: 1 },
+          },
+        });
+
+        if (incResult.count === 0) {
+          throw new AppBadRequestException(
+            APP_ERROR_CODES.ORG_INVITE_MAX_USES_REACHED,
+            "This invite link has reached its maximum allowed uses.",
+          );
+        }
+
+        // Record new persistent membership
+        const newMemberId = crypto.randomUUID();
+        const memberTimestamp = toInstant();
+        await tx.organizationMember.create({
+          data: {
+            id: newMemberId,
+            organizationId: org.id,
+            userId,
+            role: assignedRole,
+            lastAccessedAt: memberTimestamp,
+            updatedAt: memberTimestamp,
+          },
+        });
+
+        await this.recordInviteUsage(tx, {
+          inviteLinkId: inviteLink.id,
+          organizationId: org.id,
+          userId,
+          userEmailSnapshot: callerUser?.email ?? inviteLink.invitedEmail ?? "",
+          usedAt: memberTimestamp,
+        });
+
+        // Re-read post-increment usesCount so concurrent last-slot joins still expire cleanly (H-07)
+        const refreshedLink = await tx.inviteLink.findFirst({
+          where: { id: inviteLink.id, organizationId: org.id },
+          select: { usesCount: true, maxUses: true },
+        });
+        const nextUses = refreshedLink?.usesCount ?? inviteLink.usesCount + 1;
+        const effectiveMaxUses = refreshedLink?.maxUses ?? inviteLink.maxUses;
+        if (effectiveMaxUses !== null && nextUses >= effectiveMaxUses) {
+          await tx.inviteLink.updateMany({
+            where: { id: inviteLink.id, organizationId: org.id },
+            data: { status: "EXPIRED" },
           });
         }
 
+        const memberTargetLabel =
+          callerUser?.email ?? inviteLink.invitedEmail ?? userId;
+        await this.auditLog?.logOrg(
+          org.id,
+          userId,
+          "MEMBER_JOINED",
+          "MEMBER",
+          {
+            memberId: userId,
+            role: assignedRole,
+            inviteLinkId: inviteLink.id,
+          },
+          tx as unknown as PrismaService,
+          {
+            targetId: userId,
+            targetLabel: memberTargetLabel,
+            changes: [{ field: "role", before: null, after: assignedRole }],
+          },
+        );
+
+        joinedNewMember = true;
+
         return {
           organization: org,
-          role: existingMembership.role,
-          message: `Switched to ${org.name}`,
+          role: assignedRole,
+          message: `Successfully joined ${org.name}`,
         };
-      }
-
-      // Atomic conditional update on invite link uses (H-08)
-      const now = new Date();
-      const incResult = await tx.inviteLink.updateMany({
-        where: {
-          id: inviteLink.id,
-          organizationId: org.id,
-          status: "ACTIVE",
-          OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
-          AND: [
-            {
-              OR: [
-                { maxUses: null },
-                { usesCount: { lt: inviteLink.maxUses ?? 999999999 } },
-              ],
-            },
-          ],
-        },
-        data: {
-          usesCount: { increment: 1 },
-        },
       });
-
-      if (incResult.count === 0) {
-        throw new AppBadRequestException(
-          APP_ERROR_CODES.ORG_INVITE_MAX_USES_REACHED,
-          "This invite link has reached its maximum allowed uses.",
+    } catch (error: unknown) {
+      if (isPrismaUniqueConstraintError(error)) {
+        throw new AppConflictException(
+          APP_ERROR_CODES.ORG_MEMBER_ALREADY_EXISTS,
+          "You are already a member of this organization.",
         );
       }
-
-      // Record new persistent membership
-      const newMemberId = crypto.randomUUID();
-      const memberTimestamp = toInstant();
-      await tx.organizationMember.create({
-        data: {
-          id: newMemberId,
-          organizationId: org.id,
-          userId,
-          role: assignedRole,
-          lastAccessedAt: memberTimestamp,
-          updatedAt: memberTimestamp,
-        },
-      });
-
-      await this.recordInviteUsage(tx, {
-        inviteLinkId: inviteLink.id,
-        organizationId: org.id,
-        userId,
-        userEmailSnapshot: callerUser?.email ?? inviteLink.invitedEmail ?? "",
-        usedAt: memberTimestamp,
-      });
-
-      // Update status to EXPIRED if maxUses reached
-      const nextUses = inviteLink.usesCount + 1;
-      if (inviteLink.maxUses !== null && nextUses >= inviteLink.maxUses) {
-        await tx.inviteLink.updateMany({
-          where: { id: inviteLink.id, organizationId: org.id },
-          data: { status: "EXPIRED" },
-        });
-      }
-
-      const memberTargetLabel =
-        callerUser?.email ?? inviteLink.invitedEmail ?? userId;
-      await this.auditLog?.logOrg(
-        org.id,
-        userId,
-        "MEMBER_JOINED",
-        "MEMBER",
-        {
-          memberId: userId,
-          role: assignedRole,
-          inviteLinkId: inviteLink.id,
-        },
-        tx as unknown as PrismaService,
-        {
-          targetId: userId,
-          targetLabel: memberTargetLabel,
-          changes: [{ field: "role", before: null, after: assignedRole }],
-        },
-      );
-
-      joinedNewMember = true;
-
-      return {
-        organization: org,
-        role: assignedRole,
-        message: `Successfully joined ${org.name}`,
-      };
-    });
+      throw error;
+    }
 
     if (joinedNewMember) {
       this.eventsService?.emit({

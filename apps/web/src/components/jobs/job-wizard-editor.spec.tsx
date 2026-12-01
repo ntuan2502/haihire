@@ -607,10 +607,17 @@ describe("JobWizardEditor Component - Characterization Tests", () => {
 
   // A.1.8: Error Handling & Deletion
   describe("A.1.8: Error Handling & Deletion", () => {
-    it("displays error banner when job submission fails", async () => {
-      mockCreateMutateAsync.mockRejectedValueOnce(
-        new Error("Network connection error"),
-      );
+    it("displays localized API error or fallback banner when job submission fails (L-06)", async () => {
+      mockCreateMutateAsync
+        .mockRejectedValueOnce({
+          response: {
+            status: 400,
+            data: { message: "Tên vị trí không hợp lệ" },
+          },
+        })
+        .mockRejectedValueOnce({
+          response: { status: 418 },
+        });
 
       render(<JobWizardEditor mode="create" initialJob={mockInitialJob} />);
 
@@ -639,6 +646,12 @@ describe("JobWizardEditor Component - Characterization Tests", () => {
       const publishButtons = screen.getAllByRole("button", {
         name: /Đăng tuyển ngay/i,
       });
+      fireEvent.click(publishButtons[0]);
+
+      await waitFor(() => {
+        expect(screen.getByText("Tên vị trí không hợp lệ")).toBeInTheDocument();
+      });
+
       fireEvent.click(publishButtons[0]);
 
       await waitFor(() => {

@@ -108,4 +108,25 @@ describe("AppService", () => {
     expect(health.services.minio).toBe("down");
     expect(health.downServices).toContain("minio");
   });
+
+  it("should default internal Redis health client port to standard 6379 when REDIS_PORT is unset", () => {
+    const prevPort = process.env.REDIS_PORT;
+    delete process.env.REDIS_PORT;
+    try {
+      const service = new AppService(
+        createMockPrisma(true) as unknown as PrismaService,
+        createMockMinio(true) as unknown as MinioService,
+      );
+      const client = (
+        service as unknown as {
+          getRedis: () => { options?: { port?: number } };
+        }
+      ).getRedis();
+      expect(client.options?.port).toBe(6379);
+    } finally {
+      if (prevPort !== undefined) {
+        process.env.REDIS_PORT = prevPort;
+      }
+    }
+  });
 });

@@ -191,3 +191,28 @@ export function sanitizeRedirectPath(
   }
   return fallback;
 }
+
+export const MAX_PDF_FILE_SIZE_BYTES = 10 * 1024 * 1024;
+
+export type PdfValidationError = "invalidType" | "tooLarge";
+
+/**
+ * Validates that an uploaded file is a PDF within the 10MB application cap.
+ */
+export function validatePdfFile(file: File): PdfValidationError | null {
+  const isPdfExt = file.name.toLowerCase().endsWith(".pdf");
+  const isAllowedMime =
+    !file.type ||
+    file.type === "application/pdf" ||
+    file.type === "application/x-pdf";
+
+  if (!isPdfExt || !isAllowedMime) {
+    return "invalidType";
+  }
+
+  if (file.size > MAX_PDF_FILE_SIZE_BYTES) {
+    return "tooLarge";
+  }
+
+  return null;
+}

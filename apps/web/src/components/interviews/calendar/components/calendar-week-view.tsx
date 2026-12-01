@@ -66,6 +66,7 @@ export function CalendarWeekView({
                       variant="ghost"
                       onClick={() => onScheduleDate(day.dateStr)}
                       className="h-8 w-8 sm:h-7 sm:w-7 p-0 rounded-md hover:bg-primary/10 text-primary cursor-pointer shrink-0"
+                      aria-label={t("interviews.scheduleNew")}
                       title={t("interviews.scheduleNew")}
                     >
                       <CalendarPlus

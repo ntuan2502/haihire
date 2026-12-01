@@ -40,7 +40,7 @@ export class AppService {
     }
     if (!this.defaultRedis) {
       const host = process.env.REDIS_HOST || "localhost";
-      const port = Number(process.env.REDIS_PORT || 16379);
+      const port = Number(process.env.REDIS_PORT || 6379);
       const password = process.env.REDIS_PASSWORD || undefined;
       this.defaultRedis = new Redis({
         host,

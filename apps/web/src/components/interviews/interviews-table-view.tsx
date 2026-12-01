@@ -114,8 +114,8 @@ export function InterviewsTableView({
     <div className="rounded-xl border border-border bg-card text-card-foreground shadow-xs overflow-hidden transition-colors">
       <div className="overflow-x-auto">
         <table className="w-full min-w-[760px] text-left text-xs border-collapse">
-          <thead>
-            <tr className="border-b border-border bg-muted/50 text-muted-foreground text-xs font-medium">
+          <thead className="border-b border-border bg-muted/50 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <tr>
               <th
                 scope="col"
                 className="py-3.5 px-4 text-left whitespace-nowrap"

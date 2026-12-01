@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { extractPlainTextFromHtml } from "@haihire/shared";
 import { OrgCareersClient } from "@/components/careers/org-careers-client";
+import { getApiBaseUrl } from "@/lib/api/client";
+import { buildCareerJobPath } from "@/lib/jobs";
 import type { Organization, Job } from "@/types";
 
 interface PageProps {
@@ -10,13 +12,7 @@ interface PageProps {
 
 export const dynamic = "force-dynamic";
 
-const getApiBase = () => {
-  return (
-    process.env.INTERNAL_API_URL ||
-    process.env.NEXT_PUBLIC_API_URL ||
-    "http://127.0.0.1:3001"
-  );
-};
+const getApiBase = () => getApiBaseUrl().replace(/\/+$/, "");
 
 async function fetchOrg(slug: string): Promise<Organization | null> {
   try {
@@ -35,13 +31,22 @@ async function fetchOrg(slug: string): Promise<Organization | null> {
 
 async function fetchJobs(orgSlug: string): Promise<Job[]> {
   try {
-    const res = await fetch(
-      `${getApiBase()}/jobs?organizationSlug=${encodeURIComponent(orgSlug)}&status=PUBLISHED&limit=1000`,
-      { cache: "no-store" },
-    );
-    if (!res.ok) return [];
-    const data = await res.json();
-    return data.data || [];
+    const allJobs: Job[] = [];
+    let page = 1;
+    while (page <= 100) {
+      const res = await fetch(
+        `${getApiBase()}/jobs?organizationSlug=${encodeURIComponent(orgSlug)}&status=PUBLISHED&page=${page}&limit=100`,
+        { cache: "no-store" },
+      );
+      if (!res.ok) break;
+      const data = await res.json();
+      const items: Job[] = Array.isArray(data) ? data : data.data || [];
+      allJobs.push(...items);
+      const totalPages = Array.isArray(data) ? 1 : (data.totalPages ?? 1);
+      if (page >= totalPages || items.length === 0) break;
+      page += 1;
+    }
+    return allJobs;
   } catch {
     return [];
   }
@@ -96,7 +101,7 @@ export default async function OrgCareersPage({ params }: PageProps) {
           {jobs.map((job) => (
             <li key={job.id}>
               <a
-                href={`/careers/${orgSlug}/${job.id}`}
+                href={buildCareerJobPath(orgSlug, job)}
                 tabIndex={-1}
               >{`${job.title} - ${job.department} (${job.location})`}</a>
               <p>{extractPlainTextFromHtml(job.description || "")}</p>

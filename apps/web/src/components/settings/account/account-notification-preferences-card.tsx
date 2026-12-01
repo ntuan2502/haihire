@@ -8,7 +8,9 @@ import { SettingsButton } from "@/components/settings/settings-button";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
 import { useAuth } from "@/context/auth-context";
+import { queryKeys } from "@/hooks/query-keys";
 import { useI18n } from "@/i18n";
+import { getApiErrorMessage } from "@/lib/api-error";
 import { api } from "@/lib/api/client";
 import { toast } from "@/lib/toast";
 
@@ -56,11 +58,7 @@ function AccountNotificationPreferencesForm({
 }) {
   const { t } = useI18n();
   const cache = useQueryClient();
-  const queryKey = [
-    "notification-preferences",
-    organizationId,
-    userId,
-  ] as const;
+  const queryKey = queryKeys.notificationPreferences(organizationId, userId);
 
   const preferences = useQuery({
     queryKey,
@@ -84,7 +82,8 @@ function AccountNotificationPreferencesForm({
       setDraft(null);
       toast.success(t("notificationSettings.saved"));
     },
-    onError: () => toast.error(t("notificationSettings.saveError")),
+    onError: (err) =>
+      toast.error(getApiErrorMessage(err, t, "notificationSettings.saveError")),
   });
 
   const values = draft ?? preferences.data;
@@ -123,7 +122,13 @@ function AccountNotificationPreferencesForm({
         <LoadingSpinner />
       ) : !values ? (
         <p role="alert" className="text-sm text-destructive">
-          {t("notificationSettings.loadError")}
+          {preferences.error
+            ? getApiErrorMessage(
+                preferences.error,
+                t,
+                "notificationSettings.loadError",
+              )
+            : t("notificationSettings.loadError")}
         </p>
       ) : (
         <form

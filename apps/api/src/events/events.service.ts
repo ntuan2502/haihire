@@ -12,7 +12,10 @@ import { concatMap, filter, map, switchMap } from "rxjs/operators";
 import { JwtService } from "@nestjs/jwt";
 import type Redis from "ioredis";
 import { REDIS_CLIENT } from "../redis/redis.module";
-import { PrismaService } from "../prisma/prisma.service";
+import {
+  PrismaService,
+  runWithSystemRlsBypass,
+} from "../prisma/prisma.service";
 import { AppUnauthorizedException } from "../common/app-exception";
 import {
   APP_ERROR_CODES,
@@ -29,7 +32,6 @@ const MEMBERSHIP_INVALIDATION_EVENTS = new Set<string>([
   "MEMBER_REMOVED",
   "MEMBER_ROLE_UPDATED",
   "MEMBERS_CHANGED",
-  "ORG_DELETED",
 ]);
 
 @Injectable()
@@ -205,11 +207,27 @@ export class EventsService implements OnModuleInit, OnModuleDestroy {
 
   async resolveUserOrgIds(userId: string): Promise<Set<string>> {
     if (!this.prisma) throw new Error("PrismaService not available");
-    const memberships = await this.prisma.organizationMember.findMany({
-      where: { userId },
-      select: { organizationId: true },
-    });
-    return new Set(memberships.map((membership) => membership.organizationId));
+    const memberships = await runWithSystemRlsBypass(this.prisma, (tx) =>
+      tx.organizationMember.findMany({
+        where: { userId, organization: { deletedAt: null } },
+        select: {
+          organizationId: true,
+          organization: { select: { deletedAt: true } },
+        },
+      }),
+    );
+    return new Set(
+      memberships
+        .filter((membership) => {
+          const org = (
+            membership as {
+              organization?: { deletedAt?: Date | string | null } | null;
+            }
+          ).organization;
+          return !org?.deletedAt;
+        })
+        .map((membership) => membership.organizationId),
+    );
   }
 
   subscribeWithToken(token?: string): Observable<MessageEvent> {

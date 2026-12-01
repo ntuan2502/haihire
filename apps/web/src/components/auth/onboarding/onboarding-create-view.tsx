@@ -57,10 +57,14 @@ export function OnboardingCreateView({
       {/* Form */}
       <form onSubmit={onSubmit} className="space-y-4">
         <div>
-          <label className="block text-xs font-semibold text-foreground mb-1.5">
+          <label
+            htmlFor="onboarding-org-name"
+            className="block text-xs font-semibold text-foreground mb-1.5"
+          >
             {t("onboarding.orgNameLabel")}
           </label>
           <Input
+            id="onboarding-org-name"
             type="text"
             required
             placeholder={t("onboarding.orgNamePlaceholder")}
@@ -71,7 +75,10 @@ export function OnboardingCreateView({
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-foreground mb-1.5">
+          <label
+            htmlFor="onboarding-org-slug"
+            className="block text-xs font-semibold text-foreground mb-1.5"
+          >
             {t("onboarding.slugLabel")}
           </label>
           <div className="flex flex-col sm:flex-row sm:items-center rounded-md border border-input bg-muted/50 overflow-hidden">
@@ -79,6 +86,7 @@ export function OnboardingCreateView({
               {displayHost ? `${displayHost}/` : "workspace/"}
             </span>
             <input
+              id="onboarding-org-slug"
               type="text"
               required
               placeholder={t("onboarding.slugPlaceholder")}

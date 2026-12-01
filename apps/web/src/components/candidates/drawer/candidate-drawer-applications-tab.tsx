@@ -60,6 +60,8 @@ export function CandidateDrawerApplicationsTab({
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <CustomSelect
+          id="candidate-drawer-stage-filter"
+          aria-label={t("candidates.allStages")}
           value={stageFilter}
           onChange={onStageFilterChange}
           options={[
@@ -125,10 +127,14 @@ export function CandidateDrawerApplicationsTab({
                     <StageBadge stage={app.stage} />
                     <Link
                       href={`/applications/${app.id}`}
-                      className="h-7 w-7 rounded-md border border-input bg-background text-muted-foreground hover:text-foreground hover:bg-accent flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
+                      className="h-7 w-7 rounded-md border border-input bg-background text-muted-foreground hover:text-foreground hover:bg-accent flex items-center justify-center transition-colors shadow-2xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      aria-label={t("applications.viewApplication")}
                       title={t("applications.viewApplication")}
                     >
-                      <ExternalLink className="h-3.5 w-3.5" />
+                      <ExternalLink
+                        className="h-3.5 w-3.5"
+                        aria-hidden="true"
+                      />
                     </Link>
                     {canCreateInterview && allInterviews.length === 0 && (
                       <button

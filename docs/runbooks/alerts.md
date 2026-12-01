@@ -29,7 +29,7 @@ curl -fsS http://127.0.0.1:3001/health
 | `HaiHireBullMqDlqGrowing`           | `orphan-cleanup-dlq` waiting > `10`               | `5m`  | `warning`  | [DLQ Recovery](dlq-recovery.md)                                                       |
 | `HaiHireBullMqDlqCritical`          | `orphan-cleanup-dlq` waiting > `100`              | `2m`  | `critical` | [DLQ Recovery](dlq-recovery.md)                                                       |
 | `BullMQDLQNotEmpty`                 | `bullmq_dlq_size > 0`                             | `5m`  | `warning`  | [DLQ Recovery](dlq-recovery.md)                                                       |
-| `BullMQDLQGrowing`                  | `rate(bullmq_dlq_size[15m]) > 0`                  | `5m`  | `critical` | [DLQ Recovery](dlq-recovery.md)                                                       |
+| `BullMQDLQGrowing`                  | `deriv(bullmq_dlq_size[15m]) > 0`                 | `5m`  | `critical` | [DLQ Recovery](dlq-recovery.md)                                                       |
 | `HaiHireEmailQueueBacklog`          | `email-queue` waiting > `500`                     | `10m` | `warning`  | [Email Queue Operations](email-queue.md)                                              |
 | `HaiHireBullMqRedisDown`            | `bullmq_queue_depth` == `-1`                      | `2m`  | `critical` | [Valkey / Redis Recovery](redis-recovery.md)                                          |
 | `HaiHireOrphanCleanupSpikeWarning`  | `minio_orphan_cleanup_orphans_found_total > 50`   | `0m`  | `warning`  | [Orphan Cleanup](orphan-cleanup.md)                                                   |

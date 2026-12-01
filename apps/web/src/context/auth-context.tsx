@@ -12,9 +12,21 @@ import {
 import { useRouter } from "next/navigation";
 import { QueryClientContext } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
-import { queryKeys } from "@/hooks/query-keys";
+import { clearTenantQueries, queryKeys } from "@/hooks/query-keys";
 import { isWorkspaceRoute } from "@/lib/workspace-routes";
 import { useOptionalI18n } from "@/i18n/optional";
+import {
+  clearAuthCookies,
+  clearClientLocaleState,
+  hasClientSessionHint,
+  hasStoredLocaleUser,
+  isSessionRequiredRoute,
+  persistStoredAuthUser,
+  readStoredAuthUser,
+  removeStoredAuthUser,
+  setAuthCookies,
+  syncLocaleUserBinding,
+} from "./auth-storage";
 import { useAuthSse } from "./use-auth-sse";
 import type { Permission } from "@haihire/shared";
 import type { User, Organization } from "@/types";
@@ -46,37 +58,6 @@ interface AuthContextType {
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
-const USER_KEY = "haihire_recruiter_user";
-
-function setHasOrgCookie(hasOrg: boolean) {
-  if (typeof document === "undefined") return;
-  const maxAge = 60 * 60 * 24 * 7; // 7 days
-  const secure =
-    typeof window !== "undefined" && window.location.protocol === "https:"
-      ? "; Secure"
-      : "";
-  document.cookie = `haihire_has_org=${hasOrg ? "true" : "false"}; path=/; max-age=${maxAge}; SameSite=Lax${secure}`;
-}
-
-function setAuthCookies(hasOrg: boolean) {
-  if (typeof document === "undefined") return;
-  // Always sync org membership cookie; haihire_token is managed as an HttpOnly cookie by the backend
-  setHasOrgCookie(hasOrg);
-}
-
-function clearAuthCookies() {
-  if (typeof document === "undefined") return;
-  const secure =
-    typeof window !== "undefined" && window.location.protocol === "https:"
-      ? "; Secure"
-      : "";
-  document.cookie = `haihire_has_org=; path=/; max-age=0; SameSite=Lax${secure}`;
-}
-
-function isSessionRequiredRoute(pathname: string): boolean {
-  return isWorkspaceRoute(pathname) || pathname.startsWith("/auth/onboarding");
-}
 
 export interface AuthProviderProps {
   children: ReactNode;
@@ -122,6 +103,22 @@ export function AuthProvider({
     tRef.current = t;
   }, [router, user, t]);
 
+  const applyAuthenticatedUser = useCallback(
+    (userData: User) => {
+      if (userRef.current && userRef.current.id !== userData.id) {
+        queryClient?.clear();
+      }
+      syncLocaleUserBinding(userData.id);
+      sessionEpochRef.current += 1;
+      userRef.current = userData;
+      setUser(userData);
+      setSsrPermissions(null);
+      persistStoredAuthUser(userData);
+      setAuthCookies(Boolean(userData.organizationId));
+    },
+    [queryClient],
+  );
+
   const setSession = useCallback(
     (
       _newAccessToken: string,
@@ -133,9 +130,10 @@ export function AuthProvider({
         if (userRef.current && userRef.current.id !== newUserData.id) {
           queryClient?.clear();
         }
+        syncLocaleUserBinding(newUserData.id);
         userRef.current = newUserData;
         setUser(newUserData);
-        localStorage.setItem(USER_KEY, JSON.stringify(newUserData));
+        persistStoredAuthUser(newUserData);
         setAuthCookies(Boolean(newUserData.organizationId));
       } else if (user) {
         setAuthCookies(Boolean(user.organizationId));
@@ -160,8 +158,9 @@ export function AuthProvider({
       userRef.current = null;
       setUser(null);
       setSsrPermissions(null);
-      localStorage.removeItem(USER_KEY);
+      removeStoredAuthUser();
       queryClient?.clear();
+      clearClientLocaleState(true);
       try {
         await api.post("/auth/logout");
       } catch {
@@ -183,10 +182,22 @@ export function AuthProvider({
         return userRef.current;
       }
       const latestUser = response.data;
+      const previousUser = userRef.current;
+
+      if (previousUser && previousUser.id !== latestUser.id) {
+        queryClient?.clear();
+      } else if (
+        previousUser &&
+        (previousUser.organizationId ?? null) !==
+          (latestUser.organizationId ?? null)
+      ) {
+        clearTenantQueries(queryClient);
+      }
+      syncLocaleUserBinding(latestUser.id);
 
       userRef.current = latestUser;
       setUser(latestUser);
-      localStorage.setItem(USER_KEY, JSON.stringify(latestUser));
+      persistStoredAuthUser(latestUser);
       setAuthCookies(Boolean(latestUser.organizationId));
 
       // If member was removed from org and is currently in workspace, kick out immediately!
@@ -206,11 +217,7 @@ export function AuthProvider({
       }
       const axiosError = err as { response?: { status?: number } };
       if (axiosError?.response?.status === 401) {
-        const hadClientSession = Boolean(
-          typeof document !== "undefined" &&
-          (document.cookie.includes("haihire_has_org=") ||
-            localStorage.getItem(USER_KEY)),
-        );
+        const hadClientSession = hasClientSessionHint();
         const onSessionRoute =
           typeof window !== "undefined" &&
           isSessionRequiredRoute(window.location.pathname);
@@ -219,8 +226,11 @@ export function AuthProvider({
         userRef.current = null;
         setUser(null);
         setSsrPermissions(null);
-        localStorage.removeItem(USER_KEY);
+        removeStoredAuthUser();
         queryClient?.clear();
+        if (hadClientSession) {
+          clearClientLocaleState(true);
+        }
 
         if (hadClientSession || onSessionRoute) {
           try {
@@ -247,16 +257,16 @@ export function AuthProvider({
     }
 
     if (initialUser) {
+      syncLocaleUserBinding(initialUser.id);
       userRef.current = initialUser;
       setUser(initialUser);
-      localStorage.setItem(USER_KEY, JSON.stringify(initialUser));
+      persistStoredAuthUser(initialUser);
       setAuthCookies(Boolean(initialUser.organizationId));
       if (initialUser.organization) {
         queryClient?.setQueryData(
           queryKeys.myOrg(initialUser.organization.id),
           initialUser.organization,
         );
-        queryClient?.setQueryData(queryKeys.myOrg(), initialUser.organization);
       }
       if (Array.isArray(initialPermissions) && initialUser.organizationId) {
         queryClient?.setQueryData(
@@ -271,29 +281,25 @@ export function AuthProvider({
     if (initialHasSessionHint === false) {
       userRef.current = null;
       setUser(null);
-      localStorage.removeItem(USER_KEY);
+      removeStoredAuthUser();
+      if (hasStoredLocaleUser()) {
+        clearClientLocaleState(true);
+      }
       clearAuthCookies();
       setLoading(false);
       return;
     }
 
     let hasOptimisticSession = false;
-    try {
-      const savedUser = localStorage.getItem(USER_KEY);
-
-      if (savedUser) {
-        const parsedUser: User = JSON.parse(savedUser);
-        userRef.current = parsedUser;
-        setUser(parsedUser);
-        setAuthCookies(Boolean(parsedUser.organizationId));
-        hasOptimisticSession = true;
-      }
-    } catch (err) {
-      console.error("Failed to parse stored auth user:", err);
-    } finally {
-      if (hasOptimisticSession) {
-        setLoading(false);
-      }
+    const parsedUser = readStoredAuthUser();
+    if (parsedUser) {
+      userRef.current = parsedUser;
+      setUser(parsedUser);
+      setAuthCookies(Boolean(parsedUser.organizationId));
+      hasOptimisticSession = true;
+    }
+    if (hasOptimisticSession) {
+      setLoading(false);
     }
 
     refreshUser().finally(() => {
@@ -315,8 +321,10 @@ export function AuthProvider({
       userRef.current = null;
       setUser(null);
       setSsrPermissions(null);
-      localStorage.removeItem(USER_KEY);
+      removeStoredAuthUser();
       queryClient?.clear();
+      clearClientLocaleState(true);
+      clearAuthCookies();
       if (isSessionRequiredRoute(window.location.pathname)) {
         routerRef.current.replace("/auth/login");
         routerRef.current.refresh?.();
@@ -343,24 +351,9 @@ export function AuthProvider({
       accessToken: string;
       refreshToken?: string;
       user: User;
-    }>("/auth/login", {
-      email,
-      password,
-    });
-
-    const { user: userData } = response.data;
-
-    if (userRef.current && userRef.current.id !== userData.id) {
-      queryClient?.clear();
-    }
-    sessionEpochRef.current += 1;
-    userRef.current = userData;
-    setUser(userData);
-    setSsrPermissions(null);
-    localStorage.setItem(USER_KEY, JSON.stringify(userData));
-    setAuthCookies(Boolean(userData.organizationId));
-
-    return userData;
+    }>("/auth/login", { email, password });
+    applyAuthenticatedUser(response.data.user);
+    return response.data.user;
   };
 
   const register = async (
@@ -373,26 +366,9 @@ export function AuthProvider({
       accessToken: string;
       refreshToken?: string;
       user: User;
-    }>("/auth/register", {
-      firstName,
-      lastName,
-      email,
-      password,
-    });
-
-    const { user: userData } = response.data;
-
-    if (userRef.current && userRef.current.id !== userData.id) {
-      queryClient?.clear();
-    }
-    sessionEpochRef.current += 1;
-    userRef.current = userData;
-    setUser(userData);
-    setSsrPermissions(null);
-    localStorage.setItem(USER_KEY, JSON.stringify(userData));
-    setAuthCookies(Boolean(userData.organizationId));
-
-    return userData;
+    }>("/auth/register", { firstName, lastName, email, password });
+    applyAuthenticatedUser(response.data.user);
+    return response.data.user;
   };
 
   const updateUserOrg = useCallback(
@@ -403,6 +379,7 @@ export function AuthProvider({
       const isOrgSwitch = currentUser.organizationId !== org.id;
       if (isOrgSwitch) {
         void queryClient?.cancelQueries();
+        clearTenantQueries(queryClient);
       }
       const isOwner = Boolean(
         (org as { ownerId?: string })?.ownerId &&
@@ -423,10 +400,14 @@ export function AuthProvider({
       }
       userRef.current = updated;
       setUser(updated);
-      localStorage.setItem(USER_KEY, JSON.stringify(updated));
+      persistStoredAuthUser(updated);
       setAuthCookies(true);
       queryClient?.setQueryData(queryKeys.myOrg(org.id), org);
-      queryClient?.setQueryData(queryKeys.myOrg(), org);
+      if (!isOrgSwitch && nextRole !== currentUser.role) {
+        void queryClient?.invalidateQueries({
+          queryKey: ["auth", "me", "permissions"],
+        });
+      }
       if (isOrgSwitch && typeof window !== "undefined") {
         window.dispatchEvent(new Event("haihire:auth-refreshed"));
       }
@@ -440,9 +421,7 @@ export function AuthProvider({
       if (!prev) return prev;
       const next: User = { ...prev, ...updatedFields };
       userRef.current = next;
-      if (typeof window !== "undefined") {
-        localStorage.setItem(USER_KEY, JSON.stringify(next));
-      }
+      persistStoredAuthUser(next);
       return next;
     });
   }, []);

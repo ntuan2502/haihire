@@ -522,13 +522,17 @@ describe("TrashService", () => {
       "app-locked-stage",
     );
 
-    expect(queryRawMock).toHaveBeenCalledTimes(1);
-    const sqlArg = queryRawMock.mock.calls[0]?.[0] as {
+    expect(queryRawMock).toHaveBeenCalledTimes(3);
+    const stageCall = queryRawMock.mock.calls.find((call) => {
+      const sqlArg = call[0] as { strings?: readonly string[] } | undefined;
+      return (sqlArg?.strings?.join(" ") ?? "").includes('"pipeline_stage"');
+    });
+    expect(stageCall).toBeDefined();
+    const sqlArg = stageCall?.[0] as {
       strings?: readonly string[];
       values?: unknown[];
     };
     const sqlText = sqlArg?.strings?.join(" ") ?? "";
-    expect(sqlText).toContain('"pipeline_stage"');
     expect(sqlText).toContain("FOR SHARE");
     expect(sqlArg?.values).toContain("stage-1");
     expect(sqlArg?.values).toContain("org-1");
@@ -573,5 +577,241 @@ describe("TrashService", () => {
     expect(emit).not.toHaveBeenCalled();
     expect(logOrg).not.toHaveBeenCalled();
     jobTable.findFirst = origFindFirst;
+  });
+
+  it("re-verifies parent active state inside tx on restoreItem and maps tracking_link conflicts / P2002 to 409 (H-05 / H-06)", async () => {
+    // 1. Simulate parent job getting deleted after pre-check but before tx body runs during tracking_link restore
+    const origJobFindFirst = jobTable.findFirst;
+    let jobCalls = 0;
+    jobTable.findFirst = vi.fn().mockImplementation(async (args) => {
+      jobCalls += 1;
+      const res = await origJobFindFirst(args);
+      if (jobCalls === 2) {
+        return null; // Deleted concurrently before tx locked it
+      }
+      return res;
+    });
+    await trackingLinkTable.create({
+      id: "link-toctou",
+      organizationId: "org-1",
+      jobId: "job-active",
+      name: "LinkedIn",
+      source: "LINKEDIN",
+      token: "tok-toctou",
+      deletedAt: daysAgo(1),
+      deletedById: "user-admin",
+    });
+
+    await expect(
+      service.restoreItem(
+        "org-1",
+        "user-admin",
+        "ADMIN",
+        true,
+        "tracking_link",
+        "link-toctou",
+      ),
+    ).rejects.toMatchObject({ code: APP_ERROR_CODES.RESTORE_PARENT_DELETED });
+    jobTable.findFirst = origJobFindFirst;
+
+    // 2. Active tracking link with duplicate token rejects pre-update with 409
+    await trackingLinkTable.create({
+      id: "link-active-dup",
+      organizationId: "org-1",
+      jobId: "job-active",
+      name: "Active Link",
+      source: "LINKEDIN",
+      token: "shared-tok",
+      deletedAt: null,
+    });
+    await trackingLinkTable.create({
+      id: "link-deleted-dup",
+      organizationId: "org-1",
+      jobId: "job-active",
+      name: "Deleted Link",
+      source: "LINKEDIN",
+      token: "shared-tok",
+      deletedAt: daysAgo(1),
+      deletedById: "user-admin",
+    });
+    await expect(
+      service.restoreItem(
+        "org-1",
+        "user-admin",
+        "ADMIN",
+        true,
+        "tracking_link",
+        "link-deleted-dup",
+      ),
+    ).rejects.toMatchObject({ code: APP_ERROR_CODES.VALIDATION_ERROR });
+
+    // 3. Concurrent P2002 on global uq_tracking_link_token_active maps to 409 conflict
+    await trackingLinkTable.create({
+      id: "link-deleted-p2002",
+      organizationId: "org-1",
+      jobId: "job-active",
+      name: "Deleted Cross-Org Link",
+      source: "LINKEDIN",
+      token: "cross-org-tok",
+      deletedAt: daysAgo(1),
+      deletedById: "user-admin",
+    });
+    vi.spyOn(trackingLinkTable, "updateMany").mockRejectedValueOnce(
+      Object.assign(
+        new Error("Unique violation on uq_tracking_link_token_active"),
+        {
+          code: "P2002",
+        },
+      ),
+    );
+    await expect(
+      service.restoreItem(
+        "org-1",
+        "user-admin",
+        "ADMIN",
+        true,
+        "tracking_link",
+        "link-deleted-p2002",
+      ),
+    ).rejects.toMatchObject({ code: APP_ERROR_CODES.VALIDATION_ERROR });
+  });
+
+  it("paginates listTrash with limit capped at 100 while preserving full entity counts (M-06)", async () => {
+    const page1 = await service.listTrash(
+      "org-1",
+      "ADMIN",
+      true,
+      "all",
+      1,
+      500,
+    );
+    expect(page1.limit).toBe(100);
+    expect(page1.page).toBe(1);
+    expect(page1.total).toBe(10);
+
+    const sliced = await service.listTrash("org-1", "ADMIN", true, "all", 2, 3);
+    expect(sliced.items).toHaveLength(3);
+    expect(sliced.limit).toBe(3);
+    expect(sliced.page).toBe(2);
+    expect(sliced.totalPages).toBe(4);
+    expect(sliced.counts.job).toBe(1);
+    expect(sliced.counts.application).toBe(3);
+  });
+
+  it("grants all trash types when isOwner=true even if resolvePermission returns false (L-05)", async () => {
+    resolvePermission.mockResolvedValue(false);
+    const res = await service.listTrash("org-1", "MEMBER", true);
+    expect(res.allowedTypes).toEqual([...TRASH_ENTITY_TYPES]);
+
+    const spy = vi.spyOn(
+      service as unknown as {
+        checkPermission: (
+          orgId: string,
+          role: string,
+          isOwner: boolean,
+          perm: string,
+        ) => Promise<boolean>;
+      },
+      "checkPermission",
+    );
+    await (
+      service as unknown as {
+        checkPermission: (
+          orgId: string,
+          role: string,
+          isOwner: boolean,
+          perm: string,
+        ) => Promise<boolean>;
+      }
+    ).checkPermission("org-1", "MEMBER", true, "job:delete");
+    expect(spy).toHaveBeenCalledWith("org-1", "MEMBER", true, "job:delete");
+  });
+
+  it("supports deterministic timestamp tie-breaking, pages past 1,000 items, and rejects empty FOR SHARE parent locks", async () => {
+    // 1. Tie-break stability across identical deletedAt timestamps
+    const tiedDate = daysAgo(1);
+    await candidateTable.create({
+      id: "cand-tie-a",
+      organizationId: "org-1",
+      firstName: "Tie",
+      lastName: "A",
+      email: "tie-a@example.com",
+      deletedAt: tiedDate,
+      deletedById: "user-admin",
+    });
+    await candidateTable.create({
+      id: "cand-tie-b",
+      organizationId: "org-1",
+      firstName: "Tie",
+      lastName: "B",
+      email: "tie-b@example.com",
+      deletedAt: tiedDate,
+      deletedById: "user-admin",
+    });
+    const pageA = await service.listTrash(
+      "org-1",
+      "ADMIN",
+      true,
+      "candidate",
+      1,
+      1,
+    );
+    const pageB = await service.listTrash(
+      "org-1",
+      "ADMIN",
+      true,
+      "candidate",
+      2,
+      1,
+    );
+    expect(pageA.items).toHaveLength(1);
+    expect(pageB.items).toHaveLength(1);
+    expect(pageA.items[0]?.id).not.toBe(pageB.items[0]?.id);
+
+    // 2. UNION ALL SQL path returns items for page 11 (> 1,000 rows) when $queryRaw is present
+    const queryRawMock = vi
+      .fn()
+      .mockResolvedValueOnce([{ entityType: "candidate", id: "cand-tie-b" }]);
+    (mockPrisma as unknown as { $queryRaw?: unknown }).$queryRaw = queryRawMock;
+    const sqlPaged = await service.listTrash(
+      "org-1",
+      "ADMIN",
+      true,
+      "all",
+      11,
+      100,
+    );
+    expect(sqlPaged.items.some((item) => item.id === "cand-tie-b")).toBe(true);
+    const unionSql = (
+      queryRawMock.mock.calls[0]?.[0] as { strings?: readonly string[] }
+    )?.strings?.join(" ");
+    expect(unionSql).toContain("UNION ALL");
+    expect(unionSql).toContain("LIMIT");
+    expect(unionSql).toContain("OFFSET");
+
+    // 3. Empty FOR SHARE lock on restore throws RESTORE_PARENT_DELETED immediately
+    await applicationTable.create({
+      id: "app-parent-lock-empty",
+      organizationId: "org-1",
+      jobId: "job-active",
+      candidateId: "cand-tie-a",
+      stage: "APPLIED",
+      deletedAt: daysAgo(1),
+      deletedById: "user-admin",
+    });
+    const activeCand = candidateTable.store.find((c) => c.id === "cand-tie-a");
+    if (activeCand) activeCand.deletedAt = null;
+    queryRawMock.mockResolvedValueOnce([]);
+    await expect(
+      service.restoreItem(
+        "org-1",
+        "user-admin",
+        "ADMIN",
+        true,
+        "application",
+        "app-parent-lock-empty",
+      ),
+    ).rejects.toMatchObject({ code: APP_ERROR_CODES.RESTORE_PARENT_DELETED });
+    delete (mockPrisma as unknown as { $queryRaw?: unknown }).$queryRaw;
   });
 });

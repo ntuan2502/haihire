@@ -175,7 +175,7 @@ export function EmailPreviewModal({
                 <EmailHtmlPreview
                   title={subject}
                   body={body}
-                  className="text-xs leading-relaxed text-foreground"
+                  className="text-xs leading-relaxed"
                 />
               </div>
             </div>
@@ -256,7 +256,7 @@ export function EmailPreviewModal({
                 <EmailHtmlPreview
                   title={subject}
                   body={body}
-                  className="text-[13px] leading-relaxed text-foreground font-sans"
+                  className="text-[13px] leading-relaxed font-sans"
                 />
               </div>
             </div>

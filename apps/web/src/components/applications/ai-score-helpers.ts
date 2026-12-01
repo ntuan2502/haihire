@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+import { cn, formatDateTime, type LocalizationOverrides } from "@/lib/utils";
 import type { AiCriterionEvaluation } from "@/types";
 
 export function getScoreTextColorClass(pct: number): string {
@@ -23,9 +23,13 @@ export function getConfidenceTextColorClass(
 
 export function formatScoredTimestamp(
   scoredAt: string,
-  locale: string,
+  overridesOrLocale?: LocalizationOverrides | string,
 ): string {
-  return new Date(scoredAt).toLocaleString(locale === "en" ? "en-US" : "vi-VN");
+  const overrides: LocalizationOverrides | undefined =
+    typeof overridesOrLocale === "string"
+      ? { defaultLanguage: overridesOrLocale === "en" ? "en" : "vi" }
+      : overridesOrLocale;
+  return formatDateTime(scoredAt, overrides);
 }
 
 export function formatCategoryBadge(

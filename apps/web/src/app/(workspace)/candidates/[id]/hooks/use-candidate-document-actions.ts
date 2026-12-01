@@ -3,7 +3,10 @@ import { toast } from "@/lib/toast";
 import { useI18n } from "@/i18n";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { fixUtf8String } from "@/lib/utils";
-import { getDocumentUrl, downloadAuthenticatedFile } from "@/lib/api";
+import {
+  buildDocumentDownloadPath,
+  downloadAuthenticatedFile,
+} from "@/lib/api";
 import {
   useUploadCandidateDocumentMutation,
   useDeleteCandidateDocumentMutation,
@@ -60,18 +63,18 @@ export function useCandidateDocumentActions({
   ) => {
     const rawFileName = filename || "document.pdf";
     const downloadFileName = fixUtf8String(rawFileName);
-    const queryParams = new URLSearchParams();
-    if (url) queryParams.set("url", url);
-    if (downloadFileName) queryParams.set("name", downloadFileName);
-    const queryString = queryParams.toString()
-      ? `?${queryParams.toString()}`
-      : "";
+    const downloadPath = buildDocumentDownloadPath({
+      url,
+      name: downloadFileName,
+      applicationId: appId,
+      candidateId: candidate?.id,
+      disposition: "attachment",
+    });
 
-    const downloadPath = appId
-      ? `/applications/${appId}/documents/download${queryString}`
-      : candidate
-        ? `/candidates/${candidate.id}/documents/download${queryString}`
-        : getDocumentUrl(url);
+    if (!downloadPath) {
+      toast.error(t("errors.cannotDownloadDocument"));
+      return;
+    }
 
     try {
       await downloadAuthenticatedFile(downloadPath, downloadFileName);

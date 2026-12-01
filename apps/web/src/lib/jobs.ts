@@ -11,7 +11,7 @@ import {
   type SalaryInput,
   type SalaryPeriod,
 } from "@haihire/shared";
-import { formatDate } from "@/lib/utils";
+import { formatDate, slugify } from "@/lib/utils";
 import type { JobType, WorkplaceType, ExperienceLevel } from "@/types";
 
 const JOB_TYPE_KEYS: Record<JobType, string> = {
@@ -160,4 +160,26 @@ export function formatDateOnlyDisplay(
     timezone: "UTC",
     defaultLanguage: locale,
   });
+}
+
+/**
+ * Builds the canonical SEO-friendly job slug matching the backend resolver
+ * (`{title-slug}-{shortId}` or `job.id` when title has no slug characters).
+ */
+export function buildCareerJobSlug(job: {
+  id: string;
+  title?: string | null;
+}): string {
+  const baseSlug = job.title ? slugify(job.title) : "";
+  return baseSlug ? `${baseSlug}-${job.id.slice(0, 8)}` : job.id;
+}
+
+/**
+ * Builds the public career portal URL path for an organization's job posting.
+ */
+export function buildCareerJobPath(
+  orgSlug: string,
+  job: { id: string; title?: string | null },
+): string {
+  return `/careers/${orgSlug}/${buildCareerJobSlug(job)}`;
 }

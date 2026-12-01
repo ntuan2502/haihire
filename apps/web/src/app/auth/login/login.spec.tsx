@@ -207,4 +207,22 @@ describe("LoginPage Component Tests", () => {
       expect(mockReplace).toHaveBeenCalledWith("/dashboard");
     });
   });
+
+  it("toggles password visibility with accessible action aria-label and aria-pressed (H-15)", () => {
+    render(<LoginPage />);
+
+    const showBtn = screen.getByRole("button", {
+      name: viLocale.auth.showPassword,
+    });
+    expect(showBtn).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(showBtn);
+    const hideBtn = screen.getByRole("button", {
+      name: viLocale.auth.hidePassword,
+    });
+    expect(hideBtn).toHaveAttribute("aria-pressed", "true");
+    expect(
+      screen.getByPlaceholderText(viLocale.auth.passwordPlaceholder),
+    ).toHaveAttribute("type", "text");
+  });
 });

@@ -106,6 +106,20 @@ describe("SMTP destination validation on the actual socket", () => {
     },
   );
 
+  it.each([25, 2525])(
+    "forces STARTTLS (requireTLS=true) on non-SSL SMTP port %i (M-05)",
+    async (port) => {
+      vi.mocked(lookup as unknown as LookupAll).mockImplementation(
+        (_host, _options, callback) => {
+          callback(null, [{ address: "8.8.8.8", family: 4 }]);
+        },
+      );
+      expect((await configure(port).send(payload)).success).toBe(true);
+      expect(options.secure).toBe(false);
+      expect(options.requireTLS).toBe(true);
+    },
+  );
+
   it("validates DNS again for each send instead of reusing unchecked cached destinations", async () => {
     const dns = vi.mocked(lookup as unknown as LookupAll);
     dns.mockImplementationOnce((_host, _options, callback) => {

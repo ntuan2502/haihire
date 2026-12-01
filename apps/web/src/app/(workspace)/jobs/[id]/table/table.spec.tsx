@@ -65,10 +65,7 @@ describe("JobTablePage", () => {
     const wrapper = container.firstElementChild;
     expect(container.querySelector("main")).toBeNull();
     expect(wrapper).not.toBeNull();
-    expect(wrapper?.className).toContain("w-full");
-    expect(wrapper?.className).toContain("sm:p-6");
-    expect(wrapper?.className).not.toContain("max-w-7xl");
-    expect(wrapper?.className).not.toContain("mx-auto");
+    expect(wrapper).toHaveAttribute("data-layout", "full-width");
   });
 
   it("hydrates all filter, sort, pagination, and drawer fields from URL query params", () => {

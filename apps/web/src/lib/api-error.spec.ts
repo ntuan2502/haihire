@@ -376,6 +376,94 @@ describe("getApiErrorMessage", () => {
     );
   });
 
+  it("localizes Axios transport network/timeout errors and strips raw HTML proxy error bodies (H-12)", async () => {
+    const { AxiosError } = await import("axios");
+    const { vi } = await import("@/i18n/locales/vi");
+    const { en } = await import("@/i18n/locales/en");
+
+    const tVi = (k: TranslationKey) => {
+      const code = k.replace("errors.", "");
+      return (vi.errors as Record<string, string>)[code] || k;
+    };
+    const tEn = (k: TranslationKey) => {
+      const code = k.replace("errors.", "");
+      return (en.errors as Record<string, string>)[code] || k;
+    };
+
+    const axiosNetworkErr = new AxiosError("Network Error", "ERR_NETWORK");
+    expect(getApiErrorMessage(axiosNetworkErr, tVi)).toBe(
+      vi.errors.networkError,
+    );
+
+    const axiosTimeoutErr = new AxiosError(
+      "timeout of 15000ms exceeded",
+      "ECONNABORTED",
+    );
+    expect(getApiErrorMessage(axiosTimeoutErr, tVi)).toBe(
+      vi.errors.requestTimeout,
+    );
+    expect(getApiErrorMessage(axiosTimeoutErr, tEn)).toBe(
+      en.errors.requestTimeout,
+    );
+
+    expect(
+      getApiErrorMessage(
+        { code: "ETIMEDOUT", message: "connect ETIMEDOUT" },
+        tVi,
+      ),
+    ).toBe(vi.errors.requestTimeout);
+
+    const nginx502HtmlErr = {
+      isAxiosError: true,
+      response: {
+        status: 502,
+        data: "<html><head><title>502 Bad Gateway</title></head><body><h1>502 Bad Gateway</h1></body></html>",
+      },
+    };
+    expect(getApiErrorMessage(nginx502HtmlErr, tVi)).toBe(
+      vi.errors.GENERIC_ERROR,
+    );
+
+    const html400Err = {
+      response: {
+        status: 400,
+        data: "<!DOCTYPE html><html><body>Proxy Error</body></html>",
+      },
+    };
+    expect(getApiErrorMessage(html400Err, tVi)).toBe(vi.errors.generic);
+    expect(getApiErrorMessage({ response: { status: 408 } }, tVi)).toBe(
+      vi.errors.requestTimeout,
+    );
+
+    // AxiosError WITH a response (e.g. unhandled 422) must NOT be misclassified as a transport/network error
+    const axios422WithResponse = new AxiosError(
+      "Request failed with status code 422",
+      "ERR_BAD_REQUEST",
+      undefined,
+      undefined,
+      {
+        status: 422,
+        statusText: "Unprocessable Entity",
+        headers: {},
+        config: {} as never,
+        data: {},
+      },
+    );
+    expect(getApiErrorMessage(axios422WithResponse, tVi)).toBe(
+      "Request failed with status code 422",
+    );
+    expect(
+      getApiErrorMessage(
+        {
+          isAxiosError: true,
+          code: "ERR_BAD_REQUEST",
+          response: { status: 422, data: {} },
+        },
+        tVi,
+      ),
+    ).toBe(vi.errors.generic);
+  });
+
   it("ensures axios client is configured with withCredentials for cookie auth", async () => {
     const { api } = await import("./api/client");
     expect(api.defaults.withCredentials).toBe(true);

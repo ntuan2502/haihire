@@ -18,7 +18,7 @@ import { useLocalization } from "@/components/providers/localization-provider";
 export function useCandidateDetailState() {
   const params = useParams();
   const { user, canEdit } = useAuth();
-  const { localization } = useLocalization();
+  const { localization, isConfigured } = useLocalization();
   const candidateIdStr = Array.isArray(params?.id) ? params.id[0] : params?.id;
 
   const isCandidateIdValid = isValidUuid(candidateIdStr);
@@ -92,16 +92,26 @@ export function useCandidateDetailState() {
   );
   const gender = candidate?.gender || parsedNotes.gender;
   const dob = candidate?.dateOfBirth
-    ? formatDate(candidate.dateOfBirth, "numeric", { timezone: "UTC" })
+    ? formatDate(candidate.dateOfBirth, "numeric", {
+        ...(isConfigured ? localization : {}),
+        timezone: "UTC",
+      })
     : parsedNotes.dob;
   const candidateName = candidate
     ? getCandidateDisplayName(candidate, localization)
     : "Candidate";
   const candidateEmail = candidate?.email || "—";
   const candidatePhone = candidate?.phone || "";
-  const candidateCreated = formatDate(candidate?.createdAt);
+  const dateOverrides = isConfigured ? localization : undefined;
+  const candidateCreated = formatDate(
+    candidate?.createdAt,
+    undefined,
+    dateOverrides,
+  );
   const candidateUpdated = formatDate(
     candidate?.updatedAt || candidate?.createdAt,
+    undefined,
+    dateOverrides,
   );
 
   const notesCount = candidateNotesList

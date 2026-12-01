@@ -286,10 +286,15 @@ export function TrackingLinkModal({
 
       {/* Source Channel */}
       <div className="space-y-1.5">
-        <label className="text-xs font-bold text-foreground block">
+        <label
+          htmlFor="tracking-link-source-trigger"
+          className="text-xs font-bold text-foreground block"
+        >
           {t("sourcing.modal.sourceLabel")}
         </label>
         <CustomSelect
+          id="tracking-link-source"
+          aria-label={t("sourcing.modal.sourceLabel")}
           value={source}
           options={channelSelectOptions}
           onChange={handleChannelChange}
@@ -325,7 +330,10 @@ export function TrackingLinkModal({
       {/* Job Scope */}
       <div className="space-y-1.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <label className="text-xs font-bold text-foreground">
+          <label
+            htmlFor="tracking-link-job-trigger"
+            className="text-xs font-bold text-foreground"
+          >
             {t("sourcing.modal.jobLabel")}
           </label>
           {lockJob && (
@@ -336,6 +344,8 @@ export function TrackingLinkModal({
           )}
         </div>
         <CustomSelect
+          id="tracking-link-job"
+          aria-label={t("sourcing.modal.jobLabel")}
           value={lockJob && defaultJobId ? defaultJobId : jobId}
           options={jobSelectOptions}
           onChange={setJobId}

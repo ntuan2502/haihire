@@ -5,6 +5,7 @@ import {
   Get,
   Inject,
   Param,
+  ParseUUIDPipe,
   Patch,
   Post,
   Put,
@@ -17,9 +18,11 @@ import {
   APP_ERROR_CODES,
   createAiConnectionSchema,
   testAiConnectionSchema,
+  testAiRouteTargetSchema,
   updateAiConnectionSchema,
   updateAiFeatureRoutesSchema,
   updateAiPolicySchema,
+  type AiRouteTestTarget,
   type CreateAiConnectionInput,
   type TestAiConnectionInput,
   type UpdateAiConnectionInput,
@@ -99,7 +102,7 @@ export class AiSettingsController {
   @RequirePermission("settings:manage_integrations")
   updateConnection(
     @Request() req: AuthenticatedRequest,
-    @Param("id") id: string,
+    @Param("id", new ParseUUIDPipe()) id: string,
     @Body(DtoPipe(updateAiConnectionSchema)) dto: UpdateAiConnectionInput,
   ) {
     const orgId = this.getOrgId(req);
@@ -110,7 +113,7 @@ export class AiSettingsController {
   @RequirePermission("settings:manage_integrations")
   deleteConnection(
     @Request() req: AuthenticatedRequest,
-    @Param("id") id: string,
+    @Param("id", new ParseUUIDPipe()) id: string,
   ) {
     const orgId = this.getOrgId(req);
     return this.aiSettingsService.deleteConnection(orgId, req.user.id, id);
@@ -143,7 +146,8 @@ export class AiSettingsController {
   @RequirePermission("settings:manage_integrations")
   testFeatureRoute(
     @Request() req: AuthenticatedRequest,
-    @Param("feature") feature: string,
+    @Param("feature", DtoPipe(testAiRouteTargetSchema))
+    feature: AiRouteTestTarget,
   ) {
     const orgId = this.getOrgId(req);
     return this.aiSettingsService.testFeatureRoute(orgId, feature);

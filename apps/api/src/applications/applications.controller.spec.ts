@@ -329,7 +329,7 @@ describe("ApplicationsController", () => {
         false,
       );
 
-      await controller.findByJob("job-1", "50", "0", memberReq as never);
+      await controller.findByJob("job-1", 50, 0, memberReq as never);
       expect(mockService.findByJob).toHaveBeenCalledWith(
         "job-1",
         "org-1",
@@ -454,6 +454,23 @@ describe("ApplicationsController", () => {
       expect(internalResult).toBeInstanceOf(PublicApplyDto);
       expect(internalResult.candidateId).toBe(
         "00000000-0000-4000-8000-000000000002",
+      );
+    });
+
+    it("rejects administrative fields when caller is unattached (organizationId: null) or unauthenticated (H-01)", () => {
+      const dto = Object.assign(new PublicApplyDto(), {
+        jobId: "00000000-0000-4000-8000-000000000001",
+        candidateId: "00000000-0000-4000-8000-000000000002",
+      });
+
+      expect(() =>
+        controller.create(dto, [], {
+          user: { id: "usr-unattached", role: "ADMIN", organizationId: null },
+        }),
+      ).toThrow("Administrative fields");
+
+      expect(() => controller.create(dto, [], {})).toThrow(
+        "Administrative fields",
       );
     });
   });

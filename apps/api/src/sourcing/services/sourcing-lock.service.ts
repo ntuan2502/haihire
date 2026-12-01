@@ -1,6 +1,10 @@
 import { Inject, Injectable, Logger, Optional } from "@nestjs/common";
 import crypto from "node:crypto";
-import { PrismaService, runInTransaction } from "../../prisma/prisma.service";
+import {
+  PrismaService,
+  runInTransaction,
+  runWithSystemRlsBypass,
+} from "../../prisma/prisma.service";
 import { toInstant } from "../../common/date.util";
 import { EventsService } from "../../events/events.service";
 import { parseDomain } from "./sourcing-links.service";
@@ -135,63 +139,77 @@ export class SourcingLockService {
           organizationId?: string | null;
         } | null = null;
 
-        await runInTransaction(this.prisma, async (tx) => {
-          const link = await tx.trackingLink.findFirst({
-            where: {
-              token,
-              deletedAt: null,
-              organization: { deletedAt: null },
-            },
-            select: {
-              id: true,
-              organizationId: true,
-              token: true,
-              source: true,
-              jobId: true,
-              clicksCount: true,
-              isActive: true,
-              deletedAt: true,
-            },
-          });
+        await runWithSystemRlsBypass(this.prisma, (db) =>
+          runInTransaction(db, async (tx) => {
+            const link = await tx.trackingLink.findFirst({
+              where: {
+                token,
+                deletedAt: null,
+                organization: { deletedAt: null },
+              },
+              select: {
+                id: true,
+                organizationId: true,
+                token: true,
+                source: true,
+                jobId: true,
+                clicksCount: true,
+                isActive: true,
+                deletedAt: true,
+              },
+            });
 
-          if (!link || link.deletedAt || !link.isActive) {
-            return;
-          }
+            if (!link || link.deletedAt || !link.isActive) {
+              return;
+            }
 
-          const domain = parseDomain(referrer);
-          const ipHash = ip
-            ? crypto.createHash("sha256").update(ip).digest("hex").slice(0, 16)
-            : null;
+            const domain = parseDomain(referrer);
+            const ipHash = ip
+              ? crypto
+                  .createHash("sha256")
+                  .update(ip)
+                  .digest("hex")
+                  .slice(0, 16)
+              : null;
 
-          // Atomic update of click counter inside transaction
-          await tx.trackingLink.update({
-            where: { id: link.id },
-            data: {
-              clicksCount: { increment: 1 },
-              updatedAt: toInstant(),
-            },
-          });
+            // Atomic update of click counter inside transaction (M-09)
+            const clicked = await tx.trackingLink.updateMany({
+              where: {
+                id: link.id,
+                organizationId: link.organizationId,
+                isActive: true,
+                deletedAt: null,
+              },
+              data: {
+                clicksCount: { increment: 1 },
+                updatedAt: toInstant(),
+              },
+            });
+            if (clicked.count !== 1) {
+              return;
+            }
 
-          // Record click audit log in same atomic transaction
-          await tx.trackingClick.create({
-            data: {
-              id: crypto.randomUUID(),
+            // Record click audit log in same atomic transaction
+            await tx.trackingClick.create({
+              data: {
+                id: crypto.randomUUID(),
+                organizationId: link.organizationId,
+                trackingLinkId: link.id,
+                referrer: referrer || null,
+                referrerDomain: domain,
+                ipHash,
+                userAgent: userAgent ? userAgent.slice(0, 255) : null,
+              },
+            });
+
+            recordedLink = {
+              token: link.token,
+              source: link.source,
+              jobId: link.jobId,
               organizationId: link.organizationId,
-              trackingLinkId: link.id,
-              referrer: referrer || null,
-              referrerDomain: domain,
-              ipHash,
-              userAgent: userAgent ? userAgent.slice(0, 255) : null,
-            },
-          });
-
-          recordedLink = {
-            token: link.token,
-            source: link.source,
-            jobId: link.jobId,
-            organizationId: link.organizationId,
-          };
-        });
+            };
+          }),
+        );
 
         if (!recordedLink) {
           return { success: false };

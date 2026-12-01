@@ -12,6 +12,7 @@ import { EncryptionService } from "../../common/encryption.service";
 import { UpdateEmailSettingDto } from "../dto/update-setting.dto";
 import { toInstant } from "../../common/date.util";
 import { validatePublicHost } from "../../common/network.util";
+import { isPrismaUniqueConstraintError } from "../../common/prisma-error.util";
 import { env } from "../../config/env";
 import { EventsService } from "../../events/events.service";
 import { computeAuditDiff } from "../../common/audit-diff.util";
@@ -60,13 +61,12 @@ export class EmailSettingsService {
       return null;
     }
 
-    let settings = await this.prisma.emailSetting.findFirst({
-      where: { organizationId: targetOrgId },
-    });
-
-    if (!settings) {
-      settings = await this.prisma.emailSetting.create({
-        data: {
+    let settings: Awaited<ReturnType<typeof this.prisma.emailSetting.upsert>>;
+    try {
+      settings = await this.prisma.emailSetting.upsert({
+        where: { organizationId: targetOrgId },
+        update: {},
+        create: {
           id: crypto.randomUUID(),
           organizationId: targetOrgId,
           provider: "SIMULATED",
@@ -81,6 +81,17 @@ export class EmailSettingsService {
           updatedAt: toInstant(),
         },
       });
+    } catch (error: unknown) {
+      if (!isPrismaUniqueConstraintError(error)) {
+        throw error;
+      }
+      const existing = await this.prisma.emailSetting.findFirst({
+        where: { organizationId: targetOrgId },
+      });
+      if (!existing) {
+        throw error;
+      }
+      settings = existing;
     }
 
     return {
@@ -250,10 +261,16 @@ export class EmailSettingsService {
       }
     }
 
-    await this.prisma.emailSetting.update({
-      where: { id: currentId },
+    const updatedSetting = await this.prisma.emailSetting.updateMany({
+      where: { id: currentId, organizationId: targetOrgId },
       data: updateData,
     });
+    if (updatedSetting.count !== 1) {
+      throw new AppNotFoundException(
+        APP_ERROR_CODES.EMAIL_SETTINGS_NOT_FOUND,
+        "Email settings not found",
+      );
+    }
 
     const beforeAudit: Record<string, unknown> = {
       provider: rawCurrent?.provider ?? null,

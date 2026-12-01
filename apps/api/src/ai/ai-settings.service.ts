@@ -35,6 +35,7 @@ import {
 } from "../common/app-exception";
 import { toTimestamp } from "../common/date.util";
 import { EncryptionService } from "../common/encryption.service";
+import { EventsService } from "../events/events.service";
 import { OrganizationsAuditLogService } from "../organizations/services/organizations-audit-log.service";
 import { PrismaService, runInTransaction } from "../prisma/prisma.service";
 import { AiGatewayService } from "./ai-gateway.service";
@@ -74,7 +75,26 @@ export class AiSettingsService {
     @Optional()
     @Inject(OrganizationsAuditLogService)
     private readonly auditLog?: OrganizationsAuditLogService,
+    @Optional()
+    @Inject(EventsService)
+    private readonly eventsService?: EventsService,
   ) {}
+
+  private emitAiSettingsChanged(
+    organizationId: string,
+    includeAuditLogs = true,
+  ): void {
+    this.eventsService?.emit({
+      type: "AI_SETTINGS_CHANGED",
+      organizationId,
+    });
+    if (includeAuditLogs) {
+      this.eventsService?.emit({
+        type: "AUDIT_LOGS_CHANGED",
+        organizationId,
+      });
+    }
+  }
 
   private requireOrgId(organizationId?: string | null): string {
     if (!organizationId) {
@@ -313,10 +333,6 @@ export class AiSettingsService {
       dto.defaultRouteTargets,
     );
 
-    const existing = await this.prisma.organizationAiSetting.findFirst({
-      where: { organizationId: orgId },
-    });
-
     const dataPayload = {
       isEnabled: dto.isEnabled,
       autoScoreApplications: dto.autoScoreApplications,
@@ -324,18 +340,24 @@ export class AiSettingsService {
       defaultRouteTargets: cleanTargets as unknown as Prisma.InputJsonValue,
     };
 
-    const saved = existing
-      ? await this.prisma.organizationAiSetting.update({
-          where: { id: existing.id, organizationId: orgId },
-          data: dataPayload,
-        })
-      : await this.prisma.organizationAiSetting.create({
-          data: {
+    const { existing, saved } = await runInTransaction(
+      this.prisma,
+      async (tx) => {
+        const beforeRow = await tx.organizationAiSetting.findFirst({
+          where: { organizationId: orgId },
+        });
+        const upserted = await tx.organizationAiSetting.upsert({
+          where: { organizationId: orgId },
+          update: dataPayload,
+          create: {
             id: randomUUID(),
             organizationId: orgId,
             ...dataPayload,
           },
         });
+        return { existing: beforeRow, saved: upserted };
+      },
+    );
 
     await this.auditLog
       ?.logOrgChange({
@@ -367,6 +389,7 @@ export class AiSettingsService {
       })
       .catch(() => {});
 
+    this.emitAiSettingsChanged(orgId);
     return this.mapPolicyToResponse(orgId, saved);
   }
 
@@ -378,16 +401,6 @@ export class AiSettingsService {
     const orgId = this.requireOrgId(organizationId);
     if (dto.baseUrl) {
       assertSafeAiEndpointUrl(dto.baseUrl);
-    }
-
-    const currentCount = await this.prisma.organizationAiConnection.count({
-      where: { organizationId: orgId },
-    });
-    if (currentCount >= MAX_AI_CONNECTIONS_PER_ORG) {
-      throw new AppBadRequestException(
-        APP_ERROR_CODES.VALIDATION_ERROR,
-        `Maximum of ${MAX_AI_CONNECTIONS_PER_ORG} AI connections allowed per organization.`,
-      );
     }
 
     const trimmedKey = dto.apiKey?.trim() || "";
@@ -404,6 +417,20 @@ export class AiSettingsService {
     const apiKeyLast4 = trimmedKey ? trimmedKey.slice(-4) : null;
 
     const created = await runInTransaction(this.prisma, async (tx) => {
+      if (typeof (tx as { $queryRaw?: unknown }).$queryRaw === "function") {
+        await tx.$queryRaw`SELECT "id" FROM "organization" WHERE "id" = ${orgId} FOR UPDATE`;
+      }
+
+      const currentCount = await tx.organizationAiConnection.count({
+        where: { organizationId: orgId },
+      });
+      if (currentCount >= MAX_AI_CONNECTIONS_PER_ORG) {
+        throw new AppBadRequestException(
+          APP_ERROR_CODES.VALIDATION_ERROR,
+          `Maximum of ${MAX_AI_CONNECTIONS_PER_ORG} AI connections allowed per organization.`,
+        );
+      }
+
       const conn = await tx.organizationAiConnection.create({
         data: {
           id: randomUUID(),
@@ -429,27 +456,22 @@ export class AiSettingsService {
         const nextTargets: AiRouteTarget[] = [
           { connectionId: conn.id, modelId: null, weight: 1 },
         ];
-        if (existingSetting) {
-          await tx.organizationAiSetting.update({
-            where: { id: existingSetting.id, organizationId: orgId },
-            data: {
-              defaultRouteTargets:
-                nextTargets as unknown as Prisma.InputJsonValue,
-            },
-          });
-        } else {
-          await tx.organizationAiSetting.create({
-            data: {
-              id: randomUUID(),
-              organizationId: orgId,
-              isEnabled: true,
-              autoScoreApplications: false,
-              defaultRouteMode: "SINGLE",
-              defaultRouteTargets:
-                nextTargets as unknown as Prisma.InputJsonValue,
-            },
-          });
-        }
+        await tx.organizationAiSetting.upsert({
+          where: { organizationId: orgId },
+          update: {
+            defaultRouteTargets:
+              nextTargets as unknown as Prisma.InputJsonValue,
+          },
+          create: {
+            id: randomUUID(),
+            organizationId: orgId,
+            isEnabled: true,
+            autoScoreApplications: false,
+            defaultRouteMode: "SINGLE",
+            defaultRouteTargets:
+              nextTargets as unknown as Prisma.InputJsonValue,
+          },
+        });
       }
 
       return conn;
@@ -469,6 +491,7 @@ export class AiSettingsService {
       })
       .catch(() => {});
 
+    this.emitAiSettingsChanged(orgId);
     return this.mapConnectionToResponse(created as ConnectionRowShape, 0);
   }
 
@@ -572,6 +595,7 @@ export class AiSettingsService {
       })
       .catch(() => {});
 
+    this.emitAiSettingsChanged(orgId);
     const cooldownMap = await this.aiGatewayService.getCooldownRemainingSeconds(
       orgId,
       [updated.id],
@@ -664,6 +688,7 @@ export class AiSettingsService {
       })
       .catch(() => {});
 
+    this.emitAiSettingsChanged(orgId);
     return { deleted: true };
   }
 
@@ -748,6 +773,7 @@ export class AiSettingsService {
             consecutiveFailures: 0,
           },
         });
+        this.emitAiSettingsChanged(orgId, false);
       }
 
       return {
@@ -770,6 +796,7 @@ export class AiSettingsService {
             lastTestedAt: new Date(),
           },
         });
+        this.emitAiSettingsChanged(orgId, false);
       }
       throw err;
     }
@@ -787,30 +814,27 @@ export class AiSettingsService {
     await runInTransaction(this.prisma, async (tx) => {
       for (const route of dto.routes) {
         const normalizedTargets = normalizeAiRouteTargets(route.targets);
-        const existing = await tx.organizationAiFeatureRoute.findFirst({
-          where: { organizationId: orgId, feature: route.feature },
-        });
-        if (existing) {
-          await tx.organizationAiFeatureRoute.update({
-            where: { id: existing.id, organizationId: orgId },
-            data: {
-              isEnabled: route.isEnabled,
-              mode: route.mode,
-              targets: normalizedTargets as unknown as Prisma.InputJsonValue,
-            },
-          });
-        } else {
-          await tx.organizationAiFeatureRoute.create({
-            data: {
-              id: randomUUID(),
+        await tx.organizationAiFeatureRoute.upsert({
+          where: {
+            organizationId_feature: {
               organizationId: orgId,
               feature: route.feature,
-              isEnabled: route.isEnabled,
-              mode: route.mode,
-              targets: normalizedTargets as unknown as Prisma.InputJsonValue,
             },
-          });
-        }
+          },
+          update: {
+            isEnabled: route.isEnabled,
+            mode: route.mode,
+            targets: normalizedTargets as unknown as Prisma.InputJsonValue,
+          },
+          create: {
+            id: randomUUID(),
+            organizationId: orgId,
+            feature: route.feature,
+            isEnabled: route.isEnabled,
+            mode: route.mode,
+            targets: normalizedTargets as unknown as Prisma.InputJsonValue,
+          },
+        });
       }
     });
 
@@ -827,6 +851,7 @@ export class AiSettingsService {
       })
       .catch(() => {});
 
+    this.emitAiSettingsChanged(orgId);
     const overview = await this.getOverview(orgId);
     return overview.routes;
   }
@@ -843,6 +868,8 @@ export class AiSettingsService {
         `Invalid AI route target: ${rawFeature}`,
       );
     }
-    return this.aiGatewayService.testRoute(orgId, parsed.data);
+    const result = await this.aiGatewayService.testRoute(orgId, parsed.data);
+    this.emitAiSettingsChanged(orgId, false);
+    return result;
   }
 }

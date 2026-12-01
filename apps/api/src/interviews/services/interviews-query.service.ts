@@ -12,7 +12,10 @@ import {
 } from "../../common/app-exception";
 import { resolveOrgNameDisplayOrder } from "../../common/candidate-name.util";
 import { findMatchingCandidateIds } from "../../common/person-search.util";
-import { PrismaService } from "../../prisma/prisma.service";
+import {
+  PrismaService,
+  runWithSystemRlsBypass,
+} from "../../prisma/prisma.service";
 import { formatInterviewRecord } from "../constants";
 
 export interface ListPaginatedInterviewsOptions {
@@ -51,8 +54,10 @@ export class InterviewsQueryService {
     const targetOrgId =
       options?.tenantOrgId || options?.organizationId || undefined;
 
-    const defaultLimit =
-      options?.limit && options.limit > 0 ? options.limit : 20;
+    const defaultLimit = Math.min(
+      100,
+      options?.limit && options.limit > 0 ? options.limit : 20,
+    );
     const defaultPage = options?.page && options.page > 0 ? options.page : 1;
 
     const interviewWhere: Prisma.InterviewWhereInput = {
@@ -124,9 +129,10 @@ export class InterviewsQueryService {
 
     const isCalendarMode = Boolean(options?.startDate && options?.endDate);
     const limit = isCalendarMode
-      ? options?.limit && options.limit > 0
-        ? options.limit
-        : 1000
+      ? Math.min(
+          1000,
+          options?.limit && options.limit > 0 ? options.limit : 1000,
+        )
       : defaultLimit;
     const page = isCalendarMode ? 1 : defaultPage;
     const skip = (page - 1) * limit;
@@ -241,10 +247,12 @@ export class InterviewsQueryService {
     });
     if (!intv) {
       if (tenantOrgId) {
-        const otherOrg = await this.prisma.interview.findFirst({
-          where: { id, deletedAt: null },
-          select: { id: true, organizationId: true },
-        });
+        const otherOrg = await runWithSystemRlsBypass(this.prisma, (tx) =>
+          tx.interview.findFirst({
+            where: { id, deletedAt: null },
+            select: { id: true, organizationId: true },
+          }),
+        );
         if (otherOrg) {
           throw new AppForbiddenException(
             APP_ERROR_CODES.INTERVIEW_INVALID_ORGANIZATION,
@@ -281,7 +289,7 @@ export class InterviewsQueryService {
       throw new AppForbiddenException(
         APP_ERROR_CODES.INTERVIEW_INVALID_ORGANIZATION,
         "Access denied: interview belongs to another organization.",
-        { id, organizationId: interviewOrgId },
+        { id },
       );
     }
 

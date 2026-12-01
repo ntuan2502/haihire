@@ -197,3 +197,31 @@ it("blocks navigation on cancelled interview notifications while keeping them re
   );
   expect(mockPush).toHaveBeenCalledWith("/account/notifications");
 });
+
+it("renders accessible Skeleton placeholders while inbox is loading (M-15)", async () => {
+  vi.mocked(api.get).mockImplementation(() => new Promise(() => {}));
+
+  render(
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
+      <NotificationBell organizationId="org-1" userId="user-1" />
+    </QueryClientProvider>,
+  );
+
+  fireEvent.pointerDown(
+    screen.getByRole("button", { name: "settings.tabs.notifications" }),
+    { button: 0, ctrlKey: false },
+  );
+
+  const busyContainer = await waitFor(() => {
+    const el = document.querySelector('[aria-busy="true"]');
+    expect(el).not.toBeNull();
+    return el!;
+  });
+  expect(
+    busyContainer.querySelectorAll('[data-slot="skeleton"]').length,
+  ).toBeGreaterThanOrEqual(3);
+});

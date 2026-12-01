@@ -108,6 +108,8 @@ export function JobFilterDrawer({
         </h4>
         <div className="grid grid-cols-2 gap-2">
           <CustomSelect
+            id="jobs-sort-field"
+            aria-label={t("common.sortBy")}
             value={sortBy}
             onChange={(val) =>
               onFilterUpdate({
@@ -124,6 +126,8 @@ export function JobFilterDrawer({
           />
 
           <CustomSelect
+            id="jobs-sort-order"
+            aria-label={t("common.sortDirection")}
             value={sortOrder}
             onChange={(val) =>
               onFilterUpdate({ sortOrder: val as "desc" | "asc" })

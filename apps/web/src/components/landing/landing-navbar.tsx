@@ -40,7 +40,10 @@ export const LandingNavbar = () => {
                 href="/careers"
                 className="flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-colors cursor-pointer"
               >
-                <Briefcase className="h-3.5 w-3.5 text-muted-foreground" />
+                <Briefcase
+                  className="h-3.5 w-3.5 text-muted-foreground"
+                  aria-hidden="true"
+                />
                 <span>{t("landing.navCareers")}</span>
               </Link>
             </nav>
@@ -87,9 +90,9 @@ export const LandingNavbar = () => {
               aria-label={t("common.toggleNavigationMenu")}
             >
               {mobileMenuOpen ? (
-                <X className="h-5 w-5 stroke-[2]" />
+                <X className="h-5 w-5 stroke-[2]" aria-hidden="true" />
               ) : (
-                <Menu className="h-5 w-5 stroke-[2]" />
+                <Menu className="h-5 w-5 stroke-[2]" aria-hidden="true" />
               )}
             </button>
           </div>

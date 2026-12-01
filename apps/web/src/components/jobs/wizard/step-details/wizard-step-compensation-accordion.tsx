@@ -104,10 +104,14 @@ export function WizardStepCompensationAccordion({
           {!payNegotiable && (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
               <div>
-                <label className="block text-[11px] font-medium text-muted-foreground mb-1">
+                <label
+                  htmlFor="wizard-min-salary"
+                  className="block text-[11px] font-medium text-muted-foreground mb-1"
+                >
                   {t("jobs.wizard.minSalary")}
                 </label>
                 <Input
+                  id="wizard-min-salary"
                   type="text"
                   inputMode="numeric"
                   placeholder={t("jobs.wizard.placeholders.minSalary")}
@@ -130,10 +134,14 @@ export function WizardStepCompensationAccordion({
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-muted-foreground mb-1">
+                <label
+                  htmlFor="wizard-max-salary"
+                  className="block text-[11px] font-medium text-muted-foreground mb-1"
+                >
                   {t("jobs.wizard.maxSalary")}
                 </label>
                 <Input
+                  id="wizard-max-salary"
                   type="text"
                   inputMode="numeric"
                   placeholder={t("jobs.wizard.placeholders.maxSalary")}
@@ -156,13 +164,18 @@ export function WizardStepCompensationAccordion({
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-muted-foreground mb-1">
+                <label
+                  htmlFor="wizard-currency-trigger"
+                  className="block text-[11px] font-medium text-muted-foreground mb-1"
+                >
                   {t("jobs.wizard.currency")}
                   {hasSalaryData && (
                     <span className="text-destructive ml-0.5">*</span>
                   )}
                 </label>
                 <CustomSelect
+                  id="wizard-currency"
+                  aria-label={t("jobs.wizard.currency")}
                   value={currency || ""}
                   onChange={(val) => {
                     setCurrency(val);
@@ -193,13 +206,18 @@ export function WizardStepCompensationAccordion({
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-muted-foreground mb-1">
+                <label
+                  htmlFor="wizard-salary-per-trigger"
+                  className="block text-[11px] font-medium text-muted-foreground mb-1"
+                >
                   {t("jobs.wizard.perPeriod")}
                   {hasSalaryData && (
                     <span className="text-destructive ml-0.5">*</span>
                   )}
                 </label>
                 <CustomSelect
+                  id="wizard-salary-per"
+                  aria-label={t("jobs.wizard.perPeriod")}
                   value={salaryPer || ""}
                   onChange={(val) => {
                     setSalaryPer(val);

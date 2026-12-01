@@ -2,12 +2,14 @@
 
 import { useMemo } from "react";
 import type { ApplicationStage } from "@haihire/shared";
+import { CustomSelect } from "@/components/shared/custom-select";
 import {
   usePipelineStages,
   canTransition,
   getTransitionDisabledReason,
 } from "@/lib/stages";
 import { useI18n } from "@/i18n";
+import { cn } from "@/lib/utils";
 
 export interface StageSelectorProps {
   currentStage: ApplicationStage;
@@ -68,29 +70,24 @@ export function StageSelector({
     );
 
     return (
-      <div className={`relative inline-block max-w-full ${className}`}>
-        <select
-          aria-label={t("pipeline.switchStageHint")}
-          value=""
-          disabled={disabled || isLoading || validNextStages.length === 0}
-          onChange={(e) => {
-            const next = e.target.value as ApplicationStage;
-            if (next) {
-              handleStageClick(next);
-            }
-          }}
-          className="h-8 w-full max-w-full truncate px-3 rounded-md border border-input bg-background text-xs font-medium text-foreground cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs focus:outline-none focus:ring-2 focus:ring-ring"
-        >
-          <option value="" disabled>
-            {t("pipeline.switchStageHint")}
-          </option>
-          {validNextStages.map((stage) => (
-            <option key={stage.id} value={stage.id}>
-              {stage.actionLabel}
-            </option>
-          ))}
-        </select>
-      </div>
+      <CustomSelect
+        id="stage-selector-dropdown"
+        aria-label={t("pipeline.switchStageHint")}
+        placeholder={t("pipeline.switchStageHint")}
+        value=""
+        disabled={disabled || isLoading || validNextStages.length === 0}
+        onChange={(next) => {
+          if (next) {
+            handleStageClick(next as ApplicationStage);
+          }
+        }}
+        options={validNextStages.map((stage) => ({
+          value: stage.id,
+          label: stage.actionLabel,
+        }))}
+        size="sm"
+        className={cn("w-full max-w-full", className)}
+      />
     );
   }
 
@@ -108,7 +105,7 @@ export function StageSelector({
               disabled={isButtonDisabled}
               title={stage.reason || stage.actionLabel}
               onClick={() => handleStageClick(stage.id)}
-              className={`h-8 px-3.5 rounded-md text-xs font-semibold shadow-xs flex items-center gap-1.5 transition-colors ${
+              className={`h-8 px-3.5 rounded-md text-xs font-semibold shadow-xs flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${
                 stage.allowed
                   ? `${stage.btnBg} ${stage.btnHover} text-white cursor-pointer disabled:opacity-50`
                   : "bg-muted text-muted-foreground cursor-not-allowed opacity-50 shadow-none border border-border"

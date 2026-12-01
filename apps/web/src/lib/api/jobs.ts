@@ -13,6 +13,7 @@ import type {
 
 export const jobsApi = {
   getPublic: async (params?: {
+    page?: number;
     limit?: number;
   }): Promise<PaginatedResult<Job>> => {
     const response = await api.get<PaginatedResult<Job>>("/jobs/public", {

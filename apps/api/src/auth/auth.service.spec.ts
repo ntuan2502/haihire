@@ -1146,5 +1146,52 @@ describe("AuthService - Authentication & RBAC (ADMIN and MEMBER)", () => {
         expect.objectContaining({ revokedPreviousSessions: true }),
       );
     });
+
+    it("refuses to issue org-scoped tokens for a soft-deleted organization (C-02)", async () => {
+      const signSpy = vi.fn().mockReturnValue("signed-token");
+      const prismaDeletedOrg = {
+        user: {
+          findUnique: vi.fn().mockResolvedValue({
+            id: "usr-1",
+            email: "u1@example.com",
+            tokenVersion: 0,
+          }),
+        },
+        organization: {
+          findUnique: vi.fn().mockResolvedValue({
+            id: "org-deleted",
+            ownerId: "usr-1",
+            deletedAt: new Date("2026-11-20T00:00:00Z"),
+          }),
+        },
+        organizationMember: {
+          findFirst: vi.fn().mockResolvedValue({
+            organizationId: "org-deleted",
+            role: "ADMIN",
+          }),
+        },
+      };
+      const serviceForDeleted = new AuthService(
+        prismaDeletedOrg as never,
+        { sign: signSpy } as never,
+      );
+
+      await serviceForDeleted.issueOrgSessionTokens("usr-1", "org-deleted");
+
+      expect(signSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          sub: "usr-1",
+          organizationId: undefined,
+        }),
+      );
+      expect(signSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          sub: "usr-1",
+          type: "refresh",
+        }),
+        { expiresIn: "7d" },
+      );
+      expect(signSpy.mock.calls[1]?.[0]).not.toHaveProperty("organizationId");
+    });
   });
 });

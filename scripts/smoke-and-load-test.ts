@@ -48,6 +48,44 @@ interface ApplicationResponse {
   stage: string;
 }
 
+export function buildSmokeApplyFormData(
+  jobId: string,
+  timestamp: number,
+): FormData {
+  const formData = new FormData();
+  formData.append("jobId", jobId);
+  formData.append("firstName", "Alex");
+  formData.append("lastName", "DevOps");
+  formData.append("email", `alex_${timestamp}@candidate.test`);
+  formData.append("phone", "+84988776655");
+  const dummyPdf = new Blob(["%PDF-1.4\n%%EOF\n"], { type: "application/pdf" });
+  formData.append("resume", dummyPdf, "alex_devops_resume.pdf");
+  return formData;
+}
+
+export function buildLoadTestTargets(
+  baseUrl: string,
+  token: string,
+  directApiUrl?: string,
+  metricsToken?: string,
+): Array<{ url: string; headers?: Record<string, string> }> {
+  const normalizedBase = baseUrl.replace(/\/$/, "");
+  const targets: Array<{ url: string; headers?: Record<string, string> }> = [
+    { url: `${normalizedBase}/health` },
+    {
+      url: `${normalizedBase}/auth/me`,
+      headers: { Authorization: `Bearer ${token}` },
+    },
+  ];
+  if (directApiUrl && metricsToken) {
+    targets.push({
+      url: `${directApiUrl.replace(/\/$/, "")}/metrics`,
+      headers: { Authorization: `Bearer ${metricsToken}` },
+    });
+  }
+  return targets;
+}
+
 async function assertOkJson<T>(res: Response, stepName: string): Promise<T> {
   if (!res.ok) {
     const snippet = (await res.text()).slice(0, 300);
@@ -199,13 +237,7 @@ async function runSmokeTest(): Promise<{ token: string }> {
 
   // 7. Apply to Job
   console.log("\n7. Submitting Candidate Application...");
-  const formData = new FormData();
-  formData.append("jobId", job.id);
-  formData.append("candidateName", "Alex DevOps");
-  formData.append("candidateEmail", `alex_${ts}@candidate.test`);
-  formData.append("candidatePhone", "+84988776655");
-  const dummyPdf = new Blob(["%PDF-1.4\n%%EOF\n"], { type: "application/pdf" });
-  formData.append("resume", dummyPdf, "alex_devops_resume.pdf");
+  const formData = buildSmokeApplyFormData(job.id, ts);
 
   const applyRes = await fetch(`${BASE_URL}/applications/apply`, {
     method: "POST",
@@ -279,16 +311,12 @@ async function runLoadTest(
   let successCount = 0;
   let failCount = 0;
 
-  const targets: Array<{ url: string; headers?: Record<string, string> }> = [
-    { url: `${BASE_URL}/health` },
-    { url: `${BASE_URL}/jobs`, headers: { Authorization: `Bearer ${token}` } },
-  ];
-  if (DIRECT_API_URL && METRICS_TOKEN) {
-    targets.push({
-      url: `${DIRECT_API_URL}/metrics`,
-      headers: { Authorization: `Bearer ${METRICS_TOKEN}` },
-    });
-  }
+  const targets = buildLoadTestTargets(
+    BASE_URL,
+    token,
+    DIRECT_API_URL,
+    METRICS_TOKEN,
+  );
 
   let completed = 0;
   const startTime = Date.now();
@@ -384,10 +412,13 @@ async function runLoadTest(
   };
 }
 
-async function cleanupSmokeOrg(token: string | undefined): Promise<void> {
+export async function cleanupSmokeOrg(
+  token: string | undefined,
+  baseUrl: string = BASE_URL,
+): Promise<void> {
   if (!token) return;
   try {
-    const res = await fetch(`${BASE_URL}/organizations/me`, {
+    const res = await fetch(`${baseUrl.replace(/\/$/, "")}/organizations/my`, {
       method: "DELETE",
       headers: { Authorization: `Bearer ${token}` },
     });
@@ -413,7 +444,12 @@ async function main(): Promise<void> {
   }
 }
 
-main().catch((err: unknown) => {
-  console.error("Execution failed:", err);
-  process.exit(1);
-});
+if (
+  process.argv[1] &&
+  process.argv[1].replace(/\\/g, "/").endsWith("smoke-and-load-test.ts")
+) {
+  main().catch((err: unknown) => {
+    console.error("Execution failed:", err);
+    process.exit(1);
+  });
+}

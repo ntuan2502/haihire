@@ -112,11 +112,11 @@ export function CandidateDrawerDocumentsTab({
                 <button
                   type="button"
                   onClick={() => onPreviewDoc(doc)}
-                  className="p-2 text-muted-foreground hover:text-foreground rounded-md hover:bg-accent transition-colors cursor-pointer"
+                  className="p-2 text-muted-foreground hover:text-foreground rounded-md hover:bg-accent transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   aria-label={t("common.preview")}
                   title={t("common.preview")}
                 >
-                  <Eye className="h-3.5 w-3.5" />
+                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
 
                 {canDownloadDoc && (
@@ -125,10 +125,11 @@ export function CandidateDrawerDocumentsTab({
                     onClick={() =>
                       onDownloadDoc(doc.url, doc.name, doc.sourceApplicationId)
                     }
-                    className="p-2 text-muted-foreground hover:text-foreground rounded-md hover:bg-accent transition-colors cursor-pointer"
+                    className="p-2 text-muted-foreground hover:text-foreground rounded-md hover:bg-accent transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    aria-label={t("common.download")}
                     title={t("common.download")}
                   >
-                    <Download className="h-3.5 w-3.5" />
+                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
                 )}
 
@@ -136,10 +137,11 @@ export function CandidateDrawerDocumentsTab({
                   <button
                     type="button"
                     onClick={() => onDeleteDoc(doc)}
-                    className="p-2 text-muted-foreground hover:text-destructive rounded-md hover:bg-destructive/10 transition-colors cursor-pointer"
+                    className="p-2 text-muted-foreground hover:text-destructive rounded-md hover:bg-destructive/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    aria-label={t("common.delete")}
                     title={t("common.delete")}
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
                 )}
               </div>

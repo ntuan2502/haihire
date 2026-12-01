@@ -338,7 +338,10 @@ export class SourcingMetricsService {
       );
     }
 
-    const link = await this.queryService.getTrackingLinkById(id);
+    const link = await this.queryService.getTrackingLinkById(
+      id,
+      organizationId,
+    );
     if (!link || link.deletedAt) {
       throw new AppNotFoundException(
         APP_ERROR_CODES.TRACKING_LINK_NOT_FOUND,
@@ -584,8 +587,10 @@ export class SourcingMetricsService {
     },
   ): Promise<PaginatedResult<AttributionLogItem>> {
     const page = pagination.page && pagination.page > 0 ? pagination.page : 1;
-    const limit =
-      pagination.limit && pagination.limit > 0 ? pagination.limit : 20;
+    const limit = Math.min(
+      100,
+      pagination.limit && pagination.limit > 0 ? pagination.limit : 20,
+    );
     const minTimestamp = pagination.timeRange
       ? this.resolveMinTimestamp(Date.now(), pagination.timeRange)
       : null;

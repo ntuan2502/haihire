@@ -488,4 +488,62 @@ describe("Vitest Integration: Tier 2 Boundary & Corner Cases", () => {
       organizationId: orgA.id,
     });
   });
+
+  it("T2-INT-25 [RLS-Standalone-Nested]: Standalone queries in runWithTenantContext & nested withTenantRls in null-tenant transaction enforce PostgreSQL RLS", async () => {
+    const userA = await createTestUser(ctx.prisma);
+    const orgA = await createTestOrg(ctx.prisma, userA.id, {
+      name: "Org A Standalone RLS",
+    });
+    const userB = await createTestUser(ctx.prisma);
+    const orgB = await createTestOrg(ctx.prisma, userB.id, {
+      name: "Org B Standalone RLS",
+    });
+
+    await createTestCandidate(ctx.prisma, orgA.id, {
+      email: "standalone-a@example.com",
+    });
+    await createTestCandidate(ctx.prisma, orgB.id, {
+      email: "standalone-b@example.com",
+    });
+
+    const emailFilter = {
+      email: { in: ["standalone-a@example.com", "standalone-b@example.com"] },
+    };
+
+    // Standalone query outside transaction inside runWithTenantContext(orgA) only sees orgA
+    const standaloneOrgA = await ctx.prisma.runWithTenantContext(orgA.id, () =>
+      ctx.prisma.candidate.findMany({
+        where: emailFilter,
+        select: { email: true, organizationId: true },
+      }),
+    );
+    expect(standaloneOrgA).toHaveLength(1);
+    expect(standaloneOrgA[0].organizationId).toBe(orgA.id);
+
+    // Standalone query inside null-tenant context fails closed (0 rows visible under RLS)
+    const standaloneNull = await ctx.prisma.runWithTenantContext(null, () =>
+      ctx.prisma.candidate.findMany({ where: emailFilter }),
+    );
+    expect(standaloneNull).toHaveLength(0);
+
+    // Nested withTenantRls(orgB) inside null-tenant transaction enforces orgB then resets to fail-closed
+    await ctx.prisma.runWithTenantContext(null, () =>
+      runInTransaction(ctx.prisma, async (outerTx) => {
+        const inner = await ctx.prisma.withTenantRls(orgB.id, (rlsTx) => {
+          expect(rlsTx).toBe(outerTx);
+          return rlsTx.candidate.findMany({
+            where: emailFilter,
+            select: { organizationId: true },
+          });
+        });
+        expect(inner).toHaveLength(1);
+        expect(inner[0].organizationId).toBe(orgB.id);
+
+        const afterInner = await outerTx.candidate.findMany({
+          where: emailFilter,
+        });
+        expect(afterInner).toHaveLength(0);
+      }),
+    );
+  });
 });

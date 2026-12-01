@@ -21,25 +21,36 @@ import {
 import { FileInterceptor } from "@nestjs/platform-express";
 import { Throttle } from "@nestjs/throttler";
 import type { Response } from "express";
-import { MAX_ORG_LOGO_SIZE_BYTES } from "@haihire/shared";
+import {
+  MAX_ORG_LOGO_SIZE_BYTES,
+  updateAuditRetentionSchema,
+  type UpdateAuditRetentionSchema,
+} from "@haihire/shared";
 import { OrganizationsService } from "./organizations.service";
 import { AuthService } from "../auth/auth.service";
 import { setAuthCookies, setHasOrgCookie } from "../auth/auth-cookies";
 import { CreateOrgDto } from "./dto/create-org.dto";
 import { JoinOrgDto } from "./dto/join-org.dto";
 import { UpdateOrgDto } from "./dto/update-org.dto";
+import { RestoreOrganizationDto } from "./dto/restore-organization.dto";
 import { TransferOwnershipDto } from "./dto/transfer-ownership.dto";
 import {
   SwitchOrgDto,
   UpdateMemberRoleDto,
   CreateInviteLinkDto,
+  GetInviteLinksQueryDto,
 } from "./dto/org-actions.dto";
 import { UpdateRolePermissionsDto } from "./dto/role-permissions.dto";
-import { AuditLogQueryDto } from "./dto/audit-log-query.dto";
+import {
+  AuditLogQueryDto,
+  AuditLogExportQueryDto,
+} from "./dto/audit-log-query.dto";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
+import { OptionalJwtAuthGuard } from "../auth/optional-jwt-auth.guard";
 import { RolesGuard } from "../auth/roles.guard";
 import { RequirePermission } from "../auth/require-permission.decorator";
 import { DtoPipe } from "../common/dto-validation.pipe";
+import { optionalQueryString } from "../common/query-schemas";
 import { ActiveTenantGuard } from "../common/guards/active-tenant.guard";
 import { logoFileFilter } from "../common/upload-utils";
 
@@ -57,12 +68,12 @@ export class OrganizationsController {
     res: Response | undefined,
     userId: string,
     orgId: string | null,
+    sessionId?: string | null,
   ) {
     if (this.authService) {
-      const tokens = await this.authService.issueOrgSessionTokens(
-        userId,
-        orgId,
-      );
+      const tokens = sessionId
+        ? await this.authService.issueOrgSessionTokens(userId, orgId, sessionId)
+        : await this.authService.issueOrgSessionTokens(userId, orgId);
       setAuthCookies(
         res,
         tokens.accessToken,
@@ -78,12 +89,17 @@ export class OrganizationsController {
   @Post()
   @HttpCode(HttpStatus.CREATED)
   async create(
-    @Request() req: { user: { id: string } },
+    @Request() req: { user: { id: string; sessionId?: string | null } },
     @Body(DtoPipe(CreateOrgDto)) dto: CreateOrgDto,
     @Res({ passthrough: true }) res?: Response,
   ) {
     const org = await this.orgsService.create(req.user.id, dto);
-    await this.syncOrgCookies(res, req.user.id, org.organization?.id ?? null);
+    await this.syncOrgCookies(
+      res,
+      req.user.id,
+      org.organization?.id ?? null,
+      req.user.sessionId,
+    );
     return org;
   }
 
@@ -91,7 +107,7 @@ export class OrganizationsController {
   @Post("join")
   @HttpCode(HttpStatus.OK)
   async join(
-    @Request() req: { user: { id: string } },
+    @Request() req: { user: { id: string; sessionId?: string | null } },
     @Body(DtoPipe(JoinOrgDto)) dto: JoinOrgDto,
     @Res({ passthrough: true }) res?: Response,
   ) {
@@ -100,6 +116,7 @@ export class OrganizationsController {
       res,
       req.user.id,
       result.organization?.id ?? null,
+      req.user.sessionId,
     );
     return result;
   }
@@ -119,10 +136,39 @@ export class OrganizationsController {
   }
 
   @UseGuards(JwtAuthGuard)
+  @Get("deleted")
+  getDeletedOrgs(@Request() req: { user: { id: string } }) {
+    return this.orgsService.getDeletedOrgs(req.user.id);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post(":id/restore")
+  @HttpCode(HttpStatus.OK)
+  async restoreOrg(
+    @Request() req: { user: { id: string; sessionId?: string | null } },
+    @Param("id", new ParseUUIDPipe({ version: "4" })) id: string,
+    @Body(DtoPipe(RestoreOrganizationDto)) body: RestoreOrganizationDto,
+    @Res({ passthrough: true }) res?: Response,
+  ) {
+    const result = await this.orgsService.restoreOrg(
+      req.user.id,
+      id,
+      body?.newSlug,
+    );
+    await this.syncOrgCookies(
+      res,
+      req.user.id,
+      result.organization.id,
+      req.user.sessionId,
+    );
+    return result;
+  }
+
+  @UseGuards(JwtAuthGuard)
   @Post("switch")
   @HttpCode(HttpStatus.OK)
   async switchOrg(
-    @Request() req: { user: { id: string } },
+    @Request() req: { user: { id: string; sessionId?: string | null } },
     @Body(DtoPipe(SwitchOrgDto)) body: SwitchOrgDto,
     @Res({ passthrough: true }) res?: Response,
   ) {
@@ -134,6 +180,7 @@ export class OrganizationsController {
       res,
       req.user.id,
       result.organization?.id ?? null,
+      req.user.sessionId,
     );
     return result;
   }
@@ -187,6 +234,37 @@ export class OrganizationsController {
       memberId,
       req.user.organizationId,
     );
+  }
+
+  @UseGuards(JwtAuthGuard, ActiveTenantGuard)
+  @Post("my/leave")
+  @HttpCode(HttpStatus.OK)
+  async leaveMyOrg(
+    @Request()
+    req: {
+      user: {
+        id: string;
+        organizationId?: string | null;
+        sessionId?: string | null;
+      };
+    },
+    @Res({ passthrough: true }) res?: Response,
+  ) {
+    const result = await this.orgsService.leaveOrganization(
+      req.user.id,
+      req.user.organizationId,
+    );
+    const remainingOrg = await this.orgsService.getMyOrg(req.user.id);
+    await this.syncOrgCookies(
+      res,
+      req.user.id,
+      remainingOrg?.id ?? null,
+      req.user.sessionId,
+    );
+    return {
+      ...result,
+      nextOrganization: remainingOrg,
+    };
   }
 
   // ==========================================
@@ -264,9 +342,72 @@ export class OrganizationsController {
       {
         action: query?.action,
         resource: query?.resource,
+        ...(query?.actorId !== undefined ? { actorId: query.actorId } : {}),
+        ...(query?.targetId !== undefined ? { targetId: query.targetId } : {}),
+        ...(query?.search !== undefined ? { search: query.search } : {}),
+        ...(query?.from !== undefined ? { from: query.from } : {}),
+        ...(query?.to !== undefined ? { to: query.to } : {}),
         limit: query?.limit,
         offset: query?.offset,
       },
+      req.user.organizationId,
+    );
+  }
+
+  @UseGuards(JwtAuthGuard, ActiveTenantGuard, RolesGuard)
+  @RequirePermission("org:view_audit_log")
+  @Get("my/audit-log/export")
+  async exportAuditLogs(
+    @Request() req: { user: { id: string; organizationId?: string | null } },
+    @Query(DtoPipe(AuditLogExportQueryDto))
+    query: AuditLogExportQueryDto | undefined,
+    @Res() res: Response,
+  ) {
+    const format = query?.format === "json" ? "json" : "csv";
+    const exported = await this.orgsService.exportAuditLogs(
+      req.user.id,
+      {
+        action: query?.action,
+        resource: query?.resource,
+        actorId: query?.actorId,
+        targetId: query?.targetId,
+        search: query?.search,
+        from: query?.from,
+        to: query?.to,
+      },
+      format,
+      req.user.organizationId,
+    );
+    res.setHeader("Content-Type", exported.mimeType);
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="${exported.filename}"`,
+    );
+    res.send(Buffer.from(exported.content, "utf8"));
+  }
+
+  @UseGuards(JwtAuthGuard, ActiveTenantGuard, RolesGuard)
+  @RequirePermission("org:view_audit_log")
+  @Get("my/audit-log/stats")
+  getAuditLogStats(
+    @Request() req: { user: { id: string; organizationId?: string | null } },
+  ) {
+    return this.orgsService.getAuditLogStats(
+      req.user.id,
+      req.user.organizationId,
+    );
+  }
+
+  @UseGuards(JwtAuthGuard, ActiveTenantGuard, RolesGuard)
+  @RequirePermission("org:update")
+  @Patch("my/audit-log/retention")
+  updateAuditLogRetention(
+    @Request() req: { user: { id: string; organizationId?: string | null } },
+    @Body(DtoPipe(updateAuditRetentionSchema)) dto: UpdateAuditRetentionSchema,
+  ) {
+    return this.orgsService.updateAuditLogRetention(
+      req.user.id,
+      dto.retentionDays,
       req.user.organizationId,
     );
   }
@@ -337,7 +478,14 @@ export class OrganizationsController {
   @RequirePermission("org:delete")
   @Delete("my")
   async deleteMyOrg(
-    @Request() req: { user: { id: string; organizationId?: string | null } },
+    @Request()
+    req: {
+      user: {
+        id: string;
+        organizationId?: string | null;
+        sessionId?: string | null;
+      };
+    },
     @Res({ passthrough: true }) res?: Response,
   ) {
     const result = await this.orgsService.deleteMyOrg(
@@ -345,7 +493,12 @@ export class OrganizationsController {
       req.user.organizationId,
     );
     const remainingOrg = await this.orgsService.getMyOrg(req.user.id);
-    await this.syncOrgCookies(res, req.user.id, remainingOrg?.id ?? null);
+    await this.syncOrgCookies(
+      res,
+      req.user.id,
+      remainingOrg?.id ?? null,
+      req.user.sessionId,
+    );
     return result;
   }
 
@@ -371,9 +524,40 @@ export class OrganizationsController {
   @Get("my/invite-links")
   getInviteLinks(
     @Request() req: { user: { id: string; organizationId?: string | null } },
+    @Query(DtoPipe(GetInviteLinksQueryDto)) query?: GetInviteLinksQueryDto,
   ) {
     return this.orgsService.getInviteLinks(
       req.user.id,
+      req.user.organizationId,
+      Boolean(query?.includeRevoked),
+    );
+  }
+
+  @UseGuards(JwtAuthGuard, ActiveTenantGuard, RolesGuard)
+  @RequirePermission("org:manage_members")
+  @Post("my/invite-links/:id/resend")
+  @HttpCode(HttpStatus.OK)
+  resendInviteLink(
+    @Request() req: { user: { id: string; organizationId?: string | null } },
+    @Param("id", new ParseUUIDPipe()) id: string,
+  ) {
+    return this.orgsService.resendInviteLink(
+      req.user.id,
+      id,
+      req.user.organizationId,
+    );
+  }
+
+  @UseGuards(JwtAuthGuard, ActiveTenantGuard, RolesGuard)
+  @RequirePermission("org:manage_members")
+  @Get("my/invite-links/:id/usages")
+  getInviteLinkUsages(
+    @Request() req: { user: { id: string; organizationId?: string | null } },
+    @Param("id", new ParseUUIDPipe()) id: string,
+  ) {
+    return this.orgsService.getInviteLinkUsages(
+      req.user.id,
+      id,
       req.user.organizationId,
     );
   }
@@ -392,17 +576,21 @@ export class OrganizationsController {
     );
   }
 
-  // Public endpoint to view invite link details (no auth needed)
+  // Public endpoint to view invite link details (optional auth to detect email mismatch)
+  @UseGuards(OptionalJwtAuthGuard)
   @Get("invite-links/public/:token")
-  getPublicInvite(@Param("token") token: string) {
-    return this.orgsService.getPublicInvite(token);
+  getPublicInvite(
+    @Param("token") token: string,
+    @Request() req?: { user?: { id?: string } | null },
+  ) {
+    return this.orgsService.getPublicInvite(token, req?.user?.id ?? null);
   }
 
   // Auth endpoint to accept invite and join org
   @UseGuards(JwtAuthGuard)
   @Post("invite-links/join/:token")
   async joinByToken(
-    @Request() req: { user: { id: string } },
+    @Request() req: { user: { id: string; sessionId?: string | null } },
     @Param("token") token: string,
     @Res({ passthrough: true }) res?: Response,
   ) {
@@ -411,6 +599,7 @@ export class OrganizationsController {
       res,
       req.user.id,
       result.organization?.id ?? null,
+      req.user.sessionId,
     );
     return result;
   }
@@ -421,7 +610,7 @@ export class OrganizationsController {
   async getPublicOrgLogo(
     @Param("id", new ParseUUIDPipe()) id: string,
     @Res() res: Response,
-    @Query("v") version?: string,
+    @Query("v", DtoPipe(optionalQueryString)) version?: string,
   ) {
     const { stream, mimeType } =
       await this.orgsService.preparePublicOrgLogo(id);

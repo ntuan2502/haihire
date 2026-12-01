@@ -87,10 +87,14 @@ export function AccountPasswordCard({ setSession }: AccountPasswordCardProps) {
 
       <form onSubmit={handleChangePassword} className="space-y-4">
         <div>
-          <label className="block text-xs font-medium text-foreground mb-1.5">
+          <label
+            htmlFor="account-current-password"
+            className="block text-xs font-medium text-foreground mb-1.5"
+          >
             {t("settings.currentPassword")}
           </label>
           <Input
+            id="account-current-password"
             type="password"
             placeholder={t("settings.currentPasswordPlaceholder")}
             value={currentPassword}
@@ -101,10 +105,14 @@ export function AccountPasswordCard({ setSession }: AccountPasswordCardProps) {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-medium text-foreground mb-1.5">
+            <label
+              htmlFor="account-new-password"
+              className="block text-xs font-medium text-foreground mb-1.5"
+            >
               {t("settings.newPassword")}
             </label>
             <Input
+              id="account-new-password"
               type="password"
               placeholder={t("settings.newPasswordPlaceholder")}
               value={newPassword}
@@ -113,10 +121,14 @@ export function AccountPasswordCard({ setSession }: AccountPasswordCardProps) {
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-foreground mb-1.5">
+            <label
+              htmlFor="account-confirm-password"
+              className="block text-xs font-medium text-foreground mb-1.5"
+            >
               {t("settings.confirmNewPassword")}
             </label>
             <Input
+              id="account-confirm-password"
               type="password"
               placeholder={t("settings.confirmNewPasswordPlaceholder")}
               value={confirmPassword}

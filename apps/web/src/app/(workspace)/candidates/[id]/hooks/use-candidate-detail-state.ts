@@ -18,7 +18,7 @@ import { useLocalization } from "@/components/providers/localization-provider";
 export function useCandidateDetailState() {
   const params = useParams();
   const { user, canEdit } = useAuth();
-  const { localization } = useLocalization();
+  const { localization, isConfigured } = useLocalization();
   const candidateIdStr = Array.isArray(params?.id) ? params.id[0] : params?.id;
 
   const isCandidateIdValid = isValidUuid(candidateIdStr);
@@ -36,7 +36,6 @@ export function useCandidateDetailState() {
     "applications" | "documents" | "notes"
   >("applications");
   const [stageFilter, setStageFilter] = useState("ALL");
-  const [documentFilter, setDocumentFilter] = useState("Resume");
 
   const candidateApps = useMemo(() => {
     return candidate?.applications || [];
@@ -86,14 +85,6 @@ export function useCandidateDetailState() {
     return allDocs;
   }, [candidate, candidateApps]);
 
-  const filteredDocuments = useMemo(() => {
-    if (!documentFilter || documentFilter === "All") return candidateDocuments;
-    return candidateDocuments.filter(
-      (d) =>
-        (d.type || "Resume").toLowerCase() === documentFilter.toLowerCase(),
-    );
-  }, [candidateDocuments, documentFilter]);
-
   const parsedNotes = resolveCandidateProfile(
     candidate?.name,
     candidate,
@@ -101,16 +92,26 @@ export function useCandidateDetailState() {
   );
   const gender = candidate?.gender || parsedNotes.gender;
   const dob = candidate?.dateOfBirth
-    ? formatDate(candidate.dateOfBirth, "numeric", { timezone: "UTC" })
+    ? formatDate(candidate.dateOfBirth, "numeric", {
+        ...(isConfigured ? localization : {}),
+        timezone: "UTC",
+      })
     : parsedNotes.dob;
   const candidateName = candidate
     ? getCandidateDisplayName(candidate, localization)
     : "Candidate";
   const candidateEmail = candidate?.email || "—";
   const candidatePhone = candidate?.phone || "";
-  const candidateCreated = formatDate(candidate?.createdAt);
+  const dateOverrides = isConfigured ? localization : undefined;
+  const candidateCreated = formatDate(
+    candidate?.createdAt,
+    undefined,
+    dateOverrides,
+  );
   const candidateUpdated = formatDate(
     candidate?.updatedAt || candidate?.createdAt,
+    undefined,
+    dateOverrides,
   );
 
   const notesCount = candidateNotesList
@@ -130,12 +131,9 @@ export function useCandidateDetailState() {
     setActiveTab,
     stageFilter,
     setStageFilter,
-    documentFilter,
-    setDocumentFilter,
     candidateApps,
     filteredCandidateApps,
     candidateDocuments,
-    filteredDocuments,
     parsedNotes,
     gender,
     dob,

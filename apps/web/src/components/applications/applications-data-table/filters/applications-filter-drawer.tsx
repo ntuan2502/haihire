@@ -66,6 +66,8 @@ export function ApplicationsFilterDrawer({
             {t("applications.filterByJob")}
           </h4>
           <CustomSelect
+            id="applications-filter-job"
+            aria-label={t("applications.filterByJob")}
             value={currentJobFilter}
             onChange={onJobFilterChange}
             options={[
@@ -99,8 +101,10 @@ export function ApplicationsFilterDrawer({
         <h4 className="text-xs font-semibold text-foreground">
           {t("jobs.sortByUpper")}
         </h4>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <CustomSelect
+            id="applications-sort-field"
+            aria-label={t("common.sortBy")}
             value={sortField}
             onChange={(val) => onSortFieldChange(val as SortField)}
             options={[
@@ -120,6 +124,8 @@ export function ApplicationsFilterDrawer({
           />
 
           <CustomSelect
+            id="applications-sort-direction"
+            aria-label={t("common.sortDirection")}
             value={sortDirection}
             onChange={(val) => onSortDirectionChange(val as SortDirection)}
             options={[

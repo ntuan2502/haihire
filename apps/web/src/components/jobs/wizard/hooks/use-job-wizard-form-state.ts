@@ -1,12 +1,33 @@
 import { useState, useEffect, useRef } from "react";
-import type { Job, JobType, WorkplaceType, ExperienceLevel } from "@/types";
+import { arrayMove } from "@dnd-kit/sortable";
+import {
+  DEFAULT_JOB_APPLICATION_FORM_CONFIG,
+  normalizeJobApplicationFormConfig,
+  normalizeJobScoringConfig,
+  type ApplicationFormFieldMode,
+  type Job,
+  type JobType,
+  type SalaryPeriod,
+  type WorkplaceType,
+  type ExperienceLevel,
+} from "@/types";
 import { getActiveDefaultCurrency } from "@/lib/utils";
+import { formatDateOnlyForInput } from "@/lib/jobs";
 import {
   type ScreeningQuestion,
   type ScoringCriterion,
-  DEFAULT_CRITERIA,
   parseSalaryRange,
 } from "../types";
+
+function generateQuestionId(): string {
+  if (
+    typeof crypto !== "undefined" &&
+    typeof crypto.randomUUID === "function"
+  ) {
+    return `q_${crypto.randomUUID().slice(0, 8)}`;
+  }
+  return `q_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+}
 
 export function useJobWizardFormState(initialJob?: Job | null) {
   // STEP 1: Job Details State
@@ -24,11 +45,31 @@ export function useJobWizardFormState(initialJob?: Job | null) {
     (initialJob?.workplace as WorkplaceType) || "",
   );
 
-  // Compensation state
-  const initialSalary = parseSalaryRange(initialJob?.salaryRange);
-  const [compensationOpen, setCompensationOpen] = useState(
-    Boolean(initialJob?.salaryRange),
+  // Schedule & Headcount
+  const [scheduleOpen, setScheduleOpen] = useState(
+    Boolean(
+      initialJob?.applicationDeadline ||
+      initialJob?.startDate ||
+      (initialJob?.openings && initialJob.openings > 1),
+    ),
   );
+  const [applicationDeadline, setApplicationDeadline] = useState(
+    formatDateOnlyForInput(initialJob?.applicationDeadline),
+  );
+  const [startDate, setStartDate] = useState(
+    formatDateOnlyForInput(initialJob?.startDate),
+  );
+  const [openings, setOpenings] = useState(String(initialJob?.openings ?? 1));
+
+  // Compensation state
+  const hasInitialSalary = Boolean(
+    initialJob?.salaryRange ||
+    initialJob?.salaryNegotiable ||
+    initialJob?.salaryMin != null ||
+    initialJob?.salaryMax != null,
+  );
+  const initialSalary = parseSalaryRange(initialJob);
+  const [compensationOpen, setCompensationOpen] = useState(hasInitialSalary);
   const [payNegotiable, setPayNegotiable] = useState(initialSalary.negotiable);
   const [minSalary, setMinSalary] = useState(initialSalary.min);
   const [maxSalary, setMaxSalary] = useState(initialSalary.max);
@@ -39,35 +80,40 @@ export function useJobWizardFormState(initialJob?: Job | null) {
         ? getActiveDefaultCurrency()
         : null),
   );
-  const [salaryPer, setSalaryPer] = useState<string | null>(initialSalary.per);
-
-  // Description & Requirements
-  const [description, setDescription] = useState(initialJob?.description || "");
-  const [requirements, setRequirements] = useState(
-    initialJob?.requirements || "",
+  const [salaryPer, setSalaryPer] = useState<SalaryPeriod | null>(
+    initialSalary.per,
   );
+
+  // Description
+  const [description, setDescription] = useState(initialJob?.description || "");
   const [formError, setFormError] = useState<string | null>(null);
 
   // STEP 2: Application Form State
-  const [phoneSetting, setPhoneSetting] = useState<
-    "hidden" | "optional" | "required"
-  >("optional");
-  const [resumeSetting, setResumeSetting] = useState<"required" | "off">(
-    "required",
+  const initialFormConfig = normalizeJobApplicationFormConfig(
+    initialJob?.applicationFormConfig,
   );
-  const [coverLetterSetting, setCoverLetterSetting] = useState<
-    "required" | "off"
-  >("off");
+  const [phoneSetting, setPhoneSetting] = useState<ApplicationFormFieldMode>(
+    initialFormConfig.phone,
+  );
+  const [resumeSetting, setResumeSetting] = useState<ApplicationFormFieldMode>(
+    initialFormConfig.resume,
+  );
+  const [coverLetterSetting, setCoverLetterSetting] =
+    useState<ApplicationFormFieldMode>(initialFormConfig.coverLetter);
   const [screeningQuestions, setScreeningQuestions] = useState<
     ScreeningQuestion[]
-  >([]);
-  const [newQuestionText, setNewQuestionText] = useState("");
-  const [isAddingQuestion, setIsAddingQuestion] = useState(false);
+  >(initialFormConfig.screeningQuestions);
 
   // STEP 3: Candidate Scoring State
-  const [criteria, setCriteria] =
-    useState<ScoringCriterion[]>(DEFAULT_CRITERIA);
-  const [autoScoreApplicants, setAutoScoreApplicants] = useState(true);
+  const initialScoringConfig = normalizeJobScoringConfig(
+    initialJob?.scoringConfig,
+  );
+  const [criteria, setCriteria] = useState<ScoringCriterion[]>(
+    initialScoringConfig.criteria,
+  );
+  const [autoScoreApplicants, setAutoScoreApplicants] = useState(
+    initialScoringConfig.autoScore,
+  );
   const [isAddingCriterion, setIsAddingCriterion] = useState(false);
   const [newCriterionTitle, setNewCriterionTitle] = useState("");
   const [newCriterionDesc, setNewCriterionDesc] = useState("");
@@ -103,8 +149,19 @@ export function useJobWizardFormState(initialJob?: Job | null) {
       setEmploymentType((initialJob.type as JobType) || "");
       setExperienceLevel((initialJob.experienceLevel as ExperienceLevel) || "");
       setWorkplace((initialJob.workplace as WorkplaceType) || "");
+      setScheduleOpen(
+        Boolean(
+          initialJob.applicationDeadline ||
+          initialJob.startDate ||
+          (initialJob.openings && initialJob.openings > 1),
+        ),
+      );
+      setApplicationDeadline(
+        formatDateOnlyForInput(initialJob.applicationDeadline),
+      );
+      setStartDate(formatDateOnlyForInput(initialJob.startDate));
+      setOpenings(String(initialJob.openings ?? 1));
       setDescription(initialJob.description || "");
-      setRequirements(initialJob.requirements || "");
 
       if (initialJob.status === "PUBLISHED") {
         setPublishMode("publish");
@@ -114,9 +171,14 @@ export function useJobWizardFormState(initialJob?: Job | null) {
         setPublishMode("draft");
       }
 
-      if (initialJob.salaryRange) {
+      if (
+        initialJob.salaryRange ||
+        initialJob.salaryNegotiable ||
+        initialJob.salaryMin != null ||
+        initialJob.salaryMax != null
+      ) {
         setCompensationOpen(true);
-        const parsed = parseSalaryRange(initialJob.salaryRange);
+        const parsed = parseSalaryRange(initialJob);
         setPayNegotiable(parsed.negotiable);
         setMinSalary(parsed.min);
         setMaxSalary(parsed.max);
@@ -130,6 +192,18 @@ export function useJobWizardFormState(initialJob?: Job | null) {
         setCurrency(null);
         setSalaryPer(null);
       }
+      const nextFormConfig = normalizeJobApplicationFormConfig(
+        initialJob.applicationFormConfig,
+      );
+      setPhoneSetting(nextFormConfig.phone);
+      setResumeSetting(nextFormConfig.resume);
+      setCoverLetterSetting(nextFormConfig.coverLetter);
+      setScreeningQuestions(nextFormConfig.screeningQuestions);
+      const nextScoringConfig = normalizeJobScoringConfig(
+        initialJob.scoringConfig,
+      );
+      setCriteria(nextScoringConfig.criteria);
+      setAutoScoreApplicants(nextScoringConfig.autoScore);
       return;
     }
 
@@ -145,17 +219,75 @@ export function useJobWizardFormState(initialJob?: Job | null) {
     }
   }, [initialJob]);
 
-  const handleAddQuestion = () => {
-    if (!newQuestionText.trim()) return;
+  const handleAddScreeningQuestion = (
+    question: Omit<ScreeningQuestion, "id">,
+  ) => {
+    const trimmedText = question.text.trim();
+    if (!trimmedText) return;
     const newQ: ScreeningQuestion = {
-      id: Date.now().toString(),
-      text: newQuestionText.trim(),
-      type: "text",
-      required: true,
+      id: generateQuestionId(),
+      text: trimmedText,
+      type: question.type,
+      required: question.required,
+      ...(question.options && question.options.length > 0
+        ? { options: question.options }
+        : {}),
     };
-    setScreeningQuestions((prev) => [...prev, newQ]);
-    setNewQuestionText("");
-    setIsAddingQuestion(false);
+    setScreeningQuestions((prev) => [...prev, newQ].slice(0, 30));
+  };
+
+  const handleUpdateScreeningQuestion = (
+    id: string,
+    patch: Omit<ScreeningQuestion, "id">,
+  ) => {
+    const trimmedText = patch.text.trim();
+    if (!trimmedText) return;
+    setScreeningQuestions((prev) =>
+      prev.map((q) =>
+        q.id === id
+          ? {
+              id,
+              text: trimmedText,
+              type: patch.type,
+              required: patch.required,
+              ...(patch.options && patch.options.length > 0
+                ? { options: patch.options }
+                : {}),
+            }
+          : q,
+      ),
+    );
+  };
+
+  const handleBulkAddScreeningQuestions = (
+    items: Array<Omit<ScreeningQuestion, "id">>,
+  ) => {
+    const valid = items
+      .map((item) => ({
+        id: generateQuestionId(),
+        text: item.text.trim(),
+        type: item.type,
+        required: item.required,
+        ...(item.options && item.options.length > 0
+          ? { options: item.options }
+          : {}),
+      }))
+      .filter((item) => item.text.length > 0);
+    if (valid.length === 0) return;
+    setScreeningQuestions((prev) => [...prev, ...valid].slice(0, 30));
+  };
+
+  const handleReorderScreeningQuestions = (
+    activeId: string,
+    overId: string,
+  ) => {
+    if (activeId === overId) return;
+    setScreeningQuestions((prev) => {
+      const oldIndex = prev.findIndex((q) => q.id === activeId);
+      const newIndex = prev.findIndex((q) => q.id === overId);
+      if (oldIndex === -1 || newIndex === -1) return prev;
+      return arrayMove(prev, oldIndex, newIndex);
+    });
   };
 
   const handleRemoveQuestion = (id: string) => {
@@ -193,6 +325,14 @@ export function useJobWizardFormState(initialJob?: Job | null) {
     setCriteria((prev) => prev.filter((c) => c.id !== id));
   };
 
+  const handleClearCriteria = () => {
+    setCriteria([]);
+  };
+
+  const handleReplaceCriteria = (next: ScoringCriterion[]) => {
+    setCriteria(next.slice(0, 12));
+  };
+
   const resetForm = () => {
     setJobTitle("");
     setDepartment("");
@@ -201,14 +341,23 @@ export function useJobWizardFormState(initialJob?: Job | null) {
     setEmploymentType("");
     setExperienceLevel("");
     setWorkplace("");
+    setScheduleOpen(false);
+    setApplicationDeadline("");
+    setStartDate("");
+    setOpenings("1");
     setDescription("");
-    setRequirements("");
     setCompensationOpen(false);
     setPayNegotiable(false);
     setMinSalary("");
     setMaxSalary("");
     setCurrency(getActiveDefaultCurrency());
     setSalaryPer(null);
+    setPhoneSetting(DEFAULT_JOB_APPLICATION_FORM_CONFIG.phone);
+    setResumeSetting(DEFAULT_JOB_APPLICATION_FORM_CONFIG.resume);
+    setCoverLetterSetting(DEFAULT_JOB_APPLICATION_FORM_CONFIG.coverLetter);
+    setScreeningQuestions([]);
+    setCriteria([]);
+    setAutoScoreApplicants(false);
   };
 
   return {
@@ -226,6 +375,14 @@ export function useJobWizardFormState(initialJob?: Job | null) {
     setExperienceLevel,
     workplace,
     setWorkplace,
+    scheduleOpen,
+    setScheduleOpen,
+    applicationDeadline,
+    setApplicationDeadline,
+    startDate,
+    setStartDate,
+    openings,
+    setOpenings,
     compensationOpen,
     setCompensationOpen,
     payNegotiable,
@@ -240,8 +397,6 @@ export function useJobWizardFormState(initialJob?: Job | null) {
     setSalaryPer,
     description,
     setDescription,
-    requirements,
-    setRequirements,
     formError,
     setFormError,
     phoneSetting,
@@ -252,11 +407,10 @@ export function useJobWizardFormState(initialJob?: Job | null) {
     setCoverLetterSetting,
     screeningQuestions,
     setScreeningQuestions,
-    newQuestionText,
-    setNewQuestionText,
-    isAddingQuestion,
-    setIsAddingQuestion,
-    handleAddQuestion,
+    handleAddScreeningQuestion,
+    handleUpdateScreeningQuestion,
+    handleBulkAddScreeningQuestions,
+    handleReorderScreeningQuestions,
     handleRemoveQuestion,
     criteria,
     setCriteria,
@@ -273,6 +427,8 @@ export function useJobWizardFormState(initialJob?: Job | null) {
     handleAddCriterion,
     handleUpdateWeight,
     handleRemoveCriterion,
+    handleClearCriteria,
+    handleReplaceCriteria,
     publishMode,
     setPublishMode,
     resetForm,

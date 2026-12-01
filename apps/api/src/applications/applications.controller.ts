@@ -22,23 +22,39 @@ import { Throttle } from "@nestjs/throttler";
 import { RolesGuard } from "../auth/roles.guard";
 import { RequirePermission } from "../auth/require-permission.decorator";
 import type { Response } from "express";
-import {
-  FileFieldsInterceptor,
-  FileInterceptor,
-} from "@nestjs/platform-express";
+import { AnyFilesInterceptor, FileInterceptor } from "@nestjs/platform-express";
 import { ApplicationsService } from "./applications.service";
+import { AiScoringService } from "../ai/ai-scoring.service";
 import { PublicApplyDto } from "./dto/public-apply.dto";
+import { QueryApplicationsDto } from "./dto/query-applications.dto";
 import { UpdateStageDto } from "./dto/update-stage.dto";
 import { UpdateCandidateDto } from "./dto/update-candidate.dto";
 import { CreateApplicationNoteDto } from "./dto/create-application-note.dto";
 import { UpdateApplicationNoteDto } from "./dto/update-application-note.dto";
 import { resumeFileFilter } from "../common/upload-utils";
 import { DtoPipe } from "../common/dto-validation.pipe";
+import {
+  optionalDocumentDispositionQuery,
+  optionalDocumentUrlQuery,
+  optionalNonNegativeIntQuery,
+  optionalPositiveIntQuery,
+  optionalQueryString,
+  optionalUuidQuery,
+  requiredDocumentNameQuery,
+  requiredDocumentUrlQuery,
+} from "../common/query-schemas";
 import { ActiveTenantGuard } from "../common/guards/active-tenant.guard";
 import { TenantGuard } from "../common/guards/tenant.guard";
 import { OptionalJwtAuthGuard } from "../auth/optional-jwt-auth.guard";
 import { AppBadRequestException } from "../common/app-exception";
-import { APP_ERROR_CODES, hasPermission, Role } from "@haihire/shared";
+import { env } from "../config/env";
+import {
+  APP_ERROR_CODES,
+  batchAiScoreSchema,
+  hasPermission,
+  Role,
+  type BatchAiScoreInput,
+} from "@haihire/shared";
 import { PermissionResolverService } from "../auth/permission-resolver.service";
 
 @Controller("applications")
@@ -49,6 +65,9 @@ export class ApplicationsController {
     @Optional()
     @Inject(PermissionResolverService)
     private readonly permissionResolver?: PermissionResolverService,
+    @Optional()
+    @Inject(AiScoringService)
+    private readonly aiScoringService?: AiScoringService,
   ) {}
 
   private async resolveCandidateAccess(
@@ -79,7 +98,7 @@ export class ApplicationsController {
   @Get()
   @UseGuards(AuthGuard("jwt"), ActiveTenantGuard, TenantGuard, RolesGuard)
   @RequirePermission("application:view")
-  async findAll(
+  async listPaginated(
     @Request()
     req: {
       user?: {
@@ -89,27 +108,23 @@ export class ApplicationsController {
         organizationId?: string | null;
       };
     },
-    @Query("organizationId") organizationId?: string,
-    @Query("page") page?: string,
-    @Query("limit") limit?: string,
-    @Query("search") search?: string,
-    @Query("jobId") jobId?: string,
-    @Query("stage") stage?: string,
+    @Query(DtoPipe(QueryApplicationsDto)) query?: QueryApplicationsDto,
   ) {
-    const pageNum = page ? parseInt(page, 10) : undefined;
-    const limitNum = limit ? parseInt(limit, 10) : undefined;
     const fullCandidateAccess = await this.resolveCandidateAccess(
       req,
-      organizationId,
+      query?.organizationId,
     );
-    return this.applicationsService.findAll(
-      organizationId,
+    return this.applicationsService.listPaginated(
+      query?.organizationId,
       {
-        page: pageNum,
-        limit: limitNum,
-        search,
-        jobId,
-        stage,
+        page: query?.page,
+        limit: query?.limit,
+        search: query?.search,
+        jobId: query?.jobId,
+        stage: query?.stage,
+        score: query?.score,
+        sortBy: query?.sortBy,
+        sortOrder: query?.sortOrder,
       },
       req?.user?.organizationId,
       fullCandidateAccess,
@@ -121,7 +136,8 @@ export class ApplicationsController {
   @RequirePermission("application:view")
   getStats(
     @Request() req: { user?: { id?: string; organizationId?: string | null } },
-    @Query("organizationId") organizationId?: string,
+    @Query("organizationId", DtoPipe(optionalUuidQuery))
+    organizationId?: string,
   ) {
     return this.applicationsService.getStats(
       organizationId,
@@ -134,8 +150,8 @@ export class ApplicationsController {
   @RequirePermission("application:view")
   async findByJob(
     @Param("jobId", new ParseUUIDPipe()) jobId: string,
-    @Query("limit") limit?: string,
-    @Query("offset") offset?: string,
+    @Query("limit", DtoPipe(optionalPositiveIntQuery)) limit?: number,
+    @Query("offset", DtoPipe(optionalNonNegativeIntQuery)) offset?: number,
     @Request()
     req?: {
       user?: {
@@ -146,18 +162,57 @@ export class ApplicationsController {
       };
     },
   ) {
-    const parsedLimit = limit ? Number.parseInt(limit, 10) : undefined;
-    const parsedOffset = offset ? Number.parseInt(offset, 10) : undefined;
     const fullCandidateAccess = await this.resolveCandidateAccess(req);
     return this.applicationsService.findByJob(
       jobId,
       req?.user?.organizationId || undefined,
       {
-        limit: Number.isFinite(parsedLimit) ? parsedLimit : undefined,
-        offset: Number.isFinite(parsedOffset) ? parsedOffset : undefined,
+        limit,
+        offset,
       },
       fullCandidateAccess,
     );
+  }
+
+  @Post("job/:jobId/ai-score-batch")
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @UseGuards(AuthGuard("jwt"), ActiveTenantGuard, RolesGuard)
+  @RequirePermission("application:update")
+  async triggerJobBatchAiScore(
+    @Param("jobId", new ParseUUIDPipe()) jobId: string,
+    @Body(DtoPipe(batchAiScoreSchema)) dto: BatchAiScoreInput,
+    @Request() req: { user?: { organizationId?: string | null } },
+  ) {
+    const organizationId = req?.user?.organizationId;
+    if (!organizationId || !this.aiScoringService) {
+      throw new AppBadRequestException(
+        APP_ERROR_CODES.AI_NOT_CONFIGURED,
+        "AI scoring is not available for this organization.",
+      );
+    }
+    return this.aiScoringService.enqueueJobPendingScores(
+      organizationId,
+      jobId,
+      dto.limit,
+    );
+  }
+
+  @Post(":id/ai-score")
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @UseGuards(AuthGuard("jwt"), ActiveTenantGuard, RolesGuard)
+  @RequirePermission("application:update")
+  async triggerApplicationAiScore(
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Request() req: { user?: { organizationId?: string | null } },
+  ) {
+    const organizationId = req?.user?.organizationId;
+    if (!organizationId || !this.aiScoringService) {
+      throw new AppBadRequestException(
+        APP_ERROR_CODES.AI_NOT_CONFIGURED,
+        "AI scoring is not available for this organization.",
+      );
+    }
+    return this.aiScoringService.enqueueApplicationScore(organizationId, id);
   }
 
   @Get(":id")
@@ -183,25 +238,21 @@ export class ApplicationsController {
     );
   }
 
-  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Throttle({
+    default: { limit: env.NODE_ENV === "production" ? 10 : 100, ttl: 60000 },
+  })
   @Post("apply")
   @UseGuards(OptionalJwtAuthGuard)
   @UseInterceptors(
-    FileFieldsInterceptor(
-      [
-        { name: "resume", maxCount: 1 },
-        { name: "file", maxCount: 1 },
-      ],
-      {
-        limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit
-        fileFilter: resumeFileFilter,
-      },
-    ),
+    AnyFilesInterceptor({
+      limits: { fileSize: 10 * 1024 * 1024, files: 12 }, // 10MB per file, up to 12 attachments
+      fileFilter: resumeFileFilter,
+    }),
   )
   create(
     @Body(DtoPipe(PublicApplyDto)) dto: PublicApplyDto,
     @UploadedFiles()
-    files: { resume?: Express.Multer.File[]; file?: Express.Multer.File[] },
+    files: Express.Multer.File[],
     @Request()
     req?: {
       user?: {
@@ -213,7 +264,7 @@ export class ApplicationsController {
     },
   ) {
     if (
-      !req?.user &&
+      (!req?.user || !req.user.organizationId) &&
       (dto.candidateId || dto.resumeUrl || dto.resumeFileName)
     ) {
       throw new AppBadRequestException(
@@ -221,8 +272,27 @@ export class ApplicationsController {
         "Administrative fields (candidateId, resumeUrl, resumeFileName) are not permitted for public applications.",
       );
     }
-    const uploaded = files?.resume?.[0] || files?.file?.[0];
-    return this.applicationsService.create(dto, uploaded, req?.user);
+    const uploadedFiles = Array.isArray(files) ? files : [];
+    const uploaded =
+      uploadedFiles.find((f) => f.fieldname === "resume") ||
+      uploadedFiles.find((f) => f.fieldname === "file");
+
+    const screeningFiles = new Map<string, Express.Multer.File>();
+    for (const f of uploadedFiles) {
+      if (f.fieldname?.startsWith("screeningFile:")) {
+        const qId = f.fieldname.slice("screeningFile:".length).trim();
+        if (qId && !screeningFiles.has(qId)) {
+          screeningFiles.set(qId, f);
+        }
+      }
+    }
+
+    return this.applicationsService.create(
+      dto,
+      uploaded,
+      req?.user,
+      screeningFiles.size > 0 ? screeningFiles : undefined,
+    );
   }
 
   @Patch(":id/stage")
@@ -276,7 +346,7 @@ export class ApplicationsController {
   uploadDocument(
     @Param("id", new ParseUUIDPipe()) id: string,
     @UploadedFile() file: Express.Multer.File,
-    @Query("type") documentType?: string,
+    @Query("type", DtoPipe(optionalQueryString)) documentType?: string,
     @Request() req?: { user?: { organizationId?: string | null } },
   ) {
     return this.applicationsService.uploadDocument(
@@ -292,14 +362,15 @@ export class ApplicationsController {
   @RequirePermission("application:document_download")
   async downloadDocument(
     @Param("id", new ParseUUIDPipe()) id: string,
-    @Query("url") targetUrl: string,
-    @Query("name") targetName: string,
+    @Query("url", DtoPipe(requiredDocumentUrlQuery)) targetUrl: string,
+    @Query("name", DtoPipe(requiredDocumentNameQuery)) targetName: string,
     @Res() res: Response,
     @Request()
     req: {
       user?: { id?: string; name?: string; organizationId?: string | null };
     },
-    @Query("disposition") disposition?: string,
+    @Query("disposition", DtoPipe(optionalDocumentDispositionQuery))
+    disposition?: string,
   ) {
     const { asciiFallback, encodedFileName, mimeType, stream } =
       await this.applicationsService.prepareDocumentDownload(
@@ -349,8 +420,8 @@ export class ApplicationsController {
   @RequirePermission("application:document_delete")
   deleteDocument(
     @Param("id", new ParseUUIDPipe()) id: string,
-    @Query("documentId") documentId?: string,
-    @Query("url") url?: string,
+    @Query("documentId", DtoPipe(optionalQueryString)) documentId?: string,
+    @Query("url", DtoPipe(optionalDocumentUrlQuery)) url?: string,
     @Request() req?: { user?: { organizationId?: string | null } },
   ) {
     return this.applicationsService.deleteDocument(
@@ -365,9 +436,13 @@ export class ApplicationsController {
   @RequirePermission("application:delete")
   remove(
     @Param("id", new ParseUUIDPipe()) id: string,
-    @Request() req?: { user?: { organizationId?: string | null } },
+    @Request() req?: { user?: { id?: string; organizationId?: string | null } },
   ) {
-    return this.applicationsService.remove(id, req?.user?.organizationId);
+    return this.applicationsService.remove(
+      id,
+      req?.user?.organizationId,
+      req?.user?.id,
+    );
   }
 
   // ==========================================

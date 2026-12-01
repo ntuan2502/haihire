@@ -1,11 +1,16 @@
-import { Inject, Injectable, Optional } from "@nestjs/common";
+import { Inject, Injectable, Logger, Optional } from "@nestjs/common";
 import {
   APP_ERROR_CODES,
+  AUDIT_ACTIONS,
+  AUDIT_RESOURCES,
+  type AuditChangeEntry,
   type EmailFlowKey,
   type EmailTemplateType,
   formatCandidateDisplayName,
+  formatSalaryRangeDisplay,
   hasPermission,
   type Role,
+  type SalaryPeriod,
   VALID_APPLICATION_STAGE_TRANSITIONS,
 } from "@haihire/shared";
 import {
@@ -20,9 +25,11 @@ import { UpdateStageDto } from "../dto/update-stage.dto";
 import { EventsService } from "../../events/events.service";
 import { PermissionResolverService } from "../../auth/permission-resolver.service";
 import { ApplicationsQueryService } from "./applications-query.service";
+import { OrganizationsAuditLogService } from "../../organizations/services/organizations-audit-log.service";
 
 @Injectable()
 export class ApplicationsStageService {
+  private readonly logger = new Logger(ApplicationsStageService.name);
   private readonly query: ApplicationsQueryService;
 
   constructor(
@@ -41,6 +48,9 @@ export class ApplicationsStageService {
     @Optional()
     @Inject(PermissionResolverService)
     private readonly permissionResolver?: PermissionResolverService,
+    @Optional()
+    @Inject(OrganizationsAuditLogService)
+    private readonly auditLog?: OrganizationsAuditLogService,
   ) {
     this.query =
       queryService || new ApplicationsQueryService(prisma, activitiesService);
@@ -140,6 +150,7 @@ export class ApplicationsStageService {
         where: {
           id,
           stage: oldStage,
+          deletedAt: null,
           ...(dto.version !== undefined ? { version: dto.version } : {}),
           ...(tenantOrgId && existing.organizationId
             ? { organizationId: tenantOrgId }
@@ -321,6 +332,54 @@ export class ApplicationsStageService {
           },
         });
       }
+
+      if (oldStage !== nextStage) {
+        const changes: AuditChangeEntry[] = [
+          {
+            field: "stage",
+            before: oldStage,
+            after: nextStage,
+          },
+        ];
+        const beforeReason =
+          (existing as { rejectionReason?: string | null }).rejectionReason ??
+          null;
+        const afterReason =
+          (updated as { rejectionReason?: string | null }).rejectionReason ??
+          null;
+        if (beforeReason !== afterReason) {
+          changes.push({
+            field: "rejectionReason",
+            before: beforeReason,
+            after: afterReason,
+          });
+        }
+        const candidateLabel =
+          updated.candidateName || updated.candidate?.name || "Candidate";
+        const jobLabel = updated.job?.title || "Job";
+        try {
+          await this.auditLog?.logOrg(
+            orgId,
+            currentUser?.id ?? null,
+            AUDIT_ACTIONS.APPLICATION_STAGE_CHANGED,
+            AUDIT_RESOURCES.APPLICATION,
+            {
+              oldStage,
+              newStage: nextStage,
+              jobTitle: jobLabel,
+              candidateName: candidateLabel,
+            },
+            undefined,
+            {
+              targetId: updated.id,
+              targetLabel: `${candidateLabel} — ${jobLabel}`,
+              changes,
+            },
+          );
+        } catch {
+          // Fail-open audit logging
+        }
+      }
     }
 
     return updated;
@@ -363,9 +422,12 @@ export class ApplicationsStageService {
       let orgName = "Company";
       let orgOrder: "FIRST_LAST" | "LAST_FIRST" = "FIRST_LAST";
       const org = await this.prisma.organization.findFirst({
-        where: { id: orgId },
+        where: { id: orgId, deletedAt: null },
         select: { name: true, nameDisplayOrder: true },
       });
+      if (!org) {
+        return;
+      }
       if (org?.name) {
         orgName = org.name;
       }
@@ -391,18 +453,18 @@ export class ApplicationsStageService {
             salaryMin?: number | null;
             salaryMax?: number | null;
             salaryCurrency?: string | null;
+            salaryPeriod?: SalaryPeriod | null;
+            salaryNegotiable?: boolean | null;
           }
         | null
         | undefined;
-      const jobSalaryRange =
-        jobMeta?.salaryRange?.trim() ||
-        (jobMeta?.salaryMin != null && jobMeta?.salaryMax != null
-          ? `${jobMeta.salaryMin.toLocaleString("en-US")} - ${jobMeta.salaryMax.toLocaleString("en-US")}${jobMeta.salaryCurrency ? ` ${jobMeta.salaryCurrency}` : ""}`
-          : jobMeta?.salaryMin != null
-            ? `${jobMeta.salaryMin.toLocaleString("en-US")}${jobMeta.salaryCurrency ? ` ${jobMeta.salaryCurrency}` : ""}`
-            : jobMeta?.salaryMax != null
-              ? `${jobMeta.salaryMax.toLocaleString("en-US")}${jobMeta.salaryCurrency ? ` ${jobMeta.salaryCurrency}` : ""}`
-              : "");
+      const jobSalaryRange = formatSalaryRangeDisplay(jobMeta?.salaryRange, {
+        salaryMin: jobMeta?.salaryMin,
+        salaryMax: jobMeta?.salaryMax,
+        salaryCurrency: jobMeta?.salaryCurrency,
+        salaryPeriod: jobMeta?.salaryPeriod,
+        salaryNegotiable: jobMeta?.salaryNegotiable,
+      });
 
       const payload = {
         to: candidate.email,
@@ -438,7 +500,9 @@ export class ApplicationsStageService {
         await this.emailService.sendEmail(payload, orgId);
       }
     } catch (emailErr) {
-      console.warn(`Failed to send ${flowKey} email:`, emailErr);
+      this.logger.warn(
+        `Failed to send ${flowKey} email: ${emailErr instanceof Error ? emailErr.message : String(emailErr)}`,
+      );
     }
   }
 }

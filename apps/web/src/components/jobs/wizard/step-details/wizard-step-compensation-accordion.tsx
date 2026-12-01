@@ -1,9 +1,11 @@
 "use client";
 
 import { ChevronDown, ChevronRight } from "lucide-react";
+import { formatNumericInputWithSeparators } from "@haihire/shared";
 import { Input } from "@/components/ui/input";
 import { CustomSelect } from "@/components/shared";
 import { useI18n } from "@/i18n";
+import { getSalaryPeriodOptions } from "@/lib/jobs";
 import { cn } from "cn";
 import type { Step1TouchedState } from "../wizard-step-details";
 
@@ -100,18 +102,26 @@ export function WizardStepCompensationAccordion({
           </label>
 
           {!payNegotiable && (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
               <div>
-                <label className="block text-[11px] font-medium text-muted-foreground mb-1">
+                <label
+                  htmlFor="wizard-min-salary"
+                  className="block text-[11px] font-medium text-muted-foreground mb-1"
+                >
                   {t("jobs.wizard.minSalary")}
                 </label>
                 <Input
+                  id="wizard-min-salary"
                   type="text"
+                  inputMode="numeric"
                   placeholder={t("jobs.wizard.placeholders.minSalary")}
                   value={minSalary}
                   onChange={(e) => {
-                    setMinSalary(e.target.value);
-                    if (e.target.value.trim().length > 0) {
+                    const formatted = formatNumericInputWithSeparators(
+                      e.target.value,
+                    );
+                    setMinSalary(formatted);
+                    if (formatted.trim().length > 0) {
                       setTouched((prev) => ({
                         ...prev,
                         currency: true,
@@ -119,21 +129,29 @@ export function WizardStepCompensationAccordion({
                       }));
                     }
                   }}
-                  className="h-9 text-xs bg-background"
+                  className="h-9 text-xs bg-background font-mono tabular-nums"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-muted-foreground mb-1">
+                <label
+                  htmlFor="wizard-max-salary"
+                  className="block text-[11px] font-medium text-muted-foreground mb-1"
+                >
                   {t("jobs.wizard.maxSalary")}
                 </label>
                 <Input
+                  id="wizard-max-salary"
                   type="text"
+                  inputMode="numeric"
                   placeholder={t("jobs.wizard.placeholders.maxSalary")}
                   value={maxSalary}
                   onChange={(e) => {
-                    setMaxSalary(e.target.value);
-                    if (e.target.value.trim().length > 0) {
+                    const formatted = formatNumericInputWithSeparators(
+                      e.target.value,
+                    );
+                    setMaxSalary(formatted);
+                    if (formatted.trim().length > 0) {
                       setTouched((prev) => ({
                         ...prev,
                         currency: true,
@@ -141,18 +159,23 @@ export function WizardStepCompensationAccordion({
                       }));
                     }
                   }}
-                  className="h-9 text-xs bg-background"
+                  className="h-9 text-xs bg-background font-mono tabular-nums"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-muted-foreground mb-1">
+                <label
+                  htmlFor="wizard-currency-trigger"
+                  className="block text-[11px] font-medium text-muted-foreground mb-1"
+                >
                   {t("jobs.wizard.currency")}
                   {hasSalaryData && (
                     <span className="text-destructive ml-0.5">*</span>
                   )}
                 </label>
                 <CustomSelect
+                  id="wizard-currency"
+                  aria-label={t("jobs.wizard.currency")}
                   value={currency || ""}
                   onChange={(val) => {
                     setCurrency(val);
@@ -183,24 +206,25 @@ export function WizardStepCompensationAccordion({
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-muted-foreground mb-1">
+                <label
+                  htmlFor="wizard-salary-per-trigger"
+                  className="block text-[11px] font-medium text-muted-foreground mb-1"
+                >
                   {t("jobs.wizard.perPeriod")}
                   {hasSalaryData && (
                     <span className="text-destructive ml-0.5">*</span>
                   )}
                 </label>
                 <CustomSelect
+                  id="wizard-salary-per"
+                  aria-label={t("jobs.wizard.perPeriod")}
                   value={salaryPer || ""}
                   onChange={(val) => {
                     setSalaryPer(val);
                     setTouched((prev) => ({ ...prev, salaryPer: true }));
                   }}
                   placeholder={t("jobs.wizard.selectSalaryPer")}
-                  options={[
-                    { value: "Year", label: t("jobs.wizard.periods.year") },
-                    { value: "Month", label: t("jobs.wizard.periods.month") },
-                    { value: "Hour", label: t("jobs.wizard.periods.hour") },
-                  ]}
+                  options={getSalaryPeriodOptions(t)}
                   className="w-full"
                   triggerClassName={cn(
                     "w-full h-9 text-xs font-normal bg-background",

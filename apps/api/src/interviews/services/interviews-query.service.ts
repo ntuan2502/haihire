@@ -12,10 +12,13 @@ import {
 } from "../../common/app-exception";
 import { resolveOrgNameDisplayOrder } from "../../common/candidate-name.util";
 import { findMatchingCandidateIds } from "../../common/person-search.util";
-import { PrismaService } from "../../prisma/prisma.service";
+import {
+  PrismaService,
+  runWithSystemRlsBypass,
+} from "../../prisma/prisma.service";
 import { formatInterviewRecord } from "../constants";
 
-export interface FindAllInterviewsOptions {
+export interface ListPaginatedInterviewsOptions {
   organizationId?: string;
   jobId?: string;
   applicationId?: string;
@@ -36,7 +39,7 @@ export class InterviewsQueryService {
     private readonly prisma: PrismaService,
   ) {}
 
-  async findAll(options?: FindAllInterviewsOptions) {
+  async listPaginated(options?: ListPaginatedInterviewsOptions) {
     if (
       options?.organizationId &&
       options?.tenantOrgId &&
@@ -51,11 +54,15 @@ export class InterviewsQueryService {
     const targetOrgId =
       options?.tenantOrgId || options?.organizationId || undefined;
 
-    const defaultLimit =
-      options?.limit && options.limit > 0 ? options.limit : 20;
+    const defaultLimit = Math.min(
+      100,
+      options?.limit && options.limit > 0 ? options.limit : 20,
+    );
     const defaultPage = options?.page && options.page > 0 ? options.page : 1;
 
-    const interviewWhere: Prisma.InterviewWhereInput = {};
+    const interviewWhere: Prisma.InterviewWhereInput = {
+      deletedAt: null,
+    };
     if (targetOrgId) {
       interviewWhere.organizationId = targetOrgId;
     }
@@ -63,6 +70,7 @@ export class InterviewsQueryService {
       interviewWhere.applicationId = options.applicationId;
     }
     interviewWhere.application = {
+      deletedAt: null,
       candidate: { deletedAt: null },
       job: { deletedAt: null },
       ...(options?.jobId ? { jobId: options.jobId } : {}),
@@ -121,9 +129,10 @@ export class InterviewsQueryService {
 
     const isCalendarMode = Boolean(options?.startDate && options?.endDate);
     const limit = isCalendarMode
-      ? options?.limit && options.limit > 0
-        ? options.limit
-        : 1000
+      ? Math.min(
+          1000,
+          options?.limit && options.limit > 0 ? options.limit : 1000,
+        )
       : defaultLimit;
     const page = isCalendarMode ? 1 : defaultPage;
     const skip = (page - 1) * limit;
@@ -157,6 +166,8 @@ export class InterviewsQueryService {
 
     const activeInterviews = interviews.filter(
       (intv) =>
+        !intv.deletedAt &&
+        !intv.application?.deletedAt &&
         !intv.application?.candidate?.deletedAt &&
         !intv.application?.job?.deletedAt,
     );
@@ -222,6 +233,7 @@ export class InterviewsQueryService {
     const intv = await this.prisma.interview.findFirst({
       where: {
         id,
+        deletedAt: null,
         ...(tenantOrgId ? { organizationId: tenantOrgId } : {}),
       },
       include: {
@@ -235,10 +247,12 @@ export class InterviewsQueryService {
     });
     if (!intv) {
       if (tenantOrgId) {
-        const otherOrg = await this.prisma.interview.findFirst({
-          where: { id },
-          select: { id: true, organizationId: true },
-        });
+        const otherOrg = await runWithSystemRlsBypass(this.prisma, (tx) =>
+          tx.interview.findFirst({
+            where: { id, deletedAt: null },
+            select: { id: true, organizationId: true },
+          }),
+        );
         if (otherOrg) {
           throw new AppForbiddenException(
             APP_ERROR_CODES.INTERVIEW_INVALID_ORGANIZATION,
@@ -257,7 +271,12 @@ export class InterviewsQueryService {
     const app = intv.application;
     const candidate = app?.candidate || null;
     const job = app?.job || null;
-    if (candidate?.deletedAt || job?.deletedAt) {
+    if (
+      intv.deletedAt ||
+      app?.deletedAt ||
+      candidate?.deletedAt ||
+      job?.deletedAt
+    ) {
       throw new AppNotFoundException(
         APP_ERROR_CODES.INTERVIEW_NOT_FOUND,
         `Interview with ID ${id} not found`,
@@ -270,7 +289,7 @@ export class InterviewsQueryService {
       throw new AppForbiddenException(
         APP_ERROR_CODES.INTERVIEW_INVALID_ORGANIZATION,
         "Access denied: interview belongs to another organization.",
-        { id, organizationId: interviewOrgId },
+        { id },
       );
     }
 

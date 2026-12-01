@@ -1,0 +1,239 @@
+import type { ReactElement } from "react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { TrashListResponse } from "@haihire/shared";
+import { I18nProvider } from "@/i18n";
+import { vi as viLocale } from "@/i18n/locales/vi";
+import TrashSettingsPage from "./page";
+
+const {
+  mockTrashData,
+  mockUseTrashItems,
+  mockRestoreMutateAsync,
+  mockToastSuccess,
+  mockToastError,
+} = vi.hoisted(() => ({
+  mockTrashData: {
+    current: null as TrashListResponse | null,
+  },
+  mockUseTrashItems: vi.fn(),
+  mockRestoreMutateAsync: vi.fn(),
+  mockToastSuccess: vi.fn(),
+  mockToastError: vi.fn(),
+}));
+
+vi.mock("@/hooks/use-trash-queries", () => ({
+  useTrashItems: (type: string, options?: unknown) =>
+    mockUseTrashItems(type, options),
+  useRestoreTrashItemMutation: () => ({
+    mutateAsync: mockRestoreMutateAsync,
+    isPending: false,
+  }),
+}));
+
+vi.mock("@/components/providers/localization-provider", () => ({
+  useLocalization: () => ({
+    localization: {
+      defaultLanguage: "en",
+      timezone: "UTC",
+      dateFormat: "YYYY-MM-DD",
+      timeFormat: "24H",
+      nameDisplayOrder: "FIRST_LAST",
+      defaultCurrency: "USD",
+    },
+  }),
+}));
+
+vi.mock("@/lib/toast", () => ({
+  toast: {
+    success: mockToastSuccess,
+    error: mockToastError,
+  },
+}));
+
+function renderWithProviders(ui: ReactElement) {
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false },
+      mutations: { retry: false },
+    },
+  });
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <I18nProvider initialLocale="vi" initialDictionary={viLocale}>
+        {ui}
+      </I18nProvider>
+    </QueryClientProvider>,
+  );
+}
+
+describe("TrashSettingsPage", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockTrashData.current = {
+      allowedTypes: ["job", "application"],
+      counts: {
+        job: 1,
+        candidate: 0,
+        application: 1,
+        interview: 0,
+        tracking_link: 0,
+      },
+      items: [
+        {
+          id: "job-1",
+          entityType: "job",
+          title: "Backend Engineer",
+          subtitle: "Engineering",
+          deletedAt: "2026-11-25T10:00:00.000Z",
+          expiresAt: "2026-12-25T10:00:00.000Z",
+          daysRemaining: 27,
+          deletedById: "user-1",
+          deletedByName: "Alice Nguyen",
+          blockedByParent: null,
+        },
+        {
+          id: "app-1",
+          entityType: "application",
+          title: "Minh Le — Backend Engineer",
+          subtitle: "APPLIED",
+          deletedAt: "2026-11-26T10:00:00.000Z",
+          expiresAt: "2026-12-26T10:00:00.000Z",
+          daysRemaining: 28,
+          deletedById: "user-1",
+          deletedByName: "Alice Nguyen",
+          blockedByParent: {
+            type: "job",
+            id: "job-1",
+            label: "Backend Engineer",
+          },
+        },
+      ],
+    };
+
+    mockUseTrashItems.mockImplementation(() => ({
+      data: mockTrashData.current,
+      isLoading: false,
+      isError: false,
+      isPlaceholderData: false,
+    }));
+  });
+
+  it("renders trash items, blocks restore when parent is deleted, and restores independent items", async () => {
+    mockRestoreMutateAsync.mockResolvedValue({
+      success: true,
+      entityType: "job",
+      id: "job-1",
+    });
+
+    renderWithProviders(<TrashSettingsPage />);
+
+    expect(screen.getByTestId("trash-page")).toBeInTheDocument();
+    expect(screen.getByText("Backend Engineer")).toBeInTheDocument();
+    expect(screen.getByText("Minh Le — Backend Engineer")).toBeInTheDocument();
+
+    const restoreButtons = screen.getAllByRole("button", {
+      name: "Khôi phục",
+    });
+    expect(restoreButtons[0]).toBeEnabled();
+    expect(restoreButtons[1]).toBeDisabled();
+
+    fireEvent.click(restoreButtons[0]);
+
+    await waitFor(() => {
+      expect(mockRestoreMutateAsync).toHaveBeenCalledWith({
+        entityType: "job",
+        id: "job-1",
+      });
+    });
+    expect(mockToastSuccess).toHaveBeenCalled();
+  });
+
+  it("switches filter buttons with aria-pressed and passes selected type to useTrashItems", () => {
+    renderWithProviders(<TrashSettingsPage />);
+
+    const jobFilter = screen.getByRole("button", { name: /Tin tuyển dụng/ });
+    expect(jobFilter).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(jobFilter);
+    expect(mockUseTrashItems).toHaveBeenLastCalledWith("job", {
+      page: 1,
+      limit: 20,
+    });
+    expect(jobFilter).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("renders pagination controls and resets page to 1 when changing filter", () => {
+    mockTrashData.current = {
+      ...mockTrashData.current!,
+      total: 45,
+      page: 1,
+      limit: 20,
+      totalPages: 3,
+    };
+
+    renderWithProviders(<TrashSettingsPage />);
+
+    const nextPageButton = screen.getByRole("button", {
+      name: viLocale.common.next,
+    });
+    fireEvent.click(nextPageButton);
+    expect(mockUseTrashItems).toHaveBeenLastCalledWith("all", {
+      page: 2,
+      limit: 20,
+    });
+
+    const jobFilter = screen.getByRole("button", { name: /Tin tuyển dụng/ });
+    fireEvent.click(jobFilter);
+    expect(mockUseTrashItems).toHaveBeenLastCalledWith("job", {
+      page: 1,
+      limit: 20,
+    });
+  });
+
+  it("hides stale rows behind a spinner while placeholder data is active", () => {
+    mockUseTrashItems.mockImplementation(() => ({
+      data: mockTrashData.current,
+      isLoading: false,
+      isError: false,
+      isPlaceholderData: true,
+    }));
+
+    renderWithProviders(<TrashSettingsPage />);
+
+    expect(screen.queryByTestId("trash-item-job-1")).not.toBeInTheDocument();
+    expect(screen.queryByText("Backend Engineer")).not.toBeInTheDocument();
+  });
+
+  it("renders no-access state when user has zero permitted delete types", () => {
+    mockTrashData.current = {
+      allowedTypes: [],
+      counts: {
+        job: 0,
+        candidate: 0,
+        application: 0,
+        interview: 0,
+        tracking_link: 0,
+      },
+      items: [],
+    };
+
+    renderWithProviders(<TrashSettingsPage />);
+    expect(
+      screen.getByText("Không có quyền truy cập Thùng rác"),
+    ).toBeInTheDocument();
+  });
+
+  it("renders LoadingSpinner directly on initial load without extra wrapper padding", () => {
+    mockUseTrashItems.mockImplementation(() => ({
+      data: undefined,
+      isLoading: true,
+      isError: false,
+      isPlaceholderData: false,
+    }));
+
+    const { container } = renderWithProviders(<TrashSettingsPage />);
+    expect(container.querySelector(".animate-spin")).toBeInTheDocument();
+  });
+});

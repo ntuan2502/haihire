@@ -39,7 +39,7 @@ test.describe("Tier 3: Pairwise Combinations (E2E Web)", () => {
     playwright,
     baseURL,
   }) => {
-    const resolvedBase = baseURL || "http://localhost:13000";
+    const resolvedBase = baseURL || "http://localhost:8080";
     const apiCtx = await playwright.request.newContext({
       baseURL: resolvedBase,
     });
@@ -253,17 +253,33 @@ test.describe("Tier 3: Pairwise Combinations (E2E Web)", () => {
     await newPage.close();
   });
 
-  test("T3-E2E-07 [F03 x F16]: Masked candidate drawer view does not render email for member role", async ({
+  test("T3-E2E-07 [F03 x F16]: Masked candidate detail view does not render email for member role", async ({
     memberPage,
   }) => {
     const seededJobId = "00000000-0000-4000-8000-000000000101";
     await memberPage.goto(`/jobs/${seededJobId}/pipeline`);
-    await expect(
-      memberPage.locator("main, [data-testid^='stage-pill-']").first(),
-    ).toBeVisible({ timeout: 10000 });
+    const candidateCard = memberPage
+      .locator("[data-testid^='candidate-card-']")
+      .first();
+    await expect(candidateCard).toBeVisible({ timeout: 10000 });
+    await candidateCard.click();
 
-    const content = await memberPage.content();
-    expect(content).not.toContain("test.applicant@example.com");
+    const maskedText = memberPage.getByText("[Masked]").first();
+    await expect(maskedText).toBeVisible({
+      timeout: 8000,
+    });
+
+    const drawerText =
+      (await memberPage
+        .locator('[role="dialog"], aside, main')
+        .first()
+        .textContent()) ?? "";
+    const mainText = (await memberPage.locator("main").textContent()) ?? "";
+    const combinedVisibleText = `${mainText}\n${drawerText}`;
+    expect(combinedVisibleText).toContain("[Masked]");
+    expect(combinedVisibleText).not.toContain("test-applicant@tun.io.vn");
+    expect(combinedVisibleText).not.toContain("kanban-candidate@tun.io.vn");
+    expect(combinedVisibleText).not.toContain("candidate@");
   });
 
   test("T3-E2E-08 [F05 x F09]: Switching organizations in UI updates workspace context", async ({

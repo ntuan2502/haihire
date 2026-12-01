@@ -194,11 +194,9 @@ export const getDocumentUrl = (
   return `${apiUrl}${url.startsWith("/") ? "" : "/"}${url}`;
 };
 
-export const resolveOrganizationLogoUrl = (
-  logoUrl?: string | null,
-): string | null => {
-  if (!logoUrl) return null;
-  const trimmed = logoUrl.trim();
+function resolveAssetUrl(assetUrl?: string | null): string | null {
+  if (!assetUrl) return null;
+  const trimmed = assetUrl.trim();
   if (!trimmed) return null;
   if (
     trimmed.startsWith("http://") ||
@@ -211,7 +209,10 @@ export const resolveOrganizationLogoUrl = (
   }
   const apiUrl = getBrowserApiBaseUrl().replace(/\/+$/, "");
   return `${apiUrl}${trimmed.startsWith("/") ? "" : "/"}${trimmed}`;
-};
+}
+
+export const resolveOrganizationLogoUrl = resolveAssetUrl;
+export const resolveUserAvatarUrl = resolveAssetUrl;
 
 export const api = axios.create({
   baseURL: getApiBaseUrl(),
@@ -254,7 +255,6 @@ function hasClientSessionState(): boolean {
   }
   return Boolean(
     document.cookie.includes("haihire_has_org=") ||
-    document.cookie.includes("haihire_token=") ||
     document.cookie.includes("haihire_refresh_token=") ||
     localStorage.getItem("haihire_recruiter_user"),
   );
@@ -267,7 +267,7 @@ async function clearServerAndClientSession(): Promise<void> {
       await axios.post(
         `${getApiBaseUrl()}/auth/logout`,
         {},
-        { withCredentials: true },
+        { withCredentials: true, timeout: 3000 },
       );
     } catch {
       // Best-effort cleanup of HttpOnly session cookies
@@ -286,14 +286,15 @@ let isRefreshing = false;
 let failedQueue: QueueItem[] = [];
 
 const processQueue = (error: unknown, token: string | null = null) => {
-  failedQueue.forEach((prom) => {
+  const queue = failedQueue;
+  failedQueue = [];
+  queue.forEach((prom) => {
     if (error) {
       prom.reject(error);
     } else {
       prom.resolve(token ?? "");
     }
   });
-  failedQueue = [];
 };
 
 function isTransientRefreshError(err: unknown): boolean {
@@ -326,6 +327,8 @@ export async function refreshAuthSession(): Promise<string> {
   }
 
   isRefreshing = true;
+  let queueError: unknown = null;
+  let queueToken: string | null = null;
 
   try {
     const refreshRes = await axios.post<{
@@ -341,22 +344,33 @@ export async function refreshAuthSession(): Promise<string> {
     }
 
     const nextToken = refreshRes.data?.accessToken ?? "";
+    queueToken = nextToken;
+    isRefreshing = false;
     processQueue(null, nextToken);
     window.dispatchEvent(new CustomEvent("haihire:auth-refreshed"));
     return nextToken;
   } catch (refreshErr) {
-    processQueue(refreshErr, null);
+    queueError = refreshErr;
+    if (failedQueue.length > 0) {
+      processQueue(queueError, queueToken);
+    }
     if (!isTransientRefreshError(refreshErr)) {
-      if (hasClientSessionState()) {
-        await clearServerAndClientSession();
-      } else {
-        clearClientAuthCookies();
+      try {
+        if (hasClientSessionState()) {
+          await clearServerAndClientSession();
+        } else {
+          clearClientAuthCookies();
+        }
+      } finally {
+        window.dispatchEvent(new CustomEvent("haihire:auth-expired"));
       }
-      window.dispatchEvent(new CustomEvent("haihire:auth-expired"));
     }
     throw refreshErr;
   } finally {
     isRefreshing = false;
+    if (failedQueue.length > 0) {
+      processQueue(queueError, queueToken);
+    }
   }
 }
 
@@ -480,6 +494,9 @@ export async function downloadAuthenticatedFile(
   downloadPath: string,
   fileName: string,
 ): Promise<void> {
+  if (!downloadPath || !downloadPath.trim()) {
+    throw { code: "DOCUMENT_NOT_FOUND", message: "Document path is required" };
+  }
   try {
     const response = await api.get(downloadPath, { responseType: "blob" });
     const blob = new Blob([response.data]);

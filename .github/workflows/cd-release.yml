@@ -16,10 +16,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
-  packages: write
-  security-events: write
-  actions: read
+  contents: read
 
 env:
   REGISTRY: ghcr.io
@@ -28,12 +25,85 @@ env:
 
 jobs:
   # ============================================================================
+  # 0. PRE-RELEASE FULL CI ARCHITECTURE & TEST GATE
+  # ============================================================================
+  verify:
+    name: Pre-Release Verification Gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+    services:
+      postgres:
+        image: postgres:17.6-alpine
+        env:
+          POSTGRES_USER: haihire_test
+          POSTGRES_PASSWORD: haihire_test_password
+          POSTGRES_DB: haihire_test_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U haihire_test -d haihire_test_db"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: valkey/valkey:8.0.2-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup Workspace
+        uses: ./.github/actions/setup-workspace
+
+      - name: Start MinIO Object Storage & Wait for Readiness
+        run: |
+          docker rm -f minio >/dev/null 2>&1 || true
+          docker run -d --name minio \
+            --user 0:0 \
+            -p 9000:9000 -p 9001:9001 \
+            -e MINIO_ROOT_USER=minioadmin \
+            -e MINIO_ROOT_PASSWORD=minioadmin \
+            alpine/minio@sha256:cf23643a6cf9ce159c57643ceb88279e431262282428c9e0bf3a7ef1a97e84b4 \
+            server /data --console-address ":9001"
+          timeout 60s bash -c 'until curl -sf http://localhost:9000/minio/health/live > /dev/null; do sleep 2; done'
+
+      - name: Setup CI Single Root Environment
+        run: |
+          cp .env.example .env
+          sed -i 's/POSTGRES_USER=haihire_user/POSTGRES_USER=haihire_test/g' .env
+          sed -i 's/POSTGRES_PASSWORD=haihire_password/POSTGRES_PASSWORD=haihire_test_password/g' .env
+          sed -i 's/POSTGRES_DB=haihire_db/POSTGRES_DB=haihire_test_db/g' .env
+          sed -i 's/postgresql:\/\/haihire_user:haihire_password@localhost:5432\/haihire_db/postgresql:\/\/haihire_test:haihire_test_password@localhost:5432\/haihire_test_db/g' .env
+          sed -i 's/NODE_ENV=development/NODE_ENV=test/g' .env
+          pnpm db:generate
+          pnpm db:migrate
+
+      - name: Run Full CI Quality & Build Pipeline
+        run: pnpm check:all
+
+  # ============================================================================
   # 1. BUILD & PUSH IMMUTABLE CANDIDATE IMAGES (SHA TAG ONLY)
   # ============================================================================
   publish-images:
     name: Build & Push Candidate Images
+    needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
     outputs:
       tag-name: ${{ steps.vars.outputs.TAG_NAME }}
       sha-tag: ${{ steps.vars.outputs.SHA_TAG }}
@@ -47,10 +117,15 @@ jobs:
         id: vars
         run: |
           if [ -n "${{ inputs.version }}" ]; then
-            echo "TAG_NAME=${{ inputs.version }}" >> $GITHUB_OUTPUT
+            TAG_NAME="${{ inputs.version }}"
           else
-            echo "TAG_NAME=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
+            TAG_NAME="${GITHUB_REF#refs/tags/}"
           fi
+          if ! [[ "${TAG_NAME}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.]+)?$ ]]; then
+            echo "Invalid release tag format: '${TAG_NAME}'. Expected vX.Y.Z or vX.Y.Z-prerelease"
+            exit 1
+          fi
+          echo "TAG_NAME=${TAG_NAME}" >> $GITHUB_OUTPUT
           SHORT_SHA=$(git rev-parse --short "${GITHUB_SHA}")
           echo "SHA_TAG=sha-${SHORT_SHA}" >> $GITHUB_OUTPUT
 
@@ -58,7 +133,7 @@ jobs:
         uses: docker/setup-buildx-action@v4
 
       - name: Log in to GitHub Container Registry
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
@@ -73,15 +148,15 @@ jobs:
             type=raw,value=${{ steps.vars.outputs.SHA_TAG }}
 
       - name: Build and push API Candidate Image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: apps/api/Dockerfile
           push: true
           tags: ${{ steps.meta-api.outputs.tags }}
           labels: ${{ steps.meta-api.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
 
       - name: Extract Docker metadata for Web
         id: meta-web
@@ -92,15 +167,15 @@ jobs:
             type=raw,value=${{ steps.vars.outputs.SHA_TAG }}
 
       - name: Build and push Web Candidate Image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: apps/web/Dockerfile
           push: true
           tags: ${{ steps.meta-web.outputs.tags }}
           labels: ${{ steps.meta-web.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web
 
   # ============================================================================
   # 2. CONTAINER IMAGE VULNERABILITY SCAN (TRIVY GATE BEFORE PROMOTING RELEASE/LATEST)
@@ -110,12 +185,17 @@ jobs:
     needs: publish-images
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: read
+      security-events: write
+      actions: read
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
 
       - name: Log in to GitHub Container Registry
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
@@ -188,7 +268,7 @@ jobs:
           category: "trivy-web"
 
       - name: Archive SARIF Vulnerability Reports
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: trivy-container-sarif-reports
@@ -205,6 +285,9 @@ jobs:
     needs: [publish-images, trivy-scan]
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: write
+      packages: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -215,7 +298,7 @@ jobs:
         uses: docker/setup-buildx-action@v4
 
       - name: Log in to GitHub Container Registry
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
@@ -258,6 +341,7 @@ jobs:
             IMAGE_TAG=${{ needs.publish-images.outputs.tag-name }} docker compose --env-file .env.production -f docker-compose.prod.yml up -d --remove-orphans
 
             # 3. Verify health
-            curl -i http://localhost:3001/health
+            curl -fsS http://127.0.0.1:8080/gateway-health
+            curl -fsS http://127.0.0.1:8080/api/health
             ```
             *Refer to `docs/runbooks/ci-cd.md` for operational deployment and rollback SOPs.*

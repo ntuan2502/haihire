@@ -9,6 +9,10 @@ import {
   SheetTitle,
   SheetDescription,
 } from "@/components/ui/sheet";
+import {
+  OverlayCloseButton,
+  createOverlayDismissGuard,
+} from "@/components/shared/overlay-primitives";
 import { useOptionalI18n } from "@/i18n/optional";
 
 export type DetailDrawerSize = "sm" | "md" | "lg" | "xl" | "2xl";
@@ -55,8 +59,6 @@ export interface SlideOverProps {
   panelClassName?: string;
 }
 
-export type DetailDrawerProps = SlideOverProps;
-
 export function SlideOver({
   isOpen,
   onClose,
@@ -85,8 +87,8 @@ export function SlideOver({
     >
       <SheetContent
         side="right"
-        disableClose={disableClose}
-        showCloseButton={Boolean(title)}
+        showCloseButton={false}
+        {...createOverlayDismissGuard({ disableClose })}
         {...(description ? {} : { "aria-describedby": undefined })}
         className={cn(
           "w-full p-0 gap-0 bg-card text-card-foreground border-l border-border shadow-2xl flex flex-col h-full overflow-hidden",
@@ -96,7 +98,7 @@ export function SlideOver({
         )}
       >
         {title ? (
-          <SheetHeader className="px-6 py-4 pr-12 border-b border-border shrink-0 text-left">
+          <SheetHeader className="px-4 sm:px-6 py-4 pr-12 border-b border-border shrink-0 text-left">
             <SheetTitle className="text-sm font-semibold text-foreground">
               {title}
             </SheetTitle>
@@ -114,9 +116,10 @@ export function SlideOver({
         <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
           {children}
         </div>
+        {Boolean(title) && (
+          <OverlayCloseButton primitive="sheet" disabled={disableClose} />
+        )}
       </SheetContent>
     </Sheet>
   );
 }
-
-export { SlideOver as DetailDrawer };

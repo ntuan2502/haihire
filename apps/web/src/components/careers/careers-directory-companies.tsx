@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Building2, MapPin, ArrowRight } from "lucide-react";
 import { OrganizationLogo } from "@/components/shared/organization-logo";
-import { slugify } from "@/lib/utils";
+import { buildCareerJobPath, formatLocalizedSalary } from "@/lib/jobs";
 import type { Job } from "@/types";
 import { useI18n } from "@/i18n";
 
@@ -55,21 +55,21 @@ export function CareersDirectoryCompanies({
             <div className="space-y-4">
               {/* Company Header */}
               <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-3.5">
+                <div className="flex items-center gap-3.5 min-w-0 flex-1">
                   <OrganizationLogo
                     name={company.name}
                     logoUrl={company.logoUrl}
                     size="xl"
                     decorative
                   />
-                  <div>
+                  <div className="min-w-0">
                     <Link
                       href={`/careers/${company.slug}`}
-                      className="text-base font-medium text-foreground group-hover:text-primary transition-colors block"
+                      className="text-base font-medium text-foreground group-hover:text-primary transition-colors block break-words"
                     >
                       {company.name}
                     </Link>
-                    <span className="text-xs text-muted-foreground font-mono">
+                    <span className="text-xs text-muted-foreground font-mono block truncate">
                       /careers/{company.slug}
                     </span>
                   </div>
@@ -117,33 +117,36 @@ export function CareersDirectoryCompanies({
                 <span className="text-xs font-medium text-muted-foreground block">
                   {t("careers.featuredRoles")}
                 </span>
-                {company.jobs.slice(0, 2).map((job) => (
-                  <Link
-                    key={job.id}
-                    href={`/careers/${company.slug}/${slugify(job.title)}`}
-                    className="block p-2.5 rounded-lg bg-muted/50 hover:bg-accent/60 border border-border transition-colors"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-medium text-foreground truncate">
-                        {job.title}
-                      </span>
-                      <span className="text-xs text-muted-foreground font-medium shrink-0">
-                        {t("careers.applyArrow")}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
-                      <span>{job.department}</span>
-                      {job.salaryRange && (
-                        <>
-                          <span>•</span>
-                          <span className="text-emerald-600 dark:text-emerald-400 font-medium font-mono tabular-nums">
-                            {job.salaryRange}
-                          </span>
-                        </>
-                      )}
-                    </div>
-                  </Link>
-                ))}
+                {company.jobs.slice(0, 2).map((job) => {
+                  const displaySalary = formatLocalizedSalary(job, t);
+                  return (
+                    <Link
+                      key={job.id}
+                      href={buildCareerJobPath(company.slug, job)}
+                      className="block p-2.5 rounded-lg bg-muted/50 hover:bg-accent/60 border border-border transition-colors"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-medium text-foreground truncate">
+                          {job.title}
+                        </span>
+                        <span className="text-xs text-muted-foreground font-medium shrink-0">
+                          {t("careers.applyArrow")}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1 text-xs text-muted-foreground">
+                        <span>{job.department}</span>
+                        {displaySalary && (
+                          <>
+                            <span>•</span>
+                            <span className="text-emerald-600 dark:text-emerald-400 font-medium font-mono tabular-nums break-words">
+                              {displaySalary}
+                            </span>
+                          </>
+                        )}
+                      </div>
+                    </Link>
+                  );
+                })}
               </div>
             </div>
 

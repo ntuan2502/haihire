@@ -4,11 +4,23 @@ import {
   createMockPrismaService,
 } from "../test/helpers/prisma-composer-mock";
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { ApplicationsService } from "./applications.service";
+import {
+  ApplicationsService,
+  ApplicationsQueryService,
+  ApplicationsSagaService,
+  ApplicationsStageService,
+} from "./applications.service";
 import { NotFoundException } from "@nestjs/common";
 import { ApplicationStage } from "./dto/update-stage.dto";
-import { AppConflictException } from "../common/app-exception";
-import { APP_ERROR_CODES } from "@haihire/shared";
+import {
+  AppConflictException,
+  AppForbiddenException,
+} from "../common/app-exception";
+import {
+  APP_ERROR_CODES,
+  AUDIT_ACTIONS,
+  AUDIT_RESOURCES,
+} from "@haihire/shared";
 
 describe("ApplicationsService - Multi-Tenant Candidate & Application Management", () => {
   let service: ApplicationsService;
@@ -237,6 +249,14 @@ describe("ApplicationsService - Multi-Tenant Candidate & Application Management"
       { id: "org-1", name: "Org 1", slug: "org-1" },
       { id: "org-2", name: "Org 2", slug: "org-2" },
     ]);
+    const memberTable = createMockTable([
+      {
+        id: "member-rec-1",
+        organizationId: "org-1",
+        userId: "rec-1",
+        role: "RECRUITER",
+      },
+    ]);
 
     mockPrismaService = createMockPrismaService({
       job: jobTable,
@@ -246,6 +266,7 @@ describe("ApplicationsService - Multi-Tenant Candidate & Application Management"
       interview: interviewTable,
       trackingLink: trackingLinkTable,
       organization: orgTable,
+      organizationMember: memberTable,
     });
     mockActivitiesService = {
       createActivity: vi.fn().mockResolvedValue({}),
@@ -273,7 +294,7 @@ describe("ApplicationsService - Multi-Tenant Candidate & Application Management"
 
   describe("Multi-Tenant Isolation", () => {
     it("should return ONLY applications belonging to org-1", async () => {
-      const results = await service.findAll("org-1");
+      const results = await service.listPaginated("org-1");
 
       expect(results.total).toBe(2);
       expect(results.data.length).toBe(2);
@@ -292,7 +313,7 @@ describe("ApplicationsService - Multi-Tenant Candidate & Application Management"
     });
 
     it("should return ONLY applications belonging to org-2", async () => {
-      const results = await service.findAll("org-2");
+      const results = await service.listPaginated("org-2");
 
       expect(results.total).toBe(1);
       expect(results.data.length).toBe(1);
@@ -302,42 +323,46 @@ describe("ApplicationsService - Multi-Tenant Candidate & Application Management"
     });
 
     it("should return empty array if organizationId is not provided", async () => {
-      const results = await service.findAll(undefined);
+      const results = await service.listPaginated(undefined);
       expect(results.data).toEqual([]);
       expect(results.total).toBe(0);
     });
 
     it("should return empty array if organization has no jobs", async () => {
-      const results = await service.findAll("non-existent-org");
+      const results = await service.listPaginated("non-existent-org");
       expect(results.data).toEqual([]);
       expect(results.total).toBe(0);
     });
 
     it("should filter applications by stage using SQL-level filtering (M-01)", async () => {
-      const results = await service.findAll("org-1", { stage: "APPLIED" });
+      const results = await service.listPaginated("org-1", {
+        stage: "APPLIED",
+      });
       expect(results.total).toBe(1);
       expect(results.data[0].candidateName).toBe("Alice Nguyen");
     });
 
     it("should filter applications by jobId (M-01)", async () => {
-      const results = await service.findAll("org-1", { jobId: "job-org1-b" });
+      const results = await service.listPaginated("org-1", {
+        jobId: "job-org1-b",
+      });
       expect(results.total).toBe(1);
       expect(results.data[0].candidateName).toBe("Bob Tran");
     });
 
     it("should filter applications by search across candidate name (M-01)", async () => {
-      const results = await service.findAll("org-1", { search: "Alice" });
+      const results = await service.listPaginated("org-1", { search: "Alice" });
       expect(results.total).toBe(1);
       expect(results.data[0].candidateName).toBe("Alice Nguyen");
     });
 
     it("should paginate applications with page and limit pushed to database (M-01)", async () => {
-      const page1 = await service.findAll("org-1", { page: 1, limit: 1 });
+      const page1 = await service.listPaginated("org-1", { page: 1, limit: 1 });
       expect(page1.total).toBe(2);
       expect(page1.totalPages).toBe(2);
       expect(page1.data.length).toBe(1);
 
-      const page2 = await service.findAll("org-1", { page: 2, limit: 1 });
+      const page2 = await service.listPaginated("org-1", { page: 2, limit: 1 });
       expect(page2.total).toBe(2);
       expect(page2.totalPages).toBe(2);
       expect(page2.data.length).toBe(1);
@@ -345,8 +370,89 @@ describe("ApplicationsService - Multi-Tenant Candidate & Application Management"
     });
 
     it("should cap requested limit at 100 to prevent OOM spikes (F14)", async () => {
-      const result = await service.findAll("org-1", { page: 1, limit: 1000 });
+      const result = await service.listPaginated("org-1", {
+        page: 1,
+        limit: 1000,
+      });
       expect(result.limit).toBe(100);
+    });
+
+    it("filters by SQL matchScore bucket and excludes null scores from BELOW_60", async () => {
+      mockApps[0].matchScore = 88;
+      mockApps[1].matchScore = 65;
+      mockApps.push({
+        id: "app-low",
+        organizationId: "org-1",
+        candidateId: "cand-1",
+        jobId: "job-org1-b",
+        stage: "SCREENING",
+        matchScore: 42,
+        createdAt: new Date("2026-03-01T10:00:00.000Z"),
+        updatedAt: new Date("2026-03-01T10:00:00.000Z"),
+      });
+      mockApps.push({
+        id: "app-unscored",
+        organizationId: "org-1",
+        candidateId: "cand-2",
+        jobId: "job-org1-a",
+        stage: "APPLIED",
+        matchScore: null,
+        createdAt: new Date("2026-03-02T10:00:00.000Z"),
+        updatedAt: new Date("2026-03-02T10:00:00.000Z"),
+      });
+
+      const high = await service.listPaginated("org-1", { score: "80" });
+      expect(high.data.map((a) => a.id)).toEqual(["app-1"]);
+
+      const mid = await service.listPaginated("org-1", { score: "60" });
+      expect(mid.data.map((a) => a.id)).toEqual(["app-2"]);
+
+      const low = await service.listPaginated("org-1", { score: "BELOW_60" });
+      expect(low.data.map((a) => a.id)).toEqual(["app-low"]);
+    });
+
+    it("sorts SQL-side by job, status, score, email, candidate, and ignores candidate PII sort when !fullCandidateAccess", async () => {
+      mockCandidates[0].firstName = "Alice";
+      mockCandidates[0].lastName = "Nguyen";
+      mockCandidates[1].firstName = "Bob";
+      mockCandidates[1].lastName = "Tran";
+      mockApps[0].matchScore = 50;
+      mockApps[0].createdAt = new Date("2026-03-01T10:00:00.000Z");
+      mockApps[1].matchScore = 90;
+      mockApps[1].createdAt = new Date("2026-03-05T10:00:00.000Z");
+
+      const byJobAsc = await service.listPaginated("org-1", {
+        sortBy: "job",
+        sortOrder: "asc",
+      });
+      expect(byJobAsc.data.map((a) => a.id)).toEqual(["app-2", "app-1"]);
+
+      const byScoreDesc = await service.listPaginated("org-1", {
+        sortBy: "score",
+        sortOrder: "desc",
+      });
+      expect(byScoreDesc.data.map((a) => a.id)).toEqual(["app-2", "app-1"]);
+
+      const byEmailDesc = await service.listPaginated("org-1", {
+        sortBy: "email",
+        sortOrder: "desc",
+      });
+      expect(byEmailDesc.data.map((a) => a.id)).toEqual(["app-2", "app-1"]);
+
+      const byCandidateAsc = await service.listPaginated("org-1", {
+        sortBy: "candidate",
+        sortOrder: "asc",
+      });
+      expect(byCandidateAsc.data.map((a) => a.id)).toEqual(["app-1", "app-2"]);
+
+      // Non-privileged member without candidate:view falls back to createdAt desc instead of sorting by email asc
+      const maskedEmailSort = await service.listPaginated(
+        "org-1",
+        { sortBy: "email", sortOrder: "asc" },
+        "org-1",
+        false,
+      );
+      expect(maskedEmailSort.data.map((a) => a.id)).toEqual(["app-2", "app-1"]);
     });
   });
 
@@ -559,6 +665,104 @@ describe("ApplicationsService - Multi-Tenant Candidate & Application Management"
       expect(created).not.toHaveProperty("candidateName");
       expect(created.jobId).toBe("job-org1-a");
     });
+
+    it("rejects duplicate (email, jobId) before uploading file to MinIO", async () => {
+      const mockFile = {
+        originalname: "alice-dup.pdf",
+        mimetype: "application/pdf",
+        size: 1024,
+        buffer: Buffer.from("%PDF-1.4\ndup pdf\n%%EOF"),
+      } as Express.Multer.File;
+
+      await expect(
+        service.create(
+          {
+            jobId: "job-org1-a",
+            firstName: "Alice",
+            lastName: "Nguyen",
+            candidateEmail: "  ALICE@GMAIL.COM  ",
+          },
+          mockFile,
+        ),
+      ).rejects.toThrow(AppConflictException);
+
+      expect(mockMinioService.uploadFile).not.toHaveBeenCalled();
+    });
+
+    it("retries transaction on concurrent Candidate email P2002 without deleting MinIO upload", async () => {
+      const mockFile = {
+        originalname: "race-cv.pdf",
+        mimetype: "application/pdf",
+        size: 1024,
+        buffer: Buffer.from("%PDF-1.4\nrace pdf\n%%EOF"),
+      } as Express.Multer.File;
+
+      const candidateDelegate = (
+        mockPrismaService as unknown as {
+          candidate: {
+            create: ReturnType<
+              typeof vi.fn<(...args: unknown[]) => Promise<unknown>>
+            >;
+            findFirst: ReturnType<
+              typeof vi.fn<(...args: unknown[]) => Promise<unknown>>
+            >;
+          };
+        }
+      ).candidate;
+
+      const p2002Error = Object.assign(
+        new Error("Unique constraint failed on uq_candidate_org_email_active"),
+        {
+          code: "P2002",
+          meta: { target: ["uq_candidate_org_email_active"] },
+        },
+      );
+
+      // Call 1 (precheck): null; Call 2 (attempt 1 in-tx): null;
+      // Attempt 1 create fails with P2002 after transaction snapshot rollback,
+      // then Call 3 (attempt 2 in-tx) observes the concurrently committed candidate.
+      const origFindFirst = candidateDelegate.findFirst.getMockImplementation();
+      candidateDelegate.findFirst
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(null)
+        .mockImplementationOnce(async (args: unknown) => {
+          mockCandidates.push({
+            id: "cand-race-winner",
+            organizationId: "org-1",
+            name: "Race Candidate",
+            firstName: "Race",
+            lastName: "Candidate",
+            email: "race.candidate@example.com",
+            phone: "0900000111",
+            deletedAt: null,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+          });
+          return typeof origFindFirst === "function"
+            ? origFindFirst(args)
+            : null;
+        });
+
+      candidateDelegate.create.mockRejectedValueOnce(p2002Error);
+
+      const created = await service.create(
+        {
+          jobId: "job-org1-b",
+          firstName: "Race",
+          lastName: "Candidate",
+          candidateEmail: "race.candidate@example.com",
+        },
+        mockFile,
+      );
+
+      expect(created).toBeDefined();
+      expect(mockApps.find((a) => a.id === created.id)?.candidateId).toBe(
+        "cand-race-winner",
+      );
+      expect(created.jobId).toBe("job-org1-b");
+      expect(mockMinioService.uploadFile).toHaveBeenCalledTimes(1);
+      expect(mockMinioService.deleteFile).not.toHaveBeenCalled();
+    });
   });
 
   describe("Document Management & Downloads", () => {
@@ -700,6 +904,40 @@ describe("ApplicationsService - Multi-Tenant Candidate & Application Management"
       });
       expect(result).toBeDefined();
       expect(result.id).toBe("app-2");
+    });
+
+    it("preserves MinIO object when another application still references the same URL and deletes when 0 references remain", async () => {
+      const sharedUrl = "https://s3.local/resumes/bob.pdf";
+      mockApps.push({
+        id: "app-bob-2",
+        organizationId: "org-1",
+        candidateId: "cand-2",
+        jobId: "job-org1-a",
+        stage: "APPLIED",
+        resumeUrl: sharedUrl,
+        resumeFileName: "bob.pdf",
+        resumeFileSize: 2048,
+        resumeMimeType: "application/pdf",
+        orderIndex: 2,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+
+      await service.deleteDocument(
+        "app-2",
+        { documentId: "doc-app-2", url: sharedUrl },
+        "org-1",
+      );
+      expect(mockMinioService.deleteFile).not.toHaveBeenCalled();
+
+      // Now delete the remaining reference on app-bob-2 -> 0 refs left
+      await service.deleteDocument(
+        "app-bob-2",
+        { documentId: "doc-app-bob-2", url: sharedUrl },
+        "org-1",
+      );
+      expect(mockMinioService.deleteFile).toHaveBeenCalledTimes(1);
+      expect(mockMinioService.deleteFile).toHaveBeenCalledWith("bob.pdf");
     });
   });
 
@@ -865,11 +1103,11 @@ describe("ApplicationsService - Multi-Tenant Candidate & Application Management"
       );
     });
 
-    it("excludes soft-deleted jobs and candidates from findAll, findByJob, findOne, and getStats", async () => {
+    it("excludes soft-deleted jobs and candidates from listPaginated, findByJob, findOne, and getStats", async () => {
       mockJobs[1].deletedAt = new Date();
       mockCandidates[0].deletedAt = new Date();
 
-      const all = await service.findAll("org-1");
+      const all = await service.listPaginated("org-1");
       expect(all.data).toHaveLength(0);
 
       await expect(service.findByJob("job-org1-b", "org-1")).rejects.toThrow();
@@ -931,6 +1169,7 @@ describe("ApplicationsService - Multi-Tenant Candidate & Application Management"
       mockApps.push(
         {
           id: "app-4",
+          organizationId: "org-1",
           candidateId: "cand-1",
           jobId: "job-org1-a",
           stage: "SCREENING",
@@ -940,6 +1179,7 @@ describe("ApplicationsService - Multi-Tenant Candidate & Application Management"
         },
         {
           id: "app-5",
+          organizationId: "org-1",
           candidateId: "cand-2",
           jobId: "job-org1-a",
           stage: "APPLIED",
@@ -1006,7 +1246,7 @@ describe("ApplicationsService - Multi-Tenant Candidate & Application Management"
   });
 
   describe("Candidate PII Masking without candidate:view", () => {
-    it("masks candidate PII, resume metadata, and interviews in findByJob, findAll, and findOne when fullCandidateAccess is false", async () => {
+    it("masks candidate PII, resume metadata, and interviews in findByJob, listPaginated, and findOne when fullCandidateAccess is false", async () => {
       const byJob = await service.findByJob(
         "job-org1-a",
         "org-1",
@@ -1024,7 +1264,12 @@ describe("ApplicationsService - Multi-Tenant Candidate & Application Management"
       expect(byJob[0].candidate?.phone).toBeNull();
       expect(byJob[0].candidate?.name).toBe("[Masked]");
 
-      const all = await service.findAll("org-1", undefined, "org-1", false);
+      const all = await service.listPaginated(
+        "org-1",
+        undefined,
+        "org-1",
+        false,
+      );
       expect(all.data.length).toBeGreaterThan(0);
       for (const row of all.data) {
         expect(row.candidateName).toBe("[Masked]");
@@ -1038,7 +1283,7 @@ describe("ApplicationsService - Multi-Tenant Candidate & Application Management"
       }
 
       // Oracle search against candidate PII must not return hits when !fullCandidateAccess
-      const emailSearch = await service.findAll(
+      const emailSearch = await service.listPaginated(
         "org-1",
         { search: "alice@gmail.com" },
         "org-1",
@@ -1046,7 +1291,7 @@ describe("ApplicationsService - Multi-Tenant Candidate & Application Management"
       );
       expect(emailSearch.total).toBe(0);
 
-      const jobSearch = await service.findAll(
+      const jobSearch = await service.listPaginated(
         "org-1",
         { search: "Frontend" },
         "org-1",
@@ -1073,6 +1318,309 @@ describe("ApplicationsService - Multi-Tenant Candidate & Application Management"
       expect(single.candidateEmail).toBe("alice@gmail.com");
       expect(single.candidatePhone).toBe("0901234567");
       expect(single.resumeUrl).toBe("https://s3.local/resumes/alice.pdf");
+    });
+
+    it("records event-envelope audit logs on application create, stage transition, and delete", async () => {
+      const mockAuditLog = { logOrg: vi.fn().mockResolvedValue({}) };
+      const querySvc = new ApplicationsQueryService(
+        mockPrismaService as never,
+        mockActivitiesService as never,
+        undefined,
+        mockAuditLog as never,
+      );
+      const sagaSvc = new ApplicationsSagaService(
+        mockPrismaService as never,
+        mockMinioService as never,
+        mockActivitiesService as never,
+        mockEmailService as never,
+        undefined,
+        querySvc,
+        undefined,
+        undefined,
+        undefined,
+        mockAuditLog as never,
+      );
+      const stageSvc = new ApplicationsStageService(
+        mockPrismaService as never,
+        mockActivitiesService as never,
+        mockEmailService as never,
+        querySvc,
+        undefined,
+        undefined,
+        mockAuditLog as never,
+      );
+
+      const created = await sagaSvc.create(
+        {
+          jobId: "job-org1-b",
+          candidateId: "cand-1",
+        },
+        undefined,
+        { id: "rec-1", role: "RECRUITER", organizationId: "org-1" },
+      );
+
+      expect(mockAuditLog.logOrg).toHaveBeenCalledWith(
+        "org-1",
+        "rec-1",
+        AUDIT_ACTIONS.APPLICATION_CREATED,
+        AUDIT_RESOURCES.APPLICATION,
+        expect.objectContaining({
+          jobId: "job-org1-b",
+          candidateId: "cand-1",
+          stage: "APPLIED",
+        }),
+        undefined,
+        expect.objectContaining({
+          targetId: created.id,
+          targetLabel: expect.stringContaining("Backend Developer"),
+        }),
+      );
+
+      mockAuditLog.logOrg.mockClear();
+      await stageSvc.updateStage(
+        created.id,
+        { stage: ApplicationStage.SCREENING },
+        "org-1",
+        { id: "rec-1", name: "Recruiter", role: "RECRUITER" },
+      );
+      expect(mockAuditLog.logOrg).toHaveBeenCalledWith(
+        "org-1",
+        "rec-1",
+        AUDIT_ACTIONS.APPLICATION_STAGE_CHANGED,
+        AUDIT_RESOURCES.APPLICATION,
+        expect.objectContaining({
+          oldStage: "APPLIED",
+          newStage: "SCREENING",
+        }),
+        undefined,
+        expect.objectContaining({
+          targetId: created.id,
+          changes: [{ field: "stage", before: "APPLIED", after: "SCREENING" }],
+        }),
+      );
+
+      mockAuditLog.logOrg.mockClear();
+      await querySvc.remove(created.id, "org-1", "rec-2");
+      expect(mockAuditLog.logOrg).toHaveBeenCalledWith(
+        "org-1",
+        "rec-2",
+        AUDIT_ACTIONS.APPLICATION_DELETED,
+        AUDIT_RESOURCES.APPLICATION,
+        expect.objectContaining({
+          jobId: "job-org1-b",
+          candidateId: "cand-1",
+        }),
+        undefined,
+        expect.objectContaining({
+          targetId: created.id,
+        }),
+      );
+    });
+
+    it("rejects application creation when the target job's organization is soft-deleted", async () => {
+      await (
+        mockPrismaService as unknown as {
+          organization: {
+            update: (args: unknown) => Promise<unknown>;
+          };
+        }
+      ).organization.update({
+        where: { id: "org-1" },
+        data: { deletedAt: new Date(), deletedById: "user-1" },
+      });
+
+      await expect(
+        service.create({
+          jobId: "job-1",
+          firstName: "Blocked",
+          lastName: "Applicant",
+          email: "blocked@example.com",
+          phone: "0900000999",
+          resumeUrl: "",
+        }),
+      ).rejects.toMatchObject({ code: APP_ERROR_CODES.JOB_NOT_FOUND });
+    });
+
+    it("rejects non-tenant or user-namespace resumeUrl in updateCandidate and guards deleteFile with assertTenantAccess (M-04)", async () => {
+      await expect(
+        service.updateCandidate(
+          "app-1",
+          {
+            resumeUrl: "https://minio.local/users/user-1/avatar.png",
+          },
+          "org-1",
+        ),
+      ).rejects.toThrow(AppForbiddenException);
+
+      (
+        mockMinioService as unknown as {
+          assertTenantAccess: ReturnType<typeof vi.fn>;
+        }
+      ).assertTenantAccess = vi.fn((objectName: string, orgId: string) => {
+        if (!objectName.startsWith(`tenants/${orgId}/`)) {
+          throw new AppForbiddenException(
+            APP_ERROR_CODES.FORBIDDEN,
+            "Access denied: file does not belong to this organization",
+          );
+        }
+      });
+      await service.deleteDocument(
+        "app-1",
+        {
+          documentId: "doc-app-1",
+          url: "https://s3.local/resumes/alice.pdf",
+        },
+        "org-1",
+      );
+      expect(mockMinioService.deleteFile).not.toHaveBeenCalled();
+    });
+
+    it("maps concurrent P2002 email conflicts inside updateCandidate to CANDIDATE_EMAIL_EXISTS (H-06)", async () => {
+      const prismaAny = mockPrismaService as unknown as {
+        candidate: { updateMany: (...args: unknown[]) => Promise<unknown> };
+      };
+      vi.spyOn(prismaAny.candidate, "updateMany").mockRejectedValueOnce(
+        Object.assign(
+          new Error("Unique violation on uq_candidate_org_email_active"),
+          {
+            code: "P2002",
+          },
+        ),
+      );
+
+      await expect(
+        service.updateCandidate(
+          "app-1",
+          { candidateEmail: "concurrent-dup@example.com" },
+          "org-1",
+        ),
+      ).rejects.toMatchObject({
+        code: APP_ERROR_CODES.CANDIDATE_EMAIL_EXISTS,
+      });
+    });
+
+    it("runs removal activity after deletion transaction commits so activity failures cannot roll back soft delete", async () => {
+      const txMock = mockPrismaService as unknown as {
+        application: { updateMany: ReturnType<typeof vi.fn> };
+      };
+      mockActivitiesService.createActivity.mockClear();
+      vi.spyOn(txMock.application, "updateMany").mockResolvedValueOnce({
+        count: 0,
+      });
+
+      await expect(
+        service.remove("app-1", "org-1", "rec-1"),
+      ).rejects.toMatchObject({
+        code: APP_ERROR_CODES.APPLICATION_NOT_FOUND,
+      });
+      expect(mockActivitiesService.createActivity).not.toHaveBeenCalled();
+
+      mockActivitiesService.createActivity.mockRejectedValueOnce(
+        new Error("simulated activity write error"),
+      );
+      const removed = await service.remove("app-1", "org-1", "rec-1");
+      expect(removed.success).toBe(true);
+      await expect(service.findOne("app-1", "org-1")).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+
+    it("accepts candidate reuse resume URLs from custom MINIO_BUCKET_NAME and compensates resume upload when later screening upload fails", async () => {
+      const origBucket = (
+        mockMinioService as unknown as { getBucketName?: () => string }
+      ).getBucketName;
+      const origExtract = mockMinioService.extractObjectName;
+      (
+        mockMinioService as unknown as { getBucketName?: () => string }
+      ).getBucketName = () => "recruiting-docs";
+      mockMinioService.extractObjectName = vi.fn((url: string) =>
+        url.replace(/^https?:\/\/[^/]+\/recruiting-docs\//, ""),
+      );
+      mockCandidates[1].resumeUrl =
+        "https://minio.local/recruiting-docs/tenants/org-1/resumes/bob-cv.pdf";
+
+      try {
+        const reusedApp = await service.create(
+          {
+            jobId: "job-org1-a",
+            candidateId: "cand-2",
+            resumeUrl:
+              "https://minio.local/recruiting-docs/tenants/org-1/resumes/bob-cv.pdf",
+          },
+          undefined,
+          { id: "rec-1", role: "RECRUITER", organizationId: "org-1" },
+        );
+        expect((reusedApp as { resumeUrl?: string | null }).resumeUrl).toBe(
+          "https://minio.local/recruiting-docs/tenants/org-1/resumes/bob-cv.pdf",
+        );
+
+        // Screening upload failure after primary resume upload must roll back the resume object
+        mockJobs[0] = {
+          ...mockJobs[0],
+          applicationFormConfig: {
+            coverLetter: "optional",
+            screeningQuestions: [
+              {
+                id: "q-file",
+                text: "Portfolio PDF",
+                type: "file_upload",
+                required: true,
+              },
+            ],
+          },
+        } as (typeof mockJobs)[number];
+
+        mockMinioService.deleteFile.mockClear();
+        mockMinioService.uploadFile
+          .mockResolvedValueOnce({
+            url: "https://minio.local/recruiting-docs/tenants/org-1/resumes/uploaded-cv.pdf",
+            fileName: "tenants/org-1/resumes/uploaded-cv.pdf",
+            originalName: "uploaded-cv.pdf",
+            size: 1200,
+            mimeType: "application/pdf",
+          })
+          .mockRejectedValueOnce(new Error("MinIO screening upload error"));
+
+        const validPdfBuffer = Buffer.from("%PDF-1.4\n%%EOF");
+        const fakeResume = {
+          fieldname: "resume",
+          originalname: "resume.pdf",
+          mimetype: "application/pdf",
+          buffer: validPdfBuffer,
+          size: validPdfBuffer.length,
+        } as Express.Multer.File;
+        const fakeScreening = {
+          fieldname: "screening_q-file",
+          originalname: "portfolio.pdf",
+          mimetype: "application/pdf",
+          buffer: validPdfBuffer,
+          size: validPdfBuffer.length,
+        } as Express.Multer.File;
+
+        await expect(
+          service.create(
+            {
+              jobId: "job-org1-a",
+              firstName: "Comp",
+              lastName: "Tester",
+              candidateEmail: "comp-tester@example.com",
+              phone: "0901234567",
+            },
+            fakeResume,
+            null,
+            new Map([["q-file", fakeScreening]]),
+          ),
+        ).rejects.toThrow("MinIO screening upload error");
+
+        expect(mockMinioService.deleteFile).toHaveBeenCalledWith(
+          "tenants/org-1/resumes/uploaded-cv.pdf",
+        );
+      } finally {
+        (
+          mockMinioService as unknown as { getBucketName?: () => string }
+        ).getBucketName = origBucket;
+        mockMinioService.extractObjectName = origExtract;
+      }
     });
   });
 });

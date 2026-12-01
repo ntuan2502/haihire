@@ -31,8 +31,8 @@ const notificationSubjects = {
     vi: "Lịch phỏng vấn đã thay đổi",
   },
   interviewCancelled: {
-    en: "Interview cancelled",
-    vi: "Lịch phỏng vấn đã hủy",
+    en: "Interview deleted",
+    vi: "Lịch phỏng vấn đã xóa",
   },
 } as const;
 
@@ -75,8 +75,13 @@ export class EmailProcessor extends WorkerHost {
   }
 
   async process(
-    job: Job<SendEmailJobData | SendSystemEmailJobData | NotificationEvent>,
+    job:
+      | Job<SendEmailJobData | SendSystemEmailJobData | NotificationEvent>
+      | undefined,
   ): Promise<unknown> {
+    if (!job) {
+      return { status: "SKIPPED" };
+    }
     this.logger.log(`Processing email job '${job.name}' (ID: ${job.id})`);
     try {
       if (job.name === "send-notification-email") {
@@ -91,6 +96,18 @@ export class EmailProcessor extends WorkerHost {
         return result;
       }
       const data = job.data as SendEmailJobData;
+      if (
+        data.organizationId &&
+        typeof this.prisma?.organization?.findFirst === "function"
+      ) {
+        const activeOrg = await this.prisma.organization.findFirst({
+          where: { id: data.organizationId, deletedAt: null },
+          select: { id: true },
+        });
+        if (!activeOrg) {
+          return { status: "SKIPPED" };
+        }
+      }
       const result = await this.emailService.executeSendEmail(
         data.dto,
         data.organizationId,
@@ -142,9 +159,12 @@ export class EmailProcessor extends WorkerHost {
 
   @OnWorkerEvent("failed")
   async onFailed(
-    job: Job<SendEmailJobData | SendSystemEmailJobData | NotificationEvent>,
+    job:
+      | Job<SendEmailJobData | SendSystemEmailJobData | NotificationEvent>
+      | undefined,
     err: Error,
   ): Promise<void> {
+    if (!job) return;
     const maxAttempts = job.opts?.attempts || 3;
     if (job.attemptsMade >= maxAttempts) {
       this.logger.error(

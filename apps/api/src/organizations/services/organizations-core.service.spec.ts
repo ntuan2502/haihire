@@ -5,7 +5,6 @@ import {
   createMockTable,
   createMockPrismaService,
   type MockTable,
-  type ProxyRecord,
 } from "../../test/helpers/prisma-composer-mock";
 import type { PrismaService } from "../../prisma/prisma.service";
 import type { MinioService } from "../../minio/minio.service";
@@ -79,6 +78,12 @@ describe("OrganizationsCoreService", () => {
         role: "ADMIN",
       },
       {
+        id: "mem-admin",
+        organizationId: "org-1",
+        userId: "user-admin",
+        role: "ADMIN",
+      },
+      {
         id: "mem-2",
         organizationId: "org-1",
         userId: "user-member",
@@ -120,7 +125,7 @@ describe("OrganizationsCoreService", () => {
     await expect(
       service.create("user-owner", { name: "New Org", slug: "new-org" }),
     ).rejects.toMatchObject({ code: APP_ERROR_CODES.ORG_SLUG_ALREADY_EXISTS });
-    expect(organizationMemberTable.store).toHaveLength(3);
+    expect(organizationMemberTable.store).toHaveLength(4);
     expect(organizationTable.store[0].ownerId).toBe("user-owner");
   });
 
@@ -133,8 +138,10 @@ describe("OrganizationsCoreService", () => {
       code: APP_ERROR_CODES.ORG_FORBIDDEN_ACTION,
     });
     expect(deleteOrg).not.toHaveBeenCalled();
-    expect(organizationMemberTable.store).toHaveLength(3);
-    expect(userTable.store[0].organizationId).toBe("org-1");
+    expect(organizationMemberTable.store).toHaveLength(4);
+    expect(organizationTable.store.find((o) => o.id === "org-1")?.ownerId).toBe(
+      "user-owner",
+    );
   });
 
   describe("Group 1: updateMyOrg", () => {
@@ -299,41 +306,58 @@ describe("OrganizationsCoreService", () => {
       });
     });
 
-    it("atomically unlinks all users (owner + members), deletes memberships, and deletes organization on owner request", async () => {
-      // org-1 has 1 owner (user-owner), 1 admin (user-admin), 1 member (user-member) = 3 users
-      const usersBefore = userTable.store.filter(
-        (u) => u.organizationId === "org-1",
+    it("atomically soft-deletes organization and preserves memberships on owner request", async () => {
+      const membersBefore = organizationMemberTable.store.filter(
+        (m) => m.organizationId === "org-1",
       );
-      expect(usersBefore).toHaveLength(3);
+      expect(membersBefore).toHaveLength(3);
 
       const res = await service.deleteMyOrg("user-owner");
       expect(res.success).toBe(true);
+      expect(res.message).toBe("Organization moved to deleted organizations");
 
       const remainingOrg = organizationTable.store.find(
         (o) => o.id === "org-1",
       );
-      expect(remainingOrg).toBeUndefined();
+      expect(remainingOrg?.deletedAt).toBeInstanceOf(Date);
+      expect(remainingOrg?.deletedById).toBe("user-owner");
 
       const remainingMembers = organizationMemberTable.store.filter(
         (m) => m.organizationId === "org-1",
       );
-      expect(remainingMembers).toHaveLength(0);
+      expect(remainingMembers).toHaveLength(3);
+    });
 
-      // Verify ALL 3 users belonging to org-1 have organizationId set to null
-      const usersAfter = userTable.store.filter(
-        (u) => u.organizationId === "org-1",
+    it("preserves audit/activity logs and MinIO tenant prefix on soft delete", async () => {
+      const emailLogDeleteMany = vi.fn().mockResolvedValue({ count: 2 });
+      const activityLogDeleteMany = vi.fn().mockResolvedValue({ count: 3 });
+      const orgAuditDeleteMany = vi.fn().mockResolvedValue({ count: 4 });
+      const deleteTenantPrefix = vi.fn().mockResolvedValue(5);
+
+      const dbWithLogs = createMockPrismaService({
+        user: userTable,
+        organization: organizationTable,
+        organizationMember: organizationMemberTable,
+      }) as unknown as PrismaService;
+      Object.assign(dbWithLogs as unknown as Record<string, unknown>, {
+        emailLog: { deleteMany: emailLogDeleteMany },
+        activityLog: { deleteMany: activityLogDeleteMany },
+        organizationAuditLog: { deleteMany: orgAuditDeleteMany },
+      });
+
+      const logCleanupService = new OrganizationsCoreService(
+        dbWithLogs,
+        undefined,
+        undefined,
+        { deleteTenantPrefix, deleteFile: vi.fn() } as unknown as MinioService,
       );
-      expect(usersAfter).toHaveLength(0);
 
-      expect(
-        userTable.store.find((u) => u.id === "user-owner")?.organizationId,
-      ).toBeNull();
-      expect(
-        userTable.store.find((u) => u.id === "user-admin")?.organizationId,
-      ).toBeNull();
-      expect(
-        userTable.store.find((u) => u.id === "user-member")?.organizationId,
-      ).toBeNull();
+      const res = await logCleanupService.deleteMyOrg("user-owner");
+      expect(res.success).toBe(true);
+      expect(emailLogDeleteMany).not.toHaveBeenCalled();
+      expect(activityLogDeleteMany).not.toHaveBeenCalled();
+      expect(orgAuditDeleteMany).not.toHaveBeenCalled();
+      expect(deleteTenantPrefix).not.toHaveBeenCalled();
     });
   });
 
@@ -371,8 +395,7 @@ describe("OrganizationsCoreService", () => {
       const res = await service.switchOrg("user-owner", "org-2");
       expect(res.success).toBe(true);
       expect(res.organization.id).toBe("org-2");
-      const updatedUser = userTable.store.find((u) => u.id === "user-owner");
-      expect(updatedUser?.organizationId).toBe("org-2");
+      expect(res.user.organizationId).toBe("org-2");
 
       const targetAfter = organizationMemberTable.store.find(
         (m) => m.userId === "user-owner" && m.organizationId === "org-2",
@@ -404,14 +427,10 @@ describe("OrganizationsCoreService", () => {
       expect(org?.ownerId).toBe("user-admin");
     });
 
-    it("promotes target member to ADMIN in both User and OrganizationMember on ownership transfer", async () => {
-      const memberUserBefore = userTable.store.find(
-        (u) => u.id === "user-member",
-      );
+    it("promotes target member to ADMIN in OrganizationMember on ownership transfer", async () => {
       const memberEntryBefore = organizationMemberTable.store.find(
         (m) => m.organizationId === "org-1" && m.userId === "user-member",
       );
-      expect(memberUserBefore?.role).toBe("MEMBER");
       expect(memberEntryBefore?.role).toBe("MEMBER");
 
       const res = await service.transferOwnership("user-owner", "user-member");
@@ -421,21 +440,18 @@ describe("OrganizationsCoreService", () => {
       const org = organizationTable.store.find((o) => o.id === "org-1");
       expect(org?.ownerId).toBe("user-member");
 
-      const memberUserAfter = userTable.store.find(
-        (u) => u.id === "user-member",
-      );
-      expect(memberUserAfter?.role).toBe("ADMIN");
-
       const memberEntryAfter = organizationMemberTable.store.find(
         (m) => m.organizationId === "org-1" && m.userId === "user-member",
       );
       expect(memberEntryAfter?.role).toBe("ADMIN");
     });
-    it("creates a new OrganizationMember row with role ADMIN when target user has no existing membership entry", async () => {
-      const memberEntryBefore = organizationMemberTable.store.find(
+    it("promotes an existing MEMBER row for user-admin to ADMIN on ownership transfer", async () => {
+      const existingAdminRow = organizationMemberTable.store.find(
         (m) => m.organizationId === "org-1" && m.userId === "user-admin",
       );
-      expect(memberEntryBefore).toBeUndefined();
+      if (existingAdminRow) {
+        existingAdminRow.role = "MEMBER";
+      }
 
       const res = await service.transferOwnership("user-owner", "user-admin");
       expect(res.success).toBe(true);
@@ -448,12 +464,13 @@ describe("OrganizationsCoreService", () => {
       expect(memberEntryAfter?.role).toBe("ADMIN");
     });
 
-    it("promotes membership in the transferred organization while keeping the target's role in the active organization", async () => {
-      await userTable
-        .where((u: ProxyRecord) => u.id.eq("user-member"))
-        .update({
-          organizationId: "org-2",
-        });
+    it("promotes membership in the transferred organization while preserving roles in other organizations", async () => {
+      organizationMemberTable.store.push({
+        id: "mem-4",
+        organizationId: "org-2",
+        userId: "user-member",
+        role: "MEMBER",
+      });
 
       await service.transferOwnership("user-owner", "user-member");
 
@@ -463,15 +480,18 @@ describe("OrganizationsCoreService", () => {
       expect(
         organizationMemberTable.store.find((m) => m.id === "mem-2")?.role,
       ).toBe("ADMIN");
-      expect(userTable.store.find((u) => u.id === "user-member")).toMatchObject(
-        { organizationId: "org-2", role: "MEMBER" },
-      );
+      expect(
+        organizationMemberTable.store.find((m) => m.id === "mem-4")?.role,
+      ).toBe("MEMBER");
     });
 
     it("allows only one of two competing transfers by the same owner", async () => {
-      await userTable
-        .where((u: ProxyRecord) => u.id.eq("user-admin"))
-        .update({ role: "MEMBER" });
+      const existingAdminRow = organizationMemberTable.store.find(
+        (m) => m.organizationId === "org-1" && m.userId === "user-admin",
+      );
+      if (existingAdminRow) {
+        existingAdminRow.role = "MEMBER";
+      }
 
       const transfers = await Promise.allSettled([
         service.transferOwnership("user-owner", "user-member"),
@@ -493,9 +513,11 @@ describe("OrganizationsCoreService", () => {
         (org) => org.id === "org-1",
       )?.ownerId;
       const loserId = ownerId === "user-member" ? "user-admin" : "user-member";
-      expect(userTable.store.find((u) => u.id === loserId)?.role).toBe(
-        "MEMBER",
-      );
+      expect(
+        organizationMemberTable.store.find(
+          (m) => m.organizationId === "org-1" && m.userId === loserId,
+        )?.role,
+      ).toBe("MEMBER");
     });
 
     it("throws AppForbiddenException when non-owner attempts to transfer ownership", async () => {
@@ -552,7 +574,9 @@ describe("OrganizationsCoreService", () => {
       // 4. New owner calls deleteMyOrg -> succeeds 200 OK
       const deleteRes = await service.deleteMyOrg("user-admin");
       expect(deleteRes.success).toBe(true);
-      expect(deleteRes.message).toBe("Organization deleted successfully");
+      expect(deleteRes.message).toBe(
+        "Organization moved to deleted organizations",
+      );
     });
   });
 
@@ -621,6 +645,16 @@ describe("OrganizationsCoreService", () => {
         "ORG_LOGO_UPDATED",
         "ORGANIZATION",
         expect.objectContaining({ mimeType: "image/png" }),
+        undefined,
+        expect.objectContaining({
+          targetId: "org-1",
+          changes: [
+            expect.objectContaining({
+              field: "logoObjectKey",
+              after: "tenants/org-1/logos/new.png",
+            }),
+          ],
+        }),
       );
       expect(mockEvents.emit).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -686,6 +720,17 @@ describe("OrganizationsCoreService", () => {
         "ORG_LOGO_REMOVED",
         "ORGANIZATION",
         null,
+        undefined,
+        expect.objectContaining({
+          targetId: "org-1",
+          changes: [
+            expect.objectContaining({
+              field: "logoObjectKey",
+              before: "tenants/org-1/logos/current.png",
+              after: null,
+            }),
+          ],
+        }),
       );
       expect(mockEvents.emit).toHaveBeenCalledWith(
         expect.objectContaining({ type: "ORG_UPDATED" }),
@@ -769,16 +814,291 @@ describe("OrganizationsCoreService", () => {
       expect(afterUpdate[0]?.name).toBe("Acme Corporation Renamed");
       expect(findManySpy).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { ownerId: "user-owner" },
+          where: { ownerId: "user-owner", deletedAt: null },
           orderBy: [{ createdAt: "asc" }, { id: "asc" }],
         }),
       );
       expect(findManySpy).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: { in: ["org-2", "org-4"] } },
+          where: { id: { in: ["org-2", "org-4"] }, deletedAt: null },
           orderBy: [{ createdAt: "asc" }, { id: "asc" }],
         }),
       );
+    });
+  });
+
+  describe("Group 5: 30-Day Slug Reservation, Deleted Orgs & RestoreOrg", () => {
+    const daysAgo = (days: number) =>
+      new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+
+    it("reserves deleted org slug for 30 days and releases it after 30 days", async () => {
+      await organizationTable.create({
+        id: "org-del-recent",
+        name: "Recent Deleted",
+        slug: "reserved-slug",
+        ownerId: "user-owner",
+        deletedAt: daysAgo(10),
+        deletedById: "user-owner",
+      });
+      await organizationTable.create({
+        id: "org-del-expired",
+        name: "Expired Deleted",
+        slug: "reusable-slug",
+        ownerId: "user-owner",
+        deletedAt: daysAgo(31),
+        deletedById: "user-owner",
+      });
+
+      await expect(
+        service.create("user-admin", {
+          name: "Clone Org",
+          slug: "reserved-slug",
+        }),
+      ).rejects.toMatchObject({
+        code: APP_ERROR_CODES.ORG_SLUG_ALREADY_EXISTS,
+      });
+
+      const created = await service.create("user-admin", {
+        name: "Fresh Org",
+        slug: "reusable-slug",
+      });
+      expect(created.organization.slug).toBe("reusable-slug");
+    });
+
+    it("lists deleted orgs within 30 days and throws ORG_DELETED on switchOrg", async () => {
+      await organizationTable.create({
+        id: "org-del-29",
+        name: "Recoverable Org",
+        slug: "rec-org",
+        ownerId: "user-owner",
+        deletedAt: daysAgo(29),
+        deletedById: "user-owner",
+      });
+      await organizationTable.create({
+        id: "org-del-31",
+        name: "Expired Org",
+        slug: "exp-org",
+        ownerId: "user-owner",
+        deletedAt: daysAgo(31),
+        deletedById: "user-owner",
+      });
+
+      const list = await service.getDeletedOrgs("user-owner");
+      expect(list.map((o) => o.id)).toEqual(["org-del-29"]);
+      expect(list[0]?.daysRemaining).toBe(1);
+      expect(list[0]?.slugAvailable).toBe(true);
+
+      await expect(
+        service.switchOrg("user-owner", "org-del-29"),
+      ).rejects.toMatchObject({ code: APP_ERROR_CODES.ORG_DELETED });
+    });
+
+    it("restores deleted org within 30 days, blocks after 30 days, and supports newSlug on conflict", async () => {
+      await organizationTable.create({
+        id: "org-rec-1",
+        name: "Taken Slug Org",
+        slug: "acme", // Taken by active org-1
+        ownerId: "user-owner",
+        deletedAt: daysAgo(5),
+        deletedById: "user-owner",
+      });
+      await organizationTable.create({
+        id: "org-exp-1",
+        name: "Too Late Org",
+        slug: "too-late",
+        ownerId: "user-owner",
+        deletedAt: daysAgo(31),
+        deletedById: "user-owner",
+      });
+
+      await expect(
+        service.restoreOrg("user-owner", "org-exp-1"),
+      ).rejects.toMatchObject({
+        code: APP_ERROR_CODES.RECOVERY_WINDOW_EXPIRED,
+      });
+
+      await expect(
+        service.restoreOrg("user-owner", "org-rec-1"),
+      ).rejects.toMatchObject({ code: APP_ERROR_CODES.RESTORE_CONFLICT_SLUG });
+
+      const restored = await service.restoreOrg(
+        "user-owner",
+        "org-rec-1",
+        "acme-restored",
+      );
+      expect(restored.success).toBe(true);
+      expect(restored.organization.slug).toBe("acme-restored");
+
+      const updatedRow = organizationTable.store.find(
+        (o) => o.id === "org-rec-1",
+      );
+      expect(updatedRow?.deletedAt).toBeNull();
+      expect(updatedRow?.deletedById).toBeNull();
+    });
+
+    it("rejects restoring a stale org deletion snapshot when deletedAt changed concurrently", async () => {
+      const initialDeletedAt = daysAgo(5);
+      await organizationTable.create({
+        id: "org-race-1",
+        name: "Race Org",
+        slug: "race-org",
+        ownerId: "user-owner",
+        deletedAt: initialDeletedAt,
+        deletedById: "user-owner",
+      });
+
+      const newerDeletedAt = new Date();
+      const originalFindFirst = organizationTable.findFirst;
+      organizationTable.findFirst = vi
+        .fn()
+        .mockImplementationOnce(async (args) => {
+          const snapshot = await originalFindFirst(args);
+          // Concurrent commit advances deletedAt before restore transaction runs
+          const row = organizationTable.store.find(
+            (o) => o.id === "org-race-1",
+          );
+          if (row) {
+            row.deletedAt = newerDeletedAt;
+          }
+          return snapshot;
+        });
+
+      await expect(
+        service.restoreOrg("user-owner", "org-race-1"),
+      ).rejects.toMatchObject({ code: APP_ERROR_CODES.ORG_NOT_FOUND });
+
+      const orgAfter = organizationTable.store.find(
+        (o) => o.id === "org-race-1",
+      );
+      expect((orgAfter?.deletedAt as Date | undefined)?.getTime()).toBe(
+        newerDeletedAt.getTime(),
+      );
+      organizationTable.findFirst = originalFindFirst;
+    });
+
+    it("rolls back org restoration when transactional platform audit log fails, allowing clean retry", async () => {
+      const deletedAt = daysAgo(4);
+      await organizationTable.create({
+        id: "org-audit-atomic",
+        name: "Atomic Org",
+        slug: "atomic-org",
+        ownerId: "user-owner",
+        deletedAt,
+        deletedById: "user-owner",
+      });
+
+      const mockAuditLog = {
+        logOrg: vi.fn().mockResolvedValue(undefined),
+        logPlatform: vi
+          .fn()
+          .mockRejectedValueOnce(new Error("audit insert failed"))
+          .mockResolvedValueOnce(undefined),
+      };
+      const mockEvents = { emit: vi.fn() };
+      const restoreService = new OrganizationsCoreService(
+        mockPrisma,
+        mockAuditLog as unknown as OrganizationsAuditLogService,
+        mockEvents as unknown as EventsService,
+      );
+
+      await expect(
+        restoreService.restoreOrg("user-owner", "org-audit-atomic"),
+      ).rejects.toThrow("audit insert failed");
+
+      // Rollback must preserve deletedAt and suppress ORG_UPDATED event
+      const rolledBack = organizationTable.store.find(
+        (o) => o.id === "org-audit-atomic",
+      );
+      expect((rolledBack?.deletedAt as Date | undefined)?.getTime()).toBe(
+        deletedAt.getTime(),
+      );
+      expect(mockEvents.emit).not.toHaveBeenCalled();
+
+      // Retry succeeds atomically with tx client passed to logPlatform
+      const retryResult = await restoreService.restoreOrg(
+        "user-owner",
+        "org-audit-atomic",
+      );
+      expect(retryResult.success).toBe(true);
+      expect(
+        organizationTable.store.find((o) => o.id === "org-audit-atomic")
+          ?.deletedAt,
+      ).toBeNull();
+      expect(mockAuditLog.logPlatform).toHaveBeenLastCalledWith(
+        "org-audit-atomic",
+        "user-owner",
+        "ORG_RESTORED",
+        "ORGANIZATION",
+        { organizationName: "Atomic Org", slug: "atomic-org" },
+        expect.anything(),
+      );
+      expect(mockEvents.emit).toHaveBeenCalledTimes(1);
+    });
+
+    it("maps concurrent P2002 slug conflicts inside updateMyOrg to ORG_SLUG_ALREADY_EXISTS (H-06)", async () => {
+      vi.spyOn(mockPrisma.organization, "updateMany").mockRejectedValueOnce(
+        Object.assign(
+          new Error("Unique violation on uq_organization_slug_active"),
+          {
+            code: "P2002",
+          },
+        ),
+      );
+
+      await expect(
+        service.updateMyOrg("user-owner", { slug: "raced-slug" }, "org-1"),
+      ).rejects.toMatchObject({
+        code: APP_ERROR_CODES.ORG_SLUG_ALREADY_EXISTS,
+      });
+    });
+
+    it("executes deleteMyOrg platform audit log inside atomic transaction with tx client (M-07)", async () => {
+      let deletedInTx = false;
+      const mockAuditLog = {
+        logOrg: vi.fn().mockResolvedValue(undefined),
+        logPlatform: vi.fn(
+          async (
+            orgId: string,
+            _actorId: string | null,
+            _action: string,
+            _resource: string,
+            _metadata: unknown,
+            txClient?: typeof mockPrisma,
+          ) => {
+            const orgInTx = await (
+              txClient ?? mockPrisma
+            ).organization.findFirst({
+              where: { id: orgId },
+            });
+            deletedInTx = orgInTx?.deletedAt != null;
+            throw new Error("audit down");
+          },
+        ),
+      };
+      const mockEvents = { emit: vi.fn() };
+      const coreSvc = new OrganizationsCoreService(
+        mockPrisma,
+        mockAuditLog as unknown as OrganizationsAuditLogService,
+        mockEvents as unknown as EventsService,
+      );
+
+      await expect(coreSvc.deleteMyOrg("user-owner", "org-1")).rejects.toThrow(
+        "audit down",
+      );
+      expect(deletedInTx).toBe(true);
+      const orgAfterRollback = await mockPrisma.organization.findFirst({
+        where: { id: "org-1" },
+      });
+      expect(orgAfterRollback?.deletedAt ?? null).toBeNull();
+      expect(mockAuditLog.logPlatform).toHaveBeenCalledWith(
+        "org-1",
+        "user-owner",
+        "ORG_DELETED",
+        "ORGANIZATION",
+        { organizationName: "Acme Corporation" },
+        expect.anything(),
+      );
+      expect(mockEvents.emit).not.toHaveBeenCalled();
     });
   });
 });

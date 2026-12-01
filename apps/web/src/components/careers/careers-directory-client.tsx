@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef, type KeyboardEvent } from "react";
 import { useAllPublicJobs } from "@/hooks/use-queries";
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
 import { CareersHeader } from "@/components/careers/careers-header";
@@ -31,6 +31,30 @@ export function CareersDirectoryClient({
   const [search, setSearch] = useState("");
   const [selectedDept, setSelectedDept] = useState("all");
   const [viewMode, setViewMode] = useState<"companies" | "jobs">("companies");
+  const companiesTabRef = useRef<HTMLButtonElement>(null);
+  const jobsTabRef = useRef<HTMLButtonElement>(null);
+
+  const handleViewTabKeyDown = (
+    event: KeyboardEvent<HTMLButtonElement>,
+    current: "companies" | "jobs",
+  ) => {
+    let next: "companies" | "jobs" | null = null;
+    if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+      next = current === "companies" ? "jobs" : "companies";
+    } else if (event.key === "Home") {
+      next = "companies";
+    } else if (event.key === "End") {
+      next = "jobs";
+    }
+    if (!next) return;
+    event.preventDefault();
+    setViewMode(next);
+    if (next === "companies") {
+      companiesTabRef.current?.focus();
+    } else {
+      jobsTabRef.current?.focus();
+    }
+  };
 
   // Group published jobs by Organization
   const companiesList = useMemo(() => {
@@ -161,18 +185,29 @@ export function CareersDirectoryClient({
         {/* Filter and View Switcher Toolbar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border">
           {/* View Mode Toggle: Companies vs All Jobs */}
-          <div className="flex items-center gap-1 p-1 bg-muted rounded-lg border border-border w-fit">
+          <div
+            role="tablist"
+            aria-label={t("careers.allDeptsLabel")}
+            className="grid grid-cols-2 sm:inline-flex items-center gap-1 p-1 bg-muted rounded-lg border border-border w-full sm:w-fit"
+          >
             <button
+              ref={companiesTabRef}
+              id="careers-tab-companies"
               type="button"
+              role="tab"
+              aria-selected={viewMode === "companies"}
+              aria-controls="careers-tabpanel-companies"
+              tabIndex={viewMode === "companies" ? 0 : -1}
               onClick={() => setViewMode("companies")}
-              className={`px-3.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
+              onKeyDown={(e) => handleViewTabKeyDown(e, "companies")}
+              className={`px-2.5 sm:px-3.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap min-w-0 ${
                 viewMode === "companies"
                   ? "bg-background text-foreground shadow-xs"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              <Building2 className="h-3.5 w-3.5" />
-              <span>
+              <Building2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="truncate">
                 {t("careers.viewByCompanyWithCount", {
                   count: companiesList.length,
                 })}
@@ -180,16 +215,23 @@ export function CareersDirectoryClient({
             </button>
 
             <button
+              ref={jobsTabRef}
+              id="careers-tab-jobs"
               type="button"
+              role="tab"
+              aria-selected={viewMode === "jobs"}
+              aria-controls="careers-tabpanel-jobs"
+              tabIndex={viewMode === "jobs" ? 0 : -1}
               onClick={() => setViewMode("jobs")}
-              className={`px-3.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
+              onKeyDown={(e) => handleViewTabKeyDown(e, "jobs")}
+              className={`px-2.5 sm:px-3.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap min-w-0 ${
                 viewMode === "jobs"
                   ? "bg-background text-foreground shadow-xs"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              <Briefcase className="h-3.5 w-3.5" />
-              <span>
+              <Briefcase className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="truncate">
                 {t("careers.viewAllJobsWithCount", {
                   count: publishedJobsCount,
                 })}
@@ -198,11 +240,16 @@ export function CareersDirectoryClient({
           </div>
 
           {/* Department Filter */}
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-muted-foreground shrink-0">
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <label
+              htmlFor="careers-dept-filter-trigger"
+              className="text-xs font-semibold text-muted-foreground shrink-0"
+            >
               {t("careers.allDeptsLabel")}
-            </span>
+            </label>
             <CustomSelect
+              id="careers-dept-filter"
+              aria-label={t("careers.allDeptsLabel")}
               value={selectedDept}
               onChange={(val) => setSelectedDept(val)}
               options={[
@@ -212,7 +259,7 @@ export function CareersDirectoryClient({
                   label: dept,
                 })),
               ]}
-              className="w-48"
+              className="flex-1 sm:w-48"
               triggerClassName="h-9 text-xs font-semibold"
             />
           </div>
@@ -220,19 +267,22 @@ export function CareersDirectoryClient({
 
         {/* Content Loading State */}
         {isLoading ? (
-          <div className="py-24 flex flex-col items-center justify-center space-y-3">
-            <LoadingSpinner />
-            <p className="text-xs font-semibold text-muted-foreground">
-              {t("careers.loadingCompanies")}
-            </p>
-          </div>
-        ) : viewMode === "companies" ? (
-          <CareersDirectoryCompanies
-            companies={filteredCompanies}
-            searchQuery={search}
-          />
+          <LoadingSpinner text={t("careers.loadingCompanies")} />
         ) : (
-          <CareersDirectoryJobs jobs={filteredJobs} />
+          <div
+            id={`careers-tabpanel-${viewMode}`}
+            role="tabpanel"
+            aria-labelledby={`careers-tab-${viewMode}`}
+          >
+            {viewMode === "companies" ? (
+              <CareersDirectoryCompanies
+                companies={filteredCompanies}
+                searchQuery={search}
+              />
+            ) : (
+              <CareersDirectoryJobs jobs={filteredJobs} />
+            )}
+          </div>
         )}
       </main>
       <CareersFooter />

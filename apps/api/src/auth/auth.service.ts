@@ -1,29 +1,39 @@
-import { Injectable, Inject, Optional } from "@nestjs/common";
+import { Injectable, Inject, Logger, Optional } from "@nestjs/common";
 import type Redis from "ioredis";
 import { REDIS_CLIENT } from "../redis/redis.module";
 import { PermissionResolverService } from "./permission-resolver.service";
 import { JwtService } from "@nestjs/jwt";
+import { EventsService } from "../events/events.service";
 import bcrypt from "bcryptjs";
 import crypto from "node:crypto";
-import { PrismaService } from "../prisma/prisma.service";
+import {
+  PrismaService,
+  runInTransaction,
+  runWithSystemRlsBypass,
+  runWithTenantRls,
+} from "../prisma/prisma.service";
 import { LoginDto } from "./dto/login.dto";
-import { RegisterDto } from "./dto/register.dto";
 import { RefreshTokenDto } from "./dto/refresh-token.dto";
 import { UpdateUserPreferencesDto } from "./dto/update-user-preferences.dto";
-import { UpdateUserProfileDto } from "./dto/update-user-profile.dto";
 import {
   AppUnauthorizedException,
   AppConflictException,
   AppBadRequestException,
+  AppForbiddenException,
+  AppNotFoundException,
+  AppServiceUnavailableException,
 } from "../common/app-exception";
 import {
   APP_ERROR_CODES,
+  USER_SECURITY_ACTIONS,
   canonicalizeTimezone,
   formatUserDisplayName,
   normalizeNameInput,
   Role,
   type NameDisplayOrder,
   type Permission,
+  type RegisterSchema,
+  type UpdateUserProfileSchema,
   PERMISSIONS,
   hasPermission,
 } from "@haihire/shared";
@@ -31,12 +41,26 @@ import { BCRYPT_SALT_ROUNDS, DEMO_ACCOUNTS, DEMO_PASSWORD } from "./constants";
 import { ensureDefaultDemoAccounts } from "../prisma/demo-seed.util";
 import { env } from "../config/env";
 import { toInstant } from "../common/date.util";
+import { MinioService, type UploadResult } from "../minio/minio.service";
+import {
+  ALLOWED_LOGO_EXTENSIONS,
+  resolveImageMimeType,
+  validateUploadedAvatarFile,
+} from "../common/upload-utils";
+import {
+  buildGravatarUrl,
+  buildUploadedUserAvatarUrl,
+} from "./user-avatar.util";
 import {
   ORG_SUMMARY_SELECT,
   getPreferredMembershipOrderBy,
   getPreferredOwnedOrgOrderBy,
   serializeOrganizationSummary,
 } from "../organizations/organization-logo.util";
+import { UserSecurityService } from "./user-security.service";
+
+const DUMMY_BCRYPT_HASH =
+  "$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy";
 
 const USER_PROFILE_SELECT = {
   id: true,
@@ -44,6 +68,7 @@ const USER_PROFILE_SELECT = {
   firstName: true,
   lastName: true,
   avatarUrl: true,
+  avatarSource: true,
   preferredLanguage: true,
   preferredTimezone: true,
   createdAt: true,
@@ -51,6 +76,8 @@ const USER_PROFILE_SELECT = {
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     @Inject(PrismaService)
     private readonly prisma: PrismaService,
@@ -62,6 +89,15 @@ export class AuthService {
     @Optional()
     @Inject(PermissionResolverService)
     private readonly permissionResolver?: PermissionResolverService,
+    @Optional()
+    @Inject(EventsService)
+    private readonly events?: EventsService,
+    @Optional()
+    @Inject(MinioService)
+    private readonly minioService?: MinioService,
+    @Optional()
+    @Inject(UserSecurityService)
+    private readonly userSecurity?: UserSecurityService,
   ) {}
 
   async validateRecruiter(dto: LoginDto) {
@@ -100,6 +136,7 @@ export class AuthService {
     }
 
     if (!user || !user.password) {
+      await bcrypt.compare(dto.password, DUMMY_BCRYPT_HASH);
       throw new AppUnauthorizedException(
         APP_ERROR_CODES.INVALID_CREDENTIALS,
         "Invalid email or password",
@@ -108,6 +145,12 @@ export class AuthService {
 
     const isPasswordValid = await bcrypt.compare(dto.password, user.password);
     if (!isPasswordValid) {
+      await this.userSecurity?.logEvent(
+        user.id,
+        USER_SECURITY_ACTIONS.AUTH_LOGIN_FAILED,
+        "WARNING",
+        { reason: "invalid_password" },
+      );
       throw new AppUnauthorizedException(
         APP_ERROR_CODES.INVALID_CREDENTIALS,
         "Invalid email or password",
@@ -121,62 +164,113 @@ export class AuthService {
     )?.organizationId;
     const legacyRole = (sanitizedUser as unknown as { role?: string })?.role;
 
-    let activeOrgId: string | null = legacyOrgId ?? null;
-    let activeRole: Role = ((legacyRole as Role) || "MEMBER") as Role;
-    let organization = null;
-    let isOwner = false;
+    const { activeOrgId, activeRole, organization, isOwner } =
+      await runWithSystemRlsBypass(this.prisma, async (tx) => {
+        let resolvedOrgId: string | null = legacyOrgId ?? null;
+        let resolvedRole: Role = ((legacyRole as Role) || "MEMBER") as Role;
+        let resolvedOrg = null;
+        let resolvedIsOwner = false;
 
-    if (activeOrgId) {
-      organization = await this.prisma.organization.findUnique({
-        where: { id: activeOrgId },
-        select: ORG_SUMMARY_SELECT,
-      });
-      if (organization) {
-        isOwner = Boolean(organization.ownerId === sanitizedUser.id);
-        if (this.prisma.organizationMember?.findFirst) {
-          const member = await this.prisma.organizationMember.findFirst({
-            where: {
-              organizationId: organization.id,
-              userId: sanitizedUser.id,
-            },
-            select: { role: true },
+        if (resolvedOrgId) {
+          const candidateOrg = await tx.organization.findUnique({
+            where: { id: resolvedOrgId },
+            select: { ...ORG_SUMMARY_SELECT, deletedAt: true },
           });
-          if (member) activeRole = member.role as Role;
-        }
-      }
-    } else {
-      if (this.prisma.organizationMember?.findFirst) {
-        const member = await this.prisma.organizationMember.findFirst({
-          where: { userId: sanitizedUser.id },
-          orderBy: getPreferredMembershipOrderBy(),
-          select: { organizationId: true, role: true },
-        });
-        if (member) {
-          activeOrgId = member.organizationId;
-          activeRole = member.role as Role;
-          organization = await this.prisma.organization.findUnique({
-            where: { id: member.organizationId },
-            select: ORG_SUMMARY_SELECT,
-          });
-          if (organization) {
-            isOwner = Boolean(organization.ownerId === sanitizedUser.id);
+          if (candidateOrg && !candidateOrg.deletedAt) {
+            const { deletedAt: _deletedAt, ...activeOrg } = candidateOrg;
+            resolvedOrg = activeOrg;
+            resolvedIsOwner = Boolean(resolvedOrg.ownerId === sanitizedUser.id);
+            if (tx.organizationMember?.findFirst) {
+              const member = await tx.organizationMember.findFirst({
+                where: {
+                  organizationId: resolvedOrg.id,
+                  userId: sanitizedUser.id,
+                },
+                select: { role: true },
+              });
+              if (member) resolvedRole = member.role as Role;
+            }
+          } else {
+            resolvedOrgId = null;
           }
         }
-      }
-      if (!organization) {
-        const owned = await this.prisma.organization.findFirst({
-          where: { ownerId: sanitizedUser.id },
-          orderBy: getPreferredOwnedOrgOrderBy(),
-          select: ORG_SUMMARY_SELECT,
-        });
-        if (owned) {
-          organization = owned;
-          activeOrgId = owned.id;
-          activeRole = Role.ADMIN;
-          isOwner = true;
+        if (!resolvedOrg) {
+          if (tx.organizationMember?.findFirst) {
+            const member = await tx.organizationMember.findFirst({
+              where: {
+                userId: sanitizedUser.id,
+                organization: { deletedAt: null },
+              },
+              orderBy: getPreferredMembershipOrderBy(),
+              select: { organizationId: true, role: true },
+            });
+            if (member) {
+              const candidateOrg = await tx.organization.findUnique({
+                where: { id: member.organizationId },
+                select: { ...ORG_SUMMARY_SELECT, deletedAt: true },
+              });
+              if (candidateOrg && !candidateOrg.deletedAt) {
+                const { deletedAt: _deletedAt, ...activeOrg } = candidateOrg;
+                resolvedOrgId = member.organizationId;
+                resolvedRole = member.role as Role;
+                resolvedOrg = activeOrg;
+                resolvedIsOwner = Boolean(
+                  resolvedOrg.ownerId === sanitizedUser.id,
+                );
+              } else if (
+                candidateOrg?.deletedAt &&
+                typeof tx.organizationMember?.findMany === "function" &&
+                typeof tx.organization?.findMany === "function"
+              ) {
+                const memberships = await tx.organizationMember.findMany({
+                  where: { userId: sanitizedUser.id },
+                  orderBy: getPreferredMembershipOrderBy(),
+                  select: { organizationId: true, role: true },
+                });
+                const orgIds = memberships.map((m) => m.organizationId);
+                if (orgIds.length > 0) {
+                  const activeOrgs = await tx.organization.findMany({
+                    where: { id: { in: orgIds }, deletedAt: null },
+                    select: ORG_SUMMARY_SELECT,
+                  });
+                  const orgMap = new Map(activeOrgs.map((o) => [o.id, o]));
+                  for (const m of memberships) {
+                    const activeOrg = orgMap.get(m.organizationId);
+                    if (activeOrg) {
+                      resolvedOrgId = m.organizationId;
+                      resolvedRole = m.role as Role;
+                      resolvedOrg = activeOrg;
+                      resolvedIsOwner = Boolean(
+                        resolvedOrg.ownerId === sanitizedUser.id,
+                      );
+                      break;
+                    }
+                  }
+                }
+              }
+            }
+          }
+          if (!resolvedOrg) {
+            const owned = await tx.organization.findFirst({
+              where: { ownerId: sanitizedUser.id, deletedAt: null },
+              orderBy: getPreferredOwnedOrgOrderBy(),
+              select: ORG_SUMMARY_SELECT,
+            });
+            if (owned) {
+              resolvedOrg = owned;
+              resolvedOrgId = owned.id;
+              resolvedRole = Role.ADMIN;
+              resolvedIsOwner = true;
+            }
+          }
         }
-      }
-    }
+        return {
+          activeOrgId: resolvedOrgId,
+          activeRole: resolvedRole,
+          organization: resolvedOrg,
+          isOwner: resolvedIsOwner,
+        };
+      });
 
     const orgOrder: NameDisplayOrder =
       organization?.nameDisplayOrder === "LAST_FIRST"
@@ -197,6 +291,7 @@ export class AuthService {
 
   async login(dto: LoginDto) {
     const user = await this.validateRecruiter(dto);
+    const sessionId = await this.userSecurity?.createSession(user.id);
 
     const tokenVersion = user.tokenVersion ?? 0;
     const payload = {
@@ -205,6 +300,7 @@ export class AuthService {
       role: user.role,
       organizationId: user.organizationId ?? undefined,
       tokenVersion,
+      ...(sessionId ? { sid: sessionId } : {}),
     };
 
     const accessToken = this.jwtService.sign(payload);
@@ -214,9 +310,20 @@ export class AuthService {
         type: "refresh",
         ...(user.organizationId ? { organizationId: user.organizationId } : {}),
         tokenVersion,
+        ...(sessionId ? { sid: sessionId } : {}),
         jti: crypto.randomUUID(),
       },
       { expiresIn: "7d" },
+    );
+
+    await this.userSecurity?.logEvent(
+      user.id,
+      USER_SECURITY_ACTIONS.AUTH_LOGIN,
+      "SUCCESS",
+      {
+        method: "password",
+        ...(sessionId ? { sessionId } : {}),
+      },
     );
 
     return {
@@ -236,65 +343,99 @@ export class AuthService {
     let activeOrgId: string | null = null;
     let activeRole: Role = Role.MEMBER;
 
-    if (requestedOrgId) {
-      const org = await this.prisma.organization?.findUnique?.({
-        where: { id: requestedOrgId },
-        select: { id: true, ownerId: true },
-      });
-      if (org) {
-        const isOwner = Boolean(org.ownerId === userId);
-        if (this.prisma.organizationMember?.findFirst) {
-          const member = await this.prisma.organizationMember.findFirst({
-            where: { organizationId: org.id, userId },
-            select: { role: true },
-          });
-          if (member) {
-            activeOrgId = org.id;
-            activeRole = (isOwner ? Role.ADMIN : member.role) as Role;
-          } else if (isOwner) {
-            activeOrgId = org.id;
-            activeRole = Role.ADMIN;
-          }
-        } else {
-          activeOrgId = org.id;
-          activeRole = isOwner
-            ? Role.ADMIN
-            : (((legacyRole as Role) || Role.MEMBER) as Role);
-        }
-      } else if (!this.prisma.organization?.findUnique && legacyOrgId) {
-        activeOrgId = legacyOrgId;
-        activeRole = ((legacyRole as Role) || Role.MEMBER) as Role;
-      }
-    }
-
-    if (!activeOrgId && this.prisma.organizationMember?.findFirst) {
-      const member = await this.prisma.organizationMember.findFirst({
-        where: { userId },
-        orderBy: getPreferredMembershipOrderBy(),
-        select: { organizationId: true, role: true },
-      });
-      if (member) {
-        activeOrgId = member.organizationId;
-        const org = await this.prisma.organization?.findUnique?.({
-          where: { id: member.organizationId },
-          select: { id: true, ownerId: true },
+    await runWithSystemRlsBypass(this.prisma, async (tx) => {
+      if (requestedOrgId) {
+        const org = await tx.organization?.findUnique?.({
+          where: { id: requestedOrgId },
+          select: { id: true, ownerId: true, deletedAt: true },
         });
-        const isOwner = Boolean(org && org.ownerId === userId);
-        activeRole = (isOwner ? Role.ADMIN : member.role) as Role;
+        if (org && !org.deletedAt) {
+          const isOwner = Boolean(org.ownerId === userId);
+          if (tx.organizationMember?.findFirst) {
+            const member = await tx.organizationMember.findFirst({
+              where: { organizationId: org.id, userId },
+              select: { role: true },
+            });
+            if (member) {
+              activeOrgId = org.id;
+              activeRole = (isOwner ? Role.ADMIN : member.role) as Role;
+            } else if (isOwner) {
+              activeOrgId = org.id;
+              activeRole = Role.ADMIN;
+            }
+          } else {
+            activeOrgId = org.id;
+            activeRole = isOwner
+              ? Role.ADMIN
+              : (((legacyRole as Role) || Role.MEMBER) as Role);
+          }
+        } else if (!tx.organization?.findUnique && legacyOrgId) {
+          activeOrgId = legacyOrgId;
+          activeRole = ((legacyRole as Role) || Role.MEMBER) as Role;
+        }
       }
-    }
 
-    if (!activeOrgId && this.prisma.organization?.findFirst) {
-      const owned = await this.prisma.organization.findFirst({
-        where: { ownerId: userId },
-        orderBy: getPreferredOwnedOrgOrderBy(),
-        select: { id: true },
-      });
-      if (owned) {
-        activeOrgId = owned.id;
-        activeRole = Role.ADMIN;
+      if (!activeOrgId && tx.organizationMember?.findFirst) {
+        const member = await tx.organizationMember.findFirst({
+          where: { userId, organization: { deletedAt: null } },
+          orderBy: getPreferredMembershipOrderBy(),
+          select: { organizationId: true, role: true },
+        });
+        if (member) {
+          const org = await tx.organization?.findUnique?.({
+            where: { id: member.organizationId },
+            select: { id: true, ownerId: true, deletedAt: true },
+          });
+          if (org && !org.deletedAt) {
+            activeOrgId = member.organizationId;
+            const isOwner = Boolean(org.ownerId === userId);
+            activeRole = (isOwner ? Role.ADMIN : member.role) as Role;
+          } else if (!org && !tx.organization?.findUnique) {
+            activeOrgId = member.organizationId;
+            activeRole = member.role as Role;
+          } else if (
+            org?.deletedAt &&
+            typeof tx.organizationMember?.findMany === "function" &&
+            typeof tx.organization?.findMany === "function"
+          ) {
+            const memberships = await tx.organizationMember.findMany({
+              where: { userId },
+              orderBy: getPreferredMembershipOrderBy(),
+              select: { organizationId: true, role: true },
+            });
+            const orgIds = memberships.map((m) => m.organizationId);
+            if (orgIds.length > 0) {
+              const activeOrgs = await tx.organization.findMany({
+                where: { id: { in: orgIds }, deletedAt: null },
+                select: { id: true, ownerId: true },
+              });
+              const orgMap = new Map(activeOrgs.map((o) => [o.id, o]));
+              for (const m of memberships) {
+                const activeOrg = orgMap.get(m.organizationId);
+                if (activeOrg) {
+                  activeOrgId = m.organizationId;
+                  const isOwner = Boolean(activeOrg.ownerId === userId);
+                  activeRole = (isOwner ? Role.ADMIN : m.role) as Role;
+                  break;
+                }
+              }
+            }
+          }
+        }
       }
-    }
+
+      if (!activeOrgId && tx.organization?.findFirst) {
+        const owned = await tx.organization.findFirst({
+          where: { ownerId: userId, deletedAt: null },
+          orderBy: getPreferredOwnedOrgOrderBy(),
+          select: { id: true },
+        });
+        if (owned) {
+          activeOrgId = owned.id;
+          activeRole = Role.ADMIN;
+        }
+      }
+    });
 
     return { activeOrgId, activeRole };
   }
@@ -306,6 +447,7 @@ export class AuthService {
   async issueOrgSessionTokens(
     userId: string,
     targetOrgId: string | null,
+    sessionId?: string | null,
   ): Promise<{
     accessToken: string;
     refreshToken: string;
@@ -332,25 +474,27 @@ export class AuthService {
     let activeRole: Role = Role.MEMBER;
 
     if (targetOrgId) {
-      const org = await this.prisma.organization?.findUnique?.({
-        where: { id: targetOrgId },
-        select: { id: true, ownerId: true },
-      });
-      if (org) {
-        const isOwner = Boolean(org.ownerId === user.id);
-        const member = this.prisma.organizationMember?.findFirst
-          ? await this.prisma.organizationMember.findFirst({
-              where: { organizationId: org.id, userId: user.id },
-              select: { role: true },
-            })
-          : null;
-        if (isOwner || member) {
-          activeOrgId = org.id;
-          activeRole = isOwner
-            ? Role.ADMIN
-            : (member?.role as Role) || Role.MEMBER;
+      await runWithSystemRlsBypass(this.prisma, async (tx) => {
+        const org = await tx.organization?.findUnique?.({
+          where: { id: targetOrgId },
+          select: { id: true, ownerId: true, deletedAt: true },
+        });
+        if (org && !org.deletedAt) {
+          const isOwner = Boolean(org.ownerId === user.id);
+          const member = tx.organizationMember?.findFirst
+            ? await tx.organizationMember.findFirst({
+                where: { organizationId: org.id, userId: user.id },
+                select: { role: true },
+              })
+            : null;
+          if (isOwner || member) {
+            activeOrgId = org.id;
+            activeRole = isOwner
+              ? Role.ADMIN
+              : (member?.role as Role) || Role.MEMBER;
+          }
         }
-      }
+      });
     }
 
     const tokenVersion = user.tokenVersion ?? 0;
@@ -360,6 +504,7 @@ export class AuthService {
       role: activeRole,
       organizationId: activeOrgId ?? undefined,
       tokenVersion,
+      ...(sessionId ? { sid: sessionId } : {}),
     });
     const refreshToken = this.jwtService.sign(
       {
@@ -367,6 +512,7 @@ export class AuthService {
         type: "refresh",
         ...(activeOrgId ? { organizationId: activeOrgId } : {}),
         tokenVersion,
+        ...(sessionId ? { sid: sessionId } : {}),
         jti: crypto.randomUUID(),
       },
       { expiresIn: "7d" },
@@ -380,7 +526,7 @@ export class AuthService {
     };
   }
 
-  async register(dto: RegisterDto) {
+  async register(dto: RegisterSchema) {
     const normalizedEmail = dto.email.toLowerCase().trim();
     const firstName = normalizeNameInput(dto.firstName);
     const lastName = normalizeNameInput(dto.lastName);
@@ -438,6 +584,7 @@ export class AuthService {
       name: displayName,
       role: "MEMBER" as const,
       avatarUrl: null,
+      avatarSource: "NONE" as const,
       preferredLanguage: null,
       preferredTimezone: null,
       organizationId: null,
@@ -447,11 +594,13 @@ export class AuthService {
       createdAt: new Date(),
     };
 
+    const sessionId = await this.userSecurity?.createSession(user.id);
     const payload = {
       sub: user.id,
       email: user.email,
       role: user.role,
       tokenVersion: 0,
+      ...(sessionId ? { sid: sessionId } : {}),
     };
 
     const accessToken = this.jwtService.sign(payload);
@@ -460,9 +609,20 @@ export class AuthService {
         sub: user.id,
         type: "refresh",
         tokenVersion: 0,
+        ...(sessionId ? { sid: sessionId } : {}),
         jti: crypto.randomUUID(),
       },
       { expiresIn: "7d" },
+    );
+
+    await this.userSecurity?.logEvent(
+      user.id,
+      USER_SECURITY_ACTIONS.AUTH_LOGIN,
+      "SUCCESS",
+      {
+        method: "register",
+        ...(sessionId ? { sessionId } : {}),
+      },
     );
 
     return {
@@ -485,6 +645,7 @@ export class AuthService {
       type?: string;
       organizationId?: string | null;
       tokenVersion?: number;
+      sid?: string;
       jti?: string;
     };
     try {
@@ -534,16 +695,20 @@ export class AuthService {
     if (this.redis && decoded.jti) {
       try {
         const rtKey = `revoked_rt:${decoded.jti}`;
-        const isRevoked = await this.redis.get(rtKey);
-        const setResult = isRevoked
-          ? null
-          : await this.redis.set(rtKey, "1", "EX", 7 * 24 * 3600, "NX");
-        if (isRevoked || setResult === null) {
+        const setResult = await this.redis.set(
+          rtKey,
+          "1",
+          "EX",
+          7 * 24 * 3600,
+          "NX",
+        );
+        if (setResult === null) {
           // Token reuse detected! Invalidate all sessions for this user.
           await this.prisma.user.update({
             where: { id: user.id },
             data: { tokenVersion: { increment: 1 } },
           });
+          await this.userSecurity?.revokeAllSessions(user.id);
           throw new AppUnauthorizedException(
             APP_ERROR_CODES.USER_SESSION_EXPIRED,
             "Compromised refresh token reuse detected. All sessions revoked.",
@@ -551,7 +716,14 @@ export class AuthService {
         }
       } catch (err) {
         if (err instanceof AppUnauthorizedException) throw err;
+        this.logger.warn(
+          `Redis RTR check failed for token '${decoded.jti}': ${err instanceof Error ? err.message : String(err)}`,
+        );
       }
+    }
+
+    if (decoded.sid && this.userSecurity) {
+      await this.userSecurity.refreshSession(decoded.sid, user.id);
     }
 
     const legacyOrgId = (user as unknown as { organizationId?: string | null })
@@ -570,6 +742,7 @@ export class AuthService {
       role: activeRole,
       organizationId: activeOrgId ?? undefined,
       tokenVersion: userTokenVersion,
+      ...(decoded.sid ? { sid: decoded.sid } : {}),
     };
 
     const newAccessToken = this.jwtService.sign(payload);
@@ -579,6 +752,7 @@ export class AuthService {
         type: "refresh",
         ...(activeOrgId ? { organizationId: activeOrgId } : {}),
         tokenVersion: userTokenVersion,
+        ...(decoded.sid ? { sid: decoded.sid } : {}),
         jti: crypto.randomUUID(),
       },
       { expiresIn: "7d" },
@@ -591,7 +765,11 @@ export class AuthService {
     };
   }
 
-  async logout(userId: string, activeOrgId?: string | null): Promise<void> {
+  async logout(
+    userId: string,
+    activeOrgId?: string | null,
+    sessionId?: string | null,
+  ): Promise<void> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: {
@@ -602,22 +780,39 @@ export class AuthService {
 
     if (user) {
       const now = toInstant();
-      await this.prisma.user.update({
-        where: { id: userId },
-        data: {
-          tokenVersion: { increment: 1 },
-          updatedAt: now,
-        },
-      });
+      const singleSessionRevoked =
+        sessionId && this.userSecurity
+          ? await this.userSecurity.revokeSessionQuietly(userId, sessionId)
+          : false;
+
+      if (!singleSessionRevoked) {
+        await this.prisma.user.update({
+          where: { id: userId },
+          data: {
+            tokenVersion: { increment: 1 },
+            updatedAt: now,
+          },
+        });
+      }
+
       if (
         activeOrgId &&
         typeof this.prisma.organizationMember?.updateMany === "function"
       ) {
-        await this.prisma.organizationMember.updateMany({
-          where: { userId, organizationId: activeOrgId },
-          data: { lastAccessedAt: now },
-        });
+        await runWithTenantRls(this.prisma, activeOrgId, (tx) =>
+          tx.organizationMember.updateMany({
+            where: { userId, organizationId: activeOrgId },
+            data: { lastAccessedAt: now },
+          }),
+        );
       }
+
+      await this.userSecurity?.logEvent(
+        userId,
+        USER_SECURITY_ACTIONS.AUTH_LOGOUT,
+        "SUCCESS",
+        sessionId ? { sessionId } : null,
+      );
     }
   }
 
@@ -628,9 +823,10 @@ export class AuthService {
         sub?: string;
         type?: string;
         organizationId?: string | null;
+        sid?: string;
       }>(refreshToken);
       if (decoded?.sub && decoded.type === "refresh") {
-        await this.logout(decoded.sub, decoded.organizationId);
+        await this.logout(decoded.sub, decoded.organizationId, decoded.sid);
       }
     } catch {
       // Ignore expired or invalid refresh tokens during logout
@@ -654,6 +850,7 @@ export class AuthService {
       name: string;
       role: string;
       avatarUrl: string | null;
+      avatarSource?: string;
       preferredLanguage: string | null;
       preferredTimezone: string | null;
       organizationId: string | null;
@@ -709,6 +906,11 @@ export class AuthService {
       legacyRole,
     );
 
+    await this.userSecurity?.revokeAllSessions(userId);
+    const nextSessionId = await this.userSecurity?.createSession(
+      updatedUser.id,
+    );
+
     const tokenVersion = updatedUser.tokenVersion ?? 0;
     const payload = {
       sub: updatedUser.id,
@@ -716,6 +918,7 @@ export class AuthService {
       role: activeRole,
       organizationId: activeOrgId ?? undefined,
       tokenVersion,
+      ...(nextSessionId ? { sid: nextSessionId } : {}),
     };
 
     const accessToken = this.jwtService.sign(payload);
@@ -725,19 +928,31 @@ export class AuthService {
         type: "refresh",
         ...(activeOrgId ? { organizationId: activeOrgId } : {}),
         tokenVersion,
+        ...(nextSessionId ? { sid: nextSessionId } : {}),
         jti: crypto.randomUUID(),
       },
       { expiresIn: "7d" },
     );
 
+    await this.userSecurity?.logEvent(
+      updatedUser.id,
+      USER_SECURITY_ACTIONS.AUTH_PASSWORD_CHANGED,
+      "SUCCESS",
+      {
+        revokedPreviousSessions: true,
+      },
+    );
+
     const org = activeOrgId
       ? await this.prisma.organization.findUnique({
           where: { id: activeOrgId },
-          select: { nameDisplayOrder: true },
+          select: { nameDisplayOrder: true, deletedAt: true },
         })
       : null;
     const orgOrder: NameDisplayOrder =
-      org?.nameDisplayOrder === "LAST_FIRST" ? "LAST_FIRST" : "FIRST_LAST";
+      org && !org.deletedAt && org.nameDisplayOrder === "LAST_FIRST"
+        ? "LAST_FIRST"
+        : "FIRST_LAST";
 
     return {
       success: true,
@@ -751,6 +966,8 @@ export class AuthService {
         name: formatUserDisplayName(updatedUser, orgOrder),
         role: activeRole,
         avatarUrl: updatedUser.avatarUrl,
+        avatarSource:
+          (updatedUser as { avatarSource?: string }).avatarSource ?? "NONE",
         preferredLanguage: updatedUser.preferredLanguage,
         preferredTimezone: updatedUser.preferredTimezone,
         organizationId: activeOrgId,
@@ -776,78 +993,129 @@ export class AuthService {
       ?.organizationId;
     const legacyRole = (user as unknown as { role?: string })?.role;
 
-    let organization = null;
-    let isOwner = false;
-    let activeOrgId: string | null = null;
-    let activeRole: Role = Role.MEMBER;
     const preferredOrgId = requestedOrgId ?? legacyOrgId ?? null;
+    const { organization, isOwner, activeOrgId, activeRole } =
+      await runWithSystemRlsBypass(this.prisma, async (tx) => {
+        let resolvedOrg = null;
+        let resolvedIsOwner = false;
+        let resolvedOrgId: string | null = null;
+        let resolvedRole: Role = Role.MEMBER;
 
-    if (preferredOrgId) {
-      const candidateOrg = await this.prisma.organization.findUnique({
-        where: { id: preferredOrgId },
-        select: ORG_SUMMARY_SELECT,
+        if (preferredOrgId) {
+          const candidateOrg = await tx.organization.findUnique({
+            where: { id: preferredOrgId },
+            select: { ...ORG_SUMMARY_SELECT, deletedAt: true },
+          });
+          if (candidateOrg && !candidateOrg.deletedAt) {
+            const { deletedAt: _deletedAt, ...activeCandidateOrg } =
+              candidateOrg;
+            const ownerMatch = Boolean(activeCandidateOrg.ownerId === user.id);
+            if (tx.organizationMember?.findFirst) {
+              const member = await tx.organizationMember.findFirst({
+                where: {
+                  organizationId: activeCandidateOrg.id,
+                  userId: user.id,
+                },
+                select: { role: true },
+              });
+              if (member || ownerMatch) {
+                resolvedOrg = activeCandidateOrg;
+                resolvedOrgId = activeCandidateOrg.id;
+                resolvedIsOwner = ownerMatch;
+                resolvedRole = ownerMatch
+                  ? Role.ADMIN
+                  : (member?.role as Role) || Role.MEMBER;
+              }
+            } else {
+              resolvedOrg = activeCandidateOrg;
+              resolvedOrgId = activeCandidateOrg.id;
+              resolvedIsOwner = ownerMatch;
+              resolvedRole = ownerMatch
+                ? Role.ADMIN
+                : (((legacyRole as Role) || Role.MEMBER) as Role);
+            }
+          }
+        }
+
+        if (!resolvedOrg) {
+          if (tx.organizationMember?.findFirst) {
+            const member = await tx.organizationMember.findFirst({
+              where: { userId: user.id, organization: { deletedAt: null } },
+              orderBy: getPreferredMembershipOrderBy(),
+              select: { organizationId: true, role: true },
+            });
+            if (member) {
+              const candidateOrg = await tx.organization.findUnique({
+                where: { id: member.organizationId },
+                select: { ...ORG_SUMMARY_SELECT, deletedAt: true },
+              });
+              if (candidateOrg && !candidateOrg.deletedAt) {
+                const { deletedAt: _deletedAt, ...activeCandidateOrg } =
+                  candidateOrg;
+                resolvedOrgId = member.organizationId;
+                resolvedOrg = activeCandidateOrg;
+                resolvedIsOwner = Boolean(resolvedOrg.ownerId === user.id);
+                resolvedRole = resolvedIsOwner
+                  ? Role.ADMIN
+                  : (member.role as Role);
+              } else if (
+                candidateOrg?.deletedAt &&
+                typeof tx.organizationMember?.findMany === "function" &&
+                typeof tx.organization?.findMany === "function"
+              ) {
+                const memberships = await tx.organizationMember.findMany({
+                  where: { userId: user.id },
+                  orderBy: getPreferredMembershipOrderBy(),
+                  select: { organizationId: true, role: true },
+                });
+                const orgIds = memberships.map((m) => m.organizationId);
+                if (orgIds.length > 0) {
+                  const activeOrgs = await tx.organization.findMany({
+                    where: { id: { in: orgIds }, deletedAt: null },
+                    select: ORG_SUMMARY_SELECT,
+                  });
+                  const orgMap = new Map(activeOrgs.map((o) => [o.id, o]));
+                  for (const m of memberships) {
+                    const activeCandidateOrg = orgMap.get(m.organizationId);
+                    if (activeCandidateOrg) {
+                      resolvedOrgId = m.organizationId;
+                      resolvedOrg = activeCandidateOrg;
+                      resolvedIsOwner = Boolean(
+                        resolvedOrg.ownerId === user.id,
+                      );
+                      resolvedRole = resolvedIsOwner
+                        ? Role.ADMIN
+                        : (m.role as Role);
+                      break;
+                    }
+                  }
+                }
+              } else {
+                resolvedOrgId = null;
+              }
+            }
+          }
+          if (!resolvedOrg) {
+            const owned = await tx.organization.findFirst({
+              where: { ownerId: user.id, deletedAt: null },
+              orderBy: getPreferredOwnedOrgOrderBy(),
+              select: ORG_SUMMARY_SELECT,
+            });
+            if (owned) {
+              resolvedOrg = owned;
+              resolvedOrgId = owned.id;
+              resolvedRole = Role.ADMIN;
+              resolvedIsOwner = true;
+            }
+          }
+        }
+        return {
+          organization: resolvedOrg,
+          isOwner: resolvedIsOwner,
+          activeOrgId: resolvedOrgId,
+          activeRole: resolvedRole,
+        };
       });
-      if (candidateOrg) {
-        const ownerMatch = Boolean(candidateOrg.ownerId === user.id);
-        if (this.prisma.organizationMember?.findFirst) {
-          const member = await this.prisma.organizationMember.findFirst({
-            where: { organizationId: candidateOrg.id, userId: user.id },
-            select: { role: true },
-          });
-          if (member || ownerMatch) {
-            organization = candidateOrg;
-            activeOrgId = candidateOrg.id;
-            isOwner = ownerMatch;
-            activeRole = ownerMatch
-              ? Role.ADMIN
-              : (member?.role as Role) || Role.MEMBER;
-          }
-        } else {
-          organization = candidateOrg;
-          activeOrgId = candidateOrg.id;
-          isOwner = ownerMatch;
-          activeRole = ownerMatch
-            ? Role.ADMIN
-            : (((legacyRole as Role) || Role.MEMBER) as Role);
-        }
-      }
-    }
-
-    if (!organization) {
-      if (this.prisma.organizationMember?.findFirst) {
-        const member = await this.prisma.organizationMember.findFirst({
-          where: { userId: user.id },
-          orderBy: getPreferredMembershipOrderBy(),
-          select: { organizationId: true, role: true },
-        });
-        if (member) {
-          activeOrgId = member.organizationId;
-          organization = await this.prisma.organization.findUnique({
-            where: { id: member.organizationId },
-            select: ORG_SUMMARY_SELECT,
-          });
-          if (organization) {
-            isOwner = Boolean(organization.ownerId === user.id);
-            activeRole = isOwner ? Role.ADMIN : (member.role as Role);
-          } else {
-            activeOrgId = null;
-          }
-        }
-      }
-      if (!organization) {
-        const owned = await this.prisma.organization.findFirst({
-          where: { ownerId: user.id },
-          orderBy: getPreferredOwnedOrgOrderBy(),
-          select: ORG_SUMMARY_SELECT,
-        });
-        if (owned) {
-          organization = owned;
-          activeOrgId = owned.id;
-          activeRole = Role.ADMIN;
-          isOwner = true;
-        }
-      }
-    }
 
     const orgOrder: NameDisplayOrder =
       organization?.nameDisplayOrder === "LAST_FIRST"
@@ -871,7 +1139,7 @@ export class AuthService {
 
   async updateProfile(
     userId: string,
-    dto: UpdateUserProfileDto,
+    dto: UpdateUserProfileSchema,
     requestedOrgId?: string | null,
   ) {
     const firstName = normalizeNameInput(dto.firstName);
@@ -893,6 +1161,13 @@ export class AuthService {
       },
       select: { id: true },
     });
+
+    await this.userSecurity?.logEvent(
+      userId,
+      USER_SECURITY_ACTIONS.ACCOUNT_PROFILE_UPDATED,
+      "SUCCESS",
+      { firstName, lastName },
+    );
 
     return this.getProfile(userId, requestedOrgId);
   }
@@ -925,7 +1200,278 @@ export class AuthService {
       select: { id: true },
     });
 
+    this.events?.emit({
+      type: "USER_PREFERENCES_CHANGED",
+      targetUserId: userId,
+    });
+
     return this.getProfile(userId, requestedOrgId);
+  }
+
+  private async deleteAvatarObjectQuietly(
+    objectKey?: string | null,
+  ): Promise<void> {
+    if (!objectKey || !this.minioService) return;
+    await this.minioService.deleteFile(objectKey).catch((err) => {
+      this.logger.warn(
+        `Failed to remove previous avatar '${objectKey}': ${String(err)}`,
+      );
+    });
+  }
+
+  private async assertCanViewUserAvatar(
+    viewerId: string,
+    targetUserId: string,
+  ): Promise<void> {
+    if (viewerId === targetUserId) return;
+
+    const allowed = await runWithSystemRlsBypass(this.prisma, async (tx) => {
+      const viewerOrgIds = new Set<string>();
+      const memberships =
+        typeof tx.organizationMember?.findMany === "function"
+          ? await tx.organizationMember.findMany({
+              where: { userId: viewerId, organization: { deletedAt: null } },
+              select: { organizationId: true },
+            })
+          : [];
+      for (const m of memberships) {
+        if (m.organizationId) viewerOrgIds.add(m.organizationId);
+      }
+
+      const ownedOrgs =
+        typeof tx.organization?.findMany === "function"
+          ? await tx.organization.findMany({
+              where: { ownerId: viewerId, deletedAt: null },
+              select: { id: true },
+            })
+          : [];
+      for (const o of ownedOrgs) {
+        if (o.id) viewerOrgIds.add(o.id);
+      }
+
+      if (viewerOrgIds.size === 0) {
+        return false;
+      }
+
+      const orgIdList = Array.from(viewerOrgIds);
+      const sharedMember =
+        typeof tx.organizationMember?.findFirst === "function"
+          ? await tx.organizationMember.findFirst({
+              where: {
+                userId: targetUserId,
+                organizationId: { in: orgIdList },
+                organization: { deletedAt: null },
+              },
+              select: { id: true },
+            })
+          : null;
+      if (sharedMember) return true;
+
+      const sharedOwned =
+        typeof tx.organization?.findFirst === "function"
+          ? await tx.organization.findFirst({
+              where: {
+                ownerId: targetUserId,
+                id: { in: orgIdList },
+                deletedAt: null,
+              },
+              select: { id: true },
+            })
+          : null;
+      return Boolean(sharedOwned);
+    });
+
+    if (!allowed) {
+      throw new AppForbiddenException(
+        APP_ERROR_CODES.FORBIDDEN,
+        "You do not have permission to view this avatar.",
+      );
+    }
+  }
+
+  async uploadAvatar(
+    userId: string,
+    file: Express.Multer.File | undefined,
+    requestedOrgId?: string | null,
+  ) {
+    const validated = validateUploadedAvatarFile(file);
+
+    if (!this.minioService) {
+      throw new AppServiceUnavailableException(
+        APP_ERROR_CODES.DOCUMENT_UPLOAD_FAILED,
+        "Storage service is unavailable",
+      );
+    }
+
+    const currentUser = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, avatarObjectKey: true },
+    });
+    if (!currentUser) {
+      throw new AppUnauthorizedException(
+        APP_ERROR_CODES.USER_SESSION_EXPIRED,
+        "User session expired or not found",
+      );
+    }
+
+    let uploadResult: UploadResult;
+    try {
+      uploadResult = await this.minioService.uploadUserFile(
+        file!,
+        userId,
+        "avatars",
+        ALLOWED_LOGO_EXTENSIONS,
+      );
+    } catch (error) {
+      if (error instanceof AppBadRequestException) {
+        throw error;
+      }
+      throw new AppServiceUnavailableException(
+        APP_ERROR_CODES.DOCUMENT_UPLOAD_FAILED,
+        "Failed to upload user avatar to storage service",
+      );
+    }
+
+    const now = toInstant();
+    const avatarUrl = buildUploadedUserAvatarUrl(userId, now);
+
+    await runInTransaction(this.prisma, async (tx) => {
+      return tx.user.update({
+        where: { id: userId },
+        data: {
+          avatarSource: "UPLOAD",
+          avatarObjectKey: uploadResult.fileName,
+          avatarMimeType: validated.mimeType,
+          avatarUpdatedAt: now,
+          avatarUrl,
+          updatedAt: now,
+        },
+        select: { id: true },
+      });
+    }).catch(async (dbError) => {
+      await this.deleteAvatarObjectQuietly(uploadResult.fileName);
+      throw dbError;
+    });
+
+    if (
+      currentUser.avatarObjectKey &&
+      currentUser.avatarObjectKey !== uploadResult.fileName
+    ) {
+      await this.deleteAvatarObjectQuietly(currentUser.avatarObjectKey);
+    }
+
+    this.events?.emit({
+      type: "USER_PREFERENCES_CHANGED",
+      targetUserId: userId,
+    });
+
+    return this.getProfile(userId, requestedOrgId);
+  }
+
+  async updateAvatarSource(
+    userId: string,
+    source: "NONE" | "GRAVATAR",
+    requestedOrgId?: string | null,
+  ) {
+    const currentUser = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, email: true, avatarObjectKey: true },
+    });
+    if (!currentUser) {
+      throw new AppUnauthorizedException(
+        APP_ERROR_CODES.USER_SESSION_EXPIRED,
+        "User session expired or not found",
+      );
+    }
+
+    const now = toInstant();
+    const avatarUrl =
+      source === "GRAVATAR" ? buildGravatarUrl(currentUser.email) : null;
+
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        avatarSource: source,
+        avatarObjectKey: null,
+        avatarMimeType: null,
+        avatarUpdatedAt: now,
+        avatarUrl,
+        updatedAt: now,
+      },
+      select: { id: true },
+    });
+
+    if (currentUser.avatarObjectKey) {
+      await this.deleteAvatarObjectQuietly(currentUser.avatarObjectKey);
+    }
+
+    this.events?.emit({
+      type: "USER_PREFERENCES_CHANGED",
+      targetUserId: userId,
+    });
+
+    return this.getProfile(userId, requestedOrgId);
+  }
+
+  async prepareUserAvatarStream(viewerId: string, targetUserId: string) {
+    await this.assertCanViewUserAvatar(viewerId, targetUserId);
+
+    const targetUser = await this.prisma.user.findUnique({
+      where: { id: targetUserId },
+      select: {
+        id: true,
+        avatarSource: true,
+        avatarObjectKey: true,
+        avatarMimeType: true,
+      },
+    });
+
+    if (
+      !targetUser ||
+      targetUser.avatarSource !== "UPLOAD" ||
+      !targetUser.avatarObjectKey
+    ) {
+      throw new AppNotFoundException(
+        APP_ERROR_CODES.DOCUMENT_NOT_FOUND,
+        "User avatar not found",
+      );
+    }
+
+    if (!this.minioService) {
+      throw new AppServiceUnavailableException(
+        APP_ERROR_CODES.DOCUMENT_RETRIEVE_FAILED,
+        "Storage service is unavailable",
+      );
+    }
+
+    const normalizedKey = this.minioService.extractObjectName(
+      targetUser.avatarObjectKey,
+    );
+    const safeTargetId = targetUser.id.trim().replace(/[^a-zA-Z0-9_-]/g, "");
+    if (!normalizedKey.startsWith(`users/${safeTargetId}/avatars/`)) {
+      throw new AppNotFoundException(
+        APP_ERROR_CODES.DOCUMENT_NOT_FOUND,
+        "User avatar not found",
+      );
+    }
+
+    const mimeType = resolveImageMimeType(
+      normalizedKey,
+      targetUser.avatarMimeType,
+    );
+
+    try {
+      const stream = await this.minioService.getUserObjectStream(
+        normalizedKey,
+        targetUser.id,
+      );
+      return { stream, mimeType };
+    } catch {
+      throw new AppNotFoundException(
+        APP_ERROR_CODES.DOCUMENT_NOT_FOUND,
+        "User avatar not found",
+      );
+    }
   }
 
   async getMyPermissions(user: {

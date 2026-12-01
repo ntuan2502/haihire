@@ -133,6 +133,7 @@ export function InviteMemberCard({
         <div className="flex-1">
           <Input
             type="email"
+            aria-label={t("members.inviteEmailPlaceholder")}
             placeholder={t("members.inviteEmailPlaceholder")}
             value={inviteEmail}
             onChange={(e) => setInviteEmail(e.target.value)}
@@ -143,6 +144,8 @@ export function InviteMemberCard({
 
         <div className="shrink-0">
           <CustomSelect
+            id="invite-member-role"
+            aria-label={t("members.roleLabel")}
             value={inviteRole}
             onChange={(val) => setInviteRole(val)}
             options={resolvedRoleOptions}

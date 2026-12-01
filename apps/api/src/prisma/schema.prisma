@@ -18,7 +18,13 @@ enum JobType {
   FULL_TIME
   PART_TIME
   CONTRACT
+  TEMPORARY
+  SEASONAL
+  FREELANCE
   INTERNSHIP
+  APPRENTICESHIP
+  PER_DIEM
+  VOLUNTEER
 }
 
 enum JobStatus {
@@ -56,14 +62,25 @@ enum WorkplaceType {
   ON_SITE
   HYBRID
   REMOTE
+  FIELD
 }
 
 enum ExperienceLevel {
+  INTERN
   ENTRY_LEVEL
+  JUNIOR
   MID_LEVEL
   SENIOR_LEVEL
   LEAD
+  MANAGER
+  DIRECTOR
   EXECUTIVE
+}
+
+enum SalaryPeriod {
+  YEAR
+  MONTH
+  HOUR
 }
 
 enum Gender {
@@ -145,10 +162,25 @@ enum WebhookProviderType {
   GENERIC
 }
 
+enum AiProvider {
+  OPENAI
+  ANTHROPIC
+  GEMINI
+  OPENROUTER
+  OPENAI_COMPATIBLE
+}
+
+enum AiScoreStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
 model Organization {
   id               String                       @id @default(uuid())
   name             String
-  slug             String                       @unique
+  slug             String
   ownerId          String
   logoObjectKey    String?
   logoMimeType     String?
@@ -159,6 +191,7 @@ model Organization {
   timeFormat       String                       @default("24H")
   nameDisplayOrder String                       @default("LAST_FIRST")
   defaultCurrency  String                       @default("VND")
+  auditLogRetentionDays Int?
   owner            User                         @relation("OrganizationOwner", fields: [ownerId], references: [id], onDelete: Restrict)
   jobs             Job[]
   candidates       Candidate[]
@@ -166,6 +199,7 @@ model Organization {
   interviews       Interview[]
   trackingClicks   TrackingClick[]
   inviteLinks      InviteLink[]
+  inviteLinkUsages InviteLinkUsage[]
   members          OrganizationMember[]
   emailTemplates   EmailTemplate[]
   emailFlows       EmailFlowConfig[]
@@ -175,6 +209,10 @@ model Organization {
   documents        CandidateDocument[]
   trackingLinks    TrackingLink[]
   webhookSettings  OrganizationWebhookSetting[]
+  aiSetting        OrganizationAiSetting?
+  aiConnections    OrganizationAiConnection[]
+  aiFeatureRoutes  OrganizationAiFeatureRoute[]
+  aiEvaluations    ApplicationAiEvaluation[]
   rolePermissions  OrganizationRolePermission[]
   auditLogs        OrganizationAuditLog[]
   applicationNotes ApplicationNote[]
@@ -187,8 +225,12 @@ model Organization {
 
   notificationPreferences NotificationPreference[]
   notifications           Notification[]
+  deletedAt               DateTime?
+  deletedById             String?
 
   @@index([ownerId])
+  @@index([deletedAt])
+  @@index([slug, deletedAt])
   @@map("organization")
 }
 
@@ -199,16 +241,23 @@ model User {
   lastName           String                 @default("")
   password           String?
   avatarUrl          String?
+  avatarSource       String                 @default("NONE")
+  avatarObjectKey    String?
+  avatarMimeType     String?
+  avatarUpdatedAt    DateTime?
   preferredLanguage  String?
   preferredTimezone  String?
   tokenVersion       Int                    @default(0)
   ownedOrganizations Organization[]         @relation("OrganizationOwner")
   jobs               Job[]
   inviteLinks        InviteLink[]
+  inviteLinkUsages   InviteLinkUsage[]
   trackingLinks      TrackingLink[]
   assignedInterviews Interview[]            @relation("InterviewAssignee")
   memberships        OrganizationMember[]
   auditLogs          OrganizationAuditLog[]
+  sessions           UserSession[]
+  securityLogs       UserSecurityLog[]
   createdAt          DateTime               @default(now())
   updatedAt          DateTime               @updatedAt
 
@@ -230,7 +279,6 @@ model OrganizationMember {
   updatedAt      DateTime     @updatedAt
 
   @@unique([organizationId, userId])
-  @@index([userId])
   @@index([userId, lastAccessedAt])
   @@map("organization_member")
 }
@@ -246,27 +294,45 @@ model OrganizationRolePermission {
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@unique([organizationId, role, permission])
-  @@index([organizationId])
   @@map("organization_role_permission")
 }
 
 model InviteLink {
-  id             String       @id @default(uuid())
-  token          String       @unique
-  role           Role         @default(MEMBER)
+  id             String            @id @default(uuid())
+  token          String            @unique
+  role           Role              @default(MEMBER)
+  invitedEmail   String?
   expiresAt      DateTime?
   maxUses        Int?
-  usesCount      Int          @default(0)
-  status         InviteStatus @default(ACTIVE)
+  usesCount      Int               @default(0)
+  status         InviteStatus      @default(ACTIVE)
   organizationId String
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   createdById    String?
-  createdBy      User?        @relation(fields: [createdById], references: [id], onDelete: SetNull)
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
+  createdBy      User?             @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  usages         InviteLinkUsage[]
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
 
   @@index([organizationId, status])
+  @@index([organizationId, invitedEmail, status])
   @@map("invite_link")
+}
+
+model InviteLinkUsage {
+  id                String       @id @default(uuid())
+  inviteLinkId      String
+  inviteLink        InviteLink   @relation(fields: [inviteLinkId], references: [id], onDelete: Cascade)
+  organizationId    String
+  organization      Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId            String?
+  user              User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userEmailSnapshot String
+  usedAt            DateTime     @default(now())
+
+  @@index([inviteLinkId, usedAt])
+  @@index([organizationId, usedAt])
+  @@map("invite_link_usage")
 }
 
 model Job {
@@ -275,16 +341,22 @@ model Job {
   department      String
   location        String
   postalCode      String?
-  experienceLevel ExperienceLevel?
-  workplace       WorkplaceType?
-  type            JobType          @default(FULL_TIME)
-  description     String
-  requirements    String?
-  salaryRange     String?
+  experienceLevel     ExperienceLevel?
+  workplace           WorkplaceType?
+  type                JobType          @default(FULL_TIME)
+  description         String
+  applicationDeadline DateTime?        @db.Date
+  startDate           DateTime?        @db.Date
+  openings            Int              @default(1)
+  salaryRange         String?
   salaryMin       Int?
   salaryMax       Int?
   salaryCurrency  String?          @db.VarChar(10)
+  salaryPeriod     SalaryPeriod?
+  salaryNegotiable Boolean         @default(false)
   status          JobStatus        @default(PUBLISHED)
+  applicationFormConfig Json?
+  scoringConfig         Json?
   createdById     String?
   createdBy       User?            @relation(fields: [createdById], references: [id], onDelete: SetNull)
   organizationId  String
@@ -294,6 +366,7 @@ model Job {
   pipelineStages  PipelineStage[]
   version         Int              @default(1)
   deletedAt       DateTime?
+  deletedById     String?
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
 
@@ -325,10 +398,12 @@ model Candidate {
   candidateNotes CandidateNote[]
   version        Int                 @default(1)
   deletedAt      DateTime?
+  deletedById    String?
   createdAt      DateTime            @default(now())
   updatedAt      DateTime            @updatedAt
 
   @@index([organizationId, deletedAt, createdAt])
+  @@index([organizationId, deletedAt, email])
   @@map("candidate")
 }
 
@@ -352,6 +427,8 @@ model Application {
   resumeMimeType   String?           @default("application/pdf")
   resumeFileId     String?
   resumeFile       StoredFile?       @relation(fields: [resumeFileId], references: [id], onDelete: SetNull)
+  coverLetter      String?
+  screeningAnswers Json?
   orderIndex       Int               @default(0)
   trackingLinkId   String?
   trackingLink     TrackingLink?     @relation(fields: [trackingLinkId], references: [id], onDelete: SetNull)
@@ -367,11 +444,15 @@ model Application {
   emailLogs        EmailLog[]
   activityLogs     ActivityLog[]
   applicationNotes ApplicationNote[]
+  aiEvaluation     ApplicationAiEvaluation?
   version          Int               @default(1)
+  deletedAt        DateTime?
+  deletedById      String?
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
 
-  @@unique([candidateId, jobId])
+  @@index([organizationId, deletedAt, createdAt])
+  @@index([candidateId, jobId, deletedAt])
   @@index([organizationId, jobId])
   @@index([organizationId, candidateId])
   @@index([organizationId, stage])
@@ -402,11 +483,15 @@ model Interview {
   scorecard       Json?           @db.JsonB
   notes           String?
   version         Int             @default(1)
+  deletedAt       DateTime?
+  deletedById     String?
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
 
   @@index([applicationId])
   @@index([organizationId, scheduledAt])
+  @@index([organizationId, deletedAt, scheduledAt])
+  @@index([applicationId, deletedAt])
   @@index([interviewerId])
   @@map("interview")
 }
@@ -443,7 +528,6 @@ model EmailFlowConfig {
   updatedAt      DateTime       @updatedAt
 
   @@unique([organizationId, flowKey])
-  @@index([organizationId])
   @@map("email_flow_config")
 }
 
@@ -572,10 +656,12 @@ model TrackingLink {
   applications   Application[]
   clicks         TrackingClick[]
   deletedAt      DateTime?
+  deletedById    String?
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
 
   @@index([organizationId, deletedAt, isActive])
+  @@index([token])
   @@index([jobId])
   @@index([createdById])
   @@index([organizationId, isActive])
@@ -597,6 +683,7 @@ model TrackingClick {
   @@index([organizationId, createdAt])
   @@index([trackingLinkId, createdAt])
   @@index([referrerDomain])
+  @@index([createdAt])
   @@map("tracking_click")
 }
 
@@ -617,18 +704,25 @@ model OrganizationWebhookSetting {
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@unique([organizationId, eventType, provider])
-  @@index([organizationId])
   @@map("organization_webhook_setting")
 }
 
 model OrganizationAuditLog {
-  id             String   @id @default(uuid())
-  organizationId String
-  actorId        String?
-  action         String
-  resource       String
-  metadata       Json?    @db.JsonB
-  createdAt      DateTime @default(now())
+  id                 String   @id @default(uuid())
+  organizationId     String
+  actorId            String?
+  action             String
+  resource           String
+  targetId           String?
+  targetLabel        String?
+  actorNameSnapshot  String?
+  actorEmailSnapshot String?
+  changes            Json?    @db.JsonB
+  metadata           Json?    @db.JsonB
+  ipAddress          String?
+  userAgent          String?
+  requestId          String?
+  createdAt          DateTime @default(now())
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   actor        User?        @relation(fields: [actorId], references: [id], onDelete: SetNull)
@@ -636,6 +730,7 @@ model OrganizationAuditLog {
   @@index([organizationId, resource])
   @@index([organizationId, createdAt])
   @@index([organizationId, action])
+  @@index([organizationId, targetId, createdAt])
   @@map("organization_audit_log")
 }
 
@@ -651,6 +746,42 @@ model PlatformAuditLog {
   @@index([createdAt])
   @@index([action])
   @@map("platform_audit_log")
+}
+
+model UserSession {
+  id           String    @id @default(uuid())
+  userId       String
+  ipAddress    String?
+  userAgent    String?
+  lastActiveAt DateTime  @default(now())
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  createdAt    DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt, expiresAt])
+  @@index([expiresAt])
+  @@map("user_session")
+}
+
+model UserSecurityLog {
+  id        String   @id @default(uuid())
+  userId    String
+  action    String
+  status    String   @default("SUCCESS")
+  ipAddress String?
+  userAgent String?
+  requestId String?
+  metadata  Json?    @db.JsonB
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([userId, action])
+  @@index([createdAt])
+  @@map("user_security_log")
 }
 
 model ApplicationNote {
@@ -700,6 +831,7 @@ model PipelineStage {
   orderIndex     Int              @default(0)
   color          String?
   isTerminal     Boolean          @default(false)
+  isDefault      Boolean          @default(false)
   version        Int              @default(1)
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
@@ -775,12 +907,119 @@ model Notification {
   userId         String
   kind           String
   resourceId     String
+  metadata       Json?        @db.JsonB
   createdAt      DateTime     @default(now())
   readAt         DateTime?
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([organizationId, userId, createdAt])
+  @@index([organizationId, userId, readAt, createdAt])
   @@index([userId])
+  @@index([createdAt])
   @@map("notification")
+}
+
+enum AiFeatureKey {
+  APPLICATION_SCORING
+  SCREENING_QUESTIONS
+  SCORING_CRITERIA
+}
+
+enum AiProxyMode {
+  SINGLE
+  FAILOVER
+  LOAD_BALANCE
+}
+
+enum AiFeatureRouteMode {
+  INHERIT_DEFAULT
+  SINGLE
+  FAILOVER
+  LOAD_BALANCE
+}
+
+enum AiConnectionStatus {
+  UNTESTED
+  HEALTHY
+  ERROR
+}
+
+model OrganizationAiSetting {
+  id                    String       @id @default(uuid())
+  organizationId        String       @unique
+  isEnabled             Boolean      @default(true)
+  autoScoreApplications Boolean      @default(false)
+  defaultRouteMode      AiProxyMode  @default(SINGLE)
+  defaultRouteTargets   Json         @default("[]")
+  organization          Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdAt             DateTime     @default(now())
+  updatedAt             DateTime     @updatedAt
+
+  @@map("organization_ai_setting")
+}
+
+model OrganizationAiConnection {
+  id                  String             @id @default(uuid())
+  organizationId      String
+  name                String
+  provider            AiProvider
+  defaultModelId      String
+  encryptedApiKey     String?
+  apiKeyLast4         String?
+  baseUrl             String?
+  isEnabled           Boolean            @default(true)
+  lastStatus          AiConnectionStatus @default(UNTESTED)
+  lastError           String?
+  lastTestedAt        DateTime?
+  lastUsedAt          DateTime?
+  consecutiveFailures Int                @default(0)
+  organization        Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+
+  @@index([organizationId, isEnabled])
+  @@map("organization_ai_connection")
+}
+
+model OrganizationAiFeatureRoute {
+  id             String             @id @default(uuid())
+  organizationId String
+  feature        AiFeatureKey
+  isEnabled      Boolean            @default(true)
+  mode           AiFeatureRouteMode @default(INHERIT_DEFAULT)
+  targets        Json               @default("[]")
+  organization   Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  @@unique([organizationId, feature])
+  @@map("organization_ai_feature_route")
+}
+
+model ApplicationAiEvaluation {
+  id                 String        @id @default(uuid())
+  organizationId     String
+  organization       Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  applicationId      String        @unique
+  application        Application   @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  status             AiScoreStatus @default(PENDING)
+  overallScore       Int?
+  breakdown          Json?
+  summary            String?
+  strengths          Json?
+  gaps               Json?
+  suggestedQuestions Json?
+  warningCode        String?
+  cvExtractedChars   Int?
+  provider           AiProvider?
+  modelId            String?
+  inputHash          String?
+  errorMessage       String?
+  scoredAt           DateTime?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  @@index([organizationId, status])
+  @@map("application_ai_evaluation")
 }

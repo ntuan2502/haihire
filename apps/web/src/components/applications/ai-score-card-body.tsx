@@ -1,0 +1,253 @@
+"use client";
+
+import { AlertTriangle, Loader2 } from "lucide-react";
+import type { OrganizationLocalizationSettings } from "@haihire/shared";
+import type { AiCriterionEvaluation, ApplicationAiEvaluation } from "@/types";
+import { useI18n } from "@/i18n";
+import { cn } from "@/lib/utils";
+import {
+  AiScoreCriteriaAccordion,
+  AiScoreLegacyBreakdown,
+  AiScoreLegacyStrengthsGaps,
+  AiScoreQuestionsToggle,
+} from "./ai-score-breakdown";
+import { AiScoreTriggerButton } from "./ai-score-card-header";
+import {
+  formatScoredTimestamp,
+  getScoreBarColorClass,
+  getScoreTextColorClass,
+  getUnscoredBodyClassName,
+} from "./ai-score-helpers";
+
+interface AiScoreCardBodyProps {
+  isCompact: boolean;
+  isCardCollapsed: boolean;
+  isInFlight: boolean;
+  isFailed: boolean;
+  isUnscored: boolean;
+  hasScore: boolean;
+  effectiveScore: number | null;
+  evaluation: ApplicationAiEvaluation | null;
+  criteriaResults: AiCriterionEvaluation[] | null;
+  expandedKeys: string[];
+  onToggleCriterion: (key: string) => void;
+  showQuestions: boolean;
+  onToggleQuestions: () => void;
+  aiStatusLoaded: boolean;
+  isAiEnabled: boolean;
+  canScore: boolean;
+  isTriggerPending: boolean;
+  onRunScore: () => void;
+  localization: OrganizationLocalizationSettings;
+  isLocalizationConfigured: boolean;
+}
+
+export function AiScoreCardBody({
+  isCompact,
+  isCardCollapsed,
+  isInFlight,
+  isFailed,
+  isUnscored,
+  hasScore,
+  effectiveScore,
+  evaluation,
+  criteriaResults,
+  expandedKeys,
+  onToggleCriterion,
+  showQuestions,
+  onToggleQuestions,
+  aiStatusLoaded,
+  isAiEnabled,
+  canScore,
+  isTriggerPending,
+  onRunScore,
+  localization,
+  isLocalizationConfigured,
+}: AiScoreCardBodyProps) {
+  const { t } = useI18n();
+
+  const warningText =
+    evaluation?.warningCode === "NO_CV" ||
+    evaluation?.warningCode === "CV_UNREADABLE_SCANNED" ||
+    evaluation?.warningCode === "CV_TRUNCATED"
+      ? t(`applications.aiEvaluation.warnings.${evaluation.warningCode}`)
+      : null;
+
+  const legacyBreakdownEntries =
+    !criteriaResults && evaluation?.breakdown
+      ? ([
+          ["skills", evaluation.breakdown.skills],
+          ["experience", evaluation.breakdown.experience],
+          ["screening", evaluation.breakdown.screening],
+          ["presentation", evaluation.breakdown.presentation],
+        ] as const)
+      : [];
+
+  return (
+    <>
+      {isCompact && hasScore && typeof effectiveScore === "number" && (
+        <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
+          <div
+            className={cn(
+              "h-full rounded-full transition-[width] duration-500",
+              getScoreBarColorClass(effectiveScore),
+            )}
+            style={{
+              width: `${Math.max(0, Math.min(100, effectiveScore))}%`,
+            }}
+          />
+        </div>
+      )}
+
+      {isInFlight && (
+        <div className="flex items-center gap-2 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2.5 text-xs text-primary">
+          <Loader2
+            className="h-3.5 w-3.5 animate-spin shrink-0"
+            aria-hidden="true"
+          />
+          <span>{t("applications.aiEvaluation.scoringInProgress")}</span>
+        </div>
+      )}
+
+      {isFailed && !isInFlight && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">
+          <span className="min-w-0 break-words sm:truncate">
+            {evaluation?.errorMessage || t("errors.GENERIC_ERROR")}
+          </span>
+          <AiScoreTriggerButton
+            label={t("applications.aiEvaluation.retryButton")}
+            icon="rescore"
+            canScore={canScore}
+            isAiEnabled={isAiEnabled}
+            isPending={isTriggerPending}
+            isInFlight={isInFlight}
+            onRunScore={onRunScore}
+          />
+        </div>
+      )}
+
+      {isUnscored && !isCardCollapsed && (
+        <div className={getUnscoredBodyClassName(isCompact)}>
+          <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+            {aiStatusLoaded && !isAiEnabled
+              ? t("applications.aiEvaluation.notConfiguredHint")
+              : t("applications.aiEvaluation.unscoredHint")}
+          </p>
+        </div>
+      )}
+
+      {!isCardCollapsed && (
+        <>
+          {evaluation?.isStale && !isInFlight && (
+            <p className="text-[11px] text-amber-700 dark:text-amber-300">
+              {t("applications.aiEvaluation.staleHint")}
+            </p>
+          )}
+
+          {warningText && (
+            <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-[11px] text-amber-800 dark:text-amber-200">
+              <AlertTriangle
+                className="h-3.5 w-3.5 shrink-0 mt-0.5"
+                aria-hidden="true"
+              />
+              <span>{warningText}</span>
+            </div>
+          )}
+
+          {isCompact && evaluation?.summary && (
+            <p className="text-xs text-foreground/90 leading-relaxed">
+              {evaluation.summary}
+            </p>
+          )}
+
+          {isCompact && criteriaResults && criteriaResults.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {criteriaResults.map((crit) => {
+                const pct =
+                  crit.maxScore > 0
+                    ? Math.round((crit.score / crit.maxScore) * 100)
+                    : 0;
+                return (
+                  <span
+                    key={crit.key}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-2 py-1 text-[11px]"
+                  >
+                    <span className="truncate max-w-[140px] text-foreground">
+                      {crit.title}
+                    </span>
+                    <span
+                      className={cn(
+                        "font-mono font-semibold tabular-nums",
+                        getScoreTextColorClass(pct),
+                      )}
+                    >
+                      {crit.score}/{crit.maxScore}
+                    </span>
+                  </span>
+                );
+              })}
+            </div>
+          )}
+
+          {!isCompact && criteriaResults && criteriaResults.length > 0 && (
+            <AiScoreCriteriaAccordion
+              criteriaResults={criteriaResults}
+              expandedKeys={expandedKeys}
+              onToggleCriterion={onToggleCriterion}
+            />
+          )}
+
+          {!isCompact && legacyBreakdownEntries.length > 0 && (
+            <AiScoreLegacyBreakdown entries={legacyBreakdownEntries} />
+          )}
+
+          {!isCompact && evaluation?.summary && (
+            <div className="rounded-lg border border-border bg-background/50 p-3 space-y-1">
+              <div className="text-[11px] font-semibold text-muted-foreground">
+                {t("applications.aiEvaluation.summaryLabel")}
+              </div>
+              <p className="text-xs text-foreground/90 leading-relaxed">
+                {evaluation.summary}
+              </p>
+            </div>
+          )}
+
+          {!isCompact &&
+            !criteriaResults &&
+            ((evaluation?.strengths?.length ?? 0) > 0 ||
+              (evaluation?.gaps?.length ?? 0) > 0) && (
+              <AiScoreLegacyStrengthsGaps evaluation={evaluation} />
+            )}
+
+          {!isCompact && (evaluation?.suggestedQuestions?.length ?? 0) > 0 && (
+            <AiScoreQuestionsToggle
+              questions={evaluation?.suggestedQuestions ?? []}
+              showQuestions={showQuestions}
+              onToggle={onToggleQuestions}
+            />
+          )}
+
+          {evaluation?.modelId && (
+            <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground pt-0.5">
+              <span>
+                {evaluation.provider
+                  ? `${evaluation.provider.toLowerCase()} · ${evaluation.modelId}`
+                  : t("applications.aiEvaluation.scoredWith", {
+                      model: evaluation.modelId,
+                    })}
+              </span>
+              {evaluation.scoredAt && (
+                <span>
+                  {formatScoredTimestamp(
+                    evaluation.scoredAt,
+                    isLocalizationConfigured ? localization : undefined,
+                  )}
+                </span>
+              )}
+            </div>
+          )}
+        </>
+      )}
+    </>
+  );
+}

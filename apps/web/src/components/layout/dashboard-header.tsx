@@ -31,6 +31,7 @@ const SETTINGS_SEGMENT_KEYS: Record<string, string> = {
   roles: "settings.tabs.roles",
   "audit-log": "settings.tabs.auditLog",
   integrations: "settings.tabs.integrations",
+  trash: "settings.tabs.trash",
 };
 
 export function buildWorkspaceBreadcrumbs(
@@ -57,7 +58,7 @@ export function buildWorkspaceBreadcrumbs(
         { label: t("jobs.tabs.table") },
       ];
     }
-    if (subTab === "tracking") {
+    if (subTab === "source-tracking") {
       return [
         { label: t("nav.jobs"), href: "/jobs" },
         { label: t("jobs.tabs.sourceTracking") },
@@ -157,6 +158,27 @@ export function buildWorkspaceBreadcrumbs(
       ];
     }
 
+    if (section === "members") {
+      if (segments[2] === "invitations") {
+        return [
+          { label: t("nav.settings"), href: "/settings" },
+          { label: t("settings.tabs.members"), href: "/settings/members" },
+          { label: t("members.tabEmailInvites") },
+        ];
+      }
+      if (segments[2] === "links") {
+        return [
+          { label: t("nav.settings"), href: "/settings" },
+          { label: t("settings.tabs.members"), href: "/settings/members" },
+          { label: t("members.tabShareableLinks") },
+        ];
+      }
+      return [
+        { label: t("nav.settings"), href: "/settings" },
+        { label: t("settings.tabs.members") },
+      ];
+    }
+
     const sectionKey = section ? SETTINGS_SEGMENT_KEYS[section] : undefined;
     if (sectionKey) {
       return [
@@ -187,13 +209,13 @@ export function DashboardHeader() {
   return (
     <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-2 border-b bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/60 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
       <div className="flex min-w-0 items-center gap-2">
-        <SidebarTrigger className="-ml-1 shrink-0" />
+        <SidebarTrigger className="-ml-1 size-9 sm:size-7 shrink-0" />
         <Separator
           orientation="vertical"
           className="mr-2 data-[orientation=vertical]:h-4"
         />
-        <Breadcrumb>
-          <BreadcrumbList>
+        <Breadcrumb className="min-w-0">
+          <BreadcrumbList className="flex-nowrap min-w-0">
             {breadcrumbs.map((crumb, index) => {
               const isLast = index === breadcrumbs.length - 1;
               return (

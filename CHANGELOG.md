@@ -6,6 +6,13 @@ All notable architectural milestones and releases for **HaiHire Platform** are d
 
 ## [Unreleased]
 
+### Added
+
+- User avatar management supporting MinIO image uploads and Gravatar (`POST /auth/me/avatar`, `PATCH /auth/me/avatar`, `GET /auth/avatars/:userId`) with zero-flash client hydration on reload.
+- Email-bound organization invitations and `InviteLinkUsage` tracking (`POST /organizations/my/invite-links/:id/resend`, `GET /organizations/my/invite-links/:id/usages`), 3-tab members management UI (`/settings/members`), and localized error codes (`ORG_INVITE_MAX_USES_REACHED`, `ORG_INVITE_EMAIL_MISMATCH`).
+- Non-owner organization leave workflow (`POST /organizations/my/leave`, `ORG_OWNER_CANNOT_LEAVE`, `MEMBER_LEFT` audit log entry, session cookie resync, `/settings` Danger Zone, and `/account` Current Workspace card).
+- Standardized `example.com`-style input placeholders across English and Vietnamese translation dictionaries and form components.
+
 ### Security
 
 - Closed three cross-tenant IDOR gaps in interview query filtering/enrichment (`interviews-query.service.ts`), attribution logging (`sourcing-metrics.service.ts`), and tracking link updates (`sourcing-links.service.ts`), backed by cross-tenant unit tests.
@@ -20,6 +27,7 @@ All notable architectural milestones and releases for **HaiHire Platform** are d
 - Fixed demo auto-seed ordering in `PrismaService.onModuleInit` and `AuthService.validateRecruiter` (`User` created/upserted with `organizationId: null` -> `Organization` created with `ownerId` -> `User.organizationId` linked) inside transactions.
 - Enforced fail-on-regression (`netNew < 0`) in [scripts/check-test-count.ts](scripts/check-test-count.ts) and corrected SARIF artifact paths (`trivy-api-results.sarif`, `trivy-web-results.sarif`) in `.github/workflows/cd-release.yml`.
 - Migrated [CustomSelect](apps/web/src/components/shared/custom-select.tsx) and [CustomSelectPopup](apps/web/src/components/shared/custom-select-popup.tsx) off raw `createPortal` onto Radix `Popover` (`Popover`, `PopoverAnchor`, `PopoverContent`), fixing pointer interaction, search input focus, and wheel/touch scroll when used inside modal `Dialog` and `Sheet` overlays.
+- Updated reverse proxies ([deploy/caddy/Caddyfile](deploy/caddy/Caddyfile), [deploy/nginx/host-edge.conf](deploy/nginx/host-edge.conf)) for unbuffered `/api/events/*` SSE streaming, `128MB` resume upload ceiling, and edge `403` metrics blocking; made HTTPS redirection in [apps/api/src/common/https-redirect.ts](apps/api/src/common/https-redirect.ts) protocol-aware (`https://` `FRONTEND_URL` or `FORCE_HTTPS_REDIRECT`), fixed staging/prod Compose `DATABASE_URL` password encoding and `PUSHGATEWAY_URL` isolation, fixed default Redis health port (`6379`) and orphan alert runbook links, and exported all 5 BullMQ queues/DLQs in `MetricsModule`.
 
 ### Changed
 
@@ -28,7 +36,7 @@ All notable architectural milestones and releases for **HaiHire Platform** are d
 - Synchronized layout structure, typography, controls, and mobile responsiveness across the 5 workspace list pages (`jobs`, `candidates`, `applications`, `interviews`, `source-tracking`) using [PageHeader](apps/web/src/components/shared/page-header.tsx) (`font-bold` titles, `rounded-full` count pills), `h-9` primary CTA and Filter toolbar buttons, `RotateCcw` Reset actions, active filter chip strips, uppercase `<thead>` sort headers, `h-8 w-8` row action icon buttons, and in-card [Pagination](apps/web/src/components/shared/pagination.tsx) footers.
 - Enriched `GET /notifications` items with candidate display name, job title, interview schedule, and round, and redesigned [NotificationBell](apps/web/src/components/layout/notification-bell.tsx) with category icon badges, unread filters, and mark-all / settings controls.
 - Replaced `react-toastify` with Shadcn `sonner` ([apps/web/src/components/ui/sonner.tsx](apps/web/src/components/ui/sonner.tsx), [ToastProvider](apps/web/src/components/providers/toast-provider.tsx), and [toast.ts](apps/web/src/lib/toast.ts) adapter) aligned with Tailwind v4 `oklch` design tokens.
-- Synchronized `minimumReleaseAgeExclude` in [pnpm-workspace.yaml](pnpm-workspace.yaml) with active `next@16.4.5`, `eslint-config-next@16.4.5`, `bullmq@6.7.2`, and `lucide-react@1.70.0` versions.
+- Managed build approvals cleanly via `allowBuilds` in [pnpm-workspace.yaml](pnpm-workspace.yaml) (clearing deprecated `only-built-dependencies` from `.npmrc`), upgraded CI architecture gates (`check-tenant-scoping`, `check-dtopipe-coverage`, `check-api-contract-coverage`, `check-doc-sync`, `check-github-action-versions`, `check-env-sync`, `check-prometheus-rules`, `smoke-and-load-test`) with TypeScript AST analysis and regression unit tests, enforced `DtoPipe(...)` across all controller `@Query` inputs, added a pre-release `verify` job with scoped per-job permissions in `.github/workflows/cd-release.yml`, and trimmed redundant source copies from `apps/api/Dockerfile`.
 - Rebuilt `.agents/skills/` around 6 HaiHire-specific skills aligned with current official documentation (`Next.js 16`, `React 19`, `Tailwind CSS v4`, `Shadcn v4`, `TanStack Query v5`, `NestJS 12`, `Prisma 7.10.1`, `BullMQ`, `Vitest 5`, `Playwright`).
 - Rebuilt project documentation under [docs/](docs/README.md), root markdowns, and workspace READMEs from verified source-code ground truth.
 

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
+import { Logger } from "@nestjs/common";
 import { APP_ERROR_CODES, SourcingChannel } from "@haihire/shared";
 import { ApplicationsSagaService } from "./applications-saga.service";
 import { PublicApplyDto } from "../dto/public-apply.dto";
@@ -28,6 +29,13 @@ describe("ApplicationsSagaService", () => {
   let applicationTable: MockTable<Record<string, unknown>>;
   let trackingLinkTable: MockTable<Record<string, unknown>>;
   let organizationTable: MockTable<Record<string, unknown>>;
+  let organizationMemberTable: MockTable<Record<string, unknown>>;
+
+  const recruiterUser = {
+    id: "usr-recruiter",
+    role: "RECRUITER",
+    organizationId: "org-1",
+  };
 
   let mockPrisma: PrismaService;
   let mockMinio: Partial<MinioService>;
@@ -57,6 +65,24 @@ describe("ApplicationsSagaService", () => {
         title: "Orphan Job",
         status: "PUBLISHED",
         organizationId: null,
+      },
+      {
+        id: "job-expired",
+        title: "Expired Job",
+        status: "PUBLISHED",
+        applicationDeadline: new Date("2020-01-01T00:00:00.000Z"),
+        organizationId: "org-1",
+        department: "Engineering",
+        location: "Remote",
+      },
+      {
+        id: "job-future-deadline",
+        title: "Future Deadline Job",
+        status: "PUBLISHED",
+        applicationDeadline: new Date("2099-12-31T00:00:00.000Z"),
+        organizationId: "org-1",
+        department: "Engineering",
+        location: "Remote",
       },
     ]);
 
@@ -109,6 +135,35 @@ describe("ApplicationsSagaService", () => {
       {
         id: "org-1",
         name: "Acme Corp",
+        ownerId: "usr-owner",
+        deletedAt: null,
+      },
+      {
+        id: "org-2",
+        name: "Beta Corp",
+        ownerId: "usr-ext",
+        deletedAt: null,
+      },
+    ]);
+
+    organizationMemberTable = createMockTable([
+      {
+        id: "mem-recruiter",
+        organizationId: "org-1",
+        userId: "usr-recruiter",
+        role: "RECRUITER",
+      },
+      {
+        id: "mem-member",
+        organizationId: "org-1",
+        userId: "usr-member",
+        role: "MEMBER",
+      },
+      {
+        id: "mem-ext",
+        organizationId: "org-2",
+        userId: "usr-ext",
+        role: "MEMBER",
       },
     ]);
 
@@ -119,6 +174,7 @@ describe("ApplicationsSagaService", () => {
         Application: applicationTable,
         TrackingLink: trackingLinkTable,
         Organization: organizationTable,
+        OrganizationMember: organizationMemberTable,
       },
     };
 
@@ -132,6 +188,7 @@ describe("ApplicationsSagaService", () => {
       application: applicationTable,
       trackingLink: trackingLinkTable,
       organization: organizationTable,
+      organizationMember: organizationMemberTable,
     }) as unknown as PrismaService;
     mockMinio = {
       uploadFile: vi.fn().mockResolvedValue({
@@ -219,7 +276,7 @@ describe("ApplicationsSagaService", () => {
   });
 
   describe("Group 1: Pre-condition & RBAC", () => {
-    it("throws AppForbiddenException when current user has MEMBER role", async () => {
+    it("throws AppForbiddenException when current user has MEMBER role in the target organization", async () => {
       await expect(
         service.create(
           {
@@ -229,7 +286,7 @@ describe("ApplicationsSagaService", () => {
             candidateEmail: "test@example.com",
           },
           undefined,
-          { role: "MEMBER" },
+          { id: "usr-member", role: "MEMBER", organizationId: "org-1" },
         ),
       ).rejects.toThrow(AppForbiddenException);
     });
@@ -297,23 +354,55 @@ describe("ApplicationsSagaService", () => {
         code: APP_ERROR_CODES.JOB_INVALID_ORGANIZATION,
       });
     });
+
+    it("throws JOB_NOT_ACCEPTING_APPLICATIONS when applicationDeadline has passed and allows future deadlines", async () => {
+      await expect(
+        service.create({
+          jobId: "job-expired",
+          firstName: "Late",
+          lastName: "Applicant",
+          candidateEmail: "late@example.com",
+        }),
+      ).rejects.toMatchObject({
+        code: APP_ERROR_CODES.JOB_NOT_ACCEPTING_APPLICATIONS,
+      });
+
+      const created = await service.create(
+        {
+          jobId: "job-future-deadline",
+          firstName: "Timely",
+          lastName: "Applicant",
+          candidateEmail: "timely@example.com",
+          resumeUrl: "https://minio.local/tenants/org-1/resumes/timely.pdf",
+        },
+        undefined,
+        recruiterUser,
+      );
+      expect(created).toBeDefined();
+    });
   });
 
   describe("Group 2: Resume & Candidate Options", () => {
     it("handles direct resumeUrl without Multer file upload", async () => {
-      const result = await service.create({
-        jobId: "job-1",
-        firstName: "Resume URL",
-        lastName: "Candidate",
-        candidateEmail: "direct-url@example.com",
-        resumeUrl: "https://external.s3.com/my-cv.pdf",
-        resumeFileName: "my-cv.pdf",
-      });
+      const result = await service.create(
+        {
+          jobId: "job-1",
+          firstName: "Resume URL",
+          lastName: "Candidate",
+          candidateEmail: "direct-url@example.com",
+          resumeUrl: "https://minio.local/tenants/org-1/resumes/my-cv.pdf",
+          resumeFileName: "my-cv.pdf",
+        },
+        undefined,
+        recruiterUser,
+      );
 
       expect(result).toBeDefined();
       expect(mockMinio.uploadFile).not.toHaveBeenCalled();
       const createdApp = applicationTable.store[0];
-      expect(createdApp?.resumeUrl).toBe("https://external.s3.com/my-cv.pdf");
+      expect(createdApp?.resumeUrl).toBe(
+        "https://minio.local/tenants/org-1/resumes/my-cv.pdf",
+      );
       expect(createdApp?.resumeFileName).toBe("my-cv.pdf");
     });
 
@@ -335,10 +424,14 @@ describe("ApplicationsSagaService", () => {
 
     it("throws AppNotFoundException when provided candidateId does not exist", async () => {
       await expect(
-        service.create({
-          jobId: "job-1",
-          candidateId: "non-existent-cand",
-        }),
+        service.create(
+          {
+            jobId: "job-1",
+            candidateId: "non-existent-cand",
+          },
+          undefined,
+          recruiterUser,
+        ),
       ).rejects.toMatchObject({
         code: APP_ERROR_CODES.CANDIDATE_NOT_FOUND,
       });
@@ -346,10 +439,14 @@ describe("ApplicationsSagaService", () => {
 
     it("throws AppForbiddenException when provided candidate belongs to a different org", async () => {
       await expect(
-        service.create({
-          jobId: "job-1",
-          candidateId: "cand-diff-org",
-        }),
+        service.create(
+          {
+            jobId: "job-1",
+            candidateId: "cand-diff-org",
+          },
+          undefined,
+          recruiterUser,
+        ),
       ).rejects.toMatchObject({
         code: APP_ERROR_CODES.CANDIDATE_ORG_MISMATCH,
       });
@@ -365,22 +462,45 @@ describe("ApplicationsSagaService", () => {
       });
 
       await expect(
-        service.create({
-          jobId: "job-1",
-          candidateId: "cand-existing",
-        }),
+        service.create(
+          {
+            jobId: "job-1",
+            candidateId: "cand-existing",
+          },
+          undefined,
+          recruiterUser,
+        ),
       ).rejects.toThrow(AppConflictException);
     });
 
     it("throws AppForbiddenException when resumeUrl belongs to another tenant (C-01)", async () => {
       await expect(
-        service.create({
-          jobId: "job-1",
-          firstName: "Attacker",
-          lastName: "User",
-          candidateEmail: "attacker@test.local",
-          resumeUrl: "https://minio.local/tenants/other-org/resumes/secret.pdf",
-        }),
+        service.create(
+          {
+            jobId: "job-1",
+            firstName: "Attacker",
+            lastName: "User",
+            candidateEmail: "attacker@test.local",
+            resumeUrl:
+              "https://minio.local/tenants/other-org/resumes/secret.pdf",
+          },
+          undefined,
+          recruiterUser,
+        ),
+      ).rejects.toThrow("Cross-tenant resume reference is not permitted");
+
+      await expect(
+        service.create(
+          {
+            jobId: "job-1",
+            firstName: "Attacker",
+            lastName: "User",
+            candidateEmail: "attacker2@test.local",
+            resumeUrl: "https://minio.local/users/user-1/avatar.png",
+          },
+          undefined,
+          recruiterUser,
+        ),
       ).rejects.toThrow("Cross-tenant resume reference is not permitted");
     });
 
@@ -394,12 +514,16 @@ describe("ApplicationsSagaService", () => {
       });
 
       await expect(
-        service.create({
-          jobId: "job-1",
-          candidateId: "cand-with-cv",
-          resumeUrl:
-            "https://minio.local/tenants/org-1/resumes/tampered-cv.pdf",
-        }),
+        service.create(
+          {
+            jobId: "job-1",
+            candidateId: "cand-with-cv",
+            resumeUrl:
+              "https://minio.local/tenants/org-1/resumes/tampered-cv.pdf",
+          },
+          undefined,
+          recruiterUser,
+        ),
       ).rejects.toThrow("Referenced resume does not belong to this candidate.");
     });
   });
@@ -489,13 +613,17 @@ describe("ApplicationsSagaService", () => {
     });
 
     it("falls back to dto.sourceChannel when neither ref nor referrer is matched", async () => {
-      const result = await service.create({
-        jobId: "job-1",
-        firstName: "Direct Source",
-        lastName: "User",
-        candidateEmail: "direct-source@example.com",
-        sourceChannel: SourcingChannel.CAREER_SITE,
-      });
+      const result = await service.create(
+        {
+          jobId: "job-1",
+          firstName: "Direct Source",
+          lastName: "User",
+          candidateEmail: "direct-source@example.com",
+          sourceChannel: SourcingChannel.CAREER_SITE,
+        },
+        undefined,
+        recruiterUser,
+      );
 
       expect(result).toBeDefined();
       const createdApp = applicationTable.store[0];
@@ -576,8 +704,8 @@ describe("ApplicationsSagaService", () => {
         new Error("Redis connection refused on queue"),
       );
 
-      const consoleErrorSpy = vi
-        .spyOn(console, "error")
+      const loggerErrorSpy = vi
+        .spyOn(Logger.prototype, "error")
         .mockImplementation(() => {});
 
       await expect(
@@ -592,19 +720,20 @@ describe("ApplicationsSagaService", () => {
         ),
       ).rejects.toThrow("Database transaction aborted");
 
-      expect(consoleErrorSpy).toHaveBeenCalledWith(
-        "Failed to enqueue orphan file to cleanup queue:",
-        expect.any(Error),
+      expect(loggerErrorSpy).toHaveBeenCalledWith(
+        expect.stringContaining(
+          "Failed to enqueue orphan file to cleanup queue:",
+        ),
       );
-      consoleErrorSpy.mockRestore();
+      loggerErrorSpy.mockRestore();
     });
 
     it("dispatches application confirmation email and catches transient email error safely", async () => {
       (mockEmail.sendEmail as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
         new Error("SMTP server connection timeout"),
       );
-      const consoleWarnSpy = vi
-        .spyOn(console, "warn")
+      const loggerWarnSpy = vi
+        .spyOn(Logger.prototype, "warn")
         .mockImplementation(() => {});
 
       const result = await service.create({
@@ -622,11 +751,10 @@ describe("ApplicationsSagaService", () => {
         }),
         "org-1",
       );
-      expect(consoleWarnSpy).toHaveBeenCalledWith(
-        "Failed to send confirmation email:",
-        expect.any(Error),
+      expect(loggerWarnSpy).toHaveBeenCalledWith(
+        expect.stringContaining("Failed to send confirmation email:"),
       );
-      consoleWarnSpy.mockRestore();
+      loggerWarnSpy.mockRestore();
     });
 
     it("preserves organic referrer attribution for PublicApplyDto and allows authenticated Recruiter candidateId apply while stripping anonymous candidateId", async () => {
@@ -652,6 +780,7 @@ describe("ApplicationsSagaService", () => {
         candidateEmail: "existing@example.com",
       });
       const internalResult = await service.create(internalDto, undefined, {
+        id: "usr-recruiter",
         role: "RECRUITER",
         organizationId: "org-1",
       });
@@ -680,7 +809,12 @@ describe("ApplicationsSagaService", () => {
           candidateId: "cand-existing",
         },
         undefined,
-        { role: "MEMBER", organizationId: "org-1", isOwner: false },
+        {
+          id: "usr-member",
+          role: "MEMBER",
+          organizationId: "org-1",
+          isOwner: false,
+        },
       );
       expect(created).toBeDefined();
       expect(mockResolver.resolvePermission).toHaveBeenCalledWith(
@@ -702,7 +836,12 @@ describe("ApplicationsSagaService", () => {
             candidateEmail: "race@example.com",
           },
           undefined,
-          { role: "ADMIN", organizationId: "org-1", isOwner: true },
+          {
+            id: "usr-owner",
+            role: "ADMIN",
+            organizationId: "org-1",
+            isOwner: true,
+          },
         ),
       ).rejects.toBeInstanceOf(AppConflictException);
     });
@@ -733,6 +872,330 @@ describe("ApplicationsSagaService", () => {
         candidatePhone: "0911222333",
       });
       expect(candidateTable.store[0].phone).toBe("0909888777");
+    });
+
+    it("enforces job applicationFormConfig requirements and persists coverLetter + screeningAnswers snapshot", async () => {
+      await jobTable.create({
+        id: "job-configured",
+        title: "Frontend Architect",
+        status: "PUBLISHED",
+        organizationId: "org-1",
+        applicationFormConfig: {
+          phone: "required",
+          resume: "optional",
+          coverLetter: "required",
+          screeningQuestions: [
+            {
+              id: "q-react",
+              text: "Years of React experience?",
+              type: "short_text",
+              required: true,
+            },
+            {
+              id: "q-remote",
+              text: "Open to remote?",
+              type: "yes_no",
+              required: false,
+            },
+          ],
+        },
+      });
+
+      // Missing required phone -> rejected
+      await expect(
+        service.create({
+          jobId: "job-configured",
+          firstName: "Linh",
+          lastName: "Tran",
+          candidateEmail: "linh@example.com",
+          coverLetter: "Excited to join!",
+          screeningAnswers: JSON.stringify([
+            { questionId: "q-react", answer: "5 years" },
+          ]),
+        }),
+      ).rejects.toBeInstanceOf(AppBadRequestException);
+
+      // Missing required screening question -> rejected
+      await expect(
+        service.create({
+          jobId: "job-configured",
+          firstName: "Linh",
+          lastName: "Tran",
+          candidateEmail: "linh@example.com",
+          candidatePhone: "0901234567",
+          coverLetter: "Excited to join!",
+        }),
+      ).rejects.toBeInstanceOf(AppBadRequestException);
+
+      // Valid submission without CV when resume is optional
+      const created = await service.create({
+        jobId: "job-configured",
+        firstName: "Linh",
+        lastName: "Tran",
+        candidateEmail: "linh2@example.com",
+        candidatePhone: "0901234567",
+        coverLetter: "Excited to contribute!",
+        screeningAnswers: JSON.stringify([
+          { questionId: "q-react", answer: "5 years" },
+          { questionId: "q-remote", answer: true },
+        ]),
+      });
+
+      expect(created).toBeDefined();
+      const storedApp = applicationTable.store.find(
+        (a) => a.jobId === "job-configured",
+      );
+      expect(storedApp?.coverLetter).toBe("Excited to contribute!");
+      expect(storedApp?.screeningAnswers).toEqual([
+        {
+          questionId: "q-react",
+          questionText: "Years of React experience?",
+          questionType: "short_text",
+          answer: "5 years",
+        },
+        {
+          questionId: "q-remote",
+          questionText: "Open to remote?",
+          questionType: "yes_no",
+          answer: true,
+        },
+      ]);
+    });
+
+    it("validates number, date, url, and file_upload screening questions including PDF MinIO storage", async () => {
+      await jobTable.create({
+        id: "job-9types",
+        title: "Fullstack Engineer",
+        status: "PUBLISHED",
+        organizationId: "org-1",
+        applicationFormConfig: {
+          phone: "optional",
+          resume: "optional",
+          coverLetter: "hidden",
+          screeningQuestions: [
+            { id: "q-num", text: "Years", type: "number", required: true },
+            { id: "q-date", text: "Start date", type: "date", required: true },
+            { id: "q-url", text: "Portfolio", type: "url", required: false },
+            {
+              id: "q-file",
+              text: "Certificate PDF",
+              type: "file_upload",
+              required: true,
+            },
+          ],
+        },
+      });
+
+      const validPdf = {
+        originalname: "certificate.pdf",
+        mimetype: "application/pdf",
+        size: 512,
+        buffer: Buffer.from("%PDF-1.4\n%test\n%%EOF\n"),
+      } as Express.Multer.File;
+      const screeningFiles = new Map([["q-file", validPdf]]);
+
+      // Invalid URL rejected
+      await expect(
+        service.create(
+          {
+            jobId: "job-9types",
+            firstName: "Minh",
+            lastName: "Le",
+            candidateEmail: "minh1@example.com",
+            screeningAnswers: JSON.stringify([
+              { questionId: "q-num", answer: 4 },
+              { questionId: "q-date", answer: "2026-12-01" },
+              { questionId: "q-url", answer: "not-a-url" },
+            ]),
+          },
+          undefined,
+          null,
+          screeningFiles,
+        ),
+      ).rejects.toBeInstanceOf(AppBadRequestException);
+
+      // Missing required file_upload rejected
+      await expect(
+        service.create({
+          jobId: "job-9types",
+          firstName: "Minh",
+          lastName: "Le",
+          candidateEmail: "minh2@example.com",
+          screeningAnswers: JSON.stringify([
+            { questionId: "q-num", answer: 4 },
+            { questionId: "q-date", answer: "2026-12-01" },
+          ]),
+        }),
+      ).rejects.toBeInstanceOf(AppBadRequestException);
+
+      // Valid submission with PDF file
+      await service.create(
+        {
+          jobId: "job-9types",
+          firstName: "Minh",
+          lastName: "Le",
+          candidateEmail: "minh3@example.com",
+          screeningAnswers: JSON.stringify([
+            { questionId: "q-num", answer: "4" },
+            { questionId: "q-date", answer: "2026-12-01" },
+            { questionId: "q-url", answer: "https://minh.dev" },
+          ]),
+        },
+        undefined,
+        null,
+        screeningFiles,
+      );
+
+      const stored = applicationTable.store.find(
+        (a) => a.jobId === "job-9types",
+      );
+      expect(stored?.screeningAnswers).toEqual([
+        {
+          questionId: "q-num",
+          questionText: "Years",
+          questionType: "number",
+          answer: 4,
+        },
+        {
+          questionId: "q-date",
+          questionText: "Start date",
+          questionType: "date",
+          answer: "2026-12-01",
+        },
+        {
+          questionId: "q-url",
+          questionText: "Portfolio",
+          questionType: "url",
+          answer: "https://minh.dev",
+        },
+        {
+          questionId: "q-file",
+          questionText: "Certificate PDF",
+          questionType: "file_upload",
+          answer: expect.objectContaining({
+            fileName: "certificate.pdf",
+            mimeType: "application/pdf",
+          }),
+        },
+      ]);
+    });
+
+    it("allows unattached and external org users to submit public applications while enforcing form validation and rejecting admin fields (H-01)", async () => {
+      await jobTable.create({
+        id: "job-public-cfg",
+        title: "Frontend Engineer",
+        status: "PUBLISHED",
+        organizationId: "org-1",
+        department: "Engineering",
+        location: "Remote",
+        applicationFormConfig: {
+          phone: "required",
+          resume: "optional",
+          coverLetter: "optional",
+          screeningQuestions: [],
+        },
+      });
+
+      const unattachedUser = {
+        id: "usr-unattached",
+        role: "ADMIN",
+        organizationId: null,
+      };
+      const externalOrgMember = {
+        id: "usr-ext",
+        role: "MEMBER",
+        organizationId: "org-2",
+        isOwner: false,
+      };
+
+      // Unattached user cannot pass admin fields
+      await expect(
+        service.create(
+          {
+            jobId: "job-public-cfg",
+            candidateId: "cand-existing",
+          },
+          undefined,
+          unattachedUser,
+        ),
+      ).rejects.toMatchObject({
+        code: APP_ERROR_CODES.VALIDATION_ERROR,
+      });
+
+      // Unattached user still gets required form validation enforced
+      await expect(
+        service.create(
+          {
+            jobId: "job-public-cfg",
+            firstName: "No",
+            lastName: "Phone",
+            candidateEmail: "nophone@example.com",
+          },
+          undefined,
+          unattachedUser,
+        ),
+      ).rejects.toBeInstanceOf(AppBadRequestException);
+
+      // External org MEMBER applying publicly succeeds cleanly with redacted response
+      const externalRes = await service.create(
+        {
+          jobId: "job-public-cfg",
+          firstName: "External",
+          lastName: "Member",
+          candidateEmail: "ext@example.com",
+          candidatePhone: "0901234567",
+        },
+        undefined,
+        externalOrgMember,
+      );
+      expect(Object.keys(externalRes).sort()).toEqual([
+        "createdAt",
+        "id",
+        "jobId",
+        "stage",
+      ]);
+
+      // Non-member spoofing target organizationId without OrganizationMember row cannot enter recruiter mode
+      await expect(
+        service.create(
+          {
+            jobId: "job-public-cfg",
+            candidateId: "cand-existing",
+          },
+          undefined,
+          { id: "usr-non-member", role: "ADMIN", organizationId: "org-1" },
+        ),
+      ).rejects.toMatchObject({
+        code: APP_ERROR_CODES.ORG_FORBIDDEN_ACTION,
+      });
+    });
+
+    it("re-verifies job status and deletedAt inside runInTransaction to close TOCTOU window (H-05)", async () => {
+      const origTx = mockPrisma.$transaction;
+      vi.spyOn(mockPrisma, "$transaction").mockImplementationOnce(
+        async (cb: (tx: PrismaService) => Promise<unknown>) => {
+          // Mutate job right as transaction opens (simulating concurrent close/delete)
+          const j = jobTable.store.find((row) => row.id === "job-1");
+          if (j) j.status = "CLOSED";
+          return (
+            origTx as unknown as (
+              fn: (tx: PrismaService) => Promise<unknown>,
+            ) => Promise<unknown>
+          )(cb);
+        },
+      );
+
+      await expect(
+        service.create({
+          jobId: "job-1",
+          firstName: "Concurrent",
+          lastName: "Close",
+          candidateEmail: "toctou@example.com",
+        }),
+      ).rejects.toMatchObject({
+        code: APP_ERROR_CODES.JOB_NOT_ACCEPTING_APPLICATIONS,
+      });
+      expect(applicationTable.store).toHaveLength(0);
     });
   });
 });

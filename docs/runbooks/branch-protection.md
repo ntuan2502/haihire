@@ -16,7 +16,7 @@ HaiHire enforces progressive verification gates across branches before productio
 
 1. **Disallow Direct Pushes & Force Pushes:** All changes enter via Pull Requests.
 2. **Require Required Status Checks:**
-   - **`dev` (`.github/workflows/ci-dev.yml`):** `15 CI Architecture Gates`, `Full Unit Tests & Anti-Regression`
+   - **`dev` (`.github/workflows/ci-dev.yml`):** `CI Architecture Gates`, `Full Unit Tests & Anti-Regression`
    - **`main` (`.github/workflows/ci-main.yml`):** `Full CI Quality Pipeline`, `Playwright End-to-End Suite`, `Dependency Security Audit`, `Docker Build Dry-Run Verification`
    - Coverage includes environment/secret template parity (`pnpm lint:env-sync`), two-way i18n and error code localization (`pnpm lint:i18n`, `pnpm lint:error-i18n`), multi-tenant query isolation & DTO pipe gates (`pnpm lint:tenant-scope`, `pnpm lint:dtopipe`), documentation link & sync checks (`pnpm lint:doc-links`, `pnpm lint:doc-sync`), ESLint, TypeScript 6, Vitest suites, anti-regression test count check (`pnpm test:diff`), Playwright E2E, and production container builds (`dist/server.mjs` & `.next/standalone`)
 3. **Commit Discipline:** Conventional Commits validated locally by Husky `commit-msg` hook (`commitlint`).

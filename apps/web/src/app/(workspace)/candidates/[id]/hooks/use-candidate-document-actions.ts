@@ -3,7 +3,10 @@ import { toast } from "@/lib/toast";
 import { useI18n } from "@/i18n";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { fixUtf8String } from "@/lib/utils";
-import { getDocumentUrl, downloadAuthenticatedFile } from "@/lib/api";
+import {
+  buildDocumentDownloadPath,
+  downloadAuthenticatedFile,
+} from "@/lib/api";
 import {
   useUploadCandidateDocumentMutation,
   useDeleteCandidateDocumentMutation,
@@ -13,12 +16,10 @@ import type { Candidate, CandidateDocument } from "@/types";
 
 interface UseCandidateDocumentActionsProps {
   candidate: Candidate | null | undefined;
-  documentFilter: string;
 }
 
 export function useCandidateDocumentActions({
   candidate,
-  documentFilter,
 }: UseCandidateDocumentActionsProps) {
   const { t } = useI18n();
   const docInputRef = useRef<HTMLInputElement>(null);
@@ -42,8 +43,9 @@ export function useCandidateDocumentActions({
         await uploadCandidateDocMutation.mutateAsync({
           id: candidate.id,
           file,
-          type: documentFilter,
+          type: "Resume",
         });
+        toast.success(t("candidates.documentUploadSuccess"));
       } catch (err) {
         console.error("Failed to upload document:", err);
         toast.error(getApiErrorMessage(err, t));
@@ -61,18 +63,18 @@ export function useCandidateDocumentActions({
   ) => {
     const rawFileName = filename || "document.pdf";
     const downloadFileName = fixUtf8String(rawFileName);
-    const queryParams = new URLSearchParams();
-    if (url) queryParams.set("url", url);
-    if (downloadFileName) queryParams.set("name", downloadFileName);
-    const queryString = queryParams.toString()
-      ? `?${queryParams.toString()}`
-      : "";
+    const downloadPath = buildDocumentDownloadPath({
+      url,
+      name: downloadFileName,
+      applicationId: appId,
+      candidateId: candidate?.id,
+      disposition: "attachment",
+    });
 
-    const downloadPath = appId
-      ? `/applications/${appId}/documents/download${queryString}`
-      : candidate
-        ? `/candidates/${candidate.id}/documents/download${queryString}`
-        : getDocumentUrl(url);
+    if (!downloadPath) {
+      toast.error(t("errors.cannotDownloadDocument"));
+      return;
+    }
 
     try {
       await downloadAuthenticatedFile(downloadPath, downloadFileName);
@@ -105,6 +107,7 @@ export function useCandidateDocumentActions({
         setPreviewDoc(null);
       }
       setDocToDelete(null);
+      toast.success(t("candidates.documentDeleteSuccess"));
     } catch (err) {
       console.error("Failed to delete document:", err);
       toast.error(getApiErrorMessage(err, t));

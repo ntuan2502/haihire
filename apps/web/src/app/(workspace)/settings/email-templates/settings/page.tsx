@@ -199,10 +199,14 @@ export default function EmailSettingsPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1.5">
+                <label
+                  htmlFor="email-from-name"
+                  className="block text-xs font-medium text-foreground mb-1.5"
+                >
                   {t("email.senderName")}
                 </label>
                 <Input
+                  id="email-from-name"
                   value={emailSettings.fromName ?? ""}
                   onChange={(e) =>
                     setEmailSettings((prev) => ({
@@ -216,10 +220,14 @@ export default function EmailSettingsPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1.5">
+                <label
+                  htmlFor="email-from-email"
+                  className="block text-xs font-medium text-foreground mb-1.5"
+                >
                   {t("email.senderEmail")}
                 </label>
                 <Input
+                  id="email-from-email"
                   value={emailSettings.fromEmail ?? ""}
                   onChange={(e) =>
                     setEmailSettings((prev) => ({
@@ -227,7 +235,7 @@ export default function EmailSettingsPage() {
                       fromEmail: e.target.value,
                     }))
                   }
-                  placeholder="careers@nexus.com"
+                  placeholder="careers@example.com"
                   className="h-9 text-xs"
                 />
               </div>
@@ -238,10 +246,14 @@ export default function EmailSettingsPage() {
               <div className="pt-2 border-t border-border space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div className="sm:col-span-2">
-                    <label className="block text-xs font-medium text-foreground mb-1.5">
+                    <label
+                      htmlFor="email-smtp-host"
+                      className="block text-xs font-medium text-foreground mb-1.5"
+                    >
                       {t("email.smtpHost")}
                     </label>
                     <Input
+                      id="email-smtp-host"
                       value={emailSettings.smtpHost ?? ""}
                       onChange={(e) =>
                         setEmailSettings((prev) => ({
@@ -255,10 +267,14 @@ export default function EmailSettingsPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-foreground mb-1.5">
+                    <label
+                      htmlFor="email-smtp-port"
+                      className="block text-xs font-medium text-foreground mb-1.5"
+                    >
                       {t("email.smtpPort")}
                     </label>
                     <Input
+                      id="email-smtp-port"
                       type="number"
                       value={emailSettings.smtpPort ?? 587}
                       onChange={(e) =>
@@ -275,10 +291,14 @@ export default function EmailSettingsPage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-medium text-foreground mb-1.5">
+                    <label
+                      htmlFor="email-smtp-user"
+                      className="block text-xs font-medium text-foreground mb-1.5"
+                    >
                       {t("email.smtpUsername")}
                     </label>
                     <Input
+                      id="email-smtp-user"
                       value={emailSettings.smtpUser ?? ""}
                       onChange={(e) =>
                         setEmailSettings((prev) => ({
@@ -292,10 +312,14 @@ export default function EmailSettingsPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-foreground mb-1.5">
+                    <label
+                      htmlFor="email-smtp-pass"
+                      className="block text-xs font-medium text-foreground mb-1.5"
+                    >
                       {t("email.smtpPassword")}
                     </label>
                     <Input
+                      id="email-smtp-pass"
                       type="password"
                       value={emailSettings.smtpPass ?? ""}
                       onChange={(e) =>
@@ -315,10 +339,14 @@ export default function EmailSettingsPage() {
             {/* Specific fields for Resend */}
             {emailSettings.provider === "RESEND" && (
               <div className="pt-2 border-t border-border">
-                <label className="block text-xs font-medium text-foreground mb-1.5">
+                <label
+                  htmlFor="email-resend-api-key"
+                  className="block text-xs font-medium text-foreground mb-1.5"
+                >
                   {t("email.resendApiKeyLabel")}
                 </label>
                 <Input
+                  id="email-resend-api-key"
                   type="password"
                   value={emailSettings.resendApiKey ?? ""}
                   onChange={(e) =>
@@ -336,10 +364,14 @@ export default function EmailSettingsPage() {
             {/* Specific fields for SendGrid */}
             {emailSettings.provider === "SENDGRID" && (
               <div className="pt-2 border-t border-border">
-                <label className="block text-xs font-medium text-foreground mb-1.5">
+                <label
+                  htmlFor="email-sendgrid-api-key"
+                  className="block text-xs font-medium text-foreground mb-1.5"
+                >
                   {t("email.sendgridApiKeyLabel")}
                 </label>
                 <Input
+                  id="email-sendgrid-api-key"
                   type="password"
                   value={emailSettings.sendgridApiKey ?? ""}
                   onChange={(e) =>

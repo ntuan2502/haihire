@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { vi } from "vitest";
 import type { PrismaService } from "../../prisma/prisma.service";
 
@@ -428,6 +429,377 @@ const SCALAR_FILTER_KEYS = new Set([
   "lt",
 ]);
 
+type RelationResolver = (
+  modelName: string,
+  item: MockRecord,
+  relKey: string,
+) => unknown;
+
+interface MatchContext {
+  modelName?: string;
+  resolveRelation?: RelationResolver;
+}
+
+interface RelationSpec {
+  kind: "one" | "many";
+  table: string;
+  fk: string;
+  ref?: string;
+}
+
+const MODEL_RELATION_SPECS: Record<string, Record<string, RelationSpec>> = {
+  organization: {
+    owner: { kind: "one", table: "user", fk: "ownerId" },
+    jobs: { kind: "many", table: "job", fk: "organizationId" },
+    candidates: { kind: "many", table: "candidate", fk: "organizationId" },
+    applications: {
+      kind: "many",
+      table: "application",
+      fk: "organizationId",
+    },
+    interviews: { kind: "many", table: "interview", fk: "organizationId" },
+    trackingClicks: {
+      kind: "many",
+      table: "trackingClick",
+      fk: "organizationId",
+    },
+    inviteLinks: { kind: "many", table: "inviteLink", fk: "organizationId" },
+    inviteLinkUsages: {
+      kind: "many",
+      table: "inviteLinkUsage",
+      fk: "organizationId",
+    },
+    members: {
+      kind: "many",
+      table: "organizationMember",
+      fk: "organizationId",
+    },
+    documents: {
+      kind: "many",
+      table: "candidateDocument",
+      fk: "organizationId",
+    },
+    trackingLinks: {
+      kind: "many",
+      table: "trackingLink",
+      fk: "organizationId",
+    },
+    rolePermissions: {
+      kind: "many",
+      table: "organizationRolePermission",
+      fk: "organizationId",
+    },
+    auditLogs: {
+      kind: "many",
+      table: "organizationAuditLog",
+      fk: "organizationId",
+    },
+    applicationNotes: {
+      kind: "many",
+      table: "applicationNote",
+      fk: "organizationId",
+    },
+    candidateNotes: {
+      kind: "many",
+      table: "candidateNote",
+      fk: "organizationId",
+    },
+    pipelineStages: {
+      kind: "many",
+      table: "pipelineStage",
+      fk: "organizationId",
+    },
+    storedFiles: { kind: "many", table: "storedFile", fk: "organizationId" },
+    notifications: {
+      kind: "many",
+      table: "notification",
+      fk: "organizationId",
+    },
+    emailLogs: { kind: "many", table: "emailLog", fk: "organizationId" },
+  },
+  user: {
+    ownedOrganizations: {
+      kind: "many",
+      table: "organization",
+      fk: "ownerId",
+    },
+    memberships: { kind: "many", table: "organizationMember", fk: "userId" },
+    jobs: { kind: "many", table: "job", fk: "createdById" },
+    inviteLinks: { kind: "many", table: "inviteLink", fk: "createdById" },
+    inviteLinkUsages: {
+      kind: "many",
+      table: "inviteLinkUsage",
+      fk: "userId",
+    },
+    trackingLinks: { kind: "many", table: "trackingLink", fk: "createdById" },
+    assignedInterviews: {
+      kind: "many",
+      table: "interview",
+      fk: "interviewerId",
+    },
+    sessions: { kind: "many", table: "userSession", fk: "userId" },
+    securityLogs: { kind: "many", table: "userSecurityLog", fk: "userId" },
+    notifications: { kind: "many", table: "notification", fk: "userId" },
+  },
+  organizationMember: {
+    organization: {
+      kind: "one",
+      table: "organization",
+      fk: "organizationId",
+    },
+    user: { kind: "one", table: "user", fk: "userId" },
+  },
+  organizationRolePermission: {
+    organization: {
+      kind: "one",
+      table: "organization",
+      fk: "organizationId",
+    },
+  },
+  inviteLink: {
+    organization: {
+      kind: "one",
+      table: "organization",
+      fk: "organizationId",
+    },
+    createdBy: { kind: "one", table: "user", fk: "createdById" },
+    usages: { kind: "many", table: "inviteLinkUsage", fk: "inviteLinkId" },
+  },
+  inviteLinkUsage: {
+    inviteLink: { kind: "one", table: "inviteLink", fk: "inviteLinkId" },
+    organization: {
+      kind: "one",
+      table: "organization",
+      fk: "organizationId",
+    },
+    user: { kind: "one", table: "user", fk: "userId" },
+  },
+  candidate: {
+    applications: { kind: "many", table: "application", fk: "candidateId" },
+    documents: {
+      kind: "many",
+      table: "candidateDocument",
+      fk: "candidateId",
+    },
+    candidateNotes: {
+      kind: "many",
+      table: "candidateNote",
+      fk: "candidateId",
+    },
+    organization: {
+      kind: "one",
+      table: "organization",
+      fk: "organizationId",
+    },
+    emailLogs: { kind: "many", table: "emailLog", fk: "candidateId" },
+    activityLogs: { kind: "many", table: "activityLog", fk: "candidateId" },
+    resumeFile: { kind: "one", table: "storedFile", fk: "resumeFileId" },
+  },
+  application: {
+    job: { kind: "one", table: "job", fk: "jobId" },
+    candidate: { kind: "one", table: "candidate", fk: "candidateId" },
+    interviews: { kind: "many", table: "interview", fk: "applicationId" },
+    applicationNotes: {
+      kind: "many",
+      table: "applicationNote",
+      fk: "applicationId",
+    },
+    organization: {
+      kind: "one",
+      table: "organization",
+      fk: "organizationId",
+    },
+    pipelineStage: { kind: "one", table: "pipelineStage", fk: "stageId" },
+    trackingLink: {
+      kind: "one",
+      table: "trackingLink",
+      fk: "trackingLinkId",
+    },
+    emailLogs: { kind: "many", table: "emailLog", fk: "applicationId" },
+    activityLogs: { kind: "many", table: "activityLog", fk: "applicationId" },
+    aiEvaluation: {
+      kind: "one",
+      table: "applicationAiEvaluation",
+      fk: "id",
+      ref: "applicationId",
+    },
+    resumeFile: { kind: "one", table: "storedFile", fk: "resumeFileId" },
+  },
+  job: {
+    applications: { kind: "many", table: "application", fk: "jobId" },
+    organization: {
+      kind: "one",
+      table: "organization",
+      fk: "organizationId",
+    },
+    createdBy: { kind: "one", table: "user", fk: "createdById" },
+    pipelineStages: { kind: "many", table: "pipelineStage", fk: "jobId" },
+    trackingLinks: { kind: "many", table: "trackingLink", fk: "jobId" },
+  },
+  interview: {
+    application: { kind: "one", table: "application", fk: "applicationId" },
+    organization: {
+      kind: "one",
+      table: "organization",
+      fk: "organizationId",
+    },
+    interviewerUser: { kind: "one", table: "user", fk: "interviewerId" },
+  },
+  trackingLink: {
+    organization: {
+      kind: "one",
+      table: "organization",
+      fk: "organizationId",
+    },
+    job: { kind: "one", table: "job", fk: "jobId" },
+    createdBy: { kind: "one", table: "user", fk: "createdById" },
+    applications: {
+      kind: "many",
+      table: "application",
+      fk: "trackingLinkId",
+    },
+    clicks: { kind: "many", table: "trackingClick", fk: "trackingLinkId" },
+  },
+  trackingClick: {
+    organization: {
+      kind: "one",
+      table: "organization",
+      fk: "organizationId",
+    },
+    trackingLink: {
+      kind: "one",
+      table: "trackingLink",
+      fk: "trackingLinkId",
+    },
+  },
+  candidateDocument: {
+    candidate: { kind: "one", table: "candidate", fk: "candidateId" },
+    organization: {
+      kind: "one",
+      table: "organization",
+      fk: "organizationId",
+    },
+    storedFile: { kind: "one", table: "storedFile", fk: "storedFileId" },
+  },
+  applicationNote: {
+    application: { kind: "one", table: "application", fk: "applicationId" },
+    organization: {
+      kind: "one",
+      table: "organization",
+      fk: "organizationId",
+    },
+  },
+  candidateNote: {
+    candidate: { kind: "one", table: "candidate", fk: "candidateId" },
+    organization: {
+      kind: "one",
+      table: "organization",
+      fk: "organizationId",
+    },
+  },
+  pipelineStage: {
+    organization: {
+      kind: "one",
+      table: "organization",
+      fk: "organizationId",
+    },
+    job: { kind: "one", table: "job", fk: "jobId" },
+    applications: { kind: "many", table: "application", fk: "stageId" },
+  },
+  notification: {
+    organization: {
+      kind: "one",
+      table: "organization",
+      fk: "organizationId",
+    },
+    user: { kind: "one", table: "user", fk: "userId" },
+  },
+  userSession: {
+    user: { kind: "one", table: "user", fk: "userId" },
+  },
+  emailLog: {
+    organization: {
+      kind: "one",
+      table: "organization",
+      fk: "organizationId",
+    },
+    candidate: { kind: "one", table: "candidate", fk: "candidateId" },
+    application: { kind: "one", table: "application", fk: "applicationId" },
+    template: { kind: "one", table: "emailTemplate", fk: "templateId" },
+  },
+};
+
+const RELATION_TARGET_MODEL: Record<
+  string,
+  Record<string, string>
+> = Object.fromEntries(
+  Object.entries(MODEL_RELATION_SPECS).map(([model, rels]) => [
+    model,
+    Object.fromEntries(
+      Object.entries(rels).map(([relKey, spec]) => [relKey, spec.table]),
+    ),
+  ]),
+);
+
+function matchStringFilter(
+  raw: unknown,
+  targetRaw: unknown,
+  insensitive: boolean,
+  op: "contains" | "startsWith" | "endsWith",
+): boolean {
+  if (typeof raw !== "string" && typeof raw !== "number") return false;
+  const haystack = insensitive ? String(raw).toLowerCase() : String(raw);
+  const needle = insensitive
+    ? String(targetRaw ?? "").toLowerCase()
+    : String(targetRaw ?? "");
+  if (op === "contains") return haystack.includes(needle);
+  if (op === "startsWith") return haystack.startsWith(needle);
+  return haystack.endsWith(needle);
+}
+
+function toComparableNumber(raw: unknown): number | null {
+  if (raw === null || raw === undefined) return null;
+  if (raw instanceof Date) {
+    const ms = raw.getTime();
+    return Number.isFinite(ms) ? ms : null;
+  }
+  if (typeof raw === "number") return Number.isFinite(raw) ? raw : null;
+  if (typeof raw === "string") {
+    const trimmed = raw.trim();
+    if (!trimmed) return null;
+    const num = Number(trimmed);
+    if (Number.isFinite(num)) return num;
+    const ts = Date.parse(trimmed);
+    return Number.isNaN(ts) ? null : ts;
+  }
+  return null;
+}
+
+const tableRelationMeta = new WeakMap<
+  object,
+  { modelName: string; resolveRelation: RelationResolver }
+>();
+
+function inferChildModel(
+  modelName: string | undefined,
+  key: string,
+): string | undefined {
+  if (!modelName) return undefined;
+  return RELATION_TARGET_MODEL[modelName]?.[key];
+}
+
+function resolveFieldOrRelation(
+  item: MockRecord,
+  key: string,
+  context?: MatchContext,
+): unknown {
+  if (item[key] !== undefined) return item[key];
+  if (context?.modelName && context?.resolveRelation) {
+    return context.resolveRelation(context.modelName, item, key);
+  }
+  return undefined;
+}
+
 function isCompositeUniqueWhereKey(
   key: string,
   val: Record<string, unknown>,
@@ -447,25 +819,26 @@ function isCompositeUniqueWhereKey(
 export function matchPrismaWhere<T extends MockRecord>(
   item: T,
   where?: unknown,
+  context?: MatchContext,
 ): boolean {
   if (!where || typeof where !== "object") return true;
   for (const [key, val] of Object.entries(where as Record<string, unknown>)) {
     if (key === "AND") {
       const arr = Array.isArray(val) ? val : [val];
-      if (!arr.every((w) => matchPrismaWhere(item, w))) return false;
+      if (!arr.every((w) => matchPrismaWhere(item, w, context))) return false;
       continue;
     }
     if (key === "OR") {
       const arr = Array.isArray(val) ? val : [val];
-      if (!arr.some((w) => matchPrismaWhere(item, w))) return false;
+      if (!arr.some((w) => matchPrismaWhere(item, w, context))) return false;
       continue;
     }
     if (key === "NOT") {
       const arr = Array.isArray(val) ? val : [val];
-      if (arr.some((w) => matchPrismaWhere(item, w))) return false;
+      if (arr.some((w) => matchPrismaWhere(item, w, context))) return false;
       continue;
     }
-    const itemVal = item[key];
+    const itemVal = resolveFieldOrRelation(item, key, context);
     if (val === null) {
       if (itemVal !== null && itemVal !== undefined) return false;
       continue;
@@ -479,14 +852,26 @@ export function matchPrismaWhere<T extends MockRecord>(
         );
         if (!hasScalarOperator && objKeys.length > 0) {
           if (itemVal === undefined && isCompositeUniqueWhereKey(key, objVal)) {
-            if (!matchPrismaWhere(item, objVal)) return false;
+            if (!matchPrismaWhere(item, objVal, context)) return false;
             continue;
           }
-          if (Array.isArray(itemVal)) {
+          const childCtx: MatchContext | undefined = context?.resolveRelation
+            ? {
+                modelName: inferChildModel(context.modelName, key),
+                resolveRelation: context.resolveRelation,
+              }
+            : undefined;
+          const hasQuantifier =
+            "some" in objVal || "every" in objVal || "none" in objVal;
+          if (hasQuantifier) {
+            if (!Array.isArray(itemVal)) {
+              if ("some" in objVal || "every" in objVal) return false;
+              continue;
+            }
             if (
               "some" in objVal &&
               !itemVal.some((child) =>
-                matchPrismaWhere(child as MockRecord, objVal.some),
+                matchPrismaWhere(child as MockRecord, objVal.some, childCtx),
               )
             ) {
               return false;
@@ -494,7 +879,7 @@ export function matchPrismaWhere<T extends MockRecord>(
             if (
               "none" in objVal &&
               itemVal.some((child) =>
-                matchPrismaWhere(child as MockRecord, objVal.none),
+                matchPrismaWhere(child as MockRecord, objVal.none, childCtx),
               )
             ) {
               return false;
@@ -502,7 +887,7 @@ export function matchPrismaWhere<T extends MockRecord>(
             if (
               "every" in objVal &&
               !itemVal.every((child) =>
-                matchPrismaWhere(child as MockRecord, objVal.every),
+                matchPrismaWhere(child as MockRecord, objVal.every, childCtx),
               )
             ) {
               return false;
@@ -513,9 +898,9 @@ export function matchPrismaWhere<T extends MockRecord>(
             if (objVal.is === null) {
               if (itemVal !== null && itemVal !== undefined) return false;
             } else if (
-              itemVal !== undefined &&
-              (itemVal === null ||
-                !matchPrismaWhere(itemVal as MockRecord, objVal.is))
+              itemVal === null ||
+              (itemVal !== undefined &&
+                !matchPrismaWhere(itemVal as MockRecord, objVal.is, childCtx))
             ) {
               return false;
             }
@@ -527,7 +912,7 @@ export function matchPrismaWhere<T extends MockRecord>(
             } else if (
               itemVal &&
               typeof itemVal === "object" &&
-              matchPrismaWhere(itemVal as MockRecord, objVal.isNot)
+              matchPrismaWhere(itemVal as MockRecord, objVal.isNot, childCtx)
             ) {
               return false;
             }
@@ -539,44 +924,84 @@ export function matchPrismaWhere<T extends MockRecord>(
             typeof itemVal === "object" &&
             !(itemVal instanceof Date)
           ) {
-            if (!matchPrismaWhere(itemVal as MockRecord, objVal)) return false;
+            if (!matchPrismaWhere(itemVal as MockRecord, objVal, childCtx))
+              return false;
           }
           continue;
         }
       }
-      if ("in" in val && (!Array.isArray(val.in) || !val.in.includes(itemVal)))
-        return false;
-      if (
-        "notIn" in val &&
-        Array.isArray(val.notIn) &&
-        val.notIn.includes(itemVal)
-      )
-        return false;
-      if ("equals" in val && itemVal !== val.equals) return false;
-      if ("not" in val && itemVal === val.not) return false;
       const v = val as Record<string, unknown>;
-      if ("contains" in v) {
-        const str = String(itemVal ?? "");
-        const target = String(v.contains ?? "");
-        if (v.mode === "insensitive") {
-          if (!str.toLowerCase().includes(target.toLowerCase())) return false;
-        } else {
-          if (!str.includes(target)) return false;
+      if ("in" in v && (!Array.isArray(v.in) || !v.in.includes(itemVal)))
+        return false;
+      if ("notIn" in v && Array.isArray(v.notIn) && v.notIn.includes(itemVal))
+        return false;
+      if ("equals" in v) {
+        if (v.equals === null) {
+          if (itemVal !== null && itemVal !== undefined) return false;
+        } else if (itemVal instanceof Date && v.equals instanceof Date) {
+          if (itemVal.getTime() !== v.equals.getTime()) return false;
+        } else if (itemVal !== v.equals) {
+          return false;
         }
       }
-      const toNumeric = (raw: unknown, ref: unknown) => {
-        if (ref instanceof Date && typeof raw === "string") {
-          const parsed = Date.parse(raw);
-          if (!Number.isNaN(parsed)) return parsed;
+      if ("not" in v) {
+        if (v.not === null) {
+          if (itemVal === null || itemVal === undefined) return false;
+        } else if (typeof v.not === "object" && !(v.not instanceof Date)) {
+          if (matchPrismaWhere({ __val: itemVal }, { __val: v.not })) {
+            return false;
+          }
+        } else if (v.not instanceof Date) {
+          if (itemVal instanceof Date && itemVal.getTime() === v.not.getTime())
+            return false;
+        } else if (itemVal === v.not) {
+          return false;
         }
-        return Number(raw);
-      };
-      if ("gte" in v && !(toNumeric(itemVal, v.gte) >= Number(v.gte)))
+      }
+      const insensitive = v.mode === "insensitive";
+      if (
+        "contains" in v &&
+        !matchStringFilter(itemVal, v.contains, insensitive, "contains")
+      ) {
         return false;
-      if ("lte" in v && !(toNumeric(itemVal, v.lte) <= Number(v.lte)))
+      }
+      if (
+        "startsWith" in v &&
+        !matchStringFilter(itemVal, v.startsWith, insensitive, "startsWith")
+      ) {
         return false;
-      if ("gt" in v && !(toNumeric(itemVal, v.gt) > Number(v.gt))) return false;
-      if ("lt" in v && !(toNumeric(itemVal, v.lt) < Number(v.lt))) return false;
+      }
+      if (
+        "endsWith" in v &&
+        !matchStringFilter(itemVal, v.endsWith, insensitive, "endsWith")
+      ) {
+        return false;
+      }
+      const hasRange = "gte" in v || "lte" in v || "gt" in v || "lt" in v;
+      if (hasRange) {
+        const lhs = toComparableNumber(itemVal);
+        if (lhs === null) return false;
+        if ("gte" in v) {
+          const rhs = toComparableNumber(v.gte);
+          if (rhs === null || !(lhs >= rhs)) return false;
+        }
+        if ("lte" in v) {
+          const rhs = toComparableNumber(v.lte);
+          if (rhs === null || !(lhs <= rhs)) return false;
+        }
+        if ("gt" in v) {
+          const rhs = toComparableNumber(v.gt);
+          if (rhs === null || !(lhs > rhs)) return false;
+        }
+        if ("lt" in v) {
+          const rhs = toComparableNumber(v.lt);
+          if (rhs === null || !(lhs < rhs)) return false;
+        }
+      }
+      continue;
+    }
+    if (itemVal instanceof Date && val instanceof Date) {
+      if (itemVal.getTime() !== val.getTime()) return false;
       continue;
     }
     if (itemVal !== val) return false;
@@ -621,10 +1046,235 @@ export function applyPrismaPatch<T extends object>(
   }
 }
 
+type UniqueFieldSpec = string | { field: string; caseInsensitive?: boolean };
+
+interface UniqueConstraintSpec {
+  name: string;
+  fields: UniqueFieldSpec[];
+  where?: (rec: MockRecord) => boolean;
+}
+
+const UNIQUE_CONSTRAINT_SPECS: Record<string, UniqueConstraintSpec[]> = {
+  organization: [
+    {
+      name: "uq_organization_slug_active",
+      fields: ["slug"],
+      where: (r) => r.deletedAt == null,
+    },
+  ],
+  user: [{ name: "user_email_key", fields: ["email"] }],
+  organizationMember: [
+    {
+      name: "organization_member_organizationId_userId_key",
+      fields: ["organizationId", "userId"],
+    },
+  ],
+  organizationRolePermission: [
+    {
+      name: "organization_role_permission_organizationId_role_permission_key",
+      fields: ["organizationId", "role", "permission"],
+    },
+  ],
+  inviteLink: [{ name: "invite_link_token_key", fields: ["token"] }],
+  trackingLink: [
+    {
+      name: "uq_tracking_link_token_active",
+      fields: ["token"],
+      where: (r) => r.deletedAt == null,
+    },
+  ],
+  candidate: [
+    {
+      name: "uq_candidate_org_email_active",
+      fields: ["organizationId", { field: "email", caseInsensitive: true }],
+      where: (r) => r.deletedAt == null,
+    },
+  ],
+  application: [
+    {
+      name: "uq_application_candidate_job_active",
+      fields: ["candidateId", "jobId"],
+      where: (r) => r.deletedAt == null,
+    },
+  ],
+  emailTemplate: [
+    {
+      name: "uq_email_template_org_type_system",
+      fields: ["organizationId", "type"],
+      where: (r) => r.isSystem === true,
+    },
+  ],
+  pipelineStage: [
+    {
+      name: "uq_pipeline_stage_default_job_category",
+      fields: ["organizationId", "jobId", "category"],
+      where: (r) => r.isDefault === true && r.jobId != null,
+    },
+  ],
+  emailFlowConfig: [
+    {
+      name: "email_flow_config_organizationId_flowKey_key",
+      fields: ["organizationId", "flowKey"],
+    },
+  ],
+  emailSetting: [
+    { name: "email_setting_organizationId_key", fields: ["organizationId"] },
+  ],
+  organizationWebhookSetting: [
+    {
+      name: "organization_webhook_setting_organizationId_eventType_provider_key",
+      fields: ["organizationId", "eventType", "provider"],
+    },
+  ],
+  storedFile: [{ name: "stored_file_objectKey_key", fields: ["objectKey"] }],
+  organizationAiSetting: [
+    {
+      name: "organization_ai_setting_organizationId_key",
+      fields: ["organizationId"],
+    },
+  ],
+  organizationAiFeatureRoute: [
+    {
+      name: "organization_ai_feature_route_organizationId_feature_key",
+      fields: ["organizationId", "feature"],
+    },
+  ],
+  applicationAiEvaluation: [
+    {
+      name: "application_ai_evaluation_applicationId_key",
+      fields: ["applicationId"],
+    },
+  ],
+};
+
+function createPrismaKnownRequestError(
+  code: string,
+  message: string,
+  meta?: Record<string, unknown>,
+): Error & { code: string; meta?: Record<string, unknown> } {
+  const err = new Error(message) as Error & {
+    code: string;
+    meta?: Record<string, unknown>;
+  };
+  err.name = "PrismaClientKnownRequestError";
+  err.code = code;
+  if (meta) err.meta = meta;
+  return err;
+}
+
+function normalizeDbNullValues(record: MockRecord): void {
+  for (const [k, v] of Object.entries(record)) {
+    if (
+      v &&
+      typeof v === "object" &&
+      (v.constructor?.name === "DbNull" ||
+        (v as Record<string | symbol, unknown>)[
+          Symbol.for("prisma.objectEnumValue")
+        ])
+    ) {
+      record[k] = null;
+    }
+  }
+}
+
+function normalizeUniqueFieldValue(
+  value: unknown,
+  caseInsensitive?: boolean,
+): unknown {
+  if (value === null || value === undefined) return null;
+  if (caseInsensitive && typeof value === "string") {
+    return value.toLowerCase();
+  }
+  if (value instanceof Date) return value.getTime();
+  return value;
+}
+
+function findUniqueConstraintConflict(
+  modelName: string | undefined,
+  candidate: MockRecord,
+  existingRows: MockRecord[],
+  excludeRow?: unknown,
+): string | null {
+  if (candidate.id !== undefined && candidate.id !== null) {
+    const pkConflict = existingRows.some(
+      (row) => row !== excludeRow && row.id === candidate.id,
+    );
+    if (pkConflict) return "id";
+  }
+  if (!modelName) return null;
+  const specs = UNIQUE_CONSTRAINT_SPECS[modelName];
+  if (!specs) return null;
+  for (const spec of specs) {
+    if (spec.where && !spec.where(candidate)) continue;
+    const vals = spec.fields.map((f) => {
+      const fieldName = typeof f === "string" ? f : f.field;
+      const ci = typeof f === "string" ? false : Boolean(f.caseInsensitive);
+      return {
+        fieldName,
+        ci,
+        val: normalizeUniqueFieldValue(candidate[fieldName], ci),
+      };
+    });
+    if (vals.some((entry) => entry.val === null)) continue;
+    const hit = existingRows.some((row) => {
+      if (row === excludeRow) return false;
+      if (spec.where && !spec.where(row)) return false;
+      return vals.every(
+        (entry) =>
+          normalizeUniqueFieldValue(row[entry.fieldName], entry.ci) ===
+          entry.val,
+      );
+    });
+    if (hit) return spec.name;
+  }
+  return null;
+}
+
+function cloneMockValue<T>(value: T, seen = new WeakMap<object, unknown>()): T {
+  if (value === null || typeof value !== "object") return value;
+  try {
+    return structuredClone(value);
+  } catch {
+    if (seen.has(value as object)) {
+      return seen.get(value as object) as T;
+    }
+    if (value instanceof Date) return new Date(value.getTime()) as unknown as T;
+    if (Array.isArray(value)) {
+      const arr: unknown[] = [];
+      seen.set(value as object, arr);
+      for (const item of value) arr.push(cloneMockValue(item, seen));
+      return arr as unknown as T;
+    }
+    if (value instanceof Map) {
+      const m = new Map();
+      seen.set(value as object, m);
+      for (const [k, v] of value.entries()) {
+        m.set(cloneMockValue(k, seen), cloneMockValue(v, seen));
+      }
+      return m as unknown as T;
+    }
+    if (value instanceof Set) {
+      const s = new Set();
+      seen.set(value as object, s);
+      for (const v of value.values()) s.add(cloneMockValue(v, seen));
+      return s as unknown as T;
+    }
+    const copy: Record<string, unknown> = {};
+    seen.set(value as object, copy);
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      copy[k] = typeof v === "function" ? v : cloneMockValue(v, seen);
+    }
+    return copy as T;
+  }
+}
+
 export function createMockTable<T = MockRecord>(
   initialItems: T[] = [],
+  modelName?: string,
 ): MockTable<T> {
   const store = initialItems;
+  const resolveModelName = () =>
+    tableRelationMeta.get(table)?.modelName ?? modelName;
 
   const table: MockTable<T> = {
     store,
@@ -643,18 +1293,19 @@ export function createMockTable<T = MockRecord>(
           (data as { data: Partial<T> }).data
             ? (data as { data: Partial<T> }).data
             : data;
-        const record = { ...payload } as Record<string, unknown>;
-        for (const [k, v] of Object.entries(record)) {
-          if (
-            v &&
-            typeof v === "object" &&
-            (v.constructor?.name === "DbNull" ||
-              (v as Record<string | symbol, unknown>)[
-                Symbol.for("prisma.objectEnumValue")
-              ])
-          ) {
-            record[k] = null;
-          }
+        const record = { ...payload } as MockRecord;
+        normalizeDbNullValues(record);
+        const conflict = findUniqueConstraintConflict(
+          resolveModelName(),
+          record,
+          store as MockRecord[],
+        );
+        if (conflict) {
+          throw createPrismaKnownRequestError(
+            "P2002",
+            `Unique constraint failed on the constraint: \`${conflict}\``,
+            { target: [conflict] },
+          );
         }
         store.push(record as T);
         return { ...record } as T;
@@ -666,10 +1317,30 @@ export function createMockTable<T = MockRecord>(
         skipDuplicates?: boolean;
       }): Promise<{ count: number }> => {
         const items = Array.isArray(args?.data) ? args.data : [];
+        const skipDuplicates = Boolean(args?.skipDuplicates);
+        const mName = resolveModelName();
+        const pending: MockRecord[] = [];
         for (const item of items) {
-          store.push({ ...item } as T);
+          const record = { ...item } as MockRecord;
+          normalizeDbNullValues(record);
+          const conflict = findUniqueConstraintConflict(mName, record, [
+            ...(store as MockRecord[]),
+            ...pending,
+          ]);
+          if (conflict) {
+            if (skipDuplicates) continue;
+            throw createPrismaKnownRequestError(
+              "P2002",
+              `Unique constraint failed on the constraint: \`${conflict}\``,
+              { target: [conflict] },
+            );
+          }
+          pending.push(record);
         }
-        return { count: items.length };
+        for (const rec of pending) {
+          store.push(rec as T);
+        }
+        return { count: pending.length };
       },
     ),
     upsert: vi.fn(
@@ -701,20 +1372,50 @@ export function createMockTable<T = MockRecord>(
             }),
           );
         }
+        const mName = resolveModelName();
         if (match) {
+          const draft = cloneMockValue(match);
+          applyPrismaPatch(draft as object, args.update);
+          const conflict = findUniqueConstraintConflict(
+            mName,
+            draft as MockRecord,
+            store as MockRecord[],
+            match,
+          );
+          if (conflict) {
+            throw createPrismaKnownRequestError(
+              "P2002",
+              `Unique constraint failed on the constraint: \`${conflict}\``,
+              { target: [conflict] },
+            );
+          }
           applyPrismaPatch(match as object, args.update);
           return { ...match };
         } else {
-          const record = { ...args.create } as T;
-          store.push(record);
-          return { ...record };
+          const record = { ...args.create } as MockRecord;
+          normalizeDbNullValues(record);
+          const conflict = findUniqueConstraintConflict(
+            mName,
+            record,
+            store as MockRecord[],
+          );
+          if (conflict) {
+            throw createPrismaKnownRequestError(
+              "P2002",
+              `Unique constraint failed on the constraint: \`${conflict}\``,
+              { target: [conflict] },
+            );
+          }
+          store.push(record as T);
+          return { ...record } as T;
         }
       },
     ),
     count: vi.fn(async (args?: { where?: unknown }): Promise<number> => {
       if (!args?.where) return store.length;
+      const matchCtx = tableRelationMeta.get(table);
       return store.filter((item) =>
-        matchPrismaWhere(item as MockRecord, args.where),
+        matchPrismaWhere(item as MockRecord, args.where, matchCtx),
       ).length;
     }),
     groupBy: vi.fn(
@@ -723,9 +1424,10 @@ export function createMockTable<T = MockRecord>(
         where?: unknown;
         _count?: boolean | Record<string, boolean>;
       }): Promise<Array<Record<string, unknown>>> => {
+        const matchCtx = tableRelationMeta.get(table);
         const filtered = args.where
           ? store.filter((item) =>
-              matchPrismaWhere(item as MockRecord, args.where),
+              matchPrismaWhere(item as MockRecord, args.where, matchCtx),
             )
           : store;
         const groups = new Map<string, Record<string, unknown>>();
@@ -758,11 +1460,16 @@ export function createMockTable<T = MockRecord>(
         take?: number;
         orderBy?: unknown;
       }): Promise<T[]> => {
+        const matchCtx = tableRelationMeta.get(table);
         let filtered = store.filter((item) =>
-          matchPrismaWhere(item as MockRecord, args?.where),
+          matchPrismaWhere(item as MockRecord, args?.where, matchCtx),
         );
         if (args?.orderBy) {
-          type OrderSpec = string | { sort: string; nulls?: "first" | "last" };
+          type ScalarOrderSpec =
+            string | { sort: string; nulls?: "first" | "last" };
+          type NestedOrderSpec = Record<string, ScalarOrderSpec>;
+          type OrderSpec = ScalarOrderSpec | NestedOrderSpec;
+
           const orderClauses: Array<[string, OrderSpec]> = Array.isArray(
             args.orderBy,
           )
@@ -771,19 +1478,74 @@ export function createMockTable<T = MockRecord>(
               )
             : Object.entries(args.orderBy as Record<string, OrderSpec>);
 
+          const extractOrderTarget = (
+            item: MockRecord,
+            sortKey: string,
+            rawSpec: OrderSpec,
+          ): {
+            val: unknown;
+            sortDir: string;
+            nullsOrder?: "first" | "last";
+          } => {
+            if (typeof rawSpec === "string") {
+              return { val: item[sortKey], sortDir: rawSpec };
+            }
+            if (rawSpec && typeof rawSpec === "object" && "sort" in rawSpec) {
+              const scalarSpec = rawSpec as {
+                sort: string;
+                nulls?: "first" | "last";
+              };
+              return {
+                val: item[sortKey],
+                sortDir: scalarSpec.sort ?? "asc",
+                nullsOrder: scalarSpec.nulls,
+              };
+            }
+            if (rawSpec && typeof rawSpec === "object") {
+              const entries = Object.entries(rawSpec as NestedOrderSpec);
+              if (entries.length > 0) {
+                const [nestedKey, nestedSpec] = entries[0];
+                const relVal = resolveFieldOrRelation(item, sortKey, matchCtx);
+                if (nestedKey === "_count" && typeof nestedSpec === "string") {
+                  return {
+                    val: Array.isArray(relVal) ? relVal.length : 0,
+                    sortDir: nestedSpec,
+                  };
+                }
+                const relRecord =
+                  relVal && typeof relVal === "object" && !Array.isArray(relVal)
+                    ? (relVal as MockRecord)
+                    : undefined;
+                const val = relRecord ? relRecord[nestedKey] : undefined;
+                if (typeof nestedSpec === "string") {
+                  return { val, sortDir: nestedSpec };
+                }
+                return {
+                  val,
+                  sortDir: nestedSpec?.sort ?? "asc",
+                  nullsOrder: nestedSpec?.nulls,
+                };
+              }
+            }
+            return { val: item[sortKey], sortDir: "asc" };
+          };
+
           if (orderClauses.length > 0) {
             filtered.sort((a, b) => {
               for (const [sortKey, rawSpec] of orderClauses) {
-                const sortDir =
-                  typeof rawSpec === "string"
-                    ? rawSpec
-                    : (rawSpec?.sort ?? "asc");
-                const nullsOrder =
-                  typeof rawSpec === "object" && rawSpec !== null
-                    ? rawSpec.nulls
-                    : undefined;
-                const va = (a as MockRecord)[sortKey];
-                const vb = (b as MockRecord)[sortKey];
+                const aTarget = extractOrderTarget(
+                  a as MockRecord,
+                  sortKey,
+                  rawSpec,
+                );
+                const bTarget = extractOrderTarget(
+                  b as MockRecord,
+                  sortKey,
+                  rawSpec,
+                );
+                const { sortDir, nullsOrder } = aTarget;
+                const va = aTarget.val;
+                const vb = bTarget.val;
                 const aIsNull = va === null || va === undefined;
                 const bIsNull = vb === null || vb === undefined;
                 if (nullsOrder && (aIsNull || bIsNull)) {
@@ -835,8 +1597,10 @@ export function createMockTable<T = MockRecord>(
     ),
     update: vi.fn(
       async (
-        args: Partial<T> | { where?: unknown; data: Partial<T> },
+        args:
+          Partial<T> | { where?: unknown; data: Partial<T>; select?: unknown },
       ): Promise<T> => {
+        const matchCtx = tableRelationMeta.get(table);
         const isWrapped =
           args && typeof args === "object" && "data" in args && "where" in args;
         const where = isWrapped
@@ -845,12 +1609,39 @@ export function createMockTable<T = MockRecord>(
         const data = isWrapped
           ? (args as { data: Partial<T> }).data
           : (args as Partial<T>);
+        const select = isWrapped
+          ? (args as { select?: unknown }).select
+          : undefined;
         const target = where
-          ? store.find((item) => matchPrismaWhere(item as MockRecord, where))
+          ? store.find((item) =>
+              matchPrismaWhere(item as MockRecord, where, matchCtx),
+            )
           : store[0];
         if (target) {
+          const draft = cloneMockValue(target);
+          applyPrismaPatch(draft as object, data);
+          const conflict = findUniqueConstraintConflict(
+            resolveModelName(),
+            draft as MockRecord,
+            store as MockRecord[],
+            target,
+          );
+          if (conflict) {
+            throw createPrismaKnownRequestError(
+              "P2002",
+              `Unique constraint failed on the constraint: \`${conflict}\``,
+              { target: [conflict] },
+            );
+          }
           applyPrismaPatch(target as object, data);
-          return { ...target };
+          return projectPrismaSelect(target, select);
+        }
+        if (where !== undefined) {
+          throw createPrismaKnownRequestError(
+            "P2025",
+            "An operation failed because it depends on one or more records that were required but not found.",
+            { cause: "Record to update not found." },
+          );
         }
         return { ...data } as T;
       },
@@ -860,31 +1651,66 @@ export function createMockTable<T = MockRecord>(
         where?: unknown;
         data: Partial<T>;
       }): Promise<{ count: number }> => {
-        let count = 0;
-        for (const item of store) {
-          if (matchPrismaWhere(item as MockRecord, args?.where)) {
-            applyPrismaPatch(item as object, args?.data);
-            count++;
+        const matchCtx = tableRelationMeta.get(table);
+        const matched: Array<{ index: number; draft: MockRecord }> = [];
+        for (let i = 0; i < store.length; i++) {
+          const item = store[i] as MockRecord;
+          if (matchPrismaWhere(item, args?.where, matchCtx)) {
+            const draft = cloneMockValue(item);
+            applyPrismaPatch(draft as object, args?.data);
+            matched.push({ index: i, draft });
           }
         }
-        return { count };
+        if (matched.length === 0) {
+          return { count: 0 };
+        }
+        const modelName = resolveModelName();
+        const stagedTable = store.map((row) => row as MockRecord);
+        for (const { index, draft } of matched) {
+          stagedTable[index] = draft;
+        }
+        for (const { index, draft } of matched) {
+          const conflict = findUniqueConstraintConflict(
+            modelName,
+            draft,
+            stagedTable,
+            stagedTable[index],
+          );
+          if (conflict) {
+            throw createPrismaKnownRequestError(
+              "P2002",
+              `Unique constraint failed on the constraint: \`${conflict}\``,
+              { target: [conflict] },
+            );
+          }
+        }
+        for (const { index } of matched) {
+          applyPrismaPatch(store[index] as object, args?.data);
+        }
+        return { count: matched.length };
       },
     ),
     delete: vi.fn(async (args: { where: unknown }): Promise<T> => {
+      const matchCtx = tableRelationMeta.get(table);
       const idx = store.findIndex((item) =>
-        matchPrismaWhere(item as MockRecord, args.where),
+        matchPrismaWhere(item as MockRecord, args.where, matchCtx),
       );
       if (idx !== -1) {
         const [removed] = store.splice(idx, 1);
         return removed;
       }
-      return {} as T;
+      throw createPrismaKnownRequestError(
+        "P2025",
+        "An operation failed because it depends on one or more records that were required but not found.",
+        { cause: "Record to delete not found." },
+      );
     }),
     deleteMany: vi.fn(
       async (args?: { where?: unknown }): Promise<{ count: number }> => {
+        const matchCtx = tableRelationMeta.get(table);
         let count = 0;
         for (let i = store.length - 1; i >= 0; i--) {
-          if (matchPrismaWhere(store[i] as MockRecord, args?.where)) {
+          if (matchPrismaWhere(store[i] as MockRecord, args?.where, matchCtx)) {
             store.splice(i, 1);
             count++;
           }
@@ -897,8 +1723,18 @@ export function createMockTable<T = MockRecord>(
   return table;
 }
 
+export interface MockPrismaOptions {
+  /**
+   * Enable `$queryRaw` and `$queryRawUnsafe` vi.fn stubs returning `[]`.
+   * Off by default so services checking `typeof tx.$queryRaw === "function"` use
+   * their Prisma ORM fallback paths against the in-memory mock tables.
+   */
+  rawSql?: boolean;
+}
+
 export function createMockPrismaService(
   tableMap: Record<string, unknown> = {},
+  options: MockPrismaOptions = {},
 ): PrismaService & {
   db: { orm: { public: Record<string, MockTable<object>> } };
   client: { orm: { public: Record<string, MockTable<object>> } };
@@ -906,23 +1742,57 @@ export function createMockPrismaService(
 } {
   const dynamicTables: Record<string, MockTable<object>> = {};
 
-  const getTable = (prop: string): MockTable<object> => {
+  const getRegisteredTable = (prop: string): MockTable<object> | undefined => {
     const lower = prop.charAt(0).toLowerCase() + prop.slice(1);
     const upper = prop.charAt(0).toUpperCase() + prop.slice(1);
     const raw = tableMap[lower] || tableMap[upper];
     if (raw) {
       if (Array.isArray(raw)) {
         if (!dynamicTables[lower]) {
-          dynamicTables[lower] = createMockTable(raw);
+          dynamicTables[lower] = createMockTable(raw, lower);
         }
         return dynamicTables[lower];
       }
       return raw as MockTable<object>;
     }
-    if (dynamicTables[lower]) return dynamicTables[lower];
-    dynamicTables[lower] = createMockTable();
     return dynamicTables[lower];
   };
+
+  const resolveRelation: RelationResolver = (modelName, item, relKey) => {
+    const spec = MODEL_RELATION_SPECS[modelName]?.[relKey];
+    if (!spec) return undefined;
+    const tbl = getRegisteredTable(spec.table);
+    const refField = spec.ref ?? "id";
+    if (spec.kind === "many") {
+      return tbl
+        ? tbl.store.filter((r) => (r as MockRecord)[spec.fk] === item[refField])
+        : undefined;
+    }
+    if (!tbl) return undefined;
+    if (tbl.store.length === 0) return null;
+    const fkVal = item[spec.fk];
+    if (fkVal === null || fkVal === undefined) return null;
+    return tbl.store.find((r) => (r as MockRecord)[refField] === fkVal) ?? null;
+  };
+
+  const getTable = (prop: string): MockTable<object> => {
+    const lower = prop.charAt(0).toLowerCase() + prop.slice(1);
+    const existing = getRegisteredTable(lower);
+    if (existing) {
+      if (!tableRelationMeta.has(existing)) {
+        tableRelationMeta.set(existing, { modelName: lower, resolveRelation });
+      }
+      return existing;
+    }
+    const created = createMockTable([], lower);
+    tableRelationMeta.set(created, { modelName: lower, resolveRelation });
+    dynamicTables[lower] = created;
+    return created;
+  };
+
+  for (const key of Object.keys(tableMap)) {
+    getTable(key);
+  }
 
   const ormProxy = new Proxy(
     {},
@@ -937,6 +1807,17 @@ export function createMockPrismaService(
     },
   };
 
+  const txAls = new AsyncLocalStorage<unknown>();
+  const rlsModeAls = new AsyncLocalStorage<"tenant" | "bypass">();
+  const txTenantAls = new AsyncLocalStorage<{
+    tenantOrgId: string | null;
+    bypassRls: boolean;
+  }>();
+  const tenantContextAls = new AsyncLocalStorage<{
+    tenantOrgId: string | null;
+    bypassRls: boolean;
+  }>();
+
   const proxyTarget: Record<string, unknown> = {
     db: dbProxy,
     client: dbProxy,
@@ -945,9 +1826,15 @@ export function createMockPrismaService(
 
   const proxyInstance = new Proxy(proxyTarget, {
     get: (target, prop: string) => {
-      if (prop in target) return target[prop];
+      if (prop in target) return Reflect.get(target, prop, target);
       return getTable(prop);
     },
+  });
+
+  Object.defineProperty(proxyTarget, "tx", {
+    configurable: true,
+    enumerable: true,
+    get: () => txAls.getStore() ?? proxyInstance,
   });
 
   const snapshotStores = () => {
@@ -963,9 +1850,7 @@ export function createMockPrismaService(
         if (!snapshots.has(store)) {
           snapshots.set(
             store,
-            store.map((row) =>
-              row && typeof row === "object" ? { ...row } : row,
-            ),
+            store.map((row) => cloneMockValue(row)),
           );
         }
       }
@@ -990,22 +1875,112 @@ export function createMockPrismaService(
     }
   };
 
-  const txSpy = vi.fn(async (fn: unknown) => {
+  const runWithStoreRollback = async (fn: unknown): Promise<unknown> => {
+    const existing = txAls.getStore();
+    if (existing && typeof fn === "function") {
+      return await (fn as (client: unknown) => unknown)(existing);
+    }
     const snapshots = snapshotStores();
     try {
-      if (typeof fn === "function")
-        return await (fn as (client: unknown) => unknown)(proxyInstance);
+      if (typeof fn === "function") {
+        return await txAls.run(proxyInstance, () =>
+          (fn as (client: unknown) => unknown)(proxyInstance),
+        );
+      }
       if (Array.isArray(fn)) return await Promise.all(fn);
       return fn;
     } catch (err) {
       restoreStores(snapshots);
       throw err;
     }
-  });
+  };
+
+  const txSpy = vi.fn(runWithStoreRollback);
+
+  const withTenantRls = vi.fn(
+    async <T>(
+      tenantOrgId: string,
+      fn: (tx: PrismaService) => Promise<T>,
+    ): Promise<T> => {
+      if (!tenantOrgId) {
+        throw new Error("withTenantRls requires a non-empty tenantOrgId.");
+      }
+      if (txAls.getStore()) {
+        const rlsMode = rlsModeAls.getStore();
+        const txTenant = txTenantAls.getStore();
+        if (rlsMode === "bypass" || txTenant?.bypassRls) {
+          throw new Error(
+            "Cannot enter tenant RLS context inside an active system RLS bypass transaction.",
+          );
+        }
+        if (txTenant?.tenantOrgId && txTenant.tenantOrgId !== tenantOrgId) {
+          throw new Error(
+            "Cannot switch tenant RLS context inside an active tenant transaction.",
+          );
+        }
+      }
+      return (await runWithStoreRollback((txClient: unknown) =>
+        rlsModeAls.run("tenant", () =>
+          txTenantAls.run({ tenantOrgId, bypassRls: false }, () =>
+            tenantContextAls.run({ tenantOrgId, bypassRls: false }, () =>
+              fn(txClient as PrismaService),
+            ),
+          ),
+        ),
+      )) as T;
+    },
+  );
+
+  const withSystemRlsBypass = vi.fn(
+    async <T>(fn: (tx: PrismaService) => Promise<T>): Promise<T> => {
+      if (txAls.getStore()) {
+        const rlsMode = rlsModeAls.getStore();
+        const txTenant = txTenantAls.getStore();
+        if (
+          rlsMode === "tenant" ||
+          (txTenant && !txTenant.bypassRls && txTenant.tenantOrgId)
+        ) {
+          throw new Error(
+            "Cannot enable system RLS bypass inside an active tenant-restricted transaction.",
+          );
+        }
+      }
+      return (await runWithStoreRollback((txClient: unknown) =>
+        rlsModeAls.run("bypass", () =>
+          txTenantAls.run({ tenantOrgId: null, bypassRls: true }, () =>
+            tenantContextAls.run({ tenantOrgId: null, bypassRls: true }, () =>
+              fn(txClient as PrismaService),
+            ),
+          ),
+        ),
+      )) as T;
+    },
+  );
 
   proxyTarget.$transaction = txSpy;
   proxyTarget.transaction = txSpy;
   proxyTarget.executeTx = txSpy;
+  proxyTarget.withTenantRls = withTenantRls;
+  proxyTarget.withSystemRlsBypass = withSystemRlsBypass;
+  proxyTarget.runWithTenantContext = <T>(
+    tenantOrgId: string | null | undefined,
+    fn: () => T,
+    optionsArg?: { bypassRls?: boolean },
+  ): T =>
+    tenantContextAls.run(
+      {
+        tenantOrgId: tenantOrgId ?? null,
+        bypassRls: optionsArg?.bypassRls ?? false,
+      },
+      fn,
+    );
+  proxyTarget.getCurrentTenantContext = () => tenantContextAls.getStore();
+  proxyTarget.$queryRaw = options.rawSql ? vi.fn(async () => []) : undefined;
+  proxyTarget.$queryRawUnsafe = options.rawSql
+    ? vi.fn(async () => [])
+    : undefined;
+  proxyTarget.$executeRaw = vi.fn(async () => 0);
+  proxyTarget.$executeRawUnsafe = vi.fn(async () => 0);
 
   return proxyInstance as unknown as PrismaService & {
     db: { orm: { public: Record<string, MockTable<object>> } };

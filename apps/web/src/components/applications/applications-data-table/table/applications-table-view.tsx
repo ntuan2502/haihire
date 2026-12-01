@@ -83,7 +83,7 @@ export function ApplicationsTableView({
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">
           {/* Table Header */}
-          <thead className="border-b border-border bg-muted/50 text-[11px] font-semibold text-muted-foreground">
+          <thead className="border-b border-border bg-muted/50 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
             <tr>
               {/* Candidate */}
               {visibleColumns.candidate && (
@@ -96,7 +96,7 @@ export function ApplicationsTableView({
                         : "descending"
                       : "none"
                   }
-                  className="py-3.5 px-4 sm:px-5 select-none"
+                  className="py-3.5 px-4 sm:px-5 select-none whitespace-nowrap"
                 >
                   <button
                     type="button"
@@ -136,7 +136,7 @@ export function ApplicationsTableView({
                         : "descending"
                       : "none"
                   }
-                  className="py-3.5 px-4 sm:px-5 select-none"
+                  className="py-3.5 px-4 sm:px-5 select-none whitespace-nowrap"
                 >
                   <button
                     type="button"
@@ -176,7 +176,7 @@ export function ApplicationsTableView({
                         : "descending"
                       : "none"
                   }
-                  className="py-3.5 px-4 sm:px-5 select-none"
+                  className="py-3.5 px-4 sm:px-5 select-none whitespace-nowrap"
                 >
                   <button
                     type="button"
@@ -216,7 +216,7 @@ export function ApplicationsTableView({
                         : "descending"
                       : "none"
                   }
-                  className="py-3.5 px-4 sm:px-5 select-none"
+                  className="py-3.5 px-4 sm:px-5 select-none whitespace-nowrap"
                 >
                   <button
                     type="button"
@@ -227,7 +227,7 @@ export function ApplicationsTableView({
                         : "font-semibold text-muted-foreground hover:text-foreground"
                     } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded cursor-pointer`}
                   >
-                    <span>{t("applications.columns.status")}</span>
+                    <span>{t("common.status")}</span>
                     {sortField === "status" ? (
                       <ArrowDown
                         className={`h-3 w-3 text-foreground transition-transform ${
@@ -256,7 +256,7 @@ export function ApplicationsTableView({
                         : "descending"
                       : "none"
                   }
-                  className="py-3.5 px-4 sm:px-5 select-none"
+                  className="py-3.5 px-4 sm:px-5 select-none whitespace-nowrap"
                 >
                   <button
                     type="button"
@@ -296,7 +296,7 @@ export function ApplicationsTableView({
                         : "descending"
                       : "none"
                   }
-                  className="py-3.5 px-4 sm:px-5 select-none"
+                  className="py-3.5 px-4 sm:px-5 select-none whitespace-nowrap"
                 >
                   <button
                     type="button"

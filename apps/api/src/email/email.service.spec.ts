@@ -1220,5 +1220,102 @@ describe("EmailService", () => {
 
       expect(mockActivitiesService.createActivity).not.toHaveBeenCalled();
     });
+
+    it("uses plain-text header-safe subject interpolation in EmailSystemService (L-02)", async () => {
+      const { EmailSystemService } = await import("./services");
+      const sendSpy = vi
+        .spyOn(EmailTransporterFactory, "create")
+        .mockReturnValue({
+          send: vi.fn().mockResolvedValue({ status: "SENT" }),
+        } as never);
+
+      const systemService = new EmailSystemService(
+        mockPrismaService as never,
+        encryptionService,
+      );
+
+      await systemService.executeSendSystemEmail({
+        to: "candidate@example.com",
+        recipientName: "R&D Candidate",
+        subject: "Invite to O'Brien & Co\r\nBcc: evil@attacker.com",
+        body: "<p>Welcome {{name}}</p>",
+        variables: { name: "<script>O'Brien & Co</script>" },
+      });
+
+      expect(sendSpy).toHaveBeenCalledTimes(1);
+      const sentMail = sendSpy.mock.results[0]?.value as {
+        send: ReturnType<typeof vi.fn>;
+      };
+      const payload = sentMail.send.mock.calls[0]?.[0] as {
+        subject: string;
+        html: string;
+      };
+      expect(payload.subject).toBe(
+        "Invite to O'Brien & Co Bcc: evil@attacker.com",
+      );
+      expect(payload.subject).not.toContain("&#039;");
+      expect(payload.subject).not.toContain("&amp;");
+      expect(payload.subject).not.toMatch(/[\r\n]/);
+      expect(payload.html).toContain(
+        "&lt;script&gt;O&#039;Brien &amp; Co&lt;/script&gt;",
+      );
+
+      sendSpy.mockRestore();
+    });
+
+    it("uses atomic upsert on EmailSettingsService.getSettings and transactional lock + skipDuplicates on seedDefaultTemplates (H-07)", async () => {
+      const upsertSpy = vi.spyOn(mockPrismaService.emailSetting, "upsert");
+      const [s1, s2] = await Promise.all([
+        service.getSettings("org-concurrent-email"),
+        service.getSettings("org-concurrent-email"),
+      ]);
+      expect(upsertSpy.mock.calls.length).toBeGreaterThanOrEqual(2);
+      expect(s1?.organizationId).toBe("org-concurrent-email");
+      expect(s2?.organizationId).toBe("org-concurrent-email");
+
+      const txSpy = vi.spyOn(mockPrismaService, "$transaction");
+      const executeRawSpy = vi.spyOn(mockPrismaService, "$executeRaw");
+      const createManySpy = vi.spyOn(
+        mockPrismaService.emailTemplate,
+        "createMany",
+      );
+      const tpls = await service.seedDefaultTemplates("org-concurrent-tpl");
+      expect(txSpy).toHaveBeenCalled();
+      expect(executeRawSpy).toHaveBeenCalledTimes(1);
+      expect(createManySpy).toHaveBeenCalledWith(
+        expect.objectContaining({ skipDuplicates: true }),
+      );
+      expect(tpls).toHaveLength(DEFAULT_TEMPLATES.length);
+
+      // Concurrent first-access P2002 on empty-update upsert falls back to reading the winning row
+      await service.getSettings("org-race-read");
+      upsertSpy.mockRejectedValueOnce(
+        Object.assign(new Error("Unique violation"), { code: "P2002" }),
+      );
+      const raced = await service.getSettings("org-race-read");
+      expect(raced?.organizationId).toBe("org-race-read");
+    });
+
+    it("rejects changing a system template type when another system template of that type exists", async () => {
+      const tpls = await service.getTemplates("org-sys-type");
+      const offerTpl = tpls.find((t) => t.type === "OFFER" && t.isSystem)!;
+
+      await expect(
+        service.updateTemplate("org-sys-type", offerTpl.id, {
+          type: "REJECTION",
+        }),
+      ).rejects.toMatchObject({
+        code: "EMAIL_TEMPLATE_SYSTEM_PROTECTED",
+      });
+
+      const updated = await service.updateTemplate(
+        "org-sys-type",
+        offerTpl.id,
+        {
+          subject: "Updated Offer Subject",
+        },
+      );
+      expect(updated.subject).toBe("Updated Offer Subject");
+    });
   });
 });

@@ -1,4 +1,5 @@
 import { api } from "./client";
+import { isValidUuid } from "../utils";
 import type {
   EmailSettings,
   EmailTemplate,
@@ -6,6 +7,31 @@ import type {
   EmailTemplateType,
   EmailLog,
 } from "../email-templates";
+
+const EMAIL_TEMPLATE_TYPE_SET = new Set<string>([
+  "APPLICATION_CONFIRMATION",
+  "INTERVIEW_INVITATION",
+  "REJECTION",
+  "OFFER",
+  "CUSTOM",
+]);
+
+function resolveUpdateTemplateEndpoint(
+  idOrType: string,
+  templateType?: EmailTemplateType,
+): string {
+  const trimmed = idOrType.trim();
+  if (isValidUuid(trimmed)) {
+    return `/email/templates/${trimmed}`;
+  }
+  if (EMAIL_TEMPLATE_TYPE_SET.has(trimmed)) {
+    return `/email/templates/by-type/${encodeURIComponent(trimmed)}`;
+  }
+  if (templateType && EMAIL_TEMPLATE_TYPE_SET.has(templateType)) {
+    return `/email/templates/by-type/${encodeURIComponent(templateType)}`;
+  }
+  return `/email/templates/${encodeURIComponent(trimmed)}`;
+}
 
 export const emailApi = {
   getTemplates: async (
@@ -44,13 +70,10 @@ export const emailApi = {
     },
     organizationId?: string | null,
   ): Promise<EmailTemplate> => {
-    const response = await api.put<EmailTemplate>(
-      `/email/templates/${idOrType}`,
-      data,
-      {
-        params: { organizationId: organizationId || undefined },
-      },
-    );
+    const endpoint = resolveUpdateTemplateEndpoint(idOrType, data.type);
+    const response = await api.put<EmailTemplate>(endpoint, data, {
+      params: { organizationId: organizationId || undefined },
+    });
     return response.data;
   },
 

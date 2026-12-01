@@ -14,7 +14,18 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("@/i18n", () => ({
   useI18n: () => ({
-    t: (key: string) => key,
+    t: (key: string, params?: Record<string, string | number>) => {
+      if (key === "jobs.salary.withPeriod") {
+        let text = "{amount} {period}";
+        if (params) {
+          for (const [k, v] of Object.entries(params)) {
+            text = text.replace(new RegExp(`\\{${k}\\}`, "g"), String(v));
+          }
+        }
+        return text;
+      }
+      return key;
+    },
     locale: "en",
     setLocale: vi.fn(),
   }),
@@ -52,11 +63,13 @@ describe("JobDetailsClient Accessibility", () => {
     slug: "senior-full-stack-engineer",
     department: "Engineering",
     location: "Hanoi",
-    workplaceType: "HYBRID",
-    employmentType: "FULL_TIME",
+    workplace: "HYBRID",
+    type: "FULL_TIME",
     status: "PUBLISHED",
-    description: "Build high performance applications.",
-    requirements: "TypeScript, React, Node.js",
+    applicationDeadline: "2099-12-31",
+    startDate: "2099-01-15",
+    openings: 2,
+    description: "<p>Build high performance applications.</p>",
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
@@ -123,5 +136,105 @@ describe("JobDetailsClient Accessibility", () => {
 
     fireEvent.click(removeBtn);
     expect(screen.queryByText("resume.pdf")).not.toBeInTheDocument();
+  });
+
+  it("renders single-column editorial layout without redundant hero applyNow button", () => {
+    render(
+      <JobDetailsClient
+        initialJob={mockJob}
+        initialOrg={mockOrg}
+        orgSlug="haihire-tech"
+        jobSlug="senior-full-stack-engineer"
+      />,
+    );
+
+    expect(screen.queryByText("careers.applyNow")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Senior Full-Stack Engineer" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "careers.jobDescription" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "careers.applicationFormTitle" }),
+    ).toBeInTheDocument();
+  });
+
+  it("renders unified shell, Hero, and notice card for expired jobs while hiding JD and apply form", () => {
+    render(
+      <JobDetailsClient
+        initialJob={{
+          ...mockJob,
+          applicationDeadline: "2020-01-01",
+        }}
+        initialOrg={mockOrg}
+        orgSlug="haihire-tech"
+        jobSlug="senior-full-stack-engineer"
+      />,
+    );
+
+    expect(screen.getByRole("main")).toHaveClass("max-w-4xl");
+    expect(
+      screen.getByRole("heading", {
+        level: 1,
+        name: "Senior Full-Stack Engineer",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("job-expired-notice")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
+        level: 2,
+        name: "careers.jobExpired.title",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("careers.jobExpired.description"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "careers.jobClosed.viewOtherJobs" }),
+    ).toHaveAttribute("href", "/careers/haihire-tech");
+    expect(
+      screen.queryByRole("heading", { name: "careers.jobDescription" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("careers.resume")).not.toBeInTheDocument();
+  });
+
+  it("renders localized salary via i18n keys without truncating long salary text", () => {
+    const { rerender } = render(
+      <JobDetailsClient
+        initialJob={{
+          ...mockJob,
+          salaryMin: 35000000,
+          salaryMax: 55000000,
+          salaryCurrency: "VND",
+          salaryPeriod: "MONTH",
+          salaryNegotiable: false,
+        }}
+        initialOrg={mockOrg}
+        orgSlug="haihire-tech"
+        jobSlug="senior-full-stack-engineer"
+      />,
+    );
+
+    const salarySpan = screen.getByText(
+      /VND 35,000,000 - 55,000,000.*jobs\.salary\.perMonth/,
+    );
+    expect(salarySpan).toBeInTheDocument();
+    expect(salarySpan).not.toHaveClass("truncate");
+    expect(salarySpan).toHaveClass("break-words");
+
+    rerender(
+      <JobDetailsClient
+        initialJob={{
+          ...mockJob,
+          salaryRange: "Negotiable",
+          salaryNegotiable: true,
+        }}
+        initialOrg={mockOrg}
+        orgSlug="haihire-tech"
+        jobSlug="senior-full-stack-engineer"
+      />,
+    );
+    expect(screen.getByText("jobs.salary.negotiable")).toBeInTheDocument();
   });
 });

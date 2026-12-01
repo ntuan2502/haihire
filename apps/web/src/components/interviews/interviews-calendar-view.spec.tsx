@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { InterviewsCalendarView } from "./interviews-calendar-view";
 import type { Application, Job } from "@/types";
@@ -23,7 +23,7 @@ vi.mock("@/i18n", () => ({
 }));
 
 describe("InterviewsCalendarView Component Tests", () => {
-  const today = new Date();
+  const today = new Date(2026, 10, 18, 9, 0, 0);
   const year = today.getFullYear();
   const month = String(today.getMonth() + 1).padStart(2, "0");
   const day = String(today.getDate()).padStart(2, "0");
@@ -76,7 +76,13 @@ describe("InterviewsCalendarView Component Tests", () => {
   };
 
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(today);
     vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   // Original Accessibility Test
@@ -206,11 +212,13 @@ describe("InterviewsCalendarView Component Tests", () => {
         />,
       );
 
+      const monHeader = screen.getByText("interviews.daysOfWeek.mon");
       const satHeader = screen.getByText("interviews.daysOfWeek.sat");
       const sunHeader = screen.getByText("interviews.daysOfWeek.sun");
 
-      expect(satHeader).toHaveClass("text-rose-500/80");
-      expect(sunHeader).toHaveClass("text-rose-500/80");
+      expect(monHeader).not.toHaveAttribute("data-weekend");
+      expect(satHeader).toHaveAttribute("data-weekend", "true");
+      expect(sunHeader).toHaveAttribute("data-weekend", "true");
     });
   });
 
@@ -720,9 +728,9 @@ describe("InterviewsCalendarView Component Tests", () => {
       expect(screen.queryByText(/5 ⭐/)).not.toBeInTheDocument();
       expect(screen.getByText("interviews.roundShort")).toBeInTheDocument();
       expect(screen.getByText("5")).toBeInTheDocument();
-      expect(
-        screen.getByText("Senior Backend Developer").className,
-      ).not.toContain("truncate");
+      const jobTitle = screen.getByText("Senior Backend Developer");
+      expect(jobTitle).toBeVisible();
+      expect(jobTitle.tagName).toBe("P");
 
       const weekCard = screen.getByRole("button", {
         name: "Interview with Nguyen Van A at 14:00",

@@ -8,10 +8,11 @@ import {
   DEFAULT_ORG_LOCALIZATION,
   formatCandidateDisplayName,
   formatUserDisplayName,
+  type DateFormat,
   type NameDisplayOrder,
   type OrganizationLocalizationSettings,
 } from "@haihire/shared";
-import { getActiveLocalization } from "./utils";
+import { getActiveLocalization, getActiveLocalizationNullable } from "./utils";
 
 type FormatterLocalizationOverrides = Partial<OrganizationLocalizationSettings>;
 
@@ -118,17 +119,81 @@ export function getUserDisplayName(
 /**
  * Normalize date string to YYYY-MM-DD for HTML5 date picker input
  */
-export function normalizeDateForInput(dateStr?: string | null): string {
+function isValidCalendarDate(
+  year: number,
+  month: number,
+  day: number,
+): boolean {
+  if (month < 1 || month > 12 || day < 1 || day > 31) return false;
+  const probe = new Date(Date.UTC(year, month - 1, day));
+  return (
+    probe.getUTCFullYear() === year &&
+    probe.getUTCMonth() === month - 1 &&
+    probe.getUTCDate() === day
+  );
+}
+
+/**
+ * Normalizes a date string to ISO YYYY-MM-DD format for <input type="date">.
+ * Handles DD/MM/YYYY, MM/DD/YYYY (via explicit/active organization dateFormat
+ * and unambiguous > 12 day detection), and ISO timestamps without off-by-one shifts.
+ */
+export function normalizeDateForInput(
+  dateStr?: string | null,
+  dateFormat?: DateFormat,
+): string {
   if (!dateStr || dateStr === "—" || dateStr.trim() === "") return "";
   const trimmed = dateStr.trim();
-  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
+
+  const isoMatch = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})(?:T.*)?$/);
+  if (isoMatch) {
+    const year = Number(isoMatch[1]);
+    const month = Number(isoMatch[2]);
+    const day = Number(isoMatch[3]);
+    return isValidCalendarDate(year, month, day)
+      ? `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`
+      : "";
+  }
+
   const parts = trimmed.split("/");
   if (parts.length === 3 && parts[2].length === 4) {
-    const mm = parts[0].padStart(2, "0");
-    const dd = parts[1].padStart(2, "0");
-    const yyyy = parts[2];
-    return `${yyyy}-${mm}-${dd}`;
+    const first = Number(parts[0]);
+    const second = Number(parts[1]);
+    const year = Number(parts[2]);
+    if (
+      Number.isInteger(first) &&
+      Number.isInteger(second) &&
+      Number.isInteger(year)
+    ) {
+      const preferredOrder =
+        dateFormat ??
+        getActiveLocalizationNullable()?.dateFormat ??
+        "MM/DD/YYYY";
+      let day: number;
+      let month: number;
+
+      if (first > 12 && second <= 12) {
+        day = first;
+        month = second;
+      } else if (second > 12 && first <= 12) {
+        month = first;
+        day = second;
+      } else if (preferredOrder === "DD/MM/YYYY") {
+        day = first;
+        month = second;
+      } else {
+        month = first;
+        day = second;
+      }
+
+      if (!isValidCalendarDate(year, month, day)) {
+        return "";
+      }
+      return `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    }
+    return "";
   }
+
   const d = new Date(trimmed);
   if (!isNaN(d.getTime())) {
     return d.toISOString().split("T")[0];

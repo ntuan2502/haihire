@@ -1,5 +1,7 @@
 "use client";
 
+import { cn } from "@/lib/utils";
+
 interface EmailHtmlPreviewProps {
   body: string;
   title: string;
@@ -17,9 +19,12 @@ export function EmailHtmlPreview({
       title={title}
       sandbox=""
       referrerPolicy="no-referrer"
-      className={className}
-      style={{ width: "100%", minHeight: 480, border: 0 }}
-      srcDoc={`<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src https: data:; font-src https:; base-uri 'none'; form-action 'none'"><style>body{margin:0;font:13px/1.6 sans-serif;overflow-wrap:anywhere}img{max-width:100%}</style></head><body>${body}</body></html>`}
+      className={cn(
+        "w-full rounded-lg border border-border bg-white",
+        className,
+      )}
+      style={{ width: "100%", minHeight: 480 }}
+      srcDoc={`<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src https: data:; font-src https:; base-uri 'none'; form-action 'none'"><style>html,body{margin:0;padding:16px;background:#ffffff;color:#0f172a;color-scheme:light;font:13px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow-wrap:anywhere}a{color:#0284c7}img{max-width:100%;height:auto}</style></head><body>${body}</body></html>`}
     />
   );
 }

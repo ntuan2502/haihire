@@ -149,11 +149,17 @@ describe("SourcingService", () => {
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     });
+    inMemoryCandidates.push({
+      id: "cand-1",
+      organizationId: "org-1",
+      deletedAt: null,
+    });
     inMemoryApps.push({
       id: "app-1",
       organizationId: "org-1",
       trackingLinkId: "link-1",
       jobId: "job-1",
+      candidateId: "cand-1",
     });
 
     const result = await service.getLinks("org-1", { page: 1, limit: 10 });
@@ -180,6 +186,11 @@ describe("SourcingService", () => {
       isActive: true,
       deletedAt: null,
     });
+    inMemoryCandidates.push(
+      { id: "cand-1", organizationId: "org-1", deletedAt: null },
+      { id: "cand-2", organizationId: "org-1", deletedAt: null },
+      { id: "cand-3", organizationId: "org-1", deletedAt: null },
+    );
     inMemoryApps.push(
       {
         id: "app-1",
@@ -626,5 +637,29 @@ describe("SourcingService", () => {
     const log = await service.getAttributionLog("org-1", {});
     expect(log.data).toHaveLength(1);
     expect(log.data[0]?.candidateId).toBe("cand-active-1");
+  });
+
+  it("caps getLinks & getAttributionLog limits at 100 and skips click increments on inactive links (M-06 / M-09)", async () => {
+    const linksPage = await service.getLinks("org-1", { limit: 500 });
+    expect(linksPage.limit).toBe(100);
+
+    const logPage = await service.getAttributionLog("org-1", { limit: 999 });
+    expect(logPage.limit).toBe(100);
+
+    inMemoryLinks.push({
+      id: "link-inactive",
+      organizationId: "org-1",
+      name: "Paused",
+      source: SourcingChannel.DIRECT,
+      token: "tok-paused",
+      isActive: false,
+      clicksCount: 5,
+      deletedAt: null,
+    });
+    const res = await service.recordClick("tok-paused");
+    expect(res.success).toBe(false);
+    expect(
+      inMemoryLinks.find((l) => l.id === "link-inactive")?.clicksCount,
+    ).toBe(5);
   });
 });

@@ -2,6 +2,7 @@
 
 import { SlideOver } from "@/components/shared/slide-over";
 import { DeleteDocumentModal } from "@/components/candidates/delete-document-modal";
+import { DocumentPreviewModal } from "@/components/applications/document-preview-modal";
 import { CandidateNotesStream } from "./candidate-notes-stream";
 import {
   CandidateDrawerHeader,
@@ -42,8 +43,6 @@ export function CandidateDrawer({
     setDrawerTab,
     drawerStageFilter,
     setDrawerStageFilter,
-    drawerDocFilter,
-    setDrawerDocFilter,
     drawerPreviewDoc,
     setDrawerPreviewDoc,
     drawerDocToDelete,
@@ -54,7 +53,6 @@ export function CandidateDrawer({
     selectedCandidateApps,
     filteredDrawerApps,
     drawerCandidateDocuments,
-    filteredDrawerDocuments,
     drawerNotesCount,
     handleDownloadDoc,
     handleUploadDoc,
@@ -81,7 +79,7 @@ export function CandidateDrawer({
           />
 
           {/* Card 3: Tabs */}
-          <div className="rounded-xl border border-border bg-card text-card-foreground p-5 shadow-xs space-y-4">
+          <div className="rounded-xl border border-border bg-card text-card-foreground p-4 sm:p-5 shadow-xs space-y-4">
             {/* Tabs Header */}
             <div className="flex items-center justify-between border-b border-border overflow-x-auto scrollbar-none">
               <div className="flex items-center gap-6 text-xs font-semibold -mb-px whitespace-nowrap">
@@ -144,10 +142,7 @@ export function CandidateDrawer({
               <CandidateDrawerDocumentsTab
                 candidateId={candidate.id}
                 canEdit={canEdit}
-                docFilter={drawerDocFilter}
-                onDocFilterChange={setDrawerDocFilter}
-                documents={filteredDrawerDocuments}
-                previewDoc={drawerPreviewDoc}
+                documents={drawerCandidateDocuments}
                 onPreviewDoc={setDrawerPreviewDoc}
                 onDownloadDoc={handleDownloadDoc}
                 onDeleteDoc={setDrawerDocToDelete}
@@ -174,6 +169,14 @@ export function CandidateDrawer({
         onConfirm={handleConfirmDeleteDrawerDoc}
         documentName={drawerDocToDelete?.name}
         isLoading={isDeletingDoc}
+      />
+
+      <DocumentPreviewModal
+        isOpen={Boolean(drawerPreviewDoc)}
+        onClose={() => setDrawerPreviewDoc(null)}
+        document={drawerPreviewDoc}
+        candidateId={candidate.id}
+        onDownload={handleDownloadDoc}
       />
     </>
   );

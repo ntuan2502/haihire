@@ -6,15 +6,15 @@ This inventory is generated from the Prisma schema, API controllers, AppModule, 
 
 | Metric                                           |                  Count |
 | ------------------------------------------------ | ---------------------: |
-| Prisma models                                    |                     27 |
-| Prisma enums                                     |                     18 |
-| Project modules registered directly in AppModule |                     16 |
-| Backend controllers                              |                     13 |
-| API endpoints                                    | 119 (118 REST + 1 SSE) |
-| Playwright spec files                            |                     14 |
-| Playwright test declarations                     |                     68 |
-| CI gates defined in check-all                    |                     18 |
-| Keys in the local environment template           |                     56 |
+| Prisma models                                    |                     34 |
+| Prisma enums                                     |                     25 |
+| Project modules registered directly in AppModule |                     18 |
+| Backend controllers                              |                     15 |
+| API endpoints                                    | 149 (148 REST + 1 SSE) |
+| Playwright spec files                            |                     19 |
+| Playwright test declarations                     |                     89 |
+| CI gates defined in check-all                    |                     19 |
+| Keys in the local environment template           |                     24 |
 | Pre-release dependency declarations              |                      0 |
 
 <!-- STATS:END -->

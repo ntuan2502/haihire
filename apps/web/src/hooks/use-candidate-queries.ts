@@ -6,10 +6,14 @@ import type {
   CandidateDuplicateCheckResult,
   CheckCandidateDuplicateSchema,
 } from "@haihire/shared";
-import { candidatesApi } from "@/lib/api";
+import {
+  candidatesApi,
+  type CandidatePaginatedResult,
+  type CandidateSortBy,
+} from "@/lib/api";
 import { useAuth } from "@/context/auth-context";
 import { useHasPermission } from "./use-has-permission";
-import type { Candidate, CandidateNote, PaginatedResult } from "@/types";
+import type { Candidate, CandidateNote } from "@/types";
 import { keepPreviousDataForSameOrg, queryKeys } from "./query-keys";
 
 export function useCandidates(
@@ -18,6 +22,10 @@ export function useCandidates(
     page?: number;
     limit?: number;
     search?: string;
+    filter?: string;
+    jobId?: string;
+    sortBy?: CandidateSortBy;
+    sortOrder?: "asc" | "desc";
     enabled?: boolean;
   },
 ) {
@@ -26,13 +34,16 @@ export function useCandidates(
   const effectiveOrgId =
     organizationId !== undefined ? organizationId : user?.organizationId;
 
-  return useQuery<PaginatedResult<Candidate>>({
-    queryKey: [
-      ...queryKeys.candidates(effectiveOrgId),
-      options?.page,
-      options?.limit,
-      options?.search,
-    ],
+  return useQuery<CandidatePaginatedResult>({
+    queryKey: queryKeys.candidates(effectiveOrgId, {
+      page: options?.page,
+      limit: options?.limit,
+      search: options?.search,
+      filter: options?.filter,
+      jobId: options?.jobId,
+      sortBy: options?.sortBy,
+      sortOrder: options?.sortOrder,
+    }),
     queryFn: () => {
       if (!effectiveOrgId) {
         return {
@@ -41,13 +52,18 @@ export function useCandidates(
           page: 1,
           limit: options?.limit || 10,
           totalPages: 0,
+          counts: { all: 0, withResume: 0, hasApplications: 0, unassigned: 0 },
         };
       }
-      return candidatesApi.getAll({
+      return candidatesApi.listPaginated({
         organizationId: effectiveOrgId,
         page: options?.page,
         limit: options?.limit,
         search: options?.search,
+        filter: options?.filter,
+        jobId: options?.jobId,
+        sortBy: options?.sortBy,
+        sortOrder: options?.sortOrder,
       });
     },
     enabled:
@@ -55,7 +71,7 @@ export function useCandidates(
       canViewCandidates &&
       (options?.enabled ?? true),
     placeholderData:
-      keepPreviousDataForSameOrg<PaginatedResult<Candidate>>(effectiveOrgId),
+      keepPreviousDataForSameOrg<CandidatePaginatedResult>(effectiveOrgId),
   });
 }
 
@@ -73,7 +89,7 @@ export function useCandidate(
       if (!id) throw new Error("Candidate ID is required");
       return candidatesApi.getById(id);
     },
-    enabled: Boolean(id),
+    enabled: Boolean(id && effectiveOrgId),
   });
 }
 
@@ -96,19 +112,14 @@ export function useCandidateDuplicateCheck(
   const hasInput = hasValidEmail || hasValidPhone || hasValidNameDob;
 
   return useQuery<CandidateDuplicateCheckResult>({
-    queryKey: [
-      "candidates",
-      "check-duplicate",
-      { orgId: user?.organizationId ?? null },
-      {
-        email: hasValidEmail ? email : undefined,
-        phone: hasValidPhone ? phone : undefined,
-        firstName: hasValidNameDob ? firstName : undefined,
-        lastName: hasValidNameDob ? lastName : undefined,
-        dateOfBirth: hasValidNameDob ? dateOfBirth : undefined,
-        excludeId,
-      },
-    ],
+    queryKey: queryKeys.candidateDuplicateCheck(user?.organizationId, {
+      email: hasValidEmail ? email : undefined,
+      phone: hasValidPhone ? phone : undefined,
+      firstName: hasValidNameDob ? firstName : undefined,
+      lastName: hasValidNameDob ? lastName : undefined,
+      dateOfBirth: hasValidNameDob ? dateOfBirth : undefined,
+      excludeId,
+    }),
     queryFn: () =>
       candidatesApi.checkDuplicates({
         ...(hasValidEmail ? { email } : {}),
@@ -176,12 +187,14 @@ export function useCreateCandidateMutation() {
 
   return useMutation({
     mutationFn: (formData: FormData) => candidatesApi.create(formData),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["candidates"] });
-    },
-    onError: () => {
-      queryClient.invalidateQueries({ queryKey: ["candidates"] });
-    },
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["candidates"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["organization", "audit-logs"],
+        }),
+      ]),
+    onError: () => queryClient.invalidateQueries({ queryKey: ["candidates"] }),
   });
 }
 
@@ -196,20 +209,27 @@ export function useUpdateCandidateDetailsMutation() {
       id: string;
       data: Parameters<typeof candidatesApi.update>[1];
     }) => candidatesApi.update(id, data),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["candidates"] });
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.candidate(variables.id),
-      });
-      queryClient.invalidateQueries({ queryKey: ["applications"] });
-    },
-    onError: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["candidates"] });
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.candidate(variables.id),
-      });
-      queryClient.invalidateQueries({ queryKey: ["applications"] });
-    },
+    onSuccess: (_, variables) =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["candidates"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["candidates", variables.id],
+        }),
+        queryClient.invalidateQueries({ queryKey: ["applications"] }),
+        queryClient.invalidateQueries({ queryKey: ["interviews"] }),
+        queryClient.invalidateQueries({ queryKey: ["activities"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["organization", "audit-logs"],
+        }),
+      ]),
+    onError: (_, variables) =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["candidates"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["candidates", variables.id],
+        }),
+        queryClient.invalidateQueries({ queryKey: ["applications"] }),
+      ]),
   });
 }
 
@@ -218,19 +238,24 @@ export function useDeleteCandidateMutation() {
 
   return useMutation({
     mutationFn: (id: string) => candidatesApi.delete(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["candidates"] });
-      queryClient.invalidateQueries({ queryKey: ["applications"] });
-      queryClient.invalidateQueries({ queryKey: ["job-applications"] });
-      queryClient.invalidateQueries({ queryKey: ["interviews"] });
-      queryClient.invalidateQueries({ queryKey: ["sourcing"] });
-      queryClient.invalidateQueries({ queryKey: ["activities"] });
-    },
-    onError: () => {
-      queryClient.invalidateQueries({ queryKey: ["candidates"] });
-      queryClient.invalidateQueries({ queryKey: ["applications"] });
-      queryClient.invalidateQueries({ queryKey: ["interviews"] });
-    },
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["candidates"] }),
+        queryClient.invalidateQueries({ queryKey: ["applications"] }),
+        queryClient.invalidateQueries({ queryKey: ["interviews"] }),
+        queryClient.invalidateQueries({ queryKey: ["sourcing"] }),
+        queryClient.invalidateQueries({ queryKey: ["activities"] }),
+        queryClient.invalidateQueries({ queryKey: ["trash"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["organization", "audit-logs"],
+        }),
+      ]),
+    onError: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["candidates"] }),
+        queryClient.invalidateQueries({ queryKey: ["applications"] }),
+        queryClient.invalidateQueries({ queryKey: ["interviews"] }),
+      ]),
   });
 }
 
@@ -247,18 +272,22 @@ export function useUploadCandidateDocumentMutation() {
       file: File;
       type?: string;
     }) => candidatesApi.uploadDocument(id, file, type),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.candidate(variables.id),
-      });
-      queryClient.invalidateQueries({ queryKey: ["candidates"] });
-    },
-    onError: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.candidate(variables.id),
-      });
-      queryClient.invalidateQueries({ queryKey: ["candidates"] });
-    },
+    onSuccess: (_, variables) =>
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ["candidates", variables.id],
+        }),
+        queryClient.invalidateQueries({ queryKey: ["candidates"] }),
+        queryClient.invalidateQueries({ queryKey: ["applications"] }),
+        queryClient.invalidateQueries({ queryKey: ["activities"] }),
+      ]),
+    onError: (_, variables) =>
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ["candidates", variables.id],
+        }),
+        queryClient.invalidateQueries({ queryKey: ["candidates"] }),
+      ]),
   });
 }
 
@@ -275,18 +304,22 @@ export function useDeleteCandidateDocumentMutation() {
       documentId?: string;
       url?: string;
     }) => candidatesApi.deleteDocument(id, { documentId, url }),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.candidate(variables.id),
-      });
-      queryClient.invalidateQueries({ queryKey: ["candidates"] });
-    },
-    onError: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.candidate(variables.id),
-      });
-      queryClient.invalidateQueries({ queryKey: ["candidates"] });
-    },
+    onSuccess: (_, variables) =>
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ["candidates", variables.id],
+        }),
+        queryClient.invalidateQueries({ queryKey: ["candidates"] }),
+        queryClient.invalidateQueries({ queryKey: ["applications"] }),
+        queryClient.invalidateQueries({ queryKey: ["activities"] }),
+      ]),
+    onError: (_, variables) =>
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ["candidates", variables.id],
+        }),
+        queryClient.invalidateQueries({ queryKey: ["candidates"] }),
+      ]),
   });
 }
 
@@ -304,7 +337,7 @@ export function useCandidateNotes(
       if (!candidateId) return [];
       return candidatesApi.getNotes(candidateId);
     },
-    enabled: Boolean(candidateId),
+    enabled: Boolean(candidateId && effectiveOrgId),
   });
 }
 
@@ -319,16 +352,17 @@ export function useAddCandidateNoteMutation() {
       candidateId: string;
       content: string;
     }) => candidatesApi.addNote(candidateId, content),
-    onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.candidateNotes(variables.candidateId),
-      });
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.candidate(variables.candidateId),
-      });
-      queryClient.invalidateQueries({ queryKey: ["candidates"] });
-      queryClient.invalidateQueries({ queryKey: ["activities"] });
-    },
+    onSuccess: (_data, variables) =>
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ["candidates", "notes", variables.candidateId],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["candidates", variables.candidateId],
+        }),
+        queryClient.invalidateQueries({ queryKey: ["candidates"] }),
+        queryClient.invalidateQueries({ queryKey: ["activities"] }),
+      ]),
   });
 }
 
@@ -345,15 +379,16 @@ export function useUpdateCandidateNoteMutation() {
       noteId: string;
       content: string;
     }) => candidatesApi.updateNote(candidateId, noteId, content),
-    onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.candidateNotes(variables.candidateId),
-      });
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.candidate(variables.candidateId),
-      });
-      queryClient.invalidateQueries({ queryKey: ["candidates"] });
-    },
+    onSuccess: (_data, variables) =>
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ["candidates", "notes", variables.candidateId],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["candidates", variables.candidateId],
+        }),
+        queryClient.invalidateQueries({ queryKey: ["candidates"] }),
+      ]),
   });
 }
 
@@ -368,14 +403,15 @@ export function useDeleteCandidateNoteMutation() {
       candidateId: string;
       noteId: string;
     }) => candidatesApi.deleteNote(candidateId, noteId),
-    onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.candidateNotes(variables.candidateId),
-      });
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.candidate(variables.candidateId),
-      });
-      queryClient.invalidateQueries({ queryKey: ["candidates"] });
-    },
+    onSuccess: (_data, variables) =>
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ["candidates", "notes", variables.candidateId],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["candidates", variables.candidateId],
+        }),
+        queryClient.invalidateQueries({ queryKey: ["candidates"] }),
+      ]),
   });
 }

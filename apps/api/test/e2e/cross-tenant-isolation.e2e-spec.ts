@@ -1,391 +1,349 @@
-import { createTestApplicationsService } from "../../src/test/helpers/service-factories";
-import { describe, it, expect, beforeEach, vi } from "vitest";
-import { createMockPrismaService } from "../../src/test/helpers/prisma-composer-mock";
-import { CandidatesController } from "../../src/candidates/candidates.controller";
-import { CandidatesService } from "../../src/candidates/candidates.service";
-import { ApplicationsController } from "../../src/applications/applications.controller";
-import { ApplicationsService } from "../../src/applications/applications.service";
-import { TenantGuard } from "../../src/common/guards/tenant.guard";
 import {
-  AppForbiddenException,
-  AppNotFoundException,
-} from "../../src/common/app-exception";
-import type { ExecutionContext, Response } from "@nestjs/common";
-import { Readable } from "node:stream";
+  describe,
+  it,
+  expect,
+  beforeAll,
+  afterAll,
+  beforeEach,
+  afterEach,
+} from "vitest";
+import { randomUUID } from "node:crypto";
+import { JwtService } from "@nestjs/jwt";
+import { ApplicationStage, Role } from "@prisma/client";
+import {
+  createTestApp,
+  type TestAgent,
+  type TestAppContext,
+} from "../../src/test/helpers/test-app";
+import { cleanDatabase } from "../../src/test/helpers/test-db";
+import {
+  createTestUser,
+  createTestOrg,
+  createTestJob,
+  createTestCandidate,
+  createTestApplication,
+  generateTestAuthCookie,
+} from "../../src/test/helpers/test-fixtures";
+import { MinioService } from "../../src/minio/minio.service";
 
-interface MockDb {
-  organizations: Array<{ id: string; name: string }>;
-  orgMembers: Array<{
-    id: string;
-    userId: string;
-    organizationId: string;
-    role: string;
-  }>;
-  jobs: Array<{
-    id: string;
-    organizationId: string;
-    title: string;
-    status: string;
-  }>;
-  candidates: Array<{
-    id: string;
-    organizationId: string;
-    firstName: string;
-    lastName: string;
-    email: string;
-    phone: string;
-    resumeUrl: string;
-    resumeFileName: string;
-    resumeMimeType: string;
-    resumeFileSize: number;
-    deletedAt?: Date | null;
-  }>;
-  applications: Array<{
-    id: string;
-    jobId: string;
-    candidateId: string;
-    stage: string;
-    notes?: string;
-    resumeUrl: string;
-    resumeFileName: string;
-    resumeMimeType: string;
-    resumeFileSize: number;
-    createdAt: Date;
-    updatedAt: Date;
-  }>;
-  candidateDocuments: Array<{
-    id: string;
-    candidateId: string;
-    fileUrl: string;
-    fileName: string;
-    mimeType: string;
-    fileSize: number;
-    documentType: string;
-  }>;
-  applicationDocuments: Array<{
-    id: string;
-    applicationId: string;
-    fileUrl: string;
-    fileName: string;
-    mimeType: string;
-    fileSize: number;
-  }>;
-  activities: Array<Record<string, unknown>>;
-}
+const PDF_CV_CONTENT = Buffer.from("%PDF-1.4 CV Content for Alpha\n%%EOF");
+const PDF_PORTFOLIO_CONTENT = Buffer.from(
+  "%PDF-1.4 Portfolio Content for Alpha\n%%EOF",
+);
 
-describe("Cross-Tenant Isolation E2E Security Test Suite (P0)", () => {
-  let db: MockDb;
-  let candidatesController: CandidatesController;
-  let applicationsController: ApplicationsController;
-  let candidatesService: CandidatesService;
-  let applicationsService: ApplicationsService;
-  let tenantGuard: TenantGuard;
+describe("Cross-Tenant Isolation E2E Security Test Suite (Real HTTP + DB + RLS + MinIO)", () => {
+  let ctx: TestAppContext;
+  let jwtService: JwtService;
+  let minioService: MinioService;
 
-  // Mock Request User Identities
-  const userA = {
-    id: "usr-alpha-1",
-    name: "Alice Recruiter (Org A)",
-    email: "alice@alpha.corp",
-    organizationId: "org-alpha-1",
-  };
+  let orgAId: string;
+  let orgBId: string;
+  let candAId: string;
+  let appAId: string;
+  let cvUrl: string;
+  let portfolioUrl: string;
+  let agentA: TestAgent;
+  let agentB: TestAgent;
 
-  const userB = {
-    id: "usr-beta-2",
-    name: "Bob Intruder (Org B)",
-    email: "bob@beta.corp",
-    organizationId: "org-beta-2",
-  };
-
-  beforeEach(() => {
-    db = {
-      organizations: [
-        { id: "org-alpha-1", name: "Alpha Technology Corp" },
-        { id: "org-beta-2", name: "Beta Financial Partners" },
-      ],
-      orgMembers: [
-        {
-          id: "mem-a",
-          userId: "usr-alpha-1",
-          organizationId: "org-alpha-1",
-          role: "ADMIN",
-        },
-        {
-          id: "mem-b",
-          userId: "usr-beta-2",
-          organizationId: "org-beta-2",
-          role: "ADMIN",
-        },
-      ],
-      jobs: [
-        {
-          id: "job-alpha-1",
-          organizationId: "org-alpha-1",
-          title: "Principal Staff Engineer (Confidential)",
-          status: "PUBLISHED",
-        },
-      ],
-      candidates: [
-        {
-          id: "cand-alpha-1",
-          organizationId: "org-alpha-1",
-          firstName: "Charlie",
-          lastName: "Alpha",
-          email: "charlie@alpha-candidate.com",
-          phone: "+84901234567",
-          resumeUrl:
-            "http://minio:9000/haihire-resumes/org-alpha-1/cand-alpha-1/cv.pdf",
-          resumeFileName: "cv.pdf",
-          resumeMimeType: "application/pdf",
-          resumeFileSize: 1048576,
-          deletedAt: null,
-        },
-      ],
-      applications: [
-        {
-          id: "app-alpha-1",
-          organizationId: "org-alpha-1",
-          jobId: "job-alpha-1",
-          candidateId: "cand-alpha-1",
-          stage: "NEW",
-          notes: "Confidential salary expectation: $150k",
-          resumeUrl:
-            "http://minio:9000/haihire-resumes/org-alpha-1/cand-alpha-1/cv.pdf",
-          resumeFileName: "cv.pdf",
-          resumeMimeType: "application/pdf",
-          resumeFileSize: 1048576,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        },
-      ],
-      candidateDocuments: [
-        {
-          id: "cdoc-alpha-1",
-          candidateId: "cand-alpha-1",
-          fileUrl:
-            "http://minio:9000/haihire-resumes/org-alpha-1/cand-alpha-1/portfolio.pdf",
-          fileName: "portfolio.pdf",
-          mimeType: "application/pdf",
-          fileSize: 204800,
-          documentType: "PORTFOLIO",
-        },
-      ],
-      applicationDocuments: [
-        {
-          id: "adoc-alpha-1",
-          applicationId: "app-alpha-1",
-          fileUrl:
-            "http://minio:9000/haihire-resumes/org-alpha-1/cand-alpha-1/cv.pdf",
-          fileName: "cv.pdf",
-          mimeType: "application/pdf",
-          fileSize: 1048576,
-        },
-      ],
-      activities: [],
-    };
-
-    const mockPrisma = createMockPrismaService({
-      organization: db.organizations,
-      organizationMember: db.orgMembers,
-      job: db.jobs,
-      candidate: db.candidates,
-      application: db.applications,
-      candidateDocument: db.candidateDocuments.map((d) => ({
-        ...d,
-        url: d.fileUrl,
-      })),
-      applicationDocument: db.applicationDocuments.map((d) => ({
-        ...d,
-        url: d.fileUrl,
-      })),
-      activityLog: db.activities,
-      interview: [],
-    });
-
-    const mockMinioService = {
-      getFileStream: vi.fn().mockImplementation(async () => {
-        return Readable.from([Buffer.from("PDF Mock Content")]);
-      }),
-      deleteFile: vi.fn().mockResolvedValue(true),
-    };
-
-    const mockActivitiesService = {
-      createActivity: vi.fn().mockImplementation(async (data) => {
-        db.activities.push(data);
-        return data;
-      }),
-    };
-
-    const mockEmailService = {
-      queueEmail: vi.fn().mockResolvedValue(true),
-    };
-
-    candidatesService = new CandidatesService(
-      mockPrisma as never,
-      mockMinioService as never,
-    );
-    applicationsService = createTestApplicationsService(
-      mockPrisma as never,
-      mockMinioService as never,
-      mockActivitiesService as never,
-      mockEmailService as never,
-    );
-
-    candidatesController = new CandidatesController(candidatesService);
-    applicationsController = new ApplicationsController(applicationsService);
-    tenantGuard = new TenantGuard(mockPrisma as never);
+  beforeAll(async () => {
+    ctx = await createTestApp();
+    jwtService = ctx.app.get(JwtService);
+    minioService = ctx.app.get(MinioService);
   });
 
-  const createMockResponse = (): Response => {
-    const headers: Record<string, string> = {};
-    return {
-      setHeader: vi.fn((key: string, val: string) => {
-        headers[key.toLowerCase()] = val;
-      }),
-      status: vi.fn().mockReturnThis(),
-      send: vi.fn().mockReturnThis(),
-    } as unknown as Response;
-  };
+  afterAll(async () => {
+    if (ctx) {
+      await ctx.close();
+    }
+  });
 
-  describe("Mandatory P0 Cross-Tenant Isolation Assertions", () => {
-    it("Case 1: User B calling GET /candidates/:id (Candidate A) throws 403/404 with ZERO data leak", async () => {
-      // User B attempts to access Candidate A belonging to Org A
-      await expect(
-        candidatesController.findOne("cand-alpha-1", { user: userB }),
-      ).rejects.toSatisfy((err: unknown) => {
-        const isForbiddenOrNotFound =
-          err instanceof AppForbiddenException ||
-          err instanceof AppNotFoundException;
-        const status = (err as { getStatus?: () => number })?.getStatus?.();
-        return isForbiddenOrNotFound && (status === 403 || status === 404);
-      });
+  beforeEach(async () => {
+    await cleanDatabase(ctx.prisma);
+
+    const userA = await createTestUser(ctx.prisma, {
+      email: `alice-${randomUUID().slice(0, 8)}@alpha.corp`,
+      firstName: "Alice",
+      lastName: "Recruiter",
+    });
+    const orgA = await createTestOrg(ctx.prisma, userA.id, {
+      name: "Alpha Technology Corp",
+    });
+    orgAId = orgA.id;
+
+    const userB = await createTestUser(ctx.prisma, {
+      email: `bob-${randomUUID().slice(0, 8)}@beta.corp`,
+      firstName: "Bob",
+      lastName: "Intruder",
+    });
+    const orgB = await createTestOrg(ctx.prisma, userB.id, {
+      name: "Beta Financial Partners",
+    });
+    orgBId = orgB.id;
+
+    const jobA = await createTestJob(ctx.prisma, orgAId, userA.id, {
+      title: "Principal Staff Engineer (Confidential)",
     });
 
-    it("Case 2: User B calling GET /applications/:id (Application A) throws 403/404 with ZERO data leak", async () => {
-      // User B attempts to access Application A belonging to Org A
-      await expect(
-        applicationsController.findOne("app-alpha-1", { user: userB }),
-      ).rejects.toSatisfy((err: unknown) => {
-        const isForbiddenOrNotFound =
-          err instanceof AppForbiddenException ||
-          err instanceof AppNotFoundException;
-        const status = (err as { getStatus?: () => number })?.getStatus?.();
-        return isForbiddenOrNotFound && (status === 403 || status === 404);
-      });
+    const makeMulterPdf = (name: string, buf: Buffer): Express.Multer.File =>
+      ({
+        fieldname: "file",
+        originalname: name,
+        encoding: "7bit",
+        mimetype: "application/pdf",
+        size: buf.length,
+        buffer: buf,
+      }) as Express.Multer.File;
+
+    const cvUpload = await minioService.uploadFile(
+      makeMulterPdf("cv.pdf", PDF_CV_CONTENT),
+      "resumes",
+      orgAId,
+    );
+    const portfolioUpload = await minioService.uploadFile(
+      makeMulterPdf("portfolio.pdf", PDF_PORTFOLIO_CONTENT),
+      "resumes",
+      orgAId,
+    );
+    cvUrl = cvUpload.url;
+    portfolioUrl = portfolioUpload.url;
+
+    const cvStoredFile = await ctx.prisma.storedFile.create({
+      data: {
+        organizationId: orgAId,
+        objectKey: cvUpload.fileName,
+        originalName: "cv.pdf",
+        mimeType: "application/pdf",
+        sizeBytes: cvUpload.size,
+      },
+    });
+    const portfolioStoredFile = await ctx.prisma.storedFile.create({
+      data: {
+        organizationId: orgAId,
+        objectKey: portfolioUpload.fileName,
+        originalName: "portfolio.pdf",
+        mimeType: "application/pdf",
+        sizeBytes: portfolioUpload.size,
+      },
     });
 
-    it("Case 3: User B calling GET /candidates/:id/documents/download (Document of Candidate A) throws 403/404", async () => {
-      const mockRes = createMockResponse();
-
-      await expect(
-        candidatesController.downloadDocument(
-          "cand-alpha-1",
-          "http://minio:9000/haihire-resumes/org-alpha-1/cand-alpha-1/portfolio.pdf",
-          "portfolio.pdf",
-          mockRes,
-          { user: userB },
-        ),
-      ).rejects.toSatisfy((err: unknown) => {
-        const isForbiddenOrNotFound =
-          err instanceof AppForbiddenException ||
-          err instanceof AppNotFoundException;
-        const status = (err as { getStatus?: () => number })?.getStatus?.();
-        return isForbiddenOrNotFound && (status === 403 || status === 404);
-      });
+    const candA = await createTestCandidate(ctx.prisma, orgAId, {
+      firstName: "Charlie",
+      lastName: "Alpha",
+      email: "charlie@alpha-candidate.com",
+      phone: "+84901234567",
+    });
+    candAId = candA.id;
+    await ctx.prisma.candidate.update({
+      where: { id: candAId },
+      data: {
+        resumeUrl: cvUrl,
+        resumeFileName: "cv.pdf",
+        resumeMimeType: "application/pdf",
+        resumeFileSize: cvUpload.size,
+        resumeFileId: cvStoredFile.id,
+      },
     });
 
-    it("Case 4: User B calling GET /applications/:id/documents/download (Document of Application A) throws 403/404", async () => {
-      const mockRes = createMockResponse();
-
-      await expect(
-        applicationsController.downloadDocument(
-          "app-alpha-1",
-          "http://minio:9000/haihire-resumes/org-alpha-1/cand-alpha-1/cv.pdf",
-          "cv.pdf",
-          mockRes,
-          { user: userB },
-        ),
-      ).rejects.toSatisfy((err: unknown) => {
-        const isForbiddenOrNotFound =
-          err instanceof AppForbiddenException ||
-          err instanceof AppNotFoundException;
-        const status = (err as { getStatus?: () => number })?.getStatus?.();
-        return isForbiddenOrNotFound && (status === 403 || status === 404);
-      });
+    await ctx.prisma.candidateDocument.create({
+      data: {
+        organizationId: orgAId,
+        candidateId: candAId,
+        name: "portfolio.pdf",
+        url: portfolioUrl,
+        size: portfolioUpload.size,
+        mimeType: "application/pdf",
+        type: "Portfolio",
+        storedFileId: portfolioStoredFile.id,
+      },
     });
 
-    it("Case 5: User B calling PATCH /candidates/:id (Candidate A) throws 403/404 and does NOT mutate data", async () => {
-      await expect(
-        candidatesController.update(
-          "cand-alpha-1",
-          { firstName: "MALICIOUS" },
-          { user: userB },
-        ),
-      ).rejects.toSatisfy((err: unknown) => {
-        const isForbiddenOrNotFound =
-          err instanceof AppForbiddenException ||
-          err instanceof AppNotFoundException;
-        const status = (err as { getStatus?: () => number })?.getStatus?.();
-        return isForbiddenOrNotFound && (status === 403 || status === 404);
-      });
-
-      // Verify DB integrity - Candidate A is completely untouched
-      const candidateA = db.candidates.find((c) => c.id === "cand-alpha-1");
-      expect(candidateA?.firstName).toBe("Charlie");
-      expect(candidateA?.lastName).toBe("Alpha");
+    const appA = await createTestApplication(
+      ctx.prisma,
+      orgAId,
+      jobA.id,
+      candAId,
+      {
+        stage: ApplicationStage.APPLIED,
+      },
+    );
+    appAId = appA.id;
+    await ctx.prisma.application.update({
+      where: { id: appAId },
+      data: {
+        resumeUrl: cvUrl,
+        resumeFileName: "cv.pdf",
+        resumeMimeType: "application/pdf",
+        resumeFileSize: cvUpload.size,
+        resumeFileId: cvStoredFile.id,
+      },
     });
 
-    it("Case 6: User B calling PATCH /applications/:id/stage (Application A) throws 403/404 and does NOT mutate stage", async () => {
-      await expect(
-        applicationsController.updateStage(
-          "app-alpha-1",
-          {
-            stage:
-              "OFFER" as unknown as import("@haihire/shared").RecruitmentStage,
-          },
-          { user: userB },
-        ),
-      ).rejects.toSatisfy((err: unknown) => {
-        const isForbiddenOrNotFound =
-          err instanceof AppForbiddenException ||
-          err instanceof AppNotFoundException;
-        const status = (err as { getStatus?: () => number })?.getStatus?.();
-        return isForbiddenOrNotFound && (status === 403 || status === 404);
-      });
+    agentA = ctx.createAgent();
+    const tokenA = generateTestAuthCookie(
+      jwtService,
+      { ...userA, role: Role.ADMIN },
+      orgAId,
+    ).replace("haihire_token=", "");
+    agentA.setCookie("haihire_token", tokenA);
 
-      // Verify DB integrity - Application A stage is completely untouched
-      const applicationA = db.applications.find((a) => a.id === "app-alpha-1");
-      expect(applicationA?.stage).toBe("NEW");
+    agentB = ctx.createAgent();
+    const tokenB = generateTestAuthCookie(
+      jwtService,
+      { ...userB, role: Role.ADMIN },
+      orgBId,
+    ).replace("haihire_token=", "");
+    agentB.setCookie("haihire_token", tokenB);
+  });
+
+  afterEach(async () => {
+    if (minioService && orgAId) {
+      await minioService.deleteTenantPrefix(orgAId).catch(() => {});
+    }
+    if (minioService && orgBId) {
+      await minioService.deleteTenantPrefix(orgBId).catch(() => {});
+    }
+  });
+
+  it("Case 1: User B calling GET /candidates/:id (Candidate A) returns 403/404 with ZERO PII leak", async () => {
+    const res = await agentB.get(`/candidates/${candAId}`);
+    expect([403, 404]).toContain(res.status);
+    const bodyText = await res.text();
+    expect(bodyText).not.toContain("charlie@alpha-candidate.com");
+    expect(bodyText).not.toContain("Charlie");
+  });
+
+  it("Case 2: User B calling GET /applications/:id (Application A) returns 403/404 with ZERO data leak", async () => {
+    const res = await agentB.get(`/applications/${appAId}`);
+    expect([403, 404]).toContain(res.status);
+    const bodyText = await res.text();
+    expect(bodyText).not.toContain("Principal Staff Engineer");
+    expect(bodyText).not.toContain("charlie@alpha-candidate.com");
+  });
+
+  it("Case 3: User B calling GET /candidates/:id/documents/download returns 403/404 without streaming PDF", async () => {
+    const res = await agentB.get(
+      `/candidates/${candAId}/documents/download?url=${encodeURIComponent(portfolioUrl)}&name=portfolio.pdf`,
+    );
+    expect([403, 404]).toContain(res.status);
+    const bodyText = await res.text();
+    expect(bodyText).not.toContain("Portfolio Content for Alpha");
+  });
+
+  it("Case 4: User B calling GET /applications/:id/documents/download returns 403/404 without streaming PDF", async () => {
+    const res = await agentB.get(
+      `/applications/${appAId}/documents/download?url=${encodeURIComponent(cvUrl)}&name=cv.pdf`,
+    );
+    expect([403, 404]).toContain(res.status);
+    const bodyText = await res.text();
+    expect(bodyText).not.toContain("CV Content for Alpha");
+  });
+
+  it("Case 5: User B calling PATCH /candidates/:id returns 403/404 and leaves DB record untouched", async () => {
+    const res = await agentB.patch(`/candidates/${candAId}`, {
+      firstName: "MALICIOUS",
     });
+    expect([403, 404]).toContain(res.status);
 
-    it("Case 7: Sanity check - Legitimate User A accessing their own Candidate A and Application A succeeds", async () => {
-      const candidate = await candidatesController.findOne("cand-alpha-1", {
-        user: userA,
-      });
-      expect(candidate).toBeDefined();
-      expect(candidate.name).toBe("Alpha Charlie");
-
-      const application = await applicationsController.findOne("app-alpha-1", {
-        user: userA,
-      });
-      expect(application).toBeDefined();
-      expect(application.id).toBe("app-alpha-1");
+    const candidateRow = await ctx.prisma.candidate.findUnique({
+      where: { id: candAId },
     });
+    expect(candidateRow?.firstName).toBe("Charlie");
+    expect(candidateRow?.lastName).toBe("Alpha");
+  });
 
-    it("Case 8: TenantGuard rejects cross-tenant organizationId spoofing in request query/params with 403", async () => {
-      const spoofingContext = {
-        switchToHttp: () => ({
-          getRequest: () => ({
-            user: { id: userB.id, organizationId: userB.organizationId },
-            query: { organizationId: userA.organizationId }, // User B tries to query Org A's scope
-            params: {},
-            body: {},
-          }),
-        }),
-      } as unknown as ExecutionContext;
-
-      await expect(tenantGuard.canActivate(spoofingContext)).rejects.toThrow(
-        AppForbiddenException,
-      );
+  it("Case 6: User B calling PATCH /applications/:id/stage returns 403/404 and leaves stage APPLIED untouched (and User A can advance its own)", async () => {
+    const res = await agentB.patch(`/applications/${appAId}/stage`, {
+      stage: ApplicationStage.OFFER,
     });
+    expect([403, 404]).toContain(res.status);
+
+    const applicationRow = await ctx.prisma.application.findUnique({
+      where: { id: appAId },
+    });
+    expect(applicationRow?.stage).toBe(ApplicationStage.APPLIED);
+
+    // Positive control on an independent fixture proves PATCH /applications/:id/stage persists OFFER
+    const controlCand = await ctx.prisma.candidate.create({
+      data: {
+        organizationId: orgAId,
+        firstName: "Stage",
+        lastName: "Control",
+        email: `stage-ctrl-${randomUUID().slice(0, 8)}@alpha-candidate.com`,
+      },
+    });
+    const controlJob = await ctx.prisma.job.findFirstOrThrow({
+      where: { organizationId: orgAId, deletedAt: null },
+      select: { id: true },
+    });
+    const controlApp = await ctx.prisma.application.create({
+      data: {
+        organizationId: orgAId,
+        candidateId: controlCand.id,
+        jobId: controlJob.id,
+        stage: ApplicationStage.INTERVIEW,
+      },
+    });
+    const controlRes = await agentA.patch(
+      `/applications/${controlApp.id}/stage`,
+      {
+        stage: ApplicationStage.OFFER,
+      },
+    );
+    expect(controlRes.status).toBe(200);
+    const updatedControl = await ctx.prisma.application.findUnique({
+      where: { id: controlApp.id },
+    });
+    expect(updatedControl?.stage).toBe(ApplicationStage.OFFER);
+  });
+
+  it("Case 7: Legitimate User A accesses Candidate A, Application A, and streams real PDF downloads", async () => {
+    const candRes = await agentA.get(`/candidates/${candAId}`);
+    expect(candRes.status).toBe(200);
+    const candBody = (await candRes.json()) as {
+      id: string;
+      firstName?: string;
+      email?: string;
+    };
+    expect(candBody.id).toBe(candAId);
+    expect(candBody.firstName).toBe("Charlie");
+    expect(candBody.email).toBe("charlie@alpha-candidate.com");
+
+    const appRes = await agentA.get(`/applications/${appAId}`);
+    expect(appRes.status).toBe(200);
+    const appBody = (await appRes.json()) as { id: string; stage?: string };
+    expect(appBody.id).toBe(appAId);
+    expect(appBody.stage).toBe(ApplicationStage.APPLIED);
+
+    const portfolioRes = await agentA.get(
+      `/candidates/${candAId}/documents/download?url=${encodeURIComponent(portfolioUrl)}&name=portfolio.pdf`,
+    );
+    expect(portfolioRes.status).toBe(200);
+    expect(await portfolioRes.text()).toContain("Portfolio Content for Alpha");
+
+    const cvRes = await agentA.get(
+      `/applications/${appAId}/documents/download?url=${encodeURIComponent(cvUrl)}&name=cv.pdf`,
+    );
+    expect(cvRes.status).toBe(200);
+    expect(await cvRes.text()).toContain("CV Content for Alpha");
+  });
+
+  it("Case 8: TenantGuard rejects spoofed organizationId query and body parameters with 403 Forbidden", async () => {
+    const spoofedQueryCandidates = await agentB.get(
+      `/candidates?organizationId=${orgAId}`,
+    );
+    expect(spoofedQueryCandidates.status).toBe(403);
+
+    const spoofedQueryApps = await agentB.get(
+      `/applications?organizationId=${orgAId}`,
+    );
+    expect(spoofedQueryApps.status).toBe(403);
+
+    const spoofedBodyCreate = await agentB.post("/candidates", {
+      organizationId: orgAId,
+      firstName: "Spoof",
+      lastName: "User",
+      email: "spoof@beta.corp",
+    });
+    expect(spoofedBodyCreate.status).toBe(403);
   });
 });

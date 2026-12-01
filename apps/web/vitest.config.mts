@@ -9,6 +9,13 @@ export default defineConfig({
     pool: "vmThreads",
     coverage: {
       provider: "v8",
+      include: ["src/**/*.{ts,tsx}"],
+      exclude: [
+        "src/**/*.spec.{ts,tsx}",
+        "src/**/*.test.{ts,tsx}",
+        "src/**/*.d.ts",
+        "src/test/**",
+      ],
       thresholds: {
         lines: 65,
         functions: 56,

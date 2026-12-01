@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { TenantGuard } from "../common/guards/tenant.guard";
 import { AppForbiddenException } from "../common/app-exception";
 import { CandidatesService } from "../candidates/candidates.service";
+import { createTestCandidatesService } from "./helpers/service-factories";
 import { createMockPrismaService } from "./helpers/prisma-composer-mock";
 import type { ExecutionContext } from "@nestjs/common";
 import type { PrismaService } from "../prisma/prisma.service";
@@ -11,16 +12,18 @@ describe("Tenant Isolation & Cross-Tenant Security Verification", () => {
   let guard: TenantGuard;
   let candidates: CandidatesService;
 
-  const context = (organizationId: string): ExecutionContext =>
-    ({
+  const context = (organizationId: string): ExecutionContext => {
+    const req = {
+      user: { id: "usr-alpha", organizationId: "org-alpha" },
+      query: { organizationId },
+      body: {},
+    };
+    return {
       switchToHttp: () => ({
-        getRequest: () => ({
-          user: { id: "usr-alpha", organizationId: "org-alpha" },
-          query: { organizationId },
-          body: {},
-        }),
+        getRequest: () => req,
       }),
-    }) as unknown as ExecutionContext;
+    } as unknown as ExecutionContext;
+  };
 
   beforeEach(() => {
     prisma = createMockPrismaService({
@@ -46,7 +49,7 @@ describe("Tenant Isolation & Cross-Tenant Security Verification", () => {
       application: [],
     });
     guard = new TenantGuard(prisma as unknown as PrismaService);
-    candidates = new CandidatesService(
+    candidates = createTestCandidatesService(
       prisma as unknown as PrismaService,
       {} as never,
     );
@@ -62,11 +65,11 @@ describe("Tenant Isolation & Cross-Tenant Security Verification", () => {
       AppForbiddenException,
     );
     expect(memberships).toHaveBeenCalledWith({
-      where: { userId: "usr-alpha" },
+      where: { userId: "usr-alpha", organization: { deletedAt: null } },
       select: {
         organizationId: true,
         role: true,
-        organization: { select: { id: true, ownerId: true } },
+        organization: { select: { id: true, ownerId: true, deletedAt: true } },
       },
     });
   });
@@ -94,11 +97,11 @@ describe("Tenant Isolation & Cross-Tenant Security Verification", () => {
     ]);
     expect(await guard.canActivate(context("org-beta"))).toBe(true);
     expect(prisma.organizationMember.findMany).toHaveBeenCalledWith({
-      where: { userId: "usr-alpha" },
+      where: { userId: "usr-alpha", organization: { deletedAt: null } },
       select: {
         organizationId: true,
         role: true,
-        organization: { select: { id: true, ownerId: true } },
+        organization: { select: { id: true, ownerId: true, deletedAt: true } },
       },
     });
   });
@@ -114,7 +117,7 @@ describe("Tenant Isolation & Cross-Tenant Security Verification", () => {
 
   it("returns no candidates and makes no candidate query without a tenant", async () => {
     const query = vi.spyOn(prisma.candidate, "findMany");
-    const result = await candidates.findAll(undefined);
+    const result = await candidates.listPaginated(undefined);
     expect(result.data).toEqual([]);
     expect(result.total).toBe(0);
     expect(query).not.toHaveBeenCalled();
@@ -123,7 +126,11 @@ describe("Tenant Isolation & Cross-Tenant Security Verification", () => {
   it("returns only active-tenant candidates from mixed-tenant storage and scopes both queries", async () => {
     const query = vi.spyOn(prisma.candidate, "findMany");
     const count = vi.spyOn(prisma.candidate, "count");
-    const result = await candidates.findAll(undefined, undefined, "org-alpha");
+    const result = await candidates.listPaginated(
+      undefined,
+      undefined,
+      "org-alpha",
+    );
     expect(result.data.map((candidate) => candidate.id)).toEqual([
       "cand-alpha",
     ]);
@@ -141,8 +148,54 @@ describe("Tenant Isolation & Cross-Tenant Security Verification", () => {
   it("rejects a foreign query tenant before reading any candidates", async () => {
     const query = vi.spyOn(prisma.candidate, "findMany");
     await expect(
-      candidates.findAll("org-beta", undefined, "org-alpha"),
+      candidates.listPaginated("org-beta", undefined, "org-alpha"),
     ).rejects.toThrow(AppForbiddenException);
     expect(query).not.toHaveBeenCalled();
+  });
+
+  it("rejects access to a soft-deleted organization even when the user retains an OrganizationMember record (C-02)", async () => {
+    const orgMock = createMockPrismaService({
+      organization: [
+        { id: "org-alpha", ownerId: "usr-alpha", deletedAt: null },
+        { id: "org-beta", ownerId: "other-owner", deletedAt: null },
+        {
+          id: "org-deleted",
+          ownerId: "other-owner",
+          deletedAt: new Date("2026-11-20T00:00:00Z"),
+        },
+      ],
+      organizationMember: [
+        {
+          id: "m-alpha",
+          userId: "usr-alpha",
+          organizationId: "org-alpha",
+          role: "ADMIN",
+        },
+        {
+          id: "m-beta",
+          userId: "usr-alpha",
+          organizationId: "org-beta",
+          role: "ADMIN",
+        },
+        {
+          id: "m-deleted",
+          userId: "usr-alpha",
+          organizationId: "org-deleted",
+          role: "ADMIN",
+        },
+      ],
+    });
+    const orgGuard = new TenantGuard(orgMock as unknown as PrismaService);
+
+    await expect(orgGuard.canActivate(context("org-deleted"))).rejects.toThrow(
+      AppForbiddenException,
+    );
+    const activeCtx = context("org-beta");
+    expect(await orgGuard.canActivate(activeCtx)).toBe(true);
+    const activeReq = activeCtx.switchToHttp().getRequest<{
+      user?: { organizationId?: string; organization?: { id?: string } };
+    }>();
+    expect(activeReq.user?.organizationId).toBe("org-beta");
+    expect(activeReq.user?.organization?.id).toBe("org-beta");
   });
 });

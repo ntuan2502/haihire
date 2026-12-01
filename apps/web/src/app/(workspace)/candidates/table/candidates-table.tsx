@@ -59,7 +59,7 @@ export function CandidatesTable({
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">
           {/* Table Header */}
-          <thead className="border-b border-border bg-muted/50 text-[11px] font-semibold text-muted-foreground">
+          <thead className="border-b border-border bg-muted/50 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
             <tr>
               {sortableColumns.map((col) => {
                 if (!visibleColumns[col.id]) return null;
@@ -75,7 +75,7 @@ export function CandidatesTable({
                     key={col.id}
                     scope="col"
                     aria-sort={ariaSort}
-                    className="py-3.5 px-4 sm:px-5 select-none"
+                    className="py-3.5 px-4 sm:px-5 select-none whitespace-nowrap"
                   >
                     <button
                       type="button"

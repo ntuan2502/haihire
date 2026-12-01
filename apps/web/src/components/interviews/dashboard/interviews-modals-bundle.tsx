@@ -120,6 +120,7 @@ export function InterviewsModalsBundle({
           if (!cancelInterviewState?.interview?.id) return;
           try {
             await onDeleteInterview(cancelInterviewState.interview.id);
+            toast.success(t("interviews.deleteSuccessToast"));
             onCloseCancelModal();
           } catch (err: unknown) {
             toast.error(getApiErrorMessage(err, t));

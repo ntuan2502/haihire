@@ -1,4 +1,7 @@
-import type { PlaceholderDataFunction } from "@tanstack/react-query";
+import type {
+  PlaceholderDataFunction,
+  QueryClient,
+} from "@tanstack/react-query";
 
 function extractOrgIdFromQueryKey(
   queryKey: readonly unknown[] | undefined,
@@ -30,78 +33,160 @@ export function keepPreviousDataForSameOrg<TData>(
   };
 }
 
+/**
+ * Removes all organization-scoped tenant caches while preserving user-global
+ * account caches (organization list, deleted orgs, personal security logs/sessions)
+ * and unauthenticated public career jobs.
+ */
+export function clearTenantQueries(queryClient?: QueryClient | null): void {
+  if (!queryClient) return;
+  queryClient.removeQueries({
+    predicate: (query) => {
+      const key = query.queryKey;
+      if (!Array.isArray(key) || key.length === 0) return false;
+      const [root, sub] = key;
+      if (root === "organization" && (sub === "my-all" || sub === "deleted")) {
+        return false;
+      }
+      if (root === "auth" && (sub === "sessions" || sub === "security-logs")) {
+        return false;
+      }
+      if (root === "jobs" && sub === "public-all-published") {
+        return false;
+      }
+      return true;
+    },
+  });
+}
+
 export const queryKeys = {
-  jobs: (orgId?: string | null) => ["jobs", { orgId }] as const,
-  allJobs: (orgId?: string | null) => ["jobs", "all", { orgId }] as const,
-  openJobs: (orgId?: string | null) => ["jobs", "open", { orgId }] as const,
+  jobs: (orgId?: string | null, filters?: Record<string, unknown>) =>
+    filters
+      ? (["jobs", { orgId: orgId ?? null }, filters] as const)
+      : (["jobs", { orgId: orgId ?? null }] as const),
+  allJobs: (orgId?: string | null) =>
+    ["jobs", "all", { orgId: orgId ?? null }] as const,
+  openJobs: (orgId?: string | null) =>
+    ["jobs", "open", { orgId: orgId ?? null }] as const,
+  job: (id?: string | null, orgId?: string | null) =>
+    ["jobs", id, { orgId: orgId ?? null }] as const,
+  publicJobs: () => ["jobs", "public-all-published"] as const,
   jobStages: (jobId?: string | null, orgId?: string | null) =>
-    ["jobs", "stages", jobId, { orgId }] as const,
+    ["jobs", "stages", jobId, { orgId: orgId ?? null }] as const,
   applications: (jobId?: string | null, orgId?: string | null) =>
-    ["applications", { orgId, jobId }] as const,
+    ["applications", { orgId: orgId ?? null, jobId }] as const,
   application: (id?: string | null, orgId?: string | null) =>
-    orgId !== undefined
-      ? (["applications", "detail", id, { orgId }] as const)
-      : (["applications", "detail", id] as const),
+    ["applications", "detail", id, { orgId: orgId ?? null }] as const,
   applicationNotes: (applicationId?: string | null, orgId?: string | null) =>
-    orgId !== undefined
-      ? (["applications", "notes", applicationId, { orgId }] as const)
-      : (["applications", "notes", applicationId] as const),
+    ["applications", "notes", applicationId, { orgId: orgId ?? null }] as const,
   applicationStats: (orgId?: string | null) =>
-    ["applications", "stats", { orgId }] as const,
+    ["applications", "stats", { orgId: orgId ?? null }] as const,
   paginatedApplications: (params?: Record<string, unknown>) =>
-    ["applications", "paginated", params] as const,
-  candidates: (orgId?: string | null) => ["candidates", { orgId }] as const,
+    [
+      "applications",
+      "paginated",
+      { ...(params ?? {}), orgId: (params?.orgId as string | null) ?? null },
+    ] as const,
+  candidates: (orgId?: string | null, filters?: Record<string, unknown>) =>
+    filters
+      ? (["candidates", { orgId: orgId ?? null }, filters] as const)
+      : (["candidates", { orgId: orgId ?? null }] as const),
   candidate: (id?: string | null, orgId?: string | null) =>
-    orgId !== undefined
-      ? (["candidates", id, { orgId }] as const)
-      : (["candidates", id] as const),
+    ["candidates", id, { orgId: orgId ?? null }] as const,
   candidateNotes: (candidateId?: string | null, orgId?: string | null) =>
-    orgId !== undefined
-      ? (["candidates", "notes", candidateId, { orgId }] as const)
-      : (["candidates", "notes", candidateId] as const),
+    ["candidates", "notes", candidateId, { orgId: orgId ?? null }] as const,
+  candidateDuplicateCheck: (
+    orgId?: string | null,
+    params?: Record<string, unknown>,
+  ) =>
+    [
+      "candidates",
+      "check-duplicate",
+      { orgId: orgId ?? null },
+      params ?? {},
+    ] as const,
   interviews: (params?: Record<string, unknown>) =>
-    ["interviews", params] as const,
+    [
+      "interviews",
+      { ...(params ?? {}), orgId: (params?.orgId as string | null) ?? null },
+    ] as const,
   interview: (id?: string | null, orgId?: string | null) =>
-    orgId !== undefined
-      ? (["interviews", "detail", id, { orgId }] as const)
-      : (["interviews", "detail", id] as const),
+    ["interviews", "detail", id, { orgId: orgId ?? null }] as const,
   myOrg: (orgId?: string | null) =>
-    orgId !== undefined
-      ? (["organization", "my", { orgId }] as const)
-      : (["organization", "my"] as const),
+    ["organization", "my", { orgId: orgId ?? null }] as const,
   myOrgs: () => ["organization", "my-all"] as const,
+  deletedOrgs: (userId?: string | null) =>
+    ["organization", "deleted", { userId: userId ?? null }] as const,
+  trash: (
+    orgId?: string | null,
+    params?: string | { type?: string; page?: number; limit?: number },
+  ) => {
+    const normalized =
+      typeof params === "string" ? { type: params } : (params ?? {});
+    return [
+      "trash",
+      {
+        orgId: orgId ?? null,
+        ...(normalized.type ? { type: normalized.type } : {}),
+        ...(normalized.page !== undefined ? { page: normalized.page } : {}),
+        ...(normalized.limit !== undefined ? { limit: normalized.limit } : {}),
+      },
+    ] as const;
+  },
   orgMembers: (orgId?: string | null) =>
-    orgId !== undefined
-      ? (["organization", "members", { orgId }] as const)
-      : (["organization", "members"] as const),
+    ["organization", "members", { orgId: orgId ?? null }] as const,
   orgInterviewers: (orgId?: string | null) =>
-    orgId !== undefined
-      ? (["organization", "interviewers", { orgId }] as const)
-      : (["organization", "interviewers"] as const),
-  inviteLinks: (orgId?: string | null) =>
-    orgId !== undefined
-      ? (["organization", "invite-links", { orgId }] as const)
-      : (["organization", "invite-links"] as const),
-  rolePermissionsMatrix: (orgId?: string | null) =>
-    orgId !== undefined
-      ? (["organization", "roles", "permissions", { orgId }] as const)
-      : (["organization", "roles", "permissions"] as const),
-  myPermissions: (orgId?: string | null, role?: string | null) =>
-    orgId !== undefined
+    ["organization", "interviewers", { orgId: orgId ?? null }] as const,
+  inviteLinks: (orgId?: string | null, includeRevoked?: boolean) =>
+    includeRevoked !== undefined
       ? ([
-          "auth",
-          "me",
-          "permissions",
-          { orgId, ...(role ? { role } : {}) },
+          "organization",
+          "invite-links",
+          { orgId: orgId ?? null, includeRevoked },
         ] as const)
-      : (["auth", "me", "permissions"] as const),
+      : (["organization", "invite-links", { orgId: orgId ?? null }] as const),
+  inviteLinkUsages: (linkId: string, orgId?: string | null) =>
+    [
+      "organization",
+      "invite-links",
+      "usages",
+      linkId,
+      { orgId: orgId ?? null },
+    ] as const,
+  rolePermissionsMatrix: (orgId?: string | null) =>
+    ["organization", "roles", "permissions", { orgId: orgId ?? null }] as const,
+  myPermissions: (orgId?: string | null, role?: string | null) =>
+    [
+      "auth",
+      "me",
+      "permissions",
+      { orgId: orgId ?? null, ...(role ? { role } : {}) },
+    ] as const,
+  userSessions: (userId?: string | null) =>
+    ["auth", "sessions", { userId: userId ?? null }] as const,
+  userSecurityLogs: (
+    userId?: string | null,
+    params?: Record<string, unknown>,
+  ) =>
+    [
+      "auth",
+      "security-logs",
+      { userId: userId ?? null, ...(params ?? {}) },
+    ] as const,
   auditLogs: (params?: Record<string, unknown>) =>
-    ["organization", "audit-logs", params] as const,
+    [
+      "organization",
+      "audit-logs",
+      { ...(params ?? {}), orgId: (params?.orgId as string | null) ?? null },
+    ] as const,
+  auditLogStats: (orgId?: string | null) =>
+    ["organization", "audit-logs", "stats", { orgId: orgId ?? null }] as const,
   emailTemplates: (orgId?: string | null) =>
-    ["email", "templates", { orgId }] as const,
-  emailFlows: (orgId?: string | null) => ["email", "flows", { orgId }] as const,
+    ["email", "templates", { orgId: orgId ?? null }] as const,
+  emailFlows: (orgId?: string | null) =>
+    ["email", "flows", { orgId: orgId ?? null }] as const,
   emailSettings: (orgId?: string | null) =>
-    ["email", "settings", { orgId }] as const,
+    ["email", "settings", { orgId: orgId ?? null }] as const,
   emailLogs: (params?: {
     orgId?: string | null;
     candidateId?: string | null;
@@ -109,14 +194,24 @@ export const queryKeys = {
     limit?: number;
     search?: string;
     status?: string;
-  }) => ["email", "logs", params] as const,
+  }) =>
+    [
+      "email",
+      "logs",
+      { ...(params ?? {}), orgId: params?.orgId ?? null },
+    ] as const,
   candidateActivities: (
     candidateId?: string | null,
     orgId?: string | null,
     page?: number,
     limit?: number,
   ) =>
-    ["activities", "candidate", candidateId, { orgId, page, limit }] as const,
+    [
+      "activities",
+      "candidate",
+      candidateId,
+      { orgId: orgId ?? null, page, limit },
+    ] as const,
   applicationActivities: (
     applicationId?: string | null,
     orgId?: string | null,
@@ -127,27 +222,48 @@ export const queryKeys = {
       "activities",
       "application",
       applicationId,
-      { orgId, page, limit },
+      { orgId: orgId ?? null, page, limit },
     ] as const,
   sourcingStats: (params?: {
     timeRange?: string;
     jobId?: string;
     orgId?: string | null;
-  }) => ["sourcing", "stats", params] as const,
+  }) =>
+    [
+      "sourcing",
+      "stats",
+      { ...(params ?? {}), orgId: params?.orgId ?? null },
+    ] as const,
   sourcingLinks: (params?: Record<string, unknown>) =>
-    ["sourcing", "links", params] as const,
+    [
+      "sourcing",
+      "links",
+      { ...(params ?? {}), orgId: (params?.orgId as string | null) ?? null },
+    ] as const,
   sourcingLinkDetail: (
     id: string,
     params?: { timeRange?: string; orgId?: string | null },
-  ) => ["sourcing", "links", id, params] as const,
+  ) =>
+    [
+      "sourcing",
+      "links",
+      id,
+      { ...(params ?? {}), orgId: params?.orgId ?? null },
+    ] as const,
   sourcingAttributionLog: (params?: Record<string, unknown>) =>
-    ["sourcing", "attribution-log", params] as const,
+    [
+      "sourcing",
+      "attribution-log",
+      { ...(params ?? {}), orgId: (params?.orgId as string | null) ?? null },
+    ] as const,
   webhookSettings: (orgId?: string | null) =>
-    ["webhook-settings", { orgId }] as const,
+    ["webhook-settings", { orgId: orgId ?? null }] as const,
+  aiStatus: (orgId?: string | null) =>
+    ["ai-settings", "status", { orgId: orgId ?? null }] as const,
+  aiOverview: (orgId?: string | null) =>
+    ["ai-settings", "overview", { orgId: orgId ?? null }] as const,
   webhookSetting: (id?: string | null, orgId?: string | null) =>
-    orgId !== undefined
-      ? (["webhook-settings", "detail", id, { orgId }] as const)
-      : (["webhook-settings", "detail", id] as const),
+    ["webhook-settings", "detail", id, { orgId: orgId ?? null }] as const,
   notifications: (
     orgId?: string | null,
     userId?: string | null,
@@ -156,5 +272,10 @@ export const queryKeys = {
     [
       "notifications",
       { orgId: orgId ?? null, userId: userId ?? null, ...(params ?? {}) },
+    ] as const,
+  notificationPreferences: (orgId?: string | null, userId?: string | null) =>
+    [
+      "notification-preferences",
+      { orgId: orgId ?? null, userId: userId ?? null },
     ] as const,
 };

@@ -57,10 +57,14 @@ export function OnboardingCreateView({
       {/* Form */}
       <form onSubmit={onSubmit} className="space-y-4">
         <div>
-          <label className="block text-xs font-semibold text-foreground mb-1.5">
+          <label
+            htmlFor="onboarding-org-name"
+            className="block text-xs font-semibold text-foreground mb-1.5"
+          >
             {t("onboarding.orgNameLabel")}
           </label>
           <Input
+            id="onboarding-org-name"
             type="text"
             required
             placeholder={t("onboarding.orgNamePlaceholder")}
@@ -71,20 +75,24 @@ export function OnboardingCreateView({
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-foreground mb-1.5">
+          <label
+            htmlFor="onboarding-org-slug"
+            className="block text-xs font-semibold text-foreground mb-1.5"
+          >
             {t("onboarding.slugLabel")}
           </label>
-          <div className="flex items-center rounded-md border border-input bg-muted/50 overflow-hidden">
-            <span className="px-3 text-xs text-muted-foreground font-mono select-none">
+          <div className="flex flex-col sm:flex-row sm:items-center rounded-md border border-input bg-muted/50 overflow-hidden">
+            <span className="px-3 py-2 sm:py-0 text-xs text-muted-foreground font-mono select-none border-b sm:border-b-0 sm:border-r border-input sm:shrink-0 sm:max-w-[45%] truncate">
               {displayHost ? `${displayHost}/` : "workspace/"}
             </span>
             <input
+              id="onboarding-org-slug"
               type="text"
               required
               placeholder={t("onboarding.slugPlaceholder")}
               value={slug}
               onChange={onSlugChange}
-              className="h-10 flex-1 bg-background px-3 text-sm font-mono border-l border-input outline-hidden"
+              className="h-10 w-full min-w-0 flex-1 bg-background px-3 text-sm font-mono outline-hidden"
             />
           </div>
           <p className="text-[11px] text-muted-foreground mt-1">

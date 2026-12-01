@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { useI18n } from "@/i18n";
+import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
+import { buildCareerJobSlug } from "@/lib/jobs";
 import type { TrackingLinkItem, PaginatedResult } from "@haihire/shared";
 import { ChannelBadge } from "../channel-badge";
 import {
@@ -18,7 +20,6 @@ import { ConfirmDestructiveModal } from "@/components/shared";
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
 import { Pagination } from "@/components/shared/pagination";
 import Link from "next/link";
-import { slugify } from "@/lib/utils";
 
 interface TrackingLinksTabProps {
   data?: PaginatedResult<TrackingLinkItem>;
@@ -28,8 +29,8 @@ interface TrackingLinksTabProps {
   onPageChange: (newPage: number) => void;
   onPageSizeChange?: (newPageSize: number) => void;
   orgSlug: string;
-  onToggleStatus?: (id: string, currentActive: boolean) => void;
-  onDeleteLink?: (id: string) => void;
+  onToggleStatus?: (id: string, currentActive: boolean) => Promise<void> | void;
+  onDeleteLink?: (id: string) => Promise<void> | void;
   onEditLink?: (link: TrackingLinkItem) => void;
 }
 
@@ -46,18 +47,19 @@ export function TrackingLinksTab({
   onEditLink,
 }: TrackingLinksTabProps) {
   const { t } = useI18n();
-  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const { copiedKey: copiedId, copy } = useCopyToClipboard({
+    errorMessage: t("sourcing.links.copyError"),
+  });
   const [linkToDelete, setLinkToDelete] = useState<TrackingLinkItem | null>(
     null,
   );
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
 
   const buildCareerPath = (link: TrackingLinkItem) => {
-    const titleSlug = link.jobTitle ? slugify(link.jobTitle) : "";
-    const jobSlug =
-      titleSlug && link.jobId
-        ? `${titleSlug}-${link.jobId.slice(0, 8)}`
-        : titleSlug || link.jobId || "";
+    const jobSlug = link.jobId
+      ? buildCareerJobSlug({ id: link.jobId, title: link.jobTitle })
+      : "";
     const jobSegment = jobSlug ? `/${jobSlug}` : "";
     const params = new URLSearchParams({ ref: link.token });
     if (link.utmSource) params.set("utm_source", link.utmSource);
@@ -71,11 +73,7 @@ export function TrackingLinksTab({
   const handleCopyLink = (link: TrackingLinkItem) => {
     const origin = typeof window !== "undefined" ? window.location.origin : "";
     const url = `${origin}${buildCareerPath(link)}`;
-
-    navigator.clipboard.writeText(url).then(() => {
-      setCopiedId(link.id);
-      setTimeout(() => setCopiedId(null), 2000);
-    });
+    void copy(url, link.id);
   };
 
   const links = data?.data ?? [];
@@ -102,32 +100,47 @@ export function TrackingLinksTab({
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full min-w-[820px] text-left text-xs">
               <thead>
-                <tr className="border-b border-border bg-muted/50 text-[11px] font-semibold text-muted-foreground">
-                  <th scope="col" className="py-3.5 px-5">
+                <tr className="border-b border-border bg-muted/50 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  <th scope="col" className="py-3.5 px-5 whitespace-nowrap">
                     {t("sourcing.links.name")}
                   </th>
-                  <th scope="col" className="py-3.5 px-4">
+                  <th scope="col" className="py-3.5 px-4 whitespace-nowrap">
                     {t("sourcing.links.source")}
                   </th>
-                  <th scope="col" className="py-3.5 px-4">
+                  <th scope="col" className="py-3.5 px-4 whitespace-nowrap">
                     {t("sourcing.links.job")}
                   </th>
-                  <th scope="col" className="py-3.5 px-4 text-center">
+                  <th
+                    scope="col"
+                    className="py-3.5 px-4 text-center whitespace-nowrap"
+                  >
                     {t("sourcing.links.clicks")}
                   </th>
-                  <th scope="col" className="py-3.5 px-4 text-center">
+                  <th
+                    scope="col"
+                    className="py-3.5 px-4 text-center whitespace-nowrap"
+                  >
                     {t("sourcing.links.apps")}
                   </th>
-                  <th scope="col" className="py-3.5 px-4 text-center">
+                  <th
+                    scope="col"
+                    className="py-3.5 px-4 text-center whitespace-nowrap"
+                  >
                     {t("sourcing.links.cvr")}
                   </th>
-                  <th scope="col" className="py-3.5 px-4 text-center">
-                    {t("sourcing.links.status")}
+                  <th
+                    scope="col"
+                    className="py-3.5 px-4 text-center whitespace-nowrap"
+                  >
+                    {t("common.status")}
                   </th>
-                  <th scope="col" className="py-3.5 px-5 text-right">
-                    {t("sourcing.links.actions")}
+                  <th
+                    scope="col"
+                    className="py-3.5 px-5 text-right whitespace-nowrap"
+                  >
+                    {t("common.actions")}
                   </th>
                 </tr>
               </thead>
@@ -207,8 +220,8 @@ export function TrackingLinksTab({
                             />
                             <span>
                               {link.isActive
-                                ? t("sourcing.links.active")
-                                : t("sourcing.links.inactive")}
+                                ? t("common.active")
+                                : t("common.inactive")}
                             </span>
                           </button>
                         ) : (
@@ -228,8 +241,8 @@ export function TrackingLinksTab({
                             />
                             <span>
                               {link.isActive
-                                ? t("sourcing.links.active")
-                                : t("sourcing.links.inactive")}
+                                ? t("common.active")
+                                : t("common.inactive")}
                             </span>
                           </span>
                         )}
@@ -352,10 +365,15 @@ export function TrackingLinksTab({
         onClose={() => setIsDeleteModalOpen(false)}
         onConfirm={async () => {
           if (!linkToDelete || !onDeleteLink) return;
-          await onDeleteLink(linkToDelete.id);
-          setIsDeleteModalOpen(false);
+          setIsConfirmingDelete(true);
+          try {
+            await onDeleteLink(linkToDelete.id);
+            setIsDeleteModalOpen(false);
+          } finally {
+            setIsConfirmingDelete(false);
+          }
         }}
-        title={t("common.delete")}
+        title={t("sourcing.links.deleteTitle")}
         description={t("sourcing.links.deleteConfirm")}
         notice={
           linkToDelete ? (
@@ -371,6 +389,7 @@ export function TrackingLinksTab({
         }
         confirmButtonLabel={t("common.delete")}
         cancelButtonLabel={t("common.cancel")}
+        isLoading={isConfirmingDelete}
         variant="danger"
       />
     </div>

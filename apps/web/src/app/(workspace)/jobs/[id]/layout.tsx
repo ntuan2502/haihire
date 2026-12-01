@@ -1,12 +1,15 @@
 "use client";
 
-import { useMemo, Suspense, type ReactNode } from "react";
+import { useMemo, useState, Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { useParams, useRouter, usePathname } from "next/navigation";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import { useJob, useUpdateJobMutation } from "@/hooks/use-queries";
+import { ConfirmDestructiveModal } from "@/components/shared";
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
 import { StatusState } from "@/components/shared/status-state";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { toast } from "@/lib/toast";
 import {
   Briefcase,
   ArrowLeft,
@@ -14,7 +17,6 @@ import {
   Table,
   BarChart2,
   Settings,
-  MoreHorizontal,
   ExternalLink,
   ChevronDown,
   Check,
@@ -44,6 +46,8 @@ function JobDetailLayoutContent({ children }: { children: ReactNode }) {
 
   const { data: job, isLoading: jobLoading } = useJob(jobId);
   const updateJobMutation = useUpdateJobMutation();
+  const [pendingStatusChange, setPendingStatusChange] =
+    useState<JobStatus | null>(null);
 
   // Active tab based on pathname
   const activeNavTab = useMemo(() => {
@@ -51,20 +55,34 @@ function JobDetailLayoutContent({ children }: { children: ReactNode }) {
     if (pathname.includes("/pipeline")) return "pipeline";
     if (pathname.includes("/promote")) return "promote";
     if (pathname.includes("/settings")) return "settings";
-    if (pathname.includes("/tracking")) return "tracking";
+    if (pathname.includes("/source-tracking")) return "source-tracking";
     return "pipeline";
   }, [pathname]);
 
-  const handleUpdateJobStatus = async (newStatus: JobStatus) => {
-    if (!job || job.status === newStatus) return;
+  const executeStatusChange = async (newStatus: JobStatus) => {
+    if (!job) return;
     try {
       await updateJobMutation.mutateAsync({
         id: job.id,
         data: { status: newStatus },
       });
+      toast.success(t("jobs.statusUpdateSuccess"));
+      setPendingStatusChange(null);
     } catch (err) {
-      console.error("Failed to update job status", err);
+      toast.error(getApiErrorMessage(err, t));
     }
+  };
+
+  const handleUpdateJobStatus = async (newStatus: JobStatus) => {
+    if (!job || job.status === newStatus) return;
+    if (
+      job.status === "PUBLISHED" &&
+      (newStatus === "CLOSED" || newStatus === "DRAFT")
+    ) {
+      setPendingStatusChange(newStatus);
+      return;
+    }
+    await executeStatusChange(newStatus);
   };
 
   const handleNavTabClick = (tabId: string) => {
@@ -74,8 +92,8 @@ function JobDetailLayoutContent({ children }: { children: ReactNode }) {
       router.push(`/jobs/${jobId}/table`);
     } else if (tabId === "settings") {
       router.push(`/jobs/${jobId}/settings`);
-    } else if (tabId === "tracking") {
-      router.push(`/jobs/${jobId}/tracking`);
+    } else if (tabId === "source-tracking") {
+      router.push(`/jobs/${jobId}/source-tracking`);
     } else {
       router.push(`/jobs/${jobId}/pipeline`);
     }
@@ -107,30 +125,36 @@ function JobDetailLayoutContent({ children }: { children: ReactNode }) {
       {/* 1. Job Workspace Header: Two-tier Navigation */}
       <header className="shrink-0 border-b border-border bg-card text-card-foreground z-20">
         {/* Tier 1: Context & Primary Actions */}
-        <div className="flex items-center justify-between gap-4 px-4 py-2 sm:px-6 border-b border-border/60">
+        <div className="flex items-center justify-between gap-2 sm:gap-4 px-4 py-2 sm:px-6 border-b border-border/60">
           {/* Left: Back button & Job Title */}
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
             <Link
               href="/jobs"
-              className="flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors shrink-0"
+              aria-label={t("jobs.allJobs")}
+              title={t("jobs.allJobs")}
+              className="flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors shrink-0 p-1 -ml-1 sm:p-0 sm:ml-0"
             >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span>{t("jobs.allJobs")}</span>
+              <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
+              <span className="hidden sm:inline">{t("jobs.allJobs")}</span>
             </Link>
 
-            <div className="h-4 w-px bg-border shrink-0" />
+            <div className="hidden sm:block h-4 w-px bg-border shrink-0" />
 
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="flex h-6 w-6 items-center justify-center rounded-md bg-muted text-foreground border border-border/60 shrink-0">
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              <div className="hidden sm:flex h-6 w-6 items-center justify-center rounded-md bg-muted text-foreground border border-border/60 shrink-0">
                 <Briefcase className="h-3.5 w-3.5" />
               </div>
-              <h1 className="text-xs sm:text-sm font-semibold text-foreground truncate max-w-[200px] sm:max-w-md lg:max-w-xl">
+              <h1 className="text-xs sm:text-sm font-semibold text-foreground truncate sm:max-w-md lg:max-w-xl">
                 {job.title}{" "}
                 <span className="font-normal text-muted-foreground">
                   ({jobTypeLabel})
                 </span>
               </h1>
-              <div className="shrink-0">
+              <div
+                className={
+                  canUpdateJob ? "hidden sm:block shrink-0" : "shrink-0"
+                }
+              >
                 <JobStatusBadge status={job.status} />
               </div>
             </div>
@@ -230,17 +254,6 @@ function JobDetailLayoutContent({ children }: { children: ReactNode }) {
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
-
-            {activeNavTab !== "pipeline" && (
-              <button
-                type="button"
-                onClick={() => router.push(`/candidates?jobId=${job.id}`)}
-                className="h-7 w-7 flex items-center justify-center rounded-md border border-input bg-background text-muted-foreground hover:text-foreground hover:bg-accent transition-colors cursor-pointer shrink-0"
-                title={t("jobs.moreOptions")}
-              >
-                <MoreHorizontal className="h-3.5 w-3.5" />
-              </button>
-            )}
           </div>
         </div>
 
@@ -260,7 +273,7 @@ function JobDetailLayoutContent({ children }: { children: ReactNode }) {
             ...(canViewSourcing
               ? [
                   {
-                    id: "tracking",
+                    id: "source-tracking",
                     label: t("jobs.tabs.sourceTracking"),
                     icon: BarChart2,
                   },
@@ -301,6 +314,26 @@ function JobDetailLayoutContent({ children }: { children: ReactNode }) {
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
         {children}
       </div>
+
+      <ConfirmDestructiveModal
+        isOpen={Boolean(pendingStatusChange)}
+        onClose={() => setPendingStatusChange(null)}
+        onConfirm={() =>
+          pendingStatusChange
+            ? executeStatusChange(pendingStatusChange)
+            : undefined
+        }
+        title={t("jobs.statusConfirmTitle")}
+        description={
+          pendingStatusChange === "CLOSED"
+            ? t("jobs.statusConfirmCloseDesc")
+            : t("jobs.statusConfirmDraftDesc")
+        }
+        confirmButtonLabel={t("jobs.statusConfirmAction")}
+        cancelButtonLabel={t("common.cancel")}
+        isLoading={updateJobMutation.isPending}
+        variant="warning"
+      />
     </div>
   );
 }

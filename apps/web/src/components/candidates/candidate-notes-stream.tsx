@@ -105,6 +105,7 @@ export function CandidateNotesStream({
         candidateId,
         content: trimmed,
       });
+      toast.success(t("candidates.noteAddSuccess"));
       setComposerContent("");
       setIsFocused(false);
     } catch (err) {
@@ -133,6 +134,7 @@ export function CandidateNotesStream({
         noteId,
         content: trimmed,
       });
+      toast.success(t("candidates.noteUpdateSuccess"));
       setEditingNoteId(null);
       setEditContent("");
     } catch (err) {
@@ -146,6 +148,7 @@ export function CandidateNotesStream({
         candidateId,
         noteId,
       });
+      toast.success(t("candidates.noteDeleteSuccess"));
       setDeleteConfirmId(null);
     } catch (err) {
       toast.error(getApiErrorMessage(err, t));
@@ -245,7 +248,7 @@ export function CandidateNotesStream({
                     disabled={addNoteMutation.isPending}
                     className="px-2.5 py-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
                   >
-                    {t("applications.notesStream.cancel")}
+                    {t("common.cancel")}
                   </button>
                   <button
                     type="button"
@@ -258,7 +261,7 @@ export function CandidateNotesStream({
                     {addNoteMutation.isPending ? (
                       <>
                         <Loader2 className="h-3 w-3 animate-spin" />
-                        <span>{t("applications.notesStream.saving")}</span>
+                        <span>{t("common.saving")}</span>
                       </>
                     ) : (
                       <>
@@ -309,7 +312,7 @@ export function CandidateNotesStream({
                 className="group relative rounded-xl border border-border bg-card text-card-foreground p-3.5 shadow-2xs hover:shadow-xs transition-colors duration-150"
               >
                 {/* Note Header */}
-                <div className="flex items-center justify-between gap-2 pb-2 border-b border-border">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-border">
                   <div className="flex items-center gap-2 min-w-0">
                     <div
                       className={`h-7 w-7 rounded-lg flex items-center justify-center text-[10px] font-semibold shrink-0 shadow-2xs ${avatarBg}`}
@@ -346,14 +349,15 @@ export function CandidateNotesStream({
 
                     {/* Quick action buttons on hover */}
                     {canManage && !isEditing && !isConfirmingDelete && (
-                      <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity ml-1">
+                      <div className="flex items-center gap-0.5 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 transition-opacity ml-1">
                         <button
                           type="button"
                           onClick={() => handleStartEdit(note)}
-                          className="p-1 rounded-md text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
-                          title={t("applications.notesStream.editNote")}
+                          className="p-1.5 rounded-md text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+                          aria-label={t("common.edit")}
+                          title={t("common.edit")}
                         >
-                          <Pencil className="h-3 w-3" />
+                          <Pencil className="h-3 w-3" aria-hidden="true" />
                         </button>
                         <button
                           type="button"
@@ -361,10 +365,11 @@ export function CandidateNotesStream({
                             setDeleteConfirmId(note.id);
                             setEditingNoteId(null);
                           }}
-                          className="p-1 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
-                          title={t("applications.notesStream.deleteNote")}
+                          className="p-1.5 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+                          aria-label={t("common.delete")}
+                          title={t("common.delete")}
                         >
-                          <Trash2 className="h-3 w-3" />
+                          <Trash2 className="h-3 w-3" aria-hidden="true" />
                         </button>
                       </div>
                     )}
@@ -373,7 +378,7 @@ export function CandidateNotesStream({
 
                 {/* Inline Delete Confirmation */}
                 {isConfirmingDelete && (
-                  <div className="my-2.5 p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200/80 dark:border-rose-900/50 flex items-center justify-between gap-2">
+                  <div className="my-2.5 p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200/80 dark:border-rose-900/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <p className="text-[11px] font-medium text-rose-800 dark:text-rose-200">
                       {t("applications.notesStream.deleteConfirm")}
                     </p>
@@ -384,7 +389,7 @@ export function CandidateNotesStream({
                         disabled={deleteNoteMutation.isPending}
                         className="px-2 py-0.5 text-[11px] font-medium text-muted-foreground hover:bg-background rounded-md transition-colors"
                       >
-                        {t("applications.notesStream.cancel")}
+                        {t("common.cancel")}
                       </button>
                       <button
                         type="button"
@@ -395,7 +400,7 @@ export function CandidateNotesStream({
                         {deleteNoteMutation.isPending && (
                           <Loader2 className="h-2.5 w-2.5 animate-spin" />
                         )}
-                        <span>{t("applications.notesStream.deleteNote")}</span>
+                        <span>{t("common.delete")}</span>
                       </button>
                     </div>
                   </div>
@@ -411,8 +416,8 @@ export function CandidateNotesStream({
                       onKeyDown={(e) => handleKeyDownEdit(e, note.id)}
                       className="w-full text-xs text-foreground bg-muted/40 border border-input rounded-lg p-2.5 focus:outline-none focus:ring-2 focus:ring-ring/20 leading-relaxed resize-none"
                     />
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] text-muted-foreground">
+                    <div className="flex flex-wrap items-center justify-end sm:justify-between gap-2">
+                      <span className="hidden sm:inline text-[10px] text-muted-foreground">
                         {t("applications.notesStream.keyboardHint")}
                       </span>
                       <div className="flex items-center gap-1.5">
@@ -422,7 +427,7 @@ export function CandidateNotesStream({
                           disabled={updateNoteMutation.isPending}
                           className="px-2 py-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
                         >
-                          {t("applications.notesStream.cancel")}
+                          {t("common.cancel")}
                         </button>
                         <button
                           type="button"

@@ -9,7 +9,11 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { OrganizationLogo } from "@/components/shared/organization-logo";
-import { getJobTypeLabel } from "@/lib/jobs";
+import {
+  buildCareerJobPath,
+  formatLocalizedSalary,
+  getJobTypeLabel,
+} from "@/lib/jobs";
 import { slugify } from "@/lib/utils";
 import type { Job } from "@/types";
 import { useI18n } from "@/i18n";
@@ -45,6 +49,8 @@ export function CareersDirectoryJobs({ jobs }: CareersDirectoryJobsProps) {
         const orgSlug =
           job.organization?.slug ||
           (job.organization?.name ? slugify(job.organization.name) : "company");
+        const displaySalary = formatLocalizedSalary(job, t);
+        const jobHref = buildCareerJobPath(orgSlug, job);
 
         return (
           <div
@@ -53,42 +59,51 @@ export function CareersDirectoryJobs({ jobs }: CareersDirectoryJobsProps) {
           >
             <div className="space-y-2">
               <div className="flex items-start justify-between gap-2">
-                <div>
+                <div className="min-w-0 flex-1">
                   <Link
-                    href={`/careers/${orgSlug}/${slugify(job.title)}`}
-                    className="text-sm font-medium text-foreground hover:text-primary transition-colors"
+                    href={jobHref}
+                    className="text-sm font-medium text-foreground hover:text-primary transition-colors break-words block"
                   >
                     {job.title}
                   </Link>
-                  <div className="text-xs font-medium text-muted-foreground mt-0.5 flex items-center gap-1.5">
+                  <div className="text-xs font-medium text-muted-foreground mt-0.5 flex items-center gap-1.5 min-w-0">
                     <OrganizationLogo
                       name={orgName}
                       logoUrl={job.organization?.logoUrl}
                       size="xs"
                       decorative
                     />
-                    <span>{orgName}</span>
+                    <span className="truncate">{orgName}</span>
                   </div>
                 </div>
 
-                <span className="rounded-md px-2 py-0.5 text-xs font-medium bg-secondary text-secondary-foreground shrink-0">
+                <span className="rounded-md px-2 py-0.5 text-xs font-medium bg-secondary text-secondary-foreground shrink-0 max-w-[45%] truncate">
                   {job.department}
                 </span>
               </div>
 
               <div className="flex items-center gap-3 text-xs text-muted-foreground flex-wrap pt-1">
                 <span className="flex items-center gap-1">
-                  <MapPin className="h-3.5 w-3.5 text-muted-foreground shrink-0 stroke-[1.5]" />
+                  <MapPin
+                    className="h-3.5 w-3.5 text-muted-foreground shrink-0 stroke-[1.5]"
+                    aria-hidden="true"
+                  />
                   <span>{job.location}</span>
                 </span>
-                {job.salaryRange && (
+                {displaySalary && (
                   <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-medium font-mono tabular-nums">
-                    <DollarSign className="h-3.5 w-3.5 shrink-0 stroke-[1.5]" />
-                    <span>{job.salaryRange}</span>
+                    <DollarSign
+                      className="h-3.5 w-3.5 shrink-0 stroke-[1.5]"
+                      aria-hidden="true"
+                    />
+                    <span className="break-words">{displaySalary}</span>
                   </span>
                 )}
                 <span className="flex items-center gap-1">
-                  <Clock className="h-3.5 w-3.5 text-muted-foreground shrink-0 stroke-[1.5]" />
+                  <Clock
+                    className="h-3.5 w-3.5 text-muted-foreground shrink-0 stroke-[1.5]"
+                    aria-hidden="true"
+                  />
                   <span>{getJobTypeLabel(job.type, t)}</span>
                 </span>
               </div>
@@ -103,11 +118,11 @@ export function CareersDirectoryJobs({ jobs }: CareersDirectoryJobsProps) {
               </Link>
 
               <Link
-                href={`/careers/${orgSlug}/${slugify(job.title)}`}
+                href={jobHref}
                 className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-medium transition-colors cursor-pointer"
               >
                 <span>{t("careers.applyNow")}</span>
-                <ChevronRight className="h-3.5 w-3.5" />
+                <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             </div>
           </div>

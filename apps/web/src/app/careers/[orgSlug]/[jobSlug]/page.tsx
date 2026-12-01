@@ -1,6 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import {
+  extractPlainTextFromHtml,
+  isJobApplicationDeadlinePassed,
+  parseSalaryDescriptor,
+  toDateOnlyString,
+} from "@haihire/shared";
 import { JobDetailsClient } from "@/components/careers/job-details-client";
+import { getApiBaseUrl } from "@/lib/api/client";
 import { JobClosed } from "./job-closed";
 import type { Job, Organization } from "@/types";
 
@@ -8,21 +15,15 @@ interface PageProps {
   params: Promise<{ orgSlug: string; jobSlug: string }>;
 }
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
-const getApiBase = () => {
-  return (
-    process.env.INTERNAL_API_URL ||
-    process.env.NEXT_PUBLIC_API_URL ||
-    "http://127.0.0.1:13001"
-  );
-};
+const getApiBase = () => getApiBaseUrl().replace(/\/+$/, "");
 
 async function fetchJob(orgSlug: string, jobSlug: string): Promise<Job | null> {
   try {
     const res = await fetch(
       `${getApiBase()}/jobs/careers/${encodeURIComponent(orgSlug)}/${encodeURIComponent(jobSlug)}`,
-      { next: { revalidate: 60 } },
+      { cache: "no-store" },
     );
     if (!res.ok) return null;
     return await res.json();
@@ -36,7 +37,7 @@ async function fetchOrg(slug: string): Promise<Organization | null> {
     const res = await fetch(
       `${getApiBase()}/organizations/public/${encodeURIComponent(slug)}`,
       {
-        next: { revalidate: 60 },
+        cache: "no-store",
       },
     );
     if (!res.ok) return null;
@@ -68,10 +69,9 @@ export async function generateMetadata({
   const title = isClosed
     ? `[Closed] ${job.title} at ${orgName} | HaiHire Careers`
     : `${job.title} at ${orgName} | HaiHire Careers`;
-  const cleanDescription = (job.description || "")
-    .slice(0, 160)
-    .replace(/\s+/g, " ")
-    .trim();
+  const cleanDescription = extractPlainTextFromHtml(
+    job.description || "",
+  ).slice(0, 160);
 
   return {
     title,
@@ -119,7 +119,40 @@ export default async function CareerJobSlugPage({ params }: PageProps) {
       : `/api${org.logoUrl.startsWith("/") ? org.logoUrl : `/${org.logoUrl}`}`
     : null;
 
-  // Structured Data (JSON-LD) for Google Jobs Indexing
+  const isExpired = isJobApplicationDeadlinePassed(job.applicationDeadline);
+  const validThrough = toDateOnlyString(job.applicationDeadline);
+  const salaryDescriptor = parseSalaryDescriptor(job);
+  const baseSalary =
+    salaryDescriptor?.kind === "range"
+      ? {
+          "@type": "MonetaryAmount",
+          currency: salaryDescriptor.currency || org?.defaultCurrency || "VND",
+          value: {
+            "@type": "QuantitativeValue",
+            ...(salaryDescriptor.min !== null && salaryDescriptor.max !== null
+              ? salaryDescriptor.min === salaryDescriptor.max
+                ? { value: salaryDescriptor.min }
+                : {
+                    minValue: salaryDescriptor.min,
+                    maxValue: salaryDescriptor.max,
+                  }
+              : salaryDescriptor.min !== null
+                ? { minValue: salaryDescriptor.min }
+                : { maxValue: salaryDescriptor.max }),
+            ...(salaryDescriptor.period
+              ? { unitText: salaryDescriptor.period }
+              : {}),
+          },
+        }
+      : salaryDescriptor?.kind === "custom"
+        ? {
+            "@type": "MonetaryAmount",
+            currency: job.salaryCurrency || org?.defaultCurrency || "VND",
+            value: salaryDescriptor.text,
+          }
+        : undefined;
+
+  // Structured Data (JSON-LD) for Google Jobs Indexing (active open jobs only)
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "JobPosting",
@@ -128,6 +161,7 @@ export default async function CareerJobSlugPage({ params }: PageProps) {
     datePosted: job.createdAt
       ? new Date(job.createdAt).toISOString()
       : new Date().toISOString(),
+    ...(validThrough ? { validThrough } : {}),
     employmentType: job.type,
     hiringOrganization: {
       "@type": "Organization",
@@ -142,26 +176,20 @@ export default async function CareerJobSlugPage({ params }: PageProps) {
         addressLocality: job.location,
       },
     },
-    ...(job.salaryRange
-      ? {
-          baseSalary: {
-            "@type": "MonetaryAmount",
-            currency: org?.defaultCurrency || "VND",
-            value: job.salaryRange,
-          },
-        }
-      : {}),
+    ...(baseSalary ? { baseSalary } : {}),
   };
 
   return (
     <>
       {/* Schema.org JobPosting Structured Data for SEO / Search Engine Preview */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
-        }}
-      />
+      {!isExpired && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+          }}
+        />
+      )}
 
       {/* Semantic server-rendered content for crawlers & robots */}
       <div className="sr-only" aria-hidden="true">
@@ -169,14 +197,8 @@ export default async function CareerJobSlugPage({ params }: PageProps) {
         <p>{`Department: ${job.department} | Location: ${job.location} | Type: ${job.type}`}</p>
         <div>
           <h2>Job Description</h2>
-          <p>{job.description}</p>
+          <p>{extractPlainTextFromHtml(job.description || "")}</p>
         </div>
-        {job.requirements && (
-          <div>
-            <h2>Requirements</h2>
-            <p>{job.requirements}</p>
-          </div>
-        )}
       </div>
 
       {/* Interactive client application & apply modal */}

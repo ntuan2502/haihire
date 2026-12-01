@@ -7,16 +7,19 @@ import {
   Trash2,
   Globe,
   ExternalLink,
+  LogOut,
 } from "lucide-react";
 import { SettingsButton } from "@/components/settings/settings-button";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsReadOnlyBanner } from "@/components/settings/settings-read-only-banner";
 import { OrgLogoCard } from "@/components/settings/general/org-logo-card";
+import { LeaveOrganizationModal } from "@/components/settings/leave-organization-modal";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { useState, type FormEvent } from "react";
+import { useContext, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { QueryClientContext } from "@tanstack/react-query";
 import { useAuth } from "@/context/auth-context";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import {
@@ -56,6 +59,7 @@ export default function GeneralSettingsPage() {
   const orgName = orgNameDraft ?? (savedOrg?.name || "");
   const orgSlug = orgSlugDraft ?? (savedOrg?.slug || "");
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [leaveModalOpen, setLeaveModalOpen] = useState(false);
   const [isFinalizingDelete, setIsFinalizingDelete] = useState(false);
   const [appHost] = useState(() =>
     typeof window !== "undefined" ? window.location.host : "",
@@ -102,18 +106,21 @@ export default function GeneralSettingsPage() {
       setOrgName(null);
       setOrgSlug(null);
 
-      toast.success(t("common.save"));
+      toast.success(t("settings.orgSavedSuccess"));
     } catch (err: unknown) {
       toast.error(getApiErrorMessage(err, t));
     }
   };
 
   // Handle deleting organization
+  const queryClient = useContext(QueryClientContext) ?? null;
   const handleDeleteOrg = async () => {
     setIsFinalizingDelete(true);
     try {
       await deleteOrgMutation.mutateAsync();
+      queryClient?.clear();
       await refreshUser();
+      toast.success(t("settings.deleteOrgSuccess"));
       setDeleteModalOpen(false);
       router.replace("/auth/onboarding");
     } catch (err) {
@@ -191,10 +198,14 @@ export default function GeneralSettingsPage() {
           <form onSubmit={handleSaveProfile} className="space-y-4">
             {/* Organization name */}
             <div>
-              <label className="block text-xs font-medium text-foreground mb-1.5">
+              <label
+                htmlFor="org-name-input"
+                className="block text-xs font-medium text-foreground mb-1.5"
+              >
                 {t("settings.workspaceName")}
               </label>
               <Input
+                id="org-name-input"
                 type="text"
                 placeholder={t("settings.placeholders.orgName")}
                 value={orgName}
@@ -209,13 +220,16 @@ export default function GeneralSettingsPage() {
 
             {/* URL slug */}
             <div>
-              <label className="block text-xs font-medium text-foreground mb-1.5">
+              <label
+                htmlFor="org-slug-input"
+                className="block text-xs font-medium text-foreground mb-1.5"
+              >
                 {t("settings.urlSlug")}
               </label>
-              <div className="flex items-center rounded-md border border-input bg-transparent dark:bg-input/30 overflow-hidden shadow-xs focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
+              <div className="flex flex-col sm:flex-row sm:items-center rounded-md border border-input bg-transparent dark:bg-input/30 overflow-hidden shadow-xs focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
                 <span
                   suppressHydrationWarning
-                  className="px-3 h-9 inline-flex items-center bg-muted text-muted-foreground text-xs font-medium select-none border-r border-input shrink-0"
+                  className="px-3 py-2 sm:py-0 sm:h-9 inline-flex items-center bg-muted text-muted-foreground text-xs font-medium select-none border-b sm:border-b-0 sm:border-r border-input sm:shrink-0 sm:max-w-[55%] truncate"
                 >
                   {displayHost}/
                 </span>
@@ -231,7 +245,7 @@ export default function GeneralSettingsPage() {
                       e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""),
                     )
                   }
-                  className="flex-1 h-9 px-3 text-xs bg-transparent text-foreground placeholder:text-muted-foreground outline-none"
+                  className="w-full min-w-0 flex-1 h-9 px-3 text-xs bg-transparent text-foreground placeholder:text-muted-foreground outline-none"
                   required
                   disabled={
                     !canEdit || isOrgLoading || updateOrgMutation.isPending
@@ -254,7 +268,7 @@ export default function GeneralSettingsPage() {
                 >
                   {updateOrgMutation.isPending
                     ? t("common.saving")
-                    : t("settings.saveChanges")}
+                    : t("common.saveChanges")}
                 </SettingsButton>
               </div>
             )}
@@ -304,44 +318,81 @@ export default function GeneralSettingsPage() {
             </Link>
           </SettingsCard>
 
-          {isOwner && (
-            <div className="rounded-xl border border-destructive/30 bg-card text-card-foreground p-5 sm:p-6 shadow-xs space-y-4">
-              {/* Danger Header */}
-              <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-destructive/10 border border-destructive/20 text-destructive shrink-0">
-                  <AlertTriangle className="h-5 w-5" aria-hidden="true" />
-                </div>
-                <div>
-                  <h2 className="text-sm font-semibold text-destructive">
-                    {t("settings.dangerZone")}
-                  </h2>
-                  <p className="text-xs text-destructive/80 mt-0.5">
-                    {t("settings.dangerZoneDesc")}
-                  </p>
-                </div>
+          <div className="rounded-xl border border-destructive/30 bg-card text-card-foreground p-5 sm:p-6 shadow-xs space-y-4">
+            {/* Danger Header */}
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-destructive/10 border border-destructive/20 text-destructive shrink-0">
+                <AlertTriangle className="h-5 w-5" aria-hidden="true" />
               </div>
+              <div>
+                <h2 className="text-sm font-semibold text-destructive">
+                  {t("settings.dangerZone")}
+                </h2>
+                <p className="text-xs text-destructive/80 mt-0.5">
+                  {t("settings.dangerZoneDesc")}
+                </p>
+              </div>
+            </div>
 
+            {isOwner ? (
+              <>
+                <div className="border-t border-destructive/20 pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <h3 className="text-xs font-semibold text-foreground">
+                      {t("settings.deleteOrg")}
+                    </h3>
+                    <p className="text-[11px] text-muted-foreground mt-0.5">
+                      {t("settings.deleteOrgDesc")}
+                    </p>
+                  </div>
+
+                  <SettingsButton
+                    type="button"
+                    variant="destructive"
+                    icon={Trash2}
+                    onClick={() => setDeleteModalOpen(true)}
+                  >
+                    {t("common.delete")}
+                  </SettingsButton>
+                </div>
+
+                <div className="border-t border-destructive/15 pt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <p className="text-[11px] text-muted-foreground">
+                    {t("settings.ownerLeaveHint")}
+                  </p>
+                  <Link
+                    href="/settings/members"
+                    className={cn(
+                      buttonVariants({ variant: "outline", size: "sm" }),
+                      "text-xs font-medium shrink-0",
+                    )}
+                  >
+                    {t("settings.goToMembersTransfer")}
+                  </Link>
+                </div>
+              </>
+            ) : (
               <div className="border-t border-destructive/20 pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <h3 className="text-xs font-semibold text-foreground">
-                    {t("settings.deleteOrg")}
+                    {t("settings.leaveOrg")}
                   </h3>
                   <p className="text-[11px] text-muted-foreground mt-0.5">
-                    {t("settings.deleteOrgDesc")}
+                    {t("settings.leaveOrgDesc")}
                   </p>
                 </div>
 
                 <SettingsButton
                   type="button"
                   variant="destructive"
-                  icon={Trash2}
-                  onClick={() => setDeleteModalOpen(true)}
+                  icon={LogOut}
+                  onClick={() => setLeaveModalOpen(true)}
                 >
-                  {t("common.delete")}
+                  {t("settings.leaveOrgButton")}
                 </SettingsButton>
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </div>
 
@@ -360,6 +411,13 @@ export default function GeneralSettingsPage() {
         cancelButtonLabel={t("common.cancel")}
         isLoading={deleteOrgMutation.isPending || isFinalizingDelete}
         variant="danger"
+      />
+
+      {/* ================= LEAVE ORGANIZATION CONFIRMATION MODAL ================= */}
+      <LeaveOrganizationModal
+        isOpen={leaveModalOpen}
+        organizationName={savedOrg?.name}
+        onClose={() => setLeaveModalOpen(false)}
       />
     </div>
   );

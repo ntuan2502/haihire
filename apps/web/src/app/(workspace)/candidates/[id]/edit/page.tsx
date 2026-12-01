@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, type FormEvent } from "react";
+import { useState, useEffect, useRef, type FormEvent } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@/context/auth-context";
@@ -16,12 +16,13 @@ import { Button } from "@/components/ui/button";
 import { CustomSelect } from "@/components/shared/custom-select";
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
 import { StatusState } from "@/components/shared/status-state";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { ArrowLeft, Loader2, Save } from "lucide-react";
 import { normalizeDateForInput, isValidUuid } from "@/lib/utils";
 import type { Gender } from "@/types";
 import { useLocalization } from "@/components/providers/localization-provider";
 import { useI18n } from "@/i18n";
 import { getApiErrorMessage } from "@/lib/api-error";
+import { toast } from "@/lib/toast";
 
 function EditCandidatePageContent() {
   const params = useParams();
@@ -63,6 +64,7 @@ function EditCandidatePageContent() {
   // Status & Validation
   const [errorMsg, setErrorMsg] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submittingRef = useRef(false);
 
   const { data: duplicateCheck } = useDebouncedCandidateDuplicateCheck({
     email,
@@ -103,7 +105,7 @@ function EditCandidatePageContent() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!candidate) return;
+    if (!candidate || submittingRef.current || isSubmitting) return;
 
     setErrorMsg("");
 
@@ -131,6 +133,7 @@ function EditCandidatePageContent() {
       return;
     }
 
+    submittingRef.current = true;
     try {
       setIsSubmitting(true);
 
@@ -148,11 +151,13 @@ function EditCandidatePageContent() {
       });
 
       // Navigate back to Candidate Detail using UUID
+      toast.success(t("candidates.updateSuccessToast"));
       router.push(`/candidates/${candidate.id}`);
     } catch (err: unknown) {
       console.error("Failed to update candidate:", err);
       setErrorMsg(getApiErrorMessage(err, t, "candidates.updateFailed"));
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   };
@@ -248,10 +253,14 @@ function EditCandidatePageContent() {
               ]
           ).map((field) => (
             <div key={field.key} className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">
+              <label
+                htmlFor={`candidate-edit-${field.key}`}
+                className="text-xs font-medium text-foreground"
+              >
                 {field.label} <span className="text-destructive">*</span>
               </label>
               <Input
+                id={`candidate-edit-${field.key}`}
                 required
                 placeholder={field.placeholder}
                 value={field.value}
@@ -264,10 +273,14 @@ function EditCandidatePageContent() {
 
         {/* Email */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-foreground">
+          <label
+            htmlFor="candidate-edit-email"
+            className="text-xs font-medium text-foreground"
+          >
             {t("candidates.email")} <span className="text-destructive">*</span>
           </label>
           <Input
+            id="candidate-edit-email"
             type="email"
             required
             placeholder={t("candidates.placeholders.email")}
@@ -279,10 +292,14 @@ function EditCandidatePageContent() {
 
         {/* Phone */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-foreground">
+          <label
+            htmlFor="candidate-edit-phone"
+            className="text-xs font-medium text-foreground"
+          >
             {t("candidates.phone")}
           </label>
           <Input
+            id="candidate-edit-phone"
             type="tel"
             placeholder={t("candidates.placeholders.phone")}
             value={phone}
@@ -293,13 +310,17 @@ function EditCandidatePageContent() {
 
         {/* Display Name */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-foreground">
+          <label
+            htmlFor="candidate-edit-displayName"
+            className="text-xs font-medium text-foreground"
+          >
             {t("candidates.displayName")}{" "}
             <span className="text-[11px] font-normal text-muted-foreground">
               {t("candidates.displayNameHint")}
             </span>
           </label>
           <Input
+            id="candidate-edit-displayName"
             placeholder={t("candidates.placeholders.displayName")}
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
@@ -311,10 +332,15 @@ function EditCandidatePageContent() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {/* Gender */}
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-foreground">
+            <label
+              htmlFor="candidate-edit-gender-trigger"
+              className="text-xs font-medium text-foreground"
+            >
               {t("candidates.gender")}
             </label>
             <CustomSelect
+              id="candidate-edit-gender"
+              aria-label={t("candidates.gender")}
               value={gender}
               onChange={(val) => setGender(val as Gender | "NOT_SPECIFIED")}
               options={[
@@ -333,10 +359,14 @@ function EditCandidatePageContent() {
 
           {/* Date of Birth (Calendar date picker) */}
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-foreground">
+            <label
+              htmlFor="candidate-edit-dob"
+              className="text-xs font-medium text-foreground"
+            >
               {t("candidates.dateOfBirth")}
             </label>
             <Input
+              id="candidate-edit-dob"
               type="date"
               value={dateOfBirth}
               onChange={(e) => setDateOfBirth(e.target.value)}
@@ -354,9 +384,16 @@ function EditCandidatePageContent() {
             disabled={
               isSubmitting || Boolean(duplicateCheck?.hasBlockingDuplicate)
             }
-            className="font-semibold h-10 px-5 text-xs cursor-pointer gap-2"
+            className="h-9 px-4 text-xs font-semibold cursor-pointer gap-1.5"
           >
-            {isSubmitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+            {isSubmitting ? (
+              <Loader2
+                className="h-3.5 w-3.5 animate-spin"
+                aria-hidden="true"
+              />
+            ) : (
+              <Save className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
             <span>{isSubmitting ? t("common.saving") : t("common.save")}</span>
           </Button>
           <Button
@@ -368,7 +405,7 @@ function EditCandidatePageContent() {
                 candidate ? `/candidates/${candidate.id}` : "/candidates",
               )
             }
-            className="h-10 px-5 text-xs cursor-pointer"
+            className="h-9 px-4 text-xs font-medium cursor-pointer"
           >
             {t("common.cancel")}
           </Button>

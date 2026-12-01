@@ -1,6 +1,8 @@
-import { describe, expect, it, beforeEach } from "vitest";
+import { describe, expect, it, beforeEach, vi } from "vitest";
 import {
   APP_ERROR_CODES,
+  AUDIT_ACTIONS,
+  AUDIT_RESOURCES,
   SourcingChannel,
   resolveChannelFromDomain,
 } from "@haihire/shared";
@@ -100,15 +102,27 @@ describe("SourcingLinksService", () => {
       },
     ]);
 
+    const candidateTable = createMockTable([
+      {
+        id: "cand-1",
+        organizationId: "org-1",
+        email: "cand1@example.com",
+      },
+    ]);
+
     applicationTable = createMockTable([
       {
         id: "app-1",
         organizationId: "org-1",
+        jobId: "job-1",
+        candidateId: "cand-1",
         trackingLinkId: "link-1",
       },
       {
         id: "app-2",
         organizationId: "org-1",
+        jobId: "job-1",
+        candidateId: "cand-1",
         trackingLinkId: "link-1",
       },
     ]);
@@ -116,6 +130,7 @@ describe("SourcingLinksService", () => {
     mockPrisma = createMockPrismaService({
       trackingLink: trackingLinkTable,
       job: jobTable,
+      candidate: candidateTable,
       application: applicationTable,
     });
 
@@ -222,12 +237,12 @@ describe("SourcingLinksService", () => {
   });
 
   describe("Group 2: deleteLink", () => {
-    it("soft-deletes link and deactivates it", async () => {
+    it("soft-deletes link while preserving its pre-deletion isActive flag", async () => {
       await service.deleteLink("org-1", "link-1");
 
       const link = trackingLinkTable.store.find((l) => l.id === "link-1");
       expect(link?.deletedAt).toBeDefined();
-      expect(link?.isActive).toBe(false);
+      expect(link?.isActive).toBe(true);
     });
 
     it("throws AppNotFoundException when link does not exist", async () => {
@@ -304,6 +319,83 @@ describe("SourcingLinksService", () => {
       });
       expect(byCampaign.total).toBe(1);
       expect(byCampaign.data[0]?.id).toBe("link-2");
+    });
+
+    it("records event-envelope audit logs on link create, update diff, and delete", async () => {
+      const mockAuditLog = {
+        logOrg: vi.fn().mockResolvedValue({}),
+      };
+      const auditedService = new SourcingLinksService(
+        mockPrisma,
+        undefined,
+        undefined,
+        mockAuditLog as never,
+      );
+
+      const created = await auditedService.createLink("org-1", "user-1", {
+        name: "Campus Fair 2026",
+        source: SourcingChannel.CAREER_SITE,
+        jobId: "job-1",
+      });
+
+      expect(mockAuditLog.logOrg).toHaveBeenCalledWith(
+        "org-1",
+        "user-1",
+        AUDIT_ACTIONS.SOURCING_LINK_CREATED,
+        AUDIT_RESOURCES.SOURCING_LINK,
+        expect.objectContaining({
+          source: SourcingChannel.CAREER_SITE,
+          jobId: "job-1",
+        }),
+        undefined,
+        expect.objectContaining({
+          targetId: created.id,
+          targetLabel: "Campus Fair 2026",
+        }),
+      );
+
+      mockAuditLog.logOrg.mockClear();
+      await auditedService.updateLink(
+        "org-1",
+        "link-1",
+        { name: "LinkedIn Q1 Refresh", isActive: false },
+        "user-2",
+      );
+      expect(mockAuditLog.logOrg).toHaveBeenCalledWith(
+        "org-1",
+        "user-2",
+        AUDIT_ACTIONS.SOURCING_LINK_UPDATED,
+        AUDIT_RESOURCES.SOURCING_LINK,
+        expect.objectContaining({ source: SourcingChannel.LINKEDIN }),
+        undefined,
+        expect.objectContaining({
+          targetId: "link-1",
+          targetLabel: "LinkedIn Q1 Refresh",
+          changes: expect.arrayContaining([
+            {
+              field: "name",
+              before: "LinkedIn Hiring Campaign",
+              after: "LinkedIn Q1 Refresh",
+            },
+            { field: "isActive", before: true, after: false },
+          ]),
+        }),
+      );
+
+      mockAuditLog.logOrg.mockClear();
+      await auditedService.deleteLink("org-1", "link-2", "user-2");
+      expect(mockAuditLog.logOrg).toHaveBeenCalledWith(
+        "org-1",
+        "user-2",
+        AUDIT_ACTIONS.SOURCING_LINK_DELETED,
+        AUDIT_RESOURCES.SOURCING_LINK,
+        expect.objectContaining({ token: "tok-indeed-2" }),
+        undefined,
+        expect.objectContaining({
+          targetId: "link-2",
+          targetLabel: "Indeed Sponsored Ads",
+        }),
+      );
     });
   });
 });

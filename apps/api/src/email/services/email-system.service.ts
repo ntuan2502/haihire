@@ -6,6 +6,7 @@ import { Queue } from "bullmq";
 import {
   type EmailTemplateType,
   interpolateEmail as interpolate,
+  interpolateEmailSubject,
 } from "@haihire/shared";
 import { PrismaService } from "../../prisma/prisma.service";
 import { EncryptionService } from "../../common/encryption.service";
@@ -105,7 +106,7 @@ export class EmailSystemService {
   ) {
     const config = overrideConfig || this.getRawSystemEmailConfig();
     const variables = dto.variables || {};
-    const renderedSubject = interpolate(dto.subject, variables);
+    const renderedSubject = interpolateEmailSubject(dto.subject, variables);
     const renderedBody = interpolate(dto.body, variables);
 
     const transporter = EmailTransporterFactory.create(config);
@@ -118,26 +119,31 @@ export class EmailSystemService {
     });
 
     const logId = crypto.randomUUID();
-    const log = await this.prisma.emailLog.create({
-      data: {
-        id: logId,
-        scope: "SYSTEM",
-        organizationId: dto.organizationId || null,
-        candidateId: null,
-        applicationId: null,
-        senderId: null,
-        senderName: config.fromName,
-        senderEmail: config.fromEmail,
-        recipientEmail: dto.to,
-        recipientName: dto.recipientName || dto.to,
-        templateType: (dto.templateType as EmailTemplateType) || "CUSTOM",
-        subject: renderedSubject,
-        body: renderedBody,
-        status: sendResult.status,
-        errorMessage: sendResult.error || null,
-        updatedAt: toInstant(),
-      },
-    });
+    const persistSystemLog = () =>
+      this.prisma.emailLog.create({
+        data: {
+          id: logId,
+          scope: "SYSTEM",
+          organizationId: dto.organizationId || null,
+          candidateId: null,
+          applicationId: null,
+          senderId: null,
+          senderName: config.fromName,
+          senderEmail: config.fromEmail,
+          recipientEmail: dto.to,
+          recipientName: dto.recipientName || dto.to,
+          templateType: (dto.templateType as EmailTemplateType) || "CUSTOM",
+          subject: renderedSubject,
+          body: renderedBody,
+          status: sendResult.status,
+          errorMessage: sendResult.error || null,
+          updatedAt: toInstant(),
+        },
+      });
+    const log =
+      typeof this.prisma.withSystemRlsBypass === "function"
+        ? await this.prisma.withSystemRlsBypass(() => persistSystemLog())
+        : await persistSystemLog();
 
     return {
       success: sendResult.success,

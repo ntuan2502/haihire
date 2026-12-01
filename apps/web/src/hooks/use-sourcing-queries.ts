@@ -87,12 +87,14 @@ export function useCreateTrackingLinkMutation() {
 
   return useMutation({
     mutationFn: (data: CreateTrackingLinkDto) => sourcingApi.createLink(data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["sourcing"] });
-    },
-    onError: () => {
-      queryClient.invalidateQueries({ queryKey: ["sourcing"] });
-    },
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["sourcing"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["organization", "audit-logs"],
+        }),
+      ]),
+    onError: () => queryClient.invalidateQueries({ queryKey: ["sourcing"] }),
   });
 }
 
@@ -102,12 +104,14 @@ export function useUpdateTrackingLinkMutation() {
   return useMutation({
     mutationFn: ({ id, data }: { id: string; data: UpdateTrackingLinkDto }) =>
       sourcingApi.updateLink(id, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["sourcing"] });
-    },
-    onError: () => {
-      queryClient.invalidateQueries({ queryKey: ["sourcing"] });
-    },
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["sourcing"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["organization", "audit-logs"],
+        }),
+      ]),
+    onError: () => queryClient.invalidateQueries({ queryKey: ["sourcing"] }),
   });
 }
 
@@ -116,11 +120,14 @@ export function useDeleteTrackingLinkMutation() {
 
   return useMutation({
     mutationFn: (id: string) => sourcingApi.deleteLink(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["sourcing"] });
-    },
-    onError: () => {
-      queryClient.invalidateQueries({ queryKey: ["sourcing"] });
-    },
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["sourcing"] }),
+        queryClient.invalidateQueries({ queryKey: ["trash"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["organization", "audit-logs"],
+        }),
+      ]),
+    onError: () => queryClient.invalidateQueries({ queryKey: ["sourcing"] }),
   });
 }

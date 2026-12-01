@@ -13,6 +13,7 @@ import {
 import { useRouter } from "next/navigation";
 import { cn } from "cn";
 import type { WebsiteNotification } from "@haihire/shared";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -105,12 +106,13 @@ export function NotificationBell({
 
       <DropdownMenuContent
         align="end"
+        collisionPadding={12}
         className="w-88 sm:w-96 max-w-[calc(100vw-1.5rem)] p-0 overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-xl"
       >
         {/* Header */}
-        <div className="flex items-center justify-between gap-2 border-b border-border bg-muted/30 px-3.5 py-2.5">
-          <DropdownMenuLabel className="p-0 flex items-center gap-2 text-sm font-semibold text-foreground">
-            <span>{t("settings.tabs.notifications")}</span>
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 border-b border-border bg-muted/30 px-3.5 py-2.5">
+          <DropdownMenuLabel className="p-0 flex items-center gap-2 text-sm font-semibold text-foreground min-w-0">
+            <span className="truncate">{t("settings.tabs.notifications")}</span>
             {unread > 0 && (
               <span className="inline-flex items-center justify-center rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary tabular-nums">
                 {unread > 99 ? "99+" : unread}
@@ -134,7 +136,7 @@ export function NotificationBell({
               type="button"
               onClick={() => {
                 setOpen(false);
-                router.push("/account#notifications");
+                router.push("/account/notifications");
               }}
               aria-label={t("notificationInbox.settings")}
               title={t("notificationInbox.settings")}
@@ -150,6 +152,7 @@ export function NotificationBell({
           <div className="flex items-center gap-1.5 border-b border-border bg-background/60 px-3.5 py-2">
             <button
               type="button"
+              aria-pressed={filter === "all"}
               onClick={() => setFilter("all")}
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer",
@@ -165,6 +168,7 @@ export function NotificationBell({
             </button>
             <button
               type="button"
+              aria-pressed={filter === "unread"}
               onClick={() => setFilter("unread")}
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer",
@@ -189,11 +193,11 @@ export function NotificationBell({
             <div className="divide-y divide-border/60" aria-busy="true">
               {[0, 1, 2].map((idx) => (
                 <div key={idx} className="flex items-start gap-3 px-3.5 py-3">
-                  <div className="size-8 shrink-0 animate-pulse rounded-lg bg-muted" />
+                  <Skeleton className="size-8 shrink-0 rounded-lg" />
                   <div className="flex-1 space-y-2">
-                    <div className="h-3.5 w-3/4 animate-pulse rounded bg-muted" />
-                    <div className="h-3 w-5/6 animate-pulse rounded bg-muted" />
-                    <div className="h-2.5 w-1/3 animate-pulse rounded bg-muted" />
+                    <Skeleton className="h-3.5 w-3/4" />
+                    <Skeleton className="h-3 w-5/6" />
+                    <Skeleton className="h-2.5 w-1/3" />
                   </div>
                 </div>
               ))}

@@ -12,8 +12,10 @@ import {
   ApplicationsStageService,
   ApplicationsDocumentsService,
   ApplicationsNotesService,
-  fixUtf8String,
 } from "./services";
+import { fixUtf8String } from "../common/doc-utils";
+
+import type { ApplicationListOptions } from "./services/applications-query.service";
 
 export { fixUtf8String };
 export {
@@ -56,19 +58,13 @@ export class ApplicationsService {
     );
   }
 
-  findAll(
+  listPaginated(
     organizationId?: string,
-    options?: {
-      page?: number;
-      limit?: number;
-      search?: string;
-      jobId?: string;
-      stage?: string;
-    },
+    options?: ApplicationListOptions,
     tenantOrgId?: string | null,
     fullCandidateAccess = true,
   ) {
-    return this.query.findAll(
+    return this.query.listPaginated(
       organizationId,
       options,
       tenantOrgId,
@@ -92,8 +88,8 @@ export class ApplicationsService {
     return this.query.updateCandidate(id, dto, tenantOrgId);
   }
 
-  remove(id: string, tenantOrgId?: string | null) {
-    return this.query.remove(id, tenantOrgId);
+  remove(id: string, tenantOrgId?: string | null, actorId?: string | null) {
+    return this.query.remove(id, tenantOrgId, actorId);
   }
 
   // ==========================================
@@ -102,9 +98,15 @@ export class ApplicationsService {
   create(
     dto: CreateApplicationDto | PublicApplyDto,
     file?: Express.Multer.File,
-    currentUser?: { role?: string; organizationId?: string | null } | null,
+    currentUser?: {
+      id?: string;
+      role?: string;
+      organizationId?: string | null;
+      isOwner?: boolean;
+    } | null,
+    screeningFiles?: Map<string, Express.Multer.File>,
   ) {
-    return this.saga.create(dto, file, currentUser);
+    return this.saga.create(dto, file, currentUser, screeningFiles);
   }
 
   // ==========================================

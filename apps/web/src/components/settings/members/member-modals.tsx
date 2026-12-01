@@ -84,10 +84,11 @@ export function TransferOwnershipModal({
           t("members.transferOwnershipConfirmNote")
         )
       }
+      confirmMatchText={member?.name}
       confirmButtonLabel={t("members.transferOwnershipConfirmButton")}
       cancelButtonLabel={t("common.cancel")}
       isLoading={isLoading}
-      variant="warning"
+      variant="danger"
     />
   );
 }

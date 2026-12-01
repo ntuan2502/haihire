@@ -4,29 +4,30 @@ HaiHire verifies application correctness across **unit**, **integration**, **sta
 
 ---
 
-## 1. Unit & Integration Suites (`Vitest 5.1.0`)
+## 1. Unit & Integration Suites (`Vitest 5.1.1`)
 
-| Workspace Command | Included Test Roots                                                           |       Verified Scope       | Coverage Thresholds (`L / F / B / S`) |
-| :---------------- | :---------------------------------------------------------------------------- | :------------------------: | :------------------------------------ |
-| `pnpm test:api`   | `apps/api/src`, `apps/api/test`, `scripts/__tests__`, `monitoring/prometheus` | `93` files / `1,084` tests | `83%` / `82%` / `66%` / `83%`         |
-| `pnpm test:web`   | `apps/web/src` (RTL + `jsdom` on `vmThreads`)                                 | `105` files / `699` tests  | `65%` / `56%` / `59%` / `65%`         |
-| `pnpm test`       | Both workspaces via Turborepo                                                 | Unit and integration tests | Enforced via `pnpm test:coverage`     |
+| Workspace Command | Included Test Roots                                                           |       Verified Scope        | Coverage Thresholds (`L / F / B / S`) |
+| :---------------- | :---------------------------------------------------------------------------- | :-------------------------: | :------------------------------------ |
+| `pnpm test:api`   | `apps/api/src`, `apps/api/test`, `scripts/__tests__`, `monitoring/prometheus` | `135` files / `1,398` tests | `83%` / `82%` / `66%` / `83%`         |
+| `pnpm test:web`   | `apps/web/src` (RTL + `jsdom` on `vmThreads`)                                 |  `160` files / `916` tests  | `65%` / `56%` / `59%` / `65%`         |
+| `pnpm test`       | Both workspaces via Turborepo                                                 | Unit and integration tests  | Enforced via `pnpm test:coverage`     |
 
 ### Key Backend Test Harnesses
 
 - **Prisma Composer Mock ([apps/api/src/test/helpers/prisma-composer-mock.ts](../../apps/api/src/test/helpers/prisma-composer-mock.ts)):** Mirrors relational queries, `deletedAt: null` equality semantics, `$transaction`, `select`, ordering, and pagination.
 - **Cross-Tenant Isolation Integration Spec (`apps/api/test/e2e/cross-tenant-isolation.e2e-spec.ts`):** Verifies org boundary separation across service layers.
-- **CI Script Specs (`scripts/__tests__/`):** Covers tenant-scoping static analysis (`Test 1..10`), permission auditing, orphan cleanup metrics, email provider guardrails, Next.js 16 conventions, and GitHub Action version pins.
+- **CI Script Specs (`scripts/__tests__/`):** Covers tenant-scoping AST static analysis (`Test 1..14`), `DtoPipe` & API contract AST audits, doc-sync & Prometheus rules, GitHub Action pins (including Docker & SHA tags), env parity, smoke/load helpers, backup env fallback, permission auditing, orphan cleanup metrics, email provider guardrails, and Next.js 16 conventions.
 
 ---
 
-## 2. Playwright E2E Suite (`apps/web/tests/e2e/` — `13` Files / `67` Tests)
+## 2. Playwright E2E Suite (`apps/web/tests/e2e/` — `14` Files / `74` Tests)
 
-Configured in [playwright.config.ts](../../playwright.config.ts) (`baseURL`: `http://localhost:13000`, Chromium Desktop, `trace: "on-first-retry"`, `retries: 2` on CI, `workers: 1` on CI):
+Configured in [playwright.config.ts](../../playwright.config.ts) (`baseURL`: `http://localhost:8080`, Chromium Desktop, `trace: "on-first-retry"`, `retries: 2` on CI, `workers: 1` on CI):
 
 | Spec File                                                                                           | Covered End-to-End Flow                                        |
 | :-------------------------------------------------------------------------------------------------- | :------------------------------------------------------------- |
 | [apply-form.spec.ts](../../apps/web/tests/e2e/apply-form.spec.ts)                                   | Public candidate job application & resume upload submission    |
+| [candidate-duplicate.spec.ts](../../apps/web/tests/e2e/candidate-duplicate.spec.ts)                 | Candidate duplicate email detection and recovery workflows     |
 | [careers-job-closed.spec.ts](../../apps/web/tests/e2e/careers-job-closed.spec.ts)                   | Closed requisition handling on public careers portal           |
 | [careers-page.spec.ts](../../apps/web/tests/e2e/careers-page.spec.ts)                               | Branded public careers listing & job detail rendering          |
 | [kanban-drag-drop.spec.ts](../../apps/web/tests/e2e/kanban-drag-drop.spec.ts)                       | Pipeline Kanban drag-and-drop stage transition persistence     |

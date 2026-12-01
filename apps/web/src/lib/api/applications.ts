@@ -1,20 +1,25 @@
 import { api } from "./client";
 import type {
   Application,
+  ApplicationAiEvaluation,
   ApplicationNote,
   ApplicationStats,
+  BatchAiScoreResponse,
   PaginatedResult,
   UpdateApplicationStageInput,
 } from "@/types";
 
 export const applicationsApi = {
-  getAll: async (params?: {
+  listPaginated: async (params?: {
     organizationId?: string;
     page?: number;
     limit?: number;
     search?: string;
     jobId?: string;
     stage?: string;
+    score?: string;
+    sortBy?: string;
+    sortOrder?: "asc" | "desc";
   }): Promise<PaginatedResult<Application>> => {
     const response = await api.get<PaginatedResult<Application>>(
       "/applications",
@@ -183,6 +188,26 @@ export const applicationsApi = {
   ): Promise<{ success: boolean; id: string }> => {
     const response = await api.delete<{ success: boolean; id: string }>(
       `/applications/${applicationId}/notes/${noteId}`,
+    );
+    return response.data;
+  },
+
+  triggerAiScore: async (
+    applicationId: string,
+  ): Promise<ApplicationAiEvaluation> => {
+    const response = await api.post<ApplicationAiEvaluation>(
+      `/applications/${applicationId}/ai-score`,
+    );
+    return response.data;
+  },
+
+  triggerJobBatchAiScore: async (
+    jobId: string,
+    limit = 20,
+  ): Promise<BatchAiScoreResponse> => {
+    const response = await api.post<BatchAiScoreResponse>(
+      `/applications/job/${jobId}/ai-score-batch`,
+      { limit },
     );
     return response.data;
   },

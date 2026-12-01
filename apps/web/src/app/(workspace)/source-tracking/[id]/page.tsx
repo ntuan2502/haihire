@@ -21,6 +21,7 @@ import {
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
 import { StatusState } from "@/components/shared/status-state";
 import { ArrowLeft } from "lucide-react";
+import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import { toast } from "@/lib/toast";
 import { buildPublicTrackingUrl, type TimeRangeFilter } from "@haihire/shared";
 import { slugify } from "@/lib/utils";
@@ -51,7 +52,9 @@ function TrackingLinkDetailContent() {
     router.replace(`?${sp.toString()}`);
   };
 
-  const [isCopied, setIsCopied] = useState(false);
+  const { copied: isCopied, copy } = useCopyToClipboard({
+    errorMessage: t("sourcing.links.copyError"),
+  });
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
 
   // Organization slug for real public career URLs
@@ -96,13 +99,9 @@ function TrackingLinkDetailContent() {
 
   const handleCopy = async () => {
     if (!trackingUrl) return;
-    try {
-      await navigator.clipboard.writeText(trackingUrl);
-      setIsCopied(true);
+    const copied = await copy(trackingUrl);
+    if (copied) {
       toast.success(t("sourcing.links.linkCopied"));
-      setTimeout(() => setIsCopied(false), 2000);
-    } catch {
-      toast.error(t("common.copy"));
     }
   };
 

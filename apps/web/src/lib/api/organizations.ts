@@ -1,9 +1,17 @@
 import { api } from "./client";
-import type { Organization, User, InviteLink } from "@/types";
+import type {
+  Organization,
+  User,
+  InviteLink,
+  InviteLinkUsageItem,
+  PublicInvitePreview,
+} from "@/types";
 import type {
   Role,
   Permission,
   OrganizationLocalizationSettings,
+  AuditChangeEntry,
+  DeletedOrganizationItem,
 } from "@haihire/shared";
 
 export type UpdateOrgPayload = {
@@ -86,6 +94,41 @@ export const organizationsApi = {
     return response.data;
   },
 
+  getDeletedOrgs: async (): Promise<DeletedOrganizationItem[]> => {
+    const response = await api.get<DeletedOrganizationItem[]>(
+      "/organizations/deleted",
+    );
+    return response.data;
+  },
+
+  restoreOrg: async (
+    id: string,
+    newSlug?: string,
+  ): Promise<{ success: boolean; organization: Organization }> => {
+    const response = await api.post<{
+      success: boolean;
+      organization: Organization;
+    }>(`/organizations/${id}/restore`, newSlug ? { newSlug } : {});
+    return response.data;
+  },
+
+  leaveMyOrg: async (): Promise<{
+    success: boolean;
+    organizationId: string;
+    organizationName: string;
+    message: string;
+    nextOrganization: Organization | null;
+  }> => {
+    const response = await api.post<{
+      success: boolean;
+      organizationId: string;
+      organizationName: string;
+      message: string;
+      nextOrganization: Organization | null;
+    }>("/organizations/my/leave");
+    return response.data;
+  },
+
   transferOwnership: async (
     newOwnerUserId: string,
   ): Promise<{ success: boolean; newOwnerId: string }> => {
@@ -109,9 +152,30 @@ export const organizationsApi = {
     return response.data;
   },
 
-  getInviteLinks: async (): Promise<InviteLink[]> => {
+  getInviteLinks: async (options?: {
+    includeRevoked?: boolean;
+  }): Promise<InviteLink[]> => {
     const response = await api.get<InviteLink[]>(
       "/organizations/my/invite-links",
+      {
+        params: options?.includeRevoked
+          ? { includeRevoked: "true" }
+          : undefined,
+      },
+    );
+    return response.data;
+  },
+
+  resendInviteLink: async (id: string): Promise<InviteLink> => {
+    const response = await api.post<InviteLink>(
+      `/organizations/my/invite-links/${id}/resend`,
+    );
+    return response.data;
+  },
+
+  getInviteLinkUsages: async (id: string): Promise<InviteLinkUsageItem[]> => {
+    const response = await api.get<InviteLinkUsageItem[]>(
+      `/organizations/my/invite-links/${id}/usages`,
     );
     return response.data;
   },
@@ -125,23 +189,8 @@ export const organizationsApi = {
     return response.data;
   },
 
-  getPublicInvite: async (
-    token: string,
-  ): Promise<{
-    valid: boolean;
-    token?: string;
-    role?: string;
-    organization?: {
-      id: string;
-      name: string;
-      slug: string;
-      logoUrl?: string | null;
-    };
-    createdByName?: string;
-    expiresAt?: string | null;
-    message?: string;
-  }> => {
-    const response = await api.get(
+  getPublicInvite: async (token: string): Promise<PublicInvitePreview> => {
+    const response = await api.get<PublicInvitePreview>(
       `/organizations/invite-links/public/${token}`,
     );
     return response.data;
@@ -209,15 +258,17 @@ export const organizationsApi = {
     return response.data;
   },
 
-  getAuditLogs: async (params?: {
-    action?: string;
-    resource?: string;
-    limit?: number;
-    offset?: number;
-  }): Promise<AuditLogsResponse> => {
+  getAuditLogs: async (
+    params?: AuditLogsQueryParams,
+  ): Promise<AuditLogsResponse> => {
     const query = new URLSearchParams();
     if (params?.action) query.set("action", params.action);
     if (params?.resource) query.set("resource", params.resource);
+    if (params?.actorId) query.set("actorId", params.actorId);
+    if (params?.targetId) query.set("targetId", params.targetId);
+    if (params?.search) query.set("search", params.search);
+    if (params?.from) query.set("from", params.from);
+    if (params?.to) query.set("to", params.to);
     if (params?.limit) query.set("limit", String(params.limit));
     if (params?.offset !== undefined)
       query.set("offset", String(params.offset));
@@ -226,7 +277,62 @@ export const organizationsApi = {
     const response = await api.get<AuditLogsResponse>(url);
     return response.data;
   },
+
+  exportAuditLogs: async (
+    params: Omit<AuditLogsQueryParams, "limit" | "offset"> | undefined,
+    format: "csv" | "json",
+  ): Promise<Blob> => {
+    const query = new URLSearchParams();
+    if (params?.action) query.set("action", params.action);
+    if (params?.resource) query.set("resource", params.resource);
+    if (params?.actorId) query.set("actorId", params.actorId);
+    if (params?.targetId) query.set("targetId", params.targetId);
+    if (params?.search) query.set("search", params.search);
+    if (params?.from) query.set("from", params.from);
+    if (params?.to) query.set("to", params.to);
+    query.set("format", format);
+    const response = await api.get<Blob>(
+      `/organizations/my/audit-log/export?${query.toString()}`,
+      { responseType: "blob" },
+    );
+    return response.data;
+  },
+
+  getAuditLogStats: async (): Promise<AuditLogStatsResponse> => {
+    const response = await api.get<AuditLogStatsResponse>(
+      "/organizations/my/audit-log/stats",
+    );
+    return response.data;
+  },
+
+  updateAuditLogRetention: async (
+    retentionDays: number | null,
+  ): Promise<{ retentionDays: number | null }> => {
+    const response = await api.patch<{ retentionDays: number | null }>(
+      "/organizations/my/audit-log/retention",
+      { retentionDays },
+    );
+    return response.data;
+  },
 };
+
+export interface AuditLogStatsResponse {
+  total24h: number;
+  sensitive7d: number;
+  retentionDays: number | null;
+}
+
+export interface AuditLogsQueryParams {
+  action?: string;
+  resource?: string;
+  actorId?: string;
+  targetId?: string;
+  search?: string;
+  from?: string;
+  to?: string;
+  limit?: number;
+  offset?: number;
+}
 
 export interface OrganizationAuditLogRecord {
   id: string;
@@ -234,7 +340,15 @@ export interface OrganizationAuditLogRecord {
   actorId: string | null;
   action: string;
   resource: string;
+  targetId?: string | null;
+  targetLabel?: string | null;
+  actorNameSnapshot?: string | null;
+  actorEmailSnapshot?: string | null;
+  changes?: AuditChangeEntry[] | null;
   metadata: Record<string, unknown> | null;
+  ipAddress?: string | null;
+  userAgent?: string | null;
+  requestId?: string | null;
   createdAt: string;
   actor: {
     id: string;
@@ -242,7 +356,7 @@ export interface OrganizationAuditLogRecord {
     firstName?: string | null;
     lastName?: string | null;
     email: string;
-    role: string;
+    role?: string;
     avatarUrl: string | null;
   } | null;
 }

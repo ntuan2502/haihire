@@ -35,7 +35,7 @@ export function usePermissionState(
 
   try {
     const matrixQuery = useRolePermissionsMatrix({
-      enabled: Boolean(user && isAdminOrOwner),
+      enabled: Boolean(user && user.organizationId && isAdminOrOwner),
     });
     matrix = matrixQuery?.data;
   } catch {
@@ -45,7 +45,7 @@ export function usePermissionState(
 
   try {
     const myPermsQuery = useMyPermissions({
-      enabled: Boolean(user && !isAdminOrOwner),
+      enabled: Boolean(user && user.organizationId && !isAdminOrOwner),
     });
     myPermissions = myPermsQuery?.data;
     isMyPermsLoading = Boolean(myPermsQuery?.isLoading);
@@ -97,7 +97,8 @@ export function usePermissionState(
   return {
     allowed: hasPermission(role, permission, effectiveIsOwner),
     isLoading: Boolean(
-      authContext.loading || (user && !isAdminOrOwner && isMyPermsLoading),
+      authContext.loading ||
+      (user && user.organizationId && !isAdminOrOwner && isMyPermsLoading),
     ),
   };
 }

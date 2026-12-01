@@ -2,13 +2,15 @@
 
 import React from "react";
 import { Search } from "lucide-react";
+import { extractPlainTextFromHtml } from "@haihire/shared";
+import { RichTextEditor } from "@/components/shared";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { cn } from "cn";
 import { useI18n } from "@/i18n";
 import type { JobType, ExperienceLevel, WorkplaceType } from "@/types";
 import { WizardStepClassificationFields } from "./step-details/wizard-step-classification-fields";
+import { WizardStepScheduleHeadcountAccordion } from "./step-details/wizard-step-schedule-headcount-accordion";
 import { WizardStepCompensationAccordion } from "./step-details/wizard-step-compensation-accordion";
 
 export type Step1Field =
@@ -19,7 +21,8 @@ export type Step1Field =
   | "experienceLevel"
   | "workplace"
   | "currency"
-  | "salaryPer";
+  | "salaryPer"
+  | "openings";
 
 export type Step1TouchedState = Record<Step1Field, boolean>;
 
@@ -38,6 +41,15 @@ export interface WizardStepDetailsProps {
   setExperienceLevel: (val: ExperienceLevel) => void;
   workplace: WorkplaceType | "";
   setWorkplace: (val: WorkplaceType) => void;
+  scheduleOpen: boolean;
+  setScheduleOpen: (val: boolean) => void;
+  applicationDeadline: string;
+  setApplicationDeadline: (val: string) => void;
+  startDate: string;
+  setStartDate: (val: string) => void;
+  openings: string;
+  setOpenings: (val: string) => void;
+  showOpeningsError: boolean;
   compensationOpen: boolean;
   setCompensationOpen: (val: boolean) => void;
   payNegotiable: boolean;
@@ -52,8 +64,6 @@ export interface WizardStepDetailsProps {
   setSalaryPer: (val: string) => void;
   description: string;
   setDescription: (val: string) => void;
-  requirements: string;
-  setRequirements: (val: string) => void;
   touched: Step1TouchedState;
   setTouched: React.Dispatch<React.SetStateAction<Step1TouchedState>>;
   showTitleError: boolean;
@@ -86,6 +96,15 @@ export function WizardStepDetails({
   setExperienceLevel,
   workplace,
   setWorkplace,
+  scheduleOpen,
+  setScheduleOpen,
+  applicationDeadline,
+  setApplicationDeadline,
+  startDate,
+  setStartDate,
+  openings,
+  setOpenings,
+  showOpeningsError,
   compensationOpen,
   setCompensationOpen,
   payNegotiable,
@@ -100,8 +119,6 @@ export function WizardStepDetails({
   setSalaryPer,
   description,
   setDescription,
-  requirements,
-  setRequirements,
   setTouched,
   showTitleError,
   showLocationError,
@@ -118,6 +135,7 @@ export function WizardStepDetails({
   onCancel,
 }: WizardStepDetailsProps) {
   const { t } = useI18n();
+  const descriptionCharCount = extractPlainTextFromHtml(description).length;
 
   return (
     <div className="space-y-6">
@@ -126,22 +144,23 @@ export function WizardStepDetails({
           {t("jobs.wizard.jobDetailsTitle")}
         </h1>
         <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-          {t("jobs.wizard.jobDetailsDesc")}{" "}
-          <span className="underline decoration-border cursor-pointer">
-            {t("jobs.wizard.saveChangesLink")}
-          </span>
+          {t("jobs.wizard.jobDetailsDesc")}
         </p>
       </div>
 
-      <div className="space-y-5 bg-card text-card-foreground p-6 rounded-xl border border-border shadow-xs">
+      <div className="space-y-5 bg-card text-card-foreground p-4 sm:p-6 rounded-xl border border-border shadow-xs">
         {/* Field 1 & 1.5: Job Title & Department */}
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
           <div className="sm:col-span-8">
-            <label className="block text-xs font-medium text-foreground mb-1.5">
+            <label
+              htmlFor="wizard-job-title"
+              className="block text-xs font-medium text-foreground mb-1.5"
+            >
               {t("jobs.wizard.jobTitleLabel")}{" "}
               <span className="text-destructive">*</span>
             </label>
             <Input
+              id="wizard-job-title"
               type="text"
               placeholder={t("jobs.wizard.placeholders.title")}
               value={jobTitle}
@@ -162,10 +181,14 @@ export function WizardStepDetails({
           </div>
 
           <div className="sm:col-span-4">
-            <label className="block text-xs font-medium text-foreground mb-1.5">
+            <label
+              htmlFor="wizard-job-department"
+              className="block text-xs font-medium text-foreground mb-1.5"
+            >
               {t("jobs.wizard.departmentLabel")}
             </label>
             <Input
+              id="wizard-job-department"
               type="text"
               placeholder={t("jobs.wizard.placeholders.department")}
               value={department}
@@ -181,13 +204,20 @@ export function WizardStepDetails({
         {/* Field 2 & 3: Location & Postal Code */}
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
           <div className="sm:col-span-8">
-            <label className="block text-xs font-medium text-foreground mb-1.5">
+            <label
+              htmlFor="wizard-job-location"
+              className="block text-xs font-medium text-foreground mb-1.5"
+            >
               {t("jobs.wizard.locationLabel")}{" "}
               <span className="text-destructive">*</span>
             </label>
             <div className="relative">
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Search
+                className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground"
+                aria-hidden="true"
+              />
               <Input
+                id="wizard-job-location"
                 type="text"
                 placeholder={t("jobs.wizard.placeholders.location")}
                 value={location}
@@ -215,13 +245,17 @@ export function WizardStepDetails({
           </div>
 
           <div className="sm:col-span-4">
-            <label className="block text-xs font-medium text-foreground mb-1.5">
+            <label
+              htmlFor="wizard-job-postal-code"
+              className="block text-xs font-medium text-foreground mb-1.5"
+            >
               {t("jobs.wizard.postalCodeLabel")}{" "}
               <span className="text-muted-foreground font-normal">
                 ({t("common.optional")})
               </span>
             </label>
             <Input
+              id="wizard-job-postal-code"
               type="text"
               placeholder={t("jobs.wizard.placeholders.postalCode")}
               value={postalCode}
@@ -248,6 +282,20 @@ export function WizardStepDetails({
           setTouched={setTouched}
         />
 
+        {/* Field 6.5: Deadline, Start Date & Headcount Accordion */}
+        <WizardStepScheduleHeadcountAccordion
+          scheduleOpen={scheduleOpen}
+          setScheduleOpen={setScheduleOpen}
+          applicationDeadline={applicationDeadline}
+          setApplicationDeadline={setApplicationDeadline}
+          startDate={startDate}
+          setStartDate={setStartDate}
+          openings={openings}
+          setOpenings={setOpenings}
+          showOpeningsError={showOpeningsError}
+          setTouched={setTouched}
+        />
+
         {/* Field 7: Compensation Accordion Card */}
         <WizardStepCompensationAccordion
           compensationOpen={compensationOpen}
@@ -268,25 +316,24 @@ export function WizardStepDetails({
           setTouched={setTouched}
         />
 
-        {/* Field 8: Description */}
-        <div>
-          <label className="block text-xs font-medium text-foreground mb-1.5">
+        {/* Field 8: Unified Description (WYSIWYG) */}
+        <div role="group" aria-labelledby="wizard-description-label">
+          <span
+            id="wizard-description-label"
+            className="block text-xs font-medium text-foreground mb-1.5"
+          >
             {t("jobs.wizard.descriptionTitle")}{" "}
             <span className="text-destructive">*</span>
-          </label>
-          <Textarea
-            placeholder={t("jobs.wizard.placeholders.description")}
+          </span>
+          <RichTextEditor
             value={description}
-            onChange={(e) => setDescription(e.target.value)}
+            onChange={setDescription}
             onBlur={() =>
               setTouched((prev) => ({ ...prev, description: true }))
             }
-            className={cn(
-              "h-40 text-xs resize-none overflow-y-auto transition-colors",
-              showDescriptionError &&
-                "border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20",
-            )}
-            required
+            placeholder={t("jobs.wizard.placeholders.description")}
+            ariaLabel={t("jobs.wizard.descriptionTitle")}
+            hasError={showDescriptionError}
           />
           <div className="flex items-center justify-between text-[11px] mt-1">
             {showDescriptionError ? (
@@ -307,32 +354,16 @@ export function WizardStepDetails({
                     : "text-muted-foreground font-medium shrink-0 ml-2"
               }
             >
-              {description.trim().length > 0
-                ? `${description.trim().length} ${t("jobs.wizard.charsCount")}`
+              {descriptionCharCount > 0
+                ? `${descriptionCharCount} ${t("jobs.wizard.charsCount")}`
                 : t("common.required")}
             </span>
           </div>
         </div>
-
-        {/* Field 9: Requirements */}
-        <div>
-          <label className="block text-xs font-medium text-foreground mb-1.5">
-            {t("jobs.wizard.requirementsTitle")}
-          </label>
-          <Textarea
-            placeholder={t("jobs.wizard.placeholders.requirements")}
-            value={requirements}
-            onChange={(e) => setRequirements(e.target.value)}
-            className="h-32 text-xs resize-none overflow-y-auto transition-colors"
-          />
-          <p className="text-[11px] text-muted-foreground mt-1">
-            {t("jobs.wizard.requirementsNotice")}
-          </p>
-        </div>
       </div>
 
       {/* Bottom Step 1 Actions */}
-      <div className="flex items-center justify-between pt-2">
+      <div className="hidden sm:flex flex-wrap items-center justify-between gap-2 pt-2">
         <Button
           type="button"
           variant="ghost"
@@ -348,7 +379,7 @@ export function WizardStepDetails({
           disabled={!isStep1Valid}
           className="text-xs font-semibold px-6 cursor-pointer"
         >
-          {t("jobs.wizard.continueToPublish")}
+          {t("jobs.wizard.continueToStep2")}
         </Button>
       </div>
     </div>

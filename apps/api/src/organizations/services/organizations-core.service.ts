@@ -1,10 +1,16 @@
 import { Inject, Injectable, Logger, Optional } from "@nestjs/common";
 import crypto from "node:crypto";
 import { extname } from "node:path";
-import { PrismaService, runInTransaction } from "../../prisma/prisma.service";
+import {
+  PrismaService,
+  runInTransaction,
+  runWithSystemRlsBypass,
+  runWithTenantRls,
+} from "../../prisma/prisma.service";
 import { CreateOrgDto } from "../dto/create-org.dto";
 import { UpdateOrgDto } from "../dto/update-org.dto";
 import { toInstant } from "../../common/date.util";
+import { isPrismaUniqueConstraintError } from "../../common/prisma-error.util";
 import {
   AppBadRequestException,
   AppConflictException,
@@ -16,12 +22,18 @@ import {
   APP_ERROR_CODES,
   canonicalizeTimezone,
   formatUserDisplayName,
+  getSoftDeleteDaysRemaining,
+  getSoftDeleteExpiresAt,
+  getSoftDeleteRecoveryCutoff,
   hasPermission,
+  isWithinSoftDeleteRecoveryWindow,
   normalizeOrgLocalization,
+  type DeletedOrganizationItem,
   type OrganizationLocalizationSettings,
   type Role,
 } from "@haihire/shared";
 import { OrganizationsAuditLogService } from "./organizations-audit-log.service";
+import { computeAuditDiff } from "../../common/audit-diff.util";
 import { EventsService } from "../../events/events.service";
 import { MinioService, type UploadResult } from "../../minio/minio.service";
 import { fixUtf8String } from "../../common/doc-utils";
@@ -36,19 +48,6 @@ import {
   getPreferredMembershipOrderBy,
   getPreferredOwnedOrgOrderBy,
 } from "../organization-logo.util";
-
-type MockUserTableCompat = {
-  store?: Array<Record<string, unknown>>;
-  update?: (args: {
-    where: { id: string };
-    data: Record<string, unknown>;
-  }) => Promise<unknown>;
-  updateMany?: (args: {
-    where: Record<string, unknown>;
-    data: Record<string, unknown>;
-  }) => Promise<unknown>;
-  findMany?: (args?: unknown) => Promise<Array<Record<string, unknown>>>;
-};
 
 const ORG_CORE_SELECT = {
   id: true,
@@ -132,8 +131,12 @@ export class OrganizationsCoreService {
   async create(userId: string, dto: CreateOrgDto) {
     const normalizedSlug = dto.slug.toLowerCase().trim();
 
+    const recoveryCutoff = getSoftDeleteRecoveryCutoff();
     const existing = await this.prisma.organization.findFirst({
-      where: { slug: normalizedSlug },
+      where: {
+        slug: normalizedSlug,
+        OR: [{ deletedAt: null }, { deletedAt: { gte: recoveryCutoff } }],
+      },
       select: { id: true, slug: true },
     });
 
@@ -145,14 +148,20 @@ export class OrganizationsCoreService {
       );
     }
 
-    const orgId = crypto.randomUUID();
+    const organizationId = crypto.randomUUID();
     const now = toInstant();
     let org;
     try {
-      org = await runInTransaction(this.prisma, async (tx) => {
+      const executeCreateTx =
+        typeof this.prisma.withTenantRls === "function"
+          ? <T>(fn: (tx: PrismaService) => Promise<T>) =>
+              this.prisma.withTenantRls(organizationId, fn)
+          : <T>(fn: (tx: PrismaService) => Promise<T>) =>
+              runInTransaction(this.prisma, fn);
+      org = await executeCreateTx(async (tx) => {
         const createdOrg = await tx.organization.create({
           data: {
-            id: orgId,
+            id: organizationId,
             name: dto.name.trim(),
             slug: normalizedSlug,
             ownerId: userId,
@@ -183,14 +192,6 @@ export class OrganizationsCoreService {
             updatedAt: now,
           },
         });
-
-        const userTableCompat = tx.user as unknown as MockUserTableCompat;
-        if (userTableCompat?.store) {
-          await userTableCompat.update?.({
-            where: { id: userId },
-            data: { organizationId: createdOrg.id, role: "ADMIN" },
-          });
-        }
 
         return createdOrg;
       });
@@ -239,83 +240,141 @@ export class OrganizationsCoreService {
     }
 
     if (activeOrgId) {
-      const org = await this.prisma.organization.findFirst({
-        where: { id: activeOrgId },
-        select: ORG_CORE_SELECT,
-      });
-      if (org) {
-        const isOwner = Boolean(org.ownerId === userId);
-        const member =
-          typeof this.prisma.organizationMember?.findFirst === "function"
-            ? await this.prisma.organizationMember.findFirst({
-                where: { organizationId: activeOrgId, userId },
-                select: { id: true },
-              })
-            : null;
-        if (
-          isOwner ||
-          member ||
-          legacyOrgId === activeOrgId ||
-          typeof this.prisma.organizationMember?.findFirst !== "function"
-        ) {
-          return this.withLocalization(org);
+      const resolvedActiveOrg = await runWithSystemRlsBypass(
+        this.prisma,
+        async (tx) => {
+          const org = await tx.organization.findFirst({
+            where: { id: activeOrgId, deletedAt: null },
+            select: ORG_CORE_SELECT,
+          });
+          if (org) {
+            const isOwner = Boolean(org.ownerId === userId);
+            const member =
+              typeof tx.organizationMember?.findFirst === "function"
+                ? await tx.organizationMember.findFirst({
+                    where: { organizationId: activeOrgId, userId },
+                    select: { id: true },
+                  })
+                : null;
+            if (
+              isOwner ||
+              member ||
+              legacyOrgId === activeOrgId ||
+              typeof tx.organizationMember?.findFirst !== "function"
+            ) {
+              return org;
+            }
+          }
+          return null;
+        },
+      );
+      return resolvedActiveOrg
+        ? this.withLocalization(resolvedActiveOrg)
+        : null;
+    }
+
+    const fallbackOrg = await runWithSystemRlsBypass(
+      this.prisma,
+      async (tx) => {
+        const member = await tx.organizationMember.findFirst({
+          where: { userId, organization: { deletedAt: null } },
+          orderBy: getPreferredMembershipOrderBy(),
+          select: {
+            organizationId: true,
+            organization: { select: { deletedAt: true } },
+          },
+        });
+        const memberOrg = (
+          member as {
+            organization?: { deletedAt?: Date | string | null } | null;
+          } | null
+        )?.organization;
+        const orgId =
+          (!memberOrg?.deletedAt ? member?.organizationId : undefined) ||
+          legacyOrgId;
+        if (orgId) {
+          const org = await tx.organization.findFirst({
+            where: { id: orgId, deletedAt: null },
+            select: ORG_CORE_SELECT,
+          });
+          if (org) return org;
         }
-      }
-      return null;
-    }
 
-    const member = await this.prisma.organizationMember.findFirst({
-      where: { userId },
-      orderBy: getPreferredMembershipOrderBy(),
-      select: { organizationId: true },
-    });
-    const orgId = member?.organizationId || legacyOrgId;
-    if (orgId) {
-      const org = await this.prisma.organization.findFirst({
-        where: { id: orgId },
-        select: ORG_CORE_SELECT,
-      });
-      if (org) return this.withLocalization(org);
-    }
+        if (
+          typeof tx.organizationMember?.findMany === "function" &&
+          typeof tx.organization?.findMany === "function"
+        ) {
+          const memberships = await tx.organizationMember.findMany({
+            where: { userId, organization: { deletedAt: null } },
+            orderBy: getPreferredMembershipOrderBy(),
+            select: { organizationId: true },
+          });
+          const memberIds = memberships.map((m) => m.organizationId);
+          if (memberIds.length > 0) {
+            const activeOrgs = await tx.organization.findMany({
+              where: { id: { in: memberIds }, deletedAt: null },
+              select: ORG_CORE_SELECT,
+            });
+            const orgMap = new Map(activeOrgs.map((o) => [o.id, o]));
+            for (const m of memberships) {
+              const activeOrg = orgMap.get(m.organizationId);
+              if (activeOrg) return activeOrg;
+            }
+          }
+        }
 
-    const owned = await this.prisma.organization.findFirst({
-      where: { ownerId: userId },
-      orderBy: getPreferredOwnedOrgOrderBy(),
-      select: ORG_CORE_SELECT,
-    });
-    return owned ? this.withLocalization(owned) : null;
+        return tx.organization.findFirst({
+          where: { ownerId: userId, deletedAt: null },
+          orderBy: getPreferredOwnedOrgOrderBy(),
+          select: ORG_CORE_SELECT,
+        });
+      },
+    );
+    return fallbackOrg ? this.withLocalization(fallbackOrg) : null;
   }
 
   async getMyOrgs(userId: string) {
-    const ownedOrgs = await this.prisma.organization.findMany({
-      where: { ownerId: userId },
-      orderBy: getPreferredOwnedOrgOrderBy(),
-      select: ORG_CORE_SELECT,
+    return runWithSystemRlsBypass(this.prisma, async (tx) => {
+      const ownedOrgs = await tx.organization.findMany({
+        where: { ownerId: userId, deletedAt: null },
+        orderBy: getPreferredOwnedOrgOrderBy(),
+        select: ORG_CORE_SELECT,
+      });
+
+      const userMemberships = await tx.organizationMember.findMany({
+        where: { userId, organization: { deletedAt: null } },
+        select: {
+          id: true,
+          organizationId: true,
+          role: true,
+          organization: { select: { deletedAt: true } },
+        },
+      });
+
+      const activeMemberships = userMemberships.filter((m) => {
+        const org = (
+          m as {
+            organization?: { deletedAt?: Date | string | null } | null;
+          }
+        ).organization;
+        return !org?.deletedAt;
+      });
+
+      const memberOrgIds = [
+        ...new Set(activeMemberships.map((m) => m.organizationId)),
+      ].filter((id) => !ownedOrgs.some((o) => o.id === id));
+
+      const memberOrgs =
+        memberOrgIds.length > 0
+          ? await tx.organization.findMany({
+              where: { id: { in: memberOrgIds }, deletedAt: null },
+              orderBy: getPreferredOwnedOrgOrderBy(),
+              select: ORG_CORE_SELECT,
+            })
+          : [];
+
+      return [...ownedOrgs, ...memberOrgs].map((o) => this.withLocalization(o));
     });
-
-    const userMemberships = await this.prisma.organizationMember.findMany({
-      where: { userId },
-      select: {
-        id: true,
-        organizationId: true,
-        role: true,
-      },
-    });
-
-    const memberOrgIds = [
-      ...new Set(userMemberships.map((m) => m.organizationId)),
-    ].filter((id) => !ownedOrgs.some((o) => o.id === id));
-
-    const memberOrgs =
-      memberOrgIds.length > 0
-        ? await this.prisma.organization.findMany({
-            where: { id: { in: memberOrgIds } },
-            orderBy: getPreferredOwnedOrgOrderBy(),
-            select: ORG_CORE_SELECT,
-          })
-        : [];
-
-    return [...ownedOrgs, ...memberOrgs].map((o) => this.withLocalization(o));
   }
 
   async switchOrg(userId: string, targetOrgId: string) {
@@ -338,7 +397,7 @@ export class OrganizationsCoreService {
 
     const org = await this.prisma.organization.findFirst({
       where: { id: targetOrgId },
-      select: ORG_CORE_SELECT,
+      select: { ...ORG_CORE_SELECT, deletedAt: true },
     });
 
     if (!org) {
@@ -348,71 +407,77 @@ export class OrganizationsCoreService {
       );
     }
 
-    const isOwner = Boolean(org.ownerId && org.ownerId === userId);
-    const membership = await this.prisma.organizationMember.findFirst({
-      where: { organizationId: targetOrgId, userId },
-      select: {
-        id: true,
-        role: true,
-      },
-    });
-
-    if (!isOwner && !membership) {
-      throw new AppForbiddenException(
-        APP_ERROR_CODES.ORG_FORBIDDEN_ACTION,
-        "You do not have access to this organization. Please join via an invite link.",
-        { organizationId: targetOrgId },
+    if (org.deletedAt) {
+      throw new AppNotFoundException(
+        APP_ERROR_CODES.ORG_DELETED,
+        "This organization has been deleted and can be restored from Deleted Organizations.",
+        { organizationId: org.id },
       );
     }
 
-    const targetRole = isOwner ? "ADMIN" : membership?.role || "MEMBER";
-    const now = toInstant();
+    const { deletedAt: _deletedAt, ...activeOrg } = org;
 
-    if (isOwner && !membership) {
-      await this.prisma.organizationMember.upsert({
-        where: {
-          organizationId_userId: {
-            organizationId: targetOrgId,
-            userId,
+    const isOwner = Boolean(org.ownerId && org.ownerId === userId);
+    const targetRole = await runWithTenantRls(
+      this.prisma,
+      targetOrgId,
+      async (tx) => {
+        const membership = await tx.organizationMember.findFirst({
+          where: { organizationId: targetOrgId, userId },
+          select: {
+            id: true,
+            role: true,
           },
-        },
-        create: {
-          id: crypto.randomUUID(),
-          organizationId: targetOrgId,
-          userId,
-          role: "ADMIN",
-          lastAccessedAt: now,
-          updatedAt: now,
-        },
-        update: {
-          role: "ADMIN",
-          lastAccessedAt: now,
-          updatedAt: now,
-        },
-      });
-    } else if (
-      membership &&
-      typeof this.prisma.organizationMember?.updateMany === "function"
-    ) {
-      await this.prisma.organizationMember.updateMany({
-        where: { organizationId: targetOrgId, userId },
-        data: { lastAccessedAt: now },
-      });
-    }
+        });
 
-    if (user && "organizationId" in user) {
-      (user as unknown as { organizationId: string }).organizationId =
-        targetOrgId;
-    }
-    const prismaUserCompat = this.prisma.user as unknown as MockUserTableCompat;
-    if (prismaUserCompat?.store) {
-      await prismaUserCompat.update?.({
-        where: { id: userId },
-        data: { organizationId: targetOrgId },
-      });
-    }
+        if (!isOwner && !membership) {
+          throw new AppForbiddenException(
+            APP_ERROR_CODES.ORG_FORBIDDEN_ACTION,
+            "You do not have access to this organization. Please join via an invite link.",
+            { organizationId: targetOrgId },
+          );
+        }
 
-    const normalizedOrg = this.withLocalization(org);
+        const resolvedRole = isOwner ? "ADMIN" : membership?.role || "MEMBER";
+        const now = toInstant();
+
+        if (isOwner && !membership) {
+          await tx.organizationMember.upsert({
+            where: {
+              organizationId_userId: {
+                organizationId: targetOrgId,
+                userId,
+              },
+            },
+            create: {
+              id: crypto.randomUUID(),
+              organizationId: targetOrgId,
+              userId,
+              role: "ADMIN",
+              lastAccessedAt: now,
+              updatedAt: now,
+            },
+            update: {
+              role: "ADMIN",
+              lastAccessedAt: now,
+              updatedAt: now,
+            },
+          });
+        } else if (
+          membership &&
+          typeof tx.organizationMember?.updateMany === "function"
+        ) {
+          await tx.organizationMember.updateMany({
+            where: { organizationId: targetOrgId, userId },
+            data: { lastAccessedAt: now },
+          });
+        }
+
+        return resolvedRole;
+      },
+    );
+
+    const normalizedOrg = this.withLocalization(activeOrg);
 
     this.eventsService?.emit({
       type: "ORG_UPDATED",
@@ -445,24 +510,44 @@ export class OrganizationsCoreService {
     let fallbackMemberRole: string | undefined;
 
     if (!orgId) {
-      const userMember = await this.prisma.organizationMember.findFirst({
-        where: { userId },
-        orderBy: getPreferredMembershipOrderBy(),
-        select: { organizationId: true, role: true },
-      });
-      const ownedOrg = await this.prisma.organization.findFirst({
-        where: { ownerId: userId },
-        orderBy: getPreferredOwnedOrgOrderBy(),
-        select: { id: true },
-      });
-      const user = await this.prisma.user.findFirst({
-        where: { id: userId },
-      });
-      const legacyOrgId = (user as unknown as { organizationId?: string })
-        ?.organizationId;
-      orgId = userMember?.organizationId || ownedOrg?.id || legacyOrgId || null;
-      fallbackMemberRole =
-        userMember?.role || (user as unknown as { role?: string })?.role;
+      const resolvedFallback = await runWithSystemRlsBypass(
+        this.prisma,
+        async (tx) => {
+          const userMember = await tx.organizationMember.findFirst({
+            where: { userId, organization: { deletedAt: null } },
+            orderBy: getPreferredMembershipOrderBy(),
+            select: {
+              organizationId: true,
+              role: true,
+              organization: { select: { deletedAt: true } },
+            },
+          });
+          const ownedOrg = await tx.organization.findFirst({
+            where: { ownerId: userId, deletedAt: null },
+            orderBy: getPreferredOwnedOrgOrderBy(),
+            select: { id: true },
+          });
+          const user = await tx.user.findFirst({
+            where: { id: userId },
+          });
+          const legacyOrgId = (user as unknown as { organizationId?: string })
+            ?.organizationId;
+          const activeMemberOrgId = !(
+            userMember as {
+              organization?: { deletedAt?: Date | string | null } | null;
+            } | null
+          )?.organization?.deletedAt
+            ? userMember?.organizationId
+            : undefined;
+          return {
+            orgId: activeMemberOrgId || ownedOrg?.id || legacyOrgId || null,
+            role:
+              userMember?.role || (user as unknown as { role?: string })?.role,
+          };
+        },
+      );
+      orgId = resolvedFallback.orgId;
+      fallbackMemberRole = resolvedFallback.role;
     }
 
     if (!orgId) {
@@ -473,12 +558,19 @@ export class OrganizationsCoreService {
     }
 
     const currentOrg = await this.prisma.organization.findFirst({
-      where: { id: orgId },
+      where: { id: orgId, deletedAt: null },
       select: {
         id: true,
+        name: true,
         slug: true,
         ownerId: true,
         logoObjectKey: true,
+        defaultLanguage: true,
+        timezone: true,
+        dateFormat: true,
+        timeFormat: true,
+        nameDisplayOrder: true,
+        defaultCurrency: true,
       },
     });
 
@@ -550,23 +642,7 @@ export class OrganizationsCoreService {
       activeOrgId,
     );
 
-    if (dto.slug) {
-      const normalizedSlug = dto.slug.toLowerCase().trim();
-      if (normalizedSlug !== currentOrg.slug) {
-        const existing = await this.prisma.organization.findFirst({
-          where: { slug: normalizedSlug },
-          select: { id: true },
-        });
-
-        if (existing) {
-          throw new AppConflictException(
-            APP_ERROR_CODES.ORG_SLUG_ALREADY_EXISTS,
-            `Organization with slug '${normalizedSlug}' already exists. Please choose a different slug.`,
-            { slug: normalizedSlug },
-          );
-        }
-      }
-    }
+    const normalizedSlug = dto.slug ? dto.slug.toLowerCase().trim() : undefined;
 
     const updateData: {
       name?: string;
@@ -579,7 +655,7 @@ export class OrganizationsCoreService {
       defaultCurrency?: string;
     } = {};
     if (dto.name) updateData.name = dto.name.trim();
-    if (dto.slug) updateData.slug = dto.slug.toLowerCase().trim();
+    if (normalizedSlug) updateData.slug = normalizedSlug;
 
     const localizationKeys = [
       "defaultLanguage",
@@ -600,20 +676,117 @@ export class OrganizationsCoreService {
       }
     }
 
-    if (Object.keys(updateData).length > 0) {
-      await this.prisma.organization.update({
-        where: { id: orgId },
-        data: updateData,
-      });
+    let auditWritten = false;
+    if (Object.keys(updateData).length > 0 || normalizedSlug) {
+      try {
+        await runInTransaction(this.prisma, async (tx) => {
+          if (normalizedSlug && normalizedSlug !== currentOrg.slug) {
+            const recoveryCutoff = getSoftDeleteRecoveryCutoff();
+            const existing = await tx.organization.findFirst({
+              where: {
+                slug: normalizedSlug,
+                id: { not: orgId },
+                OR: [
+                  { deletedAt: null },
+                  { deletedAt: { gte: recoveryCutoff } },
+                ],
+              },
+              select: { id: true },
+            });
 
-      if (Object.keys(localizationChanges).length > 0) {
-        await this.auditLog?.logOrg(
-          orgId,
-          userId,
-          "ORG_LOCALIZATION_UPDATED",
-          "ORGANIZATION",
-          localizationChanges,
-        );
+            if (existing) {
+              throw new AppConflictException(
+                APP_ERROR_CODES.ORG_SLUG_ALREADY_EXISTS,
+                `Organization with slug '${normalizedSlug}' already exists. Please choose a different slug.`,
+                { slug: normalizedSlug },
+              );
+            }
+          }
+
+          if (Object.keys(updateData).length > 0) {
+            const updatedRes = await tx.organization.updateMany({
+              where: { id: orgId, deletedAt: null },
+              data: updateData,
+            });
+            if (updatedRes.count !== 1) {
+              throw new AppNotFoundException(
+                APP_ERROR_CODES.ORG_NOT_FOUND,
+                "Organization not found",
+              );
+            }
+          }
+        });
+      } catch (error: unknown) {
+        if (isPrismaUniqueConstraintError(error) && normalizedSlug) {
+          throw new AppConflictException(
+            APP_ERROR_CODES.ORG_SLUG_ALREADY_EXISTS,
+            `Organization with slug '${normalizedSlug}' already exists. Please choose a different slug.`,
+            { slug: normalizedSlug },
+          );
+        }
+        throw error;
+      }
+
+      if (Object.keys(updateData).length > 0) {
+        const targetLabel = updateData.name ?? currentOrg.name ?? orgId;
+        const coreFields = [
+          ...(updateData.name !== undefined ? ["name"] : []),
+          ...(updateData.slug !== undefined ? ["slug"] : []),
+        ];
+        const coreChanges =
+          coreFields.length > 0
+            ? computeAuditDiff(
+                currentOrg as unknown as Record<string, unknown>,
+                {
+                  ...(updateData.name !== undefined
+                    ? { name: updateData.name }
+                    : {}),
+                  ...(updateData.slug !== undefined
+                    ? { slug: updateData.slug }
+                    : {}),
+                },
+                { fields: coreFields },
+              )
+            : [];
+
+        if (coreChanges.length > 0) {
+          await this.auditLog?.logOrg(
+            orgId,
+            userId,
+            "ORG_UPDATED",
+            "ORGANIZATION",
+            Object.fromEntries(coreChanges.map((c) => [c.field, c.after])),
+            undefined,
+            {
+              targetId: orgId,
+              targetLabel,
+              changes: coreChanges,
+            },
+          );
+          auditWritten = true;
+        }
+
+        if (Object.keys(localizationChanges).length > 0) {
+          const locDiffs = computeAuditDiff(
+            currentOrg as unknown as Record<string, unknown>,
+            localizationChanges,
+            { fields: Object.keys(localizationChanges) },
+          );
+          await this.auditLog?.logOrg(
+            orgId,
+            userId,
+            "ORG_LOCALIZATION_UPDATED",
+            "ORGANIZATION",
+            localizationChanges,
+            undefined,
+            {
+              targetId: orgId,
+              targetLabel,
+              changes: locDiffs.length > 0 ? locDiffs : null,
+            },
+          );
+          auditWritten = true;
+        }
       }
     }
 
@@ -628,7 +801,7 @@ export class OrganizationsCoreService {
         organizationId: orgId,
         data: { updatedBy: userId },
       });
-      if (Object.keys(localizationChanges).length > 0) {
+      if (auditWritten) {
         this.eventsService?.emit({
           type: "AUDIT_LOGS_CHANGED",
           organizationId: orgId,
@@ -723,6 +896,18 @@ export class OrganizationsCoreService {
         mimeType: validated.mimeType,
         sizeBytes: file!.size ?? file!.buffer?.length ?? 0,
       },
+      undefined,
+      {
+        targetId: orgId,
+        targetLabel: updatedOrg?.name ?? currentOrg.name ?? orgId,
+        changes: [
+          {
+            field: "logoObjectKey",
+            before: currentOrg.logoObjectKey ?? null,
+            after: uploadResult.fileName,
+          },
+        ],
+      },
     );
 
     this.eventsService?.emit({
@@ -769,6 +954,18 @@ export class OrganizationsCoreService {
         "ORG_LOGO_REMOVED",
         "ORGANIZATION",
         null,
+        undefined,
+        {
+          targetId: orgId,
+          targetLabel: updatedOrg?.name ?? currentOrg.name ?? orgId,
+          changes: [
+            {
+              field: "logoObjectKey",
+              before: currentOrg.logoObjectKey ?? null,
+              after: null,
+            },
+          ],
+        },
       );
 
       this.eventsService?.emit({
@@ -787,7 +984,7 @@ export class OrganizationsCoreService {
 
   async preparePublicOrgLogo(orgId: string) {
     const org = await this.prisma.organization.findFirst({
-      where: { id: orgId },
+      where: { id: orgId, deletedAt: null },
       select: {
         id: true,
         logoObjectKey: true,
@@ -852,25 +1049,45 @@ export class OrganizationsCoreService {
     let fallbackRole: string | undefined;
 
     if (!orgId) {
-      const userMember = await this.prisma.organizationMember.findFirst({
-        where: { userId },
-        orderBy: getPreferredMembershipOrderBy(),
-        select: { organizationId: true, role: true },
-      });
-      const ownedOrg = await this.prisma.organization.findFirst({
-        where: { ownerId: userId },
-        orderBy: getPreferredOwnedOrgOrderBy(),
-        select: { id: true, name: true, ownerId: true },
-      });
-      const user = await this.prisma.user.findFirst({
-        where: { id: userId },
-      });
-      const legacyOrgId = (user as unknown as { organizationId?: string })
-        ?.organizationId;
+      const resolvedFallback = await runWithSystemRlsBypass(
+        this.prisma,
+        async (tx) => {
+          const userMember = await tx.organizationMember.findFirst({
+            where: { userId, organization: { deletedAt: null } },
+            orderBy: getPreferredMembershipOrderBy(),
+            select: {
+              organizationId: true,
+              role: true,
+              organization: { select: { deletedAt: true } },
+            },
+          });
+          const ownedOrg = await tx.organization.findFirst({
+            where: { ownerId: userId, deletedAt: null },
+            orderBy: getPreferredOwnedOrgOrderBy(),
+            select: { id: true, name: true, ownerId: true },
+          });
+          const user = await tx.user.findFirst({
+            where: { id: userId },
+          });
+          const legacyOrgId = (user as unknown as { organizationId?: string })
+            ?.organizationId;
+          const activeMemberOrgId = !(
+            userMember as {
+              organization?: { deletedAt?: Date | string | null } | null;
+            } | null
+          )?.organization?.deletedAt
+            ? userMember?.organizationId
+            : undefined;
+          return {
+            orgId: ownedOrg?.id || activeMemberOrgId || legacyOrgId || null,
+            role:
+              userMember?.role || (user as unknown as { role?: string })?.role,
+          };
+        },
+      );
 
-      orgId = ownedOrg?.id || userMember?.organizationId || legacyOrgId || null;
-      fallbackRole =
-        userMember?.role || (user as unknown as { role?: string })?.role;
+      orgId = resolvedFallback.orgId;
+      fallbackRole = resolvedFallback.role;
     }
 
     if (!orgId) {
@@ -881,16 +1098,17 @@ export class OrganizationsCoreService {
     }
 
     const currentOrg = await this.prisma.organization.findFirst({
-      where: { id: orgId },
+      where: { id: orgId, deletedAt: null },
       select: {
         id: true,
         ownerId: true,
         name: true,
         logoObjectKey: true,
+        deletedAt: true,
       },
     });
 
-    if (!currentOrg) {
+    if (!currentOrg || currentOrg.deletedAt) {
       throw new AppNotFoundException(
         APP_ERROR_CODES.ORG_NOT_FOUND,
         "Organization not found",
@@ -920,21 +1138,6 @@ export class OrganizationsCoreService {
       );
     }
 
-    await this.auditLog?.logPlatform(
-      orgId,
-      userId,
-      "ORG_DELETED",
-      "ORGANIZATION",
-      { organizationName: currentOrg.name },
-    );
-
-    const prismaUserCompat = this.prisma.user as unknown as MockUserTableCompat;
-    const orgUsers = prismaUserCompat?.store
-      ? ((await prismaUserCompat.findMany?.({
-          where: { organizationId: orgId },
-          select: { id: true },
-        })) ?? [])
-      : [];
     const orgMembers =
       (await this.prisma.organizationMember?.findMany?.({
         where: { organizationId: orgId },
@@ -942,15 +1145,19 @@ export class OrganizationsCoreService {
       })) ?? [];
     const affectedUserIds = new Set<string>([
       userId,
-      ...orgUsers.map((u) => String(u.id || "")).filter(Boolean),
       ...orgMembers.map((m) => m.userId),
     ]);
 
-    // Execute atomic cleanup of memberships and organization inside a single transaction
+    const deletedAt = toInstant();
+    // Execute atomic soft delete + platform audit log within single transaction (M-07)
     await runInTransaction(this.prisma, async (tx) => {
       const locked = await tx.organization.updateMany({
-        where: { id: orgId, ownerId: userId },
-        data: { ownerId: userId },
+        where: { id: orgId, ownerId: userId, deletedAt: null },
+        data: {
+          deletedAt,
+          deletedById: userId,
+          updatedAt: deletedAt,
+        },
       });
       if (locked.count !== 1) {
         throw new AppForbiddenException(
@@ -959,30 +1166,15 @@ export class OrganizationsCoreService {
         );
       }
 
-      const txUserCompat = tx.user as unknown as MockUserTableCompat;
-      if (txUserCompat?.store) {
-        await txUserCompat.updateMany?.({
-          where: { organizationId: orgId },
-          data: { organizationId: null },
-        });
-      }
-
-      // Clean up all memberships in this org
-      await tx.organizationMember.deleteMany({
-        where: { organizationId: orgId },
-      });
-
-      // Delete organization
-      await tx.organization.delete({
-        where: { id: orgId },
-      });
+      await this.auditLog?.logPlatform(
+        orgId,
+        userId,
+        "ORG_DELETED",
+        "ORGANIZATION",
+        { organizationName: currentOrg.name },
+        tx as unknown as PrismaService,
+      );
     });
-
-    if (currentOrg.logoObjectKey) {
-      await this.minioService
-        ?.deleteFile(currentOrg.logoObjectKey)
-        .catch(() => {});
-    }
 
     for (const targetUserId of affectedUserIds) {
       this.eventsService?.emit({
@@ -992,7 +1184,215 @@ export class OrganizationsCoreService {
       });
     }
 
-    return { success: true, message: "Organization deleted successfully" };
+    return {
+      success: true,
+      message: "Organization moved to deleted organizations",
+    };
+  }
+
+  async getDeletedOrgs(userId: string): Promise<DeletedOrganizationItem[]> {
+    const cutoff = getSoftDeleteRecoveryCutoff();
+    const deletedOrgs = await this.prisma.organization.findMany({
+      where: {
+        ownerId: userId,
+        deletedAt: { not: null, gte: cutoff },
+      },
+      orderBy: [{ deletedAt: "desc" }],
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        logoObjectKey: true,
+        logoUpdatedAt: true,
+        deletedAt: true,
+      },
+    });
+
+    if (deletedOrgs.length === 0) {
+      return [];
+    }
+
+    const slugs = [...new Set(deletedOrgs.map((o) => o.slug))];
+    const conflictingOrgs = await this.prisma.organization.findMany({
+      where: {
+        slug: { in: slugs },
+        OR: [{ deletedAt: null }, { deletedAt: { gte: cutoff } }],
+      },
+      select: { id: true, slug: true },
+    });
+
+    return deletedOrgs.map((org) => {
+      const deletedAt = org.deletedAt!;
+      const slugTakenByOther = conflictingOrgs.some(
+        (other) => other.slug === org.slug && other.id !== org.id,
+      );
+      const { logoUrl } = attachOrganizationLogoUrl(org);
+      return {
+        id: org.id,
+        name: org.name,
+        slug: org.slug,
+        logoUrl,
+        deletedAt:
+          deletedAt instanceof Date
+            ? deletedAt.toISOString()
+            : String(deletedAt),
+        expiresAt: getSoftDeleteExpiresAt(deletedAt).toISOString(),
+        daysRemaining: getSoftDeleteDaysRemaining(deletedAt),
+        slugAvailable: !slugTakenByOther,
+      };
+    });
+  }
+
+  async restoreOrg(userId: string, orgId: string, newSlug?: string) {
+    const org = await this.prisma.organization.findFirst({
+      where: { id: orgId },
+      select: {
+        ...ORG_CORE_SELECT,
+        deletedAt: true,
+      },
+    });
+
+    if (!org || !org.deletedAt) {
+      throw new AppNotFoundException(
+        APP_ERROR_CODES.ORG_NOT_FOUND,
+        "Deleted organization not found",
+      );
+    }
+
+    if (org.ownerId !== userId) {
+      throw new AppForbiddenException(
+        APP_ERROR_CODES.ORG_FORBIDDEN_ACTION,
+        "Only the organization owner can restore this organization.",
+      );
+    }
+
+    if (!isWithinSoftDeleteRecoveryWindow(org.deletedAt)) {
+      throw new AppForbiddenException(
+        APP_ERROR_CODES.RECOVERY_WINDOW_EXPIRED,
+        "The 30-day self-service recovery window has expired. Please contact Support to recover this organization.",
+        { entityType: "organization", id: org.id },
+      );
+    }
+
+    const targetSlug = newSlug ? newSlug.toLowerCase().trim() : org.slug;
+    const recoveryCutoff = getSoftDeleteRecoveryCutoff();
+    const slugConflict = await this.prisma.organization.findFirst({
+      where: {
+        id: { not: org.id },
+        slug: targetSlug,
+        OR: [{ deletedAt: null }, { deletedAt: { gte: recoveryCutoff } }],
+      },
+      select: { id: true, slug: true },
+    });
+
+    if (slugConflict) {
+      throw new AppConflictException(
+        APP_ERROR_CODES.RESTORE_CONFLICT_SLUG,
+        `Slug '${targetSlug}' is already in use by another organization.`,
+        { slug: targetSlug, existingId: slugConflict.id },
+      );
+    }
+
+    const now = toInstant();
+    let restoredOrg;
+    try {
+      const executeRestoreTx =
+        typeof this.prisma.withTenantRls === "function"
+          ? <T>(fn: (tx: PrismaService) => Promise<T>) =>
+              this.prisma.withTenantRls(org.id, fn)
+          : <T>(fn: (tx: PrismaService) => Promise<T>) =>
+              runInTransaction(this.prisma, fn);
+      restoredOrg = await executeRestoreTx(async (tx) => {
+        const result = await tx.organization.updateMany({
+          where: {
+            id: org.id,
+            ownerId: userId,
+            deletedAt: org.deletedAt,
+          },
+          data: {
+            deletedAt: null,
+            deletedById: null,
+            slug: targetSlug,
+            updatedAt: now,
+          },
+        });
+        if (result.count !== 1) {
+          throw new AppNotFoundException(
+            APP_ERROR_CODES.ORG_NOT_FOUND,
+            "Organization deletion snapshot is no longer valid.",
+          );
+        }
+
+        const updated = await tx.organization.findFirst({
+          where: { id: org.id },
+          select: ORG_CORE_SELECT,
+        });
+        if (!updated) {
+          throw new AppNotFoundException(
+            APP_ERROR_CODES.ORG_NOT_FOUND,
+            "Organization not found after restore.",
+          );
+        }
+
+        await tx.organizationMember.upsert({
+          where: {
+            organizationId_userId: {
+              organizationId: org.id,
+              userId,
+            },
+          },
+          create: {
+            id: crypto.randomUUID(),
+            organizationId: org.id,
+            userId,
+            role: "ADMIN",
+            lastAccessedAt: now,
+            updatedAt: now,
+          },
+          update: {
+            role: "ADMIN",
+            lastAccessedAt: now,
+            updatedAt: now,
+          },
+        });
+
+        await this.auditLog?.logPlatform(
+          org.id,
+          userId,
+          "ORG_RESTORED",
+          "ORGANIZATION",
+          { organizationName: updated.name, slug: updated.slug },
+          tx,
+        );
+
+        return updated;
+      });
+    } catch (error: unknown) {
+      if (
+        error &&
+        typeof error === "object" &&
+        "code" in error &&
+        error.code === "P2002"
+      ) {
+        throw new AppConflictException(
+          APP_ERROR_CODES.RESTORE_CONFLICT_SLUG,
+          `Slug '${targetSlug}' is already in use by another organization.`,
+          { slug: targetSlug },
+        );
+      }
+      throw error;
+    }
+
+    this.eventsService?.emit({
+      type: "ORG_UPDATED",
+      targetUserId: userId,
+      organizationId: org.id,
+    });
+
+    return {
+      success: true,
+      organization: this.withLocalization(restoredOrg),
+    };
   }
 
   async transferOwnership(
@@ -1021,18 +1421,18 @@ export class OrganizationsCoreService {
     const orgId = await runInTransaction(this.prisma, async (tx) => {
       const ownedOrg = activeOrgId
         ? await tx.organization.findFirst({
-            where: { id: activeOrgId, ownerId: userId },
-            select: { id: true, ownerId: true },
+            where: { id: activeOrgId, ownerId: userId, deletedAt: null },
+            select: { id: true, ownerId: true, name: true },
           })
         : await tx.organization.findFirst({
-            where: { ownerId: userId },
-            select: { id: true, ownerId: true },
+            where: { ownerId: userId, deletedAt: null },
+            select: { id: true, ownerId: true, name: true },
           });
 
       if (!ownedOrg) {
         if (activeOrgId) {
           const targetOrg = await tx.organization.findFirst({
-            where: { id: activeOrgId },
+            where: { id: activeOrgId, deletedAt: null },
             select: { id: true },
           });
           if (targetOrg) {
@@ -1043,13 +1443,7 @@ export class OrganizationsCoreService {
           where: { userId },
           select: { organizationId: true },
         });
-        const callerUser = await tx.user.findFirst({
-          where: { id: userId },
-        });
-        const legacyCallerOrg = (
-          callerUser as unknown as { organizationId?: string }
-        )?.organizationId;
-        if (member || legacyCallerOrg) {
+        if (member) {
           throw ownerRequired();
         }
         throw new AppNotFoundException(
@@ -1059,32 +1453,13 @@ export class OrganizationsCoreService {
       }
       const organizationId = ownedOrg.id;
 
-      let targetMembership = await tx.organizationMember.findFirst({
+      const targetMembership = await tx.organizationMember.findFirst({
         where: { organizationId, userId: newOwnerUserId },
         select: { id: true },
       });
 
-      const targetUser = await tx.user.findFirst({
-        where: { id: newOwnerUserId },
-      });
-      const legacyTargetOrg = (
-        targetUser as unknown as { organizationId?: string }
-      )?.organizationId;
-
       if (!targetMembership) {
-        if (legacyTargetOrg === organizationId) {
-          targetMembership = await tx.organizationMember.create({
-            data: {
-              id: crypto.randomUUID(),
-              organizationId,
-              userId: newOwnerUserId,
-              role: "ADMIN",
-              updatedAt: toInstant(),
-            },
-          });
-        } else {
-          throw memberRequired();
-        }
+        throw memberRequired();
       }
 
       const now = toInstant();
@@ -1101,14 +1476,6 @@ export class OrganizationsCoreService {
         data: { role: "ADMIN", updatedAt: now },
       });
 
-      const txUserCompat = tx.user as unknown as MockUserTableCompat;
-      if (txUserCompat?.store && legacyTargetOrg === organizationId) {
-        await txUserCompat.update?.({
-          where: { id: newOwnerUserId },
-          data: { role: "ADMIN" },
-        });
-      }
-
       await this.auditLog?.logOrg(
         organizationId,
         userId,
@@ -1116,6 +1483,17 @@ export class OrganizationsCoreService {
         "ORGANIZATION",
         { previousOwnerId: userId, newOwnerId: newOwnerUserId },
         tx,
+        {
+          targetId: organizationId,
+          targetLabel: ownedOrg.name ?? organizationId,
+          changes: [
+            {
+              field: "ownerId",
+              before: userId,
+              after: newOwnerUserId,
+            },
+          ],
+        },
       );
 
       return organizationId;
@@ -1160,7 +1538,7 @@ export class OrganizationsCoreService {
 
   async getPublicOrg(slug: string) {
     const org = await this.prisma.organization.findFirst({
-      where: { slug },
+      where: { slug, deletedAt: null },
       select: ORG_PUBLIC_SELECT,
     });
 

@@ -1,11 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import "./globals.css";
+import { useSyncExternalStore } from "react";
 import {
   ErrorFallback,
   FALLBACK_STRINGS,
   detectStandaloneLocale,
 } from "@/components/shared/error-fallback";
+
+const subscribeNoop = () => () => {};
 
 export default function GlobalError({
   error,
@@ -14,11 +17,11 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  const [locale, setLocale] = useState<"vi" | "en">("en");
-
-  useEffect(() => {
-    setLocale(detectStandaloneLocale());
-  }, []);
+  const locale = useSyncExternalStore<"vi" | "en">(
+    subscribeNoop,
+    detectStandaloneLocale,
+    () => "en",
+  );
 
   const skipLabel = FALLBACK_STRINGS[locale].skipToMain;
 

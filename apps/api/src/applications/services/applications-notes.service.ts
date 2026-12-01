@@ -43,14 +43,19 @@ export class ApplicationsNotesService {
         : tenantOrgOrUser;
 
     const app = await this.prisma.application.findFirst({
-      where: { id: applicationId },
+      where: { id: applicationId, deletedAt: null },
       include: {
         job: { select: { organizationId: true, deletedAt: true } },
         candidate: { select: { organizationId: true, deletedAt: true } },
       },
     });
 
-    if (!app || app.job?.deletedAt || app.candidate?.deletedAt) {
+    if (
+      !app ||
+      app.deletedAt ||
+      app.job?.deletedAt ||
+      app.candidate?.deletedAt
+    ) {
       throw new AppNotFoundException(
         APP_ERROR_CODES.APPLICATION_NOT_FOUND,
         `Application with ID ${applicationId} not found`,
@@ -66,7 +71,7 @@ export class ApplicationsNotesService {
       throw new AppForbiddenException(
         APP_ERROR_CODES.APPLICATION_INVALID_ORGANIZATION,
         "Access denied: application belongs to another organization.",
-        { applicationId, organizationId: appOrgId },
+        { applicationId },
       );
     }
 
@@ -94,14 +99,19 @@ export class ApplicationsNotesService {
     },
   ) {
     const app = await this.prisma.application.findFirst({
-      where: { id: applicationId },
+      where: { id: applicationId, deletedAt: null },
       include: {
         job: { select: { organizationId: true, deletedAt: true } },
         candidate: { select: { organizationId: true, deletedAt: true } },
       },
     });
 
-    if (!app || app.job?.deletedAt || app.candidate?.deletedAt) {
+    if (
+      !app ||
+      app.deletedAt ||
+      app.job?.deletedAt ||
+      app.candidate?.deletedAt
+    ) {
       throw new AppNotFoundException(
         APP_ERROR_CODES.APPLICATION_NOT_FOUND,
         `Application with ID ${applicationId} not found`,
@@ -185,6 +195,7 @@ export class ApplicationsNotesService {
       where: {
         id: noteId,
         applicationId,
+        application: { deletedAt: null },
         ...(user.organizationId ? { organizationId: user.organizationId } : {}),
       },
     });
@@ -241,6 +252,7 @@ export class ApplicationsNotesService {
       where: {
         id: noteId,
         applicationId,
+        application: { deletedAt: null },
         ...(user.organizationId ? { organizationId: user.organizationId } : {}),
       },
     });

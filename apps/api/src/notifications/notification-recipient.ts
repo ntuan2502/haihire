@@ -20,14 +20,14 @@ export async function resolveNotificationRecipient(
 ) {
   const { organizationId, userId, kind } = event;
   const identity = { organizationId, userId };
-  const [membership, owned, preferences, user] = await Promise.all([
+  const [membership, org, preferences, user] = await Promise.all([
     prisma.organizationMember.findUnique({
       where: { organizationId_userId: identity },
       select: { role: true },
     }),
     prisma.organization.findFirst({
-      where: { id: organizationId, ownerId: userId },
-      select: { id: true },
+      where: { id: organizationId, deletedAt: null },
+      select: { id: true, ownerId: true },
     }),
     prisma.notificationPreference.findUnique({
       where: { organizationId_userId: identity },
@@ -37,6 +37,8 @@ export async function resolveNotificationRecipient(
       select: { email: true, preferredLanguage: true },
     }),
   ]);
+  if (!org) return null;
+  const owned = org.ownerId === userId;
   const role = owned ? Role.ADMIN : membership?.role;
   const application = kind === "applicationReceived";
   if (

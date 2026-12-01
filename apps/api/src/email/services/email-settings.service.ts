@@ -12,8 +12,11 @@ import { EncryptionService } from "../../common/encryption.service";
 import { UpdateEmailSettingDto } from "../dto/update-setting.dto";
 import { toInstant } from "../../common/date.util";
 import { validatePublicHost } from "../../common/network.util";
+import { isPrismaUniqueConstraintError } from "../../common/prisma-error.util";
 import { env } from "../../config/env";
 import { EventsService } from "../../events/events.service";
+import { computeAuditDiff } from "../../common/audit-diff.util";
+import { OrganizationsAuditLogService } from "../../organizations/services/organizations-audit-log.service";
 
 @Injectable()
 export class EmailSettingsService {
@@ -25,6 +28,9 @@ export class EmailSettingsService {
     @Optional()
     @Inject(EventsService)
     private readonly eventsService?: EventsService,
+    @Optional()
+    @Inject(OrganizationsAuditLogService)
+    private readonly auditLog?: OrganizationsAuditLogService,
   ) {}
 
   resolveOrgId(
@@ -55,13 +61,12 @@ export class EmailSettingsService {
       return null;
     }
 
-    let settings = await this.prisma.emailSetting.findFirst({
-      where: { organizationId: targetOrgId },
-    });
-
-    if (!settings) {
-      settings = await this.prisma.emailSetting.create({
-        data: {
+    let settings: Awaited<ReturnType<typeof this.prisma.emailSetting.upsert>>;
+    try {
+      settings = await this.prisma.emailSetting.upsert({
+        where: { organizationId: targetOrgId },
+        update: {},
+        create: {
           id: crypto.randomUUID(),
           organizationId: targetOrgId,
           provider: "SIMULATED",
@@ -76,6 +81,17 @@ export class EmailSettingsService {
           updatedAt: toInstant(),
         },
       });
+    } catch (error: unknown) {
+      if (!isPrismaUniqueConstraintError(error)) {
+        throw error;
+      }
+      const existing = await this.prisma.emailSetting.findFirst({
+        where: { organizationId: targetOrgId },
+      });
+      if (!existing) {
+        throw error;
+      }
+      settings = existing;
     }
 
     return {
@@ -170,6 +186,7 @@ export class EmailSettingsService {
     organizationId: string | undefined,
     dto: UpdateEmailSettingDto,
     userOrgId?: string | null,
+    actorId?: string,
   ) {
     const targetOrgId = this.resolveOrgId(userOrgId, organizationId, true)!;
     const rawCurrent = await this.prisma.emailSetting.findFirst({
@@ -244,10 +261,81 @@ export class EmailSettingsService {
       }
     }
 
-    await this.prisma.emailSetting.update({
-      where: { id: currentId },
+    const updatedSetting = await this.prisma.emailSetting.updateMany({
+      where: { id: currentId, organizationId: targetOrgId },
       data: updateData,
     });
+    if (updatedSetting.count !== 1) {
+      throw new AppNotFoundException(
+        APP_ERROR_CODES.EMAIL_SETTINGS_NOT_FOUND,
+        "Email settings not found",
+      );
+    }
+
+    const beforeAudit: Record<string, unknown> = {
+      provider: rawCurrent?.provider ?? null,
+      fromName: rawCurrent?.fromName ?? null,
+      fromEmail: rawCurrent?.fromEmail ?? null,
+      smtpHost: rawCurrent?.smtpHost ?? null,
+      smtpPort: rawCurrent?.smtpPort ?? null,
+      smtpUser: rawCurrent?.smtpUser ?? null,
+    };
+    const afterAudit: Record<string, unknown> = {
+      provider: updateData.provider ?? beforeAudit.provider,
+      fromName: updateData.fromName ?? beforeAudit.fromName,
+      fromEmail: updateData.fromEmail ?? beforeAudit.fromEmail,
+      smtpHost:
+        updateData.smtpHost !== undefined
+          ? updateData.smtpHost
+          : beforeAudit.smtpHost,
+      smtpPort:
+        updateData.smtpPort !== undefined
+          ? updateData.smtpPort
+          : beforeAudit.smtpPort,
+      smtpUser:
+        updateData.smtpUser !== undefined
+          ? updateData.smtpUser
+          : beforeAudit.smtpUser,
+    };
+    if (updateData.smtpPass !== undefined) {
+      beforeAudit.smtpPass = rawCurrent?.smtpPass ?? null;
+      afterAudit.smtpPass = updateData.smtpPass;
+    }
+    if (updateData.resendApiKey !== undefined) {
+      beforeAudit.resendApiKey = rawCurrent?.resendApiKey ?? null;
+      afterAudit.resendApiKey = updateData.resendApiKey;
+    }
+    if (updateData.sendgridApiKey !== undefined) {
+      beforeAudit.sendgridApiKey = rawCurrent?.sendgridApiKey ?? null;
+      afterAudit.sendgridApiKey = updateData.sendgridApiKey;
+    }
+
+    const changes = computeAuditDiff(beforeAudit, afterAudit, {
+      redactFields: ["smtpPass", "resendApiKey", "sendgridApiKey"],
+    });
+
+    if (changes.length > 0 || Object.keys(updateData).length > 0) {
+      await this.auditLog?.logOrg(
+        targetOrgId,
+        actorId || null,
+        "EMAIL_SETTINGS_UPDATED",
+        "EMAIL",
+        {
+          settingId: currentId,
+          provider: String(afterAudit.provider ?? "SIMULATED"),
+        },
+        undefined,
+        {
+          targetId: currentId,
+          targetLabel: String(afterAudit.provider ?? "SIMULATED"),
+          changes: changes.length > 0 ? changes : null,
+        },
+      );
+      this.eventsService?.emit({
+        type: "AUDIT_LOGS_CHANGED",
+        organizationId: targetOrgId,
+      });
+    }
 
     this.eventsService?.emit({
       type: "EMAIL_CHANGED",

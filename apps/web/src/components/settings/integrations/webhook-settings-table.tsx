@@ -1,10 +1,11 @@
 "use client";
 
 import { SettingsButton } from "@/components/settings/settings-button";
+import { useLocalization } from "@/components/providers/localization-provider";
 import { useI18n } from "@/i18n";
+import { formatDateTime } from "@/lib/utils";
 import type { WebhookSettingResponse } from "@haihire/shared";
 import {
-  Plus,
   Trash2,
   Pencil,
   Send,
@@ -19,7 +20,6 @@ export interface WebhookSettingsTableProps {
   webhookSettings: WebhookSettingResponse[];
   isLoading: boolean;
   isAdmin: boolean;
-  onOpenAdd: () => void;
   onOpenEdit: (setting: WebhookSettingResponse) => void;
   onDelete: (id: string) => void;
   onTest: (setting: WebhookSettingResponse) => void;
@@ -30,28 +30,13 @@ export function WebhookSettingsTable({
   webhookSettings,
   isLoading,
   isAdmin,
-  onOpenAdd,
   onOpenEdit,
   onDelete,
   onTest,
   isTesting,
 }: WebhookSettingsTableProps) {
-  const { t, locale } = useI18n();
-
-  const formatDate = (dateStr: string) => {
-    try {
-      const d = new Date(dateStr);
-      return d.toLocaleDateString(locale === "vi" ? "vi-VN" : "en-US", {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      });
-    } catch {
-      return dateStr;
-    }
-  };
+  const { t } = useI18n();
+  const { localization, isConfigured } = useLocalization();
 
   return (
     <div className="rounded-xl border border-border bg-card text-card-foreground overflow-hidden shadow-xs">
@@ -65,37 +50,29 @@ export function WebhookSettingsTable({
           <p className="text-xs text-muted-foreground max-w-sm mx-auto">
             {t("settings.integrations.webhooks.emptyState")}
           </p>
-          {isAdmin && (
-            <SettingsButton
-              variant="outline"
-              size="sm"
-              onClick={onOpenAdd}
-              icon={Plus}
-              className="mt-2"
-            >
-              {t("settings.integrations.webhooks.addButton")}
-            </SettingsButton>
-          )}
         </div>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-muted/50 border-b border-border text-[11px] font-semibold text-muted-foreground">
+          <table className="w-full min-w-[620px] text-left text-xs">
+            <thead className="bg-muted/50 border-b border-border text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
               <tr>
-                <th scope="col" className="py-3 px-4">
+                <th scope="col" className="py-3 px-4 whitespace-nowrap">
                   {t("settings.integrations.webhooks.table.eventType")}
                 </th>
-                <th scope="col" className="py-3 px-4">
+                <th scope="col" className="py-3 px-4 whitespace-nowrap">
                   {t("settings.integrations.webhooks.table.provider")}
                 </th>
-                <th scope="col" className="py-3 px-4">
-                  {t("settings.integrations.webhooks.table.status")}
+                <th scope="col" className="py-3 px-4 whitespace-nowrap">
+                  {t("common.status")}
                 </th>
-                <th scope="col" className="py-3 px-4">
+                <th scope="col" className="py-3 px-4 whitespace-nowrap">
                   {t("settings.integrations.webhooks.table.lastUpdated")}
                 </th>
-                <th scope="col" className="py-3 px-4 text-right">
-                  {t("settings.integrations.webhooks.table.actions")}
+                <th
+                  scope="col"
+                  className="py-3 px-4 text-right whitespace-nowrap"
+                >
+                  {t("common.actions")}
                 </th>
               </tr>
             </thead>
@@ -117,21 +94,21 @@ export function WebhookSettingsTable({
                       </span>
                     </div>
                   </td>
-                  <td className="py-3.5 px-4">
+                  <td className="py-3.5 px-4 whitespace-nowrap">
                     <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-secondary text-secondary-foreground">
                       {t(
                         `settings.integrations.webhooks.providers.${item.provider}`,
                       )}
                     </span>
                   </td>
-                  <td className="py-3.5 px-4">
+                  <td className="py-3.5 px-4 whitespace-nowrap">
                     {item.isEnabled ? (
                       <Badge
                         variant="outline"
                         className="border-emerald-300 text-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800 flex items-center gap-1 w-fit"
                       >
                         <CheckCircle2 className="h-3 w-3" />
-                        {t("settings.integrations.webhooks.enabled")}
+                        {t("common.active")}
                       </Badge>
                     ) : (
                       <Badge
@@ -144,7 +121,10 @@ export function WebhookSettingsTable({
                     )}
                   </td>
                   <td className="py-3.5 px-4 text-xs text-muted-foreground whitespace-nowrap">
-                    {formatDate(item.updatedAt)}
+                    {formatDateTime(
+                      item.updatedAt,
+                      isConfigured ? localization : undefined,
+                    )}
                   </td>
                   <td className="py-3.5 px-4 text-right whitespace-nowrap">
                     <div className="inline-flex items-center gap-1">

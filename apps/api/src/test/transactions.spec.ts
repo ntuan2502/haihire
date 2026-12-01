@@ -1,9 +1,11 @@
-import { createTestOrganizationsService } from "./helpers/service-factories";
-import { createTestApplicationsService } from "./helpers/service-factories";
+import {
+  createTestApplicationsService,
+  createTestCandidatesService,
+  createTestOrganizationsService,
+} from "./helpers/service-factories";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { JobsService } from "../jobs/jobs.service";
-import { CandidatesService } from "../candidates/candidates.service";
 import type { PrismaService } from "../prisma/prisma.service";
 import type { MinioService } from "../minio/minio.service";
 import type { ActivitiesService } from "../activities/activities.service";
@@ -381,26 +383,27 @@ describe("Database Transactions & Saga Pattern Verification (Phase 16A)", () => 
         mockEmail,
       );
 
-      const res = await appService.remove("app-100", "org-1");
+      const res = await appService.remove("app-100", "org-1", "user-owner");
       expect(res.success).toBe(true);
       expect(transactionCalls).toBe(1);
-      expect(mockDbState.applications.length).toBe(0);
+      expect(mockDbState.applications.length).toBe(1);
+      expect(mockDbState.applications[0].deletedAt).toBeDefined();
+      expect(mockDbState.applications[0].deletedById).toBe("user-owner");
     });
   });
 
   describe("OrganizationsService::deleteMyOrg", () => {
-    it("unlinks users, deletes memberships, and deletes organization atomically inside a single transaction", async () => {
+    it("soft-deletes organization atomically while preserving memberships inside a single transaction", async () => {
       const orgService = createTestOrganizationsService(mockPrisma);
 
       const res = await orgService.deleteMyOrg("user-owner");
       expect(res.success).toBe(true);
       expect(transactionCalls).toBe(1);
-      // Verify all 3 steps completed atomically
-      expect(mockDbState.orgs.length).toBe(0);
-      expect(mockDbState.members.length).toBe(0);
-      expect(mockDbState.users.every((u) => u.organizationId === null)).toBe(
-        true,
-      );
+      // Verify organization is soft-deleted and memberships are preserved for 30-day recovery
+      expect(mockDbState.orgs.length).toBe(1);
+      expect(mockDbState.orgs[0].deletedAt).toBeDefined();
+      expect(mockDbState.orgs[0].deletedById).toBe("user-owner");
+      expect(mockDbState.members.length).toBe(2);
     });
   });
 
@@ -420,7 +423,7 @@ describe("Database Transactions & Saga Pattern Verification (Phase 16A)", () => 
         name: "Test Candidate",
         email: "cand@test.com",
       });
-      const candService = new CandidatesService(mockPrisma, mockMinio);
+      const candService = createTestCandidatesService(mockPrisma, mockMinio);
       const res = await candService.remove("cand-1", "org-1");
       expect(res.success).toBe(true);
       expect(transactionCalls).toBe(1);

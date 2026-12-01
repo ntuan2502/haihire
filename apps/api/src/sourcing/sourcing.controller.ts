@@ -32,6 +32,7 @@ import {
   type UpdateTrackingLinkSchema,
 } from "@haihire/shared";
 import { DtoPipe } from "../common/dto-validation.pipe";
+import { optionalSourcingTimeRangeQuery } from "../common/query-schemas";
 import { ActiveTenantGuard } from "../common/guards/active-tenant.guard";
 
 @Controller("sourcing")
@@ -64,7 +65,6 @@ export class SourcingController {
   async getLinks(
     @Request() req: { user?: { organizationId?: string | null } },
     @Query(DtoPipe(SourcingFilterDto)) filter: SourcingFilterDto,
-    @Query("isActive") isActive?: string,
   ) {
     const orgId = req.user?.organizationId;
     if (!orgId) {
@@ -76,9 +76,8 @@ export class SourcingController {
 
     const pageNum = filter.page ? parseInt(filter.page, 10) : undefined;
     const limitNum = filter.limit ? parseInt(filter.limit, 10) : undefined;
-    const rawIsActive = isActive ?? filter.isActive;
     const activeBool =
-      rawIsActive !== undefined ? rawIsActive === "true" : undefined;
+      filter.isActive !== undefined ? filter.isActive === "true" : undefined;
 
     return this.sourcingService.getLinks(orgId, {
       page: pageNum,
@@ -95,7 +94,8 @@ export class SourcingController {
   async getLinkDetails(
     @Request() req: { user?: { organizationId?: string | null } },
     @Param("id", new ParseUUIDPipe()) id: string,
-    @Query("timeRange") timeRange?: TimeRangeFilter,
+    @Query("timeRange", DtoPipe(optionalSourcingTimeRangeQuery))
+    timeRange?: TimeRangeFilter,
   ) {
     const orgId = req.user?.organizationId;
     if (!orgId) {
@@ -129,7 +129,7 @@ export class SourcingController {
   @UseGuards(AuthGuard("jwt"), ActiveTenantGuard, RolesGuard)
   @RequirePermission("sourcing:update")
   async updateLink(
-    @Request() req: { user?: { organizationId?: string | null } },
+    @Request() req: { user?: { id?: string; organizationId?: string | null } },
     @Param("id", new ParseUUIDPipe()) id: string,
     @Body(DtoPipe(updateTrackingLinkSchema)) dto: UpdateTrackingLinkSchema,
   ) {
@@ -140,7 +140,7 @@ export class SourcingController {
         "Organization ID is required",
       );
     }
-    await this.sourcingService.updateLink(orgId, id, dto);
+    await this.sourcingService.updateLink(orgId, id, dto, req.user?.id);
     return { success: true };
   }
 
@@ -148,7 +148,7 @@ export class SourcingController {
   @UseGuards(AuthGuard("jwt"), ActiveTenantGuard, RolesGuard)
   @RequirePermission("sourcing:delete")
   async deleteLink(
-    @Request() req: { user?: { organizationId?: string | null } },
+    @Request() req: { user?: { id?: string; organizationId?: string | null } },
     @Param("id", new ParseUUIDPipe()) id: string,
   ) {
     const orgId = req.user?.organizationId;
@@ -158,7 +158,7 @@ export class SourcingController {
         "Organization ID is required",
       );
     }
-    await this.sourcingService.deleteLink(orgId, id);
+    await this.sourcingService.deleteLink(orgId, id, req.user?.id);
     return { success: true };
   }
 

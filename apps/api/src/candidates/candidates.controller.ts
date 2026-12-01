@@ -26,6 +26,13 @@ import { UpdateCandidateNoteDto } from "./dto/update-candidate-note.dto";
 import { QueryCandidatesDto } from "./dto/query-candidates.dto";
 import { resumeFileFilter } from "../common/upload-utils";
 import { DtoPipe } from "../common/dto-validation.pipe";
+import {
+  optionalDocumentDispositionQuery,
+  optionalDocumentUrlQuery,
+  optionalNonBlankDocumentUrlQuery,
+  optionalNonBlankQueryString,
+  optionalQueryString,
+} from "../common/query-schemas";
 import { ActiveTenantGuard } from "../common/guards/active-tenant.guard";
 import { TenantGuard } from "../common/guards/tenant.guard";
 import {
@@ -48,7 +55,7 @@ export class CandidatesController {
   @Get()
   @UseGuards(RolesGuard)
   @RequirePermission("candidate:view")
-  findAll(
+  listPaginated(
     @Request()
     req: {
       user?: {
@@ -60,12 +67,16 @@ export class CandidatesController {
     },
     @Query(DtoPipe(QueryCandidatesDto)) query?: QueryCandidatesDto,
   ) {
-    return this.candidatesService.findAll(
+    return this.candidatesService.listPaginated(
       query?.organizationId,
       {
         page: query?.page,
         limit: query?.limit,
         search: query?.search,
+        filter: query?.filter,
+        jobId: query?.jobId,
+        sortBy: query?.sortBy,
+        sortOrder: query?.sortOrder,
       },
       req?.user?.organizationId,
     );
@@ -114,12 +125,13 @@ export class CandidatesController {
   create(
     @Body(DtoPipe(createCandidateSchema)) dto: CreateCandidateSchema,
     @UploadedFile() file: Express.Multer.File,
-    @Request() req: { user?: { organizationId?: string | null } },
+    @Request() req: { user?: { id?: string; organizationId?: string | null } },
   ) {
     return this.candidatesService.create(
       dto,
       file,
       req?.user?.organizationId || undefined,
+      req?.user?.id,
     );
   }
 
@@ -129,9 +141,14 @@ export class CandidatesController {
   update(
     @Param("id", new ParseUUIDPipe()) id: string,
     @Body(DtoPipe(updateCandidateSchema)) dto: UpdateCandidateSchema,
-    @Request() req?: { user?: { organizationId?: string | null } },
+    @Request() req?: { user?: { id?: string; organizationId?: string | null } },
   ) {
-    return this.candidatesService.update(id, dto, req?.user?.organizationId);
+    return this.candidatesService.update(
+      id,
+      dto,
+      req?.user?.organizationId,
+      req?.user?.id,
+    );
   }
 
   @Post(":id/documents")
@@ -146,7 +163,7 @@ export class CandidatesController {
   uploadDocument(
     @Param("id", new ParseUUIDPipe()) id: string,
     @UploadedFile() file: Express.Multer.File,
-    @Query("type") documentType?: string,
+    @Query("type", DtoPipe(optionalQueryString)) documentType?: string,
     @Request() req?: { user?: { organizationId?: string | null } },
   ) {
     return this.candidatesService.uploadDocument(
@@ -162,14 +179,16 @@ export class CandidatesController {
   @RequirePermission("candidate:document_download")
   async downloadDocument(
     @Param("id", new ParseUUIDPipe()) id: string,
-    @Query("url") targetUrl: string,
-    @Query("name") targetName: string,
+    @Query("url", DtoPipe(optionalDocumentUrlQuery))
+    targetUrl: string | undefined,
+    @Query("name", DtoPipe(optionalQueryString)) targetName: string | undefined,
     @Res() res: Response,
     @Request()
     req: {
       user?: { id?: string; name?: string; organizationId?: string | null };
     },
-    @Query("disposition") disposition?: string,
+    @Query("disposition", DtoPipe(optionalDocumentDispositionQuery))
+    disposition?: string,
   ) {
     const { asciiFallback, encodedFileName, mimeType, stream } =
       await this.candidatesService.prepareDocumentDownload(
@@ -219,8 +238,9 @@ export class CandidatesController {
   @RequirePermission("candidate:document_delete")
   deleteDocument(
     @Param("id", new ParseUUIDPipe()) id: string,
-    @Query("documentId") documentId?: string,
-    @Query("url") url?: string,
+    @Query("documentId", DtoPipe(optionalNonBlankQueryString))
+    documentId?: string,
+    @Query("url", DtoPipe(optionalNonBlankDocumentUrlQuery)) url?: string,
     @Request() req?: { user?: { organizationId?: string | null } },
   ) {
     return this.candidatesService.deleteDocument(
@@ -235,9 +255,13 @@ export class CandidatesController {
   @RequirePermission("candidate:delete")
   remove(
     @Param("id", new ParseUUIDPipe()) id: string,
-    @Request() req?: { user?: { organizationId?: string | null } },
+    @Request() req?: { user?: { id?: string; organizationId?: string | null } },
   ) {
-    return this.candidatesService.remove(id, req?.user?.organizationId);
+    return this.candidatesService.remove(
+      id,
+      req?.user?.organizationId,
+      req?.user?.id,
+    );
   }
 
   @Get(":id/notes")

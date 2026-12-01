@@ -39,6 +39,20 @@ vi.mock("@/hooks/use-queries", () => ({
   }),
 }));
 
+vi.mock("@/hooks/use-ai-setting-queries", () => ({
+  useAiStatusQuery: () => ({
+    data: { configured: true, enabled: true, autoScoreApplications: false },
+  }),
+  useGenerateScreeningQuestionsMutation: () => ({
+    mutateAsync: vi.fn(),
+    isPending: false,
+  }),
+  useGenerateScoringCriteriaMutation: () => ({
+    mutateAsync: vi.fn(),
+    isPending: false,
+  }),
+}));
+
 vi.mock("@/context/auth-context", () => ({
   useAuth: () => ({
     user: {
@@ -66,8 +80,10 @@ const mockInitialJob: Job = {
   workplace: "HYBRID",
   status: "PUBLISHED",
   description:
-    "Join our frontend core team building modern ATS web applications.",
-  requirements: "React 19, TypeScript, Next.js, Tailwind CSS v4",
+    "<p>Join our frontend core team building modern ATS web applications.</p><p>React 19, TypeScript, Next.js, Tailwind CSS v4</p>",
+  applicationDeadline: "2026-12-31",
+  startDate: "2027-01-15",
+  openings: 3,
   salaryRange: "USD 2000 - 4000 / month",
   organizationId: "org-test-1",
   createdAt: "2026-02-01T00:00:00.000Z",
@@ -92,15 +108,11 @@ describe("JobWizardEditor Component - Characterization Tests", () => {
     it("renders wizard header with implemented steps and back navigation", () => {
       render(<JobWizardEditor mode="create" />);
 
-      // Implemented wizard header steps
+      // Implemented wizard header steps (1-4)
       expect(screen.getByText("Thông tin vị trí")).toBeInTheDocument();
+      expect(screen.getByText("Biểu mẫu ứng tuyển")).toBeInTheDocument();
+      expect(screen.getByText("Tiêu chí chấm điểm AI")).toBeInTheDocument();
       expect(screen.getByText("Xuất bản & Phân phối")).toBeInTheDocument();
-
-      // Coming soon placeholder steps are hidden
-      expect(screen.queryByText("Biểu mẫu ứng tuyển")).not.toBeInTheDocument();
-      expect(
-        screen.queryByText("Tiêu chí chấm điểm AI"),
-      ).not.toBeInTheDocument();
 
       // Back navigation link to jobs list
       expect(screen.getByText("Tin tuyển dụng")).toBeInTheDocument();
@@ -112,10 +124,13 @@ describe("JobWizardEditor Component - Characterization Tests", () => {
       // Step 1 Details form labels
       expect(screen.getByText("Chức danh công việc")).toBeInTheDocument();
       expect(screen.getByText("Địa điểm làm việc")).toBeInTheDocument();
-      expect(screen.getByText("Mô tả công việc")).toBeInTheDocument();
+      expect(screen.getByText("Mô tả")).toBeInTheDocument();
       expect(screen.getByText("Hình thức làm việc")).toBeInTheDocument();
       expect(screen.getByText("Cấp bậc kinh nghiệm")).toBeInTheDocument();
       expect(screen.getByText("Mô hình làm việc")).toBeInTheDocument();
+      expect(
+        screen.getByText("Hạn nộp hồ sơ, ngày bắt đầu & số lượng"),
+      ).toBeInTheDocument();
     });
 
     it("shows mobile sticky action bar with action buttons", () => {
@@ -128,17 +143,28 @@ describe("JobWizardEditor Component - Characterization Tests", () => {
 
   // A.1.2: Step Navigation
   describe("A.1.2: Step Navigation & Validation Gate", () => {
-    it("moves to step 4 when continue is clicked with valid required fields", async () => {
+    it("moves through step 2 to step 4 when continue is clicked with valid required fields", async () => {
       render(<JobWizardEditor mode="create" initialJob={mockInitialJob} />);
 
-      // In initialJob, all required fields are pre-populated and valid
-      const continueButtons = screen.getAllByRole("button", {
-        name: /Lưu & tiếp tục/i,
+      // Step 1 -> Step 2
+      fireEvent.click(
+        screen.getAllByRole("button", { name: /Lưu & tiếp tục/i })[0],
+      );
+      await waitFor(() => {
+        expect(screen.getByText("Thông tin cá nhân")).toBeInTheDocument();
       });
-      const mainContinueBtn = continueButtons[0];
-      fireEvent.click(mainContinueBtn);
 
-      // Successfully navigated to Step 4 (Publish & Distribute)
+      // Step 2 -> Step 3 -> Step 4
+      fireEvent.click(
+        screen.getAllByRole("button", { name: /Lưu & tiếp tục/i })[0],
+      );
+      await waitFor(() => {
+        expect(screen.getByText("0 tiêu chí đã cấu hình")).toBeInTheDocument();
+      });
+
+      fireEvent.click(
+        screen.getAllByRole("button", { name: /Lưu & tiếp tục/i })[0],
+      );
       await waitFor(() => {
         expect(screen.getByText("Sẵn sàng đăng tuyển?")).toBeInTheDocument();
       });
@@ -174,49 +200,68 @@ describe("JobWizardEditor Component - Characterization Tests", () => {
       ).toBeInTheDocument();
     });
 
-    it("navigates back to step 1 from step 4 using the back button", async () => {
+    it("navigates back to step 1 from step 4 through step 3 and step 2 using back buttons", async () => {
       render(<JobWizardEditor mode="create" initialJob={mockInitialJob} />);
 
-      // Go to step 4
-      const continueBtn = screen.getAllByRole("button", {
-        name: /Lưu & tiếp tục/i,
-      })[0];
-      fireEvent.click(continueBtn);
+      // Step 1 -> Step 2 -> Step 3 -> Step 4
+      fireEvent.click(
+        screen.getAllByRole("button", { name: /Lưu & tiếp tục/i })[0],
+      );
+      await waitFor(() => {
+        expect(screen.getByText("Thông tin cá nhân")).toBeInTheDocument();
+      });
 
+      fireEvent.click(
+        screen.getAllByRole("button", { name: /Lưu & tiếp tục/i })[0],
+      );
+      await waitFor(() => {
+        expect(screen.getByText("0 tiêu chí đã cấu hình")).toBeInTheDocument();
+      });
+
+      fireEvent.click(
+        screen.getAllByRole("button", { name: /Lưu & tiếp tục/i })[0],
+      );
       await waitFor(() => {
         expect(screen.getByText("Sẵn sàng đăng tuyển?")).toBeInTheDocument();
       });
 
-      // Click "Quay lại" in step 4
-      const backButtons = screen.getAllByRole("button", { name: /Quay lại/i });
-      fireEvent.click(backButtons[0]);
+      // Step 4 -> Step 3 -> Step 2 -> Step 1
+      fireEvent.click(screen.getAllByRole("button", { name: /Quay lại/i })[0]);
+      await waitFor(() => {
+        expect(screen.getByText("0 tiêu chí đã cấu hình")).toBeInTheDocument();
+      });
 
-      // Back on Step 1
+      fireEvent.click(screen.getAllByRole("button", { name: /Quay lại/i })[0]);
+      await waitFor(() => {
+        expect(screen.getByText("Thông tin cá nhân")).toBeInTheDocument();
+      });
+
+      fireEvent.click(screen.getAllByRole("button", { name: /Quay lại/i })[0]);
       await waitFor(() => {
         expect(screen.getByText("Chức danh công việc")).toBeInTheDocument();
       });
     });
 
-    it("hides unimplemented coming soon steps from header", () => {
+    it("renders Step 3 scoring criteria configuration from header", async () => {
       render(<JobWizardEditor mode="create" initialJob={mockInitialJob} />);
 
-      expect(screen.queryByText("Biểu mẫu ứng tuyển")).not.toBeInTheDocument();
-      expect(
-        screen.queryByText("Tiêu chí chấm điểm AI"),
-      ).not.toBeInTheDocument();
-
-      // Remains on Step 1
-      expect(screen.getByText("Chức danh công việc")).toBeInTheDocument();
+      fireEvent.click(screen.getByText("Tiêu chí chấm điểm AI"));
+      await waitFor(() => {
+        expect(
+          screen.getByRole("button", { name: /Tạo tiêu chí bằng AI/i }),
+        ).toBeInTheDocument();
+      });
     });
   });
 
   // A.1.3: Draft Restoration
   describe("A.1.3: Draft Restoration", () => {
-    it("restores draft data from localStorage on mount in create mode", () => {
+    it("restores draft data from localStorage on mount in create mode", async () => {
       const savedDraft = {
         jobTitle: "Draft Cloud Architect",
         location: "Singapore",
         description: "Draft architecture overview",
+        requirements: "Legacy requirement section",
         department: "Infrastructure",
         currentStep: 1,
         savedAt: Date.now() - 60000,
@@ -232,14 +277,19 @@ describe("JobWizardEditor Component - Characterization Tests", () => {
       expect(
         screen.getByText(/Đã khôi phục bản nháp tự động lưu/i),
       ).toBeInTheDocument();
-      // Fields are populated from draft
+      // Fields are populated from draft (including TipTap merged description)
       expect(
         screen.getByDisplayValue("Draft Cloud Architect"),
       ).toBeInTheDocument();
       expect(screen.getByDisplayValue("Singapore")).toBeInTheDocument();
-      expect(
-        screen.getByDisplayValue("Draft architecture overview"),
-      ).toBeInTheDocument();
+      await waitFor(() => {
+        expect(
+          screen.getByText(/Draft architecture overview/i),
+        ).toBeInTheDocument();
+        expect(
+          screen.getByText(/Legacy requirement section/i),
+        ).toBeInTheDocument();
+      });
     });
 
     it("clears draft from localStorage and resets form when discard is clicked", () => {
@@ -374,8 +424,14 @@ describe("JobWizardEditor Component - Characterization Tests", () => {
       render(<JobWizardEditor mode="create" initialJob={mockInitialJob} />);
 
       // Salary parsed from "USD 2000 - 4000 / month"
-      expect(screen.getByDisplayValue("2000")).toBeInTheDocument();
-      expect(screen.getByDisplayValue("4000")).toBeInTheDocument();
+      const minInput = screen.getByDisplayValue("2,000") as HTMLInputElement;
+      const maxInput = screen.getByDisplayValue("4,000") as HTMLInputElement;
+      expect(minInput).toBeInTheDocument();
+      expect(maxInput).toBeInTheDocument();
+
+      // Typing raw digits formats immediately with thousand/million separators
+      fireEvent.change(minInput, { target: { value: "25000000" } });
+      expect(minInput.value).toBe("25,000,000");
     });
 
     it("updates salary negotiable state when negotiable toggle is clicked", () => {
@@ -399,12 +455,24 @@ describe("JobWizardEditor Component - Characterization Tests", () => {
 
       render(<JobWizardEditor mode="create" initialJob={mockInitialJob} />);
 
-      // Navigate to step 4
-      const continueBtn = screen.getAllByRole("button", {
-        name: /Lưu & tiếp tục/i,
-      })[0];
-      fireEvent.click(continueBtn);
+      // Navigate through step 2 and step 3 to step 4
+      fireEvent.click(
+        screen.getAllByRole("button", { name: /Lưu & tiếp tục/i })[0],
+      );
+      await waitFor(() => {
+        expect(screen.getByText("Thông tin cá nhân")).toBeInTheDocument();
+      });
 
+      fireEvent.click(
+        screen.getAllByRole("button", { name: /Lưu & tiếp tục/i })[0],
+      );
+      await waitFor(() => {
+        expect(screen.getByText("0 tiêu chí đã cấu hình")).toBeInTheDocument();
+      });
+
+      fireEvent.click(
+        screen.getAllByRole("button", { name: /Lưu & tiếp tục/i })[0],
+      );
       await waitFor(() => {
         expect(screen.getByText("Sẵn sàng đăng tuyển?")).toBeInTheDocument();
       });
@@ -424,7 +492,20 @@ describe("JobWizardEditor Component - Characterization Tests", () => {
             location: "Da Nang, Vietnam",
             status: "PUBLISHED",
             type: "FULL_TIME",
+            applicationDeadline: "2026-12-31",
+            startDate: "2027-01-15",
+            openings: 3,
             organizationId: "org-test-1",
+            applicationFormConfig: expect.objectContaining({
+              phone: "optional",
+              resume: "required",
+              coverLetter: "hidden",
+              screeningQuestions: [],
+            }),
+            scoringConfig: {
+              criteria: [],
+              autoScore: false,
+            },
           }),
         );
         expect(mockPush).toHaveBeenCalledWith("/jobs");
@@ -436,12 +517,24 @@ describe("JobWizardEditor Component - Characterization Tests", () => {
 
       render(<JobWizardEditor mode="create" initialJob={mockInitialJob} />);
 
-      // Navigate to step 4
-      const continueBtn = screen.getAllByRole("button", {
-        name: /Lưu & tiếp tục/i,
-      })[0];
-      fireEvent.click(continueBtn);
+      // Navigate through step 2 and step 3 to step 4
+      fireEvent.click(
+        screen.getAllByRole("button", { name: /Lưu & tiếp tục/i })[0],
+      );
+      await waitFor(() => {
+        expect(screen.getByText("Thông tin cá nhân")).toBeInTheDocument();
+      });
 
+      fireEvent.click(
+        screen.getAllByRole("button", { name: /Lưu & tiếp tục/i })[0],
+      );
+      await waitFor(() => {
+        expect(screen.getByText("0 tiêu chí đã cấu hình")).toBeInTheDocument();
+      });
+
+      fireEvent.click(
+        screen.getAllByRole("button", { name: /Lưu & tiếp tục/i })[0],
+      );
       await waitFor(() => {
         expect(screen.getByText("Sẵn sàng đăng tuyển?")).toBeInTheDocument();
       });
@@ -514,19 +607,38 @@ describe("JobWizardEditor Component - Characterization Tests", () => {
 
   // A.1.8: Error Handling & Deletion
   describe("A.1.8: Error Handling & Deletion", () => {
-    it("displays error banner when job submission fails", async () => {
-      mockCreateMutateAsync.mockRejectedValueOnce(
-        new Error("Network connection error"),
-      );
+    it("displays localized API error or fallback banner when job submission fails (L-06)", async () => {
+      mockCreateMutateAsync
+        .mockRejectedValueOnce({
+          response: {
+            status: 400,
+            data: { message: "Tên vị trí không hợp lệ" },
+          },
+        })
+        .mockRejectedValueOnce({
+          response: { status: 418 },
+        });
 
       render(<JobWizardEditor mode="create" initialJob={mockInitialJob} />);
 
-      // Navigate to step 4
-      const continueBtn = screen.getAllByRole("button", {
-        name: /Lưu & tiếp tục/i,
-      })[0];
-      fireEvent.click(continueBtn);
+      // Navigate through step 2 and step 3 to step 4
+      fireEvent.click(
+        screen.getAllByRole("button", { name: /Lưu & tiếp tục/i })[0],
+      );
+      await waitFor(() => {
+        expect(screen.getByText("Thông tin cá nhân")).toBeInTheDocument();
+      });
 
+      fireEvent.click(
+        screen.getAllByRole("button", { name: /Lưu & tiếp tục/i })[0],
+      );
+      await waitFor(() => {
+        expect(screen.getByText("0 tiêu chí đã cấu hình")).toBeInTheDocument();
+      });
+
+      fireEvent.click(
+        screen.getAllByRole("button", { name: /Lưu & tiếp tục/i })[0],
+      );
       await waitFor(() => {
         expect(screen.getByText("Sẵn sàng đăng tuyển?")).toBeInTheDocument();
       });
@@ -534,6 +646,12 @@ describe("JobWizardEditor Component - Characterization Tests", () => {
       const publishButtons = screen.getAllByRole("button", {
         name: /Đăng tuyển ngay/i,
       });
+      fireEvent.click(publishButtons[0]);
+
+      await waitFor(() => {
+        expect(screen.getByText("Tên vị trí không hợp lệ")).toBeInTheDocument();
+      });
+
       fireEvent.click(publishButtons[0]);
 
       await waitFor(() => {
@@ -548,14 +666,26 @@ describe("JobWizardEditor Component - Characterization Tests", () => {
 
       render(<JobWizardEditor mode="edit" initialJob={mockInitialJob} />);
 
-      // Navigate to step 4
-      const continueBtn = screen.getAllByRole("button", {
-        name: /Lưu & tiếp tục/i,
-      })[0];
-      fireEvent.click(continueBtn);
-
+      // Navigate through step 2 and step 3 to step 4
+      fireEvent.click(
+        screen.getAllByRole("button", { name: /Lưu & tiếp tục/i })[0],
+      );
       await waitFor(() => {
-        expect(screen.getByText("Xuất bản & Trạng thái")).toBeInTheDocument();
+        expect(screen.getByText("Thông tin cá nhân")).toBeInTheDocument();
+      });
+
+      fireEvent.click(
+        screen.getAllByRole("button", { name: /Lưu & tiếp tục/i })[0],
+      );
+      await waitFor(() => {
+        expect(screen.getByText("0 tiêu chí đã cấu hình")).toBeInTheDocument();
+      });
+
+      fireEvent.click(
+        screen.getAllByRole("button", { name: /Lưu & tiếp tục/i })[0],
+      );
+      await waitFor(() => {
+        expect(screen.getByText("Xóa vị trí")).toBeInTheDocument();
       });
 
       // Click delete button

@@ -1,7 +1,7 @@
 "use client";
 
 import { useI18n } from "@/i18n";
-import { Search, ArrowUpDown, Menu, User } from "lucide-react";
+import { Search, ArrowUpDown, User } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { CustomSelect } from "@/components/shared/custom-select";
 import { PipelineCandidateCard } from "@/components/jobs/pipeline/pipeline-candidate-card";
@@ -36,7 +36,7 @@ export function PipelineCandidatesSidebar({
 
   return (
     <aside
-      className={`w-full md:w-80 lg:w-84 shrink-0 flex flex-col h-full border-r border-border bg-card text-card-foreground overflow-hidden transition-colors duration-200 ${
+      className={`w-full md:w-80 lg:w-84 shrink-0 flex flex-col h-full md:border-r border-border bg-card text-card-foreground overflow-hidden transition-colors duration-200 ${
         mobileDetailOpen ? "hidden md:flex" : "flex"
       }`}
     >
@@ -65,6 +65,8 @@ export function PipelineCandidatesSidebar({
             onChange={(val) =>
               onSortByChange(val as "score" | "newest" | "oldest" | "name")
             }
+            id="pipeline-candidates-sort"
+            aria-label={t("common.sortBy")}
             size="sm"
             icon={ArrowUpDown}
             options={[
@@ -74,17 +76,8 @@ export function PipelineCandidatesSidebar({
               { value: "name", label: t("candidates.candidateName") },
             ]}
             className="w-auto"
-            triggerClassName="h-7 text-xs py-1 px-2.5 font-semibold"
+            triggerClassName="h-8 sm:h-7 text-xs py-1 px-2.5 font-semibold"
           />
-
-          <button
-            type="button"
-            disabled
-            className="h-6 w-6 rounded-md flex items-center justify-center text-muted-foreground opacity-40 cursor-not-allowed transition-colors"
-            title={t("pipeline.filterOptions")}
-          >
-            <Menu className="h-3 w-3" />
-          </button>
         </div>
 
         <p className="text-[10px] text-muted-foreground font-medium pt-0.5">

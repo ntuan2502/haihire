@@ -21,8 +21,18 @@ export interface RepoStats {
   preReleasePackages: string[];
 }
 
-export function detectPreReleasePackages(): string[] {
-  const root = process.cwd();
+function resolveWorkspaceRoot(explicitRoot?: string): string {
+  if (explicitRoot) return explicitRoot;
+  let curr = process.cwd();
+  while (curr && curr !== resolve(curr, "..")) {
+    if (existsSync(join(curr, "pnpm-workspace.yaml"))) return curr;
+    curr = resolve(curr, "..");
+  }
+  return resolve(import.meta.dirname, "..");
+}
+
+export function detectPreReleasePackages(explicitRoot?: string): string[] {
+  const root = resolveWorkspaceRoot(explicitRoot);
   const manifestPaths = [
     join(root, "package.json"),
     join(root, "apps", "api", "package.json"),
@@ -66,19 +76,20 @@ export function detectPreReleasePackages(): string[] {
   return Array.from(packages).sort();
 }
 
-export function collectRepoStats(): RepoStats {
-  const api = "apps/api/src";
+export function collectRepoStats(explicitRoot?: string): RepoStats {
+  const root = resolveWorkspaceRoot(explicitRoot);
+  const api = join(root, "apps", "api", "src");
   const schema = readFileSync(join(api, "prisma/schema.prisma"), "utf-8");
   const appModule = readFileSync(join(api, "app.module.ts"), "utf-8");
   const imports = appModule.match(/^  imports: \[([\s\S]*?)^  \],/m)?.[1];
   if (!imports) throw new Error("Cannot locate AppModule imports");
 
   const controllers = readdirSync(api, { recursive: true, encoding: "utf-8" })
-    .filter((path) => path.endsWith(".controller.ts"))
-    .map((path) => readFileSync(join(api, path), "utf-8"))
+    .filter((p) => p.endsWith(".controller.ts"))
+    .map((p) => readFileSync(join(api, p), "utf-8"))
     .filter((source) => /^@Controller\(/m.test(source));
 
-  const e2eDir = "apps/web/tests/e2e";
+  const e2eDir = join(root, "apps", "web", "tests", "e2e");
   const e2eFiles = readdirSync(e2eDir).filter((name) =>
     name.endsWith(".spec.ts"),
   );
@@ -87,7 +98,7 @@ export function collectRepoStats(): RepoStats {
     return total + [...source.matchAll(/^\s*(?:it|test)\s*\(/gm)].length;
   }, 0);
 
-  const envKeys = parseEnvKeys(resolve(".env.example"));
+  const envKeys = parseEnvKeys(resolve(root, ".env.example"));
   if (!envKeys) throw new Error("Cannot read .env.example");
 
   return {
@@ -112,12 +123,12 @@ export function collectRepoStats(): RepoStats {
     e2eFiles: e2eFiles.length,
     e2eTests,
     ciGatesCount: [
-      ...readFileSync("scripts/check-all.ts", "utf-8").matchAll(
-        /^\s+name: "CI Gate \d+:/gm,
+      ...readFileSync(join(root, "scripts", "check-all.ts"), "utf-8").matchAll(
+        /^\s+name: "CI Gate [0-9a-z]+:/gim,
       ),
     ].length,
     envKeysCount: envKeys.size,
-    preReleasePackages: detectPreReleasePackages(),
+    preReleasePackages: detectPreReleasePackages(root),
   };
 }
 
@@ -138,21 +149,23 @@ export function generateStatsMarkdown(stats: RepoStats): string {
 <!-- STATS:END -->`;
 }
 
-export function runStatsCli(): void {
-  const stats = collectRepoStats();
+export function runStatsCli(explicitRoot?: string): void {
+  const root = resolveWorkspaceRoot(explicitRoot);
+  const stats = collectRepoStats(root);
   const block = generateStatsMarkdown(stats);
+  const statsDocPath = resolve(root, statsDocument);
 
   if (process.argv.includes("--write")) {
-    const content = readFileSync(statsDocument, "utf-8");
+    const content = readFileSync(statsDocPath, "utf-8");
     if (!statsBlockPattern.test(content)) {
-      throw new Error(`Missing stats block in ${statsDocument}`);
+      throw new Error(`Missing stats block in ${statsDocPath}`);
     }
     writeFileSync(
-      statsDocument,
+      statsDocPath,
       content.replace(statsBlockPattern, block),
       "utf-8",
     );
-    console.log(`Updated metrics in ${statsDocument}`);
+    console.log(`Updated metrics in ${statsDocPath}`);
   } else {
     console.log(JSON.stringify(stats, null, 2));
     console.log(block);

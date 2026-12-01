@@ -8,6 +8,7 @@ import { useAuth } from "@/context/auth-context";
 import { DetailModal } from "@/components/shared";
 import { useI18n } from "@/i18n";
 import { getApiErrorMessage, type AppErrorSource } from "@/lib/api-error";
+import { toast } from "@/lib/toast";
 import { getJobTypeLabel } from "@/lib/jobs";
 import type { Job, Application } from "@/types";
 
@@ -123,6 +124,7 @@ export function ApplyToJobModal({
       }
 
       await createApplicationMutation.mutateAsync(formData);
+      toast.success(t("candidates.applySuccessToast"));
       setSuccessJobId(job.id);
       if (closeTimerRef.current) {
         clearTimeout(closeTimerRef.current);
@@ -159,7 +161,7 @@ export function ApplyToJobModal({
           {t("common.close")}
         </Button>
       }
-      bodyClassName="p-5 bg-background text-foreground space-y-3"
+      bodyClassName="p-4 sm:p-5 bg-background text-foreground space-y-3"
     >
       {errorMessage && (
         <div

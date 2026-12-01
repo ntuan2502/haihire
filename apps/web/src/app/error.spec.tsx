@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import React from "react";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { render, screen, fireEvent } from "@testing-library/react";
 import RootError from "./error";
 import DashboardError from "./(workspace)/error";
@@ -76,5 +78,26 @@ describe("Next.js Error Boundaries & Not-Found Integration Tests", () => {
     expect(
       screen.getByRole("link", { name: /dashboard|tổng quan/i }),
     ).toHaveAttribute("href", "/dashboard");
+    expect(screen.getByRole("main")).toHaveAttribute("id", "main-content");
+  });
+
+  it("5. RootError wraps ErrorFallback in a main#main-content landmark", () => {
+    render(
+      <I18nProvider>
+        <RootError error={sampleError} reset={mockReset} />
+      </I18nProvider>,
+    );
+
+    expect(screen.getByRole("main")).toHaveAttribute("id", "main-content");
+  });
+
+  it("6. GlobalError imports globals.css and defines #main-content skip target", () => {
+    const source = readFileSync(
+      path.resolve(__dirname, "global-error.tsx"),
+      "utf8",
+    );
+    expect(source).toContain('import "./globals.css";');
+    expect(source).toContain('id="main-content"');
+    expect(source).toContain('href="#main-content"');
   });
 });

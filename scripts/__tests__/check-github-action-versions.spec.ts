@@ -72,7 +72,6 @@ name: Deploy
 jobs:
   deploy:
     steps:
-      - uses: docker/login-action@v3
       - uses: superfly/flyctl-actions/setup-flyctl@master
       - uses: custom-org/my-action@v1
 `,
@@ -81,6 +80,51 @@ jobs:
     const result = checkGithubActionVersions({ files: virtualFiles });
     expect(result.passed).toBe(true);
     expect(result.violations).toHaveLength(0);
+  });
+
+  it("Test 4b: enforces minimum versions for docker/* and softprops/action-gh-release and handles SHA pins safely", () => {
+    const outdatedDockerAndSha = {
+      "cd-release.yml": `
+name: Release
+jobs:
+  publish:
+    steps:
+      - uses: docker/login-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/metadata-action@v5
+      - uses: docker/build-push-action@v6
+      - uses: softprops/action-gh-release@v2
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+`,
+    };
+    const failRes = checkGithubActionVersions({ files: outdatedDockerAndSha });
+    expect(failRes.passed).toBe(false);
+    expect(failRes.violations.map((v) => v.action)).toEqual([
+      "docker/login-action",
+      "docker/setup-buildx-action",
+      "docker/metadata-action",
+      "docker/build-push-action",
+      "softprops/action-gh-release",
+      "actions/checkout",
+    ]);
+
+    const compliantSha = {
+      "cd-release.yml": `
+name: Release
+jobs:
+  publish:
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v5
+      - uses: docker/login-action@v4
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/metadata-action@v6
+      - uses: docker/build-push-action@v7
+      - uses: softprops/action-gh-release@v3
+`,
+    };
+    const passRes = checkGithubActionVersions({ files: compliantSha });
+    expect(passRes.passed).toBe(true);
+    expect(passRes.violations).toHaveLength(0);
   });
 
   it("Test 5: fails when workflow uses unpinned aquasecurity/trivy-action and passes with v0.36.0", () => {
@@ -201,5 +245,29 @@ runs:
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
+  });
+
+  it("Test 8: handles single/double-quoted YAML scalars and explicit SHA version annotations", () => {
+    const quotedAndAnnotated = {
+      "quoted.yml": `
+name: Quoted Checks
+jobs:
+  build:
+    steps:
+      - uses: "docker/login-action@v3"
+      - uses: 'docker/setup-buildx-action@v3'
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # reviewed in PR 2
+      - uses: docker/login-action@65b78e6e13532edd9afa3aa52ac7964289d1a9c8 # issue 12; v3.0.0
+`,
+    };
+    const res = checkGithubActionVersions({ files: quotedAndAnnotated });
+    expect(res.passed).toBe(false);
+    expect(res.violations).toHaveLength(3);
+    expect(res.violations.map((v) => v.action)).toEqual([
+      "docker/login-action",
+      "docker/setup-buildx-action",
+      "docker/login-action",
+    ]);
+    expect(res.violations[2]?.currentVersion).toContain("v3.0.0");
   });
 });

@@ -3,7 +3,10 @@ import {
   VALID_APPLICATION_STAGE_TRANSITIONS,
   type PipelineStageItem,
 } from "@haihire/shared";
-import { useI18n } from "@/i18n";
+import { useI18n, type TranslationKey } from "@/i18n";
+import { DEFAULT_LOCALE } from "@/i18n/config";
+import { getLocaleDictionary, translateFromDictionary } from "@/i18n/optional";
+import { getActiveUiLocale } from "@/lib/localization-runtime";
 
 export { VALID_APPLICATION_STAGE_TRANSITIONS };
 
@@ -98,8 +101,8 @@ export const STAGE_CONFIG_MAP: Record<ApplicationStage, StageConfig> = {
       "bg-amber-50 text-amber-700 border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800",
     pillBadge:
       "bg-amber-100 text-amber-700 dark:bg-amber-900/60 dark:text-amber-300",
-    btnBg: "bg-amber-500",
-    btnHover: "hover:bg-amber-600",
+    btnBg: "bg-amber-700",
+    btnHover: "hover:bg-amber-800",
   },
   OFFER: {
     id: "OFFER",
@@ -313,6 +316,37 @@ export function canTransition(
   return allowed ? allowed.includes(to as ApplicationStage) : false;
 }
 
+function resolveTransitionMessage(
+  key:
+    | "pipeline.tooltips.cannotMoveHired"
+    | "pipeline.tooltips.cannotMoveRejected"
+    | "pipeline.tooltips.invalidTransition",
+  params: { from: string; to: string },
+  fallback: string,
+  t?: (key: string, params?: Record<string, string | number>) => string,
+): string {
+  if (t) {
+    try {
+      const msg = t(key, params);
+      if (msg && msg !== key) return msg;
+    } catch {
+      // Fallback to active dictionary / English default
+    }
+  }
+  const activeLocale = getActiveUiLocale() ?? DEFAULT_LOCALE;
+  if (getLocaleDictionary(activeLocale)) {
+    const translated = translateFromDictionary(
+      activeLocale,
+      key as TranslationKey,
+      params,
+    );
+    if (translated && translated !== key) {
+      return translated;
+    }
+  }
+  return fallback;
+}
+
 /**
  * Get human-readable localized reason why an application stage transition is disabled.
  */
@@ -328,45 +362,27 @@ export function getTransitionDisabledReason(
   const toLabel = t ? getStageLabel(toStage, t) : toStage;
 
   if (fromStage === "HIRED") {
-    if (t) {
-      try {
-        const msg = t("pipeline.tooltips.cannotMoveHired", {
-          from: fromLabel,
-          to: toLabel,
-        });
-        if (msg && msg !== "pipeline.tooltips.cannotMoveHired") return msg;
-      } catch {
-        // Fallback
-      }
-    }
-    return `Ứng viên đã HIRED không thể quay lại ${toLabel}`;
+    return resolveTransitionMessage(
+      "pipeline.tooltips.cannotMoveHired",
+      { from: fromLabel, to: toLabel },
+      `Candidate is Hired and cannot transition to ${toLabel}`,
+      t,
+    );
   }
 
   if (fromStage === "REJECTED") {
-    if (t) {
-      try {
-        const msg = t("pipeline.tooltips.cannotMoveRejected", {
-          from: fromLabel,
-          to: toLabel,
-        });
-        if (msg && msg !== "pipeline.tooltips.cannotMoveRejected") return msg;
-      } catch {
-        // Fallback
-      }
-    }
-    return `Ứng viên đã REJECTED. Mở lại sang APPLIED, SCREENING hoặc INTERVIEW trước khi chuyển sang ${toLabel}`;
+    return resolveTransitionMessage(
+      "pipeline.tooltips.cannotMoveRejected",
+      { from: fromLabel, to: toLabel },
+      `Candidate is Rejected. Reopen to Applied, Screening, or Interview before moving to ${toLabel}`,
+      t,
+    );
   }
 
-  if (t) {
-    try {
-      const msg = t("pipeline.tooltips.invalidTransition", {
-        from: fromLabel,
-        to: toLabel,
-      });
-      if (msg && msg !== "pipeline.tooltips.invalidTransition") return msg;
-    } catch {
-      // Fallback
-    }
-  }
-  return `Không thể chuyển từ ${fromLabel} sang ${toLabel}`;
+  return resolveTransitionMessage(
+    "pipeline.tooltips.invalidTransition",
+    { from: fromLabel, to: toLabel },
+    `Cannot transition from ${fromLabel} to ${toLabel}`,
+    t,
+  );
 }

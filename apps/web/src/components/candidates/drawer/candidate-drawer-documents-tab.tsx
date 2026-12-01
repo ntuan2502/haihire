@@ -1,17 +1,7 @@
 "use client";
 
 import { useRef, type ChangeEvent } from "react";
-import {
-  ArrowLeft,
-  Download,
-  Eye,
-  FileText,
-  Loader2,
-  Trash2,
-  UploadCloud,
-} from "lucide-react";
-import { CustomSelect } from "@/components/shared/custom-select";
-import { AuthenticatedDocumentViewer } from "@/components/shared/authenticated-document-viewer";
+import { Download, Eye, FileText, Loader2, Trash2, Upload } from "lucide-react";
 import { formatDate } from "@/lib/utils";
 import { getDocumentTypeLabel } from "@/lib/roles";
 import type { CandidateDocument } from "@/types";
@@ -21,14 +11,11 @@ import { useI18n } from "@/i18n";
 export interface CandidateDrawerDocumentsTabProps {
   candidateId?: string;
   canEdit: boolean;
-  docFilter: string;
-  onDocFilterChange: (filter: string) => void;
   documents: CandidateDocument[];
-  previewDoc: CandidateDocument | null;
-  onPreviewDoc: (doc: CandidateDocument | null) => void;
+  onPreviewDoc: (doc: CandidateDocument) => void;
   onDownloadDoc: (
     docUrl: string,
-    docName: string,
+    docName?: string,
     appId?: string,
   ) => Promise<void>;
   onDeleteDoc: (doc: CandidateDocument) => void;
@@ -37,12 +24,9 @@ export interface CandidateDrawerDocumentsTabProps {
 }
 
 export function CandidateDrawerDocumentsTab({
-  candidateId,
+  candidateId: _candidateId,
   canEdit: _canEdit,
-  docFilter,
-  onDocFilterChange,
   documents,
-  previewDoc,
   onPreviewDoc,
   onDownloadDoc,
   onDeleteDoc,
@@ -69,82 +53,21 @@ export function CandidateDrawerDocumentsTab({
     }
   };
 
-  if (previewDoc) {
-    return (
-      <div className="space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={() => onPreviewDoc(null)}
-            className="flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span>{t("candidates.backToDocuments")}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() =>
-              onDownloadDoc(
-                previewDoc.url,
-                previewDoc.name,
-                previewDoc.sourceApplicationId,
-              )
-            }
-            className="p-1.5 text-muted-foreground hover:text-foreground rounded-md hover:bg-accent transition-colors cursor-pointer"
-            title={t("common.download")}
-          >
-            <Download className="h-3.5 w-3.5" />
-          </button>
-        </div>
-
-        <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground truncate">
-          <FileText className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-          <span className="truncate">{previewDoc.name}</span>
-        </div>
-
-        <div className="w-full h-[500px] rounded-xl border border-border overflow-hidden bg-muted/40 shadow-inner">
-          <AuthenticatedDocumentViewer
-            document={previewDoc}
-            candidateId={candidateId}
-            onDownload={onDownloadDoc}
-          />
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <CustomSelect
-          value={docFilter}
-          onChange={onDocFilterChange}
-          options={[
-            { value: "All", label: t("common.all") },
-            { value: "Resume", label: t("candidates.resume") },
-            {
-              value: "Cover Letter",
-              label: t("candidates.coverLetter"),
-            },
-            { value: "Other", label: t("common.other") },
-          ]}
-          size="sm"
-          triggerClassName="h-7 w-28 text-xs font-normal"
-        />
-
-        {canUploadDoc && (
+      {canUploadDoc && (
+        <div className="flex items-center justify-end gap-2">
           <div>
             <button
               type="button"
               disabled={isUploading}
               onClick={() => fileInputRef.current?.click()}
-              className="h-7 px-2.5 rounded-md border border-input bg-background text-xs font-medium text-foreground hover:bg-accent shadow-xs flex items-center gap-1.5 cursor-pointer transition-colors"
+              className="h-8 px-3 rounded-md border border-input bg-background text-xs font-medium text-foreground hover:bg-accent shadow-xs flex items-center gap-1.5 cursor-pointer transition-colors"
             >
               {isUploading ? (
-                <Loader2 className="h-3 w-3 animate-spin" />
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
               ) : (
-                <UploadCloud className="h-3 w-3 text-muted-foreground" />
+                <Upload className="h-3.5 w-3.5 text-muted-foreground" />
               )}
               <span>{t("candidates.uploadDoc")}</span>
             </button>
@@ -159,8 +82,8 @@ export function CandidateDrawerDocumentsTab({
               onChange={handleFileChange}
             />
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {documents.length > 0 ? (
         <div className="space-y-2.5">
@@ -181,14 +104,6 @@ export function CandidateDrawerDocumentsTab({
                     <span>{getDocumentTypeLabel(doc.type, t)}</span>
                     <span>•</span>
                     <span>{formatDate(doc.createdAt, "short")}</span>
-                    <span>•</span>
-                    <button
-                      type="button"
-                      onClick={() => onPreviewDoc(doc)}
-                      className="text-foreground font-medium underline underline-offset-4 hover:opacity-80 cursor-pointer"
-                    >
-                      {t("candidates.clickToPreview")}
-                    </button>
                   </div>
                 </div>
               </div>
@@ -197,10 +112,11 @@ export function CandidateDrawerDocumentsTab({
                 <button
                   type="button"
                   onClick={() => onPreviewDoc(doc)}
-                  className="p-1.5 text-muted-foreground hover:text-foreground rounded-md hover:bg-accent transition-colors cursor-pointer"
+                  className="p-2 text-muted-foreground hover:text-foreground rounded-md hover:bg-accent transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  aria-label={t("common.preview")}
                   title={t("common.preview")}
                 >
-                  <Eye className="h-3.5 w-3.5" />
+                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
 
                 {canDownloadDoc && (
@@ -209,10 +125,11 @@ export function CandidateDrawerDocumentsTab({
                     onClick={() =>
                       onDownloadDoc(doc.url, doc.name, doc.sourceApplicationId)
                     }
-                    className="p-1.5 text-muted-foreground hover:text-foreground rounded-md hover:bg-accent transition-colors cursor-pointer"
+                    className="p-2 text-muted-foreground hover:text-foreground rounded-md hover:bg-accent transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    aria-label={t("common.download")}
                     title={t("common.download")}
                   >
-                    <Download className="h-3.5 w-3.5" />
+                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
                 )}
 
@@ -220,10 +137,11 @@ export function CandidateDrawerDocumentsTab({
                   <button
                     type="button"
                     onClick={() => onDeleteDoc(doc)}
-                    className="p-1.5 text-muted-foreground hover:text-destructive rounded-md hover:bg-destructive/10 transition-colors cursor-pointer"
+                    className="p-2 text-muted-foreground hover:text-destructive rounded-md hover:bg-destructive/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    aria-label={t("common.delete")}
                     title={t("common.delete")}
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
                 )}
               </div>

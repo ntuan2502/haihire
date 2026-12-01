@@ -1,4 +1,9 @@
 import { useRouter } from "next/navigation";
+import {
+  buildFormattedSalaryRange,
+  normalizeSalaryPeriod,
+  parseFormattedNumber,
+} from "@haihire/shared";
 import { useAuth } from "@/context/auth-context";
 import { useI18n } from "@/i18n";
 import { toast } from "@/lib/toast";
@@ -48,26 +53,40 @@ export function useJobWizardSubmit({
       ? createJobMutation.isPending
       : updateJobMutation.isPending;
 
-  let formattedSalaryRange: string | undefined;
-  if (form.payNegotiable) {
-    formattedSalaryRange = "Negotiable";
-  } else if (form.minSalary || form.maxSalary) {
-    const cur = form.currency ? `${form.currency} ` : "";
-    const per = form.salaryPer ? ` / ${form.salaryPer.toLowerCase()}` : "";
-    formattedSalaryRange =
-      `${cur}${form.minSalary || "0"} - ${form.maxSalary || "0"}${per}`.trim();
-  }
+  const formattedSalaryRange =
+    buildFormattedSalaryRange({
+      negotiable: form.payNegotiable,
+      minSalary: form.minSalary,
+      maxSalary: form.maxSalary,
+      currency: form.currency,
+      salaryPer: form.salaryPer,
+    }) || undefined;
 
   const handleSaveJob = async () => {
-    let salaryRange = "";
-    if (form.payNegotiable) {
-      salaryRange = "Negotiable";
-    } else if (form.minSalary || form.maxSalary) {
-      const cur = form.currency ? `${form.currency} ` : "";
-      const per = form.salaryPer ? ` / ${form.salaryPer.toLowerCase()}` : "";
-      salaryRange =
-        `${cur}${form.minSalary || "0"} - ${form.maxSalary || "0"}${per}`.trim();
-    }
+    const salaryRange = buildFormattedSalaryRange({
+      negotiable: form.payNegotiable,
+      minSalary: form.minSalary,
+      maxSalary: form.maxSalary,
+      currency: form.currency,
+      salaryPer: form.salaryPer,
+    });
+    const parsedMinRaw = form.payNegotiable
+      ? null
+      : parseFormattedNumber(form.minSalary);
+    const parsedMaxRaw = form.payNegotiable
+      ? null
+      : parseFormattedNumber(form.maxSalary);
+    const salaryMin = parsedMinRaw !== null ? Math.round(parsedMinRaw) : null;
+    const salaryMax = parsedMaxRaw !== null ? Math.round(parsedMaxRaw) : null;
+    const salaryCurrency =
+      form.payNegotiable || (!salaryMin && !salaryMax && !form.salaryPer)
+        ? null
+        : form.currency || null;
+    const salaryPeriod =
+      form.payNegotiable || (!salaryMin && !salaryMax && !form.salaryPer)
+        ? null
+        : normalizeSalaryPeriod(form.salaryPer);
+    const salaryNegotiable = form.payNegotiable;
 
     if (!validation.isStep1Valid) {
       validation.touchAllStep1();
@@ -85,8 +104,22 @@ export function useJobWizardSubmit({
           ? "CLOSED"
           : "DRAFT";
 
+    const parsedOpenings = form.openings.trim()
+      ? Number(form.openings.trim())
+      : 1;
+
     try {
       form.setFormError(null);
+      const applicationFormConfig = {
+        phone: form.phoneSetting,
+        resume: form.resumeSetting,
+        coverLetter: form.coverLetterSetting,
+        screeningQuestions: form.screeningQuestions,
+      };
+      const scoringConfig = {
+        criteria: form.criteria,
+        autoScore: form.autoScoreApplicants,
+      };
 
       if (mode === "create") {
         await createJobMutation.mutateAsync({
@@ -98,16 +131,26 @@ export function useJobWizardSubmit({
             (form.experienceLevel as ExperienceLevel) || undefined,
           workplace: (form.workplace as WorkplaceType) || undefined,
           type: typeMapped,
+          applicationDeadline: form.applicationDeadline || undefined,
+          startDate: form.startDate || undefined,
+          openings: parsedOpenings,
           description:
             form.description ||
             "We are seeking a talented professional to join our team.",
-          requirements: form.requirements || undefined,
           salaryRange: salaryRange || undefined,
+          salaryMin: salaryMin ?? undefined,
+          salaryMax: salaryMax ?? undefined,
+          salaryCurrency: salaryCurrency ?? undefined,
+          salaryPeriod: salaryPeriod ?? undefined,
+          salaryNegotiable,
           status: statusMapped,
+          applicationFormConfig,
+          scoringConfig,
           organizationId: user?.organizationId ?? null,
         });
 
         clearStorageDraft();
+        toast.success(t("jobs.wizard.createSuccess"));
         router.push("/jobs");
       } else if (mode === "edit" && initialJob) {
         await updateJobMutation.mutateAsync({
@@ -120,12 +163,21 @@ export function useJobWizardSubmit({
             experienceLevel: (form.experienceLevel as ExperienceLevel) || null,
             workplace: (form.workplace as WorkplaceType) || null,
             type: typeMapped,
+            applicationDeadline: form.applicationDeadline || null,
+            startDate: form.startDate || null,
+            openings: parsedOpenings,
             description:
               form.description ||
               "We are seeking a talented professional to join our team.",
-            requirements: form.requirements || null,
             salaryRange: salaryRange || null,
+            salaryMin,
+            salaryMax,
+            salaryCurrency,
+            salaryPeriod,
+            salaryNegotiable,
             status: statusMapped,
+            applicationFormConfig,
+            scoringConfig,
           },
         });
 
@@ -133,7 +185,9 @@ export function useJobWizardSubmit({
       }
     } catch (err) {
       console.error("Failed to save job opening:", err);
-      form.setFormError(t("jobs.wizard.errors.saveFailed"));
+      form.setFormError(
+        getApiErrorMessage(err, t, "jobs.wizard.errors.saveFailed"),
+      );
     }
   };
 
@@ -141,6 +195,7 @@ export function useJobWizardSubmit({
     if (!initialJob) return;
     try {
       await deleteJobMutation.mutateAsync(initialJob.id);
+      toast.success(t("jobs.deleteSuccessToast"));
       router.push("/jobs");
     } catch (err) {
       console.error("Failed to delete job:", err);

@@ -4,6 +4,37 @@ import type {
   UpdateUserProfilePayload,
   User,
 } from "@/types";
+import type { UserSecurityAction } from "@haihire/shared";
+
+export interface UserSessionRecord {
+  id: string;
+  ipAddress: string | null;
+  userAgent: string | null;
+  lastActiveAt: string;
+  expiresAt: string;
+  createdAt: string;
+  isCurrent: boolean;
+}
+
+export type UserSecurityLogCategory = "all" | "login" | "security";
+
+export interface UserSecurityLogRecord {
+  id: string;
+  action: UserSecurityAction | string;
+  status: "SUCCESS" | "WARNING" | string;
+  ipAddress: string | null;
+  userAgent: string | null;
+  requestId?: string | null;
+  metadata: Record<string, unknown> | null;
+  createdAt: string;
+}
+
+export interface UserSecurityLogsResponse {
+  data: UserSecurityLogRecord[];
+  total: number;
+  limit: number;
+  offset: number;
+}
 
 export const authApi = {
   getMe: async (): Promise<User> => {
@@ -62,6 +93,67 @@ export const authApi = {
 
   updateProfile: async (data: UpdateUserProfilePayload): Promise<User> => {
     const response = await api.patch<User>("/auth/me/profile", data);
+    return response.data;
+  },
+
+  uploadAvatar: async (file: File): Promise<User> => {
+    const formData = new FormData();
+    formData.append("file", file);
+    const response = await api.post<User>("/auth/me/avatar", formData, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    });
+    return response.data;
+  },
+
+  updateAvatarSource: async (source: "NONE" | "GRAVATAR"): Promise<User> => {
+    const response = await api.patch<User>("/auth/me/avatar", { source });
+    return response.data;
+  },
+
+  getSessions: async (): Promise<UserSessionRecord[]> => {
+    const response = await api.get<UserSessionRecord[]>("/auth/sessions");
+    return response.data;
+  },
+
+  revokeSession: async (sessionId: string): Promise<{ success: boolean }> => {
+    const response = await api.delete<{ success: boolean }>(
+      `/auth/sessions/${encodeURIComponent(sessionId)}`,
+    );
+    return response.data;
+  },
+
+  revokeOtherSessions: async (): Promise<{
+    success: boolean;
+    revokedCount: number;
+  }> => {
+    const response = await api.post<{
+      success: boolean;
+      revokedCount: number;
+    }>("/auth/sessions/revoke-others");
+    return response.data;
+  },
+
+  getSecurityLogs: async (params?: {
+    category?: UserSecurityLogCategory;
+    limit?: number;
+    offset?: number;
+  }): Promise<UserSecurityLogsResponse> => {
+    const query = new URLSearchParams();
+    if (params?.category && params.category !== "all") {
+      query.set("category", params.category);
+    }
+    if (params?.limit !== undefined) {
+      query.set("limit", String(params.limit));
+    }
+    if (params?.offset !== undefined) {
+      query.set("offset", String(params.offset));
+    }
+    const qs = query.toString();
+    const response = await api.get<UserSecurityLogsResponse>(
+      `/auth/security-logs${qs ? `?${qs}` : ""}`,
+    );
     return response.data;
   },
 };

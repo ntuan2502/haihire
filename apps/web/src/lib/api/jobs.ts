@@ -1,5 +1,9 @@
 import { api } from "./client";
 import type {
+  GenerateScoringCriteriaInput,
+  GenerateScoringCriteriaResponse,
+  GenerateScreeningQuestionsInput,
+  GenerateScreeningQuestionsResponse,
   Job,
   CreateJobInput,
   PaginatedResult,
@@ -9,6 +13,7 @@ import type {
 
 export const jobsApi = {
   getPublic: async (params?: {
+    page?: number;
     limit?: number;
   }): Promise<PaginatedResult<Job>> => {
     const response = await api.get<PaginatedResult<Job>>("/jobs/public", {
@@ -72,6 +77,26 @@ export const jobsApi = {
   ): Promise<PipelineStageItem[]> => {
     const response = await api.patch<PipelineStageItem[]>(
       `/jobs/${id}/stages`,
+      data,
+    );
+    return response.data;
+  },
+
+  generateScreeningQuestions: async (
+    data: GenerateScreeningQuestionsInput,
+  ): Promise<GenerateScreeningQuestionsResponse> => {
+    const response = await api.post<GenerateScreeningQuestionsResponse>(
+      "/jobs/screening-questions/generate",
+      data,
+    );
+    return response.data;
+  },
+
+  generateScoringCriteria: async (
+    data: GenerateScoringCriteriaInput,
+  ): Promise<GenerateScoringCriteriaResponse> => {
+    const response = await api.post<GenerateScoringCriteriaResponse>(
+      "/jobs/generate-scoring-criteria",
       data,
     );
     return response.data;

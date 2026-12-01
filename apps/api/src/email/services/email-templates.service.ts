@@ -11,8 +11,10 @@ import {
 } from "@haihire/shared";
 import {
   AppBadRequestException,
+  AppConflictException,
   AppNotFoundException,
 } from "../../common/app-exception";
+import { isPrismaUniqueConstraintError } from "../../common/prisma-error.util";
 import { PrismaService, runInTransaction } from "../../prisma/prisma.service";
 import { EmailSettingsService } from "./email-settings.service";
 import { CreateEmailTemplateDto } from "../dto/create-template.dto";
@@ -22,6 +24,8 @@ import {
 } from "../dto/update-template.dto";
 import { toTimestamp, toInstant } from "../../common/date.util";
 import { EventsService } from "../../events/events.service";
+import { computeAuditDiff } from "../../common/audit-diff.util";
+import { OrganizationsAuditLogService } from "../../organizations/services/organizations-audit-log.service";
 
 export interface EnrichedEmailTemplate {
   id: string;
@@ -142,6 +146,9 @@ export class EmailTemplatesService {
     @Optional()
     @Inject(EventsService)
     private readonly eventsService?: EventsService,
+    @Optional()
+    @Inject(OrganizationsAuditLogService)
+    private readonly auditLog?: OrganizationsAuditLogService,
   ) {}
 
   async getTemplates(
@@ -171,49 +178,52 @@ export class EmailTemplatesService {
   async seedDefaultTemplates(
     organizationId: string,
   ): Promise<EnrichedEmailTemplate[]> {
-    const existing = await this.prisma.emailTemplate.findMany({
-      where: { organizationId, isSystem: true },
-      select: { type: true },
-    });
-    const existingTypes = new Set(existing.map((t) => t.type));
-    const templatesToCreate = DEFAULT_TEMPLATES.filter(
-      (def) => !existingTypes.has(def.type as PrismaEmailTemplateType),
-    );
+    const items = await runInTransaction(this.prisma, async (tx) => {
+      if (typeof (tx as { $executeRaw?: unknown }).$executeRaw === "function") {
+        const lockKey = `email_templates:${organizationId}`;
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
+      }
 
-    if (templatesToCreate.length === 0) {
-      const existingTemplates = await this.prisma.emailTemplate.findMany({
+      const existing = await tx.emailTemplate.findMany({
+        where: { organizationId, isSystem: true },
+        select: { type: true },
+      });
+      const existingTypes = new Set(existing.map((t) => t.type));
+      const templatesToCreate = DEFAULT_TEMPLATES.filter(
+        (def) => !existingTypes.has(def.type as PrismaEmailTemplateType),
+      );
+
+      if (templatesToCreate.length > 0) {
+        const templatesData = templatesToCreate.map((def) => ({
+          id: crypto.randomUUID(),
+          organizationId,
+          type: def.type as PrismaEmailTemplateType,
+          name: def.name,
+          subject: def.subject,
+          body: def.body,
+          enabled: true,
+          isSystem: true,
+          variables: def.variables as unknown as Prisma.InputJsonValue,
+          updatedAt: toInstant(),
+        }));
+
+        if (typeof tx.emailTemplate.createMany === "function") {
+          await tx.emailTemplate.createMany({
+            data: templatesData,
+            skipDuplicates: true,
+          });
+        } else {
+          for (const data of templatesData) {
+            await tx.emailTemplate.create({ data });
+          }
+        }
+      }
+
+      return tx.emailTemplate.findMany({
         where: { organizationId, isSystem: true },
       });
-      return sortTemplates(existingTemplates.map(toEnrichedTemplate));
-    }
-
-    const templatesData = templatesToCreate.map((def) => ({
-      id: crypto.randomUUID(),
-      organizationId,
-      type: def.type as PrismaEmailTemplateType,
-      name: def.name,
-      subject: def.subject,
-      body: def.body,
-      enabled: true,
-      isSystem: true,
-      variables: def.variables as unknown as Prisma.InputJsonValue,
-      updatedAt: toInstant(),
-    }));
-
-    if (typeof this.prisma.emailTemplate.createMany === "function") {
-      await this.prisma.emailTemplate.createMany({
-        data: templatesData,
-        skipDuplicates: true,
-      });
-    } else {
-      for (const data of templatesData) {
-        await this.prisma.emailTemplate.create({ data });
-      }
-    }
-
-    const items = await this.prisma.emailTemplate.findMany({
-      where: { organizationId, isSystem: true },
     });
+
     return sortTemplates(items.map(toEnrichedTemplate));
   }
 
@@ -242,6 +252,7 @@ export class EmailTemplatesService {
     organizationId: string | undefined,
     dto: CreateEmailTemplateDto,
     userOrgId?: string | null,
+    actorId?: string,
   ): Promise<EnrichedEmailTemplate> {
     const targetOrgId = this.settingsService.resolveOrgId(
       userOrgId,
@@ -272,10 +283,32 @@ export class EmailTemplatesService {
       },
     });
 
+    await this.auditLog?.logOrg(
+      targetOrgId,
+      actorId || null,
+      "EMAIL_TEMPLATE_CREATED",
+      "EMAIL",
+      { templateId: created.id, type: created.type },
+      undefined,
+      {
+        targetId: created.id,
+        targetLabel: created.name,
+        changes: [
+          { field: "name", before: null, after: created.name },
+          { field: "type", before: null, after: created.type },
+          { field: "enabled", before: null, after: created.enabled },
+        ],
+      },
+    );
+
     this.eventsService?.emit({
       type: "EMAIL_CHANGED",
       organizationId: targetOrgId,
       data: { templateId: created.id },
+    });
+    this.eventsService?.emit({
+      type: "AUDIT_LOGS_CHANGED",
+      organizationId: targetOrgId,
     });
 
     return toEnrichedTemplate(created);
@@ -286,6 +319,7 @@ export class EmailTemplatesService {
     idOrType: string,
     dto: UpdateEmailTemplateDto,
     userOrgId?: string | null,
+    actorId?: string,
   ): Promise<EnrichedEmailTemplate> {
     const targetOrgId = this.settingsService.resolveOrgId(
       userOrgId,
@@ -352,10 +386,73 @@ export class EmailTemplatesService {
       ) as unknown as Prisma.InputJsonValue;
     }
 
-    await this.prisma.emailTemplate.updateMany({
-      where: { id: current.id, organizationId: targetOrgId },
-      data: updateData,
-    });
+    if (
+      current.isSystem &&
+      dto.type !== undefined &&
+      dto.type !== current.type
+    ) {
+      const existingSystemForType = await this.prisma.emailTemplate.findFirst({
+        where: {
+          organizationId: targetOrgId,
+          type: dto.type,
+          isSystem: true,
+          id: { not: current.id },
+        },
+        select: { id: true },
+      });
+      if (existingSystemForType) {
+        throw new AppConflictException(
+          APP_ERROR_CODES.EMAIL_TEMPLATE_SYSTEM_PROTECTED,
+          `A system email template of type '${dto.type}' already exists for this organization.`,
+          { templateId: current.id, type: dto.type },
+        );
+      }
+    }
+
+    try {
+      await this.prisma.emailTemplate.updateMany({
+        where: { id: current.id, organizationId: targetOrgId },
+        data: updateData,
+      });
+    } catch (error: unknown) {
+      if (isPrismaUniqueConstraintError(error)) {
+        throw new AppConflictException(
+          APP_ERROR_CODES.EMAIL_TEMPLATE_SYSTEM_PROTECTED,
+          `A system email template of type '${dto.type ?? current.type}' already exists for this organization.`,
+          { templateId: current.id, type: dto.type ?? current.type },
+        );
+      }
+      throw error;
+    }
+
+    const templateChanges = computeAuditDiff(
+      current as unknown as Record<string, unknown>,
+      {
+        name: updateData.name ?? current.name,
+        type: updateData.type ?? current.type,
+        subject: updateData.subject ?? current.subject,
+        body: updateData.body ?? current.body,
+        enabled: updateData.enabled ?? current.enabled,
+      },
+      { fields: ["name", "type", "subject", "body", "enabled"] },
+    );
+
+    await this.auditLog?.logOrg(
+      targetOrgId,
+      actorId || null,
+      "EMAIL_TEMPLATE_UPDATED",
+      "EMAIL",
+      {
+        templateId: current.id,
+        templateType: updateData.type ?? current.type,
+      },
+      undefined,
+      {
+        targetId: current.id,
+        targetLabel: updateData.name ?? current.name,
+        changes: templateChanges.length > 0 ? templateChanges : null,
+      },
+    );
 
     this.eventsService?.emit({
       type: "EMAIL_CHANGED",
@@ -364,6 +461,10 @@ export class EmailTemplatesService {
         templateId: current.id,
         templateType: updateData.type ?? current.type,
       },
+    });
+    this.eventsService?.emit({
+      type: "AUDIT_LOGS_CHANGED",
+      organizationId: targetOrgId,
     });
 
     const updated = await this.prisma.emailTemplate.findFirst({
@@ -378,6 +479,7 @@ export class EmailTemplatesService {
     id: string,
     dto?: DuplicateEmailTemplateDto,
     userOrgId?: string | null,
+    actorId?: string,
   ): Promise<EnrichedEmailTemplate> {
     const targetOrgId = this.settingsService.resolveOrgId(
       userOrgId,
@@ -415,10 +517,32 @@ export class EmailTemplatesService {
       },
     });
 
+    await this.auditLog?.logOrg(
+      targetOrgId,
+      actorId || null,
+      "EMAIL_TEMPLATE_CREATED",
+      "EMAIL",
+      { templateId: created.id, duplicatedFrom: id, type: created.type },
+      undefined,
+      {
+        targetId: created.id,
+        targetLabel: created.name,
+        changes: [
+          { field: "name", before: null, after: created.name },
+          { field: "type", before: null, after: created.type },
+          { field: "enabled", before: null, after: created.enabled },
+        ],
+      },
+    );
+
     this.eventsService?.emit({
       type: "EMAIL_CHANGED",
       organizationId: targetOrgId,
       data: { templateId: created.id },
+    });
+    this.eventsService?.emit({
+      type: "AUDIT_LOGS_CHANGED",
+      organizationId: targetOrgId,
     });
 
     return toEnrichedTemplate(created);
@@ -428,6 +552,7 @@ export class EmailTemplatesService {
     organizationId: string | undefined,
     id: string,
     userOrgId?: string | null,
+    actorId?: string,
   ): Promise<{ deleted: true; id: string }> {
     const targetOrgId = this.settingsService.resolveOrgId(
       userOrgId,
@@ -468,12 +593,32 @@ export class EmailTemplatesService {
       await tx.emailTemplate.deleteMany({
         where: { id, organizationId: targetOrgId },
       });
+      await this.auditLog?.logOrg(
+        targetOrgId,
+        actorId || null,
+        "EMAIL_TEMPLATE_DELETED",
+        "EMAIL",
+        { templateId: id, type: current.type },
+        tx as unknown as PrismaService,
+        {
+          targetId: id,
+          targetLabel: current.name,
+          changes: [
+            { field: "name", before: current.name, after: null },
+            { field: "type", before: current.type, after: null },
+          ],
+        },
+      );
     });
 
     this.eventsService?.emit({
       type: "EMAIL_CHANGED",
       organizationId: targetOrgId,
       data: { deletedTemplateId: id },
+    });
+    this.eventsService?.emit({
+      type: "AUDIT_LOGS_CHANGED",
+      organizationId: targetOrgId,
     });
 
     return { deleted: true, id };

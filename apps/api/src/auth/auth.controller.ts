@@ -1,19 +1,29 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
   Inject,
+  Optional,
+  Param,
+  ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   Request,
   Res,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from "@nestjs/common";
+import { FileInterceptor } from "@nestjs/platform-express";
 import { SkipThrottle, Throttle } from "@nestjs/throttler";
 import type { Response } from "express";
 import { AuthService } from "./auth.service";
+import { UserSecurityService } from "./user-security.service";
+import { SecurityLogsQueryDto } from "./dto/security-logs-query.dto";
 import {
   clearAuthCookies,
   setAuthCookies,
@@ -26,14 +36,19 @@ import { UpdateUserPreferencesDto } from "./dto/update-user-preferences.dto";
 import { JwtAuthGuard } from "./jwt-auth.guard";
 import { OptionalJwtAuthGuard } from "./optional-jwt-auth.guard";
 import { DtoPipe } from "../common/dto-validation.pipe";
+import { optionalQueryString } from "../common/query-schemas";
 import { env } from "../config/env";
 import { AppUnauthorizedException } from "../common/app-exception";
+import { avatarFileFilter } from "../common/upload-utils";
 import {
   APP_ERROR_CODES,
+  MAX_USER_AVATAR_SIZE_BYTES,
   Role,
   registerSchema,
+  updateUserAvatarSourceSchema,
   updateUserProfileSchema,
   type RegisterSchema,
+  type UpdateUserAvatarSourceSchema,
   type UpdateUserProfileSchema,
 } from "@haihire/shared";
 
@@ -42,6 +57,9 @@ export class AuthController {
   constructor(
     @Inject(AuthService)
     private readonly authService: AuthService,
+    @Optional()
+    @Inject(UserSecurityService)
+    private readonly userSecurity?: UserSecurityService,
   ) {}
 
   @Throttle({
@@ -151,14 +169,26 @@ export class AuthController {
   async logout(
     @Request()
     req: {
-      user?: { id?: string; organizationId?: string | null };
+      user?: {
+        id?: string;
+        organizationId?: string | null;
+        sessionId?: string | null;
+      };
       cookies?: Record<string, string>;
       headers?: { cookie?: string };
     },
     @Res({ passthrough: true }) res: Response,
   ) {
     if (req?.user?.id) {
-      await this.authService.logout(req.user.id, req.user.organizationId);
+      if (req.user.sessionId) {
+        await this.authService.logout(
+          req.user.id,
+          req.user.organizationId,
+          req.user.sessionId,
+        );
+      } else {
+        await this.authService.logout(req.user.id, req.user.organizationId);
+      }
     } else {
       const refreshToken = this.extractRefreshToken(req);
       if (
@@ -173,6 +203,7 @@ export class AuthController {
   }
 
   @UseGuards(JwtAuthGuard)
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
   @Post("change-password")
   @HttpCode(HttpStatus.OK)
   async changePassword(
@@ -237,6 +268,68 @@ export class AuthController {
   }
 
   @UseGuards(JwtAuthGuard)
+  @Post("me/avatar")
+  @UseInterceptors(
+    FileInterceptor("file", {
+      limits: { fileSize: MAX_USER_AVATAR_SIZE_BYTES },
+      fileFilter: avatarFileFilter,
+    }),
+  )
+  async uploadAvatar(
+    @Request() req: { user: { id: string; organizationId?: string | null } },
+    @UploadedFile() file: Express.Multer.File,
+  ) {
+    return this.authService.uploadAvatar(
+      req.user.id,
+      file,
+      req.user.organizationId,
+    );
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Patch("me/avatar")
+  async updateAvatarSource(
+    @Request() req: { user: { id: string; organizationId?: string | null } },
+    @Body(DtoPipe(updateUserAvatarSourceSchema))
+    dto: UpdateUserAvatarSourceSchema,
+  ) {
+    return this.authService.updateAvatarSource(
+      req.user.id,
+      dto.source,
+      req.user.organizationId,
+    );
+  }
+
+  @Throttle({ default: { limit: 600, ttl: 60000 } })
+  @UseGuards(JwtAuthGuard)
+  @Get("avatars/:userId")
+  async getUserAvatar(
+    @Request() req: { user: { id: string } },
+    @Param("userId", new ParseUUIDPipe()) userId: string,
+    @Res() res: Response,
+    @Query("v", DtoPipe(optionalQueryString)) version?: string,
+  ) {
+    const { stream, mimeType } = await this.authService.prepareUserAvatarStream(
+      req.user.id,
+      userId,
+    );
+    res.setHeader("Content-Type", mimeType);
+    res.setHeader("Content-Disposition", "inline");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+    res.setHeader(
+      "Cache-Control",
+      version ? "private, max-age=31536000, immutable" : "private, max-age=300",
+    );
+    stream.on("error", () => {
+      if (!res.headersSent) {
+        res.status(404).end();
+      }
+    });
+    stream.pipe(res);
+  }
+
+  @UseGuards(JwtAuthGuard)
   @Get("me/permissions")
   getMyPermissions(
     @Request()
@@ -250,5 +343,65 @@ export class AuthController {
     },
   ) {
     return this.authService.getMyPermissions(req.user);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get("sessions")
+  listSessions(
+    @Request()
+    req: {
+      user: { id: string; sessionId?: string | null };
+    },
+  ) {
+    return (
+      this.userSecurity?.listActiveSessions(req.user.id, req.user.sessionId) ??
+      []
+    );
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Delete("sessions/:sessionId")
+  revokeSession(
+    @Request() req: { user: { id: string } },
+    @Param("sessionId", new ParseUUIDPipe()) sessionId: string,
+  ) {
+    return (
+      this.userSecurity?.revokeSession(req.user.id, sessionId) ?? {
+        success: true,
+      }
+    );
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post("sessions/revoke-others")
+  @HttpCode(HttpStatus.OK)
+  revokeOtherSessions(
+    @Request()
+    req: {
+      user: { id: string; sessionId?: string | null };
+    },
+  ) {
+    return (
+      this.userSecurity?.revokeOtherSessions(
+        req.user.id,
+        req.user.sessionId,
+      ) ?? { success: true, revokedCount: 0 }
+    );
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get("security-logs")
+  listSecurityLogs(
+    @Request() req: { user: { id: string } },
+    @Query(DtoPipe(SecurityLogsQueryDto)) query: SecurityLogsQueryDto,
+  ) {
+    return (
+      this.userSecurity?.listSecurityLogs(req.user.id, query) ?? {
+        data: [],
+        total: 0,
+        limit: query.limit ?? 20,
+        offset: query.offset ?? 0,
+      }
+    );
   }
 }

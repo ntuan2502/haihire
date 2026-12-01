@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { Logger } from "@nestjs/common";
 import { cleanupOrphans, extractObjectNameFromUrl } from "./orphan-cleanup";
 import { EventEmitter } from "node:events";
 import type * as Minio from "minio";
@@ -285,6 +286,56 @@ describe("orphan-cleanup", () => {
       );
     });
 
+    it("preserves active user avatars referenced via avatarObjectKey while removing stale replaced avatars", async () => {
+      const now = new Date();
+      const fortyDaysAgo = new Date(now.getTime() - 40 * 24 * 60 * 60 * 1000);
+
+      const mockDb = {
+        candidateDocument: { findMany: vi.fn().mockResolvedValue([]) },
+        application: { findMany: vi.fn().mockResolvedValue([]) },
+        candidate: { findMany: vi.fn().mockResolvedValue([]) },
+        organization: { findMany: vi.fn().mockResolvedValue([]) },
+        user: {
+          findMany: vi
+            .fn()
+            .mockResolvedValue([
+              { avatarObjectKey: "users/usr-1/avatars/current-avatar.webp" },
+            ]),
+        },
+      };
+
+      const items = [
+        {
+          name: "users/usr-1/avatars/current-avatar.webp",
+          size: 3072,
+          lastModified: fortyDaysAgo,
+        },
+        {
+          name: "users/usr-1/avatars/stale-avatar.webp",
+          size: 2048,
+          lastModified: fortyDaysAgo,
+        },
+      ];
+
+      mockMinioClient.listObjects.mockReturnValue(createMockStream(items));
+
+      const report = await cleanupOrphans({
+        dryRun: false,
+        thresholdDays: 30,
+        dbClient: mockDb,
+        minioClient: mockMinioClient as unknown as Minio.Client,
+      });
+
+      expect(report.deletedFiles).toEqual([
+        "users/usr-1/avatars/stale-avatar.webp",
+      ]);
+      expect(mockMinioClient.removeObject).toHaveBeenCalledTimes(1);
+      expect(mockMinioClient.removeObject).toHaveBeenCalledWith(
+        "haihire-resumes",
+        "users/usr-1/avatars/stale-avatar.webp",
+      );
+    });
+
     it("wraps reference queries inside withSystemRlsBypass when provided on dbClient", async () => {
       const txDb = {
         candidateDocument: { findMany: vi.fn().mockResolvedValue([]) },
@@ -305,6 +356,78 @@ describe("orphan-cleanup", () => {
 
       expect(withSystemRlsBypass).toHaveBeenCalledTimes(1);
       expect(txDb.candidateDocument.findMany).toHaveBeenCalledTimes(1);
+    });
+
+    it("logs via Nest Logger and continues deleting remaining orphans when removeObject fails once", async () => {
+      const fortyDaysAgo = new Date(Date.now() - 40 * 24 * 60 * 60 * 1000);
+      const mockDb = {
+        candidateDocument: { findMany: vi.fn().mockResolvedValue([]) },
+        application: { findMany: vi.fn().mockResolvedValue([]) },
+        candidate: { findMany: vi.fn().mockResolvedValue([]) },
+        organization: { findMany: vi.fn().mockResolvedValue([]) },
+      };
+
+      const items = [
+        {
+          name: "tenants/org-1/resumes/fail.pdf",
+          size: 1024,
+          lastModified: fortyDaysAgo,
+        },
+        {
+          name: "tenants/org-1/resumes/ok.pdf",
+          size: 2048,
+          lastModified: fortyDaysAgo,
+        },
+      ];
+
+      mockMinioClient.listObjects.mockReturnValue(createMockStream(items));
+      mockMinioClient.removeObject
+        .mockRejectedValueOnce(new Error("MinIO busy"))
+        .mockResolvedValueOnce(undefined);
+
+      const loggerErrorSpy = vi
+        .spyOn(Logger.prototype, "error")
+        .mockImplementation(() => {});
+
+      const report = await cleanupOrphans({
+        dryRun: false,
+        thresholdDays: 30,
+        dbClient: mockDb,
+        minioClient: mockMinioClient as unknown as Minio.Client,
+      });
+
+      expect(loggerErrorSpy).toHaveBeenCalledWith(
+        expect.stringContaining(
+          "Failed to remove orphan object tenants/org-1/resumes/fail.pdf: MinIO busy",
+        ),
+      );
+      expect(report.deletedFiles).toEqual(["tenants/org-1/resumes/ok.pdf"]);
+      expect(report.deletedCount).toBe(1);
+      loggerErrorSpy.mockRestore();
+    });
+
+    it("aborts immediately before scanning or deleting when thresholdDays is NaN, negative, or fractional (C-04)", async () => {
+      const mockDb = {
+        candidateDocument: { findMany: vi.fn().mockResolvedValue([]) },
+        application: { findMany: vi.fn().mockResolvedValue([]) },
+        candidate: { findMany: vi.fn().mockResolvedValue([]) },
+        organization: { findMany: vi.fn().mockResolvedValue([]) },
+      };
+
+      for (const invalidThreshold of [Number.NaN, -1, 1.5, Infinity]) {
+        await expect(
+          cleanupOrphans({
+            dryRun: false,
+            thresholdDays: invalidThreshold,
+            dbClient: mockDb,
+            minioClient: mockMinioClient as unknown as Minio.Client,
+          }),
+        ).rejects.toThrow(/thresholdDays must be a non-negative integer/);
+      }
+
+      expect(mockMinioClient.listObjects).not.toHaveBeenCalled();
+      expect(mockMinioClient.removeObject).not.toHaveBeenCalled();
+      expect(mockDb.candidateDocument.findMany).not.toHaveBeenCalled();
     });
   });
 });

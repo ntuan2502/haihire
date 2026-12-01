@@ -2,11 +2,19 @@ import {
   createMockTable,
   createMockPrismaService,
 } from "../test/helpers/prisma-composer-mock";
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { JobsService } from "./jobs.service";
 import { JobsController } from "./jobs.controller";
 import { NotFoundException } from "@nestjs/common";
-import { JobStatus, JobType } from "./dto/create-job.dto";
+import {
+  AUDIT_ACTIONS,
+  AUDIT_RESOURCES,
+  ExperienceLevel,
+  JobStatus,
+  JobType,
+  WorkplaceType,
+  updateJobSchema,
+} from "@haihire/shared";
 
 describe("JobsService - Multi-Tenant Job Management", () => {
   let service: JobsService;
@@ -19,8 +27,13 @@ describe("JobsService - Multi-Tenant Job Management", () => {
     location: string;
     type: string;
     description: string;
-    requirements: string;
-    salaryRange: string;
+    applicationDeadline?: Date | null;
+    startDate?: Date | null;
+    openings?: number;
+    salaryRange: string | null;
+    salaryMin?: number | null;
+    salaryMax?: number | null;
+    salaryNegotiable?: boolean;
     status: string;
     organizationId: string;
     createdById?: string | null;
@@ -31,6 +44,7 @@ describe("JobsService - Multi-Tenant Job Management", () => {
 
   interface MockApp {
     id: string;
+    organizationId: string;
     jobId: string;
     candidateId?: string;
     stage: string;
@@ -47,8 +61,7 @@ describe("JobsService - Multi-Tenant Job Management", () => {
         department: "Engineering",
         location: "Hanoi / Remote",
         type: "FULL_TIME",
-        description: "Develop scalable apps",
-        requirements: "5+ years TS/React",
+        description: "Develop scalable apps\n\n5+ years TS/React",
         salaryRange: "$2,500 - $4,000",
         status: "PUBLISHED",
         organizationId: "org-1",
@@ -62,8 +75,7 @@ describe("JobsService - Multi-Tenant Job Management", () => {
         department: "Design",
         location: "Remote",
         type: "FULL_TIME",
-        description: "Design UI/UX",
-        requirements: "Figma expert",
+        description: "Design UI/UX\n\nFigma expert",
         salaryRange: "$2,000 - $3,000",
         status: "DRAFT",
         organizationId: "org-1",
@@ -77,8 +89,7 @@ describe("JobsService - Multi-Tenant Job Management", () => {
         department: "Marketing",
         location: "HCM City",
         type: "FULL_TIME",
-        description: "Grow brand awareness",
-        requirements: "SEO / Ads",
+        description: "Grow brand awareness\n\nSEO / Ads",
         salaryRange: "$2,000 - $3,500",
         status: "PUBLISHED",
         organizationId: "org-2", // Different organization!
@@ -91,17 +102,23 @@ describe("JobsService - Multi-Tenant Job Management", () => {
     mockApps = [
       {
         id: "app-1",
+        organizationId: "org-1",
         jobId: "job-1",
+        candidateId: "cand-1",
         stage: "APPLIED",
       },
       {
         id: "app-2",
+        organizationId: "org-1",
         jobId: "job-1",
+        candidateId: "cand-2",
         stage: "INTERVIEW",
       },
       {
         id: "app-3",
+        organizationId: "org-2",
         jobId: "job-3", // App for org-2's job
+        candidateId: "cand-3",
         stage: "APPLIED",
       },
     ];
@@ -112,7 +129,11 @@ describe("JobsService - Multi-Tenant Job Management", () => {
       { id: "org-1", name: "Acme Corp", slug: "acme-corp" },
       { id: "org-2", name: "Beta Corp", slug: "beta-corp" },
     ]);
-    const candidateTable = createMockTable();
+    const candidateTable = createMockTable([
+      { id: "cand-1", organizationId: "org-1", deletedAt: null },
+      { id: "cand-2", organizationId: "org-1", deletedAt: null },
+      { id: "cand-3", organizationId: "org-2", deletedAt: null },
+    ]);
     const interviewTable = createMockTable();
 
     mockPrismaService = createMockPrismaService({
@@ -127,7 +148,7 @@ describe("JobsService - Multi-Tenant Job Management", () => {
 
   describe("Multi-Tenant Isolation", () => {
     it("should return only jobs belonging to org-1 when filtered by org-1", async () => {
-      const results = await service.findAll({
+      const results = await service.listPaginated({
         organizationId: "org-1",
         tenantOrgId: "org-1",
       });
@@ -143,7 +164,7 @@ describe("JobsService - Multi-Tenant Job Management", () => {
     });
 
     it("should return only jobs belonging to org-2 when filtered by org-2", async () => {
-      const results = await service.findAll({
+      const results = await service.listPaginated({
         organizationId: "org-2",
         tenantOrgId: "org-2",
       });
@@ -155,7 +176,7 @@ describe("JobsService - Multi-Tenant Job Management", () => {
     });
 
     it("should compute application metrics correctly per job", async () => {
-      const results = await service.findAll({ tenantOrgId: "org-1" });
+      const results = await service.listPaginated({ tenantOrgId: "org-1" });
       const job1 = results.data.find((j) => j.id === "job-1");
 
       expect(job1?.applicationsCount).toBe(2);
@@ -164,7 +185,7 @@ describe("JobsService - Multi-Tenant Job Management", () => {
     });
 
     it("should paginate jobs correctly", async () => {
-      const paged = await service.findAll({
+      const paged = await service.listPaginated({
         tenantOrgId: "org-1",
         page: 1,
         limit: 1,
@@ -180,7 +201,7 @@ describe("JobsService - Multi-Tenant Job Management", () => {
 
   describe("Filtering & Searching", () => {
     it("should filter by status", async () => {
-      const published = await service.findAll({
+      const published = await service.listPaginated({
         tenantOrgId: "org-1",
         status: "PUBLISHED",
       });
@@ -188,7 +209,7 @@ describe("JobsService - Multi-Tenant Job Management", () => {
       expect(published.data.length).toBe(1);
       expect(published.data[0].id).toBe("job-1");
 
-      const drafts = await service.findAll({
+      const drafts = await service.listPaginated({
         tenantOrgId: "org-1",
         status: "DRAFT",
       });
@@ -198,7 +219,7 @@ describe("JobsService - Multi-Tenant Job Management", () => {
     });
 
     it("should search jobs by keyword", async () => {
-      const searchResults = await service.findAll({
+      const searchResults = await service.listPaginated({
         tenantOrgId: "org-1",
         search: "Full-Stack",
       });
@@ -247,6 +268,47 @@ describe("JobsService - Multi-Tenant Job Management", () => {
       expect(updated?.status).toBe(JobStatus.CLOSED);
     });
 
+    it("preserves salaryNegotiable when partial salary update only sets omitted/null fields on negotiable job", async () => {
+      mockJobs.push({
+        id: "job-negotiable",
+        title: "Staff Designer",
+        department: "Design",
+        location: "Hanoi",
+        type: "FULL_TIME",
+        description: "Lead design",
+        salaryRange: null,
+        salaryMin: null,
+        salaryMax: null,
+        salaryNegotiable: true,
+        status: "PUBLISHED",
+        organizationId: "org-1",
+        createdById: "usr-1",
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+
+      const preserved = await service.update(
+        "job-negotiable",
+        { salaryMax: null },
+        "org-1",
+      );
+      expect(preserved?.salaryNegotiable).toBe(true);
+
+      const cleared = await service.update(
+        "job-negotiable",
+        { salaryMin: 2000 },
+        "org-1",
+      );
+      expect(cleared?.salaryNegotiable).toBe(false);
+
+      const stillNumeric = await service.update(
+        "job-negotiable",
+        { salaryMax: null },
+        "org-1",
+      );
+      expect(stillNumeric?.salaryNegotiable).toBe(false);
+    });
+
     it("should reject creating a job for another organization", async () => {
       await expect(
         service.create(
@@ -292,7 +354,6 @@ describe("JobsService - Multi-Tenant Job Management", () => {
           location: "Remote",
           type: "FULL_TIME",
           description: "Closed",
-          requirements: "None",
           salaryRange: "$1000",
           status: "CLOSED",
           organizationId: "org-1",
@@ -305,7 +366,6 @@ describe("JobsService - Multi-Tenant Job Management", () => {
           location: "Remote",
           type: "FULL_TIME",
           description: "Archived",
-          requirements: "None",
           salaryRange: "$1000",
           status: "ARCHIVED",
           organizationId: "org-1",
@@ -318,7 +378,7 @@ describe("JobsService - Multi-Tenant Job Management", () => {
       const controller = new JobsController(service);
       const request = { user: { organizationId: null } };
 
-      const results = await controller.findAll(request);
+      const results = await controller.listPaginated(request);
       expect(results.data.map((job) => job.status)).toEqual([
         "PUBLISHED",
         "PUBLISHED",
@@ -332,7 +392,7 @@ describe("JobsService - Multi-Tenant Job Management", () => {
     });
 
     it("applies public visibility when an authenticated user lists another organization's jobs", async () => {
-      const results = await service.findAll({
+      const results = await service.listPaginated({
         organizationSlug: "acme-corp",
         tenantOrgId: "org-2",
       });
@@ -341,7 +401,7 @@ describe("JobsService - Multi-Tenant Job Management", () => {
     });
 
     it("should return ONLY PUBLISHED jobs for unauthenticated career page requests", async () => {
-      const results = await service.findAll({
+      const results = await service.listPaginated({
         organizationSlug: "acme-corp",
       });
 
@@ -353,14 +413,14 @@ describe("JobsService - Multi-Tenant Job Management", () => {
     });
 
     it("should reject exposing DRAFT/CLOSED jobs even if unauthenticated user requests status query param", async () => {
-      const draftReq = await service.findAll({
+      const draftReq = await service.listPaginated({
         organizationSlug: "acme-corp",
         status: "DRAFT",
       });
       // Should not return draft jobs
       expect(draftReq.data.some((j) => j.status === "DRAFT")).toBe(false);
 
-      const closedReq = await service.findAll({
+      const closedReq = await service.listPaginated({
         organizationSlug: "acme-corp",
         status: "CLOSED",
       });
@@ -391,7 +451,7 @@ describe("JobsService - Multi-Tenant Job Management", () => {
     });
 
     it("BUG-12 & BUG-14: findAll sorts by applicants count and findBySlug prefers PUBLISHED over CLOSED with same title", async () => {
-      const desc = await service.findAll({
+      const desc = await service.listPaginated({
         tenantOrgId: "org-1",
         sortBy: "applicants",
         sortOrder: "desc",
@@ -399,7 +459,7 @@ describe("JobsService - Multi-Tenant Job Management", () => {
       expect(desc.data[0]?.id).toBe("job-1");
       expect(desc.data[0]?.applicationsCount).toBe(2);
 
-      const asc = await service.findAll({
+      const asc = await service.listPaginated({
         tenantOrgId: "org-1",
         sortBy: "applicants",
         sortOrder: "asc",
@@ -415,7 +475,6 @@ describe("JobsService - Multi-Tenant Job Management", () => {
           location: "HCM",
           type: "FULL_TIME",
           description: "Old closed opening",
-          requirements: "TS",
           salaryRange: "$2,000 - $3,000",
           status: "CLOSED",
           organizationId: "org-1",
@@ -430,7 +489,6 @@ describe("JobsService - Multi-Tenant Job Management", () => {
           location: "Hanoi",
           type: "FULL_TIME",
           description: "New published opening",
-          requirements: "TS",
           salaryRange: "$2,000 - $3,000",
           status: "PUBLISHED",
           organizationId: "org-1",
@@ -543,6 +601,360 @@ describe("JobsService - Multi-Tenant Job Management", () => {
           "org-1",
         ),
       ).rejects.toThrow(/another job/i);
+    });
+
+    it("creates and updates jobs with schedule/headcount fields, expanded enums, and sanitized rich-text descriptions", async () => {
+      const created = await service.create(
+        {
+          title: "Field Operations Manager",
+          department: "Operations",
+          location: "Da Nang",
+          type: JobType.FREELANCE,
+          experienceLevel: ExperienceLevel.MANAGER,
+          workplace: WorkplaceType.FIELD,
+          applicationDeadline: "2026-12-31",
+          startDate: "2027-01-15",
+          openings: 4,
+          description:
+            '<h2 style="color:red">Role</h2><p>Lead field ops<script>alert(1)</script></p>',
+          status: JobStatus.PUBLISHED,
+          organizationId: "org-1",
+        },
+        "org-1",
+      );
+
+      expect(created.type).toBe(JobType.FREELANCE);
+      expect(created.experienceLevel).toBe(ExperienceLevel.MANAGER);
+      expect(created.workplace).toBe(WorkplaceType.FIELD);
+      expect(created.openings).toBe(4);
+      expect((created.applicationDeadline as Date).toISOString()).toBe(
+        "2026-12-31T00:00:00.000Z",
+      );
+      expect((created.startDate as Date).toISOString()).toBe(
+        "2027-01-15T00:00:00.000Z",
+      );
+      expect(created.description).toBe("<h2>Role</h2><p>Lead field ops</p>");
+
+      const updated = await service.update(
+        created.id,
+        {
+          openings: 6,
+          applicationDeadline: null,
+          description: "<p>Updated <strong>scope</strong></p>",
+        },
+        "org-1",
+      );
+      expect(updated.openings).toBe(6);
+      expect(updated.applicationDeadline).toBeNull();
+      expect(updated.description).toBe("<p>Updated <strong>scope</strong></p>");
+
+      await expect(
+        service.create(
+          {
+            title: "Empty JD",
+            department: "Operations",
+            location: "Hanoi",
+            description: "<p>   </p><script>alert(1)</script>",
+            organizationId: "org-1",
+          },
+          "org-1",
+        ),
+      ).rejects.toThrow("Job description is required");
+
+      await expect(
+        service.create(
+          {
+            title: "Invalid Date Job",
+            department: "Operations",
+            location: "Hanoi",
+            description: "<p>Valid description</p>",
+            applicationDeadline: "2026-02-31",
+            organizationId: "org-1",
+          },
+          "org-1",
+        ),
+      ).rejects.toThrow("Invalid calendar date");
+    });
+
+    it("accepts null optional fields in updateJobSchema when editing and clearing values", () => {
+      const parsed = updateJobSchema.safeParse({
+        title: "Senior Full-Stack Engineer",
+        department: "Engineering",
+        location: "Ho Chi Minh City",
+        postalCode: null,
+        experienceLevel: null,
+        workplace: null,
+        type: JobType.FULL_TIME,
+        applicationDeadline: null,
+        startDate: null,
+        openings: 1,
+        description: "<p>Updated description</p>",
+        salaryRange: null,
+        status: JobStatus.PUBLISHED,
+      });
+
+      expect(parsed.success).toBe(true);
+    });
+
+    it("records event-envelope audit logs on job create, status change, update, and remove", async () => {
+      const mockAuditLog = {
+        logOrg: vi.fn().mockResolvedValue({}),
+      };
+      const auditedService = new JobsService(
+        mockPrismaService as never,
+        undefined,
+        mockAuditLog as never,
+      );
+
+      const created = await auditedService.create(
+        {
+          title: "Platform Architect",
+          department: "Engineering",
+          location: "Hanoi",
+          description: "<p>Lead platform scale</p>",
+          organizationId: "org-1",
+        },
+        "org-1",
+        "usr-1",
+      );
+
+      expect(mockAuditLog.logOrg).toHaveBeenCalledWith(
+        "org-1",
+        "usr-1",
+        AUDIT_ACTIONS.JOB_CREATED,
+        AUDIT_RESOURCES.JOB,
+        expect.objectContaining({
+          department: "Engineering",
+          status: "PUBLISHED",
+        }),
+        undefined,
+        expect.objectContaining({
+          targetId: created.id,
+          targetLabel: "Platform Architect",
+        }),
+      );
+
+      mockAuditLog.logOrg.mockClear();
+      await auditedService.update(
+        created.id,
+        { status: JobStatus.CLOSED },
+        "org-1",
+        "usr-2",
+      );
+      expect(mockAuditLog.logOrg).toHaveBeenCalledWith(
+        "org-1",
+        "usr-2",
+        AUDIT_ACTIONS.JOB_STATUS_CHANGED,
+        AUDIT_RESOURCES.JOB,
+        expect.objectContaining({
+          oldStatus: "PUBLISHED",
+          newStatus: "CLOSED",
+        }),
+        undefined,
+        expect.objectContaining({
+          targetId: created.id,
+          changes: [{ field: "status", before: "PUBLISHED", after: "CLOSED" }],
+        }),
+      );
+
+      mockAuditLog.logOrg.mockClear();
+      await auditedService.update(
+        created.id,
+        { title: "Principal Platform Architect", openings: 3 },
+        "org-1",
+        "usr-2",
+      );
+      expect(mockAuditLog.logOrg).toHaveBeenCalledWith(
+        "org-1",
+        "usr-2",
+        AUDIT_ACTIONS.JOB_UPDATED,
+        AUDIT_RESOURCES.JOB,
+        expect.any(Object),
+        undefined,
+        expect.objectContaining({
+          targetId: created.id,
+          targetLabel: "Principal Platform Architect",
+          changes: expect.arrayContaining([
+            {
+              field: "title",
+              before: "Platform Architect",
+              after: "Principal Platform Architect",
+            },
+            { field: "openings", before: 1, after: 3 },
+          ]),
+        }),
+      );
+
+      mockAuditLog.logOrg.mockClear();
+      await auditedService.remove(created.id, "org-1", "usr-2");
+      expect(mockAuditLog.logOrg).toHaveBeenCalledWith(
+        "org-1",
+        "usr-2",
+        AUDIT_ACTIONS.JOB_DELETED,
+        AUDIT_RESOURCES.JOB,
+        expect.any(Object),
+        undefined,
+        expect.objectContaining({
+          targetId: created.id,
+          targetLabel: "Principal Platform Architect",
+        }),
+      );
+    });
+
+    it("persists, validates, normalizes, and audits applicationFormConfig on create and update", async () => {
+      const created = await service.create({
+        title: "Product Designer",
+        department: "Design",
+        location: "Hanoi",
+        type: JobType.FULL_TIME,
+        description: "Lead design systems",
+        organizationId: "org-1",
+        applicationFormConfig: {
+          phone: "hidden",
+          resume: "optional",
+          coverLetter: "required",
+          screeningQuestions: [
+            {
+              id: "q-portfolio",
+              text: "Share your portfolio URL",
+              type: "short_text",
+              required: true,
+            },
+          ],
+        },
+      });
+
+      expect(created.applicationFormConfig).toEqual({
+        phone: "hidden",
+        resume: "optional",
+        coverLetter: "required",
+        screeningQuestions: [
+          {
+            id: "q-portfolio",
+            text: "Share your portfolio URL",
+            type: "short_text",
+            required: true,
+          },
+        ],
+      });
+
+      await expect(
+        service.update(
+          created.id,
+          {
+            applicationFormConfig: {
+              phone: "optional",
+              resume: "required",
+              coverLetter: "hidden",
+              screeningQuestions: [
+                {
+                  id: "q-bad",
+                  text: "Pick one",
+                  type: "single_choice",
+                  required: true,
+                  options: ["OnlyOne"],
+                },
+              ],
+            },
+          },
+          "org-1",
+        ),
+      ).rejects.toThrow();
+    });
+
+    it("hides published jobs and companies from careers directory & public detail when organization is soft-deleted", async () => {
+      await (
+        mockPrismaService as {
+          organization: {
+            update: (args: unknown) => Promise<unknown>;
+          };
+        }
+      ).organization.update({
+        where: { id: "org-2" },
+        data: { deletedAt: new Date(), deletedById: "usr-2" },
+      });
+
+      const publicList = await service.listPaginated({ status: "PUBLISHED" });
+      expect(publicList.data.map((j) => j.id)).toEqual(["job-1"]);
+      expect(publicList.data.some((j) => j.organization?.id === "org-2")).toBe(
+        false,
+      );
+
+      await expect(service.findOne("job-3", undefined, true)).rejects.toThrow();
+    });
+
+    it("seeds default pipeline stages inside transaction with isDefault=true and skipDuplicates (H-07)", async () => {
+      const stages = await service.getPipelineStages("job-1", "org-1");
+      expect(stages).toHaveLength(6);
+      expect(
+        stages.every((s) => (s as { isDefault?: boolean }).isDefault),
+      ).toBe(true);
+
+      // Re-reading returns existing stages without duplicating
+      const again = await service.getPipelineStages("job-1", "org-1");
+      expect(again).toHaveLength(6);
+    });
+
+    it("caps listPaginated limit at 100 and scopes job update/remove writes (M-06 / M-09)", async () => {
+      const res = await service.listPaginated({
+        organizationId: "org-1",
+        tenantOrgId: "org-1",
+        limit: 500,
+      });
+      expect(res.limit).toBe(100);
+
+      // Public job listing must never expose internal scoringConfig rubric
+      const prismaWithJob = mockPrismaService as {
+        job: {
+          update: (args: unknown) => Promise<unknown>;
+        };
+      };
+      await prismaWithJob.job.update({
+        where: { id: "job-1" },
+        data: {
+          scoringConfig: {
+            autoScore: true,
+            criteria: [{ name: "Secret Rubric", weight: 100 }],
+          },
+        },
+      });
+      const publicRes = await service.listPaginated({ status: "PUBLISHED" });
+      expect(publicRes.data.length).toBeGreaterThan(0);
+      for (const item of publicRes.data) {
+        expect("scoringConfig" in item).toBe(false);
+      }
+
+      // When includeApplications is false, sortBy="applicants" falls back to normal DB pagination instead of ignoring page/limit
+      const hiddenAppsRes = await service.listPaginated({
+        organizationId: "org-1",
+        tenantOrgId: "org-1",
+        sortBy: "applicants",
+        includeApplications: false,
+        page: 2,
+        limit: 1,
+      });
+      expect(hiddenAppsRes.data).toHaveLength(1);
+    });
+
+    it("throws JOB_NOT_FOUND when singular job.update misses row (P2025) or getPipelineStages job lock returns empty", async () => {
+      const prismaAny = mockPrismaService as {
+        job: { update: ReturnType<typeof vi.fn> };
+        $queryRaw?: ReturnType<typeof vi.fn>;
+      };
+      vi.spyOn(prismaAny.job, "update").mockRejectedValueOnce(
+        Object.assign(new Error("Record to update not found"), {
+          code: "P2025",
+        }),
+      );
+      await expect(
+        service.update("job-1", { title: "Updated Title" }, "org-1"),
+      ).rejects.toMatchObject({ code: "JOB_NOT_FOUND" });
+
+      prismaAny.$queryRaw = vi.fn().mockResolvedValueOnce([]);
+      await expect(
+        service.getPipelineStages("job-1", "org-1"),
+      ).rejects.toMatchObject({ code: "JOB_NOT_FOUND" });
+      delete prismaAny.$queryRaw;
     });
   });
 });

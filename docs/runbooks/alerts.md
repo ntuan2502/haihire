@@ -15,7 +15,7 @@ curl -fsS http://127.0.0.1:3001/health
 
 ---
 
-## 2. Production Alert Rules Matrix (`16` Rules)
+## 2. Production Alert Rules Matrix (`20` Rules)
 
 | Alert Rule                          | Expression Trigger                                | `for` |  Severity  | Linked SOP                                                                            |
 | :---------------------------------- | :------------------------------------------------ | :---: | :--------: | :------------------------------------------------------------------------------------ |
@@ -29,12 +29,16 @@ curl -fsS http://127.0.0.1:3001/health
 | `HaiHireBullMqDlqGrowing`           | `orphan-cleanup-dlq` waiting > `10`               | `5m`  | `warning`  | [DLQ Recovery](dlq-recovery.md)                                                       |
 | `HaiHireBullMqDlqCritical`          | `orphan-cleanup-dlq` waiting > `100`              | `2m`  | `critical` | [DLQ Recovery](dlq-recovery.md)                                                       |
 | `BullMQDLQNotEmpty`                 | `bullmq_dlq_size > 0`                             | `5m`  | `warning`  | [DLQ Recovery](dlq-recovery.md)                                                       |
-| `BullMQDLQGrowing`                  | `rate(bullmq_dlq_size[15m]) > 0`                  | `5m`  | `critical` | [DLQ Recovery](dlq-recovery.md)                                                       |
+| `BullMQDLQGrowing`                  | `deriv(bullmq_dlq_size[15m]) > 0`                 | `5m`  | `critical` | [DLQ Recovery](dlq-recovery.md)                                                       |
 | `HaiHireEmailQueueBacklog`          | `email-queue` waiting > `500`                     | `10m` | `warning`  | [Email Queue Operations](email-queue.md)                                              |
 | `HaiHireBullMqRedisDown`            | `bullmq_queue_depth` == `-1`                      | `2m`  | `critical` | [Valkey / Redis Recovery](redis-recovery.md)                                          |
 | `HaiHireOrphanCleanupSpikeWarning`  | `minio_orphan_cleanup_orphans_found_total > 50`   | `0m`  | `warning`  | [Orphan Cleanup](orphan-cleanup.md)                                                   |
 | `HaiHireOrphanCleanupSpikeCritical` | `minio_orphan_cleanup_orphans_found_total > 500`  | `0m`  | `critical` | [Orphan Cleanup](orphan-cleanup.md) & halt upload regressions                         |
 | `HaiHireOrphanCleanupCronMissing`   | `time() - last_run > 90000` (`>25h`)              | `5m`  | `critical` | [Orphan Cleanup](orphan-cleanup.md) (verify scheduled job)                            |
+| `HaiHireRedisMemoryHigh`            | `used_memory / maxmemory > 0.85`                  | `5m`  | `warning`  | [Valkey / Redis Recovery](redis-recovery.md)                                          |
+| `HaiHireDbPoolSaturation`           | `haihire_db_pool_active_connections >= 18`        | `2m`  | `warning`  | Inspect slow queries, pool locks, and long transactions                               |
+| `HaiHireAiScoringQueueBacklog`      | `ai-scoring-queue` waiting > `100`                | `5m`  | `warning`  | Check LLM provider latency, rate limits, and gateway circuit breaker state            |
+| `HaiHireBackupMissing`              | `time() - last_backup > 93600` (`>26h`)           | `10m` | `critical` | [Backup & Restore](backup-and-restore.md)                                             |
 
 ---
 

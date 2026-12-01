@@ -12,6 +12,7 @@ import { useAuth } from "@/context/auth-context";
 import { useLocalization } from "@/components/providers/localization-provider";
 import { useI18n } from "@/i18n";
 import { getApiErrorMessage } from "@/lib/api-error";
+import { toast } from "@/lib/toast";
 import { useSubmitScorecardMutation } from "@/hooks/use-queries";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import { formatDate, formatTime, getCandidateDisplayName } from "@/lib/utils";
@@ -117,6 +118,7 @@ export function InterviewScorecardModal({
         scorecard: scorecardData,
       });
 
+      toast.success(t("interviews.scorecardSaveSuccessToast"));
       onSaved?.();
       onClose();
     } catch (err: unknown) {
@@ -195,7 +197,7 @@ export function InterviewScorecardModal({
       isSubmitting={isSaving}
       submitDisabled={!canSubmitScorecard || !interview.id}
       submitLabel={t("interviews.saveScorecard")}
-      savingLabel={t("interviews.savingScorecard")}
+      savingLabel={t("common.saving")}
       cancelLabel={t("common.close")}
       error={errorMsg}
       bodyClassName="p-0 space-y-0 bg-background"
@@ -247,7 +249,7 @@ export function InterviewScorecardModal({
       </div>
 
       {/* Modal Body */}
-      <div className="p-6 space-y-6">
+      <div className="p-4 sm:p-6 space-y-5 sm:space-y-6">
         {!canSubmitScorecard && (
           <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 text-xs text-amber-800 dark:text-amber-300 flex items-center gap-2">
             <AlertCircle

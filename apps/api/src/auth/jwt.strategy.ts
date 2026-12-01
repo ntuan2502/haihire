@@ -1,4 +1,4 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, Optional } from "@nestjs/common";
 import { AppUnauthorizedException } from "../common/app-exception";
 import {
   APP_ERROR_CODES,
@@ -15,6 +15,7 @@ import {
   getPreferredMembershipOrderBy,
   serializeOrganizationSummary,
 } from "../organizations/organization-logo.util";
+import { UserSecurityService } from "./user-security.service";
 
 export interface JwtPayload {
   sub: string;
@@ -22,6 +23,7 @@ export interface JwtPayload {
   role?: string;
   type?: string;
   tokenVersion?: number;
+  sid?: string;
   organizationId?: string | null;
   activeOrgId?: string | null;
 }
@@ -31,6 +33,9 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(
     @Inject(PrismaService)
     private readonly prisma: PrismaService,
+    @Optional()
+    @Inject(UserSecurityService)
+    private readonly userSecurity?: UserSecurityService,
   ) {
     super({
       jwtFromRequest: ExtractJwt.fromExtractors([
@@ -75,6 +80,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         firstName: true,
         lastName: true,
         avatarUrl: true,
+        avatarSource: true,
         preferredLanguage: true,
         preferredTimezone: true,
         tokenVersion: true,
@@ -96,6 +102,28 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         APP_ERROR_CODES.UNAUTHORIZED,
         "Token has been revoked",
       );
+    }
+
+    if (payload.sid) {
+      if (this.userSecurity) {
+        await this.userSecurity.validateSession(payload.sid, user.id);
+      } else if (typeof this.prisma.userSession?.findUnique === "function") {
+        const session = await this.prisma.userSession.findUnique({
+          where: { id: payload.sid },
+          select: { userId: true, revokedAt: true, expiresAt: true },
+        });
+        if (
+          !session ||
+          session.userId !== user.id ||
+          session.revokedAt !== null ||
+          new Date(session.expiresAt).getTime() <= Date.now()
+        ) {
+          throw new AppUnauthorizedException(
+            APP_ERROR_CODES.UNAUTHORIZED,
+            "Session has been revoked or expired",
+          );
+        }
+      }
     }
 
     const legacyUserOrgId = (
@@ -126,17 +154,18 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     if (requestedOrgId) {
       const org = await this.prisma.organization.findUnique({
         where: { id: requestedOrgId },
-        select: ORG_SUMMARY_SELECT,
+        select: { ...ORG_SUMMARY_SELECT, deletedAt: true },
       });
 
-      if (org) {
-        organization = serializeOrganizationSummary(org);
-        isOwner = Boolean(org.ownerId === user.id);
-        activeOrgId = org.id;
+      if (org && !org.deletedAt) {
+        const { deletedAt: _deletedAt, ...activeOrg } = org;
+        organization = serializeOrganizationSummary(activeOrg);
+        isOwner = Boolean(activeOrg.ownerId === user.id);
+        activeOrgId = activeOrg.id;
 
         if (this.prisma.organizationMember?.findFirst) {
           const member = await this.prisma.organizationMember.findFirst({
-            where: { organizationId: org.id, userId: user.id },
+            where: { organizationId: activeOrg.id, userId: user.id },
             select: { role: true },
           });
           if (member) {
@@ -162,13 +191,42 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         if (member) {
           const org = await this.prisma.organization.findUnique({
             where: { id: member.organizationId },
-            select: ORG_SUMMARY_SELECT,
+            select: { ...ORG_SUMMARY_SELECT, deletedAt: true },
           });
-          if (org) {
-            organization = serializeOrganizationSummary(org);
-            isOwner = Boolean(org.ownerId === user.id);
-            activeOrgId = org.id;
+          if (org && !org.deletedAt) {
+            const { deletedAt: _deletedAt, ...activeOrg } = org;
+            organization = serializeOrganizationSummary(activeOrg);
+            isOwner = Boolean(activeOrg.ownerId === user.id);
+            activeOrgId = activeOrg.id;
             activeRole = isOwner ? "ADMIN" : member.role;
+          } else if (
+            org?.deletedAt &&
+            typeof this.prisma.organizationMember?.findMany === "function" &&
+            typeof this.prisma.organization?.findMany === "function"
+          ) {
+            const memberships = await this.prisma.organizationMember.findMany({
+              where: { userId: user.id },
+              orderBy: getPreferredMembershipOrderBy(),
+              select: { organizationId: true, role: true },
+            });
+            const orgIds = memberships.map((m) => m.organizationId);
+            if (orgIds.length > 0) {
+              const activeOrgs = await this.prisma.organization.findMany({
+                where: { id: { in: orgIds }, deletedAt: null },
+                select: ORG_SUMMARY_SELECT,
+              });
+              const orgMap = new Map(activeOrgs.map((o) => [o.id, o]));
+              for (const m of memberships) {
+                const candidateOrg = orgMap.get(m.organizationId);
+                if (candidateOrg) {
+                  organization = serializeOrganizationSummary(candidateOrg);
+                  isOwner = Boolean(candidateOrg.ownerId === user.id);
+                  activeOrgId = candidateOrg.id;
+                  activeRole = isOwner ? "ADMIN" : m.role;
+                  break;
+                }
+              }
+            }
           }
         }
       }
@@ -181,6 +239,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
 
     return {
       ...user,
+      sessionId: payload.sid ?? null,
       organizationId: activeOrgId,
       role: activeRole,
       name: formatUserDisplayName(user, orgOrder),

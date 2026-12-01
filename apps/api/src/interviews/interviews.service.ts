@@ -4,13 +4,14 @@ import { CreateInterviewDto } from "./dto/create-interview.dto";
 import { UpdateInterviewDto } from "./dto/update-interview.dto";
 import { ActivitiesService } from "../activities/activities.service";
 import { EmailService } from "../email/email.service";
+import { OrganizationsAuditLogService } from "../organizations/services/organizations-audit-log.service";
 import {
   InterviewsQueryService,
   InterviewsScheduleService,
   InterviewsScorecardService,
 } from "./services";
 import type {
-  FindAllInterviewsOptions,
+  ListPaginatedInterviewsOptions,
   InterviewType,
   InterviewFormat,
   InterviewUpdatePayload,
@@ -20,7 +21,7 @@ export type {
   InterviewType,
   InterviewFormat,
   InterviewUpdatePayload,
-  FindAllInterviewsOptions,
+  ListPaginatedInterviewsOptions,
 };
 
 @Injectable()
@@ -45,6 +46,9 @@ export class InterviewsService {
     @Optional()
     @Inject(InterviewsScorecardService)
     scorecardService?: InterviewsScorecardService,
+    @Optional()
+    @Inject(OrganizationsAuditLogService)
+    auditLog?: OrganizationsAuditLogService,
   ) {
     this.queryService = queryService ?? new InterviewsQueryService(this.prisma);
     this.scorecardService =
@@ -57,19 +61,26 @@ export class InterviewsService {
         this.emailService,
         this.queryService,
         this.scorecardService,
+        undefined,
+        undefined,
+        auditLog,
       );
   }
 
-  async findAll(options?: FindAllInterviewsOptions) {
-    return this.queryService.findAll(options);
+  async listPaginated(options?: ListPaginatedInterviewsOptions) {
+    return this.queryService.listPaginated(options);
   }
 
   async findOne(id: string, tenantOrgId?: string | null) {
     return this.queryService.findOne(id, tenantOrgId);
   }
 
-  async create(dto: CreateInterviewDto, organizationId?: string | null) {
-    return this.scheduleService.create(dto, organizationId);
+  async create(
+    dto: CreateInterviewDto,
+    organizationId?: string | null,
+    actorId?: string | null,
+  ) {
+    return this.scheduleService.create(dto, organizationId, actorId);
   }
 
   async update(
@@ -81,7 +92,11 @@ export class InterviewsService {
     return this.scheduleService.update(id, dto, tenantOrgId, actor);
   }
 
-  async remove(id: string, tenantOrgId?: string | null) {
-    return this.scheduleService.remove(id, tenantOrgId);
+  async remove(
+    id: string,
+    tenantOrgId?: string | null,
+    actorId?: string | null,
+  ) {
+    return this.scheduleService.remove(id, tenantOrgId, actorId);
   }
 }

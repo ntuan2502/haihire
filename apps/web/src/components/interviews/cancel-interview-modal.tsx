@@ -39,11 +39,11 @@ export function CancelInterviewModal({
           t("interviews.cancelInterviewWarning")
         )
       }
-      confirmMatchText={t("common.cancelConfirmWord")}
+      confirmMatchText={t("common.deleteConfirmWord")}
       confirmButtonLabel={t("interviews.cancelThisSchedule")}
       cancelButtonLabel={t("common.cancel")}
       isLoading={loading}
-      variant="warning"
+      variant="danger"
     />
   );
 }

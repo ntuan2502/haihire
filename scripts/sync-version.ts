@@ -9,15 +9,17 @@ interface PackageJson {
   [key: string]: unknown;
 }
 
-const packagePaths = [
-  { label: "Root", path: path.join(rootDir, "package.json") },
-  { label: "Api", path: path.join(rootDir, "apps", "api", "package.json") },
-  { label: "Web", path: path.join(rootDir, "apps", "web", "package.json") },
-  {
-    label: "Shared",
-    path: path.join(rootDir, "packages", "shared", "package.json"),
-  },
-];
+function resolvePackagePaths(rootDir: string) {
+  return [
+    { label: "Root", path: path.join(rootDir, "package.json") },
+    { label: "Api", path: path.join(rootDir, "apps", "api", "package.json") },
+    { label: "Web", path: path.join(rootDir, "apps", "web", "package.json") },
+    {
+      label: "Shared",
+      path: path.join(rootDir, "packages", "shared", "package.json"),
+    },
+  ];
+}
 
 function readJson<T>(filePath: string): T {
   return JSON.parse(fs.readFileSync(filePath, "utf-8"));
@@ -30,6 +32,7 @@ function writeJson(filePath: string, data: unknown): void {
 export function syncVersions(
   targetVersion?: string,
   dryRun = false,
+  rootDir = process.cwd(),
 ): {
   targetVersion: string;
   updated: Array<{
@@ -39,6 +42,7 @@ export function syncVersions(
     newVersion: string;
   }>;
 } {
+  const packagePaths = resolvePackagePaths(rootDir);
   const rootPkg = readJson<PackageJson>(packagePaths[0].path);
   const versionToApply = targetVersion || rootPkg.version || "1.0.0";
 

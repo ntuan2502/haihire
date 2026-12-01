@@ -3,21 +3,28 @@ import crypto from "node:crypto";
 import { Prisma } from "@prisma/client";
 import {
   APP_ERROR_CODES,
+  AUDIT_ACTIONS,
+  AUDIT_RESOURCES,
   SourcingChannel,
   type PaginatedResult,
   type TrackingLinkItem,
 } from "@haihire/shared";
+import { computeAuditDiff } from "../../common/audit-diff.util";
 import {
   AppBadRequestException,
   AppForbiddenException,
   AppNotFoundException,
 } from "../../common/app-exception";
-import { PrismaService } from "../../prisma/prisma.service";
+import {
+  PrismaService,
+  runWithSystemRlsBypass,
+} from "../../prisma/prisma.service";
 import { ActivitiesService } from "../../activities/activities.service";
 import { CreateTrackingLinkDto } from "../dto/create-tracking-link.dto";
 import { UpdateTrackingLinkDto } from "../dto/update-tracking-link.dto";
 import { toTimestamp, toInstant } from "../../common/date.util";
 import { EventsService } from "../../events/events.service";
+import { OrganizationsAuditLogService } from "../../organizations/services/organizations-audit-log.service";
 
 export function parseDomain(urlStr?: string | null): string | null {
   if (!urlStr) return null;
@@ -47,6 +54,9 @@ export class SourcingLinksService {
     @Optional()
     @Inject(EventsService)
     private readonly eventsService?: EventsService,
+    @Optional()
+    @Inject(OrganizationsAuditLogService)
+    private readonly auditLog?: OrganizationsAuditLogService,
   ) {}
 
   async getLinks(
@@ -60,8 +70,10 @@ export class SourcingLinksService {
     },
   ): Promise<PaginatedResult<TrackingLinkItem>> {
     const page = pagination.page && pagination.page > 0 ? pagination.page : 1;
-    const limit =
-      pagination.limit && pagination.limit > 0 ? pagination.limit : 20;
+    const limit = Math.min(
+      100,
+      pagination.limit && pagination.limit > 0 ? pagination.limit : 20,
+    );
 
     const where: Prisma.TrackingLinkWhereInput = {
       organizationId,
@@ -98,6 +110,7 @@ export class SourcingLinksService {
             select: {
               applications: {
                 where: {
+                  deletedAt: null,
                   candidate: { deletedAt: null },
                   job: { deletedAt: null },
                 },
@@ -127,6 +140,9 @@ export class SourcingLinksService {
       const allApps = await this.prisma.application.findMany({
         where: {
           organizationId,
+          deletedAt: null,
+          candidate: { deletedAt: null },
+          job: { deletedAt: null },
           trackingLinkId: { in: links.map((l) => l.id) },
         },
         select: { trackingLinkId: true },
@@ -271,6 +287,27 @@ export class SourcingLinksService {
       data: { linkId: created.id },
     });
 
+    try {
+      await this.auditLog?.logOrg(
+        created.organizationId,
+        userId || null,
+        AUDIT_ACTIONS.SOURCING_LINK_CREATED,
+        AUDIT_RESOURCES.SOURCING_LINK,
+        {
+          source: created.source,
+          token: created.token,
+          jobId: created.jobId,
+        },
+        undefined,
+        {
+          targetId: created.id,
+          targetLabel: created.name,
+        },
+      );
+    } catch {
+      // Fail-open audit logging
+    }
+
     return {
       id: created.id,
       organizationId: created.organizationId,
@@ -300,6 +337,7 @@ export class SourcingLinksService {
     organizationId: string,
     id: string,
     dto: UpdateTrackingLinkDto,
+    actorId?: string | null,
   ): Promise<void> {
     const link = await this.prisma.trackingLink.findFirst({
       where: { id },
@@ -307,6 +345,16 @@ export class SourcingLinksService {
         id: true,
         organizationId: true,
         deletedAt: true,
+        name: true,
+        source: true,
+        customSource: true,
+        jobId: true,
+        utmSource: true,
+        utmMedium: true,
+        utmCampaign: true,
+        utmTerm: true,
+        utmContent: true,
+        isActive: true,
       },
     });
 
@@ -361,25 +409,103 @@ export class SourcingLinksService {
       updateData.utmContent = dto.utmContent?.trim() || null;
     if (dto.isActive !== undefined) updateData.isActive = dto.isActive;
 
-    await this.prisma.trackingLink.update({
-      where: { id },
+    const updatedLink = await this.prisma.trackingLink.updateMany({
+      where: { id, organizationId, deletedAt: null },
       data: updateData,
     });
+    if (updatedLink.count !== 1) {
+      throw new AppNotFoundException(
+        APP_ERROR_CODES.TRACKING_LINK_NOT_FOUND,
+        "Tracking link not found",
+      );
+    }
 
     this.eventsService?.emit({
       type: "SOURCING_CHANGED",
       organizationId,
       data: { linkId: id },
     });
+
+    const beforeSnapshot = {
+      name: link.name,
+      source: link.source,
+      customSource: link.customSource ?? null,
+      jobId: link.jobId ?? null,
+      utmSource: link.utmSource ?? null,
+      utmMedium: link.utmMedium ?? null,
+      utmCampaign: link.utmCampaign ?? null,
+      utmTerm: link.utmTerm ?? null,
+      utmContent: link.utmContent ?? null,
+      isActive: link.isActive,
+    };
+    const afterSnapshot = {
+      name: dto.name !== undefined ? dto.name.trim() : link.name,
+      source: dto.source !== undefined ? dto.source : link.source,
+      customSource:
+        dto.customSource !== undefined
+          ? dto.customSource?.trim() || null
+          : (link.customSource ?? null),
+      jobId: dto.jobId !== undefined ? dto.jobId || null : (link.jobId ?? null),
+      utmSource:
+        dto.utmSource !== undefined
+          ? dto.utmSource?.trim() || null
+          : (link.utmSource ?? null),
+      utmMedium:
+        dto.utmMedium !== undefined
+          ? dto.utmMedium?.trim() || null
+          : (link.utmMedium ?? null),
+      utmCampaign:
+        dto.utmCampaign !== undefined
+          ? dto.utmCampaign?.trim() || null
+          : (link.utmCampaign ?? null),
+      utmTerm:
+        dto.utmTerm !== undefined
+          ? dto.utmTerm?.trim() || null
+          : (link.utmTerm ?? null),
+      utmContent:
+        dto.utmContent !== undefined
+          ? dto.utmContent?.trim() || null
+          : (link.utmContent ?? null),
+      isActive: dto.isActive !== undefined ? dto.isActive : link.isActive,
+    };
+    const changes = computeAuditDiff(beforeSnapshot, afterSnapshot);
+    if (changes.length > 0) {
+      try {
+        await this.auditLog?.logOrg(
+          organizationId,
+          actorId ?? null,
+          AUDIT_ACTIONS.SOURCING_LINK_UPDATED,
+          AUDIT_RESOURCES.SOURCING_LINK,
+          {
+            source: afterSnapshot.source,
+          },
+          undefined,
+          {
+            targetId: id,
+            targetLabel: afterSnapshot.name,
+            changes,
+          },
+        );
+      } catch {
+        // Fail-open audit logging
+      }
+    }
   }
 
-  async deleteLink(organizationId: string, id: string): Promise<void> {
+  async deleteLink(
+    organizationId: string,
+    id: string,
+    actorId?: string | null,
+  ): Promise<void> {
     const link = await this.prisma.trackingLink.findFirst({
       where: { id },
       select: {
         id: true,
         organizationId: true,
         deletedAt: true,
+        name: true,
+        source: true,
+        token: true,
       },
     });
 
@@ -397,39 +523,67 @@ export class SourcingLinksService {
       );
     }
 
-    await this.prisma.trackingLink.update({
-      where: { id },
+    const deletedLink = await this.prisma.trackingLink.updateMany({
+      where: { id, organizationId, deletedAt: null },
       data: {
         deletedAt: toInstant(),
-        isActive: false,
+        deletedById: actorId ?? null,
         updatedAt: toInstant(),
       },
     });
+    if (deletedLink.count !== 1) {
+      throw new AppNotFoundException(
+        APP_ERROR_CODES.TRACKING_LINK_NOT_FOUND,
+        "Tracking link not found",
+      );
+    }
 
     this.eventsService?.emit({
       type: "SOURCING_CHANGED",
       organizationId,
       data: { linkId: id },
     });
+
+    try {
+      await this.auditLog?.logOrg(
+        organizationId,
+        actorId ?? null,
+        AUDIT_ACTIONS.SOURCING_LINK_DELETED,
+        AUDIT_RESOURCES.SOURCING_LINK,
+        {
+          source: link.source,
+          token: link.token,
+        },
+        undefined,
+        {
+          targetId: id,
+          targetLabel: link.name,
+        },
+      );
+    } catch {
+      // Fail-open audit logging
+    }
   }
 
   async findLinkByToken(token: string) {
     if (!token) return null;
-    return this.prisma.trackingLink.findFirst({
-      where: { token },
-      select: {
-        id: true,
-        token: true,
-        name: true,
-        source: true,
-        customSource: true,
-        jobId: true,
-        campaign: true,
-        medium: true,
-        isActive: true,
-        deletedAt: true,
-        organizationId: true,
-      },
-    });
+    return runWithSystemRlsBypass(this.prisma, (tx) =>
+      tx.trackingLink.findFirst({
+        where: { token, deletedAt: null, organization: { deletedAt: null } },
+        select: {
+          id: true,
+          token: true,
+          name: true,
+          source: true,
+          customSource: true,
+          jobId: true,
+          campaign: true,
+          medium: true,
+          isActive: true,
+          deletedAt: true,
+          organizationId: true,
+        },
+      }),
+    );
   }
 }

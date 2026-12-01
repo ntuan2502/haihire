@@ -8,6 +8,11 @@ import {
   AppBadRequestException,
   AppForbiddenException,
 } from "../common/app-exception";
+import {
+  APP_ERROR_CODES,
+  AUDIT_ACTIONS,
+  AUDIT_RESOURCES,
+} from "@haihire/shared";
 import { InterviewsService } from "./interviews.service";
 import { formatInterviewRecord } from "./constants";
 
@@ -26,6 +31,8 @@ describe("InterviewsService", () => {
     round: number;
     scorecard: string | null;
     notes: string | null;
+    deletedAt?: Date | null;
+    deletedById?: string | null;
     createdAt: Date;
     updatedAt: Date;
     application?: unknown;
@@ -208,7 +215,7 @@ describe("InterviewsService", () => {
   });
 
   it("should return all interviews enriched with application, candidate, and job info", async () => {
-    const list = await service.findAll({ organizationId: "org-1" });
+    const list = await service.listPaginated({ organizationId: "org-1" });
     expect(list.data).toHaveLength(1);
     expect(list.total).toBe(1);
     expect(list.data[0].id).toBe("intv-1");
@@ -364,10 +371,13 @@ describe("InterviewsService", () => {
     );
   });
 
-  it("should delete an interview", async () => {
-    const res = await service.remove("intv-1", "org-1");
+  it("should soft-delete an interview", async () => {
+    const res = await service.remove("intv-1", "org-1", "actor-1");
     expect(res.success).toBe(true);
-    expect(mockInterviews).toHaveLength(0);
+    expect(mockInterviews).toHaveLength(1);
+    expect(mockInterviews[0].deletedAt).toBeDefined();
+    expect(mockInterviews[0].deletedById).toBe("actor-1");
+    await expect(service.findOne("intv-1", "org-1")).rejects.toThrow();
   });
 
   it("formats invitation email date/time in org timezone/format and candidate name using nameDisplayOrder", async () => {
@@ -564,7 +574,7 @@ describe("InterviewsService", () => {
 
   describe("cross-tenant isolation on findAll filters", () => {
     it("should return empty results when filtering by another organization's applicationId", async () => {
-      const list = await service.findAll({
+      const list = await service.listPaginated({
         applicationId: "app-1",
         tenantOrgId: "org-2",
       });
@@ -573,7 +583,7 @@ describe("InterviewsService", () => {
     });
 
     it("should return empty results when filtering by another organization's jobId", async () => {
-      const list = await service.findAll({
+      const list = await service.listPaginated({
         jobId: "job-1",
         tenantOrgId: "org-2",
       });
@@ -581,17 +591,21 @@ describe("InterviewsService", () => {
       expect(list.total).toBe(0);
     });
 
-    it("increments application version on interview auto-advance and encodes context on cancelled interview notification", async () => {
+    it("increments application version on interview auto-advance and cancels via tenant-scoped updateMany (H-05)", async () => {
       const prismaAny = mockPrismaService as unknown as {
-        application: { update: ReturnType<typeof vi.fn> };
+        application: {
+          findFirst: ReturnType<typeof vi.fn>;
+          updateMany: ReturnType<typeof vi.fn>;
+        };
         pipelineStage: { findFirst: ReturnType<typeof vi.fn> };
+        $transaction: (...args: unknown[]) => Promise<unknown>;
       };
       prismaAny.pipelineStage = {
         findFirst: vi
           .fn()
           .mockResolvedValue({ id: "stage-intv", category: "INTERVIEW" }),
       };
-      const updateSpy = vi.spyOn(prismaAny.application, "update");
+      const updateManySpy = vi.spyOn(prismaAny.application, "updateMany");
 
       mockApps[0].stage = "APPLIED";
       await service.create(
@@ -604,9 +618,14 @@ describe("InterviewsService", () => {
         "org-1",
       );
 
-      expect(updateSpy).toHaveBeenCalledWith(
+      expect(updateManySpy).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({ id: "app-1" }),
+          where: expect.objectContaining({
+            id: "app-1",
+            organizationId: "org-1",
+            deletedAt: null,
+            stage: "APPLIED",
+          }),
           data: expect.objectContaining({
             stage: "INTERVIEW",
             stageId: "stage-intv",
@@ -614,6 +633,183 @@ describe("InterviewsService", () => {
           }),
         }),
       );
+
+      // Re-verifies inside tx that concurrent REJECTED state blocks scheduling without writing interview
+      mockApps[0].stage = "APPLIED";
+      const origImpl =
+        prismaAny.application.findFirst.getMockImplementation() as (
+          args: unknown,
+        ) => Promise<Record<string, unknown> | null>;
+      let calls = 0;
+      prismaAny.application.findFirst.mockImplementation(async (args) => {
+        calls += 1;
+        const res = await origImpl(args);
+        if (calls === 2 && res) {
+          return { ...res, stage: "REJECTED" };
+        }
+        return res;
+      });
+      await expect(
+        service.create(
+          {
+            applicationId: "app-1",
+            scheduledAt: "2026-10-01T10:00:00Z",
+            type: "TECHNICAL",
+            interviewer: "Lead",
+          },
+          "org-1",
+        ),
+      ).rejects.toMatchObject({ code: APP_ERROR_CODES.VALIDATION_ERROR });
+      prismaAny.application.findFirst.mockImplementation(origImpl);
+    });
+
+    it("records event-envelope audit logs on interview schedule, update diff, and cancel", async () => {
+      const mockAuditLog = { logOrg: vi.fn().mockResolvedValue({}) };
+      const auditedService = new InterviewsService(
+        mockPrismaService as never,
+        { createActivity: vi.fn().mockResolvedValue({}) } as never,
+        mockEmailService as never,
+        undefined,
+        undefined,
+        undefined,
+        mockAuditLog as never,
+      );
+
+      const created = await auditedService.create(
+        {
+          applicationId: "app-1",
+          scheduledAt: "2026-10-05T09:00:00Z",
+          type: "TECHNICAL",
+          interviewer: "Staff Engineer",
+        },
+        "org-1",
+        "user-1",
+      );
+
+      expect(mockAuditLog.logOrg).toHaveBeenCalledWith(
+        "org-1",
+        "user-1",
+        AUDIT_ACTIONS.INTERVIEW_SCHEDULED,
+        AUDIT_RESOURCES.INTERVIEW,
+        expect.objectContaining({
+          applicationId: "app-1",
+          type: "TECHNICAL",
+          interviewer: "Staff Engineer",
+        }),
+        undefined,
+        expect.objectContaining({
+          targetId: created.id,
+          targetLabel: expect.stringContaining("Frontend Developer"),
+        }),
+      );
+
+      mockAuditLog.logOrg.mockClear();
+      await auditedService.update(
+        created.id,
+        { round: 2, notes: "Panel round" },
+        "org-1",
+        { id: "user-2", name: "HR Lead", role: "ADMIN" },
+      );
+      expect(mockAuditLog.logOrg).toHaveBeenCalledWith(
+        "org-1",
+        "user-2",
+        AUDIT_ACTIONS.INTERVIEW_UPDATED,
+        AUDIT_RESOURCES.INTERVIEW,
+        expect.objectContaining({ applicationId: "app-1" }),
+        undefined,
+        expect.objectContaining({
+          targetId: created.id,
+          changes: expect.arrayContaining([
+            { field: "round", before: 1, after: 2 },
+            { field: "notes", before: null, after: "Panel round" },
+          ]),
+        }),
+      );
+
+      mockAuditLog.logOrg.mockClear();
+      await auditedService.remove(created.id, "org-1", "user-2");
+      expect(mockAuditLog.logOrg).toHaveBeenCalledWith(
+        "org-1",
+        "user-2",
+        AUDIT_ACTIONS.INTERVIEW_CANCELED,
+        AUDIT_RESOURCES.INTERVIEW,
+        expect.objectContaining({ applicationId: "app-1" }),
+        undefined,
+        expect.objectContaining({
+          targetId: created.id,
+        }),
+      );
+    });
+
+    it("locks INTERVIEW stage with FOR SHARE, clears stageId when missing, and aborts update when application lock is empty", async () => {
+      const prismaAny = mockPrismaService as {
+        application: {
+          findFirst: (
+            args: unknown,
+          ) => Promise<{ stage: string; stageId?: string | null } | null>;
+          update: (args: unknown) => Promise<unknown>;
+        };
+        outboxEvent?: { create: ReturnType<typeof vi.fn> };
+        $queryRaw?: ReturnType<typeof vi.fn>;
+      };
+      await prismaAny.application.update({
+        where: { id: "app-1" },
+        data: { stage: "APPLIED", stageId: "old-applied-stage" },
+      });
+      const outboxCreate = vi.fn().mockResolvedValue({ id: "outbox-1" });
+      prismaAny.outboxEvent = { create: outboxCreate };
+
+      // Return locked candidate/app/job rows and empty INTERVIEW stage row
+      prismaAny.$queryRaw = vi.fn(
+        async (sqlObj: { strings?: readonly string[] }) => {
+          const sql = sqlObj?.strings?.join(" ") ?? "";
+          if (sql.includes('"pipeline_stage"')) {
+            return [];
+          }
+          return [{ id: "row-locked" }];
+        },
+      );
+
+      const scheduled = await service.create(
+        {
+          applicationId: "app-1",
+          scheduledAt: "2026-10-10T09:00:00Z",
+          type: "TECHNICAL",
+          interviewer: "Lead Eng",
+        },
+        "org-1",
+      );
+
+      expect(prismaAny.$queryRaw).toHaveBeenCalledWith(
+        expect.objectContaining({
+          strings: expect.arrayContaining([
+            expect.stringContaining("pipeline_stage"),
+          ]),
+        }),
+      );
+      const updatedApp = await prismaAny.application.findFirst({
+        where: { id: "app-1" },
+      });
+      expect(updatedApp?.stage).toBe("INTERVIEW");
+      expect(updatedApp?.stageId).toBeNull();
+      expect(outboxCreate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            payload: expect.objectContaining({
+              nextStage: "INTERVIEW",
+              stageId: null,
+            }),
+          }),
+        }),
+      );
+
+      // update() must throw INTERVIEW_NOT_FOUND without updating when application FOR SHARE lock returns []
+      prismaAny.$queryRaw = vi.fn().mockResolvedValueOnce([]);
+      await expect(
+        service.update(scheduled.id, { notes: "Should abort" }, "org-1"),
+      ).rejects.toMatchObject({ code: APP_ERROR_CODES.INTERVIEW_NOT_FOUND });
+
+      delete prismaAny.$queryRaw;
     });
   });
 });

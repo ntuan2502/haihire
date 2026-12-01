@@ -1,4 +1,4 @@
-import { Inject, Injectable, type OnModuleInit } from "@nestjs/common";
+import { Inject, Injectable } from "@nestjs/common";
 import { CreateOrgDto } from "./dto/create-org.dto";
 import { JoinOrgDto } from "./dto/join-org.dto";
 import { UpdateOrgDto } from "./dto/update-org.dto";
@@ -18,7 +18,7 @@ import type { RolePermissionItemDto } from "./dto/role-permissions.dto";
 export type { InviteLinkRecord };
 
 @Injectable()
-export class OrganizationsService implements OnModuleInit {
+export class OrganizationsService {
   constructor(
     @Inject(OrganizationsCoreService)
     private readonly core: OrganizationsCoreService,
@@ -31,10 +31,6 @@ export class OrganizationsService implements OnModuleInit {
     @Inject(OrganizationsAuditLogService)
     private readonly auditLog: OrganizationsAuditLogService,
   ) {}
-
-  async onModuleInit() {
-    await this.members.initializeMemberships();
-  }
 
   // ==========================================
   // 1. ORGANIZATION CORE LIFECYCLE
@@ -61,6 +57,14 @@ export class OrganizationsService implements OnModuleInit {
 
   deleteMyOrg(userId: string, activeOrgId?: string | null) {
     return this.core.deleteMyOrg(userId, activeOrgId);
+  }
+
+  getDeletedOrgs(userId: string) {
+    return this.core.getDeletedOrgs(userId);
+  }
+
+  restoreOrg(userId: string, orgId: string, newSlug?: string) {
+    return this.core.restoreOrg(userId, orgId, newSlug);
   }
 
   transferOwnership(
@@ -124,6 +128,10 @@ export class OrganizationsService implements OnModuleInit {
     return this.members.removeMember(userId, targetMemberId, activeOrgId);
   }
 
+  leaveOrganization(userId: string, activeOrgId?: string | null) {
+    return this.members.leaveOrganization(userId, activeOrgId);
+  }
+
   // ==========================================
   // 3. INVITE LINKS MANAGEMENT
   // ==========================================
@@ -143,8 +151,25 @@ export class OrganizationsService implements OnModuleInit {
   getInviteLinks(
     userId: string,
     activeOrgId?: string | null,
+    includeRevoked = false,
   ): Promise<InviteLinkRecord[]> {
-    return this.invites.getInviteLinks(userId, activeOrgId);
+    return this.invites.getInviteLinks(userId, activeOrgId, includeRevoked);
+  }
+
+  resendInviteLink(
+    userId: string,
+    linkId: string,
+    activeOrgId?: string | null,
+  ): Promise<InviteLinkRecord> {
+    return this.invites.resendInviteLink(userId, linkId, activeOrgId);
+  }
+
+  getInviteLinkUsages(
+    userId: string,
+    linkId: string,
+    activeOrgId?: string | null,
+  ) {
+    return this.invites.getInviteLinkUsages(userId, linkId, activeOrgId);
   }
 
   revokeInviteLink(
@@ -155,8 +180,8 @@ export class OrganizationsService implements OnModuleInit {
     return this.invites.revokeInviteLink(userId, linkId, activeOrgId);
   }
 
-  getPublicInvite(token: string) {
-    return this.invites.getPublicInvite(token);
+  getPublicInvite(token: string, currentUserId?: string | null) {
+    return this.invites.getPublicInvite(token, currentUserId);
   }
 
   joinByToken(userId: string, token: string) {
@@ -228,5 +253,47 @@ export class OrganizationsService implements OnModuleInit {
       );
     }
     return this.auditLog.findAllOrg(org.id, filter);
+  }
+
+  async exportAuditLogs(
+    userId: string,
+    filter: OrgAuditLogFilter = {},
+    format: "csv" | "json" = "csv",
+    activeOrgId?: string | null,
+  ) {
+    const org = await this.getMyOrg(userId, activeOrgId);
+    if (!org) {
+      throw new AppBadRequestException(
+        APP_ERROR_CODES.ORG_USER_NO_ORG,
+        "User does not belong to an active organization",
+      );
+    }
+    return this.auditLog.exportOrgLogs(org.id, filter, format);
+  }
+
+  async getAuditLogStats(userId: string, activeOrgId?: string | null) {
+    const org = await this.getMyOrg(userId, activeOrgId);
+    if (!org) {
+      throw new AppBadRequestException(
+        APP_ERROR_CODES.ORG_USER_NO_ORG,
+        "User does not belong to an active organization",
+      );
+    }
+    return this.auditLog.getOrgLogStats(org.id);
+  }
+
+  async updateAuditLogRetention(
+    userId: string,
+    retentionDays: number | null,
+    activeOrgId?: string | null,
+  ) {
+    const org = await this.getMyOrg(userId, activeOrgId);
+    if (!org) {
+      throw new AppBadRequestException(
+        APP_ERROR_CODES.ORG_USER_NO_ORG,
+        "User does not belong to an active organization",
+      );
+    }
+    return this.auditLog.updateRetentionPolicy(org.id, userId, retentionDays);
   }
 }

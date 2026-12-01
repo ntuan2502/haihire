@@ -244,14 +244,12 @@ export function TrackingLinkModal({
       noValidate={true}
       isSubmitting={isPending}
       submitLabel={
-        isEdit ? t("sourcing.details.editSave") : t("sourcing.modal.createBtn")
+        isEdit ? t("common.saveChanges") : t("sourcing.modal.createBtn")
       }
       savingLabel={
-        isEdit
-          ? t("sourcing.details.editSaving")
-          : t("sourcing.modal.creatingBtn")
+        isEdit ? t("common.saving") : t("sourcing.modal.creatingBtn")
       }
-      cancelLabel={t("sourcing.modal.cancelBtn")}
+      cancelLabel={t("common.cancel")}
       error={formError}
       bodyClassName="space-y-4"
     >
@@ -288,10 +286,15 @@ export function TrackingLinkModal({
 
       {/* Source Channel */}
       <div className="space-y-1.5">
-        <label className="text-xs font-bold text-foreground block">
+        <label
+          htmlFor="tracking-link-source-trigger"
+          className="text-xs font-bold text-foreground block"
+        >
           {t("sourcing.modal.sourceLabel")}
         </label>
         <CustomSelect
+          id="tracking-link-source"
+          aria-label={t("sourcing.modal.sourceLabel")}
           value={source}
           options={channelSelectOptions}
           onChange={handleChannelChange}
@@ -326,8 +329,11 @@ export function TrackingLinkModal({
 
       {/* Job Scope */}
       <div className="space-y-1.5">
-        <div className="flex items-center justify-between">
-          <label className="text-xs font-bold text-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <label
+            htmlFor="tracking-link-job-trigger"
+            className="text-xs font-bold text-foreground"
+          >
             {t("sourcing.modal.jobLabel")}
           </label>
           {lockJob && (
@@ -338,6 +344,8 @@ export function TrackingLinkModal({
           )}
         </div>
         <CustomSelect
+          id="tracking-link-job"
+          aria-label={t("sourcing.modal.jobLabel")}
           value={lockJob && defaultJobId ? defaultJobId : jobId}
           options={jobSelectOptions}
           onChange={setJobId}

@@ -9,6 +9,7 @@ import {
   ForbiddenException,
   NotFoundException,
 } from "@nestjs/common";
+import { APP_ERROR_CODES } from "@haihire/shared";
 
 describe("OrganizationsService - Multi-Tenant Organization Management", () => {
   let service: OrganizationsService;
@@ -147,8 +148,11 @@ describe("OrganizationsService - Multi-Tenant Organization Management", () => {
       expect(result.organization.name).toBe("Stark Industries");
       expect(result.organization.slug).toBe("stark-industries");
 
-      const user = mockUsers.find((u) => u.id === "usr-1");
-      expect(user?.organizationId).toBe(result.organization.id);
+      const membership = mockMembers.find(
+        (m) =>
+          m.organizationId === result.organization.id && m.userId === "usr-1",
+      );
+      expect(membership?.role).toBe("ADMIN");
     });
 
     it("2. Should throw ConflictException when creating organization with existing slug", async () => {
@@ -167,8 +171,10 @@ describe("OrganizationsService - Multi-Tenant Organization Management", () => {
       });
 
       expect(result.organization.name).toBe("Acme Corp");
-      const user = mockUsers.find((u) => u.id === "usr-1");
-      expect(user?.organizationId).toBe("org-1");
+      const membership = mockMembers.find(
+        (m) => m.organizationId === "org-1" && m.userId === "usr-1",
+      );
+      expect(membership?.organizationId).toBe("org-1");
     });
 
     it("4. Should throw NotFoundException when invite link is invalid", async () => {
@@ -234,9 +240,7 @@ describe("OrganizationsService - Multi-Tenant Organization Management", () => {
       const result = await service.switchOrg("usr-1", "org-1");
       expect(result.success).toBe(true);
       expect(result.organization.name).toBe("Acme Corp");
-
-      const user = mockUsers.find((u) => u.id === "usr-1");
-      expect(user?.organizationId).toBe("org-1");
+      expect(result.user.organizationId).toBe("org-1");
     });
   });
 
@@ -270,6 +274,52 @@ describe("OrganizationsService - Multi-Tenant Organization Management", () => {
       expect(links.length).toBe(0);
     });
 
+    it("9a. Should order invite links newest first and pass orderBy createdAt desc to Prisma", async () => {
+      mockLinks.push(
+        {
+          id: "link-older",
+          token: "tok-older",
+          organizationId: "org-1",
+          role: "MEMBER",
+          expiresAt: new Date(Date.now() + 86_400_000),
+          maxUses: 5,
+          usesCount: 0,
+          status: "ACTIVE",
+          createdById: "usr-2",
+          createdAt: new Date("2026-01-01T00:00:00Z"),
+        },
+        {
+          id: "link-newer",
+          token: "tok-newer",
+          organizationId: "org-1",
+          role: "RECRUITER",
+          expiresAt: new Date(Date.now() + 86_400_000),
+          maxUses: 3,
+          usesCount: 0,
+          status: "ACTIVE",
+          createdById: "usr-2",
+          createdAt: new Date("2026-02-01T00:00:00Z"),
+        },
+      );
+
+      const inviteLinkModel = (
+        mockPrismaService as {
+          inviteLink: { findMany: (...args: unknown[]) => unknown };
+        }
+      ).inviteLink;
+      const findManySpy = vi.spyOn(inviteLinkModel, "findMany");
+
+      const links = await service.getInviteLinks("usr-2", "org-1");
+
+      expect(findManySpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { organizationId: "org-1" },
+          orderBy: { createdAt: "desc" },
+        }),
+      );
+      expect(links.map((l) => l.id)).toEqual(["link-newer", "link-older"]);
+    });
+
     it("10. Should allow external user to get public invite preview", async () => {
       const link = await service.createInviteLink("usr-2", {
         role: "Member",
@@ -278,6 +328,50 @@ describe("OrganizationsService - Multi-Tenant Organization Management", () => {
       const preview = await service.getPublicInvite(link.token);
       expect(preview.valid).toBe(true);
       expect(preview.organization?.name).toBe("Acme Corp");
+    });
+
+    it("10a. Should return machine-readable error codes on getPublicInvite for invalid, revoked, expired, and max-uses links", async () => {
+      const missingRes = await service.getPublicInvite("non-existent-token");
+      expect(missingRes).toMatchObject({
+        valid: false,
+        code: APP_ERROR_CODES.ORG_INVITE_INVALID,
+      });
+
+      const revokedLink = await service.createInviteLink("usr-2", {
+        role: "Member",
+      });
+      await service.revokeInviteLink("usr-2", revokedLink.id);
+      const revokedRes = await service.getPublicInvite(revokedLink.token);
+      expect(revokedRes).toMatchObject({
+        valid: false,
+        code: APP_ERROR_CODES.ORG_INVITE_REVOKED,
+      });
+      expect("link" in revokedRes).toBe(false);
+
+      const expiredLink = await service.createInviteLink("usr-2", {
+        role: "Member",
+      });
+      mockLinks.find((l) => l.id === expiredLink.id)!.expiresAt = new Date(
+        Date.now() - 60_000,
+      );
+      const expiredRes = await service.getPublicInvite(expiredLink.token);
+      expect(expiredRes).toMatchObject({
+        valid: false,
+        code: APP_ERROR_CODES.ORG_INVITE_EXPIRED,
+      });
+      expect("link" in expiredRes).toBe(false);
+
+      const maxedLink = await service.createInviteLink("usr-2", {
+        role: "Member",
+        maxUses: "1",
+      });
+      mockLinks.find((l) => l.id === maxedLink.id)!.usesCount = 1;
+      const maxedRes = await service.getPublicInvite(maxedLink.token);
+      expect(maxedRes).toMatchObject({
+        valid: false,
+        code: APP_ERROR_CODES.ORG_INVITE_MAX_USES_REACHED,
+      });
+      expect("link" in maxedRes).toBe(false);
     });
 
     it("rejects revocation of another organization's invite link", async () => {
@@ -301,8 +395,10 @@ describe("OrganizationsService - Multi-Tenant Organization Management", () => {
       const joinResult = await service.joinByToken("usr-1", link.token);
       expect(joinResult.success).toBe(true);
 
-      const user = mockUsers.find((u) => u.id === "usr-1");
-      expect(user?.organizationId).toBe("org-1");
+      const membership = mockMembers.find(
+        (m) => m.organizationId === "org-1" && m.userId === "usr-1",
+      );
+      expect(membership?.organizationId).toBe("org-1");
     });
 
     it("12. Should REJECT when user is already a member of the organization", async () => {
@@ -386,7 +482,6 @@ describe("OrganizationsService - Multi-Tenant Organization Management", () => {
         recruiterLink.token,
       );
       expect(joinByTokenResult.role).toBe("RECRUITER");
-      expect(mockUsers.find((u) => u.id === "usr-1")?.role).toBe("RECRUITER");
       expect(
         mockMembers.find(
           (m) => m.organizationId === "org-1" && m.userId === "usr-1",
@@ -406,9 +501,6 @@ describe("OrganizationsService - Multi-Tenant Organization Management", () => {
         inviteCodeOrSlug: hmLink.token,
       });
       expect(joinResult.role).toBe("HIRING_MANAGER");
-      expect(mockUsers.find((u) => u.id === "usr-hm")?.role).toBe(
-        "HIRING_MANAGER",
-      );
       expect(
         mockMembers.find(
           (m) => m.organizationId === "org-1" && m.userId === "usr-hm",
@@ -502,8 +594,10 @@ describe("OrganizationsService - Multi-Tenant Organization Management", () => {
       expect(result.success).toBe(true);
       expect(result.role).toBe("ADMIN");
 
-      const usr3 = mockUsers.find((u) => u.id === "usr-3");
-      expect(usr3?.role).toBe("ADMIN");
+      const membership = mockMembers.find(
+        (m) => m.organizationId === "org-1" && m.userId === "usr-3",
+      );
+      expect(membership?.role).toBe("ADMIN");
     });
 
     it("14. Should REJECT updating organization owner's role", async () => {
@@ -522,8 +616,10 @@ describe("OrganizationsService - Multi-Tenant Organization Management", () => {
       expect(result.success).toBe(true);
       expect(result.role).toBe("RECRUITER");
 
-      const usr3 = mockUsers.find((u) => u.id === "usr-3");
-      expect(usr3?.role).toBe("RECRUITER");
+      const membership = mockMembers.find(
+        (m) => m.organizationId === "org-1" && m.userId === "usr-3",
+      );
+      expect(membership?.role).toBe("RECRUITER");
     });
 
     it("14b. Should allow updating member role from RECRUITER to HIRING_MANAGER", async () => {
@@ -536,8 +632,10 @@ describe("OrganizationsService - Multi-Tenant Organization Management", () => {
       expect(result.success).toBe(true);
       expect(result.role).toBe("HIRING_MANAGER");
 
-      const usr3 = mockUsers.find((u) => u.id === "usr-3");
-      expect(usr3?.role).toBe("HIRING_MANAGER");
+      const membership = mockMembers.find(
+        (m) => m.organizationId === "org-1" && m.userId === "usr-3",
+      );
+      expect(membership?.role).toBe("HIRING_MANAGER");
     });
 
     it("14c. Should allow updating member role from HIRING_MANAGER to INTERVIEWER", async () => {
@@ -550,8 +648,10 @@ describe("OrganizationsService - Multi-Tenant Organization Management", () => {
       expect(result.success).toBe(true);
       expect(result.role).toBe("INTERVIEWER");
 
-      const usr3 = mockUsers.find((u) => u.id === "usr-3");
-      expect(usr3?.role).toBe("INTERVIEWER");
+      const membership = mockMembers.find(
+        (m) => m.organizationId === "org-1" && m.userId === "usr-3",
+      );
+      expect(membership?.role).toBe("INTERVIEWER");
     });
 
     it("14d. Should REJECT updating own role with 400 (ORG_CANNOT_CHANGE_SELF_ROLE)", async () => {
@@ -592,9 +692,10 @@ describe("OrganizationsService - Multi-Tenant Organization Management", () => {
       const result = await service.removeMember("usr-2", "usr-3");
       expect(result.success).toBe(true);
 
-      const usr3 = mockUsers.find((u) => u.id === "usr-3");
-      expect(usr3?.organizationId).toBeNull();
-      expect(usr3?.role).toBe("MEMBER");
+      const membership = mockMembers.find(
+        (m) => m.organizationId === "org-1" && m.userId === "usr-3",
+      );
+      expect(membership).toBeUndefined();
     });
 
     it("16. Should REJECT removing organization owner or self", async () => {
@@ -637,8 +738,11 @@ describe("OrganizationsService - Multi-Tenant Organization Management", () => {
       const joinRes = await service.joinByToken("usr-1", "token-for-org-2");
       expect(joinRes.success).toBe(true);
 
-      const usr1 = mockUsers.find((u) => u.id === "usr-1");
-      expect(usr1?.organizationId).toBe("org-2");
+      expect(
+        mockMembers.some(
+          (m) => m.organizationId === "org-2" && m.userId === "usr-1",
+        ),
+      ).toBe(true);
 
       // 5. getMyOrgs for usr-1 must include BOTH org-1 and org-2
       let orgs = await service.getMyOrgs("usr-1");
@@ -648,7 +752,7 @@ describe("OrganizationsService - Multi-Tenant Organization Management", () => {
       // 6. usr-1 switches back to org-1
       const switchRes = await service.switchOrg("usr-1", "org-1");
       expect(switchRes.success).toBe(true);
-      expect(usr1?.organizationId).toBe("org-1");
+      expect(switchRes.user.organizationId).toBe("org-1");
 
       // 7. Critical: org-2 must NOT disappear from getMyOrgs!
       orgs = await service.getMyOrgs("usr-1");
@@ -658,75 +762,16 @@ describe("OrganizationsService - Multi-Tenant Organization Management", () => {
       // 8. usr-1 can switch back to org-2 seamlessly
       const switchBack = await service.switchOrg("usr-1", "org-2");
       expect(switchBack.success).toBe(true);
-      expect(usr1?.organizationId).toBe("org-2");
+      expect(switchBack.user.organizationId).toBe("org-2");
     });
   });
 
-  describe("Startup Membership Backfill (Task #14B)", () => {
-    it("should backfill memberships using only 3 batched queries for 100 orgs and 100 users without N+1 query storms", async () => {
-      // 1. Seed 100 orgs without members
-      for (let i = 10; i < 110; i++) {
-        mockOrgs.push({
-          id: `org-${i}`,
-          name: `Org ${i}`,
-          slug: `org-${i}`,
-          ownerId: `owner-${i}`,
-          createdAt: new Date(),
-        });
-      }
-
-      // 2. Seed 100 users without members
-      for (let i = 10; i < 110; i++) {
-        mockUsers.push({
-          id: `owner-${i}`,
-          email: `owner-${i}@test.com`,
-          firstName: "Owner",
-          lastName: `${i}`,
-          role: "ADMIN",
-          organizationId: `org-${i}`,
-        });
-      }
-
-      const orgSelectSpy = vi.spyOn(
-        (
-          mockPrismaService as unknown as {
-            organization: { findMany: (...args: unknown[]) => unknown };
-          }
-        ).organization,
-        "findMany",
-      );
-      const userSelectSpy = vi.spyOn(
-        (
-          mockPrismaService as unknown as {
-            user: { findMany: (...args: unknown[]) => unknown };
-          }
-        ).user,
-        "findMany",
-      );
-      const memberSelectSpy = vi.spyOn(
-        (
-          mockPrismaService as unknown as {
-            organizationMember: { findMany: (...args: unknown[]) => unknown };
-          }
-        ).organizationMember,
-        "findMany",
-      );
-
-      // 3. Execute startup backfill
-      await service.onModuleInit();
-
-      // 4. Assert exactly 1 batched query per table (3 total SELECT queries)
-      expect(orgSelectSpy).toHaveBeenCalledTimes(1);
-      expect(userSelectSpy).toHaveBeenCalledTimes(1);
-      expect(memberSelectSpy).toHaveBeenCalledTimes(1);
-
-      // Verify members were upserted for the owners
-      const upsertSpy = (
-        mockPrismaService as unknown as {
-          organizationMember: { upsert: unknown };
-        }
-      ).organizationMember.upsert;
-      expect(upsertSpy).toHaveBeenCalled();
+  describe("Multi-Org Member Listing Verification", () => {
+    it("resolves organization members strictly from OrganizationMember and ownerId without startup backfill", async () => {
+      const members = await service.getMembers("usr-2", "org-1");
+      expect(members.map((m) => m.id)).toEqual(["usr-1", "usr-2", "usr-3"]);
+      expect(members[0].isOwner).toBe(true);
+      expect(members[0].role).toBe("ADMIN");
     });
   });
 
@@ -892,11 +937,209 @@ describe("OrganizationsService - Multi-Tenant Organization Management", () => {
       expect(joined.success).toBe(true);
       expect(withSystemRlsBypass).toHaveBeenCalledTimes(1);
 
-      const secondLink = await service.createInviteLink("usr-2", {
-        role: "RECRUITER",
-      });
+      const secondLink = await service.createInviteLink(
+        "usr-2",
+        { role: "RECRUITER" },
+        "org-1",
+      );
       await service.join("usr-3", { inviteCodeOrSlug: secondLink.token });
       expect(withSystemRlsBypass).toHaveBeenCalledTimes(2);
+    });
+
+    it("enforces email-bound invites across joinByToken & join, tracks InviteLinkUsage, supports resend, and masks public preview PII", async () => {
+      // 1. Blocks inviting an email that already belongs to a workspace member
+      await expect(
+        service.createInviteLink(
+          "usr-2",
+          { email: "member@tun.io.vn", role: "RECRUITER" },
+          "org-1",
+        ),
+      ).rejects.toMatchObject({
+        code: APP_ERROR_CODES.ORG_MEMBER_ALREADY_EXISTS,
+      });
+
+      // 2. Creates email-bound invitation with normalized email, maxUses=1, and derived PENDING status
+      const newInviteeId = "usr-invitee";
+      mockUsers.push({
+        id: newInviteeId,
+        email: "invitee@haihire.vn",
+        firstName: "Invitee",
+        lastName: "Person",
+        role: "MEMBER",
+        organizationId: null,
+        createdAt: new Date("2026-01-04T00:00:00Z"),
+      });
+
+      const firstInvite = await service.createInviteLink(
+        "usr-2",
+        { email: " Invitee@HaiHire.vn ", role: "RECRUITER" },
+        "org-1",
+      );
+      expect(firstInvite.invitedEmail).toBe("invitee@haihire.vn");
+      expect(firstInvite.inviteType).toBe("EMAIL");
+      expect(firstInvite.maxUses).toBe(1);
+      expect(firstInvite.derivedStatus).toBe("PENDING");
+
+      // 3. Re-inviting / resending revokes previous ACTIVE invite and issues fresh token
+      const resentInvite = await service.resendInviteLink(
+        "usr-2",
+        firstInvite.id,
+        "org-1",
+      );
+      expect(resentInvite.id).not.toBe(firstInvite.id);
+      expect(resentInvite.token).not.toBe(firstInvite.token);
+
+      const defaultLinks = await service.getInviteLinks("usr-2", "org-1");
+      expect(defaultLinks.some((l) => l.id === firstInvite.id)).toBe(false);
+      expect(defaultLinks.some((l) => l.id === resentInvite.id)).toBe(true);
+
+      const withRevoked = await service.getInviteLinks("usr-2", "org-1", true);
+      expect(
+        withRevoked.find((l) => l.id === firstInvite.id)?.derivedStatus,
+      ).toBe("REVOKED");
+
+      // 4. Public preview masks raw email and detects mismatched signed-in caller email
+      const anonPreview = await service.getPublicInvite(resentInvite.token);
+      expect(anonPreview.valid).toBe(true);
+      expect(anonPreview.isEmailRestricted).toBe(true);
+      expect(anonPreview.maskedInvitedEmail).toBe("i***e@haihire.vn");
+      expect(anonPreview.emailMismatch).toBe(false);
+      expect(JSON.stringify(anonPreview)).not.toContain("invitee@haihire.vn");
+
+      const wrongCallerPreview = await service.getPublicInvite(
+        resentInvite.token,
+        "usr-3",
+      );
+      expect(wrongCallerPreview.emailMismatch).toBe(true);
+
+      const rightCallerPreview = await service.getPublicInvite(
+        resentInvite.token,
+        newInviteeId,
+      );
+      expect(rightCallerPreview.emailMismatch).toBe(false);
+
+      // 5. Blocks wrong-email caller in BOTH joinByToken AND join BEFORE existing-member check
+      await expect(
+        service.joinByToken("usr-3", resentInvite.token),
+      ).rejects.toMatchObject({
+        code: APP_ERROR_CODES.ORG_INVITE_EMAIL_MISMATCH,
+      });
+
+      await expect(
+        service.join("usr-3", { inviteCodeOrSlug: resentInvite.token }),
+      ).rejects.toMatchObject({
+        code: APP_ERROR_CODES.ORG_INVITE_EMAIL_MISMATCH,
+      });
+
+      // 6. Matching user accepts -> recorded in InviteLinkUsage & surfaced in ACCEPTED invite + usages endpoint
+      const joined = await service.joinByToken(
+        newInviteeId,
+        resentInvite.token,
+      );
+      expect(joined.success).toBe(true);
+
+      const linksAfterAccept = await service.getInviteLinks("usr-2", "org-1");
+      const acceptedRow = linksAfterAccept.find(
+        (l) => l.id === resentInvite.id,
+      );
+      expect(acceptedRow?.derivedStatus).toBe("ACCEPTED");
+      expect(acceptedRow?.recentUsages).toHaveLength(1);
+      expect(acceptedRow?.recentUsages?.[0]).toMatchObject({
+        userId: newInviteeId,
+        userEmail: "invitee@haihire.vn",
+      });
+
+      const fullUsages = await service.getInviteLinkUsages(
+        "usr-2",
+        resentInvite.id,
+        "org-1",
+      );
+      expect(fullUsages).toHaveLength(1);
+      expect(fullUsages[0].userEmail).toBe("invitee@haihire.vn");
+
+      // 7. Cannot resend an already-accepted invitation
+      await expect(
+        service.resendInviteLink("usr-2", resentInvite.id, "org-1"),
+      ).rejects.toMatchObject({
+        code: APP_ERROR_CODES.ORG_INVITE_MAX_USES_REACHED,
+      });
+    });
+
+    it("maps concurrent P2002 on joinByToken/join to ORG_MEMBER_ALREADY_EXISTS and expires link using post-increment usesCount (H-07)", async () => {
+      const link = await service.createInviteLink("usr-2", {
+        role: "Member",
+        maxUses: "2",
+      });
+      const rawLink = mockLinks.find((l) => l.id === link.id)!;
+
+      const prismaObj = mockPrismaService as {
+        inviteLink: {
+          findFirst: (...args: unknown[]) => Promise<unknown>;
+        };
+        organizationMember: {
+          create: (...args: unknown[]) => Promise<unknown>;
+        };
+      };
+
+      // Simulate another concurrent transaction consuming the last slot right after our increment
+      const findFirstSpy = vi.spyOn(prismaObj.inviteLink, "findFirst");
+      const origFindFirst = findFirstSpy.getMockImplementation()!;
+      findFirstSpy
+        .mockImplementationOnce(origFindFirst)
+        .mockImplementationOnce(async () => ({
+          usesCount: 2,
+          maxUses: 2,
+        }));
+
+      await service.joinByToken("usr-1", link.token);
+      expect(rawLink.status).toBe("EXPIRED");
+      findFirstSpy.mockRestore();
+
+      // Simulate concurrent duplicate member insert throwing P2002 -> maps to ORG_MEMBER_ALREADY_EXISTS
+      const createLink2 = await service.createInviteLink("usr-2", {
+        role: "Member",
+      });
+      vi.spyOn(prismaObj.organizationMember, "create")
+        .mockRejectedValueOnce(
+          Object.assign(new Error("Unique violation"), { code: "P2002" }),
+        )
+        .mockRejectedValueOnce(
+          Object.assign(new Error("Unique violation"), { code: "P2002" }),
+        );
+
+      await expect(
+        service.joinByToken("usr-race-a", createLink2.token),
+      ).rejects.toMatchObject({
+        code: APP_ERROR_CODES.ORG_MEMBER_ALREADY_EXISTS,
+      });
+
+      await expect(
+        service.join("usr-race-b", { inviteCodeOrSlug: createLink2.token }),
+      ).rejects.toMatchObject({
+        code: APP_ERROR_CODES.ORG_MEMBER_ALREADY_EXISTS,
+      });
+    });
+
+    it("emits member removal SSE events only after transaction commits cleanly (M-07)", async () => {
+      const mockEvents = { emit: vi.fn() };
+      const rollbackService = createTestOrganizationsService(
+        mockPrismaService as never,
+        mockEvents as never,
+      );
+      const prismaObj = mockPrismaService as {
+        organizationAuditLog?: {
+          create?: (...args: unknown[]) => Promise<unknown>;
+        };
+        $transaction: (...args: unknown[]) => Promise<unknown>;
+      };
+      vi.spyOn(prismaObj, "$transaction").mockRejectedValueOnce(
+        new Error("tx failed"),
+      );
+
+      await expect(
+        rollbackService.removeMember("usr-2", "usr-1", "org-1"),
+      ).rejects.toThrow("tx failed");
+      expect(mockEvents.emit).not.toHaveBeenCalled();
     });
   });
 });

@@ -28,13 +28,20 @@ describe("OrganizationsController", () => {
     getMembers: vi.fn(),
     getInterviewers: vi.fn(),
     updateMemberRole: vi.fn(),
+    removeMember: vi.fn(),
+    leaveOrganization: vi.fn(),
     getRolePermissionsMatrix: vi.fn(),
     updateRolePermissions: vi.fn(),
     resetRolePermissions: vi.fn(),
     getAuditLogs: vi.fn(),
+    exportAuditLogs: vi.fn(),
     uploadMyOrgLogo: vi.fn(),
     deleteMyOrgLogo: vi.fn(),
     preparePublicOrgLogo: vi.fn(),
+    getInviteLinks: vi.fn(),
+    resendInviteLink: vi.fn(),
+    getInviteLinkUsages: vi.fn(),
+    getPublicInvite: vi.fn(),
   };
 
   const mockAuthService = {
@@ -588,6 +595,52 @@ describe("OrganizationsController", () => {
     });
   });
 
+  describe("GET /organizations/my/audit-log/export", () => {
+    it("streams CSV/JSON export headers and delegates filtered export to service", async () => {
+      mockService.exportAuditLogs.mockResolvedValue({
+        filename: "audit-log-2026-11-25.csv",
+        mimeType: "text/csv; charset=utf-8",
+        content: "id,action\nlog-1,ORG_UPDATED",
+      });
+
+      const mockRes = {
+        setHeader: vi.fn(),
+        send: vi.fn(),
+      };
+
+      await controller.exportAuditLogs(
+        ownerReq,
+        { action: "ORG_UPDATED", format: "csv" },
+        mockRes as never,
+      );
+
+      expect(service.exportAuditLogs).toHaveBeenCalledWith(
+        "user-owner",
+        expect.objectContaining({ action: "ORG_UPDATED" }),
+        "csv",
+        "org-1",
+      );
+      expect(mockRes.setHeader).toHaveBeenCalledWith(
+        "Content-Type",
+        "text/csv; charset=utf-8",
+      );
+      expect(mockRes.setHeader).toHaveBeenCalledWith(
+        "Content-Disposition",
+        'attachment; filename="audit-log-2026-11-25.csv"',
+      );
+      expect(mockRes.send).toHaveBeenCalledWith(
+        Buffer.from("id,action\nlog-1,ORG_UPDATED", "utf8"),
+      );
+    });
+
+    it("rejects regular MEMBER without org:view_audit_log -> 403 Forbidden", () => {
+      const context = createMockContext(memberReq, controller.exportAuditLogs);
+      expect(() => rolesGuard.canActivate(context)).toThrow(
+        AppForbiddenException,
+      );
+    });
+  });
+
   describe("GET /organizations/my/invite-links", () => {
     it("allows ADMIN access to invite links via RolesGuard", async () => {
       const context = createMockContext(ownerReq, controller.getInviteLinks);
@@ -790,6 +843,132 @@ describe("OrganizationsController", () => {
           OrganizationsController.prototype.getPublicOrgLogo,
         ),
       ).toBeUndefined();
+    });
+  });
+
+  describe("Invite Tracking & Resend Endpoints", () => {
+    it("passes includeRevoked query flag, forwards callerId on public preview, and delegates resend/usages", async () => {
+      mockService.getInviteLinks.mockResolvedValueOnce([]);
+      await controller.getInviteLinks(ownerReq, { includeRevoked: true });
+      expect(mockService.getInviteLinks).toHaveBeenCalledWith(
+        "user-owner",
+        "org-1",
+        true,
+      );
+
+      mockService.resendInviteLink.mockResolvedValueOnce({ id: "link-new" });
+      await controller.resendInviteLink(
+        ownerReq,
+        "00000000-0000-4000-8000-000000000010",
+      );
+      expect(mockService.resendInviteLink).toHaveBeenCalledWith(
+        "user-owner",
+        "00000000-0000-4000-8000-000000000010",
+        "org-1",
+      );
+
+      mockService.getInviteLinkUsages.mockResolvedValueOnce([]);
+      await controller.getInviteLinkUsages(
+        ownerReq,
+        "00000000-0000-4000-8000-000000000010",
+      );
+      expect(mockService.getInviteLinkUsages).toHaveBeenCalledWith(
+        "user-owner",
+        "00000000-0000-4000-8000-000000000010",
+        "org-1",
+      );
+
+      mockService.getPublicInvite.mockResolvedValueOnce({ valid: true });
+      await controller.getPublicInvite("tok-123", ownerReq);
+      expect(mockService.getPublicInvite).toHaveBeenCalledWith(
+        "tok-123",
+        "user-owner",
+      );
+
+      mockService.getPublicInvite.mockResolvedValueOnce({ valid: true });
+      await controller.getPublicInvite("tok-123", undefined);
+      expect(mockService.getPublicInvite).toHaveBeenCalledWith("tok-123", null);
+    });
+  });
+
+  describe("POST /organizations/my/leave", () => {
+    it("leaves active org and syncs session cookies to next remaining organization when user belongs to another org", async () => {
+      const nextOrg = { id: "org-2", name: "Beta Inc", slug: "beta-inc" };
+      mockService.leaveOrganization.mockResolvedValueOnce({
+        success: true,
+        organizationId: "org-1",
+        organizationName: "Acme Corp",
+        message: "Successfully left the organization",
+      });
+      mockService.getMyOrg.mockResolvedValueOnce(nextOrg);
+
+      const res = await controller.leaveMyOrg(nonOwnerAdminReq);
+
+      expect(mockService.leaveOrganization).toHaveBeenCalledWith(
+        "user-admin-other",
+        "org-1",
+      );
+      expect(mockService.getMyOrg).toHaveBeenCalledWith("user-admin-other");
+      expect(mockAuthService.issueOrgSessionTokens).toHaveBeenCalledWith(
+        "user-admin-other",
+        "org-2",
+      );
+      expect(res.nextOrganization).toEqual(nextOrg);
+    });
+
+    it("syncs session cookies to null when caller has no remaining organizations", async () => {
+      mockService.leaveOrganization.mockResolvedValueOnce({
+        success: true,
+        organizationId: "org-1",
+        organizationName: "Acme Corp",
+        message: "Successfully left the organization",
+      });
+      mockService.getMyOrg.mockResolvedValueOnce(null);
+
+      const res = await controller.leaveMyOrg(memberReq);
+
+      expect(mockAuthService.issueOrgSessionTokens).toHaveBeenCalledWith(
+        "user-member",
+        null,
+      );
+      expect(res.nextOrganization).toBeNull();
+    });
+
+    it("forwards req.user.sessionId on leaveMyOrg and deleteMyOrg so existing session is updated instead of duplicated (M-02)", async () => {
+      mockService.leaveOrganization.mockResolvedValueOnce({
+        success: true,
+        organizationId: "org-1",
+      });
+      mockService.getMyOrg.mockResolvedValueOnce({ id: "org-2" });
+
+      await controller.leaveMyOrg({
+        user: {
+          id: "user-session",
+          organizationId: "org-1",
+          sessionId: "sess-123",
+        },
+      });
+      expect(mockAuthService.issueOrgSessionTokens).toHaveBeenCalledWith(
+        "user-session",
+        "org-2",
+        "sess-123",
+      );
+
+      mockService.deleteMyOrg.mockResolvedValueOnce({ success: true });
+      mockService.getMyOrg.mockResolvedValueOnce(null);
+
+      await controller.deleteMyOrg({
+        user: {
+          id: "user-owner",
+          organizationId: "org-1",
+          sessionId: "sess-owner-99",
+        },
+      });
+      expect(mockAuthService.issueOrgSessionTokens).toHaveBeenCalledWith(
+        "user-owner",
+        null,
+        "sess-owner-99",
+      );
     });
   });
 });

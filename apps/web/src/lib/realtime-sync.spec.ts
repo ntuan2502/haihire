@@ -91,6 +91,25 @@ describe("realtime-sync", () => {
         matchesPrefix(prefix, queryKeys.auditLogs({})),
       ),
     ).toBe(true);
+    expect(
+      getQueryKeyPrefixesForEvent("NOTIFICATIONS_CHANGED").some((prefix) =>
+        matchesPrefix(prefix, queryKeys.notifications("org-1", "user-1")),
+      ),
+    ).toBe(true);
+    expect(
+      getQueryKeyPrefixesForEvent("NOTIFICATIONS_CHANGED").some((prefix) =>
+        matchesPrefix(
+          prefix,
+          queryKeys.notificationPreferences("org-1", "user-1"),
+        ),
+      ),
+    ).toBe(true);
+    expect(
+      getQueryKeyPrefixesForEvent("AI_SETTINGS_CHANGED").some((prefix) =>
+        matchesPrefix(prefix, queryKeys.aiOverview("org-1")),
+      ),
+    ).toBe(true);
+    expect(getQueryKeyPrefixesForEvent("USER_PREFERENCES_CHANGED")).toEqual([]);
   });
 
   it("coalesces burst events and deduplicates repeated query key prefixes", () => {
@@ -118,9 +137,6 @@ describe("realtime-sync", () => {
       queryKey: ["applications"],
     });
     expect(invalidateSpy).toHaveBeenCalledWith({
-      queryKey: ["job-applications"],
-    });
-    expect(invalidateSpy).toHaveBeenCalledWith({
       queryKey: ["jobs"],
     });
     expect(invalidateSpy).toHaveBeenCalledWith({
@@ -131,6 +147,9 @@ describe("realtime-sync", () => {
     });
     expect(invalidateSpy).toHaveBeenCalledWith({
       queryKey: ["candidates"],
+    });
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: ["trash"],
     });
   });
 

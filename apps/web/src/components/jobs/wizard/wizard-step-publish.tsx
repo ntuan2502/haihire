@@ -13,9 +13,8 @@ import {
   Target,
   AlertTriangle,
   Trash2,
-  Save,
 } from "lucide-react";
-import type { Job } from "@/types";
+import type { ApplicationFormFieldMode, Job } from "@/types";
 
 interface WizardStepPublishProps {
   mode: "create" | "edit";
@@ -24,7 +23,7 @@ interface WizardStepPublishProps {
   setPublishMode: (m: "publish" | "draft" | "closed") => void;
   jobTitle: string;
   location: string;
-  resumeSetting: "required" | "off";
+  resumeSetting: ApplicationFormFieldMode;
   screeningQuestionsCount: number;
   isSaving: boolean;
   onOpenDeleteConfirm: () => void;
@@ -74,7 +73,7 @@ export function WizardStepPublish({
       >
         {/* Card 1: Publish Now */}
         <label
-          className={`w-full block text-left relative p-5 rounded-xl border transition-colors cursor-pointer shadow-xs space-y-3 ${
+          className={`w-full block text-left relative p-5 rounded-xl border transition-colors cursor-pointer shadow-xs space-y-3 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:border-primary ${
             publishMode === "publish"
               ? "border-primary bg-accent/40 ring-1 ring-ring/30"
               : "border-border bg-card hover:bg-accent/20"
@@ -118,7 +117,7 @@ export function WizardStepPublish({
 
         {/* Card 2: Save as draft */}
         <label
-          className={`w-full block text-left relative p-5 rounded-xl border transition-colors cursor-pointer shadow-xs space-y-3 ${
+          className={`w-full block text-left relative p-5 rounded-xl border transition-colors cursor-pointer shadow-xs space-y-3 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:border-primary ${
             publishMode === "draft"
               ? "border-primary bg-accent/40 ring-1 ring-ring/30"
               : "border-border bg-card hover:bg-accent/20"
@@ -157,7 +156,7 @@ export function WizardStepPublish({
         {/* Card 3: Closed (Edit mode only) */}
         {mode === "edit" && (
           <label
-            className={`w-full block text-left relative p-5 rounded-xl border transition-colors cursor-pointer shadow-xs space-y-3 ${
+            className={`w-full block text-left relative p-5 rounded-xl border transition-colors cursor-pointer shadow-xs space-y-3 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:border-primary ${
               publishMode === "closed"
                 ? "border-primary bg-accent/40 ring-1 ring-ring/30"
                 : "border-border bg-card hover:bg-accent/20"
@@ -196,61 +195,63 @@ export function WizardStepPublish({
       </div>
 
       {/* Job Summary Card */}
-      <div className="rounded-xl border border-border bg-card text-card-foreground p-6 shadow-xs space-y-4">
+      <div className="rounded-xl border border-border bg-card text-card-foreground p-4 sm:p-6 shadow-xs space-y-4">
         <h3 className="text-xs font-semibold text-foreground">
           {t("jobs.wizard.jobSummaryTitle")}
         </h3>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-          <div className="flex items-center gap-3">
-            <span className="flex h-7 w-7 items-center justify-center rounded-md bg-muted text-muted-foreground">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
               <Briefcase className="h-3.5 w-3.5" />
             </span>
-            <div>
+            <div className="min-w-0">
               <span className="text-muted-foreground block text-[10px]">
                 {t("jobs.wizard.titleSub")}
               </span>
-              <span className="font-semibold text-foreground">
+              <span className="font-semibold text-foreground break-words">
                 {jobTitle.trim() || t("jobs.wizard.untitledJob")}
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <span className="flex h-7 w-7 items-center justify-center rounded-md bg-muted text-muted-foreground">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
               <MapPin className="h-3.5 w-3.5" />
             </span>
-            <div>
+            <div className="min-w-0">
               <span className="text-muted-foreground block text-[10px]">
                 {t("jobs.wizard.locationSub")}
               </span>
-              <span className="font-semibold text-foreground">
+              <span className="font-semibold text-foreground break-words">
                 {location.trim() || t("jobs.workplace.remote")}
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <span className="flex h-7 w-7 items-center justify-center rounded-md bg-muted text-muted-foreground">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
               <FileUp className="h-3.5 w-3.5" />
             </span>
-            <div>
+            <div className="min-w-0">
               <span className="text-muted-foreground block text-[10px]">
                 {t("jobs.wizard.resumeSub")}
               </span>
               <span className="font-semibold text-foreground">
                 {resumeSetting === "required"
                   ? t("jobs.wizard.requiredOption")
-                  : t("jobs.wizard.offOption")}
+                  : resumeSetting === "optional"
+                    ? t("jobs.wizard.optionalOption")
+                    : t("jobs.wizard.hiddenOption")}
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <span className="flex h-7 w-7 items-center justify-center rounded-md bg-muted text-muted-foreground">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
               <Target className="h-3.5 w-3.5" />
             </span>
-            <div>
+            <div className="min-w-0">
               <span className="text-muted-foreground block text-[10px]">
                 {t("jobs.wizard.questionsSub")}
               </span>
@@ -264,7 +265,7 @@ export function WizardStepPublish({
 
       {/* Danger Zone (Edit mode only) */}
       {mode === "edit" && initialJob && (
-        <div className="rounded-xl border border-destructive/30 bg-card text-card-foreground p-6 shadow-xs space-y-4">
+        <div className="rounded-xl border border-destructive/30 bg-card text-card-foreground p-4 sm:p-6 shadow-xs space-y-4">
           <div>
             <h3 className="text-sm font-semibold text-destructive flex items-center gap-2">
               <AlertTriangle className="h-4 w-4" />
@@ -299,7 +300,7 @@ export function WizardStepPublish({
       )}
 
       {/* Bottom Step 4 Actions */}
-      <div className="flex items-center justify-between pt-2">
+      <div className="hidden sm:flex flex-wrap items-center justify-between gap-2 pt-2">
         <Button
           type="button"
           variant="ghost"
@@ -316,18 +317,18 @@ export function WizardStepPublish({
             onClick={onBack}
             className="text-xs cursor-pointer"
           >
-            {t("jobs.wizard.backAction")}
+            {t("common.back")}
           </Button>
-          <Button
-            type="button"
-            onClick={onSaveJob}
-            disabled={isSaving}
-            className="text-xs font-semibold px-6 gap-1.5 cursor-pointer"
-          >
-            {isSaving ? (
-              t("jobs.wizard.saving")
-            ) : mode === "create" ? (
-              publishMode === "publish" ? (
+          {mode === "create" && (
+            <Button
+              type="button"
+              onClick={onSaveJob}
+              disabled={isSaving}
+              className="text-xs font-semibold px-6 gap-1.5 cursor-pointer"
+            >
+              {isSaving ? (
+                t("common.saving")
+              ) : publishMode === "publish" ? (
                 <>
                   <Send className="h-3.5 w-3.5" />
                   {t("jobs.wizard.publishNow")}
@@ -337,14 +338,9 @@ export function WizardStepPublish({
                   <FileEdit className="h-3.5 w-3.5" />
                   {t("jobs.wizard.saveDraft")}
                 </>
-              )
-            ) : (
-              <>
-                <Save className="h-3.5 w-3.5" />
-                {t("jobs.wizard.saveAndUpdateJob")}
-              </>
-            )}
-          </Button>
+              )}
+            </Button>
+          )}
         </div>
       </div>
     </div>

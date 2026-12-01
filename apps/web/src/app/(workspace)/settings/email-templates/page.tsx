@@ -11,6 +11,7 @@ import {
 import { useI18n } from "@/i18n";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
+import { isValidUuid } from "@/lib/utils";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import {
   useCreateEmailTemplateMutation,
@@ -60,12 +61,15 @@ export default function EmailTemplatesSettingsPage() {
   const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<EmailTemplate | null>(null);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
 
   const bodyTextareaRef = useRef<HTMLTextAreaElement>(null);
 
-  const showFeedback = (type: "success" | "error", text: string) => {
+  const showFeedback = (type: "success" | "error" | "info", text: string) => {
     if (type === "success") {
       toast.success(text);
+    } else if (type === "info") {
+      toast.info(text);
     } else {
       toast.error(text);
     }
@@ -196,7 +200,9 @@ export default function EmailTemplatesSettingsPage() {
     if (!activeTemplate || !canManageTemplates) return;
     try {
       const updated = await updateTemplateMutation.mutateAsync({
-        type: activeTemplate.id,
+        type: isValidUuid(activeTemplate.id)
+          ? activeTemplate.id
+          : activeTemplate.type,
         data: {
           name: activeTemplate.name.trim(),
           type: activeTemplate.type,
@@ -249,7 +255,7 @@ export default function EmailTemplatesSettingsPage() {
     }
   };
 
-  const handleResetDefault = () => {
+  const applyResetDefault = () => {
     if (!activeTemplate) return;
     const def = DEFAULT_EMAIL_TEMPLATES[activeTemplate.type];
     setDraft((prev) =>
@@ -262,7 +268,27 @@ export default function EmailTemplatesSettingsPage() {
           }
         : prev,
     );
-    showFeedback("success", t("email.templateResetSuccess"));
+    showFeedback("info", t("email.templateResetSuccess"));
+  };
+
+  const handleResetDefault = () => {
+    if (!activeTemplate) return;
+    const def = DEFAULT_EMAIL_TEMPLATES[activeTemplate.type];
+    const saved = templates.find((tpl) => tpl.id === activeTemplate.id);
+    const isDirty = saved
+      ? activeTemplate.name !== saved.name ||
+        activeTemplate.subject !== saved.subject ||
+        activeTemplate.body !== saved.body
+      : false;
+    const differsFromDefault =
+      activeTemplate.name !== def.name ||
+      activeTemplate.subject !== def.subject ||
+      activeTemplate.body !== def.body;
+    if (isDirty && differsFromDefault) {
+      setIsResetConfirmOpen(true);
+      return;
+    }
+    applyResetDefault();
   };
 
   const deleteTargetFlows = deleteTarget
@@ -358,6 +384,20 @@ export default function EmailTemplatesSettingsPage() {
         }
         confirmButtonLabel={t("email.deleteBtn")}
         isLoading={deleteTemplateMutation.isPending}
+      />
+
+      <ConfirmDestructiveModal
+        isOpen={isResetConfirmOpen}
+        onClose={() => setIsResetConfirmOpen(false)}
+        onConfirm={() => {
+          applyResetDefault();
+          setIsResetConfirmOpen(false);
+        }}
+        title={t("email.resetConfirmTitle")}
+        description={t("email.resetConfirmDesc")}
+        confirmButtonLabel={t("email.resetConfirmAction")}
+        cancelButtonLabel={t("common.cancel")}
+        variant="warning"
       />
     </div>
   );

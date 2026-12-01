@@ -1,51 +1,44 @@
 "use client";
 
-import { SettingsButton } from "@/components/settings/settings-button";
-import { useState, useEffect, useMemo, useCallback } from "react";
-import { useAuth } from "@/context/auth-context";
+import { useState, useMemo } from "react";
 import {
   useOrgMembers,
-  useInviteLinks,
-  useRevokeInviteLinkMutation,
   useUpdateMemberRoleMutation,
   useRemoveMemberMutation,
   useTransferOwnershipMutation,
 } from "@/hooks/use-queries";
-import { useHasPermission } from "@/hooks/use-has-permission";
-import { Role } from "@haihire/shared";
-import { Users, UserPlus } from "lucide-react";
+import { type Role } from "@haihire/shared";
 import { useI18n } from "@/i18n";
+import { useLocalization } from "@/components/providers/localization-provider";
 import { toast } from "@/lib/toast";
 import { getApiErrorMessage } from "@/lib/api-error";
-import { getOrgRoleLabel, getOrgRoleOptions } from "@/lib/roles";
 import { getUserDisplayName } from "@/lib/utils";
 import {
-  InviteMemberCard,
-  InviteLinksCard,
   MembersListCard,
   RemoveMemberModal,
   TransferOwnershipModal,
-  RevokeLinkModal,
   type MemberModalTarget,
 } from "@/components/settings/members";
-import { LoadingSpinner, PageHeader, StatusState } from "@/components/shared";
+import { useMembersAccess } from "@/components/settings/members/use-members-access";
+import {
+  ConfirmDestructiveModal,
+  LoadingSpinner,
+  StatusState,
+} from "@/components/shared";
 
 export default function MembersSettingsPage() {
-  const { user, isOwner, refreshUser } = useAuth();
   const { t } = useI18n();
-  const canManageMembers = useHasPermission("org:manage_members");
-  const canInviteAdmin = Boolean(isOwner || user?.role === Role.ADMIN);
-
-  const roleOptions = useMemo(() => getOrgRoleOptions(t), [t]);
-  const inviteRoleOptions = useMemo(
-    () => getOrgRoleOptions(t, { excludeAdmin: !canInviteAdmin }),
-    [t, canInviteAdmin],
-  );
-
-  const getRoleLabel = useCallback(
-    (role: string): string => getOrgRoleLabel(role, t),
-    [t],
-  );
+  const { localization } = useLocalization();
+  const {
+    user,
+    isOwner,
+    refreshUser,
+    canManageMembers,
+    canManageAdminTargets,
+    roleOptions,
+    inviteRoleOptions,
+    getRoleLabel,
+  } = useMembersAccess();
 
   const {
     data: members = [],
@@ -54,12 +47,6 @@ export default function MembersSettingsPage() {
   } = useOrgMembers({
     enabled: canManageMembers,
   });
-  const {
-    data: serverInviteLinks = [],
-    isLoading: linksLoading,
-    refetch: refetchLinks,
-  } = useInviteLinks({ enabled: canManageMembers });
-  const revokeInviteMutation = useRevokeInviteLinkMutation();
   const updateMemberRoleMutation = useUpdateMemberRoleMutation();
   const removeMemberMutation = useRemoveMemberMutation();
   const transferOwnershipMutation = useTransferOwnershipMutation();
@@ -70,52 +57,20 @@ export default function MembersSettingsPage() {
   const [memberToRemove, setMemberToRemove] =
     useState<MemberModalTarget | null>(null);
   const [isRemoveModalOpen, setIsRemoveModalOpen] = useState(false);
-  const [linkToRevoke, setLinkToRevoke] = useState<string | null>(null);
-  const [isRevokeModalOpen, setIsRevokeModalOpen] = useState(false);
-
+  const [pendingRoleChange, setPendingRoleChange] = useState<{
+    memberId: string;
+    memberName: string;
+    oldRole: Role;
+    newRole: Role;
+  } | null>(null);
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
-  const [revokingId, setRevokingId] = useState<string | null>(null);
-  const [isInviteOpen, setIsInviteOpen] = useState(false);
 
-  const [appHost] = useState(() =>
-    typeof window !== "undefined" ? window.location.host : "",
-  );
-
-  const [mountedTime, setMountedTime] = useState<number>(0);
-  useEffect(() => {
-    setMountedTime(Date.now());
-  }, []);
-
-  const handleInviteSuccess = (msg: string) => {
-    toast.success(msg);
-  };
-
-  const handleInviteError = (msg: string) => {
-    toast.error(msg);
-  };
-
-  const handleConfirmRevokeLink = async () => {
-    if (!linkToRevoke) return;
-    try {
-      setRevokingId(linkToRevoke);
-      await revokeInviteMutation.mutateAsync(linkToRevoke);
-      await refetchLinks();
-      setIsRevokeModalOpen(false);
-    } catch (err) {
-      console.error(err);
-      const msg = getApiErrorMessage(err, t);
-      toast.error(msg);
-      refetchLinks?.();
-    } finally {
-      setRevokingId(null);
-    }
-  };
-
-  const handleRoleChange = async (memberId: string, newRole: Role) => {
+  const executeRoleChange = async (memberId: string, newRole: Role) => {
     try {
       setActionLoadingId(memberId);
       await updateMemberRoleMutation.mutateAsync({ memberId, role: newRole });
       toast.success(t("members.updateRoleSuccess"));
+      setPendingRoleChange(null);
       refetchMembers?.();
     } catch (err) {
       console.error(err);
@@ -148,6 +103,7 @@ export default function MembersSettingsPage() {
     try {
       setActionLoadingId(memberToRemove.id);
       await removeMemberMutation.mutateAsync(memberToRemove.id);
+      toast.success(t("members.removeMemberSuccess"));
       setIsRemoveModalOpen(false);
     } catch (err) {
       console.error(err);
@@ -163,7 +119,7 @@ export default function MembersSettingsPage() {
       return members
         .map((m) => ({
           id: m.id,
-          name: getUserDisplayName(m),
+          name: getUserDisplayName(m, localization),
           firstName: m.firstName ?? null,
           lastName: m.lastName ?? null,
           email: m.email,
@@ -190,7 +146,7 @@ export default function MembersSettingsPage() {
       return [
         {
           id: user.id,
-          name: getUserDisplayName(user),
+          name: getUserDisplayName(user, localization),
           firstName: user.firstName ?? null,
           lastName: user.lastName ?? null,
           email: user.email,
@@ -207,93 +163,47 @@ export default function MembersSettingsPage() {
     }
 
     return [];
-  }, [members, user]);
+  }, [members, user, localization]);
 
-  const header = (
-    <PageHeader
-      title={t("members.title")}
-      subtitle={t("members.subtitle")}
-      icon={Users}
-      bordered
-      actions={
-        canManageMembers && !isInviteOpen ? (
-          <SettingsButton
-            type="button"
-            icon={UserPlus}
-            onClick={() => setIsInviteOpen(true)}
-          >
-            {t("members.inviteMemberTitle")}
-          </SettingsButton>
-        ) : undefined
-      }
-    />
-  );
+  const handleRoleChange = (memberId: string, newRole: Role) => {
+    const target = combinedMembers.find((m) => m.id === memberId);
+    if (!target || target.role === newRole) return;
+    setPendingRoleChange({
+      memberId,
+      memberName: target.name,
+      oldRole: target.role,
+      newRole,
+    });
+  };
 
   if (!canManageMembers) {
     return (
-      <div className="space-y-6 animate-in fade-in duration-200">
-        {header}
-        <StatusState
-          status="403"
-          variant="card"
-          actionLabel={t("settings.backToSettings")}
-          actionHref="/settings"
-        />
-      </div>
+      <StatusState
+        status="403"
+        variant="card"
+        actionLabel={t("settings.backToSettings")}
+        actionHref="/settings"
+      />
     );
   }
 
-  if (
-    (membersLoading && members.length === 0) ||
-    (linksLoading && serverInviteLinks.length === 0)
-  ) {
+  if (membersLoading && members.length === 0) {
     return <LoadingSpinner />;
   }
 
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
-      {header}
-
-      {/* Top Action + Invite team member card */}
-      <InviteMemberCard
-        canEdit={canManageMembers}
-        roleOptions={inviteRoleOptions}
-        getRoleLabel={getRoleLabel}
-        onInviteSuccess={handleInviteSuccess}
-        onInviteError={handleInviteError}
-        isOpen={isInviteOpen}
-        onOpenChange={setIsInviteOpen}
-        hideTrigger
-      />
-
-      {/* Invite links card */}
-      <InviteLinksCard
-        canEdit={canManageMembers}
-        roleOptions={inviteRoleOptions}
-        getRoleLabel={getRoleLabel}
-        serverInviteLinks={serverInviteLinks}
-        isLoading={Boolean(linksLoading)}
-        refetchLinks={refetchLinks}
-        onRevokeClick={(linkId) => {
-          setLinkToRevoke(linkId);
-          setIsRevokeModalOpen(true);
-        }}
-        revokingId={revokingId}
-        onError={(msg) => toast.error(msg)}
-        displayHost={appHost || "localhost:3000"}
-        mountedTime={mountedTime}
-      />
-
-      {/* Team members list card */}
       <MembersListCard
         members={combinedMembers}
         isLoading={Boolean(membersLoading)}
         canManageMembers={canManageMembers}
         canEdit={canManageMembers}
         isOwner={isOwner}
+        canManageAdminTargets={canManageAdminTargets}
         currentUserId={user?.id}
         actionLoadingId={actionLoadingId}
-        roleOptions={roleOptions}
+        roleOptions={inviteRoleOptions}
+        filterRoleOptions={roleOptions}
         getRoleLabel={getRoleLabel}
         onRoleChange={handleRoleChange}
         onTransferOwnershipClick={(m) => {
@@ -306,7 +216,6 @@ export default function MembersSettingsPage() {
         }}
       />
 
-      {/* Confirmation Modals */}
       <RemoveMemberModal
         isOpen={isRemoveModalOpen}
         member={memberToRemove}
@@ -323,12 +232,34 @@ export default function MembersSettingsPage() {
         isLoading={actionLoadingId === memberToTransfer?.id}
       />
 
-      <RevokeLinkModal
-        isOpen={isRevokeModalOpen}
-        linkId={linkToRevoke}
-        onClose={() => setIsRevokeModalOpen(false)}
-        onConfirm={handleConfirmRevokeLink}
-        isLoading={!!revokingId}
+      <ConfirmDestructiveModal
+        isOpen={Boolean(pendingRoleChange)}
+        onClose={() => setPendingRoleChange(null)}
+        onConfirm={() =>
+          pendingRoleChange
+            ? executeRoleChange(
+                pendingRoleChange.memberId,
+                pendingRoleChange.newRole,
+              )
+            : undefined
+        }
+        title={t("members.changeRoleConfirmTitle")}
+        description={
+          pendingRoleChange
+            ? t("members.changeRoleConfirmDesc", {
+                name: pendingRoleChange.memberName,
+                oldRole: getRoleLabel(pendingRoleChange.oldRole),
+                newRole: getRoleLabel(pendingRoleChange.newRole),
+              })
+            : ""
+        }
+        confirmButtonLabel={t("members.changeRoleConfirmAction")}
+        cancelButtonLabel={t("common.cancel")}
+        isLoading={
+          Boolean(pendingRoleChange) &&
+          actionLoadingId === pendingRoleChange?.memberId
+        }
+        variant="warning"
       />
     </div>
   );

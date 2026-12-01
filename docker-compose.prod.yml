@@ -18,9 +18,9 @@ services:
       - path: ./.env.production
         required: false
     environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     networks:
@@ -83,7 +83,7 @@ services:
       test:
         [
           "CMD-SHELL",
-          'if [ -n "$$REDIS_PASSWORD" ]; then redis-cli -a "$$REDIS_PASSWORD" ping; else redis-cli ping; fi',
+          'if [ -n "$$REDIS_PASSWORD" ]; then valkey-cli -a "$$REDIS_PASSWORD" ping; else valkey-cli ping; fi',
         ]
       interval: 10s
       timeout: 5s
@@ -95,14 +95,15 @@ services:
   minio:
     image: alpine/minio@sha256:cf23643a6cf9ce159c57643ceb88279e431262282428c9e0bf3a7ef1a97e84b4
     container_name: haihire-prod-minio
+    user: "0:0"
     restart: unless-stopped
     env_file:
       - path: ./.env.production
         required: false
     command: server /data
     environment:
-      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY}
-      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY}
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:?MINIO_ACCESS_KEY is required}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:?MINIO_SECRET_KEY is required}
     volumes:
       - minio_data:/data
     networks:
@@ -127,7 +128,33 @@ services:
       retries: 5
 
   # ------------------------------------------------------------------------------
-  # 4. NestJS Production API Service
+  # 4. One-Shot Prisma Database Migration (Runs before API starts)
+  # ------------------------------------------------------------------------------
+  migrate:
+    image: ghcr.io/${GITHUB_REPOSITORY_OWNER:-ntuan2502}/haihire-api:${IMAGE_TAG:-v1.0.0}
+    container_name: haihire-prod-migrate
+    restart: "no"
+    env_file:
+      - path: ./.env.production
+        required: false
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: ""
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
+    command: ["pnpm", "exec", "prisma", "migrate", "deploy"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    logging: *prod-logging
+    networks:
+      - haihire-prod-network
+
+  # ------------------------------------------------------------------------------
+  # 5. NestJS Production API Service (Internal Only via Gateway)
   # ------------------------------------------------------------------------------
   api:
     image: ghcr.io/${GITHUB_REPOSITORY_OWNER:-ntuan2502}/haihire-api:${IMAGE_TAG:-v1.0.0}
@@ -135,8 +162,6 @@ services:
     init: true
     restart: unless-stopped
     env_file:
-      - path: ./.env
-        required: false
       - path: ./.env.production
         required: false
     environment:
@@ -144,14 +169,17 @@ services:
       PORT: 3001
       BACKEND_PORT: 3001
       # Docker network overrides (internal service discovery)
-      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
+      DATABASE_URL: ""
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
       REDIS_HOST: redis
       REDIS_PORT: 6379
       MINIO_ENDPOINT: minio
       MINIO_PORT: 9000
-      PUSHGATEWAY_URL: ${PUSHGATEWAY_URL:-http://pushgateway:9091}
-    ports:
-      - "${BACKEND_PORT:-3001}:3001"
+      PUSHGATEWAY_URL: http://pushgateway:9091
     depends_on:
       postgres:
         condition: service_healthy
@@ -159,6 +187,8 @@ services:
         condition: service_healthy
       minio:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     logging: *prod-logging
     deploy:
       resources:
@@ -178,7 +208,7 @@ services:
       - haihire-prod-network
 
   # ------------------------------------------------------------------------------
-  # 5. Next.js Production Web Service
+  # 6. Next.js Production Web Service (Internal Only via Gateway)
   # ------------------------------------------------------------------------------
   web:
     image: ghcr.io/${GITHUB_REPOSITORY_OWNER:-ntuan2502}/haihire-web:${IMAGE_TAG:-v1.0.0}
@@ -186,8 +216,6 @@ services:
     init: true
     restart: unless-stopped
     env_file:
-      - path: ./.env
-        required: false
       - path: ./.env.production
         required: false
     environment:
@@ -195,12 +223,8 @@ services:
       PORT: 3000
       # Docker network overrides (internal service discovery)
       INTERNAL_API_URL: http://api:3001
-      BACKEND_HOST: api
       BACKEND_PORT: 3001
-      MINIO_HOST: minio
       MINIO_PORT: 9000
-    ports:
-      - "${FRONTEND_PORT:-3000}:3000"
     depends_on:
       api:
         condition: service_healthy
@@ -223,7 +247,39 @@ services:
       - haihire-prod-network
 
   # ------------------------------------------------------------------------------
-  # 6. Prometheus Pushgateway Service (Metrics for Batch & Cron Jobs)
+  # 7. Caddy Unified App Gateway (Bound to Loopback for Host Nginx)
+  # ------------------------------------------------------------------------------
+  gateway:
+    image: caddy:2.11.9-alpine
+    container_name: haihire-prod-gateway
+    restart: unless-stopped
+    environment:
+      API_UPSTREAM: api:3001
+      WEB_UPSTREAM: web:3000
+    ports:
+      - "127.0.0.1:${GATEWAY_PORT:-8080}:80"
+    volumes:
+      - ./deploy/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      api:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "wget -q -O - http://127.0.0.1:80/gateway-health || exit 1",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    logging: *prod-logging
+    networks:
+      - haihire-prod-network
+
+  # ------------------------------------------------------------------------------
+  # 8. Prometheus Pushgateway Service (Metrics for Batch & Cron Jobs)
   # ------------------------------------------------------------------------------
   pushgateway:
     image: prom/pushgateway:v1.10.0

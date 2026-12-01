@@ -61,7 +61,7 @@ describe("AuthProvider - Route-Aware 401 Session Interception (H-09)", () => {
     });
 
     expect(result.current.user).toBeNull();
-    expect(result.current.token).toBeNull();
+    expect(result.current.isAuthenticated).toBe(false);
     expect(mockReplace).not.toHaveBeenCalled();
   });
 
@@ -260,6 +260,7 @@ describe("AuthProvider - Route-Aware 401 Session Interception (H-09)", () => {
 interface MockEventSourceInstance {
   url: string;
   withCredentials?: boolean;
+  onopen: ((event: Event) => void) | null;
   onmessage: ((event: MessageEvent) => void) | null;
   onerror: ((event: Event) => void) | null;
   close: ReturnType<typeof vi.fn>;
@@ -282,6 +283,7 @@ describe("AuthProvider - Real-Time SSE Sync", () => {
     class MockEventSource implements MockEventSourceInstance {
       url: string;
       withCredentials?: boolean;
+      onopen: ((event: Event) => void) | null = null;
       onmessage: ((event: MessageEvent) => void) | null = null;
       onerror: ((event: Event) => void) | null = null;
       close = vi.fn();
@@ -304,8 +306,6 @@ describe("AuthProvider - Real-Time SSE Sync", () => {
   it("refreshes user, invalidates permission/org queries, and shows warning toast on self MEMBER_ROLE_UPDATED", async () => {
     window.history.pushState({}, "", "/settings/members");
     const warnSpy = vi.spyOn(toast, "warning");
-    const sseListener = vi.fn();
-    window.addEventListener("ats:sse_event", sseListener);
 
     const queryClient = new QueryClient();
     const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
@@ -363,7 +363,6 @@ describe("AuthProvider - Real-Time SSE Sync", () => {
     });
 
     expect(warnSpy).toHaveBeenCalledTimes(1);
-    expect(sseListener).toHaveBeenCalled();
     expect(invalidateSpy).toHaveBeenCalledWith({
       queryKey: ["auth", "me", "permissions"],
     });
@@ -373,14 +372,17 @@ describe("AuthProvider - Real-Time SSE Sync", () => {
     expect(invalidateSpy).toHaveBeenCalledWith({
       queryKey: ["organization", "my"],
     });
-
-    window.removeEventListener("ats:sse_event", sseListener);
   });
 
-  it("warns and refreshes user on self MEMBER_REMOVED", async () => {
+  it("warns, clears removed-org tenant cache, and refreshes user on self MEMBER_REMOVED", async () => {
     window.history.pushState({}, "", "/jobs");
     const warnSpy = vi.spyOn(toast, "warning");
     const queryClient = new QueryClient();
+    queryClient.setQueryData(
+      ["candidates", { orgId: "org-1" }],
+      [{ id: "c-1" }],
+    );
+    queryClient.setQueryData(queryKeys.myOrgs(), [{ id: "org-1" }]);
 
     vi.mocked(api.get)
       .mockResolvedValueOnce({
@@ -433,6 +435,12 @@ describe("AuthProvider - Real-Time SSE Sync", () => {
       expect(mockReplace).toHaveBeenCalledWith("/auth/onboarding");
     });
     expect(warnSpy).toHaveBeenCalledTimes(1);
+    expect(
+      queryClient.getQueryData(["candidates", { orgId: "org-1" }]),
+    ).toBeUndefined();
+    expect(queryClient.getQueryData(queryKeys.myOrgs())).toEqual([
+      { id: "org-1" },
+    ]);
   });
 
   it("coalesces domain SSE updates and invalidates matching queries automatically", async () => {
@@ -492,7 +500,7 @@ describe("AuthProvider - Real-Time SSE Sync", () => {
       queryKey: ["applications"],
     });
     expect(invalidateSpy).toHaveBeenCalledWith({
-      queryKey: ["job-applications"],
+      queryKey: ["interviews"],
     });
     expect(invalidateSpy).toHaveBeenCalledWith({
       queryKey: ["candidates"],
@@ -731,5 +739,215 @@ describe("AuthProvider - Real-Time SSE Sync", () => {
     expect(vi.mocked(api.get).mock.calls.length).toBe(getCountBeforeSse);
 
     window.removeEventListener("haihire:auth-refreshed", refreshListener);
+  });
+
+  it("refreshes user silently on self USER_PREFERENCES_CHANGED and ignores other users", async () => {
+    window.history.pushState({}, "", "/dashboard");
+    const infoSpy = vi.spyOn(toast, "info");
+    const warnSpy = vi.spyOn(toast, "warning");
+    const queryClient = new QueryClient();
+
+    vi.mocked(api.get).mockResolvedValueOnce({
+      data: {
+        id: "u-pref",
+        email: "pref@test.local",
+        name: "Pref User",
+        role: "MEMBER",
+        preferredLanguage: "vi",
+        preferredTimezone: "Asia/Ho_Chi_Minh",
+        organizationId: "org-1",
+      },
+    });
+
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>{children}</AuthProvider>
+      </QueryClientProvider>
+    );
+
+    const { result } = renderHook(() => useAuth(), { wrapper });
+
+    await waitFor(() => {
+      expect(result.current.user?.preferredLanguage).toBe("vi");
+      expect(latestSource).not.toBeNull();
+    });
+
+    const getCountBeforeOther = vi.mocked(api.get).mock.calls.length;
+    act(() => {
+      latestSource?.onmessage?.(
+        new MessageEvent("message", {
+          data: JSON.stringify({
+            type: "USER_PREFERENCES_CHANGED",
+            targetUserId: "u-other",
+          }),
+        }),
+      );
+    });
+    expect(vi.mocked(api.get).mock.calls.length).toBe(getCountBeforeOther);
+
+    vi.mocked(api.get).mockResolvedValueOnce({
+      data: {
+        id: "u-pref",
+        email: "pref@test.local",
+        name: "Pref User",
+        role: "MEMBER",
+        preferredLanguage: "en",
+        preferredTimezone: "Asia/Tokyo",
+        organizationId: "org-1",
+      },
+    });
+
+    await act(async () => {
+      latestSource?.onmessage?.(
+        new MessageEvent("message", {
+          data: JSON.stringify({
+            type: "USER_PREFERENCES_CHANGED",
+            targetUserId: "u-pref",
+          }),
+        }),
+      );
+    });
+
+    await waitFor(() => {
+      expect(result.current.user?.preferredLanguage).toBe("en");
+      expect(result.current.user?.preferredTimezone).toBe("Asia/Tokyo");
+    });
+
+    expect(infoSpy).not.toHaveBeenCalled();
+    expect(warnSpy).not.toHaveBeenCalled();
+  });
+
+  it("clears old-org tenant caches on updateUserOrg switch while keeping myOrgs and runs SSE reconnect catch-up invalidation", async () => {
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(queryKeys.candidates("org-1"), [
+      { id: "cand-org-1" },
+    ]);
+    queryClient.setQueryData(queryKeys.emailTemplates("org-1"), [
+      { id: "tpl-org-1" },
+    ]);
+    queryClient.setQueryData(queryKeys.myOrgs(), [
+      { id: "org-1", name: "Org 1", slug: "org-1" },
+      { id: "org-2", name: "Org 2", slug: "org-2" },
+    ]);
+
+    vi.mocked(api.get).mockResolvedValueOnce({
+      data: {
+        id: "u-catchup",
+        email: "catchup@test.local",
+        name: "Catchup",
+        role: "ADMIN",
+        organizationId: "org-1",
+      },
+    });
+
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>{children}</AuthProvider>
+      </QueryClientProvider>
+    );
+
+    const { result } = renderHook(() => useAuth(), { wrapper });
+
+    await waitFor(() => {
+      expect(result.current.user?.id).toBe("u-catchup");
+      expect(latestSource).not.toBeNull();
+    });
+
+    // Establish initial open, drop, then reconnect and verify catch-up invalidation
+    const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
+    await act(async () => {
+      latestSource?.onopen?.(new Event("open"));
+    });
+    expect(invalidateSpy).not.toHaveBeenCalled();
+
+    await act(async () => {
+      latestSource?.onerror?.(new Event("error"));
+    });
+
+    await act(async () => {
+      latestSource?.onopen?.(new Event("open"));
+    });
+
+    await waitFor(() => {
+      expect(invalidateSpy).toHaveBeenCalledWith();
+    });
+
+    // Switch organization -> org-1 tenant caches removed, myOrgs kept
+    act(() => {
+      result.current.updateUserOrg(
+        {
+          id: "org-2",
+          name: "Org Two",
+          slug: "org-2",
+          createdAt: "2026-01-01T00:00:00.000Z",
+        },
+        "ADMIN",
+      );
+    });
+
+    expect(
+      queryClient.getQueryData(queryKeys.candidates("org-1")),
+    ).toBeUndefined();
+    expect(
+      queryClient.getQueryData(queryKeys.emailTemplates("org-1")),
+    ).toBeUndefined();
+    expect(queryClient.getQueryData(queryKeys.myOrgs())).toHaveLength(2);
+  });
+
+  it("clears sticky client locale storage/cookie and dispatches haihire:locale-reset on logout and user switch (M-12)", async () => {
+    localStorage.setItem("haihire_locale", "vi");
+    localStorage.setItem("haihire_locale_user", "u-a");
+    document.cookie = "NEXT_LOCALE=vi; path=/; max-age=31536000; SameSite=Lax";
+
+    const resetListener = vi.fn();
+    window.addEventListener("haihire:locale-reset", resetListener);
+    const queryClient = new QueryClient();
+
+    vi.mocked(api.get).mockResolvedValueOnce({
+      data: {
+        id: "u-b",
+        email: "ub@test.local",
+        name: "User B",
+        role: "MEMBER",
+        organizationId: "org-1",
+      },
+    });
+    vi.mocked(api.post).mockResolvedValueOnce({ data: { success: true } });
+
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>{children}</AuthProvider>
+      </QueryClientProvider>
+    );
+
+    try {
+      const { result } = renderHook(() => useAuth(), { wrapper });
+
+      await waitFor(() => {
+        expect(result.current.user?.id).toBe("u-b");
+      });
+
+      // User switch u-a -> u-b cleared old sticky locale and re-bound to u-b
+      expect(resetListener).toHaveBeenCalled();
+      expect(localStorage.getItem("haihire_locale")).toBeNull();
+      expect(localStorage.getItem("haihire_locale_user")).toBe("u-b");
+      expect(document.cookie).not.toContain("NEXT_LOCALE=vi");
+
+      localStorage.setItem("haihire_locale", "vi");
+      document.cookie =
+        "NEXT_LOCALE=vi; path=/; max-age=31536000; SameSite=Lax";
+      resetListener.mockClear();
+
+      await act(async () => {
+        await result.current.logout();
+      });
+
+      expect(resetListener).toHaveBeenCalledTimes(1);
+      expect(localStorage.getItem("haihire_locale")).toBeNull();
+      expect(localStorage.getItem("haihire_locale_user")).toBeNull();
+      expect(document.cookie).not.toContain("NEXT_LOCALE=vi");
+    } finally {
+      window.removeEventListener("haihire:locale-reset", resetListener);
+    }
   });
 });

@@ -47,7 +47,6 @@ export function useCandidateDrawerState({
     "applications" | "documents" | "notes"
   >("applications");
   const [drawerStageFilter, setDrawerStageFilter] = useState<string>("ALL");
-  const [drawerDocFilter, setDrawerDocFilter] = useState<string>("All");
   const [drawerPreviewDoc, setDrawerPreviewDoc] =
     useState<CandidateDocument | null>(null);
   const [isUploadingDrawerDoc, setIsUploadingDrawerDoc] = useState(false);
@@ -138,17 +137,9 @@ export function useCandidateDrawerState({
     ? candidateNotesList.length
     : (candidate?.notesCount ?? candidate?.candidate?.notesCount ?? 0);
 
-  const filteredDrawerDocuments = useMemo(() => {
-    if (drawerDocFilter === "All") return drawerCandidateDocuments;
-    return drawerCandidateDocuments.filter(
-      (d) =>
-        (d.type || "Resume").toLowerCase() === drawerDocFilter.toLowerCase(),
-    );
-  }, [drawerCandidateDocuments, drawerDocFilter]);
-
   const handleDownloadDoc = async (
     docUrl: string,
-    docName: string,
+    docName?: string,
     appId?: string,
   ) => {
     const cleanName = fixUtf8String(docName || "document.pdf");
@@ -182,8 +173,9 @@ export function useCandidateDrawerState({
       await uploadCandidateDocMutation.mutateAsync({
         id: candidate.id,
         file,
-        type: drawerDocFilter === "All" ? "Resume" : drawerDocFilter,
+        type: "Resume",
       });
+      toast.success(t("candidates.documentUploadSuccess"));
     } catch (err) {
       console.error("Failed to upload document in drawer:", err);
       toast.error(getApiErrorMessage(err, t));
@@ -216,6 +208,7 @@ export function useCandidateDrawerState({
         setDrawerPreviewDoc(null);
       }
       setDrawerDocToDelete(null);
+      toast.success(t("candidates.documentDeleteSuccess"));
     } catch (err) {
       console.error("Failed to delete document in drawer:", err);
       toast.error(getApiErrorMessage(err, t));
@@ -247,10 +240,12 @@ export function useCandidateDrawerState({
 
       if (targetId && typeof targetId === "string") {
         await deleteInterviewMutation.mutateAsync(targetId);
+        toast.success(t("interviews.deleteSuccessToast"));
       }
     } catch (err) {
       console.error("Failed to cancel interview:", err);
       toast.error(getApiErrorMessage(err, t));
+      throw err;
     }
   };
 
@@ -259,8 +254,6 @@ export function useCandidateDrawerState({
     setDrawerTab,
     drawerStageFilter,
     setDrawerStageFilter,
-    drawerDocFilter,
-    setDrawerDocFilter,
     drawerPreviewDoc,
     setDrawerPreviewDoc,
     drawerDocToDelete,
@@ -271,7 +264,6 @@ export function useCandidateDrawerState({
     selectedCandidateApps,
     filteredDrawerApps,
     drawerCandidateDocuments,
-    filteredDrawerDocuments,
     drawerNotesCount,
     handleDownloadDoc,
     handleUploadDoc,

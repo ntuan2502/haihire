@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { CareersHeader } from "@/components/careers/careers-header";
 import { CareersFooter } from "@/components/careers/careers-footer";
 import { CustomSelect } from "@/components/shared/custom-select";
-import { slugify } from "@/lib/utils";
+import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import {
   Briefcase,
   Building2,
@@ -22,9 +22,13 @@ import {
   Globe2,
   ChevronRight,
 } from "lucide-react";
+import { extractPlainTextFromHtml } from "@haihire/shared";
 import { useI18n } from "@/i18n";
 import {
+  buildCareerJobSlug,
+  formatLocalizedSalary,
   getJobTypeLabel,
+  getJobTypeOptions,
   getWorkplaceLabel,
   getExperienceLevelLabel,
 } from "@/lib/jobs";
@@ -71,7 +75,6 @@ export function OrgCareersClient({
   const [search, setSearch] = useState("");
   const [selectedDept, setSelectedDept] = useState("all");
   const [selectedType, setSelectedType] = useState("all");
-  const [copiedLink, setCopiedLink] = useState(false);
 
   // Departments list
   const departments = useMemo(() => {
@@ -94,7 +97,9 @@ export function OrgCareersClient({
         const matchesTitle = job.title.toLowerCase().includes(query);
         const matchesDept = job.department.toLowerCase().includes(query);
         const matchesLoc = job.location.toLowerCase().includes(query);
-        const matchesDesc = job.description.toLowerCase().includes(query);
+        const matchesDesc = extractPlainTextFromHtml(job.description)
+          .toLowerCase()
+          .includes(query);
         if (!matchesTitle && !matchesDept && !matchesLoc && !matchesDesc) {
           return false;
         }
@@ -112,11 +117,13 @@ export function OrgCareersClient({
     });
   }, [initialJobs, search, selectedDept, selectedType]);
 
+  const { copied: copiedLink, copy: copyUrl } = useCopyToClipboard({
+    resetDelayMs: 2500,
+  });
+
   const handleCopyPortalLink = () => {
     if (typeof window !== "undefined") {
-      navigator.clipboard.writeText(window.location.href);
-      setCopiedLink(true);
-      setTimeout(() => setCopiedLink(false), 2500);
+      void copyUrl(window.location.href);
     }
   };
 
@@ -222,9 +229,11 @@ export function OrgCareersClient({
             />
           </div>
 
-          <div className="flex items-center gap-2.5 w-full md:w-auto">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full md:w-auto">
             {departments.length > 0 && (
               <CustomSelect
+                id="org-careers-dept-filter"
+                aria-label={t("careers.allDepartmentsOption")}
                 value={selectedDept}
                 onChange={(val) => setSelectedDept(val)}
                 options={[
@@ -240,14 +249,13 @@ export function OrgCareersClient({
             )}
 
             <CustomSelect
+              id="org-careers-type-filter"
+              aria-label={t("careers.allTypesOption")}
               value={selectedType}
               onChange={(val) => setSelectedType(val)}
               options={[
                 { value: "all", label: t("careers.allTypesOption") },
-                { value: "FULL_TIME", label: t("jobs.fullTime") },
-                { value: "PART_TIME", label: t("jobs.partTime") },
-                { value: "CONTRACT", label: t("jobs.contract") },
-                { value: "INTERNSHIP", label: t("jobs.internship") },
+                ...getJobTypeOptions(t),
               ]}
               className="w-full md:w-44"
               triggerClassName="h-10 text-xs font-semibold"
@@ -285,10 +293,7 @@ export function OrgCareersClient({
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {filteredJobs.map((job) => {
-              const baseSlug = slugify(job.title);
-              const jobSlug = baseSlug
-                ? `${baseSlug}-${job.id.slice(0, 8)}`
-                : job.id;
+              const jobSlug = buildCareerJobSlug(job);
               const linkParams = new URLSearchParams();
               for (const key of [
                 "ref",
@@ -305,6 +310,7 @@ export function OrgCareersClient({
               const jobUrl = queryString
                 ? `/careers/${orgSlug}/${jobSlug}?${queryString}`
                 : `/careers/${orgSlug}/${jobSlug}`;
+              const displaySalary = formatLocalizedSalary(job, t);
 
               return (
                 <Link
@@ -329,10 +335,10 @@ export function OrgCareersClient({
                           {getExperienceLevelLabel(job.experienceLevel, t)}
                         </span>
                       )}
-                      {job.salaryRange && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium font-mono tabular-nums bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
-                          <DollarSign className="h-3 w-3 text-emerald-600 dark:text-emerald-400 stroke-[1.5]" />
-                          {job.salaryRange}
+                      {displaySalary && (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium font-mono tabular-nums bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 break-words">
+                          <DollarSign className="h-3 w-3 shrink-0 text-emerald-600 dark:text-emerald-400 stroke-[1.5]" />
+                          {displaySalary}
                         </span>
                       )}
                     </div>
@@ -353,7 +359,7 @@ export function OrgCareersClient({
                     </div>
 
                     <p className="text-xs text-muted-foreground line-clamp-3 leading-relaxed pt-1">
-                      {job.description}
+                      {extractPlainTextFromHtml(job.description)}
                     </p>
                   </div>
 

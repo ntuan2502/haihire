@@ -1,4 +1,7 @@
-import { createTestApplicationsService } from "./helpers/service-factories";
+import {
+  createTestApplicationsService,
+  createTestCandidatesService,
+} from "./helpers/service-factories";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import bcrypt from "bcryptjs";
 import { createMockPrismaService } from "./helpers/prisma-composer-mock";
@@ -111,7 +114,7 @@ describe("ATS End-to-End Core Lifecycle Flow (E2E Integration)", () => {
 
     authService = new AuthService(mockPrisma as never, mockJwtService as never);
     jobsService = new JobsService(mockPrisma as never);
-    candidatesService = new CandidatesService(
+    candidatesService = createTestCandidatesService(
       mockPrisma as never,
       mockMinioService as never,
     );
@@ -161,21 +164,33 @@ describe("ATS End-to-End Core Lifecycle Flow (E2E Integration)", () => {
     expect(createdCandidate).toBeDefined();
     expect(createdCandidate.name).toBe("Nguyen Van A");
 
-    const createdApp = await applicationsService.create({
-      candidateId: createdCandidate.id,
-      jobId: createdJob.id,
-      notes: "Direct application via portal",
-    });
+    const createdApp = await applicationsService.create(
+      {
+        candidateId: createdCandidate.id,
+        jobId: createdJob.id,
+        notes: "Direct application via portal",
+      },
+      undefined,
+      {
+        id: loginResult.user.id,
+        role: loginResult.user.role,
+        organizationId: loginResult.user.organizationId,
+        isOwner: true,
+      },
+    );
     expect(createdApp).toBeDefined();
     expect(createdApp.stage).toBe("APPLIED");
     expect(dbState.applications.length).toBe(1);
 
     // 4. Test Server-Side Pagination on Candidates API
-    const pagedCandidates = await candidatesService.findAll("org-test-1", {
-      page: 1,
-      limit: 10,
-      search: "Nguyen",
-    });
+    const pagedCandidates = await candidatesService.listPaginated(
+      "org-test-1",
+      {
+        page: 1,
+        limit: 10,
+        search: "Nguyen",
+      },
+    );
     expect(pagedCandidates.total).toBe(1);
     expect(pagedCandidates.page).toBe(1);
     expect(pagedCandidates.limit).toBe(10);
@@ -200,9 +215,12 @@ describe("ATS End-to-End Core Lifecycle Flow (E2E Integration)", () => {
     );
     expect(candidateInDb?.deletedAt).toBeDefined();
 
-    const pagedAfterDelete = await candidatesService.findAll("org-test-1", {
-      limit: 10,
-    });
+    const pagedAfterDelete = await candidatesService.listPaginated(
+      "org-test-1",
+      {
+        limit: 10,
+      },
+    );
     expect(pagedAfterDelete.data.length).toBe(0);
   });
 });

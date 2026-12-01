@@ -18,5 +18,5 @@ HaiHire is an enterprise multi-tenant Applicant Tracking System designed around 
 
 ## 2. Collaborative Real-Time & Localization Experience
 
-- **Real-Time Workspace Sync:** Backend services publish typed `AppEvent` payloads over Redis/Valkey (`17` `AppEventType`s), streamed to connected dashboards via `GET /events/sse` and debounced into TanStack Query cache invalidation.
+- **Real-Time Workspace Sync:** Backend services publish typed `AppEvent` payloads over Redis/Valkey (`20` `AppEventType`s), streamed to connected dashboards via `GET /events/sse` and debounced into TanStack Query cache invalidation.
 - **Two-Tier Localization:** Organizations configure defaults (`defaultLanguage`, `timezone`, `dateFormat`, `timeFormat`, `nameDisplayOrder`, `defaultCurrency`), while individual users can override UI language (`vi` / `en`) and IANA timezone in account settings.

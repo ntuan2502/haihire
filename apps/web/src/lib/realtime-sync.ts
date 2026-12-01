@@ -28,35 +28,38 @@ const EVENT_QUERY_KEY_PREFIXES: Record<AppEventType, readonly QueryKey[]> = {
   JOBS_CHANGED: [
     ["jobs"],
     ["applications"],
-    ["job-applications"],
     ["interviews"],
     ["sourcing"],
+    ["trash"],
   ],
   CANDIDATES_CHANGED: [
     ["candidates"],
     ["applications"],
-    ["job-applications"],
     ["interviews"],
+    ["trash"],
   ],
   APPLICATIONS_CHANGED: [
     ["applications"],
-    ["job-applications"],
     ["jobs"],
     ["interviews"],
     ["sourcing"],
     ["notifications"],
+    ["trash"],
   ],
   INTERVIEWS_CHANGED: [
     ["interviews"],
     ["applications"],
-    ["job-applications"],
     ["activities"],
     ["notifications"],
+    ["trash"],
   ],
-  SOURCING_CHANGED: [["sourcing"]],
+  SOURCING_CHANGED: [["sourcing"], ["trash"]],
   EMAIL_CHANGED: [["email"]],
   WEBHOOKS_CHANGED: [["webhook-settings"]],
+  AI_SETTINGS_CHANGED: [["ai-settings"]],
   ACTIVITIES_CHANGED: [["activities"]],
+  NOTIFICATIONS_CHANGED: [["notifications"], ["notification-preferences"]],
+  USER_PREFERENCES_CHANGED: [],
 };
 
 /**

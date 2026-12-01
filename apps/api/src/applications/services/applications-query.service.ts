@@ -1,7 +1,10 @@
-import { Inject, Injectable, Optional } from "@nestjs/common";
+import { Inject, Injectable, Logger, Optional } from "@nestjs/common";
+import type { Prisma } from "@prisma/client";
 import {
   APP_ERROR_CODES,
   APPLICATION_STAGES,
+  AUDIT_ACTIONS,
+  AUDIT_RESOURCES,
   foldVietnameseAccents,
   formatCandidateDisplayName,
   normalizeNameInput,
@@ -15,12 +18,24 @@ import {
   AppNotFoundException,
 } from "../../common/app-exception";
 import { resolveOrgNameDisplayOrder } from "../../common/candidate-name.util";
+import { toInstant } from "../../common/date.util";
+import { assertValidTenantResumeKey } from "../../common/document-ref";
 import { findMatchingCandidateIds } from "../../common/person-search.util";
-import { PrismaService, runInTransaction } from "../../prisma/prisma.service";
+import { isPrismaUniqueConstraintError } from "../../common/prisma-error.util";
+import {
+  PrismaService,
+  runInTransaction,
+  runWithSystemRlsBypass,
+} from "../../prisma/prisma.service";
 import { ActivitiesService } from "../../activities/activities.service";
 import { UpdateCandidateDto } from "../dto/update-candidate.dto";
 import { formatInterviewRecord } from "../../interviews/constants";
 import { EventsService } from "../../events/events.service";
+import { OrganizationsAuditLogService } from "../../organizations/services/organizations-audit-log.service";
+import {
+  computeScoringInputHash,
+  mapAiEvaluationRecord,
+} from "../../ai/ai-scoring.service";
 
 function createEmptyStageCounts(): Record<ApplicationStage, number> {
   return APPLICATION_STAGES.reduce(
@@ -79,12 +94,26 @@ function maskApplicationFields<
     resumeFileSize: null as number | null,
     resumeMimeType: null as string | null,
     resumeFileId: null as string | null,
+    coverLetter: null as string | null,
+    screeningAnswers: null,
     interviews: [] as Array<Record<string, unknown>>,
   };
 }
 
+export interface ApplicationListOptions {
+  page?: number;
+  limit?: number;
+  search?: string;
+  jobId?: string;
+  stage?: string;
+  score?: "80" | "60" | "BELOW_60";
+  sortBy?: "candidate" | "email" | "job" | "status" | "score" | "applied";
+  sortOrder?: "asc" | "desc";
+}
+
 @Injectable()
 export class ApplicationsQueryService {
+  private readonly logger = new Logger(ApplicationsQueryService.name);
   constructor(
     @Inject(PrismaService)
     private readonly prisma: PrismaService,
@@ -94,6 +123,9 @@ export class ApplicationsQueryService {
     @Optional()
     @Inject(EventsService)
     private readonly eventsService?: EventsService,
+    @Optional()
+    @Inject(OrganizationsAuditLogService)
+    private readonly auditLog?: OrganizationsAuditLogService,
   ) {}
 
   async findByJob(
@@ -141,6 +173,7 @@ export class ApplicationsQueryService {
     let applications = await this.prisma.application.findMany({
       where: {
         jobId,
+        deletedAt: null,
         ...(job.organizationId ? { organizationId: job.organizationId } : {}),
         candidate: {
           deletedAt: null,
@@ -148,7 +181,9 @@ export class ApplicationsQueryService {
       },
       include: {
         candidate: true,
-        interviews: true,
+        interviews: {
+          where: { deletedAt: null },
+        },
         applicationNotes: true,
       },
       orderBy: [{ orderIndex: "asc" }, { id: "asc" }],
@@ -210,9 +245,22 @@ export class ApplicationsQueryService {
       });
     }
 
-    const nameOrder = await resolveOrgNameDisplayOrder(
-      this.prisma,
-      job.organizationId,
+    const [nameOrder, evalRows] = await Promise.all([
+      resolveOrgNameDisplayOrder(this.prisma, job.organizationId),
+      applications.length > 0 &&
+      job.organizationId &&
+      typeof this.prisma.applicationAiEvaluation?.findMany === "function"
+        ? this.prisma.applicationAiEvaluation.findMany({
+            where: {
+              organizationId: job.organizationId,
+              applicationId: { in: applications.map((a) => a.id) },
+            },
+            select: { applicationId: true, status: true },
+          })
+        : Promise.resolve([]),
+    ]);
+    const evalStatusMap = new Map(
+      evalRows.map((row) => [row.applicationId, row.status]),
     );
 
     return applications.map((app) => {
@@ -225,9 +273,9 @@ export class ApplicationsQueryService {
           fallbackCand?.name ||
           "Unknown"
         : fallbackCand?.name || "Unknown";
-      const interviews = (app.interviews || []).map((intv) =>
-        formatInterviewRecord(intv),
-      );
+      const interviews = (app.interviews || [])
+        .filter((intv) => !(intv as { deletedAt?: Date | null }).deletedAt)
+        .map((intv) => formatInterviewRecord(intv));
       return {
         ...app,
         candidate: candidate
@@ -259,20 +307,15 @@ export class ApplicationsQueryService {
           candidate?.resumeMimeType ??
           fallbackCand?.resumeMimeType ??
           "application/pdf",
+        aiScoreStatus: evalStatusMap.get(app.id) ?? null,
         interviews,
       };
     });
   }
 
-  async findAll(
+  async listPaginated(
     organizationId?: string,
-    options?: {
-      page?: number;
-      limit?: number;
-      search?: string;
-      jobId?: string;
-      stage?: string;
-    },
+    options?: ApplicationListOptions,
     tenantOrgId?: string | null,
     fullCandidateAccess = true,
   ) {
@@ -285,95 +328,170 @@ export class ApplicationsQueryService {
     }
     const targetOrgId = tenantOrgId || organizationId || undefined;
     const rawLimit = options?.limit && options.limit > 0 ? options.limit : 20;
-    const defaultLimit = Math.min(rawLimit, 100);
-    const defaultPage = options?.page && options.page > 0 ? options.page : 1;
+    const limit = Math.min(rawLimit, 100);
+    const page = options?.page && options.page > 0 ? options.page : 1;
 
     if (!targetOrgId) {
       return {
         data: [],
         total: 0,
-        page: defaultPage,
-        limit: defaultLimit,
+        page,
+        limit,
         totalPages: 0,
       };
     }
 
-    const [jobs, activeCandidates] = await Promise.all([
-      this.prisma.job.findMany({
-        where: { organizationId: targetOrgId, deletedAt: null },
-        select: {
-          id: true,
-          title: true,
-          department: true,
-          location: true,
-        },
-      }),
-      this.prisma.candidate.findMany({
-        where: { organizationId: targetOrgId, deletedAt: null },
-        select: { id: true },
-      }),
-    ]);
-
-    const jobMap = new Map(jobs.map((j) => [j.id, j]));
-    const activeCandidateIds = activeCandidates.map((c) => c.id);
-    if (jobMap.size === 0 || activeCandidateIds.length === 0) {
-      return {
-        data: [],
-        total: 0,
-        page: defaultPage,
-        limit: defaultLimit,
-        totalPages: 0,
-      };
-    }
-
-    let jobIds = jobs.map((j) => j.id);
-    if (options?.jobId) {
-      jobIds = jobIds.filter((id) => id === options.jobId);
-      if (jobIds.length === 0) {
-        return {
-          data: [],
-          total: 0,
-          page: defaultPage,
-          limit: defaultLimit,
-          totalPages: 0,
-        };
-      }
-    }
-
-    const appWhere: Record<string, unknown> = {
-      jobId: { in: jobIds },
-      candidateId: { in: activeCandidateIds },
+    const appWhere: Prisma.ApplicationWhereInput = {
+      organizationId: targetOrgId,
+      deletedAt: null,
+      job: { deletedAt: null },
+      candidate: { deletedAt: null },
     };
+
+    if (options?.jobId) {
+      appWhere.jobId = options.jobId;
+    }
 
     if (options?.stage) {
       const stages = options.stage
         .split(",")
-        .map((s) => s.trim().toUpperCase());
-      appWhere.stage = { in: stages };
+        .map((s) => s.trim().toUpperCase())
+        .filter(Boolean);
+      if (stages.length > 0) {
+        appWhere.stage = { in: stages as ApplicationStage[] };
+      }
+    }
+
+    if (options?.score === "80") {
+      appWhere.matchScore = { gte: 80 };
+    } else if (options?.score === "60") {
+      appWhere.matchScore = { gte: 60, lt: 80 };
+    } else if (options?.score === "BELOW_60") {
+      appWhere.matchScore = { not: null, lt: 60 };
     }
 
     if (options?.search && options.search.trim() !== "") {
       const q = foldVietnameseAccents(options.search);
       // Do not oracle-match candidate PII when the caller lacks candidate:view
-      const matchedCandidateIds = fullCandidateAccess
-        ? await findMatchingCandidateIds(this.prisma, {
-            organizationId: targetOrgId,
-            rawSearch: options.search,
-          })
-        : [];
-      const matchingJobIds = jobs
+      const [matchedCandidateIds, orgJobs] = await Promise.all([
+        fullCandidateAccess
+          ? findMatchingCandidateIds(this.prisma, {
+              organizationId: targetOrgId,
+              rawSearch: options.search,
+            })
+          : Promise.resolve([]),
+        this.prisma.job.findMany({
+          where: { organizationId: targetOrgId, deletedAt: null },
+          select: { id: true, title: true },
+        }),
+      ]);
+
+      const matchingJobIds = orgJobs
         .filter((j) => foldVietnameseAccents(j.title).includes(q))
         .map((j) => j.id);
 
+      if (matchedCandidateIds.length === 0 && matchingJobIds.length === 0) {
+        return {
+          data: [],
+          total: 0,
+          page,
+          limit,
+          totalPages: 0,
+        };
+      }
+
       appWhere.OR = [
-        { candidateId: { in: matchedCandidateIds } },
-        { jobId: { in: matchingJobIds } },
+        ...(matchedCandidateIds.length > 0
+          ? [{ candidateId: { in: matchedCandidateIds } }]
+          : []),
+        ...(matchingJobIds.length > 0
+          ? [{ jobId: { in: matchingJobIds } }]
+          : []),
       ];
     }
 
-    const total = await this.prisma.application.count({ where: appWhere });
-    const page = defaultPage;
-    const limit = defaultLimit;
+    const nameOrder = fullCandidateAccess
+      ? await resolveOrgNameDisplayOrder(this.prisma, targetOrgId)
+      : "LAST_FIRST";
+
+    const sortOrder: Prisma.SortOrder =
+      options?.sortOrder === "asc" ? "asc" : "desc";
+
+    let orderBy:
+      | Prisma.ApplicationOrderByWithRelationInput
+      | Prisma.ApplicationOrderByWithRelationInput[];
+
+    switch (options?.sortBy) {
+      case "score":
+        orderBy = [
+          { matchScore: { sort: sortOrder, nulls: "last" } },
+          { createdAt: "desc" },
+          { id: "asc" },
+        ];
+        break;
+      case "status":
+        orderBy = [{ stage: sortOrder }, { createdAt: "desc" }, { id: "asc" }];
+        break;
+      case "job":
+        orderBy = [
+          { job: { title: sortOrder } },
+          { createdAt: "desc" },
+          { id: "asc" },
+        ];
+        break;
+      case "candidate":
+        orderBy = fullCandidateAccess
+          ? nameOrder === "LAST_FIRST"
+            ? [
+                { candidate: { lastName: { sort: sortOrder, nulls: "last" } } },
+                {
+                  candidate: { firstName: { sort: sortOrder, nulls: "last" } },
+                },
+                {
+                  candidate: {
+                    displayName: { sort: sortOrder, nulls: "last" },
+                  },
+                },
+                { createdAt: "desc" },
+              ]
+            : [
+                {
+                  candidate: { firstName: { sort: sortOrder, nulls: "last" } },
+                },
+                { candidate: { lastName: { sort: sortOrder, nulls: "last" } } },
+                {
+                  candidate: {
+                    displayName: { sort: sortOrder, nulls: "last" },
+                  },
+                },
+                { createdAt: "desc" },
+              ]
+          : { createdAt: "desc" };
+        break;
+      case "email":
+        orderBy = fullCandidateAccess
+          ? [{ candidate: { email: sortOrder } }, { createdAt: "desc" }]
+          : { createdAt: "desc" };
+        break;
+      case "applied":
+        orderBy = [{ createdAt: sortOrder }, { id: "asc" }];
+        break;
+      default:
+        orderBy = { createdAt: "desc" };
+        break;
+    }
+
+    const [total, pagedApps] = await Promise.all([
+      this.prisma.application.count({
+        where: { ...appWhere, organizationId: targetOrgId },
+      }),
+      this.prisma.application.findMany({
+        where: { ...appWhere, organizationId: targetOrgId },
+        orderBy,
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+    ]);
     const totalPages = Math.ceil(total / limit) || 1;
 
     if (total === 0) {
@@ -386,36 +504,61 @@ export class ApplicationsQueryService {
       };
     }
 
-    const pagedApps = await this.prisma.application.findMany({
-      where: appWhere,
-      orderBy: { createdAt: "desc" },
-      skip: (page - 1) * limit,
-      take: limit,
-    });
-
     const neededCandidateIds = [
       ...new Set(pagedApps.map((a) => a.candidateId)),
     ];
-
-    const candidates =
-      neededCandidateIds.length > 0
-        ? await this.prisma.candidate.findMany({
-            where: {
-              id: { in: neededCandidateIds },
-              organizationId: targetOrgId,
-              deletedAt: null,
-            },
-          })
-        : [];
-    const candidateMap = new Map(candidates.map((c) => [c.id, c]));
-
+    const neededJobIds = [...new Set(pagedApps.map((a) => a.jobId))];
     const appIds = pagedApps.map((a) => a.id);
-    const allInterviews =
-      fullCandidateAccess && appIds.length > 0
-        ? await this.prisma.interview.findMany({
-            where: { applicationId: { in: appIds } },
-          })
-        : [];
+
+    const [candidates, pagedJobs, allInterviews, evalStatusRows] =
+      await Promise.all([
+        neededCandidateIds.length > 0
+          ? this.prisma.candidate.findMany({
+              where: {
+                id: { in: neededCandidateIds },
+                organizationId: targetOrgId,
+                deletedAt: null,
+              },
+            })
+          : Promise.resolve([]),
+        neededJobIds.length > 0
+          ? this.prisma.job.findMany({
+              where: {
+                id: { in: neededJobIds },
+                organizationId: targetOrgId,
+                deletedAt: null,
+              },
+              select: {
+                id: true,
+                title: true,
+                department: true,
+                location: true,
+              },
+            })
+          : Promise.resolve([]),
+        fullCandidateAccess && appIds.length > 0
+          ? this.prisma.interview.findMany({
+              where: { applicationId: { in: appIds }, deletedAt: null },
+            })
+          : Promise.resolve([]),
+        fullCandidateAccess &&
+        appIds.length > 0 &&
+        typeof this.prisma.applicationAiEvaluation?.findMany === "function"
+          ? this.prisma.applicationAiEvaluation.findMany({
+              where: {
+                organizationId: targetOrgId,
+                applicationId: { in: appIds },
+              },
+              select: { applicationId: true, status: true },
+            })
+          : Promise.resolve([]),
+      ]);
+
+    const candidateMap = new Map(candidates.map((c) => [c.id, c]));
+    const jobMap = new Map(pagedJobs.map((j) => [j.id, j]));
+    const evalStatusMap = new Map(
+      evalStatusRows.map((row) => [row.applicationId, row.status]),
+    );
     const interviewsByApp = new Map<string, Array<Record<string, unknown>>>();
     for (const intv of allInterviews) {
       const list = interviewsByApp.get(intv.applicationId) || [];
@@ -441,10 +584,6 @@ export class ApplicationsQueryService {
       };
     }
 
-    const nameOrder = await resolveOrgNameDisplayOrder(
-      this.prisma,
-      targetOrgId,
-    );
     const data = pagedApps.map((app) => {
       const candidate = candidateMap.get(app.candidateId);
       const job = jobMap.get(app.jobId);
@@ -469,6 +608,7 @@ export class ApplicationsQueryService {
         resumeFileSize: app.resumeFileSize ?? candidate?.resumeFileSize ?? null,
         resumeMimeType:
           app.resumeMimeType ?? candidate?.resumeMimeType ?? "application/pdf",
+        aiScoreStatus: evalStatusMap.get(app.id) ?? null,
         interviews: interviewsByApp.get(app.id) || [],
       };
     });
@@ -504,33 +644,13 @@ export class ApplicationsQueryService {
       };
     }
 
-    const [jobs, candidates] = await Promise.all([
-      this.prisma.job.findMany({
-        where: { organizationId: targetOrgId, deletedAt: null },
-        select: { id: true },
-      }),
-      this.prisma.candidate.findMany({
-        where: { organizationId: targetOrgId, deletedAt: null },
-        select: { id: true },
-      }),
-    ]);
-
-    const activeJobIds = new Set(jobs.map((j) => j.id));
-    const activeCandIds = new Set(candidates.map((c) => c.id));
-
-    if (activeJobIds.size === 0 || activeCandIds.size === 0) {
-      return {
-        totalApplications: 0,
-        byStage,
-        byJob: {},
-      };
-    }
-
     const grouped = await this.prisma.application.groupBy({
       by: ["jobId", "stage"],
       where: {
-        jobId: { in: Array.from(activeJobIds) },
-        candidateId: { in: Array.from(activeCandIds) },
+        organizationId: targetOrgId,
+        deletedAt: null,
+        job: { deletedAt: null },
+        candidate: { deletedAt: null },
       },
       _count: { _all: true },
     });
@@ -568,7 +688,10 @@ export class ApplicationsQueryService {
     tenantOrgId?: string | null,
     fullCandidateAccess = true,
   ) {
-    const where: { id: string; organizationId?: string } = { id };
+    const where: { id: string; organizationId?: string; deletedAt: null } = {
+      id,
+      deletedAt: null,
+    };
     if (tenantOrgId) {
       where.organizationId = tenantOrgId;
     }
@@ -579,10 +702,12 @@ export class ApplicationsQueryService {
 
     if (!app) {
       if (tenantOrgId) {
-        const otherOrg = await this.prisma.application.findFirst({
-          where: { id },
-          select: { id: true, organizationId: true },
-        });
+        const otherOrg = await runWithSystemRlsBypass(this.prisma, (tx) =>
+          tx.application.findFirst({
+            where: { id, deletedAt: null },
+            select: { id: true, organizationId: true },
+          }),
+        );
         if (
           otherOrg &&
           otherOrg.organizationId &&
@@ -610,7 +735,7 @@ export class ApplicationsQueryService {
       throw new AppForbiddenException(
         APP_ERROR_CODES.APPLICATION_INVALID_ORGANIZATION,
         "Access denied: application belongs to another organization.",
-        { id, organizationId: app.organizationId },
+        { id },
       );
     }
 
@@ -627,6 +752,10 @@ export class ApplicationsQueryService {
           department: true,
           location: true,
           organizationId: true,
+          description: true,
+          experienceLevel: true,
+          workplace: true,
+          scoringConfig: true,
         },
       }),
       this.prisma.candidate.findFirst({
@@ -643,7 +772,7 @@ export class ApplicationsQueryService {
       throw new AppForbiddenException(
         APP_ERROR_CODES.APPLICATION_INVALID_ORGANIZATION,
         "Access denied: application belongs to another organization.",
-        { id, organizationId: appOrgId },
+        { id },
       );
     }
 
@@ -662,24 +791,64 @@ export class ApplicationsQueryService {
       };
     }
 
-    const appInterviews = (
-      await this.prisma.interview.findMany({
-        where: { applicationId: id },
-      })
-    ).map((intv) => formatInterviewRecord(intv));
-
-    const nameOrder = await resolveOrgNameDisplayOrder(
-      this.prisma,
-      appOrgId || tenantOrgId,
+    const resolvedOrgId = appOrgId || tenantOrgId || app.organizationId;
+    const [appInterviewsRaw, nameOrder, aiEvalRow] = await Promise.all([
+      this.prisma.interview.findMany({
+        where: { applicationId: id, deletedAt: null },
+      }),
+      resolveOrgNameDisplayOrder(this.prisma, appOrgId || tenantOrgId),
+      resolvedOrgId &&
+      typeof this.prisma.applicationAiEvaluation?.findFirst === "function"
+        ? this.prisma.applicationAiEvaluation.findFirst({
+            where: {
+              applicationId: id,
+              organizationId: resolvedOrgId,
+            },
+          })
+        : Promise.resolve(null),
+    ]);
+    const appInterviews = appInterviewsRaw.map((intv) =>
+      formatInterviewRecord(intv),
     );
 
     const resolvedCandidateName = candidate
       ? formatCandidateDisplayName(candidate, nameOrder) || "Unknown"
       : "Unknown";
 
+    const resolvedResumeUrl =
+      app.resumeUrl !== undefined
+        ? app.resumeUrl || ""
+        : candidate?.resumeUrl || "";
+    const resolvedResumeName =
+      app.resumeUrl === null
+        ? ""
+        : app.resumeFileName || candidate?.resumeFileName || "Resume.pdf";
+
+    const currentInputHash = aiEvalRow
+      ? computeScoringInputHash({
+          jobTitle: job.title,
+          jobDescription: job.description,
+          experienceLevel: job.experienceLevel,
+          workplace: job.workplace,
+          scoringConfig: (job as { scoringConfig?: unknown }).scoringConfig,
+          resumeUrl: resolvedResumeUrl || null,
+          resumeFileName: resolvedResumeName || null,
+          coverLetter: app.coverLetter,
+          screeningAnswers: app.screeningAnswers,
+        })
+      : null;
+
+    const {
+      description: _jobDescription,
+      experienceLevel: _experienceLevel,
+      workplace: _workplace,
+      scoringConfig: _scoringConfig,
+      ...publicJobFields
+    } = job;
+
     return {
       ...app,
-      job: job || null,
+      job: publicJobFields || null,
       candidate: candidate
         ? {
             ...candidate,
@@ -689,14 +858,8 @@ export class ApplicationsQueryService {
       candidateName: resolvedCandidateName,
       candidateEmail: candidate?.email || "",
       candidatePhone: candidate?.phone || null,
-      resumeUrl:
-        app.resumeUrl !== undefined
-          ? app.resumeUrl || ""
-          : candidate?.resumeUrl || "",
-      resumeFileName:
-        app.resumeUrl === null
-          ? ""
-          : app.resumeFileName || candidate?.resumeFileName || "Resume.pdf",
+      resumeUrl: resolvedResumeUrl,
+      resumeFileName: resolvedResumeName,
       resumeFileSize:
         app.resumeUrl === null
           ? null
@@ -707,6 +870,10 @@ export class ApplicationsQueryService {
           : (app.resumeMimeType ??
             candidate?.resumeMimeType ??
             "application/pdf"),
+      aiScoreStatus: aiEvalRow?.status ?? null,
+      aiEvaluation: aiEvalRow
+        ? mapAiEvaluationRecord(aiEvalRow, currentInputHash)
+        : null,
       interviews: appInterviews,
     };
   }
@@ -748,66 +915,79 @@ export class ApplicationsQueryService {
       if (dto.displayName !== undefined) {
         candidateUpdate.displayName = dto.displayName?.trim() || null;
       }
-      if (dto.candidateEmail !== undefined) {
-        const normalizedEmail = dto.candidateEmail.trim().toLowerCase();
-        if (targetOrgId && this.prisma.candidate?.findFirst) {
-          const dup = await this.prisma.candidate.findFirst({
-            where: {
-              organizationId: targetOrgId,
-              email: normalizedEmail,
-              id: { not: existing.candidateId },
-              deletedAt: null,
-            },
-            select: { id: true, organizationId: true },
-          });
-          if (dup) {
-            throw new AppConflictException(
-              APP_ERROR_CODES.CANDIDATE_EMAIL_EXISTS,
-              "A candidate with this email already exists in your organization.",
-            );
-          }
-        }
+      const normalizedEmail =
+        dto.candidateEmail !== undefined
+          ? dto.candidateEmail.trim().toLowerCase()
+          : undefined;
+      if (normalizedEmail !== undefined) {
         candidateUpdate.email = normalizedEmail;
       }
       if (dto.candidatePhone !== undefined)
         candidateUpdate.phone = dto.candidatePhone;
       if (dto.resumeUrl !== undefined) {
         if (dto.resumeUrl && targetOrgId) {
-          const safeTenant = targetOrgId.trim().replace(/[^a-zA-Z0-9_-]/g, "");
-          let cleanPath = dto.resumeUrl.trim();
-          try {
-            if (
-              cleanPath.startsWith("http://") ||
-              cleanPath.startsWith("https://")
-            ) {
-              cleanPath = new URL(cleanPath).pathname;
-            }
-          } catch {
-            // keep raw path
-          }
-          cleanPath = cleanPath.replace(/\\/g, "/").replace(/^\/+/, "");
-          if (cleanPath.startsWith("haihire-resumes/")) {
-            cleanPath = cleanPath.slice("haihire-resumes/".length);
-          }
-          if (
-            cleanPath.startsWith("tenants/") &&
-            !cleanPath.startsWith(`tenants/${safeTenant}/`)
-          ) {
-            throw new AppForbiddenException(
-              APP_ERROR_CODES.ORG_FORBIDDEN_ACTION,
-              "Cross-tenant resume URL is not allowed.",
-            );
-          }
+          assertValidTenantResumeKey(
+            dto.resumeUrl,
+            targetOrgId,
+            undefined,
+            APP_ERROR_CODES.ORG_FORBIDDEN_ACTION,
+            "Cross-tenant resume URL is not allowed.",
+          );
         }
         candidateUpdate.resumeUrl = dto.resumeUrl;
       }
       if (dto.resumeFileName !== undefined)
         candidateUpdate.resumeFileName = dto.resumeFileName;
 
-      await this.prisma.candidate.update({
-        where: { id: existing.candidateId },
-        data: candidateUpdate,
-      });
+      try {
+        await runInTransaction(this.prisma, async (tx) => {
+          if (
+            normalizedEmail !== undefined &&
+            targetOrgId &&
+            tx.candidate?.findFirst
+          ) {
+            const dup = await tx.candidate.findFirst({
+              where: {
+                organizationId: targetOrgId,
+                email: normalizedEmail,
+                id: { not: existing.candidateId },
+                deletedAt: null,
+              },
+              select: { id: true, organizationId: true },
+            });
+            if (dup) {
+              throw new AppConflictException(
+                APP_ERROR_CODES.CANDIDATE_EMAIL_EXISTS,
+                "A candidate with this email already exists in your organization.",
+              );
+            }
+          }
+
+          const updated = await tx.candidate.updateMany({
+            where: {
+              id: existing.candidateId,
+              ...(targetOrgId ? { organizationId: targetOrgId } : {}),
+              deletedAt: null,
+            },
+            data: candidateUpdate,
+          });
+          if (updated.count !== 1) {
+            throw new AppNotFoundException(
+              APP_ERROR_CODES.CANDIDATE_NOT_FOUND,
+              "Candidate not found or deleted.",
+              { id: existing.candidateId },
+            );
+          }
+        });
+      } catch (err: unknown) {
+        if (isPrismaUniqueConstraintError(err)) {
+          throw new AppConflictException(
+            APP_ERROR_CODES.CANDIDATE_EMAIL_EXISTS,
+            "A candidate with this email already exists in your organization.",
+          );
+        }
+        throw err;
+      }
 
       const orgId =
         existing.job?.organizationId ||
@@ -830,7 +1010,11 @@ export class ApplicationsQueryService {
     return this.findOne(id, tenantOrgId);
   }
 
-  async remove(id: string, tenantOrgId?: string | null) {
+  async remove(
+    id: string,
+    tenantOrgId?: string | null,
+    actorId?: string | null,
+  ) {
     const existing = await this.findOne(id, tenantOrgId);
     if (
       tenantOrgId &&
@@ -840,7 +1024,7 @@ export class ApplicationsQueryService {
       throw new AppForbiddenException(
         APP_ERROR_CODES.APPLICATION_INVALID_ORGANIZATION,
         "Access denied: application belongs to another organization.",
-        { id, organizationId: existing.organizationId },
+        { id },
       );
     }
     const orgId =
@@ -849,54 +1033,54 @@ export class ApplicationsQueryService {
       existing.organizationId ||
       tenantOrgId;
 
-    if (orgId && existing.candidate) {
+    await runInTransaction(this.prisma, async (tx) => {
+      const deletedRes = await tx.application.updateMany({
+        where: {
+          id,
+          ...(orgId ? { organizationId: orgId } : {}),
+          deletedAt: null,
+        },
+        data: {
+          deletedAt: toInstant(),
+          deletedById: actorId ?? null,
+        },
+      });
+      if (deletedRes.count !== 1) {
+        throw new AppNotFoundException(
+          APP_ERROR_CODES.APPLICATION_NOT_FOUND,
+          `Application with ID ${id} not found`,
+          { id },
+        );
+      }
+    });
+
+    if (orgId && existing.candidate && this.activitiesService) {
       try {
-        if (this.activitiesService) {
-          await this.activitiesService.createActivity({
-            organizationId: orgId,
-            candidateId: existing.candidate.id,
-            applicationId: null, // Detach from application record so log persists when application is deleted
-            type: "NOTE_ADDED",
-            title: `Application Removed: ${existing.job?.title || "Position"}`,
-            description: `Application for job '${existing.job?.title || ""}' was deleted from the system.`,
-            actorName: "HR Team",
-            actorRole: "ADMIN",
-            metadata: {
-              action: "APPLICATION_DELETED",
-              applicationId: existing.id,
-              candidateName: existing.candidateName || existing.candidate.name,
-              candidateEmail: existing.candidate.email,
-              jobId: existing.job?.id,
-              jobTitle: existing.job?.title,
-              stageAtDeletion: existing.stage,
-            },
-          });
-        }
+        await this.activitiesService.createActivity({
+          organizationId: orgId,
+          candidateId: existing.candidate.id,
+          applicationId: null, // Detach from application record so log persists when application is deleted
+          type: "NOTE_ADDED",
+          title: `Application Removed: ${existing.job?.title || "Position"}`,
+          description: `Application for job '${existing.job?.title || ""}' was deleted from the system.`,
+          actorName: "HR Team",
+          actorRole: "ADMIN",
+          metadata: {
+            action: "APPLICATION_DELETED",
+            applicationId: existing.id,
+            candidateName: existing.candidateName || existing.candidate.name,
+            candidateEmail: existing.candidate.email,
+            jobId: existing.job?.id,
+            jobTitle: existing.job?.title,
+            stageAtDeletion: existing.stage,
+          },
+        });
       } catch (err) {
-        console.warn(
-          "Failed to create audit activity log on application deletion:",
-          err,
+        this.logger.warn(
+          `Failed to create audit activity log on application deletion: ${err instanceof Error ? err.message : String(err)}`,
         );
       }
     }
-
-    await runInTransaction(this.prisma, async (tx) => {
-      try {
-        await tx.interview.deleteMany({
-          where: {
-            applicationId: id,
-            ...(orgId && existing.organizationId
-              ? { organizationId: orgId }
-              : {}),
-          },
-        });
-      } catch {
-        // Cascade handles if schema level onDelete: Cascade is configured
-      }
-      await tx.application.delete({
-        where: { id },
-      });
-    });
     if (orgId) {
       this.eventsService?.emit({
         type: "APPLICATIONS_CHANGED",
@@ -923,6 +1107,32 @@ export class ApplicationsQueryService {
         organizationId: orgId,
         data: { candidateId: existing.candidate?.id },
       });
+
+      const candidateLabel =
+        existing.candidateName || existing.candidate?.name || "Candidate";
+      const jobLabel = existing.job?.title || "Job";
+      try {
+        await this.auditLog?.logOrg(
+          orgId,
+          actorId ?? null,
+          AUDIT_ACTIONS.APPLICATION_DELETED,
+          AUDIT_RESOURCES.APPLICATION,
+          {
+            jobId: existing.jobId,
+            candidateId: existing.candidateId,
+            stage: existing.stage,
+            jobTitle: existing.job?.title,
+            candidateName: candidateLabel,
+          },
+          undefined,
+          {
+            targetId: existing.id,
+            targetLabel: `${candidateLabel} — ${jobLabel}`,
+          },
+        );
+      } catch {
+        // Fail-open audit logging
+      }
     }
     return { success: true, message: `Application ${id} deleted successfully` };
   }

@@ -5,19 +5,10 @@ import { env } from "./config/env";
 import { GlobalExceptionFilter } from "./common/http-exception.filter";
 import { MetricsService } from "./metrics/metrics.service";
 import { CorrelationLogger } from "./common/logger/correlation-logger.service";
+import { sanitizeLogPath } from "./common/logger/sanitize-log-path";
 import { correlationStorage } from "./common/middleware/correlation-id.middleware";
+import { createHttpsRedirectMiddleware } from "./common/https-redirect";
 import type { IncomingMessage, ServerResponse } from "node:http";
-
-function sanitizeLogPath(path: string): string {
-  if (!path) return "/";
-  return path
-    .replace(/\/invites\/join\/[^/?#]+/i, "/invites/join/[REDACTED]")
-    .replace(
-      /\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi,
-      "/:id",
-    )
-    .replace(/\/\d+(?=\/|$)/g, "/:id");
-}
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
@@ -80,73 +71,15 @@ async function bootstrap() {
     },
   );
 
-  // Production HTTPS redirection (bypass for loopback, private Docker networks, and health/metrics probes)
+  // Production HTTPS redirection (enforced only when FRONTEND_URL uses https:// or FORCE_HTTPS_REDIRECT is set)
   if (env.NODE_ENV === "production") {
     app.use(
-      (
-        req: IncomingMessage & {
-          secure?: boolean;
-          headers: Record<string, string | string[] | undefined>;
-          url?: string;
-          socket?: { remoteAddress?: string };
-        },
-        res: ServerResponse,
-        next: () => void,
-      ) => {
-        const rawUrl = req.url || "/";
-        const url = `/${rawUrl.replace(/^\/+/, "")}`;
-        const isProbe =
-          url === "/health" ||
-          url === "/metrics" ||
-          url.startsWith("/api/health") ||
-          url.startsWith("/health");
-        const remoteIp = req.socket?.remoteAddress || "";
-        const normalizedIp = remoteIp.startsWith("::ffff:")
-          ? remoteIp.slice(7)
-          : remoteIp;
-        const isLoopback =
-          normalizedIp === "127.0.0.1" || normalizedIp === "::1";
-        const isPrivateNetwork =
-          normalizedIp.startsWith("10.") ||
-          normalizedIp.startsWith("192.168.") ||
-          /^172\.(1[6-9]|2\d|3[01])\./.test(normalizedIp) ||
-          normalizedIp.startsWith("fc") ||
-          normalizedIp.startsWith("fd") ||
-          normalizedIp.startsWith("fe80:");
-        const forwardedProtoHeader = req.headers["x-forwarded-proto"];
-        const forwardedProto = Array.isArray(forwardedProtoHeader)
-          ? forwardedProtoHeader[0]
-          : forwardedProtoHeader;
-        const isHttps = req.secure || forwardedProto === "https";
-
-        if (isHttps) {
-          res.setHeader(
-            "Strict-Transport-Security",
-            "max-age=31536000; includeSubDomains",
-          );
-        }
-
-        if (
-          isProbe ||
-          isLoopback ||
-          isHttps ||
-          (isPrivateNetwork && forwardedProto !== "http")
-        ) {
-          next();
-          return;
-        }
-
-        const rawHost = Array.isArray(req.headers.host)
-          ? req.headers.host[0]
-          : req.headers.host || "";
-        const safeHost = allowedHosts.has(rawHost.toLowerCase())
-          ? rawHost
-          : defaultCanonicalHost;
-        res.writeHead(301, {
-          Location: `https://${safeHost}${url}`,
-        });
-        res.end();
-      },
+      createHttpsRedirectMiddleware({
+        allowedOrigins,
+        allowedHosts,
+        defaultCanonicalHost,
+        forceRedirect: env.FORCE_HTTPS_REDIRECT,
+      }),
     );
   }
 

@@ -71,7 +71,7 @@ jobs:
   # 1. ARCHITECTURAL QUALITY GATES (THE 16 FAST GATES)
   # ============================================================================
   ci-gates:
-    name: 16 CI Architecture Gates
+    name: CI Architecture Gates
     needs: path-filter
     if: |
       (github.event_name == 'pull_request' ||

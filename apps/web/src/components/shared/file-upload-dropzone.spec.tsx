@@ -67,7 +67,12 @@ describe("FileUploadDropzone", () => {
     const fileNameEl = screen.getByText(longName);
     expect(fileNameEl.className).not.toContain("truncate");
     expect(fileNameEl.className).toContain("break-words");
-    expect(fileNameEl.closest("div.min-h-40")).toBeTruthy();
+    const selectedCard = fileNameEl.closest("div.min-h-40");
+    expect(selectedCard).toBeTruthy();
+    expect(selectedCard?.className).toContain("peer-focus-visible:ring-2");
+    expect(selectedCard?.className).toContain(
+      "peer-focus-visible:border-primary",
+    );
     expect(screen.getByText("12 KB")).toBeTruthy();
     expect(screen.getByTestId("dropzone-footer")).toBeTruthy();
 

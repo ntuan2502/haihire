@@ -90,7 +90,7 @@ export function FileUploadDropzone({
           onDragLeave={onDragLeave}
           onDrop={onDrop}
           className={cn(
-            "relative flex min-h-40 flex-col items-center justify-center rounded-xl border-2 border-dashed p-5 text-center transition-colors",
+            "relative flex min-h-40 flex-col items-center justify-center rounded-xl border-2 border-dashed p-5 text-center transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:border-primary",
             isDragging
               ? "border-primary bg-accent/50"
               : "border-emerald-300 bg-emerald-50/30 dark:border-emerald-900/40 dark:bg-emerald-950/20",

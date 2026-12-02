@@ -289,18 +289,19 @@ export function escapeCsvCell(value: unknown): string {
   return formulaSafe;
 }
 
-export function generateCandidateImportTemplateCsv(): string {
-  const headers = [
-    "First Name",
-    "Last Name",
-    "Display Name",
-    "Email",
-    "Phone",
-    "Gender",
-    "Date of Birth",
-    "Notes",
-  ];
-  const sampleRows = [
+export const CANDIDATE_IMPORT_TEMPLATE_HEADERS = [
+  "First Name",
+  "Last Name",
+  "Display Name",
+  "Email",
+  "Phone",
+  "Gender",
+  "Date of Birth",
+  "Notes",
+] as const;
+
+export const CANDIDATE_IMPORT_TEMPLATE_SAMPLE_ROWS: readonly (readonly string[])[] =
+  [
     [
       "Tuấn",
       "Nguyễn Anh",
@@ -323,9 +324,12 @@ export function generateCandidateImportTemplateCsv(): string {
     ],
   ];
 
+export function generateCandidateImportTemplateCsv(): string {
   const lines = [
-    headers.map(formatTrustedCsvCell).join(","),
-    ...sampleRows.map((r) => r.map(formatTrustedCsvCell).join(",")),
+    CANDIDATE_IMPORT_TEMPLATE_HEADERS.map(formatTrustedCsvCell).join(","),
+    ...CANDIDATE_IMPORT_TEMPLATE_SAMPLE_ROWS.map((r) =>
+      r.map(formatTrustedCsvCell).join(","),
+    ),
   ];
   return `\uFEFF${lines.join("\r\n")}\r\n`;
 }

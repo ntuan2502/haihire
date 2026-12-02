@@ -775,12 +775,16 @@ export interface TranslationSchema {
         browseAction: string;
         hint: string;
         downloadTemplate: string;
+        downloadXlsxTemplate: string;
         rowsDetected: string;
+        sheetLabel: string;
+        sheetHelper: string;
         jobQuestion: string;
         poolOption: string;
         jobHelper: string;
         encodingWarning: string;
         invalidType: string;
+        invalidXlsx: string;
         tooLarge: string;
         emptyCsv: string;
         tooManyRows: string;

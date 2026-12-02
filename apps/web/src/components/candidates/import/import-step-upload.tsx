@@ -25,6 +25,10 @@ export interface ImportStepUploadProps {
   hasEncodingWarning: boolean;
   errorMsg: string;
   isDragging: boolean;
+  isParsingFile?: boolean;
+  sheetNames: string[];
+  selectedSheetIndex: number;
+  onSelectSheetIndex: (index: number) => void;
   fileInputRef: RefObject<HTMLInputElement | null>;
   onDragOver: (e: DragEvent) => void;
   onDragLeave: () => void;
@@ -32,6 +36,7 @@ export interface ImportStepUploadProps {
   onFileChange: (e: ChangeEvent<HTMLInputElement>) => void;
   onRemoveFile: () => void;
   onDownloadTemplate: () => void;
+  onDownloadXlsxTemplate: () => void;
   jobs: Job[];
   selectedJobId: string;
   onSelectJobId: (jobId: string) => void;
@@ -46,6 +51,10 @@ export function ImportStepUpload({
   hasEncodingWarning,
   errorMsg,
   isDragging,
+  isParsingFile = false,
+  sheetNames,
+  selectedSheetIndex,
+  onSelectSheetIndex,
   fileInputRef,
   onDragOver,
   onDragLeave,
@@ -53,6 +62,7 @@ export function ImportStepUpload({
   onFileChange,
   onRemoveFile,
   onDownloadTemplate,
+  onDownloadXlsxTemplate,
   jobs,
   selectedJobId,
   onSelectJobId,
@@ -69,13 +79,24 @@ export function ImportStepUpload({
     })),
   ];
 
+  const sheetOptions: CustomSelectOption<string>[] = sheetNames.map(
+    (name, index) => ({
+      value: String(index),
+      label: name,
+    }),
+  );
+
   return (
     <div className="space-y-6">
       <FileUploadDropzone
         id="csv-import-file-input"
         fileInputRef={fileInputRef}
-        accept=".csv,text/csv"
-        selectedFile={selectedFile && !errorMsg ? selectedFile : null}
+        accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        selectedFile={
+          selectedFile && (!errorMsg || sheetNames.length > 1)
+            ? selectedFile
+            : null
+        }
         isDragging={isDragging}
         selectedIcon={FileSpreadsheet}
         emptyTitle={
@@ -112,8 +133,19 @@ export function ImportStepUpload({
         onRemoveFile={onRemoveFile}
       />
 
-      {/* Download Sample Template & Encoding Warning */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* Download Sample Templates */}
+      <div className="flex flex-wrap items-center gap-2.5">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          data-testid="download-xlsx-template-btn"
+          onClick={onDownloadXlsxTemplate}
+          className="h-8 gap-1.5 px-3 text-xs font-medium cursor-pointer"
+        >
+          <Download className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>{t("candidates.import.upload.downloadXlsxTemplate")}</span>
+        </Button>
         <Button
           type="button"
           variant="outline"
@@ -126,6 +158,30 @@ export function ImportStepUpload({
           <span>{t("candidates.import.upload.downloadTemplate")}</span>
         </Button>
       </div>
+
+      {/* Worksheet Selector (Multi-sheet XLSX workbooks) */}
+      {selectedFile && sheetNames.length > 1 && (
+        <div className="space-y-1.5 max-w-md">
+          <label
+            htmlFor="import-sheet-select-trigger"
+            className="text-xs font-semibold text-foreground block"
+          >
+            {t("candidates.import.upload.sheetLabel")}
+          </label>
+          <CustomSelect
+            id="import-sheet-select"
+            aria-label={t("candidates.import.upload.sheetLabel")}
+            value={String(selectedSheetIndex)}
+            onChange={(val) => onSelectSheetIndex(Number(val))}
+            options={sheetOptions}
+            className="w-full"
+            triggerClassName="h-9 text-xs font-normal bg-card"
+          />
+          <p className="text-[11px] text-muted-foreground leading-relaxed">
+            {t("candidates.import.upload.sheetHelper")}
+          </p>
+        </div>
+      )}
 
       {hasEncodingWarning && (
         <div
@@ -183,7 +239,12 @@ export function ImportStepUpload({
         <Button
           type="button"
           data-testid="import-continue-btn"
-          disabled={!selectedFile || rowCount === 0 || Boolean(errorMsg)}
+          disabled={
+            !selectedFile ||
+            isParsingFile ||
+            rowCount === 0 ||
+            Boolean(errorMsg)
+          }
           onClick={onContinue}
           className="h-9 px-4 text-xs font-semibold gap-1.5 cursor-pointer"
         >

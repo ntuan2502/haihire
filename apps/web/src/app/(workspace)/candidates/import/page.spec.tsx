@@ -1,6 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import writeXlsxFile, { type SheetData } from "write-excel-file/universal";
 import ImportCandidatesPage from "./page";
+
+const XLSX_MIME =
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+async function createXlsxTestFile(
+  sheets: Array<{ sheet: string; data: SheetData }>,
+  filename: string,
+): Promise<File> {
+  const blob = await writeXlsxFile(sheets).toBlob();
+  return new File([blob], filename, { type: XLSX_MIME });
+}
 
 const mockReplace = vi.fn();
 const mockPreviewMutateAsync = vi.fn();
@@ -465,5 +477,211 @@ describe("ImportCandidatesPage (/candidates/import)", () => {
     await waitFor(() => {
       expect(screen.getByTestId("csv-encoding-warning")).toBeTruthy();
     });
+  });
+
+  it("walks through Upload -> Map columns -> Review -> Done for a valid .xlsx workbook", async () => {
+    mockPreviewMutateAsync.mockResolvedValueOnce({
+      summary: {
+        total: 1,
+        ready: 1,
+        duplicateExisting: 0,
+        duplicateInFile: 0,
+        errors: 0,
+        phoneWarnings: 0,
+      },
+      rows: [
+        {
+          rowNumber: 2,
+          firstName: "Minh",
+          lastName: "Phạm",
+          displayName: null,
+          email: "minh@example.com",
+          phone: "0988777666",
+          gender: null,
+          dateOfBirth: "1997-03-15",
+          status: "READY",
+          errorCode: null,
+          existingCandidateId: null,
+          alreadyAppliedToJob: false,
+          phoneWarning: false,
+        },
+      ],
+    });
+
+    mockCommitMutateAsync.mockResolvedValueOnce({
+      summary: {
+        total: 1,
+        created: 1,
+        updated: 0,
+        skipped: 0,
+        failed: 0,
+        applicationsCreated: 0,
+      },
+      rows: [
+        {
+          rowNumber: 2,
+          email: "minh@example.com",
+          outcome: "CREATED",
+          errorCode: null,
+          candidateId: "cand-xlsx-1",
+          applicationCreated: false,
+        },
+      ],
+    });
+
+    render(<ImportCandidatesPage />);
+
+    const xlsxFile = await createXlsxTestFile(
+      [
+        {
+          sheet: "Candidates",
+          data: [
+            [
+              { value: "First Name", type: String },
+              { value: "Last Name", type: String },
+              { value: "Email", type: String },
+              { value: "Phone", type: String },
+              { value: "Date of Birth", type: String },
+            ],
+            [
+              { value: "Minh", type: String },
+              { value: "Phạm", type: String },
+              { value: "minh@example.com", type: String },
+              { value: "0988777666", type: String },
+              {
+                value: new Date(Date.UTC(1997, 2, 15)),
+                type: Date,
+                format: "yyyy-mm-dd",
+              },
+            ],
+          ],
+        },
+      ],
+      "candidates.xlsx",
+    );
+
+    fireEvent.change(screen.getByTestId("csv-import-file-input"), {
+      target: { files: [xlsxFile] },
+    });
+
+    const continueBtn = screen.getByTestId(
+      "import-continue-btn",
+    ) as HTMLButtonElement;
+    await waitFor(() => {
+      expect(continueBtn.disabled).toBe(false);
+    });
+    expect(screen.getByText("candidates.xlsx")).toBeTruthy();
+
+    fireEvent.click(continueBtn);
+    fireEvent.click(screen.getByTestId("import-validate-btn"));
+    await waitFor(() => {
+      expect(mockPreviewMutateAsync).toHaveBeenCalledTimes(1);
+    });
+
+    const sentRow = mockPreviewMutateAsync.mock.calls[0]?.[0]?.rows?.[0] as {
+      email?: string;
+      dateOfBirth?: string;
+      phone?: string;
+    };
+    expect(sentRow).toMatchObject({
+      email: "minh@example.com",
+      phone: "0988777666",
+      dateOfBirth: "1997-03-15",
+    });
+
+    fireEvent.click(screen.getByTestId("import-commit-btn"));
+    await waitFor(() => {
+      expect(screen.getByTestId("import-done-panel")).toBeTruthy();
+    });
+  });
+
+  it("renders a worksheet selector for multi-sheet .xlsx workbooks and updates rows on switch", async () => {
+    render(<ImportCandidatesPage />);
+
+    const multiSheetFile = await createXlsxTestFile(
+      [
+        {
+          sheet: "Summary",
+          data: [],
+        },
+        {
+          sheet: "Engineering",
+          data: [
+            [
+              { value: "First Name", type: String },
+              { value: "Last Name", type: String },
+              { value: "Email", type: String },
+            ],
+            [
+              { value: "An", type: String },
+              { value: "Lê", type: String },
+              { value: "an@example.com", type: String },
+            ],
+          ],
+        },
+      ],
+      "multi-sheet.xlsx",
+    );
+
+    fireEvent.change(screen.getByTestId("csv-import-file-input"), {
+      target: { files: [multiSheetFile] },
+    });
+
+    await waitFor(() => {
+      expect(
+        document.getElementById("import-sheet-select-trigger"),
+      ).toBeTruthy();
+    });
+    const continueBtn = screen.getByTestId(
+      "import-continue-btn",
+    ) as HTMLButtonElement;
+    expect(continueBtn.disabled).toBe(false);
+
+    // Switch to the empty "Summary" sheet -> error alert shown and Continue disabled
+    fireEvent.click(document.getElementById("import-sheet-select-trigger")!);
+    fireEvent.click(screen.getByText("Summary"));
+
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toBeTruthy();
+      expect(continueBtn.disabled).toBe(true);
+    });
+
+    // Switch back to "Engineering" -> Continue enabled again
+    fireEvent.click(document.getElementById("import-sheet-select-trigger")!);
+    fireEvent.click(screen.getByText("Engineering"));
+
+    await waitFor(() => {
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(continueBtn.disabled).toBe(false);
+    });
+  });
+
+  it("rejects corrupted .xlsx files and legacy .xls files with an accessible error alert", async () => {
+    render(<ImportCandidatesPage />);
+
+    const corruptedXlsx = new File(["not a zip archive"], "broken.xlsx", {
+      type: XLSX_MIME,
+    });
+    const fileInput = screen.getByTestId("csv-import-file-input");
+    fireEvent.change(fileInput, { target: { files: [corruptedXlsx] } });
+
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toBeTruthy();
+    });
+    expect(
+      (screen.getByTestId("import-continue-btn") as HTMLButtonElement).disabled,
+    ).toBe(true);
+
+    const legacyXls = new File(["binary"], "legacy.xls", {
+      type: "application/vnd.ms-excel",
+    });
+    fireEvent.change(fileInput, { target: { files: [legacyXls] } });
+
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toBeTruthy();
+    });
+    expect(
+      (screen.getByTestId("import-continue-btn") as HTMLButtonElement).disabled,
+    ).toBe(true);
   });
 });

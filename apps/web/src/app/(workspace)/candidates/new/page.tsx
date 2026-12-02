@@ -632,7 +632,15 @@ function AddCandidatePageContent() {
           )}
 
           {/* Form Actions */}
-          <div className="flex items-center gap-3 pt-1">
+          <div className="flex items-center justify-end gap-3 pt-1">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => router.push("/candidates")}
+              className="h-9 px-4 text-xs font-medium cursor-pointer"
+            >
+              {t("common.cancel")}
+            </Button>
             <Button
               type="submit"
               disabled={
@@ -643,14 +651,6 @@ function AddCandidatePageContent() {
               className="h-9 px-4 text-xs font-semibold cursor-pointer"
             >
               {isSubmitting ? t("common.saving") : t("candidates.addCandidate")}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => router.push("/candidates")}
-              className="h-9 px-4 text-xs font-medium cursor-pointer"
-            >
-              {t("common.cancel")}
             </Button>
           </div>
         </div>

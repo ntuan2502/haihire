@@ -909,7 +909,10 @@ export const vi: TranslationSchema = {
         emptyCsv:
           "Tệp CSV phải có dòng tiêu đề và ít nhất 1 dòng dữ liệu ứng viên.",
         tooManyRows:
-          "Tệp có {count} dòng, vượt quá giới hạn {max} dòng mỗi lần nhập. Vui lòng chia nhỏ tệp.",
+          "Tệp này vượt quá giới hạn {max} dòng mỗi lần nhập. Vui lòng chia nhỏ tệp.",
+        tooManyColumns: "Tệp CSV này vượt quá giới hạn tối đa {max} cột.",
+        unclosedQuote:
+          "Tệp CSV không hợp lệ: dấu ngoặc kép chưa được đóng từ dòng {line}.",
         continueAction: "Tiếp tục",
       },
       map: {

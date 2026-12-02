@@ -2,9 +2,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   APP_ERROR_CODES,
   AUDIT_ACTIONS,
+  CANDIDATE_IMPORT_MAX_COLUMNS,
   Role,
   SourcingChannel,
   autoMapCsvHeaders,
+  candidateImportCommitSchema,
   escapeCsvCell,
   generateCandidateImportTemplateCsv,
   normalizeImportDate,
@@ -88,9 +90,41 @@ describe("CSV Import Shared Helpers", () => {
       invalid: true,
     });
     expect(escapeCsvCell("=SUM(A1:A2)")).toBe("'=SUM(A1:A2)");
-    expect(generateCandidateImportTemplateCsv()).toContain(
-      "tuan.nguyen@example.com",
-    );
+    expect(escapeCsvCell("+1-415-555-0192")).toBe("'+1-415-555-0192");
+
+    const templateCsv = generateCandidateImportTemplateCsv();
+    expect(templateCsv).toContain("tuan.nguyen@example.com");
+    expect(templateCsv).toContain(",+1-415-555-0192,");
+    expect(parseCsvText(templateCsv).rows[1]?.[4]).toBe("+1-415-555-0192");
+  });
+
+  it("enforces row/column bounds during parsing, rejects unclosed quotes, and omits spoofable commit totals", () => {
+    expect(CANDIDATE_IMPORT_MAX_COLUMNS).toBe(100);
+
+    const tooManyCols = parseCsvText("a,b,c,d\n1,2,3,4\n", { maxColumns: 3 });
+    expect(tooManyCols.exceededColumnLimit).toBe(true);
+    expect(tooManyCols.rows).toEqual([]);
+
+    const tooManyRows = parseCsvText("a,b\n1,2\n3,4\n5,6\n", { maxRows: 2 });
+    expect(tooManyRows.exceededRowLimit).toBe(true);
+    expect(tooManyRows.rows).toEqual([]);
+
+    const unclosed = parseCsvText('name,email\n"Tuấn,"a@b.com"\n');
+    expect(unclosed.unclosedQuoteLine).toBe(2);
+    expect(unclosed.rows).toEqual([]);
+
+    const parsedCommit = candidateImportCommitSchema.parse({
+      totalSummary: {
+        totalRows: 999,
+        created: 999,
+        updated: 0,
+        skipped: 0,
+        failed: 0,
+        applicationsCreated: 0,
+      },
+      rows: [{ rowNumber: 2, firstName: "A", lastName: "B", email: "a@b.com" }],
+    });
+    expect("totalSummary" in parsedCommit).toBe(false);
   });
 });
 
@@ -343,7 +377,19 @@ describe("CandidatesImportService", () => {
     expect((candidateTable.store[0] as { firstName?: string }).firstName).toBe(
       "An Updated",
     );
-    expect(mockEvents.emit).not.toHaveBeenCalled();
+    expect(mockEvents.emit).toHaveBeenCalledWith({
+      type: "CANDIDATES_CHANGED",
+      organizationId: "org-1",
+    });
+    expect(mockAuditLog.logOrg).toHaveBeenCalledWith(
+      "org-1",
+      "usr-recruiter",
+      AUDIT_ACTIONS.CANDIDATE_BULK_IMPORTED,
+      expect.any(String),
+      expect.objectContaining({ updated: 1, batchFinal: false }),
+      undefined,
+      expect.any(Object),
+    );
 
     await expect(
       service.previewImport(
@@ -372,6 +418,199 @@ describe("CandidatesImportService", () => {
       ),
     ).rejects.toMatchObject({
       code: APP_ERROR_CODES.FORBIDDEN_READ_ONLY,
+    });
+  });
+
+  it("masks DB duplicate/phone hints when candidate:view is denied and matches formatted DB phones when allowed", async () => {
+    (candidateTable.store[0] as { phone?: string | null }).phone =
+      "0912 345 67-8";
+
+    const allowedPreview = await service.previewImport(
+      "org-1",
+      {
+        rows: [
+          {
+            rowNumber: 2,
+            firstName: "New",
+            lastName: "Candidate",
+            email: "new.phone@example.com",
+            phone: "0912345678",
+          },
+        ],
+      },
+      actor,
+    );
+    expect(allowedPreview.rows[0].phoneWarning).toBe(true);
+
+    mockPermissionResolver.resolvePermission.mockImplementation(
+      async (_orgId: string, _role: string, perm: string) =>
+        perm !== "candidate:view",
+    );
+    const maskedPreview = await service.previewImport(
+      "org-1",
+      {
+        rows: [
+          {
+            rowNumber: 2,
+            firstName: "An",
+            lastName: "Lê",
+            email: "existing@example.com",
+            phone: "0912345678",
+          },
+        ],
+      },
+      actor,
+    );
+    expect(maskedPreview.rows[0]).toMatchObject({
+      status: "READY",
+      existingCandidateId: null,
+      alreadyAppliedToJob: false,
+      phoneWarning: false,
+    });
+  });
+
+  it("enforces candidate:update for UPDATE strategy, respects attachExistingToJob opt-out, handles count=0 soft-delete, and isolates per-row P2002", async () => {
+    mockPermissionResolver.resolvePermission.mockImplementation(
+      async (_orgId: string, _role: string, perm: string) =>
+        perm !== "candidate:update",
+    );
+    await expect(
+      service.commitImport(
+        "org-1",
+        {
+          duplicateStrategy: "UPDATE",
+          attachExistingToJob: true,
+          isFinalBatch: true,
+          rows: [
+            {
+              rowNumber: 2,
+              firstName: "An",
+              lastName: "Lê",
+              email: "existing@example.com",
+            },
+          ],
+        },
+        actor,
+      ),
+    ).rejects.toMatchObject({
+      code: APP_ERROR_CODES.FORBIDDEN_READ_ONLY,
+    });
+
+    mockPermissionResolver.resolvePermission.mockResolvedValue(true);
+
+    const optOutRes = await service.commitImport(
+      "org-1",
+      {
+        jobId: "11111111-1111-4111-8111-111111111111",
+        duplicateStrategy: "UPDATE",
+        attachExistingToJob: false,
+        isFinalBatch: true,
+        rows: [
+          {
+            rowNumber: 2,
+            firstName: "Opt Out",
+            lastName: "Lê",
+            email: "existing@example.com",
+          },
+        ],
+      },
+      actor,
+    );
+    expect(optOutRes.summary.updated).toBe(1);
+    expect(optOutRes.summary.applicationsCreated).toBe(0);
+    expect(applicationTable.store).toHaveLength(0);
+
+    const prismaClient = (
+      service as unknown as {
+        prisma: {
+          candidate: {
+            updateMany: ReturnType<typeof vi.fn>;
+            create: ReturnType<typeof vi.fn>;
+          };
+          application: { create: ReturnType<typeof vi.fn> };
+        };
+      }
+    ).prisma;
+
+    const origUpdateMany = prismaClient.candidate.updateMany;
+    prismaClient.candidate.updateMany = vi
+      .fn()
+      .mockResolvedValueOnce({ count: 0 });
+    const deletedRaceRes = await service.commitImport(
+      "org-1",
+      {
+        jobId: "11111111-1111-4111-8111-111111111111",
+        duplicateStrategy: "UPDATE",
+        attachExistingToJob: true,
+        isFinalBatch: true,
+        rows: [
+          {
+            rowNumber: 2,
+            firstName: "Gone",
+            lastName: "User",
+            email: "existing@example.com",
+          },
+        ],
+      },
+      actor,
+    );
+    prismaClient.candidate.updateMany = origUpdateMany;
+    expect(deletedRaceRes.summary).toMatchObject({
+      updated: 0,
+      skipped: 1,
+      applicationsCreated: 0,
+    });
+    expect(deletedRaceRes.rows[0].outcome).toBe("SKIPPED");
+
+    const origCreate = prismaClient.candidate.create;
+    const invokeOrigCreate = origCreate as unknown as (
+      arg: unknown,
+    ) => Promise<unknown>;
+    prismaClient.candidate.create = vi
+      .fn()
+      .mockRejectedValueOnce({ code: "P2002" })
+      .mockImplementation((args: unknown) => invokeOrigCreate(args));
+    const origAppCreate = prismaClient.application.create;
+    prismaClient.application.create = vi
+      .fn()
+      .mockRejectedValueOnce({ code: "P2002" });
+
+    const p2002Res = await service.commitImport(
+      "org-1",
+      {
+        jobId: "11111111-1111-4111-8111-111111111111",
+        duplicateStrategy: "SKIP",
+        attachExistingToJob: true,
+        isFinalBatch: true,
+        rows: [
+          {
+            rowNumber: 2,
+            firstName: "Race",
+            lastName: "One",
+            email: "race1@example.com",
+          },
+          {
+            rowNumber: 3,
+            firstName: "Survivor",
+            lastName: "Two",
+            email: "survivor2@example.com",
+          },
+        ],
+      },
+      actor,
+    );
+    prismaClient.candidate.create = origCreate;
+    prismaClient.application.create = origAppCreate;
+
+    expect(p2002Res.summary).toMatchObject({
+      skipped: 1,
+      created: 1,
+      applicationsCreated: 0,
+    });
+    expect(p2002Res.rows[0].outcome).toBe("SKIPPED");
+    expect(p2002Res.rows[1]).toMatchObject({
+      outcome: "CREATED",
+      applicationCreated: false,
     });
   });
 });

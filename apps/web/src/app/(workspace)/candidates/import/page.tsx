@@ -12,6 +12,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import {
   CANDIDATE_IMPORT_CHUNK_SIZE,
+  CANDIDATE_IMPORT_MAX_COLUMNS,
   CANDIDATE_IMPORT_MAX_FILE_BYTES,
   CANDIDATE_IMPORT_MAX_ROWS,
   autoMapCsvHeaders,
@@ -126,6 +127,7 @@ function ImportCandidatesPageContent() {
   const canCreateCandidateState = usePermissionState("candidate:create");
   const canCreateCandidate = canCreateCandidateState.allowed;
   const permLoading = canCreateCandidateState.isLoading;
+  const canUpdateCandidate = usePermissionState("candidate:update").allowed;
   const canCreateApplication = usePermissionState("application:create").allowed;
 
   useEffect(() => {
@@ -156,6 +158,9 @@ function ImportCandidatesPageContent() {
   const [previewRows, setPreviewRows] = useState<
     CandidateImportPreviewRowResult[]
   >([]);
+  const [previewedMappedRows, setPreviewedMappedRows] = useState<
+    ImportCandidateRowInput[]
+  >([]);
   const [duplicateStrategy, setDuplicateStrategy] =
     useState<CandidateImportDuplicateStrategy>("SKIP");
   const [attachExistingToJob, setAttachExistingToJob] = useState(true);
@@ -171,6 +176,12 @@ function ImportCandidatesPageContent() {
   );
   const [failedRows, setFailedRows] = useState<FailedCsvRow[]>([]);
 
+  useEffect(() => {
+    if (!canUpdateCandidate && duplicateStrategy === "UPDATE") {
+      setDuplicateStrategy("SKIP");
+    }
+  }, [canUpdateCandidate, duplicateStrategy]);
+
   const handleReset = () => {
     setStep(1);
     setSelectedFile(null);
@@ -180,6 +191,7 @@ function ImportCandidatesPageContent() {
     setUploadError("");
     setColumnMapping({});
     setPreviewRows([]);
+    setPreviewedMappedRows([]);
     setDuplicateStrategy("SKIP");
     setAttachExistingToJob(true);
     setIsProcessing(false);
@@ -208,6 +220,9 @@ function ImportCandidatesPageContent() {
       setSelectedFile(null);
       setHeaders([]);
       setRawRows([]);
+      setColumnMapping({});
+      setPreviewRows([]);
+      setPreviewedMappedRows([]);
       setUploadError(t("candidates.import.upload.invalidType"));
       return;
     }
@@ -216,6 +231,9 @@ function ImportCandidatesPageContent() {
       setSelectedFile(null);
       setHeaders([]);
       setRawRows([]);
+      setColumnMapping({});
+      setPreviewRows([]);
+      setPreviewedMappedRows([]);
       setUploadError(t("candidates.import.upload.tooLarge"));
       return;
     }
@@ -226,24 +244,62 @@ function ImportCandidatesPageContent() {
         : await new Response(file).text();
     const parsed = parseCsvText(text);
 
+    if (parsed.unclosedQuoteLine !== null) {
+      setSelectedFile(null);
+      setHeaders([]);
+      setRawRows([]);
+      setColumnMapping({});
+      setPreviewRows([]);
+      setPreviewedMappedRows([]);
+      setUploadError(
+        t("candidates.import.upload.unclosedQuote", {
+          line: parsed.unclosedQuoteLine,
+        }),
+      );
+      return;
+    }
+
+    if (parsed.exceededColumnLimit) {
+      setSelectedFile(null);
+      setHeaders([]);
+      setRawRows([]);
+      setColumnMapping({});
+      setPreviewRows([]);
+      setPreviewedMappedRows([]);
+      setUploadError(
+        t("candidates.import.upload.tooManyColumns", {
+          max: CANDIDATE_IMPORT_MAX_COLUMNS,
+        }),
+      );
+      return;
+    }
+
+    if (
+      parsed.exceededRowLimit ||
+      parsed.rows.length > CANDIDATE_IMPORT_MAX_ROWS
+    ) {
+      setSelectedFile(null);
+      setHeaders([]);
+      setRawRows([]);
+      setColumnMapping({});
+      setPreviewRows([]);
+      setPreviewedMappedRows([]);
+      setUploadError(
+        t("candidates.import.upload.tooManyRows", {
+          max: CANDIDATE_IMPORT_MAX_ROWS,
+        }),
+      );
+      return;
+    }
+
     if (parsed.headers.length === 0 || parsed.rows.length === 0) {
       setSelectedFile(null);
       setHeaders([]);
       setRawRows([]);
+      setColumnMapping({});
+      setPreviewRows([]);
+      setPreviewedMappedRows([]);
       setUploadError(t("candidates.import.upload.emptyCsv"));
-      return;
-    }
-
-    if (parsed.rows.length > CANDIDATE_IMPORT_MAX_ROWS) {
-      setSelectedFile(null);
-      setHeaders([]);
-      setRawRows([]);
-      setUploadError(
-        t("candidates.import.upload.tooManyRows", {
-          count: parsed.rows.length,
-          max: CANDIDATE_IMPORT_MAX_ROWS,
-        }),
-      );
       return;
     }
 
@@ -253,6 +309,7 @@ function ImportCandidatesPageContent() {
     setHasEncodingWarning(parsed.hasEncodingWarning);
     setColumnMapping(autoMapCsvHeaders(parsed.headers));
     setPreviewRows([]);
+    setPreviewedMappedRows([]);
   };
 
   const handleDragOver = (e: DragEvent) => {
@@ -285,6 +342,8 @@ function ImportCandidatesPageContent() {
     setHasEncodingWarning(false);
     setUploadError("");
     setColumnMapping({});
+    setPreviewRows([]);
+    setPreviewedMappedRows([]);
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
@@ -304,6 +363,7 @@ function ImportCandidatesPageContent() {
     rawRows.map((row, idx) => buildMappedRowInput(row, idx + 2, columnMapping));
 
   const handleRunPreview = async () => {
+    if (isProcessing) return;
     const mappedRows = buildMappedRows();
     if (mappedRows.length === 0) return;
 
@@ -350,6 +410,7 @@ function ImportCandidatesPageContent() {
         });
       }
 
+      setPreviewedMappedRows(mappedRows);
       setPreviewRows(aggregated);
       setStep(3);
     } catch (err: unknown) {
@@ -385,9 +446,9 @@ function ImportCandidatesPageContent() {
   };
 
   const handleCommitImport = async () => {
-    const allMapped = buildMappedRows();
+    if (isProcessing || previewedMappedRows.length === 0) return;
     const mappedByRowNumber = new Map<number, ImportCandidateRowInput>();
-    for (const r of allMapped) {
+    for (const r of previewedMappedRows) {
       mappedByRowNumber.set(r.rowNumber, r);
     }
 
@@ -442,12 +503,15 @@ function ImportCandidatesPageContent() {
         const isFinalBatch =
           i + CANDIDATE_IMPORT_CHUNK_SIZE >= actionableRows.length;
 
+        const effectiveDuplicateStrategy = canUpdateCandidate
+          ? duplicateStrategy
+          : "SKIP";
+
         const res = await commitMutation.mutateAsync({
           jobId: selectedJobId || null,
-          duplicateStrategy,
+          duplicateStrategy: effectiveDuplicateStrategy,
           attachExistingToJob,
           isFinalBatch,
-          ...(isFinalBatch ? { totalSummary: totals } : {}),
           rows: chunk,
         });
 
@@ -522,7 +586,11 @@ function ImportCandidatesPageContent() {
           onDownloadTemplate={handleDownloadTemplate}
           jobs={jobs}
           selectedJobId={selectedJobId}
-          onSelectJobId={setSelectedJobId}
+          onSelectJobId={(jobId) => {
+            setSelectedJobId(jobId);
+            setPreviewRows([]);
+            setPreviewedMappedRows([]);
+          }}
           canAttachToJob={canCreateApplication}
           onContinue={() => setStep(2)}
         />
@@ -533,9 +601,11 @@ function ImportCandidatesPageContent() {
           headers={headers}
           sampleRows={rawRows.slice(0, 3)}
           columnMapping={columnMapping}
-          onChangeMapping={(colIdx, target) =>
-            setColumnMapping((prev) => ({ ...prev, [colIdx]: target }))
-          }
+          onChangeMapping={(colIdx, target) => {
+            setColumnMapping((prev) => ({ ...prev, [colIdx]: target }));
+            setPreviewRows([]);
+            setPreviewedMappedRows([]);
+          }}
           hasSelectedJob={Boolean(selectedJobId)}
           isPreviewLoading={isProcessing}
           onBack={() => setStep(1)}
@@ -547,8 +617,12 @@ function ImportCandidatesPageContent() {
         <ImportStepReview
           previewRows={previewRows}
           hasSelectedJob={Boolean(selectedJobId)}
+          canUpdateCandidate={canUpdateCandidate}
           duplicateStrategy={duplicateStrategy}
-          onChangeDuplicateStrategy={setDuplicateStrategy}
+          onChangeDuplicateStrategy={(strategy) => {
+            if (strategy === "UPDATE" && !canUpdateCandidate) return;
+            setDuplicateStrategy(strategy);
+          }}
           attachExistingToJob={attachExistingToJob}
           onChangeAttachExistingToJob={setAttachExistingToJob}
           isProcessing={isProcessing}

@@ -176,6 +176,16 @@ describe("ImportCandidatesPage (/candidates/import)", () => {
       expect(mockPreviewMutateAsync).toHaveBeenCalledTimes(1);
     });
 
+    const filterButtons = screen
+      .getAllByRole("button")
+      .filter((btn) => btn.hasAttribute("aria-pressed"));
+    expect(filterButtons.length).toBe(4);
+    expect(filterButtons[0].getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(filterButtons[1]);
+    expect(filterButtons[1].getAttribute("aria-pressed")).toBe("true");
+    expect(filterButtons[0].getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(filterButtons[0]);
+
     const commitBtn = screen.getByTestId(
       "import-commit-btn",
     ) as HTMLButtonElement;
@@ -192,6 +202,140 @@ describe("ImportCandidatesPage (/candidates/import)", () => {
         isFinalBatch: true,
       }),
     );
+    const commitPayload = mockCommitMutateAsync.mock.calls[0]?.[0] as Record<
+      string,
+      unknown
+    >;
+    expect("totalSummary" in commitPayload).toBe(false);
+  });
+
+  it("disables UPDATE strategy without candidate:update, renders accessible progress bar, and rejects malformed unclosed quotes", async () => {
+    mockPermState.mockImplementation((perm?: string) => ({
+      allowed: perm !== "candidate:update",
+      isLoading: false,
+    }));
+
+    mockPreviewMutateAsync.mockResolvedValueOnce({
+      summary: {
+        total: 2,
+        ready: 1,
+        duplicateExisting: 1,
+        duplicateInFile: 0,
+        errors: 0,
+        phoneWarnings: 0,
+      },
+      rows: [
+        {
+          rowNumber: 2,
+          firstName: "New",
+          lastName: "User",
+          displayName: null,
+          email: "new@example.com",
+          phone: null,
+          gender: null,
+          dateOfBirth: null,
+          status: "READY",
+          errorCode: null,
+          existingCandidateId: null,
+          alreadyAppliedToJob: false,
+          phoneWarning: false,
+        },
+        {
+          rowNumber: 3,
+          firstName: "An",
+          lastName: "Lê",
+          displayName: null,
+          email: "an@example.com",
+          phone: null,
+          gender: null,
+          dateOfBirth: null,
+          status: "DUPLICATE_EXISTING",
+          errorCode: null,
+          existingCandidateId: "cand-1",
+          alreadyAppliedToJob: false,
+          phoneWarning: false,
+        },
+      ],
+    });
+
+    let resolveCommit: ((value: unknown) => void) | undefined;
+    mockCommitMutateAsync.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveCommit = resolve;
+        }),
+    );
+
+    render(<ImportCandidatesPage />);
+
+    const unclosedFile = new File(
+      ['First Name,Email\n"Broken,an@example.com\n'],
+      "broken-quote.csv",
+      { type: "text/csv" },
+    );
+    const fileInput = screen.getByTestId("csv-import-file-input");
+    fireEvent.change(fileInput, { target: { files: [unclosedFile] } });
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toBeTruthy();
+    });
+
+    const validFile = new File(
+      [
+        "First Name,Last Name,Email\nNew,User,new@example.com\nAn,Lê,an@example.com\n",
+      ],
+      "ok.csv",
+      { type: "text/csv" },
+    );
+    fireEvent.change(fileInput, { target: { files: [validFile] } });
+    await waitFor(() => {
+      expect(
+        (screen.getByTestId("import-continue-btn") as HTMLButtonElement)
+          .disabled,
+      ).toBe(false);
+    });
+
+    fireEvent.click(screen.getByTestId("import-continue-btn"));
+    fireEvent.click(screen.getByTestId("import-validate-btn"));
+    await waitFor(() => {
+      expect(screen.getByTestId("import-commit-btn")).toBeTruthy();
+    });
+
+    const radios = screen.getAllByRole("radio") as HTMLInputElement[];
+    const updateRadio = radios.find((r) => r.value === "UPDATE");
+    expect(updateRadio?.disabled).toBe(true);
+
+    fireEvent.click(screen.getByTestId("import-commit-btn"));
+    await waitFor(() => {
+      const progressBar = screen.getByRole("progressbar");
+      expect(progressBar.getAttribute("aria-valuenow")).toBe("0");
+      expect(progressBar.getAttribute("aria-valuemin")).toBe("0");
+      expect(progressBar.getAttribute("aria-valuemax")).toBe("100");
+      expect(screen.getByRole("status")).toBeTruthy();
+    });
+
+    resolveCommit?.({
+      summary: {
+        total: 1,
+        created: 0,
+        updated: 0,
+        skipped: 1,
+        failed: 0,
+        applicationsCreated: 0,
+      },
+      rows: [
+        {
+          rowNumber: 2,
+          email: "an@example.com",
+          outcome: "SKIPPED",
+          errorCode: null,
+          candidateId: "cand-1",
+          applicationCreated: false,
+        },
+      ],
+    });
+    await waitFor(() => {
+      expect(screen.getByTestId("import-done-panel")).toBeTruthy();
+    });
   });
 
   it("shows encoding warning when replacement characters are detected in CSV", async () => {

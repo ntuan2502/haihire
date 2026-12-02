@@ -24,6 +24,7 @@ import {
   type CandidateImportPreviewRowResult,
   type Gender,
   type ImportCandidateRowInput,
+  type Permission,
 } from "@haihire/shared";
 import { PermissionResolverService } from "../../auth/permission-resolver.service";
 import {
@@ -167,27 +168,35 @@ export class CandidatesImportService {
     );
   }
 
+  private async hasActorPermission(
+    orgId: string,
+    permission: Permission,
+    user?: ImportActorUser | null,
+  ): Promise<boolean> {
+    if (this.isActorOwner(user)) {
+      return true;
+    }
+    const role = (user?.role || "") as Role;
+    return this.permissionResolver
+      ? this.permissionResolver.resolvePermission(orgId, role, permission)
+      : hasPermission(role, permission);
+  }
+
   private async assertJobImportAccess(
     orgId: string,
     jobId: string,
     user?: ImportActorUser | null,
   ): Promise<{ id: string; title: string }> {
-    if (!this.isActorOwner(user)) {
-      const role = (user?.role || "") as Role;
-      const allowed = this.permissionResolver
-        ? await this.permissionResolver.resolvePermission(
-            orgId,
-            role,
-            "application:create",
-          )
-        : hasPermission(role, "application:create");
-
-      if (!allowed) {
-        throw new AppForbiddenException(
-          APP_ERROR_CODES.FORBIDDEN_READ_ONLY,
-          "Permission 'application:create' is required to add imported candidates to a job.",
-        );
-      }
+    const allowed = await this.hasActorPermission(
+      orgId,
+      "application:create",
+      user,
+    );
+    if (!allowed) {
+      throw new AppForbiddenException(
+        APP_ERROR_CODES.FORBIDDEN_READ_ONLY,
+        "Permission 'application:create' is required to add imported candidates to a job.",
+      );
     }
 
     const job = await this.prisma.job.findFirst({
@@ -205,28 +214,43 @@ export class CandidatesImportService {
     return job;
   }
 
-  private buildExistingPhoneOrClauses(
-    rows: NormalizedImportRow[],
-  ): Prisma.CandidateWhereInput[] {
-    const tails = new Set<string>();
-    const rawPhones = new Set<string>();
-    for (const r of rows) {
-      if (r.normalizedPhone) {
-        tails.add(r.normalizedPhone.slice(-3));
-        rawPhones.add(r.normalizedPhone);
+  private async tryCreateApplication(params: {
+    orgId: string;
+    candidateId: string;
+    jobId: string;
+    appliedStageId: string | null;
+    orderIndex: number;
+    sourceChannel: SourcingChannel | null;
+    appliedCandidateIds: Set<string>;
+  }): Promise<boolean> {
+    try {
+      await runInTransaction(this.prisma, async (tx) => {
+        await tx.application.create({
+          data: {
+            id: crypto.randomUUID(),
+            organizationId: params.orgId,
+            candidateId: params.candidateId,
+            jobId: params.jobId,
+            stage: "APPLIED",
+            ...(params.appliedStageId
+              ? { stageId: params.appliedStageId }
+              : {}),
+            orderIndex: params.orderIndex,
+            sourceChannel: params.sourceChannel || SourcingChannel.OTHER,
+            sourceDetails: "CSV Import",
+            updatedAt: toInstant(),
+          },
+        });
+      });
+      params.appliedCandidateIds.add(params.candidateId);
+      return true;
+    } catch (err: unknown) {
+      if ((err as { code?: string })?.code === "P2002") {
+        params.appliedCandidateIds.add(params.candidateId);
+        return false;
       }
-      if (r.phone) {
-        rawPhones.add(r.phone);
-      }
+      throw err;
     }
-    const clauses: Prisma.CandidateWhereInput[] = [];
-    for (const tail of tails) {
-      clauses.push({ phone: { endsWith: tail } });
-    }
-    if (rawPhones.size > 0) {
-      clauses.push({ phone: { in: Array.from(rawPhones) } });
-    }
-    return clauses;
   }
 
   async previewImport(
@@ -240,6 +264,12 @@ export class CandidatesImportService {
       await this.assertJobImportAccess(orgId, dto.jobId, user);
     }
 
+    const canViewCandidates = await this.hasActorPermission(
+      orgId,
+      "candidate:view",
+      user,
+    );
+
     const nameOrder = await resolveOrgNameDisplayOrder(this.prisma, orgId);
     const normalizedRows = dto.rows.map((row) => normalizeRow(row, nameOrder));
 
@@ -250,18 +280,20 @@ export class CandidatesImportService {
           .map((r) => r.email),
       ),
     );
-    const phoneOrClauses = this.buildExistingPhoneOrClauses(
-      normalizedRows.filter((r) => !r.errorCode),
+    const hasValidPhones = normalizedRows.some(
+      (r) => !r.errorCode && Boolean(r.normalizedPhone),
     );
 
     const orClauses: Prisma.CandidateWhereInput[] = [];
     if (validEmails.length > 0) {
       orClauses.push({ email: { in: validEmails } });
     }
-    orClauses.push(...phoneOrClauses);
+    if (hasValidPhones) {
+      orClauses.push({ phone: { not: null } });
+    }
 
     const existingCandidates =
-      orClauses.length > 0
+      canViewCandidates && orClauses.length > 0
         ? await this.prisma.candidate.findMany({
             where: {
               organizationId: orgId,
@@ -297,7 +329,7 @@ export class CandidatesImportService {
     }
 
     const appliedCandidateIds = new Set<string>();
-    if (dto.jobId && existingCandidates.length > 0) {
+    if (canViewCandidates && dto.jobId && existingCandidates.length > 0) {
       const existingIds = existingCandidates.map((c) => c.id);
       const apps = await this.prisma.application.findMany({
         where: {
@@ -428,6 +460,20 @@ export class CandidatesImportService {
   ): Promise<CandidateImportCommitResponse> {
     const orgId = this.requireOrgId(tenantOrgId);
 
+    if (dto.duplicateStrategy === "UPDATE") {
+      const canUpdate = await this.hasActorPermission(
+        orgId,
+        "candidate:update",
+        user,
+      );
+      if (!canUpdate) {
+        throw new AppForbiddenException(
+          APP_ERROR_CODES.FORBIDDEN_READ_ONLY,
+          "Permission 'candidate:update' is required to update existing candidates during import.",
+        );
+      }
+    }
+
     const jobInfo = dto.jobId
       ? await this.assertJobImportAccess(orgId, dto.jobId, user)
       : null;
@@ -443,6 +489,78 @@ export class CandidatesImportService {
       ),
     );
 
+    const existingCandidates =
+      validEmails.length > 0
+        ? await this.prisma.candidate.findMany({
+            where: {
+              organizationId: orgId,
+              deletedAt: null,
+              email: { in: validEmails },
+            },
+            select: {
+              id: true,
+              email: true,
+            },
+          })
+        : [];
+
+    const existingByEmail = new Map<string, { id: string }>();
+    for (const cand of existingCandidates) {
+      existingByEmail.set(cand.email.trim().toLowerCase(), { id: cand.id });
+    }
+
+    const appliedCandidateIds = new Set<string>();
+    let appliedStageId: string | null = null;
+    let nextOrderIndex = 0;
+
+    if (dto.jobId) {
+      const [appliedStage, existingApps, orderAgg] = await Promise.all([
+        typeof (
+          this.prisma as unknown as {
+            pipelineStage?: {
+              findFirst?: (args: unknown) => Promise<{ id: string } | null>;
+            };
+          }
+        ).pipelineStage?.findFirst === "function"
+          ? this.prisma.pipelineStage.findFirst({
+              where: {
+                organizationId: orgId,
+                jobId: dto.jobId,
+                category: "APPLIED",
+              },
+              select: { id: true },
+            })
+          : Promise.resolve(null),
+        existingCandidates.length > 0
+          ? this.prisma.application.findMany({
+              where: {
+                organizationId: orgId,
+                jobId: dto.jobId,
+                deletedAt: null,
+                candidateId: { in: existingCandidates.map((c) => c.id) },
+              },
+              select: { candidateId: true },
+            })
+          : Promise.resolve([]),
+        typeof this.prisma.application.aggregate === "function"
+          ? this.prisma.application.aggregate({
+              where: {
+                organizationId: orgId,
+                jobId: dto.jobId,
+                deletedAt: null,
+              },
+              _max: { orderIndex: true },
+            })
+          : Promise.resolve({ _max: { orderIndex: -1 } }),
+      ]);
+
+      appliedStageId = appliedStage?.id ?? null;
+      for (const app of existingApps) {
+        appliedCandidateIds.add(app.candidateId);
+      }
+      nextOrderIndex = (orderAgg?._max?.orderIndex ?? -1) + 1;
+    }
+
     const rowResults: CandidateImportCommitRowResult[] = [];
     let created = 0;
     let updated = 0;
@@ -450,187 +568,135 @@ export class CandidatesImportService {
     let failed = 0;
     let applicationsCreated = 0;
 
-    await runInTransaction(this.prisma, async (tx) => {
-      const existingCandidates =
-        validEmails.length > 0
-          ? await tx.candidate.findMany({
-              where: {
-                organizationId: orgId,
-                deletedAt: null,
-                email: { in: validEmails },
-              },
-              select: {
-                id: true,
-                email: true,
-              },
-            })
-          : [];
+    const seenInChunk = new Set<string>();
+    const authorId = user?.id || orgId;
+    const authorName = user?.name || user?.email || "Recruiter";
+    const authorRole = user?.role || "RECRUITER";
 
-      const existingByEmail = new Map<string, { id: string }>();
-      for (const cand of existingCandidates) {
-        existingByEmail.set(cand.email.trim().toLowerCase(), { id: cand.id });
+    for (const row of normalizedRows) {
+      if (row.errorCode) {
+        failed++;
+        rowResults.push({
+          rowNumber: row.rowNumber,
+          email: row.email,
+          outcome: "FAILED",
+          errorCode: row.errorCode,
+          candidateId: null,
+          applicationCreated: false,
+        });
+        continue;
       }
 
-      const appliedCandidateIds = new Set<string>();
-      let appliedStageId: string | null = null;
-      let nextOrderIndex = 0;
-
-      if (dto.jobId) {
-        const [appliedStage, existingApps, orderAgg] = await Promise.all([
-          typeof (
-            tx as unknown as {
-              pipelineStage?: {
-                findFirst?: (args: unknown) => Promise<{ id: string } | null>;
-              };
-            }
-          ).pipelineStage?.findFirst === "function"
-            ? tx.pipelineStage.findFirst({
-                where: {
-                  organizationId: orgId,
-                  jobId: dto.jobId,
-                  category: "APPLIED",
-                },
-                select: { id: true },
-              })
-            : Promise.resolve(null),
-          existingCandidates.length > 0
-            ? tx.application.findMany({
-                where: {
-                  organizationId: orgId,
-                  jobId: dto.jobId,
-                  deletedAt: null,
-                  candidateId: { in: existingCandidates.map((c) => c.id) },
-                },
-                select: { candidateId: true },
-              })
-            : Promise.resolve([]),
-          typeof tx.application.aggregate === "function"
-            ? tx.application.aggregate({
-                where: {
-                  organizationId: orgId,
-                  jobId: dto.jobId,
-                  deletedAt: null,
-                },
-                _max: { orderIndex: true },
-              })
-            : Promise.resolve({ _max: { orderIndex: -1 } }),
-        ]);
-
-        appliedStageId = appliedStage?.id ?? null;
-        for (const app of existingApps) {
-          appliedCandidateIds.add(app.candidateId);
-        }
-        nextOrderIndex = (orderAgg?._max?.orderIndex ?? -1) + 1;
+      if (seenInChunk.has(row.email)) {
+        skipped++;
+        rowResults.push({
+          rowNumber: row.rowNumber,
+          email: row.email,
+          outcome: "SKIPPED",
+          errorCode: "DUPLICATE_IN_FILE",
+          candidateId: existingByEmail.get(row.email)?.id ?? null,
+          applicationCreated: false,
+        });
+        continue;
       }
+      seenInChunk.add(row.email);
 
-      const seenInChunk = new Set<string>();
-      const authorId = user?.id || orgId;
-      const authorName = user?.name || user?.email || "Recruiter";
-      const authorRole = user?.role || "RECRUITER";
+      const existing = existingByEmail.get(row.email);
+      if (existing) {
+        let didUpdate = false;
+        let wasMissing = false;
 
-      for (const row of normalizedRows) {
-        if (row.errorCode) {
-          failed++;
-          rowResults.push({
-            rowNumber: row.rowNumber,
-            email: row.email,
-            outcome: "FAILED",
-            errorCode: row.errorCode,
-            candidateId: null,
-            applicationCreated: false,
-          });
-          continue;
-        }
+        if (dto.duplicateStrategy === "UPDATE") {
+          const updateData: Prisma.CandidateUpdateManyMutationInput = {
+            firstName: row.firstName,
+            lastName: row.lastName,
+            updatedAt: toInstant(),
+          };
+          if (row.displayName !== null) {
+            updateData.displayName = row.displayName;
+          }
+          if (row.phone !== null) {
+            updateData.phone = row.phone;
+          }
+          if (row.gender !== null) {
+            updateData.gender = row.gender;
+          }
+          if (row.dateOfBirthIso !== null) {
+            updateData.dateOfBirth = toUtcNoonDate(row.dateOfBirthIso);
+          }
 
-        if (seenInChunk.has(row.email)) {
-          skipped++;
-          rowResults.push({
-            rowNumber: row.rowNumber,
-            email: row.email,
-            outcome: "SKIPPED",
-            errorCode: "DUPLICATE_IN_FILE",
-            candidateId: existingByEmail.get(row.email)?.id ?? null,
-            applicationCreated: false,
-          });
-          continue;
-        }
-        seenInChunk.add(row.email);
-
-        const existing = existingByEmail.get(row.email);
-        if (existing) {
-          let didUpdate = false;
-          if (dto.duplicateStrategy === "UPDATE") {
-            const updateData: Prisma.CandidateUpdateManyMutationInput = {
-              firstName: row.firstName,
-              lastName: row.lastName,
-              updatedAt: toInstant(),
-            };
-            if (row.displayName !== null) {
-              updateData.displayName = row.displayName;
-            }
-            if (row.phone !== null) {
-              updateData.phone = row.phone;
-            }
-            if (row.gender !== null) {
-              updateData.gender = row.gender;
-            }
-            if (row.dateOfBirthIso !== null) {
-              updateData.dateOfBirth = toUtcNoonDate(row.dateOfBirthIso);
-            }
-
-            await tx.candidate.updateMany({
+          const updateResult = await runInTransaction(this.prisma, async (tx) =>
+            tx.candidate.updateMany({
               where: {
                 id: existing.id,
                 organizationId: orgId,
                 deletedAt: null,
               },
               data: updateData,
-            });
+            }),
+          );
+
+          if (updateResult?.count === 0) {
+            wasMissing = true;
+          } else {
             didUpdate = true;
             updated++;
-          } else {
-            skipped++;
           }
+        }
 
-          let appCreated = false;
-          const shouldAttach =
-            Boolean(dto.jobId) &&
-            (didUpdate || dto.attachExistingToJob) &&
-            !appliedCandidateIds.has(existing.id);
-
-          if (shouldAttach && dto.jobId) {
-            await tx.application.create({
-              data: {
-                id: crypto.randomUUID(),
-                organizationId: orgId,
-                candidateId: existing.id,
-                jobId: dto.jobId,
-                stage: "APPLIED",
-                ...(appliedStageId ? { stageId: appliedStageId } : {}),
-                orderIndex: nextOrderIndex++,
-                sourceChannel: row.sourceChannel || SourcingChannel.OTHER,
-                sourceDetails: "CSV Import",
-                updatedAt: toInstant(),
-              },
-            });
-            appliedCandidateIds.add(existing.id);
-            applicationsCreated++;
-            appCreated = true;
-          }
-
+        if (wasMissing) {
+          skipped++;
           rowResults.push({
             rowNumber: row.rowNumber,
             email: row.email,
-            outcome: didUpdate ? "UPDATED" : "SKIPPED",
+            outcome: "SKIPPED",
             errorCode: null,
             candidateId: existing.id,
-            applicationCreated: appCreated,
+            applicationCreated: false,
           });
           continue;
         }
 
-        const candidateId = crypto.randomUUID();
-        try {
+        if (!didUpdate) {
+          skipped++;
+        }
+
+        let appCreated = false;
+        const shouldAttach =
+          Boolean(dto.jobId) &&
+          dto.attachExistingToJob &&
+          !appliedCandidateIds.has(existing.id);
+
+        if (shouldAttach && dto.jobId) {
+          appCreated = await this.tryCreateApplication({
+            orgId,
+            candidateId: existing.id,
+            jobId: dto.jobId,
+            appliedStageId,
+            orderIndex: nextOrderIndex++,
+            sourceChannel: row.sourceChannel,
+            appliedCandidateIds,
+          });
+          if (appCreated) {
+            applicationsCreated++;
+          }
+        }
+
+        rowResults.push({
+          rowNumber: row.rowNumber,
+          email: row.email,
+          outcome: didUpdate ? "UPDATED" : "SKIPPED",
+          errorCode: null,
+          candidateId: existing.id,
+          applicationCreated: appCreated,
+        });
+        continue;
+      }
+
+      const candidateId = crypto.randomUUID();
+      let createOutcome: "CREATED" | "SKIPPED" | "FAILED" = "CREATED";
+      try {
+        await runInTransaction(this.prisma, async (tx) => {
           await tx.candidate.create({
             data: {
               id: candidateId,
@@ -645,79 +711,83 @@ export class CandidatesImportService {
               updatedAt: toInstant(),
             },
           });
-        } catch (err: unknown) {
-          if ((err as { code?: string })?.code === "P2002") {
-            skipped++;
-            rowResults.push({
-              rowNumber: row.rowNumber,
-              email: row.email,
-              outcome: "SKIPPED",
-              errorCode: null,
-              candidateId: null,
-              applicationCreated: false,
+
+          if (row.notes && tx.candidateNote?.create) {
+            await tx.candidateNote.create({
+              data: {
+                id: crypto.randomUUID(),
+                organizationId: orgId,
+                candidateId,
+                authorId,
+                authorName,
+                authorRole,
+                content: row.notes,
+              },
             });
-            continue;
           }
-          failed++;
-          rowResults.push({
-            rowNumber: row.rowNumber,
-            email: row.email,
-            outcome: "FAILED",
-            errorCode: "CREATE_FAILED",
-            candidateId: null,
-            applicationCreated: false,
-          });
-          continue;
+        });
+      } catch (err: unknown) {
+        if ((err as { code?: string })?.code === "P2002") {
+          createOutcome = "SKIPPED";
+        } else {
+          createOutcome = "FAILED";
         }
+      }
 
-        existingByEmail.set(row.email, { id: candidateId });
-        created++;
-
-        if (row.notes && tx.candidateNote?.create) {
-          await tx.candidateNote.create({
-            data: {
-              id: crypto.randomUUID(),
-              organizationId: orgId,
-              candidateId,
-              authorId,
-              authorName,
-              authorRole,
-              content: row.notes,
-            },
-          });
-        }
-
-        let appCreated = false;
-        if (dto.jobId) {
-          await tx.application.create({
-            data: {
-              id: crypto.randomUUID(),
-              organizationId: orgId,
-              candidateId,
-              jobId: dto.jobId,
-              stage: "APPLIED",
-              ...(appliedStageId ? { stageId: appliedStageId } : {}),
-              orderIndex: nextOrderIndex++,
-              sourceChannel: row.sourceChannel || SourcingChannel.OTHER,
-              sourceDetails: "CSV Import",
-              updatedAt: toInstant(),
-            },
-          });
-          appliedCandidateIds.add(candidateId);
-          applicationsCreated++;
-          appCreated = true;
-        }
-
+      if (createOutcome === "SKIPPED") {
+        skipped++;
         rowResults.push({
           rowNumber: row.rowNumber,
           email: row.email,
-          outcome: "CREATED",
+          outcome: "SKIPPED",
           errorCode: null,
-          candidateId,
-          applicationCreated: appCreated,
+          candidateId: null,
+          applicationCreated: false,
         });
+        continue;
       }
-    });
+
+      if (createOutcome === "FAILED") {
+        failed++;
+        rowResults.push({
+          rowNumber: row.rowNumber,
+          email: row.email,
+          outcome: "FAILED",
+          errorCode: "CREATE_FAILED",
+          candidateId: null,
+          applicationCreated: false,
+        });
+        continue;
+      }
+
+      existingByEmail.set(row.email, { id: candidateId });
+      created++;
+
+      let appCreated = false;
+      if (dto.jobId) {
+        appCreated = await this.tryCreateApplication({
+          orgId,
+          candidateId,
+          jobId: dto.jobId,
+          appliedStageId,
+          orderIndex: nextOrderIndex++,
+          sourceChannel: row.sourceChannel,
+          appliedCandidateIds,
+        });
+        if (appCreated) {
+          applicationsCreated++;
+        }
+      }
+
+      rowResults.push({
+        rowNumber: row.rowNumber,
+        email: row.email,
+        outcome: "CREATED",
+        errorCode: null,
+        candidateId,
+        applicationCreated: appCreated,
+      });
+    }
 
     const summary = {
       total: normalizedRows.length,
@@ -728,35 +798,13 @@ export class CandidatesImportService {
       applicationsCreated,
     };
 
-    const auditSummary = dto.totalSummary
-      ? {
-          totalRows: dto.totalSummary.totalRows,
-          created: dto.totalSummary.created + created,
-          updated: dto.totalSummary.updated + updated,
-          skipped: dto.totalSummary.skipped + skipped,
-          failed: dto.totalSummary.failed + failed,
-          applicationsCreated:
-            dto.totalSummary.applicationsCreated + applicationsCreated,
-        }
-      : {
-          totalRows: normalizedRows.length,
-          created,
-          updated,
-          skipped,
-          failed,
-          applicationsCreated,
-        };
-
-    const effectiveTotalApps = auditSummary.applicationsCreated;
-    const effectiveTotalWritten =
-      auditSummary.created + auditSummary.updated + effectiveTotalApps;
-
-    if (dto.isFinalBatch && effectiveTotalWritten > 0) {
+    const writtenCount = created + updated + applicationsCreated;
+    if (writtenCount > 0) {
       this.eventsService?.emit({
         type: "CANDIDATES_CHANGED",
         organizationId: orgId,
       });
-      if (dto.jobId && effectiveTotalApps > 0) {
+      if (dto.jobId && applicationsCreated > 0) {
         this.eventsService?.emit({
           type: "APPLICATIONS_CHANGED",
           organizationId: orgId,
@@ -771,7 +819,13 @@ export class CandidatesImportService {
           AUDIT_ACTIONS.CANDIDATE_BULK_IMPORTED,
           AUDIT_RESOURCES.CANDIDATE,
           {
-            ...auditSummary,
+            totalRows: summary.total,
+            created,
+            updated,
+            skipped,
+            failed,
+            applicationsCreated,
+            batchFinal: dto.isFinalBatch,
             ...(jobInfo ? { jobId: jobInfo.id, jobTitle: jobInfo.title } : {}),
           },
           undefined,

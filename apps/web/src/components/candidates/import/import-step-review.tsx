@@ -9,10 +9,12 @@ import {
   Loader2,
   Upload,
 } from "lucide-react";
-import type {
-  CandidateImportDuplicateStrategy,
-  CandidateImportPreviewRowResult,
+import {
+  formatCandidateDisplayName,
+  type CandidateImportDuplicateStrategy,
+  type CandidateImportPreviewRowResult,
 } from "@haihire/shared";
+import { useLocalization } from "@/components/providers/localization-provider";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
@@ -24,6 +26,7 @@ const MAX_RENDERED_ROWS = 100;
 export interface ImportStepReviewProps {
   previewRows: CandidateImportPreviewRowResult[];
   hasSelectedJob: boolean;
+  canUpdateCandidate?: boolean;
   duplicateStrategy: CandidateImportDuplicateStrategy;
   onChangeDuplicateStrategy: (
     strategy: CandidateImportDuplicateStrategy,
@@ -41,6 +44,7 @@ export interface ImportStepReviewProps {
 export function ImportStepReview({
   previewRows,
   hasSelectedJob,
+  canUpdateCandidate = true,
   duplicateStrategy,
   onChangeDuplicateStrategy,
   attachExistingToJob,
@@ -53,7 +57,9 @@ export function ImportStepReview({
   onCommit,
 }: ImportStepReviewProps) {
   const { t } = useI18n();
+  const { localization } = useLocalization();
   const [activeTab, setActiveTab] = useState<ReviewFilterTab>("all");
+  const effectiveStrategy = canUpdateCandidate ? duplicateStrategy : "SKIP";
 
   const stats = useMemo(() => {
     let ready = 0;
@@ -88,7 +94,7 @@ export function ImportStepReview({
 
     const actionableCount =
       ready +
-      (duplicateStrategy === "UPDATE"
+      (effectiveStrategy === "UPDATE"
         ? existingCount
         : attachExistingToJob
           ? attachableExisting
@@ -103,7 +109,7 @@ export function ImportStepReview({
       existingCount,
       actionableCount,
     };
-  }, [previewRows, duplicateStrategy, attachExistingToJob, hasSelectedJob]);
+  }, [previewRows, effectiveStrategy, attachExistingToJob, hasSelectedJob]);
 
   const filteredRows = useMemo(() => {
     switch (activeTab) {
@@ -209,26 +215,33 @@ export function ImportStepReview({
                 type="radio"
                 name="duplicateStrategy"
                 value="SKIP"
-                checked={duplicateStrategy === "SKIP"}
+                checked={effectiveStrategy === "SKIP"}
                 disabled={isProcessing}
                 onChange={() => onChangeDuplicateStrategy("SKIP")}
               />
               <span>{t("candidates.import.review.skipDuplicates")}</span>
             </label>
-            <label className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs cursor-pointer hover:bg-accent/50">
+            <label
+              className={cn(
+                "inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs",
+                canUpdateCandidate
+                  ? "cursor-pointer hover:bg-accent/50"
+                  : "opacity-60 cursor-not-allowed",
+              )}
+            >
               <input
                 type="radio"
                 name="duplicateStrategy"
                 value="UPDATE"
-                checked={duplicateStrategy === "UPDATE"}
-                disabled={isProcessing}
+                checked={effectiveStrategy === "UPDATE"}
+                disabled={isProcessing || !canUpdateCandidate}
                 onChange={() => onChangeDuplicateStrategy("UPDATE")}
               />
               <span>{t("candidates.import.review.updateDuplicates")}</span>
             </label>
           </div>
 
-          {hasSelectedJob && duplicateStrategy === "SKIP" && (
+          {hasSelectedJob && (
             <label className="inline-flex items-center gap-2 text-xs text-muted-foreground cursor-pointer pt-1">
               <input
                 type="checkbox"
@@ -248,6 +261,7 @@ export function ImportStepReview({
               <button
                 key={tab.id}
                 type="button"
+                aria-pressed={activeTab === tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 className={cn(
                   "rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer",
@@ -311,7 +325,10 @@ export function ImportStepReview({
               ) : (
                 visibleRows.map((row) => {
                   const fullName =
-                    [row.lastName, row.firstName].filter(Boolean).join(" ") ||
+                    formatCandidateDisplayName(
+                      row,
+                      localization.nameDisplayOrder,
+                    ) ||
                     row.displayName ||
                     "—";
 
@@ -416,7 +433,11 @@ export function ImportStepReview({
             className="space-y-1.5 rounded-lg border border-border bg-muted/30 p-3"
           >
             <div className="flex items-center justify-between text-xs font-medium text-foreground">
-              <span className="flex items-center gap-1.5">
+              <span
+                role="status"
+                aria-live="polite"
+                className="flex items-center gap-1.5"
+              >
                 <Loader2
                   className="h-3.5 w-3.5 animate-spin"
                   aria-hidden="true"
@@ -430,7 +451,17 @@ export function ImportStepReview({
               </span>
               <span className="tabular-nums">{progressPct}%</span>
             </div>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+            <div
+              role="progressbar"
+              aria-label={t("candidates.import.review.progressLabel", {
+                processed: progress.processed,
+                total: progress.total,
+              })}
+              aria-valuenow={progressPct}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              className="h-2 w-full overflow-hidden rounded-full bg-muted"
+            >
               <div
                 className="h-full bg-primary transition-all"
                 style={{ width: `${progressPct}%` }}

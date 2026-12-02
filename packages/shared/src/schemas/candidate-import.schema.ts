@@ -9,6 +9,7 @@ import {
 import { SourcingChannel } from "../sourcing";
 
 export const CANDIDATE_IMPORT_MAX_ROWS = 2000;
+export const CANDIDATE_IMPORT_MAX_COLUMNS = 100;
 export const CANDIDATE_IMPORT_CHUNK_SIZE = 150;
 export const CANDIDATE_IMPORT_MAX_FILE_BYTES = 25 * 1024 * 1024;
 
@@ -48,6 +49,9 @@ export interface ParsedCsvDocument {
   rows: string[][];
   delimiter: "," | ";";
   hasEncodingWarning: boolean;
+  exceededRowLimit: boolean;
+  exceededColumnLimit: boolean;
+  unclosedQuoteLine: number | null;
 }
 
 function stripBom(input: string): string {
@@ -85,7 +89,12 @@ function detectDelimiterFromHeaderLine(text: string): "," | ";" {
  * Parses an RFC-4180 CSV string with auto-detected comma/semicolon delimiter,
  * UTF-8 BOM stripping, escaped quotes, embedded newlines, and mojibake detection.
  */
-export function parseCsvText(rawText: string): ParsedCsvDocument {
+export function parseCsvText(
+  rawText: string,
+  options?: { maxRows?: number; maxColumns?: number },
+): ParsedCsvDocument {
+  const maxRows = options?.maxRows ?? CANDIDATE_IMPORT_MAX_ROWS;
+  const maxColumns = options?.maxColumns ?? CANDIDATE_IMPORT_MAX_COLUMNS;
   const hasEncodingWarning = rawText.includes("\uFFFD");
   const text = stripBom(rawText);
   if (!text.trim()) {
@@ -94,6 +103,9 @@ export function parseCsvText(rawText: string): ParsedCsvDocument {
       rows: [],
       delimiter: ",",
       hasEncodingWarning,
+      exceededRowLimit: false,
+      exceededColumnLimit: false,
+      unclosedQuoteLine: null,
     };
   }
 
@@ -102,6 +114,10 @@ export function parseCsvText(rawText: string): ParsedCsvDocument {
   let row: string[] = [];
   let cell = "";
   let inQuotes = false;
+  let currentLine = 1;
+  let quoteStartLine: number | null = null;
+  let exceededRowLimit = false;
+  let exceededColumnLimit = false;
 
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
@@ -113,8 +129,12 @@ export function parseCsvText(rawText: string): ParsedCsvDocument {
           i += 1;
         } else {
           inQuotes = false;
+          quoteStartLine = null;
         }
       } else {
+        if (ch === "\n" || (ch === "\r" && text[i + 1] !== "\n")) {
+          currentLine += 1;
+        }
         cell += ch;
       }
       continue;
@@ -122,12 +142,17 @@ export function parseCsvText(rawText: string): ParsedCsvDocument {
 
     if (ch === '"') {
       inQuotes = true;
+      quoteStartLine = currentLine;
       continue;
     }
 
     if (ch === delimiter) {
       row.push(cell);
       cell = "";
+      if (row.length >= maxColumns) {
+        exceededColumnLimit = true;
+        break;
+      }
       continue;
     }
 
@@ -135,9 +160,18 @@ export function parseCsvText(rawText: string): ParsedCsvDocument {
       if (ch === "\r" && text[i + 1] === "\n") {
         i += 1;
       }
+      currentLine += 1;
       row.push(cell);
       cell = "";
+      if (row.length > maxColumns) {
+        exceededColumnLimit = true;
+        break;
+      }
       if (row.some((v) => v.trim() !== "")) {
+        if (records.length >= maxRows + 1) {
+          exceededRowLimit = true;
+          break;
+        }
         records.push(row);
       }
       row = [];
@@ -147,15 +181,57 @@ export function parseCsvText(rawText: string): ParsedCsvDocument {
     cell += ch;
   }
 
-  if (cell.length > 0 || row.length > 0) {
+  if (inQuotes) {
+    return {
+      headers: [],
+      rows: [],
+      delimiter,
+      hasEncodingWarning,
+      exceededRowLimit: false,
+      exceededColumnLimit: false,
+      unclosedQuoteLine: quoteStartLine ?? currentLine,
+    };
+  }
+
+  if (
+    !exceededColumnLimit &&
+    !exceededRowLimit &&
+    (cell.length > 0 || row.length > 0)
+  ) {
     row.push(cell);
-    if (row.some((v) => v.trim() !== "")) {
-      records.push(row);
+    if (row.length > maxColumns) {
+      exceededColumnLimit = true;
+    } else if (row.some((v) => v.trim() !== "")) {
+      if (records.length >= maxRows + 1) {
+        exceededRowLimit = true;
+      } else {
+        records.push(row);
+      }
     }
   }
 
+  if (exceededColumnLimit || exceededRowLimit) {
+    return {
+      headers: [],
+      rows: [],
+      delimiter,
+      hasEncodingWarning,
+      exceededRowLimit,
+      exceededColumnLimit,
+      unclosedQuoteLine: null,
+    };
+  }
+
   if (records.length === 0) {
-    return { headers: [], rows: [], delimiter, hasEncodingWarning };
+    return {
+      headers: [],
+      rows: [],
+      delimiter,
+      hasEncodingWarning,
+      exceededRowLimit: false,
+      exceededColumnLimit: false,
+      unclosedQuoteLine: null,
+    };
   }
 
   const rawHeaders = records[0].map((h) => h.trim());
@@ -172,7 +248,18 @@ export function parseCsvText(rawText: string): ParsedCsvDocument {
     rows: dataRows,
     delimiter,
     hasEncodingWarning,
+    exceededRowLimit: false,
+    exceededColumnLimit: false,
+    unclosedQuoteLine: null,
   };
+}
+
+function formatTrustedCsvCell(value: unknown): string {
+  const raw = value === null || value === undefined ? "" : String(value);
+  if (/[",\r\n;]/.test(raw)) {
+    return `"${raw.replace(/"/g, '""')}"`;
+  }
+  return raw;
 }
 
 /**
@@ -222,8 +309,8 @@ export function generateCandidateImportTemplateCsv(): string {
   ];
 
   const lines = [
-    headers.map(escapeCsvCell).join(","),
-    ...sampleRows.map((r) => r.map(escapeCsvCell).join(",")),
+    headers.map(formatTrustedCsvCell).join(","),
+    ...sampleRows.map((r) => r.map(formatTrustedCsvCell).join(",")),
   ];
   return `\uFEFF${lines.join("\r\n")}\r\n`;
 }
@@ -492,21 +579,11 @@ export type CandidateImportPreviewInput = z.infer<
   typeof candidateImportPreviewSchema
 >;
 
-export const candidateImportSummaryInputSchema = z.object({
-  totalRows: z.number().int().min(0),
-  created: z.number().int().min(0),
-  updated: z.number().int().min(0),
-  skipped: z.number().int().min(0),
-  failed: z.number().int().min(0),
-  applicationsCreated: z.number().int().min(0),
-});
-
 export const candidateImportCommitSchema = z.object({
   jobId: z.string().uuid().nullable().optional(),
   duplicateStrategy: z.enum(["SKIP", "UPDATE"]).default("SKIP"),
   attachExistingToJob: z.boolean().default(true),
   isFinalBatch: z.boolean().default(true),
-  totalSummary: candidateImportSummaryInputSchema.optional(),
   rows: z
     .array(importCandidateRowSchema)
     .min(1)

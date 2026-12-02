@@ -216,21 +216,25 @@ export function usePreviewCandidateImportMutation() {
 export function useCommitCandidateImportMutation() {
   const queryClient = useQueryClient();
 
+  const invalidateImportQueries = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["candidates"] }),
+      queryClient.invalidateQueries({ queryKey: ["applications"] }),
+      queryClient.invalidateQueries({ queryKey: ["jobs"] }),
+      queryClient.invalidateQueries({ queryKey: ["sourcing"] }),
+      queryClient.invalidateQueries({
+        queryKey: ["organization", "audit-logs"],
+      }),
+    ]);
+
   return useMutation({
     mutationFn: (payload: CandidateImportCommitInput) =>
       candidatesApi.commitImport(payload),
     onSuccess: (_data, variables) => {
       if (!variables.isFinalBatch) return;
-      return Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["candidates"] }),
-        queryClient.invalidateQueries({ queryKey: ["applications"] }),
-        queryClient.invalidateQueries({ queryKey: ["jobs"] }),
-        queryClient.invalidateQueries({ queryKey: ["sourcing"] }),
-        queryClient.invalidateQueries({
-          queryKey: ["organization", "audit-logs"],
-        }),
-      ]);
+      return invalidateImportQueries();
     },
+    onError: () => invalidateImportQueries(),
   });
 }
 

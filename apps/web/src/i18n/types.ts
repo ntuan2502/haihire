@@ -784,6 +784,8 @@ export interface TranslationSchema {
         tooLarge: string;
         emptyCsv: string;
         tooManyRows: string;
+        tooManyColumns: string;
+        unclosedQuote: string;
         continueAction: string;
       };
       map: {

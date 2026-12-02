@@ -136,6 +136,7 @@ export function ImportStepMapColumns({
                         id={`csv-map-col-${colIndex}`}
                         aria-label={`${header} ${t("candidates.import.map.mapToField")}`}
                         value={selectedTarget}
+                        disabled={isPreviewLoading}
                         onChange={(val) =>
                           onChangeMapping(
                             colIndex,

@@ -907,7 +907,10 @@ export const en: TranslationSchema = {
         emptyCsv:
           "This CSV file must include a header row and at least 1 candidate row.",
         tooManyRows:
-          "This file has {count} rows, which exceeds the {max}-row limit per import. Please split it into smaller batches.",
+          "This file exceeds the {max}-row limit per import. Please split it into smaller batches.",
+        tooManyColumns:
+          "This CSV file exceeds the maximum limit of {max} columns.",
+        unclosedQuote: "Malformed CSV: unclosed quote starting on line {line}.",
         continueAction: "Continue",
       },
       map: {

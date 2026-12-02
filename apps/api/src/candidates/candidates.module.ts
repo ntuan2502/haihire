@@ -9,8 +9,9 @@ import { CandidatesService } from "./candidates.service";
 import {
   CandidatesCrudService,
   CandidatesDocumentsService,
-  CandidatesProfileService,
+  CandidatesImportService,
   CandidatesNotesService,
+  CandidatesProfileService,
 } from "./services";
 
 @Module({
@@ -22,6 +23,7 @@ import {
     CandidatesDocumentsService,
     CandidatesProfileService,
     CandidatesNotesService,
+    CandidatesImportService,
   ],
   exports: [
     CandidatesService,
@@ -29,6 +31,7 @@ import {
     CandidatesDocumentsService,
     CandidatesProfileService,
     CandidatesNotesService,
+    CandidatesImportService,
   ],
 })
 export class CandidatesModule {}

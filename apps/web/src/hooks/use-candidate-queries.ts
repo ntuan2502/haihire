@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import type {
   CandidateDuplicateCheckResult,
+  CandidateImportCommitInput,
+  CandidateImportPreviewInput,
   CheckCandidateDuplicateSchema,
 } from "@haihire/shared";
 import {
@@ -201,6 +203,38 @@ export function useCreateCandidateMutation() {
 export function useParseCandidateCvMutation() {
   return useMutation({
     mutationFn: (file: File) => candidatesApi.parseCv(file),
+  });
+}
+
+export function usePreviewCandidateImportMutation() {
+  return useMutation({
+    mutationFn: (payload: CandidateImportPreviewInput) =>
+      candidatesApi.previewImport(payload),
+  });
+}
+
+export function useCommitCandidateImportMutation() {
+  const queryClient = useQueryClient();
+
+  const invalidateImportQueries = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["candidates"] }),
+      queryClient.invalidateQueries({ queryKey: ["applications"] }),
+      queryClient.invalidateQueries({ queryKey: ["jobs"] }),
+      queryClient.invalidateQueries({ queryKey: ["sourcing"] }),
+      queryClient.invalidateQueries({
+        queryKey: ["organization", "audit-logs"],
+      }),
+    ]);
+
+  return useMutation({
+    mutationFn: (payload: CandidateImportCommitInput) =>
+      candidatesApi.commitImport(payload),
+    onSuccess: (_data, variables) => {
+      if (!variables.isFinalBatch) return;
+      return invalidateImportQueries();
+    },
+    onError: () => invalidateImportQueries(),
   });
 }
 

@@ -41,9 +41,13 @@ import { ActiveTenantGuard } from "../common/guards/active-tenant.guard";
 import { TenantGuard } from "../common/guards/tenant.guard";
 import {
   APP_ERROR_CODES,
+  candidateImportCommitSchema,
+  candidateImportPreviewSchema,
   checkCandidateDuplicateSchema,
   createCandidateSchema,
   updateCandidateSchema,
+  type CandidateImportCommitInput,
+  type CandidateImportPreviewInput,
   type CheckCandidateDuplicateSchema,
   type CreateCandidateSchema,
   type UpdateCandidateSchema,
@@ -132,6 +136,66 @@ export class CandidatesController {
       );
     }
     return this.aiGenerationService.parseCandidateCv(orgId, file);
+  }
+
+  @Post("import/preview")
+  @UseGuards(RolesGuard)
+  @Throttle({ default: { limit: 30, ttl: 60000 } })
+  @RequirePermission("candidate:create")
+  previewImport(
+    @Body(DtoPipe(candidateImportPreviewSchema))
+    dto: CandidateImportPreviewInput,
+    @Request()
+    req?: {
+      user?: {
+        id?: string;
+        name?: string;
+        email?: string;
+        role?: string;
+        isOwner?: boolean;
+        organizationId?: string | null;
+        organization?: { id?: string; ownerId?: string | null };
+      };
+    },
+  ) {
+    const orgId = req?.user?.organizationId;
+    if (!orgId) {
+      throw new AppForbiddenException(
+        APP_ERROR_CODES.FORBIDDEN,
+        "Active organization context is required.",
+      );
+    }
+    return this.candidatesService.previewImport(orgId, dto, req?.user);
+  }
+
+  @Post("import/commit")
+  @UseGuards(RolesGuard)
+  @Throttle({ default: { limit: 30, ttl: 60000 } })
+  @RequirePermission("candidate:create")
+  commitImport(
+    @Body(DtoPipe(candidateImportCommitSchema))
+    dto: CandidateImportCommitInput,
+    @Request()
+    req?: {
+      user?: {
+        id?: string;
+        name?: string;
+        email?: string;
+        role?: string;
+        isOwner?: boolean;
+        organizationId?: string | null;
+        organization?: { id?: string; ownerId?: string | null };
+      };
+    },
+  ) {
+    const orgId = req?.user?.organizationId;
+    if (!orgId) {
+      throw new AppForbiddenException(
+        APP_ERROR_CODES.FORBIDDEN,
+        "Active organization context is required.",
+      );
+    }
+    return this.candidatesService.commitImport(orgId, dto, req?.user);
   }
 
   @Get(":id")

@@ -409,6 +409,47 @@ describe("ImportCandidatesPage (/candidates/import)", () => {
     });
   });
 
+  it("ignores stale async file reads if a newer upload starts before completion", async () => {
+    render(<ImportCandidatesPage />);
+
+    let resolveSlowRead: ((text: string) => void) | undefined;
+    const slowFile = new File(["placeholder"], "slow.csv", {
+      type: "text/csv",
+    });
+    Object.defineProperty(slowFile, "text", {
+      value: () =>
+        new Promise<string>((resolve) => {
+          resolveSlowRead = resolve;
+        }),
+    });
+
+    const fastFile = new File(
+      ["First Name,Last Name,Email\nFast,Candidate,fast@example.com\n"],
+      "fast.csv",
+      { type: "text/csv" },
+    );
+
+    const fileInput = screen.getByTestId("csv-import-file-input");
+    fireEvent.change(fileInput, { target: { files: [slowFile] } });
+    fireEvent.change(fileInput, { target: { files: [fastFile] } });
+
+    await waitFor(() => {
+      expect(
+        (screen.getByTestId("import-continue-btn") as HTMLButtonElement)
+          .disabled,
+      ).toBe(false);
+    });
+    expect(screen.getByText("fast.csv")).toBeTruthy();
+
+    resolveSlowRead?.(
+      "First Name,Last Name,Email\nSlow,Stale,slow@example.com\n",
+    );
+    await waitFor(() => {
+      expect(screen.getByText("fast.csv")).toBeTruthy();
+    });
+    expect(screen.queryByText("slow.csv")).toBeNull();
+  });
+
   it("shows encoding warning when replacement characters are detected in CSV", async () => {
     render(<ImportCandidatesPage />);
 

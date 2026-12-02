@@ -11,6 +11,7 @@ import { SourcingChannel } from "../sourcing";
 export const CANDIDATE_IMPORT_MAX_ROWS = 2000;
 export const CANDIDATE_IMPORT_MAX_COLUMNS = 100;
 export const CANDIDATE_IMPORT_CHUNK_SIZE = 150;
+export const CANDIDATE_IMPORT_CHUNK_MAX_BYTES = 64 * 1024;
 export const CANDIDATE_IMPORT_MAX_FILE_BYTES = 25 * 1024 * 1024;
 
 export const CANDIDATE_IMPORT_FIELD_KEYS = [
@@ -685,6 +686,42 @@ export const candidateImportCommitSchema = z.object({
 export type CandidateImportCommitInput = z.infer<
   typeof candidateImportCommitSchema
 >;
+
+/**
+ * Splits mapped import rows into chunks bounded by both row count and serialized
+ * UTF-8 byte size so requests stay safely under Express's default JSON body limit.
+ */
+export function chunkCandidateImportRows<T>(
+  rows: T[],
+  maxRows = CANDIDATE_IMPORT_CHUNK_SIZE,
+  maxBytes = CANDIDATE_IMPORT_CHUNK_MAX_BYTES,
+): T[][] {
+  if (rows.length === 0) return [];
+  const encoder = new TextEncoder();
+  const chunks: T[][] = [];
+  let currentChunk: T[] = [];
+  let currentBytes = 0;
+
+  for (const row of rows) {
+    const rowBytes = encoder.encode(JSON.stringify(row)).length + 1;
+    if (
+      currentChunk.length > 0 &&
+      (currentChunk.length >= maxRows || currentBytes + rowBytes > maxBytes)
+    ) {
+      chunks.push(currentChunk);
+      currentChunk = [];
+      currentBytes = 0;
+    }
+    currentChunk.push(row);
+    currentBytes += rowBytes;
+  }
+
+  if (currentChunk.length > 0) {
+    chunks.push(currentChunk);
+  }
+
+  return chunks;
+}
 
 export interface CandidateImportPreviewRowResult {
   rowNumber: number;

@@ -11,11 +11,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import {
-  CANDIDATE_IMPORT_CHUNK_SIZE,
   CANDIDATE_IMPORT_MAX_COLUMNS,
   CANDIDATE_IMPORT_MAX_FILE_BYTES,
   CANDIDATE_IMPORT_MAX_ROWS,
   autoMapCsvHeaders,
+  chunkCandidateImportRows,
   escapeCsvCell,
   generateCandidateImportTemplateCsv,
   importCandidateRowSchema,
@@ -149,6 +149,7 @@ function ImportCandidatesPageContent() {
   const commitMutation = useCommitCandidateImportMutation();
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const uploadRequestRef = useRef(0);
 
   const [step, setStep] = useState<CandidateImportStep>(1);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -191,6 +192,7 @@ function ImportCandidatesPageContent() {
   }, [canUpdateCandidate, duplicateStrategy]);
 
   const handleReset = () => {
+    uploadRequestRef.current += 1;
     setStep(1);
     setSelectedFile(null);
     setHeaders([]);
@@ -213,6 +215,7 @@ function ImportCandidatesPageContent() {
   };
 
   const processCsvFile = async (file: File) => {
+    const requestId = ++uploadRequestRef.current;
     setUploadError("");
     setHasEncodingWarning(false);
 
@@ -250,6 +253,7 @@ function ImportCandidatesPageContent() {
       typeof file.text === "function"
         ? await file.text()
         : await new Response(file).text();
+    if (requestId !== uploadRequestRef.current) return;
     const parsed = parseCsvText(text);
 
     if (parsed.unclosedQuoteLine !== null) {
@@ -344,6 +348,7 @@ function ImportCandidatesPageContent() {
   };
 
   const handleRemoveFile = () => {
+    uploadRequestRef.current += 1;
     setSelectedFile(null);
     setHeaders([]);
     setRawRows([]);
@@ -413,13 +418,10 @@ function ImportCandidatesPageContent() {
     try {
       const aggregated: CandidateImportPreviewRowResult[] = [...localErrorRows];
       const seenEmailsAcrossChunks = new Set<string>();
+      const previewChunks = chunkCandidateImportRows(validForPreview);
+      let processedCount = 0;
 
-      for (
-        let i = 0;
-        i < validForPreview.length;
-        i += CANDIDATE_IMPORT_CHUNK_SIZE
-      ) {
-        const chunk = validForPreview.slice(i, i + CANDIDATE_IMPORT_CHUNK_SIZE);
+      for (const chunk of previewChunks) {
         const res = await previewMutation.mutateAsync({
           jobId: selectedJobId || null,
           rows: chunk,
@@ -447,8 +449,9 @@ function ImportCandidatesPageContent() {
           aggregated.push(rowResult);
         }
 
+        processedCount += chunk.length;
         setProgress({
-          processed: Math.min(i + chunk.length, validForPreview.length),
+          processed: processedCount,
           total: validForPreview.length,
         });
       }
@@ -538,14 +541,12 @@ function ImportCandidatesPageContent() {
     const commitFailed: FailedCsvRow[] = [...preFailedRows];
 
     try {
-      for (
-        let i = 0;
-        i < actionableRows.length;
-        i += CANDIDATE_IMPORT_CHUNK_SIZE
-      ) {
-        const chunk = actionableRows.slice(i, i + CANDIDATE_IMPORT_CHUNK_SIZE);
-        const isFinalBatch =
-          i + CANDIDATE_IMPORT_CHUNK_SIZE >= actionableRows.length;
+      const commitChunks = chunkCandidateImportRows(actionableRows);
+      let processedCount = 0;
+
+      for (let chunkIdx = 0; chunkIdx < commitChunks.length; chunkIdx++) {
+        const chunk = commitChunks[chunkIdx];
+        const isFinalBatch = chunkIdx === commitChunks.length - 1;
 
         const effectiveDuplicateStrategy = canUpdateCandidate
           ? duplicateStrategy
@@ -578,8 +579,9 @@ function ImportCandidatesPageContent() {
           }
         }
 
+        processedCount += chunk.length;
         setProgress({
-          processed: Math.min(i + chunk.length, actionableRows.length),
+          processed: processedCount,
           total: actionableRows.length,
         });
       }

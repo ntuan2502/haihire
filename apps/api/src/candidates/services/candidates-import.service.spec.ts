@@ -2,12 +2,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   APP_ERROR_CODES,
   AUDIT_ACTIONS,
+  CANDIDATE_IMPORT_CHUNK_MAX_BYTES,
   CANDIDATE_IMPORT_MAX_COLUMNS,
   Role,
   SourcingChannel,
   autoMapCsvHeaders,
   candidateImportCommitSchema,
   candidateImportPreviewSchema,
+  chunkCandidateImportRows,
   escapeCsvCell,
   generateCandidateImportTemplateCsv,
   normalizeImportDate,
@@ -150,6 +152,23 @@ describe("CSV Import Shared Helpers", () => {
       rows: [{ rowNumber: 2, firstName: "A", lastName: "B", email: "a@b.com" }],
     });
     expect("totalSummary" in parsedCommit).toBe(false);
+
+    const longNote = "Ghi chú tiếng Việt dài ".repeat(90);
+    const heavyRows = Array.from({ length: 80 }, (_, idx) => ({
+      rowNumber: idx + 2,
+      firstName: "Tuấn",
+      lastName: "Nguyễn",
+      email: `cand${idx}@example.com`,
+      notes: longNote,
+    }));
+    const byteChunks = chunkCandidateImportRows(heavyRows);
+    expect(byteChunks.length).toBeGreaterThan(1);
+    const encoder = new TextEncoder();
+    for (const ch of byteChunks) {
+      expect(encoder.encode(JSON.stringify(ch)).length).toBeLessThanOrEqual(
+        CANDIDATE_IMPORT_CHUNK_MAX_BYTES + 2,
+      );
+    }
   });
 });
 
@@ -458,15 +477,13 @@ describe("CandidatesImportService", () => {
         };
       }
     ).prisma;
-    prismaWithRaw.$queryRaw = vi
-      .fn()
-      .mockResolvedValueOnce([
-        {
-          id: "cand-existing-1",
-          email: "existing@example.com",
-          phone: "0912 345 67-8",
-        },
-      ]);
+    prismaWithRaw.$queryRaw = vi.fn().mockResolvedValueOnce([
+      {
+        id: "cand-existing-1",
+        email: "existing@example.com",
+        phone: "0912 345 67-8",
+      },
+    ]);
     const appFindManySpy = vi.spyOn(prismaWithRaw.application, "findMany");
 
     const allowedPreview = await service.previewImport(

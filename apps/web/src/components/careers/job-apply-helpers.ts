@@ -1,7 +1,9 @@
 import {
+  canonicalizeCandidatePhone,
   formatCandidateDisplayName,
   isValidDateOnlyString,
   isValidHttpUrl,
+  parseCandidatePhone,
   parseFormattedNumber,
   type ScreeningAnswerValue,
   type ScreeningQuestion,
@@ -84,6 +86,13 @@ export function validatePublicApplicationForm(
   if (phoneMode === "required" && !candidatePhone.trim()) {
     return t("careers.errorPhoneRequired");
   }
+  if (
+    phoneMode !== "hidden" &&
+    candidatePhone.trim() &&
+    parseCandidatePhone(candidatePhone).invalid
+  ) {
+    return t("careers.errorPhoneInvalid");
+  }
   if (resumeMode === "required" && !resumeFile) {
     return t("careers.errorResume");
   }
@@ -159,7 +168,10 @@ export function buildPublicApplicationFormData(
   formData.append("candidateEmail", input.candidateEmail.trim());
 
   if (input.phoneMode !== "hidden" && input.candidatePhone.trim()) {
-    formData.append("candidatePhone", input.candidatePhone.trim());
+    const normalizedPhone =
+      canonicalizeCandidatePhone(input.candidatePhone) ??
+      input.candidatePhone.trim();
+    formData.append("candidatePhone", normalizedPhone);
   }
   if (input.coverLetterMode !== "hidden" && input.coverLetter.trim()) {
     formData.append("coverLetter", input.coverLetter.trim());

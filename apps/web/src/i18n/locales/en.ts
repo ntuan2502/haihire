@@ -971,6 +971,7 @@ export const en: TranslationSchema = {
         errorReasons: {
           MISSING_EMAIL: "Email is required",
           INVALID_EMAIL: "Invalid email format",
+          INVALID_PHONE: "Invalid phone number format",
           MISSING_NAME: "First name and last name are required",
           INVALID_DATE_OF_BIRTH: "Invalid date of birth",
           INVALID_GENDER: "Unrecognized gender value",
@@ -1010,6 +1011,8 @@ export const en: TranslationSchema = {
       "Manually add a candidate or parse CV file to populate candidate details.",
     editCandidateTitle: "Edit Candidate",
     editCandidateSubtitle: "Update candidate profile and personal details.",
+    editDocumentsHint:
+      "Manage CVs and attached files from the candidate profile.",
     deleteCandidate: "Delete Candidate",
     overviewTab: "Overview",
     applicationsTab: "Applications",
@@ -1050,6 +1053,8 @@ export const en: TranslationSchema = {
       firstNameRequired: "First name is required.",
       lastNameRequired: "Last name is required.",
       validEmailRequired: "Please enter a valid email address.",
+      validPhoneRequired:
+        "Please enter a valid phone number (7–15 digits, optional leading +).",
       fileInvalidType: "Unsupported file format. Please upload a PDF file.",
       fileTooLarge: "File size exceeds the 10MB limit.",
     },
@@ -2644,6 +2649,8 @@ export const en: TranslationSchema = {
     errorEmail: "Please enter a valid email address.",
     errorResume: "Please attach your resume file (PDF).",
     errorPhoneRequired: "Please enter your phone number.",
+    errorPhoneInvalid:
+      "Please enter a valid phone number (7–15 digits, optional leading +).",
     errorCoverLetterRequired: "Please enter your cover letter.",
     errorScreeningRequired: "Please answer required question: {question}",
     errorInvalidNumber: 'Please enter a valid number for "{question}".',

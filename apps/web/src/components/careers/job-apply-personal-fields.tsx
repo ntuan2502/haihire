@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  CANDIDATE_PHONE_MAX_INPUT_LENGTH,
+  canonicalizeCandidatePhone,
+  filterCandidatePhoneInput,
+} from "@haihire/shared";
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/i18n";
 
@@ -137,10 +142,19 @@ export function JobApplyPersonalFields({
             <Input
               id="career-phone"
               type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              maxLength={CANDIDATE_PHONE_MAX_INPUT_LENGTH}
               required={phoneMode === "required"}
               placeholder={t("careers.placeholders.phone")}
               value={candidatePhone}
-              onChange={(e) => onPhoneChange(e.target.value)}
+              onChange={(e) =>
+                onPhoneChange(filterCandidatePhoneInput(e.target.value))
+              }
+              onBlur={() => {
+                const canonical = canonicalizeCandidatePhone(candidatePhone);
+                if (canonical) onPhoneChange(canonical);
+              }}
               className="h-10 text-xs rounded-md bg-background"
             />
           </div>

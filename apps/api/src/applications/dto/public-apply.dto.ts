@@ -8,6 +8,7 @@ import {
   ValidateIf,
 } from "class-validator";
 import { COVER_LETTER_MAX_LENGTH } from "@haihire/shared";
+import { IsCandidatePhone } from "../../common/validators/is-candidate-phone.decorator";
 
 export class PublicApplyDto {
   @IsUUID()
@@ -42,10 +43,12 @@ export class PublicApplyDto {
 
   @IsString()
   @IsOptional()
+  @IsCandidatePhone()
   phone?: string;
 
   @IsString()
   @IsOptional()
+  @IsCandidatePhone()
   candidatePhone?: string;
 
   @IsString()

@@ -839,6 +839,7 @@ export interface TranslationSchema {
         errorReasons: {
           MISSING_EMAIL: string;
           INVALID_EMAIL: string;
+          INVALID_PHONE: string;
           MISSING_NAME: string;
           INVALID_DATE_OF_BIRTH: string;
           INVALID_GENDER: string;
@@ -876,6 +877,7 @@ export interface TranslationSchema {
     addCandidateSubtitle: string;
     editCandidateTitle: string;
     editCandidateSubtitle: string;
+    editDocumentsHint: string;
     deleteCandidate: string;
     overviewTab: string;
     applicationsTab: string;
@@ -913,6 +915,7 @@ export interface TranslationSchema {
       firstNameRequired: string;
       lastNameRequired: string;
       validEmailRequired: string;
+      validPhoneRequired: string;
       fileInvalidType: string;
       fileTooLarge: string;
     };
@@ -2365,6 +2368,7 @@ export interface TranslationSchema {
     errorEmail: string;
     errorResume: string;
     errorPhoneRequired: string;
+    errorPhoneInvalid: string;
     errorCoverLetterRequired: string;
     errorScreeningRequired: string;
     errorInvalidNumber: string;

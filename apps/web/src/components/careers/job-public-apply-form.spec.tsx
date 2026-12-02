@@ -475,4 +475,59 @@ describe("JobPublicApplyForm", () => {
       expect(mockMutateAsync).toHaveBeenCalledTimes(1);
     });
   });
+
+  it("filters phone letters, blocks invalid phone numbers, and submits canonical phone", async () => {
+    const phoneJob: Job = {
+      ...configuredJob,
+      id: "job-phone-validation",
+      applicationFormConfig: {
+        phone: "optional",
+        resume: "hidden",
+        coverLetter: "hidden",
+        screeningQuestions: [],
+      },
+    };
+
+    const { container } = render(
+      <JobPublicApplyForm
+        job={phoneJob}
+        orgName="Acme"
+        orgSlug="acme"
+        nameDisplayOrder="FIRST_LAST"
+        refParam={null}
+      />,
+    );
+
+    fireEvent.change(screen.getByPlaceholderText("Jane"), {
+      target: { value: "Jane" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("Doe"), {
+      target: { value: "Doe" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("jane@example.com"), {
+      target: { value: "jane@example.com" },
+    });
+
+    const phoneInput = container.querySelector(
+      "#career-phone",
+    ) as HTMLInputElement;
+    fireEvent.change(phoneInput, { target: { value: "tel: +84 912-345#" } });
+    expect(phoneInput.value).toBe(" +84 912-345");
+
+    fireEvent.change(phoneInput, { target: { value: "(0912" } });
+    const form = container.querySelector("form")!;
+    fireEvent.submit(form);
+    expect(mockMutateAsync).not.toHaveBeenCalled();
+
+    fireEvent.change(phoneInput, { target: { value: "+84 (912) 345-678" } });
+    fireEvent.blur(phoneInput);
+    expect(phoneInput.value).toBe("+84912345678");
+
+    fireEvent.submit(form);
+    await waitFor(() => {
+      expect(mockMutateAsync).toHaveBeenCalledTimes(1);
+    });
+    const formData = mockMutateAsync.mock.calls[0]?.[0] as FormData;
+    expect(formData.get("candidatePhone")).toBe("+84912345678");
+  });
 });

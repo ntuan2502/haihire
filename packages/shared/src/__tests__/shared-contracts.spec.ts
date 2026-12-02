@@ -25,6 +25,13 @@ import {
   AUDIT_RESOURCES,
   SENSITIVE_AUDIT_ACTIONS,
   inferAuditVerb,
+  filterCandidatePhoneInput,
+  parseCandidatePhone,
+  canonicalizeCandidatePhone,
+  isValidCandidatePhone,
+  candidatePhoneSchema,
+  createCandidateSchema,
+  createApplicationSchema,
 } from "../index";
 
 describe("@haihire/shared Contracts", () => {
@@ -376,6 +383,109 @@ describe("@haihire/shared Contracts", () => {
       expect(inferAuditVerb("CUSTOM_WORKFLOW_CREATED")).toBe("CREATE");
       expect(inferAuditVerb("CUSTOM_WORKFLOW_DELETED")).toBe("DELETE");
       expect(inferAuditVerb("CUSTOM_WORKFLOW_UPDATED")).toBe("UPDATE");
+    });
+  });
+
+  describe("Candidate phone validation & canonicalization", () => {
+    it("strips letters and disallowed symbols while allowing optional leading + and visual separators", () => {
+      expect(filterCandidatePhoneInput("abc+84 912-345.678@!")).toBe(
+        "+84 912-345.678",
+      );
+      expect(filterCandidatePhoneInput("0912+345+678")).toBe("0912345678");
+      expect(filterCandidatePhoneInput("+1 (415) 555-0192")).toBe(
+        "+1 (415) 555-0192",
+      );
+    });
+
+    it("parses valid phones into [+]digits and rejects invalid characters, unbalanced parens, or out-of-range length", () => {
+      expect(parseCandidatePhone("")).toEqual({ value: null, invalid: false });
+      expect(parseCandidatePhone("   ")).toEqual({
+        value: null,
+        invalid: false,
+      });
+      expect(parseCandidatePhone("+84 912-345.678")).toEqual({
+        value: "+84912345678",
+        invalid: false,
+      });
+      expect(parseCandidatePhone("+1 (415) 555-0192")).toEqual({
+        value: "+14155550192",
+        invalid: false,
+      });
+      expect(parseCandidatePhone("0912 345 678")).toEqual({
+        value: "0912345678",
+        invalid: false,
+      });
+
+      expect(parseCandidatePhone("0912abc678")).toEqual({
+        value: null,
+        invalid: true,
+      });
+      expect(parseCandidatePhone("0912+345678")).toEqual({
+        value: null,
+        invalid: true,
+      });
+      expect(parseCandidatePhone("(0912 345678")).toEqual({
+        value: null,
+        invalid: true,
+      });
+      expect(parseCandidatePhone("() 0912345678")).toEqual({
+        value: null,
+        invalid: true,
+      });
+      expect(parseCandidatePhone("123456")).toEqual({
+        value: null,
+        invalid: true,
+      });
+      expect(parseCandidatePhone("+1234567890123456")).toEqual({
+        value: null,
+        invalid: true,
+      });
+
+      expect(canonicalizeCandidatePhone("+84 912 345 678")).toBe(
+        "+84912345678",
+      );
+      expect(canonicalizeCandidatePhone("bad-phone")).toBeNull();
+      expect(isValidCandidatePhone("0901234567")).toBe(true);
+      expect(isValidCandidatePhone("abc")).toBe(false);
+    });
+
+    it("enforces and transforms phone numbers in Zod candidate & application schemas", () => {
+      expect(candidatePhoneSchema.parse("+84 912-345-678")).toBe(
+        "+84912345678",
+      );
+      expect(candidatePhoneSchema.parse("")).toBe("");
+      expect(candidatePhoneSchema.safeParse("abc").success).toBe(false);
+
+      const cand = createCandidateSchema.safeParse({
+        firstName: "An",
+        lastName: "Le",
+        email: "an@example.com",
+        phone: "0912-345-678",
+      });
+      expect(cand.success).toBe(true);
+      if (cand.success) {
+        expect(cand.data.phone).toBe("0912345678");
+      }
+
+      const badCand = createCandidateSchema.safeParse({
+        firstName: "An",
+        lastName: "Le",
+        email: "an@example.com",
+        phone: "0912abc",
+      });
+      expect(badCand.success).toBe(false);
+
+      const app = createApplicationSchema.safeParse({
+        jobId: "job-1",
+        firstName: "An",
+        lastName: "Le",
+        candidateEmail: "an@example.com",
+        candidatePhone: "+1 (415) 555-0192",
+      });
+      expect(app.success).toBe(true);
+      if (app.success) {
+        expect(app.data.candidatePhone).toBe("+14155550192");
+      }
     });
   });
 });

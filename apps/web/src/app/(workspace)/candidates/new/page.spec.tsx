@@ -354,4 +354,47 @@ describe("AddCandidatePage (/candidates/new)", () => {
     });
     expect(container.querySelector("#candidate-new-error")).toBeTruthy();
   });
+
+  it("filters letters/symbols in phone input, blocks invalid length on submit, and submits canonical format", async () => {
+    const { container } = render(<AddCandidatePage />);
+
+    const firstNameInput = container.querySelector(
+      "#candidate-new-firstName",
+    ) as HTMLInputElement;
+    const lastNameInput = container.querySelector(
+      "#candidate-new-lastName",
+    ) as HTMLInputElement;
+    const emailInput = container.querySelector(
+      "#candidate-new-email",
+    ) as HTMLInputElement;
+    const phoneInput = container.querySelector(
+      "#candidate-new-phone",
+    ) as HTMLInputElement;
+
+    fireEvent.change(firstNameInput, { target: { value: "Tuấn" } });
+    fireEvent.change(lastNameInput, { target: { value: "Nguyễn" } });
+    fireEvent.change(emailInput, { target: { value: "tuan@example.com" } });
+
+    // Live input strips letters, special symbols, and extra '+'
+    fireEvent.change(phoneInput, { target: { value: "abc+84 912-345@!" } });
+    expect(phoneInput.value).toBe("+84 912-345");
+
+    // Too-short phone blocks submission
+    fireEvent.change(phoneInput, { target: { value: "12345" } });
+    const form = container.querySelector("form") as HTMLFormElement;
+    fireEvent.submit(form);
+    expect(mockMutateAsync).not.toHaveBeenCalled();
+
+    // Valid formatted phone canonicalizes on blur and submits clean [+]digits
+    fireEvent.change(phoneInput, { target: { value: "+84 (912) 345-678" } });
+    fireEvent.blur(phoneInput);
+    expect(phoneInput.value).toBe("+84912345678");
+
+    fireEvent.submit(form);
+    await waitFor(() => {
+      expect(mockMutateAsync).toHaveBeenCalledTimes(1);
+    });
+    const submittedFormData = mockMutateAsync.mock.calls[0]?.[0] as FormData;
+    expect(submittedFormData.get("phone")).toBe("+84912345678");
+  });
 });

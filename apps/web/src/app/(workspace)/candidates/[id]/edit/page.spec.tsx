@@ -53,6 +53,17 @@ describe("EditCandidatePage (/candidates/[id]/edit)", () => {
         phone: "0901234567",
         gender: "FEMALE",
         dateOfBirth: "1996-05-01T00:00:00.000Z",
+        applicationsCount: 2,
+        allDocuments: [
+          {
+            id: "doc-1",
+            name: "cv.pdf",
+            url: "cv.pdf",
+            createdAt: "2026-11-01T00:00:00.000Z",
+          },
+        ],
+        createdAt: "2026-11-01T00:00:00.000Z",
+        updatedAt: "2026-11-15T00:00:00.000Z",
       },
     });
   });
@@ -95,5 +106,54 @@ describe("EditCandidatePage (/candidates/[id]/edit)", () => {
       });
     });
     expect(mockPush).toHaveBeenCalledWith(`/candidates/${VALID_CAND_ID}`);
+  });
+
+  it("filters letters in phone input, blocks invalid length on submit, and canonicalizes on blur", async () => {
+    const { container } = render(<EditCandidatePage />);
+
+    const phoneInput = container.querySelector(
+      "#candidate-edit-phone",
+    ) as HTMLInputElement;
+    await waitFor(() => expect(phoneInput.value).toBe("0901234567"));
+
+    fireEvent.change(phoneInput, { target: { value: "abc12345!" } });
+    expect(phoneInput.value).toBe("12345");
+
+    const form = container.querySelector("form") as HTMLFormElement;
+    fireEvent.submit(form);
+    expect(mockUpdateMutate).not.toHaveBeenCalled();
+    expect(container.querySelector("#candidate-edit-error")).toBeTruthy();
+    expect(screen.getByRole("alert")).toBeTruthy();
+
+    fireEvent.change(phoneInput, { target: { value: "+84 901-234.567" } });
+    fireEvent.blur(phoneInput);
+    expect(phoneInput.value).toBe("+84901234567");
+
+    fireEvent.submit(form);
+    await waitFor(() => {
+      expect(mockUpdateMutate).toHaveBeenCalledWith({
+        id: VALID_CAND_ID,
+        data: expect.objectContaining({
+          phone: "+84901234567",
+        }),
+      });
+    });
+  });
+
+  it("renders the left summary card matching the 2-column candidate form layout", async () => {
+    render(<EditCandidatePage />);
+
+    const summaryCard = await screen.findByTestId(
+      "candidate-edit-summary-card",
+    );
+    expect(summaryCard.textContent).toContain("Tran Alice");
+    expect(summaryCard.textContent).toContain("alice@example.com");
+
+    const profileLink = screen.getByTestId(
+      "candidate-edit-view-profile-link",
+    ) as HTMLAnchorElement;
+    expect(profileLink.getAttribute("href")).toBe(
+      `/candidates/${VALID_CAND_ID}`,
+    );
   });
 });

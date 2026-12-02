@@ -6,6 +6,7 @@ import {
   MaxLength,
 } from "class-validator";
 import { COVER_LETTER_MAX_LENGTH } from "@haihire/shared";
+import { IsCandidatePhone } from "../../common/validators/is-candidate-phone.decorator";
 
 export class CreateApplicationDto {
   @IsString()
@@ -34,6 +35,7 @@ export class CreateApplicationDto {
 
   @IsString()
   @IsOptional()
+  @IsCandidatePhone()
   candidatePhone?: string;
 
   @IsString()

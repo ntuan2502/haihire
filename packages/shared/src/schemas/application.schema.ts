@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { COVER_LETTER_MAX_LENGTH } from "../application-form";
 import { ApplicationStage } from "../applications";
+import { candidatePhoneSchema } from "./candidate.schema";
 
 export const createApplicationSchema = z
   .object({
@@ -14,8 +15,8 @@ export const createApplicationSchema = z
       .string()
       .email("Invalid candidate email address")
       .optional(),
-    phone: z.string().optional(),
-    candidatePhone: z.string().optional(),
+    phone: candidatePhoneSchema.optional(),
+    candidatePhone: candidatePhoneSchema.optional(),
     stage: z.nativeEnum(ApplicationStage).optional(),
     notes: z.string().optional(),
     coverLetter: z.string().max(COVER_LETTER_MAX_LENGTH).optional(),

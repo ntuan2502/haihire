@@ -1197,5 +1197,32 @@ describe("ApplicationsSagaService", () => {
       });
       expect(applicationTable.store).toHaveLength(0);
     });
+
+    it("canonicalizes candidatePhone on apply and rejects phone numbers with letters or invalid length", async () => {
+      await service.create({
+        jobId: "job-1",
+        firstName: "Canonical",
+        lastName: "Phone",
+        candidateEmail: "canon.phone@example.com",
+        candidatePhone: "+84 (901) 234-567",
+      });
+
+      const createdCand = candidateTable.store.find(
+        (c) => c.email === "canon.phone@example.com",
+      );
+      expect(createdCand?.phone).toBe("+84901234567");
+
+      await expect(
+        service.create({
+          jobId: "job-1",
+          firstName: "Invalid",
+          lastName: "Phone",
+          candidateEmail: "invalid.phone@example.com",
+          candidatePhone: "call me 0901",
+        }),
+      ).rejects.toMatchObject({
+        code: APP_ERROR_CODES.VALIDATION_ERROR,
+      });
+    });
   });
 });

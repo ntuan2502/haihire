@@ -8,7 +8,6 @@ import {
   type ChangeEvent,
   type FormEvent,
 } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/auth-context";
 import { usePermissionState } from "@/hooks/use-has-permission";
@@ -20,15 +19,16 @@ import {
 } from "@/hooks/use-queries";
 import { DocumentPreviewModal } from "@/components/applications/document-preview-modal";
 import { CandidateCvUploadZone } from "@/components/candidates/candidate-cv-upload-zone";
-import { CandidateDuplicateAlert } from "@/components/candidates/candidate-duplicate-alert";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { CustomSelect } from "@/components/shared/custom-select";
+import { CandidateFormLayout } from "@/components/candidates/candidate-form-layout";
 import type { Gender } from "@/types";
-import { ArrowLeft } from "lucide-react";
 import { useLocalization } from "@/components/providers/localization-provider";
 import { useI18n } from "@/i18n";
-import { createCandidateSchema } from "@haihire/shared";
+import {
+  canonicalizeCandidatePhone,
+  createCandidateSchema,
+  filterCandidatePhoneInput,
+  parseCandidatePhone,
+} from "@haihire/shared";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
 import { validatePdfFile } from "@/lib/utils";
@@ -237,7 +237,10 @@ function AddCandidatePageContent() {
       }
       if (fields.phone !== null) {
         changedBefore.phone = current.phone;
-        setPhone(fields.phone);
+        setPhone(
+          canonicalizeCandidatePhone(fields.phone) ??
+            filterCandidatePhoneInput(fields.phone),
+        );
         appliedCount++;
       }
       if (fields.gender !== null) {
@@ -326,6 +329,8 @@ function AddCandidatePageContent() {
     setIsFileError(false);
     setErrorMsg("");
 
+    const parsedPhone = parseCandidatePhone(phone);
+
     const validation = createCandidateSchema.safeParse({
       firstName: firstName.trim(),
       lastName: lastName.trim(),
@@ -333,7 +338,7 @@ function AddCandidatePageContent() {
       phone: phone.trim() || undefined,
     });
 
-    if (!validation.success) {
+    if (!validation.success || parsedPhone.invalid) {
       if (isLastFirst) {
         if (!lastName.trim()) {
           setErrorMsg(t("candidates.errors.lastNameRequired"));
@@ -357,9 +362,11 @@ function AddCandidatePageContent() {
         setErrorMsg(t("candidates.errors.validEmailRequired"));
         return;
       }
-      const firstIssuePath = validation.error.issues[0]?.path;
-      if (firstIssuePath?.includes("email")) {
-        setErrorMsg(t("candidates.errors.validEmailRequired"));
+      const firstIssuePath = validation.success
+        ? undefined
+        : validation.error.issues[0]?.path;
+      if (parsedPhone.invalid || firstIssuePath?.includes("phone")) {
+        setErrorMsg(t("candidates.errors.validPhoneRequired"));
       } else {
         setErrorMsg(t("candidates.errors.validEmailRequired"));
       }
@@ -382,7 +389,7 @@ function AddCandidatePageContent() {
         formData.append("dateOfBirth", dateOfBirth.trim());
       }
       formData.append("email", email.trim());
-      if (phone.trim()) formData.append("phone", phone.trim());
+      if (parsedPhone.value) formData.append("phone", parsedPhone.value);
       if (user?.organizationId)
         formData.append("organizationId", user.organizationId);
 
@@ -402,267 +409,66 @@ function AddCandidatePageContent() {
   };
 
   return (
-    <div className="flex-1 w-full p-4 sm:p-6 space-y-5">
-      {/* Back Link */}
-      <div>
-        <Link
-          href="/candidates"
-          className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          <span>
-            {t("common.back")}: {t("candidates.title")}
-          </span>
-        </Link>
-      </div>
-
-      {/* Page Title */}
-      <div>
-        <h1 className="text-xl font-semibold text-foreground">
-          {t("candidates.addCandidateTitle")}
-        </h1>
-        <p className="text-xs text-muted-foreground mt-1">
-          {t("candidates.addCandidateSubtitle")}
-        </p>
-      </div>
-
-      {/* Form: Full-width split layout */}
-      <form
-        onSubmit={handleSubmit}
-        data-hydrated={isHydrated ? "true" : undefined}
-        className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
-      >
-        {/* Left Column: CV Upload, AI Parse & Preview */}
-        <div className="lg:col-span-4 lg:sticky lg:top-6 rounded-xl border border-border bg-card p-5 shadow-xs">
-          <CandidateCvUploadZone
-            selectedFile={selectedFile}
-            isDragging={isDragging}
-            isFileError={isFileError}
-            errorMsg={errorMsg}
-            fileInputRef={fileInputRef}
-            onDragOver={handleDragOver}
-            onDragLeave={handleDragLeave}
-            onDrop={handleDrop}
-            onFileChange={handleFileChange}
-            onRemoveFile={handleRemoveFile}
-            isParsing={parseCvMutation.isPending}
-            isAiEnabled={isCvParsingAiEnabled}
-            canManageAiSettings={canManageAiSettings}
-            parsedBanner={parsedBanner}
-            onParseCv={handleParseCv}
-            onUndoParse={handleUndoParse}
-            onPreviewFile={() => setIsPreviewModalOpen(true)}
-          />
-        </div>
-
-        {/* Right Column: Candidate Details */}
-        <div className="lg:col-span-8 rounded-xl border border-border bg-card p-5 sm:p-6 shadow-xs space-y-5">
-          {/* Row 1: Name fields + Display Name */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 items-start">
-            {(isLastFirst
-              ? [
-                  {
-                    key: "lastName",
-                    label: t("candidates.lastName"),
-                    placeholder: t("candidates.placeholders.lastName"),
-                    value: lastName,
-                    onChange: setLastName,
-                  },
-                  {
-                    key: "firstName",
-                    label: t("candidates.firstName"),
-                    placeholder: t("candidates.placeholders.firstName"),
-                    value: firstName,
-                    onChange: setFirstName,
-                  },
-                ]
-              : [
-                  {
-                    key: "firstName",
-                    label: t("candidates.firstName"),
-                    placeholder: t("candidates.placeholders.firstName"),
-                    value: firstName,
-                    onChange: setFirstName,
-                  },
-                  {
-                    key: "lastName",
-                    label: t("candidates.lastName"),
-                    placeholder: t("candidates.placeholders.lastName"),
-                    value: lastName,
-                    onChange: setLastName,
-                  },
-                ]
-            ).map((field) => (
-              <div key={field.key} className="space-y-1.5">
-                <label
-                  htmlFor={`candidate-new-${field.key}`}
-                  className="text-xs font-medium text-foreground"
-                >
-                  {field.label} <span className="text-destructive">*</span>
-                </label>
-                <Input
-                  id={`candidate-new-${field.key}`}
-                  required
-                  placeholder={field.placeholder}
-                  value={field.value}
-                  onChange={(e) => field.onChange(e.target.value)}
-                  className="h-9 text-xs"
-                />
-              </div>
-            ))}
-
-            {/* Display Name */}
-            <div className="space-y-1.5 sm:col-span-2 xl:col-span-1">
-              <label
-                htmlFor="candidate-new-displayName"
-                className="text-xs font-medium text-foreground"
-              >
-                {t("candidates.displayName")}
-              </label>
-              <Input
-                id="candidate-new-displayName"
-                placeholder={t("candidates.placeholders.displayName")}
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                className="h-9 text-xs"
-              />
-              <p className="text-[11px] text-muted-foreground leading-snug">
-                {t("candidates.displayNameHint")}
-              </p>
-            </div>
-          </div>
-
-          {/* Row 2: Email & Phone */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <label
-                htmlFor="candidate-new-email"
-                className="text-xs font-medium text-foreground"
-              >
-                {t("candidates.email")}{" "}
-                <span className="text-destructive">*</span>
-              </label>
-              <Input
-                id="candidate-new-email"
-                type="email"
-                required
-                placeholder={t("candidates.placeholders.email")}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="h-9 text-xs"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label
-                htmlFor="candidate-new-phone"
-                className="text-xs font-medium text-foreground"
-              >
-                {t("candidates.phone")}
-              </label>
-              <Input
-                id="candidate-new-phone"
-                type="tel"
-                placeholder={t("candidates.placeholders.phone")}
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                className="h-9 text-xs"
-              />
-            </div>
-          </div>
-
-          {/* Row 3: Gender & Date of Birth */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <label
-                htmlFor="candidate-new-gender-trigger"
-                className="text-xs font-medium text-foreground"
-              >
-                {t("candidates.gender")}
-              </label>
-              <CustomSelect
-                id="candidate-new-gender"
-                aria-label={t("candidates.gender")}
-                value={gender}
-                onChange={(val) => setGender(val as Gender | "NOT_SPECIFIED")}
-                options={[
-                  {
-                    value: "NOT_SPECIFIED",
-                    label: t("candidates.notSpecified"),
-                  },
-                  { value: "MALE", label: t("candidates.male") },
-                  { value: "FEMALE", label: t("candidates.female") },
-                  { value: "OTHER", label: t("candidates.otherGender") },
-                ]}
-                className="w-full"
-                triggerClassName="h-9 text-xs font-normal"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label
-                htmlFor="candidate-new-dob"
-                className="text-xs font-medium text-foreground"
-              >
-                {t("candidates.dateOfBirth")}
-              </label>
-              <Input
-                id="candidate-new-dob"
-                type="date"
-                placeholder={t("candidates.placeholders.dob")}
-                value={dateOfBirth}
-                onChange={(e) => setDateOfBirth(e.target.value)}
-                className="h-9 text-xs"
-              />
-            </div>
-          </div>
-
-          <CandidateDuplicateAlert result={duplicateCheck} mode="form" />
-
-          {/* Error Message Display */}
-          {errorMsg && (
-            <div
-              id="candidate-new-error"
-              role="alert"
-              aria-live="assertive"
-              className="p-3 rounded-lg bg-destructive/10 border border-destructive/30 text-destructive text-xs font-medium"
-            >
-              {errorMsg}
-            </div>
-          )}
-
-          {/* Form Actions */}
-          <div className="flex items-center justify-end gap-3 pt-1">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => router.push("/candidates")}
-              className="h-9 px-4 text-xs font-medium cursor-pointer"
-            >
-              {t("common.cancel")}
-            </Button>
-            <Button
-              type="submit"
-              disabled={
-                isSubmitting ||
-                parseCvMutation.isPending ||
-                Boolean(duplicateCheck?.hasBlockingDuplicate)
-              }
-              className="h-9 px-4 text-xs font-semibold cursor-pointer"
-            >
-              {isSubmitting ? t("common.saving") : t("candidates.addCandidate")}
-            </Button>
-          </div>
-        </div>
-      </form>
-
+    <CandidateFormLayout
+      idPrefix="candidate-new"
+      backHref="/candidates"
+      backLabel={`${t("common.back")}: ${t("candidates.title")}`}
+      title={t("candidates.addCandidateTitle")}
+      subtitle={t("candidates.addCandidateSubtitle")}
+      isHydrated={isHydrated}
+      sidebar={
+        <CandidateCvUploadZone
+          selectedFile={selectedFile}
+          isDragging={isDragging}
+          isFileError={isFileError}
+          errorMsg={errorMsg}
+          fileInputRef={fileInputRef}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+          onFileChange={handleFileChange}
+          onRemoveFile={handleRemoveFile}
+          isParsing={parseCvMutation.isPending}
+          isAiEnabled={isCvParsingAiEnabled}
+          canManageAiSettings={canManageAiSettings}
+          parsedBanner={parsedBanner}
+          onParseCv={handleParseCv}
+          onUndoParse={handleUndoParse}
+          onPreviewFile={() => setIsPreviewModalOpen(true)}
+        />
+      }
+      isLastFirst={isLastFirst}
+      firstName={firstName}
+      onFirstNameChange={setFirstName}
+      lastName={lastName}
+      onLastNameChange={setLastName}
+      displayName={displayName}
+      onDisplayNameChange={setDisplayName}
+      email={email}
+      onEmailChange={setEmail}
+      phone={phone}
+      onPhoneChange={setPhone}
+      gender={gender}
+      onGenderChange={setGender}
+      dateOfBirth={dateOfBirth}
+      onDateOfBirthChange={setDateOfBirth}
+      duplicateCheck={duplicateCheck}
+      errorMsg={errorMsg}
+      onSubmit={handleSubmit}
+      onCancel={() => router.push("/candidates")}
+      isSubmitting={isSubmitting}
+      submitDisabled={parseCvMutation.isPending}
+      submitLabel={
+        isSubmitting ? t("common.saving") : t("candidates.addCandidate")
+      }
+    >
       <DocumentPreviewModal
         isOpen={isPreviewModalOpen}
         onClose={() => setIsPreviewModalOpen(false)}
         document={null}
         localFile={selectedFile}
       />
-    </div>
+    </CandidateFormLayout>
   );
 }
 

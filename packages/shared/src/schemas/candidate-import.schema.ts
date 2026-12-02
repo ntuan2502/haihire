@@ -39,6 +39,7 @@ export type CandidateImportRowStatus =
 export type CandidateImportErrorCode =
   | "MISSING_EMAIL"
   | "INVALID_EMAIL"
+  | "INVALID_PHONE"
   | "MISSING_NAME"
   | "INVALID_DATE_OF_BIRTH"
   | "INVALID_GENDER"

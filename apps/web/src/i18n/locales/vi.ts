@@ -974,6 +974,7 @@ export const vi: TranslationSchema = {
         errorReasons: {
           MISSING_EMAIL: "Thiếu địa chỉ email",
           INVALID_EMAIL: "Địa chỉ email không hợp lệ",
+          INVALID_PHONE: "Số điện thoại không hợp lệ",
           MISSING_NAME: "Thiếu họ hoặc tên ứng viên",
           INVALID_DATE_OF_BIRTH: "Ngày sinh không hợp lệ",
           INVALID_GENDER: "Giá trị giới tính không hợp lệ",
@@ -1013,6 +1014,8 @@ export const vi: TranslationSchema = {
       "Thêm ứng viên thủ công hoặc tải lên tệp CV để trích xuất thông tin tự động.",
     editCandidateTitle: "Chỉnh sửa ứng viên",
     editCandidateSubtitle: "Cập nhật hồ sơ và thông tin cá nhân của ứng viên.",
+    editDocumentsHint:
+      "Quản lý CV và tài liệu đính kèm trong trang hồ sơ ứng viên.",
     deleteCandidate: "Xóa ứng viên",
     overviewTab: "Tổng quan",
     applicationsTab: "Hồ sơ ứng tuyển",
@@ -1053,6 +1056,8 @@ export const vi: TranslationSchema = {
       firstNameRequired: "Vui lòng nhập tên ứng viên.",
       lastNameRequired: "Vui lòng nhập họ và tên đệm.",
       validEmailRequired: "Vui lòng nhập địa chỉ email hợp lệ.",
+      validPhoneRequired:
+        "Vui lòng nhập số điện thoại hợp lệ (7–15 chữ số, có thể bắt đầu bằng dấu +).",
       fileInvalidType: "Định dạng tệp không hợp lệ. Vui lòng chọn tệp PDF.",
       fileTooLarge: "Kích thước tệp vượt quá giới hạn 10MB.",
     },
@@ -2650,6 +2655,8 @@ export const vi: TranslationSchema = {
     errorEmail: "Vui lòng nhập địa chỉ email hợp lệ.",
     errorResume: "Vui lòng đính kèm tệp CV của bạn (PDF).",
     errorPhoneRequired: "Vui lòng nhập số điện thoại.",
+    errorPhoneInvalid:
+      "Vui lòng nhập số điện thoại hợp lệ (7–15 chữ số, có thể bắt đầu bằng dấu +).",
     errorCoverLetterRequired: "Vui lòng nhập thư xin việc.",
     errorScreeningRequired: "Vui lòng trả lời câu hỏi bắt buộc: {question}",
     errorInvalidNumber: 'Vui lòng nhập số hợp lệ cho "{question}".',

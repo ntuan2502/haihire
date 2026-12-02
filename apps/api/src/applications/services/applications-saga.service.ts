@@ -17,6 +17,7 @@ import {
   isValidHttpUrl,
   normalizeJobApplicationFormConfig,
   normalizeNameInput,
+  parseCandidatePhone,
   resolveChannelFromDomain,
   screeningAnswerSubmissionSchema,
   type ScreeningAnswerItem,
@@ -406,10 +407,16 @@ export class ApplicationsSagaService {
     const hasExplicitFormConfig =
       rawJobFormConfig !== null && rawJobFormConfig !== undefined;
     const formConfig = normalizeJobApplicationFormConfig(rawJobFormConfig);
-    const submittedPhone =
-      (
-        (dto as unknown as { phone?: string }).phone || dto.candidatePhone
-      )?.trim() || null;
+    const rawSubmittedPhone =
+      (dto as unknown as { phone?: string }).phone || dto.candidatePhone;
+    const submittedPhoneResult = parseCandidatePhone(rawSubmittedPhone);
+    if (submittedPhoneResult.invalid) {
+      throw new AppBadRequestException(
+        APP_ERROR_CODES.VALIDATION_ERROR,
+        "Invalid phone number format.",
+      );
+    }
+    const submittedPhone = submittedPhoneResult.value;
 
     if (!isRecruiterMode && hasExplicitFormConfig) {
       if (formConfig.phone === "required" && !submittedPhone) {
@@ -824,11 +831,7 @@ export class ApplicationsSagaService {
               )
                 ?.trim()
                 .toLowerCase();
-              const candidatePhone =
-                (
-                  (dto as unknown as { phone?: string }).phone ||
-                  dto.candidatePhone
-                )?.trim() || null;
+              const candidatePhone = submittedPhone;
               const trackingToken =
                 (
                   (dto as unknown as { trackingToken?: string })

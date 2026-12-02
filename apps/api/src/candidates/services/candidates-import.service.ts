@@ -15,6 +15,7 @@ import {
   normalizeImportGender,
   normalizeImportSourceChannel,
   normalizeNameInput,
+  parseCandidatePhone,
   splitFullNameByOrder,
   type CandidateImportCommitInput,
   type CandidateImportCommitResponse,
@@ -89,8 +90,8 @@ function normalizeRow(
   }
 
   const displayName = normalizeNameInput(row.displayName) || null;
-  const rawPhone = row.phone?.trim() || "";
-  const phone = rawPhone || null;
+  const phoneResult = parseCandidatePhone(row.phone);
+  const phone = phoneResult.value;
   const normalizedPhone = normalizeCandidatePhone(phone);
 
   const rawGender = row.gender?.trim() || "";
@@ -116,6 +117,8 @@ function normalizeRow(
     errorCode = "INVALID_GENDER";
   } else if (dobResult.invalid) {
     errorCode = "INVALID_DATE_OF_BIRTH";
+  } else if (phoneResult.invalid) {
+    errorCode = "INVALID_PHONE";
   }
 
   return {

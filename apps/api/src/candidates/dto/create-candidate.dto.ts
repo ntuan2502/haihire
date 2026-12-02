@@ -6,6 +6,7 @@ import {
   IsString,
 } from "class-validator";
 import { Gender } from "@haihire/shared";
+import { IsCandidatePhone } from "../../common/validators/is-candidate-phone.decorator";
 
 export { Gender };
 
@@ -40,6 +41,7 @@ export class CreateCandidateDto {
 
   @IsString()
   @IsOptional()
+  @IsCandidatePhone()
   phone?: string;
 
   @IsString()

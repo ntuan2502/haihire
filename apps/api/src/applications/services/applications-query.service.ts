@@ -8,6 +8,7 @@ import {
   foldVietnameseAccents,
   formatCandidateDisplayName,
   normalizeNameInput,
+  parseCandidatePhone,
   type ApplicationStage,
   type ApplicationStats,
 } from "@haihire/shared";
@@ -922,8 +923,16 @@ export class ApplicationsQueryService {
       if (normalizedEmail !== undefined) {
         candidateUpdate.email = normalizedEmail;
       }
-      if (dto.candidatePhone !== undefined)
-        candidateUpdate.phone = dto.candidatePhone;
+      if (dto.candidatePhone !== undefined) {
+        const parsedPhone = parseCandidatePhone(dto.candidatePhone);
+        if (parsedPhone.invalid) {
+          throw new AppBadRequestException(
+            APP_ERROR_CODES.VALIDATION_ERROR,
+            "Invalid phone number format.",
+          );
+        }
+        candidateUpdate.phone = parsedPhone.value;
+      }
       if (dto.resumeUrl !== undefined) {
         if (dto.resumeUrl && targetOrgId) {
           assertValidTenantResumeKey(

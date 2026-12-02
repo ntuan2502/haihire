@@ -8,6 +8,7 @@ import {
   formatCandidateDisplayName,
   normalizeCandidatePhone,
   normalizeNameInput,
+  parseCandidatePhone,
   type CandidateDuplicateCheckResult,
   type CandidateDuplicateMatch,
   type CandidateDuplicateReason,
@@ -468,6 +469,13 @@ export class CandidatesCrudService {
     }
 
     const dateOfBirth = parseCalendarDate(dto.dateOfBirth);
+    const phoneResult = parseCandidatePhone(dto.phone);
+    if (phoneResult.invalid) {
+      throw new AppBadRequestException(
+        APP_ERROR_CODES.VALIDATION_ERROR,
+        "Invalid phone number format.",
+      );
+    }
 
     const firstName = normalizeNameInput(dto.firstName);
     const lastName = normalizeNameInput(dto.lastName);
@@ -519,7 +527,7 @@ export class CandidatesCrudService {
           gender: dto.gender ? dto.gender : null,
           dateOfBirth,
           email,
-          phone: dto.phone?.trim() || null,
+          phone: phoneResult.value,
           resumeUrl: uploadResult.url || null,
           resumeFileName: uploadResult.originalName || null,
           resumeFileSize: uploadResult.size || null,
@@ -648,8 +656,16 @@ export class CandidatesCrudService {
       }
       updatePayload.email = normalizedEmail;
     }
-    if (dto.phone !== undefined)
-      updatePayload.phone = dto.phone?.trim() || null;
+    if (dto.phone !== undefined) {
+      const phoneResult = parseCandidatePhone(dto.phone);
+      if (phoneResult.invalid) {
+        throw new AppBadRequestException(
+          APP_ERROR_CODES.VALIDATION_ERROR,
+          "Invalid phone number format.",
+        );
+      }
+      updatePayload.phone = phoneResult.value;
+    }
     if (dto.resumeUrl !== undefined) {
       if (dto.resumeUrl) {
         this.assertValidTenantResumeUrl(dto.resumeUrl, existing.organizationId);

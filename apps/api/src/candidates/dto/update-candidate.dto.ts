@@ -1,4 +1,5 @@
 import { IsEmail, IsEnum, IsOptional, IsString } from "class-validator";
+import { IsCandidatePhone } from "../../common/validators/is-candidate-phone.decorator";
 import { Gender } from "./create-candidate.dto";
 
 export class UpdateCandidateDto {
@@ -28,6 +29,7 @@ export class UpdateCandidateDto {
 
   @IsString()
   @IsOptional()
+  @IsCandidatePhone()
   phone?: string;
 
   @IsString()

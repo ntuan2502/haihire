@@ -32,6 +32,8 @@ describe("CandidatesController", () => {
     listPaginated: vi.fn(),
     findOne: vi.fn(),
     checkDuplicates: vi.fn(),
+    previewImport: vi.fn(),
+    commitImport: vi.fn(),
     uploadDocument: vi.fn(),
     prepareDocumentDownload: vi.fn(),
     deleteDocument: vi.fn(),
@@ -541,6 +543,79 @@ describe("CandidatesController", () => {
       );
       expect(() => controller.parseCv(file, recruiterReq)).toThrow(
         AppForbiddenException,
+      );
+    });
+  });
+
+  describe("POST /candidates/import/preview & POST /candidates/import/commit", () => {
+    it("rejects Role.MEMBER on import endpoints with AppForbiddenException", () => {
+      for (const handler of [
+        controller.previewImport,
+        controller.commitImport,
+      ]) {
+        const context = {
+          getHandler: () => handler,
+          getClass: () => CandidatesController,
+          switchToHttp: () => ({ getRequest: () => memberReq }),
+        } as unknown as ExecutionContext;
+        expect(() => rolesGuard.canActivate(context)).toThrow(
+          AppForbiddenException,
+        );
+      }
+    });
+
+    it("allows Role.RECRUITER and delegates previewImport and commitImport with orgId", async () => {
+      mockService.previewImport.mockResolvedValue({
+        summary: {
+          total: 1,
+          ready: 1,
+          duplicateExisting: 0,
+          duplicateInFile: 0,
+          errors: 0,
+          phoneWarnings: 0,
+        },
+        rows: [],
+      });
+      mockService.commitImport.mockResolvedValue({
+        summary: {
+          total: 1,
+          created: 1,
+          updated: 0,
+          skipped: 0,
+          failed: 0,
+          applicationsCreated: 0,
+        },
+        rows: [],
+      });
+
+      const previewBody = {
+        rows: [
+          {
+            rowNumber: 2,
+            firstName: "Minh",
+            lastName: "Tran",
+            email: "minh@example.com",
+          },
+        ],
+      };
+      await controller.previewImport(previewBody, recruiterReq);
+      expect(mockService.previewImport).toHaveBeenCalledWith(
+        "org-1",
+        previewBody,
+        recruiterReq.user,
+      );
+
+      const commitBody = {
+        duplicateStrategy: "SKIP" as const,
+        attachExistingToJob: true,
+        isFinalBatch: true,
+        rows: previewBody.rows,
+      };
+      await controller.commitImport(commitBody, recruiterReq);
+      expect(mockService.commitImport).toHaveBeenCalledWith(
+        "org-1",
+        commitBody,
+        recruiterReq.user,
       );
     });
   });

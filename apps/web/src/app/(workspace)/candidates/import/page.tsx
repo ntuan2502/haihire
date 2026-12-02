@@ -1,0 +1,578 @@
+"use client";
+
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type DragEvent,
+} from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
+import {
+  CANDIDATE_IMPORT_CHUNK_SIZE,
+  CANDIDATE_IMPORT_MAX_FILE_BYTES,
+  CANDIDATE_IMPORT_MAX_ROWS,
+  autoMapCsvHeaders,
+  escapeCsvCell,
+  generateCandidateImportTemplateCsv,
+  parseCsvText,
+  type CandidateImportDuplicateStrategy,
+  type CandidateImportErrorCode,
+  type CandidateImportFieldKey,
+  type CandidateImportPreviewRowResult,
+  type ImportCandidateRowInput,
+} from "@haihire/shared";
+import { useAuth } from "@/context/auth-context";
+import { usePermissionState } from "@/hooks/use-has-permission";
+import {
+  useAllJobs,
+  useCommitCandidateImportMutation,
+  usePreviewCandidateImportMutation,
+} from "@/hooks/use-queries";
+import {
+  ImportStepper,
+  type CandidateImportStep,
+} from "@/components/candidates/import/import-stepper";
+import { ImportStepUpload } from "@/components/candidates/import/import-step-upload";
+import { ImportStepMapColumns } from "@/components/candidates/import/import-step-map-columns";
+import { ImportStepReview } from "@/components/candidates/import/import-step-review";
+import {
+  ImportStepDone,
+  type ImportSummaryTotals,
+} from "@/components/candidates/import/import-step-done";
+import { useI18n } from "@/i18n";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { toast } from "@/lib/toast";
+
+interface FailedCsvRow {
+  rowNumber: number;
+  email: string;
+  reason: string;
+}
+
+function downloadCsvBlob(filename: string, content: string): void {
+  const blob = new Blob([content], { type: "text/csv;charset=utf-8;" });
+  const url = window.URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  window.URL.revokeObjectURL(url);
+}
+
+function buildMappedRowInput(
+  rawRow: string[],
+  rowNumber: number,
+  columnMapping: Record<number, CandidateImportFieldKey>,
+): ImportCandidateRowInput {
+  const mapped: ImportCandidateRowInput = {
+    rowNumber,
+    firstName: "",
+    lastName: "",
+    email: "",
+  };
+
+  Object.entries(columnMapping).forEach(([colIdxStr, field]) => {
+    if (!field || field === "ignore") return;
+    const value = (rawRow[Number(colIdxStr)] ?? "").trim();
+    if (!value) return;
+
+    switch (field) {
+      case "firstName":
+        mapped.firstName = value;
+        break;
+      case "lastName":
+        mapped.lastName = value;
+        break;
+      case "fullName":
+        mapped.fullName = value;
+        break;
+      case "displayName":
+        mapped.displayName = value;
+        break;
+      case "email":
+        mapped.email = value;
+        break;
+      case "phone":
+        mapped.phone = value;
+        break;
+      case "gender":
+        mapped.gender = value;
+        break;
+      case "dateOfBirth":
+        mapped.dateOfBirth = value;
+        break;
+      case "notes":
+        mapped.notes = value;
+        break;
+      case "sourceChannel":
+        mapped.sourceChannel = value;
+        break;
+    }
+  });
+
+  return mapped;
+}
+
+function ImportCandidatesPageContent() {
+  const router = useRouter();
+  const { user, loading: authLoading } = useAuth();
+  const { t } = useI18n();
+
+  const canCreateCandidateState = usePermissionState("candidate:create");
+  const canCreateCandidate = canCreateCandidateState.allowed;
+  const permLoading = canCreateCandidateState.isLoading;
+  const canCreateApplication = usePermissionState("application:create").allowed;
+
+  useEffect(() => {
+    if (!authLoading && !permLoading && !canCreateCandidate) {
+      router.replace("/candidates");
+    }
+  }, [authLoading, permLoading, canCreateCandidate, router]);
+
+  const { data: jobs = [] } = useAllJobs(user?.organizationId);
+  const previewMutation = usePreviewCandidateImportMutation();
+  const commitMutation = useCommitCandidateImportMutation();
+
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const [step, setStep] = useState<CandidateImportStep>(1);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [headers, setHeaders] = useState<string[]>([]);
+  const [rawRows, setRawRows] = useState<string[][]>([]);
+  const [hasEncodingWarning, setHasEncodingWarning] = useState(false);
+  const [uploadError, setUploadError] = useState("");
+  const [selectedJobId, setSelectedJobId] = useState("");
+
+  const [columnMapping, setColumnMapping] = useState<
+    Record<number, CandidateImportFieldKey>
+  >({});
+
+  const [previewRows, setPreviewRows] = useState<
+    CandidateImportPreviewRowResult[]
+  >([]);
+  const [duplicateStrategy, setDuplicateStrategy] =
+    useState<CandidateImportDuplicateStrategy>("SKIP");
+  const [attachExistingToJob, setAttachExistingToJob] = useState(true);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [progress, setProgress] = useState<{
+    processed: number;
+    total: number;
+  } | null>(null);
+  const [reviewError, setReviewError] = useState("");
+
+  const [doneSummary, setDoneSummary] = useState<ImportSummaryTotals | null>(
+    null,
+  );
+  const [failedRows, setFailedRows] = useState<FailedCsvRow[]>([]);
+
+  const handleReset = () => {
+    setStep(1);
+    setSelectedFile(null);
+    setHeaders([]);
+    setRawRows([]);
+    setHasEncodingWarning(false);
+    setUploadError("");
+    setColumnMapping({});
+    setPreviewRows([]);
+    setDuplicateStrategy("SKIP");
+    setAttachExistingToJob(true);
+    setIsProcessing(false);
+    setProgress(null);
+    setReviewError("");
+    setDoneSummary(null);
+    setFailedRows([]);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
+
+  const processCsvFile = async (file: File) => {
+    setUploadError("");
+    setHasEncodingWarning(false);
+
+    const isCsvName = file.name.toLowerCase().endsWith(".csv");
+    const isCsvMime =
+      !file.type ||
+      file.type === "text/csv" ||
+      file.type === "application/csv" ||
+      file.type === "application/vnd.ms-excel" ||
+      file.type === "text/plain";
+
+    if (!isCsvName && !isCsvMime) {
+      setSelectedFile(null);
+      setHeaders([]);
+      setRawRows([]);
+      setUploadError(t("candidates.import.upload.invalidType"));
+      return;
+    }
+
+    if (file.size > CANDIDATE_IMPORT_MAX_FILE_BYTES) {
+      setSelectedFile(null);
+      setHeaders([]);
+      setRawRows([]);
+      setUploadError(t("candidates.import.upload.tooLarge"));
+      return;
+    }
+
+    const text =
+      typeof file.text === "function"
+        ? await file.text()
+        : await new Response(file).text();
+    const parsed = parseCsvText(text);
+
+    if (parsed.headers.length === 0 || parsed.rows.length === 0) {
+      setSelectedFile(null);
+      setHeaders([]);
+      setRawRows([]);
+      setUploadError(t("candidates.import.upload.emptyCsv"));
+      return;
+    }
+
+    if (parsed.rows.length > CANDIDATE_IMPORT_MAX_ROWS) {
+      setSelectedFile(null);
+      setHeaders([]);
+      setRawRows([]);
+      setUploadError(
+        t("candidates.import.upload.tooManyRows", {
+          count: parsed.rows.length,
+          max: CANDIDATE_IMPORT_MAX_ROWS,
+        }),
+      );
+      return;
+    }
+
+    setSelectedFile(file);
+    setHeaders(parsed.headers);
+    setRawRows(parsed.rows);
+    setHasEncodingWarning(parsed.hasEncodingWarning);
+    setColumnMapping(autoMapCsvHeaders(parsed.headers));
+    setPreviewRows([]);
+  };
+
+  const handleDragOver = (e: DragEvent) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = () => {
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    if (e.dataTransfer.files?.[0]) {
+      void processCsvFile(e.dataTransfer.files[0]);
+    }
+  };
+
+  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files?.[0]) {
+      void processCsvFile(e.target.files[0]);
+    }
+  };
+
+  const handleRemoveFile = () => {
+    setSelectedFile(null);
+    setHeaders([]);
+    setRawRows([]);
+    setHasEncodingWarning(false);
+    setUploadError("");
+    setColumnMapping({});
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
+
+  const handleDownloadTemplate = () => {
+    downloadCsvBlob(
+      "haihire-candidates-template.csv",
+      generateCandidateImportTemplateCsv(),
+    );
+  };
+
+  const getErrorReasonText = (code: CandidateImportErrorCode): string =>
+    t(`candidates.import.review.errorReasons.${code}`);
+
+  const buildMappedRows = (): ImportCandidateRowInput[] =>
+    rawRows.map((row, idx) => buildMappedRowInput(row, idx + 2, columnMapping));
+
+  const handleRunPreview = async () => {
+    const mappedRows = buildMappedRows();
+    if (mappedRows.length === 0) return;
+
+    setIsProcessing(true);
+    setReviewError("");
+    setProgress({ processed: 0, total: mappedRows.length });
+
+    try {
+      const aggregated: CandidateImportPreviewRowResult[] = [];
+      const seenEmailsAcrossChunks = new Set<string>();
+
+      for (let i = 0; i < mappedRows.length; i += CANDIDATE_IMPORT_CHUNK_SIZE) {
+        const chunk = mappedRows.slice(i, i + CANDIDATE_IMPORT_CHUNK_SIZE);
+        const res = await previewMutation.mutateAsync({
+          jobId: selectedJobId || null,
+          rows: chunk,
+        });
+
+        for (const rowResult of res.rows) {
+          if (rowResult.errorCode) {
+            aggregated.push(rowResult);
+            continue;
+          }
+          const lowerEmail = rowResult.email.trim().toLowerCase();
+          if (lowerEmail && seenEmailsAcrossChunks.has(lowerEmail)) {
+            aggregated.push({
+              ...rowResult,
+              status: "DUPLICATE_IN_FILE",
+              errorCode: "DUPLICATE_IN_FILE",
+              existingCandidateId: null,
+              alreadyAppliedToJob: false,
+            });
+            continue;
+          }
+          if (lowerEmail) {
+            seenEmailsAcrossChunks.add(lowerEmail);
+          }
+          aggregated.push(rowResult);
+        }
+
+        setProgress({
+          processed: Math.min(i + chunk.length, mappedRows.length),
+          total: mappedRows.length,
+        });
+      }
+
+      setPreviewRows(aggregated);
+      setStep(3);
+    } catch (err: unknown) {
+      toast.error(getApiErrorMessage(err, t, "errors.generic"));
+    } finally {
+      setIsProcessing(false);
+      setProgress(null);
+    }
+  };
+
+  const handleDownloadErrorCsv = (rowsToExport: FailedCsvRow[]) => {
+    const csvLines = [
+      ["Row", "Email", "Reason"].map(escapeCsvCell).join(","),
+      ...rowsToExport.map((item) =>
+        [item.rowNumber, item.email, item.reason].map(escapeCsvCell).join(","),
+      ),
+    ];
+    downloadCsvBlob(
+      "haihire-import-errors.csv",
+      `\uFEFF${csvLines.join("\r\n")}\r\n`,
+    );
+  };
+
+  const handleDownloadPreviewErrors = () => {
+    const items: FailedCsvRow[] = previewRows
+      .filter((r) => r.status === "ERROR" && r.errorCode)
+      .map((r) => ({
+        rowNumber: r.rowNumber,
+        email: r.email,
+        reason: r.errorCode ? getErrorReasonText(r.errorCode) : "",
+      }));
+    handleDownloadErrorCsv(items);
+  };
+
+  const handleCommitImport = async () => {
+    const allMapped = buildMappedRows();
+    const mappedByRowNumber = new Map<number, ImportCandidateRowInput>();
+    for (const r of allMapped) {
+      mappedByRowNumber.set(r.rowNumber, r);
+    }
+
+    const actionableRows: ImportCandidateRowInput[] = [];
+    let preSkippedInFile = 0;
+    const preFailedRows: FailedCsvRow[] = [];
+
+    for (const previewRow of previewRows) {
+      if (previewRow.status === "DUPLICATE_IN_FILE") {
+        preSkippedInFile++;
+        continue;
+      }
+      if (previewRow.status === "ERROR") {
+        preFailedRows.push({
+          rowNumber: previewRow.rowNumber,
+          email: previewRow.email,
+          reason: previewRow.errorCode
+            ? getErrorReasonText(previewRow.errorCode)
+            : "",
+        });
+        continue;
+      }
+      const mapped = mappedByRowNumber.get(previewRow.rowNumber);
+      if (mapped) {
+        actionableRows.push(mapped);
+      }
+    }
+
+    if (actionableRows.length === 0) return;
+
+    setIsProcessing(true);
+    setReviewError("");
+    setProgress({ processed: 0, total: actionableRows.length });
+
+    const totals: ImportSummaryTotals = {
+      totalRows: previewRows.length,
+      created: 0,
+      updated: 0,
+      skipped: preSkippedInFile,
+      failed: preFailedRows.length,
+      applicationsCreated: 0,
+    };
+    const commitFailed: FailedCsvRow[] = [...preFailedRows];
+
+    try {
+      for (
+        let i = 0;
+        i < actionableRows.length;
+        i += CANDIDATE_IMPORT_CHUNK_SIZE
+      ) {
+        const chunk = actionableRows.slice(i, i + CANDIDATE_IMPORT_CHUNK_SIZE);
+        const isFinalBatch =
+          i + CANDIDATE_IMPORT_CHUNK_SIZE >= actionableRows.length;
+
+        const res = await commitMutation.mutateAsync({
+          jobId: selectedJobId || null,
+          duplicateStrategy,
+          attachExistingToJob,
+          isFinalBatch,
+          ...(isFinalBatch ? { totalSummary: totals } : {}),
+          rows: chunk,
+        });
+
+        totals.created += res.summary.created;
+        totals.updated += res.summary.updated;
+        totals.skipped += res.summary.skipped;
+        totals.failed += res.summary.failed;
+        totals.applicationsCreated += res.summary.applicationsCreated;
+
+        for (const r of res.rows) {
+          if (r.outcome === "FAILED") {
+            commitFailed.push({
+              rowNumber: r.rowNumber,
+              email: r.email,
+              reason: r.errorCode ? getErrorReasonText(r.errorCode) : "",
+            });
+          }
+        }
+
+        setProgress({
+          processed: Math.min(i + chunk.length, actionableRows.length),
+          total: actionableRows.length,
+        });
+      }
+
+      setDoneSummary(totals);
+      setFailedRows(commitFailed);
+      setStep(4);
+    } catch (err: unknown) {
+      const msg = getApiErrorMessage(err, t, "errors.generic");
+      setReviewError(msg);
+      toast.error(msg);
+    } finally {
+      setIsProcessing(false);
+      setProgress(null);
+    }
+  };
+
+  return (
+    <div className="flex-1 w-full p-4 sm:p-6 space-y-6">
+      <div>
+        <Link
+          href="/candidates"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>{t("candidates.import.backToCandidates")}</span>
+        </Link>
+      </div>
+
+      <div className="space-y-4">
+        <h1 className="text-xl font-semibold text-foreground">
+          {t("candidates.import.title")}
+        </h1>
+        <ImportStepper currentStep={step} />
+      </div>
+
+      {step === 1 && (
+        <ImportStepUpload
+          selectedFile={selectedFile}
+          rowCount={rawRows.length}
+          columnCount={headers.length}
+          hasEncodingWarning={hasEncodingWarning}
+          errorMsg={uploadError}
+          isDragging={isDragging}
+          fileInputRef={fileInputRef}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+          onFileChange={handleFileChange}
+          onRemoveFile={handleRemoveFile}
+          onDownloadTemplate={handleDownloadTemplate}
+          jobs={jobs}
+          selectedJobId={selectedJobId}
+          onSelectJobId={setSelectedJobId}
+          canAttachToJob={canCreateApplication}
+          onContinue={() => setStep(2)}
+        />
+      )}
+
+      {step === 2 && (
+        <ImportStepMapColumns
+          headers={headers}
+          sampleRows={rawRows.slice(0, 3)}
+          columnMapping={columnMapping}
+          onChangeMapping={(colIdx, target) =>
+            setColumnMapping((prev) => ({ ...prev, [colIdx]: target }))
+          }
+          hasSelectedJob={Boolean(selectedJobId)}
+          isPreviewLoading={isProcessing}
+          onBack={() => setStep(1)}
+          onContinue={() => void handleRunPreview()}
+        />
+      )}
+
+      {step === 3 && (
+        <ImportStepReview
+          previewRows={previewRows}
+          hasSelectedJob={Boolean(selectedJobId)}
+          duplicateStrategy={duplicateStrategy}
+          onChangeDuplicateStrategy={setDuplicateStrategy}
+          attachExistingToJob={attachExistingToJob}
+          onChangeAttachExistingToJob={setAttachExistingToJob}
+          isProcessing={isProcessing}
+          progress={progress}
+          errorMsg={reviewError}
+          onDownloadErrorRows={handleDownloadPreviewErrors}
+          onBack={() => setStep(2)}
+          onCommit={() => void handleCommitImport()}
+        />
+      )}
+
+      {step === 4 && doneSummary && (
+        <ImportStepDone
+          summary={doneSummary}
+          selectedJobId={selectedJobId}
+          failedRowCount={failedRows.length}
+          onDownloadFailedRows={() => handleDownloadErrorCsv(failedRows)}
+          onReset={handleReset}
+        />
+      )}
+    </div>
+  );
+}
+
+export default function ImportCandidatesPage() {
+  return <ImportCandidatesPageContent />;
+}

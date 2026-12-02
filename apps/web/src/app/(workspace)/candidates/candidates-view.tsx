@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Users, Plus } from "lucide-react";
+import { Users, Plus, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
 import { PageHeader } from "@/components/shared/page-header";
@@ -79,13 +79,24 @@ export function CandidatesView() {
         badge={filterSort.hasPagedResult ? filterSort.totalCount : undefined}
         actions={
           canCreateCandidate ? (
-            <Button
-              onClick={() => router.push("/candidates/new")}
-              className="h-9 px-3.5 sm:px-4 text-xs font-semibold gap-1.5 cursor-pointer shrink-0"
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>{t("candidates.addCandidate")}</span>
-            </Button>
+            <div className="flex items-center gap-2 shrink-0">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => router.push("/candidates/import")}
+                className="h-9 px-3 sm:px-3.5 text-xs font-medium gap-1.5 cursor-pointer"
+              >
+                <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{t("candidates.import.button")}</span>
+              </Button>
+              <Button
+                onClick={() => router.push("/candidates/new")}
+                className="h-9 px-3.5 sm:px-4 text-xs font-semibold gap-1.5 cursor-pointer shrink-0"
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                <span>{t("candidates.addCandidate")}</span>
+              </Button>
+            </div>
           ) : undefined
         }
       />

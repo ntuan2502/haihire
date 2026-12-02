@@ -1,6 +1,10 @@
 import { api, getApiBaseUrl } from "./client";
 import type {
   CandidateDuplicateCheckResult,
+  CandidateImportCommitInput,
+  CandidateImportCommitResponse,
+  CandidateImportPreviewInput,
+  CandidateImportPreviewResponse,
   CheckCandidateDuplicateSchema,
   ParseCandidateCvResponse,
 } from "@haihire/shared";
@@ -82,6 +86,26 @@ export const candidatesApi = {
           "Content-Type": "multipart/form-data",
         },
       },
+    );
+    return response.data;
+  },
+
+  previewImport: async (
+    payload: CandidateImportPreviewInput,
+  ): Promise<CandidateImportPreviewResponse> => {
+    const response = await api.post<CandidateImportPreviewResponse>(
+      "/candidates/import/preview",
+      payload,
+    );
+    return response.data;
+  },
+
+  commitImport: async (
+    payload: CandidateImportCommitInput,
+  ): Promise<CandidateImportCommitResponse> => {
+    const response = await api.post<CandidateImportCommitResponse>(
+      "/candidates/import/commit",
+      payload,
     );
     return response.data;
   },

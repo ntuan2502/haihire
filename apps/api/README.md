@@ -16,7 +16,7 @@ Multi-tenant NestJS 12 REST & SSE backend bundled as a standalone ESM artifact (
 
 ## Modules & Surface
 
-`AppModule` ([src/app.module.ts](src/app.module.ts)) wires `18` domain/infrastructure modules (`Prisma`, `Redis`, `Minio`, `Auth`, `Events`, `Organizations`, `Jobs`, `Applications`, `Candidates`, `Interviews`, `Activities`, `Email`, `Sourcing`, `Notifications`, `WebhookSettings`, `Ai`, `Trash`, `Metrics`) alongside `AppController`, exposing **15 controllers and 150 endpoints** (`149` REST + `1` SSE). See [API Overview](../../docs/api/overview.md) and [Data Model](../../docs/architecture/data-model.md).
+`AppModule` ([src/app.module.ts](src/app.module.ts)) wires `18` domain/infrastructure modules (`Prisma`, `Redis`, `Minio`, `Auth`, `Events`, `Organizations`, `Jobs`, `Applications`, `Candidates`, `Interviews`, `Activities`, `Email`, `Sourcing`, `Notifications`, `WebhookSettings`, `Ai`, `Trash`, `Metrics`) alongside `AppController`, exposing **15 controllers and 152 endpoints** (`151` REST + `1` SSE). See [API Overview](../../docs/api/overview.md) and [Data Model](../../docs/architecture/data-model.md).
 
 ---
 

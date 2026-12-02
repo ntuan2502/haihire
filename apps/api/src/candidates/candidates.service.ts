@@ -1,11 +1,17 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, Optional } from "@nestjs/common";
 import {
   CandidatesCrudService,
   CandidatesDocumentsService,
+  CandidatesImportService,
   CandidatesProfileService,
   CandidatesNotesService,
 } from "./services";
-import type { CheckCandidateDuplicateSchema } from "@haihire/shared";
+import type { ImportActorUser } from "./services/candidates-import.service";
+import type {
+  CandidateImportCommitInput,
+  CandidateImportPreviewInput,
+  CheckCandidateDuplicateSchema,
+} from "@haihire/shared";
 import { CreateCandidateDto } from "./dto/create-candidate.dto";
 import { UpdateCandidateDto } from "./dto/update-candidate.dto";
 import type { CreateCandidateNoteDto } from "./dto/create-candidate-note.dto";
@@ -25,6 +31,9 @@ export class CandidatesService {
     private readonly profile: CandidatesProfileService,
     @Inject(CandidatesNotesService)
     private readonly notes: CandidatesNotesService,
+    @Optional()
+    @Inject(CandidatesImportService)
+    private readonly importService?: CandidatesImportService,
   ) {}
 
   async listPaginated(
@@ -107,6 +116,28 @@ export class CandidatesService {
     tenantOrgId?: string | null,
   ) {
     return this.crud.checkDuplicates(query, tenantOrgId);
+  }
+
+  async previewImport(
+    tenantOrgId: string | null | undefined,
+    dto: CandidateImportPreviewInput,
+    user?: ImportActorUser | null,
+  ) {
+    if (!this.importService) {
+      throw new Error("CandidatesImportService is not initialized.");
+    }
+    return this.importService.previewImport(tenantOrgId, dto, user);
+  }
+
+  async commitImport(
+    tenantOrgId: string | null | undefined,
+    dto: CandidateImportCommitInput,
+    user?: ImportActorUser | null,
+  ) {
+    if (!this.importService) {
+      throw new Error("CandidatesImportService is not initialized.");
+    }
+    return this.importService.commitImport(tenantOrgId, dto, user);
   }
 
   async findNotes(

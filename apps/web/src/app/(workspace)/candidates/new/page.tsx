@@ -402,7 +402,7 @@ function AddCandidatePageContent() {
   };
 
   return (
-    <div className="flex-1 w-full max-w-3xl p-4 sm:p-6 space-y-5">
+    <div className="flex-1 w-full p-4 sm:p-6 space-y-5">
       {/* Back Link */}
       <div>
         <Link
@@ -426,229 +426,233 @@ function AddCandidatePageContent() {
         </p>
       </div>
 
-      {/* Form */}
+      {/* Form: Full-width split layout */}
       <form
         onSubmit={handleSubmit}
         data-hydrated={isHydrated ? "true" : undefined}
-        className="rounded-xl border border-border bg-card p-5 sm:p-6 shadow-xs space-y-5"
+        className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
       >
-        {/* CV Upload Dropzone + AI CV Parse */}
-        <CandidateCvUploadZone
-          selectedFile={selectedFile}
-          isDragging={isDragging}
-          isFileError={isFileError}
-          errorMsg={errorMsg}
-          fileInputRef={fileInputRef}
-          onDragOver={handleDragOver}
-          onDragLeave={handleDragLeave}
-          onDrop={handleDrop}
-          onFileChange={handleFileChange}
-          onRemoveFile={handleRemoveFile}
-          isParsing={parseCvMutation.isPending}
-          isAiEnabled={isCvParsingAiEnabled}
-          canManageAiSettings={canManageAiSettings}
-          parsedBanner={parsedBanner}
-          onParseCv={handleParseCv}
-          onUndoParse={handleUndoParse}
-          onPreviewFile={() => setIsPreviewModalOpen(true)}
-        />
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {(isLastFirst
-            ? [
-                {
-                  key: "lastName",
-                  label: t("candidates.lastName"),
-                  placeholder: t("candidates.placeholders.lastName"),
-                  value: lastName,
-                  onChange: setLastName,
-                },
-                {
-                  key: "firstName",
-                  label: t("candidates.firstName"),
-                  placeholder: t("candidates.placeholders.firstName"),
-                  value: firstName,
-                  onChange: setFirstName,
-                },
-              ]
-            : [
-                {
-                  key: "firstName",
-                  label: t("candidates.firstName"),
-                  placeholder: t("candidates.placeholders.firstName"),
-                  value: firstName,
-                  onChange: setFirstName,
-                },
-                {
-                  key: "lastName",
-                  label: t("candidates.lastName"),
-                  placeholder: t("candidates.placeholders.lastName"),
-                  value: lastName,
-                  onChange: setLastName,
-                },
-              ]
-          ).map((field) => (
-            <div key={field.key} className="space-y-1.5">
-              <label
-                htmlFor={`candidate-new-${field.key}`}
-                className="text-xs font-medium text-foreground"
-              >
-                {field.label} <span className="text-destructive">*</span>
-              </label>
-              <Input
-                id={`candidate-new-${field.key}`}
-                required
-                placeholder={field.placeholder}
-                value={field.value}
-                onChange={(e) => field.onChange(e.target.value)}
-                className="h-9 text-xs"
-              />
-            </div>
-          ))}
-        </div>
-
-        {/* Display Name */}
-        <div className="space-y-1.5">
-          <label
-            htmlFor="candidate-new-displayName"
-            className="text-xs font-medium text-foreground"
-          >
-            {t("candidates.displayName")}{" "}
-            <span className="text-[11px] font-normal text-muted-foreground">
-              {t("candidates.displayNameHint")}
-            </span>
-          </label>
-          <Input
-            id="candidate-new-displayName"
-            placeholder={t("candidates.placeholders.displayName")}
-            value={displayName}
-            onChange={(e) => setDisplayName(e.target.value)}
-            className="h-9 text-xs"
+        {/* Left Column: CV Upload, AI Parse & Preview */}
+        <div className="lg:col-span-4 lg:sticky lg:top-6 rounded-xl border border-border bg-card p-5 shadow-xs">
+          <CandidateCvUploadZone
+            selectedFile={selectedFile}
+            isDragging={isDragging}
+            isFileError={isFileError}
+            errorMsg={errorMsg}
+            fileInputRef={fileInputRef}
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
+            onFileChange={handleFileChange}
+            onRemoveFile={handleRemoveFile}
+            isParsing={parseCvMutation.isPending}
+            isAiEnabled={isCvParsingAiEnabled}
+            canManageAiSettings={canManageAiSettings}
+            parsedBanner={parsedBanner}
+            onParseCv={handleParseCv}
+            onUndoParse={handleUndoParse}
+            onPreviewFile={() => setIsPreviewModalOpen(true)}
           />
         </div>
 
-        {/* 2 Columns: Email & Phone */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-1.5">
-            <label
-              htmlFor="candidate-new-email"
-              className="text-xs font-medium text-foreground"
+        {/* Right Column: Candidate Details */}
+        <div className="lg:col-span-8 rounded-xl border border-border bg-card p-5 sm:p-6 shadow-xs space-y-5">
+          {/* Row 1: Name fields + Display Name */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 items-start">
+            {(isLastFirst
+              ? [
+                  {
+                    key: "lastName",
+                    label: t("candidates.lastName"),
+                    placeholder: t("candidates.placeholders.lastName"),
+                    value: lastName,
+                    onChange: setLastName,
+                  },
+                  {
+                    key: "firstName",
+                    label: t("candidates.firstName"),
+                    placeholder: t("candidates.placeholders.firstName"),
+                    value: firstName,
+                    onChange: setFirstName,
+                  },
+                ]
+              : [
+                  {
+                    key: "firstName",
+                    label: t("candidates.firstName"),
+                    placeholder: t("candidates.placeholders.firstName"),
+                    value: firstName,
+                    onChange: setFirstName,
+                  },
+                  {
+                    key: "lastName",
+                    label: t("candidates.lastName"),
+                    placeholder: t("candidates.placeholders.lastName"),
+                    value: lastName,
+                    onChange: setLastName,
+                  },
+                ]
+            ).map((field) => (
+              <div key={field.key} className="space-y-1.5">
+                <label
+                  htmlFor={`candidate-new-${field.key}`}
+                  className="text-xs font-medium text-foreground"
+                >
+                  {field.label} <span className="text-destructive">*</span>
+                </label>
+                <Input
+                  id={`candidate-new-${field.key}`}
+                  required
+                  placeholder={field.placeholder}
+                  value={field.value}
+                  onChange={(e) => field.onChange(e.target.value)}
+                  className="h-9 text-xs"
+                />
+              </div>
+            ))}
+
+            {/* Display Name */}
+            <div className="space-y-1.5 sm:col-span-2 xl:col-span-1">
+              <label
+                htmlFor="candidate-new-displayName"
+                className="text-xs font-medium text-foreground"
+              >
+                {t("candidates.displayName")}
+              </label>
+              <Input
+                id="candidate-new-displayName"
+                placeholder={t("candidates.placeholders.displayName")}
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                className="h-9 text-xs"
+              />
+              <p className="text-[11px] text-muted-foreground leading-snug">
+                {t("candidates.displayNameHint")}
+              </p>
+            </div>
+          </div>
+
+          {/* Row 2: Email & Phone */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label
+                htmlFor="candidate-new-email"
+                className="text-xs font-medium text-foreground"
+              >
+                {t("candidates.email")}{" "}
+                <span className="text-destructive">*</span>
+              </label>
+              <Input
+                id="candidate-new-email"
+                type="email"
+                required
+                placeholder={t("candidates.placeholders.email")}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="h-9 text-xs"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="candidate-new-phone"
+                className="text-xs font-medium text-foreground"
+              >
+                {t("candidates.phone")}
+              </label>
+              <Input
+                id="candidate-new-phone"
+                type="tel"
+                placeholder={t("candidates.placeholders.phone")}
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                className="h-9 text-xs"
+              />
+            </div>
+          </div>
+
+          {/* Row 3: Gender & Date of Birth */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label
+                htmlFor="candidate-new-gender-trigger"
+                className="text-xs font-medium text-foreground"
+              >
+                {t("candidates.gender")}
+              </label>
+              <CustomSelect
+                id="candidate-new-gender"
+                aria-label={t("candidates.gender")}
+                value={gender}
+                onChange={(val) => setGender(val as Gender | "NOT_SPECIFIED")}
+                options={[
+                  {
+                    value: "NOT_SPECIFIED",
+                    label: t("candidates.notSpecified"),
+                  },
+                  { value: "MALE", label: t("candidates.male") },
+                  { value: "FEMALE", label: t("candidates.female") },
+                  { value: "OTHER", label: t("candidates.otherGender") },
+                ]}
+                className="w-full"
+                triggerClassName="h-9 text-xs font-normal"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="candidate-new-dob"
+                className="text-xs font-medium text-foreground"
+              >
+                {t("candidates.dateOfBirth")}
+              </label>
+              <Input
+                id="candidate-new-dob"
+                type="date"
+                placeholder={t("candidates.placeholders.dob")}
+                value={dateOfBirth}
+                onChange={(e) => setDateOfBirth(e.target.value)}
+                className="h-9 text-xs"
+              />
+            </div>
+          </div>
+
+          <CandidateDuplicateAlert result={duplicateCheck} mode="form" />
+
+          {/* Error Message Display */}
+          {errorMsg && (
+            <div
+              id="candidate-new-error"
+              role="alert"
+              aria-live="assertive"
+              className="p-3 rounded-lg bg-destructive/10 border border-destructive/30 text-destructive text-xs font-medium"
             >
-              {t("candidates.email")}{" "}
-              <span className="text-destructive">*</span>
-            </label>
-            <Input
-              id="candidate-new-email"
-              type="email"
-              required
-              placeholder={t("candidates.placeholders.email")}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="h-9 text-xs"
-            />
-          </div>
+              {errorMsg}
+            </div>
+          )}
 
-          <div className="space-y-1.5">
-            <label
-              htmlFor="candidate-new-phone"
-              className="text-xs font-medium text-foreground"
+          {/* Form Actions */}
+          <div className="flex items-center gap-3 pt-1">
+            <Button
+              type="submit"
+              disabled={
+                isSubmitting ||
+                parseCvMutation.isPending ||
+                Boolean(duplicateCheck?.hasBlockingDuplicate)
+              }
+              className="h-9 px-4 text-xs font-semibold cursor-pointer"
             >
-              {t("candidates.phone")}
-            </label>
-            <Input
-              id="candidate-new-phone"
-              type="tel"
-              placeholder={t("candidates.placeholders.phone")}
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              className="h-9 text-xs"
-            />
-          </div>
-        </div>
-
-        {/* 2 Columns: Gender & Date of Birth */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {/* Gender */}
-          <div className="space-y-1.5">
-            <label
-              htmlFor="candidate-new-gender-trigger"
-              className="text-xs font-medium text-foreground"
+              {isSubmitting ? t("common.saving") : t("candidates.addCandidate")}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => router.push("/candidates")}
+              className="h-9 px-4 text-xs font-medium cursor-pointer"
             >
-              {t("candidates.gender")}
-            </label>
-            <CustomSelect
-              id="candidate-new-gender"
-              aria-label={t("candidates.gender")}
-              value={gender}
-              onChange={(val) => setGender(val as Gender | "NOT_SPECIFIED")}
-              options={[
-                {
-                  value: "NOT_SPECIFIED",
-                  label: t("candidates.notSpecified"),
-                },
-                { value: "MALE", label: t("candidates.male") },
-                { value: "FEMALE", label: t("candidates.female") },
-                { value: "OTHER", label: t("candidates.otherGender") },
-              ]}
-              className="w-full"
-              triggerClassName="h-9 text-xs font-normal"
-            />
+              {t("common.cancel")}
+            </Button>
           </div>
-
-          {/* Date of Birth */}
-          <div className="space-y-1.5">
-            <label
-              htmlFor="candidate-new-dob"
-              className="text-xs font-medium text-foreground"
-            >
-              {t("candidates.dateOfBirth")}
-            </label>
-            <Input
-              id="candidate-new-dob"
-              type="date"
-              placeholder={t("candidates.placeholders.dob")}
-              value={dateOfBirth}
-              onChange={(e) => setDateOfBirth(e.target.value)}
-              className="h-9 text-xs"
-            />
-          </div>
-        </div>
-
-        <CandidateDuplicateAlert result={duplicateCheck} mode="form" />
-
-        {/* Error Message Display */}
-        {errorMsg && (
-          <div
-            id="candidate-new-error"
-            role="alert"
-            aria-live="assertive"
-            className="p-3 rounded-lg bg-destructive/10 border border-destructive/30 text-destructive text-xs font-medium"
-          >
-            {errorMsg}
-          </div>
-        )}
-
-        {/* Form Actions */}
-        <div className="flex items-center gap-3 pt-1">
-          <Button
-            type="submit"
-            disabled={
-              isSubmitting ||
-              parseCvMutation.isPending ||
-              Boolean(duplicateCheck?.hasBlockingDuplicate)
-            }
-            className="h-9 px-4 text-xs font-semibold cursor-pointer"
-          >
-            {isSubmitting ? t("common.saving") : t("candidates.addCandidate")}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => router.push("/candidates")}
-            className="h-9 px-4 text-xs font-medium cursor-pointer"
-          >
-            {t("common.cancel")}
-          </Button>
         </div>
       </form>
 

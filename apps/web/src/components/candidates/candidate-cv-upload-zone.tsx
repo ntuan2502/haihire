@@ -194,14 +194,14 @@ export function CandidateCvUploadZone({
       {parsedBanner && parsedBanner.count > 0 && (
         <div
           data-testid="ai-parse-filled-banner"
-          className="flex items-center justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-900 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-200"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-900 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-200"
         >
-          <div className="flex items-center gap-2 min-w-0">
+          <div className="flex items-start gap-2 min-w-0 flex-1">
             <CheckCircle2
-              className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0"
+              className="h-3.5 w-3.5 mt-0.5 text-emerald-600 dark:text-emerald-400 shrink-0"
               aria-hidden="true"
             />
-            <span className="truncate">
+            <span className="leading-snug">
               {t("candidates.aiParse.filledBanner", {
                 count: parsedBanner.count,
               })}

@@ -4,6 +4,13 @@ import { useI18n } from "@/i18n";
 import type { ConversionBySourceItem } from "@haihire/shared";
 import { getChannelColor } from "../channel-badge";
 import { TrendingUp } from "lucide-react";
+import {
+  Table,
+  TableBody,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 interface ConversionBySourceProps {
   data: ConversionBySourceItem[];
@@ -28,109 +35,86 @@ export function ConversionBySource({ data }: ConversionBySourceProps) {
           {t("sourcing.overview.noConversionData")}
         </div>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[540px] text-left text-xs">
-            <thead>
-              <tr className="border-b border-border text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                <th
-                  scope="col"
-                  className="pb-3 pr-4 font-bold whitespace-nowrap"
-                >
-                  {t("sourcing.links.source")}
-                </th>
-                <th
-                  scope="col"
-                  className="pb-3 px-3 text-center whitespace-nowrap"
-                >
-                  {t("pipeline.stages.applied")}
-                </th>
-                <th
-                  scope="col"
-                  className="pb-3 px-3 text-center whitespace-nowrap"
-                >
-                  {t("pipeline.stages.screening")}
-                </th>
-                <th
-                  scope="col"
-                  className="pb-3 px-3 text-center whitespace-nowrap"
-                >
-                  {t("pipeline.stages.interview")}
-                </th>
-                <th
-                  scope="col"
-                  className="pb-3 px-3 text-center whitespace-nowrap"
-                >
-                  {t("pipeline.stages.offer")}
-                </th>
-                <th
-                  scope="col"
-                  className="pb-3 px-3 text-center whitespace-nowrap"
-                >
-                  {t("pipeline.stages.hired")}
-                </th>
-                <th
-                  scope="col"
-                  className="pb-3 pl-3 text-right whitespace-nowrap"
-                >
-                  {t("sourcing.overview.hireRate")}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border font-medium">
-              {data.map((item) => {
-                const channelName =
-                  (t as (key: string) => string)(
-                    `sourcing.channels.${item.source}`,
-                  ) || item.source;
-                const dotColor = getChannelColor(item.source);
+        <Table className="min-w-[540px]">
+          <TableHeader className="bg-transparent">
+            <TableRow>
+              <TableHead className="pt-0 pb-3 pl-0 pr-4">
+                {t("sourcing.links.source")}
+              </TableHead>
+              <TableHead className="pt-0 pb-3 px-3 text-center">
+                {t("pipeline.stages.applied")}
+              </TableHead>
+              <TableHead className="pt-0 pb-3 px-3 text-center">
+                {t("pipeline.stages.screening")}
+              </TableHead>
+              <TableHead className="pt-0 pb-3 px-3 text-center">
+                {t("pipeline.stages.interview")}
+              </TableHead>
+              <TableHead className="pt-0 pb-3 px-3 text-center">
+                {t("pipeline.stages.offer")}
+              </TableHead>
+              <TableHead className="pt-0 pb-3 px-3 text-center">
+                {t("pipeline.stages.hired")}
+              </TableHead>
+              <TableHead className="pt-0 pb-3 pl-3 pr-0 text-right">
+                {t("sourcing.overview.hireRate")}
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody className="font-medium">
+            {data.map((item) => {
+              const channelName =
+                (t as (key: string) => string)(
+                  `sourcing.channels.${item.source}`,
+                ) || item.source;
+              const dotColor = getChannelColor(item.source);
 
-                return (
-                  <tr
-                    key={item.source}
-                    className="hover:bg-muted/50 transition-colors"
-                  >
-                    <td className="py-3 pr-4 whitespace-nowrap">
-                      <div className="flex items-center gap-2">
-                        <span
-                          className={`h-2 w-2 rounded-full shrink-0 ${dotColor}`}
-                        />
-                        <span className="font-semibold text-foreground">
-                          {channelName}
-                        </span>
-                      </div>
-                    </td>
-                    <td className="py-3 px-3 text-center text-muted-foreground">
-                      {item.new}
-                    </td>
-                    <td className="py-3 px-3 text-center text-muted-foreground">
-                      {item.screening}
-                    </td>
-                    <td className="py-3 px-3 text-center text-muted-foreground">
-                      {item.interview}
-                    </td>
-                    <td className="py-3 px-3 text-center text-muted-foreground">
-                      {item.offer}
-                    </td>
-                    <td className="py-3 px-3 text-center font-bold text-foreground">
-                      {item.hired}
-                    </td>
-                    <td className="py-3 pl-3 text-right">
+              return (
+                <tr
+                  key={item.source}
+                  className="hover:bg-muted/50 transition-colors"
+                >
+                  <td className="py-3 pr-4 whitespace-nowrap">
+                    <div className="flex items-center gap-2">
                       <span
-                        className={`inline-block font-bold text-xs ${
-                          item.hireRate > 0
-                            ? "text-emerald-600 dark:text-emerald-400"
-                            : "text-muted-foreground"
-                        }`}
-                      >
-                        {item.hireRate}%
+                        className={`h-2 w-2 rounded-full shrink-0 ${dotColor}`}
+                      />
+                      <span className="font-semibold text-foreground">
+                        {channelName}
                       </span>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                    </div>
+                  </td>
+                  <td className="py-3 px-3 text-center text-muted-foreground">
+                    {item.new}
+                  </td>
+                  <td className="py-3 px-3 text-center text-muted-foreground">
+                    {item.screening}
+                  </td>
+                  <td className="py-3 px-3 text-center text-muted-foreground">
+                    {item.interview}
+                  </td>
+                  <td className="py-3 px-3 text-center text-muted-foreground">
+                    {item.offer}
+                  </td>
+                  <td className="py-3 px-3 text-center font-bold text-foreground">
+                    {item.hired}
+                  </td>
+                  <td className="py-3 pl-3 text-right">
+                    <span
+                      className={`inline-block font-bold text-xs ${
+                        item.hireRate > 0
+                          ? "text-emerald-600 dark:text-emerald-400"
+                          : "text-muted-foreground"
+                      }`}
+                    >
+                      {item.hireRate}%
+                    </span>
+                  </td>
+                </tr>
+              );
+            })}
+          </TableBody>
+        </Table>
       )}
     </div>
   );

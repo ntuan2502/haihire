@@ -1,9 +1,20 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { ArrowDown, ArrowUpDown, FileText } from "lucide-react";
+import { FileText } from "lucide-react";
+import {
+  DataTableCard,
+  SortableTableHead,
+} from "@/components/shared/data-table";
 import { Button } from "@/components/ui/button";
 import { Pagination } from "@/components/shared/pagination";
+import {
+  Table,
+  TableBody,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { ApplicationsTableRow } from "./applications-table-row";
 import type { Application, Job } from "@/types";
 import type { SortField, SortDirection } from "../types";
@@ -78,284 +89,18 @@ export function ApplicationsTableView({
     );
   }
 
+  const sortableColumns: Array<{ id: SortField; label: string }> = [
+    { id: "candidate", label: t("applications.columns.candidate") },
+    { id: "email", label: t("applications.columns.email") },
+    { id: "job", label: t("applications.columns.job") },
+    { id: "status", label: t("common.status") },
+    { id: "score", label: t("applications.columns.score") },
+    { id: "applied", label: t("applications.columns.applied") },
+  ];
+
   return (
-    <div className="rounded-xl border border-border bg-card text-card-foreground shadow-xs overflow-hidden">
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-xs">
-          {/* Table Header */}
-          <thead className="border-b border-border bg-muted/50 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-            <tr>
-              {/* Candidate */}
-              {visibleColumns.candidate && (
-                <th
-                  scope="col"
-                  aria-sort={
-                    sortField === "candidate"
-                      ? sortDirection === "asc"
-                        ? "ascending"
-                        : "descending"
-                      : "none"
-                  }
-                  className="py-3.5 px-4 sm:px-5 select-none whitespace-nowrap"
-                >
-                  <button
-                    type="button"
-                    onClick={() => handleSort("candidate")}
-                    className={`flex items-center gap-1 ${
-                      sortField === "candidate"
-                        ? "font-bold text-foreground"
-                        : "font-semibold text-muted-foreground hover:text-foreground"
-                    } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded cursor-pointer`}
-                  >
-                    <span>{t("applications.columns.candidate")}</span>
-                    {sortField === "candidate" ? (
-                      <ArrowDown
-                        className={`h-3 w-3 text-foreground transition-transform ${
-                          sortDirection === "asc" ? "rotate-180" : ""
-                        }`}
-                        aria-hidden="true"
-                      />
-                    ) : (
-                      <ArrowUpDown
-                        className="h-3 w-3 text-muted-foreground"
-                        aria-hidden="true"
-                      />
-                    )}
-                  </button>
-                </th>
-              )}
-
-              {/* Email */}
-              {visibleColumns.email && (
-                <th
-                  scope="col"
-                  aria-sort={
-                    sortField === "email"
-                      ? sortDirection === "asc"
-                        ? "ascending"
-                        : "descending"
-                      : "none"
-                  }
-                  className="py-3.5 px-4 sm:px-5 select-none whitespace-nowrap"
-                >
-                  <button
-                    type="button"
-                    onClick={() => handleSort("email")}
-                    className={`flex items-center gap-1 ${
-                      sortField === "email"
-                        ? "font-bold text-foreground"
-                        : "font-semibold text-muted-foreground hover:text-foreground"
-                    } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded cursor-pointer`}
-                  >
-                    <span>{t("applications.columns.email")}</span>
-                    {sortField === "email" ? (
-                      <ArrowDown
-                        className={`h-3 w-3 text-foreground transition-transform ${
-                          sortDirection === "asc" ? "rotate-180" : ""
-                        }`}
-                        aria-hidden="true"
-                      />
-                    ) : (
-                      <ArrowUpDown
-                        className="h-3 w-3 text-muted-foreground"
-                        aria-hidden="true"
-                      />
-                    )}
-                  </button>
-                </th>
-              )}
-
-              {/* Job */}
-              {visibleColumns.job && (
-                <th
-                  scope="col"
-                  aria-sort={
-                    sortField === "job"
-                      ? sortDirection === "asc"
-                        ? "ascending"
-                        : "descending"
-                      : "none"
-                  }
-                  className="py-3.5 px-4 sm:px-5 select-none whitespace-nowrap"
-                >
-                  <button
-                    type="button"
-                    onClick={() => handleSort("job")}
-                    className={`flex items-center gap-1 ${
-                      sortField === "job"
-                        ? "font-bold text-foreground"
-                        : "font-semibold text-muted-foreground hover:text-foreground"
-                    } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded cursor-pointer`}
-                  >
-                    <span>{t("applications.columns.job")}</span>
-                    {sortField === "job" ? (
-                      <ArrowDown
-                        className={`h-3 w-3 text-foreground transition-transform ${
-                          sortDirection === "asc" ? "rotate-180" : ""
-                        }`}
-                        aria-hidden="true"
-                      />
-                    ) : (
-                      <ArrowUpDown
-                        className="h-3 w-3 text-muted-foreground"
-                        aria-hidden="true"
-                      />
-                    )}
-                  </button>
-                </th>
-              )}
-
-              {/* Status */}
-              {visibleColumns.status && (
-                <th
-                  scope="col"
-                  aria-sort={
-                    sortField === "status"
-                      ? sortDirection === "asc"
-                        ? "ascending"
-                        : "descending"
-                      : "none"
-                  }
-                  className="py-3.5 px-4 sm:px-5 select-none whitespace-nowrap"
-                >
-                  <button
-                    type="button"
-                    onClick={() => handleSort("status")}
-                    className={`flex items-center gap-1 ${
-                      sortField === "status"
-                        ? "font-bold text-foreground"
-                        : "font-semibold text-muted-foreground hover:text-foreground"
-                    } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded cursor-pointer`}
-                  >
-                    <span>{t("common.status")}</span>
-                    {sortField === "status" ? (
-                      <ArrowDown
-                        className={`h-3 w-3 text-foreground transition-transform ${
-                          sortDirection === "asc" ? "rotate-180" : ""
-                        }`}
-                        aria-hidden="true"
-                      />
-                    ) : (
-                      <ArrowUpDown
-                        className="h-3 w-3 text-muted-foreground"
-                        aria-hidden="true"
-                      />
-                    )}
-                  </button>
-                </th>
-              )}
-
-              {/* Score */}
-              {visibleColumns.score && (
-                <th
-                  scope="col"
-                  aria-sort={
-                    sortField === "score"
-                      ? sortDirection === "asc"
-                        ? "ascending"
-                        : "descending"
-                      : "none"
-                  }
-                  className="py-3.5 px-4 sm:px-5 select-none whitespace-nowrap"
-                >
-                  <button
-                    type="button"
-                    onClick={() => handleSort("score")}
-                    className={`flex items-center gap-1 ${
-                      sortField === "score"
-                        ? "font-bold text-foreground"
-                        : "font-semibold text-muted-foreground hover:text-foreground"
-                    } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded cursor-pointer`}
-                  >
-                    <span>{t("applications.columns.score")}</span>
-                    {sortField === "score" ? (
-                      <ArrowDown
-                        className={`h-3 w-3 text-foreground transition-transform ${
-                          sortDirection === "asc" ? "rotate-180" : ""
-                        }`}
-                        aria-hidden="true"
-                      />
-                    ) : (
-                      <ArrowUpDown
-                        className="h-3 w-3 text-muted-foreground"
-                        aria-hidden="true"
-                      />
-                    )}
-                  </button>
-                </th>
-              )}
-
-              {/* Applied */}
-              {visibleColumns.applied && (
-                <th
-                  scope="col"
-                  aria-sort={
-                    sortField === "applied"
-                      ? sortDirection === "asc"
-                        ? "ascending"
-                        : "descending"
-                      : "none"
-                  }
-                  className="py-3.5 px-4 sm:px-5 select-none whitespace-nowrap"
-                >
-                  <button
-                    type="button"
-                    onClick={() => handleSort("applied")}
-                    className={`flex items-center gap-1 ${
-                      sortField === "applied"
-                        ? "font-bold text-foreground"
-                        : "font-semibold text-muted-foreground hover:text-foreground"
-                    } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded cursor-pointer`}
-                  >
-                    <span>{t("applications.columns.applied")}</span>
-                    {sortField === "applied" ? (
-                      <ArrowDown
-                        className={`h-3 w-3 text-foreground transition-transform ${
-                          sortDirection === "asc" ? "rotate-180" : ""
-                        }`}
-                        aria-hidden="true"
-                      />
-                    ) : (
-                      <ArrowUpDown
-                        className="h-3 w-3 text-muted-foreground"
-                        aria-hidden="true"
-                      />
-                    )}
-                  </button>
-                </th>
-              )}
-              <th
-                scope="col"
-                className="py-3.5 px-4 sm:px-5 text-right min-w-[100px] font-semibold text-muted-foreground"
-              >
-                {t("common.actions")}
-              </th>
-            </tr>
-          </thead>
-
-          {/* Table Body */}
-          <tbody className="divide-y divide-border">
-            {paginatedApps.map((application) => (
-              <ApplicationsTableRow
-                key={application.id}
-                application={application}
-                job={
-                  application.jobId
-                    ? jobMap.get(application.jobId) || null
-                    : null
-                }
-                visibleColumns={visibleColumns}
-                onSelectApp={onSelectApp}
-                onDeleteApp={onDeleteApp}
-                canEdit={canEdit}
-              />
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Pagination & Rows Footer */}
-      <div className="py-3 px-4 sm:px-5 border-t border-border bg-muted/30">
+    <DataTableCard
+      footer={
         <Pagination
           currentPage={currentPage}
           totalPages={totalPages}
@@ -366,7 +111,47 @@ export function ApplicationsTableView({
           onPageSizeChange={onPageSizeChangeHandler}
           itemLabel={t("nav.applications").toLowerCase()}
         />
-      </div>
-    </div>
+      }
+    >
+      <Table>
+        {/* Table Header */}
+        <TableHeader>
+          <TableRow>
+            {sortableColumns.map((col) => {
+              if (!visibleColumns[col.id]) return null;
+              return (
+                <SortableTableHead
+                  key={col.id}
+                  label={col.label}
+                  isSorted={sortField === col.id}
+                  sortDirection={sortDirection}
+                  onSort={() => handleSort(col.id)}
+                />
+              );
+            })}
+            <TableHead className="px-4 sm:px-5 text-right min-w-[100px]">
+              {t("common.actions")}
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+
+        {/* Table Body */}
+        <TableBody>
+          {paginatedApps.map((application) => (
+            <ApplicationsTableRow
+              key={application.id}
+              application={application}
+              job={
+                application.jobId ? jobMap.get(application.jobId) || null : null
+              }
+              visibleColumns={visibleColumns}
+              onSelectApp={onSelectApp}
+              onDeleteApp={onDeleteApp}
+              canEdit={canEdit}
+            />
+          ))}
+        </TableBody>
+      </Table>
+    </DataTableCard>
   );
 }

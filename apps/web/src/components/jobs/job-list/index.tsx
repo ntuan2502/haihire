@@ -3,6 +3,14 @@
 import { useState } from "react";
 import { Briefcase, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  Table,
+  TableBody,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { DataTableCard } from "@/components/shared/data-table";
 import { Pagination } from "@/components/shared/pagination";
 import { usePersistedColumns } from "@/hooks/use-persisted-columns";
 import { useI18n } from "@/i18n";
@@ -125,47 +133,8 @@ export function JobList(props: JobListProps) {
         </div>
       ) : (
         /* Unified Rich Table View matching Dashboard visual language */
-        <div className="rounded-xl border border-border bg-card text-card-foreground overflow-hidden shadow-xs">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-border bg-muted/50 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                <tr>
-                  <th scope="col" className="py-3.5 px-5 min-w-[280px]">
-                    {t("jobs.jobTitle")}
-                  </th>
-                  {visibleColumns.pipeline && (
-                    <th scope="col" className="py-3.5 px-4 min-w-[340px]">
-                      {t("dashboard.hiringPipeline")}
-                    </th>
-                  )}
-                  {visibleColumns.status && (
-                    <th scope="col" className="py-3.5 px-4 min-w-[110px]">
-                      {t("common.status")}
-                    </th>
-                  )}
-                  <th
-                    scope="col"
-                    className="py-3.5 px-5 text-right min-w-[140px]"
-                  >
-                    {t("common.actions")}
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {filteredJobs.map((job) => (
-                  <JobTableRow
-                    key={job.id}
-                    job={job}
-                    counts={getJobStageCounts(job.id)}
-                    visibleColumns={visibleColumns as VisibleColumns}
-                    onDeleteJob={onDeleteJob}
-                  />
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          <div className="py-3 px-4 sm:px-5 border-t border-border bg-muted/30">
+        <DataTableCard
+          footer={
             <Pagination
               currentPage={currentPage}
               totalPages={totalPages}
@@ -176,8 +145,42 @@ export function JobList(props: JobListProps) {
               onPageSizeChange={(size) => onPageSizeChange?.(size)}
               itemLabel={t("nav.jobs").toLowerCase()}
             />
-          </div>
-        </div>
+          }
+        >
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="px-5 min-w-[280px]">
+                  {t("jobs.jobTitle")}
+                </TableHead>
+                {visibleColumns.pipeline && (
+                  <TableHead className="min-w-[340px]">
+                    {t("dashboard.hiringPipeline")}
+                  </TableHead>
+                )}
+                {visibleColumns.status && (
+                  <TableHead className="min-w-[110px]">
+                    {t("common.status")}
+                  </TableHead>
+                )}
+                <TableHead className="px-5 text-right min-w-[140px]">
+                  {t("common.actions")}
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filteredJobs.map((job) => (
+                <JobTableRow
+                  key={job.id}
+                  job={job}
+                  counts={getJobStageCounts(job.id)}
+                  visibleColumns={visibleColumns as VisibleColumns}
+                  onDeleteJob={onDeleteJob}
+                />
+              ))}
+            </TableBody>
+          </Table>
+        </DataTableCard>
       )}
 
       {/* Filter Sidebar Drawer */}

@@ -16,6 +16,14 @@ import {
 } from "@haihire/shared";
 import { useLocalization } from "@/components/providers/localization-provider";
 import { Button } from "@/components/ui/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
 
@@ -290,133 +298,127 @@ export function ImportStepReview({
         </div>
 
         {/* Rows Table */}
-        <div className="overflow-x-auto rounded-lg border border-border">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-muted/50 text-muted-foreground border-b border-border">
-              <tr>
-                <th className="px-3 py-2 font-medium">
-                  {t("candidates.import.review.rowColumn")}
-                </th>
-                <th className="px-3 py-2 font-medium">
-                  {t("candidates.import.review.nameColumn")}
-                </th>
-                <th className="px-3 py-2 font-medium">
-                  {t("candidates.import.review.emailColumn")}
-                </th>
-                <th className="px-3 py-2 font-medium">
-                  {t("candidates.import.review.phoneColumn")}
-                </th>
-                <th className="px-3 py-2 font-medium">{t("common.status")}</th>
-                <th className="px-3 py-2 font-medium">
-                  {t("candidates.import.review.detailsColumn")}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border bg-card">
-              {visibleRows.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={6}
-                    className="px-3 py-6 text-center text-muted-foreground"
-                  >
-                    {t("candidates.import.review.noRowsInFilter")}
-                  </td>
-                </tr>
-              ) : (
-                visibleRows.map((row) => {
-                  const fullName =
-                    formatCandidateDisplayName(
-                      row,
-                      localization.nameDisplayOrder,
-                    ) ||
-                    row.displayName ||
-                    "—";
+        <Table containerClassName="overflow-x-auto rounded-lg border border-border">
+          <TableHeader>
+            <TableRow>
+              <TableHead className="px-3 py-2">
+                {t("candidates.import.review.rowColumn")}
+              </TableHead>
+              <TableHead className="px-3 py-2">
+                {t("candidates.import.review.nameColumn")}
+              </TableHead>
+              <TableHead className="px-3 py-2">
+                {t("candidates.import.review.emailColumn")}
+              </TableHead>
+              <TableHead className="px-3 py-2">
+                {t("candidates.import.review.phoneColumn")}
+              </TableHead>
+              <TableHead className="px-3 py-2">{t("common.status")}</TableHead>
+              <TableHead className="px-3 py-2">
+                {t("candidates.import.review.detailsColumn")}
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody className="bg-card">
+            {visibleRows.length === 0 ? (
+              <TableRow className="hover:bg-transparent">
+                <TableCell
+                  colSpan={6}
+                  className="px-3 py-6 text-center text-muted-foreground"
+                >
+                  {t("candidates.import.review.noRowsInFilter")}
+                </TableCell>
+              </TableRow>
+            ) : (
+              visibleRows.map((row) => {
+                const fullName =
+                  formatCandidateDisplayName(
+                    row,
+                    localization.nameDisplayOrder,
+                  ) ||
+                  row.displayName ||
+                  "—";
 
-                  return (
-                    <tr key={`${row.rowNumber}-${row.email}`}>
-                      <td className="px-3 py-2 tabular-nums text-muted-foreground">
-                        {row.rowNumber}
-                      </td>
-                      <td className="px-3 py-2 font-medium text-foreground whitespace-nowrap">
-                        {fullName}
-                      </td>
-                      <td className="px-3 py-2 text-muted-foreground">
-                        {row.email || "—"}
-                      </td>
-                      <td className="px-3 py-2 text-muted-foreground">
-                        {row.phone || "—"}
-                      </td>
-                      <td className="px-3 py-2 whitespace-nowrap">
-                        {row.status === "READY" && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-medium text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
-                            <CheckCircle2
+                return (
+                  <TableRow key={`${row.rowNumber}-${row.email}`}>
+                    <TableCell className="px-3 py-2 tabular-nums text-muted-foreground">
+                      {row.rowNumber}
+                    </TableCell>
+                    <TableCell className="px-3 py-2 font-medium text-foreground whitespace-nowrap">
+                      {fullName}
+                    </TableCell>
+                    <TableCell className="px-3 py-2 text-muted-foreground">
+                      {row.email || "—"}
+                    </TableCell>
+                    <TableCell className="px-3 py-2 text-muted-foreground">
+                      {row.phone || "—"}
+                    </TableCell>
+                    <TableCell className="px-3 py-2 whitespace-nowrap">
+                      {row.status === "READY" && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-medium text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                          <CheckCircle2
+                            className="h-3 w-3"
+                            aria-hidden="true"
+                          />
+                          <span>
+                            {t("candidates.import.review.statusReady")}
+                          </span>
+                        </span>
+                      )}
+                      {row.status === "DUPLICATE_EXISTING" && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                          {t(
+                            "candidates.import.review.statusDuplicateExisting",
+                          )}
+                        </span>
+                      )}
+                      {row.status === "DUPLICATE_IN_FILE" && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                          {t("candidates.import.review.statusDuplicateInFile")}
+                        </span>
+                      )}
+                      {row.status === "ERROR" && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-medium text-rose-800 dark:bg-rose-950/60 dark:text-rose-300">
+                          {t("candidates.import.review.statusError")}
+                        </span>
+                      )}
+                    </TableCell>
+                    <TableCell className="px-3 py-2 text-muted-foreground">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {row.errorCode && (
+                          <span className="text-rose-600 dark:text-rose-400">
+                            {t(
+                              `candidates.import.review.errorReasons.${row.errorCode}`,
+                            )}
+                          </span>
+                        )}
+                        {row.alreadyAppliedToJob && (
+                          <span className="rounded bg-muted px-1.5 py-0.5 text-[10px]">
+                            {t("candidates.import.review.alreadyInJobBadge")}
+                          </span>
+                        )}
+                        {row.phoneWarning && (
+                          <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                            <AlertTriangle
                               className="h-3 w-3"
                               aria-hidden="true"
                             />
                             <span>
-                              {t("candidates.import.review.statusReady")}
+                              {t("candidates.import.review.phoneWarningBadge")}
                             </span>
                           </span>
                         )}
-                        {row.status === "DUPLICATE_EXISTING" && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
-                            {t(
-                              "candidates.import.review.statusDuplicateExisting",
-                            )}
-                          </span>
-                        )}
-                        {row.status === "DUPLICATE_IN_FILE" && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
-                            {t(
-                              "candidates.import.review.statusDuplicateInFile",
-                            )}
-                          </span>
-                        )}
-                        {row.status === "ERROR" && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-medium text-rose-800 dark:bg-rose-950/60 dark:text-rose-300">
-                            {t("candidates.import.review.statusError")}
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-3 py-2 text-muted-foreground">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          {row.errorCode && (
-                            <span className="text-rose-600 dark:text-rose-400">
-                              {t(
-                                `candidates.import.review.errorReasons.${row.errorCode}`,
-                              )}
-                            </span>
-                          )}
-                          {row.alreadyAppliedToJob && (
-                            <span className="rounded bg-muted px-1.5 py-0.5 text-[10px]">
-                              {t("candidates.import.review.alreadyInJobBadge")}
-                            </span>
-                          )}
-                          {row.phoneWarning && (
-                            <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
-                              <AlertTriangle
-                                className="h-3 w-3"
-                                aria-hidden="true"
-                              />
-                              <span>
-                                {t(
-                                  "candidates.import.review.phoneWarningBadge",
-                                )}
-                              </span>
-                            </span>
-                          )}
-                          {!row.errorCode &&
-                            !row.alreadyAppliedToJob &&
-                            !row.phoneWarning && <span>—</span>}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+                        {!row.errorCode &&
+                          !row.alreadyAppliedToJob &&
+                          !row.phoneWarning && <span>—</span>}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })
+            )}
+          </TableBody>
+        </Table>
 
         {filteredRows.length > MAX_RENDERED_ROWS && (
           <p className="text-[11px] text-muted-foreground">

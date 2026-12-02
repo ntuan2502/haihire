@@ -91,7 +91,7 @@ export function ImportStepUpload({
       <FileUploadDropzone
         id="csv-import-file-input"
         fileInputRef={fileInputRef}
-        accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        accept=".csv,.xlsx"
         selectedFile={
           selectedFile && (!errorMsg || sheetNames.length > 1)
             ? selectedFile

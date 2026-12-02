@@ -11,6 +11,7 @@ import { FileText, UploadCloud, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/i18n";
+import { formatFileSize } from "@/lib/utils";
 
 interface JobApplyScreeningFieldsProps {
   screeningQuestions: ScreeningQuestion[];
@@ -305,11 +306,7 @@ export function JobApplyScreeningFields({
                             {screeningFiles[q.id]?.name}
                           </p>
                           <p className="text-[10px] text-muted-foreground">
-                            {(
-                              (screeningFiles[q.id]?.size ?? 0) /
-                              (1024 * 1024)
-                            ).toFixed(2)}{" "}
-                            MB
+                            {formatFileSize(screeningFiles[q.id]?.size)}
                           </p>
                         </div>
                       </div>

@@ -7,17 +7,16 @@ import {
   CheckCircle2,
   Download,
   FileSpreadsheet,
-  UploadCloud,
-  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   CustomSelect,
   type CustomSelectOption,
 } from "@/components/shared/custom-select";
+import { FileUploadDropzone } from "@/components/shared/file-upload-dropzone";
 import { useI18n } from "@/i18n";
+import { formatFileSize } from "@/lib/utils";
 import type { Job } from "@/types";
-import { cn } from "@/lib/utils";
 
 export interface ImportStepUploadProps {
   selectedFile: File | null;
@@ -72,85 +71,46 @@ export function ImportStepUpload({
 
   return (
     <div className="space-y-6">
-      {/* Dashed Upload Dropzone */}
-      <div
+      <FileUploadDropzone
+        id="csv-import-file-input"
+        fileInputRef={fileInputRef}
+        accept=".csv,text/csv"
+        selectedFile={selectedFile && !errorMsg ? selectedFile : null}
+        isDragging={isDragging}
+        selectedIcon={FileSpreadsheet}
+        emptyTitle={
+          <>
+            {t("candidates.import.upload.dropTitle")}{" "}
+            <span className="text-primary">
+              {t("candidates.import.upload.browseAction")}
+            </span>
+          </>
+        }
+        emptyHint={t("candidates.import.upload.hint")}
+        selectedMeta={
+          <>
+            <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden="true" />
+            <span>
+              {t("candidates.import.upload.rowsDetected", {
+                rows: rowCount,
+                columns: columnCount,
+              })}
+              {selectedFile ? ` · ${formatFileSize(selectedFile.size)}` : ""}
+            </span>
+          </>
+        }
+        inputAriaLabel={t("candidates.import.upload.browseAction")}
+        removeAriaLabel={t("candidates.removeFile")}
+        describedBy={errorMsg ? "csv-import-error" : undefined}
+        invalid={Boolean(errorMsg)}
+        inputTestId="csv-import-file-input"
+        removeTestId="remove-csv-file-btn"
+        onFileChange={onFileChange}
         onDragOver={onDragOver}
         onDragLeave={onDragLeave}
         onDrop={onDrop}
-        className={cn(
-          "rounded-xl border-2 border-dashed px-6 py-12 text-center transition-colors",
-          isDragging
-            ? "border-primary bg-accent/50"
-            : selectedFile && !errorMsg
-              ? "border-emerald-300 bg-emerald-50/30 dark:border-emerald-900/40 dark:bg-emerald-950/20"
-              : "border-border bg-card",
-        )}
-      >
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".csv,text/csv"
-          data-testid="csv-import-file-input"
-          aria-label={t("candidates.import.upload.browseAction")}
-          onChange={onFileChange}
-          className="hidden"
-        />
-
-        {selectedFile && !errorMsg ? (
-          <div className="flex flex-col items-center justify-center space-y-2.5">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600 dark:bg-emerald-900/50 dark:text-emerald-400">
-              <FileSpreadsheet className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <div className="flex items-center gap-2 max-w-full">
-              <span className="text-sm font-semibold text-foreground truncate">
-                {selectedFile.name}
-              </span>
-              <button
-                type="button"
-                data-testid="remove-csv-file-btn"
-                onClick={onRemoveFile}
-                aria-label={t("candidates.removeFile")}
-                title={t("candidates.removeFile")}
-                className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-accent cursor-pointer shrink-0"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-            <p className="text-xs text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5 font-medium">
-              <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>
-                {t("candidates.import.upload.rowsDetected", {
-                  rows: rowCount,
-                  columns: columnCount,
-                })}
-              </span>
-            </p>
-          </div>
-        ) : (
-          <div className="flex flex-col items-center justify-center space-y-2">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl text-muted-foreground">
-              <UploadCloud
-                className="h-7 w-7 stroke-[1.75]"
-                aria-hidden="true"
-              />
-            </div>
-            <p className="text-sm font-medium text-foreground">
-              <span>{t("candidates.import.upload.dropTitle")} </span>
-              <button
-                type="button"
-                data-testid="browse-csv-btn"
-                onClick={() => fileInputRef.current?.click()}
-                className="font-semibold text-primary hover:underline underline-offset-2 cursor-pointer"
-              >
-                {t("candidates.import.upload.browseAction")}
-              </button>
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {t("candidates.import.upload.hint")}
-            </p>
-          </div>
-        )}
-      </div>
+        onRemoveFile={onRemoveFile}
+      />
 
       {/* Download Sample Template & Encoding Warning */}
       <div className="flex flex-wrap items-center justify-between gap-3">

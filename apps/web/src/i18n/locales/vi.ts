@@ -883,7 +883,7 @@ export const vi: TranslationSchema = {
       undoneToast: "Đã khôi phục dữ liệu form trước đó",
     },
     import: {
-      button: "Nhập CSV",
+      button: "Nhập CSV / Excel",
       title: "Nhập ứng viên",
       backToCandidates: "Quay lại danh sách ứng viên",
       steps: {
@@ -893,39 +893,45 @@ export const vi: TranslationSchema = {
         done: "Hoàn tất",
       },
       upload: {
-        dropTitle: "Kéo thả tệp CSV vào đây, hoặc",
+        dropTitle: "Kéo thả tệp CSV hoặc Excel vào đây, hoặc",
         browseAction: "chọn tệp từ máy",
-        hint: "Tệp CSV tối đa 25 MB · mỗi dòng một ứng viên · có dòng tiêu đề cột",
+        hint: "Tệp CSV hoặc XLSX tối đa 25 MB · mỗi dòng một ứng viên · có dòng tiêu đề cột",
         downloadTemplate: "Tải tệp CSV mẫu",
+        downloadXlsxTemplate: "Tải tệp Excel mẫu",
         rowsDetected: "Phát hiện {rows} dòng ứng viên · {columns} cột",
+        sheetLabel: "Trang tính",
+        sheetHelper:
+          "Tệp Excel này có nhiều trang tính. Chọn trang tính chứa danh sách ứng viên.",
         jobQuestion: "Thêm các ứng viên này vào tin tuyển dụng nào không?",
         poolOption: "Chỉ thêm vào kho ứng viên chung",
         jobHelper:
           "Ứng viên được gắn tin tuyển dụng sẽ vào thẳng bước đầu của quy trình tuyển dụng để đánh giá và sàng lọc. Nếu chọn kho chung, ứng viên chưa gắn với vị trí nào.",
         encodingWarning:
           "Tệp có dấu hiệu lỗi bảng mã tiếng Việt. Vui lòng lưu lại tệp dưới dạng CSV UTF-8 nếu chữ bị lỗi dấu.",
-        invalidType: "Vui lòng chọn tệp có định dạng .csv hợp lệ.",
-        tooLarge: "Kích thước tệp CSV vượt quá giới hạn 25 MB.",
+        invalidType: "Vui lòng chọn tệp định dạng .csv hoặc .xlsx hợp lệ.",
+        invalidXlsx:
+          "Không thể đọc tệp Excel này. Vui lòng kiểm tra tệp đúng định dạng .xlsx và không đặt mật khẩu.",
+        tooLarge: "Kích thước tệp vượt quá giới hạn 25 MB.",
         emptyCsv:
-          "Tệp CSV phải có dòng tiêu đề và ít nhất 1 dòng dữ liệu ứng viên.",
+          "Tệp phải có dòng tiêu đề và ít nhất 1 dòng dữ liệu ứng viên.",
         tooManyRows:
           "Tệp này vượt quá giới hạn {max} dòng mỗi lần nhập. Vui lòng chia nhỏ tệp.",
-        tooManyColumns: "Tệp CSV này vượt quá giới hạn tối đa {max} cột.",
+        tooManyColumns: "Tệp này vượt quá giới hạn tối đa {max} cột.",
         unclosedQuote:
           "Tệp CSV không hợp lệ: dấu ngoặc kép chưa được đóng từ dòng {line}.",
         continueAction: "Tiếp tục",
       },
       map: {
-        title: "Ghép cột dữ liệu CSV",
+        title: "Ghép cột dữ liệu",
         subtitle:
-          "Ghép từng cột trong tệp CSV tương ứng với trường thông tin ứng viên của HaiHire.",
-        csvColumn: "Cột CSV",
+          "Ghép từng cột trong tệp tương ứng với trường thông tin ứng viên của HaiHire.",
+        csvColumn: "Cột trong tệp",
         sampleValues: "Dữ liệu mẫu",
         mapToField: "Trường đích",
         requirementHint:
           "Bắt buộc phải ghép cột Email cùng với cột Họ và tên (tự tách) hoặc cả Tên và Họ và tên đệm.",
         duplicateMappingHint:
-          "Mỗi trường thông tin chỉ được ghép với một cột CSV duy nhất.",
+          "Mỗi trường thông tin chỉ được ghép với một cột duy nhất.",
         ignoreOption: "Bỏ qua cột này",
         fullNameOption: "Họ và tên (tự tách)",
         sourceOption: "Kênh nguồn ứng viên",
@@ -973,13 +979,13 @@ export const vi: TranslationSchema = {
           INVALID_GENDER: "Giá trị giới tính không hợp lệ",
           FIELD_TOO_LONG:
             "Một hoặc nhiều trường vượt quá độ dài tối đa cho phép",
-          DUPLICATE_IN_FILE: "Trùng email trong tệp CSV (giữ dòng đầu tiên)",
+          DUPLICATE_IN_FILE: "Trùng email trong tệp (giữ dòng đầu tiên)",
           CREATE_FAILED: "Không thể lưu bản ghi ứng viên",
         },
       },
       done: {
         title: "Hoàn tất nhập ứng viên",
-        subtitle: "Quá trình nhập danh sách ứng viên từ tệp CSV đã hoàn tất.",
+        subtitle: "Quá trình nhập danh sách ứng viên đã hoàn tất.",
         createdCount: "Tạo mới",
         updatedCount: "Đã cập nhật",
         skippedCount: "Đã bỏ qua",
@@ -988,7 +994,7 @@ export const vi: TranslationSchema = {
         downloadFailedRows: "Tải danh sách dòng lỗi (CSV)",
         viewCandidates: "Xem danh sách ứng viên",
         openJobPipeline: "Mở bảng tuyển dụng",
-        importAnother: "Nhập tệp CSV khác",
+        importAnother: "Nhập tệp khác",
       },
     },
     firstName: "Tên",

@@ -881,7 +881,7 @@ export const en: TranslationSchema = {
       undoneToast: "Restored previous form values",
     },
     import: {
-      button: "Import CSV",
+      button: "Import CSV / Excel",
       title: "Import Candidates",
       backToCandidates: "Back to Candidates",
       steps: {
@@ -891,39 +891,44 @@ export const en: TranslationSchema = {
         done: "Done",
       },
       upload: {
-        dropTitle: "Drag a CSV here, or",
+        dropTitle: "Drag a CSV or Excel file here, or",
         browseAction: "browse to upload",
-        hint: "CSV up to 25 MB · one candidate per row · a header row with column names",
+        hint: "CSV or XLSX up to 25 MB · one candidate per row · a header row with column names",
         downloadTemplate: "Download CSV template",
+        downloadXlsxTemplate: "Download Excel template",
         rowsDetected: "{rows} candidate rows · {columns} columns detected",
+        sheetLabel: "Worksheet",
+        sheetHelper:
+          "This workbook contains multiple sheets. Choose the sheet with your candidate list.",
         jobQuestion: "Add these people as applicants to a job?",
         poolOption: "Just add them to the candidate pool",
         jobHelper:
           "Applicants land in the job's pipeline, ready to be scored and shortlisted. Pool-only candidates aren't tied to a role.",
         encodingWarning:
           "This file appears to have encoding issues (broken characters). Re-save as CSV UTF-8 if names or notes look garbled.",
-        invalidType: "Please select a valid .csv file.",
-        tooLarge: "CSV file exceeds the 25 MB size limit.",
+        invalidType: "Please select a valid .csv or .xlsx file.",
+        invalidXlsx:
+          "Unable to read this Excel file. Ensure it is a valid, unencrypted .xlsx workbook.",
+        tooLarge: "File exceeds the 25 MB size limit.",
         emptyCsv:
-          "This CSV file must include a header row and at least 1 candidate row.",
+          "This file must include a header row and at least 1 candidate row.",
         tooManyRows:
           "This file exceeds the {max}-row limit per import. Please split it into smaller batches.",
-        tooManyColumns:
-          "This CSV file exceeds the maximum limit of {max} columns.",
+        tooManyColumns: "This file exceeds the maximum limit of {max} columns.",
         unclosedQuote: "Malformed CSV: unclosed quote starting on line {line}.",
         continueAction: "Continue",
       },
       map: {
-        title: "Map CSV columns",
+        title: "Map file columns",
         subtitle:
-          "Match each column from your CSV file to the corresponding HaiHire candidate field.",
-        csvColumn: "CSV Column",
+          "Match each column from your file to the corresponding HaiHire candidate field.",
+        csvColumn: "File column",
         sampleValues: "Sample values",
         mapToField: "Target field",
         requirementHint:
           "Required mappings: Email plus either Full name or both First name and Last name.",
         duplicateMappingHint:
-          "Each HaiHire field can only be mapped to one CSV column.",
+          "Each HaiHire field can only be mapped to one file column.",
         ignoreOption: "Do not import",
         fullNameOption: "Full name (auto-split)",
         sourceOption: "Sourcing channel",
@@ -971,13 +976,13 @@ export const en: TranslationSchema = {
           INVALID_GENDER: "Unrecognized gender value",
           FIELD_TOO_LONG:
             "One or more fields exceed the maximum allowed length",
-          DUPLICATE_IN_FILE: "Duplicate email in CSV file (kept first row)",
+          DUPLICATE_IN_FILE: "Duplicate email in file (kept first row)",
           CREATE_FAILED: "Failed to save record",
         },
       },
       done: {
         title: "Import completed",
-        subtitle: "Your candidate CSV batch has been processed.",
+        subtitle: "Your candidate import batch has been processed.",
         createdCount: "Created",
         updatedCount: "Updated",
         skippedCount: "Skipped",
@@ -986,7 +991,7 @@ export const en: TranslationSchema = {
         downloadFailedRows: "Download failed rows CSV",
         viewCandidates: "View Candidates",
         openJobPipeline: "Open Job Pipeline",
-        importAnother: "Import another CSV",
+        importAnother: "Import another file",
       },
     },
     firstName: "First name",

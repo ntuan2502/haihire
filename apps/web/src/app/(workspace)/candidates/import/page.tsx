@@ -12,14 +12,12 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import {
   CANDIDATE_IMPORT_MAX_COLUMNS,
-  CANDIDATE_IMPORT_MAX_FILE_BYTES,
   CANDIDATE_IMPORT_MAX_ROWS,
   autoMapCsvHeaders,
   chunkCandidateImportRows,
   escapeCsvCell,
   generateCandidateImportTemplateCsv,
   importCandidateRowSchema,
-  parseCsvText,
   type CandidateImportDuplicateStrategy,
   type CandidateImportErrorCode,
   type CandidateImportFieldKey,
@@ -46,6 +44,12 @@ import {
 } from "@/components/candidates/import/import-step-done";
 import { useI18n } from "@/i18n";
 import { getApiErrorMessage } from "@/lib/api-error";
+import {
+  downloadCandidateImportTemplateXlsx,
+  parseCandidateImportFile,
+  type CandidateImportUploadErrorCode,
+  type ParsedImportSheet,
+} from "@/lib/candidate-import-file";
 import { toast } from "@/lib/toast";
 
 interface FailedCsvRow {
@@ -154,6 +158,9 @@ function ImportCandidatesPageContent() {
   const [step, setStep] = useState<CandidateImportStep>(1);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [isParsingFile, setIsParsingFile] = useState(false);
+  const [workbookSheets, setWorkbookSheets] = useState<ParsedImportSheet[]>([]);
+  const [selectedSheetIndex, setSelectedSheetIndex] = useState(0);
   const [headers, setHeaders] = useState<string[]>([]);
   const [rawRows, setRawRows] = useState<string[][]>([]);
   const [hasEncodingWarning, setHasEncodingWarning] = useState(false);
@@ -191,17 +198,24 @@ function ImportCandidatesPageContent() {
     }
   }, [canUpdateCandidate, duplicateStrategy]);
 
+  const clearParsedData = () => {
+    setWorkbookSheets([]);
+    setSelectedSheetIndex(0);
+    setHeaders([]);
+    setRawRows([]);
+    setColumnMapping({});
+    setPreviewRows([]);
+    setPreviewedMappedRows([]);
+  };
+
   const handleReset = () => {
     uploadRequestRef.current += 1;
     setStep(1);
     setSelectedFile(null);
-    setHeaders([]);
-    setRawRows([]);
+    setIsParsingFile(false);
+    clearParsedData();
     setHasEncodingWarning(false);
     setUploadError("");
-    setColumnMapping({});
-    setPreviewRows([]);
-    setPreviewedMappedRows([]);
     setDuplicateStrategy("SKIP");
     setAttachExistingToJob(true);
     setIsProcessing(false);
@@ -214,114 +228,106 @@ function ImportCandidatesPageContent() {
     }
   };
 
-  const processCsvFile = async (file: File) => {
+  const resolveUploadErrorMessage = (
+    errorCode: CandidateImportUploadErrorCode,
+    unclosedQuoteLine?: number,
+  ): string => {
+    switch (errorCode) {
+      case "invalidType":
+        return t("candidates.import.upload.invalidType");
+      case "tooLarge":
+        return t("candidates.import.upload.tooLarge");
+      case "invalidXlsx":
+        return t("candidates.import.upload.invalidXlsx");
+      case "unclosedQuote":
+        return t("candidates.import.upload.unclosedQuote", {
+          line: unclosedQuoteLine ?? 1,
+        });
+      case "tooManyColumns":
+        return t("candidates.import.upload.tooManyColumns", {
+          max: CANDIDATE_IMPORT_MAX_COLUMNS,
+        });
+      case "tooManyRows":
+        return t("candidates.import.upload.tooManyRows", {
+          max: CANDIDATE_IMPORT_MAX_ROWS,
+        });
+      case "emptyFile":
+        return t("candidates.import.upload.emptyCsv");
+    }
+  };
+
+  const applySheetSelection = (sheets: ParsedImportSheet[], index: number) => {
+    setSelectedSheetIndex(index);
+    setPreviewRows([]);
+    setPreviewedMappedRows([]);
+    const sheet = sheets[index];
+    if (!sheet) {
+      setHeaders([]);
+      setRawRows([]);
+      setColumnMapping({});
+      setUploadError(resolveUploadErrorMessage("emptyFile"));
+      return;
+    }
+    if (sheet.exceededColumnLimit) {
+      setHeaders([]);
+      setRawRows([]);
+      setColumnMapping({});
+      setUploadError(resolveUploadErrorMessage("tooManyColumns"));
+      return;
+    }
+    if (sheet.exceededRowLimit) {
+      setHeaders([]);
+      setRawRows([]);
+      setColumnMapping({});
+      setUploadError(resolveUploadErrorMessage("tooManyRows"));
+      return;
+    }
+    if (sheet.headers.length === 0 || sheet.rows.length === 0) {
+      setHeaders([]);
+      setRawRows([]);
+      setColumnMapping({});
+      setUploadError(resolveUploadErrorMessage("emptyFile"));
+      return;
+    }
+    setUploadError("");
+    setHeaders(sheet.headers);
+    setRawRows(sheet.rows);
+    setColumnMapping(autoMapCsvHeaders(sheet.headers));
+  };
+
+  const processImportFile = async (file: File) => {
     const requestId = ++uploadRequestRef.current;
     setUploadError("");
     setHasEncodingWarning(false);
+    setIsParsingFile(true);
 
-    const isCsvName = file.name.toLowerCase().endsWith(".csv");
-    const isCsvMime =
-      !file.type ||
-      file.type === "text/csv" ||
-      file.type === "application/csv" ||
-      file.type === "application/vnd.ms-excel" ||
-      file.type === "text/plain";
+    try {
+      const parsed = await parseCandidateImportFile(file);
+      if (requestId !== uploadRequestRef.current) return;
 
-    if (!isCsvName && !isCsvMime) {
+      if (!parsed.ok) {
+        setSelectedFile(null);
+        clearParsedData();
+        setUploadError(
+          resolveUploadErrorMessage(parsed.errorCode, parsed.unclosedQuoteLine),
+        );
+        return;
+      }
+
+      setSelectedFile(file);
+      setHasEncodingWarning(parsed.hasEncodingWarning);
+      setWorkbookSheets(parsed.sheets);
+      applySheetSelection(parsed.sheets, parsed.defaultSheetIndex);
+    } catch {
+      if (requestId !== uploadRequestRef.current) return;
       setSelectedFile(null);
-      setHeaders([]);
-      setRawRows([]);
-      setColumnMapping({});
-      setPreviewRows([]);
-      setPreviewedMappedRows([]);
-      setUploadError(t("candidates.import.upload.invalidType"));
-      return;
+      clearParsedData();
+      setUploadError(resolveUploadErrorMessage("invalidXlsx"));
+    } finally {
+      if (requestId === uploadRequestRef.current) {
+        setIsParsingFile(false);
+      }
     }
-
-    if (file.size > CANDIDATE_IMPORT_MAX_FILE_BYTES) {
-      setSelectedFile(null);
-      setHeaders([]);
-      setRawRows([]);
-      setColumnMapping({});
-      setPreviewRows([]);
-      setPreviewedMappedRows([]);
-      setUploadError(t("candidates.import.upload.tooLarge"));
-      return;
-    }
-
-    const text =
-      typeof file.text === "function"
-        ? await file.text()
-        : await new Response(file).text();
-    if (requestId !== uploadRequestRef.current) return;
-    const parsed = parseCsvText(text);
-
-    if (parsed.unclosedQuoteLine !== null) {
-      setSelectedFile(null);
-      setHeaders([]);
-      setRawRows([]);
-      setColumnMapping({});
-      setPreviewRows([]);
-      setPreviewedMappedRows([]);
-      setUploadError(
-        t("candidates.import.upload.unclosedQuote", {
-          line: parsed.unclosedQuoteLine,
-        }),
-      );
-      return;
-    }
-
-    if (parsed.exceededColumnLimit) {
-      setSelectedFile(null);
-      setHeaders([]);
-      setRawRows([]);
-      setColumnMapping({});
-      setPreviewRows([]);
-      setPreviewedMappedRows([]);
-      setUploadError(
-        t("candidates.import.upload.tooManyColumns", {
-          max: CANDIDATE_IMPORT_MAX_COLUMNS,
-        }),
-      );
-      return;
-    }
-
-    if (
-      parsed.exceededRowLimit ||
-      parsed.rows.length > CANDIDATE_IMPORT_MAX_ROWS
-    ) {
-      setSelectedFile(null);
-      setHeaders([]);
-      setRawRows([]);
-      setColumnMapping({});
-      setPreviewRows([]);
-      setPreviewedMappedRows([]);
-      setUploadError(
-        t("candidates.import.upload.tooManyRows", {
-          max: CANDIDATE_IMPORT_MAX_ROWS,
-        }),
-      );
-      return;
-    }
-
-    if (parsed.headers.length === 0 || parsed.rows.length === 0) {
-      setSelectedFile(null);
-      setHeaders([]);
-      setRawRows([]);
-      setColumnMapping({});
-      setPreviewRows([]);
-      setPreviewedMappedRows([]);
-      setUploadError(t("candidates.import.upload.emptyCsv"));
-      return;
-    }
-
-    setSelectedFile(file);
-    setHeaders(parsed.headers);
-    setRawRows(parsed.rows);
-    setHasEncodingWarning(parsed.hasEncodingWarning);
-    setColumnMapping(autoMapCsvHeaders(parsed.headers));
-    setPreviewRows([]);
-    setPreviewedMappedRows([]);
   };
 
   const handleDragOver = (e: DragEvent) => {
@@ -337,26 +343,23 @@ function ImportCandidatesPageContent() {
     e.preventDefault();
     setIsDragging(false);
     if (e.dataTransfer.files?.[0]) {
-      void processCsvFile(e.dataTransfer.files[0]);
+      void processImportFile(e.dataTransfer.files[0]);
     }
   };
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     if (e.target.files?.[0]) {
-      void processCsvFile(e.target.files[0]);
+      void processImportFile(e.target.files[0]);
     }
   };
 
   const handleRemoveFile = () => {
     uploadRequestRef.current += 1;
     setSelectedFile(null);
-    setHeaders([]);
-    setRawRows([]);
+    setIsParsingFile(false);
+    clearParsedData();
     setHasEncodingWarning(false);
     setUploadError("");
-    setColumnMapping({});
-    setPreviewRows([]);
-    setPreviewedMappedRows([]);
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
@@ -367,6 +370,14 @@ function ImportCandidatesPageContent() {
       "haihire-candidates-template.csv",
       generateCandidateImportTemplateCsv(),
     );
+  };
+
+  const handleDownloadXlsxTemplate = async () => {
+    try {
+      await downloadCandidateImportTemplateXlsx();
+    } catch (err: unknown) {
+      toast.error(getApiErrorMessage(err, t, "errors.generic"));
+    }
   };
 
   const getErrorReasonText = (code: CandidateImportErrorCode): string =>
@@ -626,6 +637,10 @@ function ImportCandidatesPageContent() {
           hasEncodingWarning={hasEncodingWarning}
           errorMsg={uploadError}
           isDragging={isDragging}
+          isParsingFile={isParsingFile}
+          sheetNames={workbookSheets.map((s) => s.name)}
+          selectedSheetIndex={selectedSheetIndex}
+          onSelectSheetIndex={(idx) => applySheetSelection(workbookSheets, idx)}
           fileInputRef={fileInputRef}
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
@@ -633,6 +648,7 @@ function ImportCandidatesPageContent() {
           onFileChange={handleFileChange}
           onRemoveFile={handleRemoveFile}
           onDownloadTemplate={handleDownloadTemplate}
+          onDownloadXlsxTemplate={() => void handleDownloadXlsxTemplate()}
           jobs={jobs}
           selectedJobId={selectedJobId}
           onSelectJobId={(jobId) => {

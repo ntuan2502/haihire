@@ -1,7 +1,17 @@
 "use client";
 
-import { ArrowDown, ArrowUpDown } from "lucide-react";
+import {
+  DataTableCard,
+  SortableTableHead,
+} from "@/components/shared/data-table";
 import { Pagination } from "@/components/shared/pagination";
+import {
+  Table,
+  TableBody,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { useI18n } from "@/i18n";
 import type { CandidateItem } from "@/lib/utils";
 import type {
@@ -55,92 +65,8 @@ export function CandidatesTable({
   ];
 
   return (
-    <div className="rounded-xl border border-border bg-card text-card-foreground shadow-xs overflow-hidden">
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-xs">
-          {/* Table Header */}
-          <thead className="border-b border-border bg-muted/50 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-            <tr>
-              {sortableColumns.map((col) => {
-                if (!visibleColumns[col.id]) return null;
-                const isSorted = sortField === col.id;
-                const ariaSort = isSorted
-                  ? sortDirection === "asc"
-                    ? "ascending"
-                    : "descending"
-                  : "none";
-
-                return (
-                  <th
-                    key={col.id}
-                    scope="col"
-                    aria-sort={ariaSort}
-                    className="py-3.5 px-4 sm:px-5 select-none whitespace-nowrap"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => onSort(col.id)}
-                      className={`flex items-center gap-1 ${
-                        isSorted
-                          ? "font-bold text-foreground"
-                          : "font-semibold text-muted-foreground hover:text-foreground"
-                      } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded cursor-pointer`}
-                    >
-                      <span>{col.label}</span>
-                      {isSorted ? (
-                        <ArrowDown
-                          className={`h-3 w-3 text-foreground transition-transform ${
-                            sortDirection === "asc" ? "rotate-180" : ""
-                          }`}
-                          aria-hidden="true"
-                        />
-                      ) : (
-                        <ArrowUpDown
-                          className="h-3 w-3 text-muted-foreground"
-                          aria-hidden="true"
-                        />
-                      )}
-                    </button>
-                  </th>
-                );
-              })}
-
-              {visibleColumns.quickNotes && (
-                <th
-                  scope="col"
-                  className="py-3.5 px-4 sm:px-5 font-semibold text-muted-foreground"
-                >
-                  {t("candidates.columns.quickNotes")}
-                </th>
-              )}
-
-              <th
-                scope="col"
-                className="py-3.5 px-4 sm:px-5 text-right min-w-[100px] font-semibold text-muted-foreground"
-              >
-                {t("common.actions")}
-              </th>
-            </tr>
-          </thead>
-
-          {/* Table Body */}
-          <tbody className="divide-y divide-border">
-            {candidates.map((candidate) => (
-              <CandidateTableRow
-                key={candidate.id}
-                candidate={candidate}
-                visibleColumns={visibleColumns}
-                canEdit={canEdit}
-                onSelect={onSelectCandidate}
-                onDelete={onDeleteCandidate}
-              />
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Pagination & Rows Footer */}
-      <div className="py-3 px-4 sm:px-5 border-t border-border bg-muted/30">
+    <DataTableCard
+      footer={
         <Pagination
           currentPage={currentPage}
           totalPages={totalPages}
@@ -151,7 +77,51 @@ export function CandidatesTable({
           onPageSizeChange={onPageSizeChange}
           itemLabel={t("candidates.candidateName").toLowerCase()}
         />
-      </div>
-    </div>
+      }
+    >
+      <Table>
+        {/* Table Header */}
+        <TableHeader>
+          <TableRow>
+            {sortableColumns.map((col) => {
+              if (!visibleColumns[col.id]) return null;
+              return (
+                <SortableTableHead
+                  key={col.id}
+                  label={col.label}
+                  isSorted={sortField === col.id}
+                  sortDirection={sortDirection}
+                  onSort={() => onSort(col.id)}
+                />
+              );
+            })}
+
+            {visibleColumns.quickNotes && (
+              <TableHead className="px-4 sm:px-5 whitespace-normal">
+                {t("candidates.columns.quickNotes")}
+              </TableHead>
+            )}
+
+            <TableHead className="px-4 sm:px-5 text-right min-w-[100px]">
+              {t("common.actions")}
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+
+        {/* Table Body */}
+        <TableBody>
+          {candidates.map((candidate) => (
+            <CandidateTableRow
+              key={candidate.id}
+              candidate={candidate}
+              visibleColumns={visibleColumns}
+              canEdit={canEdit}
+              onSelect={onSelectCandidate}
+              onDelete={onDeleteCandidate}
+            />
+          ))}
+        </TableBody>
+      </Table>
+    </DataTableCard>
   );
 }

@@ -14,6 +14,13 @@ import {
 } from "@/lib/utils";
 import { Users } from "lucide-react";
 import Link from "next/link";
+import {
+  Table,
+  TableBody,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 interface AttributionLogTabProps {
   data?: PaginatedResult<AttributionLogItem>;
@@ -57,106 +64,91 @@ export function AttributionLogTab({
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] text-left text-xs">
-              <thead>
-                <tr className="border-b border-border bg-muted/50 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  <th scope="col" className="py-3.5 px-5 whitespace-nowrap">
-                    {t("sourcing.attribution.candidate")}
-                  </th>
-                  <th scope="col" className="py-3.5 px-4 whitespace-nowrap">
-                    {t("sourcing.attribution.job")}
-                  </th>
-                  <th scope="col" className="py-3.5 px-4 whitespace-nowrap">
-                    {t("sourcing.attribution.source")}
-                  </th>
-                  <th scope="col" className="py-3.5 px-4 whitespace-nowrap">
-                    {t("sourcing.attribution.campaign")}
-                  </th>
-                  <th
-                    scope="col"
-                    className="py-3.5 px-4 text-center whitespace-nowrap"
+          <Table className="min-w-[720px]">
+            <TableHeader>
+              <TableRow>
+                <TableHead className="px-5">
+                  {t("sourcing.attribution.candidate")}
+                </TableHead>
+                <TableHead>{t("sourcing.attribution.job")}</TableHead>
+                <TableHead>{t("sourcing.attribution.source")}</TableHead>
+                <TableHead>{t("sourcing.attribution.campaign")}</TableHead>
+                <TableHead className="text-center">
+                  {t("common.status")}
+                </TableHead>
+                <TableHead className="px-5 text-right">
+                  {t("sourcing.attribution.applied")}
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="font-medium">
+              {logs.map((log) => {
+                const displayName = getCandidateDisplayName(log);
+                const initials = getInitials(displayName);
+
+                return (
+                  <tr
+                    key={log.applicationId}
+                    className="hover:bg-muted/50 transition-colors"
                   >
-                    {t("common.status")}
-                  </th>
-                  <th
-                    scope="col"
-                    className="py-3.5 px-5 text-right whitespace-nowrap"
-                  >
-                    {t("sourcing.attribution.applied")}
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border font-medium">
-                {logs.map((log) => {
-                  const displayName = getCandidateDisplayName(log);
-                  const initials = getInitials(displayName);
-
-                  return (
-                    <tr
-                      key={log.applicationId}
-                      className="hover:bg-muted/50 transition-colors"
-                    >
-                      {/* Candidate Avatar & Info */}
-                      <td className="py-3.5 px-5">
-                        <div className="flex items-center gap-3">
-                          <div className="h-8 w-8 rounded-full bg-primary/10 text-primary font-bold text-xs flex items-center justify-center shrink-0">
-                            {initials}
-                          </div>
-                          <div className="min-w-0">
-                            <Link
-                              href={`/candidates/${log.candidateId}`}
-                              className="font-bold text-foreground hover:text-primary transition-colors truncate block"
-                            >
-                              {displayName}
-                            </Link>
-                            <p className="text-[11px] text-muted-foreground truncate">
-                              {log.candidateEmail}
-                            </p>
-                          </div>
+                    {/* Candidate Avatar & Info */}
+                    <td className="py-3.5 px-5">
+                      <div className="flex items-center gap-3">
+                        <div className="h-8 w-8 rounded-full bg-primary/10 text-primary font-bold text-xs flex items-center justify-center shrink-0">
+                          {initials}
                         </div>
-                      </td>
-
-                      {/* Job */}
-                      <td className="py-3.5 px-4 text-foreground font-medium">
-                        {log.jobTitle}
-                      </td>
-
-                      {/* Source */}
-                      <td className="py-3.5 px-4">
-                        <div className="space-y-0.5">
-                          <ChannelBadge channel={log.source} size="sm" />
-                          {log.sourceDetails && (
-                            <p className="text-[10px] text-muted-foreground truncate">
-                              {t("sourcing.attribution.via")}{" "}
-                              {log.sourceDetails}
-                            </p>
-                          )}
+                        <div className="min-w-0">
+                          <Link
+                            href={`/candidates/${log.candidateId}`}
+                            className="font-bold text-foreground hover:text-primary transition-colors truncate block"
+                          >
+                            {displayName}
+                          </Link>
+                          <p className="text-[11px] text-muted-foreground truncate">
+                            {log.candidateEmail}
+                          </p>
                         </div>
-                      </td>
+                      </div>
+                    </td>
 
-                      {/* Campaign */}
-                      <td className="py-3.5 px-4 text-muted-foreground">
-                        {log.campaign || "—"}
-                      </td>
+                    {/* Job */}
+                    <td className="py-3.5 px-4 text-foreground font-medium">
+                      {log.jobTitle}
+                    </td>
 
-                      {/* Status */}
-                      <td className="py-3.5 px-4 text-center">
-                        <StageBadge stage={log.stage as ApplicationStage} />
-                      </td>
+                    {/* Source */}
+                    <td className="py-3.5 px-4">
+                      <div className="space-y-0.5">
+                        <ChannelBadge channel={log.source} size="sm" />
+                        {log.sourceDetails && (
+                          <p className="text-[10px] text-muted-foreground truncate">
+                            {t("sourcing.attribution.via")} {log.sourceDetails}
+                          </p>
+                        )}
+                      </div>
+                    </td>
 
-                      {/* Applied */}
-                      <td className="py-3.5 px-5 text-right text-muted-foreground font-mono text-[11px]">
-                        {formatRelativeTime(log.appliedAt, {
-                          defaultLanguage: locale,
-                        })}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                    {/* Campaign */}
+                    <td className="py-3.5 px-4 text-muted-foreground">
+                      {log.campaign || "—"}
+                    </td>
+
+                    {/* Status */}
+                    <td className="py-3.5 px-4 text-center">
+                      <StageBadge stage={log.stage as ApplicationStage} />
+                    </td>
+
+                    {/* Applied */}
+                    <td className="py-3.5 px-5 text-right text-muted-foreground font-mono text-[11px]">
+                      {formatRelativeTime(log.appliedAt, {
+                        defaultLanguage: locale,
+                      })}
+                    </td>
+                  </tr>
+                );
+              })}
+            </TableBody>
+          </Table>
         )}
 
         {/* Server-Side Pagination */}

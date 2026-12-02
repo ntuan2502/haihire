@@ -4,6 +4,14 @@ import { AlertCircle, ArrowLeft, ArrowRight } from "lucide-react";
 import type { CandidateImportFieldKey } from "@haihire/shared";
 import { Button } from "@/components/ui/button";
 import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
   CustomSelect,
   type CustomSelectOption,
 } from "@/components/shared/custom-select";
@@ -100,60 +108,61 @@ export function ImportStepMapColumns({
           </div>
         )}
 
-        <div className="overflow-x-auto rounded-lg border border-border">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-muted/50 text-muted-foreground border-b border-border">
-              <tr>
-                <th className="px-3.5 py-2.5 font-medium">
-                  {t("candidates.import.map.csvColumn")}
-                </th>
-                <th className="px-3.5 py-2.5 font-medium">
-                  {t("candidates.import.map.sampleValues")}
-                </th>
-                <th className="px-3.5 py-2.5 font-medium w-60">
-                  {t("candidates.import.map.mapToField")}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border bg-card">
-              {headers.map((header, colIndex) => {
-                const samples = sampleRows
-                  .map((r) => r[colIndex]?.trim())
-                  .filter((v): v is string => Boolean(v))
-                  .slice(0, 3);
-                const selectedTarget = columnMapping[colIndex] ?? "ignore";
+        <Table containerClassName="overflow-x-auto rounded-lg border border-border">
+          <TableHeader>
+            <TableRow>
+              <TableHead className="px-3.5 py-2.5">
+                {t("candidates.import.map.csvColumn")}
+              </TableHead>
+              <TableHead className="px-3.5 py-2.5">
+                {t("candidates.import.map.sampleValues")}
+              </TableHead>
+              <TableHead className="px-3.5 py-2.5 w-60">
+                {t("candidates.import.map.mapToField")}
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody className="bg-card">
+            {headers.map((header, colIndex) => {
+              const samples = sampleRows
+                .map((r) => r[colIndex]?.trim())
+                .filter((v): v is string => Boolean(v))
+                .slice(0, 3);
+              const selectedTarget = columnMapping[colIndex] ?? "ignore";
 
-                return (
-                  <tr key={`${header}-${colIndex}`} className="align-middle">
-                    <td className="px-3.5 py-2.5 font-semibold text-foreground whitespace-nowrap">
-                      {header}
-                    </td>
-                    <td className="px-3.5 py-2.5 text-muted-foreground max-w-md truncate">
-                      {samples.length > 0 ? samples.join(" · ") : "—"}
-                    </td>
-                    <td className="px-3.5 py-2">
-                      <CustomSelect
-                        id={`csv-map-col-${colIndex}`}
-                        aria-label={`${header} ${t("candidates.import.map.mapToField")}`}
-                        value={selectedTarget}
-                        disabled={isPreviewLoading}
-                        onChange={(val) =>
-                          onChangeMapping(
-                            colIndex,
-                            val as CandidateImportFieldKey,
-                          )
-                        }
-                        options={fieldOptions}
-                        className="w-full"
-                        triggerClassName="h-8 text-xs font-normal"
-                      />
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+              return (
+                <TableRow
+                  key={`${header}-${colIndex}`}
+                  className="align-middle hover:bg-transparent"
+                >
+                  <TableCell className="px-3.5 py-2.5 font-semibold text-foreground whitespace-nowrap">
+                    {header}
+                  </TableCell>
+                  <TableCell className="px-3.5 py-2.5 text-muted-foreground max-w-md truncate">
+                    {samples.length > 0 ? samples.join(" · ") : "—"}
+                  </TableCell>
+                  <TableCell className="px-3.5 py-2">
+                    <CustomSelect
+                      id={`csv-map-col-${colIndex}`}
+                      aria-label={`${header} ${t("candidates.import.map.mapToField")}`}
+                      value={selectedTarget}
+                      disabled={isPreviewLoading}
+                      onChange={(val) =>
+                        onChangeMapping(
+                          colIndex,
+                          val as CandidateImportFieldKey,
+                        )
+                      }
+                      options={fieldOptions}
+                      className="w-full"
+                      triggerClassName="h-8 text-xs font-normal"
+                    />
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
       </div>
 
       <div className="flex items-center justify-between gap-3">

@@ -11,6 +11,13 @@ import {
 import { useI18n } from "@/i18n";
 import { formatDateTime } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
+import {
+  Table,
+  TableBody,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { LoadingSpinner } from "@/components/shared";
 import { CustomSelect } from "@/components/shared/custom-select";
 import { Pagination } from "@/components/shared/pagination";
@@ -129,30 +136,20 @@ function EmailLogsPageContent() {
           </>
         }
       >
-        <table className="w-full text-left text-xs min-w-[640px]">
-          <thead className="bg-muted/50 border-b border-border text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-            <tr>
-              <th scope="col" className="px-4 py-3">
-                {t("email.thSentAt")}
-              </th>
-              <th scope="col" className="px-4 py-3">
-                {t("email.thRecipient")}
-              </th>
-              <th scope="col" className="px-4 py-3">
-                {t("email.thTemplate")}
-              </th>
-              <th scope="col" className="px-4 py-3">
-                {t("email.thSubject")}
-              </th>
-              <th scope="col" className="px-4 py-3">
-                {t("common.status")}
-              </th>
-              <th scope="col" className="px-4 py-3 text-right">
+        <Table containerClassName="w-full" className="min-w-[640px]">
+          <TableHeader>
+            <TableRow>
+              <TableHead className="py-3">{t("email.thSentAt")}</TableHead>
+              <TableHead className="py-3">{t("email.thRecipient")}</TableHead>
+              <TableHead className="py-3">{t("email.thTemplate")}</TableHead>
+              <TableHead className="py-3">{t("email.thSubject")}</TableHead>
+              <TableHead className="py-3">{t("common.status")}</TableHead>
+              <TableHead className="py-3 text-right">
                 {t("common.actions")}
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {logsLoading ? (
               <tr>
                 <td colSpan={6}>
@@ -230,8 +227,8 @@ function EmailLogsPageContent() {
                 );
               })
             )}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </SettingsLogTable>
 
       {/* Log Detail Modal using shared EmailPreviewModal */}

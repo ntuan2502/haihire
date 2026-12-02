@@ -8,6 +8,14 @@ import {
   type ScheduledInterviewInfo,
 } from "@/lib/interviews";
 import { useLocalization } from "@/components/providers/localization-provider";
+import { DataTableCard } from "@/components/shared/data-table";
+import {
+  Table,
+  TableBody,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { useI18n } from "@/i18n";
 import type { Application, Job } from "@/types";
 import { InterviewsTableRow } from "./table/interviews-table-row";
@@ -111,111 +119,73 @@ export function InterviewsTableView({
   };
 
   return (
-    <div className="rounded-xl border border-border bg-card text-card-foreground shadow-xs overflow-hidden transition-colors">
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[760px] text-left text-xs border-collapse">
-          <thead className="border-b border-border bg-muted/50 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-            <tr>
-              <th
-                scope="col"
-                className="py-3.5 px-4 text-left whitespace-nowrap"
-              >
-                {t("interviews.tableHeaders.candidate")}
-              </th>
-              {visibleColumns?.job !== false && (
-                <th
-                  scope="col"
-                  className="py-3.5 px-4 text-left whitespace-nowrap"
-                >
-                  {t("interviews.tableHeaders.job")}
-                </th>
-              )}
-              {visibleColumns?.schedule !== false && (
-                <th
-                  scope="col"
-                  className="py-3.5 px-4 text-left whitespace-nowrap"
-                >
-                  {t("interviews.tableHeaders.schedule")}
-                </th>
-              )}
-              {visibleColumns?.interviewer !== false && (
-                <th
-                  scope="col"
-                  className="py-3.5 px-4 text-left whitespace-nowrap"
-                >
-                  {t("interviews.tableHeaders.interviewer")}
-                </th>
-              )}
-              {visibleColumns?.status !== false && (
-                <th
-                  scope="col"
-                  className="py-3.5 px-3 text-center whitespace-nowrap"
-                >
-                  {t("common.status")}
-                </th>
-              )}
-              {visibleColumns?.rating !== false && (
-                <th
-                  scope="col"
-                  className="py-3.5 px-3 text-center whitespace-nowrap"
-                >
-                  {t("interviews.tableHeaders.rating")}
-                </th>
-              )}
-              <th
-                scope="col"
-                className="py-3.5 px-4 text-right whitespace-nowrap"
-              >
-                {t("common.actions")}
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {applications.map((app, index) => {
-              const job = jobs.find((j) => String(j.id) === String(app.jobId));
-              const allInterviews = getInterviewsFromApplication(app);
-              const currentInterview = allInterviews[0];
-              const previousInterviews = allInterviews.slice(1);
-              const rowKey = currentInterview?.id
-                ? `${app.id}-${currentInterview.id}`
-                : `${app.id}-${index}`;
-              const isExpanded = expandedRows[rowKey] ?? false;
+    <DataTableCard footer={footer} className="transition-colors">
+      <Table className="min-w-[760px] border-collapse">
+        <TableHeader>
+          <TableRow>
+            <TableHead>{t("interviews.tableHeaders.candidate")}</TableHead>
+            {visibleColumns?.job !== false && (
+              <TableHead>{t("interviews.tableHeaders.job")}</TableHead>
+            )}
+            {visibleColumns?.schedule !== false && (
+              <TableHead>{t("interviews.tableHeaders.schedule")}</TableHead>
+            )}
+            {visibleColumns?.interviewer !== false && (
+              <TableHead>{t("interviews.tableHeaders.interviewer")}</TableHead>
+            )}
+            {visibleColumns?.status !== false && (
+              <TableHead className="px-3 text-center">
+                {t("common.status")}
+              </TableHead>
+            )}
+            {visibleColumns?.rating !== false && (
+              <TableHead className="px-3 text-center">
+                {t("interviews.tableHeaders.rating")}
+              </TableHead>
+            )}
+            <TableHead className="text-right">{t("common.actions")}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {applications.map((app, index) => {
+            const job = jobs.find((j) => String(j.id) === String(app.jobId));
+            const allInterviews = getInterviewsFromApplication(app);
+            const currentInterview = allInterviews[0];
+            const previousInterviews = allInterviews.slice(1);
+            const rowKey = currentInterview?.id
+              ? `${app.id}-${currentInterview.id}`
+              : `${app.id}-${index}`;
+            const isExpanded = expandedRows[rowKey] ?? false;
 
-              return (
-                <Fragment key={rowKey}>
-                  <InterviewsTableRow
-                    app={app}
-                    job={job}
-                    currentInterview={currentInterview}
-                    allInterviews={allInterviews}
-                    isExpanded={isExpanded}
-                    onToggleExpand={() => toggleRowHistory(rowKey)}
-                    visibleColumns={visibleColumns}
-                    onOpenScheduleModal={onOpenScheduleModal}
-                    onOpenScorecard={onOpenScorecard}
-                    onNavigateToPipeline={onNavigateToPipeline}
-                    onCancelInterview={onCancelInterview}
-                    canEdit={canEdit}
-                    getRelativeDateBadge={getRelativeDateBadge}
+            return (
+              <Fragment key={rowKey}>
+                <InterviewsTableRow
+                  app={app}
+                  job={job}
+                  currentInterview={currentInterview}
+                  allInterviews={allInterviews}
+                  isExpanded={isExpanded}
+                  onToggleExpand={() => toggleRowHistory(rowKey)}
+                  visibleColumns={visibleColumns}
+                  onOpenScheduleModal={onOpenScheduleModal}
+                  onOpenScorecard={onOpenScorecard}
+                  onNavigateToPipeline={onNavigateToPipeline}
+                  onCancelInterview={onCancelInterview}
+                  canEdit={canEdit}
+                  getRelativeDateBadge={getRelativeDateBadge}
+                />
+
+                {isExpanded && previousInterviews.length > 0 && (
+                  <InterviewsTableSubrow
+                    previousInterviews={previousInterviews}
+                    visibleColumnCount={visibleColumnCount}
                   />
-
-                  {isExpanded && previousInterviews.length > 0 && (
-                    <InterviewsTableSubrow
-                      previousInterviews={previousInterviews}
-                      visibleColumnCount={visibleColumnCount}
-                    />
-                  )}
-                </Fragment>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-      {footer && (
-        <div className="py-3 px-4 sm:px-5 border-t border-border bg-muted/30">
-          {footer}
-        </div>
-      )}
-    </div>
+                )}
+              </Fragment>
+            );
+          })}
+        </TableBody>
+      </Table>
+    </DataTableCard>
   );
 }

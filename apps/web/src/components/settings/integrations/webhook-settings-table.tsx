@@ -14,6 +14,14 @@ import {
   PauseCircle,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import {
+  Table,
+  TableBody,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { DataTableCard } from "@/components/shared/data-table";
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
 
 export interface WebhookSettingsTableProps {
@@ -39,7 +47,7 @@ export function WebhookSettingsTable({
   const { localization, isConfigured } = useLocalization();
 
   return (
-    <div className="rounded-xl border border-border bg-card text-card-foreground overflow-hidden shadow-xs">
+    <DataTableCard>
       {isLoading ? (
         <LoadingSpinner />
       ) : webhookSettings.length === 0 ? (
@@ -52,129 +60,119 @@ export function WebhookSettingsTable({
           </p>
         </div>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[620px] text-left text-xs">
-            <thead className="bg-muted/50 border-b border-border text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-              <tr>
-                <th scope="col" className="py-3 px-4 whitespace-nowrap">
-                  {t("settings.integrations.webhooks.table.eventType")}
-                </th>
-                <th scope="col" className="py-3 px-4 whitespace-nowrap">
-                  {t("settings.integrations.webhooks.table.provider")}
-                </th>
-                <th scope="col" className="py-3 px-4 whitespace-nowrap">
-                  {t("common.status")}
-                </th>
-                <th scope="col" className="py-3 px-4 whitespace-nowrap">
-                  {t("settings.integrations.webhooks.table.lastUpdated")}
-                </th>
-                <th
-                  scope="col"
-                  className="py-3 px-4 text-right whitespace-nowrap"
-                >
-                  {t("common.actions")}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {webhookSettings.map((item) => (
-                <tr
-                  key={item.id}
-                  className="hover:bg-muted/40 transition-colors"
-                >
-                  <td className="py-3.5 px-4 font-medium text-foreground">
-                    <div className="flex flex-col">
-                      <span>
-                        {t(
-                          `settings.integrations.webhooks.eventTypes.${item.eventType}`,
-                        )}
-                      </span>
-                      <span className="text-xs text-muted-foreground font-mono truncate max-w-xs mt-0.5">
-                        {item.webhookUrl}
-                      </span>
-                    </div>
-                  </td>
-                  <td className="py-3.5 px-4 whitespace-nowrap">
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-secondary text-secondary-foreground">
+        <Table className="min-w-[620px]">
+          <TableHeader>
+            <TableRow>
+              <TableHead className="py-3">
+                {t("settings.integrations.webhooks.table.eventType")}
+              </TableHead>
+              <TableHead className="py-3">
+                {t("settings.integrations.webhooks.table.provider")}
+              </TableHead>
+              <TableHead className="py-3">{t("common.status")}</TableHead>
+              <TableHead className="py-3">
+                {t("settings.integrations.webhooks.table.lastUpdated")}
+              </TableHead>
+              <TableHead className="py-3 text-right">
+                {t("common.actions")}
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {webhookSettings.map((item) => (
+              <tr key={item.id} className="hover:bg-muted/40 transition-colors">
+                <td className="py-3.5 px-4 font-medium text-foreground">
+                  <div className="flex flex-col">
+                    <span>
                       {t(
-                        `settings.integrations.webhooks.providers.${item.provider}`,
+                        `settings.integrations.webhooks.eventTypes.${item.eventType}`,
                       )}
                     </span>
-                  </td>
-                  <td className="py-3.5 px-4 whitespace-nowrap">
-                    {item.isEnabled ? (
-                      <Badge
-                        variant="outline"
-                        className="border-emerald-300 text-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800 flex items-center gap-1 w-fit"
-                      >
-                        <CheckCircle2 className="h-3 w-3" />
-                        {t("common.active")}
-                      </Badge>
-                    ) : (
-                      <Badge
-                        variant="outline"
-                        className="border-border text-muted-foreground bg-muted/50 flex items-center gap-1 w-fit"
-                      >
-                        <PauseCircle className="h-3 w-3" />
-                        {t("settings.integrations.webhooks.disabled")}
-                      </Badge>
+                    <span className="text-xs text-muted-foreground font-mono truncate max-w-xs mt-0.5">
+                      {item.webhookUrl}
+                    </span>
+                  </div>
+                </td>
+                <td className="py-3.5 px-4 whitespace-nowrap">
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-secondary text-secondary-foreground">
+                    {t(
+                      `settings.integrations.webhooks.providers.${item.provider}`,
                     )}
-                  </td>
-                  <td className="py-3.5 px-4 text-xs text-muted-foreground whitespace-nowrap">
-                    {formatDateTime(
-                      item.updatedAt,
-                      isConfigured ? localization : undefined,
-                    )}
-                  </td>
-                  <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                    <div className="inline-flex items-center gap-1">
-                      <SettingsButton
-                        variant="ghost"
-                        size="icon-sm"
-                        onClick={() => onTest(item)}
-                        title={t(
-                          "settings.integrations.webhooks.modal.testButton",
-                        )}
-                        aria-label={t(
-                          "settings.integrations.webhooks.modal.testButton",
-                        )}
-                        disabled={isTesting}
-                        className="text-muted-foreground hover:text-foreground cursor-pointer"
-                      >
-                        <Send className="h-3.5 w-3.5" />
-                      </SettingsButton>
-                      {isAdmin && (
-                        <>
-                          <SettingsButton
-                            variant="ghost"
-                            size="icon-sm"
-                            onClick={() => onOpenEdit(item)}
-                            title={t("common.edit")}
-                            aria-label={t("common.edit")}
-                            className="text-muted-foreground hover:text-foreground"
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                          </SettingsButton>
-                          <SettingsButton
-                            variant="ghost"
-                            size="icon-sm"
-                            onClick={() => onDelete(item.id)}
-                            title={t("common.delete")}
-                            aria-label={t("common.delete")}
-                            className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </SettingsButton>
-                        </>
+                  </span>
+                </td>
+                <td className="py-3.5 px-4 whitespace-nowrap">
+                  {item.isEnabled ? (
+                    <Badge
+                      variant="outline"
+                      className="border-emerald-300 text-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800 flex items-center gap-1 w-fit"
+                    >
+                      <CheckCircle2 className="h-3 w-3" />
+                      {t("common.active")}
+                    </Badge>
+                  ) : (
+                    <Badge
+                      variant="outline"
+                      className="border-border text-muted-foreground bg-muted/50 flex items-center gap-1 w-fit"
+                    >
+                      <PauseCircle className="h-3 w-3" />
+                      {t("settings.integrations.webhooks.disabled")}
+                    </Badge>
+                  )}
+                </td>
+                <td className="py-3.5 px-4 text-xs text-muted-foreground whitespace-nowrap">
+                  {formatDateTime(
+                    item.updatedAt,
+                    isConfigured ? localization : undefined,
+                  )}
+                </td>
+                <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                  <div className="inline-flex items-center gap-1">
+                    <SettingsButton
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => onTest(item)}
+                      title={t(
+                        "settings.integrations.webhooks.modal.testButton",
                       )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                      aria-label={t(
+                        "settings.integrations.webhooks.modal.testButton",
+                      )}
+                      disabled={isTesting}
+                      className="text-muted-foreground hover:text-foreground cursor-pointer"
+                    >
+                      <Send className="h-3.5 w-3.5" />
+                    </SettingsButton>
+                    {isAdmin && (
+                      <>
+                        <SettingsButton
+                          variant="ghost"
+                          size="icon-sm"
+                          onClick={() => onOpenEdit(item)}
+                          title={t("common.edit")}
+                          aria-label={t("common.edit")}
+                          className="text-muted-foreground hover:text-foreground"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </SettingsButton>
+                        <SettingsButton
+                          variant="ghost"
+                          size="icon-sm"
+                          onClick={() => onDelete(item.id)}
+                          title={t("common.delete")}
+                          aria-label={t("common.delete")}
+                          className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </SettingsButton>
+                      </>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </TableBody>
+        </Table>
       )}
-    </div>
+    </DataTableCard>
   );
 }

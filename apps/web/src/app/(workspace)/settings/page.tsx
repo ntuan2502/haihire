@@ -35,8 +35,13 @@ import {
   PageHeader,
   StatusState,
 } from "@/components/shared";
+import { isValidOrganizationSlug } from "@haihire/shared";
 import { useI18n } from "@/i18n";
-import { getApiErrorMessage } from "@/lib/api-error";
+import { getApiErrorMessage, mapApiFieldErrors } from "@/lib/api-error";
+import {
+  FieldError,
+  focusFirstInvalidField,
+} from "@/components/shared/field-error";
 import { toast } from "@/lib/toast";
 
 export default function GeneralSettingsPage() {
@@ -61,9 +66,22 @@ export default function GeneralSettingsPage() {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [leaveModalOpen, setLeaveModalOpen] = useState(false);
   const [isFinalizingDelete, setIsFinalizingDelete] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<{
+    name?: string;
+    slug?: string;
+  }>({});
   const [appHost] = useState(() =>
     typeof window !== "undefined" ? window.location.host : "",
   );
+
+  const clearFieldError = (field: "name" | "slug") => {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
 
   const displayHost = appHost || "localhost:3000";
   const persistedOrgSlug = savedOrg?.slug || "";
@@ -84,15 +102,29 @@ export default function GeneralSettingsPage() {
 
     const trimmedName = orgName.trim();
     const trimmedSlug = orgSlug.toLowerCase().trim();
+    const validationErrors: { name?: string; slug?: string } = {};
 
     if (!trimmedName) {
-      toast.error(t("settings.orgNameRequiredError"));
-      return;
+      validationErrors.name = t("settings.orgNameRequiredError");
+    } else if (trimmedName.length < 2) {
+      validationErrors.name = t("validation.orgNameMinLength");
     }
     if (!trimmedSlug) {
-      toast.error(t("settings.orgSlugRequiredError"));
+      validationErrors.slug = t("settings.orgSlugRequiredError");
+    } else if (!isValidOrganizationSlug(trimmedSlug)) {
+      validationErrors.slug = t("validation.orgSlugInvalid");
+    }
+
+    if (Object.keys(validationErrors).length > 0) {
+      setFieldErrors(validationErrors);
+      focusFirstInvalidField(["name", "slug"], validationErrors, {
+        name: "org-name-input",
+        slug: "org-slug-input",
+      });
       return;
     }
+
+    setFieldErrors({});
 
     try {
       const updated = await updateOrgMutation.mutateAsync({
@@ -108,7 +140,23 @@ export default function GeneralSettingsPage() {
 
       toast.success(t("settings.orgSavedSuccess"));
     } catch (err: unknown) {
-      toast.error(getApiErrorMessage(err, t));
+      const apiFieldErrors = mapApiFieldErrors<"name" | "slug">(err, {
+        fieldMap: { name: "name", slug: "slug" },
+        codeToField: {
+          ORG_SLUG_ALREADY_EXISTS: "slug",
+          ORG_NAME_REQUIRED: "name",
+        },
+        t,
+      });
+      if (Object.keys(apiFieldErrors).length > 0) {
+        setFieldErrors(apiFieldErrors);
+        focusFirstInvalidField(["name", "slug"], apiFieldErrors, {
+          name: "org-name-input",
+          slug: "org-slug-input",
+        });
+      } else {
+        toast.error(getApiErrorMessage(err, t));
+      }
     }
   };
 
@@ -195,7 +243,7 @@ export default function GeneralSettingsPage() {
           />
 
           {/* Profile Form */}
-          <form onSubmit={handleSaveProfile} className="space-y-4">
+          <form onSubmit={handleSaveProfile} noValidate className="space-y-4">
             {/* Organization name */}
             <div>
               <label
@@ -207,14 +255,25 @@ export default function GeneralSettingsPage() {
               <Input
                 id="org-name-input"
                 type="text"
+                aria-invalid={Boolean(fieldErrors.name) || undefined}
+                aria-describedby={
+                  fieldErrors.name ? "org-name-input-error" : undefined
+                }
                 placeholder={t("settings.placeholders.orgName")}
                 value={orgName}
-                onChange={(e) => setOrgName(e.target.value)}
+                onChange={(e) => {
+                  setOrgName(e.target.value);
+                  clearFieldError("name");
+                }}
                 className="text-xs"
                 required
                 disabled={
                   !canEdit || isOrgLoading || updateOrgMutation.isPending
                 }
+              />
+              <FieldError
+                id="org-name-input-error"
+                message={fieldErrors.name}
               />
             </div>
 
@@ -226,7 +285,14 @@ export default function GeneralSettingsPage() {
               >
                 {t("settings.urlSlug")}
               </label>
-              <div className="flex flex-col sm:flex-row sm:items-center rounded-md border border-input bg-transparent dark:bg-input/30 overflow-hidden shadow-xs focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
+              <div
+                className={cn(
+                  "flex flex-col sm:flex-row sm:items-center rounded-md border bg-transparent dark:bg-input/30 overflow-hidden shadow-xs",
+                  fieldErrors.slug
+                    ? "border-destructive ring-[3px] ring-destructive/20 dark:ring-destructive/40"
+                    : "border-input focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50",
+                )}
+              >
                 <span
                   suppressHydrationWarning
                   className="px-3 py-2 sm:py-0 sm:h-9 inline-flex items-center bg-muted text-muted-foreground text-xs font-medium select-none border-b sm:border-b-0 sm:border-r border-input sm:shrink-0 sm:max-w-[55%] truncate"
@@ -237,14 +303,19 @@ export default function GeneralSettingsPage() {
                   id="org-slug-input"
                   name="orgSlug"
                   aria-label={t("settings.urlSlug")}
+                  aria-invalid={Boolean(fieldErrors.slug) || undefined}
+                  aria-describedby={
+                    fieldErrors.slug ? "org-slug-input-error" : undefined
+                  }
                   type="text"
                   placeholder={t("settings.placeholders.orgSlug")}
                   value={orgSlug}
-                  onChange={(e) =>
+                  onChange={(e) => {
                     setOrgSlug(
                       e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""),
-                    )
-                  }
+                    );
+                    clearFieldError("slug");
+                  }}
                   className="w-full min-w-0 flex-1 h-9 px-3 text-xs bg-transparent text-foreground placeholder:text-muted-foreground outline-none"
                   required
                   disabled={
@@ -252,6 +323,10 @@ export default function GeneralSettingsPage() {
                   }
                 />
               </div>
+              <FieldError
+                id="org-slug-input-error"
+                message={fieldErrors.slug}
+              />
               <p className="text-[11px] text-muted-foreground mt-1.5">
                 {t("settings.slugHint")}
               </p>

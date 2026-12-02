@@ -8,9 +8,14 @@ import {
   useUpdateTrackingLinkMutation,
 } from "@/hooks/use-sourcing-queries";
 import { Input } from "@/components/ui/input";
-import { FormModal, CustomSelect } from "@/components/shared";
+import {
+  FormModal,
+  CustomSelect,
+  FieldError,
+  focusFirstInvalidField,
+} from "@/components/shared";
 import { toast } from "@/lib/toast";
-import { getApiErrorMessage } from "@/lib/api-error";
+import { getApiErrorMessage, mapApiFieldErrors } from "@/lib/api-error";
 import { Lock } from "lucide-react";
 import { cn } from "cn";
 
@@ -101,7 +106,17 @@ export function TrackingLinkModal({
   const [utmContent, setUtmContent] = useState("");
 
   const [formError, setFormError] = useState<string | null>(null);
-  const [nameInvalid, setNameInvalid] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  const clearFieldError = (field: string) => {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+    if (formError) setFormError(null);
+  };
 
   useEffect(() => {
     if (isOpen) {
@@ -129,7 +144,7 @@ export function TrackingLinkModal({
         setUtmContent("");
       }
       setFormError(null);
-      setNameInvalid(false);
+      setFieldErrors({});
     }
   }, [isOpen, isEdit, link, defaultJobId, lockJob]);
 
@@ -148,13 +163,16 @@ export function TrackingLinkModal({
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setFormError(null);
-    setNameInvalid(false);
 
     if (!name.trim()) {
-      setNameInvalid(true);
-      setFormError(t("sourcing.modal.nameRequired"));
+      const nextErr = { name: t("sourcing.modal.nameRequired") };
+      setFieldErrors(nextErr);
+      focusFirstInvalidField(["name"], nextErr, {
+        name: "tracking-link-name-input",
+      });
       return;
     }
+    setFieldErrors({});
 
     const effectiveJobId = lockJob && defaultJobId ? defaultJobId : jobId;
 
@@ -197,9 +215,46 @@ export function TrackingLinkModal({
       }
       onClose();
     } catch (err: unknown) {
-      const msg = getApiErrorMessage(err, t);
-      setFormError(msg);
-      toast.error(msg);
+      const apiFieldErrors = mapApiFieldErrors(err, {
+        fieldMap: {
+          name: "name",
+          customSource: "customSource",
+          utmSource: "utmSource",
+          utmMedium: "utmMedium",
+          utmCampaign: "utmCampaign",
+          utmTerm: "utmTerm",
+          utmContent: "utmContent",
+        },
+        t,
+      });
+      if (Object.keys(apiFieldErrors).length > 0) {
+        setFieldErrors(apiFieldErrors);
+        focusFirstInvalidField(
+          [
+            "name",
+            "customSource",
+            "utmSource",
+            "utmMedium",
+            "utmCampaign",
+            "utmTerm",
+            "utmContent",
+          ],
+          apiFieldErrors,
+          {
+            name: "tracking-link-name-input",
+            customSource: "tracking-link-custom-source-input",
+            utmSource: "tracking-link-utm-source-input",
+            utmMedium: "tracking-link-utm-medium-input",
+            utmCampaign: "tracking-link-utm-campaign-input",
+            utmTerm: "tracking-link-utm-term-input",
+            utmContent: "tracking-link-utm-content-input",
+          },
+        );
+      } else {
+        const msg = getApiErrorMessage(err, t);
+        setFormError(msg);
+        toast.error(msg);
+      }
     }
   };
 
@@ -266,21 +321,23 @@ export function TrackingLinkModal({
           id="tracking-link-name-input"
           name="name"
           aria-label={t("sourcing.modal.linkNameLabel")}
-          aria-invalid={nameInvalid}
+          aria-invalid={Boolean(fieldErrors.name) || undefined}
+          aria-describedby={
+            fieldErrors.name ? "tracking-link-name-input-error" : undefined
+          }
           type="text"
           value={name}
           disabled={isPending}
           placeholder={t("sourcing.modal.linkNamePlaceholder")}
           onChange={(e) => {
             setName(e.target.value);
-            if (nameInvalid) setNameInvalid(false);
-            if (formError) setFormError(null);
+            clearFieldError("name");
           }}
-          className={cn(
-            "h-9 text-xs",
-            nameInvalid &&
-              "border-destructive focus-visible:ring-destructive/30",
-          )}
+          className="h-9 text-xs"
+        />
+        <FieldError
+          id="tracking-link-name-input-error"
+          message={fieldErrors.name}
         />
       </div>
 
@@ -317,12 +374,25 @@ export function TrackingLinkModal({
             id="tracking-link-custom-source-input"
             name="customSource"
             aria-label={t("sourcing.modal.customSourceLabel")}
+            aria-invalid={Boolean(fieldErrors.customSource) || undefined}
+            aria-describedby={
+              fieldErrors.customSource
+                ? "tracking-link-custom-source-input-error"
+                : undefined
+            }
             type="text"
             value={customSource}
             disabled={isPending}
             placeholder={t("sourcing.modal.customSourcePlaceholder")}
-            onChange={(e) => setCustomSource(e.target.value)}
+            onChange={(e) => {
+              setCustomSource(e.target.value);
+              clearFieldError("customSource");
+            }}
             className="h-9 text-xs"
+          />
+          <FieldError
+            id="tracking-link-custom-source-input-error"
+            message={fieldErrors.customSource}
           />
         </div>
       )}
@@ -379,12 +449,25 @@ export function TrackingLinkModal({
                 id="tracking-link-utm-source-input"
                 name="utmSource"
                 aria-label={t("sourcing.details.utmSourceLabel")}
+                aria-invalid={Boolean(fieldErrors.utmSource) || undefined}
+                aria-describedby={
+                  fieldErrors.utmSource
+                    ? "tracking-link-utm-source-input-error"
+                    : undefined
+                }
                 type="text"
                 value={utmSource}
                 disabled={isPending}
-                onChange={(e) => setUtmSource(e.target.value)}
+                onChange={(e) => {
+                  setUtmSource(e.target.value);
+                  clearFieldError("utmSource");
+                }}
                 placeholder="linkedin"
                 className="h-9 text-xs"
+              />
+              <FieldError
+                id="tracking-link-utm-source-input-error"
+                message={fieldErrors.utmSource}
               />
             </div>
             <div className="space-y-1.5">
@@ -398,12 +481,25 @@ export function TrackingLinkModal({
                 id="tracking-link-utm-medium-input"
                 name="utmMedium"
                 aria-label={t("sourcing.details.utmMediumLabel")}
+                aria-invalid={Boolean(fieldErrors.utmMedium) || undefined}
+                aria-describedby={
+                  fieldErrors.utmMedium
+                    ? "tracking-link-utm-medium-input-error"
+                    : undefined
+                }
                 type="text"
                 value={utmMedium}
                 disabled={isPending}
-                onChange={(e) => setUtmMedium(e.target.value)}
+                onChange={(e) => {
+                  setUtmMedium(e.target.value);
+                  clearFieldError("utmMedium");
+                }}
                 placeholder="social"
                 className="h-9 text-xs"
+              />
+              <FieldError
+                id="tracking-link-utm-medium-input-error"
+                message={fieldErrors.utmMedium}
               />
             </div>
           </div>
@@ -421,12 +517,25 @@ export function TrackingLinkModal({
                 id="tracking-link-utm-campaign-input"
                 name="utmCampaign"
                 aria-label={t("sourcing.details.utmCampaignLabel")}
+                aria-invalid={Boolean(fieldErrors.utmCampaign) || undefined}
+                aria-describedby={
+                  fieldErrors.utmCampaign
+                    ? "tracking-link-utm-campaign-input-error"
+                    : undefined
+                }
                 type="text"
                 value={utmCampaign}
                 disabled={isPending}
                 placeholder={t("sourcing.modal.campaignPlaceholder")}
-                onChange={(e) => setUtmCampaign(e.target.value)}
+                onChange={(e) => {
+                  setUtmCampaign(e.target.value);
+                  clearFieldError("utmCampaign");
+                }}
                 className="h-9 text-xs"
+              />
+              <FieldError
+                id="tracking-link-utm-campaign-input-error"
+                message={fieldErrors.utmCampaign}
               />
             </div>
             <div className="space-y-1.5">
@@ -440,12 +549,25 @@ export function TrackingLinkModal({
                 id="tracking-link-utm-term-input"
                 name="utmTerm"
                 aria-label={t("sourcing.details.utmTermLabel")}
+                aria-invalid={Boolean(fieldErrors.utmTerm) || undefined}
+                aria-describedby={
+                  fieldErrors.utmTerm
+                    ? "tracking-link-utm-term-input-error"
+                    : undefined
+                }
                 type="text"
                 value={utmTerm}
                 disabled={isPending}
                 placeholder={t("sourcing.details.utmTermPlaceholder")}
-                onChange={(e) => setUtmTerm(e.target.value)}
+                onChange={(e) => {
+                  setUtmTerm(e.target.value);
+                  clearFieldError("utmTerm");
+                }}
                 className="h-9 text-xs"
+              />
+              <FieldError
+                id="tracking-link-utm-term-input-error"
+                message={fieldErrors.utmTerm}
               />
             </div>
           </div>
@@ -462,12 +584,25 @@ export function TrackingLinkModal({
               id="tracking-link-utm-content-input"
               name="utmContent"
               aria-label={t("sourcing.details.utmContentLabel")}
+              aria-invalid={Boolean(fieldErrors.utmContent) || undefined}
+              aria-describedby={
+                fieldErrors.utmContent
+                  ? "tracking-link-utm-content-input-error"
+                  : undefined
+              }
               type="text"
               value={utmContent}
               disabled={isPending}
               placeholder={t("sourcing.details.utmContentPlaceholder")}
-              onChange={(e) => setUtmContent(e.target.value)}
+              onChange={(e) => {
+                setUtmContent(e.target.value);
+                clearFieldError("utmContent");
+              }}
               className="h-9 text-xs"
+            />
+            <FieldError
+              id="tracking-link-utm-content-input-error"
+              message={fieldErrors.utmContent}
             />
           </div>
         </div>

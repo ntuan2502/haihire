@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useRef, useEffect, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { FormModal } from "@/components/shared";
+import { FormModal, focusFirstInvalidField } from "@/components/shared";
 import { useFlowTemplateSelection } from "@/components/email/flow-template-selector";
 import { ScheduleInterviewTargetFields } from "./schedule/schedule-interview-target-fields";
 import { ScheduleInterviewTimingFields } from "./schedule/schedule-interview-timing-fields";
@@ -22,7 +22,7 @@ import {
   type ScheduledInterviewInfo,
   normalizeInterviewType,
 } from "@/lib/interviews";
-import { getApiErrorMessage } from "@/lib/api-error";
+import { getApiErrorMessage, mapApiFieldErrors } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
 import { useLocalization } from "@/components/providers/localization-provider";
 import { useI18n } from "@/i18n";
@@ -33,6 +33,38 @@ import type {
   InterviewType,
   InterviewFormat,
 } from "@/types";
+
+type ScheduleInterviewField =
+  | "applicationId"
+  | "interviewDate"
+  | "interviewTime"
+  | "type"
+  | "format"
+  | "linkOrLocation"
+  | "interviewerId"
+  | "notes";
+
+const SCHEDULE_FIELD_ORDER: readonly ScheduleInterviewField[] = [
+  "applicationId",
+  "interviewDate",
+  "interviewTime",
+  "type",
+  "format",
+  "linkOrLocation",
+  "interviewerId",
+  "notes",
+];
+
+const SCHEDULE_FIELD_IDS: Record<ScheduleInterviewField, string> = {
+  applicationId: "schedule-interview-candidate-trigger",
+  interviewDate: "schedule-interview-date",
+  interviewTime: "schedule-interview-time",
+  type: "schedule-interview-type-trigger",
+  format: "schedule-interview-format-trigger",
+  linkOrLocation: "schedule-interview-location",
+  interviewerId: "primary-interviewer-trigger",
+  notes: "schedule-interview-notes",
+};
 
 export interface ScheduleInterviewModalProps {
   isOpen: boolean;
@@ -88,6 +120,19 @@ export function ScheduleInterviewModal({
   const [sendEmailInvite, setSendEmailInvite] = useState<boolean>(false);
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>("");
   const [formError, setFormError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<
+    Partial<Record<ScheduleInterviewField, string>>
+  >({});
+
+  const clearFieldError = (field: ScheduleInterviewField) => {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+    if (formError) setFormError(null);
+  };
   const hasTouchedEmailRef = useRef(false);
   const hasTouchedTemplateRef = useRef(false);
   const hasTouchedScheduleRef = useRef(false);
@@ -189,6 +234,7 @@ export function ScheduleInterviewModal({
     initializedTimezoneRef.current = effectiveTimezone;
 
     setFormError(null);
+    setFieldErrors({});
 
     if (editingInterview) {
       const initialJobId = selectedJobId || candidateToUse?.jobId || "";
@@ -233,43 +279,57 @@ export function ScheduleInterviewModal({
 
   const handleCandidateChange = (candId: string) => {
     setModalCandidateId(candId);
+    clearFieldError("applicationId");
   };
 
   const handleSaveInterview = async (e: FormEvent) => {
     e.preventDefault();
     setFormError(null);
+    setFieldErrors({});
+
+    const validationErrors: Partial<Record<ScheduleInterviewField, string>> =
+      {};
 
     if (!modalCandidateId) {
-      setFormError(t("interviews.errors.selectCandidate"));
-      return;
+      validationErrors.applicationId = t("interviews.errors.selectCandidate");
     }
     if (!interviewDate) {
-      setFormError(t("interviews.errors.selectDate"));
-      return;
+      validationErrors.interviewDate = t("interviews.errors.selectDate");
     }
     if (!interviewTime) {
-      setFormError(t("interviews.errors.selectTime"));
-      return;
+      validationErrors.interviewTime = t("interviews.errors.selectTime");
     }
     if (!interviewType) {
-      setFormError(t("interviews.errors.selectType"));
-      return;
+      validationErrors.type = t("interviews.errors.selectType");
     }
     if (!interviewFormat) {
-      setFormError(t("interviews.errors.selectFormat"));
-      return;
+      validationErrors.format = t("interviews.errors.selectFormat");
     }
     const interviewer = members.find((member) => member.id === interviewerId);
     if (!interviewer) {
-      setFormError(t("interviews.errors.enterInterviewer"));
+      validationErrors.interviewerId = t("interviews.errors.enterInterviewer");
+    }
+
+    if (Object.keys(validationErrors).length > 0) {
+      setFieldErrors(validationErrors);
+      focusFirstInvalidField(
+        SCHEDULE_FIELD_ORDER,
+        validationErrors,
+        SCHEDULE_FIELD_IDS,
+      );
       return;
     }
 
     const candidate = applications.find((a) => a.id === modalCandidateId);
     if (!candidate) {
-      setFormError(t("interviews.errors.candidateNotFound"));
+      const nextErr: Partial<Record<ScheduleInterviewField, string>> = {
+        applicationId: t("interviews.errors.candidateNotFound"),
+      };
+      setFieldErrors(nextErr);
+      focusFirstInvalidField(SCHEDULE_FIELD_ORDER, nextErr, SCHEDULE_FIELD_IDS);
       return;
     }
+    const selectedInterviewer = interviewer!;
 
     try {
       const scheduledAt = combineDateTimeInTimezone(
@@ -285,7 +345,7 @@ export function ScheduleInterviewModal({
         type: interviewType as InterviewType,
         format: interviewFormat as InterviewFormat,
         linkOrLocation: linkOrLocation.trim(),
-        interviewer: interviewer.name,
+        interviewer: selectedInterviewer.name,
         interviewerId,
         notes: interviewNotes.trim(),
       };
@@ -325,7 +385,33 @@ export function ScheduleInterviewModal({
       onClose();
     } catch (err) {
       console.error("Schedule interview failed:", err);
-      setFormError(getApiErrorMessage(err, t));
+      const apiFieldErrors = mapApiFieldErrors<ScheduleInterviewField>(err, {
+        fieldMap: {
+          applicationId: "applicationId",
+          scheduledAt: "interviewDate",
+          interviewDate: "interviewDate",
+          interviewTime: "interviewTime",
+          type: "type",
+          format: "format",
+          linkOrLocation: "linkOrLocation",
+          interviewerId: "interviewerId",
+          notes: "notes",
+        },
+        codeToField: {
+          INTERVIEW_APP_NOT_FOUND: "applicationId",
+        },
+        t,
+      });
+      if (Object.keys(apiFieldErrors).length > 0) {
+        setFieldErrors(apiFieldErrors);
+        focusFirstInvalidField(
+          SCHEDULE_FIELD_ORDER,
+          apiFieldErrors,
+          SCHEDULE_FIELD_IDS,
+        );
+      } else {
+        setFormError(getApiErrorMessage(err, t));
+      }
       queryClient.invalidateQueries({ queryKey: ["interviews"] });
       queryClient.invalidateQueries({ queryKey: ["applications"] });
     }
@@ -364,12 +450,14 @@ export function ScheduleInterviewModal({
         onJobChange={(newJobId) => {
           setModalJobId(newJobId);
           setModalCandidateId("");
+          clearFieldError("applicationId");
           onJobChange?.(newJobId);
         }}
         modalCandidateId={modalCandidateId}
         onCandidateChange={handleCandidateChange}
         modalCandidates={modalCandidates}
         currentCandidate={currentCandidate}
+        candidateError={fieldErrors.applicationId}
         isSaving={isSaving}
         isJobLocked={Boolean(selectedJobId && selectedApplicationId)}
         isCandidateLocked={Boolean(selectedApplicationId)}
@@ -381,28 +469,47 @@ export function ScheduleInterviewModal({
         onDateChange={(val) => {
           hasTouchedScheduleRef.current = true;
           setInterviewDate(val);
+          clearFieldError("interviewDate");
         }}
         interviewTime={interviewTime}
         onTimeChange={(val) => {
           hasTouchedScheduleRef.current = true;
           setInterviewTime(val);
+          clearFieldError("interviewTime");
         }}
         interviewType={interviewType}
-        onTypeChange={setInterviewType}
+        onTypeChange={(val) => {
+          setInterviewType(val);
+          clearFieldError("type");
+        }}
         interviewFormat={interviewFormat}
-        onFormatChange={setInterviewFormat}
+        onFormatChange={(val) => {
+          setInterviewFormat(val);
+          clearFieldError("format");
+        }}
         linkOrLocation={linkOrLocation}
-        onLinkOrLocationChange={setLinkOrLocation}
+        onLinkOrLocationChange={(val) => {
+          setLinkOrLocation(val);
+          clearFieldError("linkOrLocation");
+        }}
+        fieldErrors={fieldErrors}
         disabled={isSaving}
       />
 
       {/* Section 5: Interviewer, Notes, Email */}
       <ScheduleInterviewInterviewerFields
         interviewerId={interviewerId}
-        onInterviewerIdChange={setInterviewerId}
+        onInterviewerIdChange={(val) => {
+          setInterviewerId(val);
+          clearFieldError("interviewerId");
+        }}
         interviewNotes={interviewNotes}
-        onNotesChange={setInterviewNotes}
+        onNotesChange={(val) => {
+          setInterviewNotes(val);
+          clearFieldError("notes");
+        }}
         members={members}
+        fieldErrors={fieldErrors}
         isEditing={Boolean(editingInterview)}
         sendEmailInvite={sendEmailInvite}
         onSendEmailInviteChange={(val) => {

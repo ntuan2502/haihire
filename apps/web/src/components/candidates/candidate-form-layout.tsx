@@ -7,13 +7,122 @@ import {
   CANDIDATE_PHONE_MAX_INPUT_LENGTH,
   canonicalizeCandidatePhone,
   filterCandidatePhoneInput,
+  isValidEmail,
+  parseCandidatePhone,
 } from "@haihire/shared";
 import { CandidateDuplicateAlert } from "@/components/candidates/candidate-duplicate-alert";
 import { CustomSelect } from "@/components/shared/custom-select";
+import {
+  FieldError,
+  focusFirstInvalidField,
+} from "@/components/shared/field-error";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/i18n";
+import {
+  mapApiFieldErrors,
+  type ApiTranslateFn,
+  type AppErrorSource,
+} from "@/lib/api-error";
 import type { CandidateDuplicateCheckResult, Gender } from "@/types";
+
+export type CandidateFormField =
+  | "firstName"
+  | "lastName"
+  | "displayName"
+  | "email"
+  | "phone"
+  | "gender"
+  | "dateOfBirth";
+
+export function validateCandidateFormFields(
+  input: {
+    firstName: string;
+    lastName: string;
+    email: string;
+    phone: string;
+  },
+  t: ApiTranslateFn,
+): Partial<Record<CandidateFormField, string>> {
+  const errors: Partial<Record<CandidateFormField, string>> = {};
+  if (!input.firstName.trim()) {
+    errors.firstName = t("candidates.errors.firstNameRequired");
+  }
+  if (!input.lastName.trim()) {
+    errors.lastName = t("candidates.errors.lastNameRequired");
+  }
+  if (!input.email.trim() || !isValidEmail(input.email)) {
+    errors.email = t("candidates.errors.validEmailRequired");
+  }
+  if (parseCandidatePhone(input.phone).invalid) {
+    errors.phone = t("candidates.errors.validPhoneRequired");
+  }
+  return errors;
+}
+
+export function focusCandidateFormError(
+  idPrefix: "candidate-new" | "candidate-edit",
+  isLastFirst: boolean,
+  errors: Partial<Record<CandidateFormField, string>>,
+): void {
+  const order: CandidateFormField[] = isLastFirst
+    ? [
+        "lastName",
+        "firstName",
+        "displayName",
+        "email",
+        "phone",
+        "gender",
+        "dateOfBirth",
+      ]
+    : [
+        "firstName",
+        "lastName",
+        "displayName",
+        "email",
+        "phone",
+        "gender",
+        "dateOfBirth",
+      ];
+  focusFirstInvalidField(order, errors, {
+    firstName: `${idPrefix}-firstName`,
+    lastName: `${idPrefix}-lastName`,
+    displayName: `${idPrefix}-displayName`,
+    email: `${idPrefix}-email`,
+    phone: `${idPrefix}-phone`,
+    gender: `${idPrefix}-gender-trigger`,
+    dateOfBirth: `${idPrefix}-dob`,
+  });
+}
+
+export function mapCandidateApiErrors(
+  err: AppErrorSource,
+  t: ApiTranslateFn,
+): Partial<Record<CandidateFormField, string>> {
+  return mapApiFieldErrors<CandidateFormField>(err, {
+    fieldMap: {
+      firstName: "firstName",
+      lastName: "lastName",
+      displayName: "displayName",
+      email: "email",
+      phone: "phone",
+      gender: "gender",
+      dateOfBirth: "dateOfBirth",
+    },
+    codeToField: {
+      CANDIDATE_EMAIL_EXISTS: "email",
+    },
+    translateFieldError: (field, rawMessage) => {
+      if (field === "email") return t("candidates.errors.validEmailRequired");
+      if (field === "phone") return t("candidates.errors.validPhoneRequired");
+      if (field === "firstName")
+        return t("candidates.errors.firstNameRequired");
+      if (field === "lastName") return t("candidates.errors.lastNameRequired");
+      return rawMessage;
+    },
+    t,
+  });
+}
 
 export interface CandidateFormLayoutProps {
   idPrefix: "candidate-new" | "candidate-edit";
@@ -39,6 +148,7 @@ export interface CandidateFormLayoutProps {
   dateOfBirth: string;
   onDateOfBirthChange: (value: string) => void;
   duplicateCheck?: CandidateDuplicateCheckResult;
+  fieldErrors?: Partial<Record<CandidateFormField, string>>;
   errorMsg: string;
   onSubmit: (e: FormEvent) => void;
   onCancel: () => void;
@@ -76,6 +186,7 @@ export function CandidateFormLayout({
   dateOfBirth,
   onDateOfBirthChange,
   duplicateCheck,
+  fieldErrors = {},
   errorMsg,
   onSubmit,
   onCancel,
@@ -87,7 +198,13 @@ export function CandidateFormLayout({
 }: CandidateFormLayoutProps) {
   const { t } = useI18n();
 
-  const nameFields = isLastFirst
+  const nameFields: Array<{
+    key: "firstName" | "lastName";
+    label: string;
+    placeholder: string;
+    value: string;
+    onChange: (value: string) => void;
+  }> = isLastFirst
     ? [
         {
           key: "lastName",
@@ -143,6 +260,7 @@ export function CandidateFormLayout({
       {/* Form: Full-width split layout */}
       <form
         onSubmit={onSubmit}
+        noValidate
         data-hydrated={isHydrated ? "true" : undefined}
         className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
       >
@@ -155,24 +273,31 @@ export function CandidateFormLayout({
         <div className="lg:col-span-8 rounded-xl border border-border bg-card p-5 sm:p-6 shadow-xs space-y-5">
           {/* Row 1: Name fields + Display Name */}
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 items-start">
-            {nameFields.map((field) => (
-              <div key={field.key} className="space-y-1.5">
-                <label
-                  htmlFor={`${idPrefix}-${field.key}`}
-                  className="text-xs font-medium text-foreground"
-                >
-                  {field.label} <span className="text-destructive">*</span>
-                </label>
-                <Input
-                  id={`${idPrefix}-${field.key}`}
-                  required
-                  placeholder={field.placeholder}
-                  value={field.value}
-                  onChange={(e) => field.onChange(e.target.value)}
-                  className="h-9 text-xs"
-                />
-              </div>
-            ))}
+            {nameFields.map((field) => {
+              const errText = fieldErrors[field.key];
+              const errId = `${idPrefix}-${field.key}-error`;
+              return (
+                <div key={field.key} className="space-y-1.5">
+                  <label
+                    htmlFor={`${idPrefix}-${field.key}`}
+                    className="text-xs font-medium text-foreground"
+                  >
+                    {field.label} <span className="text-destructive">*</span>
+                  </label>
+                  <Input
+                    id={`${idPrefix}-${field.key}`}
+                    required
+                    aria-invalid={Boolean(errText) || undefined}
+                    aria-describedby={errText ? errId : undefined}
+                    placeholder={field.placeholder}
+                    value={field.value}
+                    onChange={(e) => field.onChange(e.target.value)}
+                    className="h-9 text-xs"
+                  />
+                  <FieldError id={errId} message={errText} />
+                </div>
+              );
+            })}
 
             {/* Display Name */}
             <div className="space-y-1.5 sm:col-span-2 xl:col-span-1">
@@ -184,10 +309,20 @@ export function CandidateFormLayout({
               </label>
               <Input
                 id={`${idPrefix}-displayName`}
+                aria-invalid={Boolean(fieldErrors.displayName) || undefined}
+                aria-describedby={
+                  fieldErrors.displayName
+                    ? `${idPrefix}-displayName-error`
+                    : undefined
+                }
                 placeholder={t("candidates.placeholders.displayName")}
                 value={displayName}
                 onChange={(e) => onDisplayNameChange(e.target.value)}
                 className="h-9 text-xs"
+              />
+              <FieldError
+                id={`${idPrefix}-displayName-error`}
+                message={fieldErrors.displayName}
               />
               <p className="text-[11px] text-muted-foreground leading-snug">
                 {t("candidates.displayNameHint")}
@@ -209,10 +344,18 @@ export function CandidateFormLayout({
                 id={`${idPrefix}-email`}
                 type="email"
                 required
+                aria-invalid={Boolean(fieldErrors.email) || undefined}
+                aria-describedby={
+                  fieldErrors.email ? `${idPrefix}-email-error` : undefined
+                }
                 placeholder={t("candidates.placeholders.email")}
                 value={email}
                 onChange={(e) => onEmailChange(e.target.value)}
                 className="h-9 text-xs"
+              />
+              <FieldError
+                id={`${idPrefix}-email-error`}
+                message={fieldErrors.email}
               />
             </div>
 
@@ -229,6 +372,10 @@ export function CandidateFormLayout({
                 inputMode="tel"
                 autoComplete="tel"
                 maxLength={CANDIDATE_PHONE_MAX_INPUT_LENGTH}
+                aria-invalid={Boolean(fieldErrors.phone) || undefined}
+                aria-describedby={
+                  fieldErrors.phone ? `${idPrefix}-phone-error` : undefined
+                }
                 placeholder={t("candidates.placeholders.phone")}
                 value={phone}
                 onChange={(e) =>
@@ -239,6 +386,10 @@ export function CandidateFormLayout({
                   if (canonical) onPhoneChange(canonical);
                 }}
                 className="h-9 text-xs"
+              />
+              <FieldError
+                id={`${idPrefix}-phone-error`}
+                message={fieldErrors.phone}
               />
             </div>
           </div>
@@ -255,6 +406,10 @@ export function CandidateFormLayout({
               <CustomSelect
                 id={`${idPrefix}-gender`}
                 aria-label={t("candidates.gender")}
+                invalid={Boolean(fieldErrors.gender)}
+                aria-describedby={
+                  fieldErrors.gender ? `${idPrefix}-gender-error` : undefined
+                }
                 value={gender}
                 onChange={(val) =>
                   onGenderChange(val as Gender | "NOT_SPECIFIED")
@@ -271,6 +426,10 @@ export function CandidateFormLayout({
                 className="w-full"
                 triggerClassName="h-9 text-xs font-normal"
               />
+              <FieldError
+                id={`${idPrefix}-gender-error`}
+                message={fieldErrors.gender}
+              />
             </div>
 
             <div className="space-y-1.5">
@@ -283,10 +442,18 @@ export function CandidateFormLayout({
               <Input
                 id={`${idPrefix}-dob`}
                 type="date"
+                aria-invalid={Boolean(fieldErrors.dateOfBirth) || undefined}
+                aria-describedby={
+                  fieldErrors.dateOfBirth ? `${idPrefix}-dob-error` : undefined
+                }
                 placeholder={t("candidates.placeholders.dob")}
                 value={dateOfBirth}
                 onChange={(e) => onDateOfBirthChange(e.target.value)}
                 className="h-9 text-xs"
+              />
+              <FieldError
+                id={`${idPrefix}-dob-error`}
+                message={fieldErrors.dateOfBirth}
               />
             </div>
           </div>

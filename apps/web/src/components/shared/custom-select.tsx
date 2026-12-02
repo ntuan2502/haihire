@@ -38,7 +38,9 @@ export interface CustomSelectProps<T extends string = string> {
   size?: "sm" | "default";
   id?: string;
   name?: string;
+  invalid?: boolean;
   "aria-label"?: string;
+  "aria-describedby"?: string;
 }
 
 export function CustomSelect<T extends string = string>({
@@ -59,7 +61,9 @@ export function CustomSelect<T extends string = string>({
   size = "default",
   id,
   name,
+  invalid = false,
   "aria-label": ariaLabel,
+  "aria-describedby": ariaDescribedBy,
 }: CustomSelectProps<T>) {
   const [isOpen, setIsOpen] = useState(false);
   const [focusedIndex, setFocusedIndex] = useState<number>(-1);
@@ -243,6 +247,8 @@ export function CustomSelect<T extends string = string>({
                 : undefined
             }
             aria-label={ariaLabel}
+            data-invalid={invalid ? "true" : undefined}
+            aria-describedby={ariaDescribedBy}
             onClick={(e) => {
               e.stopPropagation();
               toggleOpen();
@@ -250,6 +256,8 @@ export function CustomSelect<T extends string = string>({
             onKeyDown={handleKeyDown}
             className={cn(
               "w-full flex items-center justify-between gap-2 rounded-md text-left font-normal transition-colors cursor-pointer select-none min-w-0 max-w-full focus-visible:outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 border border-input bg-transparent dark:bg-input/30 hover:bg-accent/40 text-foreground shadow-xs",
+              invalid &&
+                "border-destructive ring-[3px] ring-destructive/20 dark:ring-destructive/40",
               size === "sm"
                 ? "h-8 px-2.5 text-xs"
                 : "h-9 px-3 text-xs sm:text-sm",

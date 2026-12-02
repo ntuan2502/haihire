@@ -229,6 +229,24 @@ export const vi: TranslationSchema = {
         "Bạn không có quyền truy cập vào mục này. Vui lòng liên hệ quản trị viên nếu cần được cấp quyền.",
     },
   },
+  validation: {
+    requiredField: "Trường này không được để trống.",
+    emailInvalid: "Vui lòng nhập địa chỉ email hợp lệ.",
+    passwordRequired: "Vui lòng nhập mật khẩu.",
+    orgSlugInvalid:
+      "Đường dẫn phải có ít nhất 2 ký tự và chỉ chứa chữ thường, số và dấu gạch ngang.",
+    orgNameMinLength: "Tên tổ chức phải có ít nhất 2 ký tự.",
+    inviteCodeRequired: "Vui lòng nhập liên kết hoặc mã mời.",
+    invalidUrl:
+      "Vui lòng nhập URL hợp lệ (bắt đầu bằng http:// hoặc https://).",
+    webhookUrlRequired: "Vui lòng nhập đường dẫn webhook.",
+    aiConnectionNameRequired: "Vui lòng nhập tên kết nối.",
+    aiModelRequired: "Vui lòng chọn hoặc nhập mã mô hình.",
+    aiApiKeyRequired: "Vui lòng nhập khóa API.",
+    emailSubjectRequired: "Vui lòng nhập tiêu đề email.",
+    emailBodyRequired: "Vui lòng nhập nội dung email.",
+    templateNameRequired: "Vui lòng nhập tên mẫu email.",
+  },
   nav: {
     dashboard: "Tổng quan",
     jobs: "Tin tuyển dụng",
@@ -276,10 +294,8 @@ export const vi: TranslationSchema = {
     recruiterSignUp: "Đăng ký Tuyển dụng",
     orEmail: "Hoặc đăng nhập với email",
     invalidInvitation: "Liên kết mời không hợp lệ hoặc đã hết hạn",
-    errorEmailPasswordRequired: "Vui lòng nhập đầy đủ email và mật khẩu.",
     errorAuthFailed:
       "Đăng nhập không thành công. Vui lòng kiểm tra lại thông tin.",
-    errorRegisterRequired: "Vui lòng điền đầy đủ các thông tin bắt buộc.",
     errorPasswordMinLength: "Mật khẩu phải có ít nhất 6 ký tự.",
     minPasswordLength: "Tối thiểu 6 ký tự",
     showPassword: "Hiện mật khẩu",
@@ -1767,7 +1783,6 @@ export const vi: TranslationSchema = {
       lastNamePlaceholder: "Nhập họ và tên đệm",
       saveSuccess: "Đã cập nhật thông tin cá nhân.",
       saveError: "Không thể cập nhật thông tin cá nhân. Vui lòng thử lại.",
-      nameRequiredError: "Vui lòng nhập đầy đủ họ và tên.",
     },
     accountAvatar: {
       title: "Ảnh đại diện",

@@ -32,6 +32,8 @@ import {
   candidatePhoneSchema,
   createCandidateSchema,
   createApplicationSchema,
+  isValidEmail,
+  isValidOrganizationSlug,
 } from "../index";
 
 describe("@haihire/shared Contracts", () => {
@@ -486,6 +488,18 @@ describe("@haihire/shared Contracts", () => {
       if (app.success) {
         expect(app.data.candidatePhone).toBe("+14155550192");
       }
+    });
+
+    it("validates email and organization slug helpers identically to backend schemas", () => {
+      expect(isValidEmail("nguyen.thi.minh@example.com")).toBe(true);
+      expect(isValidEmail("  user@example.com  ")).toBe(true);
+      expect(isValidEmail("nguyen.thi.minh.52@example.com1")).toBe(false);
+      expect(isValidEmail("invalid-email")).toBe(false);
+      expect(isValidEmail("")).toBe(false);
+
+      expect(isValidOrganizationSlug("acme-corp")).toBe(true);
+      expect(isValidOrganizationSlug("a")).toBe(false);
+      expect(isValidOrganizationSlug("Bad_Slug!")).toBe(false);
     });
   });
 });

@@ -19,13 +19,18 @@ import {
 } from "@/hooks/use-queries";
 import { DocumentPreviewModal } from "@/components/applications/document-preview-modal";
 import { CandidateCvUploadZone } from "@/components/candidates/candidate-cv-upload-zone";
-import { CandidateFormLayout } from "@/components/candidates/candidate-form-layout";
+import {
+  CandidateFormLayout,
+  focusCandidateFormError,
+  mapCandidateApiErrors,
+  validateCandidateFormFields,
+  type CandidateFormField,
+} from "@/components/candidates/candidate-form-layout";
 import type { Gender } from "@/types";
 import { useLocalization } from "@/components/providers/localization-provider";
 import { useI18n } from "@/i18n";
 import {
   canonicalizeCandidatePhone,
-  createCandidateSchema,
   filterCandidatePhoneInput,
   parseCandidatePhone,
 } from "@haihire/shared";
@@ -117,7 +122,20 @@ function AddCandidatePageContent() {
 
   // Status & Validation
   const [errorMsg, setErrorMsg] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<
+    Partial<Record<CandidateFormField, string>>
+  >({});
   const [isFileError, setIsFileError] = useState(false);
+
+  const clearFieldError = (field: CandidateFormField) => {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+    if (errorMsg) setErrorMsg("");
+  };
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isHydrated, setIsHydrated] = useState(false);
   const submittingRef = useRef(false);
@@ -218,21 +236,25 @@ function AddCandidatePageContent() {
       if (fields.firstName !== null) {
         changedBefore.firstName = current.firstName;
         setFirstName(fields.firstName);
+        clearFieldError("firstName");
         appliedCount++;
       }
       if (fields.lastName !== null) {
         changedBefore.lastName = current.lastName;
         setLastName(fields.lastName);
+        clearFieldError("lastName");
         appliedCount++;
       }
       if (fields.displayName !== null) {
         changedBefore.displayName = current.displayName;
         setDisplayName(fields.displayName);
+        clearFieldError("displayName");
         appliedCount++;
       }
       if (fields.email !== null) {
         changedBefore.email = current.email;
         setEmail(fields.email);
+        clearFieldError("email");
         appliedCount++;
       }
       if (fields.phone !== null) {
@@ -241,16 +263,19 @@ function AddCandidatePageContent() {
           canonicalizeCandidatePhone(fields.phone) ??
             filterCandidatePhoneInput(fields.phone),
         );
+        clearFieldError("phone");
         appliedCount++;
       }
       if (fields.gender !== null) {
         changedBefore.gender = current.gender;
         setGender(fields.gender as Gender);
+        clearFieldError("gender");
         appliedCount++;
       }
       if (fields.dateOfBirth !== null) {
         changedBefore.dateOfBirth = current.dateOfBirth;
         setDateOfBirth(fields.dateOfBirth);
+        clearFieldError("dateOfBirth");
         appliedCount++;
       }
 
@@ -329,49 +354,17 @@ function AddCandidatePageContent() {
     setIsFileError(false);
     setErrorMsg("");
 
-    const parsedPhone = parseCandidatePhone(phone);
-
-    const validation = createCandidateSchema.safeParse({
-      firstName: firstName.trim(),
-      lastName: lastName.trim(),
-      email: email.trim(),
-      phone: phone.trim() || undefined,
-    });
-
-    if (!validation.success || parsedPhone.invalid) {
-      if (isLastFirst) {
-        if (!lastName.trim()) {
-          setErrorMsg(t("candidates.errors.lastNameRequired"));
-          return;
-        }
-        if (!firstName.trim()) {
-          setErrorMsg(t("candidates.errors.firstNameRequired"));
-          return;
-        }
-      } else {
-        if (!firstName.trim()) {
-          setErrorMsg(t("candidates.errors.firstNameRequired"));
-          return;
-        }
-        if (!lastName.trim()) {
-          setErrorMsg(t("candidates.errors.lastNameRequired"));
-          return;
-        }
-      }
-      if (!email.trim() || !email.includes("@")) {
-        setErrorMsg(t("candidates.errors.validEmailRequired"));
-        return;
-      }
-      const firstIssuePath = validation.success
-        ? undefined
-        : validation.error.issues[0]?.path;
-      if (parsedPhone.invalid || firstIssuePath?.includes("phone")) {
-        setErrorMsg(t("candidates.errors.validPhoneRequired"));
-      } else {
-        setErrorMsg(t("candidates.errors.validEmailRequired"));
-      }
+    const errors = validateCandidateFormFields(
+      { firstName, lastName, email, phone },
+      t,
+    );
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      focusCandidateFormError("candidate-new", isLastFirst, errors);
       return;
     }
+    setFieldErrors({});
+    const parsedPhone = parseCandidatePhone(phone);
 
     submittingRef.current = true;
     try {
@@ -401,7 +394,13 @@ function AddCandidatePageContent() {
       toast.success(t("candidates.createSuccessToast"));
       router.push("/candidates");
     } catch (err: unknown) {
-      setErrorMsg(getApiErrorMessage(err, t, "candidates.createFailed"));
+      const apiFieldErrors = mapCandidateApiErrors(err, t);
+      if (Object.keys(apiFieldErrors).length > 0) {
+        setFieldErrors(apiFieldErrors);
+        focusCandidateFormError("candidate-new", isLastFirst, apiFieldErrors);
+      } else {
+        setErrorMsg(getApiErrorMessage(err, t, "candidates.createFailed"));
+      }
     } finally {
       submittingRef.current = false;
       setIsSubmitting(false);
@@ -439,20 +438,42 @@ function AddCandidatePageContent() {
       }
       isLastFirst={isLastFirst}
       firstName={firstName}
-      onFirstNameChange={setFirstName}
+      onFirstNameChange={(val) => {
+        setFirstName(val);
+        clearFieldError("firstName");
+      }}
       lastName={lastName}
-      onLastNameChange={setLastName}
+      onLastNameChange={(val) => {
+        setLastName(val);
+        clearFieldError("lastName");
+      }}
       displayName={displayName}
-      onDisplayNameChange={setDisplayName}
+      onDisplayNameChange={(val) => {
+        setDisplayName(val);
+        clearFieldError("displayName");
+      }}
       email={email}
-      onEmailChange={setEmail}
+      onEmailChange={(val) => {
+        setEmail(val);
+        clearFieldError("email");
+      }}
       phone={phone}
-      onPhoneChange={setPhone}
+      onPhoneChange={(val) => {
+        setPhone(val);
+        clearFieldError("phone");
+      }}
       gender={gender}
-      onGenderChange={setGender}
+      onGenderChange={(val) => {
+        setGender(val);
+        clearFieldError("gender");
+      }}
       dateOfBirth={dateOfBirth}
-      onDateOfBirthChange={setDateOfBirth}
+      onDateOfBirthChange={(val) => {
+        setDateOfBirth(val);
+        clearFieldError("dateOfBirth");
+      }}
       duplicateCheck={duplicateCheck}
+      fieldErrors={fieldErrors}
       errorMsg={errorMsg}
       onSubmit={handleSubmit}
       onCancel={() => router.push("/candidates")}

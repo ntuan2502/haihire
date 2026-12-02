@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Gender } from "../candidates";
+import { emailSchema } from "./auth.schema";
 
 export const CANDIDATE_PHONE_MIN_DIGITS = 7;
 export const CANDIDATE_PHONE_MAX_DIGITS = 15;
@@ -103,7 +104,7 @@ export const createCandidateSchema = z.object({
   displayName: z.string().trim().nullable().optional(),
   gender: z.nativeEnum(Gender).optional(),
   dateOfBirth: z.string().optional(),
-  email: z.string().email("Invalid email address"),
+  email: emailSchema,
   phone: candidatePhoneSchema.optional(),
   resumeUrl: z.string().optional(),
   resumeFileName: z.string().optional(),

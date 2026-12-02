@@ -122,8 +122,8 @@ describe("EditCandidatePage (/candidates/[id]/edit)", () => {
     const form = container.querySelector("form") as HTMLFormElement;
     fireEvent.submit(form);
     expect(mockUpdateMutate).not.toHaveBeenCalled();
-    expect(container.querySelector("#candidate-edit-error")).toBeTruthy();
-    expect(screen.getByRole("alert")).toBeTruthy();
+    expect(phoneInput).toHaveAttribute("aria-invalid", "true");
+    expect(container.querySelector("#candidate-edit-phone-error")).toBeTruthy();
 
     fireEvent.change(phoneInput, { target: { value: "+84 901-234.567" } });
     fireEvent.blur(phoneInput);
@@ -138,6 +138,54 @@ describe("EditCandidatePage (/candidates/[id]/edit)", () => {
         }),
       });
     });
+  });
+
+  it("rejects malformed TLD emails locally and highlights email field on server VALIDATION_ERROR", async () => {
+    const { container } = render(<EditCandidatePage />);
+
+    const emailInput = container.querySelector(
+      "#candidate-edit-email",
+    ) as HTMLInputElement;
+    await waitFor(() => expect(emailInput.value).toBe("alice@example.com"));
+
+    // Domain extension ending in a digit ("com1") must be caught by shared email validator and highlighted inline
+    fireEvent.change(emailInput, {
+      target: { value: "nguyen.thi.minh.52@example.com1" },
+    });
+    const form = container.querySelector("form") as HTMLFormElement;
+    fireEvent.submit(form);
+
+    expect(mockUpdateMutate).not.toHaveBeenCalled();
+    expect(emailInput).toHaveAttribute("aria-invalid", "true");
+    expect(container.querySelector("#candidate-edit-email-error")).toBeTruthy();
+    expect(container.querySelector("#candidate-edit-error")).toBeNull();
+
+    // Editing email clears the error
+    fireEvent.change(emailInput, {
+      target: { value: "alice.server@example.com" },
+    });
+    expect(emailInput).not.toHaveAttribute("aria-invalid");
+    expect(container.querySelector("#candidate-edit-email-error")).toBeNull();
+
+    // Server structured VALIDATION_ERROR highlights email field instead of generic banner
+    mockUpdateMutate.mockRejectedValueOnce({
+      response: {
+        status: 400,
+        data: {
+          statusCode: 400,
+          code: "VALIDATION_ERROR",
+          message: ["email: Invalid email address"],
+          fieldErrors: { email: "Invalid email address" },
+        },
+      },
+    });
+    fireEvent.submit(form);
+
+    await waitFor(() => {
+      expect(emailInput).toHaveAttribute("aria-invalid", "true");
+    });
+    expect(container.querySelector("#candidate-edit-email-error")).toBeTruthy();
+    expect(container.querySelector("#candidate-edit-error")).toBeNull();
   });
 
   it("renders the left summary card matching the 2-column candidate form layout", async () => {

@@ -1,7 +1,7 @@
 "use client";
 
 import { FileText, User } from "lucide-react";
-import { CustomSelect } from "@/components/shared";
+import { CustomSelect, FieldError } from "@/components/shared";
 import { Input } from "@/components/ui/input";
 import { FlowEmailToggleField } from "@/components/email/flow-email-toggle-field";
 import { useI18n } from "@/i18n";
@@ -13,6 +13,10 @@ interface ScheduleInterviewInterviewerFieldsProps {
   interviewNotes: string;
   onNotesChange: (val: string) => void;
   members: Array<{ id: string; name: string; email: string }>;
+  fieldErrors?: {
+    interviewerId?: string;
+    notes?: string;
+  };
   isEditing: boolean;
   sendEmailInvite: boolean;
   onSendEmailInviteChange: (val: boolean) => void;
@@ -29,6 +33,7 @@ export function ScheduleInterviewInterviewerFields({
   interviewNotes,
   onNotesChange,
   members,
+  fieldErrors = {},
   isEditing,
   sendEmailInvite,
   onSendEmailInviteChange,
@@ -61,6 +66,10 @@ export function ScheduleInterviewInterviewerFields({
         <CustomSelect
           id="primary-interviewer"
           aria-label={t("interviews.primaryInterviewer")}
+          invalid={Boolean(fieldErrors.interviewerId)}
+          aria-describedby={
+            fieldErrors.interviewerId ? "primary-interviewer-error" : undefined
+          }
           value={interviewerId}
           onChange={onInterviewerIdChange}
           placeholder={t("interviews.selectFromMembers")}
@@ -71,6 +80,10 @@ export function ScheduleInterviewInterviewerFields({
           disabled={isSaving}
           className="w-full"
           triggerClassName="h-10 text-xs font-medium"
+        />
+        <FieldError
+          id="primary-interviewer-error"
+          message={fieldErrors.interviewerId}
         />
       </div>
 
@@ -88,11 +101,19 @@ export function ScheduleInterviewInterviewerFields({
         <Input
           id="schedule-interview-notes"
           type="text"
+          aria-invalid={Boolean(fieldErrors.notes) || undefined}
+          aria-describedby={
+            fieldErrors.notes ? "schedule-interview-notes-error" : undefined
+          }
           placeholder={t("interviews.placeholders.notes")}
           value={interviewNotes}
           onChange={(e) => onNotesChange(e.target.value)}
           disabled={isSaving}
           className="h-10 rounded-md text-xs bg-background border-input"
+        />
+        <FieldError
+          id="schedule-interview-notes-error"
+          message={fieldErrors.notes}
         />
       </div>
 

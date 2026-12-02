@@ -3,18 +3,22 @@
 import { SettingsButton } from "@/components/settings/settings-button";
 import { useState, useEffect, useId, type FormEvent } from "react";
 import { useI18n } from "@/i18n";
-import type {
-  WebhookSettingResponse,
-  WebhookEventType,
-  WebhookProviderType,
+import {
+  isValidHttpUrl,
+  type WebhookSettingResponse,
+  type WebhookEventType,
+  type WebhookProviderType,
 } from "@haihire/shared";
 import { Send, HelpCircle } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import {
   FormModal,
   CustomSelect,
+  FieldError,
+  focusFirstInvalidField,
   type CustomSelectOption,
 } from "@/components/shared";
+import { getApiErrorMessage, mapApiFieldErrors } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
 
 export interface WebhookModalProps {
@@ -67,9 +71,25 @@ export function WebhookModal({
   const [chatId, setChatId] = useState("");
   const [isEnabled, setIsEnabled] = useState(true);
   const [formError, setFormError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{
+    webhookUrl?: string;
+    chatId?: string;
+    secretToken?: string;
+  }>({});
+
+  const clearFieldError = (field: "webhookUrl" | "chatId" | "secretToken") => {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+    if (formError) setFormError(null);
+  };
 
   useEffect(() => {
     setFormError(null);
+    setFieldErrors({});
     if (editingSetting) {
       setEventType(editingSetting.eventType);
       setProvider(editingSetting.provider);
@@ -130,46 +150,101 @@ export function WebhookModal({
 
   const isBusy = isSaving || isTesting;
 
+  const validateWebhookFields = () => {
+    const trimmedUrl = webhookUrl.trim();
+    const errs: { webhookUrl?: string; chatId?: string; secretToken?: string } =
+      {};
+    if (!trimmedUrl) {
+      errs.webhookUrl = t("validation.webhookUrlRequired");
+    } else if (
+      !(editingSetting && trimmedUrl.includes("***")) &&
+      !isValidHttpUrl(trimmedUrl)
+    ) {
+      errs.webhookUrl = t("validation.invalidUrl");
+    }
+    if (Object.keys(errs).length > 0) {
+      setFieldErrors(errs);
+      focusFirstInvalidField(["webhookUrl", "chatId", "secretToken"], errs, {
+        webhookUrl: urlInputId,
+        chatId: chatIdInputId,
+        secretToken: secretInputId,
+      });
+      return false;
+    }
+    setFieldErrors({});
+    return true;
+  };
+
+  const handleWebhookApiError = (err: unknown) => {
+    const apiFieldErrors = mapApiFieldErrors<
+      "webhookUrl" | "chatId" | "secretToken"
+    >(err, {
+      fieldMap: {
+        webhookUrl: "webhookUrl",
+        chatId: "chatId",
+        secretToken: "secretToken",
+      },
+      codeToField: {
+        WEBHOOK_PROVIDER_MISMATCH: "webhookUrl",
+      },
+      t,
+    });
+    if (Object.keys(apiFieldErrors).length > 0) {
+      setFieldErrors(apiFieldErrors);
+      focusFirstInvalidField(
+        ["webhookUrl", "chatId", "secretToken"],
+        apiFieldErrors,
+        {
+          webhookUrl: urlInputId,
+          chatId: chatIdInputId,
+          secretToken: secretInputId,
+        },
+      );
+    } else {
+      const msg = getApiErrorMessage(err, t, "errors.GENERIC_ERROR");
+      setFormError(msg);
+      toast.error(msg);
+    }
+  };
+
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
     if (isBusy) return;
     setFormError(null);
-    if (!webhookUrl.trim()) {
-      const msg = t("errors.VALIDATION_ERROR");
-      setFormError(msg);
-      toast.error(msg);
-      return;
-    }
+    if (!validateWebhookFields()) return;
 
-    await onSave({
-      id: editingSetting?.id,
-      eventType,
-      provider,
-      webhookUrl: webhookUrl.trim(),
-      secretToken: provider === "GENERIC" ? secretToken : undefined,
-      chatId: provider === "TELEGRAM" ? chatId : undefined,
-      isEnabled,
-    });
+    try {
+      await onSave({
+        id: editingSetting?.id,
+        eventType,
+        provider,
+        webhookUrl: webhookUrl.trim(),
+        secretToken: provider === "GENERIC" ? secretToken : undefined,
+        chatId: provider === "TELEGRAM" ? chatId : undefined,
+        isEnabled,
+      });
+    } catch (err: unknown) {
+      handleWebhookApiError(err);
+    }
   };
 
   const handleTest = async () => {
     if (isBusy) return;
     setFormError(null);
-    if (!webhookUrl.trim()) {
-      const msg = t("errors.VALIDATION_ERROR");
-      setFormError(msg);
-      toast.error(msg);
-      return;
-    }
+    if (!validateWebhookFields()) return;
 
-    await onTest({
-      id: editingSetting?.id,
-      eventType,
-      provider,
-      webhookUrl: webhookUrl.trim(),
-      secretToken: provider === "GENERIC" ? secretToken : undefined,
-      chatId: provider === "TELEGRAM" ? chatId : undefined,
-    });
+    try {
+      await onTest({
+        id: editingSetting?.id,
+        eventType,
+        provider,
+        webhookUrl: webhookUrl.trim(),
+        secretToken: provider === "GENERIC" ? secretToken : undefined,
+        chatId: provider === "TELEGRAM" ? chatId : undefined,
+      });
+    } catch (err: unknown) {
+      handleWebhookApiError(err);
+    }
   };
 
   return (
@@ -183,6 +258,7 @@ export function WebhookModal({
           : t("settings.integrations.webhooks.modal.addTitle")
       }
       size="md"
+      noValidate={true}
       isSubmitting={isBusy}
       error={formError}
       bodyClassName="space-y-4"
@@ -276,11 +352,19 @@ export function WebhookModal({
           type="text"
           value={webhookUrl}
           disabled={isBusy}
+          aria-invalid={Boolean(fieldErrors.webhookUrl) || undefined}
+          aria-describedby={
+            fieldErrors.webhookUrl ? `${urlInputId}-error` : undefined
+          }
           onChange={(e) => {
             setWebhookUrl(e.target.value);
-            if (formError) setFormError(null);
+            clearFieldError("webhookUrl");
           }}
           placeholder={getDynamicPlaceholder(provider)}
+        />
+        <FieldError
+          id={`${urlInputId}-error`}
+          message={fieldErrors.webhookUrl}
         />
         <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1">
           <HelpCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -309,8 +393,19 @@ export function WebhookModal({
             type="text"
             value={chatId}
             disabled={isBusy}
-            onChange={(e) => setChatId(e.target.value)}
+            aria-invalid={Boolean(fieldErrors.chatId) || undefined}
+            aria-describedby={
+              fieldErrors.chatId ? `${chatIdInputId}-error` : undefined
+            }
+            onChange={(e) => {
+              setChatId(e.target.value);
+              clearFieldError("chatId");
+            }}
             placeholder="-100123456789"
+          />
+          <FieldError
+            id={`${chatIdInputId}-error`}
+            message={fieldErrors.chatId}
           />
           <p className="text-xs text-muted-foreground mt-1">
             {t("settings.integrations.webhooks.modal.chatIdHint")}
@@ -332,8 +427,19 @@ export function WebhookModal({
             type="password"
             value={secretToken}
             disabled={isBusy}
-            onChange={(e) => setSecretToken(e.target.value)}
+            aria-invalid={Boolean(fieldErrors.secretToken) || undefined}
+            aria-describedby={
+              fieldErrors.secretToken ? `${secretInputId}-error` : undefined
+            }
+            onChange={(e) => {
+              setSecretToken(e.target.value);
+              clearFieldError("secretToken");
+            }}
             placeholder="••••••••••••••••"
+          />
+          <FieldError
+            id={`${secretInputId}-error`}
+            message={fieldErrors.secretToken}
           />
           <p className="text-xs text-muted-foreground mt-1">
             {t("settings.integrations.webhooks.modal.secretTokenHint")}

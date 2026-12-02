@@ -183,6 +183,22 @@ export interface TranslationSchema {
       description: string;
     };
   };
+  validation: {
+    requiredField: string;
+    emailInvalid: string;
+    passwordRequired: string;
+    orgSlugInvalid: string;
+    orgNameMinLength: string;
+    inviteCodeRequired: string;
+    invalidUrl: string;
+    webhookUrlRequired: string;
+    aiConnectionNameRequired: string;
+    aiModelRequired: string;
+    aiApiKeyRequired: string;
+    emailSubjectRequired: string;
+    emailBodyRequired: string;
+    templateNameRequired: string;
+  };
   nav: {
     dashboard: string;
     jobs: string;
@@ -229,9 +245,7 @@ export interface TranslationSchema {
     recruiterSignUp: string;
     orEmail: string;
     invalidInvitation: string;
-    errorEmailPasswordRequired: string;
     errorAuthFailed: string;
-    errorRegisterRequired: string;
     errorPasswordMinLength: string;
     minPasswordLength: string;
     showPassword: string;
@@ -1558,7 +1572,6 @@ export interface TranslationSchema {
       lastNamePlaceholder: string;
       saveSuccess: string;
       saveError: string;
-      nameRequiredError: string;
     };
     accountAvatar: {
       title: string;

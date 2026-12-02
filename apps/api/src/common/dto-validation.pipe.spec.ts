@@ -53,18 +53,23 @@ describe("DtoPipe", () => {
           code: string;
           message: string[];
           statusCode: number;
+          fieldErrors?: Record<string, string>;
         };
         expect(response.statusCode).toBe(400);
         expect(response.code).toBe("VALIDATION_ERROR");
         expect(response.message.some((msg) => msg.includes("title"))).toBe(
           true,
         );
+        expect(response.fieldErrors).toMatchObject({
+          title: "Title is required",
+        });
+        expect(response.fieldErrors?.count).toBeTruthy();
       }
     });
   });
 
   describe("Class-validator DtoPipe", () => {
-    it("emits VALIDATION_ERROR code alongside constraint messages on invalid DTO payload", async () => {
+    it("emits VALIDATION_ERROR code alongside constraint messages and fieldErrors on invalid DTO payload", async () => {
       const pipe = DtoPipe(SampleDto);
       try {
         await pipe.transform({ title: "" }, { type: "body" });
@@ -75,10 +80,12 @@ describe("DtoPipe", () => {
           code: string;
           message: string[];
           statusCode: number;
+          fieldErrors?: Record<string, string>;
         };
         expect(response.statusCode).toBe(400);
         expect(response.code).toBe("VALIDATION_ERROR");
         expect(response.message.length).toBeGreaterThan(0);
+        expect(response.fieldErrors?.title).toBeTruthy();
       }
     });
   });

@@ -2,9 +2,11 @@
 
 import { type ChangeEvent, type FormEvent } from "react";
 import { ArrowLeft } from "lucide-react";
+import { FieldError } from "@/components/shared/field-error";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n";
+import { cn } from "cn";
 
 interface OnboardingCreateViewProps {
   hasExistingOrgs: boolean;
@@ -14,6 +16,7 @@ interface OnboardingCreateViewProps {
   onNameChange: (e: ChangeEvent<HTMLInputElement>) => void;
   slug: string;
   onSlugChange: (e: ChangeEvent<HTMLInputElement>) => void;
+  fieldErrors?: { name?: string; slug?: string };
   displayHost: string;
   submitting: boolean;
 }
@@ -26,6 +29,7 @@ export function OnboardingCreateView({
   onNameChange,
   slug,
   onSlugChange,
+  fieldErrors = {},
   displayHost,
   submitting,
 }: OnboardingCreateViewProps) {
@@ -55,7 +59,7 @@ export function OnboardingCreateView({
       </div>
 
       {/* Form */}
-      <form onSubmit={onSubmit} className="space-y-4">
+      <form onSubmit={onSubmit} noValidate className="space-y-4">
         <div>
           <label
             htmlFor="onboarding-org-name"
@@ -67,10 +71,18 @@ export function OnboardingCreateView({
             id="onboarding-org-name"
             type="text"
             required
+            aria-invalid={Boolean(fieldErrors.name) || undefined}
+            aria-describedby={
+              fieldErrors.name ? "onboarding-org-name-error" : undefined
+            }
             placeholder={t("onboarding.orgNamePlaceholder")}
             value={orgName}
             onChange={onNameChange}
             className="h-10 rounded-md border-input bg-background text-sm"
+          />
+          <FieldError
+            id="onboarding-org-name-error"
+            message={fieldErrors.name}
           />
         </div>
 
@@ -81,7 +93,14 @@ export function OnboardingCreateView({
           >
             {t("onboarding.slugLabel")}
           </label>
-          <div className="flex flex-col sm:flex-row sm:items-center rounded-md border border-input bg-muted/50 overflow-hidden">
+          <div
+            className={cn(
+              "flex flex-col sm:flex-row sm:items-center rounded-md border bg-muted/50 overflow-hidden",
+              fieldErrors.slug
+                ? "border-destructive ring-[3px] ring-destructive/20 dark:ring-destructive/40"
+                : "border-input focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50",
+            )}
+          >
             <span className="px-3 py-2 sm:py-0 text-xs text-muted-foreground font-mono select-none border-b sm:border-b-0 sm:border-r border-input sm:shrink-0 sm:max-w-[45%] truncate">
               {displayHost ? `${displayHost}/` : "workspace/"}
             </span>
@@ -89,12 +108,20 @@ export function OnboardingCreateView({
               id="onboarding-org-slug"
               type="text"
               required
+              aria-invalid={Boolean(fieldErrors.slug) || undefined}
+              aria-describedby={
+                fieldErrors.slug ? "onboarding-org-slug-error" : undefined
+              }
               placeholder={t("onboarding.slugPlaceholder")}
               value={slug}
               onChange={onSlugChange}
               className="h-10 w-full min-w-0 flex-1 bg-background px-3 text-sm font-mono outline-hidden"
             />
           </div>
+          <FieldError
+            id="onboarding-org-slug-error"
+            message={fieldErrors.slug}
+          />
           <p className="text-[11px] text-muted-foreground mt-1">
             {t("onboarding.slugHint")}
           </p>

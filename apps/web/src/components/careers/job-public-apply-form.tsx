@@ -20,12 +20,14 @@ import {
 import { useCreateApplicationMutation } from "@/hooks/use-queries";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n";
-import { getApiErrorMessage } from "@/lib/api-error";
+import { getApiErrorMessage, mapApiFieldErrors } from "@/lib/api-error";
+import { focusFirstInvalidField } from "@/components/shared/field-error";
 import { validatePdfFile } from "@/lib/utils";
 import type { Job } from "@/types";
 import {
   buildPublicApplicationFormData,
-  validatePublicApplicationForm,
+  validatePublicApplicationFields,
+  type PublicApplicationFieldErrors,
 } from "./job-apply-helpers";
 import { JobApplyDocumentsFields } from "./job-apply-documents-fields";
 import { JobApplyPersonalFields } from "./job-apply-personal-fields";
@@ -106,9 +108,22 @@ export function JobPublicApplyForm({
   const [notes, setNotes] = useState("");
   const [resumeFile, setResumeFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<PublicApplicationFieldErrors>(
+    {},
+  );
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSuccess, setIsSuccess] = useState(false);
   const [isHydrated, setIsHydrated] = useState(false);
+
+  const clearFieldError = (key: string) => {
+    setFieldErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+    if (submitError) setSubmitError(null);
+  };
 
   useEffect(() => {
     setIsHydrated(true);
@@ -127,6 +142,7 @@ export function JobPublicApplyForm({
 
   const validateAndSetFile = (file?: File) => {
     setFileError(null);
+    clearFieldError("resume");
     if (!file) return;
     const error = resolvePdfError(file);
     if (error) {
@@ -173,6 +189,32 @@ export function JobPublicApplyForm({
     });
   };
 
+  const focusFirstPublicFormError = (errors: PublicApplicationFieldErrors) => {
+    const order = [
+      ...(isLastFirst ? ["lastName", "firstName"] : ["firstName", "lastName"]),
+      "email",
+      "phone",
+      "resume",
+      "coverLetter",
+      ...screeningQuestions.map((q) => `screening:${q.id}`),
+    ];
+    const elementIds: Record<string, string> = {
+      firstName: "career-firstName",
+      lastName: "career-lastName",
+      email: "career-email",
+      phone: "career-phone",
+      resume: fileInputId,
+      coverLetter: "career-cover-letter",
+      ...Object.fromEntries(
+        screeningQuestions.map((q) => [
+          `screening:${q.id}`,
+          `career-q-${q.id}`,
+        ]),
+      ),
+    };
+    focusFirstInvalidField(order, errors, elementIds);
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (submittingRef.current || applyMutation.isPending) return;
@@ -180,7 +222,7 @@ export function JobPublicApplyForm({
 
     if (!job?.id) return;
 
-    const validationError = validatePublicApplicationForm(
+    const validationErrors = validatePublicApplicationFields(
       {
         isLastFirst,
         firstName,
@@ -199,10 +241,12 @@ export function JobPublicApplyForm({
       },
       t,
     );
-    if (validationError) {
-      setSubmitError(validationError);
+    if (Object.keys(validationErrors).length > 0) {
+      setFieldErrors(validationErrors);
+      focusFirstPublicFormError(validationErrors);
       return;
     }
+    setFieldErrors({});
 
     submittingRef.current = true;
     try {
@@ -229,7 +273,37 @@ export function JobPublicApplyForm({
       setIsSuccess(true);
     } catch (err: unknown) {
       console.error("Apply error:", err);
-      setSubmitError(getApiErrorMessage(err, t, "careers.errorGeneric"));
+      const apiFieldErrors = mapApiFieldErrors(err, {
+        fieldMap: {
+          firstName: "firstName",
+          candidateFirstName: "firstName",
+          lastName: "lastName",
+          candidateLastName: "lastName",
+          email: "email",
+          candidateEmail: "email",
+          phone: "phone",
+          candidatePhone: "phone",
+          coverLetter: "coverLetter",
+          resume: "resume",
+        },
+        translateFieldError: (field, rawMessage) => {
+          if (field === "email") return t("careers.errorEmail");
+          if (field === "phone") return t("careers.errorPhoneInvalid");
+          if (field === "firstName") return t("careers.errorFirstName");
+          if (field === "lastName") return t("careers.errorLastName");
+          if (field === "resume") return t("careers.errorResume");
+          if (field === "coverLetter")
+            return t("careers.errorCoverLetterRequired");
+          return rawMessage;
+        },
+        t,
+      });
+      if (Object.keys(apiFieldErrors).length > 0) {
+        setFieldErrors(apiFieldErrors);
+        focusFirstPublicFormError(apiFieldErrors);
+      } else {
+        setSubmitError(getApiErrorMessage(err, t, "careers.errorGeneric"));
+      }
     } finally {
       submittingRef.current = false;
     }
@@ -279,14 +353,27 @@ export function JobPublicApplyForm({
           <JobApplyPersonalFields
             isLastFirst={isLastFirst}
             firstName={firstName}
-            onFirstNameChange={setFirstName}
+            onFirstNameChange={(val) => {
+              setFirstName(val);
+              clearFieldError("firstName");
+            }}
             lastName={lastName}
-            onLastNameChange={setLastName}
+            onLastNameChange={(val) => {
+              setLastName(val);
+              clearFieldError("lastName");
+            }}
             candidateEmail={candidateEmail}
-            onEmailChange={setCandidateEmail}
+            onEmailChange={(val) => {
+              setCandidateEmail(val);
+              clearFieldError("email");
+            }}
             candidatePhone={candidatePhone}
-            onPhoneChange={setCandidatePhone}
+            onPhoneChange={(val) => {
+              setCandidatePhone(val);
+              clearFieldError("phone");
+            }}
             phoneMode={phoneMode}
+            fieldErrors={fieldErrors}
           />
 
           <JobApplyDocumentsFields
@@ -295,16 +382,21 @@ export function JobPublicApplyForm({
             fileInputId={fileInputId}
             fileInputRef={fileInputRef}
             resumeFile={resumeFile}
-            fileError={fileError}
+            fileError={fileError ?? fieldErrors.resume ?? null}
+            coverLetterError={fieldErrors.coverLetter ?? null}
             onFileChange={handleFileChange}
             onDragOver={handleDragOver}
             onDrop={handleDrop}
             onClearFile={() => {
               setResumeFile(null);
+              clearFieldError("resume");
               if (fileInputRef.current) fileInputRef.current.value = "";
             }}
             coverLetter={coverLetter}
-            onCoverLetterChange={setCoverLetter}
+            onCoverLetterChange={(val) => {
+              setCoverLetter(val);
+              clearFieldError("coverLetter");
+            }}
           />
 
           <JobApplyScreeningFields
@@ -313,6 +405,10 @@ export function JobPublicApplyForm({
             setScreeningAnswers={setScreeningAnswers}
             screeningFiles={screeningFiles}
             screeningFileErrors={screeningFileErrors}
+            fieldErrors={fieldErrors}
+            onClearFieldError={(questionId) =>
+              clearFieldError(`screening:${questionId}`)
+            }
             onValidateAndSetScreeningFile={validateAndSetScreeningFile}
             onClearScreeningFile={(questionId) => {
               setScreeningFiles((prev) => ({ ...prev, [questionId]: null }));

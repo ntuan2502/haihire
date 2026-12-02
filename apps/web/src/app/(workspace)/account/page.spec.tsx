@@ -317,9 +317,8 @@ describe("AccountPage Component", () => {
     );
 
     await waitFor(() => {
-      expect(toast.error).toHaveBeenCalledWith(
-        "Vui lòng nhập đầy đủ họ và tên.",
-      );
+      expect(firstNameInput).toHaveAttribute("aria-invalid", "true");
+      expect(within(profileForm).getByRole("alert")).toBeInTheDocument();
     });
     expect(authApi.updateProfile).not.toHaveBeenCalled();
 

@@ -11,9 +11,13 @@ import { AccountAvatarSection } from "@/components/settings/account/account-avat
 import { SettingsButton } from "@/components/settings/settings-button";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { Input } from "@/components/ui/input";
+import {
+  FieldError,
+  focusFirstInvalidField,
+} from "@/components/shared/field-error";
 import { useI18n } from "@/i18n";
 import { authApi } from "@/lib/api/auth";
-import { getApiErrorMessage } from "@/lib/api-error";
+import { getApiErrorMessage, mapApiFieldErrors } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
 import { getUserDisplayName } from "@/lib/utils";
 import type { User } from "@/types";
@@ -39,6 +43,19 @@ export function AccountProfileCard({
   const [firstNameDraft, setFirstNameDraft] = useState<string | null>(null);
   const [lastNameDraft, setLastNameDraft] = useState<string | null>(null);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<{
+    firstName?: string;
+    lastName?: string;
+  }>({});
+
+  const clearFieldError = (field: "firstName" | "lastName") => {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
 
   const activeFirstName = firstNameDraft ?? resolvedFirstName;
   const activeLastName = lastNameDraft ?? resolvedLastName;
@@ -55,11 +72,26 @@ export function AccountProfileCard({
 
     const trimmedFirst = activeFirstName.trim();
     const trimmedLast = activeLastName.trim();
-    if (!trimmedFirst || !trimmedLast) {
-      toast.error(t("settings.accountProfile.nameRequiredError"));
+    const validationErrors: { firstName?: string; lastName?: string } = {};
+    if (!trimmedFirst) {
+      validationErrors.firstName = t("candidates.errors.firstNameRequired");
+    }
+    if (!trimmedLast) {
+      validationErrors.lastName = t("candidates.errors.lastNameRequired");
+    }
+    if (Object.keys(validationErrors).length > 0) {
+      setFieldErrors(validationErrors);
+      const order: Array<"firstName" | "lastName"> = isLastFirst
+        ? ["lastName", "firstName"]
+        : ["firstName", "lastName"];
+      focusFirstInvalidField(order, validationErrors, {
+        firstName: "account-first-name",
+        lastName: "account-last-name",
+      });
       return;
     }
 
+    setFieldErrors({});
     setIsSavingProfile(true);
     try {
       const payload: UpdateUserProfilePayload = {
@@ -72,45 +104,83 @@ export function AccountProfileCard({
       setLastNameDraft(null);
       toast.success(t("settings.accountProfile.saveSuccess"));
     } catch (err: unknown) {
-      toast.error(
-        getApiErrorMessage(err, t, "settings.accountProfile.saveError"),
-      );
+      const apiFieldErrors = mapApiFieldErrors<"firstName" | "lastName">(err, {
+        fieldMap: { firstName: "firstName", lastName: "lastName" },
+        t,
+      });
+      if (Object.keys(apiFieldErrors).length > 0) {
+        setFieldErrors(apiFieldErrors);
+        const order: Array<"firstName" | "lastName"> = isLastFirst
+          ? ["lastName", "firstName"]
+          : ["firstName", "lastName"];
+        focusFirstInvalidField(order, apiFieldErrors, {
+          firstName: "account-first-name",
+          lastName: "account-last-name",
+        });
+      } else {
+        toast.error(
+          getApiErrorMessage(err, t, "settings.accountProfile.saveError"),
+        );
+      }
     } finally {
       setIsSavingProfile(false);
     }
   };
 
-  const nameFields = isLastFirst
+  const nameFields: Array<{
+    id: string;
+    fieldKey: "firstName" | "lastName";
+    label: string;
+    placeholder: string;
+    value: string;
+    onChange: (val: string) => void;
+  }> = isLastFirst
     ? [
         {
           id: "account-last-name",
+          fieldKey: "lastName",
           label: t("settings.accountProfile.lastNameLabel"),
           placeholder: t("settings.accountProfile.lastNamePlaceholder"),
           value: activeLastName,
-          onChange: (val: string) => setLastNameDraft(val),
+          onChange: (val: string) => {
+            setLastNameDraft(val);
+            clearFieldError("lastName");
+          },
         },
         {
           id: "account-first-name",
+          fieldKey: "firstName",
           label: t("settings.accountProfile.firstNameLabel"),
           placeholder: t("settings.accountProfile.firstNamePlaceholder"),
           value: activeFirstName,
-          onChange: (val: string) => setFirstNameDraft(val),
+          onChange: (val: string) => {
+            setFirstNameDraft(val);
+            clearFieldError("firstName");
+          },
         },
       ]
     : [
         {
           id: "account-first-name",
+          fieldKey: "firstName",
           label: t("settings.accountProfile.firstNameLabel"),
           placeholder: t("settings.accountProfile.firstNamePlaceholder"),
           value: activeFirstName,
-          onChange: (val: string) => setFirstNameDraft(val),
+          onChange: (val: string) => {
+            setFirstNameDraft(val);
+            clearFieldError("firstName");
+          },
         },
         {
           id: "account-last-name",
+          fieldKey: "lastName",
           label: t("settings.accountProfile.lastNameLabel"),
           placeholder: t("settings.accountProfile.lastNamePlaceholder"),
           value: activeLastName,
-          onChange: (val: string) => setLastNameDraft(val),
+          onChange: (val: string) => {
+            setLastNameDraft(val);
+            clearFieldError("lastName");
+          },
         },
       ];
 
@@ -136,27 +206,34 @@ export function AccountProfileCard({
         onUserUpdated={onUserUpdated}
       />
 
-      <form onSubmit={handleSaveProfile} className="space-y-4">
+      <form onSubmit={handleSaveProfile} noValidate className="space-y-4">
         <div className="w-full grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {nameFields.map((field) => (
-            <div key={field.id}>
-              <label
-                htmlFor={field.id}
-                className="block text-xs font-medium text-foreground mb-1.5"
-              >
-                {field.label}
-              </label>
-              <Input
-                id={field.id}
-                type="text"
-                placeholder={field.placeholder}
-                value={field.value}
-                onChange={(e) => field.onChange(e.target.value)}
-                disabled={isSavingProfile}
-                className="text-xs w-full"
-              />
-            </div>
-          ))}
+          {nameFields.map((field) => {
+            const errText = fieldErrors[field.fieldKey];
+            const errId = `${field.id}-error`;
+            return (
+              <div key={field.id}>
+                <label
+                  htmlFor={field.id}
+                  className="block text-xs font-medium text-foreground mb-1.5"
+                >
+                  {field.label}
+                </label>
+                <Input
+                  id={field.id}
+                  type="text"
+                  aria-invalid={Boolean(errText) || undefined}
+                  aria-describedby={errText ? errId : undefined}
+                  placeholder={field.placeholder}
+                  value={field.value}
+                  onChange={(e) => field.onChange(e.target.value)}
+                  disabled={isSavingProfile}
+                  className="text-xs w-full"
+                />
+                <FieldError id={errId} message={errText} />
+              </div>
+            );
+          })}
         </div>
 
         <div>

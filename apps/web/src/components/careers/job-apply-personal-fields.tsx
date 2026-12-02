@@ -5,6 +5,7 @@ import {
   canonicalizeCandidatePhone,
   filterCandidatePhoneInput,
 } from "@haihire/shared";
+import { FieldError } from "@/components/shared/field-error";
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/i18n";
 
@@ -19,6 +20,7 @@ interface JobApplyPersonalFieldsProps {
   candidatePhone: string;
   onPhoneChange: (value: string) => void;
   phoneMode: "hidden" | "optional" | "required";
+  fieldErrors?: Record<string, string>;
 }
 
 export function JobApplyPersonalFields({
@@ -32,6 +34,7 @@ export function JobApplyPersonalFields({
   candidatePhone,
   onPhoneChange,
   phoneMode,
+  fieldErrors = {},
 }: JobApplyPersonalFieldsProps) {
   const { t } = useI18n();
 
@@ -39,6 +42,7 @@ export function JobApplyPersonalFields({
     ? [
         {
           id: "career-lastName",
+          fieldKey: "lastName",
           label: t("careers.lastName"),
           placeholder: t("careers.placeholders.lastName"),
           value: lastName,
@@ -46,6 +50,7 @@ export function JobApplyPersonalFields({
         },
         {
           id: "career-firstName",
+          fieldKey: "firstName",
           label: t("careers.firstName"),
           placeholder: t("careers.placeholders.firstName"),
           value: firstName,
@@ -55,6 +60,7 @@ export function JobApplyPersonalFields({
     : [
         {
           id: "career-firstName",
+          fieldKey: "firstName",
           label: t("careers.firstName"),
           placeholder: t("careers.placeholders.firstName"),
           value: firstName,
@@ -62,6 +68,7 @@ export function JobApplyPersonalFields({
         },
         {
           id: "career-lastName",
+          fieldKey: "lastName",
           label: t("careers.lastName"),
           placeholder: t("careers.placeholders.lastName"),
           value: lastName,
@@ -77,25 +84,32 @@ export function JobApplyPersonalFields({
 
       {/* Name inputs */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {nameFields.map((field) => (
-          <div key={field.id} className="space-y-1.5">
-            <label
-              htmlFor={field.id}
-              className="text-xs font-medium text-foreground"
-            >
-              {field.label} <span className="text-rose-500">*</span>
-            </label>
-            <Input
-              id={field.id}
-              type="text"
-              required
-              placeholder={field.placeholder}
-              value={field.value}
-              onChange={(e) => field.onChange(e.target.value)}
-              className="h-10 text-xs rounded-md bg-background"
-            />
-          </div>
-        ))}
+        {nameFields.map((field) => {
+          const errText = fieldErrors[field.fieldKey];
+          const errId = `${field.id}-error`;
+          return (
+            <div key={field.id} className="space-y-1.5">
+              <label
+                htmlFor={field.id}
+                className="text-xs font-medium text-foreground"
+              >
+                {field.label} <span className="text-rose-500">*</span>
+              </label>
+              <Input
+                id={field.id}
+                type="text"
+                required
+                aria-invalid={Boolean(errText) || undefined}
+                aria-describedby={errText ? errId : undefined}
+                placeholder={field.placeholder}
+                value={field.value}
+                onChange={(e) => field.onChange(e.target.value)}
+                className="h-10 text-xs rounded-md bg-background"
+              />
+              <FieldError id={errId} message={errText} />
+            </div>
+          );
+        })}
       </div>
 
       {/* Email & Phone */}
@@ -117,11 +131,16 @@ export function JobApplyPersonalFields({
             id="career-email"
             type="email"
             required
+            aria-invalid={Boolean(fieldErrors.email) || undefined}
+            aria-describedby={
+              fieldErrors.email ? "career-email-error" : undefined
+            }
             placeholder={t("careers.placeholders.email")}
             value={candidateEmail}
             onChange={(e) => onEmailChange(e.target.value)}
             className="h-10 text-xs rounded-md bg-background"
           />
+          <FieldError id="career-email-error" message={fieldErrors.email} />
         </div>
 
         {phoneMode !== "hidden" && (
@@ -146,6 +165,10 @@ export function JobApplyPersonalFields({
               autoComplete="tel"
               maxLength={CANDIDATE_PHONE_MAX_INPUT_LENGTH}
               required={phoneMode === "required"}
+              aria-invalid={Boolean(fieldErrors.phone) || undefined}
+              aria-describedby={
+                fieldErrors.phone ? "career-phone-error" : undefined
+              }
               placeholder={t("careers.placeholders.phone")}
               value={candidatePhone}
               onChange={(e) =>
@@ -157,6 +180,7 @@ export function JobApplyPersonalFields({
               }}
               className="h-10 text-xs rounded-md bg-background"
             />
+            <FieldError id="career-phone-error" message={fieldErrors.phone} />
           </div>
         )}
       </div>

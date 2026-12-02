@@ -5,9 +5,13 @@ import { SettingsCard } from "@/components/settings/settings-card";
 import { useState } from "react";
 import { Lock, KeyRound } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import {
+  FieldError,
+  focusFirstInvalidField,
+} from "@/components/shared/field-error";
 import { useI18n } from "@/i18n";
 import { authApi } from "@/lib/api/auth";
-import { getApiErrorMessage } from "@/lib/api-error";
+import { getApiErrorMessage, mapApiFieldErrors } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
 import type { User } from "@/types";
 
@@ -25,6 +29,22 @@ export function AccountPasswordCard({ setSession }: AccountPasswordCardProps) {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<{
+    currentPassword?: string;
+    newPassword?: string;
+    confirmPassword?: string;
+  }>({});
+
+  const clearFieldError = (
+    field: "currentPassword" | "newPassword" | "confirmPassword",
+  ) => {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
 
   const hasPasswordInput = Boolean(
     currentPassword && newPassword && confirmPassword,
@@ -34,21 +54,41 @@ export function AccountPasswordCard({ setSession }: AccountPasswordCardProps) {
     e.preventDefault();
     if (isSubmitting) return;
 
+    const validationErrors: {
+      currentPassword?: string;
+      newPassword?: string;
+      confirmPassword?: string;
+    } = {};
+
     if (!currentPassword) {
-      toast.error(t("settings.currentPasswordRequiredError"));
-      return;
+      validationErrors.currentPassword = t(
+        "settings.currentPasswordRequiredError",
+      );
     }
 
     if (!newPassword || newPassword.length < 6) {
-      toast.error(t("settings.passwordTooShortError"));
-      return;
+      validationErrors.newPassword = t("settings.passwordTooShortError");
     }
 
     if (newPassword !== confirmPassword) {
-      toast.error(t("settings.passwordMismatchError"));
+      validationErrors.confirmPassword = t("settings.passwordMismatchError");
+    }
+
+    if (Object.keys(validationErrors).length > 0) {
+      setFieldErrors(validationErrors);
+      focusFirstInvalidField(
+        ["currentPassword", "newPassword", "confirmPassword"],
+        validationErrors,
+        {
+          currentPassword: "account-current-password",
+          newPassword: "account-new-password",
+          confirmPassword: "account-confirm-password",
+        },
+      );
       return;
     }
 
+    setFieldErrors({});
     setIsSubmitting(true);
     try {
       const res = await authApi.changePassword({
@@ -63,7 +103,35 @@ export function AccountPasswordCard({ setSession }: AccountPasswordCardProps) {
       setConfirmPassword("");
       toast.success(t("settings.passwordChangedSuccess"));
     } catch (err: unknown) {
-      toast.error(getApiErrorMessage(err, t, "settings.passwordChangeFailed"));
+      const apiFieldErrors = mapApiFieldErrors<
+        "currentPassword" | "newPassword" | "confirmPassword"
+      >(err, {
+        fieldMap: {
+          currentPassword: "currentPassword",
+          newPassword: "newPassword",
+          confirmPassword: "confirmPassword",
+        },
+        codeToField: {
+          INVALID_CURRENT_PASSWORD: "currentPassword",
+        },
+        t,
+      });
+      if (Object.keys(apiFieldErrors).length > 0) {
+        setFieldErrors(apiFieldErrors);
+        focusFirstInvalidField(
+          ["currentPassword", "newPassword", "confirmPassword"],
+          apiFieldErrors,
+          {
+            currentPassword: "account-current-password",
+            newPassword: "account-new-password",
+            confirmPassword: "account-confirm-password",
+          },
+        );
+      } else {
+        toast.error(
+          getApiErrorMessage(err, t, "settings.passwordChangeFailed"),
+        );
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -85,7 +153,7 @@ export function AccountPasswordCard({ setSession }: AccountPasswordCardProps) {
         </div>
       </div>
 
-      <form onSubmit={handleChangePassword} className="space-y-4">
+      <form onSubmit={handleChangePassword} noValidate className="space-y-4">
         <div>
           <label
             htmlFor="account-current-password"
@@ -96,10 +164,23 @@ export function AccountPasswordCard({ setSession }: AccountPasswordCardProps) {
           <Input
             id="account-current-password"
             type="password"
+            aria-invalid={Boolean(fieldErrors.currentPassword) || undefined}
+            aria-describedby={
+              fieldErrors.currentPassword
+                ? "account-current-password-error"
+                : undefined
+            }
             placeholder={t("settings.currentPasswordPlaceholder")}
             value={currentPassword}
-            onChange={(e) => setCurrentPassword(e.target.value)}
+            onChange={(e) => {
+              setCurrentPassword(e.target.value);
+              clearFieldError("currentPassword");
+            }}
             className="text-xs w-full"
+          />
+          <FieldError
+            id="account-current-password-error"
+            message={fieldErrors.currentPassword}
           />
         </div>
 
@@ -114,10 +195,24 @@ export function AccountPasswordCard({ setSession }: AccountPasswordCardProps) {
             <Input
               id="account-new-password"
               type="password"
+              aria-invalid={Boolean(fieldErrors.newPassword) || undefined}
+              aria-describedby={
+                fieldErrors.newPassword
+                  ? "account-new-password-error"
+                  : undefined
+              }
               placeholder={t("settings.newPasswordPlaceholder")}
               value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
+              onChange={(e) => {
+                setNewPassword(e.target.value);
+                clearFieldError("newPassword");
+                clearFieldError("confirmPassword");
+              }}
               className="text-xs w-full"
+            />
+            <FieldError
+              id="account-new-password-error"
+              message={fieldErrors.newPassword}
             />
           </div>
           <div>
@@ -130,10 +225,23 @@ export function AccountPasswordCard({ setSession }: AccountPasswordCardProps) {
             <Input
               id="account-confirm-password"
               type="password"
+              aria-invalid={Boolean(fieldErrors.confirmPassword) || undefined}
+              aria-describedby={
+                fieldErrors.confirmPassword
+                  ? "account-confirm-password-error"
+                  : undefined
+              }
               placeholder={t("settings.confirmNewPasswordPlaceholder")}
               value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
+              onChange={(e) => {
+                setConfirmPassword(e.target.value);
+                clearFieldError("confirmPassword");
+              }}
               className="text-xs w-full"
+            />
+            <FieldError
+              id="account-confirm-password-error"
+              message={fieldErrors.confirmPassword}
             />
           </div>
         </div>

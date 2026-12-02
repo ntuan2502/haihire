@@ -10,7 +10,13 @@ import {
   useUpdateCandidateDetailsMutation,
 } from "@/hooks/use-queries";
 import { CandidateEditSummaryCard } from "@/components/candidates/candidate-edit-summary-card";
-import { CandidateFormLayout } from "@/components/candidates/candidate-form-layout";
+import {
+  CandidateFormLayout,
+  focusCandidateFormError,
+  mapCandidateApiErrors,
+  validateCandidateFormFields,
+  type CandidateFormField,
+} from "@/components/candidates/candidate-form-layout";
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
 import { StatusState } from "@/components/shared/status-state";
 import { Loader2, Save } from "lucide-react";
@@ -61,8 +67,21 @@ function EditCandidatePageContent() {
 
   // Status & Validation
   const [errorMsg, setErrorMsg] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<
+    Partial<Record<CandidateFormField, string>>
+  >({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submittingRef = useRef(false);
+
+  const clearFieldError = (field: CandidateFormField) => {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+    if (errorMsg) setErrorMsg("");
+  };
 
   const { data: duplicateCheck } = useDebouncedCandidateDuplicateCheck({
     email,
@@ -107,35 +126,17 @@ function EditCandidatePageContent() {
 
     setErrorMsg("");
 
-    if (isLastFirst) {
-      if (!lastName.trim()) {
-        setErrorMsg(t("candidates.errors.lastNameRequired"));
-        return;
-      }
-      if (!firstName.trim()) {
-        setErrorMsg(t("candidates.errors.firstNameRequired"));
-        return;
-      }
-    } else {
-      if (!firstName.trim()) {
-        setErrorMsg(t("candidates.errors.firstNameRequired"));
-        return;
-      }
-      if (!lastName.trim()) {
-        setErrorMsg(t("candidates.errors.lastNameRequired"));
-        return;
-      }
-    }
-    if (!email.trim() || !email.includes("@")) {
-      setErrorMsg(t("candidates.errors.validEmailRequired"));
+    const errors = validateCandidateFormFields(
+      { firstName, lastName, email, phone },
+      t,
+    );
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      focusCandidateFormError("candidate-edit", isLastFirst, errors);
       return;
     }
-
+    setFieldErrors({});
     const parsedPhone = parseCandidatePhone(phone);
-    if (parsedPhone.invalid) {
-      setErrorMsg(t("candidates.errors.validPhoneRequired"));
-      return;
-    }
 
     submittingRef.current = true;
     try {
@@ -159,7 +160,13 @@ function EditCandidatePageContent() {
       router.push(`/candidates/${candidate.id}`);
     } catch (err: unknown) {
       console.error("Failed to update candidate:", err);
-      setErrorMsg(getApiErrorMessage(err, t, "candidates.updateFailed"));
+      const apiFieldErrors = mapCandidateApiErrors(err, t);
+      if (Object.keys(apiFieldErrors).length > 0) {
+        setFieldErrors(apiFieldErrors);
+        focusCandidateFormError("candidate-edit", isLastFirst, apiFieldErrors);
+      } else {
+        setErrorMsg(getApiErrorMessage(err, t, "candidates.updateFailed"));
+      }
     } finally {
       submittingRef.current = false;
       setIsSubmitting(false);
@@ -202,20 +209,42 @@ function EditCandidatePageContent() {
       }
       isLastFirst={isLastFirst}
       firstName={firstName}
-      onFirstNameChange={setFirstName}
+      onFirstNameChange={(val) => {
+        setFirstName(val);
+        clearFieldError("firstName");
+      }}
       lastName={lastName}
-      onLastNameChange={setLastName}
+      onLastNameChange={(val) => {
+        setLastName(val);
+        clearFieldError("lastName");
+      }}
       displayName={displayName}
-      onDisplayNameChange={setDisplayName}
+      onDisplayNameChange={(val) => {
+        setDisplayName(val);
+        clearFieldError("displayName");
+      }}
       email={email}
-      onEmailChange={setEmail}
+      onEmailChange={(val) => {
+        setEmail(val);
+        clearFieldError("email");
+      }}
       phone={phone}
-      onPhoneChange={setPhone}
+      onPhoneChange={(val) => {
+        setPhone(val);
+        clearFieldError("phone");
+      }}
       gender={gender}
-      onGenderChange={setGender}
+      onGenderChange={(val) => {
+        setGender(val);
+        clearFieldError("gender");
+      }}
       dateOfBirth={dateOfBirth}
-      onDateOfBirthChange={setDateOfBirth}
+      onDateOfBirthChange={(val) => {
+        setDateOfBirth(val);
+        clearFieldError("dateOfBirth");
+      }}
       duplicateCheck={duplicateCheck}
+      fieldErrors={fieldErrors}
       errorMsg={errorMsg}
       onSubmit={handleSubmit}
       onCancel={() =>

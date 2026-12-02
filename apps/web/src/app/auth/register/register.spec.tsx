@@ -46,8 +46,10 @@ vi.mock("@/i18n", () => ({
         "auth.recruiterSignUp": "Đăng ký tuyển dụng",
         "auth.registerTitle": "Tạo tài khoản mới",
         "auth.registerSubtitle": "Bắt đầu quản lý quy trình tuyển dụng",
-        "auth.errorRegisterRequired":
-          "Vui lòng nhập đầy đủ họ tên, email và mật khẩu.",
+        "candidates.errors.firstNameRequired": "Vui lòng nhập tên.",
+        "candidates.errors.lastNameRequired": "Vui lòng nhập họ và tên đệm.",
+        "validation.emailInvalid": "Vui lòng nhập địa chỉ email hợp lệ.",
+        "validation.passwordRequired": "Vui lòng nhập mật khẩu.",
         "auth.errorPasswordMinLength": "Mật khẩu phải có tối thiểu 6 ký tự.",
         "auth.firstNameLabel": "Tên",
         "auth.firstNamePlaceholder": "Văn A",
@@ -99,10 +101,30 @@ describe("RegisterPage Component Tests", () => {
     fireEvent.submit(submitBtn.closest("form")!);
 
     await waitFor(() => {
+      expect(screen.getByText("Vui lòng nhập tên.")).toBeInTheDocument();
       expect(
-        screen.getByText("Vui lòng nhập đầy đủ họ tên, email và mật khẩu."),
+        screen.getByText("Vui lòng nhập họ và tên đệm."),
       ).toBeInTheDocument();
+      expect(
+        screen.getByText("Vui lòng nhập địa chỉ email hợp lệ."),
+      ).toBeInTheDocument();
+      expect(screen.getByText("Vui lòng nhập mật khẩu.")).toBeInTheDocument();
     });
+    expect(screen.getByPlaceholderText("Văn A")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    expect(screen.getByPlaceholderText("Nguyễn")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    expect(
+      screen.getByPlaceholderText("recruiter@company.com"),
+    ).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByPlaceholderText("••••••••")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
     expect(mockRegister).not.toHaveBeenCalled();
   });
 

@@ -9,7 +9,7 @@ import {
 } from "../organizations";
 import { ROLE_LIST } from "../permissions";
 
-const slugSchema = z
+export const organizationSlugSchema = z
   .string()
   .trim()
   .min(2, "Slug must be at least 2 characters")
@@ -18,9 +18,13 @@ const slugSchema = z
     "Slug must contain only lowercase letters, numbers, and hyphens",
   );
 
+export function isValidOrganizationSlug(value: string): boolean {
+  return organizationSlugSchema.safeParse(value).success;
+}
+
 export const createOrganizationSchema = z.object({
   name: z.string().trim().min(1, "Organization name is required").max(200),
-  slug: slugSchema,
+  slug: organizationSlugSchema,
 });
 
 export const updateOrganizationSchema = z.object({
@@ -30,7 +34,7 @@ export const updateOrganizationSchema = z.object({
     .min(2, "Organization name must be at least 2 characters")
     .max(200)
     .optional(),
-  slug: slugSchema.optional(),
+  slug: organizationSlugSchema.optional(),
   defaultLanguage: z.enum(SUPPORTED_ORG_LANGUAGES).optional(),
   timezone: z
     .string()

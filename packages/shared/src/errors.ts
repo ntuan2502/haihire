@@ -110,7 +110,8 @@ export type ErrorLocaleDictionary = Record<AppErrorCode, string>;
 export interface ApiErrorPayload {
   statusCode?: number;
   code?: AppErrorCode | string;
-  message?: string;
+  message?: string | string[];
   params?: Record<string, string | number>;
   details?: unknown;
+  fieldErrors?: Record<string, string>;
 }

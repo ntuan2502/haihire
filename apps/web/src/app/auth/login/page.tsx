@@ -22,8 +22,13 @@ import {
   DEMO_PASSWORD,
   isDemoLoginEnabled,
 } from "@/constants/auth.constants";
+import { isValidEmail } from "@haihire/shared";
 import { useI18n } from "@/i18n";
-import { getApiErrorMessage } from "@/lib/api-error";
+import { getApiErrorMessage, mapApiFieldErrors } from "@/lib/api-error";
+import {
+  FieldError,
+  focusFirstInvalidField,
+} from "@/components/shared/field-error";
 import { sanitizeRedirectPath } from "@/lib/utils";
 
 function LoginForm() {
@@ -40,7 +45,21 @@ function LoginForm() {
   const [loading, setLoading] = useState(false);
   const [demoLoadingEmail, setDemoLoadingEmail] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{
+    email?: string;
+    password?: string;
+  }>({});
   const [isHydrated, setIsHydrated] = useState(false);
+
+  const clearFieldError = (field: "email" | "password") => {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+    if (error) setError(null);
+  };
   const showDemoLogin = isDemoLoginEnabled();
 
   useEffect(() => {
@@ -94,19 +113,46 @@ function LoginForm() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!email || !password) {
-      setError(t("auth.errorEmailPasswordRequired"));
+    const trimmedEmail = email.trim();
+    const validationErrors: { email?: string; password?: string } = {};
+
+    if (!trimmedEmail || !isValidEmail(trimmedEmail)) {
+      validationErrors.email = t("validation.emailInvalid");
+    }
+    if (!password) {
+      validationErrors.password = t("validation.passwordRequired");
+    }
+
+    if (Object.keys(validationErrors).length > 0) {
+      setFieldErrors(validationErrors);
+      focusFirstInvalidField(["email", "password"], validationErrors, {
+        email: "login-email",
+        password: "login-password",
+      });
       return;
     }
 
     try {
       setLoading(true);
       setError(null);
-      const user = await login(email, password);
+      setFieldErrors({});
+      const user = await login(trimmedEmail, password);
       handleSuccessfulAuth(user.organizationId);
     } catch (err: unknown) {
       console.error(err);
-      setError(getApiErrorMessage(err, t, "auth.errorAuthFailed"));
+      const apiFieldErrors = mapApiFieldErrors<"email" | "password">(err, {
+        fieldMap: { email: "email", password: "password" },
+        t,
+      });
+      if (Object.keys(apiFieldErrors).length > 0) {
+        setFieldErrors(apiFieldErrors);
+        focusFirstInvalidField(["email", "password"], apiFieldErrors, {
+          email: "login-email",
+          password: "login-password",
+        });
+      } else {
+        setError(getApiErrorMessage(err, t, "auth.errorAuthFailed"));
+      }
     } finally {
       setLoading(false);
     }
@@ -118,6 +164,7 @@ function LoginForm() {
     try {
       setDemoLoadingEmail(account.email);
       setError(null);
+      setFieldErrors({});
       setEmail(account.email);
       setPassword(DEMO_PASSWORD);
       const user = await login(account.email, DEMO_PASSWORD);
@@ -228,6 +275,7 @@ function LoginForm() {
       {/* Login Form */}
       <form
         onSubmit={handleSubmit}
+        noValidate
         data-hydrated={isHydrated ? "true" : undefined}
         className="space-y-4"
       >
@@ -242,12 +290,20 @@ function LoginForm() {
           <Input
             id="login-email"
             type="email"
+            aria-invalid={Boolean(fieldErrors.email) || undefined}
+            aria-describedby={
+              fieldErrors.email ? "login-email-error" : undefined
+            }
             placeholder={t("auth.emailPlaceholder")}
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              clearFieldError("email");
+            }}
             className="mt-1 h-10 text-xs rounded-md bg-background"
             required
           />
+          <FieldError id="login-email-error" message={fieldErrors.email} />
         </div>
 
         <div>
@@ -264,9 +320,16 @@ function LoginForm() {
             <Input
               id="login-password"
               type={showPassword ? "text" : "password"}
+              aria-invalid={Boolean(fieldErrors.password) || undefined}
+              aria-describedby={
+                fieldErrors.password ? "login-password-error" : undefined
+              }
               placeholder={t("auth.passwordPlaceholder")}
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                clearFieldError("password");
+              }}
               className="pr-10 h-10 text-xs rounded-md bg-background"
               required
             />
@@ -286,6 +349,10 @@ function LoginForm() {
               )}
             </button>
           </div>
+          <FieldError
+            id="login-password-error"
+            message={fieldErrors.password}
+          />
         </div>
 
         <Button

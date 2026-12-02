@@ -21,9 +21,14 @@ import {
 import { useI18n } from "@/i18n";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { CustomSelect, FormModal } from "@/components/shared";
+import {
+  CustomSelect,
+  FieldError,
+  FormModal,
+  focusFirstInvalidField,
+} from "@/components/shared";
 import { toast } from "@/lib/toast";
-import { getApiErrorMessage } from "@/lib/api-error";
+import { getApiErrorMessage, mapApiFieldErrors } from "@/lib/api-error";
 import {
   formatDate,
   formatTime,
@@ -82,6 +87,7 @@ export function SendEmailModal({
   const baseId = useId();
   const templateSelectId = `${baseId}-template`;
   const subjectInputId = `${baseId}-subject`;
+  const bodyInputId = `${baseId}-body`;
   const canViewEmail = useHasPermission("email:view");
 
   const candidateDisplayName = candidate
@@ -171,6 +177,21 @@ export function SendEmailModal({
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [isPreviewMode, setIsPreviewMode] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{
+    subject?: string;
+    body?: string;
+  }>({});
+
+  const clearFieldError = (field: "subject" | "body") => {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+    if (formError) setFormError(null);
+  };
 
   const bodyInputRef = useRef<HTMLTextAreaElement>(null);
   const focusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -249,6 +270,8 @@ export function SendEmailModal({
     if (!wasOpenRef.current) {
       wasOpenRef.current = true;
       setIsPreviewMode(false);
+      setFormError(null);
+      setFieldErrors({});
     }
     if (
       !hasManualEditRef.current &&
@@ -271,6 +294,8 @@ export function SendEmailModal({
   const handleSelectTemplate = (nextValue: string) => {
     hasManualEditRef.current = true;
     setSelectedValue(nextValue);
+    setFieldErrors({});
+    setFormError(null);
     applyTemplateByValue(nextValue);
   };
 
@@ -281,6 +306,7 @@ export function SendEmailModal({
   const handleInsertVariable = (varKey: string) => {
     if (isSending) return;
     hasManualEditRef.current = true;
+    clearFieldError("body");
     if (!bodyInputRef.current) {
       setBody((prev) => prev + " " + varKey);
       return;
@@ -301,7 +327,29 @@ export function SendEmailModal({
 
   const handleSend = async (e: FormEvent) => {
     e.preventDefault();
-    if (isSending || !hasEmail || !subject.trim() || !body.trim()) return;
+    if (isSending || !hasEmail) return;
+    setFormError(null);
+
+    const validationErrors: { subject?: string; body?: string } = {};
+    if (!subject.trim()) {
+      validationErrors.subject = t("validation.emailSubjectRequired");
+    }
+    if (!body.trim()) {
+      validationErrors.body = t("validation.emailBodyRequired");
+    }
+    if (Object.keys(validationErrors).length > 0) {
+      if (validationErrors.body && isPreviewMode) {
+        setIsPreviewMode(false);
+      }
+      setFieldErrors(validationErrors);
+      focusFirstInvalidField(["subject", "body"], validationErrors, {
+        subject: subjectInputId,
+        body: bodyInputId,
+      });
+      return;
+    }
+    setFieldErrors({});
+
     try {
       const selectedTemplate = activeTemplates.find(
         (tpl) => tpl.id === selectedValue,
@@ -346,7 +394,24 @@ export function SendEmailModal({
       onClose();
     } catch (err) {
       console.error("Failed to send email:", err);
-      toast.error(getApiErrorMessage(err, t));
+      const apiFieldErrors = mapApiFieldErrors<"subject" | "body">(err, {
+        fieldMap: { subject: "subject", body: "body" },
+        t,
+      });
+      if (Object.keys(apiFieldErrors).length > 0) {
+        if (apiFieldErrors.body && isPreviewMode) {
+          setIsPreviewMode(false);
+        }
+        setFieldErrors(apiFieldErrors);
+        focusFirstInvalidField(["subject", "body"], apiFieldErrors, {
+          subject: subjectInputId,
+          body: bodyInputId,
+        });
+      } else {
+        const msg = getApiErrorMessage(err, t);
+        setFormError(msg);
+        toast.error(msg);
+      }
     }
   };
 
@@ -365,6 +430,8 @@ export function SendEmailModal({
         </span>
       }
       size="lg"
+      noValidate={true}
+      error={formError}
       isSubmitting={isSending}
       submitDisabled={!subject.trim() || !body.trim() || !hasEmail}
       submitLabel={t("email.sendBtn")}
@@ -409,14 +476,23 @@ export function SendEmailModal({
         </label>
         <Input
           id={subjectInputId}
+          aria-invalid={Boolean(fieldErrors.subject) || undefined}
+          aria-describedby={
+            fieldErrors.subject ? `${subjectInputId}-error` : undefined
+          }
           value={subject}
           disabled={isSending}
           onChange={(e) => {
             hasManualEditRef.current = true;
             setSubject(e.target.value);
+            clearFieldError("subject");
           }}
           placeholder={t("email.subjectPlaceholder")}
           className="h-9 text-xs"
+        />
+        <FieldError
+          id={`${subjectInputId}-error`}
+          message={fieldErrors.subject}
         />
       </div>
 
@@ -462,17 +538,24 @@ export function SendEmailModal({
       {!isPreviewMode ? (
         <div className="space-y-2">
           <Textarea
+            id={bodyInputId}
             ref={bodyInputRef}
+            aria-invalid={Boolean(fieldErrors.body) || undefined}
+            aria-describedby={
+              fieldErrors.body ? `${bodyInputId}-error` : undefined
+            }
             value={body}
             disabled={isSending}
             onChange={(e) => {
               hasManualEditRef.current = true;
               setBody(e.target.value);
+              clearFieldError("body");
             }}
             rows={10}
             className="p-3.5 text-xs font-mono leading-relaxed shadow-2xs"
             placeholder={t("email.bodyPlaceholder")}
           />
+          <FieldError id={`${bodyInputId}-error`} message={fieldErrors.body} />
 
           <SendEmailVariableBar
             isSending={isSending}

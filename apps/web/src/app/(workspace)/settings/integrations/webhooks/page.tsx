@@ -23,7 +23,11 @@ import {
   useTestWebhookSettingMutation,
 } from "@/hooks/use-webhook-setting-queries";
 import { useI18n } from "@/i18n";
-import { getApiErrorMessage } from "@/lib/api-error";
+import {
+  getApiErrorCode,
+  getApiErrorMessage,
+  getApiFieldErrors,
+} from "@/lib/api-error";
 import { toast } from "@/lib/toast";
 
 export default function WebhooksSettingsPage() {
@@ -99,6 +103,12 @@ export default function WebhooksSettingsPage() {
       setIsModalOpen(false);
       setEditingSetting(null);
     } catch (err: unknown) {
+      if (
+        Object.keys(getApiFieldErrors(err)).length > 0 ||
+        getApiErrorCode(err) === "WEBHOOK_PROVIDER_MISMATCH"
+      ) {
+        throw err;
+      }
       toast.error(getApiErrorMessage(err, t, "errors.GENERIC_ERROR"));
     }
   };
@@ -139,6 +149,12 @@ export default function WebhooksSettingsPage() {
       }
       toast.success(t("settings.integrations.webhooks.modal.testSuccess"));
     } catch (err: unknown) {
+      if (
+        Object.keys(getApiFieldErrors(err)).length > 0 ||
+        getApiErrorCode(err) === "WEBHOOK_PROVIDER_MISMATCH"
+      ) {
+        throw err;
+      }
       toast.error(
         getApiErrorMessage(
           err,

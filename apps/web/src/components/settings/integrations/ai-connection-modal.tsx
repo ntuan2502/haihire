@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
 import {
   AI_PROVIDERS,
   AI_PROVIDER_PRESETS,
+  isValidHttpUrl,
   type AiConnectionResponse,
   type AiProvider,
 } from "@haihire/shared";
@@ -16,7 +17,12 @@ import {
   Loader2,
   PlugZap,
 } from "lucide-react";
-import { CustomSelect, FormModal } from "@/components/shared";
+import {
+  CustomSelect,
+  FieldError,
+  FormModal,
+  focusFirstInvalidField,
+} from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -25,7 +31,7 @@ import {
   useUpdateAiConnectionMutation,
 } from "@/hooks/use-ai-setting-queries";
 import { useI18n } from "@/i18n";
-import { getApiErrorMessage } from "@/lib/api-error";
+import { getApiErrorMessage, mapApiFieldErrors } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { buildProviderModelOptions } from "./ai-provider-ui";
@@ -62,14 +68,33 @@ export function AiConnectionModal({
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [isEnabled, setIsEnabled] = useState(true);
   const [formError, setFormError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{
+    name?: string;
+    defaultModelId?: string;
+    baseUrl?: string;
+    apiKey?: string;
+  }>({});
   const [testResult, setTestResult] = useState<{
     ok: boolean;
     message: string;
   } | null>(null);
 
+  const clearFieldError = (
+    field: "name" | "defaultModelId" | "baseUrl" | "apiKey",
+  ) => {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+    if (formError) setFormError(null);
+  };
+
   useEffect(() => {
     if (!isOpen) return;
     setFormError(null);
+    setFieldErrors({});
     setTestResult(null);
     setShowApiKey(false);
 
@@ -169,16 +194,62 @@ export function AiConnectionModal({
     e.preventDefault();
     setFormError(null);
 
+    const trimmedName = name.trim();
+    const trimmedModel = modelId.trim();
+    const trimmedBaseUrl = baseUrl.trim();
+    const trimmedApiKey = apiKey.trim();
+
+    const validationErrors: {
+      name?: string;
+      defaultModelId?: string;
+      baseUrl?: string;
+      apiKey?: string;
+    } = {};
+
+    if (!trimmedName) {
+      validationErrors.name = t("validation.aiConnectionNameRequired");
+    }
+    if (!trimmedModel) {
+      validationErrors.defaultModelId = t("validation.aiModelRequired");
+    }
+    if (isCustomProvider && !trimmedBaseUrl) {
+      validationErrors.baseUrl = t("validation.invalidUrl");
+    } else if (trimmedBaseUrl && !isValidHttpUrl(trimmedBaseUrl)) {
+      validationErrors.baseUrl = t("validation.invalidUrl");
+    }
+    if (!isCustomProvider && !trimmedApiKey && !hasStoredKeyForProvider) {
+      validationErrors.apiKey = t("validation.aiApiKeyRequired");
+    }
+
+    if (Object.keys(validationErrors).length > 0) {
+      if (validationErrors.baseUrl && !isCustomProvider) {
+        setShowAdvanced(true);
+      }
+      setFieldErrors(validationErrors);
+      focusFirstInvalidField(
+        ["name", "defaultModelId", "apiKey", "baseUrl"],
+        validationErrors,
+        {
+          name: nameInputId,
+          defaultModelId: `${modelSelectId}-trigger`,
+          apiKey: apiKeyInputId,
+          baseUrl: baseUrlInputId,
+        },
+      );
+      return;
+    }
+
+    setFieldErrors({});
+
     try {
-      const trimmedBaseUrl = baseUrl.trim();
       if (editingConnection) {
         await updateMutation.mutateAsync({
           id: editingConnection.id,
           data: {
-            name: name.trim(),
+            name: trimmedName,
             provider,
-            defaultModelId: modelId.trim(),
-            ...(apiKey.trim() ? { apiKey: apiKey.trim() } : {}),
+            defaultModelId: trimmedModel,
+            ...(trimmedApiKey ? { apiKey: trimmedApiKey } : {}),
             baseUrl: trimmedBaseUrl ? trimmedBaseUrl : null,
             isEnabled,
           },
@@ -186,10 +257,10 @@ export function AiConnectionModal({
         toast.success(t("settings.integrations.ai.connectionUpdated"));
       } else {
         await createMutation.mutateAsync({
-          name: name.trim(),
+          name: trimmedName,
           provider,
-          defaultModelId: modelId.trim(),
-          ...(apiKey.trim() ? { apiKey: apiKey.trim() } : {}),
+          defaultModelId: trimmedModel,
+          ...(trimmedApiKey ? { apiKey: trimmedApiKey } : {}),
           baseUrl: trimmedBaseUrl ? trimmedBaseUrl : null,
           isEnabled,
         });
@@ -197,7 +268,36 @@ export function AiConnectionModal({
       }
       onClose();
     } catch (err: unknown) {
-      setFormError(getApiErrorMessage(err, t, "errors.GENERIC_ERROR"));
+      const apiFieldErrors = mapApiFieldErrors<
+        "name" | "defaultModelId" | "baseUrl" | "apiKey"
+      >(err, {
+        fieldMap: {
+          name: "name",
+          defaultModelId: "defaultModelId",
+          modelId: "defaultModelId",
+          baseUrl: "baseUrl",
+          apiKey: "apiKey",
+        },
+        t,
+      });
+      if (Object.keys(apiFieldErrors).length > 0) {
+        if (apiFieldErrors.baseUrl && !isCustomProvider) {
+          setShowAdvanced(true);
+        }
+        setFieldErrors(apiFieldErrors);
+        focusFirstInvalidField(
+          ["name", "defaultModelId", "apiKey", "baseUrl"],
+          apiFieldErrors,
+          {
+            name: nameInputId,
+            defaultModelId: `${modelSelectId}-trigger`,
+            apiKey: apiKeyInputId,
+            baseUrl: baseUrlInputId,
+          },
+        );
+      } else {
+        setFormError(getApiErrorMessage(err, t, "errors.GENERIC_ERROR"));
+      }
     }
   };
 
@@ -215,6 +315,7 @@ export function AiConnectionModal({
       }
       description={t("settings.integrations.ai.connectionDesc")}
       size="lg"
+      noValidate={true}
       isSubmitting={isPending}
       submitDisabled={!canTestOrSave}
       submitLabel={
@@ -253,12 +354,20 @@ export function AiConnectionModal({
         </label>
         <Input
           id={nameInputId}
+          aria-invalid={Boolean(fieldErrors.name) || undefined}
+          aria-describedby={
+            fieldErrors.name ? `${nameInputId}-error` : undefined
+          }
           value={name}
-          onChange={(e) => setName(e.target.value)}
+          onChange={(e) => {
+            setName(e.target.value);
+            clearFieldError("name");
+          }}
           placeholder={t("settings.integrations.ai.connectionNamePlaceholder")}
           maxLength={80}
           className="h-9 text-xs bg-background"
         />
+        <FieldError id={`${nameInputId}-error`} message={fieldErrors.name} />
       </div>
 
       {/* Provider Grid */}
@@ -332,9 +441,16 @@ export function AiConnectionModal({
         <CustomSelect
           id={modelSelectId}
           searchable
+          invalid={Boolean(fieldErrors.defaultModelId)}
+          aria-describedby={
+            fieldErrors.defaultModelId ? `${modelSelectId}-error` : undefined
+          }
           value={modelId}
           onChange={(val) => {
-            if (val) setModelId(val);
+            if (val) {
+              setModelId(val);
+              clearFieldError("defaultModelId");
+            }
           }}
           options={modelOptions}
           searchPlaceholder={t(
@@ -342,6 +458,10 @@ export function AiConnectionModal({
           )}
           aria-label={t("settings.integrations.ai.modelTitle")}
           className="w-full"
+        />
+        <FieldError
+          id={`${modelSelectId}-error`}
+          message={fieldErrors.defaultModelId}
         />
       </div>
 
@@ -383,8 +503,15 @@ export function AiConnectionModal({
           <Input
             id={apiKeyInputId}
             type={showApiKey ? "text" : "password"}
+            aria-invalid={Boolean(fieldErrors.apiKey) || undefined}
+            aria-describedby={
+              fieldErrors.apiKey ? `${apiKeyInputId}-error` : undefined
+            }
             value={apiKey}
-            onChange={(e) => setApiKey(e.target.value)}
+            onChange={(e) => {
+              setApiKey(e.target.value);
+              clearFieldError("apiKey");
+            }}
             placeholder={
               hasStoredKeyForProvider
                 ? `••••••••••••••••${editingConnection?.apiKeyLast4 || ""}`
@@ -411,6 +538,10 @@ export function AiConnectionModal({
             )}
           </button>
         </div>
+        <FieldError
+          id={`${apiKeyInputId}-error`}
+          message={fieldErrors.apiKey}
+        />
       </div>
 
       {/* Base URL: Required directly for OPENAI_COMPATIBLE, collapsible disclosure otherwise */}
@@ -425,10 +556,21 @@ export function AiConnectionModal({
           <Input
             id={baseUrlInputId}
             type="url"
+            aria-invalid={Boolean(fieldErrors.baseUrl) || undefined}
+            aria-describedby={
+              fieldErrors.baseUrl ? `${baseUrlInputId}-error` : undefined
+            }
             value={baseUrl}
-            onChange={(e) => setBaseUrl(e.target.value)}
+            onChange={(e) => {
+              setBaseUrl(e.target.value);
+              clearFieldError("baseUrl");
+            }}
             placeholder={t("settings.integrations.ai.baseUrlPlaceholder")}
             className="h-9 text-xs bg-background font-mono"
+          />
+          <FieldError
+            id={`${baseUrlInputId}-error`}
+            message={fieldErrors.baseUrl}
           />
         </div>
       ) : (
@@ -463,10 +605,21 @@ export function AiConnectionModal({
               <Input
                 id={baseUrlInputId}
                 type="url"
+                aria-invalid={Boolean(fieldErrors.baseUrl) || undefined}
+                aria-describedby={
+                  fieldErrors.baseUrl ? `${baseUrlInputId}-error` : undefined
+                }
                 value={baseUrl}
-                onChange={(e) => setBaseUrl(e.target.value)}
+                onChange={(e) => {
+                  setBaseUrl(e.target.value);
+                  clearFieldError("baseUrl");
+                }}
                 placeholder={t("settings.integrations.ai.baseUrlPlaceholder")}
                 className="h-9 text-xs bg-background font-mono"
+              />
+              <FieldError
+                id={`${baseUrlInputId}-error`}
+                message={fieldErrors.baseUrl}
               />
             </div>
           )}

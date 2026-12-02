@@ -2,12 +2,15 @@ import {
   canonicalizeCandidatePhone,
   formatCandidateDisplayName,
   isValidDateOnlyString,
+  isValidEmail,
   isValidHttpUrl,
   parseCandidatePhone,
   parseFormattedNumber,
   type ScreeningAnswerValue,
   type ScreeningQuestion,
 } from "@haihire/shared";
+
+export type PublicApplicationFieldErrors = Record<string, string>;
 
 type TranslateFn = (
   key: string,
@@ -51,12 +54,11 @@ export interface ValidatePublicApplicationInput {
   decimalSeparator: "." | ",";
 }
 
-export function validatePublicApplicationForm(
+export function validatePublicApplicationFields(
   input: ValidatePublicApplicationInput,
   t: TranslateFn,
-): string | null {
+): PublicApplicationFieldErrors {
   const {
-    isLastFirst,
     firstName,
     lastName,
     candidateEmail,
@@ -72,40 +74,41 @@ export function validatePublicApplicationForm(
     decimalSeparator,
   } = input;
 
-  if (isLastFirst) {
-    if (!lastName.trim()) return t("careers.errorLastName");
-    if (!firstName.trim()) return t("careers.errorFirstName");
-  } else {
-    if (!firstName.trim()) return t("careers.errorFirstName");
-    if (!lastName.trim()) return t("careers.errorLastName");
-  }
+  const errors: PublicApplicationFieldErrors = {};
 
-  if (!candidateEmail.trim() || !candidateEmail.includes("@")) {
-    return t("careers.errorEmail");
+  if (!firstName.trim()) {
+    errors.firstName = t("careers.errorFirstName");
+  }
+  if (!lastName.trim()) {
+    errors.lastName = t("careers.errorLastName");
+  }
+  if (!candidateEmail.trim() || !isValidEmail(candidateEmail)) {
+    errors.email = t("careers.errorEmail");
   }
   if (phoneMode === "required" && !candidatePhone.trim()) {
-    return t("careers.errorPhoneRequired");
-  }
-  if (
+    errors.phone = t("careers.errorPhoneRequired");
+  } else if (
     phoneMode !== "hidden" &&
     candidatePhone.trim() &&
     parseCandidatePhone(candidatePhone).invalid
   ) {
-    return t("careers.errorPhoneInvalid");
+    errors.phone = t("careers.errorPhoneInvalid");
   }
   if (resumeMode === "required" && !resumeFile) {
-    return t("careers.errorResume");
+    errors.resume = t("careers.errorResume");
   }
   if (coverLetterMode === "required" && !coverLetter.trim()) {
-    return t("careers.errorCoverLetterRequired");
+    errors.coverLetter = t("careers.errorCoverLetterRequired");
   }
 
   for (const q of screeningQuestions) {
     const answerVal = screeningAnswers[q.id];
     const attachedFile = screeningFiles[q.id] ?? null;
+    const key = `screening:${q.id}`;
 
     if (q.required && !isQuestionAnswered(q, answerVal, attachedFile)) {
-      return t("careers.errorScreeningRequired", { question: q.text });
+      errors[key] = t("careers.errorScreeningRequired", { question: q.text });
+      continue;
     }
 
     if (
@@ -114,7 +117,8 @@ export function validatePublicApplicationForm(
       answerVal.trim() &&
       parseFormattedNumber(answerVal, { decimalSeparator }) === null
     ) {
-      return t("careers.errorInvalidNumber", { question: q.text });
+      errors[key] = t("careers.errorInvalidNumber", { question: q.text });
+      continue;
     }
 
     if (
@@ -123,7 +127,8 @@ export function validatePublicApplicationForm(
       answerVal.trim() &&
       !isValidDateOnlyString(answerVal)
     ) {
-      return t("careers.errorInvalidDate", { question: q.text });
+      errors[key] = t("careers.errorInvalidDate", { question: q.text });
+      continue;
     }
 
     if (
@@ -132,11 +137,22 @@ export function validatePublicApplicationForm(
       answerVal.trim() &&
       !isValidHttpUrl(answerVal)
     ) {
-      return t("careers.errorInvalidUrl", { question: q.text });
+      errors[key] = t("careers.errorInvalidUrl", { question: q.text });
     }
   }
 
-  return null;
+  return errors;
+}
+
+export function validatePublicApplicationForm(
+  input: ValidatePublicApplicationInput,
+  t: TranslateFn,
+): string | null {
+  const errors = validatePublicApplicationFields(input, t);
+  if (input.isLastFirst && errors.lastName) return errors.lastName;
+  if (!input.isLastFirst && errors.firstName) return errors.firstName;
+  const first = Object.values(errors)[0];
+  return first ?? null;
 }
 
 export interface BuildPublicApplicationFormDataInput {

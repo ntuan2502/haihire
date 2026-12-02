@@ -4,6 +4,7 @@ import type { ChangeEvent, DragEvent, RefObject } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { COVER_LETTER_MAX_LENGTH } from "@haihire/shared";
 import { FileUploadDropzone } from "@/components/shared/file-upload-dropzone";
+import { FieldError } from "@/components/shared/field-error";
 import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/i18n";
 import { formatFileSize } from "@/lib/utils";
@@ -15,6 +16,7 @@ interface JobApplyDocumentsFieldsProps {
   fileInputRef: RefObject<HTMLInputElement | null>;
   resumeFile: File | null;
   fileError: string | null;
+  coverLetterError?: string | null;
   onFileChange: (e: ChangeEvent<HTMLInputElement>) => void;
   onDragOver: (e: DragEvent) => void;
   onDrop: (e: DragEvent) => void;
@@ -30,6 +32,7 @@ export function JobApplyDocumentsFields({
   fileInputRef,
   resumeFile,
   fileError,
+  coverLetterError,
   onFileChange,
   onDragOver,
   onDrop,
@@ -133,10 +136,18 @@ export function JobApplyDocumentsFields({
             rows={4}
             maxLength={COVER_LETTER_MAX_LENGTH}
             required={coverLetterMode === "required"}
+            aria-invalid={Boolean(coverLetterError) || undefined}
+            aria-describedby={
+              coverLetterError ? "career-cover-letter-error" : undefined
+            }
             placeholder={t("careers.coverLetterPlaceholder")}
             value={coverLetter}
             onChange={(e) => onCoverLetterChange(e.target.value)}
             className="w-full p-3 text-xs rounded-md bg-background resize-y"
+          />
+          <FieldError
+            id="career-cover-letter-error"
+            message={coverLetterError}
           />
         </div>
       )}

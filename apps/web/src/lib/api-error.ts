@@ -9,6 +9,11 @@ export type AppErrorSource =
   | string
   | unknown;
 
+export type ApiTranslateFn = (
+  key: TranslationKey,
+  params?: Record<string, string | number>,
+) => string;
+
 const TIMEOUT_ERROR_CODES = new Set([
   "ECONNABORTED",
   "ETIMEDOUT",
@@ -34,39 +39,206 @@ function isHtmlOrOversizedString(text: string): boolean {
   );
 }
 
+interface NormalizedResponsePayload {
+  payload: (ApiErrorPayload & { message?: string | string[] }) | null;
+  rawString: string | null;
+  status?: number;
+}
+
+function extractResponsePayload(
+  error: AppErrorSource,
+): NormalizedResponsePayload | null {
+  if (typeof error !== "object" || error === null || !("response" in error)) {
+    return null;
+  }
+  const axiosErr = error as {
+    response?: { data?: unknown; status?: number };
+  };
+  if (!axiosErr.response) return null;
+
+  let data = axiosErr.response.data;
+  if (typeof data === "string") {
+    try {
+      data = JSON.parse(data);
+    } catch {
+      // Keep as string
+    }
+  }
+
+  return {
+    payload:
+      data && typeof data === "object"
+        ? (data as ApiErrorPayload & { message?: string | string[] })
+        : null,
+    rawString: typeof data === "string" ? data : null,
+    status: axiosErr.response.status,
+  };
+}
+
+/**
+ * Extracts the machine-readable error code (e.g. "VALIDATION_ERROR") from an API error.
+ */
+export function getApiErrorCode(error: AppErrorSource): string | null {
+  if (!error || typeof error !== "object") return null;
+  const extracted = extractResponsePayload(error);
+  if (extracted?.payload?.code && typeof extracted.payload.code === "string") {
+    return extracted.payload.code;
+  }
+  if (
+    !("response" in error) &&
+    "code" in error &&
+    typeof (error as { code?: unknown }).code === "string"
+  ) {
+    return (error as { code: string }).code;
+  }
+  return null;
+}
+
+/**
+ * Extracts structured `fieldErrors` (`{ field: rawMessage }`) from an API error payload.
+ * Falls back to parsing `"fieldPath: message"` lines inside `VALIDATION_ERROR` message arrays.
+ */
+export function getApiFieldErrors(
+  error: AppErrorSource,
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  const extracted = extractResponsePayload(error);
+  const payload = extracted?.payload;
+  if (!payload) return out;
+
+  if (payload.fieldErrors && typeof payload.fieldErrors === "object") {
+    for (const [key, val] of Object.entries(payload.fieldErrors)) {
+      if (key && typeof val === "string" && val.trim()) {
+        out[key] = val.trim();
+      }
+    }
+  }
+
+  if (
+    Object.keys(out).length === 0 &&
+    payload.code === "VALIDATION_ERROR" &&
+    Array.isArray(payload.message)
+  ) {
+    for (const entry of payload.message) {
+      if (typeof entry !== "string") continue;
+      const match = entry.match(/^([a-zA-Z_][\w.-]*)\s*:\s*(.+)$/);
+      if (match) {
+        const [, fieldPath, msg] = match;
+        if (fieldPath && !(fieldPath in out) && msg.trim()) {
+          out[fieldPath] = msg.trim();
+        }
+      }
+    }
+  }
+
+  return out;
+}
+
+/**
+ * Maps known English backend validation messages (Zod / class-validator) onto
+ * localized UI validation strings instead of surfacing raw English or generic text.
+ */
+export function translateBackendFieldMessage(
+  rawMessage: string,
+  t: ApiTranslateFn,
+): string {
+  const normalized = rawMessage.trim().toLowerCase();
+  if (!normalized) return t("errors.VALIDATION_ERROR");
+
+  if (normalized.includes("email")) {
+    return t("validation.emailInvalid");
+  }
+  if (normalized.includes("phone")) {
+    return t("candidates.errors.validPhoneRequired");
+  }
+  if (normalized.includes("password") && normalized.includes("6")) {
+    return t("auth.errorPasswordMinLength");
+  }
+  if (normalized.includes("password")) {
+    return t("validation.passwordRequired");
+  }
+  if (normalized.includes("slug")) {
+    return t("validation.orgSlugInvalid");
+  }
+  if (normalized.includes("organization name") && normalized.includes("2")) {
+    return t("validation.orgNameMinLength");
+  }
+  if (normalized.includes("organization name")) {
+    return t("settings.orgNameRequiredError");
+  }
+  if (normalized.includes("first name") && normalized.includes("required")) {
+    return t("candidates.errors.firstNameRequired");
+  }
+  if (normalized.includes("last name") && normalized.includes("required")) {
+    return t("candidates.errors.lastNameRequired");
+  }
+  if (normalized.includes("url")) {
+    return t("validation.invalidUrl");
+  }
+  if (normalized.includes("required")) {
+    return t("validation.requiredField");
+  }
+  return rawMessage;
+}
+
+export interface MapApiFieldErrorsOptions<F extends string> {
+  fieldMap: Partial<Record<string, F>>;
+  codeToField?: Partial<Record<string, F>>;
+  translateFieldError?: (field: F, rawMessage: string) => string;
+  t: ApiTranslateFn;
+}
+
+/**
+ * Maps backend `fieldErrors` and known field-specific error codes onto UI field keys.
+ */
+export function mapApiFieldErrors<F extends string>(
+  error: AppErrorSource,
+  options: MapApiFieldErrorsOptions<F>,
+): Partial<Record<F, string>> {
+  const { fieldMap, codeToField, translateFieldError, t } = options;
+  const result: Partial<Record<F, string>> = {};
+  const rawFieldErrors = getApiFieldErrors(error);
+
+  for (const [rawKey, rawMsg] of Object.entries(rawFieldErrors)) {
+    const targetField = fieldMap[rawKey];
+    if (!targetField || targetField in result) continue;
+    result[targetField] = translateFieldError
+      ? translateFieldError(targetField, rawMsg)
+      : translateBackendFieldMessage(rawMsg, t);
+  }
+
+  if (codeToField) {
+    const code = getApiErrorCode(error);
+    if (code) {
+      const targetField = codeToField[code];
+      if (targetField && !(targetField in result)) {
+        result[targetField] = getApiErrorMessage(error, t);
+      }
+    }
+  }
+
+  return result;
+}
+
 /**
  * Extract localized error message from API error response or client error descriptor,
  * mapping machine-readable error codes to localized translation strings.
  */
 export function getApiErrorMessage(
   error: AppErrorSource,
-  t: (key: TranslationKey, params?: Record<string, string | number>) => string,
+  t: ApiTranslateFn,
   defaultFallbackKey: TranslationKey = "errors.generic",
 ): string {
   if (!error) return "";
 
   if (typeof error === "object" && error !== null) {
     // 1. Axios / HTTP error response with response.data
-    if ("response" in error && (error as { response?: unknown }).response) {
-      const axiosErr = error as { response?: { data?: unknown } };
-      let data = axiosErr.response?.data;
+    const extracted = extractResponsePayload(error);
+    if (extracted) {
+      const { payload, rawString, status } = extracted;
       let skippedRawBody = false;
 
-      // Handle cases where response body might be a JSON string
-      if (typeof data === "string") {
-        try {
-          data = JSON.parse(data);
-        } catch {
-          // Keep as string
-        }
-      }
-
-      const status = (axiosErr.response as { status?: number })?.status;
-
-      if (data && typeof data === "object") {
-        const payload = data as ApiErrorPayload & {
-          message?: string | string[];
-        };
+      if (payload) {
         if (payload.code && typeof payload.code === "string") {
           const errorKey = `errors.${payload.code}` as TranslationKey;
           try {
@@ -86,9 +258,9 @@ export function getApiErrorMessage(
         if (payload.message && typeof payload.message === "string") {
           return payload.message;
         }
-      } else if (typeof data === "string" && data.trim()) {
-        if (!isHtmlOrOversizedString(data)) {
-          return data;
+      } else if (rawString && rawString.trim()) {
+        if (!isHtmlOrOversizedString(rawString)) {
+          return rawString;
         }
         skippedRawBody = true;
       }

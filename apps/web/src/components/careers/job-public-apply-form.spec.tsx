@@ -132,13 +132,32 @@ describe("JobPublicApplyForm", () => {
       target: { value: "jane@example.com" },
     });
 
-    // Missing cover letter shows alert
+    // Invalid email highlight check (e.g., TLD ending with digit)
+    fireEvent.change(screen.getByPlaceholderText("jane@example.com"), {
+      target: { value: "jane@example.com1" },
+    });
     fireEvent.click(
       screen.getByRole("button", { name: "Submit Application Now" }),
     );
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Cover letter is required.",
+    expect(screen.getByPlaceholderText("jane@example.com")).toHaveAttribute(
+      "aria-invalid",
+      "true",
     );
+    expect(mockMutateAsync).not.toHaveBeenCalled();
+
+    // Fix email and verify missing cover letter + required screening fields highlight inline
+    fireEvent.change(screen.getByPlaceholderText("jane@example.com"), {
+      target: { value: "jane@example.com" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Submit Application Now" }),
+    );
+    expect(
+      await screen.findByText("Cover letter is required."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByPlaceholderText("Write your cover letter..."),
+    ).toHaveAttribute("aria-invalid", "true");
     expect(mockMutateAsync).not.toHaveBeenCalled();
 
     // Fill cover letter & screening questions

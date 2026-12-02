@@ -150,7 +150,8 @@ function extractPermissions(decorators: ReturnType<typeof getDecoratorCalls>): {
   let anyValues: string[] = [];
   let anyInvalid = false;
 
-  for (const dec of decorators) {
+  // Stacked TypeScript/Nest decorators evaluate bottom-up, so the upper declaration wins at runtime
+  for (const dec of [...decorators].reverse()) {
     if (dec.name === "RequirePermission") {
       const literal = readStringLiteral(dec.args[0]);
       if (literal !== null) {

@@ -302,4 +302,30 @@ export class PrecedenceController {
     expect(endpoints[0].permission).toBe("org:view");
     expect(endpoints[0].permissionSource).toBe("class");
   });
+
+  it("evaluates stacked @RequirePermission and @RequireAnyPermission bottom-up so the upper declaration wins", () => {
+    const stackedPermCode = `
+@Controller("stacked-perms")
+@UseGuards(AuthGuard("jwt"), RolesGuard)
+export class StackedPermsController {
+  @Get("single")
+  @RequirePermission("org:view")
+  @RequirePermission("job:view")
+  getSingle() { return {}; }
+
+  @Get("any")
+  @RequireAnyPermission("org:view", "job:view")
+  @RequireAnyPermission("candidate:view")
+  getAny() { return {}; }
+}
+`;
+    const { endpoints, violations } = parseControllerContent(
+      stackedPermCode,
+      "stacked-perms.controller.ts",
+    );
+    expect(violations).toHaveLength(0);
+    expect(endpoints).toHaveLength(2);
+    expect(endpoints[0].permission).toBe("org:view");
+    expect(endpoints[1].permission).toBe("org:view | job:view");
+  });
 });

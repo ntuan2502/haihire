@@ -2,18 +2,11 @@
 
 import type { ChangeEvent, DragEvent, RefObject } from "react";
 import Link from "next/link";
-import {
-  CheckCircle2,
-  Eye,
-  FileText,
-  Loader2,
-  RotateCcw,
-  Sparkles,
-  UploadCloud,
-  X,
-} from "lucide-react";
+import { CheckCircle2, Eye, Loader2, RotateCcw, Sparkles } from "lucide-react";
+import { FileUploadDropzone } from "@/components/shared/file-upload-dropzone";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n";
+import { formatFileSize } from "@/lib/utils";
 
 export interface CandidateCvUploadZoneProps {
   selectedFile: File | null;
@@ -58,138 +51,96 @@ export function CandidateCvUploadZone({
 
   return (
     <div className="space-y-2.5">
-      <div
+      <FileUploadDropzone
+        id="candidate-new-cv-input"
+        fileInputRef={fileInputRef}
+        accept=".pdf"
+        selectedFile={selectedFile}
+        isDragging={isDragging}
+        emptyTitle={t("candidates.dropCv")}
+        emptyHint={t("candidates.dropCvHint")}
+        selectedMeta={
+          selectedFile ? (
+            <>
+              <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span>
+                {t("candidates.cvAttached", {
+                  size: formatFileSize(selectedFile.size),
+                })}
+              </span>
+            </>
+          ) : null
+        }
+        inputAriaLabel={t("candidates.chooseFile")}
+        removeAriaLabel={t("candidates.removeFile")}
+        invalid={isFileError}
+        describedBy={
+          isFileError && errorMsg ? "candidate-new-error" : undefined
+        }
+        removeDisabled={isParsing}
+        onFileChange={onFileChange}
         onDragOver={onDragOver}
         onDragLeave={onDragLeave}
         onDrop={onDrop}
-        className={`rounded-xl border-2 border-dashed p-5 text-center transition-colors ${
-          isDragging
-            ? "border-primary bg-accent/50"
-            : selectedFile
-              ? "border-emerald-300 bg-emerald-50/30 dark:border-emerald-900/40 dark:bg-emerald-950/20"
-              : "border-border bg-muted/30"
-        }`}
-      >
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".pdf"
-          aria-label={t("candidates.chooseFile")}
-          aria-invalid={isFileError || undefined}
-          aria-describedby={
-            isFileError && errorMsg ? "candidate-new-error" : undefined
-          }
-          onChange={onFileChange}
-          className="hidden"
-        />
-
-        {selectedFile ? (
-          <div className="flex flex-col items-center justify-center space-y-2.5 max-w-full">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 dark:text-emerald-400">
-              <FileText className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <div className="flex items-center gap-2 max-w-full min-w-0">
-              <span className="text-xs font-semibold text-foreground truncate min-w-0">
-                {selectedFile.name}
-              </span>
-              <button
+        onRemoveFile={onRemoveFile}
+        selectedFooter={
+          <>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <Button
                 type="button"
-                disabled={isParsing}
-                onClick={onRemoveFile}
-                className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-accent cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                aria-label={t("candidates.removeFile")}
-                title={t("candidates.removeFile")}
+                variant="outline"
+                size="sm"
+                data-testid="parse-cv-ai-btn"
+                disabled={isParsing || !isAiEnabled}
+                onClick={onParseCv}
+                className="h-8 gap-1.5 px-3 text-xs font-medium cursor-pointer disabled:cursor-not-allowed"
               >
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
-            </div>
-            <p className="text-[11px] text-emerald-600 dark:text-emerald-400 flex items-center gap-1 font-medium">
-              <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-              {t("candidates.cvAttached", {
-                size: (selectedFile.size / 1024).toFixed(0),
-              })}
-            </p>
+                {isParsing ? (
+                  <Loader2
+                    className="h-3.5 w-3.5 animate-spin"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                <span>
+                  {isParsing
+                    ? t("candidates.aiParse.parsing")
+                    : t("candidates.aiParse.button")}
+                </span>
+              </Button>
 
-            <div className="flex flex-col items-center gap-1.5 pt-1">
-              <div className="flex flex-wrap items-center justify-center gap-2">
+              {onPreviewFile && (
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
-                  data-testid="parse-cv-ai-btn"
-                  disabled={isParsing || !isAiEnabled}
-                  onClick={onParseCv}
-                  className="h-8 gap-1.5 px-3 text-xs font-medium cursor-pointer disabled:cursor-not-allowed"
+                  data-testid="preview-cv-btn"
+                  onClick={onPreviewFile}
+                  className="h-8 gap-1.5 px-3 text-xs font-medium cursor-pointer"
                 >
-                  {isParsing ? (
-                    <Loader2
-                      className="h-3.5 w-3.5 animate-spin"
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                  )}
-                  <span>
-                    {isParsing
-                      ? t("candidates.aiParse.parsing")
-                      : t("candidates.aiParse.button")}
-                  </span>
+                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{t("common.preview")}</span>
                 </Button>
-
-                {onPreviewFile && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    data-testid="preview-cv-btn"
-                    onClick={onPreviewFile}
-                    className="h-8 gap-1.5 px-3 text-xs font-medium cursor-pointer"
-                  >
-                    <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{t("common.preview")}</span>
-                  </Button>
-                )}
-              </div>
-
-              {!isAiEnabled && (
-                <p className="text-[11px] text-muted-foreground flex items-center gap-1.5 flex-wrap justify-center">
-                  <span>{t("candidates.aiParse.notConfiguredHint")}</span>
-                  {canManageAiSettings && (
-                    <Link
-                      href="/settings/integrations/ai"
-                      className="font-medium text-primary underline underline-offset-2 hover:text-primary/80"
-                    >
-                      {t("candidates.aiParse.configureLink")}
-                    </Link>
-                  )}
-                </p>
               )}
             </div>
-          </div>
-        ) : (
-          <div className="flex flex-col items-center justify-center space-y-1.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-muted text-muted-foreground mb-1">
-              <UploadCloud className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <h2 className="text-xs font-semibold text-foreground">
-              {t("candidates.dropCv")}
-            </h2>
-            <p className="text-[11px] text-muted-foreground max-w-sm">
-              {t("candidates.dropCvHint")}
-            </p>
-            <button
-              type="button"
-              aria-describedby={
-                isFileError && errorMsg ? "candidate-new-error" : undefined
-              }
-              onClick={() => fileInputRef.current?.click()}
-              className="mt-2.5 inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-1.5 text-xs font-medium text-foreground shadow-xs hover:bg-accent transition-colors cursor-pointer"
-            >
-              {t("candidates.chooseFile")}
-            </button>
-          </div>
-        )}
-      </div>
+
+            {!isAiEnabled && (
+              <p className="text-[11px] text-muted-foreground flex items-center gap-1.5 flex-wrap justify-center">
+                <span>{t("candidates.aiParse.notConfiguredHint")}</span>
+                {canManageAiSettings && (
+                  <Link
+                    href="/settings/integrations/ai"
+                    className="font-medium text-primary underline underline-offset-2 hover:text-primary/80"
+                  >
+                    {t("candidates.aiParse.configureLink")}
+                  </Link>
+                )}
+              </p>
+            )}
+          </>
+        }
+      />
 
       {parsedBanner && parsedBanner.count > 0 && (
         <div

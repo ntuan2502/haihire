@@ -1,10 +1,12 @@
 "use client";
 
 import type { ChangeEvent, DragEvent, RefObject } from "react";
-import { FileText, UploadCloud, X } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 import { COVER_LETTER_MAX_LENGTH } from "@haihire/shared";
+import { FileUploadDropzone } from "@/components/shared/file-upload-dropzone";
 import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/i18n";
+import { formatFileSize } from "@/lib/utils";
 
 interface JobApplyDocumentsFieldsProps {
   resumeMode: "hidden" | "optional" | "required";
@@ -64,65 +66,32 @@ export function JobApplyDocumentsFields({
             )}
           </label>
 
-          <input
+          <FileUploadDropzone
             id={fileInputId}
-            ref={fileInputRef}
-            type="file"
+            fileInputRef={fileInputRef}
             accept=".pdf"
-            onChange={onFileChange}
-            className="sr-only peer"
-            aria-label={t("careers.resume")}
-            aria-required={resumeMode === "required"}
+            selectedFile={resumeFile}
+            emptyTitle={t("careers.dropCvHere")}
+            emptyHint={t("careers.cvFormats")}
+            selectedMeta={
+              resumeFile ? (
+                <>
+                  <CheckCircle2
+                    className="h-3 w-3 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span>{formatFileSize(resumeFile.size)}</span>
+                </>
+              ) : null
+            }
+            inputAriaLabel={t("careers.resume")}
+            removeAriaLabel={t("common.delete")}
+            required={resumeMode === "required"}
+            onFileChange={onFileChange}
+            onDragOver={onDragOver}
+            onDrop={onDrop}
+            onRemoveFile={onClearFile}
           />
-
-          {resumeFile ? (
-            <div className="p-3.5 rounded-xl border border-primary/25 bg-primary/10 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <FileText
-                  className="h-5 w-5 text-primary shrink-0"
-                  aria-hidden="true"
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-bold text-foreground truncate">
-                    {resumeFile.name}
-                  </p>
-                  <p className="text-[10px] text-muted-foreground">
-                    {(resumeFile.size / (1024 * 1024)).toFixed(2)} MB
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={onClearFile}
-                aria-label={t("common.delete")}
-                className="h-8 w-8 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-          ) : (
-            <label
-              htmlFor={fileInputId}
-              onDragOver={onDragOver}
-              onDrop={onDrop}
-              className="flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-3 p-4 rounded-xl border-2 border-dashed border-border hover:border-primary bg-muted/30 cursor-pointer transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:border-primary focus-within:ring-2 focus-within:ring-ring focus-within:border-primary"
-            >
-              <div className="h-10 w-10 rounded-lg bg-background border border-border flex items-center justify-center shrink-0">
-                <UploadCloud
-                  className="h-5 w-5 text-muted-foreground"
-                  aria-hidden="true"
-                />
-              </div>
-              <div className="space-y-0.5 text-center sm:text-left">
-                <p className="text-xs font-semibold text-foreground">
-                  {t("careers.dropCvHere")}
-                </p>
-                <p className="text-[11px] text-muted-foreground">
-                  {t("careers.cvFormats")}
-                </p>
-              </div>
-            </label>
-          )}
 
           {fileError && (
             <p

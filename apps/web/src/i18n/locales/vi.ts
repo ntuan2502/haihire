@@ -868,7 +868,7 @@ export const vi: TranslationSchema = {
     dropCv: "Kéo thả CV vào đây để tự động điền",
     dropCvHint: "Chỉ định dạng PDF — Bao gồm cả hồ sơ LinkedIn xuất dạng PDF.",
     chooseFile: "Chọn tệp từ máy",
-    cvAttached: "Đã đính kèm CV ({size} KB)",
+    cvAttached: "Đã đính kèm CV ({size})",
     removeFile: "Gỡ tệp",
     aiParse: {
       button: "Trích xuất bằng AI",

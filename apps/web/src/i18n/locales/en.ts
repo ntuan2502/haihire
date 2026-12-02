@@ -867,7 +867,7 @@ export const en: TranslationSchema = {
     dropCv: "Drop a CV to fill this in",
     dropCvHint: "PDF only — Including a LinkedIn profile saved as PDF.",
     chooseFile: "Choose a file",
-    cvAttached: "CV attached ({size} KB)",
+    cvAttached: "CV attached ({size})",
     removeFile: "Remove file",
     aiParse: {
       button: "Extract with AI",

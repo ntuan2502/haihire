@@ -19,6 +19,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { ApplicationSectionCard } from "@/components/applications/detail/application-section-card";
 import { useI18n } from "@/i18n";
+import { formatFileSize } from "@/lib/utils";
 import type { Application, CandidateDocument } from "@/types";
 
 export interface ApplicationFormCardProps {
@@ -44,13 +45,6 @@ function getTypeLabel(
   t: (key: string) => string,
 ): string {
   return t(`applications.formCard.types.${typeKey}`);
-}
-
-function formatFileSizeLabel(size: number): string {
-  if (size >= 1024 * 1024) {
-    return `${(size / (1024 * 1024)).toFixed(2)} MB`;
-  }
-  return `${Math.max(1, Math.round(size / 1024))} KB`;
 }
 
 function formatRawNumericAnswer(value: number): string {
@@ -276,7 +270,7 @@ export function ApplicationFormCard({
                             {entry.rawAnswer.fileName}
                           </p>
                           <p className="text-[10px] text-muted-foreground">
-                            {formatFileSizeLabel(entry.rawAnswer.size)}
+                            {formatFileSize(entry.rawAnswer.size)}
                           </p>
                         </div>
                       </div>

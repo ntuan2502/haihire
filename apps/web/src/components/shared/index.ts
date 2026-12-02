@@ -28,3 +28,4 @@ export * from "./authenticated-document-viewer";
 export * from "./pdf-canvas-viewer";
 export * from "./rich-text-editor";
 export * from "./rich-text-content";
+export * from "./file-upload-dropzone";

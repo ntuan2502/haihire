@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import AddCandidatePage from "./page";
 
@@ -9,8 +9,13 @@ const mockParseCvMutateAsync = vi.fn();
 const mockToastSuccess = vi.fn();
 const mockToastError = vi.fn();
 const mockToastInfo = vi.fn();
-const mockPermState = vi.fn(() => ({ allowed: true, isLoading: false }));
-const mockAiStatusState = vi.fn(() => ({
+const mockCreateObjectUrl = vi.fn(() => "blob:http://localhost/cv-preview-1");
+const mockRevokeObjectUrl = vi.fn();
+const mockPermState = vi.fn((_permission?: string) => ({
+  allowed: true,
+  isLoading: false,
+}));
+const mockAiStatusQuery = vi.fn((_options?: { enabled?: boolean }) => ({
   data: {
     enabled: true,
     features: { CV_PARSING: { enabled: true } },
@@ -29,11 +34,12 @@ vi.mock("@/context/auth-context", () => ({
 }));
 
 vi.mock("@/hooks/use-has-permission", () => ({
-  usePermissionState: () => mockPermState(),
+  usePermissionState: (permission: string) => mockPermState(permission),
 }));
 
 vi.mock("@/hooks/use-ai-setting-queries", () => ({
-  useAiStatusQuery: () => mockAiStatusState(),
+  useAiStatusQuery: (options?: { enabled?: boolean }) =>
+    mockAiStatusQuery(options),
 }));
 
 vi.mock("@/hooks/use-queries", () => ({
@@ -54,16 +60,29 @@ vi.mock("@/lib/toast", () => ({
 }));
 
 describe("AddCandidatePage (/candidates/new)", () => {
+  const originalCreateObjectURL = window.URL.createObjectURL;
+  const originalRevokeObjectURL = window.URL.revokeObjectURL;
+
   beforeEach(() => {
     vi.clearAllMocks();
-    mockPermState.mockReturnValue({ allowed: true, isLoading: false });
-    mockAiStatusState.mockReturnValue({
+    window.URL.createObjectURL = mockCreateObjectUrl;
+    window.URL.revokeObjectURL = mockRevokeObjectUrl;
+    mockPermState.mockImplementation(() => ({
+      allowed: true,
+      isLoading: false,
+    }));
+    mockAiStatusQuery.mockReturnValue({
       data: {
         enabled: true,
         features: { CV_PARSING: { enabled: true } },
       },
     });
     mockMutateAsync.mockResolvedValue({ id: "cand-new-1" });
+  });
+
+  afterEach(() => {
+    window.URL.createObjectURL = originalCreateObjectURL;
+    window.URL.revokeObjectURL = originalRevokeObjectURL;
   });
 
   it("redirects unauthorized users back to /candidates", () => {
@@ -187,7 +206,7 @@ describe("AddCandidatePage (/candidates/new)", () => {
   });
 
   it("disables AI parse button and shows settings hint when CV_PARSING AI is disabled", () => {
-    mockAiStatusState.mockReturnValue({
+    mockAiStatusQuery.mockReturnValue({
       data: {
         enabled: false,
         features: { CV_PARSING: { enabled: false } },
@@ -208,6 +227,126 @@ describe("AddCandidatePage (/candidates/new)", () => {
     expect(
       container.querySelector('a[href="/settings/integrations/ai"]'),
     ).toBeTruthy();
+  });
+
+  it("queries AI status and enables CV parsing for candidate:create users even without job:view", () => {
+    mockPermState.mockImplementation((perm?: string) => ({
+      allowed: perm === "candidate:create",
+      isLoading: false,
+    }));
+
+    const { container } = render(<AddCandidatePage />);
+    expect(mockAiStatusQuery).toHaveBeenCalledWith({ enabled: true });
+
+    const fileInput = container.querySelector(
+      'input[type="file"]',
+    ) as HTMLInputElement;
+    const pdfFile = new File(["%PDF-1.4\n%%EOF"], "resume.pdf", {
+      type: "application/pdf",
+    });
+    fireEvent.change(fileInput, { target: { files: [pdfFile] } });
+
+    const parseBtn = screen.getByTestId("parse-cv-ai-btn") as HTMLButtonElement;
+    expect(parseBtn.disabled).toBe(false);
+  });
+
+  it("preserves intervening manual edits to unextracted fields when undoing AI fill", async () => {
+    let resolveParse!: (value: unknown) => void;
+    mockParseCvMutateAsync.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveParse = resolve;
+        }),
+    );
+
+    const { container } = render(<AddCandidatePage />);
+    const emailInput = container.querySelector(
+      "#candidate-new-email",
+    ) as HTMLInputElement;
+    const phoneInput = container.querySelector(
+      "#candidate-new-phone",
+    ) as HTMLInputElement;
+
+    fireEvent.change(emailInput, { target: { value: "before@example.com" } });
+
+    const fileInput = container.querySelector(
+      'input[type="file"]',
+    ) as HTMLInputElement;
+    const pdfFile = new File(["%PDF-1.4\n%%EOF"], "resume.pdf", {
+      type: "application/pdf",
+    });
+    fireEvent.change(fileInput, { target: { files: [pdfFile] } });
+
+    fireEvent.click(screen.getByTestId("parse-cv-ai-btn"));
+
+    // User types phone number while AI parsing is still in flight
+    fireEvent.change(phoneInput, { target: { value: "0999888777" } });
+
+    resolveParse({
+      fields: {
+        firstName: null,
+        lastName: null,
+        displayName: null,
+        email: "ai@example.com",
+        phone: null,
+        gender: null,
+        dateOfBirth: null,
+      },
+      extractedFieldCount: 1,
+      provider: "GEMINI",
+      modelId: "gemini-4-hydrogen",
+      usedPdfAttachment: true,
+    });
+
+    await waitFor(() => {
+      expect(emailInput.value).toBe("ai@example.com");
+    });
+    expect(phoneInput.value).toBe("0999888777");
+
+    fireEvent.click(screen.getByTestId("undo-parse-cv-btn"));
+    expect(emailInput.value).toBe("before@example.com");
+    expect(phoneInput.value).toBe("0999888777");
+  });
+
+  it("renders inline CV preview on upload, supports toggle/expand, and revokes blob URL on remove", () => {
+    const { container, unmount } = render(<AddCandidatePage />);
+
+    const fileInput = container.querySelector(
+      'input[type="file"]',
+    ) as HTMLInputElement;
+    const pdfFile = new File(["%PDF-1.4\n%%EOF"], "candidate_cv.pdf", {
+      type: "application/pdf",
+    });
+    fireEvent.change(fileInput, { target: { files: [pdfFile] } });
+
+    expect(mockCreateObjectUrl).toHaveBeenCalledWith(pdfFile);
+    expect(screen.getByTestId("cv-preview-panel")).toBeTruthy();
+    const iframe = screen.getByTestId("cv-preview-iframe") as HTMLIFrameElement;
+    expect(iframe.src).toBe("blob:http://localhost/cv-preview-1");
+
+    // Expand preview modal
+    fireEvent.click(screen.getByTestId("expand-cv-preview-btn"));
+    expect(screen.getByTestId("cv-preview-modal-iframe")).toBeTruthy();
+
+    // Close preview modal first via toggle button
+    fireEvent.click(screen.getByTestId("toggle-cv-preview-btn"));
+    expect(screen.queryByTestId("cv-preview-panel")).toBeNull();
+
+    // Show preview again
+    fireEvent.click(screen.getByTestId("toggle-cv-preview-btn"));
+    expect(screen.getByTestId("cv-preview-panel")).toBeTruthy();
+
+    // Remove file hides preview and revokes blob URL
+    const removeBtn = container.querySelector(
+      "form button[aria-label]",
+    ) as HTMLButtonElement;
+    fireEvent.click(removeBtn);
+    expect(screen.queryByTestId("cv-preview-panel")).toBeNull();
+
+    unmount();
+    expect(mockRevokeObjectUrl).toHaveBeenCalledWith(
+      "blob:http://localhost/cv-preview-1",
+    );
   });
 
   it("displays an error alert and toast when AI CV parsing fails", async () => {

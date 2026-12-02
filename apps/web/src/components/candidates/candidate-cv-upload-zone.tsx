@@ -4,6 +4,8 @@ import type { ChangeEvent, DragEvent, RefObject } from "react";
 import Link from "next/link";
 import {
   CheckCircle2,
+  Eye,
+  EyeOff,
   FileText,
   Loader2,
   RotateCcw,
@@ -31,6 +33,8 @@ export interface CandidateCvUploadZoneProps {
   parsedBanner: { count: number } | null;
   onParseCv: () => void;
   onUndoParse: () => void;
+  isPreviewOpen?: boolean;
+  onTogglePreview?: () => void;
 }
 
 export function CandidateCvUploadZone({
@@ -50,6 +54,8 @@ export function CandidateCvUploadZone({
   parsedBanner,
   onParseCv,
   onUndoParse,
+  isPreviewOpen = false,
+  onTogglePreview,
 }: CandidateCvUploadZoneProps) {
   const { t } = useI18n();
 
@@ -108,29 +114,53 @@ export function CandidateCvUploadZone({
             </p>
 
             <div className="flex flex-col items-center gap-1.5 pt-1">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                data-testid="parse-cv-ai-btn"
-                disabled={isParsing || !isAiEnabled}
-                onClick={onParseCv}
-                className="h-8 gap-1.5 px-3 text-xs font-medium cursor-pointer disabled:cursor-not-allowed"
-              >
-                {isParsing ? (
-                  <Loader2
-                    className="h-3.5 w-3.5 animate-spin"
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  data-testid="parse-cv-ai-btn"
+                  disabled={isParsing || !isAiEnabled}
+                  onClick={onParseCv}
+                  className="h-8 gap-1.5 px-3 text-xs font-medium cursor-pointer disabled:cursor-not-allowed"
+                >
+                  {isParsing ? (
+                    <Loader2
+                      className="h-3.5 w-3.5 animate-spin"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  <span>
+                    {isParsing
+                      ? t("candidates.aiParse.parsing")
+                      : t("candidates.aiParse.button")}
+                  </span>
+                </Button>
+
+                {onTogglePreview && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    data-testid="toggle-cv-preview-btn"
+                    onClick={onTogglePreview}
+                    className="h-8 gap-1.5 px-3 text-xs font-medium cursor-pointer"
+                  >
+                    {isPreviewOpen ? (
+                      <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                    ) : (
+                      <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                    <span>
+                      {isPreviewOpen
+                        ? t("candidates.cvPreview.hide")
+                        : t("candidates.cvPreview.show")}
+                    </span>
+                  </Button>
                 )}
-                <span>
-                  {isParsing
-                    ? t("candidates.aiParse.parsing")
-                    : t("candidates.aiParse.button")}
-                </span>
-              </Button>
+              </div>
 
               {!isAiEnabled && (
                 <p className="text-[11px] text-muted-foreground flex items-center gap-1.5 flex-wrap justify-center">

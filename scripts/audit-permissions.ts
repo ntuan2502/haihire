@@ -142,19 +142,33 @@ function extractGuardOrder(
 }
 
 function extractPermission(decorators: ReturnType<typeof getDecoratorCalls>): {
-  value: string | null;
+  values: string[];
   invalidExpr: boolean;
 } {
   for (const dec of decorators) {
     if (dec.name === "RequirePermission") {
       const literal = readStringLiteral(dec.args[0]);
       if (literal !== null) {
-        return { value: literal, invalidExpr: false };
+        return { values: [literal], invalidExpr: false };
       }
-      return { value: null, invalidExpr: true };
+      return { values: [], invalidExpr: true };
+    }
+    if (dec.name === "RequireAnyPermission") {
+      if (dec.args.length === 0) {
+        return { values: [], invalidExpr: true };
+      }
+      const values: string[] = [];
+      for (const arg of dec.args) {
+        const literal = readStringLiteral(arg);
+        if (literal === null) {
+          return { values: [], invalidExpr: true };
+        }
+        values.push(literal);
+      }
+      return { values, invalidExpr: false };
     }
   }
-  return { value: null, invalidExpr: false };
+  return { values: [], invalidExpr: false };
 }
 
 export function parseControllerContent(
@@ -187,17 +201,19 @@ export function parseControllerContent(
     const baseRoute = readStringLiteral(controllerDec.args[0]) ?? "";
     const classGuards = extractGuardOrder(classDecorators, sourceFile);
     const classPermInfo = extractPermission(classDecorators);
-    const classPermission = classPermInfo.value;
+    const classPermissions = classPermInfo.values;
 
     if (classPermInfo.invalidExpr) {
       violations.push(
         `[INVALID_PERMISSION_DECORATOR] ${controllerName} has non-literal @RequirePermission() on class.`,
       );
     }
-    if (classPermission !== null && !VALID_PERMISSIONS.has(classPermission)) {
-      violations.push(
-        `[UNKNOWN_PERMISSION] ${controllerName} class declares unknown permission '${classPermission}' not in PERMISSION_LIST.`,
-      );
+    for (const classPermission of classPermissions) {
+      if (!VALID_PERMISSIONS.has(classPermission)) {
+        violations.push(
+          `[UNKNOWN_PERMISSION] ${controllerName} class declares unknown permission '${classPermission}' not in PERMISSION_LIST.`,
+        );
+      }
     }
 
     for (const member of stmt.members) {
@@ -214,7 +230,7 @@ export function parseControllerContent(
       const methodName = member.name.getText(sourceFile);
       const methodGuards = extractGuardOrder(methodDecorators, sourceFile);
       const methodPermInfo = extractPermission(methodDecorators);
-      const methodPermission = methodPermInfo.value;
+      const methodPermissions = methodPermInfo.values;
 
       const line =
         sourceFile.getLineAndCharacterOfPosition(
@@ -225,11 +241,16 @@ export function parseControllerContent(
       const hasJwtGuard = combinedGuards.includes("JWT");
       const hasRolesGuard = combinedGuards.includes("ROLES");
 
-      const effectivePermission = methodPermission ?? classPermission;
+      const effectivePermission =
+        methodPermissions.length > 0
+          ? methodPermissions.join(" | ")
+          : classPermissions.length > 0
+            ? classPermissions.join(" | ")
+            : null;
       const permissionSource: "method" | "class" | "none" =
-        methodPermission !== null
+        methodPermissions.length > 0
           ? "method"
-          : classPermission !== null
+          : classPermissions.length > 0
             ? "class"
             : "none";
 
@@ -261,13 +282,12 @@ export function parseControllerContent(
         );
       }
 
-      if (
-        methodPermission !== null &&
-        !VALID_PERMISSIONS.has(methodPermission)
-      ) {
-        violations.push(
-          `[UNKNOWN_PERMISSION] ${label} requires unknown permission '${methodPermission}' not defined in PERMISSION_LIST!`,
-        );
+      for (const methodPermission of methodPermissions) {
+        if (!VALID_PERMISSIONS.has(methodPermission)) {
+          violations.push(
+            `[UNKNOWN_PERMISSION] ${label} requires unknown permission '${methodPermission}' not defined in PERMISSION_LIST!`,
+          );
+        }
       }
 
       if (effectivePermission !== null && !hasRolesGuard) {

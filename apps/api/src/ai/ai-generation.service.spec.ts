@@ -11,11 +11,13 @@ import * as pdfTextUtil from "./pdf-text.util";
 describe("AiGenerationService", () => {
   let service: AiGenerationService;
   let mockGatewayService: {
+    assertFeatureReady: ReturnType<typeof vi.fn>;
     execute: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(() => {
     mockGatewayService = {
+      assertFeatureReady: vi.fn().mockResolvedValue(undefined),
       execute: vi.fn(),
     };
     service = new AiGenerationService(
@@ -225,7 +227,79 @@ describe("AiGenerationService", () => {
       await expect(
         service.parseCandidateCv("org-1", badFile),
       ).rejects.toBeInstanceOf(AppBadRequestException);
+      expect(mockGatewayService.assertFeatureReady).not.toHaveBeenCalled();
       expect(mockGatewayService.execute).not.toHaveBeenCalled();
+    });
+
+    it("fails fast before extracting PDF text when CV_PARSING AI feature is disabled or unconfigured", async () => {
+      mockGatewayService.assertFeatureReady.mockRejectedValueOnce(
+        new AppBadRequestException(
+          APP_ERROR_CODES.AI_NOT_CONFIGURED,
+          "AI is disabled for CV_PARSING.",
+        ),
+      );
+      const extractSpy = vi.spyOn(pdfTextUtil, "extractPdfTextFromBuffer");
+
+      await expect(
+        service.parseCandidateCv("org-1", validPdfFile),
+      ).rejects.toMatchObject({
+        code: APP_ERROR_CODES.AI_NOT_CONFIGURED,
+      });
+
+      expect(mockGatewayService.assertFeatureReady).toHaveBeenCalledWith(
+        "org-1",
+        "CV_PARSING",
+      );
+      expect(extractSpy).not.toHaveBeenCalled();
+      expect(mockGatewayService.execute).not.toHaveBeenCalled();
+    });
+
+    it("sets requiresPdfAttachment true for scanned PDFs without extracted text and false when text is extracted", async () => {
+      vi.spyOn(pdfTextUtil, "extractPdfTextFromBuffer")
+        .mockResolvedValueOnce({
+          text: "",
+          truncated: false,
+          rawLength: 0,
+        })
+        .mockResolvedValueOnce({
+          text: "Nguyễn Anh Tuấn",
+          truncated: false,
+          rawLength: 15,
+        });
+
+      mockGatewayService.execute
+        .mockResolvedValueOnce({
+          text: '{"firstName":"Tuấn"}',
+          provider: "GEMINI",
+          modelId: "gemini-4-hydrogen",
+          connectionId: "conn-1",
+          connectionName: "Primary Gemini",
+          attempts: 1,
+        })
+        .mockResolvedValueOnce({
+          text: '{"firstName":"Tuấn"}',
+          provider: "GEMINI",
+          modelId: "gemini-4-hydrogen",
+          connectionId: "conn-1",
+          connectionName: "Primary Gemini",
+          attempts: 1,
+        });
+
+      await service.parseCandidateCv("org-1", validPdfFile);
+      expect(mockGatewayService.execute).toHaveBeenNthCalledWith(
+        1,
+        "org-1",
+        "CV_PARSING",
+        expect.objectContaining({ requiresPdfAttachment: true }),
+      );
+
+      await service.parseCandidateCv("org-1", validPdfFile);
+      expect(mockGatewayService.execute).toHaveBeenNthCalledWith(
+        2,
+        "org-1",
+        "CV_PARSING",
+        expect.objectContaining({ requiresPdfAttachment: false }),
+      );
     });
 
     it("throws AI_GENERATION_FAILED when text-only provider is invoked on scanned PDF without text", async () => {

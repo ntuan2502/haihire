@@ -5,7 +5,10 @@ import {
   AppForbiddenException,
   AppUnauthorizedException,
 } from "../common/app-exception";
-import { PERMISSION_KEY } from "./require-permission.decorator";
+import {
+  ANY_PERMISSIONS_KEY,
+  PERMISSION_KEY,
+} from "./require-permission.decorator";
 import { ROLES_KEY } from "./roles.decorator";
 import { Role } from "@haihire/shared";
 import type { ExecutionContext } from "@nestjs/common";
@@ -156,6 +159,36 @@ describe("RolesGuard", () => {
     it("should throw AppForbiddenException (403) when user lacks required permission", () => {
       vi.spyOn(reflector, "getAllAndOverride").mockImplementation((key) => {
         if (key === PERMISSION_KEY) return "job:create";
+        return undefined;
+      });
+
+      const context = createMockContext({
+        id: "member-1",
+        role: Role.MEMBER,
+      });
+
+      expect(() => guard.canActivate(context)).toThrow(AppForbiddenException);
+    });
+
+    it("should allow access when user holds any permission from ANY_PERMISSIONS_KEY", () => {
+      vi.spyOn(reflector, "getAllAndOverride").mockImplementation((key) => {
+        if (key === ANY_PERMISSIONS_KEY)
+          return ["job:create", "candidate:create"];
+        return undefined;
+      });
+
+      const context = createMockContext({
+        id: "recruiter-1",
+        role: Role.RECRUITER,
+      });
+
+      expect(guard.canActivate(context)).toBe(true);
+    });
+
+    it("should throw AppForbiddenException (403) when user holds none of ANY_PERMISSIONS_KEY", () => {
+      vi.spyOn(reflector, "getAllAndOverride").mockImplementation((key) => {
+        if (key === ANY_PERMISSIONS_KEY)
+          return ["org:manage_billing", "candidate:create"];
         return undefined;
       });
 

@@ -882,6 +882,12 @@ export const vi: TranslationSchema = {
       noFieldsFound: "Không trích xuất được thông tin ứng viên từ CV này",
       undoneToast: "Đã khôi phục dữ liệu form trước đó",
     },
+    cvPreview: {
+      title: "Xem trước CV",
+      show: "Hiện xem trước",
+      hide: "Ẩn xem trước",
+      expand: "Mở rộng xem trước",
+    },
     firstName: "Tên",
     lastName: "Họ và tên đệm",
     displayName: "Tên hiển thị",

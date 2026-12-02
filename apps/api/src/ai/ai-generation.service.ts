@@ -414,6 +414,11 @@ export class AiGenerationService {
       );
     }
 
+    await this.aiGatewayService.assertFeatureReady(
+      organizationId,
+      "CV_PARSING",
+    );
+
     const extracted = await extractPdfTextFromBuffer(
       file.buffer,
       DEFAULT_MAX_PDF_CHARS,
@@ -477,6 +482,7 @@ export class AiGenerationService {
         systemPrompt,
         buildUserPrompt,
         pdfAttachment,
+        requiresPdfAttachment: !extracted.text && Boolean(pdfAttachment),
         maxTokens: 1024,
         jsonMode: true,
         temperature: 0,

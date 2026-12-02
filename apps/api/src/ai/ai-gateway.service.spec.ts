@@ -264,4 +264,80 @@ describe("AiGatewayService (Multi-Key Proxy, Failover & Load Balance)", () => {
     expect(status.activeTargetCount).toBe(2);
     expect(decryptSpy).not.toHaveBeenCalled();
   });
+
+  it("skips text-only providers cleanly when requiresPdfAttachment is true and fails over to Gemini", async () => {
+    routeTable.store.push({
+      id: "route-cv",
+      organizationId: "org-1",
+      feature: "CV_PARSING",
+      isEnabled: true,
+      mode: "FAILOVER",
+      targets: [
+        { connectionId: conn3Id, modelId: null, weight: 1 }, // OPENROUTER (text-only)
+        { connectionId: conn1Id, modelId: null, weight: 1 }, // GEMINI (native PDF)
+      ],
+    });
+
+    const fetchSpy = installMockAiHttp(httpsRequest, () => ({
+      status: 200,
+      body: {
+        candidates: [
+          { content: { parts: [{ text: '{"firstName":"Tuan"}' }] } },
+        ],
+      },
+    }));
+
+    const result = await gateway.execute("org-1", "CV_PARSING", {
+      systemPrompt: "Sys",
+      buildUserPrompt: (supportsPdf) =>
+        supportsPdf ? "use-pdf" : "should-not-run",
+      pdfAttachment: { base64: "JVBERi0=", filename: "scan.pdf" },
+      requiresPdfAttachment: true,
+    });
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(result.connectionId).toBe(conn1Id);
+    expect(result.provider).toBe("GEMINI");
+    expect(result.attempts).toBe(1);
+    expect(
+      (
+        connectionTable.store as Array<{
+          id: string;
+          consecutiveFailures: number;
+        }>
+      ).find((c) => c.id === conn3Id)?.consecutiveFailures,
+    ).toBe(0);
+    const cooldowns = await gateway.getCooldownRemainingSeconds("org-1", [
+      conn3Id,
+    ]);
+    expect(cooldowns[conn3Id]).toBe(0);
+  });
+
+  it("throws AI_GENERATION_FAILED without calling HTTP when requiresPdfAttachment is true and no provider supports PDF", async () => {
+    routeTable.store.push({
+      id: "route-cv-text-only",
+      organizationId: "org-1",
+      feature: "CV_PARSING",
+      isEnabled: true,
+      mode: "SINGLE",
+      targets: [{ connectionId: conn3Id, modelId: null, weight: 1 }],
+    });
+
+    const fetchSpy = installMockAiHttp(httpsRequest, () => ({
+      status: 200,
+      body: {},
+    }));
+
+    await expect(
+      gateway.execute("org-1", "CV_PARSING", {
+        systemPrompt: "Sys",
+        buildUserPrompt: () => "prompt",
+        pdfAttachment: { base64: "JVBERi0=", filename: "scan.pdf" },
+        requiresPdfAttachment: true,
+      }),
+    ).rejects.toMatchObject({
+      code: APP_ERROR_CODES.AI_GENERATION_FAILED,
+    });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
 });

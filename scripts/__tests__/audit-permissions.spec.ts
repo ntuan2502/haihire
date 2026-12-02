@@ -244,4 +244,41 @@ export class StackedController {
       ),
     ).toBe(true);
   });
+
+  it("validates @RequireAnyPermission literals, rejects unknown permissions, and requires RolesGuard", () => {
+    const anyPermCode = `
+@Controller("any-perm")
+export class AnyPermController {
+  @Get("status")
+  @UseGuards(AuthGuard("jwt"), RolesGuard)
+  @RequireAnyPermission("job:view", "candidate:create")
+  getStatus() { return {}; }
+
+  @Get("bad-perm")
+  @UseGuards(AuthGuard("jwt"), RolesGuard)
+  @RequireAnyPermission("job:view", "unknown:perm")
+  getBadPerm() { return {}; }
+
+  @Get("no-roles")
+  @UseGuards(AuthGuard("jwt"))
+  @RequireAnyPermission("job:view", "candidate:create")
+  getNoRoles() { return {}; }
+}
+`;
+    const { endpoints, violations } = parseControllerContent(
+      anyPermCode,
+      "any-perm.controller.ts",
+    );
+    expect(endpoints[0].permission).toBe("job:view | candidate:create");
+    expect(
+      violations.some(
+        (v) => v.includes("[UNKNOWN_PERMISSION]") && v.includes("unknown:perm"),
+      ),
+    ).toBe(true);
+    expect(
+      violations.some(
+        (v) => v.includes("[MISSING ROLES_GUARD]") && v.includes("getNoRoles"),
+      ),
+    ).toBe(true);
+  });
 });

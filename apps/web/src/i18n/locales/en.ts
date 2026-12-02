@@ -969,6 +969,8 @@ export const en: TranslationSchema = {
           MISSING_NAME: "First name and last name are required",
           INVALID_DATE_OF_BIRTH: "Invalid date of birth",
           INVALID_GENDER: "Unrecognized gender value",
+          FIELD_TOO_LONG:
+            "One or more fields exceed the maximum allowed length",
           DUPLICATE_IN_FILE: "Duplicate email in CSV file (kept first row)",
           CREATE_FAILED: "Failed to save record",
         },

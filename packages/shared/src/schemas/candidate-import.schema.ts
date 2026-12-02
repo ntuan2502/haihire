@@ -41,6 +41,7 @@ export type CandidateImportErrorCode =
   | "MISSING_NAME"
   | "INVALID_DATE_OF_BIRTH"
   | "INVALID_GENDER"
+  | "FIELD_TOO_LONG"
   | "DUPLICATE_IN_FILE"
   | "CREATE_FAILED";
 
@@ -60,6 +61,7 @@ function stripBom(input: string): string {
 
 function detectDelimiterFromHeaderLine(text: string): "," | ";" {
   let inQuotes = false;
+  let hasNonWhitespace = false;
   let commaCount = 0;
   let semicolonCount = 0;
 
@@ -67,6 +69,7 @@ function detectDelimiterFromHeaderLine(text: string): "," | ";" {
     const ch = text[i];
     if (ch === '"') {
       if (inQuotes && text[i + 1] === '"') {
+        hasNonWhitespace = true;
         i += 1;
       } else {
         inQuotes = !inQuotes;
@@ -74,7 +77,18 @@ function detectDelimiterFromHeaderLine(text: string): "," | ";" {
       continue;
     }
     if (!inQuotes && (ch === "\n" || ch === "\r")) {
-      break;
+      if (ch === "\r" && text[i + 1] === "\n") {
+        i += 1;
+      }
+      if (hasNonWhitespace) {
+        break;
+      }
+      commaCount = 0;
+      semicolonCount = 0;
+      continue;
+    }
+    if (ch.trim() !== "") {
+      hasNonWhitespace = true;
     }
     if (!inQuotes) {
       if (ch === ",") commaCount++;
@@ -551,21 +565,99 @@ export function normalizeImportSourceChannel(
   return values.includes(normalized) ? (normalized as SourcingChannel) : null;
 }
 
+export const CANDIDATE_IMPORT_FIELD_LIMITS = {
+  firstName: 120,
+  lastName: 120,
+  fullName: 240,
+  displayName: 120,
+  email: 255,
+  phone: 50,
+  gender: 32,
+  dateOfBirth: 32,
+  notes: 2000,
+  sourceChannel: 64,
+} as const;
+
+export const CANDIDATE_IMPORT_TRANSPORT_MAX_CELL_LENGTH = 4000;
+
 export const importCandidateRowSchema = z.object({
   rowNumber: z.number().int().min(2),
-  firstName: z.string().trim().max(120).optional().default(""),
-  lastName: z.string().trim().max(120).optional().default(""),
-  fullName: z.string().trim().max(240).optional(),
-  displayName: z.string().trim().max(120).optional(),
-  email: z.string().trim().max(255).optional().default(""),
-  phone: z.string().trim().max(50).optional(),
-  gender: z.string().trim().max(32).optional(),
-  dateOfBirth: z.string().trim().max(32).optional(),
-  notes: z.string().trim().max(2000).optional(),
-  sourceChannel: z.string().trim().max(64).optional(),
+  firstName: z
+    .string()
+    .trim()
+    .max(CANDIDATE_IMPORT_TRANSPORT_MAX_CELL_LENGTH)
+    .optional()
+    .default(""),
+  lastName: z
+    .string()
+    .trim()
+    .max(CANDIDATE_IMPORT_TRANSPORT_MAX_CELL_LENGTH)
+    .optional()
+    .default(""),
+  fullName: z
+    .string()
+    .trim()
+    .max(CANDIDATE_IMPORT_TRANSPORT_MAX_CELL_LENGTH)
+    .optional(),
+  displayName: z
+    .string()
+    .trim()
+    .max(CANDIDATE_IMPORT_TRANSPORT_MAX_CELL_LENGTH)
+    .optional(),
+  email: z
+    .string()
+    .trim()
+    .max(CANDIDATE_IMPORT_TRANSPORT_MAX_CELL_LENGTH)
+    .optional()
+    .default(""),
+  phone: z
+    .string()
+    .trim()
+    .max(CANDIDATE_IMPORT_TRANSPORT_MAX_CELL_LENGTH)
+    .optional(),
+  gender: z
+    .string()
+    .trim()
+    .max(CANDIDATE_IMPORT_TRANSPORT_MAX_CELL_LENGTH)
+    .optional(),
+  dateOfBirth: z
+    .string()
+    .trim()
+    .max(CANDIDATE_IMPORT_TRANSPORT_MAX_CELL_LENGTH)
+    .optional(),
+  notes: z
+    .string()
+    .trim()
+    .max(CANDIDATE_IMPORT_TRANSPORT_MAX_CELL_LENGTH)
+    .optional(),
+  sourceChannel: z
+    .string()
+    .trim()
+    .max(CANDIDATE_IMPORT_TRANSPORT_MAX_CELL_LENGTH)
+    .optional(),
 });
 
 export type ImportCandidateRowInput = z.infer<typeof importCandidateRowSchema>;
+
+/**
+ * Checks whether any mapped field on a candidate import row exceeds
+ * the domain character limit enforced per row rather than per chunk.
+ */
+export function hasOverlengthImportRowField(
+  row: ImportCandidateRowInput,
+): boolean {
+  return (
+    Object.keys(CANDIDATE_IMPORT_FIELD_LIMITS) as Array<
+      keyof typeof CANDIDATE_IMPORT_FIELD_LIMITS
+    >
+  ).some((key) => {
+    const val = row[key];
+    return (
+      typeof val === "string" &&
+      val.trim().length > CANDIDATE_IMPORT_FIELD_LIMITS[key]
+    );
+  });
+}
 
 export const candidateImportPreviewSchema = z.object({
   jobId: z.string().uuid().nullable().optional(),

@@ -838,6 +838,7 @@ export interface TranslationSchema {
           MISSING_NAME: string;
           INVALID_DATE_OF_BIRTH: string;
           INVALID_GENDER: string;
+          FIELD_TOO_LONG: string;
           DUPLICATE_IN_FILE: string;
           CREATE_FAILED: string;
         };

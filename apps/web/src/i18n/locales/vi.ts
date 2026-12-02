@@ -971,6 +971,8 @@ export const vi: TranslationSchema = {
           MISSING_NAME: "Thiếu họ hoặc tên ứng viên",
           INVALID_DATE_OF_BIRTH: "Ngày sinh không hợp lệ",
           INVALID_GENDER: "Giá trị giới tính không hợp lệ",
+          FIELD_TOO_LONG:
+            "Một hoặc nhiều trường vượt quá độ dài tối đa cho phép",
           DUPLICATE_IN_FILE: "Trùng email trong tệp CSV (giữ dòng đầu tiên)",
           CREATE_FAILED: "Không thể lưu bản ghi ứng viên",
         },

@@ -18,6 +18,7 @@ import {
   autoMapCsvHeaders,
   escapeCsvCell,
   generateCandidateImportTemplateCsv,
+  importCandidateRowSchema,
   parseCsvText,
   type CandidateImportDuplicateStrategy,
   type CandidateImportErrorCode,
@@ -125,16 +126,23 @@ function ImportCandidatesPageContent() {
   const { t } = useI18n();
 
   const canCreateCandidateState = usePermissionState("candidate:create");
+  const canViewCandidateState = usePermissionState("candidate:view");
   const canCreateCandidate = canCreateCandidateState.allowed;
-  const permLoading = canCreateCandidateState.isLoading;
+  const canViewCandidate = canViewCandidateState.allowed;
+  const permLoading =
+    canCreateCandidateState.isLoading || canViewCandidateState.isLoading;
   const canUpdateCandidate = usePermissionState("candidate:update").allowed;
   const canCreateApplication = usePermissionState("application:create").allowed;
 
   useEffect(() => {
-    if (!authLoading && !permLoading && !canCreateCandidate) {
+    if (
+      !authLoading &&
+      !permLoading &&
+      (!canCreateCandidate || !canViewCandidate)
+    ) {
       router.replace("/candidates");
     }
-  }, [authLoading, permLoading, canCreateCandidate, router]);
+  }, [authLoading, permLoading, canCreateCandidate, canViewCandidate, router]);
 
   const { data: jobs = [] } = useAllJobs(user?.organizationId);
   const previewMutation = usePreviewCandidateImportMutation();
@@ -367,16 +375,51 @@ function ImportCandidatesPageContent() {
     const mappedRows = buildMappedRows();
     if (mappedRows.length === 0) return;
 
+    const validForPreview: ImportCandidateRowInput[] = [];
+    const localErrorRows: CandidateImportPreviewRowResult[] = [];
+    for (const row of mappedRows) {
+      if (importCandidateRowSchema.safeParse(row).success) {
+        validForPreview.push(row);
+      } else {
+        localErrorRows.push({
+          rowNumber: row.rowNumber,
+          firstName: (row.firstName ?? "").slice(0, 120),
+          lastName: (row.lastName ?? "").slice(0, 120),
+          displayName: row.displayName ? row.displayName.slice(0, 120) : null,
+          email: (row.email ?? "").slice(0, 255),
+          phone: row.phone ? row.phone.slice(0, 50) : null,
+          gender: null,
+          dateOfBirth: null,
+          status: "ERROR",
+          errorCode: "FIELD_TOO_LONG",
+          existingCandidateId: null,
+          alreadyAppliedToJob: false,
+          phoneWarning: false,
+        });
+      }
+    }
+
+    if (validForPreview.length === 0) {
+      setPreviewedMappedRows(mappedRows);
+      setPreviewRows(localErrorRows);
+      setStep(3);
+      return;
+    }
+
     setIsProcessing(true);
     setReviewError("");
-    setProgress({ processed: 0, total: mappedRows.length });
+    setProgress({ processed: 0, total: validForPreview.length });
 
     try {
-      const aggregated: CandidateImportPreviewRowResult[] = [];
+      const aggregated: CandidateImportPreviewRowResult[] = [...localErrorRows];
       const seenEmailsAcrossChunks = new Set<string>();
 
-      for (let i = 0; i < mappedRows.length; i += CANDIDATE_IMPORT_CHUNK_SIZE) {
-        const chunk = mappedRows.slice(i, i + CANDIDATE_IMPORT_CHUNK_SIZE);
+      for (
+        let i = 0;
+        i < validForPreview.length;
+        i += CANDIDATE_IMPORT_CHUNK_SIZE
+      ) {
+        const chunk = validForPreview.slice(i, i + CANDIDATE_IMPORT_CHUNK_SIZE);
         const res = await previewMutation.mutateAsync({
           jobId: selectedJobId || null,
           rows: chunk,
@@ -405,11 +448,12 @@ function ImportCandidatesPageContent() {
         }
 
         setProgress({
-          processed: Math.min(i + chunk.length, mappedRows.length),
-          total: mappedRows.length,
+          processed: Math.min(i + chunk.length, validForPreview.length),
+          total: validForPreview.length,
         });
       }
 
+      aggregated.sort((a, b) => a.rowNumber - b.rowNumber);
       setPreviewedMappedRows(mappedRows);
       setPreviewRows(aggregated);
       setStep(3);
@@ -522,7 +566,10 @@ function ImportCandidatesPageContent() {
         totals.applicationsCreated += res.summary.applicationsCreated;
 
         for (const r of res.rows) {
-          if (r.outcome === "FAILED") {
+          if (
+            r.outcome === "FAILED" ||
+            (Boolean(r.errorCode) && r.outcome !== "SKIPPED")
+          ) {
             commitFailed.push({
               rowNumber: r.rowNumber,
               email: r.email,

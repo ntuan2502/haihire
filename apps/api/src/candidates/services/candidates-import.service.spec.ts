@@ -7,6 +7,7 @@ import {
   SourcingChannel,
   autoMapCsvHeaders,
   candidateImportCommitSchema,
+  candidateImportPreviewSchema,
   escapeCsvCell,
   generateCandidateImportTemplateCsv,
   normalizeImportDate,
@@ -112,6 +113,30 @@ describe("CSV Import Shared Helpers", () => {
     const unclosed = parseCsvText('name,email\n"Tuấn,"a@b.com"\n');
     expect(unclosed.unclosedQuoteLine).toBe(2);
     expect(unclosed.rows).toEqual([]);
+
+    const leadingBlanksSemi = parseCsvText(
+      "\r\n   \r\nEmail;First Name;Last Name\r\na@b.com;Tuấn;Nguyễn\r\n",
+    );
+    expect(leadingBlanksSemi.delimiter).toBe(";");
+    expect(leadingBlanksSemi.headers).toEqual([
+      "Email",
+      "First Name",
+      "Last Name",
+    ]);
+    expect(leadingBlanksSemi.rows).toEqual([["a@b.com", "Tuấn", "Nguyễn"]]);
+
+    expect(() =>
+      candidateImportPreviewSchema.parse({
+        rows: [
+          {
+            rowNumber: 2,
+            firstName: "A".repeat(130),
+            lastName: "Nguyễn",
+            email: "long@example.com",
+          },
+        ],
+      }),
+    ).not.toThrow();
 
     const parsedCommit = candidateImportCommitSchema.parse({
       totalSummary: {
@@ -421,13 +446,33 @@ describe("CandidatesImportService", () => {
     });
   });
 
-  it("masks DB duplicate/phone hints when candidate:view is denied and matches formatted DB phones when allowed", async () => {
+  it("enforces candidate:view on preview/commit, bounds phone matching to chunk values, and isolates FIELD_TOO_LONG rows", async () => {
     (candidateTable.store[0] as { phone?: string | null }).phone =
       "0912 345 67-8";
+
+    const prismaWithRaw = (
+      service as unknown as {
+        prisma: {
+          $queryRaw?: ReturnType<typeof vi.fn>;
+          application: { findMany: ReturnType<typeof vi.fn> };
+        };
+      }
+    ).prisma;
+    prismaWithRaw.$queryRaw = vi
+      .fn()
+      .mockResolvedValueOnce([
+        {
+          id: "cand-existing-1",
+          email: "existing@example.com",
+          phone: "0912 345 67-8",
+        },
+      ]);
+    const appFindManySpy = vi.spyOn(prismaWithRaw.application, "findMany");
 
     const allowedPreview = await service.previewImport(
       "org-1",
       {
+        jobId: "11111111-1111-4111-8111-111111111111",
         rows: [
           {
             rowNumber: 2,
@@ -436,40 +481,72 @@ describe("CandidatesImportService", () => {
             email: "new.phone@example.com",
             phone: "0912345678",
           },
-        ],
-      },
-      actor,
-    );
-    expect(allowedPreview.rows[0].phoneWarning).toBe(true);
-
-    mockPermissionResolver.resolvePermission.mockImplementation(
-      async (_orgId: string, _role: string, perm: string) =>
-        perm !== "candidate:view",
-    );
-    const maskedPreview = await service.previewImport(
-      "org-1",
-      {
-        rows: [
           {
-            rowNumber: 2,
-            firstName: "An",
-            lastName: "Lê",
-            email: "existing@example.com",
-            phone: "0912345678",
+            rowNumber: 3,
+            firstName: "A".repeat(130),
+            lastName: "Long",
+            email: "long@example.com",
           },
         ],
       },
       actor,
     );
-    expect(maskedPreview.rows[0]).toMatchObject({
-      status: "READY",
-      existingCandidateId: null,
-      alreadyAppliedToJob: false,
-      phoneWarning: false,
+    expect(prismaWithRaw.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(appFindManySpy).not.toHaveBeenCalled();
+    expect(allowedPreview.rows[0].phoneWarning).toBe(true);
+    expect(allowedPreview.rows[1]).toMatchObject({
+      status: "ERROR",
+      errorCode: "FIELD_TOO_LONG",
+    });
+    delete prismaWithRaw.$queryRaw;
+
+    mockPermissionResolver.resolvePermission.mockImplementation(
+      async (_orgId: string, _role: string, perm: string) =>
+        perm !== "candidate:view",
+    );
+    await expect(
+      service.previewImport(
+        "org-1",
+        {
+          rows: [
+            {
+              rowNumber: 2,
+              firstName: "An",
+              lastName: "Lê",
+              email: "existing@example.com",
+            },
+          ],
+        },
+        actor,
+      ),
+    ).rejects.toMatchObject({
+      code: APP_ERROR_CODES.FORBIDDEN_READ_ONLY,
+    });
+
+    await expect(
+      service.commitImport(
+        "org-1",
+        {
+          duplicateStrategy: "SKIP",
+          attachExistingToJob: false,
+          isFinalBatch: true,
+          rows: [
+            {
+              rowNumber: 2,
+              firstName: "An",
+              lastName: "Lê",
+              email: "existing@example.com",
+            },
+          ],
+        },
+        actor,
+      ),
+    ).rejects.toMatchObject({
+      code: APP_ERROR_CODES.FORBIDDEN_READ_ONLY,
     });
   });
 
-  it("enforces candidate:update for UPDATE strategy, respects attachExistingToJob opt-out, handles count=0 soft-delete, and isolates per-row P2002", async () => {
+  it("enforces candidate:update, isolates P2002/update/application failures without aborting chunk, and keeps new rows atomic", async () => {
     mockPermissionResolver.resolvePermission.mockImplementation(
       async (_orgId: string, _role: string, perm: string) =>
         perm !== "candidate:update",
@@ -535,8 +612,9 @@ describe("CandidatesImportService", () => {
     const origUpdateMany = prismaClient.candidate.updateMany;
     prismaClient.candidate.updateMany = vi
       .fn()
-      .mockResolvedValueOnce({ count: 0 });
-    const deletedRaceRes = await service.commitImport(
+      .mockResolvedValueOnce({ count: 0 })
+      .mockRejectedValueOnce(new Error("transient db failure"));
+    const deletedAndFailedRes = await service.commitImport(
       "org-1",
       {
         jobId: "11111111-1111-4111-8111-111111111111",
@@ -550,18 +628,73 @@ describe("CandidatesImportService", () => {
             lastName: "User",
             email: "existing@example.com",
           },
+          {
+            rowNumber: 3,
+            firstName: "Next",
+            lastName: "Survivor",
+            email: "next.survivor@example.com",
+          },
+        ],
+      },
+      actor,
+    );
+    expect(deletedAndFailedRes.summary).toMatchObject({
+      updated: 0,
+      skipped: 1,
+      created: 1,
+      applicationsCreated: 1,
+    });
+    expect(deletedAndFailedRes.rows[0].outcome).toBe("SKIPPED");
+    expect(deletedAndFailedRes.rows[1].outcome).toBe("CREATED");
+
+    // Failed updateMany on existing candidate records FAILED without aborting subsequent rows
+    candidateTable.store.push({
+      id: "cand-existing-2",
+      organizationId: "org-1",
+      firstName: "Two",
+      lastName: "User",
+      displayName: null,
+      email: "existing2@example.com",
+      phone: null,
+      gender: null,
+      dateOfBirth: null,
+      deletedAt: null,
+    });
+    const updateRejectRes = await service.commitImport(
+      "org-1",
+      {
+        duplicateStrategy: "UPDATE",
+        attachExistingToJob: false,
+        isFinalBatch: true,
+        rows: [
+          {
+            rowNumber: 2,
+            firstName: "Broken Update",
+            lastName: "User",
+            email: "existing2@example.com",
+          },
+          {
+            rowNumber: 3,
+            firstName: "After Fail",
+            lastName: "User",
+            email: "after.fail@example.com",
+          },
         ],
       },
       actor,
     );
     prismaClient.candidate.updateMany = origUpdateMany;
-    expect(deletedRaceRes.summary).toMatchObject({
-      updated: 0,
-      skipped: 1,
-      applicationsCreated: 0,
+    expect(updateRejectRes.summary).toMatchObject({
+      failed: 1,
+      created: 1,
     });
-    expect(deletedRaceRes.rows[0].outcome).toBe("SKIPPED");
+    expect(updateRejectRes.rows[0]).toMatchObject({
+      outcome: "FAILED",
+      errorCode: "CREATE_FAILED",
+    });
+    expect(updateRejectRes.rows[1].outcome).toBe("CREATED");
 
+    // Isolate P2002 + non-P2002 failures across new and existing candidate attachment paths
     const origCreate = prismaClient.candidate.create;
     const invokeOrigCreate = origCreate as unknown as (
       arg: unknown,
@@ -570,12 +703,14 @@ describe("CandidatesImportService", () => {
       .fn()
       .mockRejectedValueOnce({ code: "P2002" })
       .mockImplementation((args: unknown) => invokeOrigCreate(args));
+
     const origAppCreate = prismaClient.application.create;
     prismaClient.application.create = vi
       .fn()
-      .mockRejectedValueOnce({ code: "P2002" });
+      .mockRejectedValueOnce(new Error("stage missing")) // existing attach fails
+      .mockResolvedValueOnce({ id: "app-ok-2" }); // new row succeeds atomically
 
-    const p2002Res = await service.commitImport(
+    const resilienceRes = await service.commitImport(
       "org-1",
       {
         jobId: "11111111-1111-4111-8111-111111111111",
@@ -585,12 +720,18 @@ describe("CandidatesImportService", () => {
         rows: [
           {
             rowNumber: 2,
+            firstName: "An",
+            lastName: "Lê",
+            email: "existing@example.com",
+          },
+          {
+            rowNumber: 3,
             firstName: "Race",
             lastName: "One",
             email: "race1@example.com",
           },
           {
-            rowNumber: 3,
+            rowNumber: 4,
             firstName: "Survivor",
             lastName: "Two",
             email: "survivor2@example.com",
@@ -602,15 +743,21 @@ describe("CandidatesImportService", () => {
     prismaClient.candidate.create = origCreate;
     prismaClient.application.create = origAppCreate;
 
-    expect(p2002Res.summary).toMatchObject({
+    expect(resilienceRes.summary).toMatchObject({
+      failed: 1,
       skipped: 1,
       created: 1,
-      applicationsCreated: 0,
+      applicationsCreated: 1,
     });
-    expect(p2002Res.rows[0].outcome).toBe("SKIPPED");
-    expect(p2002Res.rows[1]).toMatchObject({
-      outcome: "CREATED",
+    expect(resilienceRes.rows[0]).toMatchObject({
+      outcome: "FAILED",
+      errorCode: "CREATE_FAILED",
       applicationCreated: false,
+    });
+    expect(resilienceRes.rows[1].outcome).toBe("SKIPPED");
+    expect(resilienceRes.rows[2]).toMatchObject({
+      outcome: "CREATED",
+      applicationCreated: true,
     });
   });
 });

@@ -57,13 +57,84 @@ describe("ImportCandidatesPage (/candidates/import)", () => {
     }));
   });
 
-  it("redirects unauthorized users without candidate:create back to /candidates", () => {
+  it("redirects unauthorized users without candidate:create or candidate:view back to /candidates", () => {
     mockPermState.mockImplementation(() => ({
       allowed: false,
       isLoading: false,
     }));
     render(<ImportCandidatesPage />);
     expect(mockReplace).toHaveBeenCalledWith("/candidates");
+
+    mockReplace.mockClear();
+    mockPermState.mockImplementation((perm?: string) => ({
+      allowed: perm !== "candidate:view",
+      isLoading: false,
+    }));
+    render(<ImportCandidatesPage />);
+    expect(mockReplace).toHaveBeenCalledWith("/candidates");
+  });
+
+  it("reports client-side oversized fields per row without blocking sibling rows from preview", async () => {
+    mockPreviewMutateAsync.mockResolvedValueOnce({
+      summary: {
+        total: 1,
+        ready: 1,
+        duplicateExisting: 0,
+        duplicateInFile: 0,
+        errors: 0,
+        phoneWarnings: 0,
+      },
+      rows: [
+        {
+          rowNumber: 3,
+          firstName: "Valid",
+          lastName: "Candidate",
+          displayName: null,
+          email: "valid@example.com",
+          phone: null,
+          gender: null,
+          dateOfBirth: null,
+          status: "READY",
+          errorCode: null,
+          existingCandidateId: null,
+          alreadyAppliedToJob: false,
+          phoneWarning: false,
+        },
+      ],
+    });
+
+    render(<ImportCandidatesPage />);
+
+    const hugeName = "X".repeat(4500);
+    const csvFile = new File(
+      [
+        `First Name,Last Name,Email\n${hugeName},Oversized,big@example.com\nValid,Candidate,valid@example.com\n`,
+      ],
+      "oversized.csv",
+      { type: "text/csv" },
+    );
+
+    fireEvent.change(screen.getByTestId("csv-import-file-input"), {
+      target: { files: [csvFile] },
+    });
+    await waitFor(() => {
+      expect(
+        (screen.getByTestId("import-continue-btn") as HTMLButtonElement)
+          .disabled,
+      ).toBe(false);
+    });
+
+    fireEvent.click(screen.getByTestId("import-continue-btn"));
+    fireEvent.click(screen.getByTestId("import-validate-btn"));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("import-commit-btn")).toBeTruthy();
+    });
+    expect(mockPreviewMutateAsync).toHaveBeenCalledTimes(1);
+    const previewSentRows = mockPreviewMutateAsync.mock.calls[0]?.[0]
+      ?.rows as Array<{ rowNumber: number }>;
+    expect(previewSentRows).toHaveLength(1);
+    expect(previewSentRows[0]?.rowNumber).toBe(3);
   });
 
   it("walks through Upload -> Map columns -> Review -> Done steps for a valid CSV", async () => {

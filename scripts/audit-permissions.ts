@@ -141,34 +141,52 @@ function extractGuardOrder(
   return guards;
 }
 
-function extractPermission(decorators: ReturnType<typeof getDecoratorCalls>): {
-  values: string[];
-  invalidExpr: boolean;
+function extractPermissions(decorators: ReturnType<typeof getDecoratorCalls>): {
+  single: { value: string | null; invalidExpr: boolean };
+  any: { values: string[]; invalidExpr: boolean };
 } {
+  let singleValue: string | null = null;
+  let singleInvalid = false;
+  let anyValues: string[] = [];
+  let anyInvalid = false;
+
   for (const dec of decorators) {
     if (dec.name === "RequirePermission") {
       const literal = readStringLiteral(dec.args[0]);
       if (literal !== null) {
-        return { values: [literal], invalidExpr: false };
+        singleValue = literal;
+        singleInvalid = false;
+      } else {
+        singleInvalid = true;
       }
-      return { values: [], invalidExpr: true };
-    }
-    if (dec.name === "RequireAnyPermission") {
+    } else if (dec.name === "RequireAnyPermission") {
       if (dec.args.length === 0) {
-        return { values: [], invalidExpr: true };
+        anyInvalid = true;
+        continue;
       }
       const values: string[] = [];
+      let allLiterals = true;
       for (const arg of dec.args) {
         const literal = readStringLiteral(arg);
         if (literal === null) {
-          return { values: [], invalidExpr: true };
+          allLiterals = false;
+          break;
         }
         values.push(literal);
       }
-      return { values, invalidExpr: false };
+      if (allLiterals) {
+        anyValues = values;
+        anyInvalid = false;
+      } else {
+        anyInvalid = true;
+      }
     }
   }
-  return { values: [], invalidExpr: false };
+
+  return {
+    single: { value: singleValue, invalidExpr: singleInvalid },
+    any: { values: anyValues, invalidExpr: anyInvalid },
+  };
 }
 
 export function parseControllerContent(
@@ -200,10 +218,15 @@ export function parseControllerContent(
 
     const baseRoute = readStringLiteral(controllerDec.args[0]) ?? "";
     const classGuards = extractGuardOrder(classDecorators, sourceFile);
-    const classPermInfo = extractPermission(classDecorators);
-    const classPermissions = classPermInfo.values;
+    const classPermInfo = extractPermissions(classDecorators);
+    const classPermissions = [
+      ...(classPermInfo.single.value !== null
+        ? [classPermInfo.single.value]
+        : []),
+      ...classPermInfo.any.values,
+    ];
 
-    if (classPermInfo.invalidExpr) {
+    if (classPermInfo.single.invalidExpr || classPermInfo.any.invalidExpr) {
       violations.push(
         `[INVALID_PERMISSION_DECORATOR] ${controllerName} has non-literal @RequirePermission() on class.`,
       );
@@ -229,8 +252,13 @@ export function parseControllerContent(
       const subRoute = readStringLiteral(routeDec.args[0]) ?? "";
       const methodName = member.name.getText(sourceFile);
       const methodGuards = extractGuardOrder(methodDecorators, sourceFile);
-      const methodPermInfo = extractPermission(methodDecorators);
-      const methodPermissions = methodPermInfo.values;
+      const methodPermInfo = extractPermissions(methodDecorators);
+      const methodPermissions = [
+        ...(methodPermInfo.single.value !== null
+          ? [methodPermInfo.single.value]
+          : []),
+        ...methodPermInfo.any.values,
+      ];
 
       const line =
         sourceFile.getLineAndCharacterOfPosition(
@@ -241,18 +269,35 @@ export function parseControllerContent(
       const hasJwtGuard = combinedGuards.includes("JWT");
       const hasRolesGuard = combinedGuards.includes("ROLES");
 
-      const effectivePermission =
-        methodPermissions.length > 0
-          ? methodPermissions.join(" | ")
-          : classPermissions.length > 0
-            ? classPermissions.join(" | ")
-            : null;
-      const permissionSource: "method" | "class" | "none" =
-        methodPermissions.length > 0
+      // Mirror RolesGuard precedence: PERMISSION_KEY (method over class) before ANY_PERMISSIONS_KEY (method over class)
+      const effectiveSingle =
+        methodPermInfo.single.value ?? classPermInfo.single.value;
+      const singleSource: "method" | "class" | "none" =
+        methodPermInfo.single.value !== null
           ? "method"
-          : classPermissions.length > 0
+          : classPermInfo.single.value !== null
             ? "class"
             : "none";
+
+      const effectiveAny =
+        methodPermInfo.any.values.length > 0
+          ? methodPermInfo.any.values
+          : classPermInfo.any.values;
+      const anySource: "method" | "class" | "none" =
+        methodPermInfo.any.values.length > 0
+          ? "method"
+          : classPermInfo.any.values.length > 0
+            ? "class"
+            : "none";
+
+      const effectivePermission =
+        effectiveSingle !== null
+          ? effectiveSingle
+          : effectiveAny.length > 0
+            ? effectiveAny.join(" | ")
+            : null;
+      const permissionSource: "method" | "class" | "none" =
+        effectiveSingle !== null ? singleSource : anySource;
 
       const fullRoute = `/${baseRoute}${subRoute ? `/${subRoute}` : ""}`
         .replace(/\/+/g, "/")
@@ -276,7 +321,7 @@ export function parseControllerContent(
 
       const label = `${endpoint.httpMethod} ${endpoint.fullRoute} (${endpoint.controller}#${endpoint.methodName}:${endpoint.line})`;
 
-      if (methodPermInfo.invalidExpr) {
+      if (methodPermInfo.single.invalidExpr || methodPermInfo.any.invalidExpr) {
         violations.push(
           `[INVALID_PERMISSION_DECORATOR] ${label} uses a non-literal @RequirePermission() expression!`,
         );

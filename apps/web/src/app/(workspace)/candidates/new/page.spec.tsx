@@ -308,7 +308,7 @@ describe("AddCandidatePage (/candidates/new)", () => {
     expect(phoneInput.value).toBe("0999888777");
   });
 
-  it("renders inline CV preview on upload, supports toggle/expand, and revokes blob URL on remove", () => {
+  it("opens DocumentPreviewModal for uploaded CV via preview button and revokes blob URL", () => {
     const { container, unmount } = render(<AddCandidatePage />);
 
     const fileInput = container.querySelector(
@@ -319,29 +319,15 @@ describe("AddCandidatePage (/candidates/new)", () => {
     });
     fireEvent.change(fileInput, { target: { files: [pdfFile] } });
 
+    const previewBtn = screen.getByTestId("preview-cv-btn");
+    expect(previewBtn).toBeTruthy();
+    expect(screen.queryByTitle("candidate_cv.pdf")).toBeNull();
+
+    fireEvent.click(previewBtn);
+
     expect(mockCreateObjectUrl).toHaveBeenCalledWith(pdfFile);
-    expect(screen.getByTestId("cv-preview-panel")).toBeTruthy();
-    const iframe = screen.getByTestId("cv-preview-iframe") as HTMLIFrameElement;
+    const iframe = screen.getByTitle("candidate_cv.pdf") as HTMLIFrameElement;
     expect(iframe.src).toBe("blob:http://localhost/cv-preview-1");
-
-    // Expand preview modal
-    fireEvent.click(screen.getByTestId("expand-cv-preview-btn"));
-    expect(screen.getByTestId("cv-preview-modal-iframe")).toBeTruthy();
-
-    // Close preview modal first via toggle button
-    fireEvent.click(screen.getByTestId("toggle-cv-preview-btn"));
-    expect(screen.queryByTestId("cv-preview-panel")).toBeNull();
-
-    // Show preview again
-    fireEvent.click(screen.getByTestId("toggle-cv-preview-btn"));
-    expect(screen.getByTestId("cv-preview-panel")).toBeTruthy();
-
-    // Remove file hides preview and revokes blob URL
-    const removeBtn = container.querySelector(
-      "form button[aria-label]",
-    ) as HTMLButtonElement;
-    fireEvent.click(removeBtn);
-    expect(screen.queryByTestId("cv-preview-panel")).toBeNull();
 
     unmount();
     expect(mockRevokeObjectUrl).toHaveBeenCalledWith(

@@ -880,12 +880,6 @@ export const en: TranslationSchema = {
       noFieldsFound: "No candidate details could be extracted from this CV",
       undoneToast: "Restored previous form values",
     },
-    cvPreview: {
-      title: "CV Preview",
-      show: "Show preview",
-      hide: "Hide preview",
-      expand: "Expand preview",
-    },
     firstName: "First name",
     lastName: "Last name",
     displayName: "Display name",

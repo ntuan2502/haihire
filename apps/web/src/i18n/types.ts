@@ -760,12 +760,6 @@ export interface TranslationSchema {
       noFieldsFound: string;
       undoneToast: string;
     };
-    cvPreview: {
-      title: string;
-      show: string;
-      hide: string;
-      expand: string;
-    };
     firstName: string;
     lastName: string;
     displayName: string;

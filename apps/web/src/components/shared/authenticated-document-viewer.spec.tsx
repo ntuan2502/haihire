@@ -293,4 +293,47 @@ describe("AuthenticatedDocumentViewer", () => {
       );
     });
   });
+
+  it("previews a local File via Object URL without calling authenticated download API and revokes on unmount", () => {
+    const createObjectUrlSpy = vi.fn(
+      () => "blob:http://localhost:13000/local-cv",
+    );
+    const originalCreate = window.URL.createObjectURL;
+    window.URL.createObjectURL = createObjectUrlSpy;
+
+    try {
+      const onPreviewSrcChange = vi.fn();
+      const localFile = new File(["%PDF-1.4\n%%EOF"], "local_cv.pdf", {
+        type: "application/pdf",
+      });
+
+      const { unmount } = render(
+        <AuthenticatedDocumentViewer
+          document={null}
+          localFile={localFile}
+          onPreviewSrcChange={onPreviewSrcChange}
+        />,
+      );
+
+      expect(fetchAuthenticatedDocumentPreview).not.toHaveBeenCalled();
+      expect(createObjectUrlSpy).toHaveBeenCalledWith(localFile);
+      const iframe = screen.getByTitle("local_cv.pdf");
+      expect(iframe).toBeInTheDocument();
+      expect(iframe).toHaveAttribute(
+        "src",
+        "blob:http://localhost:13000/local-cv",
+      );
+      expect(onPreviewSrcChange).toHaveBeenCalledWith(
+        "blob:http://localhost:13000/local-cv",
+      );
+
+      unmount();
+      expect(window.URL.revokeObjectURL).toHaveBeenCalledWith(
+        "blob:http://localhost:13000/local-cv",
+      );
+      expect(onPreviewSrcChange).toHaveBeenLastCalledWith(null);
+    } finally {
+      window.URL.createObjectURL = originalCreate;
+    }
+  });
 });

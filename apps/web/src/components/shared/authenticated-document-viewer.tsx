@@ -51,7 +51,8 @@ export function shouldUseCanvasPdfViewer(): boolean {
 }
 
 export interface AuthenticatedDocumentViewerProps {
-  document: CandidateDocument;
+  document?: CandidateDocument | null;
+  localFile?: File | null;
   applicationId?: string;
   candidateId?: string;
   onDownload?: (
@@ -81,6 +82,7 @@ type ViewerState =
  */
 export function AuthenticatedDocumentViewer({
   document,
+  localFile,
   applicationId,
   candidateId,
   onDownload,
@@ -95,7 +97,8 @@ export function AuthenticatedDocumentViewer({
   const activeBlobUrlRef = useRef<string | null>(null);
   const onPreviewSrcChangeRef = useRef(onPreviewSrcChange);
 
-  const effectiveAppId = document.sourceApplicationId || applicationId;
+  const displayName = localFile?.name || document?.name || "";
+  const effectiveAppId = document?.sourceApplicationId || applicationId;
 
   useEffect(() => {
     onPreviewSrcChangeRef.current = onPreviewSrcChange;
@@ -116,6 +119,45 @@ export function AuthenticatedDocumentViewer({
     let cancelled = false;
     revokeActiveBlob();
     onPreviewSrcChangeRef.current?.(null);
+
+    if (localFile) {
+      if (
+        typeof window === "undefined" ||
+        typeof window.URL?.createObjectURL !== "function"
+      ) {
+        setState({
+          status: "error",
+          fallbackKey: "candidates.previewUnavailable",
+        });
+        return;
+      }
+
+      const blobUrl = window.URL.createObjectURL(localFile);
+      activeBlobUrlRef.current = blobUrl;
+      onPreviewSrcChangeRef.current?.(blobUrl);
+      const kind: DocumentPreviewKind = localFile.type.startsWith("image/")
+        ? "image"
+        : "pdf";
+      setState({
+        status: "ready",
+        src: blobUrl,
+        kind,
+        isBlob: true,
+      });
+
+      return () => {
+        onPreviewSrcChangeRef.current?.(null);
+        revokeActiveBlob();
+      };
+    }
+
+    if (!document) {
+      setState({
+        status: "error",
+        fallbackKey: "candidates.previewUnavailable",
+      });
+      return;
+    }
 
     const downloadPath = buildDocumentDownloadPath({
       url: document.url,
@@ -191,9 +233,8 @@ export function AuthenticatedDocumentViewer({
       revokeActiveBlob();
     };
   }, [
-    document.url,
-    document.name,
-    document.mimeType,
+    localFile,
+    document,
     effectiveAppId,
     candidateId,
     reloadToken,
@@ -239,7 +280,7 @@ export function AuthenticatedDocumentViewer({
             <RefreshCw className="h-3.5 w-3.5" />
             <span>{t("candidates.retryPreview")}</span>
           </button>
-          {onDownload && (
+          {document && onDownload && (
             <button
               type="button"
               onClick={() =>
@@ -266,13 +307,13 @@ export function AuthenticatedDocumentViewer({
         </div>
         <div className="space-y-1 max-w-sm">
           <p className="text-xs font-semibold text-foreground truncate">
-            {document.name}
+            {displayName}
           </p>
           <p className="text-xs text-muted-foreground">
             {t("candidates.previewUnsupportedFormat")}
           </p>
         </div>
-        {onDownload && (
+        {document && onDownload && (
           <button
             type="button"
             onClick={() =>
@@ -296,7 +337,7 @@ export function AuthenticatedDocumentViewer({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={state.src}
-          alt={document.name}
+          alt={displayName}
           className="max-w-full max-h-full object-contain rounded-lg shadow-xs"
         />
       </div>
@@ -307,7 +348,7 @@ export function AuthenticatedDocumentViewer({
     return (
       <PdfCanvasViewer
         src={state.src}
-        title={document.name}
+        title={displayName}
         className={className}
         onError={(err) => {
           onPreviewSrcChangeRef.current?.(null);
@@ -326,7 +367,7 @@ export function AuthenticatedDocumentViewer({
       src={state.src}
       className={`${className} border-0`}
       referrerPolicy="no-referrer"
-      title={document.name}
+      title={displayName}
     />
   );
 }

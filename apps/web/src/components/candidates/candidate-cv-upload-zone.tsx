@@ -5,7 +5,6 @@ import Link from "next/link";
 import {
   CheckCircle2,
   Eye,
-  EyeOff,
   FileText,
   Loader2,
   RotateCcw,
@@ -33,8 +32,7 @@ export interface CandidateCvUploadZoneProps {
   parsedBanner: { count: number } | null;
   onParseCv: () => void;
   onUndoParse: () => void;
-  isPreviewOpen?: boolean;
-  onTogglePreview?: () => void;
+  onPreviewFile?: () => void;
 }
 
 export function CandidateCvUploadZone({
@@ -54,8 +52,7 @@ export function CandidateCvUploadZone({
   parsedBanner,
   onParseCv,
   onUndoParse,
-  isPreviewOpen = false,
-  onTogglePreview,
+  onPreviewFile,
 }: CandidateCvUploadZoneProps) {
   const { t } = useI18n();
 
@@ -65,7 +62,7 @@ export function CandidateCvUploadZone({
         onDragOver={onDragOver}
         onDragLeave={onDragLeave}
         onDrop={onDrop}
-        className={`rounded-xl border-2 border-dashed p-7 text-center transition-colors ${
+        className={`rounded-xl border-2 border-dashed p-5 text-center transition-colors ${
           isDragging
             ? "border-primary bg-accent/50"
             : selectedFile
@@ -139,25 +136,17 @@ export function CandidateCvUploadZone({
                   </span>
                 </Button>
 
-                {onTogglePreview && (
+                {onPreviewFile && (
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
-                    data-testid="toggle-cv-preview-btn"
-                    onClick={onTogglePreview}
+                    data-testid="preview-cv-btn"
+                    onClick={onPreviewFile}
                     className="h-8 gap-1.5 px-3 text-xs font-medium cursor-pointer"
                   >
-                    {isPreviewOpen ? (
-                      <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
-                    ) : (
-                      <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                    )}
-                    <span>
-                      {isPreviewOpen
-                        ? t("candidates.cvPreview.hide")
-                        : t("candidates.cvPreview.show")}
-                    </span>
+                    <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{t("common.preview")}</span>
                   </Button>
                 )}
               </div>

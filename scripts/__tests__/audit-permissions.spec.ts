@@ -281,4 +281,25 @@ export class AnyPermController {
       ),
     ).toBe(true);
   });
+
+  it("mirrors RolesGuard precedence when class declares @RequirePermission and method declares @RequireAnyPermission", () => {
+    const precedenceCode = `
+@Controller("precedence")
+@UseGuards(AuthGuard("jwt"), RolesGuard)
+@RequirePermission("org:view")
+export class PrecedenceController {
+  @Get("status")
+  @RequireAnyPermission("job:view", "candidate:create")
+  getStatus() { return {}; }
+}
+`;
+    const { endpoints, violations } = parseControllerContent(
+      precedenceCode,
+      "precedence.controller.ts",
+    );
+    expect(violations).toHaveLength(0);
+    expect(endpoints).toHaveLength(1);
+    expect(endpoints[0].permission).toBe("org:view");
+    expect(endpoints[0].permissionSource).toBe("class");
+  });
 });

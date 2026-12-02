@@ -195,9 +195,9 @@ export class OrderAndPermController {
 
     expect(result.violations).toHaveLength(0);
     expect(result.controllersScanned).toBe(15);
-    expect(result.endpoints.length).toBe(149);
-    expect(result.permissionProtectedCount).toBe(103);
-    expect(result.methodExplicitCount).toBe(103);
+    expect(result.endpoints.length).toBe(150);
+    expect(result.permissionProtectedCount).toBe(104);
+    expect(result.methodExplicitCount).toBe(104);
     expect(result.classInheritedCount).toBe(0);
   });
 
@@ -243,5 +243,89 @@ export class StackedController {
         (v) => v.includes("[MISSING JWT_GUARD]") && v.includes("fakeJwt"),
       ),
     ).toBe(true);
+  });
+
+  it("validates @RequireAnyPermission literals, rejects unknown permissions, and requires RolesGuard", () => {
+    const anyPermCode = `
+@Controller("any-perm")
+export class AnyPermController {
+  @Get("status")
+  @UseGuards(AuthGuard("jwt"), RolesGuard)
+  @RequireAnyPermission("job:view", "candidate:create")
+  getStatus() { return {}; }
+
+  @Get("bad-perm")
+  @UseGuards(AuthGuard("jwt"), RolesGuard)
+  @RequireAnyPermission("job:view", "unknown:perm")
+  getBadPerm() { return {}; }
+
+  @Get("no-roles")
+  @UseGuards(AuthGuard("jwt"))
+  @RequireAnyPermission("job:view", "candidate:create")
+  getNoRoles() { return {}; }
+}
+`;
+    const { endpoints, violations } = parseControllerContent(
+      anyPermCode,
+      "any-perm.controller.ts",
+    );
+    expect(endpoints[0].permission).toBe("job:view | candidate:create");
+    expect(
+      violations.some(
+        (v) => v.includes("[UNKNOWN_PERMISSION]") && v.includes("unknown:perm"),
+      ),
+    ).toBe(true);
+    expect(
+      violations.some(
+        (v) => v.includes("[MISSING ROLES_GUARD]") && v.includes("getNoRoles"),
+      ),
+    ).toBe(true);
+  });
+
+  it("mirrors RolesGuard precedence when class declares @RequirePermission and method declares @RequireAnyPermission", () => {
+    const precedenceCode = `
+@Controller("precedence")
+@UseGuards(AuthGuard("jwt"), RolesGuard)
+@RequirePermission("org:view")
+export class PrecedenceController {
+  @Get("status")
+  @RequireAnyPermission("job:view", "candidate:create")
+  getStatus() { return {}; }
+}
+`;
+    const { endpoints, violations } = parseControllerContent(
+      precedenceCode,
+      "precedence.controller.ts",
+    );
+    expect(violations).toHaveLength(0);
+    expect(endpoints).toHaveLength(1);
+    expect(endpoints[0].permission).toBe("org:view");
+    expect(endpoints[0].permissionSource).toBe("class");
+  });
+
+  it("evaluates stacked @RequirePermission and @RequireAnyPermission bottom-up so the upper declaration wins", () => {
+    const stackedPermCode = `
+@Controller("stacked-perms")
+@UseGuards(AuthGuard("jwt"), RolesGuard)
+export class StackedPermsController {
+  @Get("single")
+  @RequirePermission("org:view")
+  @RequirePermission("job:view")
+  getSingle() { return {}; }
+
+  @Get("any")
+  @RequireAnyPermission("org:view", "job:view")
+  @RequireAnyPermission("candidate:view")
+  getAny() { return {}; }
+}
+`;
+    const { endpoints, violations } = parseControllerContent(
+      stackedPermCode,
+      "stacked-perms.controller.ts",
+    );
+    expect(violations).toHaveLength(0);
+    expect(endpoints).toHaveLength(2);
+    expect(endpoints[0].permission).toBe("org:view");
+    expect(endpoints[1].permission).toBe("org:view | job:view");
   });
 });

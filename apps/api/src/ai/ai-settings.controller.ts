@@ -29,7 +29,10 @@ import {
   type UpdateAiFeatureRoutesInput,
   type UpdateAiPolicyInput,
 } from "@haihire/shared";
-import { RequirePermission } from "../auth/require-permission.decorator";
+import {
+  RequireAnyPermission,
+  RequirePermission,
+} from "../auth/require-permission.decorator";
 import { RolesGuard } from "../auth/roles.guard";
 import { AppForbiddenException } from "../common/app-exception";
 import { DtoPipe } from "../common/dto-validation.pipe";
@@ -65,7 +68,7 @@ export class AiSettingsController {
   }
 
   @Get("status")
-  @RequirePermission("job:view")
+  @RequireAnyPermission("job:view", "candidate:create")
   getStatus(@Request() req: AuthenticatedRequest) {
     const orgId = this.getOrgId(req);
     return this.aiSettingsService.getStatus(orgId);

@@ -3,7 +3,10 @@ import { RolesGuard } from "./roles.guard";
 import { PermissionResolverService } from "./permission-resolver.service";
 import { Reflector } from "@nestjs/core";
 import { AppForbiddenException } from "../common/app-exception";
-import { PERMISSION_KEY } from "./require-permission.decorator";
+import {
+  ANY_PERMISSIONS_KEY,
+  PERMISSION_KEY,
+} from "./require-permission.decorator";
 import { Role } from "@haihire/shared";
 import type { ExecutionContext } from "@nestjs/common";
 
@@ -92,6 +95,44 @@ describe("RolesGuard with PermissionResolverService Integration", () => {
     const context = createMockContext({
       id: "usr-2",
       role: Role.RECRUITER,
+      organizationId: "org-1",
+    });
+
+    await expect(guard.canActivate(context)).rejects.toThrow(
+      AppForbiddenException,
+    );
+  });
+
+  it("4. Allows ANY_PERMISSIONS_KEY when candidate:create is granted even without job:view", async () => {
+    vi.spyOn(reflector, "getAllAndOverride").mockImplementation((key) => {
+      if (key === ANY_PERMISSIONS_KEY) return ["job:view", "candidate:create"];
+      return undefined;
+    });
+
+    vi.mocked(mockResolver.resolvePermission!).mockImplementation(
+      async (_orgId, _role, perm) => perm === "candidate:create",
+    );
+
+    const context = createMockContext({
+      id: "usr-3",
+      role: Role.RECRUITER,
+      organizationId: "org-1",
+    });
+
+    await expect(guard.canActivate(context)).resolves.toBe(true);
+  });
+
+  it("5. Denies ANY_PERMISSIONS_KEY when resolver rejects every listed permission", async () => {
+    vi.spyOn(reflector, "getAllAndOverride").mockImplementation((key) => {
+      if (key === ANY_PERMISSIONS_KEY) return ["job:view", "candidate:create"];
+      return undefined;
+    });
+
+    vi.mocked(mockResolver.resolvePermission!).mockResolvedValue(false);
+
+    const context = createMockContext({
+      id: "usr-4",
+      role: Role.MEMBER,
       organizationId: "org-1",
     });
 

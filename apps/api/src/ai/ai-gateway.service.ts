@@ -60,6 +60,7 @@ export interface AiGatewayExecuteRequest {
   timeoutMs?: number;
   totalTimeoutMs?: number;
   pdfAttachment?: AiPdfAttachment;
+  requiresPdfAttachment?: boolean;
 }
 
 export interface AiGatewayExecuteResult {
@@ -507,7 +508,17 @@ export class AiGatewayService {
       );
     }
 
-    let ordered = plan.candidates;
+    let ordered = request.requiresPdfAttachment
+      ? plan.candidates.filter((c) => providerSupportsPdfAttachment(c.provider))
+      : plan.candidates;
+
+    if (request.requiresPdfAttachment && ordered.length === 0) {
+      throw new AppBadRequestException(
+        APP_ERROR_CODES.AI_GENERATION_FAILED,
+        "This PDF appears to be image-only/scanned and requires an AI provider with native PDF support (Gemini, Anthropic, or OpenAI).",
+      );
+    }
+
     if (plan.effectiveMode === "LOAD_BALANCE" && ordered.length > 1) {
       const counter = await this.nextRoundRobinCounter(orgId, feature);
       ordered = this.orderCandidatesForLoadBalance(ordered, counter);

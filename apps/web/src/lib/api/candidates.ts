@@ -2,6 +2,7 @@ import { api, getApiBaseUrl } from "./client";
 import type {
   CandidateDuplicateCheckResult,
   CheckCandidateDuplicateSchema,
+  ParseCandidateCvResponse,
 } from "@haihire/shared";
 import type {
   Candidate,
@@ -67,6 +68,21 @@ export const candidatesApi = {
         "Content-Type": "multipart/form-data",
       },
     });
+    return response.data;
+  },
+
+  parseCv: async (file: File): Promise<ParseCandidateCvResponse> => {
+    const formData = new FormData();
+    formData.append("resume", file);
+    const response = await api.post<ParseCandidateCvResponse>(
+      "/candidates/parse-cv",
+      formData,
+      {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      },
+    );
     return response.data;
   },
 

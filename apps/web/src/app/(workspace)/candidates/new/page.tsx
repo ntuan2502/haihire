@@ -12,28 +12,36 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/auth-context";
 import { usePermissionState } from "@/hooks/use-has-permission";
+import { useAiStatusQuery } from "@/hooks/use-ai-setting-queries";
 import {
   useCreateCandidateMutation,
   useDebouncedCandidateDuplicateCheck,
+  useParseCandidateCvMutation,
 } from "@/hooks/use-queries";
+import { DocumentPreviewModal } from "@/components/applications/document-preview-modal";
+import { CandidateCvUploadZone } from "@/components/candidates/candidate-cv-upload-zone";
 import { CandidateDuplicateAlert } from "@/components/candidates/candidate-duplicate-alert";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { CustomSelect } from "@/components/shared/custom-select";
 import type { Gender } from "@/types";
-import {
-  ArrowLeft,
-  UploadCloud,
-  FileText,
-  X,
-  CheckCircle2,
-} from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { useLocalization } from "@/components/providers/localization-provider";
 import { useI18n } from "@/i18n";
 import { createCandidateSchema } from "@haihire/shared";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
 import { validatePdfFile } from "@/lib/utils";
+
+interface CandidateFormValues {
+  firstName: string;
+  lastName: string;
+  displayName: string;
+  email: string;
+  phone: string;
+  gender: Gender | "NOT_SPECIFIED";
+  dateOfBirth: string;
+}
 
 function AddCandidatePageContent() {
   const router = useRouter();
@@ -44,6 +52,9 @@ function AddCandidatePageContent() {
   const canCreateCandidateState = usePermissionState("candidate:create");
   const canCreateCandidate = canCreateCandidateState.allowed;
   const permLoading = canCreateCandidateState.isLoading;
+  const canManageAiSettings = usePermissionState(
+    "settings:manage_integrations",
+  ).allowed;
 
   useEffect(() => {
     if (!authLoading && !permLoading && !canCreateCandidate) {
@@ -52,6 +63,13 @@ function AddCandidatePageContent() {
   }, [authLoading, permLoading, canCreateCandidate, router]);
 
   const createCandidateMutation = useCreateCandidateMutation();
+  const parseCvMutation = useParseCandidateCvMutation();
+  const { data: aiStatus } = useAiStatusQuery({
+    enabled: !authLoading && !permLoading && canCreateCandidate,
+  });
+  const isCvParsingAiEnabled = Boolean(
+    aiStatus?.features?.CV_PARSING?.enabled ?? aiStatus?.enabled,
+  );
 
   // Form State
   const [firstName, setFirstName] = useState("");
@@ -64,10 +82,38 @@ function AddCandidatePageContent() {
   );
   const [dateOfBirth, setDateOfBirth] = useState("");
 
-  // File Upload State
+  const formValuesRef = useRef<CandidateFormValues>({
+    firstName,
+    lastName,
+    displayName,
+    email,
+    phone,
+    gender,
+    dateOfBirth,
+  });
+  useEffect(() => {
+    formValuesRef.current = {
+      firstName,
+      lastName,
+      displayName,
+      email,
+      phone,
+      gender,
+      dateOfBirth,
+    };
+  });
+
+  // File Upload & AI Parse State
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const parseRequestIdRef = useRef(0);
+  const [previousFormSnapshot, setPreviousFormSnapshot] =
+    useState<Partial<CandidateFormValues> | null>(null);
+  const [parsedBanner, setParsedBanner] = useState<{ count: number } | null>(
+    null,
+  );
 
   // Status & Validation
   const [errorMsg, setErrorMsg] = useState("");
@@ -127,20 +173,151 @@ function AddCandidatePageContent() {
       return;
     }
 
+    parseRequestIdRef.current += 1;
     setIsFileError(false);
     setErrorMsg("");
+    setParsedBanner(null);
+    setPreviousFormSnapshot(null);
+    setIsPreviewModalOpen(false);
     setSelectedFile(file);
-    // Auto-fill mock/parsed name if fields are empty
-    if (!firstName && !lastName) {
-      const baseName = file.name.replace(/\.[^/.]+$/, "").replace(/[-_]/g, " ");
-      const parts = baseName.split(" ");
-      if (parts.length > 1) {
-        setFirstName(parts[0]);
-        setLastName(parts.slice(1).join(" "));
-      } else {
-        setFirstName(parts[0]);
-      }
+  };
+
+  const handleRemoveFile = () => {
+    if (parseCvMutation.isPending) return;
+    parseRequestIdRef.current += 1;
+    setSelectedFile(null);
+    setIsPreviewModalOpen(false);
+    setParsedBanner(null);
+    setPreviousFormSnapshot(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const handleParseCv = async () => {
+    if (!selectedFile || parseCvMutation.isPending || !isCvParsingAiEnabled) {
+      return;
     }
+
+    const reqId = ++parseRequestIdRef.current;
+
+    setIsFileError(false);
+    setErrorMsg("");
+    setParsedBanner(null);
+    setPreviousFormSnapshot(null);
+
+    try {
+      const result = await parseCvMutation.mutateAsync(selectedFile);
+      if (reqId !== parseRequestIdRef.current) {
+        return;
+      }
+
+      const { fields } = result;
+      const current = formValuesRef.current;
+      const changedBefore: Partial<CandidateFormValues> = {};
+      let appliedCount = 0;
+
+      if (fields.firstName !== null) {
+        changedBefore.firstName = current.firstName;
+        setFirstName(fields.firstName);
+        appliedCount++;
+      }
+      if (fields.lastName !== null) {
+        changedBefore.lastName = current.lastName;
+        setLastName(fields.lastName);
+        appliedCount++;
+      }
+      if (fields.displayName !== null) {
+        changedBefore.displayName = current.displayName;
+        setDisplayName(fields.displayName);
+        appliedCount++;
+      }
+      if (fields.email !== null) {
+        changedBefore.email = current.email;
+        setEmail(fields.email);
+        appliedCount++;
+      }
+      if (fields.phone !== null) {
+        changedBefore.phone = current.phone;
+        setPhone(fields.phone);
+        appliedCount++;
+      }
+      if (fields.gender !== null) {
+        changedBefore.gender = current.gender;
+        setGender(fields.gender as Gender);
+        appliedCount++;
+      }
+      if (fields.dateOfBirth !== null) {
+        changedBefore.dateOfBirth = current.dateOfBirth;
+        setDateOfBirth(fields.dateOfBirth);
+        appliedCount++;
+      }
+
+      if (appliedCount === 0) {
+        toast.info(t("candidates.aiParse.noFieldsFound"));
+        return;
+      }
+
+      setPreviousFormSnapshot(changedBefore);
+      setParsedBanner({ count: appliedCount });
+      toast.success(
+        t("candidates.aiParse.successToast", { count: appliedCount }),
+      );
+    } catch (err: unknown) {
+      if (reqId !== parseRequestIdRef.current) {
+        return;
+      }
+      const message = getApiErrorMessage(err, t, "errors.AI_GENERATION_FAILED");
+      setErrorMsg(message);
+      toast.error(message);
+    }
+  };
+
+  const handleUndoParse = () => {
+    if (!previousFormSnapshot) return;
+    if (
+      "firstName" in previousFormSnapshot &&
+      previousFormSnapshot.firstName !== undefined
+    ) {
+      setFirstName(previousFormSnapshot.firstName);
+    }
+    if (
+      "lastName" in previousFormSnapshot &&
+      previousFormSnapshot.lastName !== undefined
+    ) {
+      setLastName(previousFormSnapshot.lastName);
+    }
+    if (
+      "displayName" in previousFormSnapshot &&
+      previousFormSnapshot.displayName !== undefined
+    ) {
+      setDisplayName(previousFormSnapshot.displayName);
+    }
+    if (
+      "email" in previousFormSnapshot &&
+      previousFormSnapshot.email !== undefined
+    ) {
+      setEmail(previousFormSnapshot.email);
+    }
+    if (
+      "phone" in previousFormSnapshot &&
+      previousFormSnapshot.phone !== undefined
+    ) {
+      setPhone(previousFormSnapshot.phone);
+    }
+    if (
+      "gender" in previousFormSnapshot &&
+      previousFormSnapshot.gender !== undefined
+    ) {
+      setGender(previousFormSnapshot.gender);
+    }
+    if (
+      "dateOfBirth" in previousFormSnapshot &&
+      previousFormSnapshot.dateOfBirth !== undefined
+    ) {
+      setDateOfBirth(previousFormSnapshot.dateOfBirth);
+    }
+    setPreviousFormSnapshot(null);
+    setParsedBanner(null);
+    toast.success(t("candidates.aiParse.undoneToast"));
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -225,7 +402,7 @@ function AddCandidatePageContent() {
   };
 
   return (
-    <div className="flex-1 w-full p-4 sm:p-6 space-y-6">
+    <div className="flex-1 w-full p-4 sm:p-6 space-y-5">
       {/* Back Link */}
       <div>
         <Link
@@ -249,286 +426,242 @@ function AddCandidatePageContent() {
         </p>
       </div>
 
-      {/* Form */}
+      {/* Form: Full-width split layout */}
       <form
         onSubmit={handleSubmit}
         data-hydrated={isHydrated ? "true" : undefined}
-        className="space-y-6"
+        className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
       >
-        {/* CV Upload Dropzone Container */}
-        <div
-          onDragOver={handleDragOver}
-          onDragLeave={handleDragLeave}
-          onDrop={handleDrop}
-          className={`rounded-xl border-2 border-dashed p-7 text-center transition-colors ${
-            isDragging
-              ? "border-primary bg-accent/50"
-              : selectedFile
-                ? "border-emerald-300 bg-emerald-50/30 dark:border-emerald-900/40 dark:bg-emerald-950/20"
-                : "border-border bg-muted/30"
-          }`}
-        >
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".pdf"
-            aria-label={t("candidates.chooseFile")}
-            aria-invalid={isFileError || undefined}
-            aria-describedby={
-              isFileError && errorMsg ? "candidate-new-error" : undefined
-            }
-            onChange={handleFileChange}
-            className="hidden"
+        {/* Left Column: CV Upload, AI Parse & Preview */}
+        <div className="lg:col-span-4 lg:sticky lg:top-6 rounded-xl border border-border bg-card p-5 shadow-xs">
+          <CandidateCvUploadZone
+            selectedFile={selectedFile}
+            isDragging={isDragging}
+            isFileError={isFileError}
+            errorMsg={errorMsg}
+            fileInputRef={fileInputRef}
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
+            onFileChange={handleFileChange}
+            onRemoveFile={handleRemoveFile}
+            isParsing={parseCvMutation.isPending}
+            isAiEnabled={isCvParsingAiEnabled}
+            canManageAiSettings={canManageAiSettings}
+            parsedBanner={parsedBanner}
+            onParseCv={handleParseCv}
+            onUndoParse={handleUndoParse}
+            onPreviewFile={() => setIsPreviewModalOpen(true)}
           />
-
-          {selectedFile ? (
-            <div className="flex flex-col items-center justify-center space-y-2 max-w-full">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 dark:text-emerald-400">
-                <FileText className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <div className="flex items-center gap-2 max-w-full min-w-0">
-                <span className="text-xs font-semibold text-foreground truncate min-w-0">
-                  {selectedFile.name}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedFile(null);
-                    if (fileInputRef.current) fileInputRef.current.value = "";
-                  }}
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-accent cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  aria-label={t("candidates.removeFile")}
-                  title={t("candidates.removeFile")}
-                >
-                  <X className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              </div>
-              <p className="text-[11px] text-emerald-600 dark:text-emerald-400 flex items-center gap-1 font-medium">
-                <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                {t("candidates.cvAttached", {
-                  size: (selectedFile.size / 1024).toFixed(0),
-                })}
-              </p>
-            </div>
-          ) : (
-            <div className="flex flex-col items-center justify-center space-y-1.5">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-muted text-muted-foreground mb-1">
-                <UploadCloud className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <h2 className="text-xs font-semibold text-foreground">
-                {t("candidates.dropCv")}
-              </h2>
-              <p className="text-[11px] text-muted-foreground max-w-sm">
-                {t("candidates.dropCvHint")}
-              </p>
-              <button
-                type="button"
-                aria-describedby={
-                  isFileError && errorMsg ? "candidate-new-error" : undefined
-                }
-                onClick={() => fileInputRef.current?.click()}
-                className="mt-2.5 inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-1.5 text-xs font-medium text-foreground shadow-xs hover:bg-accent transition-colors cursor-pointer"
-              >
-                {t("candidates.chooseFile")}
-              </button>
-            </div>
-          )}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {(isLastFirst
-            ? [
-                {
-                  key: "lastName",
-                  label: t("candidates.lastName"),
-                  placeholder: t("candidates.placeholders.lastName"),
-                  value: lastName,
-                  onChange: setLastName,
-                },
-                {
-                  key: "firstName",
-                  label: t("candidates.firstName"),
-                  placeholder: t("candidates.placeholders.firstName"),
-                  value: firstName,
-                  onChange: setFirstName,
-                },
-              ]
-            : [
-                {
-                  key: "firstName",
-                  label: t("candidates.firstName"),
-                  placeholder: t("candidates.placeholders.firstName"),
-                  value: firstName,
-                  onChange: setFirstName,
-                },
-                {
-                  key: "lastName",
-                  label: t("candidates.lastName"),
-                  placeholder: t("candidates.placeholders.lastName"),
-                  value: lastName,
-                  onChange: setLastName,
-                },
-              ]
-          ).map((field) => (
-            <div key={field.key} className="space-y-1.5">
+        {/* Right Column: Candidate Details */}
+        <div className="lg:col-span-8 rounded-xl border border-border bg-card p-5 sm:p-6 shadow-xs space-y-5">
+          {/* Row 1: Name fields + Display Name */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 items-start">
+            {(isLastFirst
+              ? [
+                  {
+                    key: "lastName",
+                    label: t("candidates.lastName"),
+                    placeholder: t("candidates.placeholders.lastName"),
+                    value: lastName,
+                    onChange: setLastName,
+                  },
+                  {
+                    key: "firstName",
+                    label: t("candidates.firstName"),
+                    placeholder: t("candidates.placeholders.firstName"),
+                    value: firstName,
+                    onChange: setFirstName,
+                  },
+                ]
+              : [
+                  {
+                    key: "firstName",
+                    label: t("candidates.firstName"),
+                    placeholder: t("candidates.placeholders.firstName"),
+                    value: firstName,
+                    onChange: setFirstName,
+                  },
+                  {
+                    key: "lastName",
+                    label: t("candidates.lastName"),
+                    placeholder: t("candidates.placeholders.lastName"),
+                    value: lastName,
+                    onChange: setLastName,
+                  },
+                ]
+            ).map((field) => (
+              <div key={field.key} className="space-y-1.5">
+                <label
+                  htmlFor={`candidate-new-${field.key}`}
+                  className="text-xs font-medium text-foreground"
+                >
+                  {field.label} <span className="text-destructive">*</span>
+                </label>
+                <Input
+                  id={`candidate-new-${field.key}`}
+                  required
+                  placeholder={field.placeholder}
+                  value={field.value}
+                  onChange={(e) => field.onChange(e.target.value)}
+                  className="h-9 text-xs"
+                />
+              </div>
+            ))}
+
+            {/* Display Name */}
+            <div className="space-y-1.5 sm:col-span-2 xl:col-span-1">
               <label
-                htmlFor={`candidate-new-${field.key}`}
+                htmlFor="candidate-new-displayName"
                 className="text-xs font-medium text-foreground"
               >
-                {field.label} <span className="text-destructive">*</span>
+                {t("candidates.displayName")}
               </label>
               <Input
-                id={`candidate-new-${field.key}`}
+                id="candidate-new-displayName"
+                placeholder={t("candidates.placeholders.displayName")}
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                className="h-9 text-xs"
+              />
+              <p className="text-[11px] text-muted-foreground leading-snug">
+                {t("candidates.displayNameHint")}
+              </p>
+            </div>
+          </div>
+
+          {/* Row 2: Email & Phone */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label
+                htmlFor="candidate-new-email"
+                className="text-xs font-medium text-foreground"
+              >
+                {t("candidates.email")}{" "}
+                <span className="text-destructive">*</span>
+              </label>
+              <Input
+                id="candidate-new-email"
+                type="email"
                 required
-                placeholder={field.placeholder}
-                value={field.value}
-                onChange={(e) => field.onChange(e.target.value)}
-                className="h-10 text-xs"
+                placeholder={t("candidates.placeholders.email")}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="h-9 text-xs"
               />
             </div>
-          ))}
-        </div>
 
-        {/* Display Name */}
-        <div className="space-y-1.5">
-          <label
-            htmlFor="candidate-new-displayName"
-            className="text-xs font-medium text-foreground"
-          >
-            {t("candidates.displayName")}{" "}
-            <span className="text-[11px] font-normal text-muted-foreground">
-              {t("candidates.displayNameHint")}
-            </span>
-          </label>
-          <Input
-            id="candidate-new-displayName"
-            placeholder={t("candidates.placeholders.displayName")}
-            value={displayName}
-            onChange={(e) => setDisplayName(e.target.value)}
-            className="h-10 text-xs"
-          />
-        </div>
+            <div className="space-y-1.5">
+              <label
+                htmlFor="candidate-new-phone"
+                className="text-xs font-medium text-foreground"
+              >
+                {t("candidates.phone")}
+              </label>
+              <Input
+                id="candidate-new-phone"
+                type="tel"
+                placeholder={t("candidates.placeholders.phone")}
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                className="h-9 text-xs"
+              />
+            </div>
+          </div>
 
-        {/* Email */}
-        <div className="space-y-1.5">
-          <label
-            htmlFor="candidate-new-email"
-            className="text-xs font-medium text-foreground"
-          >
-            {t("candidates.email")} <span className="text-destructive">*</span>
-          </label>
-          <Input
-            id="candidate-new-email"
-            type="email"
-            required
-            placeholder={t("candidates.placeholders.email")}
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="h-10 text-xs"
-          />
-        </div>
+          {/* Row 3: Gender & Date of Birth */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label
+                htmlFor="candidate-new-gender-trigger"
+                className="text-xs font-medium text-foreground"
+              >
+                {t("candidates.gender")}
+              </label>
+              <CustomSelect
+                id="candidate-new-gender"
+                aria-label={t("candidates.gender")}
+                value={gender}
+                onChange={(val) => setGender(val as Gender | "NOT_SPECIFIED")}
+                options={[
+                  {
+                    value: "NOT_SPECIFIED",
+                    label: t("candidates.notSpecified"),
+                  },
+                  { value: "MALE", label: t("candidates.male") },
+                  { value: "FEMALE", label: t("candidates.female") },
+                  { value: "OTHER", label: t("candidates.otherGender") },
+                ]}
+                className="w-full"
+                triggerClassName="h-9 text-xs font-normal"
+              />
+            </div>
 
-        {/* Phone */}
-        <div className="space-y-1.5">
-          <label
-            htmlFor="candidate-new-phone"
-            className="text-xs font-medium text-foreground"
-          >
-            {t("candidates.phone")}
-          </label>
-          <Input
-            id="candidate-new-phone"
-            type="tel"
-            placeholder={t("candidates.placeholders.phone")}
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            className="h-10 text-xs"
-          />
-        </div>
+            <div className="space-y-1.5">
+              <label
+                htmlFor="candidate-new-dob"
+                className="text-xs font-medium text-foreground"
+              >
+                {t("candidates.dateOfBirth")}
+              </label>
+              <Input
+                id="candidate-new-dob"
+                type="date"
+                placeholder={t("candidates.placeholders.dob")}
+                value={dateOfBirth}
+                onChange={(e) => setDateOfBirth(e.target.value)}
+                className="h-9 text-xs"
+              />
+            </div>
+          </div>
 
-        {/* 2 Columns: Gender & Date of Birth */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {/* Gender */}
-          <div className="space-y-1.5">
-            <label
-              htmlFor="candidate-new-gender-trigger"
-              className="text-xs font-medium text-foreground"
+          <CandidateDuplicateAlert result={duplicateCheck} mode="form" />
+
+          {/* Error Message Display */}
+          {errorMsg && (
+            <div
+              id="candidate-new-error"
+              role="alert"
+              aria-live="assertive"
+              className="p-3 rounded-lg bg-destructive/10 border border-destructive/30 text-destructive text-xs font-medium"
             >
-              {t("candidates.gender")}
-            </label>
-            <CustomSelect
-              id="candidate-new-gender"
-              aria-label={t("candidates.gender")}
-              value={gender}
-              onChange={(val) => setGender(val as Gender | "NOT_SPECIFIED")}
-              options={[
-                {
-                  value: "NOT_SPECIFIED",
-                  label: t("candidates.notSpecified"),
-                },
-                { value: "MALE", label: t("candidates.male") },
-                { value: "FEMALE", label: t("candidates.female") },
-                { value: "OTHER", label: t("candidates.otherGender") },
-              ]}
-              className="w-full"
-              triggerClassName="h-10 text-xs font-normal"
-            />
-          </div>
+              {errorMsg}
+            </div>
+          )}
 
-          {/* Date of Birth */}
-          <div className="space-y-1.5">
-            <label
-              htmlFor="candidate-new-dob"
-              className="text-xs font-medium text-foreground"
+          {/* Form Actions */}
+          <div className="flex items-center justify-end gap-3 pt-1">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => router.push("/candidates")}
+              className="h-9 px-4 text-xs font-medium cursor-pointer"
             >
-              {t("candidates.dateOfBirth")}
-            </label>
-            <Input
-              id="candidate-new-dob"
-              type="date"
-              placeholder={t("candidates.placeholders.dob")}
-              value={dateOfBirth}
-              onChange={(e) => setDateOfBirth(e.target.value)}
-              className="h-10 text-xs"
-            />
+              {t("common.cancel")}
+            </Button>
+            <Button
+              type="submit"
+              disabled={
+                isSubmitting ||
+                parseCvMutation.isPending ||
+                Boolean(duplicateCheck?.hasBlockingDuplicate)
+              }
+              className="h-9 px-4 text-xs font-semibold cursor-pointer"
+            >
+              {isSubmitting ? t("common.saving") : t("candidates.addCandidate")}
+            </Button>
           </div>
-        </div>
-
-        <CandidateDuplicateAlert result={duplicateCheck} mode="form" />
-
-        {/* Error Message Display */}
-        {errorMsg && (
-          <div
-            id="candidate-new-error"
-            role="alert"
-            aria-live="assertive"
-            className="p-3 rounded-lg bg-destructive/10 border border-destructive/30 text-destructive text-xs font-medium"
-          >
-            {errorMsg}
-          </div>
-        )}
-
-        {/* Form Actions */}
-        <div className="flex items-center gap-3 pt-2">
-          <Button
-            type="submit"
-            disabled={
-              isSubmitting || Boolean(duplicateCheck?.hasBlockingDuplicate)
-            }
-            className="h-9 px-4 text-xs font-semibold cursor-pointer"
-          >
-            {isSubmitting ? t("common.saving") : t("candidates.addCandidate")}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => router.push("/candidates")}
-            className="h-9 px-4 text-xs font-medium cursor-pointer"
-          >
-            {t("common.cancel")}
-          </Button>
         </div>
       </form>
+
+      <DocumentPreviewModal
+        isOpen={isPreviewModalOpen}
+        onClose={() => setIsPreviewModalOpen(false)}
+        document={null}
+        localFile={selectedFile}
+      />
     </div>
   );
 }

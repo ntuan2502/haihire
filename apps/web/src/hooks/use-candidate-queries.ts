@@ -198,6 +198,12 @@ export function useCreateCandidateMutation() {
   });
 }
 
+export function useParseCandidateCvMutation() {
+  return useMutation({
+    mutationFn: (file: File) => candidatesApi.parseCv(file),
+  });
+}
+
 export function useUpdateCandidateDetailsMutation() {
   const queryClient = useQueryClient();
 

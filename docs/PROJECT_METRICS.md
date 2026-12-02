@@ -10,7 +10,7 @@ This inventory is generated from the Prisma schema, API controllers, AppModule, 
 | Prisma enums                                     |                     25 |
 | Project modules registered directly in AppModule |                     18 |
 | Backend controllers                              |                     15 |
-| API endpoints                                    | 149 (148 REST + 1 SSE) |
+| API endpoints                                    | 150 (149 REST + 1 SSE) |
 | Playwright spec files                            |                     19 |
 | Playwright test declarations                     |                     89 |
 | CI gates defined in check-all                    |                     19 |

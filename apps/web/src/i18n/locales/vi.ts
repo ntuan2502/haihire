@@ -870,6 +870,18 @@ export const vi: TranslationSchema = {
     chooseFile: "Chọn tệp từ máy",
     cvAttached: "Đã đính kèm CV ({size} KB)",
     removeFile: "Gỡ tệp",
+    aiParse: {
+      button: "Trích xuất bằng AI",
+      parsing: "Đang phân tích CV...",
+      notConfiguredHint: "Tính năng AI trích xuất CV chưa được bật.",
+      configureLink: "Cấu hình AI",
+      filledBanner:
+        "AI đã điền {count} trường từ CV. Vui lòng kiểm tra lại trước khi lưu.",
+      undoButton: "Hoàn tác điền AI",
+      successToast: "Đã trích xuất {count} trường từ CV",
+      noFieldsFound: "Không trích xuất được thông tin ứng viên từ CV này",
+      undoneToast: "Đã khôi phục dữ liệu form trước đó",
+    },
     firstName: "Tên",
     lastName: "Họ và tên đệm",
     displayName: "Tên hiển thị",
@@ -1999,6 +2011,9 @@ export const vi: TranslationSchema = {
           SCORING_CRITERIA: "Gợi ý bộ tiêu chí chấm điểm",
           SCORING_CRITERIA_DESC:
             "Tạo bộ tiêu chí chấm điểm có trọng số phù hợp với mô tả công việc.",
+          CV_PARSING: "Trích xuất thông tin từ CV ứng viên",
+          CV_PARSING_DESC:
+            "Tự động đọc và điền thông tin ứng viên từ file CV PDF khi thêm ứng viên mới.",
         },
       },
       webhooks: {

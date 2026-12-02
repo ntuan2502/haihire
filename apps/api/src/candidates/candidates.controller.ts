@@ -4,6 +4,7 @@ import {
   Delete,
   Get,
   Inject,
+  Optional,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -16,10 +17,13 @@ import {
   UseInterceptors,
 } from "@nestjs/common";
 import { AuthGuard } from "@nestjs/passport";
+import { Throttle } from "@nestjs/throttler";
 import { RolesGuard } from "../auth/roles.guard";
 import { RequirePermission } from "../auth/require-permission.decorator";
 import type { Response } from "express";
 import { FileInterceptor } from "@nestjs/platform-express";
+import { AiGenerationService } from "../ai/ai-generation.service";
+import { AppForbiddenException } from "../common/app-exception";
 import { CandidatesService } from "./candidates.service";
 import { CreateCandidateNoteDto } from "./dto/create-candidate-note.dto";
 import { UpdateCandidateNoteDto } from "./dto/update-candidate-note.dto";
@@ -36,6 +40,7 @@ import {
 import { ActiveTenantGuard } from "../common/guards/active-tenant.guard";
 import { TenantGuard } from "../common/guards/tenant.guard";
 import {
+  APP_ERROR_CODES,
   checkCandidateDuplicateSchema,
   createCandidateSchema,
   updateCandidateSchema,
@@ -50,6 +55,9 @@ export class CandidatesController {
   constructor(
     @Inject(CandidatesService)
     private readonly candidatesService: CandidatesService,
+    @Optional()
+    @Inject(AiGenerationService)
+    private readonly aiGenerationService?: AiGenerationService,
   ) {}
 
   @Get()
@@ -94,6 +102,36 @@ export class CandidatesController {
       query,
       req?.user?.organizationId,
     );
+  }
+
+  @Post("parse-cv")
+  @UseGuards(RolesGuard)
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @RequirePermission("candidate:create")
+  @UseInterceptors(
+    FileInterceptor("resume", {
+      limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit
+      fileFilter: resumeFileFilter,
+    }),
+  )
+  parseCv(
+    @UploadedFile() file: Express.Multer.File,
+    @Request() req?: { user?: { organizationId?: string | null } },
+  ) {
+    const orgId = req?.user?.organizationId;
+    if (!orgId) {
+      throw new AppForbiddenException(
+        APP_ERROR_CODES.FORBIDDEN,
+        "Active organization context is required.",
+      );
+    }
+    if (!this.aiGenerationService) {
+      throw new AppForbiddenException(
+        APP_ERROR_CODES.AI_NOT_CONFIGURED,
+        "AI generation service is unavailable.",
+      );
+    }
+    return this.aiGenerationService.parseCandidateCv(orgId, file);
   }
 
   @Get(":id")

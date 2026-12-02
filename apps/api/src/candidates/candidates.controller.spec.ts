@@ -3,6 +3,7 @@ import { ROUTE_ARGS_METADATA } from "@nestjs/common/constants";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { CandidatesController } from "./candidates.controller";
 import { CandidatesService } from "./candidates.service";
+import type { AiGenerationService } from "../ai/ai-generation.service";
 import { RolesGuard } from "../auth/roles.guard";
 import { Reflector } from "@nestjs/core";
 import { BadRequestException, type ExecutionContext } from "@nestjs/common";
@@ -473,6 +474,74 @@ describe("CandidatesController", () => {
       const res = await controller.checkDuplicates(query, recruiterReq);
       expect(mockService.checkDuplicates).toHaveBeenCalledWith(query, "org-1");
       expect(res).toEqual(expected);
+    });
+  });
+
+  describe("POST /candidates/parse-cv (candidate:create permission)", () => {
+    it("rejects Role.MEMBER with 403 AppForbiddenException", () => {
+      const context = {
+        getHandler: () => controller.parseCv,
+        getClass: () => CandidatesController,
+        switchToHttp: () => ({ getRequest: () => memberReq }),
+      } as unknown as ExecutionContext;
+      expect(() => rolesGuard.canActivate(context)).toThrow(
+        AppForbiddenException,
+      );
+    });
+
+    it("allows Role.RECRUITER and delegates file + orgId to AiGenerationService.parseCandidateCv", async () => {
+      const mockAiGenerationService = {
+        parseCandidateCv: vi.fn().mockResolvedValue({
+          fields: {
+            firstName: "An",
+            lastName: "Nguyen",
+            displayName: null,
+            email: "an@example.com",
+            phone: "0901234567",
+            gender: "MALE",
+            dateOfBirth: "1997-01-15",
+          },
+          extractedFieldCount: 6,
+          provider: "GEMINI",
+          modelId: "gemini-4-hydrogen",
+          usedPdfAttachment: true,
+        }),
+      };
+      const controllerWithAi = new CandidatesController(
+        service,
+        mockAiGenerationService as unknown as AiGenerationService,
+      );
+
+      const context = {
+        getHandler: () => controllerWithAi.parseCv,
+        getClass: () => CandidatesController,
+        switchToHttp: () => ({ getRequest: () => recruiterReq }),
+      } as unknown as ExecutionContext;
+      expect(rolesGuard.canActivate(context)).toBe(true);
+
+      const file = {
+        originalname: "cv.pdf",
+        mimetype: "application/pdf",
+        buffer: Buffer.from("%PDF-1.4\n%%EOF"),
+        size: 15,
+      } as Express.Multer.File;
+
+      const res = await controllerWithAi.parseCv(file, recruiterReq);
+      expect(mockAiGenerationService.parseCandidateCv).toHaveBeenCalledWith(
+        "org-1",
+        file,
+      );
+      expect(res.extractedFieldCount).toBe(6);
+    });
+
+    it("throws AppForbiddenException when organization context or AI service is absent", () => {
+      const file = { originalname: "cv.pdf" } as Express.Multer.File;
+      expect(() => controller.parseCv(file, { user: {} })).toThrow(
+        AppForbiddenException,
+      );
+      expect(() => controller.parseCv(file, recruiterReq)).toThrow(
+        AppForbiddenException,
+      );
     });
   });
 });

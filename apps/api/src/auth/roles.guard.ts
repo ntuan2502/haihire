@@ -11,7 +11,10 @@ import {
 } from "@haihire/shared";
 import type { CanActivate, ExecutionContext } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
-import { PERMISSION_KEY } from "./require-permission.decorator";
+import {
+  ANY_PERMISSIONS_KEY,
+  PERMISSION_KEY,
+} from "./require-permission.decorator";
 import { ROLES_KEY } from "./roles.decorator";
 import { PermissionResolverService } from "./permission-resolver.service";
 
@@ -30,12 +33,20 @@ export class RolesGuard implements CanActivate {
       [context.getHandler(), context.getClass()],
     );
 
+    const requiredAnyPermissions = this.reflector.getAllAndOverride<
+      Permission[]
+    >(ANY_PERMISSIONS_KEY, [context.getHandler(), context.getClass()]);
+
     const requiredRoles = this.reflector.getAllAndOverride<Role[]>(ROLES_KEY, [
       context.getHandler(),
       context.getClass(),
     ]);
 
-    if (!requiredPermission && (!requiredRoles || requiredRoles.length === 0)) {
+    if (
+      !requiredPermission &&
+      (!requiredAnyPermissions || requiredAnyPermissions.length === 0) &&
+      (!requiredRoles || requiredRoles.length === 0)
+    ) {
       return true;
     }
 
@@ -78,6 +89,39 @@ export class RolesGuard implements CanActivate {
         throw new AppForbiddenException(
           APP_ERROR_CODES.FORBIDDEN_READ_ONLY,
           `Role '${user.role}' does not have the required permission '${requiredPermission}'.`,
+        );
+      }
+      return true;
+    }
+
+    if (requiredAnyPermissions && requiredAnyPermissions.length > 0) {
+      if (this.permissionResolver) {
+        return Promise.all(
+          requiredAnyPermissions.map((perm) =>
+            this.permissionResolver!.resolvePermission(
+              user.organizationId,
+              user.role,
+              perm,
+            ),
+          ),
+        ).then((results) => {
+          if (!results.some(Boolean)) {
+            throw new AppForbiddenException(
+              APP_ERROR_CODES.FORBIDDEN_READ_ONLY,
+              `Role '${user.role}' does not have any of the required permissions '${requiredAnyPermissions.join(", ")}'.`,
+            );
+          }
+          return true;
+        });
+      }
+
+      const allowed = requiredAnyPermissions.some((perm) =>
+        hasPermission(user.role, perm),
+      );
+      if (!allowed) {
+        throw new AppForbiddenException(
+          APP_ERROR_CODES.FORBIDDEN_READ_ONLY,
+          `Role '${user.role}' does not have any of the required permissions '${requiredAnyPermissions.join(", ")}'.`,
         );
       }
       return true;

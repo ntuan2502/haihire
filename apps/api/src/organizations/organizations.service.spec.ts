@@ -71,6 +71,7 @@ describe("OrganizationsService - Multi-Tenant Organization Management", () => {
         name: "Acme Corp",
         slug: "acme-corp",
         ownerId: "usr-1",
+        nameDisplayOrder: "FIRST_LAST",
         createdAt: new Date(),
       },
     ];

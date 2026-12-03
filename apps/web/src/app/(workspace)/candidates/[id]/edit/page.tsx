@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@/context/auth-context";
 import { usePermissionState } from "@/hooks/use-has-permission";
 import { useUnsavedChangesWarning } from "@/hooks/use-unsaved-changes-warning";
+import { useFormErrors } from "@/hooks/use-form-errors";
 import {
   useCandidate,
   useDebouncedCandidateDuplicateCheck,
@@ -13,23 +14,24 @@ import {
 import { CandidateEditSummaryCard } from "@/components/candidates/candidate-edit-summary-card";
 import {
   CandidateFormLayout,
-  focusCandidateFormError,
+  getCandidateFormFocusConfig,
   mapCandidateApiErrors,
+  validateCandidateEmailOnBlur,
   validateCandidateFormFields,
+  validateCandidatePhoneOnBlur,
   type CandidateFormField,
 } from "@/components/candidates/candidate-form-layout";
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
 import { StatusState } from "@/components/shared/status-state";
-import { Save } from "lucide-react";
 import { normalizeDateForInput, isValidUuid } from "@/lib/utils";
 import type { Gender } from "@/types";
 import { useLocalization } from "@/components/providers/localization-provider";
 import { useI18n } from "@/i18n";
-import { isValidEmail, parseCandidatePhone } from "@haihire/shared";
+import { parseCandidatePhone } from "@haihire/shared";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
 
-function EditCandidatePageContent() {
+export default function EditCandidatePage() {
   const params = useParams();
   const router = useRouter();
   const { loading: authLoading } = useAuth();
@@ -67,22 +69,19 @@ function EditCandidatePageContent() {
   const [isInitialized, setIsInitialized] = useState(false);
 
   // Status & Validation
-  const [errorMsg, setErrorMsg] = useState("");
-  const [fieldErrors, setFieldErrors] = useState<
-    Partial<Record<CandidateFormField, string>>
-  >({});
+  const {
+    fieldErrors,
+    setFieldError,
+    formError: errorMsg,
+    setFormError: setErrorMsg,
+    clearFieldError,
+    clearAllErrors,
+    applyValidationErrors,
+  } = useFormErrors<CandidateFormField>(
+    getCandidateFormFocusConfig("candidate-edit", isLastFirst),
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submittingRef = useRef(false);
-
-  const clearFieldError = (field: CandidateFormField) => {
-    setFieldErrors((prev) => {
-      if (!prev[field]) return prev;
-      const next = { ...prev };
-      delete next[field];
-      return next;
-    });
-    if (errorMsg) setErrorMsg("");
-  };
 
   const { data: duplicateCheck } = useDebouncedCandidateDuplicateCheck({
     email,
@@ -156,12 +155,10 @@ function EditCandidatePageContent() {
       { firstName, lastName, email, phone },
       t,
     );
-    if (Object.keys(errors).length > 0) {
-      setFieldErrors(errors);
-      focusCandidateFormError("candidate-edit", isLastFirst, errors);
+    if (applyValidationErrors(errors)) {
       return;
     }
-    setFieldErrors({});
+    clearAllErrors();
     const parsedPhone = parseCandidatePhone(phone);
 
     submittingRef.current = true;
@@ -187,10 +184,7 @@ function EditCandidatePageContent() {
     } catch (err: unknown) {
       console.error("Failed to update candidate:", err);
       const apiFieldErrors = mapCandidateApiErrors(err, t);
-      if (Object.keys(apiFieldErrors).length > 0) {
-        setFieldErrors(apiFieldErrors);
-        focusCandidateFormError("candidate-edit", isLastFirst, apiFieldErrors);
-      } else {
+      if (!applyValidationErrors(apiFieldErrors)) {
         setErrorMsg(getApiErrorMessage(err, t, "candidates.updateFailed"));
       }
     } finally {
@@ -255,13 +249,8 @@ function EditCandidatePageContent() {
         clearFieldError("email");
       }}
       onEmailBlur={() => {
-        const trimmed = email.trim();
-        if (trimmed && !isValidEmail(trimmed)) {
-          setFieldErrors((prev) => ({
-            ...prev,
-            email: t("candidates.errors.validEmailRequired"),
-          }));
-        }
+        const err = validateCandidateEmailOnBlur(email, t);
+        if (err) setFieldError("email", err);
       }}
       phone={phone}
       onPhoneChange={(val) => {
@@ -269,13 +258,8 @@ function EditCandidatePageContent() {
         clearFieldError("phone");
       }}
       onPhoneBlur={() => {
-        const trimmed = phone.trim();
-        if (trimmed && parseCandidatePhone(trimmed).invalid) {
-          setFieldErrors((prev) => ({
-            ...prev,
-            phone: t("candidates.errors.validPhoneRequired"),
-          }));
-        }
+        const err = validateCandidatePhoneOnBlur(phone, t);
+        if (err) setFieldError("phone", err);
       }}
       gender={gender}
       onGenderChange={(val) => {
@@ -289,7 +273,7 @@ function EditCandidatePageContent() {
       }}
       duplicateCheck={duplicateCheck}
       fieldErrors={fieldErrors}
-      errorMsg={errorMsg}
+      errorMsg={errorMsg ?? ""}
       onSubmit={handleSubmit}
       onCancel={() =>
         router.push(candidate ? `/candidates/${candidate.id}` : "/candidates")
@@ -299,11 +283,6 @@ function EditCandidatePageContent() {
       isDirty={isDirty}
       showDirtyHint
       submitLabel={isSubmitting ? t("common.saving") : t("common.save")}
-      submitIcon={<Save className="h-3.5 w-3.5" aria-hidden="true" />}
     />
   );
-}
-
-export default function EditCandidatePage() {
-  return <EditCandidatePageContent />;
 }

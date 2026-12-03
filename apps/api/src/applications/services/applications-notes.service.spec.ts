@@ -78,6 +78,18 @@ describe("ApplicationsNotesService", () => {
         createdAt: new Date("2026-03-01T10:00:00.000Z"),
         updatedAt: new Date("2026-03-01T10:00:00.000Z"),
       },
+      {
+        id: "note-other-org",
+        organizationId: "org-2",
+        applicationId: "app-2",
+        authorId: "user-9",
+        authorName: "Other Org User",
+        authorRole: "ADMIN",
+        content: "Secret note in org 2",
+        isEdited: false,
+        createdAt: new Date("2026-03-02T10:00:00.000Z"),
+        updatedAt: new Date("2026-03-02T10:00:00.000Z"),
+      },
     ]);
 
     mockPrisma = createMockPrismaService({
@@ -217,6 +229,21 @@ describe("ApplicationsNotesService", () => {
       await expect(
         service.deleteNote("app-1", "note-999", mockUser),
       ).rejects.toThrow(AppNotFoundException);
+    });
+
+    it("throws AppForbiddenException on cross-org update or delete attempt", async () => {
+      await expect(
+        service.updateNote(
+          "app-2",
+          "note-other-org",
+          { content: "Cross org tamper" },
+          mockUser,
+        ),
+      ).rejects.toThrow(AppForbiddenException);
+
+      await expect(
+        service.deleteNote("app-2", "note-other-org", mockUser),
+      ).rejects.toThrow(AppForbiddenException);
     });
   });
 });

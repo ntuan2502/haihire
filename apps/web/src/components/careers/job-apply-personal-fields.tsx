@@ -8,6 +8,7 @@ import {
 import { FieldError } from "@/components/shared/field-error";
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/i18n";
+import type { PublicApplicationFieldErrors } from "./job-apply-helpers";
 
 interface JobApplyPersonalFieldsProps {
   isLastFirst: boolean;
@@ -22,7 +23,7 @@ interface JobApplyPersonalFieldsProps {
   onPhoneChange: (value: string) => void;
   onPhoneBlur?: () => void;
   phoneMode: "hidden" | "optional" | "required";
-  fieldErrors?: Record<string, string>;
+  fieldErrors?: PublicApplicationFieldErrors;
 }
 
 export function JobApplyPersonalFields({

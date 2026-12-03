@@ -5,13 +5,10 @@ import { FormActionBar } from "@/components/shared/form-action-bar";
 import { useState } from "react";
 import { Lock, KeyRound } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import {
-  FieldError,
-  focusFirstInvalidField,
-} from "@/components/shared/field-error";
+import { FieldError } from "@/components/shared/field-error";
 import { useI18n } from "@/i18n";
+import { useFormErrors } from "@/hooks/use-form-errors";
 import { authApi } from "@/lib/api/auth";
-import { getApiErrorMessage, mapApiFieldErrors } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
 import type { User } from "@/types";
 
@@ -29,22 +26,21 @@ export function AccountPasswordCard({ setSession }: AccountPasswordCardProps) {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [fieldErrors, setFieldErrors] = useState<{
-    currentPassword?: string;
-    newPassword?: string;
-    confirmPassword?: string;
-  }>({});
-
-  const clearFieldError = (
-    field: "currentPassword" | "newPassword" | "confirmPassword",
-  ) => {
-    setFieldErrors((prev) => {
-      if (!prev[field]) return prev;
-      const next = { ...prev };
-      delete next[field];
-      return next;
-    });
-  };
+  const {
+    fieldErrors,
+    setFieldErrors,
+    clearFieldError,
+    clearAllErrors,
+    applyValidationErrors,
+    applyApiError,
+  } = useFormErrors<"currentPassword" | "newPassword" | "confirmPassword">({
+    order: ["currentPassword", "newPassword", "confirmPassword"],
+    idMap: {
+      currentPassword: "account-current-password",
+      newPassword: "account-new-password",
+      confirmPassword: "account-confirm-password",
+    },
+  });
 
   const hasPasswordInput = Boolean(
     currentPassword && newPassword && confirmPassword,
@@ -74,21 +70,11 @@ export function AccountPasswordCard({ setSession }: AccountPasswordCardProps) {
       validationErrors.confirmPassword = t("settings.passwordMismatchError");
     }
 
-    if (Object.keys(validationErrors).length > 0) {
-      setFieldErrors(validationErrors);
-      focusFirstInvalidField(
-        ["currentPassword", "newPassword", "confirmPassword"],
-        validationErrors,
-        {
-          currentPassword: "account-current-password",
-          newPassword: "account-new-password",
-          confirmPassword: "account-confirm-password",
-        },
-      );
+    if (applyValidationErrors(validationErrors)) {
       return;
     }
 
-    setFieldErrors({});
+    clearAllErrors();
     setIsSubmitting(true);
     try {
       const res = await authApi.changePassword({
@@ -103,9 +89,7 @@ export function AccountPasswordCard({ setSession }: AccountPasswordCardProps) {
       setConfirmPassword("");
       toast.success(t("settings.passwordChangedSuccess"));
     } catch (err: unknown) {
-      const apiFieldErrors = mapApiFieldErrors<
-        "currentPassword" | "newPassword" | "confirmPassword"
-      >(err, {
+      const { hasFieldErrors, message } = applyApiError(err, {
         fieldMap: {
           currentPassword: "currentPassword",
           newPassword: "newPassword",
@@ -114,23 +98,12 @@ export function AccountPasswordCard({ setSession }: AccountPasswordCardProps) {
         codeToField: {
           INVALID_CURRENT_PASSWORD: "currentPassword",
         },
+        fallbackKey: "settings.passwordChangeFailed",
+        setFormErrorOnUnmapped: false,
         t,
       });
-      if (Object.keys(apiFieldErrors).length > 0) {
-        setFieldErrors(apiFieldErrors);
-        focusFirstInvalidField(
-          ["currentPassword", "newPassword", "confirmPassword"],
-          apiFieldErrors,
-          {
-            currentPassword: "account-current-password",
-            newPassword: "account-new-password",
-            confirmPassword: "account-confirm-password",
-          },
-        );
-      } else {
-        toast.error(
-          getApiErrorMessage(err, t, "settings.passwordChangeFailed"),
-        );
+      if (!hasFieldErrors && message) {
+        toast.error(message);
       }
     } finally {
       setIsSubmitting(false);

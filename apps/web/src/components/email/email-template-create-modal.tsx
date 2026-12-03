@@ -2,16 +2,11 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { MailPlus } from "lucide-react";
-import {
-  CustomSelect,
-  FieldError,
-  FormModal,
-  focusFirstInvalidField,
-} from "@/components/shared";
+import { CustomSelect, FieldError, FormModal } from "@/components/shared";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useI18n, type TranslationKey } from "@/i18n";
-import { getApiErrorMessage, mapApiFieldErrors } from "@/lib/api-error";
+import { useFormErrors } from "@/hooks/use-form-errors";
 import {
   DEFAULT_EMAIL_TEMPLATES,
   TEMPLATE_VARIABLES,
@@ -52,22 +47,22 @@ export function EmailTemplateCreateModal({
   );
   const [body, setBody] = useState(DEFAULT_EMAIL_TEMPLATES.CUSTOM.body);
   const [enabled, setEnabled] = useState(true);
-  const [formError, setFormError] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<{
-    name?: string;
-    subject?: string;
-    body?: string;
-  }>({});
-
-  const clearFieldError = (field: "name" | "subject" | "body") => {
-    setFieldErrors((prev) => {
-      if (!prev[field]) return prev;
-      const next = { ...prev };
-      delete next[field];
-      return next;
-    });
-    if (formError) setFormError(null);
-  };
+  const {
+    fieldErrors,
+    formError,
+    setFormError,
+    clearFieldError,
+    clearAllErrors,
+    applyValidationErrors,
+    applyApiError,
+  } = useFormErrors<"name" | "subject" | "body">({
+    order: ["name", "subject", "body"],
+    idMap: {
+      name: "new-template-name",
+      subject: "new-template-subject",
+      body: "new-template-body",
+    },
+  });
 
   useEffect(() => {
     if (isOpen) {
@@ -76,10 +71,9 @@ export function EmailTemplateCreateModal({
       setSubject(DEFAULT_EMAIL_TEMPLATES.CUSTOM.subject);
       setBody(DEFAULT_EMAIL_TEMPLATES.CUSTOM.body);
       setEnabled(true);
-      setFormError(null);
-      setFieldErrors({});
+      clearAllErrors();
     }
-  }, [isOpen]);
+  }, [isOpen, clearAllErrors]);
 
   useEffect(() => {
     return () => {
@@ -125,16 +119,10 @@ export function EmailTemplateCreateModal({
     if (!body.trim()) {
       validationErrors.body = t("validation.emailBodyRequired");
     }
-    if (Object.keys(validationErrors).length > 0) {
-      setFieldErrors(validationErrors);
-      focusFirstInvalidField(["name", "subject", "body"], validationErrors, {
-        name: "new-template-name",
-        subject: "new-template-subject",
-        body: "new-template-body",
-      });
+    if (applyValidationErrors(validationErrors)) {
       return;
     }
-    setFieldErrors({});
+    clearAllErrors();
 
     try {
       await onSubmit({
@@ -145,23 +133,10 @@ export function EmailTemplateCreateModal({
         enabled,
       });
     } catch (err: unknown) {
-      const apiFieldErrors = mapApiFieldErrors<"name" | "subject" | "body">(
-        err,
-        {
-          fieldMap: { name: "name", subject: "subject", body: "body" },
-          t,
-        },
-      );
-      if (Object.keys(apiFieldErrors).length > 0) {
-        setFieldErrors(apiFieldErrors);
-        focusFirstInvalidField(["name", "subject", "body"], apiFieldErrors, {
-          name: "new-template-name",
-          subject: "new-template-subject",
-          body: "new-template-body",
-        });
-      } else {
-        setFormError(getApiErrorMessage(err, t));
-      }
+      applyApiError(err, {
+        fieldMap: { name: "name", subject: "subject", body: "body" },
+        t,
+      });
     }
   };
 

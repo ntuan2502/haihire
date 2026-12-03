@@ -8,14 +8,9 @@ import {
   useUpdateTrackingLinkMutation,
 } from "@/hooks/use-sourcing-queries";
 import { Input } from "@/components/ui/input";
-import {
-  FormModal,
-  CustomSelect,
-  FieldError,
-  focusFirstInvalidField,
-} from "@/components/shared";
+import { FormModal, CustomSelect, FieldError } from "@/components/shared";
+import { useFormErrors } from "@/hooks/use-form-errors";
 import { toast } from "@/lib/toast";
-import { getApiErrorMessage, mapApiFieldErrors } from "@/lib/api-error";
 import { Lock } from "lucide-react";
 import { cn } from "cn";
 
@@ -127,18 +122,34 @@ export function TrackingLinkModal({
         utmTerm.trim() !== (link.utmTerm || "").trim() ||
         utmContent.trim() !== (link.utmContent || "").trim();
 
-  const [formError, setFormError] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-
-  const clearFieldError = (field: string) => {
-    setFieldErrors((prev) => {
-      if (!prev[field]) return prev;
-      const next = { ...prev };
-      delete next[field];
-      return next;
-    });
-    if (formError) setFormError(null);
-  };
+  const {
+    fieldErrors,
+    formError,
+    setFormError,
+    clearFieldError,
+    clearAllErrors,
+    applyValidationErrors,
+    applyApiError,
+  } = useFormErrors<string>({
+    order: [
+      "name",
+      "customSource",
+      "utmSource",
+      "utmMedium",
+      "utmCampaign",
+      "utmTerm",
+      "utmContent",
+    ],
+    idMap: {
+      name: "tracking-link-name-input",
+      customSource: "tracking-link-custom-source-input",
+      utmSource: "tracking-link-utm-source-input",
+      utmMedium: "tracking-link-utm-medium-input",
+      utmCampaign: "tracking-link-utm-campaign-input",
+      utmTerm: "tracking-link-utm-term-input",
+      utmContent: "tracking-link-utm-content-input",
+    },
+  });
 
   useEffect(() => {
     if (isOpen) {
@@ -165,10 +176,9 @@ export function TrackingLinkModal({
         setUtmTerm("");
         setUtmContent("");
       }
-      setFormError(null);
-      setFieldErrors({});
+      clearAllErrors();
     }
-  }, [isOpen, isEdit, link, defaultJobId, lockJob]);
+  }, [isOpen, isEdit, link, defaultJobId, lockJob, clearAllErrors]);
 
   const handleChannelChange = (val: string) => {
     const ch = val as SourcingChannel;
@@ -187,14 +197,10 @@ export function TrackingLinkModal({
     setFormError(null);
 
     if (!name.trim()) {
-      const nextErr = { name: t("sourcing.modal.nameRequired") };
-      setFieldErrors(nextErr);
-      focusFirstInvalidField(["name"], nextErr, {
-        name: "tracking-link-name-input",
-      });
+      applyValidationErrors({ name: t("sourcing.modal.nameRequired") });
       return;
     }
-    setFieldErrors({});
+    clearAllErrors();
 
     const effectiveJobId = lockJob && defaultJobId ? defaultJobId : jobId;
 
@@ -237,7 +243,7 @@ export function TrackingLinkModal({
       }
       onClose();
     } catch (err: unknown) {
-      const apiFieldErrors = mapApiFieldErrors(err, {
+      const { hasFieldErrors, message } = applyApiError(err, {
         fieldMap: {
           name: "name",
           customSource: "customSource",
@@ -249,33 +255,8 @@ export function TrackingLinkModal({
         },
         t,
       });
-      if (Object.keys(apiFieldErrors).length > 0) {
-        setFieldErrors(apiFieldErrors);
-        focusFirstInvalidField(
-          [
-            "name",
-            "customSource",
-            "utmSource",
-            "utmMedium",
-            "utmCampaign",
-            "utmTerm",
-            "utmContent",
-          ],
-          apiFieldErrors,
-          {
-            name: "tracking-link-name-input",
-            customSource: "tracking-link-custom-source-input",
-            utmSource: "tracking-link-utm-source-input",
-            utmMedium: "tracking-link-utm-medium-input",
-            utmCampaign: "tracking-link-utm-campaign-input",
-            utmTerm: "tracking-link-utm-term-input",
-            utmContent: "tracking-link-utm-content-input",
-          },
-        );
-      } else {
-        const msg = getApiErrorMessage(err, t);
-        setFormError(msg);
-        toast.error(msg);
+      if (!hasFieldErrors && message) {
+        toast.error(message);
       }
     }
   };

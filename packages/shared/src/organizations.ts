@@ -1024,6 +1024,15 @@ export type RawOrgLocalizationInput = Partial<
   Record<keyof OrganizationLocalizationSettings, unknown>
 >;
 
+/**
+ * Resolves organization `nameDisplayOrder` with canonical default `"LAST_FIRST"`.
+ */
+export function resolveNameDisplayOrder(value?: unknown): NameDisplayOrder {
+  return value === "FIRST_LAST"
+    ? "FIRST_LAST"
+    : DEFAULT_ORG_LOCALIZATION.nameDisplayOrder;
+}
+
 export function normalizeOrgLocalization(
   org?: RawOrgLocalizationInput | null,
 ): OrganizationLocalizationSettings {

@@ -34,6 +34,10 @@ import {
   createApplicationSchema,
   isValidEmail,
   isValidOrganizationSlug,
+  slugify,
+  buildCareerJobSlug,
+  buildCareerJobPath,
+  ORG_SLUG_REGEX,
 } from "../index";
 
 describe("@haihire/shared Contracts", () => {
@@ -500,6 +504,28 @@ describe("@haihire/shared Contracts", () => {
       expect(isValidOrganizationSlug("acme-corp")).toBe(true);
       expect(isValidOrganizationSlug("a")).toBe(false);
       expect(isValidOrganizationSlug("Bad_Slug!")).toBe(false);
+      expect(isValidOrganizationSlug("acme--corp")).toBe(false);
+      expect(isValidOrganizationSlug("-acme-")).toBe(false);
+      expect(ORG_SLUG_REGEX.test("acme-corp-2026")).toBe(true);
+
+      expect(slugify("Công ty Cổ phần Đổi mới")).toBe(
+        "cong-ty-co-phan-doi-moi",
+      );
+      expect(slugify("Senior Full-Stack Engineer")).toBe(
+        "senior-full-stack-engineer",
+      );
+      expect(
+        buildCareerJobSlug({
+          id: "12345678-90ab-cdef-1234-567890abcdef",
+          title: "Kỹ sư Phần mềm",
+        }),
+      ).toBe("ky-su-phan-mem-12345678");
+      expect(
+        buildCareerJobPath("acme-corp", {
+          id: "12345678-90ab-cdef-1234-567890abcdef",
+          title: "Product Designer",
+        }),
+      ).toBe("/careers/acme-corp/product-designer-12345678");
     });
   });
 });

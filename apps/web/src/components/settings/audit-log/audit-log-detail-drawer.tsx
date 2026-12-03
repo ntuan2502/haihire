@@ -308,7 +308,7 @@ export function AuditLogDetailDrawer({
                       onViewEntityTimeline(log.targetId!);
                       onClose();
                     }}
-                    className="flex-1 justify-center"
+                    className="flex-1"
                   >
                     {t("settings.auditLog.viewEntityTimeline")}
                   </AppButton>
@@ -320,7 +320,7 @@ export function AuditLogDetailDrawer({
                     size="sm"
                     icon={ExternalLink}
                     onClick={onClose}
-                    className="flex-1 justify-center"
+                    className="flex-1"
                   >
                     <span>{t("settings.auditLog.openEntity")}</span>
                   </AppButton>

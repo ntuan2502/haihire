@@ -94,7 +94,7 @@ export function JobStatusNoticeCard({
             href={primaryAction.href}
             size="lg"
             icon={ArrowRight}
-            className="w-full sm:w-auto h-10 px-5 rounded-lg text-xs sm:text-sm font-medium select-none"
+            className="w-full sm:w-auto rounded-lg text-xs sm:text-sm"
           >
             {primaryAction.label}
           </AppButton>
@@ -103,7 +103,7 @@ export function JobStatusNoticeCard({
               href={secondaryAction.href}
               variant="outline"
               size="lg"
-              className="w-full sm:w-auto h-10 px-5 rounded-lg text-xs sm:text-sm font-medium select-none"
+              className="w-full sm:w-auto rounded-lg text-xs sm:text-sm"
             >
               {secondaryAction.label}
             </AppButton>

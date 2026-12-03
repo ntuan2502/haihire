@@ -13,6 +13,7 @@ import { useAuth } from "@/context/auth-context";
 import { usePermissionState } from "@/hooks/use-has-permission";
 import { useAiStatusQuery } from "@/hooks/use-ai-setting-queries";
 import { useUnsavedChangesWarning } from "@/hooks/use-unsaved-changes-warning";
+import { useFormErrors } from "@/hooks/use-form-errors";
 import {
   useCreateCandidateMutation,
   useDebouncedCandidateDuplicateCheck,
@@ -22,9 +23,11 @@ import { DocumentPreviewModal } from "@/components/applications/document-preview
 import { CandidateCvUploadZone } from "@/components/candidates/candidate-cv-upload-zone";
 import {
   CandidateFormLayout,
-  focusCandidateFormError,
+  getCandidateFormFocusConfig,
   mapCandidateApiErrors,
+  validateCandidateEmailOnBlur,
   validateCandidateFormFields,
+  validateCandidatePhoneOnBlur,
   type CandidateFormField,
 } from "@/components/candidates/candidate-form-layout";
 import type { Gender } from "@/types";
@@ -33,7 +36,6 @@ import { useI18n } from "@/i18n";
 import {
   canonicalizeCandidatePhone,
   filterCandidatePhoneInput,
-  isValidEmail,
   parseCandidatePhone,
 } from "@haihire/shared";
 import { getApiErrorMessage } from "@/lib/api-error";
@@ -50,7 +52,7 @@ interface CandidateFormValues {
   dateOfBirth: string;
 }
 
-function AddCandidatePageContent() {
+export default function AddCandidatePage() {
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const { localization } = useLocalization();
@@ -123,21 +125,18 @@ function AddCandidatePageContent() {
   );
 
   // Status & Validation
-  const [errorMsg, setErrorMsg] = useState("");
-  const [fieldErrors, setFieldErrors] = useState<
-    Partial<Record<CandidateFormField, string>>
-  >({});
+  const {
+    fieldErrors,
+    setFieldError,
+    formError: errorMsg,
+    setFormError: setErrorMsg,
+    clearFieldError,
+    clearAllErrors,
+    applyValidationErrors,
+  } = useFormErrors<CandidateFormField>(
+    getCandidateFormFocusConfig("candidate-new", isLastFirst),
+  );
   const [isFileError, setIsFileError] = useState(false);
-
-  const clearFieldError = (field: CandidateFormField) => {
-    setFieldErrors((prev) => {
-      if (!prev[field]) return prev;
-      const next = { ...prev };
-      delete next[field];
-      return next;
-    });
-    if (errorMsg) setErrorMsg("");
-  };
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isHydrated, setIsHydrated] = useState(false);
   const submittingRef = useRef(false);
@@ -375,12 +374,10 @@ function AddCandidatePageContent() {
       { firstName, lastName, email, phone },
       t,
     );
-    if (Object.keys(errors).length > 0) {
-      setFieldErrors(errors);
-      focusCandidateFormError("candidate-new", isLastFirst, errors);
+    if (applyValidationErrors(errors)) {
       return;
     }
-    setFieldErrors({});
+    clearAllErrors();
     const parsedPhone = parseCandidatePhone(phone);
 
     submittingRef.current = true;
@@ -412,10 +409,7 @@ function AddCandidatePageContent() {
       router.push("/candidates");
     } catch (err: unknown) {
       const apiFieldErrors = mapCandidateApiErrors(err, t);
-      if (Object.keys(apiFieldErrors).length > 0) {
-        setFieldErrors(apiFieldErrors);
-        focusCandidateFormError("candidate-new", isLastFirst, apiFieldErrors);
-      } else {
+      if (!applyValidationErrors(apiFieldErrors)) {
         setErrorMsg(getApiErrorMessage(err, t, "candidates.createFailed"));
       }
     } finally {
@@ -437,7 +431,7 @@ function AddCandidatePageContent() {
           selectedFile={selectedFile}
           isDragging={isDragging}
           isFileError={isFileError}
-          errorMsg={errorMsg}
+          errorMsg={errorMsg ?? ""}
           fileInputRef={fileInputRef}
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
@@ -475,13 +469,8 @@ function AddCandidatePageContent() {
         clearFieldError("email");
       }}
       onEmailBlur={() => {
-        const trimmed = email.trim();
-        if (trimmed && !isValidEmail(trimmed)) {
-          setFieldErrors((prev) => ({
-            ...prev,
-            email: t("candidates.errors.validEmailRequired"),
-          }));
-        }
+        const err = validateCandidateEmailOnBlur(email, t);
+        if (err) setFieldError("email", err);
       }}
       phone={phone}
       onPhoneChange={(val) => {
@@ -489,13 +478,8 @@ function AddCandidatePageContent() {
         clearFieldError("phone");
       }}
       onPhoneBlur={() => {
-        const trimmed = phone.trim();
-        if (trimmed && parseCandidatePhone(trimmed).invalid) {
-          setFieldErrors((prev) => ({
-            ...prev,
-            phone: t("candidates.errors.validPhoneRequired"),
-          }));
-        }
+        const err = validateCandidatePhoneOnBlur(phone, t);
+        if (err) setFieldError("phone", err);
       }}
       gender={gender}
       onGenderChange={(val) => {
@@ -509,7 +493,7 @@ function AddCandidatePageContent() {
       }}
       duplicateCheck={duplicateCheck}
       fieldErrors={fieldErrors}
-      errorMsg={errorMsg}
+      errorMsg={errorMsg ?? ""}
       onSubmit={handleSubmit}
       onCancel={() => router.push("/candidates")}
       isSubmitting={isSubmitting}
@@ -527,8 +511,4 @@ function AddCandidatePageContent() {
       />
     </CandidateFormLayout>
   );
-}
-
-export default function AddCandidatePage() {
-  return <AddCandidatePageContent />;
 }

@@ -30,7 +30,8 @@ import { CandidatesProfileService } from "./candidates-profile.service";
 import { CreateCandidateDto } from "../dto/create-candidate.dto";
 import { UpdateCandidateDto } from "../dto/update-candidate.dto";
 import { validateUploadedFile } from "../../common/upload-utils";
-import { toInstant, toTimestamp } from "../../common/date.util";
+import { toInstant, toIsoDateKey, toTimestamp } from "../../common/date.util";
+import { isPrismaUniqueConstraintError } from "../../common/prisma-error.util";
 import { EventsService } from "../../events/events.service";
 import { OrganizationsAuditLogService } from "../../organizations/services/organizations-audit-log.service";
 
@@ -44,13 +45,6 @@ function parseCalendarDate(raw?: string | null): Date | null {
   }
   const parsed = new Date(trimmed);
   return !isNaN(parsed.getTime()) ? parsed : null;
-}
-
-function toIsoDateKey(raw?: Date | string | null): string | null {
-  if (!raw) return null;
-  const d = raw instanceof Date ? raw : new Date(raw);
-  if (Number.isNaN(d.getTime())) return null;
-  return d.toISOString().slice(0, 10);
 }
 
 export interface CandidateListOptions {
@@ -542,7 +536,7 @@ export class CandidatesCrudService {
           .deleteFile?.(cleanupKey)
           ?.catch(() => undefined);
       }
-      if ((err as { code?: string })?.code === "P2002") {
+      if (isPrismaUniqueConstraintError(err)) {
         throw new AppConflictException(
           APP_ERROR_CODES.CANDIDATE_EMAIL_EXISTS,
           "A candidate with this email already exists in your organization",
@@ -693,7 +687,7 @@ export class CandidatesCrudService {
         );
       }
     } catch (err: unknown) {
-      if ((err as { code?: string })?.code === "P2002") {
+      if (isPrismaUniqueConstraintError(err)) {
         const conflictEmail =
           (updatePayload.email as string | undefined) || existing.email || "";
         throw new AppConflictException(

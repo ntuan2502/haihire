@@ -1,4 +1,5 @@
 export * from "./brand";
+export * from "./slug";
 export * from "./permissions";
 export * from "./organizations";
 export * from "./person-name";

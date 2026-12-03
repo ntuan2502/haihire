@@ -40,6 +40,26 @@ export function getInitials(name?: string | null): string {
   return name.slice(0, 2).toUpperCase();
 }
 
+const AVATAR_BG_PALETTE = [
+  "bg-sky-600 text-white",
+  "bg-violet-600 text-white",
+  "bg-emerald-600 text-white",
+  "bg-amber-600 text-white",
+  "bg-rose-600 text-white",
+  "bg-teal-600 text-white",
+] as const;
+
+/**
+ * Computes a deterministic background color class for a display name avatar.
+ */
+export function getAvatarBg(name: string): string {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) {
+    hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  return AVATAR_BG_PALETTE[Math.abs(hash) % AVATAR_BG_PALETTE.length];
+}
+
 /**
  * Resolve structured candidate profile fields (name parts, gender, date of birth)
  */

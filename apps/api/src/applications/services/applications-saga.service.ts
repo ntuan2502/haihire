@@ -19,6 +19,7 @@ import {
   normalizeNameInput,
   parseCandidatePhone,
   resolveChannelFromDomain,
+  resolveNameDisplayOrder,
   screeningAnswerSubmissionSchema,
   type ScreeningAnswerItem,
   type ScreeningAnswerValue,
@@ -52,14 +53,14 @@ import {
 } from "../../common/upload-utils";
 import { fixUtf8String } from "../../common/doc-utils";
 import { toInstant } from "../../common/date.util";
+import { isPrismaUniqueConstraintError } from "../../common/prisma-error.util";
 import { EventsService } from "../../events/events.service";
 import { ApplicationsQueryService } from "./applications-query.service";
 import { OrganizationsAuditLogService } from "../../organizations/services/organizations-audit-log.service";
 import { AiScoringService } from "../../ai/ai-scoring.service";
 
 function isCandidateEmailUniqueViolation(err: unknown): boolean {
-  if (!err || typeof err !== "object") return false;
-  if ((err as { code?: string }).code !== "P2002") return false;
+  if (!isPrismaUniqueConstraintError(err)) return false;
 
   const message =
     err instanceof Error
@@ -1181,7 +1182,7 @@ export class ApplicationsSagaService {
             ) {
               continue;
             }
-            if ((dbError as { code?: string })?.code === "P2002") {
+            if (isPrismaUniqueConstraintError(dbError)) {
               throw new AppConflictException(
                 APP_ERROR_CODES.CANDIDATE_ALREADY_APPLIED,
                 "This candidate has already applied to this job.",
@@ -1253,7 +1254,6 @@ export class ApplicationsSagaService {
                   );
             if (template && template.enabled) {
               let orgName = "Company";
-              let orgOrder: "FIRST_LAST" | "LAST_FIRST" = "FIRST_LAST";
               const org = await this.prisma.organization.findFirst({
                 where: { id: orgId, deletedAt: null },
                 select: { name: true, nameDisplayOrder: true },
@@ -1261,9 +1261,7 @@ export class ApplicationsSagaService {
               if (org?.name) {
                 orgName = org.name;
               }
-              if (org?.nameDisplayOrder === "LAST_FIRST") {
-                orgOrder = "LAST_FIRST";
-              }
+              const orgOrder = resolveNameDisplayOrder(org?.nameDisplayOrder);
               const resolvedCandidateName = formatCandidateDisplayName(
                 result.candidate,
                 orgOrder,

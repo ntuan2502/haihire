@@ -33,13 +33,14 @@ import {
   PageHeader,
   StatusState,
 } from "@/components/shared";
-import { isValidOrganizationSlug } from "@haihire/shared";
-import { useI18n } from "@/i18n";
-import { getApiErrorMessage, mapApiFieldErrors } from "@/lib/api-error";
 import {
-  FieldError,
-  focusFirstInvalidField,
-} from "@/components/shared/field-error";
+  isValidOrganizationSlug,
+  sanitizeOrganizationSlugInput,
+} from "@haihire/shared";
+import { useI18n } from "@/i18n";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { FieldError } from "@/components/shared/field-error";
+import { useFormErrors } from "@/hooks/use-form-errors";
 import { toast } from "@/lib/toast";
 
 export default function GeneralSettingsPage() {
@@ -64,22 +65,24 @@ export default function GeneralSettingsPage() {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [leaveModalOpen, setLeaveModalOpen] = useState(false);
   const [isFinalizingDelete, setIsFinalizingDelete] = useState(false);
-  const [fieldErrors, setFieldErrors] = useState<{
-    name?: string;
-    slug?: string;
-  }>({});
+  const {
+    fieldErrors,
+    setFieldErrors,
+    setFieldError,
+    clearFieldError,
+    clearAllErrors,
+    applyValidationErrors,
+    applyApiError,
+  } = useFormErrors<"name" | "slug">({
+    order: ["name", "slug"],
+    idMap: {
+      name: "org-name-input",
+      slug: "org-slug-input",
+    },
+  });
   const [appHost] = useState(() =>
     typeof window !== "undefined" ? window.location.host : "",
   );
-
-  const clearFieldError = (field: "name" | "slug") => {
-    setFieldErrors((prev) => {
-      if (!prev[field]) return prev;
-      const next = { ...prev };
-      delete next[field];
-      return next;
-    });
-  };
 
   const displayHost = appHost || "localhost:3000";
   const persistedOrgSlug = savedOrg?.slug || "";
@@ -115,16 +118,11 @@ export default function GeneralSettingsPage() {
       validationErrors.slug = t("validation.orgSlugInvalid");
     }
 
-    if (Object.keys(validationErrors).length > 0) {
-      setFieldErrors(validationErrors);
-      focusFirstInvalidField(["name", "slug"], validationErrors, {
-        name: "org-name-input",
-        slug: "org-slug-input",
-      });
+    if (applyValidationErrors(validationErrors)) {
       return;
     }
 
-    setFieldErrors({});
+    clearAllErrors();
 
     try {
       const updated = await updateOrgMutation.mutateAsync({
@@ -140,22 +138,17 @@ export default function GeneralSettingsPage() {
 
       toast.success(t("settings.orgSavedSuccess"));
     } catch (err: unknown) {
-      const apiFieldErrors = mapApiFieldErrors<"name" | "slug">(err, {
+      const { hasFieldErrors, message } = applyApiError(err, {
         fieldMap: { name: "name", slug: "slug" },
         codeToField: {
           ORG_SLUG_ALREADY_EXISTS: "slug",
           ORG_NAME_REQUIRED: "name",
         },
+        setFormErrorOnUnmapped: false,
         t,
       });
-      if (Object.keys(apiFieldErrors).length > 0) {
-        setFieldErrors(apiFieldErrors);
-        focusFirstInvalidField(["name", "slug"], apiFieldErrors, {
-          name: "org-name-input",
-          slug: "org-slug-input",
-        });
-      } else {
-        toast.error(getApiErrorMessage(err, t));
+      if (!hasFieldErrors && message) {
+        toast.error(message);
       }
     }
   };
@@ -317,18 +310,13 @@ export default function GeneralSettingsPage() {
                   placeholder={t("settings.placeholders.orgSlug")}
                   value={orgSlug}
                   onChange={(e) => {
-                    setOrgSlug(
-                      e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""),
-                    );
+                    setOrgSlug(sanitizeOrganizationSlugInput(e.target.value));
                     clearFieldError("slug");
                   }}
                   onBlur={() => {
                     const trimmed = orgSlug.toLowerCase().trim();
                     if (trimmed && !isValidOrganizationSlug(trimmed)) {
-                      setFieldErrors((prev) => ({
-                        ...prev,
-                        slug: t("validation.orgSlugInvalid"),
-                      }));
+                      setFieldError("slug", t("validation.orgSlugInvalid"));
                     }
                   }}
                   className="w-full min-w-0 flex-1 h-9 px-3 text-xs bg-transparent text-foreground placeholder:text-muted-foreground outline-none"

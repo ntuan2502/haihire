@@ -5,10 +5,7 @@ import { AppButton } from "@/components/shared";
 import { useState, type FormEvent } from "react";
 import { isValidEmail, Role } from "@haihire/shared";
 import { Input } from "@/components/ui/input";
-import {
-  FieldError,
-  focusFirstInvalidField,
-} from "@/components/shared/field-error";
+import { FieldError } from "@/components/shared/field-error";
 import {
   CustomSelect,
   type CustomSelectOption,
@@ -17,7 +14,7 @@ import { UserPlus, X, Send } from "lucide-react";
 import { useI18n } from "@/i18n";
 import { getOrgRoleLabel, getOrgRoleOptions } from "@/lib/roles";
 import { useCreateInviteLinkMutation } from "@/hooks/use-queries";
-import { getApiErrorMessage, mapApiFieldErrors } from "@/lib/api-error";
+import { useFormErrors } from "@/hooks/use-form-errors";
 
 interface InviteMemberCardProps {
   canEdit: boolean;
@@ -46,7 +43,22 @@ export function InviteMemberCard({
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<Role>(Role.MEMBER);
   const [isInviting, setIsInviting] = useState(false);
-  const [emailError, setEmailError] = useState<string | undefined>(undefined);
+  const {
+    fieldErrors,
+    setFieldError,
+    clearFieldError,
+    clearAllErrors,
+    applyValidationErrors,
+    applyApiError,
+  } = useFormErrors<"email">({
+    order: ["email"],
+    idMap: { email: "invite-member-email" },
+  });
+  const emailError = fieldErrors.email;
+  const setEmailError = (msg: string | undefined) => {
+    if (msg) setFieldError("email", msg);
+    else clearFieldError("email");
+  };
 
   const resolvedOpen = isOpen ?? internalOpen;
   const setInviteOpen = (next: boolean) => {
@@ -68,27 +80,15 @@ export function InviteMemberCard({
 
     const trimmedEmail = inviteEmail.trim();
     if (!trimmedEmail) {
-      const msg = t("members.inviteEmailRequired");
-      setEmailError(msg);
-      focusFirstInvalidField(
-        ["email"],
-        { email: msg },
-        { email: "invite-member-email" },
-      );
+      applyValidationErrors({ email: t("members.inviteEmailRequired") });
       return;
     }
     if (!isValidEmail(trimmedEmail)) {
-      const msg = t("validation.emailInvalid");
-      setEmailError(msg);
-      focusFirstInvalidField(
-        ["email"],
-        { email: msg },
-        { email: "invite-member-email" },
-      );
+      applyValidationErrors({ email: t("validation.emailInvalid") });
       return;
     }
 
-    setEmailError(undefined);
+    clearAllErrors();
     setIsInviting(true);
     try {
       await createInviteMutation.mutateAsync({
@@ -105,17 +105,13 @@ export function InviteMemberCard({
       );
       setInviteEmail("");
     } catch (err) {
-      const apiFieldErrors = mapApiFieldErrors<"email">(err, {
+      const { hasFieldErrors, message } = applyApiError(err, {
         fieldMap: { email: "email" },
+        setFormErrorOnUnmapped: false,
         t,
       });
-      if (apiFieldErrors.email) {
-        setEmailError(apiFieldErrors.email);
-        focusFirstInvalidField(["email"], apiFieldErrors, {
-          email: "invite-member-email",
-        });
-      } else {
-        onInviteError(getApiErrorMessage(err, t));
+      if (!hasFieldErrors && message) {
+        onInviteError(message);
       }
     } finally {
       setIsInviting(false);

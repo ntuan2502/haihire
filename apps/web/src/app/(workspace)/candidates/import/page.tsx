@@ -124,7 +124,7 @@ function buildMappedRowInput(
   return mapped;
 }
 
-function ImportCandidatesPageContent() {
+export default function ImportCandidatesPage() {
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const { t } = useI18n();
@@ -710,8 +710,4 @@ function ImportCandidatesPageContent() {
       )}
     </div>
   );
-}
-
-export default function ImportCandidatesPage() {
-  return <ImportCandidatesPageContent />;
 }

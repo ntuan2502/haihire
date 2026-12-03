@@ -21,7 +21,6 @@ import {
   CustomSelect,
   FieldError,
   FormModal,
-  focusFirstInvalidField,
 } from "@/components/shared";
 import { Input } from "@/components/ui/input";
 import {
@@ -29,8 +28,9 @@ import {
   useTestAiConnectionMutation,
   useUpdateAiConnectionMutation,
 } from "@/hooks/use-ai-setting-queries";
+import { useFormErrors } from "@/hooks/use-form-errors";
 import { useI18n } from "@/i18n";
-import { getApiErrorMessage, mapApiFieldErrors } from "@/lib/api-error";
+import { getApiErrorMessage } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { buildProviderModelOptions } from "./ai-provider-ui";
@@ -66,34 +66,32 @@ export function AiConnectionModal({
   const [showApiKey, setShowApiKey] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [isEnabled, setIsEnabled] = useState(true);
-  const [formError, setFormError] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<{
-    name?: string;
-    defaultModelId?: string;
-    baseUrl?: string;
-    apiKey?: string;
-  }>({});
+  const {
+    fieldErrors,
+    setFieldErrors,
+    formError,
+    setFormError,
+    clearFieldError,
+    clearAllErrors,
+    applyValidationErrors,
+    applyApiError,
+  } = useFormErrors<"name" | "defaultModelId" | "baseUrl" | "apiKey">({
+    order: ["name", "defaultModelId", "apiKey", "baseUrl"],
+    idMap: {
+      name: nameInputId,
+      defaultModelId: `${modelSelectId}-trigger`,
+      apiKey: apiKeyInputId,
+      baseUrl: baseUrlInputId,
+    },
+  });
   const [testResult, setTestResult] = useState<{
     ok: boolean;
     message: string;
   } | null>(null);
 
-  const clearFieldError = (
-    field: "name" | "defaultModelId" | "baseUrl" | "apiKey",
-  ) => {
-    setFieldErrors((prev) => {
-      if (!prev[field]) return prev;
-      const next = { ...prev };
-      delete next[field];
-      return next;
-    });
-    if (formError) setFormError(null);
-  };
-
   useEffect(() => {
     if (!isOpen) return;
-    setFormError(null);
-    setFieldErrors({});
+    clearAllErrors();
     setTestResult(null);
     setShowApiKey(false);
 
@@ -117,7 +115,7 @@ export function AiConnectionModal({
       setIsEnabled(true);
       setShowAdvanced(false);
     }
-  }, [isOpen, editingConnection]);
+  }, [isOpen, editingConnection, clearAllErrors]);
 
   const activePreset = AI_PROVIDER_PRESETS[provider];
   const isCustomProvider = provider === "OPENAI_COMPATIBLE";
@@ -233,21 +231,11 @@ export function AiConnectionModal({
       if (validationErrors.baseUrl && !isCustomProvider) {
         setShowAdvanced(true);
       }
-      setFieldErrors(validationErrors);
-      focusFirstInvalidField(
-        ["name", "defaultModelId", "apiKey", "baseUrl"],
-        validationErrors,
-        {
-          name: nameInputId,
-          defaultModelId: `${modelSelectId}-trigger`,
-          apiKey: apiKeyInputId,
-          baseUrl: baseUrlInputId,
-        },
-      );
+      applyValidationErrors(validationErrors);
       return;
     }
 
-    setFieldErrors({});
+    clearAllErrors();
 
     try {
       if (editingConnection) {
@@ -276,9 +264,7 @@ export function AiConnectionModal({
       }
       onClose();
     } catch (err: unknown) {
-      const apiFieldErrors = mapApiFieldErrors<
-        "name" | "defaultModelId" | "baseUrl" | "apiKey"
-      >(err, {
+      const { hasFieldErrors } = applyApiError(err, {
         fieldMap: {
           name: "name",
           defaultModelId: "defaultModelId",
@@ -286,25 +272,11 @@ export function AiConnectionModal({
           baseUrl: "baseUrl",
           apiKey: "apiKey",
         },
+        fallbackKey: "errors.GENERIC_ERROR",
         t,
       });
-      if (Object.keys(apiFieldErrors).length > 0) {
-        if (apiFieldErrors.baseUrl && !isCustomProvider) {
-          setShowAdvanced(true);
-        }
-        setFieldErrors(apiFieldErrors);
-        focusFirstInvalidField(
-          ["name", "defaultModelId", "apiKey", "baseUrl"],
-          apiFieldErrors,
-          {
-            name: nameInputId,
-            defaultModelId: `${modelSelectId}-trigger`,
-            apiKey: apiKeyInputId,
-            baseUrl: baseUrlInputId,
-          },
-        );
-      } else {
-        setFormError(getApiErrorMessage(err, t, "errors.GENERIC_ERROR"));
+      if (hasFieldErrors && !isCustomProvider) {
+        setShowAdvanced(true);
       }
     }
   };

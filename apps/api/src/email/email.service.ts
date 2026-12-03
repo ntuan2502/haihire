@@ -293,22 +293,11 @@ export class EmailService {
   }
 
   async sendSystemTestEmail(dto: SendSystemTestEmailDto) {
-    const config = this.getSystemEmailConfig();
-    return this.sendSystemEmail({
-      to: dto.to,
-      recipientName: "System Administrator",
-      subject: `[System Test] Kiểm tra kết nối gửi Email Hệ thống - ${config.fromName}`,
-      body: `<div style="font-family: sans-serif; line-height: 1.6; color: #1e293b; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px;">
-  <h2 style="color: #0284c7;">Kiểm tra cấu hình System Email thành công! 🚀</h2>
-  <p>Email này được gửi từ cấp độ toàn hệ thống (System Level) để xác thực cấu hình môi trường .env.</p>
-  <p><strong>Cấu hình hiện tại (.env):</strong></p>
-  <ul>
-    <li><strong>Provider:</strong> ${config.provider}</li>
-    <li><strong>From Name:</strong> ${config.fromName}</li>
-    <li><strong>From Email:</strong> ${config.fromEmail}</li>
-  </ul>
-</div>`,
-    });
+    return this.system.sendSystemTestEmail(
+      dto,
+      this.getSystemEmailConfig(),
+      this.getRawSystemEmailConfig(),
+    );
   }
 
   async getSystemLogs(options?: GetLogsOptions) {

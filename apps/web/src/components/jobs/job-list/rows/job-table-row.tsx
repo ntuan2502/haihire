@@ -5,8 +5,8 @@ import { MapPin, ExternalLink, Eye, Pencil, Trash2 } from "lucide-react";
 import type { Job } from "@/types";
 import { JobStatusBadge } from "@/components/shared/job-status-badge";
 import { useI18n } from "@/i18n";
-import { getJobTypeLabel } from "@/lib/jobs";
-import { getJobPublicUrl } from "@/lib/utils";
+import { buildCareerJobPath, getJobTypeLabel } from "@/lib/jobs";
+import { useAuth } from "@/context/auth-context";
 import type { JobStageCounts, VisibleColumns } from "../types";
 import { JobStageBadgeGroup } from "./job-stage-badge-group";
 import { useHasPermission } from "@/hooks/use-has-permission";
@@ -26,7 +26,10 @@ export function JobTableRow({
 }: JobTableRowProps) {
   const canUpdateJob = useHasPermission("job:update");
   const canDeleteJob = useHasPermission("job:delete");
+  const { user } = useAuth();
   const { t } = useI18n();
+  const orgSlug = job.organization?.slug || user?.organization?.slug || "";
+  const publicJobHref = orgSlug ? buildCareerJobPath(orgSlug, job) : "/careers";
 
   return (
     <tr className="hover:bg-muted/40 transition-colors group">
@@ -75,7 +78,7 @@ export function JobTableRow({
       <td className="py-4 px-5 text-right whitespace-nowrap">
         <div className="flex items-center justify-end gap-1.5">
           <Link
-            href={getJobPublicUrl(job)}
+            href={publicJobHref}
             target="_blank"
             rel="noopener noreferrer"
             onClick={(e) => e.stopPropagation()}

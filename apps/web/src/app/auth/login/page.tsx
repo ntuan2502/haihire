@@ -24,11 +24,9 @@ import {
 } from "@/constants/auth.constants";
 import { isValidEmail } from "@haihire/shared";
 import { useI18n } from "@/i18n";
-import { getApiErrorMessage, mapApiFieldErrors } from "@/lib/api-error";
-import {
-  FieldError,
-  focusFirstInvalidField,
-} from "@/components/shared/field-error";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { FieldError } from "@/components/shared/field-error";
+import { useFormErrors } from "@/hooks/use-form-errors";
 import { sanitizeRedirectPath } from "@/lib/utils";
 
 function LoginForm() {
@@ -44,22 +42,20 @@ function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [demoLoadingEmail, setDemoLoadingEmail] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<{
-    email?: string;
-    password?: string;
-  }>({});
+  const {
+    fieldErrors,
+    setFieldErrors,
+    formError: error,
+    setFormError: setError,
+    clearFieldError,
+    clearAllErrors,
+    applyValidationErrors,
+    applyApiError,
+  } = useFormErrors<"email" | "password">({
+    order: ["email", "password"],
+    idMap: { email: "login-email", password: "login-password" },
+  });
   const [isHydrated, setIsHydrated] = useState(false);
-
-  const clearFieldError = (field: "email" | "password") => {
-    setFieldErrors((prev) => {
-      if (!prev[field]) return prev;
-      const next = { ...prev };
-      delete next[field];
-      return next;
-    });
-    if (error) setError(null);
-  };
   const showDemoLogin = isDemoLoginEnabled();
 
   useEffect(() => {
@@ -123,36 +119,22 @@ function LoginForm() {
       validationErrors.password = t("validation.passwordRequired");
     }
 
-    if (Object.keys(validationErrors).length > 0) {
-      setFieldErrors(validationErrors);
-      focusFirstInvalidField(["email", "password"], validationErrors, {
-        email: "login-email",
-        password: "login-password",
-      });
+    if (applyValidationErrors(validationErrors)) {
       return;
     }
 
     try {
       setLoading(true);
-      setError(null);
-      setFieldErrors({});
+      clearAllErrors();
       const user = await login(trimmedEmail, password);
       handleSuccessfulAuth(user.organizationId);
     } catch (err: unknown) {
       console.error(err);
-      const apiFieldErrors = mapApiFieldErrors<"email" | "password">(err, {
+      applyApiError(err, {
         fieldMap: { email: "email", password: "password" },
+        fallbackKey: "auth.errorAuthFailed",
         t,
       });
-      if (Object.keys(apiFieldErrors).length > 0) {
-        setFieldErrors(apiFieldErrors);
-        focusFirstInvalidField(["email", "password"], apiFieldErrors, {
-          email: "login-email",
-          password: "login-password",
-        });
-      } else {
-        setError(getApiErrorMessage(err, t, "auth.errorAuthFailed"));
-      }
     } finally {
       setLoading(false);
     }

@@ -14,6 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/i18n";
 import { formatFileSize } from "@/lib/utils";
 import { cn } from "cn";
+import type { PublicApplicationFieldErrors } from "./job-apply-helpers";
 
 interface JobApplyScreeningFieldsProps {
   screeningQuestions: ScreeningQuestion[];
@@ -25,7 +26,7 @@ interface JobApplyScreeningFieldsProps {
   ) => void;
   screeningFiles: Record<string, File | null>;
   screeningFileErrors: Record<string, string | null>;
-  fieldErrors?: Record<string, string>;
+  fieldErrors?: PublicApplicationFieldErrors;
   onClearFieldError?: (questionId: string) => void;
   onValidateAndSetScreeningFile: (questionId: string, file?: File) => void;
   onClearScreeningFile: (questionId: string) => void;

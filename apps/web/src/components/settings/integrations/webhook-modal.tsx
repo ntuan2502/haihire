@@ -15,10 +15,9 @@ import {
   FormModal,
   CustomSelect,
   FieldError,
-  focusFirstInvalidField,
   type CustomSelectOption,
 } from "@/components/shared";
-import { getApiErrorMessage, mapApiFieldErrors } from "@/lib/api-error";
+import { useFormErrors } from "@/hooks/use-form-errors";
 import { toast } from "@/lib/toast";
 
 export interface WebhookModalProps {
@@ -70,26 +69,26 @@ export function WebhookModal({
   const [secretToken, setSecretToken] = useState("");
   const [chatId, setChatId] = useState("");
   const [isEnabled, setIsEnabled] = useState(true);
-  const [formError, setFormError] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<{
-    webhookUrl?: string;
-    chatId?: string;
-    secretToken?: string;
-  }>({});
-
-  const clearFieldError = (field: "webhookUrl" | "chatId" | "secretToken") => {
-    setFieldErrors((prev) => {
-      if (!prev[field]) return prev;
-      const next = { ...prev };
-      delete next[field];
-      return next;
-    });
-    if (formError) setFormError(null);
-  };
+  const {
+    fieldErrors,
+    setFieldErrors,
+    formError,
+    setFormError,
+    clearFieldError,
+    clearAllErrors,
+    applyValidationErrors,
+    applyApiError,
+  } = useFormErrors<"webhookUrl" | "chatId" | "secretToken">({
+    order: ["webhookUrl", "chatId", "secretToken"],
+    idMap: {
+      webhookUrl: urlInputId,
+      chatId: chatIdInputId,
+      secretToken: secretInputId,
+    },
+  });
 
   useEffect(() => {
-    setFormError(null);
-    setFieldErrors({});
+    clearAllErrors();
     if (editingSetting) {
       setEventType(editingSetting.eventType);
       setProvider(editingSetting.provider);
@@ -105,7 +104,7 @@ export function WebhookModal({
       setChatId("");
       setIsEnabled(true);
     }
-  }, [editingSetting, isOpen]);
+  }, [editingSetting, isOpen, clearAllErrors]);
 
   const eventTypeOptions: CustomSelectOption<WebhookEventType>[] = [
     {
@@ -171,23 +170,15 @@ export function WebhookModal({
     ) {
       errs.webhookUrl = t("validation.invalidUrl");
     }
-    if (Object.keys(errs).length > 0) {
-      setFieldErrors(errs);
-      focusFirstInvalidField(["webhookUrl", "chatId", "secretToken"], errs, {
-        webhookUrl: urlInputId,
-        chatId: chatIdInputId,
-        secretToken: secretInputId,
-      });
+    if (applyValidationErrors(errs)) {
       return false;
     }
-    setFieldErrors({});
+    clearAllErrors();
     return true;
   };
 
   const handleWebhookApiError = (err: unknown) => {
-    const apiFieldErrors = mapApiFieldErrors<
-      "webhookUrl" | "chatId" | "secretToken"
-    >(err, {
+    const { hasFieldErrors, message } = applyApiError(err, {
       fieldMap: {
         webhookUrl: "webhookUrl",
         chatId: "chatId",
@@ -196,23 +187,11 @@ export function WebhookModal({
       codeToField: {
         WEBHOOK_PROVIDER_MISMATCH: "webhookUrl",
       },
+      fallbackKey: "errors.GENERIC_ERROR",
       t,
     });
-    if (Object.keys(apiFieldErrors).length > 0) {
-      setFieldErrors(apiFieldErrors);
-      focusFirstInvalidField(
-        ["webhookUrl", "chatId", "secretToken"],
-        apiFieldErrors,
-        {
-          webhookUrl: urlInputId,
-          chatId: chatIdInputId,
-          secretToken: secretInputId,
-        },
-      );
-    } else {
-      const msg = getApiErrorMessage(err, t, "errors.GENERIC_ERROR");
-      setFormError(msg);
-      toast.error(msg);
+    if (!hasFieldErrors && message) {
+      toast.error(message);
     }
   };
 

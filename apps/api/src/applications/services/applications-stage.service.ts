@@ -9,6 +9,7 @@ import {
   formatCandidateDisplayName,
   formatSalaryRangeDisplay,
   hasPermission,
+  resolveNameDisplayOrder,
   type Role,
   type SalaryPeriod,
   VALID_APPLICATION_STAGE_TRANSITIONS,
@@ -420,7 +421,6 @@ export class ApplicationsStageService {
       }
 
       let orgName = "Company";
-      let orgOrder: "FIRST_LAST" | "LAST_FIRST" = "FIRST_LAST";
       const org = await this.prisma.organization.findFirst({
         where: { id: orgId, deletedAt: null },
         select: { name: true, nameDisplayOrder: true },
@@ -431,9 +431,7 @@ export class ApplicationsStageService {
       if (org?.name) {
         orgName = org.name;
       }
-      if (org?.nameDisplayOrder === "LAST_FIRST") {
-        orgOrder = "LAST_FIRST";
-      }
+      const orgOrder = resolveNameDisplayOrder(org?.nameDisplayOrder);
 
       const resolvedCandidateName = formatCandidateDisplayName(
         candidate,

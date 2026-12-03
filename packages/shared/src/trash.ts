@@ -1,5 +1,10 @@
 import { z } from "zod";
 import type { Permission } from "./permissions";
+import {
+  ORG_SLUG_MAX_LENGTH,
+  ORG_SLUG_MIN_LENGTH,
+  ORG_SLUG_REGEX,
+} from "./slug";
 
 export const SOFT_DELETE_RECOVERY_DAYS = 30;
 export const SOFT_DELETE_RECOVERY_MS =
@@ -78,15 +83,15 @@ export interface RestoreTrashResult {
   id: string;
 }
 
-export const ORG_SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export { ORG_SLUG_REGEX };
 
 export const restoreOrganizationSchema = z.object({
   newSlug: z
     .string()
     .trim()
     .toLowerCase()
-    .min(2)
-    .max(60)
+    .min(ORG_SLUG_MIN_LENGTH)
+    .max(ORG_SLUG_MAX_LENGTH)
     .regex(ORG_SLUG_REGEX, "Invalid organization slug format")
     .optional(),
 });

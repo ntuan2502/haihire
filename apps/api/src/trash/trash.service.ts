@@ -29,6 +29,7 @@ import {
   AppForbiddenException,
   AppNotFoundException,
 } from "../common/app-exception";
+import { resolveOrgNameDisplayOrder } from "../common/candidate-name.util";
 import { toInstant } from "../common/date.util";
 import { isPrismaUniqueConstraintError } from "../common/prisma-error.util";
 import { EventsService } from "../events/events.service";
@@ -102,11 +103,7 @@ export class TrashService {
   private async getNameOrder(
     organizationId: string,
   ): Promise<NameDisplayOrder> {
-    const org = await this.prisma.organization.findFirst({
-      where: { id: organizationId },
-      select: { nameDisplayOrder: true },
-    });
-    return org?.nameDisplayOrder === "LAST_FIRST" ? "LAST_FIRST" : "FIRST_LAST";
+    return resolveOrgNameDisplayOrder(this.prisma, organizationId);
   }
 
   private createEmptyCounts(): Record<TrashEntityType, number> {

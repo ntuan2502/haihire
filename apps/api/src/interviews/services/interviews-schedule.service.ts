@@ -9,6 +9,7 @@ import {
   formatCandidateDisplayName,
   formatUserDisplayName,
   formatInterviewDateTimeInTimezone,
+  resolveNameDisplayOrder,
   type NameDisplayOrder,
 } from "@haihire/shared";
 import { computeAuditDiff } from "../../common/audit-diff.util";
@@ -432,10 +433,9 @@ export class InterviewsScheduleService {
             },
           })
         : null;
-      const orgOrder: NameDisplayOrder =
-        orgSettings?.nameDisplayOrder === "LAST_FIRST"
-          ? "LAST_FIRST"
-          : "FIRST_LAST";
+      const orgOrder: NameDisplayOrder = resolveNameDisplayOrder(
+        orgSettings?.nameDisplayOrder,
+      );
       const resolvedCandidateName = formatCandidateDisplayName(
         candidate,
         orgOrder,

@@ -11,13 +11,10 @@ import { AccountAvatarSection } from "@/components/settings/account/account-avat
 import { SettingsCard } from "@/components/settings/settings-card";
 import { FormActionBar } from "@/components/shared/form-action-bar";
 import { Input } from "@/components/ui/input";
-import {
-  FieldError,
-  focusFirstInvalidField,
-} from "@/components/shared/field-error";
+import { FieldError } from "@/components/shared/field-error";
 import { useI18n } from "@/i18n";
+import { useFormErrors } from "@/hooks/use-form-errors";
 import { authApi } from "@/lib/api/auth";
-import { getApiErrorMessage, mapApiFieldErrors } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
 import { getUserDisplayName } from "@/lib/utils";
 import type { User } from "@/types";
@@ -43,19 +40,20 @@ export function AccountProfileCard({
   const [firstNameDraft, setFirstNameDraft] = useState<string | null>(null);
   const [lastNameDraft, setLastNameDraft] = useState<string | null>(null);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
-  const [fieldErrors, setFieldErrors] = useState<{
-    firstName?: string;
-    lastName?: string;
-  }>({});
-
-  const clearFieldError = (field: "firstName" | "lastName") => {
-    setFieldErrors((prev) => {
-      if (!prev[field]) return prev;
-      const next = { ...prev };
-      delete next[field];
-      return next;
-    });
-  };
+  const {
+    fieldErrors,
+    setFieldErrors,
+    clearFieldError,
+    clearAllErrors,
+    applyValidationErrors,
+    applyApiError,
+  } = useFormErrors<"firstName" | "lastName">({
+    order: isLastFirst ? ["lastName", "firstName"] : ["firstName", "lastName"],
+    idMap: {
+      firstName: "account-first-name",
+      lastName: "account-last-name",
+    },
+  });
 
   const activeFirstName = firstNameDraft ?? resolvedFirstName;
   const activeLastName = lastNameDraft ?? resolvedLastName;
@@ -79,19 +77,11 @@ export function AccountProfileCard({
     if (!trimmedLast) {
       validationErrors.lastName = t("candidates.errors.lastNameRequired");
     }
-    if (Object.keys(validationErrors).length > 0) {
-      setFieldErrors(validationErrors);
-      const order: Array<"firstName" | "lastName"> = isLastFirst
-        ? ["lastName", "firstName"]
-        : ["firstName", "lastName"];
-      focusFirstInvalidField(order, validationErrors, {
-        firstName: "account-first-name",
-        lastName: "account-last-name",
-      });
+    if (applyValidationErrors(validationErrors)) {
       return;
     }
 
-    setFieldErrors({});
+    clearAllErrors();
     setIsSavingProfile(true);
     try {
       const payload: UpdateUserProfilePayload = {
@@ -104,23 +94,14 @@ export function AccountProfileCard({
       setLastNameDraft(null);
       toast.success(t("settings.accountProfile.saveSuccess"));
     } catch (err: unknown) {
-      const apiFieldErrors = mapApiFieldErrors<"firstName" | "lastName">(err, {
+      const { hasFieldErrors, message } = applyApiError(err, {
         fieldMap: { firstName: "firstName", lastName: "lastName" },
+        fallbackKey: "settings.accountProfile.saveError",
+        setFormErrorOnUnmapped: false,
         t,
       });
-      if (Object.keys(apiFieldErrors).length > 0) {
-        setFieldErrors(apiFieldErrors);
-        const order: Array<"firstName" | "lastName"> = isLastFirst
-          ? ["lastName", "firstName"]
-          : ["firstName", "lastName"];
-        focusFirstInvalidField(order, apiFieldErrors, {
-          firstName: "account-first-name",
-          lastName: "account-last-name",
-        });
-      } else {
-        toast.error(
-          getApiErrorMessage(err, t, "settings.accountProfile.saveError"),
-        );
+      if (!hasFieldErrors && message) {
+        toast.error(message);
       }
     } finally {
       setIsSavingProfile(false);

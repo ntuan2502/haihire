@@ -1,6 +1,7 @@
 import {
   formatCandidateDisplayName,
   formatUserDisplayName,
+  resolveNameDisplayOrder,
   type NameDisplayOrder,
 } from "@haihire/shared";
 import type { PrismaService } from "../prisma/prisma.service";
@@ -23,7 +24,7 @@ export async function resolveOrgNameDisplayOrder(
       where: { id: organizationId },
       select: { nameDisplayOrder: true },
     });
-    return org?.nameDisplayOrder === "FIRST_LAST" ? "FIRST_LAST" : "LAST_FIRST";
+    return resolveNameDisplayOrder(org?.nameDisplayOrder);
   } catch {
     return "LAST_FIRST";
   }

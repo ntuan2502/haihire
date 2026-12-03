@@ -29,8 +29,8 @@ import {
   DropdownMenuItem,
 } from "@/components/ui/dropdown-menu";
 import type { JobStatus } from "@/types";
-import { getJobPublicUrl } from "@/lib/utils";
-import { getJobTypeLabel } from "@/lib/jobs";
+import { useAuth } from "@/context/auth-context";
+import { buildCareerJobPath, getJobTypeLabel } from "@/lib/jobs";
 import { useI18n } from "@/i18n";
 
 function JobDetailLayoutContent({ children }: { children: ReactNode }) {
@@ -41,6 +41,7 @@ function JobDetailLayoutContent({ children }: { children: ReactNode }) {
   const jobId = Array.isArray(rawJobId) ? rawJobId[0] : (rawJobId as string);
 
   const { t } = useI18n();
+  const { user } = useAuth();
   const canViewSourcing = useHasPermission("sourcing:view");
   const canUpdateJob = useHasPermission("job:update");
 
@@ -163,7 +164,15 @@ function JobDetailLayoutContent({ children }: { children: ReactNode }) {
           {/* Right: Actions */}
           <div className="flex items-center gap-2 shrink-0">
             <AppButton
-              href={getJobPublicUrl(job)}
+              href={
+                job.organization?.slug || user?.organization?.slug
+                  ? buildCareerJobPath(
+                      (job.organization?.slug ||
+                        user?.organization?.slug) as string,
+                      job,
+                    )
+                  : "/careers"
+              }
               target="_blank"
               rel="noopener noreferrer"
               prefetch={false}

@@ -21,14 +21,9 @@ import {
 import { useI18n } from "@/i18n";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  CustomSelect,
-  FieldError,
-  FormModal,
-  focusFirstInvalidField,
-} from "@/components/shared";
+import { CustomSelect, FieldError, FormModal } from "@/components/shared";
 import { toast } from "@/lib/toast";
-import { getApiErrorMessage, mapApiFieldErrors } from "@/lib/api-error";
+import { useFormErrors } from "@/hooks/use-form-errors";
 import {
   formatDate,
   formatTime,
@@ -177,21 +172,18 @@ export function SendEmailModal({
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [isPreviewMode, setIsPreviewMode] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<{
-    subject?: string;
-    body?: string;
-  }>({});
-
-  const clearFieldError = (field: "subject" | "body") => {
-    setFieldErrors((prev) => {
-      if (!prev[field]) return prev;
-      const next = { ...prev };
-      delete next[field];
-      return next;
-    });
-    if (formError) setFormError(null);
-  };
+  const {
+    fieldErrors,
+    formError,
+    setFormError,
+    clearFieldError,
+    clearAllErrors,
+    applyValidationErrors,
+    applyApiError,
+  } = useFormErrors<"subject" | "body">({
+    order: ["subject", "body"],
+    idMap: { subject: subjectInputId, body: bodyInputId },
+  });
 
   const bodyInputRef = useRef<HTMLTextAreaElement>(null);
   const focusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -270,8 +262,7 @@ export function SendEmailModal({
     if (!wasOpenRef.current) {
       wasOpenRef.current = true;
       setIsPreviewMode(false);
-      setFormError(null);
-      setFieldErrors({});
+      clearAllErrors();
     }
     if (
       !hasManualEditRef.current &&
@@ -281,7 +272,7 @@ export function SendEmailModal({
       setSelectedValue(resolvedDefaultValue);
       applyTemplateByValue(resolvedDefaultValue);
     }
-  }, [isOpen, resolvedDefaultValue, applyTemplateByValue]);
+  }, [isOpen, resolvedDefaultValue, applyTemplateByValue, clearAllErrors]);
 
   useEffect(() => {
     return () => {
@@ -294,8 +285,7 @@ export function SendEmailModal({
   const handleSelectTemplate = (nextValue: string) => {
     hasManualEditRef.current = true;
     setSelectedValue(nextValue);
-    setFieldErrors({});
-    setFormError(null);
+    clearAllErrors();
     applyTemplateByValue(nextValue);
   };
 
@@ -341,14 +331,10 @@ export function SendEmailModal({
       if (validationErrors.body && isPreviewMode) {
         setIsPreviewMode(false);
       }
-      setFieldErrors(validationErrors);
-      focusFirstInvalidField(["subject", "body"], validationErrors, {
-        subject: subjectInputId,
-        body: bodyInputId,
-      });
+      applyValidationErrors(validationErrors);
       return;
     }
-    setFieldErrors({});
+    clearAllErrors();
 
     try {
       const selectedTemplate = activeTemplates.find(
@@ -394,23 +380,16 @@ export function SendEmailModal({
       onClose();
     } catch (err) {
       console.error("Failed to send email:", err);
-      const apiFieldErrors = mapApiFieldErrors<"subject" | "body">(err, {
+      const { hasFieldErrors, message } = applyApiError(err, {
         fieldMap: { subject: "subject", body: "body" },
         t,
       });
-      if (Object.keys(apiFieldErrors).length > 0) {
-        if (apiFieldErrors.body && isPreviewMode) {
+      if (hasFieldErrors) {
+        if (isPreviewMode) {
           setIsPreviewMode(false);
         }
-        setFieldErrors(apiFieldErrors);
-        focusFirstInvalidField(["subject", "body"], apiFieldErrors, {
-          subject: subjectInputId,
-          body: bodyInputId,
-        });
-      } else {
-        const msg = getApiErrorMessage(err, t);
-        setFormError(msg);
-        toast.error(msg);
+      } else if (message) {
+        toast.error(message);
       }
     }
   };

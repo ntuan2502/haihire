@@ -10,7 +10,7 @@ import {
   type ScreeningQuestion,
 } from "@haihire/shared";
 
-export type PublicApplicationFieldErrors = Record<string, string>;
+export type PublicApplicationFieldErrors = Partial<Record<string, string>>;
 
 type TranslateFn = (
   key: string,

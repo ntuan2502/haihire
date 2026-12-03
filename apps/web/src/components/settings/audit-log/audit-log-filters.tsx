@@ -159,7 +159,7 @@ export function AuditLogFilters({
             size="sm"
             icon={RotateCcw}
             onClick={onResetAll}
-            className="shrink-0 self-start lg:self-auto text-xs text-muted-foreground hover:text-foreground"
+            className="shrink-0 self-start lg:self-auto text-muted-foreground hover:text-foreground"
           >
             {t("settings.auditLog.resetFilters")}
           </AppButton>
@@ -179,7 +179,7 @@ export function AuditLogFilters({
             size="sm"
             icon={X}
             onClick={onClearTargetId}
-            className="h-7 px-2 text-xs"
+            className="h-7 px-2"
           >
             {t("settings.auditLog.clearTargetTimeline")}
           </AppButton>

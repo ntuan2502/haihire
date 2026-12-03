@@ -2,7 +2,8 @@
 
 import { useState, useMemo, useRef, useEffect, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { FormModal, focusFirstInvalidField } from "@/components/shared";
+import { FormModal } from "@/components/shared";
+import { useFormErrors } from "@/hooks/use-form-errors";
 import { useFlowTemplateSelection } from "@/components/email/flow-template-selector";
 import { ScheduleInterviewTargetFields } from "./schedule/schedule-interview-target-fields";
 import { ScheduleInterviewTimingFields } from "./schedule/schedule-interview-timing-fields";
@@ -22,7 +23,6 @@ import {
   type ScheduledInterviewInfo,
   normalizeInterviewType,
 } from "@/lib/interviews";
-import { getApiErrorMessage, mapApiFieldErrors } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
 import { useLocalization } from "@/components/providers/localization-provider";
 import { useI18n } from "@/i18n";
@@ -119,20 +119,19 @@ export function ScheduleInterviewModal({
   const [interviewNotes, setInterviewNotes] = useState<string>("");
   const [sendEmailInvite, setSendEmailInvite] = useState<boolean>(false);
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>("");
-  const [formError, setFormError] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<
-    Partial<Record<ScheduleInterviewField, string>>
-  >({});
-
-  const clearFieldError = (field: ScheduleInterviewField) => {
-    setFieldErrors((prev) => {
-      if (!prev[field]) return prev;
-      const next = { ...prev };
-      delete next[field];
-      return next;
-    });
-    if (formError) setFormError(null);
-  };
+  const {
+    fieldErrors,
+    setFieldErrors,
+    formError,
+    setFormError,
+    clearFieldError,
+    clearAllErrors,
+    applyValidationErrors,
+    applyApiError,
+  } = useFormErrors<ScheduleInterviewField>({
+    order: SCHEDULE_FIELD_ORDER,
+    idMap: SCHEDULE_FIELD_IDS,
+  });
   const hasTouchedEmailRef = useRef(false);
   const hasTouchedTemplateRef = useRef(false);
   const hasTouchedScheduleRef = useRef(false);
@@ -233,8 +232,7 @@ export function ScheduleInterviewModal({
     initializedSessionRef.current = sessionKey;
     initializedTimezoneRef.current = effectiveTimezone;
 
-    setFormError(null);
-    setFieldErrors({});
+    clearAllErrors();
 
     if (editingInterview) {
       const initialJobId = selectedJobId || candidateToUse?.jobId || "";
@@ -275,6 +273,7 @@ export function ScheduleInterviewModal({
     editingInterview,
     applications,
     effectiveTimezone,
+    clearAllErrors,
   ]);
 
   const handleCandidateChange = (candId: string) => {
@@ -310,23 +309,15 @@ export function ScheduleInterviewModal({
       validationErrors.interviewerId = t("interviews.errors.enterInterviewer");
     }
 
-    if (Object.keys(validationErrors).length > 0) {
-      setFieldErrors(validationErrors);
-      focusFirstInvalidField(
-        SCHEDULE_FIELD_ORDER,
-        validationErrors,
-        SCHEDULE_FIELD_IDS,
-      );
+    if (applyValidationErrors(validationErrors)) {
       return;
     }
 
     const candidate = applications.find((a) => a.id === modalCandidateId);
     if (!candidate) {
-      const nextErr: Partial<Record<ScheduleInterviewField, string>> = {
+      applyValidationErrors({
         applicationId: t("interviews.errors.candidateNotFound"),
-      };
-      setFieldErrors(nextErr);
-      focusFirstInvalidField(SCHEDULE_FIELD_ORDER, nextErr, SCHEDULE_FIELD_IDS);
+      });
       return;
     }
     const selectedInterviewer = interviewer!;
@@ -385,7 +376,7 @@ export function ScheduleInterviewModal({
       onClose();
     } catch (err) {
       console.error("Schedule interview failed:", err);
-      const apiFieldErrors = mapApiFieldErrors<ScheduleInterviewField>(err, {
+      applyApiError(err, {
         fieldMap: {
           applicationId: "applicationId",
           scheduledAt: "interviewDate",
@@ -402,16 +393,6 @@ export function ScheduleInterviewModal({
         },
         t,
       });
-      if (Object.keys(apiFieldErrors).length > 0) {
-        setFieldErrors(apiFieldErrors);
-        focusFirstInvalidField(
-          SCHEDULE_FIELD_ORDER,
-          apiFieldErrors,
-          SCHEDULE_FIELD_IDS,
-        );
-      } else {
-        setFormError(getApiErrorMessage(err, t));
-      }
       queryClient.invalidateQueries({ queryKey: ["interviews"] });
       queryClient.invalidateQueries({ queryKey: ["applications"] });
     }

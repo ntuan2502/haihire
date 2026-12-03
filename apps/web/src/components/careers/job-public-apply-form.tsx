@@ -22,14 +22,12 @@ import {
 import { useCreateApplicationMutation } from "@/hooks/use-queries";
 import { AppButton } from "@/components/shared";
 import { useI18n } from "@/i18n";
-import { getApiErrorMessage, mapApiFieldErrors } from "@/lib/api-error";
-import { focusFirstInvalidField } from "@/components/shared/field-error";
+import { useFormErrors } from "@/hooks/use-form-errors";
 import { validatePdfFile } from "@/lib/utils";
 import type { Job } from "@/types";
 import {
   buildPublicApplicationFormData,
   validatePublicApplicationFields,
-  type PublicApplicationFieldErrors,
 } from "./job-apply-helpers";
 import { JobApplyDocumentsFields } from "./job-apply-documents-fields";
 import { JobApplyPersonalFields } from "./job-apply-personal-fields";
@@ -110,22 +108,17 @@ export function JobPublicApplyForm({
   const [notes, setNotes] = useState("");
   const [resumeFile, setResumeFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<PublicApplicationFieldErrors>(
-    {},
-  );
-  const [submitError, setSubmitError] = useState<string | null>(null);
+  const {
+    fieldErrors,
+    setFieldErrors,
+    formError: submitError,
+    setFormError: setSubmitError,
+    clearFieldError,
+    applyValidationErrors,
+    applyApiError,
+  } = useFormErrors<string>();
   const [isSuccess, setIsSuccess] = useState(false);
   const [isHydrated, setIsHydrated] = useState(false);
-
-  const clearFieldError = (key: string) => {
-    setFieldErrors((prev) => {
-      if (!prev[key]) return prev;
-      const next = { ...prev };
-      delete next[key];
-      return next;
-    });
-    if (submitError) setSubmitError(null);
-  };
 
   useEffect(() => {
     setIsHydrated(true);
@@ -191,16 +184,16 @@ export function JobPublicApplyForm({
     });
   };
 
-  const focusFirstPublicFormError = (errors: PublicApplicationFieldErrors) => {
-    const order = [
+  const publicFormFocusConfig = {
+    order: [
       ...(isLastFirst ? ["lastName", "firstName"] : ["firstName", "lastName"]),
       "email",
       "phone",
       "resume",
       "coverLetter",
       ...screeningQuestions.map((q) => `screening:${q.id}`),
-    ];
-    const elementIds: Record<string, string> = {
+    ],
+    idMap: {
       firstName: "career-firstName",
       lastName: "career-lastName",
       email: "career-email",
@@ -213,8 +206,7 @@ export function JobPublicApplyForm({
           `career-q-${q.id}`,
         ]),
       ),
-    };
-    focusFirstInvalidField(order, errors, elementIds);
+    },
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -243,9 +235,7 @@ export function JobPublicApplyForm({
       },
       t,
     );
-    if (Object.keys(validationErrors).length > 0) {
-      setFieldErrors(validationErrors);
-      focusFirstPublicFormError(validationErrors);
+    if (applyValidationErrors(validationErrors, publicFormFocusConfig)) {
       return;
     }
     setFieldErrors({});
@@ -275,7 +265,7 @@ export function JobPublicApplyForm({
       setIsSuccess(true);
     } catch (err: unknown) {
       console.error("Apply error:", err);
-      const apiFieldErrors = mapApiFieldErrors(err, {
+      applyApiError(err, {
         fieldMap: {
           firstName: "firstName",
           candidateFirstName: "firstName",
@@ -298,14 +288,10 @@ export function JobPublicApplyForm({
             return t("careers.errorCoverLetterRequired");
           return rawMessage;
         },
+        fallbackKey: "careers.errorGeneric",
+        ...publicFormFocusConfig,
         t,
       });
-      if (Object.keys(apiFieldErrors).length > 0) {
-        setFieldErrors(apiFieldErrors);
-        focusFirstPublicFormError(apiFieldErrors);
-      } else {
-        setSubmitError(getApiErrorMessage(err, t, "careers.errorGeneric"));
-      }
     } finally {
       submittingRef.current = false;
     }
@@ -476,7 +462,7 @@ export function JobPublicApplyForm({
                 type="submit"
                 size="lg"
                 pending={applyMutation.isPending}
-                className="w-full sm:w-auto sm:min-w-[220px] h-11 px-6 rounded-lg text-sm font-medium shrink-0"
+                className="w-full sm:w-auto sm:min-w-[220px] h-11 px-6 rounded-lg shrink-0"
               >
                 {applyMutation.isPending
                   ? t("careers.submitting")

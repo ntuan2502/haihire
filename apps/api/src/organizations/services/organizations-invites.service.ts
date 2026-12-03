@@ -22,6 +22,7 @@ import {
   formatUserDisplayName,
   hasPermission,
   normalizeOrgLocalization,
+  resolveNameDisplayOrder,
   type DerivedInviteStatus,
   type InviteLinkUsageItem,
   type InviteType,
@@ -303,8 +304,9 @@ export class OrganizationsInvitesService {
       effectiveRole,
       isOwner,
     );
-    const orgOrder: NameDisplayOrder =
-      org?.nameDisplayOrder === "LAST_FIRST" ? "LAST_FIRST" : "FIRST_LAST";
+    const orgOrder: NameDisplayOrder = resolveNameDisplayOrder(
+      org?.nameDisplayOrder,
+    );
 
     return {
       user: {
@@ -723,8 +725,9 @@ export class OrganizationsInvitesService {
           })
         : [];
 
-    const orgOrder: NameDisplayOrder =
-      org?.nameDisplayOrder === "LAST_FIRST" ? "LAST_FIRST" : "FIRST_LAST";
+    const orgOrder: NameDisplayOrder = resolveNameDisplayOrder(
+      org?.nameDisplayOrder,
+    );
 
     const referencedUserIds = new Set<string>();
     for (const l of links) {
@@ -907,8 +910,9 @@ export class OrganizationsInvitesService {
           })
         : [];
     const userMap = new Map(users.map((u) => [u.id, u]));
-    const orgOrder: NameDisplayOrder =
-      org?.nameDisplayOrder === "LAST_FIRST" ? "LAST_FIRST" : "FIRST_LAST";
+    const orgOrder: NameDisplayOrder = resolveNameDisplayOrder(
+      org?.nameDisplayOrder,
+    );
 
     return [...rawUsages]
       .sort((a, b) => toTimestamp(b.usedAt) - toTimestamp(a.usedAt))
@@ -1135,8 +1139,9 @@ export class OrganizationsInvitesService {
           message: "Organization not found",
         };
       }
-      const orgOrder: NameDisplayOrder =
-        org?.nameDisplayOrder === "LAST_FIRST" ? "LAST_FIRST" : "FIRST_LAST";
+      const orgOrder: NameDisplayOrder = resolveNameDisplayOrder(
+        org?.nameDisplayOrder,
+      );
 
       let createdByName = "Team Member";
       if (link.createdById) {

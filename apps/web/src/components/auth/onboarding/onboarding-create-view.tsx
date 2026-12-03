@@ -141,7 +141,7 @@ export function OnboardingCreateView({
           size="lg"
           pending={submitting}
           disabled={!orgName.trim() || !slug.trim()}
-          className="w-full mt-2 font-medium text-sm"
+          className="w-full mt-2"
         >
           {submitting
             ? t("onboarding.creatingOrg")

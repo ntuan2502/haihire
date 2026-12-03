@@ -8,14 +8,26 @@ import {
   SUPPORTED_TIME_FORMATS,
 } from "../organizations";
 import { ROLE_LIST } from "../permissions";
+import {
+  ORG_SLUG_MAX_LENGTH,
+  ORG_SLUG_MIN_LENGTH,
+  ORG_SLUG_REGEX,
+} from "../slug";
 
 export const organizationSlugSchema = z
   .string()
   .trim()
-  .min(2, "Slug must be at least 2 characters")
+  .min(
+    ORG_SLUG_MIN_LENGTH,
+    `Slug must be at least ${ORG_SLUG_MIN_LENGTH} characters`,
+  )
+  .max(
+    ORG_SLUG_MAX_LENGTH,
+    `Slug must be at most ${ORG_SLUG_MAX_LENGTH} characters`,
+  )
   .regex(
-    /^[a-z0-9-]+$/,
-    "Slug must contain only lowercase letters, numbers, and hyphens",
+    ORG_SLUG_REGEX,
+    "Slug must contain only lowercase letters, numbers, and single hyphens",
   );
 
 export function isValidOrganizationSlug(value: string): boolean {

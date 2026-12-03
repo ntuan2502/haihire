@@ -196,12 +196,7 @@ export class OrganizationsCoreService {
         return createdOrg;
       });
     } catch (error: unknown) {
-      if (
-        error &&
-        typeof error === "object" &&
-        "code" in error &&
-        error.code === "P2002"
-      ) {
+      if (isPrismaUniqueConstraintError(error)) {
         throw new AppConflictException(
           APP_ERROR_CODES.ORG_SLUG_ALREADY_EXISTS,
           `Organization with slug '${normalizedSlug}' already exists. Please choose a different slug.`,
@@ -1368,12 +1363,7 @@ export class OrganizationsCoreService {
         return updated;
       });
     } catch (error: unknown) {
-      if (
-        error &&
-        typeof error === "object" &&
-        "code" in error &&
-        error.code === "P2002"
-      ) {
+      if (isPrismaUniqueConstraintError(error)) {
         throw new AppConflictException(
           APP_ERROR_CODES.RESTORE_CONFLICT_SLUG,
           `Slug '${targetSlug}' is already in use by another organization.`,

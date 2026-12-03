@@ -60,12 +60,42 @@ export function validateCandidateFormFields(
   return errors;
 }
 
-export function focusCandidateFormError(
+/**
+ * Returns an i18n error message on blur when a non-empty email is invalid.
+ */
+export function validateCandidateEmailOnBlur(
+  email: string,
+  t: ApiTranslateFn,
+): string | null {
+  const trimmed = email.trim();
+  if (trimmed && !isValidEmail(trimmed)) {
+    return t("candidates.errors.validEmailRequired");
+  }
+  return null;
+}
+
+/**
+ * Returns an i18n error message on blur when a non-empty phone number is invalid.
+ */
+export function validateCandidatePhoneOnBlur(
+  phone: string,
+  t: ApiTranslateFn,
+): string | null {
+  const trimmed = phone.trim();
+  if (trimmed && parseCandidatePhone(trimmed).invalid) {
+    return t("candidates.errors.validPhoneRequired");
+  }
+  return null;
+}
+
+export function getCandidateFormFocusConfig(
   idPrefix: "candidate-new" | "candidate-edit",
   isLastFirst: boolean,
-  errors: Partial<Record<CandidateFormField, string>>,
-): void {
-  const order: CandidateFormField[] = isLastFirst
+): {
+  order: readonly CandidateFormField[];
+  idMap: Partial<Record<CandidateFormField, string>>;
+} {
+  const order: readonly CandidateFormField[] = isLastFirst
     ? [
         "lastName",
         "firstName",
@@ -84,15 +114,27 @@ export function focusCandidateFormError(
         "gender",
         "dateOfBirth",
       ];
-  focusFirstInvalidField(order, errors, {
-    firstName: `${idPrefix}-firstName`,
-    lastName: `${idPrefix}-lastName`,
-    displayName: `${idPrefix}-displayName`,
-    email: `${idPrefix}-email`,
-    phone: `${idPrefix}-phone`,
-    gender: `${idPrefix}-gender-trigger`,
-    dateOfBirth: `${idPrefix}-dob`,
-  });
+  return {
+    order,
+    idMap: {
+      firstName: `${idPrefix}-firstName`,
+      lastName: `${idPrefix}-lastName`,
+      displayName: `${idPrefix}-displayName`,
+      email: `${idPrefix}-email`,
+      phone: `${idPrefix}-phone`,
+      gender: `${idPrefix}-gender-trigger`,
+      dateOfBirth: `${idPrefix}-dob`,
+    },
+  };
+}
+
+export function focusCandidateFormError(
+  idPrefix: "candidate-new" | "candidate-edit",
+  isLastFirst: boolean,
+  errors: Partial<Record<CandidateFormField, string>>,
+): void {
+  const { order, idMap } = getCandidateFormFocusConfig(idPrefix, isLastFirst);
+  focusFirstInvalidField(order, errors, idMap);
 }
 
 export function mapCandidateApiErrors(

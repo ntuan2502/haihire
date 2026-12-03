@@ -3,6 +3,7 @@ import {
   APP_ERROR_CODES,
   AUDIT_ACTIONS,
   AUDIT_RESOURCES,
+  buildCareerJobSlug,
   extractPlainTextFromHtml,
   formatCandidateDisplayName,
   formatSalaryRangeDisplay,
@@ -11,6 +12,8 @@ import {
   normalizeJobApplicationFormConfig,
   normalizeJobScoringConfig,
   parseSalaryDescriptor,
+  resolveNameDisplayOrder,
+  slugify,
   type CreateJobSchema,
   type JobApplicationFormConfig,
   type JobScoringConfig,
@@ -40,7 +43,8 @@ import {
   runWithTenantRls,
 } from "../prisma/prisma.service";
 import crypto from "node:crypto";
-import { toInstant } from "../common/date.util";
+import { toInstant, toIsoDateKey } from "../common/date.util";
+import { isPrismaErrorCode } from "../common/prisma-error.util";
 import { formatInterviewRecord } from "../interviews/constants";
 
 import { EventsService } from "../events/events.service";
@@ -59,13 +63,6 @@ export class JobsService {
     @Inject(OrganizationsAuditLogService)
     private readonly auditLog?: OrganizationsAuditLogService,
   ) {}
-
-  private toDateKey(raw?: Date | string | null): string | null {
-    if (!raw) return null;
-    const d = raw instanceof Date ? raw : new Date(raw);
-    if (Number.isNaN(d.getTime())) return null;
-    return d.toISOString().slice(0, 10);
-  }
 
   async listPaginated(filter?: {
     status?: string;
@@ -650,11 +647,9 @@ export class JobsService {
       interviewsByApp.set(intv.applicationId, list);
     }
 
-    const orgOrder: NameDisplayOrder =
-      (organization as { nameDisplayOrder?: string } | null)
-        ?.nameDisplayOrder === "LAST_FIRST"
-        ? "LAST_FIRST"
-        : "FIRST_LAST";
+    const orgOrder: NameDisplayOrder = resolveNameDisplayOrder(
+      (organization as { nameDisplayOrder?: string } | null)?.nameDisplayOrder,
+    );
 
     const populatedApps = activeApplications.map((a) => {
       const candidate = candidateMap.get(a.candidateId);
@@ -767,16 +762,6 @@ export class JobsService {
           },
         });
 
-        const slugify = (str: string) =>
-          str
-            .toLowerCase()
-            .normalize("NFD")
-            .replace(/[\u0300-\u036f]/g, "")
-            .replace(/đ/g, "d")
-            .replace(/Đ/g, "D")
-            .replace(/[^a-z0-9]+/g, "-")
-            .replace(/^-+|-+$/g, "");
-
         const statusRank = (status?: string) =>
           status === "PUBLISHED" ? 0 : 1;
         const sortedJobs = [...activeJobs].sort((a, b) => {
@@ -789,10 +774,7 @@ export class JobsService {
 
         return (
           sortedJobs.find((j) => {
-            const titleSlug = slugify(j.title);
-            const fullSlug = titleSlug
-              ? `${titleSlug}-${j.id.slice(0, 8)}`
-              : j.id;
+            const fullSlug = buildCareerJobSlug(j);
             return fullSlug === jobSlug || jobSlug.endsWith(j.id);
           }) ??
           sortedJobs.find((j) => {
@@ -1071,8 +1053,8 @@ export class JobsService {
       salaryPeriod: job.salaryPeriod ?? null,
       salaryNegotiable: job.salaryNegotiable ?? false,
       status: job.status,
-      applicationDeadline: this.toDateKey(job.applicationDeadline),
-      startDate: this.toDateKey(job.startDate),
+      applicationDeadline: toIsoDateKey(job.applicationDeadline),
+      startDate: toIsoDateKey(job.startDate),
       applicationFormConfig: normalizeJobApplicationFormConfig(
         job.applicationFormConfig,
       ),
@@ -1199,7 +1181,7 @@ export class JobsService {
         },
       });
     } catch (err: unknown) {
-      if ((err as { code?: string })?.code === "P2025") {
+      if (isPrismaErrorCode(err, "P2025")) {
         throw new AppNotFoundException(
           APP_ERROR_CODES.JOB_NOT_FOUND,
           `Job with ID ${id} not found`,
@@ -1232,8 +1214,8 @@ export class JobsService {
         salaryPeriod: updated.salaryPeriod ?? null,
         salaryNegotiable: updated.salaryNegotiable ?? false,
         status: updated.status,
-        applicationDeadline: this.toDateKey(updated.applicationDeadline),
-        startDate: this.toDateKey(updated.startDate),
+        applicationDeadline: toIsoDateKey(updated.applicationDeadline),
+        startDate: toIsoDateKey(updated.startDate),
         applicationFormConfig: normalizeJobApplicationFormConfig(
           (updated as { applicationFormConfig?: unknown })
             .applicationFormConfig,

@@ -18,11 +18,8 @@ import {
   LogIn,
 } from "lucide-react";
 import { useI18n } from "@/i18n";
-import { getApiErrorMessage, mapApiFieldErrors } from "@/lib/api-error";
-import {
-  FieldError,
-  focusFirstInvalidField,
-} from "@/components/shared/field-error";
+import { FieldError } from "@/components/shared/field-error";
+import { useFormErrors } from "@/hooks/use-form-errors";
 import { sanitizeRedirectPath } from "@/lib/utils";
 import { isValidEmail } from "@haihire/shared";
 
@@ -41,25 +38,25 @@ function RegisterForm() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<{
-    firstName?: string;
-    lastName?: string;
-    email?: string;
-    password?: string;
-  }>({});
-
-  const clearFieldError = (
-    field: "firstName" | "lastName" | "email" | "password",
-  ) => {
-    setFieldErrors((prev) => {
-      if (!prev[field]) return prev;
-      const next = { ...prev };
-      delete next[field];
-      return next;
-    });
-    if (error) setError(null);
-  };
+  const {
+    fieldErrors,
+    setFieldErrors,
+    formError: error,
+    clearFieldError,
+    clearAllErrors,
+    applyValidationErrors,
+    applyApiError,
+  } = useFormErrors<"firstName" | "lastName" | "email" | "password">({
+    order: isLastFirst
+      ? ["lastName", "firstName", "email", "password"]
+      : ["firstName", "lastName", "email", "password"],
+    idMap: {
+      firstName: "register-firstName",
+      lastName: "register-lastName",
+      email: "register-email",
+      password: "register-password",
+    },
+  });
 
   // If already logged in, redirect immediately
   useEffect(() => {
@@ -123,25 +120,13 @@ function RegisterForm() {
       validationErrors.password = t("auth.errorPasswordMinLength");
     }
 
-    if (Object.keys(validationErrors).length > 0) {
-      setFieldErrors(validationErrors);
-      const order: Array<"firstName" | "lastName" | "email" | "password"> =
-        isLastFirst
-          ? ["lastName", "firstName", "email", "password"]
-          : ["firstName", "lastName", "email", "password"];
-      focusFirstInvalidField(order, validationErrors, {
-        firstName: "register-firstName",
-        lastName: "register-lastName",
-        email: "register-email",
-        password: "register-password",
-      });
+    if (applyValidationErrors(validationErrors)) {
       return;
     }
 
     try {
       setLoading(true);
-      setError(null);
-      setFieldErrors({});
+      clearAllErrors();
       const user = await register(
         trimmedFirst,
         trimmedLast,
@@ -159,9 +144,7 @@ function RegisterForm() {
       }
     } catch (err: unknown) {
       console.error(err);
-      const apiFieldErrors = mapApiFieldErrors<
-        "firstName" | "lastName" | "email" | "password"
-      >(err, {
+      applyApiError(err, {
         fieldMap: {
           firstName: "firstName",
           lastName: "lastName",
@@ -171,23 +154,9 @@ function RegisterForm() {
         codeToField: {
           USER_EMAIL_EXISTS: "email",
         },
+        fallbackKey: "auth.errorAuthFailed",
         t,
       });
-      if (Object.keys(apiFieldErrors).length > 0) {
-        setFieldErrors(apiFieldErrors);
-        const order: Array<"firstName" | "lastName" | "email" | "password"> =
-          isLastFirst
-            ? ["lastName", "firstName", "email", "password"]
-            : ["firstName", "lastName", "email", "password"];
-        focusFirstInvalidField(order, apiFieldErrors, {
-          firstName: "register-firstName",
-          lastName: "register-lastName",
-          email: "register-email",
-          password: "register-password",
-        });
-      } else {
-        setError(getApiErrorMessage(err, t, "auth.errorAuthFailed"));
-      }
     } finally {
       setLoading(false);
     }

@@ -296,16 +296,11 @@ export function MembersListCard({
                             variant="ghost"
                             size="icon-sm"
                             type="button"
-                            disabled={actionLoadingId === m.id}
+                            icon={MoreHorizontal}
+                            pending={actionLoadingId === m.id}
                             title={t("members.memberActionsTitle")}
                             aria-label={t("members.memberActionsTitle")}
-                          >
-                            {actionLoadingId === m.id ? (
-                              <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-                            ) : (
-                              <MoreHorizontal className="h-4 w-4" />
-                            )}
-                          </AppButton>
+                          />
                         </DropdownMenuTrigger>
 
                         <DropdownMenuContent align="end" className="w-48">

@@ -15,10 +15,10 @@ A task, bugfix, feature, or refactor in HaiHire is complete only when all engine
 
 ## 2. Multi-Tenancy & Security Verification
 
-- All queries inside the `8` tenant-scoped backend modules enforce explicit `organizationId` filtering or same-method parent ownership checks (`pnpm lint:tenant-scope` passes with `0` violations).
+- All queries inside all tenant-scoped backend modules enforce explicit `organizationId` filtering or same-method parent ownership checks (`pnpm lint:tenant-scope` passes with `0` violations).
 - Cross-tenant negative tests added/updated for any modified or new API query or endpoint.
 - Private MinIO resume objects scoped to `tenants/<orgId>/...` and served only via authenticated download routes.
-- New environment variables registered identically across `.env.example`, `.env.production.example`, [apps/api/src/config/env.ts](../../apps/api/src/config/env.ts), and [apps/web/src/lib/env.ts](../../apps/web/src/lib/env.ts) (`pnpm lint:env-sync` exits `0`).
+- New environment variables registered identically across `.env.example`, `.env.staging.example`, `.env.production.example`, [apps/api/src/config/env.ts](../../apps/api/src/config/env.ts), and [apps/web/src/lib/env.ts](../../apps/web/src/lib/env.ts) (`pnpm lint:env-sync` exits `0`).
 
 ---
 

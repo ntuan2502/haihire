@@ -1,47 +1,45 @@
 ---
 name: haihire-testing-qa
-description: Guides Vitest 5 unit/integration testing, Prisma composer mocks, React Testing Library tests, Playwright E2E specs, and anti-regression test gates in HaiHire. Use when writing specs, mocking Prisma/BullMQ/MinIO/Axios, or debugging test failures across api, web, and scripts.
+description: Guides Vitest 5 (apps/api node + apps/web jsdom), Prisma composer mocks, RTL tests, Playwright E2E specs, test quality rules, and AST test:diff gates in HaiHire. Use when writing unit/integration/E2E specs, mocking Prisma/HTTP/Axios, or debugging test failures.
 ---
 
 # HaiHire Testing & QA Skill (Vitest 5 & Playwright)
 
-Stack baselines verified in `apps/api/vitest.config.ts`, `apps/web/vitest.config.mts`, and `playwright.config.ts`:
-- **Unit & Integration**: `vitest@5.1.1` + `@vitest/coverage-v8@5.1.1`
-  - **Backend Workspace (`pnpm test:api`)**: runs `apps/api` (`src/**/*.spec.ts`, `test/**/*.spec.ts`, `test/e2e/cross-tenant-isolation.e2e-spec.ts`), `scripts/__tests__/*.spec.ts`, and `monitoring/**/*.spec.ts` in `node` environment (coverage thresholds: lines `83`, functions `82`, branches `66`, statements `83`).
-  - **Frontend Workspace (`pnpm test:web`)**: runs `apps/web/src/**/*.{spec,test}.{ts,tsx}` in `jsdom` with `@testing-library/react@^16.3.3` and `@testing-library/jest-dom@^8.0.0` on `vmThreads` pool (coverage thresholds: lines `65`, functions `56`, branches `59`, statements `65`).
-- **E2E Suite**: `@playwright/test@^1.65.1` (`apps/web/tests/e2e/`) targeting `http://localhost:8080`. See `docs/PROJECT_METRICS.md` for the static inventory and runner output for execution results.
+Verified baselines in `apps/api/vitest.config.ts`, `apps/web/vitest.config.mts`, and `playwright.config.ts`:
+- **Backend (`pnpm test:api`, coverage `lines 83 / functions 82 / branches 66 / statements 83`):** Runs `vitest@5.1.1` in `node` with **`fileParallelism: false`** and `globalSetup: ["./src/test/vitest-global-setup.ts"]`, matching `apps/api/{src,test,scripts}/**/*.{spec,test,e2e-spec}.ts`, `monitoring/**/*.spec.ts`, `scripts/**/*.spec.ts`, and `packages/shared/src/**/*.spec.ts`.
+- **Frontend (`pnpm test:web`, coverage `lines 65 / functions 56 / branches 59 / statements 65`):** Runs `apps/web/src/**/*.{spec,test}.{ts,tsx}` in `jsdom` (`pool: "vmThreads"`, `globals: true`, `testTimeout: 10000`, `setupFiles: ["./src/test/setup.ts"]`).
+- **E2E (`pnpm test:e2e`):** `@playwright/test@^1.65.1` (`apps/web/tests/e2e/`, Chromium) against `http://localhost:8080`.
 
 ---
 
-## 1. Vitest 5 ESM & Hoisting Patterns
+## 1. Execution Discipline & Test Isolation
 
-Per Vitest official documentation:
-- **`vi.hoisted()` for Mock Factories:** `vi.mock()` is hoisted before top-level imports. Always declare shared mock functions/objects inside `vi.hoisted(() => ({ ... }))` when referencing them inside `vi.mock()`.
-- **Partial Module Mocks:** Use `async (importActual) => { const actual = await importActual<typeof import(...)>(); return { ...actual, ...overrides }; }` cleanly rather than dropping unrelated exports.
-- **DI Injection in NestJS Specs:** Because backend runs in ESM without Nest's runtime DI container overhead inside unit specs, instantiate services via helpers in `apps/api/src/test/helpers/service-factories.ts` or pass mock dependencies explicitly to constructors.
-- **Prisma Mock Fidelity (`apps/api/src/test/helpers/prisma-composer-mock.ts`):**
-  - Use `createMockPrismaService()` so `where` matching (`deletedAt: null` matches both `null` and `undefined`), interactive `$transaction`, `select`, `orderBy`, and `skip`/`take` mirror real Prisma behavior.
-  - Remember Vitest spy ordering (`mockResolvedValueOnce` / `mockRejectedValueOnce`): verify how existing specs chain mocks before adding extra DB pre-queries in hot paths.
+- **Run Vitest Sequentially on Windows:** Never invoke multiple Vitest suites concurrently across workspaces/terminals; run targeted files together (`pnpm --filter web test file1 file2`) or run API then Web sequentially to avoid memory pressure and DB lock contention.
+- **Test DB Auto-Rewriting (`vitest-global-setup.ts`, `test-db.ts`):** `resolveTestDatabaseUrl()` maps non-test DB names to `*_test_db` (`isSafeTestDatabaseName`), applies Prisma migrations, and truncates tables cleanly via `cleanDatabase(prisma)`. Targeted non-integration unit specs skip unreachable Postgres automatically (`VITEST_SKIP_DB_BOOTSTRAP=true` escape hatch).
+- **Web TypeScript Exclusion Warning:** `apps/web/tsconfig.json` excludes `**/*.spec.ts`, `**/*.spec.tsx`, and `src/test/**/*`, whereas `apps/api/tsconfig.json` typechecks `src/**/*.spec.ts`. Always verify Web test fixtures strictly match runtime interfaces (`ScheduledInterviewInfo`, etc.).
 
 ---
 
-## 2. Security, Tenant Isolation & Functional Regression Testing
+## 2. Backend Vitest, Composer Mock & Integration Helpers
 
-- **Cross-Tenant Tests Mandatory:** Every new query or endpoint on a tenant-owned or child resource (`Job`, `Candidate`, `Application`, `Interview`, `TrackingLink`, `EmailTemplate`, `WebhookSetting`, `Activity`) must include a cross-tenant negative test asserting `AppForbiddenException` / `AppNotFoundException` or filtered-out empty results when queried by Org B's token/user.
-- **Static Gate Unit Tests:** Changes to CI architecture scripts (`scripts/check-tenant-scoping.ts`, `scripts/check-nextjs-conventions.ts`, etc.) MUST have corresponding regression specs in `scripts/__tests__/*.spec.ts`.
-
----
-
-## 3. Frontend Unit & Playwright E2E Conventions
-
-- **RTL (`jsdom`) Discipline:** Mock `@/lib/api/client` (`api`), `@/lib/toast`, or React Query wrappers via `src/test/` utilities, wrap UI components with `QueryClientProvider` (`retry: false`) + `I18nProvider`, and assert accessible roles (`getByRole`, `getByLabelText`) instead of CSS class selectors.
-- **Playwright E2E (`playwright.config.ts`):**
-  - Prefer accessibility-first locators (`page.getByRole(...)`, `page.getByLabel(...)`) and auto-retrying web-first assertions (`await expect(locator).toBeVisible()`, `await expect(locator).toHaveText(...)`). Never use arbitrary `waitForTimeout` or non-retrying `await locator.isVisible()` assertions.
-  - CI runs with `workers: 1`, `retries: 2`, `trace: "on-first-retry"`, `screenshot: "only-on-failure"`.
+- **`createMockPrismaService` (`apps/api/src/test/helpers/prisma-composer-mock.ts`):** Supports canonical `find*`, `create*`, `upsert`, `update*`, `updateManyAndReturn`, `delete*`, `count`, `groupBy`, composite unique keys (`organizationId_userId`), `18`-model nested relation filters (`some`/`every`/`none`/`is`/`isNot`), nested `orderBy` (`nulls`), atomic `increment`/`decrement`, `17` unique constraints throwing `P2002`/`P2025`, interactive `$transaction` snapshots + rollback, `withTenantRls`/`withSystemRlsBypass` nesting guards, and `MockPrismaOptions.rawSql` (defaults `false` unless testing `$queryRaw` locks explicitly).
+- **Helpers (`apps/api/src/test/helpers/`):**
+  - `service-factories.ts`: instantiates multi-sub-service facades cleanly without Nest DI container overhead.
+  - `test-app.ts` (`createTestApp()` + cookie-jar `TestAgent`), `test-fixtures.ts` (real-DB seeders), `mock-ai-http.ts` (`installMockAiHttp`), and `mock-webhook-request.ts` (`mockWebhookRequest`), plus `apps/api/src/test/integration/tier{1..4}*.spec.ts`.
 
 ---
 
-## 4. Anti-Regression Test Gate (`pnpm test:diff`)
+## 3. Frontend RTL Setup & Discrimination Rules
 
-- `scripts/check-test-count.ts` diffs `HEAD~1..HEAD` for `+it`/`+test` vs `-it`/`-test` declarations and exits non-zero whenever `netNew < 0` unless `ALLOW_TEST_DELETION=true` is explicitly set.
-- Never delete or skip failing assertions to turn a build green; fix the root bug or update stale expectations only alongside verified behavioral changes.
+- **`apps/web/src/test/setup.ts`:** Automatically loads `@testing-library/jest-dom`, registers `vi`/`en` dictionaries, **globally mocks `@/i18n`** (`useI18n` & `useTranslation` using Vietnamese `viLocale` via `createTestTranslate`), and runs `cleanup()` + `vi.clearAllMocks()` in `afterEach`. Only add custom `vi.mock("@/i18n", ...)` when testing key-level or locale-switching behavior; hoist shared mock variables with `vi.hoisted(...)`.
+- **Accessible Role Queries:** Assert ARIA roles/states (`getByRole`, `aria-invalid`, `aria-required`, `aria-describedby`). Query `<CustomSelect>` triggers via **`getByRole("combobox", ...)`** (not `"button"`). Never use `waitForTimeout` or non-retrying checks.
+- **Test Discrimination Quality:**
+  - Isolate cross-tenant checks from same-org author checks (test cross-org access using `mockAdminUser` or matching `authorId` so author rejection cannot mask a missing tenant check).
+  - In permission-branch specs, click controls and assert the **exact target payload/arguments** (`toHaveBeenLastCalledWith(...)`) rather than only counting elements so inverted branches fail immediately.
+
+---
+
+## 4. Playwright E2E & AST Anti-Regression Gate (`pnpm test:diff`)
+
+- **Playwright Fixtures & Page Objects (`apps/web/tests/e2e/`):** Reuse `fixtures/auth-fixtures.ts` (`adminPage`, `memberPage`, `betaTenant`, `betaAdminPage`, cookie fixtures), `fixtures/seed-helpers.ts` (`createIsolatedTenant`, `loginWithCookies`), and Page Objects (`LoginPage`, `KanbanPipelinePage`, `PublicCareerPage`). Use web-first assertions (`await expect(locator).toBeVisible()`) and CI config (`workers: 1`, `retries: 2`, `timeout: 300s` CI / `60s` local, `reuseExistingServer: true`).
+- **AST `test:diff` Gate (`scripts/check-test-count.ts`):** Uses TypeScript AST comparison across `it`/`test` (including `.each`/modifiers while ignoring runtime `test.skip(cond)`) resolving base ref (`CLI -> TEST_DIFF_BASE -> merge-base -> HEAD~1`). Never delete or skip assertions to turn CI green; `netNew < 0` fails CI unless `ALLOW_TEST_DELETION=true`.

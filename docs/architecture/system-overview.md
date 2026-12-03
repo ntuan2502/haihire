@@ -20,9 +20,8 @@ Browser / Candidate Portal
    ▼
 NestJS 12 ESM Backend (apps/api, port 3001, dist/server.mjs)
    ├── Security Pipeline: CorrelationIdMiddleware -> ThrottlerGuard (ThrottlerStorageRedisService)
-   │                      -> JwtAuthGuard -> RolesGuard (PermissionResolverService 2-tier cache)
-   │                      -> TenantGuard -> DtoPipe (Zod validation coverage)
-   ├── Error Handling:    GlobalExceptionFilter + AppException (78 APP_ERROR_CODES)
+   │                      -> JwtAuthGuard -> TenantGuard -> RolesGuard (PermissionResolverService 2-tier cache) -> DtoPipe (Zod validation coverage)
+   ├── Error Handling:    GlobalExceptionFilter + AppException (shared APP_ERROR_CODES)
    │
    ├── PostgreSQL 19.0 ◄── Prisma 7.10.1 (@prisma/adapter-pg + pg.Pool + AsyncLocalStorage tx)
    ├── Valkey 9.2.1     ◄── ioredis + BullMQ (email, orphan-cleanup, ai-scoring,
@@ -37,18 +36,18 @@ NestJS 12 ESM Backend (apps/api, port 3001, dist/server.mjs)
 
 ### `packages/shared` (`@haihire/shared`)
 
-Consumed directly by both `apps/api` and `apps/web` without build drift:
+Consumed directly by both `apps/api` and `apps/web` without build drift (see [Project Metrics](../PROJECT_METRICS.md) for live counts):
 
-- `permissions.ts`: `5` roles (`ADMIN`, `RECRUITER`, `HIRING_MANAGER`, `INTERVIEWER`, `MEMBER`), `41` permission strings, `PERMISSIONS` default matrix, and `hasPermission`.
-- `errors.ts`: `78` `APP_ERROR_CODES`, `ApiErrorPayload`, `ErrorLocaleDictionary`.
-- `events.ts`: `20` `APP_EVENT_TYPES` powering server SSE broadcasts and frontend cache invalidation.
-- `schemas/`: Zod contracts (`auth`, `job`, `candidate`, `application`) plus domain helpers (`applications`, `candidates`, `jobs`, `interviews`, `sourcing`, `email-templates`, `webhooks`, `person-name`, `organizations`).
+- `permissions.ts`: `5` roles (`ADMIN`, `RECRUITER`, `HIRING_MANAGER`, `INTERVIEWER`, `MEMBER`), granular permission strings, `PERMISSIONS` default matrix, and `hasPermission`.
+- `errors.ts`: shared `APP_ERROR_CODES`, `ApiErrorPayload`, `ErrorLocaleDictionary`.
+- `events.ts`: typed `APP_EVENT_TYPES` powering server SSE broadcasts and frontend cache invalidation.
+- `schemas/`: Zod contracts (`application`, `auth`, `candidate`, `candidate-import`, `interview`, `job`, `note`, `organization`, `sourcing`) plus domain helpers (`ai`, `ai-features`, `ai-providers`, `application-form`, `applications`, `audit-log`, `candidates`, `jobs`, `interviews`, `notifications`, `sourcing`, `email-templates`, `trash`, `uploads`, `users`, `webhooks`, `person-name`, `organizations`).
 
 ### `apps/api` (NestJS `^12.6.0` Backend)
 
 Compiled into standalone ESM artifacts (`dist/server.mjs` and `dist/cleanup-orphan-minio.mjs`) via `esbuild`.
 
-- **Domain & Infrastructure Modules** wired in [apps/api/src/app.module.ts](../../apps/api/src/app.module.ts) (`18` modules): `PrismaModule`, `RedisModule`, `MinioModule`, `AuthModule`, `EventsModule`, `OrganizationsModule`, `JobsModule`, `ApplicationsModule`, `CandidatesModule`, `InterviewsModule`, `NotificationsModule`, `ActivitiesModule`, `EmailModule`, `SourcingModule`, `WebhookSettingsModule`, `AiModule`, `TrashModule`, `MetricsModule`.
+- **Domain & Infrastructure Modules** wired in [apps/api/src/app.module.ts](../../apps/api/src/app.module.ts): `PrismaModule`, `RedisModule`, `MinioModule`, `AuthModule`, `EventsModule`, `OrganizationsModule`, `JobsModule`, `ApplicationsModule`, `CandidatesModule`, `InterviewsModule`, `NotificationsModule`, `ActivitiesModule`, `EmailModule`, `SourcingModule`, `WebhookSettingsModule`, `AiModule`, `TrashModule`, `MetricsModule`.
 - **API Surface:** Full REST and SSE surface documented in [API Overview](../api/overview.md).
 - **Observability:** `GET /health` probes PostgreSQL, Valkey/Redis, and MinIO; `GET /metrics` exposes Prometheus gauges gated by constant-time `METRICS_TOKEN` verification (`404` in production if unset).
 

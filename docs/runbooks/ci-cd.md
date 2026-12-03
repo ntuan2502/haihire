@@ -18,12 +18,12 @@ All continuous integration and delivery pipelines reside in `.github/workflows/`
 
 ---
 
-## 2. Local Execution of All 19 CI Gates
+## 2. Local Execution of CI Gates
 
 ```bash
-pnpm check:all       # Runs all 18 default static/unit/build gates (skips E2E unless --e2e)
-pnpm check:all:fast  # Runs the 16 fast static architecture gates (env, i18n, dtopipe, tenant-scope, permissions, doc-sync, etc.)
-pnpm check:all:e2e   # Explicitly enables CI Gate 18 Playwright E2E suite (19 total gates)
+pnpm check:all       # Runs all default static/unit/build gates (skips E2E unless --e2e; see [Project Metrics](../PROJECT_METRICS.md))
+pnpm check:all:fast  # Runs fast static architecture gates (env, i18n, dtopipe, tenant-scope, permissions, doc-sync, etc.)
+pnpm check:all:e2e   # Explicitly enables Playwright E2E gate alongside default gates
 ```
 
 Every GitHub Action version in `.github/workflows/` is audited automatically by [scripts/check-github-action-versions.ts](../../scripts/check-github-action-versions.ts) (`pnpm lint:github-action-versions`).

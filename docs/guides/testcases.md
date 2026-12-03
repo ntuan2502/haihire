@@ -6,11 +6,11 @@ HaiHire verifies application correctness across **unit**, **integration**, **sta
 
 ## 1. Unit & Integration Suites (`Vitest 5.1.1`)
 
-| Workspace Command | Included Test Roots                                                                                  |                       Verified Scope                        | Coverage Thresholds (`L / F / B / S`) |
-| :---------------- | :--------------------------------------------------------------------------------------------------- | :---------------------------------------------------------: | :------------------------------------ |
-| `pnpm test:api`   | `apps/api/src`, `apps/api/test`, `scripts/__tests__`, `monitoring/prometheus`, `packages/shared/src` | `137` spec files (`pnpm test:api` for live execution count) | `83%` / `82%` / `66%` / `83%`         |
-| `pnpm test:web`   | `apps/web/src` (RTL + `jsdom` on `vmThreads`)                                                        | `170` spec files (`pnpm test:web` for live execution count) | `65%` / `56%` / `59%` / `65%`         |
-| `pnpm test`       | Both workspaces via Turborepo                                                                        |                 Unit and integration tests                  | Enforced via `pnpm test:coverage`     |
+| Workspace Command | Included Test Roots                                                                                  |                         Verified Scope                         | Coverage Thresholds (`L / F / B / S`) |
+| :---------------- | :--------------------------------------------------------------------------------------------------- | :------------------------------------------------------------: | :------------------------------------ |
+| `pnpm test:api`   | `apps/api/src`, `apps/api/test`, `scripts/__tests__`, `monitoring/prometheus`, `packages/shared/src` | Unit & integration suite (run `pnpm test:api` for live counts) | `83%` / `82%` / `66%` / `83%`         |
+| `pnpm test:web`   | `apps/web/src` (RTL + `jsdom` on `vmThreads`)                                                        |  Component & hook suite (run `pnpm test:web` for live counts)  | `65%` / `56%` / `59%` / `65%`         |
+| `pnpm test`       | Both workspaces via Turborepo                                                                        |                   Unit and integration tests                   | Enforced via `pnpm test:coverage`     |
 
 ### Key Backend Test Harnesses
 
@@ -20,9 +20,9 @@ HaiHire verifies application correctness across **unit**, **integration**, **sta
 
 ---
 
-## 2. Playwright E2E Suite (`apps/web/tests/e2e/` — `19` Files / `89` Test Declarations)
+## 2. Playwright E2E Suite (`apps/web/tests/e2e/`)
 
-Configured in [playwright.config.ts](../../playwright.config.ts) (`baseURL`: `http://localhost:8080`, Chromium Desktop, `trace: "on-first-retry"`, `retries: 2` on CI, `workers: 1` on CI):
+See [Project Metrics](../PROJECT_METRICS.md) for current spec file and test declaration counts. Configured in [playwright.config.ts](../../playwright.config.ts) (`baseURL`: `http://localhost:8080`, Chromium Desktop, `trace: "on-first-retry"`, `retries: 2` on CI, `workers: 1` on CI):
 
 | Spec File                                                                                           | Covered End-to-End Flow                                            |
 | :-------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------- |
@@ -51,4 +51,4 @@ Configured in [playwright.config.ts](../../playwright.config.ts) (`baseURL`: `ht
 ## 3. Anti-Regression & Static Gates
 
 - `pnpm test:diff`: Compares test declarations between `HEAD~1` and `HEAD` ([scripts/check-test-count.ts](../../scripts/check-test-count.ts)) and fails if `netNew < 0` unless `ALLOW_TEST_DELETION=true`.
-- `pnpm check:all`: Runs all `19` automated architecture, lint, typecheck, test, build, and E2E gates (`18` default + optional `--e2e`; `pnpm check:all:fast` skips heavy build/test steps when iterating quickly on static docs and lint gates).
+- `pnpm check:all`: Runs all CI architecture, lint, typecheck, test, build, and optional `--e2e` gates (see [Project Metrics](../PROJECT_METRICS.md); `pnpm check:all:fast` skips heavy build/test steps when iterating quickly on static docs and lint gates).

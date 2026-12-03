@@ -39,4 +39,4 @@ pnpm --filter web typecheck  # Run tsc --noEmit
 pnpm --filter web test       # Run Vitest + React Testing Library jsdom suite
 ```
 
-Playwright end-to-end tests live in `apps/web/tests/e2e/` (`19` spec files / `89` test declarations — see [Project Metrics](../../docs/PROJECT_METRICS.md)) and run from the workspace root via `pnpm test:e2e`.
+Playwright end-to-end tests live in `apps/web/tests/e2e/` (see [Project Metrics](../../docs/PROJECT_METRICS.md) for current spec and test declaration counts) and run from the workspace root via `pnpm test:e2e`.

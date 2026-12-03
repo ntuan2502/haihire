@@ -12,9 +12,7 @@ import {
   assertCanManageNote,
   type AuthenticatedUser,
 } from "../../common/authenticated-user.type";
-import { APP_ERROR_CODES } from "@haihire/shared";
-import type { CreateCandidateNoteDto } from "../dto/create-candidate-note.dto";
-import type { UpdateCandidateNoteDto } from "../dto/update-candidate-note.dto";
+import { APP_ERROR_CODES, type NoteContentSchema } from "@haihire/shared";
 import { EventsService } from "../../events/events.service";
 
 export type { AuthenticatedUser };
@@ -79,7 +77,7 @@ export class CandidatesNotesService {
 
   async createNote(
     candidateId: string,
-    dto: CreateCandidateNoteDto,
+    dto: NoteContentSchema,
     user: {
       id: string;
       name?: string;
@@ -202,7 +200,7 @@ export class CandidatesNotesService {
   async updateNote(
     candidateId: string,
     noteId: string,
-    dto: UpdateCandidateNoteDto,
+    dto: NoteContentSchema,
     user: {
       id: string;
       role?: string;

@@ -1,20 +1,10 @@
-const ALLOWED_TAGS = new Set([
-  "p",
-  "br",
-  "strong",
-  "b",
-  "em",
-  "i",
-  "u",
-  "s",
-  "h2",
-  "h3",
-  "ul",
-  "ol",
-  "li",
-  "blockquote",
-  "a",
-]);
+import {
+  RICH_TEXT_ALLOWED_SCHEMES,
+  RICH_TEXT_ALLOWED_TAGS,
+} from "@haihire/shared";
+
+const ALLOWED_TAGS = new Set<string>(RICH_TEXT_ALLOWED_TAGS);
+const ALLOWED_SCHEMES = new Set<string>(RICH_TEXT_ALLOWED_SCHEMES);
 
 const VOID_TAGS = new Set(["br"]);
 
@@ -141,7 +131,7 @@ function sanitizeLinkHref(rawAttr: string): string | null {
   const beforeDelimiter = /^([^/?#]+)/.exec(schemeProbe)?.[1] ?? "";
   if (beforeDelimiter.includes(":")) {
     const scheme = beforeDelimiter.split(":")[0].toLowerCase();
-    if (scheme !== "http" && scheme !== "https" && scheme !== "mailto") {
+    if (!ALLOWED_SCHEMES.has(scheme)) {
       return null;
     }
     return cleaned;

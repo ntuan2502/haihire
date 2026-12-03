@@ -3,12 +3,13 @@
 import { SettingsCard } from "@/components/settings/settings-card";
 import { FormActionBar } from "@/components/shared/form-action-bar";
 import { useState } from "react";
+import { PasswordInput } from "@/components/shared";
 import { Lock, KeyRound } from "lucide-react";
-import { Input } from "@/components/ui/input";
 import { FieldError } from "@/components/shared/field-error";
 import { useI18n } from "@/i18n";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { authApi } from "@/lib/api/auth";
+import { PASSWORD_MIN_LENGTH } from "@haihire/shared";
 import { toast } from "@/lib/toast";
 import type { User } from "@/types";
 
@@ -62,7 +63,7 @@ export function AccountPasswordCard({ setSession }: AccountPasswordCardProps) {
       );
     }
 
-    if (!newPassword || newPassword.length < 6) {
+    if (!newPassword || newPassword.length < PASSWORD_MIN_LENGTH) {
       validationErrors.newPassword = t("settings.passwordTooShortError");
     }
 
@@ -137,9 +138,8 @@ export function AccountPasswordCard({ setSession }: AccountPasswordCardProps) {
               *
             </span>
           </label>
-          <Input
+          <PasswordInput
             id="account-current-password"
-            type="password"
             aria-invalid={Boolean(fieldErrors.currentPassword) || undefined}
             aria-describedby={
               fieldErrors.currentPassword
@@ -171,9 +171,8 @@ export function AccountPasswordCard({ setSession }: AccountPasswordCardProps) {
                 *
               </span>
             </label>
-            <Input
+            <PasswordInput
               id="account-new-password"
-              type="password"
               aria-invalid={Boolean(fieldErrors.newPassword) || undefined}
               aria-describedby={
                 fieldErrors.newPassword
@@ -188,7 +187,7 @@ export function AccountPasswordCard({ setSession }: AccountPasswordCardProps) {
                 clearFieldError("confirmPassword");
               }}
               onBlur={() => {
-                if (newPassword && newPassword.length < 6) {
+                if (newPassword && newPassword.length < PASSWORD_MIN_LENGTH) {
                   setFieldErrors((prev) => ({
                     ...prev,
                     newPassword: t("settings.passwordTooShortError"),
@@ -212,9 +211,8 @@ export function AccountPasswordCard({ setSession }: AccountPasswordCardProps) {
                 *
               </span>
             </label>
-            <Input
+            <PasswordInput
               id="account-confirm-password"
-              type="password"
               aria-invalid={Boolean(fieldErrors.confirmPassword) || undefined}
               aria-describedby={
                 fieldErrors.confirmPassword

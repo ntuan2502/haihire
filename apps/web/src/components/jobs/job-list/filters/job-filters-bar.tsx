@@ -1,7 +1,10 @@
 "use client";
 
-import { SlidersHorizontal, X, RotateCcw } from "lucide-react";
-import { AppButton } from "@/components/shared";
+import {
+  ActiveFilterChipsBar,
+  FilterTriggerButton,
+  type ActiveFilterChipItem,
+} from "@/components/shared";
 import { SearchInput } from "@/components/shared/search-input";
 import { SegmentedTabs } from "@/components/shared/segmented-tabs";
 import { ColumnPicker } from "@/components/shared/column-picker";
@@ -106,98 +109,50 @@ export function JobFiltersBar({
           />
 
           {/* Filters Button */}
-          <AppButton
-            type="button"
-            variant="outline"
-            icon={SlidersHorizontal}
+          <FilterTriggerButton
             onClick={onOpenFiltersDrawer}
-            className="shrink-0 font-semibold"
-          >
-            <span>{t("common.filter")}</span>
-            {secondaryFiltersCount > 0 && (
-              <span className="h-4 min-w-4 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center">
-                {secondaryFiltersCount}
-              </span>
-            )}
-          </AppButton>
+            activeCount={secondaryFiltersCount}
+          />
         </div>
       </div>
 
       {/* Active Filter Chips Bar */}
-      {hasSecondaryFilters && (
-        <div className="flex flex-wrap items-center gap-2 pt-0.5 text-xs">
-          <span className="text-muted-foreground font-medium text-[11px]">
-            {t("common.filter")}:
-          </span>
-          {typeFilters.map((tf) => (
-            <span
-              key={tf}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-secondary text-secondary-foreground border border-border text-xs font-medium"
-            >
-              <span>{getJobTypeLabel(tf, t)}</span>
-              <button
-                type="button"
-                onClick={() => onToggleFilter("type", typeFilters, tf)}
-                className="hover:text-foreground hover:bg-accent cursor-pointer p-0.5 rounded-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                title={t("common.removeFilter")}
-                aria-label={t("common.removeSpecificFilter", {
-                  label: getJobTypeLabel(tf, t),
-                })}
-              >
-                <X className="h-3 w-3" aria-hidden="true" />
-              </button>
-            </span>
-          ))}
-          {expFilters.map((ef) => (
-            <span
-              key={ef}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-secondary text-secondary-foreground border border-border text-xs font-medium"
-            >
-              <span>{getExperienceLevelLabel(ef, t)}</span>
-              <button
-                type="button"
-                onClick={() => onToggleFilter("exp", expFilters, ef)}
-                className="hover:text-foreground hover:bg-accent cursor-pointer p-0.5 rounded-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                title={t("common.removeFilter")}
-                aria-label={t("common.removeSpecificFilter", {
-                  label: getExperienceLevelLabel(ef, t),
-                })}
-              >
-                <X className="h-3 w-3" aria-hidden="true" />
-              </button>
-            </span>
-          ))}
-          {workplaceFilters.map((wf) => (
-            <span
-              key={wf}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-secondary text-secondary-foreground border border-border text-xs font-medium"
-            >
-              <span>{getWorkplaceLabel(wf, t)}</span>
-              <button
-                type="button"
-                onClick={() =>
-                  onToggleFilter("workplace", workplaceFilters, wf)
-                }
-                className="hover:text-foreground hover:bg-accent cursor-pointer p-0.5 rounded-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                title={t("common.removeFilter")}
-                aria-label={t("common.removeSpecificFilter", {
-                  label: getWorkplaceLabel(wf, t),
-                })}
-              >
-                <X className="h-3 w-3" aria-hidden="true" />
-              </button>
-            </span>
-          ))}
-          <button
-            type="button"
-            onClick={onResetFilters}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-muted-foreground hover:text-foreground text-xs font-medium cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <RotateCcw className="h-3 w-3" aria-hidden="true" />
-            <span>{t("jobs.resetAll")}</span>
-          </button>
-        </div>
-      )}
+      {hasSecondaryFilters &&
+        (() => {
+          const chips: ActiveFilterChipItem[] = [
+            ...typeFilters.map((tf) => {
+              const label = getJobTypeLabel(tf, t);
+              return {
+                id: `type-${tf}`,
+                label,
+                removeAriaLabel: t("common.removeSpecificFilter", { label }),
+                onRemove: () => onToggleFilter("type", typeFilters, tf),
+              };
+            }),
+            ...expFilters.map((ef) => {
+              const label = getExperienceLevelLabel(ef, t);
+              return {
+                id: `exp-${ef}`,
+                label,
+                removeAriaLabel: t("common.removeSpecificFilter", { label }),
+                onRemove: () => onToggleFilter("exp", expFilters, ef),
+              };
+            }),
+            ...workplaceFilters.map((wf) => {
+              const label = getWorkplaceLabel(wf, t);
+              return {
+                id: `workplace-${wf}`,
+                label,
+                removeAriaLabel: t("common.removeSpecificFilter", { label }),
+                onRemove: () =>
+                  onToggleFilter("workplace", workplaceFilters, wf),
+              };
+            }),
+          ];
+          return (
+            <ActiveFilterChipsBar chips={chips} onResetAll={onResetFilters} />
+          );
+        })()}
     </div>
   );
 }

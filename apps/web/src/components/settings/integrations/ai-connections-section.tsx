@@ -17,7 +17,11 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
-import { AppButton, ConfirmDestructiveModal } from "@/components/shared";
+import {
+  AppButton,
+  ConfirmDestructiveModal,
+  ToggleSwitch,
+} from "@/components/shared";
 import { Badge } from "@/components/ui/badge";
 import {
   useDeleteAiConnectionMutation,
@@ -271,25 +275,13 @@ export function AiConnectionsSection({
                 </div>
 
                 <div className="flex items-center justify-between sm:justify-end gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={conn.isEnabled}
+                  <ToggleSwitch
+                    checked={conn.isEnabled}
                     disabled={disabled || isToggling}
-                    aria-label={`${t("settings.integrations.ai.toggleConnectionLabel")}: ${conn.name}`}
-                    onClick={() => handleToggleConnection(conn)}
-                    className={cn(
-                      "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border-2 border-transparent transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed mr-1",
-                      conn.isEnabled ? "bg-primary" : "bg-muted-foreground/30",
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        "pointer-events-none block h-4 w-4 rounded-full bg-background shadow-xs transition-transform",
-                        conn.isEnabled ? "translate-x-4" : "translate-x-0",
-                      )}
-                    />
-                  </button>
+                    ariaLabel={`${t("settings.integrations.ai.toggleConnectionLabel")}: ${conn.name}`}
+                    onCheckedChange={() => handleToggleConnection(conn)}
+                    className="mr-1"
+                  />
 
                   <AppButton
                     type="button"

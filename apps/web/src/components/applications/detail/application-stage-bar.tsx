@@ -1,6 +1,7 @@
 "use client";
 
 import { Trash2 } from "lucide-react";
+import { AppButton } from "@/components/shared";
 import { StageSelector } from "@/components/jobs/pipeline/stage-selector";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import { useI18n } from "@/i18n";
@@ -44,15 +45,17 @@ export function ApplicationStageBar({
 
       <div className="flex items-center gap-2 shrink-0">
         {canDeleteApplication && (
-          <button
+          <AppButton
             type="button"
+            variant="outline"
+            size="sm"
+            icon={Trash2}
             disabled={isDeleting}
             onClick={onOpenDeleteModal}
-            className="h-8 px-3 rounded-md border border-destructive/30 bg-background text-xs font-medium text-destructive hover:bg-destructive/10 shadow-xs flex items-center gap-1.5 cursor-pointer transition-colors"
+            className="border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive shadow-xs"
           >
-            <Trash2 className="h-3.5 w-3.5" />
             <span>{t("applications.deleteApplication")}</span>
-          </button>
+          </AppButton>
         )}
       </div>
     </div>

@@ -1,5 +1,6 @@
 import { Inject, Injectable, Optional } from "@nestjs/common";
 import type {
+  CreateTrackingLinkSchema,
   SourcingStats,
   TrackingLinkItem,
   AttributionLogItem,
@@ -7,11 +8,10 @@ import type {
   TimeRangeFilter,
   PaginatedResult,
   SourcingChannel,
+  UpdateTrackingLinkSchema,
 } from "@haihire/shared";
 import { PrismaService } from "../prisma/prisma.service";
 import { ActivitiesService } from "../activities/activities.service";
-import { CreateTrackingLinkDto } from "./dto/create-tracking-link.dto";
-import { UpdateTrackingLinkDto } from "./dto/update-tracking-link.dto";
 import {
   SourcingLinksService,
   SourcingLockService,
@@ -75,7 +75,7 @@ export class SourcingService {
   createLink(
     organizationId: string,
     userId: string,
-    dto: CreateTrackingLinkDto,
+    dto: CreateTrackingLinkSchema,
   ): Promise<TrackingLinkItem> {
     return this.links.createLink(organizationId, userId, dto);
   }
@@ -83,7 +83,7 @@ export class SourcingService {
   updateLink(
     organizationId: string,
     id: string,
-    dto: UpdateTrackingLinkDto,
+    dto: UpdateTrackingLinkSchema,
     actorId?: string | null,
   ): Promise<void> {
     return this.links.updateLink(organizationId, id, dto, actorId);

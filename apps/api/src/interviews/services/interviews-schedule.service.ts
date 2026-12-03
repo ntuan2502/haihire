@@ -10,7 +10,9 @@ import {
   formatUserDisplayName,
   formatInterviewDateTimeInTimezone,
   resolveNameDisplayOrder,
+  type CreateInterviewSchema,
   type NameDisplayOrder,
+  type UpdateInterviewSchema,
 } from "@haihire/shared";
 import { computeAuditDiff } from "../../common/audit-diff.util";
 import {
@@ -20,8 +22,6 @@ import {
   AppNotFoundException,
 } from "../../common/app-exception";
 import { PrismaService, runInTransaction } from "../../prisma/prisma.service";
-import { CreateInterviewDto } from "../dto/create-interview.dto";
-import { UpdateInterviewDto } from "../dto/update-interview.dto";
 import { toInstant } from "../../common/date.util";
 import { ActivitiesService } from "../../activities/activities.service";
 import { EmailService } from "../../email/email.service";
@@ -112,7 +112,7 @@ export class InterviewsScheduleService {
   }
 
   async create(
-    dto: CreateInterviewDto,
+    dto: CreateInterviewSchema,
     organizationId?: string | null,
     actorId?: string | null,
   ) {
@@ -596,7 +596,9 @@ export class InterviewsScheduleService {
 
   async update(
     id: string,
-    dto: UpdateInterviewDto,
+    dto: Omit<UpdateInterviewSchema, "scorecard"> & {
+      scorecard?: Record<string, unknown> | string;
+    },
     tenantOrgId?: string | null,
     actor?: { id?: string; name?: string; role?: string },
   ) {

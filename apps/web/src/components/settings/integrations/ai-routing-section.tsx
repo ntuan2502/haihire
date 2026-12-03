@@ -18,7 +18,7 @@ import {
   SlidersHorizontal,
   XCircle,
 } from "lucide-react";
-import { AppButton } from "@/components/shared";
+import { AppButton, ToggleSwitch } from "@/components/shared";
 import { Badge } from "@/components/ui/badge";
 import {
   useTestAiRouteMutation,
@@ -325,31 +325,15 @@ export function AiRoutingSection({
 
                 {route.feature === "APPLICATION_SCORING" && (
                   <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={autoScoreApplications}
+                    <ToggleSwitch
+                      size="sm"
+                      checked={autoScoreApplications}
                       disabled={
                         disabled || !route.isEnabled || isUpdatingAutoScore
                       }
-                      aria-label={t("settings.integrations.ai.autoScoreLabel")}
-                      onClick={onToggleAutoScore}
-                      className={cn(
-                        "relative inline-flex h-4 w-7 shrink-0 items-center rounded-full border-2 border-transparent transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed",
-                        autoScoreApplications
-                          ? "bg-primary"
-                          : "bg-muted-foreground/30",
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          "pointer-events-none block h-3 w-3 rounded-full bg-background shadow-xs transition-transform",
-                          autoScoreApplications
-                            ? "translate-x-3"
-                            : "translate-x-0",
-                        )}
-                      />
-                    </button>
+                      ariaLabel={t("settings.integrations.ai.autoScoreLabel")}
+                      onCheckedChange={() => onToggleAutoScore()}
+                    />
                     <span
                       className={cn(
                         "text-[11px] text-muted-foreground",
@@ -425,25 +409,12 @@ export function AiRoutingSection({
                   {t("settings.integrations.ai.configureButton")}
                 </AppButton>
 
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={route.isEnabled}
+                <ToggleSwitch
+                  checked={route.isEnabled}
                   disabled={disabled || isToggling}
-                  aria-label={`${t("settings.integrations.ai.featureEnableLabel")}: ${t(`settings.integrations.ai.features.${route.feature}`)}`}
-                  onClick={() => handleToggleFeature(route.feature)}
-                  className={cn(
-                    "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border-2 border-transparent transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed",
-                    route.isEnabled ? "bg-primary" : "bg-muted-foreground/30",
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "pointer-events-none block h-4 w-4 rounded-full bg-background shadow-xs transition-transform",
-                      route.isEnabled ? "translate-x-4" : "translate-x-0",
-                    )}
-                  />
-                </button>
+                  ariaLabel={`${t("settings.integrations.ai.featureEnableLabel")}: ${t(`settings.integrations.ai.features.${route.feature}`)}`}
+                  onCheckedChange={() => handleToggleFeature(route.feature)}
+                />
               </div>
             </div>
           );

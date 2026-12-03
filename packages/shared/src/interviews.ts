@@ -20,9 +20,20 @@ export const INTERVIEW_FORMATS = ["MEET", "ZOOM", "TEAMS", "OFFICE"] as const;
 
 export type InterviewFormat = (typeof INTERVIEW_FORMATS)[number];
 
+export const INTERVIEW_RECOMMENDATIONS = [
+  "STRONG_YES",
+  "YES",
+  "NEUTRAL",
+  "NO",
+  "STRONG_NO",
+] as const;
+
+export type InterviewRecommendation =
+  (typeof INTERVIEW_RECOMMENDATIONS)[number];
+
 export interface InterviewScorecard {
   overallRating: number;
-  recommendation: "STRONG_YES" | "YES" | "NEUTRAL" | "NO" | "STRONG_NO";
+  recommendation: InterviewRecommendation;
   technicalScore?: number;
   communicationScore?: number;
   cultureScore?: number;

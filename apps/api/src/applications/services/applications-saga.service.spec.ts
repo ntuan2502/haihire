@@ -2,7 +2,6 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { Logger } from "@nestjs/common";
 import { APP_ERROR_CODES, SourcingChannel } from "@haihire/shared";
 import { ApplicationsSagaService } from "./applications-saga.service";
-import { PublicApplyDto } from "../dto/public-apply.dto";
 import {
   AppBadRequestException,
   AppForbiddenException,
@@ -758,14 +757,14 @@ describe("ApplicationsSagaService", () => {
     });
 
     it("preserves organic referrer attribution for PublicApplyDto and allows authenticated Recruiter candidateId apply while stripping anonymous candidateId", async () => {
-      const publicDto = Object.assign(new PublicApplyDto(), {
+      const publicDto = {
         jobId: "job-1",
         firstName: "Organic",
         lastName: "Candidate",
         candidateEmail: "organic@example.com",
         referrer: "https://www.linkedin.com/jobs/view/999",
         candidateId: "cand-existing",
-      });
+      };
 
       await service.create(publicDto);
       const anonApp = applicationTable.store.find(
@@ -774,11 +773,11 @@ describe("ApplicationsSagaService", () => {
       expect(anonApp).toBeDefined();
       expect(anonApp?.candidateId).not.toBe("cand-existing");
 
-      const internalDto = Object.assign(new PublicApplyDto(), {
+      const internalDto = {
         jobId: "job-1",
         candidateId: "cand-existing",
         candidateEmail: "existing@example.com",
-      });
+      };
       const internalResult = await service.create(internalDto, undefined, {
         id: "usr-recruiter",
         role: "RECRUITER",

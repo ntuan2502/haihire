@@ -481,9 +481,11 @@ export default function ImportCandidatesPage() {
 
   const handleDownloadErrorCsv = (rowsToExport: FailedCsvRow[]) => {
     const csvLines = [
-      ["Row", "Email", "Reason"].map(escapeCsvCell).join(","),
+      ["Row", "Email", "Reason"].map((cell) => escapeCsvCell(cell)).join(","),
       ...rowsToExport.map((item) =>
-        [item.rowNumber, item.email, item.reason].map(escapeCsvCell).join(","),
+        [item.rowNumber, item.email, item.reason]
+          .map((cell) => escapeCsvCell(cell))
+          .join(","),
       ),
     ];
     downloadCsvBlob(

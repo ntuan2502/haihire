@@ -25,9 +25,6 @@ import { FileInterceptor } from "@nestjs/platform-express";
 import { AiGenerationService } from "../ai/ai-generation.service";
 import { AppForbiddenException } from "../common/app-exception";
 import { CandidatesService } from "./candidates.service";
-import { CreateCandidateNoteDto } from "./dto/create-candidate-note.dto";
-import { UpdateCandidateNoteDto } from "./dto/update-candidate-note.dto";
-import { QueryCandidatesDto } from "./dto/query-candidates.dto";
 import { resumeFileFilter } from "../common/upload-utils";
 import { DtoPipe } from "../common/dto-validation.pipe";
 import {
@@ -45,11 +42,15 @@ import {
   candidateImportPreviewSchema,
   checkCandidateDuplicateSchema,
   createCandidateSchema,
+  noteContentSchema,
+  queryCandidatesSchema,
   updateCandidateSchema,
   type CandidateImportCommitInput,
   type CandidateImportPreviewInput,
   type CheckCandidateDuplicateSchema,
   type CreateCandidateSchema,
+  type NoteContentSchema,
+  type QueryCandidatesSchema,
   type UpdateCandidateSchema,
 } from "@haihire/shared";
 
@@ -77,7 +78,7 @@ export class CandidatesController {
         organizationId?: string | null;
       };
     },
-    @Query(DtoPipe(QueryCandidatesDto)) query?: QueryCandidatesDto,
+    @Query(DtoPipe(queryCandidatesSchema)) query?: QueryCandidatesSchema,
   ) {
     return this.candidatesService.listPaginated(
       query?.organizationId,
@@ -382,7 +383,7 @@ export class CandidatesController {
   @RequirePermission("candidate:update")
   createNote(
     @Param("id", new ParseUUIDPipe()) id: string,
-    @Body(DtoPipe(CreateCandidateNoteDto)) dto: CreateCandidateNoteDto,
+    @Body(DtoPipe(noteContentSchema)) dto: NoteContentSchema,
     @Request()
     req: {
       user: {
@@ -402,7 +403,7 @@ export class CandidatesController {
   updateNote(
     @Param("id", new ParseUUIDPipe()) id: string,
     @Param("noteId", new ParseUUIDPipe()) noteId: string,
-    @Body(DtoPipe(UpdateCandidateNoteDto)) dto: UpdateCandidateNoteDto,
+    @Body(DtoPipe(noteContentSchema)) dto: NoteContentSchema,
     @Request()
     req: {
       user: {

@@ -5,6 +5,7 @@ import {
   AUDIT_ACTIONS,
   AUDIT_RESOURCES,
   SENSITIVE_AUDIT_ACTIONS,
+  escapeCsvCell,
   formatUserDisplayName,
   getAuditActionMeta,
   type AuditAction,
@@ -55,22 +56,7 @@ export interface LogOrgChangeInput {
 }
 
 const EXPORT_MAX_ROWS = 1000;
-const CSV_FORMULA_PREFIX_REGEX = /^[=+\-@\t\r]/;
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-function sanitizeCsvCell(value: unknown): string {
-  const raw =
-    value === null || value === undefined
-      ? ""
-      : typeof value === "object"
-        ? JSON.stringify(value)
-        : String(value);
-  const safe = CSV_FORMULA_PREFIX_REGEX.test(raw) ? `'${raw}` : raw;
-  if (/[",\n\r]/.test(safe) || safe !== raw) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return safe;
-}
 
 function parseOptionalDate(raw?: string): Date | null {
   if (!raw?.trim()) return null;
@@ -415,7 +401,7 @@ export class OrganizationsAuditLogService {
           row.userAgent ?? "",
           row.requestId ?? "",
         ]
-          .map(sanitizeCsvCell)
+          .map((cell) => escapeCsvCell(cell, { quoteFormulaPrefixed: true }))
           .join(","),
       ),
     ];

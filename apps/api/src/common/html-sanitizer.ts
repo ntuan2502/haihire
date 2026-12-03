@@ -1,22 +1,8 @@
+import {
+  RICH_TEXT_ALLOWED_SCHEMES,
+  RICH_TEXT_ALLOWED_TAGS,
+} from "@haihire/shared";
 import sanitizeHtml from "sanitize-html";
-
-const ALLOWED_RICH_TEXT_TAGS = [
-  "p",
-  "br",
-  "strong",
-  "b",
-  "em",
-  "i",
-  "u",
-  "s",
-  "h2",
-  "h3",
-  "ul",
-  "ol",
-  "li",
-  "blockquote",
-  "a",
-];
 
 /**
  * Sanitizes rich-text HTML authored via WYSIWYG before storing in PostgreSQL
@@ -26,11 +12,11 @@ export function sanitizeRichTextHtml(input: string): string {
   if (!input) return "";
 
   return sanitizeHtml(input, {
-    allowedTags: ALLOWED_RICH_TEXT_TAGS,
+    allowedTags: [...RICH_TEXT_ALLOWED_TAGS],
     allowedAttributes: {
       a: ["href", "target", "rel"],
     },
-    allowedSchemes: ["http", "https", "mailto"],
+    allowedSchemes: [...RICH_TEXT_ALLOWED_SCHEMES],
     allowProtocolRelative: false,
     transformTags: {
       a: (tagName, attribs) => {

@@ -6,3 +6,4 @@ export * from "./application.schema";
 export * from "./interview.schema";
 export * from "./sourcing.schema";
 export * from "./organization.schema";
+export * from "./note.schema";

@@ -2,7 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { Brain, KeyRound, Lock } from "lucide-react";
-import { ConfirmDestructiveModal, LoadingSpinner } from "@/components/shared";
+import {
+  ConfirmDestructiveModal,
+  LoadingSpinner,
+  ToggleSwitch,
+} from "@/components/shared";
 import { Badge } from "@/components/ui/badge";
 import {
   useAiOverviewQuery,
@@ -11,7 +15,6 @@ import {
 import { useI18n } from "@/i18n";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
-import { cn } from "@/lib/utils";
 import { AiConnectionsSection } from "./ai-connections-section";
 import { AiRoutingSection } from "./ai-routing-section";
 
@@ -109,25 +112,12 @@ export function AiSettingsTab() {
             <span className="text-xs font-medium text-foreground">
               {t("settings.integrations.ai.enabledLabel")}
             </span>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={isEnabled}
+            <ToggleSwitch
+              checked={isEnabled}
               disabled={updatePolicyMutation.isPending}
-              aria-label={t("settings.integrations.ai.enabledLabel")}
-              onClick={handleToggleMaster}
-              className={cn(
-                "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border-2 border-transparent transition-colors cursor-pointer disabled:opacity-50",
-                isEnabled ? "bg-primary" : "bg-muted-foreground/30",
-              )}
-            >
-              <span
-                className={cn(
-                  "pointer-events-none block h-4 w-4 rounded-full bg-background shadow-xs transition-transform",
-                  isEnabled ? "translate-x-4" : "translate-x-0",
-                )}
-              />
-            </button>
+              ariaLabel={t("settings.integrations.ai.enabledLabel")}
+              onCheckedChange={() => handleToggleMaster()}
+            />
           </div>
         </div>
 

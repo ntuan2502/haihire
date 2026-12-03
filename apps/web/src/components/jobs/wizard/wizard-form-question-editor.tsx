@@ -3,10 +3,9 @@
 import type { KeyboardEvent } from "react";
 import type { AlignLeft } from "lucide-react";
 import { Check, Circle, FileUp, Plus, Square, X } from "lucide-react";
-import { AppButton, CustomSelect } from "@/components/shared";
+import { AppButton, CustomSelect, ToggleSwitch } from "@/components/shared";
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/i18n";
-import { cn } from "@/lib/utils";
 import type { ScreeningQuestionType } from "./types";
 import { MAX_QUESTION_OPTIONS } from "./wizard-form-question-item";
 
@@ -78,24 +77,11 @@ export function WizardQuestionEditorCard({
             <span className="text-[11px] font-medium text-muted-foreground">
               {t("jobs.wizard.questionRequiredToggle")}
             </span>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={draftRequired}
-              aria-label={t("jobs.wizard.questionRequiredToggle")}
-              onClick={() => setDraftRequired((prev) => !prev)}
-              className={cn(
-                "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border-2 border-transparent transition-colors cursor-pointer",
-                draftRequired ? "bg-primary" : "bg-muted-foreground/30",
-              )}
-            >
-              <span
-                className={cn(
-                  "pointer-events-none block h-4 w-4 rounded-full bg-background shadow-xs transition-transform",
-                  draftRequired ? "translate-x-4" : "translate-x-0",
-                )}
-              />
-            </button>
+            <ToggleSwitch
+              checked={draftRequired}
+              onCheckedChange={(next) => setDraftRequired(() => next)}
+              ariaLabel={t("jobs.wizard.questionRequiredToggle")}
+            />
           </div>
 
           <button

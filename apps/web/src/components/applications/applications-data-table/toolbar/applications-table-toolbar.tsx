@@ -1,7 +1,10 @@
 "use client";
 
-import { SlidersHorizontal, X, RotateCcw } from "lucide-react";
-import { AppButton } from "@/components/shared";
+import {
+  ActiveFilterChipsBar,
+  FilterTriggerButton,
+  type ActiveFilterChipItem,
+} from "@/components/shared";
 import { SearchInput } from "@/components/shared/search-input";
 import { SegmentedTabs } from "@/components/shared/segmented-tabs";
 import { ColumnPicker } from "@/components/shared/column-picker";
@@ -129,74 +132,49 @@ export function ApplicationsTableToolbar({
           />
 
           {/* Filters Button */}
-          <AppButton
-            type="button"
-            variant="outline"
-            icon={SlidersHorizontal}
+          <FilterTriggerButton
             onClick={() => setIsFilterOpen(true)}
-            className="shrink-0 font-semibold"
-          >
-            <span>{t("common.filter")}</span>
-            {secondaryFiltersCount > 0 && (
-              <span className="h-4 min-w-4 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center">
-                {secondaryFiltersCount}
-              </span>
-            )}
-          </AppButton>
+            activeCount={secondaryFiltersCount}
+          />
         </div>
       </div>
 
       {/* Active Filter Chips Bar */}
-      {hasSecondaryFilters && (
-        <div className="flex flex-wrap items-center gap-2 pt-0.5 text-xs">
-          <span className="text-muted-foreground font-medium text-[11px]">
-            {t("common.filter")}:
-          </span>
-          {!fixedJobId && currentJobFilter !== "ALL" && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-secondary text-secondary-foreground border border-border text-xs font-medium max-w-full">
-              <span className="truncate">
-                {jobs.find((j) => j.id === currentJobFilter)?.title ||
-                  currentJobFilter}
-              </span>
-              <button
-                type="button"
-                onClick={() => setJobFilter("ALL")}
-                aria-label={`${t("common.delete")} ${jobs.find((j) => j.id === currentJobFilter)?.title || currentJobFilter} ${t("common.filter")}`}
-                className="hover:text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded"
-              >
-                <X className="h-3 w-3" aria-hidden="true" />
-              </button>
-            </span>
-          )}
-          {scoreFilter !== "ALL" && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-secondary text-secondary-foreground border border-border text-xs font-medium">
-              <span>
-                {scoreFilter === "80"
-                  ? t("applications.scoreFilters.excellent")
-                  : scoreFilter === "60"
-                    ? t("applications.scoreFilters.good")
-                    : t("applications.scoreFilters.review")}
-              </span>
-              <button
-                type="button"
-                onClick={() => setScoreFilter("ALL")}
-                aria-label={`${t("common.delete")} ${t("applications.columns.score")} ${t("common.filter")}`}
-                className="hover:text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded"
-              >
-                <X className="h-3 w-3" aria-hidden="true" />
-              </button>
-            </span>
-          )}
-          <button
-            type="button"
-            onClick={handleResetFilters}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-muted-foreground hover:text-foreground text-xs font-medium cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <RotateCcw className="h-3 w-3" aria-hidden="true" />
-            <span>{t("jobs.resetAll")}</span>
-          </button>
-        </div>
-      )}
+      {hasSecondaryFilters &&
+        (() => {
+          const chips: ActiveFilterChipItem[] = [];
+          if (!fixedJobId && currentJobFilter !== "ALL") {
+            const jobLabel =
+              jobs.find((j) => j.id === currentJobFilter)?.title ||
+              currentJobFilter;
+            chips.push({
+              id: `job-${currentJobFilter}`,
+              label: jobLabel,
+              removeAriaLabel: `${t("common.delete")} ${jobLabel} ${t("common.filter")}`,
+              onRemove: () => setJobFilter("ALL"),
+            });
+          }
+          if (scoreFilter !== "ALL") {
+            const scoreLabel =
+              scoreFilter === "80"
+                ? t("applications.scoreFilters.excellent")
+                : scoreFilter === "60"
+                  ? t("applications.scoreFilters.good")
+                  : t("applications.scoreFilters.review");
+            chips.push({
+              id: `score-${scoreFilter}`,
+              label: scoreLabel,
+              removeAriaLabel: `${t("common.delete")} ${t("applications.columns.score")} ${t("common.filter")}`,
+              onRemove: () => setScoreFilter("ALL"),
+            });
+          }
+          return (
+            <ActiveFilterChipsBar
+              chips={chips}
+              onResetAll={handleResetFilters}
+            />
+          );
+        })()}
     </>
   );
 }

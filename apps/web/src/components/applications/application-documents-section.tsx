@@ -1,6 +1,7 @@
 "use client";
 
 import { FileText, Eye, Download } from "lucide-react";
+import { AppButton } from "@/components/shared";
 import type { CandidateDocument } from "@/types";
 import { formatDate } from "@/lib/utils";
 import { useI18n } from "@/i18n";
@@ -52,20 +53,22 @@ export function ApplicationDocumentsSection({
             </div>
 
             <div className="flex items-center justify-end gap-2 shrink-0">
-              <button
+              <AppButton
                 type="button"
+                variant="outline"
+                size="xs"
+                icon={Eye}
                 onClick={() => onPreview(doc)}
-                className="h-7 px-2.5 rounded-md border border-input bg-background text-xs font-medium text-foreground hover:bg-accent hover:text-accent-foreground shadow-xs flex items-center gap-1.5 cursor-pointer transition-colors"
+                className="shadow-xs"
               >
-                <Eye
-                  className="h-3.5 w-3.5 text-muted-foreground"
-                  aria-hidden="true"
-                />
                 <span>{t("common.preview")}</span>
-              </button>
+              </AppButton>
 
-              <button
+              <AppButton
                 type="button"
+                variant="outline"
+                size="xs"
+                icon={Download}
                 onClick={() =>
                   onDownload(
                     doc.url,
@@ -73,14 +76,10 @@ export function ApplicationDocumentsSection({
                     doc.sourceApplicationId || appId,
                   )
                 }
-                className="h-7 px-2.5 rounded-md border border-input bg-background text-xs font-medium text-foreground hover:bg-accent hover:text-accent-foreground shadow-xs flex items-center gap-1.5 cursor-pointer transition-colors"
+                className="shadow-xs"
               >
-                <Download
-                  className="h-3.5 w-3.5 text-muted-foreground"
-                  aria-hidden="true"
-                />
                 <span>{t("common.download")}</span>
-              </button>
+              </AppButton>
             </div>
           </div>
         ))}

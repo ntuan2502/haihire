@@ -15,9 +15,13 @@ import {
 import { AuthGuard } from "@nestjs/passport";
 import { RolesGuard } from "../auth/roles.guard";
 import { RequirePermission } from "../auth/require-permission.decorator";
+import {
+  createInterviewSchema,
+  updateInterviewSchema,
+  type CreateInterviewSchema,
+  type UpdateInterviewSchema,
+} from "@haihire/shared";
 import { InterviewsService } from "./interviews.service";
-import { CreateInterviewDto } from "./dto/create-interview.dto";
-import { UpdateInterviewDto } from "./dto/update-interview.dto";
 import { DtoPipe } from "../common/dto-validation.pipe";
 import {
   interviewsListQuerySchema,
@@ -69,7 +73,7 @@ export class InterviewsController {
   @Post()
   @RequirePermission("interview:create")
   create(
-    @Body(DtoPipe(CreateInterviewDto)) dto: CreateInterviewDto,
+    @Body(DtoPipe(createInterviewSchema)) dto: CreateInterviewSchema,
     @Request() req?: { user?: { id?: string; organizationId?: string | null } },
   ) {
     return this.interviewsService.create(
@@ -122,7 +126,7 @@ export class InterviewsController {
   @RequirePermission("interview:update")
   update(
     @Param("id", new ParseUUIDPipe()) id: string,
-    @Body(DtoPipe(UpdateInterviewDto)) dto: UpdateInterviewDto,
+    @Body(DtoPipe(updateInterviewSchema)) dto: UpdateInterviewSchema,
     @Request()
     req?: {
       user?: {

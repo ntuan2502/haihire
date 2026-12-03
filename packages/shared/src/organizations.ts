@@ -2,6 +2,11 @@ export { Role } from "./permissions";
 export type { Role as RoleType } from "./permissions";
 import type { Role } from "./permissions";
 import type { UserAvatarSource } from "./schemas/auth.schema";
+import {
+  ALLOWED_IMAGE_EXTENSIONS,
+  ALLOWED_IMAGE_MIME_TYPES,
+  MAX_IMAGE_FILE_SIZE_BYTES,
+} from "./uploads";
 
 export const InviteStatus = {
   ACTIVE: "ACTIVE",
@@ -1063,20 +1068,11 @@ export function normalizeOrgLocalization(
   };
 }
 
-export const MAX_ORG_LOGO_SIZE_BYTES = 2 * 1024 * 1024;
+export const MAX_ORG_LOGO_SIZE_BYTES = MAX_IMAGE_FILE_SIZE_BYTES;
 
-export const ALLOWED_ORG_LOGO_MIME_TYPES = [
-  "image/png",
-  "image/jpeg",
-  "image/webp",
-] as const;
+export const ALLOWED_ORG_LOGO_MIME_TYPES = ALLOWED_IMAGE_MIME_TYPES;
 
-export const ALLOWED_ORG_LOGO_EXTENSIONS = [
-  ".png",
-  ".jpg",
-  ".jpeg",
-  ".webp",
-] as const;
+export const ALLOWED_ORG_LOGO_EXTENSIONS = ALLOWED_IMAGE_EXTENSIONS;
 
 export interface Organization {
   id: string;

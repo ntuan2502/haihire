@@ -44,3 +44,129 @@ export const createApplicationSchema = z
   );
 
 export type CreateApplicationSchema = z.infer<typeof createApplicationSchema>;
+
+export const publicApplySchema = z
+  .object({
+    jobId: z.string().uuid("Job ID must be a valid UUID"),
+    candidateId: z
+      .string()
+      .uuid("Candidate ID must be a valid UUID")
+      .optional(),
+    firstName: z.string().optional(),
+    lastName: z.string().optional(),
+    displayName: z.string().nullable().optional(),
+    email: z.string().email("Invalid email address").optional(),
+    candidateEmail: z
+      .string()
+      .email("Invalid candidate email address")
+      .optional(),
+    phone: candidatePhoneSchema.optional(),
+    candidatePhone: candidatePhoneSchema.optional(),
+    resumeUrl: z.string().optional(),
+    resumeFileName: z.string().optional(),
+    trackingToken: z.string().optional(),
+    ref: z.string().optional(),
+    referrer: z.string().optional(),
+    sourceChannel: z.string().optional(),
+    utmSource: z.string().optional(),
+    utmMedium: z.string().optional(),
+    utmCampaign: z.string().optional(),
+    utmTerm: z.string().optional(),
+    utmContent: z.string().optional(),
+    notes: z.string().optional(),
+    coverLetter: z.string().max(COVER_LETTER_MAX_LENGTH).optional(),
+    screeningAnswers: z.string().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (!data.candidateId) {
+      if (!data.firstName || data.firstName.length === 0) {
+        ctx.addIssue({
+          code: "custom",
+          message: "First name is required",
+          path: ["firstName"],
+        });
+      }
+      if (!data.lastName || data.lastName.length === 0) {
+        ctx.addIssue({
+          code: "custom",
+          message: "Last name is required",
+          path: ["lastName"],
+        });
+      }
+    }
+  });
+
+export type PublicApplySchema = z.infer<typeof publicApplySchema>;
+
+export const APPLICATION_SCORE_FILTERS = ["80", "60", "BELOW_60"] as const;
+export type ApplicationScoreFilter = (typeof APPLICATION_SCORE_FILTERS)[number];
+
+export const APPLICATION_SORT_FIELDS = [
+  "candidate",
+  "email",
+  "job",
+  "status",
+  "score",
+  "applied",
+] as const;
+export type ApplicationSortBy = (typeof APPLICATION_SORT_FIELDS)[number];
+
+const emptyToUndefinedAppQuery = (val: unknown): unknown =>
+  typeof val === "string" && val.trim() === "" ? undefined : val;
+
+export const queryApplicationsSchema = z.object({
+  organizationId: z.preprocess(
+    emptyToUndefinedAppQuery,
+    z.string().uuid().optional(),
+  ),
+  page: z.preprocess(
+    emptyToUndefinedAppQuery,
+    z.coerce.number().int().min(1).optional(),
+  ),
+  limit: z.preprocess(
+    emptyToUndefinedAppQuery,
+    z.coerce.number().int().min(1).optional(),
+  ),
+  search: z.string().optional(),
+  jobId: z.preprocess(emptyToUndefinedAppQuery, z.string().uuid().optional()),
+  stage: z.string().optional(),
+  score: z.enum(APPLICATION_SCORE_FILTERS).optional(),
+  sortBy: z.enum(APPLICATION_SORT_FIELDS).optional(),
+  sortOrder: z.enum(["asc", "desc"]).optional(),
+});
+
+export type QueryApplicationsSchema = z.infer<typeof queryApplicationsSchema>;
+
+export const updateApplicationStageSchema = z
+  .object({
+    stage: z.nativeEnum(ApplicationStage).optional(),
+    stageId: z.string().uuid().optional(),
+    orderIndex: z.coerce.number().optional(),
+    version: z.coerce.number().optional(),
+    rejectionReason: z.string().max(1000).optional(),
+    sendRejectionEmail: z.boolean().optional(),
+    sendOfferEmail: z.boolean().optional(),
+    emailTemplateId: z.string().optional(),
+  })
+  .refine((data) => Boolean(data.stageId || data.stage), {
+    message: "Either stage or stageId is required",
+    path: ["stage"],
+  });
+
+export type UpdateApplicationStageSchema = z.infer<
+  typeof updateApplicationStageSchema
+>;
+
+export const updateApplicationCandidateSchema = z.object({
+  firstName: z.string().optional(),
+  lastName: z.string().optional(),
+  displayName: z.string().nullable().optional(),
+  candidateEmail: z.string().email().optional(),
+  candidatePhone: candidatePhoneSchema.optional(),
+  resumeUrl: z.string().optional(),
+  resumeFileName: z.string().optional(),
+});
+
+export type UpdateApplicationCandidateSchema = z.infer<
+  typeof updateApplicationCandidateSchema
+>;

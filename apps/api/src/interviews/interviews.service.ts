@@ -1,7 +1,9 @@
 import { Inject, Injectable, Optional } from "@nestjs/common";
+import type {
+  CreateInterviewSchema,
+  UpdateInterviewSchema,
+} from "@haihire/shared";
 import { PrismaService } from "../prisma/prisma.service";
-import { CreateInterviewDto } from "./dto/create-interview.dto";
-import { UpdateInterviewDto } from "./dto/update-interview.dto";
 import { ActivitiesService } from "../activities/activities.service";
 import { EmailService } from "../email/email.service";
 import { OrganizationsAuditLogService } from "../organizations/services/organizations-audit-log.service";
@@ -76,7 +78,7 @@ export class InterviewsService {
   }
 
   async create(
-    dto: CreateInterviewDto,
+    dto: CreateInterviewSchema,
     organizationId?: string | null,
     actorId?: string | null,
   ) {
@@ -85,7 +87,9 @@ export class InterviewsService {
 
   async update(
     id: string,
-    dto: UpdateInterviewDto,
+    dto: Omit<UpdateInterviewSchema, "scorecard"> & {
+      scorecard?: Record<string, unknown> | string;
+    },
     tenantOrgId?: string | null,
     actor?: { id?: string; name?: string; role?: string },
   ) {

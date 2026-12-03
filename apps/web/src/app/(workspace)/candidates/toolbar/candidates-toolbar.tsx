@@ -1,7 +1,6 @@
 "use client";
 
-import { SlidersHorizontal } from "lucide-react";
-import { AppButton } from "@/components/shared";
+import { FilterTriggerButton } from "@/components/shared";
 import {
   SegmentedTabs,
   type TabItem,
@@ -82,20 +81,10 @@ export function CandidatesToolbar({
           />
 
           {/* Filters Button */}
-          <AppButton
-            type="button"
-            variant="outline"
-            icon={SlidersHorizontal}
+          <FilterTriggerButton
             onClick={onOpenFilterDrawer}
-            className="shrink-0 font-semibold"
-          >
-            <span>{t("common.filter")}</span>
-            {secondaryFiltersCount > 0 && (
-              <span className="h-4 min-w-4 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center">
-                {secondaryFiltersCount}
-              </span>
-            )}
-          </AppButton>
+            activeCount={secondaryFiltersCount}
+          />
         </div>
       </div>
 

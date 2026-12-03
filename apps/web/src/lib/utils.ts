@@ -1,6 +1,10 @@
 import type { CandidateDocument } from "@/types";
 import {
+  ALLOWED_RESUME_EXTENSIONS,
+  ALLOWED_RESUME_MIME_TYPES,
   DEFAULT_ORG_LOCALIZATION,
+  MAX_PDF_FILE_SIZE_BYTES,
+  fixUtf8String,
   formatCandidateDisplayName,
   type NameDisplayOrder,
 } from "@haihire/shared";
@@ -10,6 +14,7 @@ import {
 } from "./localization-runtime";
 
 export { cn } from "cn";
+export { MAX_PDF_FILE_SIZE_BYTES, fixUtf8String };
 export * from "./localization-runtime";
 export * from "./date-time-formatters";
 export * from "./candidate-formatters";
@@ -133,25 +138,6 @@ export function resolveCandidateProfile(
 }
 
 /**
- * Fix Mojibake/garbled UTF-8 strings (e.g. latin1 interpretation of Vietnamese UTF-8 bytes)
- */
-export function fixUtf8String(str?: string | null): string {
-  if (!str) return "";
-  try {
-    const bytes = new Uint8Array(
-      str.split("").map((c) => c.charCodeAt(0) & 0xff),
-    );
-    const decoded = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
-    if (decoded && !decoded.includes("\ufffd") && decoded !== str) {
-      return decoded.normalize("NFC");
-    }
-  } catch {
-    // ignore
-  }
-  return str.normalize("NFC");
-}
-
-/**
  * Build candidate document entry from an application's attached resume.
  */
 export function parseCandidateDocuments(
@@ -215,19 +201,19 @@ export function sanitizeRedirectPath(
   return fallback;
 }
 
-export const MAX_PDF_FILE_SIZE_BYTES = 10 * 1024 * 1024;
-
 export type PdfValidationError = "invalidType" | "tooLarge";
 
 /**
  * Validates that an uploaded file is a PDF within the 10MB application cap.
  */
 export function validatePdfFile(file: File): PdfValidationError | null {
-  const isPdfExt = file.name.toLowerCase().endsWith(".pdf");
+  const lowerName = file.name.toLowerCase();
+  const isPdfExt = ALLOWED_RESUME_EXTENSIONS.some((ext) =>
+    lowerName.endsWith(ext),
+  );
   const isAllowedMime =
     !file.type ||
-    file.type === "application/pdf" ||
-    file.type === "application/x-pdf";
+    (ALLOWED_RESUME_MIME_TYPES as readonly string[]).includes(file.type);
 
   if (!isPdfExt || !isAllowedMime) {
     return "invalidType";

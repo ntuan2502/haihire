@@ -1,11 +1,12 @@
 import { Inject, Injectable } from "@nestjs/common";
-import type { CandidateDocument } from "@haihire/shared";
-import { CreateApplicationDto } from "./dto/create-application.dto";
-import { PublicApplyDto } from "./dto/public-apply.dto";
-import { UpdateStageDto } from "./dto/update-stage.dto";
-import { UpdateCandidateDto } from "./dto/update-candidate.dto";
-import { CreateApplicationNoteDto } from "./dto/create-application-note.dto";
-import { UpdateApplicationNoteDto } from "./dto/update-application-note.dto";
+import type {
+  CandidateDocument,
+  CreateApplicationSchema,
+  NoteContentSchema,
+  PublicApplySchema,
+  UpdateApplicationCandidateSchema,
+  UpdateApplicationStageSchema,
+} from "@haihire/shared";
 import {
   ApplicationsQueryService,
   ApplicationsSagaService,
@@ -82,7 +83,7 @@ export class ApplicationsService {
 
   updateCandidate(
     id: string,
-    dto: UpdateCandidateDto,
+    dto: UpdateApplicationCandidateSchema,
     tenantOrgId?: string | null,
   ) {
     return this.query.updateCandidate(id, dto, tenantOrgId);
@@ -96,7 +97,7 @@ export class ApplicationsService {
   // 2. APPLICATION CREATION SAGA
   // ==========================================
   create(
-    dto: CreateApplicationDto | PublicApplyDto,
+    dto: CreateApplicationSchema | PublicApplySchema,
     file?: Express.Multer.File,
     currentUser?: {
       id?: string;
@@ -114,7 +115,7 @@ export class ApplicationsService {
   // ==========================================
   updateStage(
     id: string,
-    dto: UpdateStageDto,
+    dto: UpdateApplicationStageSchema,
     tenantOrgId?: string | null,
     currentUser?: {
       id?: string;
@@ -175,7 +176,7 @@ export class ApplicationsService {
 
   createNote(
     applicationId: string,
-    dto: CreateApplicationNoteDto,
+    dto: NoteContentSchema,
     user: {
       id: string;
       name?: string;
@@ -189,7 +190,7 @@ export class ApplicationsService {
   updateNote(
     applicationId: string,
     noteId: string,
-    dto: UpdateApplicationNoteDto,
+    dto: NoteContentSchema,
     user: {
       id: string;
       role?: string;

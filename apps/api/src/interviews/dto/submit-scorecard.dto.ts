@@ -1,3 +1,4 @@
+import { INTERVIEW_RECOMMENDATIONS } from "@haihire/shared";
 import {
   IsDefined,
   Validate,
@@ -5,13 +6,7 @@ import {
   type ValidatorConstraintInterface,
 } from "class-validator";
 
-const VALID_RECOMMENDATIONS = new Set([
-  "STRONG_YES",
-  "YES",
-  "NEUTRAL",
-  "NO",
-  "STRONG_NO",
-]);
+const VALID_RECOMMENDATIONS = new Set<string>(INTERVIEW_RECOMMENDATIONS);
 
 const SCORE_FIELDS = [
   "overallRating",

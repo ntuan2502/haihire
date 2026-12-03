@@ -4,14 +4,12 @@ import { useState, useEffect, Suspense, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/auth-context";
-import { AppButton } from "@/components/shared";
+import { AppButton, PasswordInput } from "@/components/shared";
 import { Input } from "@/components/ui/input";
 import {
   Lock,
   Mail,
   User as UserIcon,
-  Eye,
-  EyeOff,
   AlertCircle,
   Building2,
   Loader2,
@@ -21,7 +19,7 @@ import { useI18n } from "@/i18n";
 import { FieldError } from "@/components/shared/field-error";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { sanitizeRedirectPath } from "@/lib/utils";
-import { isValidEmail } from "@haihire/shared";
+import { PASSWORD_MIN_LENGTH, isValidEmail } from "@haihire/shared";
 
 function RegisterForm() {
   const router = useRouter();
@@ -36,7 +34,6 @@ function RegisterForm() {
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const {
     fieldErrors,
@@ -116,7 +113,7 @@ function RegisterForm() {
     }
     if (!password) {
       validationErrors.password = t("validation.passwordRequired");
-    } else if (password.length < 6) {
+    } else if (password.length < PASSWORD_MIN_LENGTH) {
       validationErrors.password = t("auth.errorPasswordMinLength");
     }
 
@@ -345,48 +342,34 @@ function RegisterForm() {
               {t("auth.minPasswordLength")}
             </span>
           </div>
-          <div className="relative mt-1">
-            <Input
-              id="register-password"
-              type={showPassword ? "text" : "password"}
-              aria-invalid={Boolean(fieldErrors.password) || undefined}
-              aria-describedby={
-                fieldErrors.password ? "register-password-error" : undefined
+          <PasswordInput
+            id="register-password"
+            wrapperClassName="mt-1"
+            aria-invalid={Boolean(fieldErrors.password) || undefined}
+            aria-describedby={
+              fieldErrors.password ? "register-password-error" : undefined
+            }
+            placeholder={t("auth.passwordPlaceholder")}
+            value={password}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              clearFieldError("password");
+            }}
+            onBlur={() => {
+              if (
+                password.length > 0 &&
+                password.length < PASSWORD_MIN_LENGTH
+              ) {
+                setFieldErrors((prev) => ({
+                  ...prev,
+                  password: t("auth.errorPasswordMinLength"),
+                }));
               }
-              placeholder={t("auth.passwordPlaceholder")}
-              value={password}
-              onChange={(e) => {
-                setPassword(e.target.value);
-                clearFieldError("password");
-              }}
-              onBlur={() => {
-                if (password.length > 0 && password.length < 6) {
-                  setFieldErrors((prev) => ({
-                    ...prev,
-                    password: t("auth.errorPasswordMinLength"),
-                  }));
-                }
-              }}
-              className="pr-10 h-10 text-xs rounded-md bg-background"
-              required
-              minLength={6}
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              aria-label={
-                showPassword ? t("auth.hidePassword") : t("auth.showPassword")
-              }
-              aria-pressed={showPassword}
-              className="absolute right-1 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              {showPassword ? (
-                <EyeOff className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <Eye className="h-4 w-4" aria-hidden="true" />
-              )}
-            </button>
-          </div>
+            }}
+            className="h-10 text-xs rounded-md bg-background"
+            required
+            minLength={PASSWORD_MIN_LENGTH}
+          />
           <FieldError
             id="register-password-error"
             message={fieldErrors.password}

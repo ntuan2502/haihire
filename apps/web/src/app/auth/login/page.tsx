@@ -4,13 +4,11 @@ import { useState, useEffect, Suspense, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/auth-context";
-import { AppButton } from "@/components/shared";
+import { AppButton, PasswordInput } from "@/components/shared";
 import { Input } from "@/components/ui/input";
 import {
   Lock,
   Mail,
-  Eye,
-  EyeOff,
   AlertCircle,
   Building2,
   UserCheck,
@@ -39,7 +37,6 @@ function LoginForm() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [demoLoadingEmail, setDemoLoadingEmail] = useState<string | null>(null);
   const {
@@ -317,39 +314,22 @@ function LoginForm() {
               </span>
             </label>
           </div>
-          <div className="relative mt-1">
-            <Input
-              id="login-password"
-              type={showPassword ? "text" : "password"}
-              aria-invalid={Boolean(fieldErrors.password) || undefined}
-              aria-describedby={
-                fieldErrors.password ? "login-password-error" : undefined
-              }
-              placeholder={t("auth.passwordPlaceholder")}
-              value={password}
-              onChange={(e) => {
-                setPassword(e.target.value);
-                clearFieldError("password");
-              }}
-              className="pr-10 h-10 text-xs rounded-md bg-background"
-              required
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              aria-label={
-                showPassword ? t("auth.hidePassword") : t("auth.showPassword")
-              }
-              aria-pressed={showPassword}
-              className="absolute right-1 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              {showPassword ? (
-                <EyeOff className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <Eye className="h-4 w-4" aria-hidden="true" />
-              )}
-            </button>
-          </div>
+          <PasswordInput
+            id="login-password"
+            wrapperClassName="mt-1"
+            aria-invalid={Boolean(fieldErrors.password) || undefined}
+            aria-describedby={
+              fieldErrors.password ? "login-password-error" : undefined
+            }
+            placeholder={t("auth.passwordPlaceholder")}
+            value={password}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              clearFieldError("password");
+            }}
+            className="h-10 text-xs rounded-md bg-background"
+            required
+          />
           <FieldError
             id="login-password-error"
             message={fieldErrors.password}

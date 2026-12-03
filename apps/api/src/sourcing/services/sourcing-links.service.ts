@@ -6,8 +6,10 @@ import {
   AUDIT_ACTIONS,
   AUDIT_RESOURCES,
   SourcingChannel,
+  type CreateTrackingLinkSchema,
   type PaginatedResult,
   type TrackingLinkItem,
+  type UpdateTrackingLinkSchema,
 } from "@haihire/shared";
 import { computeAuditDiff } from "../../common/audit-diff.util";
 import {
@@ -20,8 +22,6 @@ import {
   runWithSystemRlsBypass,
 } from "../../prisma/prisma.service";
 import { ActivitiesService } from "../../activities/activities.service";
-import { CreateTrackingLinkDto } from "../dto/create-tracking-link.dto";
-import { UpdateTrackingLinkDto } from "../dto/update-tracking-link.dto";
 import { toTimestamp, toInstant } from "../../common/date.util";
 import { EventsService } from "../../events/events.service";
 import { OrganizationsAuditLogService } from "../../organizations/services/organizations-audit-log.service";
@@ -218,7 +218,7 @@ export class SourcingLinksService {
   async createLink(
     organizationId: string,
     userId: string,
-    dto: CreateTrackingLinkDto,
+    dto: CreateTrackingLinkSchema,
   ): Promise<TrackingLinkItem> {
     if (!organizationId) {
       throw new AppForbiddenException(
@@ -336,7 +336,7 @@ export class SourcingLinksService {
   async updateLink(
     organizationId: string,
     id: string,
-    dto: UpdateTrackingLinkDto,
+    dto: UpdateTrackingLinkSchema,
     actorId?: string | null,
   ): Promise<void> {
     const link = await this.prisma.trackingLink.findFirst({

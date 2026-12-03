@@ -11,13 +11,13 @@ import {
   ApplicationsStageService,
 } from "./applications.service";
 import { NotFoundException } from "@nestjs/common";
-import { ApplicationStage } from "./dto/update-stage.dto";
 import {
   AppConflictException,
   AppForbiddenException,
 } from "../common/app-exception";
 import {
   APP_ERROR_CODES,
+  ApplicationStage,
   AUDIT_ACTIONS,
   AUDIT_RESOURCES,
 } from "@haihire/shared";

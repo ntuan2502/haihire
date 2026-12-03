@@ -11,6 +11,7 @@ import {
   parseCandidatePhone,
   type ApplicationStage,
   type ApplicationStats,
+  type UpdateApplicationCandidateSchema,
 } from "@haihire/shared";
 import {
   AppBadRequestException,
@@ -29,7 +30,6 @@ import {
   runWithSystemRlsBypass,
 } from "../../prisma/prisma.service";
 import { ActivitiesService } from "../../activities/activities.service";
-import { UpdateCandidateDto } from "../dto/update-candidate.dto";
 import { formatInterviewRecord } from "../../interviews/constants";
 import { EventsService } from "../../events/events.service";
 import { OrganizationsAuditLogService } from "../../organizations/services/organizations-audit-log.service";
@@ -881,7 +881,7 @@ export class ApplicationsQueryService {
 
   async updateCandidate(
     id: string,
-    dto: UpdateCandidateDto,
+    dto: UpdateApplicationCandidateSchema,
     tenantOrgId?: string | null,
   ) {
     const existing = await this.findOne(id, tenantOrgId);

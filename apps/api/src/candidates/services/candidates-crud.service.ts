@@ -13,6 +13,8 @@ import {
   type CandidateDuplicateMatch,
   type CandidateDuplicateReason,
   type CheckCandidateDuplicateSchema,
+  type CreateCandidateSchema,
+  type UpdateCandidateSchema,
 } from "@haihire/shared";
 import { computeAuditDiff } from "../../common/audit-diff.util";
 import { resolveOrgNameDisplayOrder } from "../../common/candidate-name.util";
@@ -27,8 +29,6 @@ import {
 import { MinioService } from "../../minio/minio.service";
 import { PrismaService, runInTransaction } from "../../prisma/prisma.service";
 import { CandidatesProfileService } from "./candidates-profile.service";
-import { CreateCandidateDto } from "../dto/create-candidate.dto";
-import { UpdateCandidateDto } from "../dto/update-candidate.dto";
 import { validateUploadedFile } from "../../common/upload-utils";
 import { toInstant, toIsoDateKey, toTimestamp } from "../../common/date.util";
 import { isPrismaUniqueConstraintError } from "../../common/prisma-error.util";
@@ -419,7 +419,7 @@ export class CandidatesCrudService {
   }
 
   async create(
-    dto: CreateCandidateDto,
+    dto: CreateCandidateSchema,
     file?: Express.Multer.File,
     defaultOrgId?: string,
     actorId?: string | null,
@@ -578,7 +578,7 @@ export class CandidatesCrudService {
 
   async update(
     id: string,
-    dto: UpdateCandidateDto,
+    dto: UpdateCandidateSchema,
     tenantOrgId?: string | null,
     actorId?: string | null,
   ) {

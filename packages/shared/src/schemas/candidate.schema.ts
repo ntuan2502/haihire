@@ -163,3 +163,41 @@ export interface CandidateDuplicateCheckResult {
   hasWarningDuplicate: boolean;
   matches: CandidateDuplicateMatch[];
 }
+
+export const CANDIDATE_SORT_FIELDS = [
+  "name",
+  "email",
+  "phone",
+  "applications",
+  "added",
+] as const;
+
+export type CandidateSortBy = (typeof CANDIDATE_SORT_FIELDS)[number];
+
+const emptyToUndefinedCandidateQuery = (val: unknown): unknown =>
+  typeof val === "string" && val.trim() === "" ? undefined : val;
+
+export const queryCandidatesSchema = z.object({
+  organizationId: z.preprocess(
+    emptyToUndefinedCandidateQuery,
+    z.string().uuid().optional(),
+  ),
+  page: z.preprocess(
+    emptyToUndefinedCandidateQuery,
+    z.coerce.number().int().min(1).optional(),
+  ),
+  limit: z.preprocess(
+    emptyToUndefinedCandidateQuery,
+    z.coerce.number().int().min(1).optional(),
+  ),
+  search: z.string().optional(),
+  filter: z.string().optional(),
+  jobId: z.preprocess(
+    emptyToUndefinedCandidateQuery,
+    z.string().uuid().optional(),
+  ),
+  sortBy: z.enum(CANDIDATE_SORT_FIELDS).optional(),
+  sortOrder: z.enum(["asc", "desc"]).optional(),
+});
+
+export type QueryCandidatesSchema = z.infer<typeof queryCandidatesSchema>;

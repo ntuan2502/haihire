@@ -11,11 +11,10 @@ import type {
   CandidateImportCommitInput,
   CandidateImportPreviewInput,
   CheckCandidateDuplicateSchema,
+  CreateCandidateSchema,
+  NoteContentSchema,
+  UpdateCandidateSchema,
 } from "@haihire/shared";
-import { CreateCandidateDto } from "./dto/create-candidate.dto";
-import { UpdateCandidateDto } from "./dto/update-candidate.dto";
-import type { CreateCandidateNoteDto } from "./dto/create-candidate-note.dto";
-import type { UpdateCandidateNoteDto } from "./dto/update-candidate-note.dto";
 import type { AuthenticatedUser } from "./services/candidates-notes.service";
 
 import type { CandidateListOptions } from "./services/candidates-crud.service";
@@ -53,7 +52,7 @@ export class CandidatesService {
   }
 
   async create(
-    dto: CreateCandidateDto,
+    dto: CreateCandidateSchema,
     file?: Express.Multer.File,
     defaultOrgId?: string,
     actorId?: string | null,
@@ -63,7 +62,7 @@ export class CandidatesService {
 
   async update(
     id: string,
-    dto: UpdateCandidateDto,
+    dto: UpdateCandidateSchema,
     tenantOrgId?: string | null,
     actorId?: string | null,
   ) {
@@ -149,7 +148,7 @@ export class CandidatesService {
 
   async createNote(
     candidateId: string,
-    dto: CreateCandidateNoteDto,
+    dto: NoteContentSchema,
     user: AuthenticatedUser,
   ) {
     return this.notes.createNote(candidateId, dto, user);
@@ -158,7 +157,7 @@ export class CandidatesService {
   async updateNote(
     candidateId: string,
     noteId: string,
-    dto: UpdateCandidateNoteDto,
+    dto: NoteContentSchema,
     user: AuthenticatedUser,
   ) {
     return this.notes.updateNote(candidateId, noteId, dto, user);

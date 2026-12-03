@@ -8,19 +8,13 @@ import {
   type AiConnectionResponse,
   type AiProvider,
 } from "@haihire/shared";
-import {
-  CheckCircle2,
-  ChevronDown,
-  ExternalLink,
-  Eye,
-  EyeOff,
-  PlugZap,
-} from "lucide-react";
+import { CheckCircle2, ChevronDown, ExternalLink, PlugZap } from "lucide-react";
 import {
   AppButton,
   CustomSelect,
   FieldError,
   FormModal,
+  PasswordInput,
 } from "@/components/shared";
 import { Input } from "@/components/ui/input";
 import {
@@ -490,45 +484,29 @@ export function AiConnectionModal({
           </a>
         </div>
 
-        <div className="relative">
-          <Input
-            id={apiKeyInputId}
-            type={showApiKey ? "text" : "password"}
-            aria-invalid={Boolean(fieldErrors.apiKey) || undefined}
-            aria-describedby={
-              fieldErrors.apiKey ? `${apiKeyInputId}-error` : undefined
-            }
-            value={apiKey}
-            onChange={(e) => {
-              setApiKey(e.target.value);
-              clearFieldError("apiKey");
-            }}
-            placeholder={
-              hasStoredKeyForProvider
-                ? `••••••••••••••••${editingConnection?.apiKeyLast4 || ""}`
-                : t("settings.integrations.ai.apiKeyPlaceholder")
-            }
-            className="h-9 text-xs bg-background pr-10 font-mono"
-            autoComplete="off"
-          />
-          <button
-            type="button"
-            onClick={() => setShowApiKey((prev) => !prev)}
-            aria-label={
-              showApiKey
-                ? t("settings.integrations.ai.hideApiKey")
-                : t("settings.integrations.ai.showApiKey")
-            }
-            aria-pressed={showApiKey}
-            className="absolute right-1 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-sm text-muted-foreground hover:text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            {showApiKey ? (
-              <EyeOff className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <Eye className="h-4 w-4" aria-hidden="true" />
-            )}
-          </button>
-        </div>
+        <PasswordInput
+          id={apiKeyInputId}
+          visible={showApiKey}
+          onVisibleChange={setShowApiKey}
+          showLabel={t("settings.integrations.ai.showApiKey")}
+          hideLabel={t("settings.integrations.ai.hideApiKey")}
+          aria-invalid={Boolean(fieldErrors.apiKey) || undefined}
+          aria-describedby={
+            fieldErrors.apiKey ? `${apiKeyInputId}-error` : undefined
+          }
+          value={apiKey}
+          onChange={(e) => {
+            setApiKey(e.target.value);
+            clearFieldError("apiKey");
+          }}
+          placeholder={
+            hasStoredKeyForProvider
+              ? `••••••••••••••••${editingConnection?.apiKeyLast4 || ""}`
+              : t("settings.integrations.ai.apiKeyPlaceholder")
+          }
+          className="h-9 text-xs bg-background font-mono"
+          autoComplete="off"
+        />
         <FieldError
           id={`${apiKeyInputId}-error`}
           message={fieldErrors.apiKey}

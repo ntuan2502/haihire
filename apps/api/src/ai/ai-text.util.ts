@@ -1,12 +1,7 @@
+import { extractPlainTextFromHtml } from "@haihire/shared";
+
 export function stripHtmlTags(html: string): string {
-  return html
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/gi, " ")
-    .replace(/&amp;/gi, "&")
-    .replace(/&lt;/gi, "<")
-    .replace(/&gt;/gi, ">")
-    .replace(/\s+/g, " ")
-    .trim();
+  return extractPlainTextFromHtml(html);
 }
 
 export function parseJsonPayload(raw: string): unknown {

@@ -12,6 +12,7 @@ import {
   resolveNameDisplayOrder,
   type Role,
   type SalaryPeriod,
+  type UpdateApplicationStageSchema,
   VALID_APPLICATION_STAGE_TRANSITIONS,
 } from "@haihire/shared";
 import {
@@ -22,7 +23,6 @@ import { PrismaService, runInTransaction } from "../../prisma/prisma.service";
 import { ActivitiesService } from "../../activities/activities.service";
 import { EmailService } from "../../email/email.service";
 import { buildDynamicEmailContext } from "../../email/variable-registry";
-import { UpdateStageDto } from "../dto/update-stage.dto";
 import { EventsService } from "../../events/events.service";
 import { PermissionResolverService } from "../../auth/permission-resolver.service";
 import { ApplicationsQueryService } from "./applications-query.service";
@@ -59,7 +59,7 @@ export class ApplicationsStageService {
 
   async updateStage(
     id: string,
-    dto: UpdateStageDto,
+    dto: UpdateApplicationStageSchema,
     tenantOrgId?: string | null,
     currentUser?: {
       id?: string;

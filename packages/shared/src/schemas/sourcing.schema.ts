@@ -1,5 +1,17 @@
 import { z } from "zod";
-import { SourcingChannel } from "../sourcing";
+import { SOURCING_TIME_RANGES, SourcingChannel } from "../sourcing";
+
+export const sourcingFilterSchema = z.object({
+  timeRange: z.enum(SOURCING_TIME_RANGES).optional(),
+  jobId: z.string().optional(),
+  source: z.nativeEnum(SourcingChannel).optional(),
+  page: z.string().optional(),
+  limit: z.string().optional(),
+  search: z.string().optional(),
+  isActive: z.string().optional(),
+});
+
+export type SourcingFilterSchema = z.infer<typeof sourcingFilterSchema>;
 
 export const createTrackingLinkSchema = z.object({
   name: z.string().trim().min(1, "Tracking link name is required").max(200),

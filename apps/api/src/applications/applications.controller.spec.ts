@@ -8,11 +8,10 @@ import {
   AppForbiddenException,
   AppUnauthorizedException,
 } from "../common/app-exception";
-import { Role } from "@haihire/shared";
+import { publicApplySchema, Role } from "@haihire/shared";
 import type { ExecutionContext } from "@nestjs/common";
 import type { Response } from "express";
 import { DtoPipe } from "../common/dto-validation.pipe";
-import { PublicApplyDto } from "./dto/public-apply.dto";
 import type { PermissionResolverService } from "../auth/permission-resolver.service";
 
 describe("ApplicationsController", () => {
@@ -421,12 +420,12 @@ describe("ApplicationsController", () => {
     });
   });
 
-  describe("POST /applications/apply DtoPipe(PublicApplyDto)", () => {
+  describe("POST /applications/apply DtoPipe(publicApplySchema)", () => {
     it("accepts public apply payloads containing document.referrer and authenticated apply-to-job payloads using candidateId", async () => {
-      const pipe = DtoPipe(PublicApplyDto);
-      const argMeta = { type: "body" as const, metatype: PublicApplyDto };
+      const pipe = DtoPipe(publicApplySchema);
+      const argMeta = { type: "body" as const };
 
-      const publicResult = await pipe.transform(
+      const publicResult = (await pipe.transform(
         {
           jobId: "00000000-0000-4000-8000-000000000001",
           firstName: "Public",
@@ -435,13 +434,12 @@ describe("ApplicationsController", () => {
           referrer: "https://www.linkedin.com/jobs/view/123",
         },
         argMeta,
-      );
-      expect(publicResult).toBeInstanceOf(PublicApplyDto);
+      )) as { referrer?: string };
       expect(publicResult.referrer).toBe(
         "https://www.linkedin.com/jobs/view/123",
       );
 
-      const internalResult = await pipe.transform(
+      const internalResult = (await pipe.transform(
         {
           jobId: "00000000-0000-4000-8000-000000000001",
           candidateId: "00000000-0000-4000-8000-000000000002",
@@ -450,18 +448,17 @@ describe("ApplicationsController", () => {
           resumeFileName: "cv.pdf",
         },
         argMeta,
-      );
-      expect(internalResult).toBeInstanceOf(PublicApplyDto);
+      )) as { candidateId?: string };
       expect(internalResult.candidateId).toBe(
         "00000000-0000-4000-8000-000000000002",
       );
     });
 
     it("rejects administrative fields when caller is unattached (organizationId: null) or unauthenticated (H-01)", () => {
-      const dto = Object.assign(new PublicApplyDto(), {
+      const dto = {
         jobId: "00000000-0000-4000-8000-000000000001",
         candidateId: "00000000-0000-4000-8000-000000000002",
-      });
+      };
 
       expect(() =>
         controller.create(dto, [], {

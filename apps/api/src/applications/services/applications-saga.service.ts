@@ -21,6 +21,8 @@ import {
   resolveChannelFromDomain,
   resolveNameDisplayOrder,
   screeningAnswerSubmissionSchema,
+  type CreateApplicationSchema,
+  type PublicApplySchema,
   type ScreeningAnswerItem,
   type ScreeningAnswerValue,
   type ScreeningFileAnswer,
@@ -45,8 +47,6 @@ import {
 import { ActivitiesService } from "../../activities/activities.service";
 import { EmailService } from "../../email/email.service";
 import { buildDynamicEmailContext } from "../../email/variable-registry";
-import { CreateApplicationDto } from "../dto/create-application.dto";
-import { PublicApplyDto } from "../dto/public-apply.dto";
 import {
   validateUploadedFile,
   sanitizeFilename,
@@ -181,7 +181,7 @@ export class ApplicationsSagaService {
   }
 
   async create(
-    dto: CreateApplicationDto | PublicApplyDto,
+    dto: CreateApplicationSchema | PublicApplySchema,
     file?: Express.Multer.File,
     currentUser?: {
       id?: string;
@@ -282,10 +282,12 @@ export class ApplicationsSagaService {
       (isVerifiedOwner || verifiedMembership),
     );
 
-    const isAnonymousDtoPayload =
-      !currentUser &&
-      dto instanceof PublicApplyDto &&
-      !("candidateId" in dto && !dto.candidateEmail && !("email" in dto));
+    const hasPublicApplicantFields = Boolean(
+      (dto.candidateEmail || ("email" in dto && dto.email)) &&
+      dto.firstName &&
+      dto.lastName,
+    );
+    const isAnonymousDtoPayload = !currentUser && hasPublicApplicantFields;
 
     const hasAdminFields = Boolean(
       dto.candidateId ||
@@ -856,8 +858,7 @@ export class ApplicationsSagaService {
                   );
                 }
 
-                const displayName =
-                  (dto as CreateApplicationDto).displayName?.trim() || null;
+                const displayName = dto.displayName?.trim() || null;
                 applicantName = formatCandidateDisplayName(
                   { firstName, lastName, displayName },
                   nameOrder,
@@ -1079,10 +1080,9 @@ export class ApplicationsSagaService {
                 !isAnonymousPublicApply &&
                 !trackingLinkId &&
                 !referrerDomain &&
-                (dto as CreateApplicationDto).sourceChannel
+                dto.sourceChannel
               ) {
-                sourceChannel = (dto as CreateApplicationDto)
-                  .sourceChannel as SourcingChannel;
+                sourceChannel = dto.sourceChannel as SourcingChannel;
               }
 
               if (

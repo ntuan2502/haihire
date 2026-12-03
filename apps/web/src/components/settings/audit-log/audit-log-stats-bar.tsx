@@ -142,6 +142,7 @@ export function AuditLogStatsBar() {
         icon={<Clock className="h-4 w-4 text-primary" aria-hidden="true" />}
         size="sm"
         isSubmitting={updateRetentionMutation.isPending}
+        submitDisabled={selectedDays === retentionDays}
         submitLabel={t("settings.auditLog.retentionSaveBtn")}
         error={modalError}
       >

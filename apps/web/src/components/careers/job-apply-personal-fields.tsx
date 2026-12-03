@@ -17,8 +17,10 @@ interface JobApplyPersonalFieldsProps {
   onLastNameChange: (value: string) => void;
   candidateEmail: string;
   onEmailChange: (value: string) => void;
+  onEmailBlur?: () => void;
   candidatePhone: string;
   onPhoneChange: (value: string) => void;
+  onPhoneBlur?: () => void;
   phoneMode: "hidden" | "optional" | "required";
   fieldErrors?: Record<string, string>;
 }
@@ -31,8 +33,10 @@ export function JobApplyPersonalFields({
   onLastNameChange,
   candidateEmail,
   onEmailChange,
+  onEmailBlur,
   candidatePhone,
   onPhoneChange,
+  onPhoneBlur,
   phoneMode,
   fieldErrors = {},
 }: JobApplyPersonalFieldsProps) {
@@ -93,7 +97,10 @@ export function JobApplyPersonalFields({
                 htmlFor={field.id}
                 className="text-xs font-medium text-foreground"
               >
-                {field.label} <span className="text-rose-500">*</span>
+                {field.label}{" "}
+                <span className="text-destructive" aria-hidden="true">
+                  *
+                </span>
               </label>
               <Input
                 id={field.id}
@@ -125,7 +132,10 @@ export function JobApplyPersonalFields({
             htmlFor="career-email"
             className="text-xs font-medium text-foreground"
           >
-            {t("careers.email")} <span className="text-rose-500">*</span>
+            {t("careers.email")}{" "}
+            <span className="text-destructive" aria-hidden="true">
+              *
+            </span>
           </label>
           <Input
             id="career-email"
@@ -138,6 +148,7 @@ export function JobApplyPersonalFields({
             placeholder={t("careers.placeholders.email")}
             value={candidateEmail}
             onChange={(e) => onEmailChange(e.target.value)}
+            onBlur={onEmailBlur}
             className="h-10 text-xs rounded-md bg-background"
           />
           <FieldError id="career-email-error" message={fieldErrors.email} />
@@ -152,7 +163,9 @@ export function JobApplyPersonalFields({
               {phoneMode === "required" ? (
                 <>
                   {t("careers.phoneRequiredLabel")}{" "}
-                  <span className="text-rose-500">*</span>
+                  <span className="text-destructive" aria-hidden="true">
+                    *
+                  </span>
                 </>
               ) : (
                 t("careers.phone")
@@ -177,6 +190,7 @@ export function JobApplyPersonalFields({
               onBlur={() => {
                 const canonical = canonicalizeCandidatePhone(candidatePhone);
                 if (canonical) onPhoneChange(canonical);
+                onPhoneBlur?.();
               }}
               className="h-10 text-xs rounded-md bg-background"
             />

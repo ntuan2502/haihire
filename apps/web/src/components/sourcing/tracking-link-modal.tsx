@@ -105,6 +105,28 @@ export function TrackingLinkModal({
   const [utmTerm, setUtmTerm] = useState("");
   const [utmContent, setUtmContent] = useState("");
 
+  const effectiveJobId = lockJob && defaultJobId ? defaultJobId : jobId;
+  const isDirty =
+    !isEdit || !link
+      ? true
+      : name.trim() !== link.name.trim() ||
+        source !== link.source ||
+        customSource.trim() !== (link.customSource || "").trim() ||
+        effectiveJobId !==
+          (lockJob && defaultJobId ? defaultJobId : link.jobId || "ALL") ||
+        utmSource.trim() !==
+          (link.utmSource || link.source.toLowerCase()).trim() ||
+        utmMedium.trim() !==
+          (
+            link.utmMedium ||
+            link.medium ||
+            getDefaultMedium(link.source)
+          ).trim() ||
+        utmCampaign.trim() !==
+          (link.utmCampaign || link.campaign || "").trim() ||
+        utmTerm.trim() !== (link.utmTerm || "").trim() ||
+        utmContent.trim() !== (link.utmContent || "").trim();
+
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
@@ -298,6 +320,7 @@ export function TrackingLinkModal({
       size="md"
       noValidate={true}
       isSubmitting={isPending}
+      submitDisabled={!name.trim() || (isEdit && !isDirty)}
       submitLabel={
         isEdit ? t("common.saveChanges") : t("sourcing.modal.createBtn")
       }
@@ -315,7 +338,9 @@ export function TrackingLinkModal({
           className="text-xs font-bold text-foreground block"
         >
           {t("sourcing.modal.linkNameLabel")}
-          <span className="text-rose-500 ml-1">*</span>
+          <span className="text-destructive ml-1" aria-hidden="true">
+            *
+          </span>
         </label>
         <Input
           id="tracking-link-name-input"

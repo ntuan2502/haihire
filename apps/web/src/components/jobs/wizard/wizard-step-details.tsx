@@ -363,10 +363,10 @@ export function WizardStepDetails({
       </div>
 
       {/* Bottom Step 1 Actions */}
-      <div className="hidden sm:flex flex-wrap items-center justify-between gap-2 pt-2">
+      <div className="hidden sm:flex flex-wrap items-center justify-end gap-2.5 pt-2">
         <Button
           type="button"
-          variant="ghost"
+          variant="outline"
           onClick={onCancel}
           className="text-xs cursor-pointer"
         >

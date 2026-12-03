@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  Save,
   Building2,
   AlertTriangle,
   Trash2,
@@ -15,6 +14,7 @@ import { SettingsReadOnlyBanner } from "@/components/settings/settings-read-only
 import { OrgLogoCard } from "@/components/settings/general/org-logo-card";
 import { LeaveOrganizationModal } from "@/components/settings/leave-organization-modal";
 import { buttonVariants } from "@/components/ui/button";
+import { FormActionBar } from "@/components/shared/form-action-bar";
 import { cn } from "@/lib/utils";
 import { useContext, useState, type FormEvent } from "react";
 import Link from "next/link";
@@ -89,11 +89,13 @@ export default function GeneralSettingsPage() {
   const hasProfileChanges =
     orgName.trim() !== (savedOrg?.name ?? "") ||
     orgSlug.trim().toLowerCase() !== (savedOrg?.slug ?? "");
+  const hasRequiredProfileFields = Boolean(orgName.trim() && orgSlug.trim());
   const canSaveProfile =
     canEdit &&
     !isOrgLoading &&
     !updateOrgMutation.isPending &&
-    hasProfileChanges;
+    hasProfileChanges &&
+    hasRequiredProfileFields;
 
   // Handle saving organization profile
   const handleSaveProfile = async (e: FormEvent) => {
@@ -250,7 +252,10 @@ export default function GeneralSettingsPage() {
                 htmlFor="org-name-input"
                 className="block text-xs font-medium text-foreground mb-1.5"
               >
-                {t("settings.workspaceName")}
+                {t("settings.workspaceName")}{" "}
+                <span className="text-destructive" aria-hidden="true">
+                  *
+                </span>
               </label>
               <Input
                 id="org-name-input"
@@ -283,7 +288,10 @@ export default function GeneralSettingsPage() {
                 htmlFor="org-slug-input"
                 className="block text-xs font-medium text-foreground mb-1.5"
               >
-                {t("settings.urlSlug")}
+                {t("settings.urlSlug")}{" "}
+                <span className="text-destructive" aria-hidden="true">
+                  *
+                </span>
               </label>
               <div
                 className={cn(
@@ -316,6 +324,15 @@ export default function GeneralSettingsPage() {
                     );
                     clearFieldError("slug");
                   }}
+                  onBlur={() => {
+                    const trimmed = orgSlug.toLowerCase().trim();
+                    if (trimmed && !isValidOrganizationSlug(trimmed)) {
+                      setFieldErrors((prev) => ({
+                        ...prev,
+                        slug: t("validation.orgSlugInvalid"),
+                      }));
+                    }
+                  }}
                   className="w-full min-w-0 flex-1 h-9 px-3 text-xs bg-transparent text-foreground placeholder:text-muted-foreground outline-none"
                   required
                   disabled={
@@ -334,18 +351,20 @@ export default function GeneralSettingsPage() {
 
             {/* Save Button */}
             {canEdit && (
-              <div className="pt-2">
-                <SettingsButton
-                  type="submit"
-                  icon={Save}
-                  pending={updateOrgMutation.isPending}
-                  disabled={!canSaveProfile}
-                >
-                  {updateOrgMutation.isPending
-                    ? t("common.saving")
-                    : t("common.saveChanges")}
-                </SettingsButton>
-              </div>
+              <FormActionBar
+                onCancel={() => {
+                  setOrgName(null);
+                  setOrgSlug(null);
+                  setFieldErrors({});
+                }}
+                cancelDisabled={!hasProfileChanges}
+                isSubmitting={updateOrgMutation.isPending}
+                submitDisabled={!canSaveProfile}
+                isDirty={hasProfileChanges}
+                showDirtyHint
+                submitLabel={t("common.saveChanges")}
+                className="pt-2"
+              />
             )}
           </form>
         </SettingsCard>

@@ -13,7 +13,9 @@ import { useRouter } from "next/navigation";
 import { AlertCircle, Loader2, ShieldCheck } from "lucide-react";
 import {
   convertFormattedNumericInputSeparator,
+  isValidEmail,
   normalizeJobApplicationFormConfig,
+  parseCandidatePhone,
   getLocaleDecimalSeparator,
   type ScreeningAnswerValue,
 } from "@haihire/shared";
@@ -367,10 +369,28 @@ export function JobPublicApplyForm({
               setCandidateEmail(val);
               clearFieldError("email");
             }}
+            onEmailBlur={() => {
+              const trimmed = candidateEmail.trim();
+              if (trimmed && !isValidEmail(trimmed)) {
+                setFieldErrors((prev) => ({
+                  ...prev,
+                  email: t("careers.errorEmail"),
+                }));
+              }
+            }}
             candidatePhone={candidatePhone}
             onPhoneChange={(val) => {
               setCandidatePhone(val);
               clearFieldError("phone");
+            }}
+            onPhoneBlur={() => {
+              const trimmed = candidatePhone.trim();
+              if (trimmed && parseCandidatePhone(trimmed).invalid) {
+                setFieldErrors((prev) => ({
+                  ...prev,
+                  phone: t("careers.errorPhoneInvalid"),
+                }));
+              }
             }}
             phoneMode={phoneMode}
             fieldErrors={fieldErrors}

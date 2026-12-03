@@ -8,6 +8,7 @@ interface WizardMobileFooterProps {
   publishMode: "publish" | "draft" | "closed";
   isStep1Valid: boolean;
   isSaving: boolean;
+  isDirty?: boolean;
   onCancel: () => void;
   onStep1Continue: () => void;
   onBackToStep1: () => void;
@@ -25,6 +26,7 @@ export function WizardMobileFooter({
   publishMode,
   isStep1Valid,
   isSaving,
+  isDirty = true,
   onCancel,
   onStep1Continue,
   onBackToStep1,
@@ -43,7 +45,7 @@ export function WizardMobileFooter({
         <>
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
             size="sm"
             onClick={onCancel}
             className="text-xs cursor-pointer"
@@ -129,7 +131,7 @@ export function WizardMobileFooter({
               type="button"
               size="sm"
               onClick={onSaveJob}
-              disabled={isSaving}
+              disabled={isSaving || !isStep1Valid}
               className="text-xs font-semibold px-4 gap-1.5 cursor-pointer"
             >
               {isSaving
@@ -143,7 +145,7 @@ export function WizardMobileFooter({
               type="button"
               size="sm"
               onClick={onSaveJob}
-              disabled={isSaving || !isStep1Valid}
+              disabled={isSaving || !isDirty || !isStep1Valid}
               className="text-xs font-semibold px-4 gap-1.5 cursor-pointer"
             >
               {isSaving ? t("common.saving") : t("common.saveChanges")}

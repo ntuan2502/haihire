@@ -16,6 +16,7 @@ interface WizardHeaderProps {
   steps: Array<{ id: StepId; label: string; implemented: boolean }>;
   draftSavedAt: string | null;
   isSaving: boolean;
+  isDirty?: boolean;
   isStep1Valid: boolean;
   onStepClick: (stepId: StepId) => void;
   onOpenPreview: () => void;
@@ -29,6 +30,7 @@ export function WizardHeader({
   steps,
   draftSavedAt,
   isSaving,
+  isDirty = true,
   isStep1Valid,
   onStepClick,
   onOpenPreview,
@@ -164,7 +166,7 @@ export function WizardHeader({
               type="button"
               size="sm"
               onClick={onSaveJob}
-              disabled={isSaving || (currentStep === 1 && !isStep1Valid)}
+              disabled={isSaving || !isDirty || !isStep1Valid}
               className="h-8 px-3.5 text-xs font-semibold gap-1.5 cursor-pointer"
             >
               <Save className="h-3.5 w-3.5" />

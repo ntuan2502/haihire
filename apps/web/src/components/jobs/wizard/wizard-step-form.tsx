@@ -292,33 +292,30 @@ export function WizardStepForm({
       </div>
 
       {/* Bottom Step 2 Actions */}
-      <div className="hidden sm:flex flex-wrap items-center justify-between gap-2 pt-2">
+      <div className="hidden sm:flex flex-wrap items-center justify-end gap-2.5 pt-2">
         <Button
           type="button"
-          variant="ghost"
+          variant="outline"
+          onClick={onBack}
+          className="text-xs cursor-pointer"
+        >
+          {t("common.back")}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
           onClick={onCancel}
           className="text-xs cursor-pointer"
         >
           {t("common.cancel")}
         </Button>
-
-        <div className="flex items-center gap-2.5">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onBack}
-            className="text-xs cursor-pointer"
-          >
-            {t("common.back")}
-          </Button>
-          <Button
-            type="button"
-            onClick={onContinue}
-            className="text-xs font-semibold px-6 cursor-pointer"
-          >
-            {t("jobs.wizard.continueToPublish")}
-          </Button>
-        </div>
+        <Button
+          type="button"
+          onClick={onContinue}
+          className="text-xs font-semibold px-6 cursor-pointer"
+        >
+          {t("jobs.wizard.continueToPublish")}
+        </Button>
       </div>
 
       <WizardPasteQuestionsModal

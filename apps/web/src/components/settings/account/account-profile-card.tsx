@@ -1,15 +1,15 @@
 "use client";
 
 import { useMemo, useState, type FormEvent } from "react";
-import { Save, User as UserIcon } from "lucide-react";
+import { User as UserIcon } from "lucide-react";
 import {
   splitFullName,
   type OrganizationLocalizationSettings,
   type UpdateUserProfilePayload,
 } from "@haihire/shared";
 import { AccountAvatarSection } from "@/components/settings/account/account-avatar-section";
-import { SettingsButton } from "@/components/settings/settings-button";
 import { SettingsCard } from "@/components/settings/settings-card";
+import { FormActionBar } from "@/components/shared/form-action-bar";
 import { Input } from "@/components/ui/input";
 import {
   FieldError,
@@ -217,7 +217,10 @@ export function AccountProfileCard({
                   htmlFor={field.id}
                   className="block text-xs font-medium text-foreground mb-1.5"
                 >
-                  {field.label}
+                  {field.label}{" "}
+                  <span className="text-destructive" aria-hidden="true">
+                    *
+                  </span>
                 </label>
                 <Input
                   id={field.id}
@@ -252,16 +255,24 @@ export function AccountProfileCard({
           />
         </div>
 
-        <div className="pt-1">
-          <SettingsButton
-            type="submit"
-            disabled={!hasProfileChanges}
-            icon={Save}
-            pending={isSavingProfile}
-          >
-            {t(isSavingProfile ? "common.saving" : "common.saveChanges")}
-          </SettingsButton>
-        </div>
+        <FormActionBar
+          onCancel={() => {
+            setFirstNameDraft(null);
+            setLastNameDraft(null);
+            setFieldErrors({});
+          }}
+          cancelDisabled={!hasProfileChanges}
+          isSubmitting={isSavingProfile}
+          submitDisabled={
+            !hasProfileChanges ||
+            !activeFirstName.trim() ||
+            !activeLastName.trim()
+          }
+          isDirty={hasProfileChanges}
+          showDirtyHint
+          submitLabel={t("common.saveChanges")}
+          className="pt-2"
+        />
       </form>
     </SettingsCard>
   );

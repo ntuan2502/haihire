@@ -179,6 +179,12 @@ export function InviteMemberCard({
               setInviteEmail(e.target.value);
               if (emailError) setEmailError(undefined);
             }}
+            onBlur={() => {
+              const trimmed = inviteEmail.trim();
+              if (trimmed && !isValidEmail(trimmed)) {
+                setEmailError(t("validation.emailInvalid"));
+              }
+            }}
             className="text-xs"
             required
           />
@@ -197,15 +203,26 @@ export function InviteMemberCard({
           />
         </div>
 
-        <SettingsButton
-          type="submit"
-          icon={Send}
-          pending={isInviting}
-          disabled={isInviting}
-          className="h-9 shrink-0"
-        >
-          {isInviting ? t("members.sendingInvite") : t("members.sendInvite")}
-        </SettingsButton>
+        <div className="flex items-center justify-end gap-2 shrink-0">
+          <SettingsButton
+            type="button"
+            variant="outline"
+            disabled={isInviting}
+            onClick={() => setInviteOpen(false)}
+            className="h-9"
+          >
+            {t("common.cancel")}
+          </SettingsButton>
+          <SettingsButton
+            type="submit"
+            icon={Send}
+            pending={isInviting}
+            disabled={isInviting || !inviteEmail.trim()}
+            className="h-9 shrink-0"
+          >
+            {isInviting ? t("members.sendingInvite") : t("members.sendInvite")}
+          </SettingsButton>
+        </div>
       </form>
     </SettingsCard>
   );

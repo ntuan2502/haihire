@@ -209,13 +209,21 @@ export function InviteLinksCard({
               />
             </div>
 
-            <div>
+            <div className="flex items-center justify-end gap-2 w-full lg:w-auto lg:ml-auto">
+              <SettingsButton
+                type="button"
+                variant="outline"
+                disabled={createInviteMutation.isPending}
+                onClick={() => setIsCreateLinkOpen(false)}
+              >
+                {t("common.cancel")}
+              </SettingsButton>
               <SettingsButton
                 type="button"
                 pending={createInviteMutation.isPending}
                 disabled={createInviteMutation.isPending}
                 onClick={handleCreateLink}
-                className="w-full lg:w-auto"
+                className="flex-1 lg:flex-initial"
               >
                 {createInviteMutation.isPending
                   ? t("common.saving")

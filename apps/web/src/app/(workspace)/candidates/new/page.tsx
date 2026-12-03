@@ -12,6 +12,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/auth-context";
 import { usePermissionState } from "@/hooks/use-has-permission";
 import { useAiStatusQuery } from "@/hooks/use-ai-setting-queries";
+import { useUnsavedChangesWarning } from "@/hooks/use-unsaved-changes-warning";
 import {
   useCreateCandidateMutation,
   useDebouncedCandidateDuplicateCheck,
@@ -32,6 +33,7 @@ import { useI18n } from "@/i18n";
 import {
   canonicalizeCandidatePhone,
   filterCandidatePhoneInput,
+  isValidEmail,
   parseCandidatePhone,
 } from "@haihire/shared";
 import { getApiErrorMessage } from "@/lib/api-error";
@@ -143,6 +145,21 @@ function AddCandidatePageContent() {
   useEffect(() => {
     setIsHydrated(true);
   }, []);
+
+  const hasRequiredFields = Boolean(
+    firstName.trim() && lastName.trim() && email.trim(),
+  );
+  const isDirty = Boolean(
+    firstName.trim() ||
+    lastName.trim() ||
+    displayName.trim() ||
+    email.trim() ||
+    phone.trim() ||
+    gender !== "NOT_SPECIFIED" ||
+    dateOfBirth.trim() ||
+    selectedFile,
+  );
+  useUnsavedChangesWarning(isDirty && !isSubmitting);
 
   const { data: duplicateCheck } = useDebouncedCandidateDuplicateCheck({
     email,
@@ -457,10 +474,28 @@ function AddCandidatePageContent() {
         setEmail(val);
         clearFieldError("email");
       }}
+      onEmailBlur={() => {
+        const trimmed = email.trim();
+        if (trimmed && !isValidEmail(trimmed)) {
+          setFieldErrors((prev) => ({
+            ...prev,
+            email: t("candidates.errors.validEmailRequired"),
+          }));
+        }
+      }}
       phone={phone}
       onPhoneChange={(val) => {
         setPhone(val);
         clearFieldError("phone");
+      }}
+      onPhoneBlur={() => {
+        const trimmed = phone.trim();
+        if (trimmed && parseCandidatePhone(trimmed).invalid) {
+          setFieldErrors((prev) => ({
+            ...prev,
+            phone: t("candidates.errors.validPhoneRequired"),
+          }));
+        }
       }}
       gender={gender}
       onGenderChange={(val) => {
@@ -478,7 +513,8 @@ function AddCandidatePageContent() {
       onSubmit={handleSubmit}
       onCancel={() => router.push("/candidates")}
       isSubmitting={isSubmitting}
-      submitDisabled={parseCvMutation.isPending}
+      submitDisabled={!hasRequiredFields || parseCvMutation.isPending}
+      isDirty={isDirty}
       submitLabel={
         isSubmitting ? t("common.saving") : t("candidates.addCandidate")
       }

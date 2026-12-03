@@ -94,6 +94,16 @@ export function InterviewScorecardModal({
 
   const isSaving = submitScorecardMutation.isPending;
   const isDisabled = !canSubmitScorecard || isSaving;
+  const existingScorecard = interview.scorecard;
+  const isDirty = !existingScorecard
+    ? true
+    : overallRating !== (existingScorecard.overallRating || 4) ||
+      recommendation !== (existingScorecard.recommendation || "YES") ||
+      technicalScore !== (existingScorecard.technicalScore || 4) ||
+      communicationScore !== (existingScorecard.communicationScore || 4) ||
+      cultureScore !== (existingScorecard.cultureScore || 4) ||
+      problemSolvingScore !== (existingScorecard.problemSolvingScore || 4) ||
+      feedback.trim() !== (existingScorecard.feedback || "").trim();
   const candidateName = getCandidateDisplayName(application, locOverrides);
 
   const handleSave = async (e: FormEvent) => {
@@ -195,7 +205,7 @@ export function InterviewScorecardModal({
       }
       size="xl"
       isSubmitting={isSaving}
-      submitDisabled={!canSubmitScorecard || !interview.id}
+      submitDisabled={!canSubmitScorecard || !interview.id || !isDirty}
       submitLabel={t("interviews.saveScorecard")}
       savingLabel={t("common.saving")}
       cancelLabel={t("common.close")}

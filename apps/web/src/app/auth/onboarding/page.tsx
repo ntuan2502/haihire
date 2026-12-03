@@ -371,6 +371,15 @@ function OnboardingContent() {
           onNameChange={handleNameChange}
           slug={slug}
           onSlugChange={handleSlugChange}
+          onSlugBlur={() => {
+            const trimmed = slug.trim();
+            if (trimmed && !isValidOrganizationSlug(trimmed)) {
+              setFieldErrors((prev) => ({
+                ...prev,
+                slug: t("validation.orgSlugInvalid"),
+              }));
+            }
+          }}
           fieldErrors={fieldErrors}
           displayHost={displayHost}
           submitting={submitting}
@@ -445,7 +454,7 @@ function OnboardingContent() {
                 </div>
                 <Button
                   type="submit"
-                  disabled={submitting}
+                  disabled={submitting || !inviteCodeOrSlug.trim()}
                   className="w-full sm:w-auto h-10 px-5 bg-primary hover:bg-primary/90 text-primary-foreground font-medium text-sm rounded-md shadow-xs cursor-pointer shrink-0"
                 >
                   {submitting ? (

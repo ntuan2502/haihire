@@ -395,10 +395,10 @@ describe("Wave 4 UI, A11y & SEO Remediation Coverage", () => {
     );
 
     const lastInput = screen.getByLabelText(
-      "settings.accountProfile.lastNameLabel",
+      /^settings\.accountProfile\.lastNameLabel/,
     );
     const firstInput = screen.getByLabelText(
-      "settings.accountProfile.firstNameLabel",
+      /^settings\.accountProfile\.firstNameLabel/,
     );
     expect(lastInput).toHaveValue("Nguyen");
     expect(firstInput).toHaveValue("An");

@@ -285,7 +285,12 @@ function LoginForm() {
             className="text-xs font-semibold text-foreground flex items-center gap-1.5"
           >
             <Mail className="h-3.5 w-3.5 text-muted-foreground" />{" "}
-            {t("auth.emailLabel")}
+            <span>
+              {t("auth.emailLabel")}{" "}
+              <span className="text-destructive" aria-hidden="true">
+                *
+              </span>
+            </span>
           </label>
           <Input
             id="login-email"
@@ -300,6 +305,15 @@ function LoginForm() {
               setEmail(e.target.value);
               clearFieldError("email");
             }}
+            onBlur={() => {
+              const trimmed = email.trim();
+              if (trimmed && !isValidEmail(trimmed)) {
+                setFieldErrors((prev) => ({
+                  ...prev,
+                  email: t("validation.emailInvalid"),
+                }));
+              }
+            }}
             className="mt-1 h-10 text-xs rounded-md bg-background"
             required
           />
@@ -313,7 +327,12 @@ function LoginForm() {
               className="text-xs font-semibold text-foreground flex items-center gap-1.5"
             >
               <Lock className="h-3.5 w-3.5 text-muted-foreground" />{" "}
-              {t("auth.passwordLabel")}
+              <span>
+                {t("auth.passwordLabel")}{" "}
+                <span className="text-destructive" aria-hidden="true">
+                  *
+                </span>
+              </span>
             </label>
           </div>
           <div className="relative mt-1">
@@ -357,7 +376,9 @@ function LoginForm() {
 
         <Button
           type="submit"
-          disabled={loading || Boolean(demoLoadingEmail)}
+          disabled={
+            loading || Boolean(demoLoadingEmail) || !email.trim() || !password
+          }
           className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs h-10 rounded-md shadow-xs transition-colors cursor-pointer flex items-center justify-center gap-2"
         >
           {loading ? (

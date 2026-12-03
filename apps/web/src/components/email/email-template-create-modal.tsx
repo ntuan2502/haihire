@@ -192,7 +192,10 @@ export function EmailTemplateCreateModal({
             htmlFor="new-template-name"
             className="block text-xs font-medium text-foreground"
           >
-            {t("email.templateTitleLabel")}
+            {t("email.templateTitleLabel")}{" "}
+            <span className="text-destructive" aria-hidden="true">
+              *
+            </span>
           </label>
           <Input
             id="new-template-name"
@@ -255,7 +258,10 @@ export function EmailTemplateCreateModal({
           htmlFor="new-template-subject"
           className="block text-xs font-medium text-foreground"
         >
-          {t("email.subject")}
+          {t("email.subject")}{" "}
+          <span className="text-destructive" aria-hidden="true">
+            *
+          </span>
         </label>
         <Input
           id="new-template-subject"
@@ -284,7 +290,10 @@ export function EmailTemplateCreateModal({
           htmlFor="new-template-body"
           className="block text-xs font-medium text-foreground"
         >
-          {t("email.body")}
+          {t("email.body")}{" "}
+          <span className="text-destructive" aria-hidden="true">
+            *
+          </span>
         </label>
         <Textarea
           id="new-template-body"

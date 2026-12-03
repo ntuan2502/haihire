@@ -149,6 +149,15 @@ export function WebhookModal({
   };
 
   const isBusy = isSaving || isTesting;
+  const isDirty = !editingSetting
+    ? true
+    : eventType !== editingSetting.eventType ||
+      provider !== editingSetting.provider ||
+      webhookUrl.trim() !== editingSetting.webhookUrl.trim() ||
+      secretToken !== (editingSetting.secretToken || "") ||
+      chatId.trim() !== (editingSetting.chatId || "").trim() ||
+      isEnabled !== editingSetting.isEnabled;
+  const hasRequiredFields = Boolean(webhookUrl.trim());
 
   const validateWebhookFields = () => {
     const trimmedUrl = webhookUrl.trim();
@@ -271,7 +280,7 @@ export function WebhookModal({
             icon={Send}
             pending={isTesting}
             onClick={handleTest}
-            disabled={isBusy}
+            disabled={isBusy || !hasRequiredFields}
             className="w-full sm:w-auto"
           >
             {isTesting
@@ -282,7 +291,7 @@ export function WebhookModal({
           <div className="flex items-center justify-end gap-2 w-full sm:w-auto">
             <SettingsButton
               type="button"
-              variant="ghost"
+              variant="outline"
               size="sm"
               disabled={isBusy}
               onClick={onClose}
@@ -293,7 +302,11 @@ export function WebhookModal({
               type="submit"
               size="sm"
               pending={isSaving}
-              disabled={isBusy}
+              disabled={
+                isBusy ||
+                !hasRequiredFields ||
+                (Boolean(editingSetting) && !isDirty)
+              }
             >
               {isSaving
                 ? t("common.saving")
@@ -345,7 +358,10 @@ export function WebhookModal({
           htmlFor={urlInputId}
           className="text-xs font-medium text-foreground block"
         >
-          {t("settings.integrations.webhooks.modal.webhookUrl")}
+          {t("settings.integrations.webhooks.modal.webhookUrl")}{" "}
+          <span className="text-destructive" aria-hidden="true">
+            *
+          </span>
         </label>
         <Input
           id={urlInputId}
@@ -359,6 +375,19 @@ export function WebhookModal({
           onChange={(e) => {
             setWebhookUrl(e.target.value);
             clearFieldError("webhookUrl");
+          }}
+          onBlur={() => {
+            const trimmed = webhookUrl.trim();
+            if (
+              trimmed &&
+              !(editingSetting && trimmed.includes("***")) &&
+              !isValidHttpUrl(trimmed)
+            ) {
+              setFieldErrors((prev) => ({
+                ...prev,
+                webhookUrl: t("validation.invalidUrl"),
+              }));
+            }
           }}
           placeholder={getDynamicPlaceholder(provider)}
         />

@@ -59,7 +59,9 @@ export function ScheduleInterviewInterviewerFields({
             />
             <span>
               {t("interviews.primaryInterviewer")}{" "}
-              <span className="text-rose-500">*</span>
+              <span className="text-destructive" aria-hidden="true">
+                *
+              </span>
             </span>
           </span>
         </label>

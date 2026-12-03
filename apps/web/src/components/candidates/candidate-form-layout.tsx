@@ -16,7 +16,7 @@ import {
   FieldError,
   focusFirstInvalidField,
 } from "@/components/shared/field-error";
-import { Button } from "@/components/ui/button";
+import { FormActionBar } from "@/components/shared/form-action-bar";
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/i18n";
 import {
@@ -141,8 +141,10 @@ export interface CandidateFormLayoutProps {
   onDisplayNameChange: (value: string) => void;
   email: string;
   onEmailChange: (value: string) => void;
+  onEmailBlur?: () => void;
   phone: string;
   onPhoneChange: (value: string) => void;
+  onPhoneBlur?: () => void;
   gender: Gender | "NOT_SPECIFIED";
   onGenderChange: (value: Gender | "NOT_SPECIFIED") => void;
   dateOfBirth: string;
@@ -156,6 +158,8 @@ export interface CandidateFormLayoutProps {
   submitDisabled?: boolean;
   submitLabel: string;
   submitIcon?: ReactNode;
+  isDirty?: boolean;
+  showDirtyHint?: boolean;
   children?: ReactNode;
 }
 
@@ -179,8 +183,10 @@ export function CandidateFormLayout({
   onDisplayNameChange,
   email,
   onEmailChange,
+  onEmailBlur,
   phone,
   onPhoneChange,
+  onPhoneBlur,
   gender,
   onGenderChange,
   dateOfBirth,
@@ -194,6 +200,8 @@ export function CandidateFormLayout({
   submitDisabled = false,
   submitLabel,
   submitIcon,
+  isDirty = false,
+  showDirtyHint = false,
   children,
 }: CandidateFormLayoutProps) {
   const { t } = useI18n();
@@ -282,7 +290,10 @@ export function CandidateFormLayout({
                     htmlFor={`${idPrefix}-${field.key}`}
                     className="text-xs font-medium text-foreground"
                   >
-                    {field.label} <span className="text-destructive">*</span>
+                    {field.label}{" "}
+                    <span className="text-destructive" aria-hidden="true">
+                      *
+                    </span>
                   </label>
                   <Input
                     id={`${idPrefix}-${field.key}`}
@@ -338,7 +349,9 @@ export function CandidateFormLayout({
                 className="text-xs font-medium text-foreground"
               >
                 {t("candidates.email")}{" "}
-                <span className="text-destructive">*</span>
+                <span className="text-destructive" aria-hidden="true">
+                  *
+                </span>
               </label>
               <Input
                 id={`${idPrefix}-email`}
@@ -351,6 +364,7 @@ export function CandidateFormLayout({
                 placeholder={t("candidates.placeholders.email")}
                 value={email}
                 onChange={(e) => onEmailChange(e.target.value)}
+                onBlur={onEmailBlur}
                 className="h-9 text-xs"
               />
               <FieldError
@@ -384,6 +398,7 @@ export function CandidateFormLayout({
                 onBlur={() => {
                   const canonical = canonicalizeCandidatePhone(phone);
                   if (canonical) onPhoneChange(canonical);
+                  onPhoneBlur?.();
                 }}
                 className="h-9 text-xs"
               />
@@ -473,29 +488,19 @@ export function CandidateFormLayout({
           )}
 
           {/* Form Actions */}
-          <div className="flex items-center justify-end gap-3 pt-1">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={isSubmitting}
-              onClick={onCancel}
-              className="h-9 px-4 text-xs font-medium cursor-pointer"
-            >
-              {t("common.cancel")}
-            </Button>
-            <Button
-              type="submit"
-              disabled={
-                isSubmitting ||
-                submitDisabled ||
-                Boolean(duplicateCheck?.hasBlockingDuplicate)
-              }
-              className="h-9 px-4 text-xs font-semibold gap-1.5 cursor-pointer"
-            >
-              {submitIcon}
-              <span>{submitLabel}</span>
-            </Button>
-          </div>
+          <FormActionBar
+            onCancel={onCancel}
+            cancelDisabled={isSubmitting}
+            submitLabel={submitLabel}
+            submitIcon={submitIcon}
+            isSubmitting={isSubmitting}
+            submitDisabled={
+              submitDisabled || Boolean(duplicateCheck?.hasBlockingDuplicate)
+            }
+            isDirty={isDirty}
+            showDirtyHint={showDirtyHint}
+            className="pt-1 border-t-0"
+          />
         </div>
       </form>
 

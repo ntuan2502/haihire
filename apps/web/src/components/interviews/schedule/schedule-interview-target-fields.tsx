@@ -93,7 +93,9 @@ export function ScheduleInterviewTargetFields({
           >
             <span>
               {t("interviews.targetCandidate")}{" "}
-              <span className="text-rose-500">*</span>
+              <span className="text-destructive" aria-hidden="true">
+                *
+              </span>
             </span>
             {currentCandidate && (
               <span className="text-[10px] font-normal text-muted-foreground">

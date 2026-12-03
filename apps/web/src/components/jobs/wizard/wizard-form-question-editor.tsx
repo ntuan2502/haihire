@@ -219,7 +219,7 @@ export function WizardQuestionEditorCard({
       <div className="flex items-center justify-end gap-2 px-4 py-3 bg-muted/20 border-t border-border/70">
         <Button
           type="button"
-          variant="ghost"
+          variant="outline"
           size="sm"
           onClick={onCancel}
           className="h-8 text-xs cursor-pointer"

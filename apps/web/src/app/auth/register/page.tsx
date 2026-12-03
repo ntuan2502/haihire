@@ -293,7 +293,12 @@ function RegisterForm() {
                   className="text-xs font-semibold text-foreground flex items-center gap-1.5"
                 >
                   <UserIcon className="h-3.5 w-3.5 text-muted-foreground" />{" "}
-                  {field.label}
+                  <span>
+                    {field.label}{" "}
+                    <span className="text-destructive" aria-hidden="true">
+                      *
+                    </span>
+                  </span>
                 </label>
                 <Input
                   id={field.id}
@@ -318,7 +323,12 @@ function RegisterForm() {
             className="text-xs font-semibold text-foreground flex items-center gap-1.5"
           >
             <Mail className="h-3.5 w-3.5 text-muted-foreground" />{" "}
-            {t("auth.emailLabel")}
+            <span>
+              {t("auth.emailLabel")}{" "}
+              <span className="text-destructive" aria-hidden="true">
+                *
+              </span>
+            </span>
           </label>
           <Input
             id="register-email"
@@ -333,6 +343,15 @@ function RegisterForm() {
               setEmail(e.target.value);
               clearFieldError("email");
             }}
+            onBlur={() => {
+              const trimmed = email.trim();
+              if (trimmed && !isValidEmail(trimmed)) {
+                setFieldErrors((prev) => ({
+                  ...prev,
+                  email: t("validation.emailInvalid"),
+                }));
+              }
+            }}
             className="mt-1 h-10 text-xs rounded-md bg-background"
             required
           />
@@ -346,7 +365,12 @@ function RegisterForm() {
               className="text-xs font-semibold text-foreground flex items-center gap-1.5"
             >
               <Lock className="h-3.5 w-3.5 text-muted-foreground" />{" "}
-              {t("auth.passwordLabel")}
+              <span>
+                {t("auth.passwordLabel")}{" "}
+                <span className="text-destructive" aria-hidden="true">
+                  *
+                </span>
+              </span>
             </label>
             <span className="text-[11px] text-muted-foreground">
               {t("auth.minPasswordLength")}
@@ -365,6 +389,14 @@ function RegisterForm() {
               onChange={(e) => {
                 setPassword(e.target.value);
                 clearFieldError("password");
+              }}
+              onBlur={() => {
+                if (password.length > 0 && password.length < 6) {
+                  setFieldErrors((prev) => ({
+                    ...prev,
+                    password: t("auth.errorPasswordMinLength"),
+                  }));
+                }
               }}
               className="pr-10 h-10 text-xs rounded-md bg-background"
               required
@@ -394,7 +426,13 @@ function RegisterForm() {
 
         <Button
           type="submit"
-          disabled={loading}
+          disabled={
+            loading ||
+            !firstName.trim() ||
+            !lastName.trim() ||
+            !email.trim() ||
+            !password
+          }
           className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs h-10 rounded-md shadow-xs transition-colors cursor-pointer flex items-center justify-center gap-2"
         >
           {loading ? (

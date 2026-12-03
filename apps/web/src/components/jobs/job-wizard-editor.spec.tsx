@@ -563,8 +563,14 @@ describe("JobWizardEditor Component - Characterization Tests", () => {
 
       render(<JobWizardEditor mode="edit" initialJob={mockInitialJob} />);
 
-      // In edit mode, click Save Changes in header
+      // Save Changes in header stays disabled until user modifies a field
       const saveBtn = screen.getByRole("button", { name: /Lưu thay đổi/i });
+      expect(saveBtn).toBeDisabled();
+
+      fireEvent.change(screen.getByDisplayValue("Senior Frontend Engineer"), {
+        target: { value: "Staff Frontend Engineer" },
+      });
+      expect(saveBtn).toBeEnabled();
       fireEvent.click(saveBtn);
 
       await waitFor(() => {
@@ -572,7 +578,7 @@ describe("JobWizardEditor Component - Characterization Tests", () => {
         expect(mockUpdateMutateAsync).toHaveBeenCalledWith({
           id: "job-101",
           data: expect.objectContaining({
-            title: "Senior Frontend Engineer",
+            title: "Staff Frontend Engineer",
             department: "Product Engineering",
           }),
         });

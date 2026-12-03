@@ -13,6 +13,7 @@ import { getApiErrorMessage } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
 import { isValidUuid } from "@/lib/utils";
 import { useHasPermission } from "@/hooks/use-has-permission";
+import { useUnsavedChangesWarning } from "@/hooks/use-unsaved-changes-warning";
 import {
   useCreateEmailTemplateMutation,
   useDeleteEmailTemplateMutation,
@@ -96,6 +97,19 @@ export default function EmailTemplatesSettingsPage() {
   };
 
   const activeTemplate = draft ?? templates[0];
+  const savedTemplate = activeTemplate
+    ? templates.find((tpl) => tpl.id === activeTemplate.id)
+    : undefined;
+  const isEditorDirty = Boolean(
+    activeTemplate &&
+    savedTemplate &&
+    (activeTemplate.name.trim() !== savedTemplate.name.trim() ||
+      activeTemplate.type !== savedTemplate.type ||
+      activeTemplate.subject.trim() !== savedTemplate.subject.trim() ||
+      activeTemplate.body !== savedTemplate.body ||
+      Boolean(activeTemplate.enabled) !== Boolean(savedTemplate.enabled)),
+  );
+  useUnsavedChangesWarning(isEditorDirty && !updateTemplateMutation.isPending);
 
   const flowAssignmentsByTemplateId = useMemo(() => {
     const map = new Map<string, EmailFlowKey[]>();
@@ -339,6 +353,12 @@ export default function EmailTemplatesSettingsPage() {
             onSave={handleSaveTemplate}
             onInsertVariable={handleInsertVariable}
             bodyTextareaRef={bodyTextareaRef}
+            isDirty={isEditorDirty}
+            onCancelDraft={() => {
+              if (savedTemplate) {
+                setDraft({ ...savedTemplate });
+              }
+            }}
             isSaving={updateTemplateMutation.isPending}
             isDeleting={deleteTemplateMutation.isPending}
             isDuplicating={duplicateTemplateMutation.isPending}

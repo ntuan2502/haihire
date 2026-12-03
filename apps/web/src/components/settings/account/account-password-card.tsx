@@ -1,7 +1,7 @@
 "use client";
 
-import { SettingsButton } from "@/components/settings/settings-button";
 import { SettingsCard } from "@/components/settings/settings-card";
+import { FormActionBar } from "@/components/shared/form-action-bar";
 import { useState } from "react";
 import { Lock, KeyRound } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -159,7 +159,10 @@ export function AccountPasswordCard({ setSession }: AccountPasswordCardProps) {
             htmlFor="account-current-password"
             className="block text-xs font-medium text-foreground mb-1.5"
           >
-            {t("settings.currentPassword")}
+            {t("settings.currentPassword")}{" "}
+            <span className="text-destructive" aria-hidden="true">
+              *
+            </span>
           </label>
           <Input
             id="account-current-password"
@@ -190,7 +193,10 @@ export function AccountPasswordCard({ setSession }: AccountPasswordCardProps) {
               htmlFor="account-new-password"
               className="block text-xs font-medium text-foreground mb-1.5"
             >
-              {t("settings.newPassword")}
+              {t("settings.newPassword")}{" "}
+              <span className="text-destructive" aria-hidden="true">
+                *
+              </span>
             </label>
             <Input
               id="account-new-password"
@@ -208,6 +214,14 @@ export function AccountPasswordCard({ setSession }: AccountPasswordCardProps) {
                 clearFieldError("newPassword");
                 clearFieldError("confirmPassword");
               }}
+              onBlur={() => {
+                if (newPassword && newPassword.length < 6) {
+                  setFieldErrors((prev) => ({
+                    ...prev,
+                    newPassword: t("settings.passwordTooShortError"),
+                  }));
+                }
+              }}
               className="text-xs w-full"
             />
             <FieldError
@@ -220,7 +234,10 @@ export function AccountPasswordCard({ setSession }: AccountPasswordCardProps) {
               htmlFor="account-confirm-password"
               className="block text-xs font-medium text-foreground mb-1.5"
             >
-              {t("settings.confirmNewPassword")}
+              {t("settings.confirmNewPassword")}{" "}
+              <span className="text-destructive" aria-hidden="true">
+                *
+              </span>
             </label>
             <Input
               id="account-confirm-password"
@@ -237,6 +254,18 @@ export function AccountPasswordCard({ setSession }: AccountPasswordCardProps) {
                 setConfirmPassword(e.target.value);
                 clearFieldError("confirmPassword");
               }}
+              onBlur={() => {
+                if (
+                  confirmPassword &&
+                  newPassword &&
+                  newPassword !== confirmPassword
+                ) {
+                  setFieldErrors((prev) => ({
+                    ...prev,
+                    confirmPassword: t("settings.passwordMismatchError"),
+                  }));
+                }
+              }}
               className="text-xs w-full"
             />
             <FieldError
@@ -246,18 +275,21 @@ export function AccountPasswordCard({ setSession }: AccountPasswordCardProps) {
           </div>
         </div>
 
-        <div className="pt-2">
-          <SettingsButton
-            type="submit"
-            icon={Lock}
-            pending={isSubmitting}
-            disabled={!hasPasswordInput || isSubmitting}
-          >
-            {isSubmitting
-              ? t("settings.updatingPassword")
-              : t("settings.updatePasswordBtn")}
-          </SettingsButton>
-        </div>
+        <FormActionBar
+          onCancel={() => {
+            setCurrentPassword("");
+            setNewPassword("");
+            setConfirmPassword("");
+            setFieldErrors({});
+          }}
+          cancelDisabled={!currentPassword && !newPassword && !confirmPassword}
+          isSubmitting={isSubmitting}
+          submitDisabled={!hasPasswordInput}
+          submitLabel={t("settings.updatePasswordBtn")}
+          savingLabel={t("settings.updatingPassword")}
+          submitIcon={<Lock className="h-3.5 w-3.5" aria-hidden="true" />}
+          className="pt-2"
+        />
       </form>
     </SettingsCard>
   );

@@ -61,7 +61,9 @@ export function JobApplyDocumentsFields({
           >
             {t("careers.resume")}{" "}
             {resumeMode === "required" ? (
-              <span className="text-rose-500">*</span>
+              <span className="text-destructive" aria-hidden="true">
+                *
+              </span>
             ) : (
               <span className="text-muted-foreground font-normal">
                 ({t("jobs.wizard.optionalOption")})
@@ -118,7 +120,9 @@ export function JobApplyDocumentsFields({
             >
               {t("careers.coverLetterLabel")}{" "}
               {coverLetterMode === "required" ? (
-                <span className="text-rose-500">*</span>
+                <span className="text-destructive" aria-hidden="true">
+                  *
+                </span>
               ) : (
                 <span className="text-muted-foreground font-normal">
                   ({t("jobs.wizard.optionalOption")})

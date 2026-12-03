@@ -307,14 +307,16 @@ describe("AccountPage Component", () => {
 
     renderAccountPage();
 
-    const firstNameInput = screen.getByLabelText("Tên");
-    const lastNameInput = screen.getByLabelText("Họ và tên đệm");
+    const firstNameInput = screen.getByLabelText(/^Tên/);
+    const lastNameInput = screen.getByLabelText(/^Họ và tên đệm/);
     const profileForm = firstNameInput.closest("form") as HTMLElement;
+    const profileSaveBtn = within(profileForm).getByRole("button", {
+      name: "Lưu thay đổi",
+    });
 
     fireEvent.change(firstNameInput, { target: { value: "   " } });
-    fireEvent.click(
-      within(profileForm).getByRole("button", { name: "Lưu thay đổi" }),
-    );
+    expect(profileSaveBtn).toBeDisabled();
+    fireEvent.submit(profileForm);
 
     await waitFor(() => {
       expect(firstNameInput).toHaveAttribute("aria-invalid", "true");
@@ -324,9 +326,8 @@ describe("AccountPage Component", () => {
 
     fireEvent.change(firstNameInput, { target: { value: "Tuấn" } });
     fireEvent.change(lastNameInput, { target: { value: "Nguyễn Anh" } });
-    fireEvent.click(
-      within(profileForm).getByRole("button", { name: "Lưu thay đổi" }),
-    );
+    expect(profileSaveBtn).toBeEnabled();
+    fireEvent.click(profileSaveBtn);
 
     await waitFor(() => {
       expect(authApi.updateProfile).toHaveBeenCalledWith({
@@ -349,7 +350,7 @@ describe("AccountPage Component", () => {
   it("disables account save buttons when nothing has changed", () => {
     renderAccountPage();
 
-    const firstName = screen.getByLabelText("Tên");
+    const firstName = screen.getByLabelText(/^Tên/);
     const profileForm = firstName.closest("form") as HTMLElement;
     const profileSaveBtn = within(profileForm).getByRole("button", {
       name: "Lưu thay đổi",

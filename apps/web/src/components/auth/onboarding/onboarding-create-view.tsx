@@ -16,6 +16,7 @@ interface OnboardingCreateViewProps {
   onNameChange: (e: ChangeEvent<HTMLInputElement>) => void;
   slug: string;
   onSlugChange: (e: ChangeEvent<HTMLInputElement>) => void;
+  onSlugBlur?: () => void;
   fieldErrors?: { name?: string; slug?: string };
   displayHost: string;
   submitting: boolean;
@@ -29,6 +30,7 @@ export function OnboardingCreateView({
   onNameChange,
   slug,
   onSlugChange,
+  onSlugBlur,
   fieldErrors = {},
   displayHost,
   submitting,
@@ -65,7 +67,10 @@ export function OnboardingCreateView({
             htmlFor="onboarding-org-name"
             className="block text-xs font-semibold text-foreground mb-1.5"
           >
-            {t("onboarding.orgNameLabel")}
+            {t("onboarding.orgNameLabel")}{" "}
+            <span className="text-destructive" aria-hidden="true">
+              *
+            </span>
           </label>
           <Input
             id="onboarding-org-name"
@@ -91,7 +96,10 @@ export function OnboardingCreateView({
             htmlFor="onboarding-org-slug"
             className="block text-xs font-semibold text-foreground mb-1.5"
           >
-            {t("onboarding.slugLabel")}
+            {t("onboarding.slugLabel")}{" "}
+            <span className="text-destructive" aria-hidden="true">
+              *
+            </span>
           </label>
           <div
             className={cn(
@@ -115,6 +123,7 @@ export function OnboardingCreateView({
               placeholder={t("onboarding.slugPlaceholder")}
               value={slug}
               onChange={onSlugChange}
+              onBlur={onSlugBlur}
               className="h-10 w-full min-w-0 flex-1 bg-background px-3 text-sm font-mono outline-hidden"
             />
           </div>
@@ -129,7 +138,7 @@ export function OnboardingCreateView({
 
         <Button
           type="submit"
-          disabled={submitting}
+          disabled={submitting || !orgName.trim() || !slug.trim()}
           className="w-full h-10 mt-2 bg-primary hover:bg-primary/90 text-primary-foreground font-medium text-sm rounded-md shadow-xs transition-colors cursor-pointer"
         >
           {submitting

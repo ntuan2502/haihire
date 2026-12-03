@@ -419,6 +419,31 @@ export function ScheduleInterviewModal({
 
   const isSaving =
     createInterviewMutation.isPending || updateInterviewMutation.isPending;
+  const hasRequiredFields = Boolean(
+    modalCandidateId &&
+    interviewDate &&
+    interviewTime &&
+    interviewType &&
+    interviewFormat &&
+    interviewerId,
+  );
+  const initialSchedule = editingInterview
+    ? extractDateTimeInTimezone(editingInterview.scheduledAt, effectiveTimezone)
+    : null;
+  const isDirty = !editingInterview
+    ? true
+    : Boolean(
+        (initialSchedule &&
+          (interviewDate !== initialSchedule.date ||
+            interviewTime !== initialSchedule.time)) ||
+        interviewType !== normalizeInterviewType(editingInterview.type) ||
+        interviewFormat !==
+          ((editingInterview.format as InterviewFormat) || "MEET") ||
+        linkOrLocation.trim() !==
+          (editingInterview.linkOrLocation || "").trim() ||
+        interviewerId !== (editingInterview.interviewerId || "") ||
+        interviewNotes.trim() !== (editingInterview.notes || "").trim(),
+      );
 
   return (
     <FormModal
@@ -434,6 +459,9 @@ export function ScheduleInterviewModal({
       size="lg"
       noValidate={true}
       isSubmitting={isSaving}
+      submitDisabled={
+        !hasRequiredFields || (Boolean(editingInterview) && !isDirty)
+      }
       submitLabel={
         editingInterview
           ? t("interviews.updateSchedule")

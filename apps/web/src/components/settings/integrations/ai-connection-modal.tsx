@@ -161,6 +161,15 @@ export function AiConnectionModal({
     (!isCustomProvider || baseUrl.trim().length > 0) &&
     (isCustomProvider || apiKey.trim().length > 0 || hasStoredKeyForProvider);
 
+  const isDirty = !editingConnection
+    ? true
+    : name.trim() !== editingConnection.name.trim() ||
+      provider !== editingConnection.provider ||
+      modelId !== editingConnection.defaultModelId ||
+      baseUrl.trim() !== (editingConnection.baseUrl || "").trim() ||
+      apiKey.trim().length > 0 ||
+      isEnabled !== editingConnection.isEnabled;
+
   const canTestConnection =
     modelId.trim().length > 0 &&
     (!isCustomProvider || baseUrl.trim().length > 0) &&
@@ -317,7 +326,9 @@ export function AiConnectionModal({
       size="lg"
       noValidate={true}
       isSubmitting={isPending}
-      submitDisabled={!canTestOrSave}
+      submitDisabled={
+        !canTestOrSave || (Boolean(editingConnection) && !isDirty)
+      }
       submitLabel={
         editingConnection
           ? t("common.saveChanges")
@@ -350,7 +361,10 @@ export function AiConnectionModal({
           htmlFor={nameInputId}
           className="block text-xs font-medium text-foreground"
         >
-          {t("settings.integrations.ai.connectionNameLabel")}
+          {t("settings.integrations.ai.connectionNameLabel")}{" "}
+          <span className="text-destructive" aria-hidden="true">
+            *
+          </span>
         </label>
         <Input
           id={nameInputId}
@@ -424,7 +438,10 @@ export function AiConnectionModal({
             htmlFor={`${modelSelectId}-trigger`}
             className="text-xs font-medium text-foreground"
           >
-            {t("settings.integrations.ai.modelTitle")}
+            {t("settings.integrations.ai.modelTitle")}{" "}
+            <span className="text-destructive" aria-hidden="true">
+              *
+            </span>
           </label>
           {activePreset.modelsUrl && (
             <a
@@ -473,6 +490,14 @@ export function AiConnectionModal({
             className="text-xs font-medium text-foreground"
           >
             {t("settings.integrations.ai.apiKeyLabel")}
+            {!isCustomProvider && !hasStoredKeyForProvider && (
+              <>
+                {" "}
+                <span className="text-destructive" aria-hidden="true">
+                  *
+                </span>
+              </>
+            )}
             {hasStoredKeyForProvider ? (
               <span className="ml-1.5 text-[11px] font-normal text-muted-foreground">
                 ({t("settings.integrations.ai.apiKeyKeepHint")}
@@ -551,7 +576,10 @@ export function AiConnectionModal({
             htmlFor={baseUrlInputId}
             className="block text-xs font-medium text-foreground"
           >
-            {t("settings.integrations.ai.baseUrlLabel")}
+            {t("settings.integrations.ai.baseUrlLabel")}{" "}
+            <span className="text-destructive" aria-hidden="true">
+              *
+            </span>
           </label>
           <Input
             id={baseUrlInputId}
@@ -564,6 +592,15 @@ export function AiConnectionModal({
             onChange={(e) => {
               setBaseUrl(e.target.value);
               clearFieldError("baseUrl");
+            }}
+            onBlur={() => {
+              const trimmed = baseUrl.trim();
+              if (trimmed && !isValidHttpUrl(trimmed)) {
+                setFieldErrors((prev) => ({
+                  ...prev,
+                  baseUrl: t("validation.invalidUrl"),
+                }));
+              }
             }}
             placeholder={t("settings.integrations.ai.baseUrlPlaceholder")}
             className="h-9 text-xs bg-background font-mono"
@@ -613,6 +650,15 @@ export function AiConnectionModal({
                 onChange={(e) => {
                   setBaseUrl(e.target.value);
                   clearFieldError("baseUrl");
+                }}
+                onBlur={() => {
+                  const trimmed = baseUrl.trim();
+                  if (trimmed && !isValidHttpUrl(trimmed)) {
+                    setFieldErrors((prev) => ({
+                      ...prev,
+                      baseUrl: t("validation.invalidUrl"),
+                    }));
+                  }
                 }}
                 placeholder={t("settings.integrations.ai.baseUrlPlaceholder")}
                 className="h-9 text-xs bg-background font-mono"

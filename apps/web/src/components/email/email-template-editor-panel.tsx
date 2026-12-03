@@ -26,6 +26,8 @@ interface EmailTemplateEditorPanelProps {
   onSave: () => void;
   onInsertVariable: (varKey: string) => void;
   bodyTextareaRef: RefObject<HTMLTextAreaElement | null>;
+  isDirty?: boolean;
+  onCancelDraft?: () => void;
   isSaving: boolean;
   isDeleting: boolean;
   isDuplicating: boolean;
@@ -42,11 +44,18 @@ export function EmailTemplateEditorPanel({
   onSave,
   onInsertVariable,
   bodyTextareaRef,
+  isDirty = true,
+  onCancelDraft,
   isSaving,
   isDeleting,
   isDuplicating,
 }: EmailTemplateEditorPanelProps) {
   const { t } = useI18n();
+  const hasRequiredFields = Boolean(
+    activeTemplate.name.trim() &&
+    activeTemplate.subject.trim() &&
+    activeTemplate.body.trim(),
+  );
 
   return (
     <div className="xl:col-span-8 w-full rounded-xl border border-border bg-card text-card-foreground p-4 sm:p-6 shadow-xs space-y-5 min-w-0">
@@ -100,7 +109,10 @@ export function EmailTemplateEditorPanel({
             htmlFor="template-name-input"
             className="block text-xs font-medium text-foreground mb-1.5"
           >
-            {t("email.templateTitleLabel")}
+            {t("email.templateTitleLabel")}{" "}
+            <span className="text-destructive" aria-hidden="true">
+              *
+            </span>
           </label>
           <Input
             id="template-name-input"
@@ -145,7 +157,10 @@ export function EmailTemplateEditorPanel({
           htmlFor="template-subject-input"
           className="block text-xs font-medium text-foreground mb-1.5"
         >
-          {t("email.subject")}
+          {t("email.subject")}{" "}
+          <span className="text-destructive" aria-hidden="true">
+            *
+          </span>
         </label>
         <Input
           id="template-subject-input"
@@ -167,7 +182,10 @@ export function EmailTemplateEditorPanel({
             htmlFor="template-body-input"
             className="block text-xs font-medium text-foreground"
           >
-            {t("email.body")}
+            {t("email.body")}{" "}
+            <span className="text-destructive" aria-hidden="true">
+              *
+            </span>
           </label>
           <span className="text-[10px] text-muted-foreground font-mono">
             {t("email.htmlAndVariables")}
@@ -264,6 +282,18 @@ export function EmailTemplateEditorPanel({
             {t("email.livePreview")}
           </SettingsButton>
 
+          {canManageTemplates && onCancelDraft && (
+            <SettingsButton
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onCancelDraft}
+              disabled={!isDirty || isSaving}
+            >
+              {t("common.cancel")}
+            </SettingsButton>
+          )}
+
           {canManageTemplates && (
             <SettingsButton
               type="button"
@@ -271,7 +301,7 @@ export function EmailTemplateEditorPanel({
               icon={Save}
               pending={isSaving}
               onClick={onSave}
-              disabled={isSaving}
+              disabled={isSaving || !isDirty || !hasRequiredFields}
             >
               {isSaving ? t("common.saving") : t("email.saveTemplate")}
             </SettingsButton>

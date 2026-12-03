@@ -360,7 +360,62 @@ export function useJobWizardFormState(initialJob?: Job | null) {
     setAutoScoreApplicants(false);
   };
 
+  const isDirty = initialJob
+    ? jobTitle !== (initialJob.title || "") ||
+      department !== (initialJob.department || "") ||
+      location !== (initialJob.location || "") ||
+      postalCode !== (initialJob.postalCode || "") ||
+      employmentType !== ((initialJob.type as JobType) || "") ||
+      experienceLevel !==
+        ((initialJob.experienceLevel as ExperienceLevel) || "") ||
+      workplace !== ((initialJob.workplace as WorkplaceType) || "") ||
+      applicationDeadline !==
+        formatDateOnlyForInput(initialJob.applicationDeadline) ||
+      startDate !== formatDateOnlyForInput(initialJob.startDate) ||
+      openings !== String(initialJob.openings ?? 1) ||
+      payNegotiable !== initialSalary.negotiable ||
+      minSalary !== initialSalary.min ||
+      maxSalary !== initialSalary.max ||
+      currency !==
+        (initialSalary.currency ?? initialJob.salaryCurrency ?? null) ||
+      salaryPer !== initialSalary.per ||
+      description !== (initialJob.description || "") ||
+      phoneSetting !== initialFormConfig.phone ||
+      resumeSetting !== initialFormConfig.resume ||
+      coverLetterSetting !== initialFormConfig.coverLetter ||
+      JSON.stringify(screeningQuestions) !==
+        JSON.stringify(initialFormConfig.screeningQuestions) ||
+      JSON.stringify(criteria) !==
+        JSON.stringify(initialScoringConfig.criteria) ||
+      autoScoreApplicants !== initialScoringConfig.autoScore ||
+      publishMode !==
+        (initialJob.status === "PUBLISHED"
+          ? "publish"
+          : initialJob.status === "CLOSED"
+            ? "closed"
+            : "draft")
+    : Boolean(
+        jobTitle.trim() ||
+        department.trim() ||
+        location.trim() ||
+        postalCode.trim() ||
+        employmentType ||
+        experienceLevel ||
+        workplace ||
+        applicationDeadline ||
+        startDate ||
+        openings !== "1" ||
+        payNegotiable ||
+        minSalary ||
+        maxSalary ||
+        description.trim() ||
+        screeningQuestions.length > 0 ||
+        criteria.length > 0 ||
+        autoScoreApplicants,
+      );
+
   return {
+    isDirty,
     jobTitle,
     setJobTitle,
     department,

@@ -5,7 +5,8 @@ import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsReadOnlyBanner } from "@/components/settings/settings-read-only-banner";
 import { useState } from "react";
 import { useHasPermission } from "@/hooks/use-has-permission";
-import { Send, Save, Sliders } from "lucide-react";
+import { Send, Sliders } from "lucide-react";
+import { FormActionBar } from "@/components/shared/form-action-bar";
 import {
   type EmailSettings,
   type EmailProviderType,
@@ -387,20 +388,18 @@ export default function EmailSettingsPage() {
             )}
 
             {canManageSettings && (
-              <div className="pt-3">
-                <SettingsButton
-                  type="button"
-                  icon={Save}
-                  pending={updateSettingsMutation.isPending}
-                  onClick={handleSaveSettings}
-                  disabled={!canEdit || !hasChanges}
-                  className="w-full sm:w-auto"
-                >
-                  {updateSettingsMutation.isPending
-                    ? t("common.saving")
-                    : t("email.saveSettingsBtn")}
-                </SettingsButton>
-              </div>
+              <FormActionBar
+                onCancel={() => setDraft(null)}
+                cancelDisabled={!hasChanges}
+                submitType="button"
+                onSubmitClick={handleSaveSettings}
+                isSubmitting={updateSettingsMutation.isPending}
+                submitDisabled={!canEdit || !hasChanges}
+                isDirty={hasChanges}
+                showDirtyHint
+                submitLabel={t("email.saveSettingsBtn")}
+                className="pt-3"
+              />
             )}
           </fieldset>
         </SettingsCard>

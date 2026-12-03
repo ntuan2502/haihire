@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, type FormEvent } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@/context/auth-context";
 import { usePermissionState } from "@/hooks/use-has-permission";
+import { useUnsavedChangesWarning } from "@/hooks/use-unsaved-changes-warning";
 import {
   useCandidate,
   useDebouncedCandidateDuplicateCheck,
@@ -19,12 +20,12 @@ import {
 } from "@/components/candidates/candidate-form-layout";
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
 import { StatusState } from "@/components/shared/status-state";
-import { Loader2, Save } from "lucide-react";
+import { Save } from "lucide-react";
 import { normalizeDateForInput, isValidUuid } from "@/lib/utils";
 import type { Gender } from "@/types";
 import { useLocalization } from "@/components/providers/localization-provider";
 import { useI18n } from "@/i18n";
-import { parseCandidatePhone } from "@haihire/shared";
+import { isValidEmail, parseCandidatePhone } from "@haihire/shared";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
 
@@ -119,6 +120,31 @@ function EditCandidatePageContent() {
       setIsInitialized(true);
     }
   }, [candidate, isInitialized]);
+
+  const initialGender: Gender | "NOT_SPECIFIED" =
+    candidate?.gender === "MALE" ||
+    candidate?.gender === "FEMALE" ||
+    candidate?.gender === "OTHER"
+      ? candidate.gender
+      : "NOT_SPECIFIED";
+  const initialDateOfBirth = candidate?.dateOfBirth
+    ? normalizeDateForInput(candidate.dateOfBirth)
+    : "";
+  const isDirty = Boolean(
+    isInitialized &&
+    candidate &&
+    (firstName.trim() !== (candidate.firstName || "").trim() ||
+      lastName.trim() !== (candidate.lastName || "").trim() ||
+      displayName.trim() !== (candidate.displayName || "").trim() ||
+      email.trim() !== (candidate.email || "").trim() ||
+      phone.trim() !== (candidate.phone || "").trim() ||
+      gender !== initialGender ||
+      dateOfBirth !== initialDateOfBirth),
+  );
+  const hasRequiredFields = Boolean(
+    firstName.trim() && lastName.trim() && email.trim(),
+  );
+  useUnsavedChangesWarning(isDirty && !isSubmitting);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -228,10 +254,28 @@ function EditCandidatePageContent() {
         setEmail(val);
         clearFieldError("email");
       }}
+      onEmailBlur={() => {
+        const trimmed = email.trim();
+        if (trimmed && !isValidEmail(trimmed)) {
+          setFieldErrors((prev) => ({
+            ...prev,
+            email: t("candidates.errors.validEmailRequired"),
+          }));
+        }
+      }}
       phone={phone}
       onPhoneChange={(val) => {
         setPhone(val);
         clearFieldError("phone");
+      }}
+      onPhoneBlur={() => {
+        const trimmed = phone.trim();
+        if (trimmed && parseCandidatePhone(trimmed).invalid) {
+          setFieldErrors((prev) => ({
+            ...prev,
+            phone: t("candidates.errors.validPhoneRequired"),
+          }));
+        }
       }}
       gender={gender}
       onGenderChange={(val) => {
@@ -251,14 +295,11 @@ function EditCandidatePageContent() {
         router.push(candidate ? `/candidates/${candidate.id}` : "/candidates")
       }
       isSubmitting={isSubmitting}
+      submitDisabled={!isInitialized || !isDirty || !hasRequiredFields}
+      isDirty={isDirty}
+      showDirtyHint
       submitLabel={isSubmitting ? t("common.saving") : t("common.save")}
-      submitIcon={
-        isSubmitting ? (
-          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-        ) : (
-          <Save className="h-3.5 w-3.5" aria-hidden="true" />
-        )
-      }
+      submitIcon={<Save className="h-3.5 w-3.5" aria-hidden="true" />}
     />
   );
 }

@@ -26,6 +26,7 @@ interface WizardStepPublishProps {
   resumeSetting: ApplicationFormFieldMode;
   screeningQuestionsCount: number;
   isSaving: boolean;
+  isStep1Valid?: boolean;
   onOpenDeleteConfirm: () => void;
   onCancel: () => void;
   onBack: () => void;
@@ -42,6 +43,7 @@ export function WizardStepPublish({
   resumeSetting,
   screeningQuestionsCount,
   isSaving,
+  isStep1Valid = true,
   onOpenDeleteConfirm,
   onCancel,
   onBack,
@@ -300,48 +302,45 @@ export function WizardStepPublish({
       )}
 
       {/* Bottom Step 4 Actions */}
-      <div className="hidden sm:flex flex-wrap items-center justify-between gap-2 pt-2">
+      <div className="hidden sm:flex flex-wrap items-center justify-end gap-2.5 pt-2">
         <Button
           type="button"
-          variant="ghost"
+          variant="outline"
+          onClick={onBack}
+          className="text-xs cursor-pointer"
+        >
+          {t("common.back")}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
           onClick={onCancel}
           className="text-xs cursor-pointer"
         >
           {t("common.cancel")}
         </Button>
-
-        <div className="flex items-center gap-2.5">
+        {mode === "create" && (
           <Button
             type="button"
-            variant="outline"
-            onClick={onBack}
-            className="text-xs cursor-pointer"
+            onClick={onSaveJob}
+            disabled={isSaving || !isStep1Valid}
+            className="text-xs font-semibold px-6 gap-1.5 cursor-pointer"
           >
-            {t("common.back")}
+            {isSaving ? (
+              t("common.saving")
+            ) : publishMode === "publish" ? (
+              <>
+                <Send className="h-3.5 w-3.5" />
+                {t("jobs.wizard.publishNow")}
+              </>
+            ) : (
+              <>
+                <FileEdit className="h-3.5 w-3.5" />
+                {t("jobs.wizard.saveDraft")}
+              </>
+            )}
           </Button>
-          {mode === "create" && (
-            <Button
-              type="button"
-              onClick={onSaveJob}
-              disabled={isSaving}
-              className="text-xs font-semibold px-6 gap-1.5 cursor-pointer"
-            >
-              {isSaving ? (
-                t("common.saving")
-              ) : publishMode === "publish" ? (
-                <>
-                  <Send className="h-3.5 w-3.5" />
-                  {t("jobs.wizard.publishNow")}
-                </>
-              ) : (
-                <>
-                  <FileEdit className="h-3.5 w-3.5" />
-                  {t("jobs.wizard.saveDraft")}
-                </>
-              )}
-            </Button>
-          )}
-        </div>
+        )}
       </div>
     </div>
   );

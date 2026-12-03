@@ -66,7 +66,9 @@ export function ScheduleInterviewTimingFields({
             />
             <span>
               {t("interviews.interviewDate")}{" "}
-              <span className="text-rose-500">*</span>
+              <span className="text-destructive" aria-hidden="true">
+                *
+              </span>
             </span>
           </label>
           <Input
@@ -100,7 +102,9 @@ export function ScheduleInterviewTimingFields({
             />
             <span>
               {t("interviews.interviewTime")}{" "}
-              <span className="text-rose-500">*</span>
+              <span className="text-destructive" aria-hidden="true">
+                *
+              </span>
             </span>
           </label>
           <Input
@@ -137,7 +141,9 @@ export function ScheduleInterviewTimingFields({
             />
             <span>
               {t("interviews.roundType")}{" "}
-              <span className="text-rose-500">*</span>
+              <span className="text-destructive" aria-hidden="true">
+                *
+              </span>
             </span>
           </label>
           <CustomSelect
@@ -182,7 +188,9 @@ export function ScheduleInterviewTimingFields({
             )}
             <span>
               {t("interviews.formatLabel")}{" "}
-              <span className="text-rose-500">*</span>
+              <span className="text-destructive" aria-hidden="true">
+                *
+              </span>
             </span>
           </label>
           <CustomSelect

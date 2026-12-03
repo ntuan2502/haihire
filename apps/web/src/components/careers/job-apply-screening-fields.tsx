@@ -74,7 +74,9 @@ export function JobApplyScreeningFields({
               <span>
                 {q.text}{" "}
                 {q.required ? (
-                  <span className="text-rose-500">*</span>
+                  <span className="text-destructive" aria-hidden="true">
+                    *
+                  </span>
                 ) : (
                   <span className="text-muted-foreground font-normal">
                     ({t("jobs.wizard.optionalOption")})

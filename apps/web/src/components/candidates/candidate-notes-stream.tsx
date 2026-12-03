@@ -246,7 +246,7 @@ export function CandidateNotesStream({
                       setIsFocused(false);
                     }}
                     disabled={addNoteMutation.isPending}
-                    className="px-2.5 py-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                    className="px-3 py-1.5 rounded-md border border-input bg-background text-xs font-medium text-foreground hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {t("common.cancel")}
                   </button>
@@ -425,7 +425,7 @@ export function CandidateNotesStream({
                           type="button"
                           onClick={handleCancelEdit}
                           disabled={updateNoteMutation.isPending}
-                          className="px-2 py-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                          className="px-2.5 py-1 rounded-md border border-input bg-background text-xs font-medium text-foreground hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           {t("common.cancel")}
                         </button>
@@ -433,9 +433,11 @@ export function CandidateNotesStream({
                           type="button"
                           onClick={() => handleSaveEdit(note.id)}
                           disabled={
-                            !editContent.trim() || updateNoteMutation.isPending
+                            !editContent.trim() ||
+                            editContent.trim() === note.content.trim() ||
+                            updateNoteMutation.isPending
                           }
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs shadow-2xs disabled:opacity-50 transition-colors"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs shadow-2xs disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
                         >
                           {updateNoteMutation.isPending ? (
                             <Loader2 className="h-3 w-3 animate-spin" />

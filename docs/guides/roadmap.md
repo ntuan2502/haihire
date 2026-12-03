@@ -1,33 +1,64 @@
 # HaiHire Platform Roadmap
 
-Post-restructure roadmap tracking operational excellence, release automation, and product scalability milestones built on the verified `v0.1.0` baseline.
+Post-restructure roadmap tracking operational excellence, legal compliance, product completeness, commercial readiness, and scalability milestones built on the verified `v0.1.0` baseline.
 
 ---
 
 ## 1. Completed Baseline (`v0.1.0` + Hardening)
 
 - Multi-tenant NestJS 12 ESM backend and Next.js 16 App Router UI (`src/proxy.ts`, Shadcn `new-york`, Tailwind CSS v4 `oklch`).
-- Prisma `7.10.1` Stable GA + `@prisma/adapter-pg` with `AsyncLocalStorage` transactions.
-- Closed cross-tenant IDOR vectors (`interviews`, `sourcing`), hardened per-method AST/regex tenant gate auditing (`267` queries), fixed document storage compensation, and tightened demo seed ordering.
-- Aligned `.agents/skills/` (modular HaiHire skills — see [Project Metrics](../PROJECT_METRICS.md)) and rebuilt documentation from verified source code.
+- Prisma `7.10.1` Stable GA + `@prisma/adapter-pg` with `AsyncLocalStorage` transactions and PostgreSQL `FORCE ROW LEVEL SECURITY`.
+- Closed cross-tenant IDOR vectors (`interviews`, `sourcing`), hardened per-method AST tenant gate auditing, fixed document storage compensation, and tightened demo seed ordering.
+- Aligned `.agents/skills/` (modular HaiHire skills — see [Project Metrics](../PROJECT_METRICS.md)) and automated SSOT documentation sync (`pnpm lint:doc-sync`, `pnpm lint:doc-links`).
 
 ---
 
 ## 2. Near-Term Engineering Focus
 
-| Area                              | Planned Deliverable                                                                                                                    | Operational Goal                                                                                                    |
-| :-------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------ |
-| **Database Schema Lifecycle**     | Adopt clean sequential SQL/Prisma migration workflow replacing ad-hoc schema push for production promotions                            | Zero-downtime schema rollouts in staging/prod                                                                       |
-| **Orphan Cleanup Scheduling**     | Provision dedicated containerized cron/worker runner invoking [scripts/cleanup-orphan-minio.ts](../../scripts/cleanup-orphan-minio.ts) | Automated daily MinIO grace-period sweeps + Pushgateway heartbeat (`HaiHireOrphanCleanupCronMissing`)               |
-| **30-Day Trash Auto-Purge**       | Introduce scheduled BullMQ purge processor after 30-day soft-delete expiration across PostgreSQL tables and associated MinIO objects   | Permanently prune expired soft-deleted tenant data beyond support-recovery window without breaking parent integrity |
-| **UI Visual Rhythm & FHD Polish** | Unify spacing, table alignment, and laptop 125% scaling height ergonomics across `apps/web` dashboard routes                           | Consistent visual hierarchy from `375px` mobile to `1920x1080` desktop                                              |
-| **Container Release Automation**  | Tagged `vX.Y.Z` builds via `.github/workflows/cd-release.yml` with Trivy SARIF archiving and live smoke drills                         | Repeatable zero-regression production releases                                                                      |
+| Area                              | Planned Deliverable                                                                                                                    | Operational Goal                                                                                      |
+| :-------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------- |
+| **Database Schema Lifecycle**     | Maintain sequential SQL/Prisma migration workflow with mandatory `FORCE ROW LEVEL SECURITY` grants/policies                            | Zero-downtime schema rollouts in staging/prod                                                         |
+| **Orphan Cleanup Scheduling**     | Provision dedicated containerized cron/worker runner invoking [scripts/cleanup-orphan-minio.ts](../../scripts/cleanup-orphan-minio.ts) | Automated daily MinIO grace-period sweeps + Pushgateway heartbeat (`HaiHireOrphanCleanupCronMissing`) |
+| **30-Day Trash & Legal Purge**    | Roll out scheduled BullMQ purge/de-identification worker for expired Trash and non-consenting rejected candidate records               | Satisfy both operational storage hygiene and mandatory post-rejection data deletion rules             |
+| **UI Visual Rhythm & FHD Polish** | Unify spacing, table alignment, and laptop 125% scaling height ergonomics across `apps/web` dashboard routes                           | Consistent visual hierarchy from `375px` mobile to `1920x1080` desktop                                |
+| **Container Release Automation**  | Tagged `vX.Y.Z` builds via `.github/workflows/cd-release.yml` with Trivy SARIF archiving and live smoke drills                         | Repeatable zero-regression production releases                                                        |
 
 ---
 
-## 3. Backlog Candidates (Scoped Behind Product Priority)
+## 3. Strategic Product, Compliance & Operational Roadmap
 
-- **30-Day Permanent Data & MinIO Purge (`[L-05]`):** Self-service Trash recovery in [apps/api/src/trash/trash.service.ts](../../apps/api/src/trash/trash.service.ts) intentionally preserves soft-deleted records and MinIO resumes/attachments past the 30-day recovery window (`403 RECOVERY_WINDOW_EXPIRED`) so tenant support can inspect or recover historical data until the dedicated batch-purge worker is rolled out. Planned implementation in a future milestone covers cascading deletion order (`interview` -> `application` -> `tracking_link` -> `candidate` -> `job` -> `organization`), tenant MinIO object dereferencing via [apps/api/src/common/orphan-cleanup.ts](../../apps/api/src/common/orphan-cleanup.ts), and `OrganizationAuditLog` archival boundaries.
-- **Candidate Portal Self-Service & Status Links:** Tokenized read-only application timeline status lookup.
-- **Calendar & Video Conferencing Sync:** Optional OAuth webhook adapters generating interview meeting links cleanly on `Interview` creation.
-- **CSV / Structured Analytics Exports:** Streaming tenant-scoped export jobs routed through BullMQ with signed expiring download tokens.
+### 3.1 Legal Compliance & Data Governance (Verified as of December 2026)
+
+- **Vietnam Personal Data Protection Law No. `91/2025/QH15` & Decree `356/2025/ND-CP`** _(in effect since `2026-01-01`, formally replacing Decree `13/2023/ND-CP`)_:
+  - **Explicit Recruitment Consent & Data Minimization (Article 25(1)):** Collect strictly job-relevant fields on public apply forms (`/careers/:orgSlug/:jobSlug`), require explicit affirmative consent (silence/inaction does not constitute consent), and add a separate optional **Talent Pool retention opt-in** checkbox storing `consentAcceptedAt`, `policyVersion`, and retention expiry.
+  - **Mandatory Deletion / De-Identification When Not Hired (`[L-05]`):** Self-service Trash recovery in [apps/api/src/trash/trash.service.ts](../../apps/api/src/trash/trash.service.ts) currently retains soft-deleted records past 30 days (`403 RECOVERY_WINDOW_EXPIRED`). The dedicated BullMQ permanent purge worker will enforce cascading cleanup (`interview` -> `application` -> `tracking_link` -> `candidate` -> `job` -> `organization`), MinIO object dereferencing via [apps/api/src/common/orphan-cleanup.ts](../../apps/api/src/common/orphan-cleanup.ts), and legal de-identification ("khử nhận dạng") or deletion of `REJECTED` candidates lacking explicit Talent Pool opt-in — while preserving anonymized funnel counts and `OrganizationAuditLog` archival boundaries.
+  - **Sensitive HR Data & Cross-Border AI Safeguards:** Enforce heightened access/encryption controls for sensitive HR categories expanded under Decree `356/2025/ND-CP` (citizen ID/CCCD copies, bank/financial details), surface cross-border transfer disclosures, support optional pre-LLM PII redaction, and prioritize self-hosted/in-region `OPENAI_COMPATIBLE` gateways when sending CVs to external AI providers (`OPENAI`, `ANTHROPIC`, `GEMINI`, `OPENROUTER`).
+- **EU AI Act (Annex III Point 4 — Recruitment AI) & GDPR Article 22:**
+  - **Active Obligations (in force as of December 2026):** Display mandatory AI transparency notices (Article 50) and Human-in-the-Loop UI disclaimers on `ApplicationAiEvaluation` (preventing fully automated rejection under GDPR Article 22), and strictly forbid any emotion- or behavioral-inference interview features (prohibited since February 2025).
+  - **High-Risk AI Readiness (`2027-12-02` deadline under Regulation (EU) `2026/1744`):** Prepare exportable AI scoring audit trails, fairness/bias monitoring metadata, and technical documentation supporting deployer Fundamental Rights Impact Assessments (FRIA).
+
+### 3.2 Product & ATS Workflow (Recruiter + Candidate)
+
+- **Candidate Self-Service Status Portal:** Tokenized read-only application timeline and upcoming interview lookup links.
+- **Calendar & Video Conferencing Sync:** Optional OAuth adapters (Google Calendar, Microsoft Teams, Zoom) and `.ics` calendar invites attached automatically on `Interview` creation/reschedule.
+- **Offer Management & Internal Approval Loop:** Structured compensation approval workflow and Offer Letter PDF generation prior to `HIRED`.
+- **HR Funnel & Sourcing ROI Analytics:** Time-to-Hire metrics, stage conversion/drop-off funnels, Offer Acceptance Rate, and conversion ROI segmented by `SourcingChannel`.
+- **Inbound Email Reply Threading:** Reply-To / inbound webhook ingestion linking candidate email responses directly onto `ActivityLog` and candidate timelines.
+
+### 3.3 Growth, SEO & SaaS Commercial Readiness
+
+- **Google for Jobs SEO (`schema.org/JobPosting` JSON-LD):** Emit structured `JobPosting` JSON-LD, dynamic per-job OpenGraph metadata, and `sitemap.xml` on public careers portals.
+- **Guided First-Session Onboarding Checklist:** Interactive 3–4 step activation checklist inside the workspace shell after organization creation (create first job -> configure AI/Email -> share branded Careers link).
+- **SaaS Plan Packaging, Quotas & Usage Metering:** Operationalize the existing `org:manage_billing` RBAC capability with per-workspace plan limits and metering (`active jobs`, `member seats`, monthly AI scoring calls, S3 storage quotas).
+
+### 3.4 Team Workflow, QA & End-User Enablement
+
+- **GitHub PR & Issue Templates:** Add standardized `.github/PULL_REQUEST_TEMPLATE.md` and issue templates encoding RLS migration, PII/consent, localization, and responsive verification checklists.
+- **Mobile Viewport (`390x844`) Playwright E2E & Visual Regression:** Expand Playwright suites beyond Desktop Chromium with responsive smoke and layout checks across public Careers, Apply, and workspace Kanban/table views.
+- **Bilingual End-User Help Center (`vi` / `en`):** Role-tailored operational guides for recruiters, hiring managers, and interviewers accessible directly from the web UI.
+
+### 3.5 Operational Excellence & Scale
+
+- **Centralized Error Tracking & Distributed Tracing:** Integrate centralized frontend/backend error capture (Sentry / GlitchTip) and OpenTelemetry tracing correlated via `x-request-id`.
+- **Scheduled Staging Restore Drills:** Automated monthly restore drills verifying [Backup & Restore Runbook](../runbooks/backup-and-restore.md) and [scripts/backup-production.ts](../../scripts/backup-production.ts) recovery guarantees.
+- **Streaming CSV / Structured Analytics Exports:** Async tenant-scoped BullMQ export jobs generating signed, expiring download links for large datasets.

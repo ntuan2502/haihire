@@ -589,7 +589,7 @@ export const en: TranslationSchema = {
       discardDraft: "Discard Draft",
       draftRestored: "Autosaved draft restored",
       autoSaved: "Auto-saved",
-      candidatePreview: "Candidate preview",
+      candidatePreview: "Preview job post",
       continueEditing: "Continue editing",
       saveSuccess: "Job settings updated successfully.",
       jobDetailsTitle: "Job details",
@@ -803,15 +803,12 @@ export const en: TranslationSchema = {
         "This job and its applications will be hidden from active views. You can restore it from Trash within 30 days.",
       confirmDeleteButton: "Yes, Delete Job",
       // Preview modal
-      previewModalTitle: "Candidate Preview",
+      previewModalTitle: "Job post preview",
       previewLiveBadge: "Live Preview",
       generalDepartment: "General",
       untitledJobPreview: "Job title will appear here",
       nationwide: "Nationwide",
       noDescEntered: "No job description entered yet.",
-      securityGuaranteed:
-        "Your personal information is secure and confidential",
-      screeningQuestionsPreviewTitle: "Screening Questions",
       answerPlaceholder: "Your answer...",
       placeholders: {
         title: "e.g. Senior Frontend Engineer",
@@ -2635,9 +2632,6 @@ export const en: TranslationSchema = {
     allJobsAt: "All jobs at {org}",
     privacyNotice:
       "By submitting your application, you agree to allow the employer to process your application data.",
-    transparentProcessTitle: "Transparent Hiring Process",
-    transparentProcessDesc:
-      "Your application is stored securely and privately. Once received, the hiring team at {orgName} will review it and follow up directly via your email.",
     applicationFormTitle: "Submit Your Application",
     applicationFormSubtitle:
       "Fill in your information and attach your CV to apply for this role.",
@@ -2650,7 +2644,6 @@ export const en: TranslationSchema = {
     phone: "Phone number (Optional)",
     notes: "Notes for hiring team (Optional)",
     resume: "Resume attachment (CV)",
-    cvResume: "Resume / CV",
     dropCvHere: "Drag and drop CV here or click to browse",
     cvFormats: "PDF format only (Up to 10MB)",
     submitting: "Submitting application...",

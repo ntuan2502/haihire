@@ -149,18 +149,20 @@ export function WizardHeader({
               <span>{t("jobs.wizard.autoSaved")}</span>
             </span>
           )}
-          <button
+          <AppButton
             type="button"
+            variant="ghost"
+            size="sm"
+            icon={Eye}
             onClick={onOpenPreview}
             aria-label={t("jobs.wizard.candidatePreview")}
             title={t("jobs.wizard.candidatePreview")}
-            className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer px-2.5 py-1.5 rounded-md hover:bg-accent whitespace-nowrap shrink-0"
+            className="text-muted-foreground hover:text-foreground px-2.5"
           >
-            <Eye className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
             <span className="hidden sm:inline whitespace-nowrap">
               {t("jobs.wizard.candidatePreview")}
             </span>
-          </button>
+          </AppButton>
           {mode === "edit" && (
             <AppButton
               type="button"

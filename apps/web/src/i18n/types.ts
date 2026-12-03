@@ -696,8 +696,6 @@ export interface TranslationSchema {
       untitledJobPreview: string;
       nationwide: string;
       noDescEntered: string;
-      securityGuaranteed: string;
-      screeningQuestionsPreviewTitle: string;
       answerPlaceholder: string;
       placeholders: {
         title: string;
@@ -2356,8 +2354,6 @@ export interface TranslationSchema {
     jobDescription: string;
     allJobsAt: string;
     privacyNotice: string;
-    transparentProcessTitle: string;
-    transparentProcessDesc: string;
     applicationFormTitle: string;
     applicationFormSubtitle: string;
     personalInfoSectionTitle: string;
@@ -2369,7 +2365,6 @@ export interface TranslationSchema {
     phone: string;
     notes: string;
     resume: string;
-    cvResume: string;
     dropCvHere: string;
     cvFormats: string;
     submitting: string;

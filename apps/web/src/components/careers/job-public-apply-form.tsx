@@ -10,7 +10,6 @@ import {
   type FormEvent,
 } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, ShieldCheck } from "lucide-react";
 import {
   convertFormattedNumericInputSeparator,
   isValidEmail,
@@ -20,7 +19,6 @@ import {
   type ScreeningAnswerValue,
 } from "@haihire/shared";
 import { useCreateApplicationMutation } from "@/hooks/use-queries";
-import { AppButton } from "@/components/shared";
 import { useI18n } from "@/i18n";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { validatePdfFile } from "@/lib/utils";
@@ -29,9 +27,7 @@ import {
   buildPublicApplicationFormData,
   validatePublicApplicationFields,
 } from "./job-apply-helpers";
-import { JobApplyDocumentsFields } from "./job-apply-documents-fields";
-import { JobApplyPersonalFields } from "./job-apply-personal-fields";
-import { JobApplyScreeningFields } from "./job-apply-screening-fields";
+import { JobApplyFormView } from "./job-apply-form-view";
 import { JobApplySuccessState } from "./job-apply-success-state";
 
 interface JobPublicApplyFormProps {
@@ -297,18 +293,17 @@ export function JobPublicApplyForm({
     }
   };
 
-  return (
-    <section className="rounded-xl bg-card text-card-foreground border border-border p-6 sm:p-8 space-y-6">
-      <div className="pb-4 border-b border-border/70">
-        <h2 className="text-lg font-semibold text-foreground">
-          {t("careers.applicationFormTitle")}
-        </h2>
-        <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-          {t("careers.applicationFormSubtitle")}
-        </p>
-      </div>
-
-      {isSuccess ? (
+  if (isSuccess) {
+    return (
+      <section className="rounded-xl bg-card text-card-foreground border border-border p-5 @sm:p-8 space-y-6">
+        <div className="pb-4 border-b border-border/70">
+          <h2 className="text-lg font-semibold text-foreground">
+            {t("careers.applicationFormTitle")}
+          </h2>
+          <p className="text-xs @sm:text-sm text-muted-foreground mt-1">
+            {t("careers.applicationFormSubtitle")}
+          </p>
+        </div>
         <JobApplySuccessState
           firstName={firstName}
           lastName={lastName}
@@ -317,161 +312,95 @@ export function JobPublicApplyForm({
           orgName={orgName}
           onViewOtherJobs={() => router.push(`/careers/${orgSlug}`)}
         />
-      ) : (
-        <form
-          onSubmit={handleSubmit}
-          data-hydrated={isHydrated ? "true" : undefined}
-          className="space-y-6"
-          noValidate
-        >
-          {submitError && (
-            <div
-              role="alert"
-              aria-live="assertive"
-              className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-700 dark:text-rose-300 text-xs flex items-start gap-2.5"
-            >
-              <AlertCircle
-                className="h-4 w-4 shrink-0 mt-0.5"
-                aria-hidden="true"
-              />
-              <span>{submitError}</span>
-            </div>
-          )}
+      </section>
+    );
+  }
 
-          <JobApplyPersonalFields
-            isLastFirst={isLastFirst}
-            firstName={firstName}
-            onFirstNameChange={(val) => {
-              setFirstName(val);
-              clearFieldError("firstName");
-            }}
-            lastName={lastName}
-            onLastNameChange={(val) => {
-              setLastName(val);
-              clearFieldError("lastName");
-            }}
-            candidateEmail={candidateEmail}
-            onEmailChange={(val) => {
-              setCandidateEmail(val);
-              clearFieldError("email");
-            }}
-            onEmailBlur={() => {
-              const trimmed = candidateEmail.trim();
-              if (trimmed && !isValidEmail(trimmed)) {
-                setFieldErrors((prev) => ({
-                  ...prev,
-                  email: t("careers.errorEmail"),
-                }));
-              }
-            }}
-            candidatePhone={candidatePhone}
-            onPhoneChange={(val) => {
-              setCandidatePhone(val);
-              clearFieldError("phone");
-            }}
-            onPhoneBlur={() => {
-              const trimmed = candidatePhone.trim();
-              if (trimmed && parseCandidatePhone(trimmed).invalid) {
-                setFieldErrors((prev) => ({
-                  ...prev,
-                  phone: t("careers.errorPhoneInvalid"),
-                }));
-              }
-            }}
-            phoneMode={phoneMode}
-            fieldErrors={fieldErrors}
-          />
-
-          <JobApplyDocumentsFields
-            resumeMode={resumeMode}
-            coverLetterMode={coverLetterMode}
-            fileInputId={fileInputId}
-            fileInputRef={fileInputRef}
-            resumeFile={resumeFile}
-            fileError={fileError ?? fieldErrors.resume ?? null}
-            coverLetterError={fieldErrors.coverLetter ?? null}
-            onFileChange={handleFileChange}
-            onDragOver={handleDragOver}
-            onDrop={handleDrop}
-            onClearFile={() => {
-              setResumeFile(null);
-              clearFieldError("resume");
-              if (fileInputRef.current) fileInputRef.current.value = "";
-            }}
-            coverLetter={coverLetter}
-            onCoverLetterChange={(val) => {
-              setCoverLetter(val);
-              clearFieldError("coverLetter");
-            }}
-          />
-
-          <JobApplyScreeningFields
-            screeningQuestions={screeningQuestions}
-            screeningAnswers={screeningAnswers}
-            setScreeningAnswers={setScreeningAnswers}
-            screeningFiles={screeningFiles}
-            screeningFileErrors={screeningFileErrors}
-            fieldErrors={fieldErrors}
-            onClearFieldError={(questionId) =>
-              clearFieldError(`screening:${questionId}`)
-            }
-            onValidateAndSetScreeningFile={validateAndSetScreeningFile}
-            onClearScreeningFile={(questionId) => {
-              setScreeningFiles((prev) => ({ ...prev, [questionId]: null }));
-              setScreeningFileErrors((prev) => ({
-                ...prev,
-                [questionId]: null,
-              }));
-            }}
-            onToggleMultiOption={handleToggleMultiOption}
-          />
-
-          {/* Section 4: Additional Notes & Submit */}
-          <div className="pt-6 border-t border-border/70 space-y-4">
-            <h3 className="text-sm font-semibold text-foreground">
-              {t("careers.additionalNotesSectionTitle")}
-            </h3>
-
-            <div className="space-y-1.5">
-              <label
-                htmlFor="career-notes"
-                className="text-xs font-medium text-foreground"
-              >
-                {t("careers.notes")}
-              </label>
-              <textarea
-                id="career-notes"
-                rows={3}
-                placeholder={t("careers.placeholders.notes")}
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                className="w-full p-3 text-xs rounded-md bg-background border border-input focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-colors resize-none"
-              />
-            </div>
-
-            <div className="pt-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-              <div className="flex items-start gap-2 text-xs text-muted-foreground max-w-xl leading-relaxed">
-                <ShieldCheck
-                  className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5"
-                  aria-hidden="true"
-                />
-                <span>{t("careers.privacyNotice")}</span>
-              </div>
-
-              <AppButton
-                type="submit"
-                size="lg"
-                pending={applyMutation.isPending}
-                className="w-full sm:w-auto sm:min-w-[220px] h-11 px-6 rounded-lg shrink-0"
-              >
-                {applyMutation.isPending
-                  ? t("careers.submitting")
-                  : t("careers.submitApplication")}
-              </AppButton>
-            </div>
-          </div>
-        </form>
-      )}
-    </section>
+  return (
+    <JobApplyFormView
+      isLastFirst={isLastFirst}
+      phoneMode={phoneMode}
+      resumeMode={resumeMode}
+      coverLetterMode={coverLetterMode}
+      screeningQuestions={screeningQuestions}
+      firstName={firstName}
+      onFirstNameChange={(val) => {
+        setFirstName(val);
+        clearFieldError("firstName");
+      }}
+      lastName={lastName}
+      onLastNameChange={(val) => {
+        setLastName(val);
+        clearFieldError("lastName");
+      }}
+      candidateEmail={candidateEmail}
+      onEmailChange={(val) => {
+        setCandidateEmail(val);
+        clearFieldError("email");
+      }}
+      onEmailBlur={() => {
+        const trimmed = candidateEmail.trim();
+        if (trimmed && !isValidEmail(trimmed)) {
+          setFieldErrors((prev) => ({
+            ...prev,
+            email: t("careers.errorEmail"),
+          }));
+        }
+      }}
+      candidatePhone={candidatePhone}
+      onPhoneChange={(val) => {
+        setCandidatePhone(val);
+        clearFieldError("phone");
+      }}
+      onPhoneBlur={() => {
+        const trimmed = candidatePhone.trim();
+        if (trimmed && parseCandidatePhone(trimmed).invalid) {
+          setFieldErrors((prev) => ({
+            ...prev,
+            phone: t("careers.errorPhoneInvalid"),
+          }));
+        }
+      }}
+      coverLetter={coverLetter}
+      onCoverLetterChange={(val) => {
+        setCoverLetter(val);
+        clearFieldError("coverLetter");
+      }}
+      notes={notes}
+      onNotesChange={setNotes}
+      fileInputId={fileInputId}
+      fileInputRef={fileInputRef}
+      resumeFile={resumeFile}
+      fileError={fileError}
+      onFileChange={handleFileChange}
+      onDragOver={handleDragOver}
+      onDrop={handleDrop}
+      onClearFile={() => {
+        setResumeFile(null);
+        clearFieldError("resume");
+        if (fileInputRef.current) fileInputRef.current.value = "";
+      }}
+      screeningAnswers={screeningAnswers}
+      setScreeningAnswers={setScreeningAnswers}
+      screeningFiles={screeningFiles}
+      screeningFileErrors={screeningFileErrors}
+      onClearScreeningFieldError={(questionId) =>
+        clearFieldError(`screening:${questionId}`)
+      }
+      onValidateAndSetScreeningFile={validateAndSetScreeningFile}
+      onClearScreeningFile={(questionId) => {
+        setScreeningFiles((prev) => ({ ...prev, [questionId]: null }));
+        setScreeningFileErrors((prev) => ({
+          ...prev,
+          [questionId]: null,
+        }));
+      }}
+      onToggleMultiOption={handleToggleMultiOption}
+      fieldErrors={fieldErrors}
+      submitError={submitError}
+      isSubmitting={applyMutation.isPending}
+      isHydrated={isHydrated}
+      onSubmit={handleSubmit}
+    />
   );
 }

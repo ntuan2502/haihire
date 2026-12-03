@@ -589,7 +589,7 @@ export const vi: TranslationSchema = {
       discardDraft: "Xóa bản nháp",
       draftRestored: "Đã khôi phục bản nháp tự động lưu",
       autoSaved: "Đã tự động lưu",
-      candidatePreview: "Xem trước ứng viên",
+      candidatePreview: "Xem trước tin tuyển dụng",
       continueEditing: "Tiếp tục chỉnh sửa",
       saveSuccess: "Đã cập nhật cài đặt công việc thành công.",
       jobDetailsTitle: "Thông tin vị trí tuyển dụng",
@@ -805,14 +805,12 @@ export const vi: TranslationSchema = {
         "Vị trí và các hồ sơ ứng tuyển liên quan sẽ tạm ẩn khỏi quy trình. Bạn có thể khôi phục lại trong Thùng rác trong vòng 30 ngày.",
       confirmDeleteButton: "Đồng ý, Xóa vị trí",
       // Preview modal
-      previewModalTitle: "Xem trước giao diện ứng viên",
+      previewModalTitle: "Xem trước tin tuyển dụng",
       previewLiveBadge: "Xem trực tiếp",
       generalDepartment: "Tuyển dụng",
       untitledJobPreview: "Tiêu đề công việc sẽ hiển thị ở đây",
       nationwide: "Toàn quốc",
       noDescEntered: "Chưa nhập mô tả công việc.",
-      securityGuaranteed: "Thông tin của bạn được bảo mật an toàn tuyệt đối",
-      screeningQuestionsPreviewTitle: "Câu hỏi sàng lọc",
       answerPlaceholder: "Câu trả lời của bạn...",
       placeholders: {
         title: "VD: Kỹ sư Frontend React",
@@ -2642,9 +2640,6 @@ export const vi: TranslationSchema = {
     allJobsAt: "Tất cả vị trí tại {org}",
     privacyNotice:
       "Bằng việc nộp đơn ứng tuyển, bạn đồng ý cho phép nhà tuyển dụng liên hệ và xử lý dữ liệu hồ sơ theo quy định.",
-    transparentProcessTitle: "Quy trình tuyển dụng minh bạch",
-    transparentProcessDesc:
-      "Hồ sơ của bạn được lưu trữ an toàn và bảo mật. Sau khi tiếp nhận, đội ngũ nhân sự của {orgName} sẽ xem xét và phản hồi trực tiếp qua email của bạn.",
     applicationFormTitle: "Nộp đơn ứng tuyển",
     applicationFormSubtitle:
       "Điền thông tin và đính kèm CV của bạn để ứng tuyển vào vị trí này.",
@@ -2657,7 +2652,6 @@ export const vi: TranslationSchema = {
     phone: "Số điện thoại (Tùy chọn)",
     notes: "Ghi chú cho nhà tuyển dụng (Tùy chọn)",
     resume: "CV / Sơ yếu lý lịch",
-    cvResume: "CV / Sơ yếu lý lịch",
     dropCvHere: "Kéo và thả CV vào đây hoặc nhấn để duyệt",
     cvFormats: "Chỉ định dạng PDF (Tối đa 10MB)",
     submitting: "Đang nộp hồ sơ...",

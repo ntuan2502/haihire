@@ -24,6 +24,8 @@ interface JobApplyPersonalFieldsProps {
   onPhoneBlur?: () => void;
   phoneMode: "hidden" | "optional" | "required";
   fieldErrors?: PublicApplicationFieldErrors;
+  disabled?: boolean;
+  idPrefix?: string;
 }
 
 export function JobApplyPersonalFields({
@@ -40,13 +42,15 @@ export function JobApplyPersonalFields({
   onPhoneBlur,
   phoneMode,
   fieldErrors = {},
+  disabled = false,
+  idPrefix = "career",
 }: JobApplyPersonalFieldsProps) {
   const { t } = useI18n();
 
   const nameFields = isLastFirst
     ? [
         {
-          id: "career-lastName",
+          id: `${idPrefix}-lastName`,
           fieldKey: "lastName",
           label: t("careers.lastName"),
           placeholder: t("careers.placeholders.lastName"),
@@ -54,7 +58,7 @@ export function JobApplyPersonalFields({
           onChange: onLastNameChange,
         },
         {
-          id: "career-firstName",
+          id: `${idPrefix}-firstName`,
           fieldKey: "firstName",
           label: t("careers.firstName"),
           placeholder: t("careers.placeholders.firstName"),
@@ -64,7 +68,7 @@ export function JobApplyPersonalFields({
       ]
     : [
         {
-          id: "career-firstName",
+          id: `${idPrefix}-firstName`,
           fieldKey: "firstName",
           label: t("careers.firstName"),
           placeholder: t("careers.placeholders.firstName"),
@@ -72,7 +76,7 @@ export function JobApplyPersonalFields({
           onChange: onFirstNameChange,
         },
         {
-          id: "career-lastName",
+          id: `${idPrefix}-lastName`,
           fieldKey: "lastName",
           label: t("careers.lastName"),
           placeholder: t("careers.placeholders.lastName"),
@@ -81,6 +85,9 @@ export function JobApplyPersonalFields({
         },
       ];
 
+  const emailInputId = `${idPrefix}-email`;
+  const phoneInputId = `${idPrefix}-phone`;
+
   return (
     <div className="space-y-4">
       <h3 className="text-sm font-semibold text-foreground">
@@ -88,7 +95,7 @@ export function JobApplyPersonalFields({
       </h3>
 
       {/* Name inputs */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 @sm:grid-cols-2 gap-4">
         {nameFields.map((field) => {
           const errText = fieldErrors[field.fieldKey];
           const errId = `${field.id}-error`;
@@ -107,12 +114,13 @@ export function JobApplyPersonalFields({
                 id={field.id}
                 type="text"
                 required
+                disabled={disabled}
                 aria-invalid={Boolean(errText) || undefined}
                 aria-describedby={errText ? errId : undefined}
                 placeholder={field.placeholder}
                 value={field.value}
                 onChange={(e) => field.onChange(e.target.value)}
-                className="h-10 text-xs rounded-md bg-background"
+                className="h-10 text-xs rounded-md bg-background disabled:cursor-not-allowed disabled:opacity-80"
               />
               <FieldError id={errId} message={errText} />
             </div>
@@ -124,13 +132,13 @@ export function JobApplyPersonalFields({
       <div
         className={
           phoneMode !== "hidden"
-            ? "grid grid-cols-1 sm:grid-cols-2 gap-4"
+            ? "grid grid-cols-1 @sm:grid-cols-2 gap-4"
             : "space-y-4"
         }
       >
         <div className="space-y-1.5">
           <label
-            htmlFor="career-email"
+            htmlFor={emailInputId}
             className="text-xs font-medium text-foreground"
           >
             {t("careers.email")}{" "}
@@ -139,26 +147,30 @@ export function JobApplyPersonalFields({
             </span>
           </label>
           <Input
-            id="career-email"
+            id={emailInputId}
             type="email"
             required
+            disabled={disabled}
             aria-invalid={Boolean(fieldErrors.email) || undefined}
             aria-describedby={
-              fieldErrors.email ? "career-email-error" : undefined
+              fieldErrors.email ? `${emailInputId}-error` : undefined
             }
             placeholder={t("careers.placeholders.email")}
             value={candidateEmail}
             onChange={(e) => onEmailChange(e.target.value)}
             onBlur={onEmailBlur}
-            className="h-10 text-xs rounded-md bg-background"
+            className="h-10 text-xs rounded-md bg-background disabled:cursor-not-allowed disabled:opacity-80"
           />
-          <FieldError id="career-email-error" message={fieldErrors.email} />
+          <FieldError
+            id={`${emailInputId}-error`}
+            message={fieldErrors.email}
+          />
         </div>
 
         {phoneMode !== "hidden" && (
           <div className="space-y-1.5">
             <label
-              htmlFor="career-phone"
+              htmlFor={phoneInputId}
               className="text-xs font-medium text-foreground"
             >
               {phoneMode === "required" ? (
@@ -173,15 +185,16 @@ export function JobApplyPersonalFields({
               )}
             </label>
             <Input
-              id="career-phone"
+              id={phoneInputId}
               type="tel"
               inputMode="tel"
               autoComplete="tel"
               maxLength={CANDIDATE_PHONE_MAX_INPUT_LENGTH}
               required={phoneMode === "required"}
+              disabled={disabled}
               aria-invalid={Boolean(fieldErrors.phone) || undefined}
               aria-describedby={
-                fieldErrors.phone ? "career-phone-error" : undefined
+                fieldErrors.phone ? `${phoneInputId}-error` : undefined
               }
               placeholder={t("careers.placeholders.phone")}
               value={candidatePhone}
@@ -193,9 +206,12 @@ export function JobApplyPersonalFields({
                 if (canonical) onPhoneChange(canonical);
                 onPhoneBlur?.();
               }}
-              className="h-10 text-xs rounded-md bg-background"
+              className="h-10 text-xs rounded-md bg-background disabled:cursor-not-allowed disabled:opacity-80"
             />
-            <FieldError id="career-phone-error" message={fieldErrors.phone} />
+            <FieldError
+              id={`${phoneInputId}-error`}
+              message={fieldErrors.phone}
+            />
           </div>
         )}
       </div>

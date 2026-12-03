@@ -23,6 +23,8 @@ interface JobApplyDocumentsFieldsProps {
   onClearFile: () => void;
   coverLetter: string;
   onCoverLetterChange: (value: string) => void;
+  disabled?: boolean;
+  idPrefix?: string;
 }
 
 export function JobApplyDocumentsFields({
@@ -39,8 +41,11 @@ export function JobApplyDocumentsFields({
   onClearFile,
   coverLetter,
   onCoverLetterChange,
+  disabled = false,
+  idPrefix = "career",
 }: JobApplyDocumentsFieldsProps) {
   const { t } = useI18n();
+  const coverLetterId = `${idPrefix}-cover-letter`;
 
   if (resumeMode === "hidden" && coverLetterMode === "hidden") {
     return null;
@@ -92,6 +97,7 @@ export function JobApplyDocumentsFields({
             inputAriaLabel={t("careers.resume")}
             removeAriaLabel={t("common.delete")}
             required={resumeMode === "required"}
+            disabled={disabled}
             onFileChange={onFileChange}
             onDragOver={onDragOver}
             onDrop={onDrop}
@@ -115,7 +121,7 @@ export function JobApplyDocumentsFields({
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
             <label
-              htmlFor="career-cover-letter"
+              htmlFor={coverLetterId}
               className="text-xs font-medium text-foreground"
             >
               {t("careers.coverLetterLabel")}{" "}
@@ -136,21 +142,22 @@ export function JobApplyDocumentsFields({
             </span>
           </div>
           <Textarea
-            id="career-cover-letter"
+            id={coverLetterId}
             rows={4}
             maxLength={COVER_LETTER_MAX_LENGTH}
             required={coverLetterMode === "required"}
+            disabled={disabled}
             aria-invalid={Boolean(coverLetterError) || undefined}
             aria-describedby={
-              coverLetterError ? "career-cover-letter-error" : undefined
+              coverLetterError ? `${coverLetterId}-error` : undefined
             }
             placeholder={t("careers.coverLetterPlaceholder")}
             value={coverLetter}
             onChange={(e) => onCoverLetterChange(e.target.value)}
-            className="w-full p-3 text-xs rounded-md bg-background resize-y"
+            className="w-full p-3 text-xs rounded-md bg-background resize-y disabled:cursor-not-allowed disabled:opacity-80"
           />
           <FieldError
-            id="career-cover-letter-error"
+            id={`${coverLetterId}-error`}
             message={coverLetterError}
           />
         </div>

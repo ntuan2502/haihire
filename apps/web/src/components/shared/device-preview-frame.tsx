@@ -25,7 +25,9 @@ export function DevicePreviewFrame({
         key="device-desktop"
         className="flex-1 overflow-y-auto overflow-x-hidden flex flex-col bg-background text-foreground animate-in fade-in duration-150"
       >
-        <div className={cn("w-full flex-1 flex flex-col", className)}>
+        <div
+          className={cn("@container w-full flex-1 flex flex-col", className)}
+        >
           {children}
         </div>
       </div>
@@ -54,7 +56,7 @@ export function DevicePreviewFrame({
           <div className="absolute top-1 sm:top-1.5 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-zinc-700/80 ring-1 ring-black/60 pointer-events-none" />
 
           {/* iPad Screen Content */}
-          <div className="bg-background text-foreground rounded-[18px] sm:rounded-[22px] overflow-y-auto overflow-x-hidden flex-1 flex flex-col shadow-inner ring-1 ring-black/5 dark:ring-white/5">
+          <div className="@container bg-background text-foreground rounded-[18px] sm:rounded-[22px] overflow-y-auto overflow-x-hidden flex-1 flex flex-col shadow-inner ring-1 ring-black/5 dark:ring-white/5">
             {children}
           </div>
         </div>
@@ -80,7 +82,7 @@ export function DevicePreviewFrame({
             </div>
 
             {/* Scrollable screen content with top clearance for Dynamic Island */}
-            <div className="flex-1 overflow-y-auto overflow-x-hidden flex flex-col pt-7 pb-4">
+            <div className="@container flex-1 overflow-y-auto overflow-x-hidden flex flex-col pt-7 pb-4">
               {children}
             </div>
 

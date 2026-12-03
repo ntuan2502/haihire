@@ -11,7 +11,7 @@ vi.mock("@/i18n", () => ({
         "jobs.title": "Danh sách việc làm",
         "jobs.wizard.backToPipeline": "Quay lại Pipeline",
         "jobs.wizard.autoSaved": "Đã tự động lưu nháp",
-        "jobs.wizard.candidatePreview": "Xem trước với tư cách ứng viên",
+        "jobs.wizard.candidatePreview": "Xem trước tin tuyển dụng",
         "common.saveChanges": "Lưu thay đổi",
         "common.saving": "Đang lưu...",
         "jobs.wizard.comingSoon": "Sắp ra mắt",
@@ -90,7 +90,9 @@ describe("WizardHeader Component Tests", () => {
       />,
     );
 
-    const previewBtn = screen.getByText("Xem trước với tư cách ứng viên");
+    const previewBtn = screen.getByRole("button", {
+      name: "Xem trước tin tuyển dụng",
+    });
     fireEvent.click(previewBtn);
 
     expect(onOpenPreview).toHaveBeenCalledTimes(1);

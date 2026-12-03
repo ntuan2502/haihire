@@ -23,7 +23,9 @@ Authoritative transition map: `VALID_APPLICATION_STAGE_TRANSITIONS` (`packages/s
 
 Enforced in `apps/api/src/applications/services/applications-saga.service.ts`:
 1. **Pre-Transaction Validation & Upload:** Verify `Job` is `PUBLISHED` (`JOB_NOT_ACCEPTING_APPLICATIONS`), upload resume to private tenant prefix `tenants/<orgId>/...` in Silo/MinIO BEFORE opening any PostgreSQL transaction.
-2. **Atomic DB Transaction (`runInTransaction`):** Lock active `job` and `organization` rows (`FOR SHARE`), upsert/restore active `candidate` (with 1-time retry on concurrent email `P2002` race within the same org), create `Application` + `CandidateDocument` (`StoredFile`), and apply sourcing attribution precedence: **`trackingLink` -> `referrer` -> explicit `sourceChannel` -> `DIRECT`**.
+2. **Atomic DB Transaction (`runInTransaction`):** Lock active `job` and `organization` rows (`FOR SHARE`), upsert/restore active `candidate` (with 1-time retry on concurrent email `P2002` race within the same org), create `Application` + `CandidateDocument` (`StoredFile`), and enforce mode-specific sourcing attribution:
+   - **Anonymous public apply:** `trackingLink` -> `referrer` -> `DIRECT` (ignores supplied `dto.sourceChannel` when neither tracking link nor referrer is present).
+   - **Recruiter mode:** `trackingLink` -> `referrer` -> explicit `sourceChannel` -> `DIRECT`.
 3. **Failure Compensation & Minimal Public Response:** If the transaction fails after file upload, attempt immediate MinIO object deletion and fall back to enqueuing `orphan-cleanup-queue`. Public apply endpoints MUST return only `{ id, jobId, stage, createdAt }` with zero PII echo (`CANDIDATE_ALREADY_APPLIED` / existing candidate emails never leak private candidate details publicly).
 
 ---

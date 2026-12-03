@@ -25,12 +25,12 @@ Authoritative modules verified in `apps/api/src/ai/` and `packages/shared/src/`:
 
 ## 2. Structured Outputs, Repair & Deterministic Scoring
 
-- **Native JSON Mode + Resilient Parser:** Pass `jsonMode: true` (`GEMINI` `responseMimeType: "application/json"`, `OPENAI` / `OPENROUTER` / `OPENAI_COMPATIBLE` `response_format`), then parse model responses with `parseJsonPayload` (`apps/api/src/ai/ai-text.util.ts`, stripping markdown fences and extracting the outermost `{...}` object).
+- **Native JSON Mode + Resilient Parser:** Pass `jsonMode: true` (provider client sends `responseMimeType: "application/json"` for `GEMINI` and `response_format: { type: "json_object" }` for `OPENAI`, while `OPENROUTER` and `OPENAI_COMPATIBLE` omit `response_format` and rely on prompt instructions), then parse all model responses with `parseJsonPayload` (`apps/api/src/ai/ai-text.util.ts`, stripping markdown fences and extracting the outermost `{...}` object).
 - **Strict Post-Parse Schema Validation:** Never persist unvalidated model JSON:
   - Application scoring validates via `aiScoreRawOutputSchema` (`packages/shared/src/ai.ts`) and computes the final overall score server-side via deterministic `computeWeightedCriteriaScore` (do not trust self-reported overall sums).
   - Screening questions & criteria validate element-by-element via `screeningQuestionSchema` / `jobScoringCriterionSchema`.
   - CV parsing normalizes and sanitizes all fields via `sanitizeParsedCandidateCv` (`cvEmailValidator` + bounded DOB range `1940..UTCYear-14` + `splitFullName`).
-- **Idempotency / Input Hashing:** `AiScoringService` computes a SHA-256 `computeScoringInputHash` over normalized job criteria, cover letter, resume key/URL, and screening answers to skip redundant LLM calls when inputs have not changed.
+- **Staleness Tracking / Input Hashing:** `AiScoringService` computes a SHA-256 `computeScoringInputHash` over normalized job criteria, cover letter, resume key/URL, and screening answers so evaluations expose an accurate `isStale` flag when inputs drift (`enqueueApplicationScore` and `scoreApplicationNow` still invoke the gateway when requested rather than skipping by hash).
 
 ---
 
@@ -43,7 +43,7 @@ Authoritative modules verified in `apps/api/src/ai/` and `packages/shared/src/`:
 - **3-Phase DB Pattern & BullMQ Queue (`ai-scoring-queue` / `ai-scoring-dlq-queue`):**
   1. **Phase 1 (Read):** Verify tenant/record inside short read query; mark status (`PROCESSING`) without holding long locks.
   2. **Phase 2 (External I/O):** Download PDF from Silo/MinIO and execute LLM calls completely **outside any Prisma transaction**.
-  3. **Phase 3 (Write):** Persist normalized `ApplicationAiEvaluation` score/failure atomically and emit `events.ts` SSE (`APPLICATION_AI_SCORING_UPDATED`).
+  3. **Phase 3 (Write):** Persist normalized `ApplicationAiEvaluation` score/failure atomically and emit SSE event `APPLICATIONS_CHANGED` (`packages/shared/src/events.ts`).
   - Batch rescoring caps at `MAX_BATCH_AI_SCORE_LIMIT = 20`; `AiScoringProcessor` runs with `concurrency: 3`, `attempts: 3`, routing exhausted failures to `ai-scoring-dlq-queue`.
 
 ---
@@ -57,5 +57,5 @@ Authoritative modules verified in `apps/api/src/ai/` and `packages/shared/src/`:
 
 ## 5. SSRF Defense & Offline Testing
 
-- **Endpoint Pinning (`apps/api/src/ai/ai-provider.client.ts`):** Custom `baseUrl` connections pass DNS resolution through `lookupPublicAiAddress`, unconditionally block cloud metadata IPs/hosts (`BLOCKED_METADATA_HOSTS`: `169.254.169.254`, `169.254.170.2`, `100.100.100.200`, `metadata.google.internal`, `metadata.goog`) even if `AI_ALLOWED_INTERNAL_HOSTS` allowlists internal endpoints, disable agent socket pooling (`agent: false`), and reject HTTP `3xx` redirects (`handleRedirect` prevention).
+- **Endpoint Pinning & Internal Allowlist Exception (`apps/api/src/ai/ai-provider.client.ts`):** `BLOCKED_METADATA_HOSTS` (`169.254.169.254`, `169.254.170.2`, `100.100.100.200`, `metadata.google.internal`, `metadata.goog`) blocks literal cloud metadata hostnames and IPs even when `AI_ALLOWED_INTERNAL_HOSTS` allowlists internal endpoints. For standard public hosts, connections validate DNS via `lookupPublicAiAddress`, disable socket pooling (`agent: false`), and reject HTTP `3xx` redirects (`handleRedirect` prevention); however, hosts explicitly allowlisted in `AI_ALLOWED_INTERNAL_HOSTS` skip public-host validation and omit `lookupPublicAiAddress`, so operators MUST trust allowlisted internal hostnames and verify they never resolve to cloud metadata IPs.
 - **Zero-Network Unit Specs (`apps/api/src/test/helpers/mock-ai-http.ts`):** NEVER hit real provider APIs in unit/integration tests; mock `node:http` / `node:https` requests cleanly with `installMockAiHttp`.

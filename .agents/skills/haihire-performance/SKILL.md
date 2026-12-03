@@ -33,7 +33,7 @@ Authoritative configurations verified in `apps/web/next.config.ts`, `apps/web/sr
 
 ## 3. Backend N+1 Elimination & Bounded Batches
 
-- **Batch Queries Over Loops:** Never run Prisma queries (`findFirst`/`findUnique`/`count`) inside `for`/`map` loops over result rows. Replace with `Promise.all`, batched `findMany({ where: { id: { in: ids } } })` + `Map` lookup, or `groupBy` aggregations.
+- **Batch Queries Over Loops:** Never run Prisma queries (`findFirst`/`findUnique`/`count`) inside `for`/`map` loops or `Promise.all(rows.map(...))` over result rows (`Promise.all` per row still executes N queries and can saturate the `20`-connection pool). Replace with batched `findMany({ where: { id: { in: ids } } })` + `Map` lookup, Prisma `include`/joins, or `groupBy` aggregations (reserve `Promise.all` only for a small fixed set of independent top-level queries).
 - **No External I/O Inside DB Transactions:** Never hold `PrismaService.transaction()` / `runInTransaction()` connections open while streaming Silo/MinIO files, sending SMTP/Resend emails, calling outbound webhooks, or waiting on LLM HTTP responses.
 - **Bounded Processing Caps:**
   - Transactional Outbox relay: claims max `50` `OutboxEvent` rows per tick (`FOR UPDATE SKIP LOCKED`).

@@ -10,7 +10,7 @@ See [Project Metrics](docs/PROJECT_METRICS.md) for the source-derived inventory.
 
 ## Architecture Highlights
 
-- **Multi-Tenant Isolation:** Row-level `organizationId` filtering enforced at API guards (`TenantGuard`), controller/service boundaries, and static CI analysis ([scripts/check-tenant-scoping.ts](scripts/check-tenant-scoping.ts) inspecting 10 scoped backend modules).
+- **Multi-Tenant Isolation:** Row-level `organizationId` filtering enforced at API guards (`TenantGuard`), controller/service boundaries, and static CI analysis ([scripts/check-tenant-scoping.ts](scripts/check-tenant-scoping.ts) inspecting 12 scoped backend modules).
 - **Dynamic Owner + 5-Role / 41-Permission RBAC:** Mutable per-organization permission overrides (`OrganizationRolePermission`) with `ADMIN` immutability, dynamic `Organization.ownerId` ownership transfer, and `@haihire/shared` defaults.
 - **Atomic Application Saga & Private Resume Storage:** `AsyncLocalStorage`-backed interactive Prisma transactions paired with private MinIO object prefixes (`tenants/<orgId>/...`), authenticated document downloads, and BullMQ dead-letter orphan cleanup (`orphan-cleanup-queue` / `orphan-cleanup-dlq`).
 - **Real-Time Collaborative Workspace:** Redis/Valkey-backed Server-Sent Events (`GET /events/sse`) dispatching 20 `AppEventType`s into a debounced `createRealtimeInvalidator` over TanStack Query v5 caches.
@@ -26,7 +26,7 @@ haihire/
 │   ├── api/                 # NestJS 12 REST + SSE API, Prisma 7 schema, BullMQ workers
 │   └── web/                 # Next.js 16 App Router portal, Tailwind CSS v4, Shadcn new-york UI
 ├── packages/
-│   └── shared/              # Pure TS schemas (Zod), RBAC matrix (5 roles / 41 perms), 72 error codes
+│   └── shared/              # Pure TS schemas (Zod), RBAC matrix (5 roles / 41 perms), 78 error codes
 ├── monitoring/prometheus/   # Prometheus alert rules + rule unit specs
 ├── scripts/                 # 19 CI architecture gates, backup, orphan cleanup, stats sync
 └── docs/                    # Architecture, API contracts, guides, decisions, and SRE runbooks
@@ -90,7 +90,7 @@ pnpm check:all       # Full 19-gate CI architecture, security, i18n, doc, and bu
 - **Database Schema (`34` Models / `25` Enums):** [docs/architecture/data-model.md](docs/architecture/data-model.md)
 - **Security & RBAC:** [docs/architecture/security-rbac.md](docs/architecture/security-rbac.md)
 - **Engineering Conventions:** [docs/architecture/conventions.md](docs/architecture/conventions.md)
-- **REST & SSE API (`15` Controllers / `149` Endpoints):** [docs/api/overview.md](docs/api/overview.md)
+- **REST & SSE API (`15` Controllers / `152` Endpoints):** [docs/api/overview.md](docs/api/overview.md)
 - **Decisions Log:** [docs/decisions/DECISIONS.md](docs/decisions/DECISIONS.md)
 - **Onboarding & QA:** [docs/guides/onboarding.md](docs/guides/onboarding.md)
 - **SRE Runbooks:** [docs/runbooks/alerts.md](docs/runbooks/alerts.md)

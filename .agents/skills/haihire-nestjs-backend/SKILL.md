@@ -1,70 +1,49 @@
 ---
 name: haihire-nestjs-backend
-description: Develops NestJS 12 ESM backend modules, controllers, validation pipes, exception filters, JWT cookie auth, RBAC permissions, BullMQ workers, and MinIO storage in apps/api. Use when adding endpoints, guards, DTOs, queues, emails, webhooks, or security controls in HaiHire.
+description: Develops NestJS 12 ESM backend modules, facade/sub-service architecture, DtoPipe validation, common utilities, BullMQ queues and schedulers, transactional Outbox relay, AI Gateway, and Silo/MinIO storage in apps/api. Use when adding endpoints, DTOs, services, queues, AI features, or storage workflows in HaiHire.
 ---
 
-# HaiHire NestJS 12 Backend, Auth, RBAC & Queues Skill
+# HaiHire NestJS 12 Backend, Queues, Outbox & AI Gateway Skill
 
-Stack baselines verified in `apps/api/package.json` and `apps/api/src/`:
-- **Framework**: NestJS `^12.6.0` on `@nestjs/platform-express`, ESM (`"type": "module"`), bundled to `dist/server.mjs` (and `dist/cleanup-orphan-minio.mjs`) via `esbuild --platform=node --format=esm --packages=external`
-- **Architecture**: Follow `apps/api/src/app.module.ts` for module composition (`18` modules), including `NotificationsModule` and `TrashModule`. See `docs/api/overview.md` for routes and `docs/PROJECT_METRICS.md` for generated counts.
-- **Validation**: `DtoPipe()` supporting both `class-validator` DTO classes and `@haihire/shared` Zod schemas (`apps/api/src/common/dto-validation.pipe.ts`), including centralized `@Query` schemas (`apps/api/src/common/query-schemas.ts`)
-- **Queues**: `@nestjs/bullmq@^12.0.2` + `bullmq@^6.7.10` on Valkey/Redis (`ioredis@^6.1.0`)
+Stack baselines verified in `apps/api/package.json` and `apps/api/src/app.module.ts`:
+- **Framework**: NestJS `^12.6.0` on `@nestjs/platform-express`, ESM (`"type": "module"`), bundled via `esbuild --platform=node --format=esm --packages=external` to `dist/server.mjs` and `dist/cleanup-orphan-minio.mjs`
+- **Architecture**: `18` project modules in `AppModule` (`12` tenant-scoped domain modules, `AuthModule`, `5` infra modules) + `CommonModule` (`docs/PROJECT_METRICS.md` for live counts)
+- **Validation**: `DtoPipe()` ONLY (`apps/api/src/common/dto-validation.pipe.ts`) supporting `class-validator` and `@haihire/shared` Zod schemas (`query-schemas.ts` `z.strictObject` + `emptyToUndefined`, `@IsCandidatePhone()`)
+- **Queues & Media**: `@nestjs/bullmq@^12.0.2` + `bullmq@^6.7.10` (`ioredis@^6.1.0`), `@aws-sdk/client-s3`, `nodemailer@^10.6.1`, `unpdf@^2.2.2`
 
----
-
-## 1. ESM & `esbuild` Bundler Hazards (Critical)
-
-- **Always annotate constructor dependencies with explicit `@Inject(Token)`** and `@Optional() @Inject(Token)`. Under ESM / `tsx` / `esbuild`, implicit TypeScript `design:paramtypes` reflection can be stripped or suffer CJS/ESM dual-package token mismatches (see `throttlerReflectorToken` workaround in `apps/api/src/app.module.ts`).
-- **Always validate body/query/params with `@Body(DtoPipe(DtoOrZodSchema))` / `@Query(DtoPipe(...))` (`pnpm lint:dtopipe`).** Using `@UsePipes` or omitting `DtoPipe(...)` fails CI Gate 5 because explicit `expectedType` / `ZodValidationPipe` guarantees runtime validation even when metadata is erased (`AppModule` also registers a global `APP_PIPE` `ValidationPipe` safety net alongside `DtoPipe`).
-- **No `any` & Strict Logging:** Prefer explicit interfaces or `unknown`, use `CorrelationLogger` + `CorrelationIdMiddleware` (`correlationStorage`), and sanitize sensitive tokens/UUIDs (`sanitizeLogPath` in `src/main.ts`).
+*(See `haihire-security-rbac` for JWT/guards/RBAC/SSRF/CWE controls, `haihire-prisma-postgres` for Prisma 7/RLS/locking, `haihire-ai-engineering` for LLM prompt/routing/circuit-breaker rules, and `haihire-domain-workflows` for stage/saga/interview/trash state machines.)*
 
 ---
 
-## 2. Fail-Fast Env, Error Envelope & HTTP Security
+## 1. ESM `esbuild` Rules, Validation & Error Envelopes
 
-- **Fail-Fast Env (`apps/api/src/config/env.ts`):** All environment variables are parsed once via Zod on startup (`findWorkspaceRoot()` finds `.env` regardless of CWD). Never read ad-hoc `process.env.FOO` outside `env.ts` without registering parity in `.env.example` (`pnpm lint:env-sync`).
-- **Structured Exceptions (`apps/api/src/common/app-exception.ts`):** Always throw `AppBadRequestException`, `AppUnauthorizedException`, `AppForbiddenException`, `AppNotFoundException`, `AppConflictException`, or `AppServiceUnavailableException` with one of the `78` codes in `APP_ERROR_CODES` (`packages/shared/src/errors.ts`).
-- **`GlobalExceptionFilter` (`apps/api/src/common/http-exception.filter.ts`):**
-  - Duck-types `ThrottlerException` (HTTP `429`, `code: "TOO_MANY_REQUESTS"`), preserves `AppException` `{ statusCode, code, message, params }` envelopes, attaches `code: "VALIDATION_ERROR"` to Nest validation errors, and hides internal details behind `500 Internal server error`.
-- **HTTP Hardening (`apps/api/src/main.ts` & `src/app.controller.ts`):**
-  - Strict CORS from comma-separated `FRONTEND_URL` with `credentials: true`.
-  - Protocol-aware HTTPS enforcement (`apps/api/src/common/https-redirect.ts`): emits HSTS on HTTPS requests and 301 HTTPS redirects in `NODE_ENV=production` only when `FRONTEND_URL` uses `https://` or `FORCE_HTTPS_REDIRECT=true` is explicitly set (keeps local HTTP staging on `:8081` functional).
-  - Security headers (`nosniff`, `DENY`, CSP `default-src 'self'; frame-ancestors 'none'`).
-  - `GET /metrics` checks `METRICS_TOKEN` via `crypto.timingSafeEqual` and throws `NotFoundException` in `production` when `METRICS_TOKEN` is unset.
+- **Explicit `@Inject(Token)` Everywhere:** Annotate every constructor dependency with `@Inject(Token)` (and `@Optional() @Inject(Token)` when optional). `esbuild` strips TypeScript `design:paramtypes` metadata; see `createThrottlerReflectorProviders()` in `apps/api/src/common/providers/throttler-reflector.provider.ts`.
+- **`DtoPipe` is the Sole Validation Mechanism (`pnpm lint:dtopipe`):** Neither `AppModule` nor `main.ts` registers global `APP_PIPE` or `useGlobalPipes()`. Every `@Body(...)` and `@Query(...)` MUST declare `DtoPipe(DtoOrZodSchema)` cleanly.
+- **Structured Exceptions (`app-exception.ts` & `GlobalExceptionFilter`):** Throw typed `AppException` subclasses parameterized with `APP_ERROR_CODES` (`packages/shared/src/errors.ts`). `GlobalExceptionFilter` preserves `{ statusCode, code, message, params }`, formats `VALIDATION_ERROR` `fieldErrors`, duck-types `ThrottlerException` (`429 TOO_MANY_REQUESTS`), and masks unhandled `500` errors.
+- **Fail-Fast Env (`apps/api/src/config/env.ts`):** Parse and validate all env vars via Zod on startup (`database-url.ts` derives `DATABASE_URL` from `POSTGRES_*`); register keys across `.env*` (`pnpm lint:env-sync`).
 
 ---
 
-## 3. Authentication, Multi-Tenant Guards & Dynamic RBAC
+## 2. Facade Decomposition, Common Utilities & Import Chunking
 
-- **Cookie JWT + Revocation:**
-  - `JwtAuthGuard` + `JwtStrategy` validate `haihire_token` cookie (or Bearer header) and verify `user.tokenVersion` against the database so password change / logout revokes active tokens immediately.
-- **Tenant Boundary (`TenantGuard`):**
-  - Checks `req.query?.organizationId`, `req.body?.organizationId`, and `req.params?.organizationId` against `req.user.organizationId` or `OrganizationMember` rows, throwing `AppForbiddenException(ORG_FORBIDDEN_ACTION)` on mismatch.
-  - Controllers also pass `req.user?.organizationId` as `tenantOrgId` down to every tenant-scoped service method (`pnpm lint:tenant-scope`).
-- **Dynamic Owner + 5 Roles + 41 Permissions (`RolesGuard` & `PermissionResolverService`):**
-  - **5 Roles:** `ADMIN`, `RECRUITER`, `HIRING_MANAGER`, `INTERVIEWER`, `MEMBER`.
-  - **41 Permissions:** Defined in `packages/shared/src/permissions.ts`.
-  - **Precedence:** Organization Owner (`user.isOwner` or `user.organization?.ownerId === user.id`) and `ADMIN` always bypass/resolve granted -> per-org `OrganizationRolePermission` DB override (`60s` in-memory cache per `organizationId`) -> `@haihire/shared` static `PERMISSIONS` fallback.
-  - **Webhook SSRF Protection:** Any outbound webhook URL must pass DNS/private-IP SSRF checks (already tested in `smtp.transporter.spec.ts` / webhook providers).
+- **Facade + `services/` Pattern:** Large domain modules (`applications`, `candidates`, `interviews`, `organizations`, `email`, `sourcing`) keep a thin controller-facing Facade service delegating to cohesive sub-services under `<module>/services/`.
+- **Reusable Common Modules (`apps/api/src/common/`):** Reuse `CorrelationLogger` / `CorrelationIdMiddleware`, `createHttpsRedirectMiddleware`, `pagination.util.ts`, `date.util.ts` (`toTimestamp`/`toInstant`), `tenant-membership.util.ts`, `candidate-name.util.ts`, `doc-utils.ts` (`fixUtf8String`), `document-storage.util.ts`, `document-ref.ts`, `upload-utils.ts`, and `audit-diff.util.ts`.
+- **Candidate Bulk Import (`apps/api/src/candidates/services/candidates-import.service.ts`):** Processes chunked requests bounded client-side at `150` rows / `64KB` UTF-8 (`@haihire/shared`), validates against per-field limits vs `4000`-char transport caps so bad cells fail per-row cleanly, and verifies duplicate-strategy RBAC (`candidate:view`, `candidate:update`, job access) with `deletedAt: null`.
 
 ---
 
-## 4. BullMQ Queues & Private MinIO Storage
+## 3. BullMQ Queues, Schedulers & Transactional Outbox
 
-Per BullMQ official patterns and HaiHire processors:
-- **Email Queue (`apps/api/src/email/email.processor.ts`):**
-  - Queues: `EMAIL_QUEUE_NAME = "email-queue"` and `EMAIL_DLQ_NAME = "email-dlq-queue"`.
-  - Worker listens to `@OnWorkerEvent("failed")` and routes exhausted jobs to the DLQ for audit/replay + optional webhook alert.
-- **Orphan File Cleanup Queue (`apps/api/src/applications/orphan-cleanup.processor.ts`):**
-  - Queues: `ORPHAN_CLEANUP_QUEUE = "orphan-cleanup-queue"` and `ORPHAN_CLEANUP_DLQ = "orphan-cleanup-dlq"`.
-  - Used by saga compensation when DB persistence fails after MinIO upload; bulk reconciliation (`dist/cleanup-orphan-minio.mjs` / CLI) runs manually or via cron (no `@Cron` scheduler).
-- **AI Scoring, Audit Retention & Outbox Queues:**
-  - `AI_SCORING_QUEUE` (`ai-scoring-queue`) / `AI_SCORING_DLQ_NAME` (`ai-scoring-dlq-queue`) in `apps/api/src/ai/ai-scoring.processor.ts`
-  - `AUDIT_LOG_RETENTION_QUEUE` (`audit-log-retention-queue`) / `AUDIT_LOG_RETENTION_DLQ` (`audit-log-retention-dlq`) in `apps/api/src/organizations/audit-log-retention.processor.ts`
-  - `OUTBOX_RELAY_QUEUE` (`outbox-relay-queue`) / `OUTBOX_RELAY_DLQ` (`outbox-relay-dlq`) in `apps/api/src/events/outbox-relay.processor.ts`
-  - All 5 primary queues and 5 DLQs (`bullmq_queue_depth` and `bullmq_dlq_size`) are scraped by `MetricsService` (`apps/api/src/metrics/metrics.module.ts`).
-- **Silo / MinIO (`apps/api/src/minio/minio.service.ts` & `apps/api/src/common/s3-client.ts`):**
-  - Connects to MinIO-compatible `pgsty/silo` via `@aws-sdk/client-s3` + `@aws-sdk/s3-request-presigner` (`forcePathStyle: true`, `WHEN_REQUIRED` checksums).
-  - Bucket `haihire-resumes` is private (no public read policy).
-  - Always scope object keys under `tenants/${safeTenant}/...` (or `users/${safeUserId}/...` for avatars), normalize filenames via `sanitizeFilename`, delete S3 objects best-effort on document removal or saga failure, and serve files exclusively via authenticated download endpoints.
+All **5** queue/DLQ pairs expose `bullmq_queue_depth` and `bullmq_dlq_size` to `MetricsService`; **3** processors register BullMQ Job Schedulers via `upsertJobScheduler` in `onModuleInit` (skipped when `NODE_ENV === "test"`):
+- `email-queue` / `email-dlq-queue` (`EmailProcessor`: sends via tenant `withTenantRls`, routes exhausted jobs to DLQ + webhook alerts).
+- `orphan-cleanup-queue` / `orphan-cleanup-dlq` (`OrphanCleanupProcessor`: saga compensation deletions + `daily-minio-orphan-sweep` scheduler at `0 4 * * *` pushing Prometheus metrics to `PUSHGATEWAY_URL`; CLI script `dist/cleanup-orphan-minio.mjs`).
+- `ai-scoring-queue` / `ai-scoring-dlq-queue` (`AiScoringProcessor`: `concurrency: 3`, `withTenantRls`, DLQ + webhook alerts).
+- `audit-log-retention-queue` / `audit-log-retention-dlq` (`AuditLogRetentionProcessor`: `daily-audit-log-retention-sweep` at `0 3 * * *` pruning org audit logs plus expired sessions, security logs, notifications, and processed outbox events).
+- `outbox-relay-queue` / `outbox-relay-dlq` (`OutboxRelayProcessor`: `outbox-relay-poll-sweep` every `5000ms` claiming `OutboxEvent` rows in batches of `50` with `FOR UPDATE SKIP LOCKED`, `60s` lease, `5` max attempts, exponential backoff up to `5m`, publishing to Redis channel **`haihire:outbox`** — distinct from SSE **`haihire:events`** — and routing terminal failures to DLQ).
+
+---
+
+## 4. AI Gateway & Private Silo/MinIO Storage
+
+- **AI Module (`apps/api/src/ai/`):** Supports `5` providers (`OPENAI`, `ANTHROPIC`, `GEMINI`, `OPENROUTER`, `OPENAI_COMPATIBLE`) across `4` features (`APPLICATION_SCORING`, `SCREENING_QUESTIONS`, `SCORING_CRITERIA`, plus CV parsing) via `AiGatewayService` without external AI SDKs — see **`haihire-ai-engineering`** for full prompt-injection delimiter, routing/circuit-breaker, PDF/`unpdf`, and SSRF rules.
+- **Silo / MinIO (`apps/api/src/minio/minio.service.ts` & `common/s3-client.ts`):** Private bucket `haihire-resumes` (`forcePathStyle: true`, `WHEN_REQUIRED` checksums). Scope keys under `tenants/${safeTenant}/...` and `users/${safeUserId}/...`, and stream exclusively through tenant/user-authorized download endpoints with `Cache-Control: no-store`.

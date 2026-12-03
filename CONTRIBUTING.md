@@ -20,7 +20,7 @@ Before submitting a PR, review [Engineering Conventions](docs/architecture/conve
 
 1. **Strict TypeScript:** Avoid `any`; model external payloads with `unknown` and narrow with `@haihire/shared` Zod schemas.
 2. **Backend Validation (`DtoPipe`):** Validate every controller input with `@Body(DtoPipe(...))` or `@Query(DtoPipe(...))` ([apps/api/src/common/dto-validation.pipe.ts](apps/api/src/common/dto-validation.pipe.ts)).
-3. **Tenant Isolation:** Every database read/write in the 8 scoped backend modules must filter by `organizationId` (or verify ownership against a parent relation in the same method) and pass `pnpm lint:tenant-scope`.
+3. **Tenant Isolation:** Every database read/write in the 12 scoped backend modules must filter by `organizationId` (or verify ownership against a parent relation in the same method) and pass `pnpm lint:tenant-scope`.
 4. **Two-Way Localization:** Keep all UI copy localized in both `en` and `vi` dictionaries (`apps/web/src/i18n/locales/en.ts` and `apps/web/src/i18n/locales/vi.ts`) and map all `APP_ERROR_CODES`.
 5. **Shadcn `new-york` UI & Next.js 16:** Keep authentication routing in [apps/web/src/proxy.ts](apps/web/src/proxy.ts) (never `middleware.ts`), build UI primitives with `radix-ui` (`new-york`) and `cn` from `"cn"`, and use `oklch` design tokens in CSS variables.
 6. **Testing & Anti-Regression:** Add Vitest unit/integration tests (including cross-tenant negative assertions for backend endpoints) and keep net test count non-decreasing (`pnpm test:diff`).
@@ -56,5 +56,5 @@ pnpm check:all
 
 ## 4. Environment & Documentation Updates
 
-- Any new environment variable MUST be added simultaneously to `.env.example`, `.env.production.example`, [apps/api/src/config/env.ts](apps/api/src/config/env.ts), and (if browser/SSR-relevant) `apps/web/src/lib/env.ts`.
+- Any new environment variable MUST be added simultaneously to `.env.example`, `.env.staging.example`, `.env.production.example`, [apps/api/src/config/env.ts](apps/api/src/config/env.ts), and (if browser/SSR-relevant) `apps/web/src/lib/env.ts`.
 - Update relevant architecture or API docs alongside code changes and regenerate embedded README/AGENTS stats blocks with `pnpm docs:stats:write`.

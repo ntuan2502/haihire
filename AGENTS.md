@@ -16,12 +16,19 @@ All AI agents working in this repository MUST read and follow:
    - [Engineering Conventions](docs/architecture/conventions.md) — TypeScript discipline, centralized Zod env validation, `DtoPipe` coverage, 2-way i18n, multi-tenant `organizationId` scoping, Next.js 16 `src/proxy.ts` rules, and Shadcn `new-york` UI standards.
    - [Architectural Decisions](docs/decisions/DECISIONS.md) — Decisions `D-001` through `D-018` (including Prisma `7.10.1` Stable GA + `@prisma/adapter-pg`).
 2. **HaiHire Specialized Agent Skills (`.agents/skills/`):**
-   - [haihire-nextjs-react](.agents/skills/haihire-nextjs-react/SKILL.md) — Next.js `16.4.6`, React `19.3.1`, Tailwind CSS `^4.3.5`, `shadcn@^4.23.0` (`new-york` + `radix-ui` + standalone `cn`).
-   - [haihire-frontend-data-i18n](.agents/skills/haihire-frontend-data-i18n/SKILL.md) — TanStack Query `^5.108.4`, Axios URL Gatekeeper & 401 refresh queue, 20-event SSE invalidation, `sonner`, 2-tier vi/en i18n.
-   - [haihire-nestjs-backend](.agents/skills/haihire-nestjs-backend/SKILL.md) — NestJS `^12.6.0` ESM (`esbuild`), explicit `@Inject`, `DtoPipe`, `78` `APP_ERROR_CODES`, cookie JWT + `tokenVersion`, dynamic `ownerId` RBAC (`5` roles / `41` permissions), BullMQ DLQ queues, MinIO tenant isolation.
-   - [haihire-prisma-postgres](.agents/skills/haihire-prisma-postgres/SKILL.md) — Prisma `7.10.1` (`@prisma/adapter-pg`), `AsyncLocalStorage` transaction propagation, `12` tenant-scoped backend modules, `6` soft-delete models (`deletedAt` / `deletedById`).
-   - [haihire-testing-qa](.agents/skills/haihire-testing-qa/SKILL.md) — Vitest `5.1.1`, `createMockPrismaService`, RTL `jsdom`, Playwright `^1.65.1` E2E specs, `pnpm test:diff` gate.
-   - [haihire-devops-release](.agents/skills/haihire-devops-release/SKILL.md) — `pnpm@12.18.0` catalog, Turborepo `^2.11.13`, Node 26 Alpine Dockerfiles, `19` CI architecture gates (`18` default / `19` with `--e2e`), GitHub Actions workflows.
+   - [haihire-clean-code](.agents/skills/haihire-clean-code/SKILL.md) — 3-tier DRY reuse, SOLID & `<500 LOC` decomposition, fail-closed error discipline, nullable clearing, and `D-018` invariants.
+   - [haihire-nextjs-react](.agents/skills/haihire-nextjs-react/SKILL.md) — Next.js `16.4.6` (`src/proxy.ts`), React `19.3.1`, Tailwind CSS `^4.3.5` (`oklch` + `@container`), vanilla `shadcn@^4.23.0` (`new-york`), mandatory `AppButton`, shared primitives, Tiptap v3, and `pdfjs-dist`.
+   - [haihire-forms-a11y](.agents/skills/haihire-forms-a11y/SKILL.md) — Controlled forms, `@haihire/shared` Zod validation, `useFormErrors`, `initialSnapshot` refetch safety, stale error handling, CSV/XLSX imports, and WCAG/ARIA A11y.
+   - [haihire-frontend-data-i18n](.agents/skills/haihire-frontend-data-i18n/SKILL.md) — TanStack Query `^5.108.4` (`orgId` keys, `keepPreviousDataForSameOrg`, `onError` invalidation), Axios 401 queue, 20-event SSE lifecycle, `useOptionalI18n`, 2-tier vi/en i18n.
+   - [haihire-nestjs-backend](.agents/skills/haihire-nestjs-backend/SKILL.md) — NestJS `^12.6.0` ESM (`esbuild`), explicit `@Inject`, `DtoPipe`, facade + sub-services, `5` BullMQ queue/DLQ pairs + `3` schedulers, Outbox Relay, AI Gateway, Silo/MinIO storage.
+   - [haihire-security-rbac](.agents/skills/haihire-security-rbac/SKILL.md) — 3-cookie JWT + `UserSession.sid`, strict guard order, owner-scoped 5-role/41-permission RBAC, CWE-204/CWE-525 hardening, 3-surface SSRF defense, AES-256-GCM encryption, magic-byte uploads.
+   - [haihire-prisma-postgres](.agents/skills/haihire-prisma-postgres/SKILL.md) — Prisma `7.10.1` (`createSerializedPgAdapter`), `PROXIED_PRISMA_DELEGATES`, `30`-table `FORCE RLS`, `12`-module `lint:tenant-scope`, row locks, `6` partial unique indexes, `6` soft-delete models.
+   - [haihire-ai-engineering](.agents/skills/haihire-ai-engineering/SKILL.md) — LLM prompt-injection delimiters, native JSON + Zod validation, `AiGatewayService` routing/circuit breakers, PDF vs `unpdf`, SSRF pinning, and offline `mock-ai-http`.
+   - [haihire-domain-workflows](.agents/skills/haihire-domain-workflows/SKILL.md) — Application stage state machine & optimistic `version`, apply saga + S3 compensation, interview locks, 30-day parent-child trash recovery, org ownership transfer, and sourcing locks.
+   - [haihire-performance](.agents/skills/haihire-performance/SKILL.md) — Dynamic `import()` code splitting, TanStack Query & debounce timings, Kanban optimism, N+1 batching, composite/`pg_trgm` indexes, `pg.Pool` limits, and L1/L2 Valkey caching.
+   - [haihire-observability-sre](.agents/skills/haihire-observability-sre/SKILL.md) — Correlation IDs & zero-PII HTTP logging, Prometheus cardinality + `20` alert rules, `12` SRE runbooks, and zero-downtime Prisma + RLS migration checklists.
+   - [haihire-testing-qa](.agents/skills/haihire-testing-qa/SKILL.md) — Vitest `5.1.1` (API `node` + Web `jsdom` global `@/i18n`), full `createMockPrismaService`, sequential Windows execution, Playwright `^1.65.1` E2E fixtures, AST `pnpm test:diff`.
+   - [haihire-devops-release](.agents/skills/haihire-devops-release/SKILL.md) — `pnpm@12.18.0` catalog/overrides, Turborepo, Husky/commitlint hooks, `19` CI gates (`pnpm check:all`), Node 26 Dockerfiles, 3-tier Caddy/Nginx, backups, GitHub Workflows.
 
 ---
 
@@ -67,7 +74,7 @@ All AI agents working in this repository MUST read and follow:
 ## 5. Key Verification Commands
 
 ```bash
-# Mandatory 18-gate architecture & build pipeline
+# Mandatory 19-gate architecture & build pipeline (18 default + optional --e2e)
 pnpm check:all
 
 # Individual verification gates

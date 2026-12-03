@@ -1,4 +1,16 @@
 import { z } from "zod";
+import { PASSWORD_MIN_LENGTH } from "../common";
+import {
+  ALLOWED_IMAGE_EXTENSIONS,
+  ALLOWED_IMAGE_MIME_TYPES,
+  MAX_IMAGE_FILE_SIZE_BYTES,
+} from "../uploads";
+
+export const emailSchema = z.string().trim().email("Invalid email address");
+
+export function isValidEmail(value: string): boolean {
+  return emailSchema.safeParse(value).success;
+}
 
 export const updateUserProfileSchema = z.object({
   firstName: z.string().trim().min(1, "First name is required").max(100),
@@ -8,8 +20,13 @@ export const updateUserProfileSchema = z.object({
 export type UpdateUserProfileSchema = z.infer<typeof updateUserProfileSchema>;
 
 export const registerSchema = updateUserProfileSchema.extend({
-  email: z.string().trim().email("Invalid email address"),
-  password: z.string().min(6, "Password must be at least 6 characters"),
+  email: emailSchema,
+  password: z
+    .string()
+    .min(
+      PASSWORD_MIN_LENGTH,
+      `Password must be at least ${PASSWORD_MIN_LENGTH} characters`,
+    ),
 });
 
 export type RegisterSchema = z.infer<typeof registerSchema>;
@@ -17,20 +34,11 @@ export type RegisterSchema = z.infer<typeof registerSchema>;
 export const USER_AVATAR_SOURCES = ["NONE", "UPLOAD", "GRAVATAR"] as const;
 export type UserAvatarSource = (typeof USER_AVATAR_SOURCES)[number];
 
-export const MAX_USER_AVATAR_SIZE_BYTES = 2 * 1024 * 1024;
+export const MAX_USER_AVATAR_SIZE_BYTES = MAX_IMAGE_FILE_SIZE_BYTES;
 
-export const ALLOWED_USER_AVATAR_MIME_TYPES = [
-  "image/png",
-  "image/jpeg",
-  "image/webp",
-] as const;
+export const ALLOWED_USER_AVATAR_MIME_TYPES = ALLOWED_IMAGE_MIME_TYPES;
 
-export const ALLOWED_USER_AVATAR_EXTENSIONS = [
-  ".png",
-  ".jpg",
-  ".jpeg",
-  ".webp",
-] as const;
+export const ALLOWED_USER_AVATAR_EXTENSIONS = ALLOWED_IMAGE_EXTENSIONS;
 
 export const updateUserAvatarSourceSchema = z.object({
   source: z.enum(["NONE", "GRAVATAR"]),

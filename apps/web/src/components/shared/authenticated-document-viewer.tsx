@@ -17,6 +17,7 @@ import {
 } from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { useI18n } from "@/i18n";
+import { AppButton } from "./app-button";
 import { PdfCanvasViewer } from "./pdf-canvas-viewer";
 
 export function shouldUseCanvasPdfViewer(): boolean {
@@ -272,25 +273,26 @@ export function AuthenticatedDocumentViewer({
           <p className="text-xs text-muted-foreground">{detailMessage}</p>
         </div>
         <div className="flex items-center gap-2">
-          <button
+          <AppButton
             type="button"
+            variant="outline"
+            size="sm"
+            icon={RefreshCw}
             onClick={() => setReloadToken((n) => n + 1)}
-            className="h-8 px-3 rounded-md border border-input bg-background text-xs font-medium text-foreground hover:bg-accent flex items-center gap-1.5 cursor-pointer transition-colors"
           >
-            <RefreshCw className="h-3.5 w-3.5" />
             <span>{t("candidates.retryPreview")}</span>
-          </button>
+          </AppButton>
           {document && onDownload && (
-            <button
+            <AppButton
               type="button"
+              size="sm"
+              icon={Download}
               onClick={() =>
                 onDownload(document.url, document.name, effectiveAppId)
               }
-              className="h-8 px-3 rounded-md bg-primary hover:bg-primary/90 text-xs font-medium text-primary-foreground flex items-center gap-1.5 cursor-pointer transition-colors"
             >
-              <Download className="h-3.5 w-3.5" />
               <span>{t("common.download")}</span>
-            </button>
+            </AppButton>
           )}
         </div>
       </div>
@@ -314,16 +316,16 @@ export function AuthenticatedDocumentViewer({
           </p>
         </div>
         {document && onDownload && (
-          <button
+          <AppButton
             type="button"
+            size="sm"
+            icon={Download}
             onClick={() =>
               onDownload(document.url, document.name, effectiveAppId)
             }
-            className="h-8 px-3 rounded-md bg-primary hover:bg-primary/90 text-xs font-medium text-primary-foreground flex items-center gap-1.5 cursor-pointer transition-colors"
           >
-            <Download className="h-3.5 w-3.5" />
             <span>{t("common.download")}</span>
-          </button>
+          </AppButton>
         )}
       </div>
     );

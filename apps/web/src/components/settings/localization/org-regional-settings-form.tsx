@@ -1,10 +1,8 @@
 "use client";
 
-import { Save } from "lucide-react";
-import { SettingsButton } from "@/components/settings/settings-button";
+import { Globe, RotateCcw, Save } from "lucide-react";
 import { SettingsReadOnlyBanner } from "@/components/settings/settings-read-only-banner";
 import type { FormEvent } from "react";
-import { Globe, RotateCcw } from "lucide-react";
 import {
   DEFAULT_ORG_LOCALIZATION,
   SUPPORTED_DATE_FORMATS,
@@ -17,7 +15,7 @@ import {
   type OrgLanguage,
   type TimeFormat,
 } from "@haihire/shared";
-import { CustomSelect } from "@/components/shared";
+import { AppButton, CustomSelect } from "@/components/shared";
 import { useI18n } from "@/i18n";
 import { cn, formatDate } from "@/lib/utils";
 
@@ -310,23 +308,23 @@ export function OrgRegionalSettingsForm({
             {isDirty ? t("settings.localization.unsavedChanges") : ""}
           </div>
           <div className="flex items-center gap-2.5">
-            <SettingsButton
+            <AppButton
               type="button"
               variant="outline"
+              icon={RotateCcw}
               onClick={onReset}
               disabled={!isDirty || isSaving}
             >
-              <RotateCcw className="h-3.5 w-3.5 mr-1.5" aria-hidden="true" />
               {t("settings.localization.resetButton")}
-            </SettingsButton>
-            <SettingsButton
+            </AppButton>
+            <AppButton
               type="submit"
               icon={Save}
               pending={isSaving}
               disabled={!isDirty}
             >
               {isSaving ? t("common.saving") : t("common.saveChanges")}
-            </SettingsButton>
+            </AppButton>
           </div>
         </div>
       )}

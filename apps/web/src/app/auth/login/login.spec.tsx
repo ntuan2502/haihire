@@ -112,9 +112,18 @@ describe("LoginPage Component Tests", () => {
 
     await waitFor(() => {
       expect(
-        screen.getByText(viLocale.auth.errorEmailPasswordRequired),
+        screen.getByText(viLocale.validation.emailInvalid),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(viLocale.validation.passwordRequired),
       ).toBeInTheDocument();
     });
+    expect(
+      screen.getByPlaceholderText(viLocale.auth.emailPlaceholder),
+    ).toHaveAttribute("aria-invalid", "true");
+    expect(
+      screen.getByPlaceholderText(viLocale.auth.passwordPlaceholder),
+    ).toHaveAttribute("aria-invalid", "true");
     expect(mockLogin).not.toHaveBeenCalled();
   });
 

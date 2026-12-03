@@ -1,7 +1,6 @@
 import { useMemo } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { CustomSelect } from "@/components/shared";
+import { AppButton, CustomSelect } from "@/components/shared";
 import { useI18n } from "@/i18n";
 import type { CalendarViewMode } from "../types";
 
@@ -57,34 +56,37 @@ export function CalendarHeader({
       {/* Left: Date Title & Nav Arrows */}
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-1">
-          <button
+          <AppButton
             type="button"
+            variant="outline"
+            size="icon-sm"
+            icon={ChevronLeft}
             onClick={handlePrevMonth}
-            className="h-9 w-9 sm:h-8 sm:w-8 rounded-md border border-input bg-background text-muted-foreground hover:bg-accent hover:text-accent-foreground flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-9 w-9 sm:h-8 sm:w-8 text-muted-foreground hover:text-accent-foreground"
             aria-label={t("interviews.prevPeriod")}
             title={t("interviews.prevPeriod")}
-          >
-            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-          </button>
-          <button
+          />
+          <AppButton
             type="button"
+            variant="outline"
+            size="icon-sm"
+            icon={ChevronRight}
             onClick={handleNextMonth}
-            className="h-9 w-9 sm:h-8 sm:w-8 rounded-md border border-input bg-background text-muted-foreground hover:bg-accent hover:text-accent-foreground flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-9 w-9 sm:h-8 sm:w-8 text-muted-foreground hover:text-accent-foreground"
             aria-label={t("interviews.nextPeriod")}
             title={t("interviews.nextPeriod")}
-          >
-            <ChevronRight className="h-4 w-4" aria-hidden="true" />
-          </button>
+          />
         </div>
 
-        <Button
+        <AppButton
+          type="button"
           size="sm"
           variant="outline"
           onClick={handleToday}
-          className="h-8 px-3 rounded-md text-xs font-bold cursor-pointer"
+          className="font-bold"
         >
           {t("interviews.today")}
-        </Button>
+        </AppButton>
 
         <h2 className="text-base sm:text-lg font-semibold text-foreground">
           {calendarMode === "month" ? monthTitle : weekTitle}

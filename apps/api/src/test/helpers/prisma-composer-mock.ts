@@ -102,6 +102,12 @@ export interface MockTable<T = MockRecord> {
     where?: unknown;
     data: Partial<T>;
   }): Promise<{ count: number }>;
+  updateManyAndReturn(args?: {
+    where?: unknown;
+    data: Partial<T>;
+    select?: unknown;
+    include?: unknown;
+  }): Promise<T[]>;
   delete(args: { where: unknown }): Promise<T>;
   deleteMany(args?: { where?: unknown }): Promise<{ count: number }>;
 }
@@ -1688,6 +1694,54 @@ export function createMockTable<T = MockRecord>(
           applyPrismaPatch(store[index] as object, args?.data);
         }
         return { count: matched.length };
+      },
+    ),
+    updateManyAndReturn: vi.fn(
+      async (args?: {
+        where?: unknown;
+        data: Partial<T>;
+        select?: unknown;
+        include?: unknown;
+      }): Promise<T[]> => {
+        const matchCtx = tableRelationMeta.get(table);
+        const matched: Array<{ index: number; draft: MockRecord }> = [];
+        for (let i = 0; i < store.length; i++) {
+          const item = store[i] as MockRecord;
+          if (matchPrismaWhere(item, args?.where, matchCtx)) {
+            const draft = cloneMockValue(item);
+            applyPrismaPatch(draft as object, args?.data);
+            matched.push({ index: i, draft });
+          }
+        }
+        if (matched.length === 0) {
+          return [];
+        }
+        const modelName = resolveModelName();
+        const stagedTable = store.map((row) => row as MockRecord);
+        for (const { index, draft } of matched) {
+          stagedTable[index] = draft;
+        }
+        for (const { index, draft } of matched) {
+          const conflict = findUniqueConstraintConflict(
+            modelName,
+            draft,
+            stagedTable,
+            stagedTable[index],
+          );
+          if (conflict) {
+            throw createPrismaKnownRequestError(
+              "P2002",
+              `Unique constraint failed on the constraint: \`${conflict}\``,
+              { target: [conflict] },
+            );
+          }
+        }
+        for (const { index } of matched) {
+          applyPrismaPatch(store[index] as object, args?.data);
+        }
+        return matched.map(({ index }) =>
+          projectPrismaSelect(store[index], args?.select),
+        );
       },
     ),
     delete: vi.fn(async (args: { where: unknown }): Promise<T> => {

@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { LogOut, Monitor, ShieldAlert, Smartphone } from "lucide-react";
-import { SettingsButton } from "@/components/settings/settings-button";
 import { SettingsCard } from "@/components/settings/settings-card";
+import { AppButton } from "@/components/shared";
 import { ConfirmDestructiveModal } from "@/components/shared/confirm-destructive-modal";
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
 import { useLocalization } from "@/components/providers/localization-provider";
@@ -86,14 +86,14 @@ export function AccountSessionsCard() {
           </div>
 
           {otherSessionsCount > 0 && (
-            <SettingsButton
+            <AppButton
               variant="destructive"
               size="sm"
               icon={LogOut}
               onClick={() => setConfirmRevokeOthersOpen(true)}
             >
               {t("settings.accountSecurity.revokeOthersBtn")}
-            </SettingsButton>
+            </AppButton>
           )}
         </div>
         {isLoading && <LoadingSpinner />}
@@ -166,14 +166,14 @@ export function AccountSessionsCard() {
 
                   {!session.isCurrent && (
                     <div className="shrink-0">
-                      <SettingsButton
+                      <AppButton
                         variant="outline"
                         size="sm"
                         icon={LogOut}
                         onClick={() => setSessionToRevoke(session)}
                       >
                         {t("settings.accountSecurity.signOutDevice")}
-                      </SettingsButton>
+                      </AppButton>
                     </div>
                   )}
                 </div>

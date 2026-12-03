@@ -1,9 +1,12 @@
-export type EmailTemplateType =
-  | "APPLICATION_CONFIRMATION"
-  | "INTERVIEW_INVITATION"
-  | "REJECTION"
-  | "OFFER"
-  | "CUSTOM";
+export const EMAIL_TEMPLATE_TYPES = [
+  "APPLICATION_CONFIRMATION",
+  "INTERVIEW_INVITATION",
+  "REJECTION",
+  "OFFER",
+  "CUSTOM",
+] as const;
+
+export type EmailTemplateType = (typeof EMAIL_TEMPLATE_TYPES)[number];
 
 export const EMAIL_FLOW_KEYS = [
   "APPLICATION_RECEIVED",
@@ -78,7 +81,141 @@ export const EMAIL_FLOW_DEFINITIONS: Record<EmailFlowKey, EmailFlowDefinition> =
 
 export type EmailDeliveryStatus = "SENT" | "SIMULATED" | "FAILED";
 
-export type EmailProviderType = "SIMULATED" | "SMTP" | "RESEND" | "SENDGRID";
+export const EMAIL_PROVIDER_TYPES = [
+  "SIMULATED",
+  "SMTP",
+  "RESEND",
+  "SENDGRID",
+] as const;
+
+export type EmailProviderType = (typeof EMAIL_PROVIDER_TYPES)[number];
+
+export type EmailVariableCategory =
+  "candidate" | "job" | "interview" | "organization" | "custom";
+
+export interface EmailTemplateVariableDefinition {
+  key: string;
+  category: EmailVariableCategory;
+  viLabel: string;
+  enLabel: string;
+  exampleValue: string;
+}
+
+export const EMAIL_TEMPLATE_VARIABLES: readonly EmailTemplateVariableDefinition[] =
+  [
+    {
+      key: "candidate_name",
+      category: "candidate",
+      viLabel: "Họ và tên ứng viên",
+      enLabel: "Candidate Name",
+      exampleValue: "Nguyễn Văn An",
+    },
+    {
+      key: "candidate_email",
+      category: "candidate",
+      viLabel: "Email ứng viên",
+      enLabel: "Candidate Email",
+      exampleValue: "an.nguyen@example.com",
+    },
+    {
+      key: "candidate_phone",
+      category: "candidate",
+      viLabel: "Số điện thoại ứng viên",
+      enLabel: "Candidate Phone",
+      exampleValue: "0912 345 678",
+    },
+    {
+      key: "job_title",
+      category: "job",
+      viLabel: "Tên vị trí tuyển dụng",
+      enLabel: "Job Position",
+      exampleValue: "Senior Frontend Engineer",
+    },
+    {
+      key: "job_department",
+      category: "job",
+      viLabel: "Phòng ban",
+      enLabel: "Department",
+      exampleValue: "Kỹ thuật (Engineering)",
+    },
+    {
+      key: "job_location",
+      category: "job",
+      viLabel: "Địa điểm làm việc",
+      enLabel: "Work Location",
+      exampleValue: "Hà Nội / Remote",
+    },
+    {
+      key: "job_salary",
+      category: "job",
+      viLabel: "Mức lương dự kiến",
+      enLabel: "Salary Range",
+      exampleValue: "35,000,000 - 45,000,000 VND",
+    },
+    {
+      key: "company_name",
+      category: "organization",
+      viLabel: "Tên công ty / tổ chức",
+      enLabel: "Company Name",
+      exampleValue: "Nexus Corporation",
+    },
+    {
+      key: "sender_name",
+      category: "organization",
+      viLabel: "Tên người gửi / HR phụ trách",
+      enLabel: "Sender Name",
+      exampleValue: "Ban Tuyển dụng",
+    },
+    {
+      key: "interview_date",
+      category: "interview",
+      viLabel: "Ngày phỏng vấn",
+      enLabel: "Interview Date",
+      exampleValue: "22/09/2026",
+    },
+    {
+      key: "interview_time",
+      category: "interview",
+      viLabel: "Giờ phỏng vấn",
+      enLabel: "Interview Time",
+      exampleValue: "14:30",
+    },
+    {
+      key: "interview_format",
+      category: "interview",
+      viLabel: "Hình thức (Meet/Zoom/Office)",
+      enLabel: "Interview Format",
+      exampleValue: "Google Meet",
+    },
+    {
+      key: "interview_link",
+      category: "interview",
+      viLabel: "Đường dẫn cuộc họp / Địa chỉ",
+      enLabel: "Interview Link / Location",
+      exampleValue: "https://meet.google.com/xyz-abcd-efg",
+    },
+    {
+      key: "interviewer_name",
+      category: "interview",
+      viLabel: "Người phỏng vấn",
+      enLabel: "Interviewer Name",
+      exampleValue: "Trần Minh (Tech Lead)",
+    },
+    {
+      key: "start_date",
+      category: "custom",
+      viLabel: "Ngày bắt đầu nhận việc",
+      enLabel: "Start Date",
+      exampleValue: "01/10/2026",
+    },
+    {
+      key: "salary",
+      category: "custom",
+      viLabel: "Mức lương chính thức",
+      enLabel: "Official Salary",
+      exampleValue: "40,000,000 VND",
+    },
+  ];
 
 export interface TemplateDefinition {
   type: EmailTemplateType;

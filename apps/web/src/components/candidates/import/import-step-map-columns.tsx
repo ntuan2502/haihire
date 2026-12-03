@@ -2,7 +2,7 @@
 
 import { AlertCircle, ArrowLeft, ArrowRight } from "lucide-react";
 import type { CandidateImportFieldKey } from "@haihire/shared";
-import { Button } from "@/components/ui/button";
+import { AppButton } from "@/components/shared";
 import {
   Table,
   TableBody,
@@ -166,27 +166,25 @@ export function ImportStepMapColumns({
       </div>
 
       <div className="flex items-center justify-between gap-3">
-        <Button
+        <AppButton
           type="button"
           variant="outline"
+          icon={ArrowLeft}
           disabled={isPreviewLoading}
           onClick={onBack}
-          className="h-9 px-4 text-xs font-medium gap-1.5 cursor-pointer"
         >
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>{t("common.back")}</span>
-        </Button>
+          {t("common.back")}
+        </AppButton>
 
-        <Button
+        <AppButton
           type="button"
+          icon={ArrowRight}
           data-testid="import-validate-btn"
           disabled={!isMappingValid || isPreviewLoading}
           onClick={onContinue}
-          className="h-9 px-4 text-xs font-semibold gap-1.5 cursor-pointer"
         >
-          <span>{t("candidates.import.map.previewAction")}</span>
-          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-        </Button>
+          {t("candidates.import.map.previewAction")}
+        </AppButton>
       </div>
     </div>
   );

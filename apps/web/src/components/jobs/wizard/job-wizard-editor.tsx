@@ -23,6 +23,7 @@ import { useJobWizardFormState } from "./hooks/use-job-wizard-form-state";
 import { useJobWizardValidation } from "./hooks/use-job-wizard-validation";
 import { useJobWizardDraft } from "./hooks/use-job-wizard-draft";
 import { useJobWizardSubmit } from "./hooks/use-job-wizard-submit";
+import { useUnsavedChangesWarning } from "@/hooks/use-unsaved-changes-warning";
 
 export function JobWizardEditor({ mode, initialJob }: JobWizardEditorProps) {
   const { t } = useI18n();
@@ -68,6 +69,8 @@ export function JobWizardEditor({ mode, initialJob }: JobWizardEditorProps) {
     clearStorageDraft: draft.clearStorageDraft,
     setCurrentStep,
   });
+
+  useUnsavedChangesWarning(form.isDirty && !submit.isSaving);
 
   const steps = [
     {
@@ -124,6 +127,7 @@ export function JobWizardEditor({ mode, initialJob }: JobWizardEditorProps) {
         steps={steps}
         draftSavedAt={draft.draftSavedAt}
         isSaving={submit.isSaving}
+        isDirty={form.isDirty}
         isStep1Valid={validation.isStep1Valid}
         onStepClick={handleStepClick}
         onOpenPreview={() => setIsPreviewModalOpen(true)}
@@ -274,6 +278,7 @@ export function JobWizardEditor({ mode, initialJob }: JobWizardEditorProps) {
             resumeSetting={form.resumeSetting}
             screeningQuestionsCount={form.screeningQuestions.length}
             isSaving={submit.isSaving}
+            isStep1Valid={validation.isStep1Valid}
             onOpenDeleteConfirm={() => setDeleteConfirmOpen(true)}
             onCancel={submit.handleCancel}
             onBack={() => setCurrentStep(3)}
@@ -327,6 +332,7 @@ export function JobWizardEditor({ mode, initialJob }: JobWizardEditorProps) {
         publishMode={form.publishMode}
         isStep1Valid={validation.isStep1Valid}
         isSaving={submit.isSaving}
+        isDirty={form.isDirty}
         onCancel={submit.handleCancel}
         onStep1Continue={handleStep1Continue}
         onBackToStep1={() => setCurrentStep(1)}

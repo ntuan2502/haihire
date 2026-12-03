@@ -72,6 +72,32 @@ export function splitFullName(rawFullName: string | null | undefined): {
  * Formats a person's display name from structured fields respecting the organization
  * display order (`FIRST_LAST` or `LAST_FIRST`).
  */
+/**
+ * Splits a full name respecting the organization's `nameDisplayOrder`.
+ * LAST_FIRST: "Nguyễn Anh Tuấn" -> { lastName: "Nguyễn Anh", firstName: "Tuấn" }
+ * FIRST_LAST: "John Michael Smith" -> { firstName: "John", lastName: "Michael Smith" }
+ */
+export function splitFullNameByOrder(
+  rawFullName: string | null | undefined,
+  order: NameDisplayOrder = "LAST_FIRST",
+): { firstName: string; lastName: string } {
+  const cleaned = normalizeNameInput(rawFullName);
+  if (!cleaned) {
+    return { firstName: "", lastName: "" };
+  }
+  if (order === "LAST_FIRST") {
+    return splitFullName(cleaned);
+  }
+  const parts = cleaned.split(" ").filter(Boolean);
+  if (parts.length === 1) {
+    return { firstName: parts[0], lastName: "" };
+  }
+  return {
+    firstName: parts[0],
+    lastName: parts.slice(1).join(" "),
+  };
+}
+
 export function formatPersonDisplayName(
   person: PersonNameInput | null | undefined,
   order: NameDisplayOrder = "LAST_FIRST",

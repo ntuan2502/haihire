@@ -18,7 +18,7 @@ import {
 import { SCREENING_QUESTION_TYPES } from "@haihire/shared";
 import { ClipboardPaste, Plus, ShieldCheck, Sparkles } from "lucide-react";
 import { useLocalization } from "@/components/providers/localization-provider";
-import { Button } from "@/components/ui/button";
+import { AppButton } from "@/components/shared";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import { useI18n } from "@/i18n";
 import { useWizardQuestionEditor } from "./hooks/use-wizard-question-editor";
@@ -178,29 +178,24 @@ export function WizardStepForm({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <Button
+            <AppButton
               type="button"
               variant="outline"
               size="sm"
+              icon={Sparkles}
               onClick={editor.handleOpenAiModal}
-              className="h-8 text-xs gap-1.5 cursor-pointer"
             >
-              <Sparkles
-                className="h-3.5 w-3.5 text-primary"
-                aria-hidden="true"
-              />
               {t("jobs.wizard.aiGenerateBtn")}
-            </Button>
-            <Button
+            </AppButton>
+            <AppButton
               type="button"
               variant="outline"
               size="sm"
+              icon={ClipboardPaste}
               onClick={() => editor.setIsPasteModalOpen(true)}
-              className="h-8 text-xs gap-1.5 cursor-pointer"
             >
-              <ClipboardPaste className="h-3.5 w-3.5" aria-hidden="true" />
               {t("jobs.wizard.pasteExistingBtn")}
-            </Button>
+            </AppButton>
           </div>
         </div>
 
@@ -217,16 +212,15 @@ export function WizardStepForm({
             <p className="text-xs text-muted-foreground">
               {t("jobs.wizard.noScreeningQuestions")}
             </p>
-            <Button
+            <AppButton
               type="button"
               variant="outline"
               size="sm"
+              icon={Plus}
               onClick={editor.openAddEditor}
-              className="text-xs font-medium gap-1.5 cursor-pointer"
             >
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               {t("jobs.wizard.addFirstQuestion")}
-            </Button>
+            </AppButton>
           </div>
         ) : (
           screeningQuestions.length > 0 && (
@@ -278,47 +272,30 @@ export function WizardStepForm({
           renderQuestionEditor()}
 
         {!editor.isEditorOpen && screeningQuestions.length > 0 && (
-          <Button
+          <AppButton
             type="button"
             variant="outline"
             size="sm"
+            icon={Plus}
             onClick={editor.openAddEditor}
-            className="h-8 px-3 text-xs font-medium gap-1.5 w-full sm:w-auto cursor-pointer"
+            className="w-full sm:w-auto"
           >
-            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             {t("jobs.wizard.addQuestionAction")}
-          </Button>
+          </AppButton>
         )}
       </div>
 
       {/* Bottom Step 2 Actions */}
-      <div className="hidden sm:flex flex-wrap items-center justify-between gap-2 pt-2">
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={onCancel}
-          className="text-xs cursor-pointer"
-        >
+      <div className="hidden sm:flex flex-wrap items-center justify-end gap-2.5 pt-2">
+        <AppButton type="button" variant="outline" onClick={onBack}>
+          {t("common.back")}
+        </AppButton>
+        <AppButton type="button" variant="outline" onClick={onCancel}>
           {t("common.cancel")}
-        </Button>
-
-        <div className="flex items-center gap-2.5">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onBack}
-            className="text-xs cursor-pointer"
-          >
-            {t("common.back")}
-          </Button>
-          <Button
-            type="button"
-            onClick={onContinue}
-            className="text-xs font-semibold px-6 cursor-pointer"
-          >
-            {t("jobs.wizard.continueToPublish")}
-          </Button>
-        </div>
+        </AppButton>
+        <AppButton type="button" onClick={onContinue} className="px-6">
+          {t("jobs.wizard.continueToPublish")}
+        </AppButton>
       </div>
 
       <WizardPasteQuestionsModal

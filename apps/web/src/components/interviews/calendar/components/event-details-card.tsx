@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink, MapPin, Star, Video } from "lucide-react";
+import { ExternalLink, MapPin, Star } from "lucide-react";
 import { cn } from "cn";
 import { useLocalization } from "@/components/providers/localization-provider";
 import { useI18n } from "@/i18n";
@@ -114,9 +114,8 @@ export function EventDetailsCard({ event }: EventDetailsCardProps) {
                 rel="noopener noreferrer"
                 className="font-bold text-primary hover:underline inline-flex items-center gap-1 shrink-0"
               >
-                <Video className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{t("interviews.openMeetingShort")}</span>
                 <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                <span>{t("interviews.openMeetingShort")}</span>
               </a>
             ) : (
               <div className="inline-flex items-start justify-end gap-1.5 min-w-0 flex-1 text-right font-medium text-foreground">

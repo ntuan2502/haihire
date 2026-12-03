@@ -25,12 +25,7 @@ import type { Response } from "express";
 import { AnyFilesInterceptor, FileInterceptor } from "@nestjs/platform-express";
 import { ApplicationsService } from "./applications.service";
 import { AiScoringService } from "../ai/ai-scoring.service";
-import { PublicApplyDto } from "./dto/public-apply.dto";
-import { QueryApplicationsDto } from "./dto/query-applications.dto";
-import { UpdateStageDto } from "./dto/update-stage.dto";
-import { UpdateCandidateDto } from "./dto/update-candidate.dto";
-import { CreateApplicationNoteDto } from "./dto/create-application-note.dto";
-import { UpdateApplicationNoteDto } from "./dto/update-application-note.dto";
+import { streamDocumentToResponse } from "../common/document-storage.util";
 import { resumeFileFilter } from "../common/upload-utils";
 import { DtoPipe } from "../common/dto-validation.pipe";
 import {
@@ -52,8 +47,18 @@ import {
   APP_ERROR_CODES,
   batchAiScoreSchema,
   hasPermission,
+  noteContentSchema,
+  publicApplySchema,
+  queryApplicationsSchema,
   Role,
+  updateApplicationCandidateSchema,
+  updateApplicationStageSchema,
   type BatchAiScoreInput,
+  type NoteContentSchema,
+  type PublicApplySchema,
+  type QueryApplicationsSchema,
+  type UpdateApplicationCandidateSchema,
+  type UpdateApplicationStageSchema,
 } from "@haihire/shared";
 import { PermissionResolverService } from "../auth/permission-resolver.service";
 
@@ -108,7 +113,7 @@ export class ApplicationsController {
         organizationId?: string | null;
       };
     },
-    @Query(DtoPipe(QueryApplicationsDto)) query?: QueryApplicationsDto,
+    @Query(DtoPipe(queryApplicationsSchema)) query?: QueryApplicationsSchema,
   ) {
     const fullCandidateAccess = await this.resolveCandidateAccess(
       req,
@@ -250,7 +255,7 @@ export class ApplicationsController {
     }),
   )
   create(
-    @Body(DtoPipe(PublicApplyDto)) dto: PublicApplyDto,
+    @Body(DtoPipe(publicApplySchema)) dto: PublicApplySchema,
     @UploadedFiles()
     files: Express.Multer.File[],
     @Request()
@@ -300,7 +305,8 @@ export class ApplicationsController {
   @RequirePermission("application:update_stage")
   updateStage(
     @Param("id", new ParseUUIDPipe()) id: string,
-    @Body(DtoPipe(UpdateStageDto)) dto: UpdateStageDto,
+    @Body(DtoPipe(updateApplicationStageSchema))
+    dto: UpdateApplicationStageSchema,
     @Request()
     req?: {
       user?: {
@@ -324,7 +330,8 @@ export class ApplicationsController {
   @RequirePermission("application:update")
   updateCandidate(
     @Param("id", new ParseUUIDPipe()) id: string,
-    @Body(DtoPipe(UpdateCandidateDto)) dto: UpdateCandidateDto,
+    @Body(DtoPipe(updateApplicationCandidateSchema))
+    dto: UpdateApplicationCandidateSchema,
     @Request() req?: { user?: { organizationId?: string | null } },
   ) {
     return this.applicationsService.updateCandidate(
@@ -372,47 +379,14 @@ export class ApplicationsController {
     @Query("disposition", DtoPipe(optionalDocumentDispositionQuery))
     disposition?: string,
   ) {
-    const { asciiFallback, encodedFileName, mimeType, stream } =
-      await this.applicationsService.prepareDocumentDownload(
-        id,
-        targetUrl,
-        targetName,
-        req?.user?.organizationId,
-        req?.user,
-      );
-
-    const safeAsciiFallback = asciiFallback.replace(
-      /[^\x20-\x7E]|["\\;]/g,
-      "_",
+    const payload = await this.applicationsService.prepareDocumentDownload(
+      id,
+      targetUrl,
+      targetName,
+      req?.user?.organizationId,
+      req?.user,
     );
-    const dispType = disposition === "inline" ? "inline" : "attachment";
-    res.setHeader(
-      "Content-Disposition",
-      `${dispType}; filename="${safeAsciiFallback}"; filename*=UTF-8''${encodedFileName}`,
-    );
-    if (mimeType) {
-      res.setHeader("Content-Type", mimeType);
-    }
-
-    if (typeof stream.on === "function") {
-      stream.on("error", (err) => {
-        if (!res.headersSent) {
-          res.status(502).end();
-        } else if (typeof res.destroy === "function") {
-          res.destroy(err instanceof Error ? err : undefined);
-        }
-      });
-    }
-    if (typeof res.on === "function") {
-      res.on("close", () => {
-        const destroyable = stream as { destroy?: () => void };
-        if (!res.writableEnded && typeof destroyable.destroy === "function") {
-          destroyable.destroy();
-        }
-      });
-    }
-
-    stream.pipe(res);
+    streamDocumentToResponse(res, payload, disposition);
   }
 
   @Delete(":id/documents")
@@ -463,7 +437,7 @@ export class ApplicationsController {
   @RequirePermission("application:update")
   createNote(
     @Param("id", new ParseUUIDPipe()) id: string,
-    @Body(DtoPipe(CreateApplicationNoteDto)) dto: CreateApplicationNoteDto,
+    @Body(DtoPipe(noteContentSchema)) dto: NoteContentSchema,
     @Request()
     req: {
       user: {
@@ -483,7 +457,7 @@ export class ApplicationsController {
   updateNote(
     @Param("id", new ParseUUIDPipe()) id: string,
     @Param("noteId", new ParseUUIDPipe()) noteId: string,
-    @Body(DtoPipe(UpdateApplicationNoteDto)) dto: UpdateApplicationNoteDto,
+    @Body(DtoPipe(noteContentSchema)) dto: NoteContentSchema,
     @Request()
     req: {
       user: {

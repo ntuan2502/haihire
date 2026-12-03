@@ -339,7 +339,7 @@ describe("AiSettingsTab (Option 1 Refactored UI)", () => {
     );
     expect(screen.getByLabelText(/Endpoint Base URL/i)).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText("Connection Name"), {
+    fireEvent.change(screen.getByLabelText(/Connection Name/i), {
       target: { value: "OpenAI Fast Key" },
     });
     fireEvent.click(screen.getByRole("radio", { name: /OpenAI GPT models/i }));

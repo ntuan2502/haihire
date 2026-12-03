@@ -3,11 +3,9 @@
 import type { KeyboardEvent } from "react";
 import type { AlignLeft } from "lucide-react";
 import { Check, Circle, FileUp, Plus, Square, X } from "lucide-react";
-import { CustomSelect } from "@/components/shared";
-import { Button } from "@/components/ui/button";
+import { AppButton, CustomSelect, ToggleSwitch } from "@/components/shared";
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/i18n";
-import { cn } from "@/lib/utils";
 import type { ScreeningQuestionType } from "./types";
 import { MAX_QUESTION_OPTIONS } from "./wizard-form-question-item";
 
@@ -79,24 +77,11 @@ export function WizardQuestionEditorCard({
             <span className="text-[11px] font-medium text-muted-foreground">
               {t("jobs.wizard.questionRequiredToggle")}
             </span>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={draftRequired}
-              aria-label={t("jobs.wizard.questionRequiredToggle")}
-              onClick={() => setDraftRequired((prev) => !prev)}
-              className={cn(
-                "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border-2 border-transparent transition-colors cursor-pointer",
-                draftRequired ? "bg-primary" : "bg-muted-foreground/30",
-              )}
-            >
-              <span
-                className={cn(
-                  "pointer-events-none block h-4 w-4 rounded-full bg-background shadow-xs transition-transform",
-                  draftRequired ? "translate-x-4" : "translate-x-0",
-                )}
-              />
-            </button>
+            <ToggleSwitch
+              checked={draftRequired}
+              onCheckedChange={(next) => setDraftRequired(() => next)}
+              ariaLabel={t("jobs.wizard.questionRequiredToggle")}
+            />
           </div>
 
           <button
@@ -200,16 +185,16 @@ export function WizardQuestionEditorCard({
             </div>
 
             {draftOptions.length < MAX_QUESTION_OPTIONS && (
-              <Button
+              <AppButton
                 type="button"
                 variant="ghost"
                 size="sm"
+                icon={Plus}
                 onClick={onAddOptionRow}
-                className="h-8 text-xs text-primary hover:text-primary hover:bg-primary/8 gap-1.5 px-2.5 cursor-pointer"
+                className="text-primary hover:text-primary hover:bg-primary/8 px-2.5"
               >
-                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 {t("jobs.wizard.addOptionAction")}
-              </Button>
+              </AppButton>
             )}
           </div>
         )}
@@ -217,31 +202,20 @@ export function WizardQuestionEditorCard({
 
       {/* Editor Footer */}
       <div className="flex items-center justify-end gap-2 px-4 py-3 bg-muted/20 border-t border-border/70">
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={onCancel}
-          className="h-8 text-xs cursor-pointer"
-        >
+        <AppButton type="button" variant="outline" size="sm" onClick={onCancel}>
           {t("common.cancel")}
-        </Button>
-        <Button
+        </AppButton>
+        <AppButton
           type="button"
           size="sm"
+          icon={editingId ? Check : Plus}
           onClick={onSave}
           disabled={!isDraftValid}
-          className="h-8 text-xs gap-1.5 cursor-pointer"
         >
-          {editingId ? (
-            <Check className="h-3.5 w-3.5" aria-hidden="true" />
-          ) : (
-            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-          )}
           {editingId
             ? t("jobs.wizard.saveQuestionAction")
             : t("jobs.wizard.addQuestionAction")}
-        </Button>
+        </AppButton>
       </div>
     </div>
   );

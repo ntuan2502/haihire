@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, type FormEvent } from "react";
-import { Globe, Save } from "lucide-react";
+import { Globe } from "lucide-react";
 import {
   canonicalizeTimezone,
   getTimezoneSelectOptions,
@@ -11,9 +11,9 @@ import {
   type OrganizationLocalizationSettings,
   type UpdateUserPreferencesPayload,
 } from "@haihire/shared";
-import { SettingsButton } from "@/components/settings/settings-button";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { CustomSelect } from "@/components/shared";
+import { FormActionBar } from "@/components/shared/form-action-bar";
 import { useI18n } from "@/i18n";
 import { LOCALE_COOKIE_KEY, LOCALE_STORAGE_KEY } from "@/i18n/config";
 import { authApi } from "@/lib/api/auth";
@@ -210,20 +210,19 @@ export function AccountPreferencesCard({
           </p>
         </div>
 
-        <div className="pt-2">
-          <SettingsButton
-            type="submit"
-            disabled={!hasPreferenceChanges}
-            icon={Save}
-            pending={isSavingPrefs}
-          >
-            {t(
-              isSavingPrefs
-                ? "common.saving"
-                : "settings.accountPreferences.saveBtn",
-            )}
-          </SettingsButton>
-        </div>
+        <FormActionBar
+          onCancel={() => {
+            setPrefLangDraft(null);
+            setPrefTimezoneDraft(null);
+          }}
+          cancelDisabled={!hasPreferenceChanges}
+          isSubmitting={isSavingPrefs}
+          submitDisabled={!hasPreferenceChanges}
+          isDirty={hasPreferenceChanges}
+          showDirtyHint
+          submitLabel={t("settings.accountPreferences.saveBtn")}
+          className="pt-2"
+        />
       </form>
     </SettingsCard>
   );

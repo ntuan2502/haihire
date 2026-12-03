@@ -5,20 +5,20 @@ import {
   AppNotFoundException,
   AppForbiddenException,
 } from "../../common/app-exception";
-import { APP_ERROR_CODES } from "@haihire/shared";
-import type { CreateApplicationNoteDto } from "../dto/create-application-note.dto";
-import type { UpdateApplicationNoteDto } from "../dto/update-application-note.dto";
+import {
+  assertCanManageNote,
+  type AuthenticatedUser,
+} from "../../common/authenticated-user.type";
+import { APP_ERROR_CODES, type NoteContentSchema } from "@haihire/shared";
 import { EventsService } from "../../events/events.service";
 
-export interface AuthenticatedUser {
-  id: string;
-  sub?: string;
-  name?: string;
-  email?: string;
-  role?: string;
-  organizationId?: string | null;
-  isOwner?: boolean;
-}
+export type { AuthenticatedUser };
+
+const ACTIVE_APPLICATION_WHERE = {
+  deletedAt: null,
+  job: { deletedAt: null },
+  candidate: { deletedAt: null },
+} as const;
 
 @Injectable()
 export class ApplicationsNotesService {
@@ -90,7 +90,7 @@ export class ApplicationsNotesService {
 
   async createNote(
     applicationId: string,
-    dto: CreateApplicationNoteDto,
+    dto: NoteContentSchema,
     user: {
       id: string;
       name?: string;
@@ -180,23 +180,17 @@ export class ApplicationsNotesService {
     return note;
   }
 
-  async updateNote(
+  private async findScopedNoteOrThrow(
     applicationId: string,
     noteId: string,
-    dto: UpdateApplicationNoteDto,
-    user: {
-      id: string;
-      role?: string;
-      isOwner?: boolean;
-      organizationId?: string | null;
-    },
+    organizationId?: string | null,
   ) {
     const note = await this.prisma.applicationNote.findFirst({
       where: {
         id: noteId,
         applicationId,
-        application: { deletedAt: null },
-        ...(user.organizationId ? { organizationId: user.organizationId } : {}),
+        application: ACTIVE_APPLICATION_WHERE,
+        ...(organizationId ? { organizationId } : {}),
       },
     });
 
@@ -208,29 +202,53 @@ export class ApplicationsNotesService {
       );
     }
 
-    const isAuthor = note.authorId === user.id;
-    const isAdmin = user.isOwner || user.role === "ADMIN";
+    return note;
+  }
 
-    if (!isAuthor && !isAdmin) {
-      throw new AppForbiddenException(
-        APP_ERROR_CODES.FORBIDDEN,
-        "You can only edit your own notes.",
-      );
-    }
+  async updateNote(
+    applicationId: string,
+    noteId: string,
+    dto: NoteContentSchema,
+    user: {
+      id: string;
+      role?: string;
+      isOwner?: boolean;
+      organizationId?: string | null;
+    },
+  ) {
+    const note = await this.findScopedNoteOrThrow(
+      applicationId,
+      noteId,
+      user.organizationId,
+    );
+    assertCanManageNote(note, user, "edit");
 
-    const updatedNote = await this.prisma.applicationNote.update({
-      where: { id: noteId },
+    const noteOrgId = note.organizationId || user.organizationId;
+    const updatedNotes = await this.prisma.applicationNote.updateManyAndReturn({
+      where: {
+        id: noteId,
+        applicationId,
+        ...(noteOrgId ? { organizationId: noteOrgId } : {}),
+        application: ACTIVE_APPLICATION_WHERE,
+      },
       data: {
         content: dto.content.trim(),
         isEdited: true,
       },
     });
+    if (updatedNotes.length !== 1) {
+      throw new AppNotFoundException(
+        APP_ERROR_CODES.RESOURCE_NOT_FOUND,
+        `Note with ID ${noteId} not found`,
+        { noteId, applicationId },
+      );
+    }
+    const updatedNote = updatedNotes[0];
 
-    const orgId = note.organizationId || user.organizationId;
-    if (orgId) {
+    if (noteOrgId) {
       this.eventsService?.emit({
         type: "APPLICATIONS_CHANGED",
-        organizationId: orgId,
+        organizationId: noteOrgId,
         data: { applicationId },
       });
     }
@@ -248,16 +266,23 @@ export class ApplicationsNotesService {
       organizationId?: string | null;
     },
   ) {
-    const note = await this.prisma.applicationNote.findFirst({
+    const note = await this.findScopedNoteOrThrow(
+      applicationId,
+      noteId,
+      user.organizationId,
+    );
+    assertCanManageNote(note, user, "delete");
+
+    const noteOrgId = note.organizationId || user.organizationId;
+    const deletedRes = await this.prisma.applicationNote.deleteMany({
       where: {
         id: noteId,
         applicationId,
-        application: { deletedAt: null },
-        ...(user.organizationId ? { organizationId: user.organizationId } : {}),
+        ...(noteOrgId ? { organizationId: noteOrgId } : {}),
+        application: ACTIVE_APPLICATION_WHERE,
       },
     });
-
-    if (!note) {
+    if (deletedRes.count !== 1) {
       throw new AppNotFoundException(
         APP_ERROR_CODES.RESOURCE_NOT_FOUND,
         `Note with ID ${noteId} not found`,
@@ -265,25 +290,10 @@ export class ApplicationsNotesService {
       );
     }
 
-    const isAuthor = note.authorId === user.id;
-    const isAdmin = user.isOwner || user.role === "ADMIN";
-
-    if (!isAuthor && !isAdmin) {
-      throw new AppForbiddenException(
-        APP_ERROR_CODES.FORBIDDEN,
-        "You can only delete your own notes.",
-      );
-    }
-
-    await this.prisma.applicationNote.delete({
-      where: { id: noteId },
-    });
-
-    const orgId = note.organizationId || user.organizationId;
-    if (orgId) {
+    if (noteOrgId) {
       this.eventsService?.emit({
         type: "APPLICATIONS_CHANGED",
-        organizationId: orgId,
+        organizationId: noteOrgId,
         data: { applicationId },
       });
     }

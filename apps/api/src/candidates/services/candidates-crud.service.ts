@@ -8,14 +8,21 @@ import {
   formatCandidateDisplayName,
   normalizeCandidatePhone,
   normalizeNameInput,
+  parseCandidatePhone,
   type CandidateDuplicateCheckResult,
   type CandidateDuplicateMatch,
   type CandidateDuplicateReason,
   type CheckCandidateDuplicateSchema,
+  type CreateCandidateSchema,
+  type UpdateCandidateSchema,
 } from "@haihire/shared";
 import { computeAuditDiff } from "../../common/audit-diff.util";
 import { resolveOrgNameDisplayOrder } from "../../common/candidate-name.util";
 import { assertValidTenantResumeKey } from "../../common/document-ref";
+import {
+  buildPaginatedResult,
+  normalizePagination,
+} from "../../common/pagination.util";
 import { findMatchingCandidateIds } from "../../common/person-search.util";
 import {
   AppBadRequestException,
@@ -26,10 +33,9 @@ import {
 import { MinioService } from "../../minio/minio.service";
 import { PrismaService, runInTransaction } from "../../prisma/prisma.service";
 import { CandidatesProfileService } from "./candidates-profile.service";
-import { CreateCandidateDto } from "../dto/create-candidate.dto";
-import { UpdateCandidateDto } from "../dto/update-candidate.dto";
 import { validateUploadedFile } from "../../common/upload-utils";
-import { toInstant, toTimestamp } from "../../common/date.util";
+import { toInstant, toIsoDateKey, toTimestamp } from "../../common/date.util";
+import { isPrismaUniqueConstraintError } from "../../common/prisma-error.util";
 import { EventsService } from "../../events/events.service";
 import { OrganizationsAuditLogService } from "../../organizations/services/organizations-audit-log.service";
 
@@ -43,13 +49,6 @@ function parseCalendarDate(raw?: string | null): Date | null {
   }
   const parsed = new Date(trimmed);
   return !isNaN(parsed.getTime()) ? parsed : null;
-}
-
-function toIsoDateKey(raw?: Date | string | null): string | null {
-  if (!raw) return null;
-  const d = raw instanceof Date ? raw : new Date(raw);
-  if (Number.isNaN(d.getTime())) return null;
-  return d.toISOString().slice(0, 10);
 }
 
 export interface CandidateListOptions {
@@ -162,17 +161,15 @@ export class CandidatesCrudService {
       );
     }
     const targetOrgId = tenantOrgId || organizationId || undefined;
-    const rawLimit = options?.limit && options.limit > 0 ? options.limit : 20;
-    const limit = Math.min(rawLimit, 100);
-    const page = options?.page && options.page > 0 ? options.page : 1;
+    const { page, limit, skip } = normalizePagination(
+      options?.page,
+      options?.limit,
+      { defaultLimit: 20, maxLimit: 100 },
+    );
 
     if (!targetOrgId) {
       return {
-        data: [],
-        total: 0,
-        page: 1,
-        limit,
-        totalPages: 0,
+        ...buildPaginatedResult([], 0, 1, limit),
         counts: { all: 0, withResume: 0, hasApplications: 0, unassigned: 0 },
       };
     }
@@ -239,11 +236,7 @@ export class CandidatesCrudService {
       if (matchedIds.length === 0) {
         const counts = await this.countOrgCandidateTabs(targetOrgId);
         return {
-          data: [],
-          total: 0,
-          page,
-          limit,
-          totalPages: 1,
+          ...buildPaginatedResult([], 0, page, limit, { minTotalPages: 1 }),
           counts,
         };
       }
@@ -307,14 +300,13 @@ export class CandidatesCrudService {
       hasFilters ? this.prisma.candidate.count({ where }) : Promise.resolve(-1),
       this.prisma.candidate.findMany({
         where,
-        skip: (page - 1) * limit,
+        skip,
         take: limit,
         orderBy,
       }),
     ]);
     const total = hasFilters ? filteredTotal : counts.all;
 
-    const totalPages = Math.ceil(total / limit) || 1;
     const candidateIds = candidates.map((c) => c.id);
 
     // Fetch applications and notes only for candidates in the current page
@@ -414,17 +406,13 @@ export class CandidatesCrudService {
     });
 
     return {
-      data,
-      total,
-      page,
-      limit,
-      totalPages,
+      ...buildPaginatedResult(data, total, page, limit, { minTotalPages: 1 }),
       counts,
     };
   }
 
   async create(
-    dto: CreateCandidateDto,
+    dto: CreateCandidateSchema,
     file?: Express.Multer.File,
     defaultOrgId?: string,
     actorId?: string | null,
@@ -468,6 +456,13 @@ export class CandidatesCrudService {
     }
 
     const dateOfBirth = parseCalendarDate(dto.dateOfBirth);
+    const phoneResult = parseCandidatePhone(dto.phone);
+    if (phoneResult.invalid) {
+      throw new AppBadRequestException(
+        APP_ERROR_CODES.VALIDATION_ERROR,
+        "Invalid phone number format.",
+      );
+    }
 
     const firstName = normalizeNameInput(dto.firstName);
     const lastName = normalizeNameInput(dto.lastName);
@@ -519,7 +514,7 @@ export class CandidatesCrudService {
           gender: dto.gender ? dto.gender : null,
           dateOfBirth,
           email,
-          phone: dto.phone?.trim() || null,
+          phone: phoneResult.value,
           resumeUrl: uploadResult.url || null,
           resumeFileName: uploadResult.originalName || null,
           resumeFileSize: uploadResult.size || null,
@@ -534,7 +529,7 @@ export class CandidatesCrudService {
           .deleteFile?.(cleanupKey)
           ?.catch(() => undefined);
       }
-      if ((err as { code?: string })?.code === "P2002") {
+      if (isPrismaUniqueConstraintError(err)) {
         throw new AppConflictException(
           APP_ERROR_CODES.CANDIDATE_EMAIL_EXISTS,
           "A candidate with this email already exists in your organization",
@@ -576,7 +571,7 @@ export class CandidatesCrudService {
 
   async update(
     id: string,
-    dto: UpdateCandidateDto,
+    dto: UpdateCandidateSchema,
     tenantOrgId?: string | null,
     actorId?: string | null,
   ) {
@@ -648,8 +643,16 @@ export class CandidatesCrudService {
       }
       updatePayload.email = normalizedEmail;
     }
-    if (dto.phone !== undefined)
-      updatePayload.phone = dto.phone?.trim() || null;
+    if (dto.phone !== undefined) {
+      const phoneResult = parseCandidatePhone(dto.phone);
+      if (phoneResult.invalid) {
+        throw new AppBadRequestException(
+          APP_ERROR_CODES.VALIDATION_ERROR,
+          "Invalid phone number format.",
+        );
+      }
+      updatePayload.phone = phoneResult.value;
+    }
     if (dto.resumeUrl !== undefined) {
       if (dto.resumeUrl) {
         this.assertValidTenantResumeUrl(dto.resumeUrl, existing.organizationId);
@@ -677,7 +680,7 @@ export class CandidatesCrudService {
         );
       }
     } catch (err: unknown) {
-      if ((err as { code?: string })?.code === "P2002") {
+      if (isPrismaUniqueConstraintError(err)) {
         const conflictEmail =
           (updatePayload.email as string | undefined) || existing.email || "";
         throw new AppConflictException(

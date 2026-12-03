@@ -15,6 +15,7 @@ import {
   normalizeImportGender,
   normalizeImportSourceChannel,
   normalizeNameInput,
+  parseCandidatePhone,
   splitFullNameByOrder,
   type CandidateImportCommitInput,
   type CandidateImportCommitResponse,
@@ -35,6 +36,7 @@ import {
 } from "../../common/app-exception";
 import { resolveOrgNameDisplayOrder } from "../../common/candidate-name.util";
 import { toInstant } from "../../common/date.util";
+import { isPrismaUniqueConstraintError } from "../../common/prisma-error.util";
 import { EventsService } from "../../events/events.service";
 import { OrganizationsAuditLogService } from "../../organizations/services/organizations-audit-log.service";
 import { PrismaService, runInTransaction } from "../../prisma/prisma.service";
@@ -89,8 +91,8 @@ function normalizeRow(
   }
 
   const displayName = normalizeNameInput(row.displayName) || null;
-  const rawPhone = row.phone?.trim() || "";
-  const phone = rawPhone || null;
+  const phoneResult = parseCandidatePhone(row.phone);
+  const phone = phoneResult.value;
   const normalizedPhone = normalizeCandidatePhone(phone);
 
   const rawGender = row.gender?.trim() || "";
@@ -116,6 +118,8 @@ function normalizeRow(
     errorCode = "INVALID_GENDER";
   } else if (dobResult.invalid) {
     errorCode = "INVALID_DATE_OF_BIRTH";
+  } else if (phoneResult.invalid) {
+    errorCode = "INVALID_PHONE";
   }
 
   return {
@@ -316,7 +320,7 @@ export class CandidatesImportService {
       params.appliedCandidateIds.add(params.candidateId);
       return { created: true, failed: false };
     } catch (err: unknown) {
-      if ((err as { code?: string })?.code === "P2002") {
+      if (isPrismaUniqueConstraintError(err)) {
         params.appliedCandidateIds.add(params.candidateId);
         return { created: false, failed: false };
       }
@@ -853,7 +857,7 @@ export class CandidatesImportService {
           }
         });
       } catch (err: unknown) {
-        if ((err as { code?: string })?.code === "P2002") {
+        if (isPrismaUniqueConstraintError(err)) {
           createOutcome = "SKIPPED";
         } else {
           createOutcome = "FAILED";

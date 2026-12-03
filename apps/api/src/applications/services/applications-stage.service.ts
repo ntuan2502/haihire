@@ -9,8 +9,10 @@ import {
   formatCandidateDisplayName,
   formatSalaryRangeDisplay,
   hasPermission,
+  resolveNameDisplayOrder,
   type Role,
   type SalaryPeriod,
+  type UpdateApplicationStageSchema,
   VALID_APPLICATION_STAGE_TRANSITIONS,
 } from "@haihire/shared";
 import {
@@ -19,9 +21,11 @@ import {
 } from "../../common/app-exception";
 import { PrismaService, runInTransaction } from "../../prisma/prisma.service";
 import { ActivitiesService } from "../../activities/activities.service";
-import { EmailService } from "../../email/email.service";
+import {
+  dispatchFlowEmailWithFallback,
+  EmailService,
+} from "../../email/email.service";
 import { buildDynamicEmailContext } from "../../email/variable-registry";
-import { UpdateStageDto } from "../dto/update-stage.dto";
 import { EventsService } from "../../events/events.service";
 import { PermissionResolverService } from "../../auth/permission-resolver.service";
 import { ApplicationsQueryService } from "./applications-query.service";
@@ -58,7 +62,7 @@ export class ApplicationsStageService {
 
   async updateStage(
     id: string,
-    dto: UpdateStageDto,
+    dto: UpdateApplicationStageSchema,
     tenantOrgId?: string | null,
     currentUser?: {
       id?: string;
@@ -407,20 +411,6 @@ export class ApplicationsStageService {
     }
 
     try {
-      const template =
-        typeof this.emailService.resolveFlowTemplate === "function"
-          ? await this.emailService.resolveFlowTemplate(
-              orgId,
-              flowKey,
-              overrideTemplateId,
-            )
-          : await this.emailService.getTemplateByType(orgId, legacyType);
-      if (!template || !template.enabled) {
-        return;
-      }
-
-      let orgName = "Company";
-      let orgOrder: "FIRST_LAST" | "LAST_FIRST" = "FIRST_LAST";
       const org = await this.prisma.organization.findFirst({
         where: { id: orgId, deletedAt: null },
         select: { name: true, nameDisplayOrder: true },
@@ -428,13 +418,8 @@ export class ApplicationsStageService {
       if (!org) {
         return;
       }
-      if (org?.name) {
-        orgName = org.name;
-      }
-      if (org?.nameDisplayOrder === "LAST_FIRST") {
-        orgOrder = "LAST_FIRST";
-      }
-
+      const orgName = org.name || "Company";
+      const orgOrder = resolveNameDisplayOrder(org.nameDisplayOrder);
       const resolvedCandidateName = formatCandidateDisplayName(
         candidate,
         orgOrder,
@@ -466,39 +451,34 @@ export class ApplicationsStageService {
         salaryNegotiable: jobMeta?.salaryNegotiable,
       });
 
-      const payload = {
+      await dispatchFlowEmailWithFallback(this.emailService, {
+        organizationId: orgId,
+        flowKey,
+        legacyType,
+        overrideTemplateId,
         to: candidate.email,
         recipientName: resolvedCandidateName,
-        subject: template.subject,
-        body: template.body,
-        templateType: template.type || legacyType,
-        templateId: template.id,
-        templateName: template.name,
         candidateId: candidate.id,
         applicationId: updated.id,
-        variables: buildDynamicEmailContext({
-          candidate: {
-            name: resolvedCandidateName,
-            email: candidate.email,
-            phone: candidate.phone,
-          },
-          job: {
-            title: updated.job?.title || "Vị trí tuyển dụng",
-            department: updated.job?.department || "",
-            location: updated.job?.location || "",
-            salaryRange: jobSalaryRange || undefined,
-          },
-          organization: { name: orgName },
-          sender: senderContext,
-          custom: jobSalaryRange ? { salary: jobSalaryRange } : undefined,
-        }),
-      };
-
-      if (senderUser) {
-        await this.emailService.sendEmail(payload, orgId, senderUser);
-      } else {
-        await this.emailService.sendEmail(payload, orgId);
-      }
+        senderUser,
+        buildVariables: () =>
+          buildDynamicEmailContext({
+            candidate: {
+              name: resolvedCandidateName,
+              email: candidate.email,
+              phone: candidate.phone,
+            },
+            job: {
+              title: updated.job?.title || "Vị trí tuyển dụng",
+              department: updated.job?.department || "",
+              location: updated.job?.location || "",
+              salaryRange: jobSalaryRange || undefined,
+            },
+            organization: { name: orgName },
+            sender: senderContext,
+            custom: jobSalaryRange ? { salary: jobSalaryRange } : undefined,
+          }),
+      });
     } catch (emailErr) {
       this.logger.warn(
         `Failed to send ${flowKey} email: ${emailErr instanceof Error ? emailErr.message : String(emailErr)}`,

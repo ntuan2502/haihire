@@ -1,7 +1,7 @@
 "use client";
 
-import { SettingsButton } from "@/components/settings/settings-button";
 import { SettingsCard } from "@/components/settings/settings-card";
+import { AppButton } from "@/components/shared";
 import { useState } from "react";
 import { Role } from "@haihire/shared";
 import {
@@ -115,14 +115,14 @@ export function InviteLinksCard({
         </div>
 
         {!isCreateLinkOpen && (
-          <SettingsButton
+          <AppButton
             type="button"
             onClick={() => setIsCreateLinkOpen(true)}
             icon={Plus}
             className="self-start sm:self-auto shrink-0"
           >
             {t("members.createLinkButton")}
-          </SettingsButton>
+          </AppButton>
         )}
       </div>
 
@@ -133,7 +133,7 @@ export function InviteLinksCard({
             <span className="text-xs font-semibold text-foreground">
               {t("members.createLinkTitle")}
             </span>
-            <SettingsButton
+            <AppButton
               variant="ghost"
               size="icon-sm"
               type="button"
@@ -141,7 +141,7 @@ export function InviteLinksCard({
               aria-label={t("common.close")}
             >
               <X className="h-4 w-4" />
-            </SettingsButton>
+            </AppButton>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-end gap-3">
@@ -209,18 +209,26 @@ export function InviteLinksCard({
               />
             </div>
 
-            <div>
-              <SettingsButton
+            <div className="flex items-center justify-end gap-2 w-full lg:w-auto lg:ml-auto">
+              <AppButton
+                type="button"
+                variant="outline"
+                disabled={createInviteMutation.isPending}
+                onClick={() => setIsCreateLinkOpen(false)}
+              >
+                {t("common.cancel")}
+              </AppButton>
+              <AppButton
                 type="button"
                 pending={createInviteMutation.isPending}
                 disabled={createInviteMutation.isPending}
                 onClick={handleCreateLink}
-                className="w-full lg:w-auto"
+                className="flex-1 lg:flex-initial"
               >
                 {createInviteMutation.isPending
                   ? t("common.saving")
                   : t("members.createLinkButton")}
-              </SettingsButton>
+              </AppButton>
             </div>
           </div>
         </div>
@@ -363,12 +371,11 @@ export function InviteLinksCard({
 
                 <div className="flex items-center gap-2 shrink-0">
                   {!isInactive && (
-                    <SettingsButton
+                    <AppButton
                       type="button"
                       variant="outline"
                       size="sm"
                       onClick={() => handleCopyLink(link)}
-                      className="text-xs font-medium gap-1 cursor-pointer"
                     >
                       {isCopied ? (
                         <>
@@ -381,10 +388,10 @@ export function InviteLinksCard({
                           <span>{t("members.copyLink")}</span>
                         </>
                       )}
-                    </SettingsButton>
+                    </AppButton>
                   )}
 
-                  <SettingsButton
+                  <AppButton
                     type="button"
                     variant="outline"
                     size="sm"
@@ -392,10 +399,10 @@ export function InviteLinksCard({
                     pending={revokingId === link.id}
                     disabled={revokingId === link.id}
                     onClick={() => onRevokeClick(link.id)}
-                    className="text-xs font-medium border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive cursor-pointer"
+                    className="border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
                   >
                     <span>{t("members.revokeLink")}</span>
-                  </SettingsButton>
+                  </AppButton>
                 </div>
               </div>
             );

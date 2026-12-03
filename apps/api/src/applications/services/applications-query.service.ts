@@ -8,8 +8,10 @@ import {
   foldVietnameseAccents,
   formatCandidateDisplayName,
   normalizeNameInput,
+  parseCandidatePhone,
   type ApplicationStage,
   type ApplicationStats,
+  type UpdateApplicationCandidateSchema,
 } from "@haihire/shared";
 import {
   AppBadRequestException,
@@ -20,6 +22,11 @@ import {
 import { resolveOrgNameDisplayOrder } from "../../common/candidate-name.util";
 import { toInstant } from "../../common/date.util";
 import { assertValidTenantResumeKey } from "../../common/document-ref";
+import {
+  buildPaginatedResult,
+  calculateTotalPages,
+  normalizePagination,
+} from "../../common/pagination.util";
 import { findMatchingCandidateIds } from "../../common/person-search.util";
 import { isPrismaUniqueConstraintError } from "../../common/prisma-error.util";
 import {
@@ -28,7 +35,6 @@ import {
   runWithSystemRlsBypass,
 } from "../../prisma/prisma.service";
 import { ActivitiesService } from "../../activities/activities.service";
-import { UpdateCandidateDto } from "../dto/update-candidate.dto";
 import { formatInterviewRecord } from "../../interviews/constants";
 import { EventsService } from "../../events/events.service";
 import { OrganizationsAuditLogService } from "../../organizations/services/organizations-audit-log.service";
@@ -327,18 +333,14 @@ export class ApplicationsQueryService {
       );
     }
     const targetOrgId = tenantOrgId || organizationId || undefined;
-    const rawLimit = options?.limit && options.limit > 0 ? options.limit : 20;
-    const limit = Math.min(rawLimit, 100);
-    const page = options?.page && options.page > 0 ? options.page : 1;
+    const { page, limit, skip } = normalizePagination(
+      options?.page,
+      options?.limit,
+      { defaultLimit: 20, maxLimit: 100 },
+    );
 
     if (!targetOrgId) {
-      return {
-        data: [],
-        total: 0,
-        page,
-        limit,
-        totalPages: 0,
-      };
+      return buildPaginatedResult([], 0, page, limit);
     }
 
     const appWhere: Prisma.ApplicationWhereInput = {
@@ -391,13 +393,7 @@ export class ApplicationsQueryService {
         .map((j) => j.id);
 
       if (matchedCandidateIds.length === 0 && matchingJobIds.length === 0) {
-        return {
-          data: [],
-          total: 0,
-          page,
-          limit,
-          totalPages: 0,
-        };
+        return buildPaginatedResult([], 0, page, limit);
       }
 
       appWhere.OR = [
@@ -488,20 +484,14 @@ export class ApplicationsQueryService {
       this.prisma.application.findMany({
         where: { ...appWhere, organizationId: targetOrgId },
         orderBy,
-        skip: (page - 1) * limit,
+        skip,
         take: limit,
       }),
     ]);
-    const totalPages = Math.ceil(total / limit) || 1;
+    const totalPages = calculateTotalPages(total, limit, 1);
 
     if (total === 0) {
-      return {
-        data: [],
-        total: 0,
-        page,
-        limit,
-        totalPages: 0,
-      };
+      return buildPaginatedResult([], 0, page, limit);
     }
 
     const neededCandidateIds = [
@@ -880,7 +870,7 @@ export class ApplicationsQueryService {
 
   async updateCandidate(
     id: string,
-    dto: UpdateCandidateDto,
+    dto: UpdateApplicationCandidateSchema,
     tenantOrgId?: string | null,
   ) {
     const existing = await this.findOne(id, tenantOrgId);
@@ -922,8 +912,16 @@ export class ApplicationsQueryService {
       if (normalizedEmail !== undefined) {
         candidateUpdate.email = normalizedEmail;
       }
-      if (dto.candidatePhone !== undefined)
-        candidateUpdate.phone = dto.candidatePhone;
+      if (dto.candidatePhone !== undefined) {
+        const parsedPhone = parseCandidatePhone(dto.candidatePhone);
+        if (parsedPhone.invalid) {
+          throw new AppBadRequestException(
+            APP_ERROR_CODES.VALIDATION_ERROR,
+            "Invalid phone number format.",
+          );
+        }
+        candidateUpdate.phone = parsedPhone.value;
+      }
       if (dto.resumeUrl !== undefined) {
         if (dto.resumeUrl && targetOrgId) {
           assertValidTenantResumeKey(

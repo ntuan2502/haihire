@@ -94,7 +94,9 @@ export function ScorecardRecommendationPicker({
     <div className="space-y-2.5">
       <label className="text-xs font-bold text-foreground flex items-center gap-1.5">
         <span>{t("interviews.hiringRecommendation")}</span>
-        <span className="text-rose-500">*</span>
+        <span className="text-destructive" aria-hidden="true">
+          *
+        </span>
       </label>
       <div
         role="radiogroup"

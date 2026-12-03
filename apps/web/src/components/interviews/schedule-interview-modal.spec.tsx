@@ -154,7 +154,7 @@ describe("ScheduleInterviewModal Component", () => {
     expect(screen.queryByText("APPLIED")).not.toBeInTheDocument();
   });
 
-  it("validates missing date or time before submitting", async () => {
+  it("disables submit when required fields (date, time, type, format, interviewer) are missing", () => {
     renderWithClient(
       <ScheduleInterviewModal
         isOpen={true}
@@ -166,14 +166,16 @@ describe("ScheduleInterviewModal Component", () => {
       />,
     );
 
+    const cancelBtn = screen.getByRole("button", { name: "common.cancel" });
     const submitBtn = screen.getByRole("button", { name: "Xác nhận lên lịch" });
-    fireEvent.submit(submitBtn.closest("form")!);
+    expect(submitBtn).toBeDisabled();
+    // Cancel appears before Submit inside footer
+    expect(
+      cancelBtn.compareDocumentPosition(submitBtn) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
 
-    await waitFor(() => {
-      expect(
-        screen.getByText("Vui lòng chọn ngày phỏng vấn."),
-      ).toBeInTheDocument();
-    });
+    fireEvent.submit(submitBtn.closest("form")!);
     expect(mockCreateMutateAsync).not.toHaveBeenCalled();
   });
 
@@ -210,9 +212,32 @@ describe("ScheduleInterviewModal Component", () => {
     );
 
     expect(screen.getByText("Chỉnh sửa lịch phỏng vấn")).toBeInTheDocument();
+    expect(document.getElementById("schedule-interview-date")).toHaveAttribute(
+      "required",
+    );
+    expect(document.getElementById("schedule-interview-date")).toHaveAttribute(
+      "aria-required",
+      "true",
+    );
+    expect(document.getElementById("schedule-interview-time")).toHaveAttribute(
+      "required",
+    );
+    expect(document.getElementById("schedule-interview-time")).toHaveAttribute(
+      "aria-required",
+      "true",
+    );
     const updateBtn = screen.getByRole("button", {
       name: "Cập nhật lịch phỏng vấn",
     });
+    expect(updateBtn).toBeDisabled();
+
+    fireEvent.change(
+      document.getElementById(
+        "schedule-interview-notes",
+      ) as HTMLTextAreaElement,
+      { target: { value: "Focus on system design" } },
+    );
+    expect(updateBtn).toBeEnabled();
     fireEvent.click(updateBtn);
 
     await waitFor(() => {
@@ -221,9 +246,57 @@ describe("ScheduleInterviewModal Component", () => {
         data: expect.objectContaining({
           scheduledAt: "2026-10-20T08:00:00.000Z",
           interviewerId: "mem-2",
+          notes: "Focus on system design",
         }),
       });
       expect(handleClose).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it("sends empty notes string on edit so clearing an existing interview note is persisted", async () => {
+    mockUpdateMutateAsync.mockResolvedValueOnce({ id: "int-clear-note" });
+    const handleClose = vi.fn();
+    const existingInterview: ScheduledInterviewInfo = {
+      id: "int-clear-note",
+      applicationId: "app-1",
+      scheduledAt: "2026-10-20T08:00:00.000Z",
+      type: "TECHNICAL",
+      format: "MEET",
+      linkOrLocation: "",
+      interviewer: "Tran Tech Lead",
+      interviewerId: "mem-2",
+      notes: "Previous note",
+    };
+
+    renderWithClient(
+      <ScheduleInterviewModal
+        isOpen={true}
+        onClose={handleClose}
+        jobs={[mockJob]}
+        applications={[mockCandidate]}
+        selectedApplicationId="app-1"
+        selectedJobId="job-1"
+        editingInterview={existingInterview}
+      />,
+    );
+
+    const notesEl = document.getElementById(
+      "schedule-interview-notes",
+    ) as HTMLTextAreaElement;
+    fireEvent.change(notesEl, { target: { value: "   " } });
+
+    const updateBtn = screen.getByRole("button", {
+      name: "Cập nhật lịch phỏng vấn",
+    });
+    fireEvent.click(updateBtn);
+
+    await waitFor(() => {
+      expect(mockUpdateMutateAsync).toHaveBeenCalledWith({
+        id: "int-clear-note",
+        data: expect.objectContaining({
+          notes: "",
+        }),
+      });
     });
   });
 
@@ -258,6 +331,15 @@ describe("ScheduleInterviewModal Component", () => {
     const updateBtn = screen.getByRole("button", {
       name: "Cập nhật lịch phỏng vấn",
     });
+    expect(updateBtn).toBeDisabled();
+
+    fireEvent.change(
+      document.getElementById(
+        "schedule-interview-notes",
+      ) as HTMLTextAreaElement,
+      { target: { value: "NY panel review" } },
+    );
+    expect(updateBtn).toBeEnabled();
     fireEvent.click(updateBtn);
 
     await waitFor(() => {
@@ -301,6 +383,12 @@ describe("ScheduleInterviewModal Component", () => {
     const updateBtn = screen.getByRole("button", {
       name: "Cập nhật lịch phỏng vấn",
     });
+    fireEvent.change(
+      document.getElementById(
+        "schedule-interview-notes",
+      ) as HTMLTextAreaElement,
+      { target: { value: "Conflict trigger" } },
+    );
     fireEvent.click(updateBtn);
 
     await waitFor(() => {

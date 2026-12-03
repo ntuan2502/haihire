@@ -1,7 +1,6 @@
 "use client";
 
 import type { FormEvent } from "react";
-import Link from "next/link";
 import {
   Brain,
   ClipboardPaste,
@@ -11,7 +10,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { FormModal } from "@/components/shared/form-modal";
-import { Button } from "@/components/ui/button";
+import { AppButton } from "@/components/shared";
 import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
@@ -102,50 +101,46 @@ export function WizardAiQuestionsModal({
       footer={
         isQuestionsAiEnabled && aiSuggestions.length > 0 ? (
           <div className="flex flex-wrap items-center justify-between gap-2 w-full">
-            <Button
+            <AppButton
               type="button"
               variant="outline"
               size="sm"
+              icon={RefreshCw}
               onClick={onRegenerate}
               disabled={isGenerating}
-              className="h-8 text-xs gap-1.5 cursor-pointer"
             >
-              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
               {t("jobs.wizard.aiRegenerateBtn")}
-            </Button>
+            </AppButton>
             <div className="flex flex-wrap items-center gap-2 ml-auto">
-              <Button
+              <AppButton
                 type="button"
                 variant="ghost"
                 size="sm"
                 onClick={onClose}
-                className="h-8 text-xs cursor-pointer"
               >
                 {t("common.cancel")}
-              </Button>
-              <Button
+              </AppButton>
+              <AppButton
                 type="submit"
                 size="sm"
+                icon={Plus}
                 disabled={selectedAiIndices.length === 0}
-                className="h-8 text-xs gap-1.5 cursor-pointer"
               >
-                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 {t("jobs.wizard.aiAddSelectedBtn", {
                   count: selectedAiIndices.length,
                 })}
-              </Button>
+              </AppButton>
             </div>
           </div>
         ) : (
-          <Button
+          <AppButton
             type="button"
             variant="outline"
             size="sm"
             onClick={onClose}
-            className="text-xs cursor-pointer"
           >
             {t("common.close")}
-          </Button>
+          </AppButton>
         )
       }
     >
@@ -163,12 +158,9 @@ export function WizardAiQuestionsModal({
             </p>
           </div>
           {canManageIntegrations && (
-            <Link
-              href="/settings/integrations/ai"
-              className="inline-flex items-center justify-center rounded-md bg-primary text-primary-foreground px-4 h-8 text-xs font-semibold hover:bg-primary/90 transition-colors"
-            >
+            <AppButton href="/settings/integrations/ai" size="sm">
               {t("jobs.wizard.aiOpenSettingsBtn")}
-            </Link>
+            </AppButton>
           )}
         </div>
       ) : isGenerating ? (
@@ -190,16 +182,15 @@ export function WizardAiQuestionsModal({
             {aiError}
           </div>
           {hasJobDetailsForAi && (
-            <Button
+            <AppButton
               type="button"
               variant="outline"
               size="sm"
+              icon={RefreshCw}
               onClick={onRegenerate}
-              className="h-8 text-xs gap-1.5 cursor-pointer"
             >
-              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
               {t("jobs.wizard.aiRegenerateBtn")}
-            </Button>
+            </AppButton>
           )}
         </div>
       ) : (

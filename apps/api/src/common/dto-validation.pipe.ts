@@ -9,12 +9,18 @@ import {
 import { APP_ERROR_CODES } from "@haihire/shared";
 import type { ZodType } from "zod";
 
-function createValidationBadRequest(messages: string[]): BadRequestException {
+function createValidationBadRequest(
+  messages: string[],
+  fieldErrors?: Record<string, string>,
+): BadRequestException {
   return new BadRequestException({
     statusCode: 400,
     error: "Bad Request",
     code: APP_ERROR_CODES.VALIDATION_ERROR,
     message: messages,
+    ...(fieldErrors && Object.keys(fieldErrors).length > 0
+      ? { fieldErrors }
+      : {}),
   });
 }
 
@@ -31,13 +37,36 @@ function extractValidationMessages(errors: ValidationError[]): string[] {
   return messages;
 }
 
+function collectValidationFieldErrors(
+  errors: ValidationError[],
+  parentPath = "",
+  out: Record<string, string> = {},
+): Record<string, string> {
+  for (const err of errors) {
+    const path = parentPath ? `${parentPath}.${err.property}` : err.property;
+    if (err.constraints && path && !(path in out)) {
+      const firstConstraint = Object.values(err.constraints)[0];
+      if (firstConstraint) {
+        out[path] = firstConstraint;
+      }
+    }
+    if (err.children && err.children.length > 0) {
+      collectValidationFieldErrors(err.children, path, out);
+    }
+  }
+  return out;
+}
+
 /**
  * Formats class-validator errors into a machine-readable VALIDATION_ERROR response.
  */
 export function validationExceptionFactory(
   errors: ValidationError[],
 ): BadRequestException {
-  return createValidationBadRequest(extractValidationMessages(errors));
+  return createValidationBadRequest(
+    extractValidationMessages(errors),
+    collectValidationFieldErrors(errors),
+  );
 }
 
 export class ZodValidationPipe<T = unknown> implements PipeTransform {
@@ -54,11 +83,15 @@ export class ZodValidationPipe<T = unknown> implements PipeTransform {
           }
         ).errors ||
         [];
+      const fieldErrors: Record<string, string> = {};
       const messages = issues.map((err) => {
         const path = err.path.join(".");
+        if (path && !(path in fieldErrors)) {
+          fieldErrors[path] = err.message;
+        }
         return path ? `${path}: ${err.message}` : err.message;
       });
-      throw createValidationBadRequest(messages);
+      throw createValidationBadRequest(messages, fieldErrors);
     }
     return result.data;
   }

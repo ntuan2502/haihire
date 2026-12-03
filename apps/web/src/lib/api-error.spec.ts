@@ -1,5 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { getApiErrorMessage } from "./api-error";
+import {
+  getApiErrorCode,
+  getApiErrorMessage,
+  getApiFieldErrors,
+  mapApiFieldErrors,
+} from "./api-error";
 import type { TranslationKey } from "@/i18n";
 
 describe("getApiErrorMessage", () => {
@@ -467,5 +472,90 @@ describe("getApiErrorMessage", () => {
   it("ensures axios client is configured with withCredentials for cookie auth", async () => {
     const { api } = await import("./api/client");
     expect(api.defaults.withCredentials).toBe(true);
+  });
+
+  it("extracts structured fieldErrors and maps them cleanly to UI fields", async () => {
+    const { vi } = await import("@/i18n/locales/vi");
+    const realT = (
+      key: TranslationKey,
+      params?: Record<string, string | number>,
+    ): string => {
+      const parts = key.split(".");
+      let cur: unknown = vi;
+      for (const p of parts) {
+        cur = (cur as Record<string, unknown>)?.[p];
+      }
+      let result = typeof cur === "string" ? cur : key;
+      if (params) {
+        for (const [k, v] of Object.entries(params)) {
+          result = result.replace(new RegExp(`\\{${k}\\}`, "g"), String(v));
+        }
+      }
+      return result;
+    };
+
+    const structuredErr = {
+      response: {
+        status: 400,
+        data: {
+          statusCode: 400,
+          code: "VALIDATION_ERROR",
+          message: ["email: Invalid email address"],
+          fieldErrors: {
+            email: "Invalid email address",
+            phone: "Invalid phone number format",
+          },
+        },
+      },
+    };
+
+    expect(getApiErrorCode(structuredErr)).toBe("VALIDATION_ERROR");
+    expect(getApiFieldErrors(structuredErr)).toEqual({
+      email: "Invalid email address",
+      phone: "Invalid phone number format",
+    });
+    expect(
+      mapApiFieldErrors(structuredErr, {
+        fieldMap: { email: "email", phone: "phone" },
+        t: realT,
+      }),
+    ).toEqual({
+      email: vi.validation.emailInvalid,
+      phone: vi.candidates.errors.validPhoneRequired,
+    });
+
+    // Fallback parsing when only `message` array contains "field: reason"
+    const legacyMessageErr = {
+      response: {
+        status: 400,
+        data: {
+          code: "VALIDATION_ERROR",
+          message: ["candidateEmail: Invalid email address"],
+        },
+      },
+    };
+    expect(getApiFieldErrors(legacyMessageErr)).toEqual({
+      candidateEmail: "Invalid email address",
+    });
+
+    // Error code-to-field mapping
+    const conflictErr = {
+      response: {
+        status: 409,
+        data: {
+          code: "ORG_SLUG_ALREADY_EXISTS",
+          params: { slug: "acme" },
+        },
+      },
+    };
+    expect(
+      mapApiFieldErrors(conflictErr, {
+        fieldMap: { name: "name", slug: "slug" },
+        codeToField: { ORG_SLUG_ALREADY_EXISTS: "slug" },
+        t: realT,
+      }),
+    ).toEqual({
+      slug: vi.errors.ORG_SLUG_ALREADY_EXISTS.replace("{slug}", "acme"),
+    });
   });
 });

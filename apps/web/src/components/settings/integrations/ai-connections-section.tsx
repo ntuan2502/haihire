@@ -12,16 +12,17 @@ import {
   CheckCircle2,
   Clock,
   KeyRound,
-  Loader2,
   Pencil,
   PlugZap,
   Plus,
   Trash2,
 } from "lucide-react";
-import { SettingsButton } from "@/components/settings/settings-button";
-import { ConfirmDestructiveModal } from "@/components/shared";
+import {
+  AppButton,
+  ConfirmDestructiveModal,
+  ToggleSwitch,
+} from "@/components/shared";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   useDeleteAiConnectionMutation,
   useTestAiConnectionMutation,
@@ -172,7 +173,7 @@ export function AiConnectionsSection({
           </Badge>
         </div>
 
-        <SettingsButton
+        <AppButton
           type="button"
           icon={Plus}
           disabled={
@@ -183,10 +184,10 @@ export function AiConnectionsSection({
             setEditingConnection(null);
             setIsModalOpen(true);
           }}
-          className="shrink-0 w-full sm:w-auto cursor-pointer disabled:cursor-not-allowed"
+          className="shrink-0 w-full sm:w-auto"
         >
           {t("settings.integrations.ai.addConnectionButton")}
-        </SettingsButton>
+        </AppButton>
       </div>
 
       {connections.length === 0 ? (
@@ -274,50 +275,31 @@ export function AiConnectionsSection({
                 </div>
 
                 <div className="flex items-center justify-between sm:justify-end gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={conn.isEnabled}
+                  <ToggleSwitch
+                    checked={conn.isEnabled}
                     disabled={disabled || isToggling}
-                    aria-label={`${t("settings.integrations.ai.toggleConnectionLabel")}: ${conn.name}`}
-                    onClick={() => handleToggleConnection(conn)}
-                    className={cn(
-                      "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border-2 border-transparent transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed mr-1",
-                      conn.isEnabled ? "bg-primary" : "bg-muted-foreground/30",
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        "pointer-events-none block h-4 w-4 rounded-full bg-background shadow-xs transition-transform",
-                        conn.isEnabled ? "translate-x-4" : "translate-x-0",
-                      )}
-                    />
-                  </button>
+                    ariaLabel={`${t("settings.integrations.ai.toggleConnectionLabel")}: ${conn.name}`}
+                    onCheckedChange={() => handleToggleConnection(conn)}
+                    className="mr-1"
+                  />
 
-                  <Button
+                  <AppButton
                     type="button"
                     variant="ghost"
                     size="icon-sm"
-                    disabled={disabled || isTesting}
+                    icon={PlugZap}
+                    pending={isTesting}
+                    disabled={disabled}
                     onClick={() => handleTestConnection(conn)}
                     aria-label={`${t("settings.integrations.ai.testButton")}: ${conn.name}`}
                     title={t("settings.integrations.ai.testButton")}
-                    className="h-8 w-8 cursor-pointer disabled:cursor-not-allowed"
-                  >
-                    {isTesting ? (
-                      <Loader2
-                        className="h-3.5 w-3.5 animate-spin"
-                        aria-hidden="true"
-                      />
-                    ) : (
-                      <PlugZap className="h-3.5 w-3.5" aria-hidden="true" />
-                    )}
-                  </Button>
+                  />
 
-                  <Button
+                  <AppButton
                     type="button"
                     variant="ghost"
                     size="icon-sm"
+                    icon={Pencil}
                     disabled={disabled}
                     onClick={() => {
                       if (disabled) return;
@@ -326,25 +308,21 @@ export function AiConnectionsSection({
                     }}
                     aria-label={`${t("common.edit")}: ${conn.name}`}
                     title={t("common.edit")}
-                    className="h-8 w-8 cursor-pointer disabled:cursor-not-allowed"
-                  >
-                    <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                  </Button>
+                  />
 
-                  <Button
+                  <AppButton
                     type="button"
                     variant="ghost"
                     size="icon-sm"
+                    icon={Trash2}
                     disabled={disabled}
                     onClick={() => {
                       if (!disabled) setDeleteTarget(conn);
                     }}
                     aria-label={`${t("common.delete")}: ${conn.name}`}
                     title={t("common.delete")}
-                    className="h-8 w-8 text-destructive hover:text-destructive cursor-pointer disabled:cursor-not-allowed"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  </Button>
+                    className="text-destructive hover:text-destructive"
+                  />
                 </div>
               </div>
             );

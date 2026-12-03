@@ -289,7 +289,9 @@ describe("EmailTemplatesSettingsPage", () => {
   it("keeps disabled flow OFF (enabled: false) when assigning a template to an unassigned/disabled flow", async () => {
     render(<EmailTemplatesSettingsPage />);
 
-    const selectTrigger = screen.getByRole("button", { name: "Mời phỏng vấn" });
+    const selectTrigger = screen.getByRole("combobox", {
+      name: "Mời phỏng vấn",
+    });
     fireEvent.click(selectTrigger);
 
     const templateOption = await screen.findByRole("option", {

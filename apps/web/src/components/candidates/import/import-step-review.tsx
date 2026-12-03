@@ -15,7 +15,7 @@ import {
   type CandidateImportPreviewRowResult,
 } from "@haihire/shared";
 import { useLocalization } from "@/components/providers/localization-provider";
-import { Button } from "@/components/ui/button";
+import { AppButton } from "@/components/shared";
 import {
   Table,
   TableBody,
@@ -284,16 +284,16 @@ export function ImportStepReview({
           </div>
 
           {stats.errors > 0 && (
-            <Button
+            <AppButton
               type="button"
               variant="outline"
               size="sm"
+              icon={Download}
               onClick={onDownloadErrorRows}
-              className="h-8 gap-1.5 px-2.5 text-xs font-medium cursor-pointer"
+              className="px-2.5"
             >
-              <Download className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{t("candidates.import.review.downloadErrorRows")}</span>
-            </Button>
+              {t("candidates.import.review.downloadErrorRows")}
+            </AppButton>
           )}
         </div>
 
@@ -483,35 +483,28 @@ export function ImportStepReview({
       </div>
 
       <div className="flex items-center justify-between gap-3">
-        <Button
+        <AppButton
           type="button"
           variant="outline"
+          icon={ArrowLeft}
           disabled={isProcessing}
           onClick={onBack}
-          className="h-9 px-4 text-xs font-medium gap-1.5 cursor-pointer"
         >
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>{t("common.back")}</span>
-        </Button>
+          {t("common.back")}
+        </AppButton>
 
-        <Button
+        <AppButton
           type="button"
+          icon={Upload}
+          pending={isProcessing}
           data-testid="import-commit-btn"
-          disabled={isProcessing || stats.actionableCount === 0}
+          disabled={stats.actionableCount === 0}
           onClick={onCommit}
-          className="h-9 px-4 text-xs font-semibold gap-1.5 cursor-pointer"
         >
-          {isProcessing ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-          ) : (
-            <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-          )}
-          <span>
-            {t("candidates.import.review.importButton", {
-              count: stats.actionableCount,
-            })}
-          </span>
-        </Button>
+          {t("candidates.import.review.importButton", {
+            count: stats.actionableCount,
+          })}
+        </AppButton>
       </div>
     </div>
   );

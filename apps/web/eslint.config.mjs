@@ -35,6 +35,28 @@ const eslintConfig = defineConfig([
           caughtErrorsIgnorePattern: "^_",
         },
       ],
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "@/components/ui/button",
+              message:
+                "Import AppButton or appButtonVariants from '@/components/shared' instead of '@/components/ui/button'.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // AppButton wraps vanilla shadcn Button; upstream src/components/ui stays untouched.
+    files: [
+      "src/components/shared/app-button.tsx",
+      "src/components/ui/**/*.{ts,tsx}",
+    ],
+    rules: {
+      "no-restricted-imports": "off",
     },
   },
   {

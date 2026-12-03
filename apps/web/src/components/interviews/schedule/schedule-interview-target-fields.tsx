@@ -1,7 +1,7 @@
 "use client";
 
 import { Briefcase } from "lucide-react";
-import { CustomSelect } from "@/components/shared";
+import { CustomSelect, FieldError } from "@/components/shared";
 import { useI18n } from "@/i18n";
 import { getStageLabel } from "@/lib/stages";
 import { getCandidateDisplayName } from "@/lib/utils";
@@ -15,6 +15,7 @@ interface ScheduleInterviewTargetFieldsProps {
   onCandidateChange: (candidateId: string) => void;
   modalCandidates: Application[];
   currentCandidate?: Application;
+  candidateError?: string;
   isSaving: boolean;
   isJobLocked: boolean;
   isCandidateLocked: boolean;
@@ -31,6 +32,7 @@ export function ScheduleInterviewTargetFields({
   onCandidateChange,
   modalCandidates,
   currentCandidate,
+  candidateError,
   isSaving,
   isJobLocked,
   isCandidateLocked,
@@ -91,7 +93,9 @@ export function ScheduleInterviewTargetFields({
           >
             <span>
               {t("interviews.targetCandidate")}{" "}
-              <span className="text-rose-500">*</span>
+              <span className="text-destructive" aria-hidden="true">
+                *
+              </span>
             </span>
             {currentCandidate && (
               <span className="text-[10px] font-normal text-muted-foreground">
@@ -105,6 +109,10 @@ export function ScheduleInterviewTargetFields({
           <CustomSelect
             id="schedule-interview-candidate"
             aria-label={t("interviews.targetCandidate")}
+            invalid={Boolean(candidateError)}
+            aria-describedby={
+              candidateError ? "schedule-interview-candidate-error" : undefined
+            }
             value={modalCandidateId}
             onChange={onCandidateChange}
             disabled={isSaving || isCandidateLocked}
@@ -133,6 +141,10 @@ export function ScheduleInterviewTargetFields({
             }
             className="w-full"
             triggerClassName="h-10 text-xs font-medium"
+          />
+          <FieldError
+            id="schedule-interview-candidate-error"
+            message={candidateError}
           />
         </div>
       </div>

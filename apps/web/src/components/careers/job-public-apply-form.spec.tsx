@@ -132,13 +132,32 @@ describe("JobPublicApplyForm", () => {
       target: { value: "jane@example.com" },
     });
 
-    // Missing cover letter shows alert
+    // Invalid email highlight check (e.g., TLD ending with digit)
+    fireEvent.change(screen.getByPlaceholderText("jane@example.com"), {
+      target: { value: "jane@example.com1" },
+    });
     fireEvent.click(
       screen.getByRole("button", { name: "Submit Application Now" }),
     );
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Cover letter is required.",
+    expect(screen.getByPlaceholderText("jane@example.com")).toHaveAttribute(
+      "aria-invalid",
+      "true",
     );
+    expect(mockMutateAsync).not.toHaveBeenCalled();
+
+    // Fix email and verify missing cover letter + required screening fields highlight inline
+    fireEvent.change(screen.getByPlaceholderText("jane@example.com"), {
+      target: { value: "jane@example.com" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Submit Application Now" }),
+    );
+    expect(
+      await screen.findByText("Cover letter is required."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByPlaceholderText("Write your cover letter..."),
+    ).toHaveAttribute("aria-invalid", "true");
     expect(mockMutateAsync).not.toHaveBeenCalled();
 
     // Fill cover letter & screening questions
@@ -474,5 +493,140 @@ describe("JobPublicApplyForm", () => {
     await waitFor(() => {
       expect(mockMutateAsync).toHaveBeenCalledTimes(1);
     });
+  });
+
+  it("filters phone letters, blocks invalid phone numbers, and submits canonical phone", async () => {
+    const phoneJob: Job = {
+      ...configuredJob,
+      id: "job-phone-validation",
+      applicationFormConfig: {
+        phone: "optional",
+        resume: "hidden",
+        coverLetter: "hidden",
+        screeningQuestions: [],
+      },
+    };
+
+    const { container } = render(
+      <JobPublicApplyForm
+        job={phoneJob}
+        orgName="Acme"
+        orgSlug="acme"
+        nameDisplayOrder="FIRST_LAST"
+        refParam={null}
+      />,
+    );
+
+    fireEvent.change(screen.getByPlaceholderText("Jane"), {
+      target: { value: "Jane" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("Doe"), {
+      target: { value: "Doe" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("jane@example.com"), {
+      target: { value: "jane@example.com" },
+    });
+
+    const phoneInput = container.querySelector(
+      "#career-phone",
+    ) as HTMLInputElement;
+    fireEvent.change(phoneInput, { target: { value: "tel: +84 912-345#" } });
+    expect(phoneInput.value).toBe(" +84 912-345");
+
+    fireEvent.change(phoneInput, { target: { value: "(0912" } });
+    const form = container.querySelector("form")!;
+    fireEvent.submit(form);
+    expect(mockMutateAsync).not.toHaveBeenCalled();
+
+    fireEvent.change(phoneInput, { target: { value: "+84 (912) 345-678" } });
+    fireEvent.blur(phoneInput);
+    expect(phoneInput.value).toBe("+84912345678");
+
+    fireEvent.submit(form);
+    await waitFor(() => {
+      expect(mockMutateAsync).toHaveBeenCalledTimes(1);
+    });
+    const formData = mockMutateAsync.mock.calls[0]?.[0] as FormData;
+    expect(formData.get("candidatePhone")).toBe("+84912345678");
+  });
+
+  it("exposes required semantics on required screening questions and associates file upload errors via aria-invalid and aria-describedby", async () => {
+    const screeningA11yJob: Job = {
+      ...configuredJob,
+      id: "job-screening-a11y",
+      applicationFormConfig: {
+        phone: "hidden",
+        resume: "hidden",
+        coverLetter: "hidden",
+        screeningQuestions: [
+          {
+            id: "q-short",
+            text: "Short text Q",
+            type: "short_text",
+            required: true,
+          },
+          {
+            id: "q-multi",
+            text: "Skills Q",
+            type: "multiple_choice",
+            required: true,
+            options: ["TypeScript", "NestJS"],
+          },
+          {
+            id: "q-file",
+            text: "Portfolio PDF",
+            type: "file_upload",
+            required: true,
+          },
+        ],
+      },
+    };
+
+    const { container } = render(
+      <JobPublicApplyForm
+        job={screeningA11yJob}
+        orgName="Acme"
+        orgSlug="acme"
+        nameDisplayOrder="FIRST_LAST"
+        refParam={null}
+      />,
+    );
+
+    expect(container.querySelector("#career-q-q-short")).toHaveAttribute(
+      "required",
+    );
+    expect(container.querySelector("#career-q-q-short")).toHaveAttribute(
+      "aria-required",
+      "true",
+    );
+
+    const multiFieldset = screen.getByRole("group", { name: /Skills Q/ });
+    expect(multiFieldset).toHaveAttribute("aria-required", "true");
+    for (const checkbox of container.querySelectorAll(
+      'input[type="checkbox"]',
+    )) {
+      expect(checkbox).not.toHaveAttribute("required");
+    }
+
+    const screeningFileInput = container.querySelector(
+      "#career-q-q-file",
+    ) as HTMLInputElement;
+    expect(screeningFileInput).toHaveAttribute("required");
+    expect(screeningFileInput).toHaveAttribute("aria-required", "true");
+
+    // Trigger invalid file error -> file input must reference the FieldError via aria-describedby
+    const badFile = new File(["not-a-pdf"], "notes.txt", {
+      type: "text/plain",
+    });
+    fireEvent.change(screeningFileInput, { target: { files: [badFile] } });
+
+    await waitFor(() => {
+      expect(screeningFileInput).toHaveAttribute("aria-invalid", "true");
+    });
+    expect(screeningFileInput).toHaveAttribute(
+      "aria-describedby",
+      "career-q-q-file-error",
+    );
+    expect(container.querySelector("#career-q-q-file-error")).toBeTruthy();
   });
 });

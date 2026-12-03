@@ -87,8 +87,8 @@ export function OnboardingSelectView({
                   </span>
                 ) : (
                   <span className="text-xs text-muted-foreground group-hover:text-primary transition-colors flex items-center gap-1 sm:opacity-0 sm:group-hover:opacity-100 shrink-0 whitespace-nowrap">
-                    {t("onboarding.openWorkspace")}{" "}
                     <ArrowRight className="h-3.5 w-3.5" />
+                    <span>{t("onboarding.openWorkspace")}</span>
                   </span>
                 )}
               </button>

@@ -29,6 +29,7 @@ import {
   canonicalizeTimezone,
   formatUserDisplayName,
   normalizeNameInput,
+  resolveNameDisplayOrder,
   Role,
   type NameDisplayOrder,
   type Permission,
@@ -41,6 +42,7 @@ import { BCRYPT_SALT_ROUNDS, DEMO_ACCOUNTS, DEMO_PASSWORD } from "./constants";
 import { ensureDefaultDemoAccounts } from "../prisma/demo-seed.util";
 import { env } from "../config/env";
 import { toInstant } from "../common/date.util";
+import { isPrismaUniqueConstraintError } from "../common/prisma-error.util";
 import { MinioService, type UploadResult } from "../minio/minio.service";
 import {
   ALLOWED_LOGO_EXTENSIONS,
@@ -272,10 +274,9 @@ export class AuthService {
         };
       });
 
-    const orgOrder: NameDisplayOrder =
-      organization?.nameDisplayOrder === "LAST_FIRST"
-        ? "LAST_FIRST"
-        : "FIRST_LAST";
+    const orgOrder: NameDisplayOrder = resolveNameDisplayOrder(
+      organization?.nameDisplayOrder,
+    );
 
     return {
       ...sanitizedUser,
@@ -566,7 +567,7 @@ export class AuthService {
         },
       });
     } catch (err: unknown) {
-      if ((err as { code?: string })?.code === "P2002") {
+      if (isPrismaUniqueConstraintError(err)) {
         throw new AppConflictException(
           APP_ERROR_CODES.USER_EMAIL_EXISTS,
           "An account with this email address already exists.",
@@ -949,10 +950,9 @@ export class AuthService {
           select: { nameDisplayOrder: true, deletedAt: true },
         })
       : null;
-    const orgOrder: NameDisplayOrder =
-      org && !org.deletedAt && org.nameDisplayOrder === "LAST_FIRST"
-        ? "LAST_FIRST"
-        : "FIRST_LAST";
+    const orgOrder: NameDisplayOrder = resolveNameDisplayOrder(
+      org && !org.deletedAt ? org.nameDisplayOrder : undefined,
+    );
 
     return {
       success: true,
@@ -1117,10 +1117,9 @@ export class AuthService {
         };
       });
 
-    const orgOrder: NameDisplayOrder =
-      organization?.nameDisplayOrder === "LAST_FIRST"
-        ? "LAST_FIRST"
-        : "FIRST_LAST";
+    const orgOrder: NameDisplayOrder = resolveNameDisplayOrder(
+      organization?.nameDisplayOrder,
+    );
 
     return {
       ...user,

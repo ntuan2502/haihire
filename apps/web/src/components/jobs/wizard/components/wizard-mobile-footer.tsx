@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/button";
+import { AppButton } from "@/components/shared";
 import { useI18n } from "@/i18n";
 import type { StepId } from "../types";
 
@@ -8,6 +8,7 @@ interface WizardMobileFooterProps {
   publishMode: "publish" | "draft" | "closed";
   isStep1Valid: boolean;
   isSaving: boolean;
+  isDirty?: boolean;
   onCancel: () => void;
   onStep1Continue: () => void;
   onBackToStep1: () => void;
@@ -25,6 +26,7 @@ export function WizardMobileFooter({
   publishMode,
   isStep1Valid,
   isSaving,
+  isDirty = true,
   onCancel,
   onStep1Continue,
   onBackToStep1,
@@ -41,113 +43,111 @@ export function WizardMobileFooter({
     <div className="sm:hidden fixed bottom-0 left-0 right-0 z-30 bg-card/95 backdrop-blur-md border-t border-border px-4 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] shadow-lg flex items-center justify-between gap-2">
       {currentStep === 1 ? (
         <>
-          <Button
+          <AppButton
             type="button"
-            variant="ghost"
+            variant="outline"
             size="sm"
             onClick={onCancel}
-            className="text-xs cursor-pointer"
           >
             {t("common.cancel")}
-          </Button>
-          <Button
+          </AppButton>
+          <AppButton
             type="button"
             size="sm"
             onClick={onStep1Continue}
             disabled={!isStep1Valid}
-            className="text-xs font-semibold px-4 cursor-pointer"
+            className="font-semibold px-4"
           >
             {t("jobs.wizard.continueToStep2")}
-          </Button>
+          </AppButton>
         </>
       ) : currentStep === 2 ? (
         <>
-          <Button
+          <AppButton
             type="button"
             variant="outline"
             size="sm"
             onClick={onBackToStep1}
-            className="text-xs cursor-pointer"
           >
             {t("common.back")}
-          </Button>
-          <Button
+          </AppButton>
+          <AppButton
             type="button"
             size="sm"
             onClick={onStep2Continue}
-            className="text-xs font-semibold px-4 cursor-pointer"
+            className="font-semibold px-4"
           >
             {t("jobs.wizard.continueToScoring")}
-          </Button>
+          </AppButton>
         </>
       ) : currentStep === 3 ? (
         <>
-          <Button
+          <AppButton
             type="button"
             variant="outline"
             size="sm"
             onClick={onBackToStep2}
-            className="text-xs cursor-pointer"
           >
             {t("common.back")}
-          </Button>
+          </AppButton>
           <div className="flex items-center gap-1.5">
             {mode === "create" && onStep3Skip && (
-              <Button
+              <AppButton
                 type="button"
                 variant="ghost"
                 size="sm"
                 onClick={onStep3Skip}
-                className="text-xs px-2.5 cursor-pointer"
+                className="px-2.5"
               >
                 {t("jobs.wizard.skipForNow")}
-              </Button>
+              </AppButton>
             )}
-            <Button
+            <AppButton
               type="button"
               size="sm"
               onClick={onStep3Continue}
-              className="text-xs font-semibold px-3.5 cursor-pointer"
+              className="font-semibold px-3.5"
             >
               {t("jobs.wizard.continueToPublish")}
-            </Button>
+            </AppButton>
           </div>
         </>
       ) : (
         <>
-          <Button
+          <AppButton
             type="button"
             variant="outline"
             size="sm"
             onClick={onBackToStep3}
-            className="text-xs cursor-pointer"
           >
             {t("common.back")}
-          </Button>
+          </AppButton>
           {mode === "create" ? (
-            <Button
+            <AppButton
               type="button"
               size="sm"
+              pending={isSaving}
               onClick={onSaveJob}
-              disabled={isSaving}
-              className="text-xs font-semibold px-4 gap-1.5 cursor-pointer"
+              disabled={!isStep1Valid}
+              className="font-semibold px-4"
             >
               {isSaving
                 ? t("common.saving")
                 : publishMode === "publish"
                   ? t("jobs.wizard.publishNow")
                   : t("jobs.wizard.saveDraft")}
-            </Button>
+            </AppButton>
           ) : (
-            <Button
+            <AppButton
               type="button"
               size="sm"
+              pending={isSaving}
               onClick={onSaveJob}
-              disabled={isSaving || !isStep1Valid}
-              className="text-xs font-semibold px-4 gap-1.5 cursor-pointer"
+              disabled={!isDirty || !isStep1Valid}
+              className="font-semibold px-4"
             >
               {isSaving ? t("common.saving") : t("common.saveChanges")}
-            </Button>
+            </AppButton>
           )}
         </>
       )}

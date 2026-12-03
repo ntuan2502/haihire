@@ -3,10 +3,10 @@
 import type { ComponentProps } from "react";
 import { XIcon } from "lucide-react";
 import { cn } from "cn";
-import { Button } from "@/components/ui/button";
 import { DialogClose, type DialogContent } from "@/components/ui/dialog";
 import { SheetClose } from "@/components/ui/sheet";
 import { useOptionalI18n } from "@/i18n/optional";
+import { AppButton } from "./app-button";
 
 type OverlayContentProps = ComponentProps<typeof DialogContent>;
 
@@ -106,20 +106,20 @@ export function OverlayCloseButton({
 
   return (
     <ClosePrimitive asChild>
-      <Button
+      <AppButton
         type="button"
         variant="ghost"
         size="icon-sm"
+        icon={XIcon}
         disabled={disabled}
         aria-label={t("common.close")}
         className={cn(
-          "absolute top-3.5 right-3.5 z-10 text-muted-foreground hover:text-foreground hover:bg-accent cursor-pointer disabled:pointer-events-none",
+          "absolute top-3.5 right-3.5 z-10 text-muted-foreground hover:text-foreground hover:bg-accent disabled:pointer-events-none",
           className,
         )}
       >
-        <XIcon className="size-4" aria-hidden="true" />
         <span className="sr-only">{t("common.close")}</span>
-      </Button>
+      </AppButton>
     </ClosePrimitive>
   );
 }

@@ -183,6 +183,23 @@ export interface TranslationSchema {
       description: string;
     };
   };
+  validation: {
+    requiredField: string;
+    nameMaxLength: string;
+    emailInvalid: string;
+    passwordRequired: string;
+    orgSlugInvalid: string;
+    orgNameMinLength: string;
+    inviteCodeRequired: string;
+    invalidUrl: string;
+    webhookUrlRequired: string;
+    aiConnectionNameRequired: string;
+    aiModelRequired: string;
+    aiApiKeyRequired: string;
+    emailSubjectRequired: string;
+    emailBodyRequired: string;
+    templateNameRequired: string;
+  };
   nav: {
     dashboard: string;
     jobs: string;
@@ -229,9 +246,7 @@ export interface TranslationSchema {
     recruiterSignUp: string;
     orEmail: string;
     invalidInvitation: string;
-    errorEmailPasswordRequired: string;
     errorAuthFailed: string;
-    errorRegisterRequired: string;
     errorPasswordMinLength: string;
     minPasswordLength: string;
     showPassword: string;
@@ -682,8 +697,6 @@ export interface TranslationSchema {
       untitledJobPreview: string;
       nationwide: string;
       noDescEntered: string;
-      securityGuaranteed: string;
-      screeningQuestionsPreviewTitle: string;
       answerPlaceholder: string;
       placeholders: {
         title: string;
@@ -839,6 +852,7 @@ export interface TranslationSchema {
         errorReasons: {
           MISSING_EMAIL: string;
           INVALID_EMAIL: string;
+          INVALID_PHONE: string;
           MISSING_NAME: string;
           INVALID_DATE_OF_BIRTH: string;
           INVALID_GENDER: string;
@@ -876,6 +890,7 @@ export interface TranslationSchema {
     addCandidateSubtitle: string;
     editCandidateTitle: string;
     editCandidateSubtitle: string;
+    editDocumentsHint: string;
     deleteCandidate: string;
     overviewTab: string;
     applicationsTab: string;
@@ -913,6 +928,7 @@ export interface TranslationSchema {
       firstNameRequired: string;
       lastNameRequired: string;
       validEmailRequired: string;
+      validPhoneRequired: string;
       fileInvalidType: string;
       fileTooLarge: string;
     };
@@ -1555,7 +1571,6 @@ export interface TranslationSchema {
       lastNamePlaceholder: string;
       saveSuccess: string;
       saveError: string;
-      nameRequiredError: string;
     };
     accountAvatar: {
       title: string;
@@ -2340,8 +2355,6 @@ export interface TranslationSchema {
     jobDescription: string;
     allJobsAt: string;
     privacyNotice: string;
-    transparentProcessTitle: string;
-    transparentProcessDesc: string;
     applicationFormTitle: string;
     applicationFormSubtitle: string;
     personalInfoSectionTitle: string;
@@ -2353,7 +2366,6 @@ export interface TranslationSchema {
     phone: string;
     notes: string;
     resume: string;
-    cvResume: string;
     dropCvHere: string;
     cvFormats: string;
     submitting: string;
@@ -2365,6 +2377,7 @@ export interface TranslationSchema {
     errorEmail: string;
     errorResume: string;
     errorPhoneRequired: string;
+    errorPhoneInvalid: string;
     errorCoverLetterRequired: string;
     errorScreeningRequired: string;
     errorInvalidNumber: string;

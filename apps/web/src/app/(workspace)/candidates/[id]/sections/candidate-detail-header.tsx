@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Mail, Phone, Pencil, Trash2 } from "lucide-react";
+import { AppButton } from "@/components/shared";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import { useI18n } from "@/i18n";
 
@@ -73,25 +74,29 @@ export function CandidateDetailHeader({
         {/* Action Buttons */}
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           {canUpdateCandidate && (
-            <button
+            <AppButton
               type="button"
+              variant="outline"
+              size="sm"
+              icon={Pencil}
               onClick={() => router.push(`/candidates/${candidateId}/edit`)}
-              className="h-8 px-3 rounded-md border border-input bg-background text-xs font-medium text-foreground hover:bg-accent shadow-xs flex items-center gap-1.5 cursor-pointer transition-colors"
+              className="shadow-xs"
             >
-              <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
-              <span>{t("common.edit")}</span>
-            </button>
+              {t("common.edit")}
+            </AppButton>
           )}
           {canDeleteCandidate && (
-            <button
+            <AppButton
               type="button"
-              disabled={isDeleting}
+              variant="outline"
+              size="sm"
+              icon={Trash2}
+              pending={isDeleting}
               onClick={onOpenDeleteModal}
-              className="h-8 px-3 rounded-md border border-destructive/30 bg-background text-xs font-medium text-destructive hover:bg-destructive/10 shadow-xs flex items-center gap-1.5 cursor-pointer transition-colors"
+              className="border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive shadow-xs"
             >
-              <Trash2 className="h-3.5 w-3.5" />
-              <span>{t("common.delete")}</span>
-            </button>
+              {t("common.delete")}
+            </AppButton>
           )}
         </div>
       </div>

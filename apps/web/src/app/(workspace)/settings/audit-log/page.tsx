@@ -30,9 +30,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { SettingsButton } from "@/components/settings/settings-button";
 import { SettingsLogTable } from "@/components/settings/settings-log-table";
 import {
+  AppButton,
   LoadingSpinner,
   PageHeader,
   StatusState,
@@ -195,7 +195,7 @@ function AuditLogPageContent() {
         actions={
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <SettingsButton
+              <AppButton
                 type="button"
                 variant="outline"
                 size="sm"
@@ -204,7 +204,7 @@ function AuditLogPageContent() {
                 disabled={isExporting}
               >
                 {t("settings.auditLog.exportButton")}
-              </SettingsButton>
+              </AppButton>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onClick={() => void handleExport("csv")}>
@@ -406,7 +406,7 @@ function AuditLogPageContent() {
                           className="py-3.5 px-4 text-right whitespace-nowrap"
                           onClick={(e) => e.stopPropagation()}
                         >
-                          <SettingsButton
+                          <AppButton
                             variant="ghost"
                             size="sm"
                             type="button"
@@ -415,7 +415,7 @@ function AuditLogPageContent() {
                             aria-label={t("settings.auditLog.viewDetails")}
                           >
                             {t("settings.auditLog.viewDetails")}
-                          </SettingsButton>
+                          </AppButton>
                         </td>
                       </tr>
                     );

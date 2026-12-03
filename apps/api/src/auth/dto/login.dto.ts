@@ -1,3 +1,4 @@
+import { PASSWORD_MIN_LENGTH } from "@haihire/shared";
 import { IsEmail, IsNotEmpty, IsString, MinLength } from "class-validator";
 
 export class LoginDto {
@@ -6,6 +7,8 @@ export class LoginDto {
 
   @IsString()
   @IsNotEmpty({ message: "Password is required" })
-  @MinLength(6, { message: "Password must be at least 6 characters" })
+  @MinLength(PASSWORD_MIN_LENGTH, {
+    message: `Password must be at least ${PASSWORD_MIN_LENGTH} characters`,
+  })
   password!: string;
 }

@@ -7,13 +7,12 @@ import type {
   WebhookEventType,
   WebhookProviderType,
 } from "@haihire/shared";
-import { SettingsButton } from "@/components/settings/settings-button";
 import {
   WebhookSettingsTable,
   WebhookModal,
   DeleteWebhookModal,
 } from "@/components/settings/integrations";
-import { LoadingSpinner } from "@/components/shared";
+import { AppButton, LoadingSpinner } from "@/components/shared";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import {
   useWebhookSettingsQuery,
@@ -23,7 +22,11 @@ import {
   useTestWebhookSettingMutation,
 } from "@/hooks/use-webhook-setting-queries";
 import { useI18n } from "@/i18n";
-import { getApiErrorMessage } from "@/lib/api-error";
+import {
+  getApiErrorCode,
+  getApiErrorMessage,
+  getApiFieldErrors,
+} from "@/lib/api-error";
 import { toast } from "@/lib/toast";
 
 export default function WebhooksSettingsPage() {
@@ -99,6 +102,12 @@ export default function WebhooksSettingsPage() {
       setIsModalOpen(false);
       setEditingSetting(null);
     } catch (err: unknown) {
+      if (
+        Object.keys(getApiFieldErrors(err)).length > 0 ||
+        getApiErrorCode(err) === "WEBHOOK_PROVIDER_MISMATCH"
+      ) {
+        throw err;
+      }
       toast.error(getApiErrorMessage(err, t, "errors.GENERIC_ERROR"));
     }
   };
@@ -139,6 +148,12 @@ export default function WebhooksSettingsPage() {
       }
       toast.success(t("settings.integrations.webhooks.modal.testSuccess"));
     } catch (err: unknown) {
+      if (
+        Object.keys(getApiFieldErrors(err)).length > 0 ||
+        getApiErrorCode(err) === "WEBHOOK_PROVIDER_MISMATCH"
+      ) {
+        throw err;
+      }
       toast.error(
         getApiErrorMessage(
           err,
@@ -175,13 +190,9 @@ export default function WebhooksSettingsPage() {
   return (
     <div className="space-y-4">
       <div className="flex justify-end">
-        <SettingsButton
-          id="add-webhook-btn"
-          icon={Plus}
-          onClick={handleOpenAdd}
-        >
+        <AppButton id="add-webhook-btn" icon={Plus} onClick={handleOpenAdd}>
           {t("settings.integrations.webhooks.addButton")}
-        </SettingsButton>
+        </AppButton>
       </div>
 
       <WebhookSettingsTable

@@ -1,3 +1,4 @@
+import { PASSWORD_MIN_LENGTH } from "@haihire/shared";
 import { IsNotEmpty, IsString, MinLength } from "class-validator";
 
 export class ChangePasswordDto {
@@ -7,6 +8,8 @@ export class ChangePasswordDto {
 
   @IsString()
   @IsNotEmpty({ message: "New password is required" })
-  @MinLength(6, { message: "New password must be at least 6 characters" })
+  @MinLength(PASSWORD_MIN_LENGTH, {
+    message: `New password must be at least ${PASSWORD_MIN_LENGTH} characters`,
+  })
   newPassword!: string;
 }

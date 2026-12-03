@@ -19,15 +19,16 @@ import type { Request as ExpressRequest } from "express";
 import { RolesGuard } from "../auth/roles.guard";
 import { RequirePermission } from "../auth/require-permission.decorator";
 import { SourcingService } from "./sourcing.service";
-import { SourcingFilterDto } from "./dto/sourcing-filter.dto";
 import { AppForbiddenException } from "../common/app-exception";
 import {
   APP_ERROR_CODES,
   createTrackingLinkSchema,
   recordClickSchema,
+  sourcingFilterSchema,
   updateTrackingLinkSchema,
   type CreateTrackingLinkSchema,
   type RecordClickSchema,
+  type SourcingFilterSchema,
   type TimeRangeFilter,
   type UpdateTrackingLinkSchema,
 } from "@haihire/shared";
@@ -47,7 +48,7 @@ export class SourcingController {
   @RequirePermission("sourcing:view")
   async getStats(
     @Request() req: { user?: { organizationId?: string | null } },
-    @Query(DtoPipe(SourcingFilterDto)) filter: SourcingFilterDto,
+    @Query(DtoPipe(sourcingFilterSchema)) filter: SourcingFilterSchema,
   ) {
     const orgId = req.user?.organizationId;
     if (!orgId) {
@@ -64,7 +65,7 @@ export class SourcingController {
   @RequirePermission("sourcing:view")
   async getLinks(
     @Request() req: { user?: { organizationId?: string | null } },
-    @Query(DtoPipe(SourcingFilterDto)) filter: SourcingFilterDto,
+    @Query(DtoPipe(sourcingFilterSchema)) filter: SourcingFilterSchema,
   ) {
     const orgId = req.user?.organizationId;
     if (!orgId) {
@@ -167,7 +168,7 @@ export class SourcingController {
   @RequirePermission("sourcing:view")
   async getAttributionLog(
     @Request() req: { user?: { organizationId?: string | null } },
-    @Query(DtoPipe(SourcingFilterDto)) filter: SourcingFilterDto,
+    @Query(DtoPipe(sourcingFilterSchema)) filter: SourcingFilterSchema,
   ) {
     const orgId = req.user?.organizationId;
     if (!orgId) {

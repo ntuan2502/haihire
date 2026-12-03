@@ -22,7 +22,7 @@ import {
   CreateLinkModal,
   EditLinkModal,
 } from "@/components/sourcing";
-import { Button } from "@/components/ui/button";
+import { AppButton } from "@/components/shared";
 import {
   SegmentedTabs,
   type TabItem,
@@ -197,13 +197,14 @@ function SourceTrackingContent() {
         badge={hasLinksCount ? linksCount : undefined}
         actions={
           canCreateLink ? (
-            <Button
+            <AppButton
+              type="button"
+              icon={Plus}
               onClick={() => setIsCreateModalOpen(true)}
-              className="h-9 px-3.5 sm:px-4 text-xs font-semibold gap-1.5 cursor-pointer shrink-0"
+              className="shrink-0"
             >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>{t("sourcing.newLink")}</span>
-            </Button>
+              {t("sourcing.newLink")}
+            </AppButton>
           ) : undefined
         }
       />

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useParams, useRouter, usePathname } from "next/navigation";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import { useJob, useUpdateJobMutation } from "@/hooks/use-queries";
-import { ConfirmDestructiveModal } from "@/components/shared";
+import { AppButton, ConfirmDestructiveModal } from "@/components/shared";
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
 import { StatusState } from "@/components/shared/status-state";
 import { getApiErrorMessage } from "@/lib/api-error";
@@ -29,8 +29,8 @@ import {
   DropdownMenuItem,
 } from "@/components/ui/dropdown-menu";
 import type { JobStatus } from "@/types";
-import { getJobPublicUrl } from "@/lib/utils";
-import { getJobTypeLabel } from "@/lib/jobs";
+import { useAuth } from "@/context/auth-context";
+import { buildCareerJobPath, getJobTypeLabel } from "@/lib/jobs";
 import { useI18n } from "@/i18n";
 
 function JobDetailLayoutContent({ children }: { children: ReactNode }) {
@@ -41,6 +41,7 @@ function JobDetailLayoutContent({ children }: { children: ReactNode }) {
   const jobId = Array.isArray(rawJobId) ? rawJobId[0] : (rawJobId as string);
 
   const { t } = useI18n();
+  const { user } = useAuth();
   const canViewSourcing = useHasPermission("sourcing:view");
   const canUpdateJob = useHasPermission("job:update");
 
@@ -162,16 +163,27 @@ function JobDetailLayoutContent({ children }: { children: ReactNode }) {
 
           {/* Right: Actions */}
           <div className="flex items-center gap-2 shrink-0">
-            <a
-              href={getJobPublicUrl(job)}
+            <AppButton
+              href={
+                job.organization?.slug || user?.organization?.slug
+                  ? buildCareerJobPath(
+                      (job.organization?.slug ||
+                        user?.organization?.slug) as string,
+                      job,
+                    )
+                  : "/careers"
+              }
               target="_blank"
               rel="noopener noreferrer"
-              className="h-7 px-2.5 text-xs font-medium bg-background text-foreground hover:bg-accent hover:text-accent-foreground border border-input rounded-md flex items-center gap-1.5 cursor-pointer transition-colors shadow-2xs whitespace-nowrap"
+              prefetch={false}
+              variant="outline"
+              size="xs"
+              icon={ExternalLink}
+              className="shadow-2xs whitespace-nowrap"
               title={t("jobs.openPublicCareerPage")}
             >
-              <ExternalLink className="h-3 w-3" />
               <span className="hidden sm:inline">{t("jobs.careerPage")}</span>
-            </a>
+            </AppButton>
 
             {/* 3-Status Switcher Dropdown (Only for users who can update jobs) */}
             {canUpdateJob && (

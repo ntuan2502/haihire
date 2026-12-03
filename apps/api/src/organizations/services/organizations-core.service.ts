@@ -48,37 +48,10 @@ import {
   getPreferredMembershipOrderBy,
   getPreferredOwnedOrgOrderBy,
 } from "../organization-logo.util";
-
-const ORG_CORE_SELECT = {
-  id: true,
-  name: true,
-  slug: true,
-  ownerId: true,
-  logoObjectKey: true,
-  logoUpdatedAt: true,
-  defaultLanguage: true,
-  timezone: true,
-  dateFormat: true,
-  timeFormat: true,
-  nameDisplayOrder: true,
-  defaultCurrency: true,
-  createdAt: true,
-} as const;
-
-const ORG_PUBLIC_SELECT = {
-  id: true,
-  name: true,
-  slug: true,
-  logoObjectKey: true,
-  logoUpdatedAt: true,
-  defaultLanguage: true,
-  timezone: true,
-  dateFormat: true,
-  timeFormat: true,
-  nameDisplayOrder: true,
-  defaultCurrency: true,
-  createdAt: true,
-} as const;
+import {
+  ORG_CORE_SELECT,
+  ORG_PUBLIC_SELECT,
+} from "../../common/tenant-membership.util";
 
 @Injectable()
 export class OrganizationsCoreService {
@@ -196,12 +169,7 @@ export class OrganizationsCoreService {
         return createdOrg;
       });
     } catch (error: unknown) {
-      if (
-        error &&
-        typeof error === "object" &&
-        "code" in error &&
-        error.code === "P2002"
-      ) {
+      if (isPrismaUniqueConstraintError(error)) {
         throw new AppConflictException(
           APP_ERROR_CODES.ORG_SLUG_ALREADY_EXISTS,
           `Organization with slug '${normalizedSlug}' already exists. Please choose a different slug.`,
@@ -1368,12 +1336,7 @@ export class OrganizationsCoreService {
         return updated;
       });
     } catch (error: unknown) {
-      if (
-        error &&
-        typeof error === "object" &&
-        "code" in error &&
-        error.code === "P2002"
-      ) {
+      if (isPrismaUniqueConstraintError(error)) {
         throw new AppConflictException(
           APP_ERROR_CODES.RESTORE_CONFLICT_SLUG,
           `Slug '${targetSlug}' is already in use by another organization.`,

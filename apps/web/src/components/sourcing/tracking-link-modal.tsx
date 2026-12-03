@@ -8,11 +8,12 @@ import {
   useUpdateTrackingLinkMutation,
 } from "@/hooks/use-sourcing-queries";
 import { Input } from "@/components/ui/input";
-import { FormModal, CustomSelect } from "@/components/shared";
+import { FormModal, CustomSelect, FieldError } from "@/components/shared";
+import { useFormErrors } from "@/hooks/use-form-errors";
 import { toast } from "@/lib/toast";
-import { getApiErrorMessage } from "@/lib/api-error";
 import { Lock } from "lucide-react";
 import { cn } from "cn";
+import { TrackingLinkUtmFields } from "./tracking-link-utm-fields";
 
 export interface JobOption {
   id: string;
@@ -100,8 +101,56 @@ export function TrackingLinkModal({
   const [utmTerm, setUtmTerm] = useState("");
   const [utmContent, setUtmContent] = useState("");
 
-  const [formError, setFormError] = useState<string | null>(null);
-  const [nameInvalid, setNameInvalid] = useState(false);
+  const effectiveJobId = lockJob && defaultJobId ? defaultJobId : jobId;
+  const isDirty =
+    !isEdit || !link
+      ? true
+      : name.trim() !== link.name.trim() ||
+        source !== link.source ||
+        customSource.trim() !== (link.customSource || "").trim() ||
+        effectiveJobId !==
+          (lockJob && defaultJobId ? defaultJobId : link.jobId || "ALL") ||
+        utmSource.trim() !==
+          (link.utmSource || link.source.toLowerCase()).trim() ||
+        utmMedium.trim() !==
+          (
+            link.utmMedium ||
+            link.medium ||
+            getDefaultMedium(link.source)
+          ).trim() ||
+        utmCampaign.trim() !==
+          (link.utmCampaign || link.campaign || "").trim() ||
+        utmTerm.trim() !== (link.utmTerm || "").trim() ||
+        utmContent.trim() !== (link.utmContent || "").trim();
+
+  const {
+    fieldErrors,
+    formError,
+    setFormError,
+    clearFieldError,
+    clearAllErrors,
+    applyValidationErrors,
+    applyApiError,
+  } = useFormErrors<string>({
+    order: [
+      "name",
+      "customSource",
+      "utmSource",
+      "utmMedium",
+      "utmCampaign",
+      "utmTerm",
+      "utmContent",
+    ],
+    idMap: {
+      name: "tracking-link-name-input",
+      customSource: "tracking-link-custom-source-input",
+      utmSource: "tracking-link-utm-source-input",
+      utmMedium: "tracking-link-utm-medium-input",
+      utmCampaign: "tracking-link-utm-campaign-input",
+      utmTerm: "tracking-link-utm-term-input",
+      utmContent: "tracking-link-utm-content-input",
+    },
+  });
 
   useEffect(() => {
     if (isOpen) {
@@ -128,10 +177,9 @@ export function TrackingLinkModal({
         setUtmTerm("");
         setUtmContent("");
       }
-      setFormError(null);
-      setNameInvalid(false);
+      clearAllErrors();
     }
-  }, [isOpen, isEdit, link, defaultJobId, lockJob]);
+  }, [isOpen, isEdit, link, defaultJobId, lockJob, clearAllErrors]);
 
   const handleChannelChange = (val: string) => {
     const ch = val as SourcingChannel;
@@ -148,13 +196,12 @@ export function TrackingLinkModal({
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setFormError(null);
-    setNameInvalid(false);
 
     if (!name.trim()) {
-      setNameInvalid(true);
-      setFormError(t("sourcing.modal.nameRequired"));
+      applyValidationErrors({ name: t("sourcing.modal.nameRequired") });
       return;
     }
+    clearAllErrors();
 
     const effectiveJobId = lockJob && defaultJobId ? defaultJobId : jobId;
 
@@ -197,9 +244,21 @@ export function TrackingLinkModal({
       }
       onClose();
     } catch (err: unknown) {
-      const msg = getApiErrorMessage(err, t);
-      setFormError(msg);
-      toast.error(msg);
+      const { hasFieldErrors, message } = applyApiError(err, {
+        fieldMap: {
+          name: "name",
+          customSource: "customSource",
+          utmSource: "utmSource",
+          utmMedium: "utmMedium",
+          utmCampaign: "utmCampaign",
+          utmTerm: "utmTerm",
+          utmContent: "utmContent",
+        },
+        t,
+      });
+      if (!hasFieldErrors && message) {
+        toast.error(message);
+      }
     }
   };
 
@@ -243,6 +302,7 @@ export function TrackingLinkModal({
       size="md"
       noValidate={true}
       isSubmitting={isPending}
+      submitDisabled={!name.trim() || (isEdit && !isDirty)}
       submitLabel={
         isEdit ? t("common.saveChanges") : t("sourcing.modal.createBtn")
       }
@@ -260,27 +320,31 @@ export function TrackingLinkModal({
           className="text-xs font-bold text-foreground block"
         >
           {t("sourcing.modal.linkNameLabel")}
-          <span className="text-rose-500 ml-1">*</span>
+          <span className="text-destructive ml-1" aria-hidden="true">
+            *
+          </span>
         </label>
         <Input
           id="tracking-link-name-input"
           name="name"
           aria-label={t("sourcing.modal.linkNameLabel")}
-          aria-invalid={nameInvalid}
+          aria-invalid={Boolean(fieldErrors.name) || undefined}
+          aria-describedby={
+            fieldErrors.name ? "tracking-link-name-input-error" : undefined
+          }
           type="text"
           value={name}
           disabled={isPending}
           placeholder={t("sourcing.modal.linkNamePlaceholder")}
           onChange={(e) => {
             setName(e.target.value);
-            if (nameInvalid) setNameInvalid(false);
-            if (formError) setFormError(null);
+            clearFieldError("name");
           }}
-          className={cn(
-            "h-9 text-xs",
-            nameInvalid &&
-              "border-destructive focus-visible:ring-destructive/30",
-          )}
+          className="h-9 text-xs"
+        />
+        <FieldError
+          id="tracking-link-name-input-error"
+          message={fieldErrors.name}
         />
       </div>
 
@@ -317,12 +381,25 @@ export function TrackingLinkModal({
             id="tracking-link-custom-source-input"
             name="customSource"
             aria-label={t("sourcing.modal.customSourceLabel")}
+            aria-invalid={Boolean(fieldErrors.customSource) || undefined}
+            aria-describedby={
+              fieldErrors.customSource
+                ? "tracking-link-custom-source-input-error"
+                : undefined
+            }
             type="text"
             value={customSource}
             disabled={isPending}
             placeholder={t("sourcing.modal.customSourcePlaceholder")}
-            onChange={(e) => setCustomSource(e.target.value)}
+            onChange={(e) => {
+              setCustomSource(e.target.value);
+              clearFieldError("customSource");
+            }}
             className="h-9 text-xs"
+          />
+          <FieldError
+            id="tracking-link-custom-source-input-error"
+            message={fieldErrors.customSource}
           />
         </div>
       )}
@@ -360,118 +437,21 @@ export function TrackingLinkModal({
       </div>
 
       {/* UTM Parameters Section */}
-      <div className="pt-2 border-t border-border space-y-3">
-        <h3 className="text-xs font-bold text-foreground">
-          {t("sourcing.details.editUtmAccordion")}
-        </h3>
-
-        <div className="space-y-3">
-          {/* utm_source & utm_medium */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <label
-                htmlFor="tracking-link-utm-source-input"
-                className="text-xs font-bold text-foreground block"
-              >
-                {t("sourcing.details.utmSourceLabel")}
-              </label>
-              <Input
-                id="tracking-link-utm-source-input"
-                name="utmSource"
-                aria-label={t("sourcing.details.utmSourceLabel")}
-                type="text"
-                value={utmSource}
-                disabled={isPending}
-                onChange={(e) => setUtmSource(e.target.value)}
-                placeholder="linkedin"
-                className="h-9 text-xs"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label
-                htmlFor="tracking-link-utm-medium-input"
-                className="text-xs font-bold text-foreground block"
-              >
-                {t("sourcing.details.utmMediumLabel")}
-              </label>
-              <Input
-                id="tracking-link-utm-medium-input"
-                name="utmMedium"
-                aria-label={t("sourcing.details.utmMediumLabel")}
-                type="text"
-                value={utmMedium}
-                disabled={isPending}
-                onChange={(e) => setUtmMedium(e.target.value)}
-                placeholder="social"
-                className="h-9 text-xs"
-              />
-            </div>
-          </div>
-
-          {/* utm_campaign & utm_term */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <label
-                htmlFor="tracking-link-utm-campaign-input"
-                className="text-xs font-bold text-foreground block"
-              >
-                {t("sourcing.details.utmCampaignLabel")}
-              </label>
-              <Input
-                id="tracking-link-utm-campaign-input"
-                name="utmCampaign"
-                aria-label={t("sourcing.details.utmCampaignLabel")}
-                type="text"
-                value={utmCampaign}
-                disabled={isPending}
-                placeholder={t("sourcing.modal.campaignPlaceholder")}
-                onChange={(e) => setUtmCampaign(e.target.value)}
-                className="h-9 text-xs"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label
-                htmlFor="tracking-link-utm-term-input"
-                className="text-xs font-bold text-foreground block"
-              >
-                {t("sourcing.details.utmTermLabel")}
-              </label>
-              <Input
-                id="tracking-link-utm-term-input"
-                name="utmTerm"
-                aria-label={t("sourcing.details.utmTermLabel")}
-                type="text"
-                value={utmTerm}
-                disabled={isPending}
-                placeholder={t("sourcing.details.utmTermPlaceholder")}
-                onChange={(e) => setUtmTerm(e.target.value)}
-                className="h-9 text-xs"
-              />
-            </div>
-          </div>
-
-          {/* utm_content */}
-          <div className="space-y-1.5">
-            <label
-              htmlFor="tracking-link-utm-content-input"
-              className="text-xs font-bold text-foreground block"
-            >
-              {t("sourcing.details.utmContentLabel")}
-            </label>
-            <Input
-              id="tracking-link-utm-content-input"
-              name="utmContent"
-              aria-label={t("sourcing.details.utmContentLabel")}
-              type="text"
-              value={utmContent}
-              disabled={isPending}
-              placeholder={t("sourcing.details.utmContentPlaceholder")}
-              onChange={(e) => setUtmContent(e.target.value)}
-              className="h-9 text-xs"
-            />
-          </div>
-        </div>
-      </div>
+      <TrackingLinkUtmFields
+        utmSource={utmSource}
+        utmMedium={utmMedium}
+        utmCampaign={utmCampaign}
+        utmTerm={utmTerm}
+        utmContent={utmContent}
+        onChangeUtmSource={setUtmSource}
+        onChangeUtmMedium={setUtmMedium}
+        onChangeUtmCampaign={setUtmCampaign}
+        onChangeUtmTerm={setUtmTerm}
+        onChangeUtmContent={setUtmContent}
+        isPending={isPending}
+        fieldErrors={fieldErrors}
+        clearFieldError={clearFieldError}
+      />
     </FormModal>
   );
 }

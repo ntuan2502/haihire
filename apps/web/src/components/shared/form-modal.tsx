@@ -1,9 +1,8 @@
 "use client";
 
 import type { FormEvent, ReactNode } from "react";
-import { AlertCircle, Loader2 } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import { cn } from "cn";
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -12,6 +11,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { AppButton } from "@/components/shared/app-button";
 import {
   OverlayCloseButton,
   createOverlayDismissGuard,
@@ -160,41 +160,31 @@ export function FormModal({
                   </div>
                 )}
                 <div className="flex flex-wrap items-center justify-end gap-2.5 ml-auto w-full sm:w-auto">
-                  <Button
+                  <AppButton
                     type="button"
                     variant="outline"
                     disabled={isSubmitting}
                     onClick={onClose}
-                    className="h-9 px-4 rounded-md text-xs font-medium cursor-pointer"
                   >
                     {cancelLabel || t("common.cancel")}
-                  </Button>
-                  <Button
+                  </AppButton>
+                  <AppButton
                     type="submit"
                     variant={
                       submitVariant === "destructive"
                         ? "destructive"
                         : "default"
                     }
+                    tone={submitVariant === "emerald" ? "emerald" : undefined}
+                    pending={isSubmitting}
                     disabled={isSubmitting || submitDisabled}
-                    className={cn(
-                      "h-9 px-4 rounded-md text-xs font-semibold shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed",
-                      submitVariant === "emerald" &&
-                        "bg-emerald-600 hover:bg-emerald-700 text-white",
-                    )}
                   >
-                    {isSubmitting && (
-                      <Loader2
-                        className="h-3.5 w-3.5 animate-spin"
-                        aria-hidden="true"
-                      />
-                    )}
                     <span>
                       {isSubmitting
                         ? savingLabel || t("common.saving")
                         : submitLabel || t("common.save")}
                     </span>
-                  </Button>
+                  </AppButton>
                 </div>
               </>
             )}

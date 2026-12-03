@@ -71,6 +71,7 @@ describe("OrganizationsService - Multi-Tenant Organization Management", () => {
         name: "Acme Corp",
         slug: "acme-corp",
         ownerId: "usr-1",
+        nameDisplayOrder: "FIRST_LAST",
         createdAt: new Date(),
       },
     ];
@@ -922,6 +923,37 @@ describe("OrganizationsService - Multi-Tenant Organization Management", () => {
           body: expect.stringContaining(`/auth/join/${created.token}`),
         }),
       );
+    });
+
+    it("rejects invite redemption with ORG_NOT_FOUND when the active organization FOR SHARE lock returns empty", async () => {
+      const link = await service.createInviteLink("usr-2", {
+        role: "MEMBER",
+      });
+      const rawLink = mockLinks.find((l) => l.id === link.id)!;
+      const queryRawMock = vi
+        .fn()
+        // 1. Invite link FOR UPDATE lock succeeds
+        .mockResolvedValueOnce([{ id: link.id }])
+        // 2. Active organization FOR SHARE lock finds no active row
+        .mockResolvedValueOnce([]);
+
+      (
+        mockPrismaService as {
+          $queryRaw?: unknown;
+        }
+      ).$queryRaw = queryRawMock;
+
+      await expect(
+        service.joinByToken("usr-1", link.token),
+      ).rejects.toMatchObject({
+        code: APP_ERROR_CODES.ORG_NOT_FOUND,
+      });
+      expect(rawLink.usesCount).toBe(0);
+      expect(
+        mockMembers.some(
+          (m) => m.organizationId === "org-1" && m.userId === "usr-1",
+        ),
+      ).toBe(false);
     });
 
     it("executes joinByToken and join inside withSystemRlsBypass so multi-org users can accept cross-org invites", async () => {

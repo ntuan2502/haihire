@@ -10,8 +10,11 @@ import {
   X,
 } from "lucide-react";
 import { SearchInput } from "@/components/shared/search-input";
-import { CustomSelect, type CustomSelectOption } from "@/components/shared";
-import { SettingsButton } from "@/components/settings/settings-button";
+import {
+  AppButton,
+  CustomSelect,
+  type CustomSelectOption,
+} from "@/components/shared";
 import { useI18n } from "@/i18n";
 import { useLocalization } from "@/components/providers/localization-provider";
 import { getUserDisplayName } from "@/lib/utils";
@@ -150,16 +153,16 @@ export function AuditLogFilters({
         </div>
 
         {hasActiveFilter && (
-          <SettingsButton
+          <AppButton
             type="button"
             variant="ghost"
             size="sm"
             icon={RotateCcw}
             onClick={onResetAll}
-            className="shrink-0 self-start lg:self-auto text-xs text-muted-foreground hover:text-foreground"
+            className="shrink-0 self-start lg:self-auto text-muted-foreground hover:text-foreground"
           >
             {t("settings.auditLog.resetFilters")}
-          </SettingsButton>
+          </AppButton>
         )}
       </div>
 
@@ -170,16 +173,16 @@ export function AuditLogFilters({
               target: targetLabel || targetId,
             })}
           </span>
-          <SettingsButton
+          <AppButton
             type="button"
             variant="ghost"
             size="sm"
             icon={X}
             onClick={onClearTargetId}
-            className="h-7 px-2 text-xs"
+            className="h-7 px-2"
           >
             {t("settings.auditLog.clearTargetTimeline")}
-          </SettingsButton>
+          </AppButton>
         </div>
       )}
     </div>

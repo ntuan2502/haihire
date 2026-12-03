@@ -8,8 +8,7 @@ import {
   GitCommitHorizontal,
   TableProperties,
 } from "lucide-react";
-import { SettingsButton } from "@/components/settings/settings-button";
-import { UserAvatar } from "@/components/shared";
+import { AppButton, UserAvatar } from "@/components/shared";
 import { Pagination } from "@/components/shared/pagination";
 import { useLocalization } from "@/components/providers/localization-provider";
 import { useI18n } from "@/i18n";
@@ -69,14 +68,14 @@ export function AuditLogEntityTimeline({
           </div>
         </div>
 
-        <SettingsButton
+        <AppButton
           variant="outline"
           size="sm"
           icon={TableProperties}
           onClick={onClearTargetId}
         >
           {t("settings.auditLog.timelineBackToTable")}
-        </SettingsButton>
+        </AppButton>
       </div>
 
       <div className="p-3 sm:p-6">
@@ -133,14 +132,14 @@ export function AuditLogEntityTimeline({
                           <span>{t("settings.auditLog.openEntity")}</span>
                         </Link>
                       )}
-                      <SettingsButton
+                      <AppButton
                         variant="ghost"
                         size="sm"
                         icon={Eye}
                         onClick={() => onInspect(log)}
                       >
                         {t("settings.auditLog.viewDetails")}
-                      </SettingsButton>
+                      </AppButton>
                     </div>
                   </div>
 

@@ -1,8 +1,7 @@
 "use client";
 
 import { Plus, Trash2 } from "lucide-react";
-import { CustomSelect } from "@/components/shared";
-import { Button } from "@/components/ui/button";
+import { AppButton, CustomSelect } from "@/components/shared";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/i18n";
@@ -211,25 +210,23 @@ export function WizardAddCriterionForm({
       </div>
 
       <div className="flex items-center justify-end gap-2 pt-1">
-        <Button
+        <AppButton
           type="button"
           variant="ghost"
           size="sm"
           onClick={onCancelAdd}
-          className="h-8 text-xs cursor-pointer"
         >
           {t("common.cancel")}
-        </Button>
-        <Button
+        </AppButton>
+        <AppButton
           type="button"
           size="sm"
+          icon={Plus}
           onClick={onAddCriterion}
           disabled={!newCriterionTitle.trim()}
-          className="h-8 px-3 text-xs font-medium gap-1.5 cursor-pointer"
         >
-          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>{t("jobs.wizard.addCriterionAction")}</span>
-        </Button>
+          {t("jobs.wizard.addCriterionAction")}
+        </AppButton>
       </div>
     </div>
   );

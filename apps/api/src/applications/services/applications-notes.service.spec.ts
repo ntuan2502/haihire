@@ -19,6 +19,8 @@ describe("ApplicationsNotesService", () => {
   let service: ApplicationsNotesService;
   let applicationTable: MockTable<Record<string, unknown>>;
   let applicationNoteTable: MockTable<Record<string, unknown>>;
+  let jobTable: MockTable<Record<string, unknown>>;
+  let candidateTable: MockTable<Record<string, unknown>>;
   let mockPrisma: PrismaService;
   let mockActivities: Partial<ActivitiesService>;
 
@@ -50,18 +52,52 @@ describe("ApplicationsNotesService", () => {
   };
 
   beforeEach(() => {
+    jobTable = createMockTable([
+      {
+        id: "job-1",
+        organizationId: "org-1",
+        title: "Senior Engineer",
+        deletedAt: null,
+      },
+      {
+        id: "job-2",
+        organizationId: "org-2",
+        title: "Other Job",
+        deletedAt: null,
+      },
+    ]);
+
+    candidateTable = createMockTable([
+      {
+        id: "cand-1",
+        organizationId: "org-1",
+        firstName: "Jane",
+        lastName: "Doe",
+        deletedAt: null,
+      },
+      {
+        id: "cand-2",
+        organizationId: "org-2",
+        firstName: "John",
+        lastName: "Smith",
+        deletedAt: null,
+      },
+    ]);
+
     applicationTable = createMockTable([
       {
         id: "app-1",
         organizationId: "org-1",
         candidateId: "cand-1",
         jobId: "job-1",
+        deletedAt: null,
       },
       {
         id: "app-2",
         organizationId: "org-2",
         candidateId: "cand-2",
         jobId: "job-2",
+        deletedAt: null,
       },
     ]);
 
@@ -78,9 +114,23 @@ describe("ApplicationsNotesService", () => {
         createdAt: new Date("2026-03-01T10:00:00.000Z"),
         updatedAt: new Date("2026-03-01T10:00:00.000Z"),
       },
+      {
+        id: "note-other-org",
+        organizationId: "org-2",
+        applicationId: "app-2",
+        authorId: "user-9",
+        authorName: "Other Org User",
+        authorRole: "ADMIN",
+        content: "Secret note in org 2",
+        isEdited: false,
+        createdAt: new Date("2026-03-02T10:00:00.000Z"),
+        updatedAt: new Date("2026-03-02T10:00:00.000Z"),
+      },
     ]);
 
     mockPrisma = createMockPrismaService({
+      job: jobTable,
+      candidate: candidateTable,
       application: applicationTable,
       applicationNote: applicationNoteTable,
     });
@@ -216,6 +266,59 @@ describe("ApplicationsNotesService", () => {
     it("throws AppNotFoundException when note does not exist", async () => {
       await expect(
         service.deleteNote("app-1", "note-999", mockUser),
+      ).rejects.toThrow(AppNotFoundException);
+    });
+
+    it("throws AppNotFoundException on cross-org update or delete attempt even for ADMIN (tenant isolation)", async () => {
+      await expect(
+        service.updateNote(
+          "app-2",
+          "note-other-org",
+          { content: "Cross org tamper" },
+          mockAdminUser,
+        ),
+      ).rejects.toThrow(AppNotFoundException);
+
+      await expect(
+        service.deleteNote("app-2", "note-other-org", mockAdminUser),
+      ).rejects.toThrow(AppNotFoundException);
+    });
+
+    it("throws AppNotFoundException when parent job or candidate is soft-deleted", async () => {
+      const deletedAt = new Date("2026-04-01T00:00:00.000Z");
+      await jobTable.update({ where: { id: "job-1" }, data: { deletedAt } });
+
+      await expect(
+        service.updateNote(
+          "app-1",
+          "note-1",
+          { content: "Edited on deleted job" },
+          mockUser,
+        ),
+      ).rejects.toThrow(AppNotFoundException);
+      await expect(
+        service.deleteNote("app-1", "note-1", mockUser),
+      ).rejects.toThrow(AppNotFoundException);
+
+      await jobTable.update({
+        where: { id: "job-1" },
+        data: { deletedAt: null },
+      });
+      await candidateTable.update({
+        where: { id: "cand-1" },
+        data: { deletedAt },
+      });
+
+      await expect(
+        service.updateNote(
+          "app-1",
+          "note-1",
+          { content: "Edited on deleted candidate" },
+          mockUser,
+        ),
+      ).rejects.toThrow(AppNotFoundException);
+      await expect(
+        service.deleteNote("app-1", "note-1", mockUser),
       ).rejects.toThrow(AppNotFoundException);
     });
   });

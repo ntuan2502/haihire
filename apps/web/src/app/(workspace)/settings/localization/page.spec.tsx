@@ -219,7 +219,7 @@ describe("LocalizationSettingsPage", () => {
   it("searches across full sorted timezone catalog in org settings", () => {
     render(<LocalizationSettingsPage />);
 
-    const tzTrigger = screen.getByRole("button", {
+    const tzTrigger = screen.getByRole("combobox", {
       name: "settings.localization.timezoneLabel",
     });
     fireEvent.click(tzTrigger);

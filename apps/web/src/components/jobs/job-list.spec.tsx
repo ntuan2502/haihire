@@ -13,6 +13,22 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 
+vi.mock("@/context/auth-context", () => ({
+  useAuth: () => ({
+    user: {
+      id: "user-1",
+      name: "Recruiter",
+      role: "ADMIN",
+      organizationId: "org-1",
+      organization: {
+        id: "org-1",
+        name: "Acme Corp",
+        slug: "acme-corp",
+      },
+    },
+  }),
+}));
+
 function resolveKey(path: string, obj: Record<string, unknown>): string {
   const parts = path.split(".");
   let cur: unknown = obj;

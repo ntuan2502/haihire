@@ -32,7 +32,7 @@ export function CandidateDrawer({
   candidate,
   onClose,
   jobs,
-  canEdit,
+  canEdit: _canEdit,
   onApplyToJob,
   onScheduleInterview,
 }: CandidateDrawerProps) {
@@ -126,7 +126,6 @@ export function CandidateDrawer({
               <CandidateDrawerApplicationsTab
                 candidate={candidate}
                 jobs={jobs}
-                canEdit={canEdit}
                 stageFilter={drawerStageFilter}
                 onStageFilterChange={setDrawerStageFilter}
                 applications={filteredDrawerApps}
@@ -140,8 +139,6 @@ export function CandidateDrawer({
             {/* Documents Tab */}
             {drawerTab === "documents" && (
               <CandidateDrawerDocumentsTab
-                candidateId={candidate.id}
-                canEdit={canEdit}
                 documents={drawerCandidateDocuments}
                 onPreviewDoc={setDrawerPreviewDoc}
                 onDownloadDoc={handleDownloadDoc}

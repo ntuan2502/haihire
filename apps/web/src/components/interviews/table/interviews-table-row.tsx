@@ -194,8 +194,8 @@ export function InterviewsTableRow({
                       className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold text-primary hover:underline bg-primary/10"
                       title={t("interviews.joinOnlineMeeting")}
                     >
-                      <span>{t("interviews.joinMeetingShort")}</span>
                       <ExternalLink className="h-2.5 w-2.5" />
+                      <span>{t("interviews.joinMeetingShort")}</span>
                     </a>
                   )}
                 </div>

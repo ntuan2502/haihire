@@ -15,11 +15,9 @@ import {
   type AiRouteTestTarget,
   type TestAiRouteResponse,
 } from "@haihire/shared";
-import { CheckCircle2, Loader2, PlugZap, Save, XCircle } from "lucide-react";
-import { SettingsButton } from "@/components/settings/settings-button";
-import { SlideOver } from "@/components/shared";
+import { CheckCircle2, PlugZap, Save, XCircle } from "lucide-react";
+import { AppButton, SlideOver } from "@/components/shared";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   useTestAiRouteMutation,
   useUpdateAiPolicyMutation,
@@ -377,45 +375,39 @@ export function AiRouteConfigDrawer({
 
       {/* Footer */}
       <div className="border-t border-border px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-2 shrink-0 bg-muted/20">
-        <Button
+        <AppButton
           type="button"
           variant="outline"
           size="sm"
-          disabled={!canTest || isSaving || isTesting}
+          icon={PlugZap}
+          pending={isTesting}
+          disabled={!canTest || isSaving}
           onClick={handleTest}
-          className="h-8 text-xs gap-1.5 cursor-pointer disabled:cursor-not-allowed"
         >
-          {isTesting ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-          ) : (
-            <PlugZap className="h-3.5 w-3.5" aria-hidden="true" />
-          )}
           {isTesting
             ? t("settings.integrations.ai.testingRouteButton")
             : t("settings.integrations.ai.testRouteButton")}
-        </Button>
+        </AppButton>
 
         <div className="flex items-center gap-2">
-          <Button
+          <AppButton
             type="button"
-            variant="ghost"
+            variant="outline"
             size="sm"
             disabled={isSaving || isTesting}
             onClick={onClose}
-            className="h-8 text-xs cursor-pointer"
           >
             {t("common.cancel")}
-          </Button>
-          <SettingsButton
+          </AppButton>
+          <AppButton
             type="button"
             icon={Save}
             disabled={!isDirty || isSaving || isTesting}
             pending={isSaving}
             onClick={handleSave}
-            className="cursor-pointer disabled:cursor-not-allowed"
           >
             {t("common.saveChanges")}
-          </SettingsButton>
+          </AppButton>
         </div>
       </div>
     </SlideOver>

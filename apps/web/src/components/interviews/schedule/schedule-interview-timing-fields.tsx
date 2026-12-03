@@ -9,7 +9,7 @@ import {
   Video,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { CustomSelect } from "@/components/shared";
+import { CustomSelect, FieldError } from "@/components/shared";
 import { INTERVIEW_TYPE_OPTIONS } from "@/lib/interviews";
 import { useI18n } from "@/i18n";
 import type { InterviewFormat, InterviewType } from "@/types";
@@ -25,6 +25,13 @@ interface ScheduleInterviewTimingFieldsProps {
   onFormatChange: (val: InterviewFormat) => void;
   linkOrLocation: string;
   onLinkOrLocationChange: (val: string) => void;
+  fieldErrors?: {
+    interviewDate?: string;
+    interviewTime?: string;
+    type?: string;
+    format?: string;
+    linkOrLocation?: string;
+  };
   disabled?: boolean;
 }
 
@@ -39,6 +46,7 @@ export function ScheduleInterviewTimingFields({
   onFormatChange,
   linkOrLocation,
   onLinkOrLocationChange,
+  fieldErrors = {},
   disabled = false,
 }: ScheduleInterviewTimingFieldsProps) {
   const { t } = useI18n();
@@ -58,16 +66,30 @@ export function ScheduleInterviewTimingFields({
             />
             <span>
               {t("interviews.interviewDate")}{" "}
-              <span className="text-rose-500">*</span>
+              <span className="text-destructive" aria-hidden="true">
+                *
+              </span>
             </span>
           </label>
           <Input
             id="schedule-interview-date"
             type="date"
+            required
+            aria-required="true"
+            aria-invalid={Boolean(fieldErrors.interviewDate) || undefined}
+            aria-describedby={
+              fieldErrors.interviewDate
+                ? "schedule-interview-date-error"
+                : undefined
+            }
             value={interviewDate}
             onChange={(e) => onDateChange(e.target.value)}
             disabled={disabled}
             className="h-10 rounded-md text-xs bg-background border-input"
+          />
+          <FieldError
+            id="schedule-interview-date-error"
+            message={fieldErrors.interviewDate}
           />
         </div>
 
@@ -82,16 +104,30 @@ export function ScheduleInterviewTimingFields({
             />
             <span>
               {t("interviews.interviewTime")}{" "}
-              <span className="text-rose-500">*</span>
+              <span className="text-destructive" aria-hidden="true">
+                *
+              </span>
             </span>
           </label>
           <Input
             id="schedule-interview-time"
             type="time"
+            required
+            aria-required="true"
+            aria-invalid={Boolean(fieldErrors.interviewTime) || undefined}
+            aria-describedby={
+              fieldErrors.interviewTime
+                ? "schedule-interview-time-error"
+                : undefined
+            }
             value={interviewTime}
             onChange={(e) => onTimeChange(e.target.value)}
             disabled={disabled}
             className="h-10 rounded-md text-xs bg-background border-input"
+          />
+          <FieldError
+            id="schedule-interview-time-error"
+            message={fieldErrors.interviewTime}
           />
         </div>
       </div>
@@ -109,12 +145,18 @@ export function ScheduleInterviewTimingFields({
             />
             <span>
               {t("interviews.roundType")}{" "}
-              <span className="text-rose-500">*</span>
+              <span className="text-destructive" aria-hidden="true">
+                *
+              </span>
             </span>
           </label>
           <CustomSelect
             id="schedule-interview-type"
             aria-label={t("interviews.roundType")}
+            invalid={Boolean(fieldErrors.type)}
+            aria-describedby={
+              fieldErrors.type ? "schedule-interview-type-error" : undefined
+            }
             value={interviewType}
             onChange={(val) => onTypeChange(val as InterviewType)}
             disabled={disabled}
@@ -125,6 +167,10 @@ export function ScheduleInterviewTimingFields({
             }))}
             className="w-full"
             triggerClassName="h-10 text-xs font-medium"
+          />
+          <FieldError
+            id="schedule-interview-type-error"
+            message={fieldErrors.type}
           />
         </div>
 
@@ -146,12 +192,18 @@ export function ScheduleInterviewTimingFields({
             )}
             <span>
               {t("interviews.formatLabel")}{" "}
-              <span className="text-rose-500">*</span>
+              <span className="text-destructive" aria-hidden="true">
+                *
+              </span>
             </span>
           </label>
           <CustomSelect
             id="schedule-interview-format"
             aria-label={t("interviews.formatLabel")}
+            invalid={Boolean(fieldErrors.format)}
+            aria-describedby={
+              fieldErrors.format ? "schedule-interview-format-error" : undefined
+            }
             value={interviewFormat}
             onChange={(val) => onFormatChange(val as InterviewFormat)}
             disabled={disabled}
@@ -164,6 +216,10 @@ export function ScheduleInterviewTimingFields({
             ]}
             className="w-full"
             triggerClassName="h-10 text-xs font-medium"
+          />
+          <FieldError
+            id="schedule-interview-format-error"
+            message={fieldErrors.format}
           />
         </div>
       </div>
@@ -187,6 +243,12 @@ export function ScheduleInterviewTimingFields({
         <Input
           id="schedule-interview-location"
           type="text"
+          aria-invalid={Boolean(fieldErrors.linkOrLocation) || undefined}
+          aria-describedby={
+            fieldErrors.linkOrLocation
+              ? "schedule-interview-location-error"
+              : undefined
+          }
           placeholder={
             interviewFormat === "OFFICE"
               ? t("interviews.placeholders.officeLocation")
@@ -196,6 +258,10 @@ export function ScheduleInterviewTimingFields({
           onChange={(e) => onLinkOrLocationChange(e.target.value)}
           disabled={disabled}
           className="h-10 rounded-md text-xs bg-background border-input"
+        />
+        <FieldError
+          id="schedule-interview-location-error"
+          message={fieldErrors.linkOrLocation}
         />
       </div>
     </div>

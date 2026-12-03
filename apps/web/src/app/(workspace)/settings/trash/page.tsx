@@ -7,10 +7,10 @@ import {
   type TrashEntityType,
   type TrashItem,
 } from "@haihire/shared";
-import { SettingsButton } from "@/components/settings/settings-button";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { useLocalization } from "@/components/providers/localization-provider";
 import {
+  AppButton,
   DEFAULT_PAGE_SIZE,
   LoadingSpinner,
   PageHeader,
@@ -268,7 +268,7 @@ export default function TrashSettingsPage() {
                   </div>
 
                   <div className="shrink-0">
-                    <SettingsButton
+                    <AppButton
                       type="button"
                       variant="outline"
                       icon={RotateCcw}
@@ -280,7 +280,7 @@ export default function TrashSettingsPage() {
                       {isRestoring
                         ? t("settings.trash.restoring")
                         : t("settings.trash.restoreButton")}
-                    </SettingsButton>
+                    </AppButton>
                   </div>
                 </div>
               );

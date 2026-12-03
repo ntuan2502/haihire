@@ -8,6 +8,8 @@ import {
   normalizeNameInput,
   screeningQuestionSchema,
   splitFullName,
+  type AiFeatureKey,
+  type AiProvider,
   type GenerateScoringCriteriaInput,
   type GenerateScoringCriteriaResponse,
   type GenerateScreeningQuestionsInput,
@@ -140,13 +142,68 @@ export class AiGenerationService {
     private readonly aiGatewayService: AiGatewayService,
   ) {}
 
+  private buildJobPromptContext(
+    dto: {
+      title: string;
+      description: string;
+      department?: string;
+      experienceLevel?: string;
+      workplace?: string;
+    },
+    existingLine?: string,
+  ): { languageLabel: string; userPrompt: string } {
+    const plainDesc = stripHtmlTags(dto.description).slice(0, 6000);
+    const languageLabel =
+      (dto as { language?: string }).language === "en"
+        ? "English"
+        : "Vietnamese (Tiếng Việt)";
+    const userPrompt = [
+      `Job Title: ${dto.title}`,
+      dto.department ? `Department: ${dto.department}` : "",
+      dto.experienceLevel ? `Experience Level: ${dto.experienceLevel}` : "",
+      dto.workplace ? `Workplace Type: ${dto.workplace}` : "",
+      existingLine || "",
+      `Job Description:\n${plainDesc}`,
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+    return { languageLabel, userPrompt };
+  }
+
+  private async executeJsonPrompt(
+    organizationId: string,
+    feature: AiFeatureKey,
+    request: Parameters<AiGatewayService["execute"]>[2],
+  ): Promise<{ decoded: unknown; provider: AiProvider; modelId: string }> {
+    const gatewayResult = await this.aiGatewayService.execute(
+      organizationId,
+      feature,
+      request,
+    );
+    try {
+      return {
+        decoded: parseJsonPayload(gatewayResult.text),
+        provider: gatewayResult.provider,
+        modelId: gatewayResult.modelId,
+      };
+    } catch {
+      throw new AppBadRequestException(
+        APP_ERROR_CODES.AI_GENERATION_FAILED,
+        "AI provider returned malformed JSON output.",
+      );
+    }
+  }
+
   async generateScreeningQuestions(
     organizationId: string,
     dto: GenerateScreeningQuestionsInput,
   ): Promise<GenerateScreeningQuestionsResponse> {
-    const plainDesc = stripHtmlTags(dto.description).slice(0, 6000);
-    const languageLabel =
-      dto.language === "en" ? "English" : "Vietnamese (Tiếng Việt)";
+    const { languageLabel, userPrompt } = this.buildJobPromptContext(
+      dto,
+      dto.existingQuestions.length > 0
+        ? `Existing Questions (do not repeat): ${dto.existingQuestions.join(" | ")}`
+        : undefined,
+    );
 
     const systemPrompt = [
       "You are an expert enterprise ATS recruitment assistant.",
@@ -161,20 +218,7 @@ export class AiGenerationService {
       "- Do NOT duplicate or paraphrase any existing questions provided in the prompt.",
     ].join("\n");
 
-    const userPrompt = [
-      `Job Title: ${dto.title}`,
-      dto.department ? `Department: ${dto.department}` : "",
-      dto.experienceLevel ? `Experience Level: ${dto.experienceLevel}` : "",
-      dto.workplace ? `Workplace Type: ${dto.workplace}` : "",
-      dto.existingQuestions.length > 0
-        ? `Existing Questions (do not repeat): ${dto.existingQuestions.join(" | ")}`
-        : "",
-      `Job Description:\n${plainDesc}`,
-    ]
-      .filter(Boolean)
-      .join("\n\n");
-
-    const gatewayResult = await this.aiGatewayService.execute(
+    const { decoded, provider, modelId } = await this.executeJsonPrompt(
       organizationId,
       "SCREENING_QUESTIONS",
       {
@@ -184,16 +228,6 @@ export class AiGenerationService {
         jsonMode: true,
       },
     );
-
-    let decoded: unknown;
-    try {
-      decoded = parseJsonPayload(gatewayResult.text);
-    } catch {
-      throw new AppBadRequestException(
-        APP_ERROR_CODES.AI_GENERATION_FAILED,
-        "AI provider returned malformed JSON output.",
-      );
-    }
 
     const rawList = Array.isArray(decoded)
       ? decoded
@@ -262,8 +296,8 @@ export class AiGenerationService {
 
     return {
       questions: validQuestions,
-      provider: gatewayResult.provider,
-      modelId: gatewayResult.modelId,
+      provider,
+      modelId,
     };
   }
 
@@ -271,9 +305,12 @@ export class AiGenerationService {
     organizationId: string,
     dto: GenerateScoringCriteriaInput,
   ): Promise<GenerateScoringCriteriaResponse> {
-    const plainDesc = stripHtmlTags(dto.description).slice(0, 6000);
-    const languageLabel =
-      dto.language === "en" ? "English" : "Vietnamese (Tiếng Việt)";
+    const { languageLabel, userPrompt } = this.buildJobPromptContext(
+      dto,
+      dto.existingTitles.length > 0
+        ? `Existing Criteria (do not repeat): ${dto.existingTitles.join(" | ")}`
+        : undefined,
+    );
 
     const systemPrompt = [
       "You are an expert enterprise ATS hiring calibration architect.",
@@ -290,20 +327,7 @@ export class AiGenerationService {
       "- Do NOT duplicate or paraphrase existing criteria titles if provided.",
     ].join("\n");
 
-    const userPrompt = [
-      `Job Title: ${dto.title}`,
-      dto.department ? `Department: ${dto.department}` : "",
-      dto.experienceLevel ? `Experience Level: ${dto.experienceLevel}` : "",
-      dto.workplace ? `Workplace Type: ${dto.workplace}` : "",
-      dto.existingTitles.length > 0
-        ? `Existing Criteria (do not repeat): ${dto.existingTitles.join(" | ")}`
-        : "",
-      `Job Description:\n${plainDesc}`,
-    ]
-      .filter(Boolean)
-      .join("\n\n");
-
-    const gatewayResult = await this.aiGatewayService.execute(
+    const { decoded, provider, modelId } = await this.executeJsonPrompt(
       organizationId,
       "SCORING_CRITERIA",
       {
@@ -313,16 +337,6 @@ export class AiGenerationService {
         jsonMode: true,
       },
     );
-
-    let decoded: unknown;
-    try {
-      decoded = parseJsonPayload(gatewayResult.text);
-    } catch {
-      throw new AppBadRequestException(
-        APP_ERROR_CODES.AI_GENERATION_FAILED,
-        "AI provider returned malformed JSON output.",
-      );
-    }
 
     const rawList = Array.isArray(decoded)
       ? decoded
@@ -394,8 +408,8 @@ export class AiGenerationService {
 
     return {
       criteria: validCriteria,
-      provider: gatewayResult.provider,
-      modelId: gatewayResult.modelId,
+      provider,
+      modelId,
     };
   }
 
@@ -475,7 +489,7 @@ export class AiGenerationService {
       ].join("\n\n");
     };
 
-    const gatewayResult = await this.aiGatewayService.execute(
+    const { decoded, provider, modelId } = await this.executeJsonPrompt(
       organizationId,
       "CV_PARSING",
       {
@@ -489,16 +503,6 @@ export class AiGenerationService {
       },
     );
 
-    let decoded: unknown;
-    try {
-      decoded = parseJsonPayload(gatewayResult.text);
-    } catch {
-      throw new AppBadRequestException(
-        APP_ERROR_CODES.AI_GENERATION_FAILED,
-        "AI provider returned malformed JSON output.",
-      );
-    }
-
     const fields = sanitizeParsedCandidateCv(decoded);
     const extractedFieldCount = Object.values(fields).filter(
       (v) => v !== null,
@@ -507,10 +511,10 @@ export class AiGenerationService {
     return {
       fields,
       extractedFieldCount,
-      provider: gatewayResult.provider,
-      modelId: gatewayResult.modelId,
+      provider,
+      modelId,
       usedPdfAttachment: Boolean(
-        pdfAttachment && providerSupportsPdfAttachment(gatewayResult.provider),
+        pdfAttachment && providerSupportsPdfAttachment(provider),
       ),
     };
   }

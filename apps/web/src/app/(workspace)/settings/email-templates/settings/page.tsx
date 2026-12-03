@@ -1,11 +1,11 @@
 "use client";
 
-import { SettingsButton } from "@/components/settings/settings-button";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsReadOnlyBanner } from "@/components/settings/settings-read-only-banner";
 import { useState } from "react";
 import { useHasPermission } from "@/hooks/use-has-permission";
-import { Send, Save, Sliders } from "lucide-react";
+import { Send, Sliders } from "lucide-react";
+import { FormActionBar } from "@/components/shared/form-action-bar";
 import {
   type EmailSettings,
   type EmailProviderType,
@@ -15,7 +15,7 @@ import { useI18n } from "@/i18n";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
 import { Input } from "@/components/ui/input";
-import { LoadingSpinner } from "@/components/shared";
+import { AppButton, LoadingSpinner } from "@/components/shared";
 import {
   useEmailSettings,
   useUpdateEmailSettingsMutation,
@@ -387,20 +387,18 @@ export default function EmailSettingsPage() {
             )}
 
             {canManageSettings && (
-              <div className="pt-3">
-                <SettingsButton
-                  type="button"
-                  icon={Save}
-                  pending={updateSettingsMutation.isPending}
-                  onClick={handleSaveSettings}
-                  disabled={!canEdit || !hasChanges}
-                  className="w-full sm:w-auto"
-                >
-                  {updateSettingsMutation.isPending
-                    ? t("common.saving")
-                    : t("email.saveSettingsBtn")}
-                </SettingsButton>
-              </div>
+              <FormActionBar
+                onCancel={() => setDraft(null)}
+                cancelDisabled={!hasChanges}
+                submitType="button"
+                onSubmitClick={handleSaveSettings}
+                isSubmitting={updateSettingsMutation.isPending}
+                submitDisabled={!canEdit || !hasChanges}
+                isDirty={hasChanges}
+                showDirtyHint
+                submitLabel={t("email.saveSettingsBtn")}
+                className="pt-3"
+              />
             )}
           </fieldset>
         </SettingsCard>
@@ -434,7 +432,7 @@ export default function EmailSettingsPage() {
               className="text-xs flex-1"
             />
             {canSendTest && (
-              <SettingsButton
+              <AppButton
                 type="button"
                 icon={Send}
                 pending={isSendingTest}
@@ -445,7 +443,7 @@ export default function EmailSettingsPage() {
                 className="w-full sm:w-auto xl:w-full shrink-0"
               >
                 {isSendingTest ? t("email.sendingBtn") : t("email.sendTestBtn")}
-              </SettingsButton>
+              </AppButton>
             )}
           </div>
         </SettingsCard>

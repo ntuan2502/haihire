@@ -504,7 +504,7 @@ describe("AuthService - Authentication & RBAC (ADMIN and MEMBER)", () => {
 
       expect(updated.firstName).toBe("Tuấn");
       expect(updated.lastName).toBe("Nguyễn Anh");
-      expect(updated.name).toBe("Tuấn Nguyễn Anh");
+      expect(updated.name).toBe("Nguyễn Anh Tuấn");
       expect(mockUsers[1].firstName).toBe("Tuấn");
       expect(mockUsers[1].lastName).toBe("Nguyễn Anh");
 

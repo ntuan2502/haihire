@@ -17,7 +17,9 @@ export enum SourcingChannel {
   OTHER = "OTHER",
 }
 
-export type TimeRangeFilter = "7d" | "30d" | "90d" | "all";
+export const SOURCING_TIME_RANGES = ["7d", "30d", "90d", "all"] as const;
+
+export type TimeRangeFilter = (typeof SOURCING_TIME_RANGES)[number];
 
 export interface TrackingLinkItem {
   id: string;

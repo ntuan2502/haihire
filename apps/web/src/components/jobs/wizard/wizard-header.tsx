@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { AppButton } from "@/components/shared";
 import { useI18n } from "@/i18n";
 import { cn } from "cn";
 import { ArrowLeft, Eye, Check, CheckCircle2, Save } from "lucide-react";
@@ -16,6 +16,7 @@ interface WizardHeaderProps {
   steps: Array<{ id: StepId; label: string; implemented: boolean }>;
   draftSavedAt: string | null;
   isSaving: boolean;
+  isDirty?: boolean;
   isStep1Valid: boolean;
   onStepClick: (stepId: StepId) => void;
   onOpenPreview: () => void;
@@ -29,6 +30,7 @@ export function WizardHeader({
   steps,
   draftSavedAt,
   isSaving,
+  isDirty = true,
   isStep1Valid,
   onStepClick,
   onOpenPreview,
@@ -147,31 +149,32 @@ export function WizardHeader({
               <span>{t("jobs.wizard.autoSaved")}</span>
             </span>
           )}
-          <button
+          <AppButton
             type="button"
+            variant="ghost"
+            size="sm"
+            icon={Eye}
             onClick={onOpenPreview}
             aria-label={t("jobs.wizard.candidatePreview")}
             title={t("jobs.wizard.candidatePreview")}
-            className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer px-2.5 py-1.5 rounded-md hover:bg-accent whitespace-nowrap shrink-0"
+            className="text-muted-foreground hover:text-foreground px-2.5"
           >
-            <Eye className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
             <span className="hidden sm:inline whitespace-nowrap">
               {t("jobs.wizard.candidatePreview")}
             </span>
-          </button>
+          </AppButton>
           {mode === "edit" && (
-            <Button
+            <AppButton
               type="button"
               size="sm"
+              icon={Save}
+              pending={isSaving}
               onClick={onSaveJob}
-              disabled={isSaving || (currentStep === 1 && !isStep1Valid)}
-              className="h-8 px-3.5 text-xs font-semibold gap-1.5 cursor-pointer"
+              disabled={!isDirty || !isStep1Valid}
+              className="px-3.5 font-semibold"
             >
-              <Save className="h-3.5 w-3.5" />
-              <span>
-                {isSaving ? t("common.saving") : t("common.saveChanges")}
-              </span>
-            </Button>
+              {isSaving ? t("common.saving") : t("common.saveChanges")}
+            </AppButton>
           )}
         </div>
       </div>

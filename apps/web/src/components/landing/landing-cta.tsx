@@ -1,8 +1,8 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { AppButton } from "@/components/shared";
 import { useAuth } from "@/context/auth-context";
 import { useI18n } from "@/i18n";
 
@@ -28,22 +28,24 @@ export const LandingCta: React.FC = () => {
 
           <div className="mt-8 flex flex-col sm:flex-row items-center gap-4">
             {isAuthenticated ? (
-              <Link
+              <AppButton
                 href={user?.organizationId ? "/dashboard" : "/auth/onboarding"}
-                className="inline-flex items-center gap-2 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground px-6 h-11 text-sm font-medium transition-colors"
+                size="lg"
+                icon={ArrowRight}
+                className="rounded-lg px-6 h-11 font-medium"
               >
-                <span>{t("landing.enterDashboard")}</span>
-                <ArrowRight className="h-4 w-4" />
-              </Link>
+                {t("landing.enterDashboard")}
+              </AppButton>
             ) : (
-              <Link
+              <AppButton
                 href="/auth/register"
                 prefetch={false}
-                className="inline-flex items-center gap-2 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground px-6 h-11 text-sm font-medium transition-colors"
+                size="lg"
+                icon={ArrowRight}
+                className="rounded-lg px-6 h-11 font-medium"
               >
-                <span>{t("landing.ctaButton")}</span>
-                <ArrowRight className="h-4 w-4" />
-              </Link>
+                {t("landing.ctaButton")}
+              </AppButton>
             )}
           </div>
 

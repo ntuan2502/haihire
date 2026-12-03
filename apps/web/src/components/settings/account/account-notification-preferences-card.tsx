@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Bell, Mail, Save } from "lucide-react";
+import { Bell, Mail } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { NotificationPreferences } from "@haihire/shared";
-import { SettingsButton } from "@/components/settings/settings-button";
 import { SettingsCard } from "@/components/settings/settings-card";
+import { FormActionBar } from "@/components/shared/form-action-bar";
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
 import { useAuth } from "@/context/auth-context";
 import { queryKeys } from "@/hooks/query-keys";
@@ -186,16 +186,16 @@ function AccountNotificationPreferencesForm({
             ))}
           </div>
 
-          <div className="pt-1">
-            <SettingsButton
-              type="submit"
-              icon={Save}
-              pending={save.isPending}
-              disabled={!hasChanges || save.isPending}
-            >
-              {t(save.isPending ? "common.saving" : "common.saveChanges")}
-            </SettingsButton>
-          </div>
+          <FormActionBar
+            onCancel={() => setDraft(null)}
+            cancelDisabled={!hasChanges}
+            isSubmitting={save.isPending}
+            submitDisabled={!hasChanges}
+            isDirty={hasChanges}
+            showDirtyHint
+            submitLabel={t("common.saveChanges")}
+            className="pt-2"
+          />
         </form>
       )}
     </SettingsCard>

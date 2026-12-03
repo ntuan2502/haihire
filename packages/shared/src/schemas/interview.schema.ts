@@ -1,9 +1,13 @@
 import { z } from "zod";
-import { INTERVIEW_FORMATS, INTERVIEW_TYPES } from "../interviews";
+import {
+  INTERVIEW_FORMATS,
+  INTERVIEW_RECOMMENDATIONS,
+  INTERVIEW_TYPES,
+} from "../interviews";
 
 export const interviewScorecardSchema = z.object({
   overallRating: z.number().min(1).max(5),
-  recommendation: z.enum(["STRONG_YES", "YES", "NEUTRAL", "NO", "STRONG_NO"]),
+  recommendation: z.enum(INTERVIEW_RECOMMENDATIONS),
   technicalScore: z.number().min(1).max(5).optional(),
   communicationScore: z.number().min(1).max(5).optional(),
   cultureScore: z.number().min(1).max(5).optional(),

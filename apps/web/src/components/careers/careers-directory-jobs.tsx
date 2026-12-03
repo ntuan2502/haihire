@@ -121,8 +121,8 @@ export function CareersDirectoryJobs({ jobs }: CareersDirectoryJobsProps) {
                 href={jobHref}
                 className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-medium transition-colors cursor-pointer"
               >
-                <span>{t("careers.applyNow")}</span>
                 <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{t("careers.applyNow")}</span>
               </Link>
             </div>
           </div>

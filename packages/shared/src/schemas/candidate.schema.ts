@@ -1,5 +1,101 @@
 import { z } from "zod";
 import { Gender } from "../candidates";
+import { emailSchema } from "./auth.schema";
+
+export const CANDIDATE_PHONE_MIN_DIGITS = 7;
+export const CANDIDATE_PHONE_MAX_DIGITS = 15;
+export const CANDIDATE_PHONE_MAX_INPUT_LENGTH = 30;
+
+export interface ParsedCandidatePhoneResult {
+  value: string | null;
+  invalid: boolean;
+}
+
+/**
+ * Strips disallowed characters during live phone typing/pasting while preserving
+ * ASCII digits, a single optional leading `+`, and common visual separators.
+ */
+export function filterCandidatePhoneInput(raw: string): string {
+  let result = "";
+  let seenPlus = false;
+  for (let idx = 0; idx < raw.length; idx++) {
+    const ch = raw[idx];
+    if (ch === "+") {
+      if (!seenPlus && result.trim() === "") {
+        result += "+";
+        seenPlus = true;
+      }
+      continue;
+    }
+    if ((ch >= "0" && ch <= "9") || /[\s().-]/.test(ch)) {
+      result += ch === "\t" || ch === "\r" || ch === "\n" ? " " : ch;
+    }
+  }
+  return result;
+}
+
+/**
+ * Validates and canonicalizes a phone number into `[+]digits` (`7..15` digits,
+ * optional leading `+`, strips separators ` `, `-`, `.`, `(`, `)`).
+ * Blank inputs return `{ value: null, invalid: false }`.
+ */
+export function parseCandidatePhone(
+  raw?: string | null,
+): ParsedCandidatePhoneResult {
+  if (!raw) return { value: null, invalid: false };
+  const trimmed = raw.trim();
+  if (!trimmed) return { value: null, invalid: false };
+
+  if (!/^\+?[\d\s().-]+$/.test(trimmed)) {
+    return { value: null, invalid: true };
+  }
+
+  let parenDepth = 0;
+  for (let idx = 0; idx < trimmed.length; idx++) {
+    const ch = trimmed[idx];
+    if (ch === "(") {
+      parenDepth += 1;
+      if (parenDepth > 1) return { value: null, invalid: true };
+    } else if (ch === ")") {
+      parenDepth -= 1;
+      if (parenDepth < 0) return { value: null, invalid: true };
+    }
+  }
+  if (parenDepth !== 0 || /\(\s*\)/.test(trimmed)) {
+    return { value: null, invalid: true };
+  }
+
+  const hasPlus = trimmed.startsWith("+");
+  const digits = trimmed.replace(/\D/g, "");
+  if (
+    digits.length < CANDIDATE_PHONE_MIN_DIGITS ||
+    digits.length > CANDIDATE_PHONE_MAX_DIGITS
+  ) {
+    return { value: null, invalid: true };
+  }
+
+  return {
+    value: hasPlus ? `+${digits}` : digits,
+    invalid: false,
+  };
+}
+
+export function canonicalizeCandidatePhone(raw?: string | null): string | null {
+  const parsed = parseCandidatePhone(raw);
+  return parsed.invalid ? null : parsed.value;
+}
+
+export function isValidCandidatePhone(raw?: string | null): boolean {
+  return !parseCandidatePhone(raw).invalid;
+}
+
+export const candidatePhoneSchema = z
+  .string()
+  .trim()
+  .refine((val) => !val || !parseCandidatePhone(val).invalid, {
+    message: "Invalid phone number format",
+  })
+  .transform((val) => (val ? (parseCandidatePhone(val).value ?? "") : ""));
 
 export const createCandidateSchema = z.object({
   organizationId: z.string().optional(),
@@ -8,8 +104,8 @@ export const createCandidateSchema = z.object({
   displayName: z.string().trim().nullable().optional(),
   gender: z.nativeEnum(Gender).optional(),
   dateOfBirth: z.string().optional(),
-  email: z.string().email("Invalid email address"),
-  phone: z.string().optional(),
+  email: emailSchema,
+  phone: candidatePhoneSchema.optional(),
   resumeUrl: z.string().optional(),
   resumeFileName: z.string().optional(),
 });
@@ -67,3 +163,41 @@ export interface CandidateDuplicateCheckResult {
   hasWarningDuplicate: boolean;
   matches: CandidateDuplicateMatch[];
 }
+
+export const CANDIDATE_SORT_FIELDS = [
+  "name",
+  "email",
+  "phone",
+  "applications",
+  "added",
+] as const;
+
+export type CandidateSortBy = (typeof CANDIDATE_SORT_FIELDS)[number];
+
+const emptyToUndefinedCandidateQuery = (val: unknown): unknown =>
+  typeof val === "string" && val.trim() === "" ? undefined : val;
+
+export const queryCandidatesSchema = z.object({
+  organizationId: z.preprocess(
+    emptyToUndefinedCandidateQuery,
+    z.string().uuid().optional(),
+  ),
+  page: z.preprocess(
+    emptyToUndefinedCandidateQuery,
+    z.coerce.number().int().min(1).optional(),
+  ),
+  limit: z.preprocess(
+    emptyToUndefinedCandidateQuery,
+    z.coerce.number().int().min(1).optional(),
+  ),
+  search: z.string().optional(),
+  filter: z.string().optional(),
+  jobId: z.preprocess(
+    emptyToUndefinedCandidateQuery,
+    z.string().uuid().optional(),
+  ),
+  sortBy: z.enum(CANDIDATE_SORT_FIELDS).optional(),
+  sortOrder: z.enum(["asc", "desc"]).optional(),
+});
+
+export type QueryCandidatesSchema = z.infer<typeof queryCandidatesSchema>;

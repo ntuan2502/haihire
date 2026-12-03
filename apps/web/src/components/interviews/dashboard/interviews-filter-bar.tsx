@@ -1,15 +1,13 @@
 "use client";
 
 import { useI18n } from "@/i18n";
-import {
-  CalendarDays,
-  List,
-  SlidersHorizontal,
-  RotateCcw,
-  X,
-} from "lucide-react";
+import { CalendarDays, List } from "lucide-react";
 import { SearchInput } from "@/components/shared/search-input";
-import { Button } from "@/components/ui/button";
+import {
+  ActiveFilterChipsBar,
+  FilterTriggerButton,
+  type ActiveFilterChipItem,
+} from "@/components/shared";
 import { SegmentedTabs } from "@/components/shared/segmented-tabs";
 import { ColumnPicker } from "@/components/shared/column-picker";
 import type { Job } from "@/types";
@@ -185,74 +183,48 @@ export function InterviewsFilterBar({
           )}
 
           {/* Filters Button */}
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
+          <FilterTriggerButton
             onClick={onOpenFilterDrawer}
-            className="h-9 px-3.5 text-xs font-semibold gap-1.5 shrink-0 cursor-pointer"
-          >
-            <SlidersHorizontal
-              className="h-3.5 w-3.5 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <span>{t("common.filter")}</span>
-            {secondaryFiltersCount > 0 && (
-              <span className="h-4 min-w-4 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center">
-                {secondaryFiltersCount}
-              </span>
-            )}
-          </Button>
+            activeCount={secondaryFiltersCount}
+          />
         </div>
       </div>
 
       {/* Active Filter Chips Bar */}
-      {hasSecondaryFilters && (
-        <div className="flex flex-wrap items-center gap-2 pt-0.5 text-xs">
-          <span className="text-muted-foreground font-medium text-[11px]">
-            {t("common.filter")}:
-          </span>
-          {selectedJobFilter !== "ALL" && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-secondary text-secondary-foreground border border-border text-xs font-medium max-w-full">
-              <span className="truncate">
-                {jobs.find((j) => j.id === selectedJobFilter)?.title ||
-                  selectedJobFilter}
-              </span>
-              <button
-                type="button"
-                onClick={onClearJobFilter}
-                className="hover:text-foreground cursor-pointer"
-              >
-                <X className="h-3 w-3" />
-              </button>
-            </span>
-          )}
-          {!isCalendar && sortBy !== "upcoming" && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-secondary text-secondary-foreground border border-border text-xs font-medium">
-              <span>
-                {sortBy === "newest"
-                  ? t("interviews.sortNewest")
-                  : t("interviews.sortName")}
-              </span>
-              <button
-                type="button"
-                onClick={onClearSortFilter}
-                className="hover:text-foreground cursor-pointer"
-              >
-                <X className="h-3 w-3" />
-              </button>
-            </span>
-          )}
-          <button
-            type="button"
-            onClick={onResetFilters}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-muted-foreground hover:text-foreground text-xs font-medium cursor-pointer transition-colors"
-          >
-            <RotateCcw className="h-3 w-3" />
-            <span>{t("jobs.resetAll")}</span>
-          </button>
-        </div>
-      )}
+      {hasSecondaryFilters &&
+        (() => {
+          const chips: ActiveFilterChipItem[] = [];
+          if (selectedJobFilter !== "ALL") {
+            const jobLabel =
+              jobs.find((j) => j.id === selectedJobFilter)?.title ||
+              selectedJobFilter;
+            chips.push({
+              id: `job-${selectedJobFilter}`,
+              label: jobLabel,
+              removeAriaLabel: t("common.removeSpecificFilter", {
+                label: jobLabel,
+              }),
+              onRemove: onClearJobFilter,
+            });
+          }
+          if (!isCalendar && sortBy !== "upcoming") {
+            const sortLabel =
+              sortBy === "newest"
+                ? t("interviews.sortNewest")
+                : t("interviews.sortName");
+            chips.push({
+              id: `sort-${sortBy}`,
+              label: sortLabel,
+              removeAriaLabel: t("common.removeSpecificFilter", {
+                label: sortLabel,
+              }),
+              onRemove: onClearSortFilter,
+            });
+          }
+          return (
+            <ActiveFilterChipsBar chips={chips} onResetAll={onResetFilters} />
+          );
+        })()}
     </div>
   );
 }

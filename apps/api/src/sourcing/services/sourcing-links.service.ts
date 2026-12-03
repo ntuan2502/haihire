@@ -6,10 +6,16 @@ import {
   AUDIT_ACTIONS,
   AUDIT_RESOURCES,
   SourcingChannel,
+  type CreateTrackingLinkSchema,
   type PaginatedResult,
   type TrackingLinkItem,
+  type UpdateTrackingLinkSchema,
 } from "@haihire/shared";
 import { computeAuditDiff } from "../../common/audit-diff.util";
+import {
+  buildPaginatedResult,
+  normalizePagination,
+} from "../../common/pagination.util";
 import {
   AppBadRequestException,
   AppForbiddenException,
@@ -20,8 +26,6 @@ import {
   runWithSystemRlsBypass,
 } from "../../prisma/prisma.service";
 import { ActivitiesService } from "../../activities/activities.service";
-import { CreateTrackingLinkDto } from "../dto/create-tracking-link.dto";
-import { UpdateTrackingLinkDto } from "../dto/update-tracking-link.dto";
 import { toTimestamp, toInstant } from "../../common/date.util";
 import { EventsService } from "../../events/events.service";
 import { OrganizationsAuditLogService } from "../../organizations/services/organizations-audit-log.service";
@@ -69,10 +73,10 @@ export class SourcingLinksService {
       isActive?: boolean;
     },
   ): Promise<PaginatedResult<TrackingLinkItem>> {
-    const page = pagination.page && pagination.page > 0 ? pagination.page : 1;
-    const limit = Math.min(
-      100,
-      pagination.limit && pagination.limit > 0 ? pagination.limit : 20,
+    const { page, limit, skip } = normalizePagination(
+      pagination.page,
+      pagination.limit,
+      { defaultLimit: 20, maxLimit: 100 },
     );
 
     const where: Prisma.TrackingLinkWhereInput = {
@@ -119,15 +123,13 @@ export class SourcingLinksService {
           },
         },
         orderBy: { createdAt: "desc" },
-        skip: (page - 1) * limit,
+        skip,
         take: limit,
       }),
       this.prisma.trackingLink.count({
         where: { ...where, organizationId },
       }),
     ]);
-
-    const totalPages = Math.ceil(total / limit) || 1;
 
     let appCountMap: Map<string, number> | null = null;
     let jobTitleMap: Map<string, string> | null = null;
@@ -206,19 +208,15 @@ export class SourcingLinksService {
       };
     });
 
-    return {
-      data,
-      total,
-      page,
-      limit,
-      totalPages,
-    };
+    return buildPaginatedResult(data, total, page, limit, {
+      minTotalPages: 1,
+    });
   }
 
   async createLink(
     organizationId: string,
     userId: string,
-    dto: CreateTrackingLinkDto,
+    dto: CreateTrackingLinkSchema,
   ): Promise<TrackingLinkItem> {
     if (!organizationId) {
       throw new AppForbiddenException(
@@ -336,7 +334,7 @@ export class SourcingLinksService {
   async updateLink(
     organizationId: string,
     id: string,
-    dto: UpdateTrackingLinkDto,
+    dto: UpdateTrackingLinkSchema,
     actorId?: string | null,
   ): Promise<void> {
     const link = await this.prisma.trackingLink.findFirst({

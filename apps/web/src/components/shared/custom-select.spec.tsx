@@ -12,9 +12,9 @@ describe("CustomSelect Accessibility (ARIA Listbox)", () => {
     { value: "opt4", label: "Option 4" },
   ];
 
-  it("renders trigger with ARIA listbox attributes", () => {
+  it("renders trigger with ARIA listbox attributes and invalid state", () => {
     const handleChange = vi.fn();
-    render(
+    const { rerender } = render(
       <CustomSelect
         id="test-select"
         value="opt1"
@@ -24,11 +24,25 @@ describe("CustomSelect Accessibility (ARIA Listbox)", () => {
       />,
     );
 
-    const trigger = screen.getByRole("button", { name: /test selection/i });
+    const trigger = screen.getByRole("combobox", { name: /test selection/i });
     expect(trigger).toHaveAttribute("aria-haspopup", "listbox");
     expect(trigger).toHaveAttribute("aria-expanded", "false");
     expect(trigger).toHaveAttribute("id", "test-select-trigger");
     expect(trigger).not.toHaveAttribute("aria-controls");
+    expect(trigger).not.toHaveAttribute("aria-invalid");
+
+    rerender(
+      <CustomSelect
+        id="test-select"
+        value=""
+        onChange={handleChange}
+        options={options}
+        invalid
+        aria-label="Test selection"
+      />,
+    );
+    expect(trigger).toHaveAttribute("aria-invalid", "true");
+    expect(trigger).toHaveAttribute("data-invalid", "true");
   });
 
   it("opens popup and sets aria-expanded to true on click", () => {
@@ -43,7 +57,7 @@ describe("CustomSelect Accessibility (ARIA Listbox)", () => {
       />,
     );
 
-    const trigger = screen.getByRole("button", { name: /test selection/i });
+    const trigger = screen.getByRole("combobox", { name: /test selection/i });
     fireEvent.click(trigger);
 
     expect(trigger).toHaveAttribute("aria-expanded", "true");
@@ -72,7 +86,7 @@ describe("CustomSelect Accessibility (ARIA Listbox)", () => {
       />,
     );
 
-    const trigger = screen.getByRole("button", { name: /test selection/i });
+    const trigger = screen.getByRole("combobox", { name: /test selection/i });
 
     // Open via ArrowDown
     fireEvent.keyDown(trigger, { key: "ArrowDown" });
@@ -121,7 +135,7 @@ describe("CustomSelect Accessibility (ARIA Listbox)", () => {
       />,
     );
 
-    const trigger = screen.getByRole("button", { name: /test selection/i });
+    const trigger = screen.getByRole("combobox", { name: /test selection/i });
     fireEvent.keyDown(trigger, { key: " " }); // Open via Space
     expect(trigger).toHaveAttribute("aria-expanded", "true");
 
@@ -144,7 +158,7 @@ describe("CustomSelect Accessibility (ARIA Listbox)", () => {
       />,
     );
 
-    const trigger = screen.getByRole("button", { name: /test selection/i });
+    const trigger = screen.getByRole("combobox", { name: /test selection/i });
     fireEvent.click(trigger);
 
     // End key
@@ -174,7 +188,7 @@ describe("CustomSelect Accessibility (ARIA Listbox)", () => {
       />,
     );
 
-    const trigger = screen.getByRole("button", { name: /test selection/i });
+    const trigger = screen.getByRole("combobox", { name: /test selection/i });
     fireEvent.click(trigger);
     expect(trigger).toHaveAttribute("aria-expanded", "true");
 
@@ -198,7 +212,7 @@ describe("CustomSelect Accessibility (ARIA Listbox)", () => {
       />,
     );
 
-    const trigger = screen.getByRole("button", { name: /test selection/i });
+    const trigger = screen.getByRole("combobox", { name: /test selection/i });
     fireEvent.click(trigger);
     expect(trigger).toHaveAttribute("aria-expanded", "true");
 
@@ -233,7 +247,9 @@ describe("CustomSelect Accessibility (ARIA Listbox)", () => {
       />,
     );
 
-    const trigger = screen.getByRole("button", { name: /timezone selection/i });
+    const trigger = screen.getByRole("combobox", {
+      name: /timezone selection/i,
+    });
     fireEvent.click(trigger);
 
     const searchInput = screen.getByPlaceholderText("Search timezone...");
@@ -273,7 +289,7 @@ describe("CustomSelect Accessibility (ARIA Listbox)", () => {
       </DetailModal>,
     );
 
-    const trigger = screen.getByRole("button", { name: /modal selection/i });
+    const trigger = screen.getByRole("combobox", { name: /modal selection/i });
     fireEvent.click(trigger);
     expect(screen.getByRole("listbox")).toBeInTheDocument();
 
@@ -308,7 +324,7 @@ describe("CustomSelect Accessibility (ARIA Listbox)", () => {
     expect(document.body.style.pointerEvents).toBe("none");
 
     fireEvent.click(
-      screen.getByRole("button", { name: /modal click selection/i }),
+      screen.getByRole("combobox", { name: /modal click selection/i }),
     );
     const listbox = screen.getByRole("listbox");
     expect(listbox).toHaveStyle({ pointerEvents: "auto" });
@@ -349,7 +365,9 @@ describe("CustomSelect Accessibility (ARIA Listbox)", () => {
       </DetailModal>,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /timezone in modal/i }));
+    fireEvent.click(
+      screen.getByRole("combobox", { name: /timezone in modal/i }),
+    );
 
     const searchInput = screen.getByPlaceholderText("Search timezone...");
     expect(document.activeElement).toBe(searchInput);
@@ -385,7 +403,7 @@ describe("CustomSelect Accessibility (ARIA Listbox)", () => {
     expect(document.body.style.pointerEvents).toBe("none");
 
     fireEvent.click(
-      screen.getByRole("button", { name: /sheet click selection/i }),
+      screen.getByRole("combobox", { name: /sheet click selection/i }),
     );
     const listbox = screen.getByRole("listbox");
     expect(listbox).toHaveStyle({ pointerEvents: "auto" });
@@ -413,7 +431,9 @@ describe("CustomSelect Accessibility (ARIA Listbox)", () => {
       />,
     );
 
-    const trigger = screen.getByRole("button", { name: /grouped selection/i });
+    const trigger = screen.getByRole("combobox", {
+      name: /grouped selection/i,
+    });
     expect(trigger.className).toContain("text-left");
     fireEvent.click(trigger);
 

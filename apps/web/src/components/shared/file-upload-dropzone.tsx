@@ -25,6 +25,7 @@ export interface FileUploadDropzoneProps {
   required?: boolean;
   invalid?: boolean;
   describedBy?: string;
+  disabled?: boolean;
   removeDisabled?: boolean;
   inputTestId?: string;
   removeTestId?: string;
@@ -57,6 +58,7 @@ export function FileUploadDropzone({
   required,
   invalid,
   describedBy,
+  disabled = false,
   removeDisabled = false,
   inputTestId,
   removeTestId,
@@ -76,6 +78,7 @@ export function FileUploadDropzone({
         type="file"
         accept={accept}
         data-testid={inputTestId}
+        disabled={disabled}
         aria-label={inputAriaLabel}
         aria-required={required || undefined}
         aria-invalid={invalid || undefined}
@@ -86,9 +89,9 @@ export function FileUploadDropzone({
 
       {selectedFile ? (
         <div
-          onDragOver={onDragOver}
-          onDragLeave={onDragLeave}
-          onDrop={onDrop}
+          onDragOver={disabled ? undefined : onDragOver}
+          onDragLeave={disabled ? undefined : onDragLeave}
+          onDrop={disabled ? undefined : onDrop}
           className={cn(
             "relative flex min-h-40 flex-col items-center justify-center rounded-xl border-2 border-dashed p-5 text-center transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:border-primary",
             isDragging
@@ -99,7 +102,7 @@ export function FileUploadDropzone({
           <button
             type="button"
             data-testid={removeTestId}
-            disabled={removeDisabled}
+            disabled={disabled || removeDisabled}
             onClick={onRemoveFile}
             aria-label={removeAriaLabel}
             title={removeAriaLabel}
@@ -131,14 +134,16 @@ export function FileUploadDropzone({
       ) : (
         <label
           htmlFor={id}
-          onDragOver={onDragOver}
-          onDragLeave={onDragLeave}
-          onDrop={onDrop}
+          onDragOver={disabled ? undefined : onDragOver}
+          onDragLeave={disabled ? undefined : onDragLeave}
+          onDrop={disabled ? undefined : onDrop}
           className={cn(
-            "flex min-h-40 flex-col items-center justify-center gap-2.5 p-5 rounded-xl border-2 border-dashed bg-muted/30 text-center cursor-pointer transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:border-primary focus-within:ring-2 focus-within:ring-ring focus-within:border-primary",
-            isDragging
-              ? "border-primary bg-primary/5"
-              : "border-border hover:border-primary",
+            "flex min-h-40 flex-col items-center justify-center gap-2.5 p-5 rounded-xl border-2 border-dashed bg-muted/30 text-center transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:border-primary focus-within:ring-2 focus-within:ring-ring focus-within:border-primary",
+            disabled
+              ? "cursor-not-allowed opacity-80 pointer-events-none border-border"
+              : isDragging
+                ? "cursor-pointer border-primary bg-primary/5"
+                : "cursor-pointer border-border hover:border-primary",
           )}
         >
           <div className="h-10 w-10 rounded-lg bg-background border border-border flex items-center justify-center shrink-0">

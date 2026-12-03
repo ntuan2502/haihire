@@ -17,6 +17,7 @@ import {
   Role,
   formatUserDisplayName,
   hasPermission,
+  resolveNameDisplayOrder,
   type NameDisplayOrder,
 } from "@haihire/shared";
 import {
@@ -177,8 +178,9 @@ export class OrganizationsMembersService {
     if (!org) {
       return [];
     }
-    const nameOrder: NameDisplayOrder =
-      org?.nameDisplayOrder === "LAST_FIRST" ? "LAST_FIRST" : "FIRST_LAST";
+    const nameOrder: NameDisplayOrder = resolveNameDisplayOrder(
+      org?.nameDisplayOrder,
+    );
 
     const memberships = await this.prisma.organizationMember.findMany({
       where: { organizationId: currentOrgId },

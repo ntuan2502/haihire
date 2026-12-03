@@ -2,33 +2,26 @@
 
 import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
 import {
-  AI_PROVIDERS,
   AI_PROVIDER_PRESETS,
+  isValidHttpUrl,
   type AiConnectionResponse,
   type AiProvider,
 } from "@haihire/shared";
-import {
-  CheckCircle2,
-  ChevronDown,
-  ExternalLink,
-  Eye,
-  EyeOff,
-  Loader2,
-  PlugZap,
-} from "lucide-react";
-import { CustomSelect, FormModal } from "@/components/shared";
-import { Button } from "@/components/ui/button";
+import { PlugZap } from "lucide-react";
+import { AppButton, FieldError, FormModal } from "@/components/shared";
 import { Input } from "@/components/ui/input";
 import {
   useCreateAiConnectionMutation,
   useTestAiConnectionMutation,
   useUpdateAiConnectionMutation,
 } from "@/hooks/use-ai-setting-queries";
+import { useFormErrors } from "@/hooks/use-form-errors";
 import { useI18n } from "@/i18n";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { buildProviderModelOptions } from "./ai-provider-ui";
+import { AiConnectionProviderFields } from "./ai-connection-provider-fields";
 
 export interface AiConnectionModalProps {
   isOpen: boolean;
@@ -61,7 +54,24 @@ export function AiConnectionModal({
   const [showApiKey, setShowApiKey] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [isEnabled, setIsEnabled] = useState(true);
-  const [formError, setFormError] = useState<string | null>(null);
+  const {
+    fieldErrors,
+    setFieldErrors,
+    formError,
+    setFormError,
+    clearFieldError,
+    clearAllErrors,
+    applyValidationErrors,
+    applyApiError,
+  } = useFormErrors<"name" | "defaultModelId" | "baseUrl" | "apiKey">({
+    order: ["name", "defaultModelId", "apiKey", "baseUrl"],
+    idMap: {
+      name: nameInputId,
+      defaultModelId: `${modelSelectId}-trigger`,
+      apiKey: apiKeyInputId,
+      baseUrl: baseUrlInputId,
+    },
+  });
   const [testResult, setTestResult] = useState<{
     ok: boolean;
     message: string;
@@ -69,7 +79,7 @@ export function AiConnectionModal({
 
   useEffect(() => {
     if (!isOpen) return;
-    setFormError(null);
+    clearAllErrors();
     setTestResult(null);
     setShowApiKey(false);
 
@@ -93,9 +103,8 @@ export function AiConnectionModal({
       setIsEnabled(true);
       setShowAdvanced(false);
     }
-  }, [isOpen, editingConnection]);
+  }, [isOpen, editingConnection, clearAllErrors]);
 
-  const activePreset = AI_PROVIDER_PRESETS[provider];
   const isCustomProvider = provider === "OPENAI_COMPATIBLE";
   const hasStoredKeyForProvider = Boolean(
     editingConnection?.hasApiKey && editingConnection.provider === provider,
@@ -136,6 +145,15 @@ export function AiConnectionModal({
     (!isCustomProvider || baseUrl.trim().length > 0) &&
     (isCustomProvider || apiKey.trim().length > 0 || hasStoredKeyForProvider);
 
+  const isDirty = !editingConnection
+    ? true
+    : name.trim() !== editingConnection.name.trim() ||
+      provider !== editingConnection.provider ||
+      modelId !== editingConnection.defaultModelId ||
+      baseUrl.trim() !== (editingConnection.baseUrl || "").trim() ||
+      apiKey.trim().length > 0 ||
+      isEnabled !== editingConnection.isEnabled;
+
   const canTestConnection =
     modelId.trim().length > 0 &&
     (!isCustomProvider || baseUrl.trim().length > 0) &&
@@ -169,16 +187,52 @@ export function AiConnectionModal({
     e.preventDefault();
     setFormError(null);
 
+    const trimmedName = name.trim();
+    const trimmedModel = modelId.trim();
+    const trimmedBaseUrl = baseUrl.trim();
+    const trimmedApiKey = apiKey.trim();
+
+    const validationErrors: {
+      name?: string;
+      defaultModelId?: string;
+      baseUrl?: string;
+      apiKey?: string;
+    } = {};
+
+    if (!trimmedName) {
+      validationErrors.name = t("validation.aiConnectionNameRequired");
+    }
+    if (!trimmedModel) {
+      validationErrors.defaultModelId = t("validation.aiModelRequired");
+    }
+    if (isCustomProvider && !trimmedBaseUrl) {
+      validationErrors.baseUrl = t("validation.invalidUrl");
+    } else if (trimmedBaseUrl && !isValidHttpUrl(trimmedBaseUrl)) {
+      validationErrors.baseUrl = t("validation.invalidUrl");
+    }
+    if (!isCustomProvider && !trimmedApiKey && !hasStoredKeyForProvider) {
+      validationErrors.apiKey = t("validation.aiApiKeyRequired");
+    }
+
+    if (Object.keys(validationErrors).length > 0) {
+      if (validationErrors.baseUrl && !isCustomProvider) {
+        setShowAdvanced(true);
+      }
+      applyValidationErrors(validationErrors);
+      return;
+    }
+
+    clearAllErrors();
+
     try {
-      const trimmedBaseUrl = baseUrl.trim();
       if (editingConnection) {
         await updateMutation.mutateAsync({
           id: editingConnection.id,
           data: {
-            name: name.trim(),
+            name: trimmedName,
             provider,
-            defaultModelId: modelId.trim(),
-            ...(apiKey.trim() ? { apiKey: apiKey.trim() } : {}),
+            defaultModelId: trimmedModel,
+            ...(trimmedApiKey ? { apiKey: trimmedApiKey } : {}),
             baseUrl: trimmedBaseUrl ? trimmedBaseUrl : null,
             isEnabled,
           },
@@ -186,10 +240,10 @@ export function AiConnectionModal({
         toast.success(t("settings.integrations.ai.connectionUpdated"));
       } else {
         await createMutation.mutateAsync({
-          name: name.trim(),
+          name: trimmedName,
           provider,
-          defaultModelId: modelId.trim(),
-          ...(apiKey.trim() ? { apiKey: apiKey.trim() } : {}),
+          defaultModelId: trimmedModel,
+          ...(trimmedApiKey ? { apiKey: trimmedApiKey } : {}),
           baseUrl: trimmedBaseUrl ? trimmedBaseUrl : null,
           isEnabled,
         });
@@ -197,7 +251,20 @@ export function AiConnectionModal({
       }
       onClose();
     } catch (err: unknown) {
-      setFormError(getApiErrorMessage(err, t, "errors.GENERIC_ERROR"));
+      const { hasFieldErrors } = applyApiError(err, {
+        fieldMap: {
+          name: "name",
+          defaultModelId: "defaultModelId",
+          modelId: "defaultModelId",
+          baseUrl: "baseUrl",
+          apiKey: "apiKey",
+        },
+        fallbackKey: "errors.GENERIC_ERROR",
+        t,
+      });
+      if (hasFieldErrors && !isCustomProvider) {
+        setShowAdvanced(true);
+      }
     }
   };
 
@@ -215,8 +282,11 @@ export function AiConnectionModal({
       }
       description={t("settings.integrations.ai.connectionDesc")}
       size="lg"
+      noValidate={true}
       isSubmitting={isPending}
-      submitDisabled={!canTestOrSave}
+      submitDisabled={
+        !canTestOrSave || (Boolean(editingConnection) && !isDirty)
+      }
       submitLabel={
         editingConnection
           ? t("common.saveChanges")
@@ -224,23 +294,18 @@ export function AiConnectionModal({
       }
       error={formError}
       footerLeft={
-        <Button
+        <AppButton
           type="button"
           variant="outline"
-          size="sm"
+          icon={PlugZap}
+          pending={testMutation.isPending}
           onClick={handleTestConnection}
-          disabled={!canTestConnection || testMutation.isPending}
-          className="h-9 text-xs gap-1.5 cursor-pointer"
+          disabled={!canTestConnection}
         >
-          {testMutation.isPending ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-          ) : (
-            <PlugZap className="h-3.5 w-3.5" aria-hidden="true" />
-          )}
           {testMutation.isPending
             ? t("settings.integrations.ai.testingButton")
             : t("settings.integrations.ai.testButton")}
-        </Button>
+        </AppButton>
       }
     >
       {/* Connection Name */}
@@ -249,229 +314,58 @@ export function AiConnectionModal({
           htmlFor={nameInputId}
           className="block text-xs font-medium text-foreground"
         >
-          {t("settings.integrations.ai.connectionNameLabel")}
+          {t("settings.integrations.ai.connectionNameLabel")}{" "}
+          <span className="text-destructive" aria-hidden="true">
+            *
+          </span>
         </label>
         <Input
           id={nameInputId}
+          aria-invalid={Boolean(fieldErrors.name) || undefined}
+          aria-describedby={
+            fieldErrors.name ? `${nameInputId}-error` : undefined
+          }
           value={name}
-          onChange={(e) => setName(e.target.value)}
+          onChange={(e) => {
+            setName(e.target.value);
+            clearFieldError("name");
+          }}
           placeholder={t("settings.integrations.ai.connectionNamePlaceholder")}
           maxLength={80}
           className="h-9 text-xs bg-background"
         />
+        <FieldError id={`${nameInputId}-error`} message={fieldErrors.name} />
       </div>
 
-      {/* Provider Grid */}
-      <div className="space-y-2">
-        <div className="text-xs font-medium text-foreground">
-          {t("settings.integrations.ai.providerTitle")}
-        </div>
-        <div
-          role="radiogroup"
-          aria-label={t("settings.integrations.ai.providerTitle")}
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"
-        >
-          {AI_PROVIDERS.map((provId) => {
-            const preset = AI_PROVIDER_PRESETS[provId];
-            const isSelected = provider === provId;
-            return (
-              <button
-                key={provId}
-                type="button"
-                role="radio"
-                aria-checked={isSelected}
-                onClick={() => handleSelectProvider(provId)}
-                className={cn(
-                  "text-left p-2.5 rounded-lg border transition-colors space-y-1 cursor-pointer flex flex-col justify-between",
-                  isSelected
-                    ? "border-primary bg-primary/5 ring-1 ring-primary/30"
-                    : "border-border bg-background hover:border-foreground/30",
-                )}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-foreground">
-                    {preset.label}
-                  </span>
-                  {isSelected && (
-                    <CheckCircle2
-                      className="h-3.5 w-3.5 text-primary shrink-0"
-                      aria-hidden="true"
-                    />
-                  )}
-                </div>
-                <p className="text-[11px] text-muted-foreground leading-snug">
-                  {t(`settings.integrations.ai.providers.${provId}_DESC`)}
-                </p>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Default Model Selector */}
-      <div className="space-y-1.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <label
-            htmlFor={`${modelSelectId}-trigger`}
-            className="text-xs font-medium text-foreground"
-          >
-            {t("settings.integrations.ai.modelTitle")}
-          </label>
-          {activePreset.modelsUrl && (
-            <a
-              href={activePreset.modelsUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline shrink-0"
-            >
-              <span>{t("settings.integrations.ai.browseModelsLink")}</span>
-              <ExternalLink className="h-3 w-3" aria-hidden="true" />
-            </a>
-          )}
-        </div>
-        <CustomSelect
-          id={modelSelectId}
-          searchable
-          value={modelId}
-          onChange={(val) => {
-            if (val) setModelId(val);
-          }}
-          options={modelOptions}
-          searchPlaceholder={t(
-            "settings.integrations.ai.modelSearchPlaceholder",
-          )}
-          aria-label={t("settings.integrations.ai.modelTitle")}
-          className="w-full"
-        />
-      </div>
-
-      {/* API Key */}
-      <div className="space-y-1.5">
-        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-          <label
-            htmlFor={apiKeyInputId}
-            className="text-xs font-medium text-foreground"
-          >
-            {t("settings.integrations.ai.apiKeyLabel")}
-            {hasStoredKeyForProvider ? (
-              <span className="ml-1.5 text-[11px] font-normal text-muted-foreground">
-                ({t("settings.integrations.ai.apiKeyKeepHint")}
-                {editingConnection?.apiKeyLast4
-                  ? ` ••••${editingConnection.apiKeyLast4}`
-                  : ""}
-                )
-              </span>
-            ) : isCustomProvider ? (
-              <span className="ml-1.5 text-[11px] font-normal text-muted-foreground">
-                ({t("settings.integrations.ai.apiKeyOptionalHint")})
-              </span>
-            ) : null}
-          </label>
-
-          <a
-            href={activePreset.apiKeyUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline shrink-0"
-          >
-            <span>{t("settings.integrations.ai.getKeyLink")}</span>
-            <ExternalLink className="h-3 w-3" aria-hidden="true" />
-          </a>
-        </div>
-
-        <div className="relative">
-          <Input
-            id={apiKeyInputId}
-            type={showApiKey ? "text" : "password"}
-            value={apiKey}
-            onChange={(e) => setApiKey(e.target.value)}
-            placeholder={
-              hasStoredKeyForProvider
-                ? `••••••••••••••••${editingConnection?.apiKeyLast4 || ""}`
-                : t("settings.integrations.ai.apiKeyPlaceholder")
-            }
-            className="h-9 text-xs bg-background pr-10 font-mono"
-            autoComplete="off"
-          />
-          <button
-            type="button"
-            onClick={() => setShowApiKey((prev) => !prev)}
-            aria-label={
-              showApiKey
-                ? t("settings.integrations.ai.hideApiKey")
-                : t("settings.integrations.ai.showApiKey")
-            }
-            aria-pressed={showApiKey}
-            className="absolute right-1 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-sm text-muted-foreground hover:text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            {showApiKey ? (
-              <EyeOff className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <Eye className="h-4 w-4" aria-hidden="true" />
-            )}
-          </button>
-        </div>
-      </div>
-
-      {/* Base URL: Required directly for OPENAI_COMPATIBLE, collapsible disclosure otherwise */}
-      {isCustomProvider ? (
-        <div className="space-y-1.5">
-          <label
-            htmlFor={baseUrlInputId}
-            className="block text-xs font-medium text-foreground"
-          >
-            {t("settings.integrations.ai.baseUrlLabel")}
-          </label>
-          <Input
-            id={baseUrlInputId}
-            type="url"
-            value={baseUrl}
-            onChange={(e) => setBaseUrl(e.target.value)}
-            placeholder={t("settings.integrations.ai.baseUrlPlaceholder")}
-            className="h-9 text-xs bg-background font-mono"
-          />
-        </div>
-      ) : (
-        <div className="space-y-2">
-          <button
-            type="button"
-            aria-expanded={showAdvanced}
-            onClick={() => setShowAdvanced((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer"
-          >
-            <ChevronDown
-              className={cn(
-                "h-3.5 w-3.5 transition-transform",
-                showAdvanced && "rotate-180",
-              )}
-              aria-hidden="true"
-            />
-            <span>{t("settings.integrations.ai.advancedGatewayToggle")}</span>
-          </button>
-
-          {showAdvanced && (
-            <div className="space-y-1.5 pl-1">
-              <label
-                htmlFor={baseUrlInputId}
-                className="block text-xs font-medium text-foreground"
-              >
-                {t("settings.integrations.ai.baseUrlLabel")}
-                <span className="ml-1.5 text-[11px] font-normal text-muted-foreground">
-                  ({t("settings.integrations.ai.baseUrlOptionalHint")})
-                </span>
-              </label>
-              <Input
-                id={baseUrlInputId}
-                type="url"
-                value={baseUrl}
-                onChange={(e) => setBaseUrl(e.target.value)}
-                placeholder={t("settings.integrations.ai.baseUrlPlaceholder")}
-                className="h-9 text-xs bg-background font-mono"
-              />
-            </div>
-          )}
-        </div>
-      )}
+      {/* Provider Grid, Default Model, API Key, and Gateway URL */}
+      <AiConnectionProviderFields
+        provider={provider}
+        onSelectProvider={handleSelectProvider}
+        modelSelectId={modelSelectId}
+        modelId={modelId}
+        onModelChange={setModelId}
+        modelOptions={modelOptions}
+        apiKeyInputId={apiKeyInputId}
+        apiKey={apiKey}
+        onApiKeyChange={setApiKey}
+        showApiKey={showApiKey}
+        onShowApiKeyChange={setShowApiKey}
+        hasStoredKeyForProvider={hasStoredKeyForProvider}
+        editingConnection={editingConnection}
+        baseUrlInputId={baseUrlInputId}
+        baseUrl={baseUrl}
+        onBaseUrlChange={setBaseUrl}
+        onInvalidBaseUrlBlur={() =>
+          setFieldErrors((prev) => ({
+            ...prev,
+            baseUrl: t("validation.invalidUrl"),
+          }))
+        }
+        showAdvanced={showAdvanced}
+        onToggleAdvanced={() => setShowAdvanced((prev) => !prev)}
+        fieldErrors={fieldErrors}
+        clearFieldError={clearFieldError}
+      />
 
       {/* Inline Connection Status */}
       {testResult && (

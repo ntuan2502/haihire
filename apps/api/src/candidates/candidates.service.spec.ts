@@ -1130,5 +1130,49 @@ describe("CandidatesService (Characterization Tests)", () => {
         }),
       );
     });
+
+    it("canonicalizes valid phone separators and rejects invalid phone numbers on create and update", async () => {
+      const created = await service.create(
+        {
+          firstName: "Phone",
+          lastName: "Clean",
+          email: "phone.clean@example.com",
+          phone: "+84 (912) 345-678",
+          organizationId: "org-1",
+        },
+        undefined,
+        "org-1",
+      );
+      expect(created.phone).toBe("+84912345678");
+
+      const updated = await service.update(
+        created.id,
+        { phone: "0988.777.666" },
+        "org-1",
+      );
+      expect(updated.phone).toBe("0988777666");
+
+      await expect(
+        service.create(
+          {
+            firstName: "Bad",
+            lastName: "Phone",
+            email: "bad.phone@example.com",
+            phone: "0912abc678",
+            organizationId: "org-1",
+          },
+          undefined,
+          "org-1",
+        ),
+      ).rejects.toMatchObject({
+        code: APP_ERROR_CODES.VALIDATION_ERROR,
+      });
+
+      await expect(
+        service.update(created.id, { phone: "12345" }, "org-1"),
+      ).rejects.toMatchObject({
+        code: APP_ERROR_CODES.VALIDATION_ERROR,
+      });
+    });
   });
 });

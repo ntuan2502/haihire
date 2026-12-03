@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { AppButton } from "@/components/shared";
 import { useAuth } from "@/context/auth-context";
 import { useI18n } from "@/i18n";
 import { BRAND_CONFIG } from "@haihire/shared";
@@ -34,9 +35,11 @@ export const LandingHero: React.FC = () => {
         {/* CTA Row */}
         <div className="pt-2 flex flex-wrap items-center justify-center gap-3.5 sm:gap-4">
           {isAuthenticated ? (
-            <Link
+            <AppButton
               href={user?.organizationId ? "/dashboard" : "/auth/onboarding"}
-              className="inline-flex items-center gap-2 rounded-lg bg-primary hover:bg-primary/90 min-h-11 max-w-full py-2.5 px-6 text-sm font-medium text-primary-foreground transition-colors cursor-pointer"
+              size="lg"
+              icon={ArrowRight}
+              className="rounded-lg min-h-11 h-auto max-w-full py-2.5 px-6 font-medium"
             >
               <span className="truncate">
                 {user?.organization?.name
@@ -45,19 +48,17 @@ export const LandingHero: React.FC = () => {
                     ? t("landing.goToDashboard")
                     : t("landing.createWorkspace")}
               </span>
-              <ArrowRight className="h-4 w-4 shrink-0" />
-            </Link>
+            </AppButton>
           ) : (
-            <>
-              <Link
-                href="/auth/register"
-                prefetch={false}
-                className="inline-flex items-center gap-2 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground h-11 px-6 text-sm font-medium transition-colors cursor-pointer"
-              >
-                <span>{t("landing.startFree")}</span>
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            </>
+            <AppButton
+              href="/auth/register"
+              prefetch={false}
+              size="lg"
+              icon={ArrowRight}
+              className="rounded-lg h-11 px-6 font-medium"
+            >
+              {t("landing.startFree")}
+            </AppButton>
           )}
         </div>
 

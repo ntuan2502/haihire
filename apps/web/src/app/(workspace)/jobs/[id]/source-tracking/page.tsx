@@ -19,7 +19,7 @@ import {
   CreateLinkModal,
   EditLinkModal,
 } from "@/components/sourcing";
-import { Button } from "@/components/ui/button";
+import { AppButton } from "@/components/shared";
 import { SearchInput } from "@/components/shared/search-input";
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
 import { StatusState } from "@/components/shared/status-state";
@@ -144,13 +144,14 @@ function JobTrackingPageContent() {
         </div>
 
         {canCreateLink && (
-          <Button
+          <AppButton
+            type="button"
+            icon={Plus}
             onClick={() => setIsCreateModalOpen(true)}
-            className="h-9 px-3.5 sm:px-4 text-xs font-semibold gap-1.5 cursor-pointer self-start sm:self-auto shrink-0"
+            className="self-start sm:self-auto shrink-0"
           >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            <span>{t("sourcing.newLink")}</span>
-          </Button>
+            {t("sourcing.newLink")}
+          </AppButton>
         )}
       </div>
 

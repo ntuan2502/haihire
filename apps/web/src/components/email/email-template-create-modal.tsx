@@ -2,10 +2,11 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { MailPlus } from "lucide-react";
-import { CustomSelect, FormModal } from "@/components/shared";
+import { CustomSelect, FieldError, FormModal } from "@/components/shared";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useI18n, type TranslationKey } from "@/i18n";
+import { useFormErrors } from "@/hooks/use-form-errors";
 import {
   DEFAULT_EMAIL_TEMPLATES,
   TEMPLATE_VARIABLES,
@@ -46,6 +47,22 @@ export function EmailTemplateCreateModal({
   );
   const [body, setBody] = useState(DEFAULT_EMAIL_TEMPLATES.CUSTOM.body);
   const [enabled, setEnabled] = useState(true);
+  const {
+    fieldErrors,
+    formError,
+    setFormError,
+    clearFieldError,
+    clearAllErrors,
+    applyValidationErrors,
+    applyApiError,
+  } = useFormErrors<"name" | "subject" | "body">({
+    order: ["name", "subject", "body"],
+    idMap: {
+      name: "new-template-name",
+      subject: "new-template-subject",
+      body: "new-template-body",
+    },
+  });
 
   useEffect(() => {
     if (isOpen) {
@@ -54,8 +71,9 @@ export function EmailTemplateCreateModal({
       setSubject(DEFAULT_EMAIL_TEMPLATES.CUSTOM.subject);
       setBody(DEFAULT_EMAIL_TEMPLATES.CUSTOM.body);
       setEnabled(true);
+      clearAllErrors();
     }
-  }, [isOpen]);
+  }, [isOpen, clearAllErrors]);
 
   useEffect(() => {
     return () => {
@@ -75,6 +93,7 @@ export function EmailTemplateCreateModal({
     const start = textarea.selectionStart;
     const end = textarea.selectionEnd;
     setBody(body.substring(0, start) + varKey + body.substring(end));
+    clearFieldError("body");
     if (focusTimerRef.current) {
       clearTimeout(focusTimerRef.current);
     }
@@ -86,14 +105,39 @@ export function EmailTemplateCreateModal({
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !subject.trim() || !body.trim() || isSubmitting) return;
-    await onSubmit({
-      name: name.trim(),
-      type,
-      subject: subject.trim(),
-      body,
-      enabled,
-    });
+    if (isSubmitting) return;
+    setFormError(null);
+
+    const validationErrors: { name?: string; subject?: string; body?: string } =
+      {};
+    if (!name.trim()) {
+      validationErrors.name = t("validation.templateNameRequired");
+    }
+    if (!subject.trim()) {
+      validationErrors.subject = t("validation.emailSubjectRequired");
+    }
+    if (!body.trim()) {
+      validationErrors.body = t("validation.emailBodyRequired");
+    }
+    if (applyValidationErrors(validationErrors)) {
+      return;
+    }
+    clearAllErrors();
+
+    try {
+      await onSubmit({
+        name: name.trim(),
+        type,
+        subject: subject.trim(),
+        body,
+        enabled,
+      });
+    } catch (err: unknown) {
+      applyApiError(err, {
+        fieldMap: { name: "name", subject: "subject", body: "body" },
+        t,
+      });
+    }
   };
 
   return (
@@ -109,6 +153,8 @@ export function EmailTemplateCreateModal({
         />
       }
       size="md"
+      noValidate={true}
+      error={formError}
       isSubmitting={isSubmitting}
       submitDisabled={!name.trim() || !subject.trim() || !body.trim()}
       submitLabel={t("email.newTemplateBtn")}
@@ -121,17 +167,28 @@ export function EmailTemplateCreateModal({
             htmlFor="new-template-name"
             className="block text-xs font-medium text-foreground"
           >
-            {t("email.templateTitleLabel")}
+            {t("email.templateTitleLabel")}{" "}
+            <span className="text-destructive" aria-hidden="true">
+              *
+            </span>
           </label>
           <Input
             id="new-template-name"
+            aria-invalid={Boolean(fieldErrors.name) || undefined}
+            aria-describedby={
+              fieldErrors.name ? "new-template-name-error" : undefined
+            }
             value={name}
             disabled={isSubmitting}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => {
+              setName(e.target.value);
+              clearFieldError("name");
+            }}
             placeholder={t("email.templateTitlePlaceholder")}
             className="h-9 text-xs"
             required
           />
+          <FieldError id="new-template-name-error" message={fieldErrors.name} />
         </div>
 
         <div className="space-y-1.5">
@@ -176,16 +233,30 @@ export function EmailTemplateCreateModal({
           htmlFor="new-template-subject"
           className="block text-xs font-medium text-foreground"
         >
-          {t("email.subject")}
+          {t("email.subject")}{" "}
+          <span className="text-destructive" aria-hidden="true">
+            *
+          </span>
         </label>
         <Input
           id="new-template-subject"
+          aria-invalid={Boolean(fieldErrors.subject) || undefined}
+          aria-describedby={
+            fieldErrors.subject ? "new-template-subject-error" : undefined
+          }
           value={subject}
           disabled={isSubmitting}
-          onChange={(e) => setSubject(e.target.value)}
+          onChange={(e) => {
+            setSubject(e.target.value);
+            clearFieldError("subject");
+          }}
           placeholder={t("email.subjectPlaceholder")}
           className="h-9 text-xs"
           required
+        />
+        <FieldError
+          id="new-template-subject-error"
+          message={fieldErrors.subject}
         />
       </div>
 
@@ -194,18 +265,29 @@ export function EmailTemplateCreateModal({
           htmlFor="new-template-body"
           className="block text-xs font-medium text-foreground"
         >
-          {t("email.body")}
+          {t("email.body")}{" "}
+          <span className="text-destructive" aria-hidden="true">
+            *
+          </span>
         </label>
         <Textarea
           id="new-template-body"
           ref={bodyRef}
+          aria-invalid={Boolean(fieldErrors.body) || undefined}
+          aria-describedby={
+            fieldErrors.body ? "new-template-body-error" : undefined
+          }
           value={body}
           disabled={isSubmitting}
-          onChange={(e) => setBody(e.target.value)}
+          onChange={(e) => {
+            setBody(e.target.value);
+            clearFieldError("body");
+          }}
           rows={8}
           placeholder={t("email.bodyPlaceholder")}
           className="p-3 text-xs font-mono leading-relaxed"
         />
+        <FieldError id="new-template-body-error" message={fieldErrors.body} />
       </div>
 
       <div className="p-3 rounded-lg bg-muted/40 border border-border space-y-2">

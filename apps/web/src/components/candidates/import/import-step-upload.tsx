@@ -8,7 +8,7 @@ import {
   Download,
   FileSpreadsheet,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { AppButton } from "@/components/shared";
 import {
   CustomSelect,
   type CustomSelectOption,
@@ -135,28 +135,26 @@ export function ImportStepUpload({
 
       {/* Download Sample Templates */}
       <div className="flex flex-wrap items-center gap-2.5">
-        <Button
+        <AppButton
           type="button"
           variant="outline"
           size="sm"
+          icon={Download}
           data-testid="download-xlsx-template-btn"
           onClick={onDownloadXlsxTemplate}
-          className="h-8 gap-1.5 px-3 text-xs font-medium cursor-pointer"
         >
-          <Download className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>{t("candidates.import.upload.downloadXlsxTemplate")}</span>
-        </Button>
-        <Button
+          {t("candidates.import.upload.downloadXlsxTemplate")}
+        </AppButton>
+        <AppButton
           type="button"
           variant="outline"
           size="sm"
+          icon={Download}
           data-testid="download-csv-template-btn"
           onClick={onDownloadTemplate}
-          className="h-8 gap-1.5 px-3 text-xs font-medium cursor-pointer"
         >
-          <Download className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>{t("candidates.import.upload.downloadTemplate")}</span>
-        </Button>
+          {t("candidates.import.upload.downloadTemplate")}
+        </AppButton>
       </div>
 
       {/* Worksheet Selector (Multi-sheet XLSX workbooks) */}
@@ -236,8 +234,9 @@ export function ImportStepUpload({
 
       {/* Continue Action */}
       <div>
-        <Button
+        <AppButton
           type="button"
+          icon={ArrowRight}
           data-testid="import-continue-btn"
           disabled={
             !selectedFile ||
@@ -246,11 +245,9 @@ export function ImportStepUpload({
             Boolean(errorMsg)
           }
           onClick={onContinue}
-          className="h-9 px-4 text-xs font-semibold gap-1.5 cursor-pointer"
         >
-          <span>{t("candidates.import.upload.continueAction")}</span>
-          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-        </Button>
+          {t("candidates.import.upload.continueAction")}
+        </AppButton>
       </div>
     </div>
   );

@@ -1,11 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { FileText, Pencil, Star, Trash2 } from "lucide-react";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { DetailModal } from "@/components/shared";
+import { AppButton, DetailModal } from "@/components/shared";
 import { useLocalization } from "@/components/providers/localization-provider";
-import { cn, getCandidateDisplayName } from "@/lib/utils";
+import { getCandidateDisplayName } from "@/lib/utils";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import { useI18n } from "@/i18n";
 import { EventDetailsCard } from "../components/event-details-card";
@@ -64,82 +62,79 @@ export function EventDetailsModal({
         selectedEvent ? (
           <div className="w-full flex flex-col-reverse sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5">
-              <Button
+              <AppButton
                 type="button"
                 variant="outline"
                 size="sm"
                 onClick={onClose}
-                className="h-8 px-2.5 rounded-md text-xs whitespace-nowrap shrink-0 cursor-pointer"
+                className="px-2.5 whitespace-nowrap shrink-0"
               >
                 {t("common.close")}
-              </Button>
-              <Link
+              </AppButton>
+              <AppButton
                 href={`/applications/${selectedEvent.application.id}`}
+                variant="ghost"
+                size="sm"
+                icon={FileText}
                 onClick={onClose}
-                className={cn(
-                  buttonVariants({ variant: "ghost", size: "sm" }),
-                  "h-8 px-2 rounded-md text-xs font-medium text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 whitespace-nowrap shrink-0",
-                )}
+                className="px-2 text-muted-foreground hover:text-foreground whitespace-nowrap shrink-0"
               >
-                <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{t("applications.viewApplication")}</span>
-              </Link>
+                {t("applications.viewApplication")}
+              </AppButton>
             </div>
 
             <div className="flex flex-wrap items-center justify-end gap-1.5 w-full sm:w-auto sm:ml-auto">
               {onCancelInterview && (
-                <Button
+                <AppButton
                   type="button"
                   variant="outline"
                   size="sm"
+                  icon={Trash2}
                   onClick={() => {
                     const evt = selectedEvent;
                     onClose();
                     onCancelInterview(evt.application, evt.interview);
                   }}
-                  className="h-8 px-3 rounded-md text-xs font-medium text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1.5"
+                  className="text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive whitespace-nowrap shrink-0"
                 >
-                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{t("interviews.cancelThisSchedule")}</span>
-                </Button>
+                  {t("interviews.cancelThisSchedule")}
+                </AppButton>
               )}
 
               {canEdit && (
-                <Button
+                <AppButton
                   type="button"
                   variant="outline"
                   size="sm"
+                  icon={Pencil}
                   onClick={() => {
                     const evt = selectedEvent;
                     onClose();
                     onEditSchedule(evt.application, evt.interview);
                   }}
-                  className="h-8 px-3 rounded-md text-xs font-medium gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                  className="whitespace-nowrap shrink-0"
                 >
-                  <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{t("interviews.editSchedule")}</span>
-                </Button>
+                  {t("interviews.editSchedule")}
+                </AppButton>
               )}
 
               {(Boolean(selectedEvent.interview.scorecard) ||
                 canSubmitScorecard) && (
-                <Button
+                <AppButton
                   type="button"
                   size="sm"
+                  icon={Star}
                   onClick={() => {
                     const evt = selectedEvent;
                     onClose();
                     onOpenScorecard(evt.application, evt.interview);
                   }}
-                  className="h-8 px-3 rounded-md bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-medium shadow-xs whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1.5"
+                  className="shadow-xs whitespace-nowrap shrink-0"
                 >
-                  <Star className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>
-                    {selectedEvent.interview.scorecard
-                      ? t("interviews.viewEvaluation")
-                      : t("interviews.scorecardAction")}
-                  </span>
-                </Button>
+                  {selectedEvent.interview.scorecard
+                    ? t("interviews.viewEvaluation")
+                    : t("interviews.scorecardAction")}
+                </AppButton>
               )}
             </div>
           </div>

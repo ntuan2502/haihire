@@ -327,11 +327,13 @@ describe("AuditLogPage", () => {
   it("supports multi-criteria filtering (resource, action, actor, date range) and resets filters", () => {
     render(<AuditLogPage />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Filter by resource" }));
+    fireEvent.click(
+      screen.getByRole("combobox", { name: "Filter by resource" }),
+    );
     fireEvent.click(screen.getByRole("option", { name: "Invitation" }));
     expect(capturedQueryParams).toMatchObject({ resource: "INVITATION" });
 
-    fireEvent.click(screen.getByRole("button", { name: "Filter by actor" }));
+    fireEvent.click(screen.getByRole("combobox", { name: "Filter by actor" }));
     fireEvent.click(
       screen.getByRole("option", {
         name: /alice@haihire\.local/,
@@ -339,7 +341,7 @@ describe("AuditLogPage", () => {
     );
     expect(capturedQueryParams).toMatchObject({ actorId: "user-1" });
 
-    fireEvent.click(screen.getByRole("button", { name: "Date range" }));
+    fireEvent.click(screen.getByRole("combobox", { name: "Date range" }));
     fireEvent.click(screen.getByRole("option", { name: "Last 7 days" }));
     expect(capturedQueryParams).toMatchObject({
       from: expect.any(String),
@@ -479,7 +481,7 @@ describe("AuditLogPage", () => {
       offset: 50,
     });
 
-    const trigger = screen.getByRole("button", { name: /Filter by action/i });
+    const trigger = screen.getByRole("combobox", { name: /Filter by action/i });
     fireEvent.click(trigger);
     fireEvent.click(
       screen.getByRole("option", { name: "Member Role Changed" }),

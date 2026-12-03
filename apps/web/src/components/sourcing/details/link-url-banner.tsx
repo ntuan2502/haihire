@@ -2,6 +2,7 @@
 
 import { useI18n } from "@/i18n";
 import { Link2, Copy, Check } from "lucide-react";
+import { AppButton } from "@/components/shared";
 
 interface LinkUrlBannerProps {
   url: string;
@@ -23,25 +24,20 @@ export function LinkUrlBanner({ url, onCopy, isCopied }: LinkUrlBannerProps) {
         </p>
       </div>
 
-      <button
+      <AppButton
         type="button"
+        variant="ghost"
+        size="sm"
+        icon={isCopied ? Check : Copy}
         onClick={onCopy}
-        className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold text-primary hover:bg-primary/10 transition-colors cursor-pointer"
+        className={
+          isCopied
+            ? "shrink-0 font-semibold text-emerald-600 dark:text-emerald-400 hover:bg-primary/10"
+            : "shrink-0 font-semibold text-primary hover:bg-primary/10 hover:text-primary"
+        }
       >
-        {isCopied ? (
-          <>
-            <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-            <span className="text-emerald-600 dark:text-emerald-400">
-              {t("common.copied")}
-            </span>
-          </>
-        ) : (
-          <>
-            <Copy className="h-3.5 w-3.5" />
-            <span>{t("common.copy")}</span>
-          </>
-        )}
-      </button>
+        <span>{isCopied ? t("common.copied") : t("common.copy")}</span>
+      </AppButton>
     </div>
   );
 }

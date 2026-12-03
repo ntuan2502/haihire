@@ -1,29 +1,35 @@
 import { extname } from "node:path";
 import { AppBadRequestException } from "./app-exception";
 import {
-  ALLOWED_ORG_LOGO_EXTENSIONS,
-  ALLOWED_ORG_LOGO_MIME_TYPES,
+  ALLOWED_IMAGE_EXTENSIONS,
+  ALLOWED_IMAGE_MIME_TYPES,
+  ALLOWED_RESUME_EXTENSIONS as SHARED_RESUME_EXTENSIONS,
+  ALLOWED_RESUME_MIME_TYPES as SHARED_RESUME_MIME_TYPES,
   APP_ERROR_CODES,
-  MAX_ORG_LOGO_SIZE_BYTES,
+  MAX_IMAGE_FILE_SIZE_BYTES,
   MAX_USER_AVATAR_SIZE_BYTES,
 } from "@haihire/shared";
 import type { Request } from "express";
 
-export const ALLOWED_RESUME_MIME_TYPES = new Set(["application/pdf"]);
+export const ALLOWED_RESUME_MIME_TYPES = new Set<string>(
+  SHARED_RESUME_MIME_TYPES,
+);
 
-export const ALLOWED_RESUME_EXTENSIONS = new Set([".pdf"]);
+export const ALLOWED_RESUME_EXTENSIONS = new Set<string>(
+  SHARED_RESUME_EXTENSIONS,
+);
 
 export const ALLOWED_LOGO_MIME_TYPES = new Set<string>(
-  ALLOWED_ORG_LOGO_MIME_TYPES,
+  ALLOWED_IMAGE_MIME_TYPES,
 );
 
 export const ALLOWED_LOGO_EXTENSIONS = new Set<string>(
-  ALLOWED_ORG_LOGO_EXTENSIONS,
+  ALLOWED_IMAGE_EXTENSIONS,
 );
 
 const LOGO_EXT_TO_MIME: Record<
   string,
-  (typeof ALLOWED_ORG_LOGO_MIME_TYPES)[number]
+  (typeof ALLOWED_IMAGE_MIME_TYPES)[number]
 > = {
   ".png": "image/png",
   ".jpg": "image/jpeg",
@@ -52,28 +58,28 @@ export function sanitizeFilename(filename: string): string {
   return sanitized.length > 255 ? sanitized.slice(0, 255) : sanitized;
 }
 
+function inspectPdfBuffer(
+  buffer: Buffer,
+): "valid" | "invalidHeader" | "missingEof" {
+  // 1. PDF: %PDF- (0x25 0x50 0x44 0x46 0x2D) header and %%EOF trailer
+  const header = buffer
+    .subarray(0, Math.min(buffer.length, 1024))
+    .toString("binary");
+  if (!header.includes("%PDF-")) {
+    return "invalidHeader";
+  }
+  // Trailer check: %%EOF in trailing bytes (traverse backwards up to 2048 bytes)
+  const tailStart = Math.max(0, buffer.length - 2048);
+  const tail = buffer.subarray(tailStart).toString("binary");
+  return tail.includes("%%EOF") ? "valid" : "missingEof";
+}
+
 export function validateMagicBytes(buffer: Buffer, ext: string): boolean {
   if (!buffer || buffer.length < 4) {
     return false;
   }
 
-  const normalizedExt = ext.toLowerCase();
-
-  // 1. PDF: %PDF- (0x25 0x50 0x44 0x46 0x2D) header and %%EOF trailer
-  if (normalizedExt === ".pdf") {
-    const header = buffer
-      .subarray(0, Math.min(buffer.length, 1024))
-      .toString("binary");
-    if (!header.includes("%PDF-")) {
-      return false;
-    }
-    // Trailer check: %%EOF in trailing bytes (traverse backwards up to 2048 bytes)
-    const tailStart = Math.max(0, buffer.length - 2048);
-    const tail = buffer.subarray(tailStart).toString("binary");
-    return tail.includes("%%EOF");
-  }
-
-  return false;
+  return ext.toLowerCase() === ".pdf" && inspectPdfBuffer(buffer) === "valid";
 }
 
 export function validateUploadedFile(file?: Express.Multer.File | null) {
@@ -93,18 +99,14 @@ export function validateUploadedFile(file?: Express.Multer.File | null) {
   }
 
   if (file.buffer) {
-    const header = file.buffer
-      .subarray(0, Math.min(file.buffer.length, 1024))
-      .toString("binary");
-    if (!header.includes("%PDF-")) {
+    const status = inspectPdfBuffer(file.buffer);
+    if (status === "invalidHeader") {
       throw new AppBadRequestException(
         APP_ERROR_CODES.VALIDATION_ERROR,
         `File content does not match expected binary signature for extension '${ext}'. Malformed or potentially malicious file rejected.`,
       );
     }
-    const tailStart = Math.max(0, file.buffer.length - 2048);
-    const tail = file.buffer.subarray(tailStart).toString("binary");
-    if (!tail.includes("%%EOF")) {
+    if (status === "missingEof") {
       throw new AppBadRequestException(
         APP_ERROR_CODES.UPLOAD_TRUNCATED_FILE,
         "PDF file appears truncated or corrupt (missing %%EOF trailer in trailing 2048 bytes).",
@@ -134,7 +136,7 @@ export function resumeFileFilter(
     return callback(
       new AppBadRequestException(
         APP_ERROR_CODES.VALIDATION_ERROR,
-        `Invalid file MIME type: ${file.mimetype}. Only PDF and Word documents are permitted.`,
+        `Invalid file MIME type: ${file.mimetype}. Only PDF documents are permitted.`,
       ),
       false,
     );
@@ -185,7 +187,7 @@ function validateUploadedImageFile(
   maxSizeBytes: number,
 ): {
   ext: string;
-  mimeType: (typeof ALLOWED_ORG_LOGO_MIME_TYPES)[number];
+  mimeType: (typeof ALLOWED_IMAGE_MIME_TYPES)[number];
 } {
   if (!file) {
     throw new AppBadRequestException(
@@ -241,7 +243,7 @@ function validateUploadedImageFile(
 }
 
 export function validateUploadedLogoFile(file?: Express.Multer.File | null) {
-  return validateUploadedImageFile(file, "Logo", MAX_ORG_LOGO_SIZE_BYTES);
+  return validateUploadedImageFile(file, "Logo", MAX_IMAGE_FILE_SIZE_BYTES);
 }
 
 export function validateUploadedAvatarFile(file?: Express.Multer.File | null) {

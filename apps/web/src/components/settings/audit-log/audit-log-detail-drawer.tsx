@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import {
   ArrowRight,
   Check,
@@ -16,8 +15,7 @@ import type { OrganizationAuditLogRecord } from "@/lib/api/organizations";
 import { useI18n } from "@/i18n";
 import { useLocalization } from "@/components/providers/localization-provider";
 import { formatDateTime, getUserDisplayName } from "@/lib/utils";
-import { SlideOver, UserAvatar } from "@/components/shared";
-import { SettingsButton } from "@/components/settings/settings-button";
+import { AppButton, SlideOver, UserAvatar } from "@/components/shared";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import {
   formatAuditFieldLabel,
@@ -223,7 +221,7 @@ export function AuditLogDetailDrawer({
                   >
                     {log.targetId}
                   </code>
-                  <SettingsButton
+                  <AppButton
                     type="button"
                     variant="ghost"
                     size="sm"
@@ -239,7 +237,7 @@ export function AuditLogDetailDrawer({
                     ) : (
                       <Copy className="w-3 h-3" aria-hidden="true" />
                     )}
-                  </SettingsButton>
+                  </AppButton>
                 </div>
               </div>
             )}
@@ -277,7 +275,7 @@ export function AuditLogDetailDrawer({
                   >
                     {log.requestId}
                   </code>
-                  <SettingsButton
+                  <AppButton
                     type="button"
                     variant="ghost"
                     size="sm"
@@ -293,7 +291,7 @@ export function AuditLogDetailDrawer({
                     ) : (
                       <Copy className="w-3 h-3" aria-hidden="true" />
                     )}
-                  </SettingsButton>
+                  </AppButton>
                 </div>
               </div>
             )}
@@ -301,7 +299,7 @@ export function AuditLogDetailDrawer({
             {(entityHref || log.targetId) && (
               <div className="px-4 py-3 bg-muted/20 flex flex-col sm:flex-row gap-2">
                 {log.targetId && (
-                  <SettingsButton
+                  <AppButton
                     type="button"
                     variant="outline"
                     size="sm"
@@ -310,20 +308,22 @@ export function AuditLogDetailDrawer({
                       onViewEntityTimeline(log.targetId!);
                       onClose();
                     }}
-                    className="flex-1 justify-center"
+                    className="flex-1"
                   >
                     {t("settings.auditLog.viewEntityTimeline")}
-                  </SettingsButton>
+                  </AppButton>
                 )}
                 {entityHref && (
-                  <Link
+                  <AppButton
                     href={entityHref}
+                    variant="outline"
+                    size="sm"
+                    icon={ExternalLink}
                     onClick={onClose}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-md border border-input bg-background px-3 h-8 text-xs font-medium text-foreground shadow-xs hover:bg-accent hover:text-accent-foreground transition-colors flex-1"
+                    className="flex-1"
                   >
-                    <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>{t("settings.auditLog.openEntity")}</span>
-                  </Link>
+                  </AppButton>
                 )}
               </div>
             )}
@@ -333,7 +333,7 @@ export function AuditLogDetailDrawer({
         {/* Section 3: Collapsible Raw JSON Payload */}
         <section className="space-y-2">
           <div className="flex items-center justify-between">
-            <SettingsButton
+            <AppButton
               type="button"
               variant="ghost"
               size="sm"
@@ -353,10 +353,10 @@ export function AuditLogDetailDrawer({
                   ? t("settings.auditLog.hideRawJson")
                   : t("settings.auditLog.showRawJson")}
               </span>
-            </SettingsButton>
+            </AppButton>
 
             {showRawJson && (
-              <SettingsButton
+              <AppButton
                 type="button"
                 variant="outline"
                 size="sm"
@@ -374,7 +374,7 @@ export function AuditLogDetailDrawer({
                     <span>{t("common.copy")}</span>
                   </>
                 )}
-              </SettingsButton>
+              </AppButton>
             )}
           </div>
 

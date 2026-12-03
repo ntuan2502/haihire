@@ -309,6 +309,7 @@ describe("CandidatesImportService", () => {
       rowNumber: 2,
       firstName: "Tuấn",
       lastName: "Nguyễn Anh",
+      phone: "+84912345678",
       gender: "MALE",
       dateOfBirth: "1998-05-12",
       status: "READY",
@@ -776,5 +777,87 @@ describe("CandidatesImportService", () => {
       outcome: "CREATED",
       applicationCreated: true,
     });
+  });
+
+  it("rejects import rows with invalid phone numbers (INVALID_PHONE) and canonicalizes valid phones", async () => {
+    const previewRes = await service.previewImport(
+      "org-1",
+      {
+        rows: [
+          {
+            rowNumber: 2,
+            firstName: "Valid",
+            lastName: "User",
+            email: "valid.phone@example.com",
+            phone: "+84 (901) 234-567",
+          },
+          {
+            rowNumber: 3,
+            firstName: "Alpha",
+            lastName: "User",
+            email: "alpha.phone@example.com",
+            phone: "0912abc678",
+          },
+          {
+            rowNumber: 4,
+            firstName: "Short",
+            lastName: "User",
+            email: "short.phone@example.com",
+            phone: "12345",
+          },
+        ],
+      },
+      actor,
+    );
+
+    expect(previewRes.rows[0]).toMatchObject({
+      status: "READY",
+      phone: "+84901234567",
+      errorCode: null,
+    });
+    expect(previewRes.rows[1]).toMatchObject({
+      status: "ERROR",
+      errorCode: "INVALID_PHONE",
+    });
+    expect(previewRes.rows[2]).toMatchObject({
+      status: "ERROR",
+      errorCode: "INVALID_PHONE",
+    });
+
+    const commitRes = await service.commitImport(
+      "org-1",
+      {
+        duplicateStrategy: "SKIP",
+        attachExistingToJob: false,
+        isFinalBatch: true,
+        rows: [
+          {
+            rowNumber: 2,
+            firstName: "Valid",
+            lastName: "User",
+            email: "valid.phone@example.com",
+            phone: "+84 (901) 234-567",
+          },
+          {
+            rowNumber: 3,
+            firstName: "Alpha",
+            lastName: "User",
+            email: "alpha.phone@example.com",
+            phone: "0912abc678",
+          },
+        ],
+      },
+      actor,
+    );
+
+    expect(commitRes.summary).toMatchObject({ created: 1, failed: 1 });
+    expect(commitRes.rows[1]).toMatchObject({
+      outcome: "FAILED",
+      errorCode: "INVALID_PHONE",
+    });
+    const saved = (
+      candidateTable.store as Array<{ email?: string; phone?: string | null }>
+    ).find((c) => c.email === "valid.phone@example.com");
+    expect(saved?.phone).toBe("+84901234567");
   });
 });

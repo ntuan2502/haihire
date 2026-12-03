@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { SettingsButton } from "@/components/settings/settings-button";
 import { SettingsCard } from "@/components/settings/settings-card";
+import { AppButton } from "@/components/shared";
 import { Input } from "@/components/ui/input";
 import {
   DropdownMenu,
@@ -292,20 +292,15 @@ export function MembersListCard({
                     !isProtectedAdminTarget && (
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <SettingsButton
+                          <AppButton
                             variant="ghost"
                             size="icon-sm"
                             type="button"
-                            disabled={actionLoadingId === m.id}
+                            icon={MoreHorizontal}
+                            pending={actionLoadingId === m.id}
                             title={t("members.memberActionsTitle")}
                             aria-label={t("members.memberActionsTitle")}
-                          >
-                            {actionLoadingId === m.id ? (
-                              <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-                            ) : (
-                              <MoreHorizontal className="h-4 w-4" />
-                            )}
-                          </SettingsButton>
+                          />
                         </DropdownMenuTrigger>
 
                         <DropdownMenuContent align="end" className="w-48">

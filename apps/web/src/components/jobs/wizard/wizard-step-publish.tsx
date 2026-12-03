@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { AppButton } from "@/components/shared";
 import { useI18n } from "@/i18n";
 import {
   Send,
@@ -26,6 +26,7 @@ interface WizardStepPublishProps {
   resumeSetting: ApplicationFormFieldMode;
   screeningQuestionsCount: number;
   isSaving: boolean;
+  isStep1Valid?: boolean;
   onOpenDeleteConfirm: () => void;
   onCancel: () => void;
   onBack: () => void;
@@ -42,6 +43,7 @@ export function WizardStepPublish({
   resumeSetting,
   screeningQuestionsCount,
   isSaving,
+  isStep1Valid = true,
   onOpenDeleteConfirm,
   onCancel,
   onBack,
@@ -286,62 +288,43 @@ export function WizardStepPublish({
               </p>
             </div>
 
-            <Button
+            <AppButton
               type="button"
               variant="outline"
+              icon={Trash2}
               onClick={onOpenDeleteConfirm}
-              className="h-9 px-4 text-xs font-semibold border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive rounded-md cursor-pointer shrink-0"
+              className="font-semibold border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive shrink-0"
             >
-              <Trash2 className="h-3.5 w-3.5 mr-1.5" />
-              <span>{t("jobs.wizard.deleteJobAction")}</span>
-            </Button>
+              {t("jobs.wizard.deleteJobAction")}
+            </AppButton>
           </div>
         </div>
       )}
 
       {/* Bottom Step 4 Actions */}
-      <div className="hidden sm:flex flex-wrap items-center justify-between gap-2 pt-2">
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={onCancel}
-          className="text-xs cursor-pointer"
-        >
+      <div className="hidden sm:flex flex-wrap items-center justify-end gap-2.5 pt-2">
+        <AppButton type="button" variant="outline" onClick={onBack}>
+          {t("common.back")}
+        </AppButton>
+        <AppButton type="button" variant="outline" onClick={onCancel}>
           {t("common.cancel")}
-        </Button>
-
-        <div className="flex items-center gap-2.5">
-          <Button
+        </AppButton>
+        {mode === "create" && (
+          <AppButton
             type="button"
-            variant="outline"
-            onClick={onBack}
-            className="text-xs cursor-pointer"
+            icon={publishMode === "publish" ? Send : FileEdit}
+            pending={isSaving}
+            onClick={onSaveJob}
+            disabled={!isStep1Valid}
+            className="px-6"
           >
-            {t("common.back")}
-          </Button>
-          {mode === "create" && (
-            <Button
-              type="button"
-              onClick={onSaveJob}
-              disabled={isSaving}
-              className="text-xs font-semibold px-6 gap-1.5 cursor-pointer"
-            >
-              {isSaving ? (
-                t("common.saving")
-              ) : publishMode === "publish" ? (
-                <>
-                  <Send className="h-3.5 w-3.5" />
-                  {t("jobs.wizard.publishNow")}
-                </>
-              ) : (
-                <>
-                  <FileEdit className="h-3.5 w-3.5" />
-                  {t("jobs.wizard.saveDraft")}
-                </>
-              )}
-            </Button>
-          )}
-        </div>
+            {isSaving
+              ? t("common.saving")
+              : publishMode === "publish"
+                ? t("jobs.wizard.publishNow")
+                : t("jobs.wizard.saveDraft")}
+          </AppButton>
+        )}
       </div>
     </div>
   );

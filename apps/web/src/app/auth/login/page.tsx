@@ -4,13 +4,11 @@ import { useState, useEffect, Suspense, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/auth-context";
-import { Button } from "@/components/ui/button";
+import { AppButton, PasswordInput } from "@/components/shared";
 import { Input } from "@/components/ui/input";
 import {
   Lock,
   Mail,
-  Eye,
-  EyeOff,
   AlertCircle,
   Building2,
   UserCheck,
@@ -22,8 +20,11 @@ import {
   DEMO_PASSWORD,
   isDemoLoginEnabled,
 } from "@/constants/auth.constants";
+import { isValidEmail } from "@haihire/shared";
 import { useI18n } from "@/i18n";
 import { getApiErrorMessage } from "@/lib/api-error";
+import { FieldError } from "@/components/shared/field-error";
+import { useFormErrors } from "@/hooks/use-form-errors";
 import { sanitizeRedirectPath } from "@/lib/utils";
 
 function LoginForm() {
@@ -36,10 +37,21 @@ function LoginForm() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [demoLoadingEmail, setDemoLoadingEmail] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const {
+    fieldErrors,
+    setFieldErrors,
+    formError: error,
+    setFormError: setError,
+    clearFieldError,
+    clearAllErrors,
+    applyValidationErrors,
+    applyApiError,
+  } = useFormErrors<"email" | "password">({
+    order: ["email", "password"],
+    idMap: { email: "login-email", password: "login-password" },
+  });
   const [isHydrated, setIsHydrated] = useState(false);
   const showDemoLogin = isDemoLoginEnabled();
 
@@ -94,19 +106,32 @@ function LoginForm() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!email || !password) {
-      setError(t("auth.errorEmailPasswordRequired"));
+    const trimmedEmail = email.trim();
+    const validationErrors: { email?: string; password?: string } = {};
+
+    if (!trimmedEmail || !isValidEmail(trimmedEmail)) {
+      validationErrors.email = t("validation.emailInvalid");
+    }
+    if (!password) {
+      validationErrors.password = t("validation.passwordRequired");
+    }
+
+    if (applyValidationErrors(validationErrors)) {
       return;
     }
 
     try {
       setLoading(true);
-      setError(null);
-      const user = await login(email, password);
+      clearAllErrors();
+      const user = await login(trimmedEmail, password);
       handleSuccessfulAuth(user.organizationId);
     } catch (err: unknown) {
       console.error(err);
-      setError(getApiErrorMessage(err, t, "auth.errorAuthFailed"));
+      applyApiError(err, {
+        fieldMap: { email: "email", password: "password" },
+        fallbackKey: "auth.errorAuthFailed",
+        t,
+      });
     } finally {
       setLoading(false);
     }
@@ -118,6 +143,7 @@ function LoginForm() {
     try {
       setDemoLoadingEmail(account.email);
       setError(null);
+      setFieldErrors({});
       setEmail(account.email);
       setPassword(DEMO_PASSWORD);
       const user = await login(account.email, DEMO_PASSWORD);
@@ -228,6 +254,7 @@ function LoginForm() {
       {/* Login Form */}
       <form
         onSubmit={handleSubmit}
+        noValidate
         data-hydrated={isHydrated ? "true" : undefined}
         className="space-y-4"
       >
@@ -237,17 +264,39 @@ function LoginForm() {
             className="text-xs font-semibold text-foreground flex items-center gap-1.5"
           >
             <Mail className="h-3.5 w-3.5 text-muted-foreground" />{" "}
-            {t("auth.emailLabel")}
+            <span>
+              {t("auth.emailLabel")}{" "}
+              <span className="text-destructive" aria-hidden="true">
+                *
+              </span>
+            </span>
           </label>
           <Input
             id="login-email"
             type="email"
+            aria-invalid={Boolean(fieldErrors.email) || undefined}
+            aria-describedby={
+              fieldErrors.email ? "login-email-error" : undefined
+            }
             placeholder={t("auth.emailPlaceholder")}
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              clearFieldError("email");
+            }}
+            onBlur={() => {
+              const trimmed = email.trim();
+              if (trimmed && !isValidEmail(trimmed)) {
+                setFieldErrors((prev) => ({
+                  ...prev,
+                  email: t("validation.emailInvalid"),
+                }));
+              }
+            }}
             className="mt-1 h-10 text-xs rounded-md bg-background"
             required
           />
+          <FieldError id="login-email-error" message={fieldErrors.email} />
         </div>
 
         <div>
@@ -257,51 +306,45 @@ function LoginForm() {
               className="text-xs font-semibold text-foreground flex items-center gap-1.5"
             >
               <Lock className="h-3.5 w-3.5 text-muted-foreground" />{" "}
-              {t("auth.passwordLabel")}
+              <span>
+                {t("auth.passwordLabel")}{" "}
+                <span className="text-destructive" aria-hidden="true">
+                  *
+                </span>
+              </span>
             </label>
           </div>
-          <div className="relative mt-1">
-            <Input
-              id="login-password"
-              type={showPassword ? "text" : "password"}
-              placeholder={t("auth.passwordPlaceholder")}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="pr-10 h-10 text-xs rounded-md bg-background"
-              required
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              aria-label={
-                showPassword ? t("auth.hidePassword") : t("auth.showPassword")
-              }
-              aria-pressed={showPassword}
-              className="absolute right-1 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              {showPassword ? (
-                <EyeOff className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <Eye className="h-4 w-4" aria-hidden="true" />
-              )}
-            </button>
-          </div>
+          <PasswordInput
+            id="login-password"
+            wrapperClassName="mt-1"
+            aria-invalid={Boolean(fieldErrors.password) || undefined}
+            aria-describedby={
+              fieldErrors.password ? "login-password-error" : undefined
+            }
+            placeholder={t("auth.passwordPlaceholder")}
+            value={password}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              clearFieldError("password");
+            }}
+            className="h-10 text-xs rounded-md bg-background"
+            required
+          />
+          <FieldError
+            id="login-password-error"
+            message={fieldErrors.password}
+          />
         </div>
 
-        <Button
+        <AppButton
           type="submit"
-          disabled={loading || Boolean(demoLoadingEmail)}
-          className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs h-10 rounded-md shadow-xs transition-colors cursor-pointer flex items-center justify-center gap-2"
+          size="lg"
+          pending={loading}
+          disabled={Boolean(demoLoadingEmail) || !email.trim() || !password}
+          className="w-full text-xs font-bold"
         >
-          {loading ? (
-            <>
-              <Loader2 className="h-4 w-4 animate-spin" />
-              <span>{t("auth.signingIn")}</span>
-            </>
-          ) : (
-            <span>{t("auth.signInButton")}</span>
-          )}
-        </Button>
+          {loading ? t("auth.signingIn") : t("auth.signInButton")}
+        </AppButton>
       </form>
 
       {/* Register Link */}

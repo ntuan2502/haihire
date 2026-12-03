@@ -39,6 +39,88 @@ export {
 
 export type { GetLogsOptions, EnrichedEmailTemplate, EnrichedEmailFlowConfig };
 
+export interface DispatchFlowEmailParams {
+  organizationId: string;
+  flowKey: EmailFlowKey;
+  legacyType: EmailTemplateType;
+  overrideTemplateId?: string;
+  to: string;
+  recipientName?: string;
+  candidateId?: string;
+  applicationId?: string;
+  buildVariables?: () => Record<string, string>;
+  resolveVariables?: () => Promise<{
+    recipientName?: string;
+    variables: Record<string, string>;
+  }>;
+  senderUser?: { id?: string; name?: string; email?: string };
+}
+
+async function buildFlowEmailPayload(
+  template: {
+    id?: string;
+    name?: string;
+    type?: EmailTemplateType;
+    subject: string;
+    body: string;
+  },
+  params: DispatchFlowEmailParams,
+): Promise<SendEmailDto> {
+  const resolved = params.resolveVariables
+    ? await params.resolveVariables()
+    : undefined;
+  return {
+    to: params.to,
+    recipientName: resolved?.recipientName ?? params.recipientName ?? "",
+    subject: template.subject,
+    body: template.body,
+    templateType: template.type || params.legacyType,
+    templateId: template.id,
+    templateName: template.name,
+    candidateId: params.candidateId,
+    applicationId: params.applicationId,
+    variables: resolved?.variables ?? params.buildVariables?.() ?? {},
+  };
+}
+
+export async function dispatchFlowEmailWithFallback(
+  emailService: Pick<
+    EmailService,
+    "resolveFlowTemplate" | "getTemplateByType" | "sendEmail"
+  > &
+    Partial<Pick<EmailService, "dispatchFlowEmail">>,
+  params: DispatchFlowEmailParams,
+): Promise<boolean> {
+  if (typeof emailService.dispatchFlowEmail === "function") {
+    return emailService.dispatchFlowEmail(params);
+  }
+  const template =
+    typeof emailService.resolveFlowTemplate === "function"
+      ? await emailService.resolveFlowTemplate(
+          params.organizationId,
+          params.flowKey,
+          params.overrideTemplateId,
+        )
+      : await emailService.getTemplateByType(
+          params.organizationId,
+          params.legacyType,
+        );
+  if (!template || !template.enabled) {
+    return false;
+  }
+  const payload = await buildFlowEmailPayload(template, params);
+  if (params.senderUser) {
+    await emailService.sendEmail(
+      payload,
+      params.organizationId,
+      params.senderUser,
+    );
+  } else {
+    await emailService.sendEmail(payload, params.organizationId);
+  }
+  return true;
+}
+
 @Injectable()
 export class EmailService {
   constructor(
@@ -251,6 +333,24 @@ export class EmailService {
     return this.dispatch.executeSendEmail(dto, organizationId, senderUser);
   }
 
+  async dispatchFlowEmail(params: DispatchFlowEmailParams): Promise<boolean> {
+    const template = await this.resolveFlowTemplate(
+      params.organizationId,
+      params.flowKey,
+      params.overrideTemplateId,
+    );
+    if (!template || !template.enabled) {
+      return false;
+    }
+    const payload = await buildFlowEmailPayload(template, params);
+    if (params.senderUser) {
+      await this.sendEmail(payload, params.organizationId, params.senderUser);
+    } else {
+      await this.sendEmail(payload, params.organizationId);
+    }
+    return true;
+  }
+
   async sendTestEmail(
     dto: SendTestEmailDto,
     organizationId?: string,
@@ -293,22 +393,11 @@ export class EmailService {
   }
 
   async sendSystemTestEmail(dto: SendSystemTestEmailDto) {
-    const config = this.getSystemEmailConfig();
-    return this.sendSystemEmail({
-      to: dto.to,
-      recipientName: "System Administrator",
-      subject: `[System Test] Kiểm tra kết nối gửi Email Hệ thống - ${config.fromName}`,
-      body: `<div style="font-family: sans-serif; line-height: 1.6; color: #1e293b; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px;">
-  <h2 style="color: #0284c7;">Kiểm tra cấu hình System Email thành công! 🚀</h2>
-  <p>Email này được gửi từ cấp độ toàn hệ thống (System Level) để xác thực cấu hình môi trường .env.</p>
-  <p><strong>Cấu hình hiện tại (.env):</strong></p>
-  <ul>
-    <li><strong>Provider:</strong> ${config.provider}</li>
-    <li><strong>From Name:</strong> ${config.fromName}</li>
-    <li><strong>From Email:</strong> ${config.fromEmail}</li>
-  </ul>
-</div>`,
-    });
+    return this.system.sendSystemTestEmail(
+      dto,
+      this.getSystemEmailConfig(),
+      this.getRawSystemEmailConfig(),
+    );
   }
 
   async getSystemLogs(options?: GetLogsOptions) {

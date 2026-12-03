@@ -1,4 +1,5 @@
 import {
+  type ActivityEvent,
   type EmailTemplateType,
   type EmailFlowKey,
   type EmailDeliveryStatus,
@@ -8,11 +9,13 @@ import {
   type EmailFlowDefinition,
   EMAIL_FLOW_KEYS,
   EMAIL_FLOW_DEFINITIONS,
+  EMAIL_TEMPLATE_VARIABLES,
   DEFAULT_EMAIL_TEMPLATES,
   interpolateEmail,
 } from "@haihire/shared";
 
 export {
+  type ActivityEvent,
   type EmailTemplateType,
   type EmailFlowKey,
   type EmailDeliveryStatus,
@@ -57,26 +60,6 @@ export interface EmailLog {
   errorMessage?: string;
 }
 
-export interface ActivityEvent {
-  id: string;
-  candidateId: string;
-  applicationId?: string;
-  type:
-    | "APPLIED"
-    | "STAGE_CHANGED"
-    | "EMAIL_SENT"
-    | "INTERVIEW_SCHEDULED"
-    | "INTERVIEW_UPDATED"
-    | "SCORECARD_SUBMITTED"
-    | "NOTE_ADDED";
-  title: string;
-  description: string;
-  actorName: string;
-  actorRole?: string;
-  timestamp: string;
-  metadata?: Record<string, unknown>;
-}
-
 export interface TemplateVariableItem {
   key: string;
   labelKey: string;
@@ -84,104 +67,26 @@ export interface TemplateVariableItem {
   example: string;
 }
 
-export const TEMPLATE_VARIABLES: readonly TemplateVariableItem[] = [
-  {
-    key: "{{candidate_name}}",
-    labelKey: "email.varCandidateName",
-    label: "Candidate Name",
-    example: "Nguyễn Văn An",
-  },
-  {
-    key: "{{candidate_email}}",
-    labelKey: "email.varCandidateEmail",
-    label: "Candidate Email",
-    example: "an.nguyen@example.com",
-  },
-  {
-    key: "{{candidate_phone}}",
-    labelKey: "",
-    label: "Candidate Phone",
-    example: "0912 345 678",
-  },
-  {
-    key: "{{job_title}}",
-    labelKey: "email.varJobTitle",
-    label: "Job Position",
-    example: "Senior Frontend Engineer",
-  },
-  {
-    key: "{{job_department}}",
-    labelKey: "",
-    label: "Department",
-    example: "Engineering",
-  },
-  {
-    key: "{{job_location}}",
-    labelKey: "",
-    label: "Work Location",
-    example: "Hà Nội / Remote",
-  },
-  {
-    key: "{{job_salary}}",
-    labelKey: "",
-    label: "Salary Range",
-    example: "35,000,000 - 45,000,000 VND",
-  },
-  {
-    key: "{{company_name}}",
-    labelKey: "email.varCompanyName",
-    label: "Company Name",
-    example: "Nexus Corp",
-  },
-  {
-    key: "{{interview_date}}",
-    labelKey: "email.varInterviewDate",
-    label: "Interview Date",
-    example: "22/09/2026",
-  },
-  {
-    key: "{{interview_time}}",
-    labelKey: "email.varInterviewTime",
-    label: "Interview Time",
-    example: "14:30",
-  },
-  {
-    key: "{{interview_format}}",
-    labelKey: "email.varInterviewFormat",
-    label: "Interview Format",
-    example: "Google Meet",
-  },
-  {
-    key: "{{interview_link}}",
-    labelKey: "email.varInterviewLink",
-    label: "Interview Link / Location",
-    example: "https://meet.google.com/xyz-abcd-efg",
-  },
-  {
-    key: "{{interviewer_name}}",
-    labelKey: "email.varInterviewerName",
-    label: "Interviewer Name",
-    example: "Trần Minh Tech Lead",
-  },
-  {
-    key: "{{sender_name}}",
-    labelKey: "email.varSenderName",
-    label: "Sender Name",
-    example: "Recruiting Team",
-  },
-  {
-    key: "{{start_date}}",
-    labelKey: "",
-    label: "Start Date",
-    example: "01/10/2026",
-  },
-  {
-    key: "{{salary}}",
-    labelKey: "",
-    label: "Official Salary",
-    example: "40,000,000 VND",
-  },
-];
+const EMAIL_VARIABLE_LABEL_KEYS: Partial<Record<string, string>> = {
+  candidate_name: "email.varCandidateName",
+  candidate_email: "email.varCandidateEmail",
+  job_title: "email.varJobTitle",
+  company_name: "email.varCompanyName",
+  sender_name: "email.varSenderName",
+  interview_date: "email.varInterviewDate",
+  interview_time: "email.varInterviewTime",
+  interview_format: "email.varInterviewFormat",
+  interview_link: "email.varInterviewLink",
+  interviewer_name: "email.varInterviewerName",
+};
+
+export const TEMPLATE_VARIABLES: readonly TemplateVariableItem[] =
+  EMAIL_TEMPLATE_VARIABLES.map((v) => ({
+    key: `{{${v.key}}}`,
+    labelKey: EMAIL_VARIABLE_LABEL_KEYS[v.key] ?? "",
+    label: v.enLabel,
+    example: v.exampleValue,
+  }));
 
 export const DEFAULT_EMAIL_SETTINGS: EmailSettings = {
   provider: "SIMULATED",

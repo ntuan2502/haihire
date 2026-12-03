@@ -17,11 +17,18 @@ import { api } from "@/lib/api";
 import { useMyOrgs, useSwitchOrgMutation } from "@/hooks/use-queries";
 import { queryKeys } from "@/hooks/query-keys";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { AppButton } from "@/components/shared";
 import { Link2, AlertCircle, ArrowLeft, Loader2 } from "lucide-react";
 import type { Organization } from "@/types";
+import {
+  isValidOrganizationSlug,
+  sanitizeOrganizationSlugInput,
+  slugify,
+} from "@haihire/shared";
 import { useI18n } from "@/i18n";
 import { getApiErrorMessage, type AppErrorSource } from "@/lib/api-error";
+import { FieldError } from "@/components/shared/field-error";
+import { useFormErrors } from "@/hooks/use-form-errors";
 import { toast } from "@/lib/toast";
 import { OnboardingSelectView } from "@/components/auth/onboarding/onboarding-select-view";
 import { OnboardingCreateView } from "@/components/auth/onboarding/onboarding-create-view";
@@ -96,6 +103,7 @@ function OnboardingContent() {
     const targetUrlKey = newMode === "select" ? null : newMode;
     setManualModeSelection({ mode: newMode, urlKey: targetUrlKey });
     setErrorSource(null);
+    setFieldErrors({});
 
     const params = new URLSearchParams(searchParams.toString());
     if (newMode === "select") {
@@ -119,6 +127,18 @@ function OnboardingContent() {
   // Status & error state
   const [submitting, setSubmitting] = useState(false);
   const [errorSource, setErrorSource] = useState<AppErrorSource | null>(null);
+  const {
+    fieldErrors,
+    setFieldErrors,
+    clearFieldError: clearFormFieldError,
+    applyValidationErrors,
+    applyApiError,
+  } = useFormErrors<"name" | "slug" | "inviteCodeOrSlug">();
+
+  const clearFieldError = (field: "name" | "slug" | "inviteCodeOrSlug") => {
+    clearFormFieldError(field);
+    if (errorSource) setErrorSource(null);
+  };
 
   // Derived reactive error message: re-evaluates automatically whenever `t` (language) changes!
   const error = useMemo(() => {
@@ -126,29 +146,20 @@ function OnboardingContent() {
     return getApiErrorMessage(errorSource, t);
   }, [errorSource, t]);
 
-  const slugify = (text: string) => {
-    return text
-      .toString()
-      .toLowerCase()
-      .trim()
-      .replace(/\s+/g, "-") // Replace spaces with -
-      .replace(/[^\w-]+/g, "") // Remove all non-word chars
-      .replace(/--+/g, "-"); // Replace multiple - with single -
-  };
-
   const handleNameChange = (e: ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
     setOrgName(val);
-    setErrorSource(null);
+    clearFieldError("name");
     if (!isSlugManuallyEdited) {
       setSlug(slugify(val));
+      clearFieldError("slug");
     }
   };
 
   const handleSlugChange = (e: ChangeEvent<HTMLInputElement>) => {
     setIsSlugManuallyEdited(true);
-    setSlug(slugify(e.target.value));
-    setErrorSource(null);
+    setSlug(sanitizeOrganizationSlugInput(e.target.value));
+    clearFieldError("slug");
   };
 
   const handleSelectOrg = async (org: Organization) => {
@@ -168,18 +179,43 @@ function OnboardingContent() {
 
   const handleCreateOrg = async (e: FormEvent) => {
     e.preventDefault();
-    if (!orgName.trim() || !slug.trim() || submittingRef.current) return;
+    if (submittingRef.current) return;
+
+    const trimmedName = orgName.trim();
+    const trimmedSlug = slug.trim();
+    const validationErrors: { name?: string; slug?: string } = {};
+
+    if (!trimmedName) {
+      validationErrors.name = t("settings.orgNameRequiredError");
+    } else if (trimmedName.length < 2) {
+      validationErrors.name = t("validation.orgNameMinLength");
+    }
+    if (!trimmedSlug) {
+      validationErrors.slug = t("settings.orgSlugRequiredError");
+    } else if (!isValidOrganizationSlug(trimmedSlug)) {
+      validationErrors.slug = t("validation.orgSlugInvalid");
+    }
+
+    if (
+      applyValidationErrors(validationErrors, {
+        order: ["name", "slug"],
+        idMap: { name: "onboarding-org-name", slug: "onboarding-org-slug" },
+      })
+    ) {
+      return;
+    }
 
     submittingRef.current = true;
     setSubmitting(true);
     setErrorSource(null);
+    setFieldErrors({});
 
     try {
       const res = await api.post<{ organization: Organization }>(
         "/organizations",
         {
-          name: orgName.trim(),
-          slug: slug.trim(),
+          name: trimmedName,
+          slug: trimmedSlug,
         },
       );
 
@@ -197,7 +233,20 @@ function OnboardingContent() {
       }, 700);
     } catch (err: unknown) {
       console.error(err);
-      setErrorSource(err);
+      const { hasFieldErrors } = applyApiError(err, {
+        fieldMap: { name: "name", slug: "slug" },
+        codeToField: {
+          ORG_SLUG_ALREADY_EXISTS: "slug",
+          ORG_NAME_REQUIRED: "name",
+        },
+        order: ["name", "slug"],
+        idMap: { name: "onboarding-org-name", slug: "onboarding-org-slug" },
+        setFormErrorOnUnmapped: false,
+        t,
+      });
+      if (!hasFieldErrors) {
+        setErrorSource(err);
+      }
     } finally {
       submittingRef.current = false;
       setSubmitting(false);
@@ -205,12 +254,23 @@ function OnboardingContent() {
   };
 
   const handleJoinOrg = async () => {
+    if (submittingRef.current) return;
     const target = inviteCodeOrSlug.trim();
-    if (!target || submittingRef.current) return;
+    if (!target) {
+      applyValidationErrors(
+        { inviteCodeOrSlug: t("validation.inviteCodeRequired") },
+        {
+          order: ["inviteCodeOrSlug"],
+          idMap: { inviteCodeOrSlug: "onboarding-invite-code" },
+        },
+      );
+      return;
+    }
 
     submittingRef.current = true;
     setSubmitting(true);
     setErrorSource(null);
+    setFieldErrors({});
 
     try {
       const res = await api.post<{
@@ -218,7 +278,7 @@ function OnboardingContent() {
         role?: string;
         message: string;
       }>("/organizations/join", {
-        inviteCodeOrSlug: target.trim(),
+        inviteCodeOrSlug: target,
       });
 
       const joinedOrg = res.data.organization;
@@ -235,7 +295,23 @@ function OnboardingContent() {
       }, 700);
     } catch (err: unknown) {
       console.error(err);
-      setErrorSource(err);
+      const { hasFieldErrors } = applyApiError(err, {
+        fieldMap: { inviteCodeOrSlug: "inviteCodeOrSlug" },
+        codeToField: {
+          ORG_INVITE_INVALID: "inviteCodeOrSlug",
+          ORG_INVITE_EXPIRED: "inviteCodeOrSlug",
+          ORG_INVITE_REVOKED: "inviteCodeOrSlug",
+          ORG_INVITE_MAX_USES_REACHED: "inviteCodeOrSlug",
+          ORG_INVITE_EMAIL_MISMATCH: "inviteCodeOrSlug",
+        },
+        order: ["inviteCodeOrSlug"],
+        idMap: { inviteCodeOrSlug: "onboarding-invite-code" },
+        setFormErrorOnUnmapped: false,
+        t,
+      });
+      if (!hasFieldErrors) {
+        setErrorSource(err);
+      }
     } finally {
       submittingRef.current = false;
       setSubmitting(false);
@@ -277,6 +353,16 @@ function OnboardingContent() {
           onNameChange={handleNameChange}
           slug={slug}
           onSlugChange={handleSlugChange}
+          onSlugBlur={() => {
+            const trimmed = slug.trim();
+            if (trimmed && !isValidOrganizationSlug(trimmed)) {
+              setFieldErrors((prev) => ({
+                ...prev,
+                slug: t("validation.orgSlugInvalid"),
+              }));
+            }
+          }}
+          fieldErrors={fieldErrors}
           displayHost={displayHost}
           submitting={submitting}
         />
@@ -319,31 +405,46 @@ function OnboardingContent() {
                   e.preventDefault();
                   handleJoinOrg();
                 }}
-                className="flex flex-col sm:flex-row sm:items-center gap-2.5"
+                noValidate
+                className="flex flex-col sm:flex-row sm:items-start gap-2.5"
               >
-                <Input
-                  id="onboarding-invite-code"
-                  type="text"
-                  aria-label={t("onboarding.inviteLinkBoxTitle")}
-                  placeholder={t("onboarding.inviteLinkPlaceholder")}
-                  value={inviteCodeOrSlug}
-                  onChange={(e) => {
-                    setInviteCodeOrSlug(e.target.value);
-                    setErrorSource(null);
-                  }}
-                  className="h-10 rounded-md border-input bg-background text-sm"
-                />
-                <Button
+                <div className="flex-1 min-w-0">
+                  <Input
+                    id="onboarding-invite-code"
+                    type="text"
+                    required
+                    aria-required="true"
+                    aria-label={t("onboarding.inviteLinkBoxTitle")}
+                    aria-invalid={
+                      Boolean(fieldErrors.inviteCodeOrSlug) || undefined
+                    }
+                    aria-describedby={
+                      fieldErrors.inviteCodeOrSlug
+                        ? "onboarding-invite-code-error"
+                        : undefined
+                    }
+                    placeholder={t("onboarding.inviteLinkPlaceholder")}
+                    value={inviteCodeOrSlug}
+                    onChange={(e) => {
+                      setInviteCodeOrSlug(e.target.value);
+                      clearFieldError("inviteCodeOrSlug");
+                    }}
+                    className="h-10 rounded-md border-input bg-background text-sm"
+                  />
+                  <FieldError
+                    id="onboarding-invite-code-error"
+                    message={fieldErrors.inviteCodeOrSlug}
+                  />
+                </div>
+                <AppButton
                   type="submit"
-                  disabled={submitting || !inviteCodeOrSlug.trim()}
-                  className="w-full sm:w-auto h-10 px-5 bg-primary hover:bg-primary/90 text-primary-foreground font-medium text-sm rounded-md shadow-xs cursor-pointer shrink-0"
+                  size="lg"
+                  pending={submitting}
+                  disabled={!inviteCodeOrSlug.trim()}
+                  className="w-full sm:w-auto shrink-0"
                 >
-                  {submitting ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    t("onboarding.joinButton")
-                  )}
-                </Button>
+                  {t("onboarding.joinButton")}
+                </AppButton>
               </form>
               <p className="text-[11px] text-muted-foreground mt-2">
                 {t("onboarding.inviteLinkHint")}

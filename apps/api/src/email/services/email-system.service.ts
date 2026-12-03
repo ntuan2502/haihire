@@ -157,13 +157,18 @@ export class EmailSystemService {
     };
   }
 
-  async sendSystemTestEmail(dto: SendSystemTestEmailDto) {
-    const config = this.getSystemEmailConfig();
-    return this.sendSystemEmail({
-      to: dto.to,
-      recipientName: "System Administrator",
-      subject: `[System Test] Kiểm tra kết nối gửi Email Hệ thống - ${config.fromName}`,
-      body: `<div style="font-family: sans-serif; line-height: 1.6; color: #1e293b; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px;">
+  async sendSystemTestEmail(
+    dto: SendSystemTestEmailDto,
+    overrideDisplayConfig?: ReturnType<typeof this.getSystemEmailConfig>,
+    overrideRawConfig?: ReturnType<typeof this.getRawSystemEmailConfig>,
+  ) {
+    const config = overrideDisplayConfig || this.getSystemEmailConfig();
+    return this.sendSystemEmail(
+      {
+        to: dto.to,
+        recipientName: "System Administrator",
+        subject: `[System Test] Kiểm tra kết nối gửi Email Hệ thống - ${config.fromName}`,
+        body: `<div style="font-family: sans-serif; line-height: 1.6; color: #1e293b; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px;">
   <h2 style="color: #0284c7;">Kiểm tra cấu hình System Email thành công! 🚀</h2>
   <p>Email này được gửi từ cấp độ toàn hệ thống (System Level) để xác thực cấu hình môi trường .env.</p>
   <p><strong>Cấu hình hiện tại (.env):</strong></p>
@@ -173,7 +178,9 @@ export class EmailSystemService {
     <li><strong>From Email:</strong> ${config.fromEmail}</li>
   </ul>
 </div>`,
-    });
+      },
+      overrideRawConfig,
+    );
   }
 
   async getSystemLogs(options?: GetLogsOptions) {

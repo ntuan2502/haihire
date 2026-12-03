@@ -8,10 +8,13 @@ import {
   type ScreeningQuestion,
 } from "@haihire/shared";
 import { FileText, UploadCloud, X } from "lucide-react";
+import { FieldError } from "@/components/shared/field-error";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/i18n";
 import { formatFileSize } from "@/lib/utils";
+import { cn } from "cn";
+import type { PublicApplicationFieldErrors } from "./job-apply-helpers";
 
 interface JobApplyScreeningFieldsProps {
   screeningQuestions: ScreeningQuestion[];
@@ -23,9 +26,13 @@ interface JobApplyScreeningFieldsProps {
   ) => void;
   screeningFiles: Record<string, File | null>;
   screeningFileErrors: Record<string, string | null>;
+  fieldErrors?: PublicApplicationFieldErrors;
+  onClearFieldError?: (questionId: string) => void;
   onValidateAndSetScreeningFile: (questionId: string, file?: File) => void;
   onClearScreeningFile: (questionId: string) => void;
   onToggleMultiOption: (questionId: string, option: string) => void;
+  disabled?: boolean;
+  idPrefix?: string;
 }
 
 export function JobApplyScreeningFields({
@@ -34,9 +41,13 @@ export function JobApplyScreeningFields({
   setScreeningAnswers,
   screeningFiles,
   screeningFileErrors,
+  fieldErrors = {},
+  onClearFieldError,
   onValidateAndSetScreeningFile,
   onClearScreeningFile,
   onToggleMultiOption,
+  disabled = false,
+  idPrefix = "career",
 }: JobApplyScreeningFieldsProps) {
   const { t, locale } = useI18n();
   const decimalSeparator = getLocaleDecimalSeparator(locale);
@@ -52,7 +63,9 @@ export function JobApplyScreeningFields({
       <div className="space-y-4">
         {screeningQuestions.map((q, index) => {
           const val = screeningAnswers[q.id];
-          const fieldId = `career-q-${q.id}`;
+          const fieldId = `${idPrefix}-q-${q.id}`;
+          const questionError = fieldErrors[`screening:${q.id}`];
+          const errorId = `${fieldId}-error`;
           const isGroupField =
             q.type === "yes_no" ||
             q.type === "single_choice" ||
@@ -66,7 +79,9 @@ export function JobApplyScreeningFields({
               <span>
                 {q.text}{" "}
                 {q.required ? (
-                  <span className="text-rose-500">*</span>
+                  <span className="text-destructive" aria-hidden="true">
+                    *
+                  </span>
                 ) : (
                   <span className="text-muted-foreground font-normal">
                     ({t("jobs.wizard.optionalOption")})
@@ -79,7 +94,7 @@ export function JobApplyScreeningFields({
           const renderControl = () => {
             if (q.type === "yes_no") {
               return (
-                <div className="grid grid-cols-2 sm:inline-grid sm:grid-cols-2 gap-2.5 max-w-xs">
+                <div className="grid grid-cols-2 @sm:inline-grid @sm:grid-cols-2 gap-2.5 max-w-xs">
                   {[
                     { optionValue: true, label: t("common.yes") },
                     { optionValue: false, label: t("common.no") },
@@ -88,22 +103,29 @@ export function JobApplyScreeningFields({
                     return (
                       <label
                         key={String(item.optionValue)}
-                        className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-medium cursor-pointer transition-colors ${
+                        className={cn(
+                          "inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-medium transition-colors",
+                          disabled
+                            ? "cursor-not-allowed opacity-80"
+                            : "cursor-pointer",
                           selected
                             ? "border-primary bg-primary/5 text-foreground"
-                            : "border-border bg-background text-muted-foreground hover:border-border/80 hover:text-foreground"
-                        }`}
+                            : "border-border bg-background text-muted-foreground hover:border-border/80 hover:text-foreground",
+                        )}
                       >
                         <input
                           type="radio"
                           name={fieldId}
+                          required={Boolean(q.required)}
+                          disabled={disabled}
                           checked={selected}
-                          onChange={() =>
+                          onChange={() => {
+                            onClearFieldError?.(q.id);
                             setScreeningAnswers((prev) => ({
                               ...prev,
                               [q.id]: item.optionValue,
-                            }))
-                          }
+                            }));
+                          }}
                           className="h-3.5 w-3.5 accent-primary shrink-0"
                         />
                         <span>{item.label}</span>
@@ -122,22 +144,29 @@ export function JobApplyScreeningFields({
                     return (
                       <label
                         key={opt}
-                        className={`flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-xs cursor-pointer transition-colors ${
+                        className={cn(
+                          "flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-xs transition-colors",
+                          disabled
+                            ? "cursor-not-allowed opacity-80"
+                            : "cursor-pointer",
                           selected
                             ? "border-primary bg-primary/5 text-foreground font-medium"
-                            : "border-border bg-background text-foreground hover:border-border/80"
-                        }`}
+                            : "border-border bg-background text-foreground hover:border-border/80",
+                        )}
                       >
                         <input
                           type="radio"
                           name={fieldId}
+                          required={Boolean(q.required)}
+                          disabled={disabled}
                           checked={selected}
-                          onChange={() =>
+                          onChange={() => {
+                            onClearFieldError?.(q.id);
                             setScreeningAnswers((prev) => ({
                               ...prev,
                               [q.id]: opt,
-                            }))
-                          }
+                            }));
+                          }}
                           className="h-4 w-4 shrink-0 mt-0.5 accent-primary"
                         />
                         <span>{opt}</span>
@@ -157,16 +186,24 @@ export function JobApplyScreeningFields({
                     return (
                       <label
                         key={opt}
-                        className={`flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-xs cursor-pointer transition-colors ${
+                        className={cn(
+                          "flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-xs transition-colors",
+                          disabled
+                            ? "cursor-not-allowed opacity-80"
+                            : "cursor-pointer",
                           selected
                             ? "border-primary bg-primary/5 text-foreground font-medium"
-                            : "border-border bg-background text-foreground hover:border-border/80"
-                        }`}
+                            : "border-border bg-background text-foreground hover:border-border/80",
+                        )}
                       >
                         <input
                           type="checkbox"
+                          disabled={disabled}
                           checked={selected}
-                          onChange={() => onToggleMultiOption(q.id, opt)}
+                          onChange={() => {
+                            onClearFieldError?.(q.id);
+                            onToggleMultiOption(q.id, opt);
+                          }}
                           className="h-4 w-4 shrink-0 mt-0.5 accent-primary"
                         />
                         <span>{opt}</span>
@@ -184,7 +221,13 @@ export function JobApplyScreeningFields({
             return (
               <fieldset
                 key={q.id}
-                className="rounded-xl border border-border/70 bg-muted/20 p-4 space-y-3"
+                aria-required={q.required || undefined}
+                aria-invalid={Boolean(questionError) || undefined}
+                aria-describedby={questionError ? errorId : undefined}
+                className={cn(
+                  "rounded-xl border bg-muted/20 p-4 space-y-3",
+                  questionError ? "border-destructive" : "border-border/70",
+                )}
               >
                 <legend
                   id={fieldId}
@@ -193,14 +236,21 @@ export function JobApplyScreeningFields({
                   {questionLabelContent}
                 </legend>
                 <div className="clear-both">{renderControl()}</div>
+                <FieldError id={errorId} message={questionError} />
               </fieldset>
             );
           }
 
+          const effectiveFileError =
+            screeningFileErrors[q.id] || questionError || null;
+
           return (
             <div
               key={q.id}
-              className="rounded-xl border border-border/70 bg-muted/20 p-4 space-y-3"
+              className={cn(
+                "rounded-xl border bg-muted/20 p-4 space-y-3",
+                questionError ? "border-destructive" : "border-border/70",
+              )}
             >
               {/* Direct-child <label htmlFor="career-q-..."> preserved for E2E & a11y */}
               <label
@@ -214,15 +264,21 @@ export function JobApplyScreeningFields({
                 <Textarea
                   id={fieldId}
                   rows={3}
+                  required={Boolean(q.required)}
+                  aria-required={q.required || undefined}
+                  disabled={disabled}
+                  aria-invalid={Boolean(questionError) || undefined}
+                  aria-describedby={questionError ? errorId : undefined}
                   placeholder={t("jobs.wizard.answerPlaceholder")}
                   value={typeof val === "string" ? val : ""}
-                  onChange={(e) =>
+                  onChange={(e) => {
+                    onClearFieldError?.(q.id);
                     setScreeningAnswers((prev) => ({
                       ...prev,
                       [q.id]: e.target.value,
-                    }))
-                  }
-                  className="w-full p-3 text-xs rounded-md bg-background resize-y"
+                    }));
+                  }}
+                  className="w-full p-3 text-xs rounded-md bg-background resize-y disabled:cursor-not-allowed disabled:opacity-80"
                 />
               ) : q.type === "number" ? (
                 <Input
@@ -230,6 +286,11 @@ export function JobApplyScreeningFields({
                   type="text"
                   inputMode="decimal"
                   data-field-type="number"
+                  required={Boolean(q.required)}
+                  aria-required={q.required || undefined}
+                  disabled={disabled}
+                  aria-invalid={Boolean(questionError) || undefined}
+                  aria-describedby={questionError ? errorId : undefined}
                   placeholder={t("careers.numberAnswerPlaceholder")}
                   value={
                     typeof val === "string"
@@ -239,6 +300,7 @@ export function JobApplyScreeningFields({
                         : ""
                   }
                   onChange={(e) => {
+                    onClearFieldError?.(q.id);
                     const formatted = formatNumericInputWithSeparators(
                       e.target.value,
                       {
@@ -253,34 +315,46 @@ export function JobApplyScreeningFields({
                       [q.id]: formatted,
                     }));
                   }}
-                  className="h-10 sm:max-w-xs text-xs rounded-md bg-background font-mono tabular-nums"
+                  className="h-10 @sm:max-w-xs text-xs rounded-md bg-background font-mono tabular-nums disabled:cursor-not-allowed disabled:opacity-80"
                 />
               ) : q.type === "date" ? (
                 <Input
                   id={fieldId}
                   type="date"
+                  required={Boolean(q.required)}
+                  aria-required={q.required || undefined}
+                  disabled={disabled}
+                  aria-invalid={Boolean(questionError) || undefined}
+                  aria-describedby={questionError ? errorId : undefined}
                   value={typeof val === "string" ? val : ""}
-                  onChange={(e) =>
+                  onChange={(e) => {
+                    onClearFieldError?.(q.id);
                     setScreeningAnswers((prev) => ({
                       ...prev,
                       [q.id]: e.target.value,
-                    }))
-                  }
-                  className="h-10 sm:max-w-xs text-xs rounded-md bg-background"
+                    }));
+                  }}
+                  className="h-10 @sm:max-w-xs text-xs rounded-md bg-background disabled:cursor-not-allowed disabled:opacity-80"
                 />
               ) : q.type === "url" ? (
                 <Input
                   id={fieldId}
                   type="url"
+                  required={Boolean(q.required)}
+                  aria-required={q.required || undefined}
+                  disabled={disabled}
+                  aria-invalid={Boolean(questionError) || undefined}
+                  aria-describedby={questionError ? errorId : undefined}
                   placeholder={t("careers.urlAnswerPlaceholder")}
                   value={typeof val === "string" ? val : ""}
-                  onChange={(e) =>
+                  onChange={(e) => {
+                    onClearFieldError?.(q.id);
                     setScreeningAnswers((prev) => ({
                       ...prev,
                       [q.id]: e.target.value,
-                    }))
-                  }
-                  className="h-10 text-xs rounded-md bg-background"
+                    }));
+                  }}
+                  className="h-10 text-xs rounded-md bg-background disabled:cursor-not-allowed disabled:opacity-80"
                 />
               ) : q.type === "file_upload" ? (
                 <div className="space-y-1.5">
@@ -288,7 +362,13 @@ export function JobApplyScreeningFields({
                     id={fieldId}
                     type="file"
                     accept=".pdf"
+                    required={Boolean(q.required)}
+                    aria-required={q.required || undefined}
+                    aria-invalid={Boolean(effectiveFileError) || undefined}
+                    aria-describedby={effectiveFileError ? errorId : undefined}
+                    disabled={disabled}
                     onChange={(e) => {
+                      onClearFieldError?.(q.id);
                       onValidateAndSetScreeningFile(q.id, e.target.files?.[0]);
                     }}
                     className="sr-only peer"
@@ -312,9 +392,10 @@ export function JobApplyScreeningFields({
                       </div>
                       <button
                         type="button"
+                        disabled={disabled}
                         onClick={() => onClearScreeningFile(q.id)}
                         aria-label={t("common.delete")}
-                        className="h-7 w-7 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="h-7 w-7 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         <X className="h-4 w-4" aria-hidden="true" />
                       </button>
@@ -322,7 +403,15 @@ export function JobApplyScreeningFields({
                   ) : (
                     <label
                       htmlFor={fieldId}
-                      className="border border-dashed border-border hover:border-primary rounded-lg p-3.5 text-center cursor-pointer transition-colors bg-background flex items-center justify-center gap-2 text-xs text-muted-foreground hover:text-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:border-primary"
+                      className={cn(
+                        "border border-dashed rounded-lg p-3.5 text-center transition-colors bg-background flex items-center justify-center gap-2 text-xs text-muted-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:border-primary",
+                        disabled
+                          ? "cursor-not-allowed opacity-80 pointer-events-none"
+                          : "cursor-pointer hover:border-primary hover:text-foreground",
+                        effectiveFileError
+                          ? "border-destructive"
+                          : "border-border",
+                      )}
                     >
                       <UploadCloud
                         className="h-4 w-4 shrink-0"
@@ -331,26 +420,31 @@ export function JobApplyScreeningFields({
                       <span>{t("careers.uploadScreeningPdf")}</span>
                     </label>
                   )}
-                  {screeningFileErrors[q.id] && (
-                    <p className="text-[11px] text-rose-600 dark:text-rose-400">
-                      {screeningFileErrors[q.id]}
-                    </p>
-                  )}
+                  <FieldError id={errorId} message={effectiveFileError} />
                 </div>
               ) : (
                 <Input
                   id={fieldId}
                   type="text"
+                  required={Boolean(q.required)}
+                  aria-required={q.required || undefined}
+                  disabled={disabled}
+                  aria-invalid={Boolean(questionError) || undefined}
+                  aria-describedby={questionError ? errorId : undefined}
                   placeholder={t("jobs.wizard.answerPlaceholder")}
                   value={typeof val === "string" ? val : ""}
-                  onChange={(e) =>
+                  onChange={(e) => {
+                    onClearFieldError?.(q.id);
                     setScreeningAnswers((prev) => ({
                       ...prev,
                       [q.id]: e.target.value,
-                    }))
-                  }
-                  className="h-10 text-xs rounded-md bg-background"
+                    }));
+                  }}
+                  className="h-10 text-xs rounded-md bg-background disabled:cursor-not-allowed disabled:opacity-80"
                 />
+              )}
+              {q.type !== "file_upload" && (
+                <FieldError id={errorId} message={questionError} />
               )}
             </div>
           );

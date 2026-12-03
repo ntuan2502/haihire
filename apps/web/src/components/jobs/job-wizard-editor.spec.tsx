@@ -387,22 +387,46 @@ describe("JobWizardEditor Component - Characterization Tests", () => {
 
   // A.1.5: ATS Preview Modal
   describe("A.1.5: ATS Preview Modal", () => {
-    it("opens candidate ATS preview modal when preview button is clicked in header", () => {
+    it("opens unified careers preview modal without company chrome when preview button is clicked", () => {
       render(<JobWizardEditor mode="create" initialJob={mockInitialJob} />);
 
-      const previewBtn = screen.getByRole("button", { name: /Xem trước/i });
+      const previewBtn = screen.getByRole("button", {
+        name: "Xem trước tin tuyển dụng",
+      });
       fireEvent.click(previewBtn);
 
-      // Preview modal rendered with job title
       expect(
-        screen.getAllByText("Senior Frontend Engineer").length,
-      ).toBeGreaterThan(0);
+        screen.getByRole("heading", { name: "Xem trước tin tuyển dụng" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("heading", { name: "Senior Frontend Engineer" }),
+      ).toBeInTheDocument();
+      expect(screen.getByText("Da Nang, Vietnam (550000)")).toBeInTheDocument();
+      expect(
+        screen.getByRole("heading", { name: "Mô tả công việc" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("heading", { name: "Nộp đơn ứng tuyển" }),
+      ).toBeInTheDocument();
+      expect(screen.getByText("Thông tin cá nhân")).toBeInTheDocument();
+      expect(screen.getByText("Thông tin bổ sung")).toBeInTheDocument();
+      expect(
+        screen.queryByText("Quy trình tuyển dụng minh bạch"),
+      ).not.toBeInTheDocument();
+
+      const previewEmailInput = document.getElementById(
+        "preview-career-email",
+      ) as HTMLInputElement | null;
+      expect(previewEmailInput).not.toBeNull();
+      expect(previewEmailInput).toBeDisabled();
     });
 
     it("shows device preview switcher in the candidate ATS preview modal", () => {
       render(<JobWizardEditor mode="create" initialJob={mockInitialJob} />);
 
-      const previewBtn = screen.getByRole("button", { name: /Xem trước/i });
+      const previewBtn = screen.getByRole("button", {
+        name: "Xem trước tin tuyển dụng",
+      });
       fireEvent.click(previewBtn);
 
       // Desktop, tablet, mobile device switcher buttons
@@ -563,8 +587,14 @@ describe("JobWizardEditor Component - Characterization Tests", () => {
 
       render(<JobWizardEditor mode="edit" initialJob={mockInitialJob} />);
 
-      // In edit mode, click Save Changes in header
+      // Save Changes in header stays disabled until user modifies a field
       const saveBtn = screen.getByRole("button", { name: /Lưu thay đổi/i });
+      expect(saveBtn).toBeDisabled();
+
+      fireEvent.change(screen.getByDisplayValue("Senior Frontend Engineer"), {
+        target: { value: "Staff Frontend Engineer" },
+      });
+      expect(saveBtn).toBeEnabled();
       fireEvent.click(saveBtn);
 
       await waitFor(() => {
@@ -572,7 +602,7 @@ describe("JobWizardEditor Component - Characterization Tests", () => {
         expect(mockUpdateMutateAsync).toHaveBeenCalledWith({
           id: "job-101",
           data: expect.objectContaining({
-            title: "Senior Frontend Engineer",
+            title: "Staff Frontend Engineer",
             department: "Product Engineering",
           }),
         });

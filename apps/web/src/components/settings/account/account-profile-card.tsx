@@ -1,19 +1,20 @@
 "use client";
 
 import { useMemo, useState, type FormEvent } from "react";
-import { Save, User as UserIcon } from "lucide-react";
+import { User as UserIcon } from "lucide-react";
 import {
   splitFullName,
   type OrganizationLocalizationSettings,
   type UpdateUserProfilePayload,
 } from "@haihire/shared";
 import { AccountAvatarSection } from "@/components/settings/account/account-avatar-section";
-import { SettingsButton } from "@/components/settings/settings-button";
 import { SettingsCard } from "@/components/settings/settings-card";
+import { FormActionBar } from "@/components/shared/form-action-bar";
 import { Input } from "@/components/ui/input";
+import { FieldError } from "@/components/shared/field-error";
 import { useI18n } from "@/i18n";
+import { useFormErrors } from "@/hooks/use-form-errors";
 import { authApi } from "@/lib/api/auth";
-import { getApiErrorMessage } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
 import { getUserDisplayName } from "@/lib/utils";
 import type { User } from "@/types";
@@ -39,6 +40,20 @@ export function AccountProfileCard({
   const [firstNameDraft, setFirstNameDraft] = useState<string | null>(null);
   const [lastNameDraft, setLastNameDraft] = useState<string | null>(null);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
+  const {
+    fieldErrors,
+    setFieldErrors,
+    clearFieldError,
+    clearAllErrors,
+    applyValidationErrors,
+    applyApiError,
+  } = useFormErrors<"firstName" | "lastName">({
+    order: isLastFirst ? ["lastName", "firstName"] : ["firstName", "lastName"],
+    idMap: {
+      firstName: "account-first-name",
+      lastName: "account-last-name",
+    },
+  });
 
   const activeFirstName = firstNameDraft ?? resolvedFirstName;
   const activeLastName = lastNameDraft ?? resolvedLastName;
@@ -55,11 +70,18 @@ export function AccountProfileCard({
 
     const trimmedFirst = activeFirstName.trim();
     const trimmedLast = activeLastName.trim();
-    if (!trimmedFirst || !trimmedLast) {
-      toast.error(t("settings.accountProfile.nameRequiredError"));
+    const validationErrors: { firstName?: string; lastName?: string } = {};
+    if (!trimmedFirst) {
+      validationErrors.firstName = t("candidates.errors.firstNameRequired");
+    }
+    if (!trimmedLast) {
+      validationErrors.lastName = t("candidates.errors.lastNameRequired");
+    }
+    if (applyValidationErrors(validationErrors)) {
       return;
     }
 
+    clearAllErrors();
     setIsSavingProfile(true);
     try {
       const payload: UpdateUserProfilePayload = {
@@ -72,45 +94,74 @@ export function AccountProfileCard({
       setLastNameDraft(null);
       toast.success(t("settings.accountProfile.saveSuccess"));
     } catch (err: unknown) {
-      toast.error(
-        getApiErrorMessage(err, t, "settings.accountProfile.saveError"),
-      );
+      const { hasFieldErrors, message } = applyApiError(err, {
+        fieldMap: { firstName: "firstName", lastName: "lastName" },
+        fallbackKey: "settings.accountProfile.saveError",
+        setFormErrorOnUnmapped: false,
+        t,
+      });
+      if (!hasFieldErrors && message) {
+        toast.error(message);
+      }
     } finally {
       setIsSavingProfile(false);
     }
   };
 
-  const nameFields = isLastFirst
+  const nameFields: Array<{
+    id: string;
+    fieldKey: "firstName" | "lastName";
+    label: string;
+    placeholder: string;
+    value: string;
+    onChange: (val: string) => void;
+  }> = isLastFirst
     ? [
         {
           id: "account-last-name",
+          fieldKey: "lastName",
           label: t("settings.accountProfile.lastNameLabel"),
           placeholder: t("settings.accountProfile.lastNamePlaceholder"),
           value: activeLastName,
-          onChange: (val: string) => setLastNameDraft(val),
+          onChange: (val: string) => {
+            setLastNameDraft(val);
+            clearFieldError("lastName");
+          },
         },
         {
           id: "account-first-name",
+          fieldKey: "firstName",
           label: t("settings.accountProfile.firstNameLabel"),
           placeholder: t("settings.accountProfile.firstNamePlaceholder"),
           value: activeFirstName,
-          onChange: (val: string) => setFirstNameDraft(val),
+          onChange: (val: string) => {
+            setFirstNameDraft(val);
+            clearFieldError("firstName");
+          },
         },
       ]
     : [
         {
           id: "account-first-name",
+          fieldKey: "firstName",
           label: t("settings.accountProfile.firstNameLabel"),
           placeholder: t("settings.accountProfile.firstNamePlaceholder"),
           value: activeFirstName,
-          onChange: (val: string) => setFirstNameDraft(val),
+          onChange: (val: string) => {
+            setFirstNameDraft(val);
+            clearFieldError("firstName");
+          },
         },
         {
           id: "account-last-name",
+          fieldKey: "lastName",
           label: t("settings.accountProfile.lastNameLabel"),
           placeholder: t("settings.accountProfile.lastNamePlaceholder"),
           value: activeLastName,
-          onChange: (val: string) => setLastNameDraft(val),
+          onChange: (val: string) => {
+            setLastNameDraft(val);
+            clearFieldError("lastName");
+          },
         },
       ];
 
@@ -136,27 +187,37 @@ export function AccountProfileCard({
         onUserUpdated={onUserUpdated}
       />
 
-      <form onSubmit={handleSaveProfile} className="space-y-4">
+      <form onSubmit={handleSaveProfile} noValidate className="space-y-4">
         <div className="w-full grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {nameFields.map((field) => (
-            <div key={field.id}>
-              <label
-                htmlFor={field.id}
-                className="block text-xs font-medium text-foreground mb-1.5"
-              >
-                {field.label}
-              </label>
-              <Input
-                id={field.id}
-                type="text"
-                placeholder={field.placeholder}
-                value={field.value}
-                onChange={(e) => field.onChange(e.target.value)}
-                disabled={isSavingProfile}
-                className="text-xs w-full"
-              />
-            </div>
-          ))}
+          {nameFields.map((field) => {
+            const errText = fieldErrors[field.fieldKey];
+            const errId = `${field.id}-error`;
+            return (
+              <div key={field.id}>
+                <label
+                  htmlFor={field.id}
+                  className="block text-xs font-medium text-foreground mb-1.5"
+                >
+                  {field.label}{" "}
+                  <span className="text-destructive" aria-hidden="true">
+                    *
+                  </span>
+                </label>
+                <Input
+                  id={field.id}
+                  type="text"
+                  aria-invalid={Boolean(errText) || undefined}
+                  aria-describedby={errText ? errId : undefined}
+                  placeholder={field.placeholder}
+                  value={field.value}
+                  onChange={(e) => field.onChange(e.target.value)}
+                  disabled={isSavingProfile}
+                  className="text-xs w-full"
+                />
+                <FieldError id={errId} message={errText} />
+              </div>
+            );
+          })}
         </div>
 
         <div>
@@ -175,16 +236,24 @@ export function AccountProfileCard({
           />
         </div>
 
-        <div className="pt-1">
-          <SettingsButton
-            type="submit"
-            disabled={!hasProfileChanges}
-            icon={Save}
-            pending={isSavingProfile}
-          >
-            {t(isSavingProfile ? "common.saving" : "common.saveChanges")}
-          </SettingsButton>
-        </div>
+        <FormActionBar
+          onCancel={() => {
+            setFirstNameDraft(null);
+            setLastNameDraft(null);
+            setFieldErrors({});
+          }}
+          cancelDisabled={!hasProfileChanges}
+          isSubmitting={isSavingProfile}
+          submitDisabled={
+            !hasProfileChanges ||
+            !activeFirstName.trim() ||
+            !activeLastName.trim()
+          }
+          isDirty={hasProfileChanges}
+          showDirtyHint
+          submitLabel={t("common.saveChanges")}
+          className="pt-2"
+        />
       </form>
     </SettingsCard>
   );

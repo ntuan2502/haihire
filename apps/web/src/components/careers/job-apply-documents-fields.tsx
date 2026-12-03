@@ -4,6 +4,7 @@ import type { ChangeEvent, DragEvent, RefObject } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { COVER_LETTER_MAX_LENGTH } from "@haihire/shared";
 import { FileUploadDropzone } from "@/components/shared/file-upload-dropzone";
+import { FieldError } from "@/components/shared/field-error";
 import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/i18n";
 import { formatFileSize } from "@/lib/utils";
@@ -15,12 +16,15 @@ interface JobApplyDocumentsFieldsProps {
   fileInputRef: RefObject<HTMLInputElement | null>;
   resumeFile: File | null;
   fileError: string | null;
+  coverLetterError?: string | null;
   onFileChange: (e: ChangeEvent<HTMLInputElement>) => void;
   onDragOver: (e: DragEvent) => void;
   onDrop: (e: DragEvent) => void;
   onClearFile: () => void;
   coverLetter: string;
   onCoverLetterChange: (value: string) => void;
+  disabled?: boolean;
+  idPrefix?: string;
 }
 
 export function JobApplyDocumentsFields({
@@ -30,14 +34,18 @@ export function JobApplyDocumentsFields({
   fileInputRef,
   resumeFile,
   fileError,
+  coverLetterError,
   onFileChange,
   onDragOver,
   onDrop,
   onClearFile,
   coverLetter,
   onCoverLetterChange,
+  disabled = false,
+  idPrefix = "career",
 }: JobApplyDocumentsFieldsProps) {
   const { t } = useI18n();
+  const coverLetterId = `${idPrefix}-cover-letter`;
 
   if (resumeMode === "hidden" && coverLetterMode === "hidden") {
     return null;
@@ -58,7 +66,9 @@ export function JobApplyDocumentsFields({
           >
             {t("careers.resume")}{" "}
             {resumeMode === "required" ? (
-              <span className="text-rose-500">*</span>
+              <span className="text-destructive" aria-hidden="true">
+                *
+              </span>
             ) : (
               <span className="text-muted-foreground font-normal">
                 ({t("jobs.wizard.optionalOption")})
@@ -87,6 +97,7 @@ export function JobApplyDocumentsFields({
             inputAriaLabel={t("careers.resume")}
             removeAriaLabel={t("common.delete")}
             required={resumeMode === "required"}
+            disabled={disabled}
             onFileChange={onFileChange}
             onDragOver={onDragOver}
             onDrop={onDrop}
@@ -110,12 +121,14 @@ export function JobApplyDocumentsFields({
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
             <label
-              htmlFor="career-cover-letter"
+              htmlFor={coverLetterId}
               className="text-xs font-medium text-foreground"
             >
               {t("careers.coverLetterLabel")}{" "}
               {coverLetterMode === "required" ? (
-                <span className="text-rose-500">*</span>
+                <span className="text-destructive" aria-hidden="true">
+                  *
+                </span>
               ) : (
                 <span className="text-muted-foreground font-normal">
                   ({t("jobs.wizard.optionalOption")})
@@ -129,14 +142,23 @@ export function JobApplyDocumentsFields({
             </span>
           </div>
           <Textarea
-            id="career-cover-letter"
+            id={coverLetterId}
             rows={4}
             maxLength={COVER_LETTER_MAX_LENGTH}
             required={coverLetterMode === "required"}
+            disabled={disabled}
+            aria-invalid={Boolean(coverLetterError) || undefined}
+            aria-describedby={
+              coverLetterError ? `${coverLetterId}-error` : undefined
+            }
             placeholder={t("careers.coverLetterPlaceholder")}
             value={coverLetter}
             onChange={(e) => onCoverLetterChange(e.target.value)}
-            className="w-full p-3 text-xs rounded-md bg-background resize-y"
+            className="w-full p-3 text-xs rounded-md bg-background resize-y disabled:cursor-not-allowed disabled:opacity-80"
+          />
+          <FieldError
+            id={`${coverLetterId}-error`}
+            message={coverLetterError}
           />
         </div>
       )}

@@ -1,30 +1,97 @@
 "use client";
 
 import { useState, useEffect, useRef, type FormEvent } from "react";
-import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@/context/auth-context";
 import { usePermissionState } from "@/hooks/use-has-permission";
+import { useUnsavedChangesWarning } from "@/hooks/use-unsaved-changes-warning";
+import { useFormErrors } from "@/hooks/use-form-errors";
 import {
   useCandidate,
   useDebouncedCandidateDuplicateCheck,
   useUpdateCandidateDetailsMutation,
 } from "@/hooks/use-queries";
-import { CandidateDuplicateAlert } from "@/components/candidates/candidate-duplicate-alert";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { CustomSelect } from "@/components/shared/custom-select";
+import { CandidateEditSummaryCard } from "@/components/candidates/candidate-edit-summary-card";
+import {
+  CandidateFormLayout,
+  getCandidateFormFocusConfig,
+  mapCandidateApiErrors,
+  validateCandidateEmailOnBlur,
+  validateCandidateFormFields,
+  validateCandidatePhoneOnBlur,
+  type CandidateFormField,
+} from "@/components/candidates/candidate-form-layout";
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
 import { StatusState } from "@/components/shared/status-state";
-import { ArrowLeft, Loader2, Save } from "lucide-react";
 import { normalizeDateForInput, isValidUuid } from "@/lib/utils";
-import type { Gender } from "@/types";
+import type { Candidate, Gender } from "@/types";
 import { useLocalization } from "@/components/providers/localization-provider";
 import { useI18n } from "@/i18n";
+import { parseCandidatePhone } from "@haihire/shared";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
 
-function EditCandidatePageContent() {
+interface CandidateEditSnapshot {
+  firstName: string;
+  lastName: string;
+  displayName: string;
+  email: string;
+  phone: string;
+  gender: Gender | "NOT_SPECIFIED";
+  dateOfBirth: string;
+}
+
+function buildCandidateEditSnapshot(
+  candidate: Candidate,
+): CandidateEditSnapshot {
+  const effGender = candidate.gender;
+  return {
+    firstName: candidate.firstName || "",
+    lastName: candidate.lastName || "",
+    displayName: candidate.displayName || "",
+    email: candidate.email || "",
+    phone: candidate.phone || "",
+    gender:
+      effGender === "MALE" || effGender === "FEMALE" || effGender === "OTHER"
+        ? effGender
+        : "NOT_SPECIFIED",
+    dateOfBirth: candidate.dateOfBirth
+      ? normalizeDateForInput(candidate.dateOfBirth)
+      : "",
+  };
+}
+
+function areCandidateSnapshotsEqual(
+  a: CandidateEditSnapshot,
+  b: CandidateEditSnapshot,
+): boolean {
+  return (
+    a.firstName === b.firstName &&
+    a.lastName === b.lastName &&
+    a.displayName === b.displayName &&
+    a.email === b.email &&
+    a.phone === b.phone &&
+    a.gender === b.gender &&
+    a.dateOfBirth === b.dateOfBirth
+  );
+}
+
+function isCandidateSnapshotDirty(
+  current: CandidateEditSnapshot,
+  baseline: CandidateEditSnapshot,
+): boolean {
+  return (
+    current.firstName.trim() !== baseline.firstName.trim() ||
+    current.lastName.trim() !== baseline.lastName.trim() ||
+    current.displayName.trim() !== baseline.displayName.trim() ||
+    current.email.trim() !== baseline.email.trim() ||
+    current.phone.trim() !== baseline.phone.trim() ||
+    current.gender !== baseline.gender ||
+    current.dateOfBirth !== baseline.dateOfBirth
+  );
+}
+
+export default function EditCandidatePage() {
   const params = useParams();
   const router = useRouter();
   const { loading: authLoading } = useAuth();
@@ -60,9 +127,41 @@ function EditCandidatePageContent() {
   );
   const [dateOfBirth, setDateOfBirth] = useState("");
   const [isInitialized, setIsInitialized] = useState(false);
+  const [initialSnapshot, setInitialSnapshot] =
+    useState<CandidateEditSnapshot | null>(null);
+  const latestFormValuesRef = useRef<CandidateEditSnapshot>({
+    firstName,
+    lastName,
+    displayName,
+    email,
+    phone,
+    gender,
+    dateOfBirth,
+  });
+  useEffect(() => {
+    latestFormValuesRef.current = {
+      firstName,
+      lastName,
+      displayName,
+      email,
+      phone,
+      gender,
+      dateOfBirth,
+    };
+  });
 
   // Status & Validation
-  const [errorMsg, setErrorMsg] = useState("");
+  const {
+    fieldErrors,
+    setFieldError,
+    formError: errorMsg,
+    setFormError: setErrorMsg,
+    clearFieldError,
+    clearAllErrors,
+    applyValidationErrors,
+  } = useFormErrors<CandidateFormField>(
+    getCandidateFormFocusConfig("candidate-edit", isLastFirst),
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submittingRef = useRef(false);
 
@@ -76,32 +175,48 @@ function EditCandidatePageContent() {
     enabled: isInitialized && Boolean(candidate?.id),
   });
 
-  // Pre-fill form when candidate data is loaded
+  // Pre-fill form on first load and keep untouched fields in sync with refetches
   useEffect(() => {
-    if (candidate && !isInitialized) {
-      setFirstName(candidate.firstName || "");
-      setLastName(candidate.lastName || "");
-      setDisplayName(candidate.displayName || "");
-      setEmail(candidate.email || "");
-      setPhone(candidate.phone || "");
+    if (!candidate) return;
+    const nextSnapshot = buildCandidateEditSnapshot(candidate);
+    const applySnapshot = (snapshot: CandidateEditSnapshot) => {
+      setFirstName(snapshot.firstName);
+      setLastName(snapshot.lastName);
+      setDisplayName(snapshot.displayName);
+      setEmail(snapshot.email);
+      setPhone(snapshot.phone);
+      setGender(snapshot.gender);
+      setDateOfBirth(snapshot.dateOfBirth);
+      setInitialSnapshot(snapshot);
+    };
 
-      const effGender = candidate.gender;
-      if (
-        effGender === "MALE" ||
-        effGender === "FEMALE" ||
-        effGender === "OTHER"
-      ) {
-        setGender(effGender);
-      } else {
-        setGender("NOT_SPECIFIED");
-      }
-      const effDob = candidate.dateOfBirth;
-      if (effDob) {
-        setDateOfBirth(normalizeDateForInput(effDob));
-      }
+    if (!isInitialized) {
+      applySnapshot(nextSnapshot);
       setIsInitialized(true);
+      return;
     }
-  }, [candidate, isInitialized]);
+
+    if (
+      initialSnapshot &&
+      !isCandidateSnapshotDirty(latestFormValuesRef.current, initialSnapshot) &&
+      !areCandidateSnapshotsEqual(nextSnapshot, initialSnapshot)
+    ) {
+      applySnapshot(nextSnapshot);
+    }
+  }, [candidate, isInitialized, initialSnapshot]);
+
+  const isDirty = Boolean(
+    isInitialized &&
+    initialSnapshot &&
+    isCandidateSnapshotDirty(
+      { firstName, lastName, displayName, email, phone, gender, dateOfBirth },
+      initialSnapshot,
+    ),
+  );
+  const hasRequiredFields = Boolean(
+    firstName.trim() && lastName.trim() && email.trim(),
+  );
+  useUnsavedChangesWarning(isDirty && !isSubmitting);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -109,29 +224,24 @@ function EditCandidatePageContent() {
 
     setErrorMsg("");
 
-    if (isLastFirst) {
-      if (!lastName.trim()) {
-        setErrorMsg(t("candidates.errors.lastNameRequired"));
-        return;
-      }
-      if (!firstName.trim()) {
-        setErrorMsg(t("candidates.errors.firstNameRequired"));
-        return;
-      }
-    } else {
-      if (!firstName.trim()) {
-        setErrorMsg(t("candidates.errors.firstNameRequired"));
-        return;
-      }
-      if (!lastName.trim()) {
-        setErrorMsg(t("candidates.errors.lastNameRequired"));
-        return;
-      }
-    }
-    if (!email.trim() || !email.includes("@")) {
-      setErrorMsg(t("candidates.errors.validEmailRequired"));
+    const errors = validateCandidateFormFields(
+      { firstName, lastName, email, phone },
+      t,
+    );
+    if (applyValidationErrors(errors)) {
       return;
     }
+    clearAllErrors();
+    const parsedPhone = parseCandidatePhone(phone);
+    const submittedValues: CandidateEditSnapshot = {
+      firstName,
+      lastName,
+      displayName,
+      email,
+      phone,
+      gender,
+      dateOfBirth,
+    };
 
     submittingRef.current = true;
     try {
@@ -146,7 +256,7 @@ function EditCandidatePageContent() {
           gender: gender && gender !== "NOT_SPECIFIED" ? gender : undefined,
           dateOfBirth: dateOfBirth ? dateOfBirth : undefined,
           email: email.trim(),
-          phone: phone.trim() || undefined,
+          phone: parsedPhone.value ?? (candidate.phone ? "" : undefined),
         },
       });
 
@@ -155,7 +265,20 @@ function EditCandidatePageContent() {
       router.push(`/candidates/${candidate.id}`);
     } catch (err: unknown) {
       console.error("Failed to update candidate:", err);
-      setErrorMsg(getApiErrorMessage(err, t, "candidates.updateFailed"));
+      const apiFieldErrors = mapCandidateApiErrors(err, t);
+      const currentValues = latestFormValuesRef.current;
+      const matchingFieldErrors: Partial<Record<CandidateFormField, string>> =
+        {};
+      for (const [key, msg] of Object.entries(apiFieldErrors) as Array<
+        [CandidateFormField, string | undefined]
+      >) {
+        if (msg && currentValues[key] === submittedValues[key]) {
+          matchingFieldErrors[key] = msg;
+        }
+      }
+      if (!applyValidationErrors(matchingFieldErrors)) {
+        setErrorMsg(getApiErrorMessage(err, t, "candidates.updateFailed"));
+      }
     } finally {
       submittingRef.current = false;
       setIsSubmitting(false);
@@ -187,234 +310,71 @@ function EditCandidatePageContent() {
   }
 
   return (
-    <div className="flex-1 w-full p-4 sm:p-6 space-y-6">
-      {/* Back Link */}
-      <div>
-        <Link
-          href={candidate ? `/candidates/${candidate.id}` : "/candidates"}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          <span>{t("common.back")}</span>
-        </Link>
-      </div>
-
-      {/* Heading */}
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-          {t("candidates.editCandidateTitle")}
-        </h1>
-        <p className="text-xs text-muted-foreground mt-1">
-          {t("candidates.editCandidateSubtitle")}
-        </p>
-      </div>
-
-      {/* Form Container */}
-      <form onSubmit={handleSubmit} className="space-y-4">
-        {errorMsg && (
-          <div className="p-3.5 rounded-lg bg-destructive/10 border border-destructive/30 text-destructive text-xs font-medium">
-            {errorMsg}
-          </div>
-        )}
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {(isLastFirst
-            ? [
-                {
-                  key: "lastName",
-                  label: t("candidates.lastName"),
-                  placeholder: t("candidates.placeholders.lastName"),
-                  value: lastName,
-                  onChange: setLastName,
-                },
-                {
-                  key: "firstName",
-                  label: t("candidates.firstName"),
-                  placeholder: t("candidates.placeholders.firstName"),
-                  value: firstName,
-                  onChange: setFirstName,
-                },
-              ]
-            : [
-                {
-                  key: "firstName",
-                  label: t("candidates.firstName"),
-                  placeholder: t("candidates.placeholders.firstName"),
-                  value: firstName,
-                  onChange: setFirstName,
-                },
-                {
-                  key: "lastName",
-                  label: t("candidates.lastName"),
-                  placeholder: t("candidates.placeholders.lastName"),
-                  value: lastName,
-                  onChange: setLastName,
-                },
-              ]
-          ).map((field) => (
-            <div key={field.key} className="space-y-1.5">
-              <label
-                htmlFor={`candidate-edit-${field.key}`}
-                className="text-xs font-medium text-foreground"
-              >
-                {field.label} <span className="text-destructive">*</span>
-              </label>
-              <Input
-                id={`candidate-edit-${field.key}`}
-                required
-                placeholder={field.placeholder}
-                value={field.value}
-                onChange={(e) => field.onChange(e.target.value)}
-                className="h-10 text-xs"
-              />
-            </div>
-          ))}
-        </div>
-
-        {/* Email */}
-        <div className="space-y-1.5">
-          <label
-            htmlFor="candidate-edit-email"
-            className="text-xs font-medium text-foreground"
-          >
-            {t("candidates.email")} <span className="text-destructive">*</span>
-          </label>
-          <Input
-            id="candidate-edit-email"
-            type="email"
-            required
-            placeholder={t("candidates.placeholders.email")}
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="h-10 text-xs"
-          />
-        </div>
-
-        {/* Phone */}
-        <div className="space-y-1.5">
-          <label
-            htmlFor="candidate-edit-phone"
-            className="text-xs font-medium text-foreground"
-          >
-            {t("candidates.phone")}
-          </label>
-          <Input
-            id="candidate-edit-phone"
-            type="tel"
-            placeholder={t("candidates.placeholders.phone")}
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            className="h-10 text-xs"
-          />
-        </div>
-
-        {/* Display Name */}
-        <div className="space-y-1.5">
-          <label
-            htmlFor="candidate-edit-displayName"
-            className="text-xs font-medium text-foreground"
-          >
-            {t("candidates.displayName")}{" "}
-            <span className="text-[11px] font-normal text-muted-foreground">
-              {t("candidates.displayNameHint")}
-            </span>
-          </label>
-          <Input
-            id="candidate-edit-displayName"
-            placeholder={t("candidates.placeholders.displayName")}
-            value={displayName}
-            onChange={(e) => setDisplayName(e.target.value)}
-            className="h-10 text-xs"
-          />
-        </div>
-
-        {/* 2 Columns: Gender & Date of Birth */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {/* Gender */}
-          <div className="space-y-1.5">
-            <label
-              htmlFor="candidate-edit-gender-trigger"
-              className="text-xs font-medium text-foreground"
-            >
-              {t("candidates.gender")}
-            </label>
-            <CustomSelect
-              id="candidate-edit-gender"
-              aria-label={t("candidates.gender")}
-              value={gender}
-              onChange={(val) => setGender(val as Gender | "NOT_SPECIFIED")}
-              options={[
-                {
-                  value: "NOT_SPECIFIED",
-                  label: t("candidates.notSpecified"),
-                },
-                { value: "MALE", label: t("candidates.male") },
-                { value: "FEMALE", label: t("candidates.female") },
-                { value: "OTHER", label: t("candidates.otherGender") },
-              ]}
-              className="w-full"
-              triggerClassName="h-10 text-xs font-normal"
-            />
-          </div>
-
-          {/* Date of Birth (Calendar date picker) */}
-          <div className="space-y-1.5">
-            <label
-              htmlFor="candidate-edit-dob"
-              className="text-xs font-medium text-foreground"
-            >
-              {t("candidates.dateOfBirth")}
-            </label>
-            <Input
-              id="candidate-edit-dob"
-              type="date"
-              value={dateOfBirth}
-              onChange={(e) => setDateOfBirth(e.target.value)}
-              className="h-10 text-xs"
-            />
-          </div>
-        </div>
-
-        <CandidateDuplicateAlert result={duplicateCheck} mode="form" />
-
-        {/* Form Actions */}
-        <div className="flex items-center gap-3 pt-3">
-          <Button
-            type="submit"
-            disabled={
-              isSubmitting || Boolean(duplicateCheck?.hasBlockingDuplicate)
-            }
-            className="h-9 px-4 text-xs font-semibold cursor-pointer gap-1.5"
-          >
-            {isSubmitting ? (
-              <Loader2
-                className="h-3.5 w-3.5 animate-spin"
-                aria-hidden="true"
-              />
-            ) : (
-              <Save className="h-3.5 w-3.5" aria-hidden="true" />
-            )}
-            <span>{isSubmitting ? t("common.saving") : t("common.save")}</span>
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={isSubmitting}
-            onClick={() =>
-              router.push(
-                candidate ? `/candidates/${candidate.id}` : "/candidates",
-              )
-            }
-            className="h-9 px-4 text-xs font-medium cursor-pointer"
-          >
-            {t("common.cancel")}
-          </Button>
-        </div>
-      </form>
-    </div>
+    <CandidateFormLayout
+      idPrefix="candidate-edit"
+      backHref={candidate ? `/candidates/${candidate.id}` : "/candidates"}
+      backLabel={t("common.back")}
+      title={t("candidates.editCandidateTitle")}
+      subtitle={t("candidates.editCandidateSubtitle")}
+      sidebar={
+        candidate ? <CandidateEditSummaryCard candidate={candidate} /> : null
+      }
+      isLastFirst={isLastFirst}
+      firstName={firstName}
+      onFirstNameChange={(val) => {
+        setFirstName(val);
+        clearFieldError("firstName");
+      }}
+      lastName={lastName}
+      onLastNameChange={(val) => {
+        setLastName(val);
+        clearFieldError("lastName");
+      }}
+      displayName={displayName}
+      onDisplayNameChange={(val) => {
+        setDisplayName(val);
+        clearFieldError("displayName");
+      }}
+      email={email}
+      onEmailChange={(val) => {
+        setEmail(val);
+        clearFieldError("email");
+      }}
+      onEmailBlur={() => {
+        const err = validateCandidateEmailOnBlur(email, t);
+        if (err) setFieldError("email", err);
+      }}
+      phone={phone}
+      onPhoneChange={(val) => {
+        setPhone(val);
+        clearFieldError("phone");
+      }}
+      onPhoneBlur={() => {
+        const err = validateCandidatePhoneOnBlur(phone, t);
+        if (err) setFieldError("phone", err);
+      }}
+      gender={gender}
+      onGenderChange={(val) => {
+        setGender(val);
+        clearFieldError("gender");
+      }}
+      dateOfBirth={dateOfBirth}
+      onDateOfBirthChange={(val) => {
+        setDateOfBirth(val);
+        clearFieldError("dateOfBirth");
+      }}
+      duplicateCheck={duplicateCheck}
+      fieldErrors={fieldErrors}
+      errorMsg={errorMsg ?? ""}
+      onSubmit={handleSubmit}
+      onCancel={() =>
+        router.push(candidate ? `/candidates/${candidate.id}` : "/candidates")
+      }
+      isSubmitting={isSubmitting}
+      submitDisabled={!isInitialized || !isDirty || !hasRequiredFields}
+      isDirty={isDirty}
+      showDirtyHint
+      submitLabel={isSubmitting ? t("common.saving") : t("common.save")}
+    />
   );
-}
-
-export default function EditCandidatePage() {
-  return <EditCandidatePageContent />;
 }

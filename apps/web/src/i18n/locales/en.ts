@@ -232,6 +232,24 @@ export const en: TranslationSchema = {
         "You do not have permission to access this section. Please contact your administrator if you need access.",
     },
   },
+  validation: {
+    requiredField: "This field is required.",
+    nameMaxLength: "Must be at most 100 characters.",
+    emailInvalid: "Please enter a valid email address.",
+    passwordRequired: "Please enter your password.",
+    orgSlugInvalid:
+      "Slug must be at least 2 characters and contain only lowercase letters, numbers, and hyphens.",
+    orgNameMinLength: "Organization name must be at least 2 characters.",
+    inviteCodeRequired: "Please enter an invite link or code.",
+    invalidUrl: "Please enter a valid http:// or https:// URL.",
+    webhookUrlRequired: "Please enter a webhook URL.",
+    aiConnectionNameRequired: "Please enter a connection name.",
+    aiModelRequired: "Please select or enter a model ID.",
+    aiApiKeyRequired: "Please enter an API key.",
+    emailSubjectRequired: "Please enter an email subject.",
+    emailBodyRequired: "Please enter email content.",
+    templateNameRequired: "Please enter a template name.",
+  },
   nav: {
     dashboard: "Dashboard",
     jobs: "Jobs",
@@ -278,9 +296,7 @@ export const en: TranslationSchema = {
     recruiterSignUp: "Recruiter Sign Up",
     orEmail: "Or sign in with email",
     invalidInvitation: "Invalid or expired invitation link",
-    errorEmailPasswordRequired: "Please provide both email and password.",
     errorAuthFailed: "Authentication failed. Please check your credentials.",
-    errorRegisterRequired: "Please fill in all required fields.",
     errorPasswordMinLength: "Password must be at least 6 characters long.",
     minPasswordLength: "Min 6 characters",
     showPassword: "Show password",
@@ -574,7 +590,7 @@ export const en: TranslationSchema = {
       discardDraft: "Discard Draft",
       draftRestored: "Autosaved draft restored",
       autoSaved: "Auto-saved",
-      candidatePreview: "Candidate preview",
+      candidatePreview: "Preview job post",
       continueEditing: "Continue editing",
       saveSuccess: "Job settings updated successfully.",
       jobDetailsTitle: "Job details",
@@ -788,15 +804,12 @@ export const en: TranslationSchema = {
         "This job and its applications will be hidden from active views. You can restore it from Trash within 30 days.",
       confirmDeleteButton: "Yes, Delete Job",
       // Preview modal
-      previewModalTitle: "Candidate Preview",
+      previewModalTitle: "Job post preview",
       previewLiveBadge: "Live Preview",
       generalDepartment: "General",
       untitledJobPreview: "Job title will appear here",
       nationwide: "Nationwide",
       noDescEntered: "No job description entered yet.",
-      securityGuaranteed:
-        "Your personal information is secure and confidential",
-      screeningQuestionsPreviewTitle: "Screening Questions",
       answerPlaceholder: "Your answer...",
       placeholders: {
         title: "e.g. Senior Frontend Engineer",
@@ -971,6 +984,7 @@ export const en: TranslationSchema = {
         errorReasons: {
           MISSING_EMAIL: "Email is required",
           INVALID_EMAIL: "Invalid email format",
+          INVALID_PHONE: "Invalid phone number format",
           MISSING_NAME: "First name and last name are required",
           INVALID_DATE_OF_BIRTH: "Invalid date of birth",
           INVALID_GENDER: "Unrecognized gender value",
@@ -1010,6 +1024,8 @@ export const en: TranslationSchema = {
       "Manually add a candidate or parse CV file to populate candidate details.",
     editCandidateTitle: "Edit Candidate",
     editCandidateSubtitle: "Update candidate profile and personal details.",
+    editDocumentsHint:
+      "Manage CVs and attached files from the candidate profile.",
     deleteCandidate: "Delete Candidate",
     overviewTab: "Overview",
     applicationsTab: "Applications",
@@ -1050,6 +1066,8 @@ export const en: TranslationSchema = {
       firstNameRequired: "First name is required.",
       lastNameRequired: "Last name is required.",
       validEmailRequired: "Please enter a valid email address.",
+      validPhoneRequired:
+        "Please enter a valid phone number (7–15 digits, optional leading +).",
       fileInvalidType: "Unsupported file format. Please upload a PDF file.",
       fileTooLarge: "File size exceeds the 10MB limit.",
     },
@@ -1755,7 +1773,6 @@ export const en: TranslationSchema = {
       lastNamePlaceholder: "Enter last name",
       saveSuccess: "Profile information updated.",
       saveError: "Failed to update profile information. Please try again.",
-      nameRequiredError: "Please enter your first and last name.",
     },
     accountAvatar: {
       title: "Profile Photo",
@@ -2616,9 +2633,6 @@ export const en: TranslationSchema = {
     allJobsAt: "All jobs at {org}",
     privacyNotice:
       "By submitting your application, you agree to allow the employer to process your application data.",
-    transparentProcessTitle: "Transparent Hiring Process",
-    transparentProcessDesc:
-      "Your application is stored securely and privately. Once received, the hiring team at {orgName} will review it and follow up directly via your email.",
     applicationFormTitle: "Submit Your Application",
     applicationFormSubtitle:
       "Fill in your information and attach your CV to apply for this role.",
@@ -2631,7 +2645,6 @@ export const en: TranslationSchema = {
     phone: "Phone number (Optional)",
     notes: "Notes for hiring team (Optional)",
     resume: "Resume attachment (CV)",
-    cvResume: "Resume / CV",
     dropCvHere: "Drag and drop CV here or click to browse",
     cvFormats: "PDF format only (Up to 10MB)",
     submitting: "Submitting application...",
@@ -2644,6 +2657,8 @@ export const en: TranslationSchema = {
     errorEmail: "Please enter a valid email address.",
     errorResume: "Please attach your resume file (PDF).",
     errorPhoneRequired: "Please enter your phone number.",
+    errorPhoneInvalid:
+      "Please enter a valid phone number (7–15 digits, optional leading +).",
     errorCoverLetterRequired: "Please enter your cover letter.",
     errorScreeningRequired: "Please answer required question: {question}",
     errorInvalidNumber: 'Please enter a valid number for "{question}".',

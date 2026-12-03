@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@/context/auth-context";
 import { organizationsApi } from "@/lib/api";
-import { Button } from "@/components/ui/button";
+import { AppButton } from "@/components/shared";
 import {
   Shield,
   User as UserIcon,
@@ -171,34 +171,24 @@ export default function JoinOrganizationPage() {
               errorState?.type === "api" &&
               getApiErrorCode(errorState.error) ===
                 "ORG_INVITE_EMAIL_MISMATCH" && (
-                <Button
+                <AppButton
                   type="button"
-                  disabled={switchingAccount}
+                  icon={LogOut}
+                  pending={switchingAccount}
                   onClick={handleSwitchAccount}
-                  className="text-xs font-semibold gap-1.5 cursor-pointer"
                 >
-                  {switchingAccount ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <LogOut className="h-3.5 w-3.5" />
-                  )}
-                  <span>
-                    {switchingAccount
-                      ? t("join.switchingAccount")
-                      : t("join.switchAccountButton")}
-                  </span>
-                </Button>
+                  {switchingAccount
+                    ? t("join.switchingAccount")
+                    : t("join.switchAccountButton")}
+                </AppButton>
               )}
-            <Button
-              type="button"
+            <AppButton
               variant="outline"
-              onClick={() =>
-                router.push(isAuthenticated ? "/dashboard" : "/auth/login")
-              }
-              className="text-xs font-semibold"
+              href={isAuthenticated ? "/dashboard" : "/auth/login"}
+              className="font-semibold"
             >
               {isAuthenticated ? t("join.goToDashboard") : t("common.back")}
-            </Button>
+            </AppButton>
           </div>
         </div>
       )}
@@ -266,29 +256,21 @@ export default function JoinOrganizationPage() {
                 {t("join.signInPrompt")}
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <Button
-                  type="button"
-                  onClick={() =>
-                    router.push(
-                      `/auth/login?redirect=${encodeURIComponent(`/auth/join/${token}`)}`,
-                    )
-                  }
-                  className="h-10 bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs rounded-md shadow-xs transition-colors cursor-pointer"
+                <AppButton
+                  size="lg"
+                  href={`/auth/login?redirect=${encodeURIComponent(`/auth/join/${token}`)}`}
+                  className="font-bold text-xs"
                 >
                   {t("join.signInButton")}
-                </Button>
-                <Button
-                  type="button"
+                </AppButton>
+                <AppButton
                   variant="outline"
-                  onClick={() =>
-                    router.push(
-                      `/auth/register?redirect=${encodeURIComponent(`/auth/join/${token}`)}`,
-                    )
-                  }
-                  className="h-10 border-input bg-background hover:bg-accent text-foreground font-semibold text-xs rounded-md shadow-xs transition-colors cursor-pointer"
+                  size="lg"
+                  href={`/auth/register?redirect=${encodeURIComponent(`/auth/join/${token}`)}`}
+                  className="font-semibold text-xs"
                 >
                   {t("join.createAccountButton")}
-                </Button>
+                </AppButton>
               </div>
             </div>
           ) : inviteData.emailMismatch ? (
@@ -308,24 +290,18 @@ export default function JoinOrganizationPage() {
                   })}
                 </p>
               </div>
-              <Button
+              <AppButton
                 type="button"
-                disabled={switchingAccount}
+                size="lg"
+                icon={LogOut}
+                pending={switchingAccount}
                 onClick={handleSwitchAccount}
-                className="w-full h-10 bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs rounded-md shadow-xs transition-colors cursor-pointer flex items-center justify-center gap-2"
+                className="w-full font-bold text-xs"
               >
-                {switchingAccount ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    <span>{t("join.switchingAccount")}</span>
-                  </>
-                ) : (
-                  <>
-                    <LogOut className="h-4 w-4" />
-                    <span>{t("join.switchAccountButton")}</span>
-                  </>
-                )}
-              </Button>
+                {switchingAccount
+                  ? t("join.switchingAccount")
+                  : t("join.switchAccountButton")}
+              </AppButton>
             </div>
           ) : isAlreadyMember ? (
             /* Action Area: When Already a Member */
@@ -338,39 +314,33 @@ export default function JoinOrganizationPage() {
                   })}
                 </span>
               </div>
-              <Button
-                type="button"
-                onClick={() => router.push("/dashboard")}
-                className="w-full h-10 bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs rounded-md shadow-xs transition-colors cursor-pointer"
+              <AppButton
+                size="lg"
+                href="/dashboard"
+                className="w-full font-bold text-xs"
               >
                 {t("join.goToDashboard")}
-              </Button>
+              </AppButton>
             </div>
           ) : (
             /* Action Area: When LOGGED IN and Not Member Yet */
             <div>
-              <Button
+              <AppButton
                 type="button"
-                disabled={joining}
+                size="lg"
+                icon={UserPlus}
+                pending={joining}
                 onClick={handleJoin}
-                className="w-full max-w-full overflow-hidden h-10 bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs rounded-md shadow-xs transition-colors cursor-pointer flex items-center justify-center gap-2"
+                className="w-full max-w-full overflow-hidden font-bold text-xs"
               >
-                {joining ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin shrink-0" />
-                    <span className="truncate">{t("join.joiningButton")}</span>
-                  </>
-                ) : (
-                  <>
-                    <UserPlus className="h-4 w-4 shrink-0" />
-                    <span className="min-w-0 truncate">
-                      {t("join.joinOrgButton", {
+                <span className="min-w-0 truncate">
+                  {joining
+                    ? t("join.joiningButton")
+                    : t("join.joinOrgButton", {
                         org: inviteData.organization?.name || "",
                       })}
-                    </span>
-                  </>
-                )}
-              </Button>
+                </span>
+              </AppButton>
             </div>
           )}
         </div>

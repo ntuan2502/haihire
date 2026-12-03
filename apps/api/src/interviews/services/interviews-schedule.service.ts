@@ -9,7 +9,10 @@ import {
   formatCandidateDisplayName,
   formatUserDisplayName,
   formatInterviewDateTimeInTimezone,
+  resolveNameDisplayOrder,
+  type CreateInterviewSchema,
   type NameDisplayOrder,
+  type UpdateInterviewSchema,
 } from "@haihire/shared";
 import { computeAuditDiff } from "../../common/audit-diff.util";
 import {
@@ -19,11 +22,12 @@ import {
   AppNotFoundException,
 } from "../../common/app-exception";
 import { PrismaService, runInTransaction } from "../../prisma/prisma.service";
-import { CreateInterviewDto } from "../dto/create-interview.dto";
-import { UpdateInterviewDto } from "../dto/update-interview.dto";
 import { toInstant } from "../../common/date.util";
 import { ActivitiesService } from "../../activities/activities.service";
-import { EmailService } from "../../email/email.service";
+import {
+  dispatchFlowEmailWithFallback,
+  EmailService,
+} from "../../email/email.service";
 import { buildDynamicEmailContext } from "../../email/variable-registry";
 import { InterviewsQueryService } from "./interviews-query.service";
 import { InterviewsScorecardService } from "./interviews-scorecard.service";
@@ -111,7 +115,7 @@ export class InterviewsScheduleService {
   }
 
   async create(
-    dto: CreateInterviewDto,
+    dto: CreateInterviewSchema,
     organizationId?: string | null,
     actorId?: string | null,
   ) {
@@ -432,10 +436,9 @@ export class InterviewsScheduleService {
             },
           })
         : null;
-      const orgOrder: NameDisplayOrder =
-        orgSettings?.nameDisplayOrder === "LAST_FIRST"
-          ? "LAST_FIRST"
-          : "FIRST_LAST";
+      const orgOrder: NameDisplayOrder = resolveNameDisplayOrder(
+        orgSettings?.nameDisplayOrder,
+      );
       const resolvedCandidateName = formatCandidateDisplayName(
         candidate,
         orgOrder,
@@ -466,70 +469,54 @@ export class InterviewsScheduleService {
 
       if (dto.sendInvitationEmail === true && candidate.email) {
         try {
-          const template =
-            typeof this.emailService.resolveFlowTemplate === "function"
-              ? await this.emailService.resolveFlowTemplate(
-                  orgId,
-                  "INTERVIEW_SCHEDULED",
-                  dto.templateId,
-                )
-              : await this.emailService.getTemplateByType(
-                  orgId,
-                  "INTERVIEW_INVITATION",
-                );
-          if (template && template.enabled) {
-            const orgName = orgSettings?.name || "Company";
-            const formatLabel =
-              dto.format === "OFFICE"
-                ? "In-Person (At Office)"
-                : dto.format === "ZOOM"
-                  ? "Zoom"
-                  : dto.format === "TEAMS"
-                    ? "Microsoft Teams"
-                    : "Google Meet";
-            const resolvedLocation =
-              dto.linkOrLocation?.trim() ||
-              (dto.format === "OFFICE"
-                ? job?.location || ""
-                : "https://meet.google.com");
+          const orgName = orgSettings?.name || "Company";
+          const formatLabel =
+            dto.format === "OFFICE"
+              ? "In-Person (At Office)"
+              : dto.format === "ZOOM"
+                ? "Zoom"
+                : dto.format === "TEAMS"
+                  ? "Microsoft Teams"
+                  : "Google Meet";
+          const resolvedLocation =
+            dto.linkOrLocation?.trim() ||
+            (dto.format === "OFFICE"
+              ? job?.location || ""
+              : "https://meet.google.com");
 
-            await this.emailService.sendEmail(
-              {
-                to: candidate.email,
-                recipientName: resolvedCandidateName,
-                subject: template.subject,
-                body: template.body,
-                templateType: template.type || "INTERVIEW_INVITATION",
-                templateId: template.id,
-                templateName: template.name,
-                candidateId: candidate.id,
-                applicationId: app.id,
-                variables: buildDynamicEmailContext({
-                  candidate: {
-                    name: resolvedCandidateName,
-                    email: candidate.email,
-                    phone: candidate.phone,
-                  },
-                  job: {
-                    title: job?.title || "Vị trí tuyển dụng",
-                    department: job?.department || "",
-                    location: job?.location || "",
-                  },
-                  organization: { name: orgName },
-                  interview: {
-                    date: formattedEmailDt.date,
-                    time: formattedEmailDt.time,
-                    format: formatLabel,
-                    linkOrLocation: resolvedLocation,
-                    interviewer,
-                  },
-                  sender: { name: interviewer },
-                }),
-              },
-              orgId,
-              { name: interviewer },
-            );
-          }
+          await dispatchFlowEmailWithFallback(this.emailService, {
+            organizationId: orgId,
+            flowKey: "INTERVIEW_SCHEDULED",
+            legacyType: "INTERVIEW_INVITATION",
+            overrideTemplateId: dto.templateId,
+            to: candidate.email,
+            recipientName: resolvedCandidateName,
+            candidateId: candidate.id,
+            applicationId: app.id,
+            senderUser: { name: interviewer },
+            buildVariables: () =>
+              buildDynamicEmailContext({
+                candidate: {
+                  name: resolvedCandidateName,
+                  email: candidate.email,
+                  phone: candidate.phone,
+                },
+                job: {
+                  title: job?.title || "Vị trí tuyển dụng",
+                  department: job?.department || "",
+                  location: job?.location || "",
+                },
+                organization: { name: orgName },
+                interview: {
+                  date: formattedEmailDt.date,
+                  time: formattedEmailDt.time,
+                  format: formatLabel,
+                  linkOrLocation: resolvedLocation,
+                  interviewer,
+                },
+                sender: { name: interviewer },
+              }),
+          });
         } catch (emailErr) {
           this.logger.warn(
             `Failed to send auto interview invitation email: ${emailErr instanceof Error ? emailErr.message : String(emailErr)}`,
@@ -596,7 +583,9 @@ export class InterviewsScheduleService {
 
   async update(
     id: string,
-    dto: UpdateInterviewDto,
+    dto: Omit<UpdateInterviewSchema, "scorecard"> & {
+      scorecard?: Record<string, unknown> | string;
+    },
     tenantOrgId?: string | null,
     actor?: { id?: string; name?: string; role?: string },
   ) {
@@ -652,7 +641,7 @@ export class InterviewsScheduleService {
       updateData.interviewer = dto.interviewer;
     }
     if (dto.round !== undefined) updateData.round = dto.round;
-    if (dto.notes !== undefined) updateData.notes = dto.notes;
+    if (dto.notes !== undefined) updateData.notes = dto.notes.trim() || null;
     if (dto.scorecard !== undefined) {
       const sc = this.scorecardService.serializeScorecard(dto.scorecard);
       updateData.scorecard = sc ? sc : Prisma.DbNull;

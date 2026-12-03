@@ -1,10 +1,9 @@
 "use client";
 
-import { SettingsButton } from "@/components/settings/settings-button";
 import type { RefObject } from "react";
 import { Copy, Eye, Lock, RotateCcw, Save, Trash2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { CustomSelect } from "@/components/shared";
+import { AppButton, CustomSelect } from "@/components/shared";
 import { useI18n, type TranslationKey } from "@/i18n";
 import {
   getEmailTemplateTypeOptions,
@@ -26,6 +25,8 @@ interface EmailTemplateEditorPanelProps {
   onSave: () => void;
   onInsertVariable: (varKey: string) => void;
   bodyTextareaRef: RefObject<HTMLTextAreaElement | null>;
+  isDirty?: boolean;
+  onCancelDraft?: () => void;
   isSaving: boolean;
   isDeleting: boolean;
   isDuplicating: boolean;
@@ -42,11 +43,18 @@ export function EmailTemplateEditorPanel({
   onSave,
   onInsertVariable,
   bodyTextareaRef,
+  isDirty = true,
+  onCancelDraft,
   isSaving,
   isDeleting,
   isDuplicating,
 }: EmailTemplateEditorPanelProps) {
   const { t } = useI18n();
+  const hasRequiredFields = Boolean(
+    activeTemplate.name.trim() &&
+    activeTemplate.subject.trim() &&
+    activeTemplate.body.trim(),
+  );
 
   return (
     <div className="xl:col-span-8 w-full rounded-xl border border-border bg-card text-card-foreground p-4 sm:p-6 shadow-xs space-y-5 min-w-0">
@@ -84,14 +92,14 @@ export function EmailTemplateEditorPanel({
           </div>
         </div>
 
-        <SettingsButton
+        <AppButton
           variant="outline"
           type="button"
           icon={Eye}
           onClick={onOpenPreview}
         >
           {t("email.livePreview")}
-        </SettingsButton>
+        </AppButton>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -100,7 +108,10 @@ export function EmailTemplateEditorPanel({
             htmlFor="template-name-input"
             className="block text-xs font-medium text-foreground mb-1.5"
           >
-            {t("email.templateTitleLabel")}
+            {t("email.templateTitleLabel")}{" "}
+            <span className="text-destructive" aria-hidden="true">
+              *
+            </span>
           </label>
           <Input
             id="template-name-input"
@@ -145,7 +156,10 @@ export function EmailTemplateEditorPanel({
           htmlFor="template-subject-input"
           className="block text-xs font-medium text-foreground mb-1.5"
         >
-          {t("email.subject")}
+          {t("email.subject")}{" "}
+          <span className="text-destructive" aria-hidden="true">
+            *
+          </span>
         </label>
         <Input
           id="template-subject-input"
@@ -167,7 +181,10 @@ export function EmailTemplateEditorPanel({
             htmlFor="template-body-input"
             className="block text-xs font-medium text-foreground"
           >
-            {t("email.body")}
+            {t("email.body")}{" "}
+            <span className="text-destructive" aria-hidden="true">
+              *
+            </span>
           </label>
           <span className="text-[10px] text-muted-foreground font-mono">
             {t("email.htmlAndVariables")}
@@ -214,7 +231,7 @@ export function EmailTemplateEditorPanel({
       <div className="pt-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 border-t border-border">
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
           {activeTemplate.isSystem && (
-            <SettingsButton
+            <AppButton
               type="button"
               variant="outline"
               size="sm"
@@ -223,11 +240,11 @@ export function EmailTemplateEditorPanel({
               disabled={!canManageTemplates || isSaving}
             >
               {t("email.resetDefault")}
-            </SettingsButton>
+            </AppButton>
           )}
 
           {canManageTemplates && !activeTemplate.isSystem && (
-            <SettingsButton
+            <AppButton
               type="button"
               variant="destructive"
               size="sm"
@@ -236,13 +253,13 @@ export function EmailTemplateEditorPanel({
               disabled={isDeleting}
             >
               {t("email.deleteBtn")}
-            </SettingsButton>
+            </AppButton>
           )}
         </div>
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
           {canManageTemplates && !activeTemplate.id.startsWith("tpl-") && (
-            <SettingsButton
+            <AppButton
               type="button"
               variant="outline"
               size="sm"
@@ -251,10 +268,10 @@ export function EmailTemplateEditorPanel({
               disabled={isDuplicating}
             >
               {t("email.duplicateBtn")}
-            </SettingsButton>
+            </AppButton>
           )}
 
-          <SettingsButton
+          <AppButton
             type="button"
             variant="outline"
             size="sm"
@@ -262,19 +279,31 @@ export function EmailTemplateEditorPanel({
             onClick={onOpenPreview}
           >
             {t("email.livePreview")}
-          </SettingsButton>
+          </AppButton>
+
+          {canManageTemplates && onCancelDraft && (
+            <AppButton
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onCancelDraft}
+              disabled={!isDirty || isSaving}
+            >
+              {t("common.cancel")}
+            </AppButton>
+          )}
 
           {canManageTemplates && (
-            <SettingsButton
+            <AppButton
               type="button"
               size="sm"
               icon={Save}
               pending={isSaving}
               onClick={onSave}
-              disabled={isSaving}
+              disabled={isSaving || !isDirty || !hasRequiredFields}
             >
               {isSaving ? t("common.saving") : t("email.saveTemplate")}
-            </SettingsButton>
+            </AppButton>
           )}
         </div>
       </div>

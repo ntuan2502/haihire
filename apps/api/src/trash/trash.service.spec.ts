@@ -814,4 +814,22 @@ describe("TrashService", () => {
     ).rejects.toMatchObject({ code: APP_ERROR_CODES.RESTORE_PARENT_DELETED });
     delete (mockPrisma as unknown as { $queryRaw?: unknown }).$queryRaw;
   });
+
+  it("propagates organization nameDisplayOrder lookup failures during restore instead of persisting a fallback", async () => {
+    const orgFindFirstSpy = vi
+      .spyOn(mockPrisma.organization, "findFirst")
+      .mockRejectedValueOnce(new Error("organization lookup failed"));
+
+    await expect(
+      service.restoreItem(
+        "org-1",
+        "user-admin",
+        "ADMIN",
+        true,
+        "candidate",
+        "cand-deleted",
+      ),
+    ).rejects.toThrow("organization lookup failed");
+    orgFindFirstSpy.mockRestore();
+  });
 });

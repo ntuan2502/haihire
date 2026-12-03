@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Briefcase, Search } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { AppButton } from "@/components/shared";
 import {
   Table,
   TableBody,
@@ -119,16 +119,17 @@ export function JobList(props: JobListProps) {
             {hasActiveFilters ? t("jobs.noJobsDesc") : t("jobs.noJobsYetDesc")}
           </p>
           {hasActiveFilters && (
-            <Button
+            <AppButton
+              type="button"
               onClick={() => {
                 setSearch("");
                 handleResetFilters();
               }}
               variant="outline"
-              className="h-9 px-4 text-xs font-semibold gap-1.5 cursor-pointer"
+              className="font-semibold"
             >
               {t("jobs.resetAll")}
-            </Button>
+            </AppButton>
           )}
         </div>
       ) : (

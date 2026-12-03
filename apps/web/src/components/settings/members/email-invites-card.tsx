@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { SettingsButton } from "@/components/settings/settings-button";
 import { SettingsCard } from "@/components/settings/settings-card";
+import { AppButton } from "@/components/shared";
 import { Badge } from "@/components/ui/badge";
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
 import { UserAvatar } from "@/components/shared/user-avatar";
@@ -161,13 +161,9 @@ export function EmailInvitesCard({
         </div>
 
         {onOpenInviteForm && (
-          <SettingsButton
-            type="button"
-            icon={UserPlus}
-            onClick={onOpenInviteForm}
-          >
+          <AppButton type="button" icon={UserPlus} onClick={onOpenInviteForm}>
             {t("members.inviteMemberTitle")}
-          </SettingsButton>
+          </AppButton>
         )}
       </div>
 
@@ -297,7 +293,7 @@ export function EmailInvitesCard({
 
                 <div className="flex items-center gap-2 shrink-0">
                   {(derived === "PENDING" || derived === "EXPIRED") && (
-                    <SettingsButton
+                    <AppButton
                       type="button"
                       variant="outline"
                       size="sm"
@@ -308,11 +304,11 @@ export function EmailInvitesCard({
                       className="text-xs font-medium cursor-pointer"
                     >
                       <span>{t("members.resendInvite")}</span>
-                    </SettingsButton>
+                    </AppButton>
                   )}
 
                   {derived === "PENDING" && (
-                    <SettingsButton
+                    <AppButton
                       type="button"
                       variant="outline"
                       size="sm"
@@ -323,7 +319,7 @@ export function EmailInvitesCard({
                       className="text-xs font-medium border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive cursor-pointer"
                     >
                       <span>{t("members.revokeLink")}</span>
-                    </SettingsButton>
+                    </AppButton>
                   )}
                 </div>
               </div>

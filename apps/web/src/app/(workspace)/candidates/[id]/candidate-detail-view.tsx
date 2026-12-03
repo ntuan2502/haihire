@@ -212,7 +212,6 @@ export function CandidateDetailView() {
             stageFilter={state.stageFilter}
             setStageFilter={state.setStageFilter}
             filteredCandidateApps={state.filteredCandidateApps}
-            canEdit={state.canEdit}
             onOpenApplyModal={() => setApplyModalOpen(true)}
             onScheduleInterview={(app, intv) => {
               setScheduleInterviewApp(app);
@@ -225,7 +224,6 @@ export function CandidateDetailView() {
         {state.activeTab === "documents" && (
           <CandidateDocumentsTab
             documents={state.candidateDocuments}
-            canEdit={state.canEdit}
             isUploadingDoc={docActions.isUploadingDoc}
             docInputRef={docActions.docInputRef}
             onDocumentUpload={docActions.handleDocumentUpload}

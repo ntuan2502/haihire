@@ -368,8 +368,8 @@ export function NotificationBell({
               }}
               className="flex w-full items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/10 transition-colors cursor-pointer"
             >
-              <span>{t("notificationInbox.viewAll")}</span>
               <ArrowRight className="size-3.5" aria-hidden="true" />
+              <span>{t("notificationInbox.viewAll")}</span>
             </button>
           </div>
         )}

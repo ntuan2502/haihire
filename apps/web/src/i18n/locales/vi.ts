@@ -229,6 +229,25 @@ export const vi: TranslationSchema = {
         "Bạn không có quyền truy cập vào mục này. Vui lòng liên hệ quản trị viên nếu cần được cấp quyền.",
     },
   },
+  validation: {
+    requiredField: "Trường này không được để trống.",
+    nameMaxLength: "Không được vượt quá 100 ký tự.",
+    emailInvalid: "Vui lòng nhập địa chỉ email hợp lệ.",
+    passwordRequired: "Vui lòng nhập mật khẩu.",
+    orgSlugInvalid:
+      "Đường dẫn phải có ít nhất 2 ký tự và chỉ chứa chữ thường, số và dấu gạch ngang.",
+    orgNameMinLength: "Tên tổ chức phải có ít nhất 2 ký tự.",
+    inviteCodeRequired: "Vui lòng nhập liên kết hoặc mã mời.",
+    invalidUrl:
+      "Vui lòng nhập URL hợp lệ (bắt đầu bằng http:// hoặc https://).",
+    webhookUrlRequired: "Vui lòng nhập đường dẫn webhook.",
+    aiConnectionNameRequired: "Vui lòng nhập tên kết nối.",
+    aiModelRequired: "Vui lòng chọn hoặc nhập mã mô hình.",
+    aiApiKeyRequired: "Vui lòng nhập khóa API.",
+    emailSubjectRequired: "Vui lòng nhập tiêu đề email.",
+    emailBodyRequired: "Vui lòng nhập nội dung email.",
+    templateNameRequired: "Vui lòng nhập tên mẫu email.",
+  },
   nav: {
     dashboard: "Tổng quan",
     jobs: "Tin tuyển dụng",
@@ -276,10 +295,8 @@ export const vi: TranslationSchema = {
     recruiterSignUp: "Đăng ký Tuyển dụng",
     orEmail: "Hoặc đăng nhập với email",
     invalidInvitation: "Liên kết mời không hợp lệ hoặc đã hết hạn",
-    errorEmailPasswordRequired: "Vui lòng nhập đầy đủ email và mật khẩu.",
     errorAuthFailed:
       "Đăng nhập không thành công. Vui lòng kiểm tra lại thông tin.",
-    errorRegisterRequired: "Vui lòng điền đầy đủ các thông tin bắt buộc.",
     errorPasswordMinLength: "Mật khẩu phải có ít nhất 6 ký tự.",
     minPasswordLength: "Tối thiểu 6 ký tự",
     showPassword: "Hiện mật khẩu",
@@ -573,7 +590,7 @@ export const vi: TranslationSchema = {
       discardDraft: "Xóa bản nháp",
       draftRestored: "Đã khôi phục bản nháp tự động lưu",
       autoSaved: "Đã tự động lưu",
-      candidatePreview: "Xem trước ứng viên",
+      candidatePreview: "Xem trước tin tuyển dụng",
       continueEditing: "Tiếp tục chỉnh sửa",
       saveSuccess: "Đã cập nhật cài đặt công việc thành công.",
       jobDetailsTitle: "Thông tin vị trí tuyển dụng",
@@ -789,14 +806,12 @@ export const vi: TranslationSchema = {
         "Vị trí và các hồ sơ ứng tuyển liên quan sẽ tạm ẩn khỏi quy trình. Bạn có thể khôi phục lại trong Thùng rác trong vòng 30 ngày.",
       confirmDeleteButton: "Đồng ý, Xóa vị trí",
       // Preview modal
-      previewModalTitle: "Xem trước giao diện ứng viên",
+      previewModalTitle: "Xem trước tin tuyển dụng",
       previewLiveBadge: "Xem trực tiếp",
       generalDepartment: "Tuyển dụng",
       untitledJobPreview: "Tiêu đề công việc sẽ hiển thị ở đây",
       nationwide: "Toàn quốc",
       noDescEntered: "Chưa nhập mô tả công việc.",
-      securityGuaranteed: "Thông tin của bạn được bảo mật an toàn tuyệt đối",
-      screeningQuestionsPreviewTitle: "Câu hỏi sàng lọc",
       answerPlaceholder: "Câu trả lời của bạn...",
       placeholders: {
         title: "VD: Kỹ sư Frontend React",
@@ -974,6 +989,7 @@ export const vi: TranslationSchema = {
         errorReasons: {
           MISSING_EMAIL: "Thiếu địa chỉ email",
           INVALID_EMAIL: "Địa chỉ email không hợp lệ",
+          INVALID_PHONE: "Số điện thoại không hợp lệ",
           MISSING_NAME: "Thiếu họ hoặc tên ứng viên",
           INVALID_DATE_OF_BIRTH: "Ngày sinh không hợp lệ",
           INVALID_GENDER: "Giá trị giới tính không hợp lệ",
@@ -1013,6 +1029,8 @@ export const vi: TranslationSchema = {
       "Thêm ứng viên thủ công hoặc tải lên tệp CV để trích xuất thông tin tự động.",
     editCandidateTitle: "Chỉnh sửa ứng viên",
     editCandidateSubtitle: "Cập nhật hồ sơ và thông tin cá nhân của ứng viên.",
+    editDocumentsHint:
+      "Quản lý CV và tài liệu đính kèm trong trang hồ sơ ứng viên.",
     deleteCandidate: "Xóa ứng viên",
     overviewTab: "Tổng quan",
     applicationsTab: "Hồ sơ ứng tuyển",
@@ -1053,6 +1071,8 @@ export const vi: TranslationSchema = {
       firstNameRequired: "Vui lòng nhập tên ứng viên.",
       lastNameRequired: "Vui lòng nhập họ và tên đệm.",
       validEmailRequired: "Vui lòng nhập địa chỉ email hợp lệ.",
+      validPhoneRequired:
+        "Vui lòng nhập số điện thoại hợp lệ (7–15 chữ số, có thể bắt đầu bằng dấu +).",
       fileInvalidType: "Định dạng tệp không hợp lệ. Vui lòng chọn tệp PDF.",
       fileTooLarge: "Kích thước tệp vượt quá giới hạn 10MB.",
     },
@@ -1762,7 +1782,6 @@ export const vi: TranslationSchema = {
       lastNamePlaceholder: "Nhập họ và tên đệm",
       saveSuccess: "Đã cập nhật thông tin cá nhân.",
       saveError: "Không thể cập nhật thông tin cá nhân. Vui lòng thử lại.",
-      nameRequiredError: "Vui lòng nhập đầy đủ họ và tên.",
     },
     accountAvatar: {
       title: "Ảnh đại diện",
@@ -2622,9 +2641,6 @@ export const vi: TranslationSchema = {
     allJobsAt: "Tất cả vị trí tại {org}",
     privacyNotice:
       "Bằng việc nộp đơn ứng tuyển, bạn đồng ý cho phép nhà tuyển dụng liên hệ và xử lý dữ liệu hồ sơ theo quy định.",
-    transparentProcessTitle: "Quy trình tuyển dụng minh bạch",
-    transparentProcessDesc:
-      "Hồ sơ của bạn được lưu trữ an toàn và bảo mật. Sau khi tiếp nhận, đội ngũ nhân sự của {orgName} sẽ xem xét và phản hồi trực tiếp qua email của bạn.",
     applicationFormTitle: "Nộp đơn ứng tuyển",
     applicationFormSubtitle:
       "Điền thông tin và đính kèm CV của bạn để ứng tuyển vào vị trí này.",
@@ -2637,7 +2653,6 @@ export const vi: TranslationSchema = {
     phone: "Số điện thoại (Tùy chọn)",
     notes: "Ghi chú cho nhà tuyển dụng (Tùy chọn)",
     resume: "CV / Sơ yếu lý lịch",
-    cvResume: "CV / Sơ yếu lý lịch",
     dropCvHere: "Kéo và thả CV vào đây hoặc nhấn để duyệt",
     cvFormats: "Chỉ định dạng PDF (Tối đa 10MB)",
     submitting: "Đang nộp hồ sơ...",
@@ -2650,6 +2665,8 @@ export const vi: TranslationSchema = {
     errorEmail: "Vui lòng nhập địa chỉ email hợp lệ.",
     errorResume: "Vui lòng đính kèm tệp CV của bạn (PDF).",
     errorPhoneRequired: "Vui lòng nhập số điện thoại.",
+    errorPhoneInvalid:
+      "Vui lòng nhập số điện thoại hợp lệ (7–15 chữ số, có thể bắt đầu bằng dấu +).",
     errorCoverLetterRequired: "Vui lòng nhập thư xin việc.",
     errorScreeningRequired: "Vui lòng trả lời câu hỏi bắt buộc: {question}",
     errorInvalidNumber: 'Vui lòng nhập số hợp lệ cho "{question}".',

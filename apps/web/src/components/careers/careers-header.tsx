@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { AppButton } from "@/components/shared";
 import { LanguageDropdown } from "@/components/shared/language-dropdown";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { BrandLogo } from "@/components/shared/brand-logo";
@@ -95,28 +96,27 @@ export function CareersHeader({
 
               {/* Share button (desktop) */}
               {showShareButton && onShare && (
-                <button
+                <AppButton
                   onClick={onShare}
                   type="button"
-                  className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-border bg-card text-xs font-semibold text-foreground hover:bg-accent transition-colors cursor-pointer"
+                  variant="outline"
+                  size="sm"
+                  icon={copiedLink ? Check : Share2}
+                  className={
+                    copiedLink
+                      ? "hidden sm:inline-flex font-semibold text-emerald-600 dark:text-emerald-400"
+                      : "hidden sm:inline-flex font-semibold"
+                  }
                   title={t("careers.copyLink")}
                 >
                   {copiedLink ? (
-                    <>
-                      <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                      <span className="text-emerald-600 dark:text-emerald-400 font-bold">
-                        {t("common.copied")}
-                      </span>
-                    </>
+                    <span className="text-emerald-600 dark:text-emerald-400 font-bold">
+                      {t("common.copied")}
+                    </span>
                   ) : (
-                    <>
-                      <Share2 className="h-3.5 w-3.5 text-muted-foreground" />
-                      <span className="hidden sm:inline">
-                        {activeShareLabel}
-                      </span>
-                    </>
+                    <span className="hidden sm:inline">{activeShareLabel}</span>
                   )}
-                </button>
+                </AppButton>
               )}
 
               <div className="hidden md:flex items-center gap-1.5">
@@ -216,8 +216,8 @@ export function CareersHeader({
                 prefetch={false}
                 className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
               >
-                <span>{t("careers.forEmployers")}</span>
                 <ArrowRight className="h-3.5 w-3.5" />
+                <span>{t("careers.forEmployers")}</span>
               </Link>
             )}
 

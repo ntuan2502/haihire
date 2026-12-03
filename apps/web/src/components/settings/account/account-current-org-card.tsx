@@ -1,15 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { Building2, LogOut } from "lucide-react";
-import { SettingsButton } from "@/components/settings/settings-button";
 import { SettingsCard } from "@/components/settings/settings-card";
-import { OrganizationLogo } from "@/components/shared";
+import { AppButton, OrganizationLogo } from "@/components/shared";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
 import { useI18n } from "@/i18n";
 import { getOrgRoleLabel } from "@/lib/roles";
-import { cn } from "@/lib/utils";
 import type { Organization, User } from "@/types";
 
 interface AccountCurrentOrgCardProps {
@@ -65,7 +61,7 @@ export function AccountCurrentOrgCard({
         </div>
 
         {!isOwner ? (
-          <SettingsButton
+          <AppButton
             type="button"
             variant="destructive"
             icon={LogOut}
@@ -73,17 +69,15 @@ export function AccountCurrentOrgCard({
             className="shrink-0"
           >
             {t("settings.leaveOrgButton")}
-          </SettingsButton>
+          </AppButton>
         ) : (
-          <Link
+          <AppButton
             href="/settings/members"
-            className={cn(
-              buttonVariants({ variant: "outline", size: "sm" }),
-              "text-xs font-medium shrink-0",
-            )}
+            variant="outline"
+            className="shrink-0"
           >
             {t("settings.goToMembersTransfer")}
-          </Link>
+          </AppButton>
         )}
       </div>
 

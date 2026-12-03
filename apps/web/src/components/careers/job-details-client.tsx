@@ -6,11 +6,8 @@ import { isJobApplicationDeadlinePassed } from "@haihire/shared";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import { sourcingApi } from "@/lib/api";
 import { JobDetailsShell } from "@/components/careers/job-details-shell";
-import {
-  JobDetailsHero,
-  type JobDetailsHeroStatusBadge,
-} from "@/components/careers/job-details-hero";
-import { JobDetailsContent } from "@/components/careers/job-details-content";
+import { type JobDetailsHeroStatusBadge } from "@/components/careers/job-details-hero";
+import { JobPublicDetailLayout } from "@/components/careers/job-public-detail-layout";
 import { JobPublicApplyForm } from "@/components/careers/job-public-apply-form";
 import { JobStatusNoticeCard } from "@/components/careers/job-status-notice-card";
 import { useI18n } from "@/i18n";
@@ -91,45 +88,45 @@ export function JobDetailsClient({
       backHref={`/careers/${orgSlug}`}
       backLabel={t("careers.allJobsAt", { org: orgName })}
     >
-      <JobDetailsHero
+      <JobPublicDetailLayout
         job={job}
         orgName={orgName}
         orgLogoUrl={org?.logoUrl}
         statusBadge={statusBadge}
+        statusNotice={
+          statusVariant ? (
+            <JobStatusNoticeCard
+              variant={statusVariant}
+              testId={`job-${statusVariant}-notice`}
+              title={t(
+                statusVariant === "expired"
+                  ? "careers.jobExpired.title"
+                  : "careers.jobClosed.title",
+              )}
+              description={t(
+                statusVariant === "expired"
+                  ? "careers.jobExpired.description"
+                  : "careers.jobClosed.description",
+              )}
+              primaryAction={{
+                label: t("careers.jobClosed.viewOtherJobs"),
+                href: `/careers/${orgSlug}`,
+              }}
+            />
+          ) : undefined
+        }
+        applyForm={
+          !statusVariant ? (
+            <JobPublicApplyForm
+              job={job}
+              orgName={orgName}
+              orgSlug={orgSlug}
+              nameDisplayOrder={nameDisplayOrder}
+              refParam={refParam}
+            />
+          ) : undefined
+        }
       />
-
-      {statusVariant ? (
-        <JobStatusNoticeCard
-          variant={statusVariant}
-          testId={`job-${statusVariant}-notice`}
-          title={t(
-            statusVariant === "expired"
-              ? "careers.jobExpired.title"
-              : "careers.jobClosed.title",
-          )}
-          description={t(
-            statusVariant === "expired"
-              ? "careers.jobExpired.description"
-              : "careers.jobClosed.description",
-          )}
-          primaryAction={{
-            label: t("careers.jobClosed.viewOtherJobs"),
-            href: `/careers/${orgSlug}`,
-          }}
-        />
-      ) : (
-        <div className="space-y-6">
-          <JobDetailsContent job={job} />
-
-          <JobPublicApplyForm
-            job={job}
-            orgName={orgName}
-            orgSlug={orgSlug}
-            nameDisplayOrder={nameDisplayOrder}
-            refParam={refParam}
-          />
-        </div>
-      )}
     </JobDetailsShell>
   );
 }

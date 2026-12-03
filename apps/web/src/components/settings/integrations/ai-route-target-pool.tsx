@@ -23,9 +23,8 @@ import type {
   AiRouteTarget,
 } from "@haihire/shared";
 import { AlertTriangle, Clock, GripVertical, Trash2 } from "lucide-react";
-import { CustomSelect } from "@/components/shared";
+import { AppButton, CustomSelect } from "@/components/shared";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
@@ -184,19 +183,18 @@ function SortableTargetRow({
           {conn && <ConnectionIssueBadge conn={conn} />}
         </div>
 
-        <Button
+        <AppButton
           type="button"
           variant="ghost"
           size="icon-sm"
+          icon={Trash2}
           disabled={disabled}
           onClick={() => {
             if (!disabled) onRemove();
           }}
           aria-label={t("settings.integrations.ai.removeTargetLabel")}
-          className="h-7 w-7 shrink-0 text-destructive hover:text-destructive cursor-pointer disabled:cursor-not-allowed"
-        >
-          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-        </Button>
+          className="size-7 shrink-0 text-destructive hover:text-destructive"
+        />
       </div>
 
       {/* Bottom Line: Model Override + Optional Weight */}

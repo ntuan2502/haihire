@@ -1,7 +1,7 @@
 "use client";
 
 import { CheckCircle2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { AppButton } from "@/components/shared";
 import { useI18n } from "@/i18n";
 import { formatSuccessCandidateName } from "./job-apply-helpers";
 
@@ -45,13 +45,14 @@ export function JobApplySuccessState({
           })}
         </p>
       </div>
-      <Button
+      <AppButton
+        type="button"
         onClick={onViewOtherJobs}
-        className="mt-2 h-9 rounded-md text-xs font-semibold cursor-pointer"
+        className="mt-2 font-semibold"
         variant="outline"
       >
         {t("careers.viewOtherJobs")}
-      </Button>
+      </AppButton>
     </div>
   );
 }

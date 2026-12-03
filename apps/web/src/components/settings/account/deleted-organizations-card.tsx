@@ -4,8 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Building2, RotateCcw } from "lucide-react";
 import { APP_ERROR_CODES, type DeletedOrganizationItem } from "@haihire/shared";
-import { OrganizationLogo } from "@/components/shared";
-import { SettingsButton } from "@/components/settings/settings-button";
+import { AppButton, OrganizationLogo } from "@/components/shared";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -154,7 +153,7 @@ export function DeletedOrganizationsCard({
                 </div>
 
                 {!needsSlugInput && (
-                  <SettingsButton
+                  <AppButton
                     type="button"
                     variant="outline"
                     icon={RotateCcw}
@@ -164,7 +163,7 @@ export function DeletedOrganizationsCard({
                     className="shrink-0"
                   >
                     {t("settings.deletedOrgs.restoreButton")}
-                  </SettingsButton>
+                  </AppButton>
                 )}
               </div>
 
@@ -197,7 +196,7 @@ export function DeletedOrganizationsCard({
                       }
                       className="h-9 text-xs"
                     />
-                    <SettingsButton
+                    <AppButton
                       type="submit"
                       variant="default"
                       icon={RotateCcw}
@@ -209,7 +208,7 @@ export function DeletedOrganizationsCard({
                       className="shrink-0"
                     >
                       {t("settings.deletedOrgs.confirmRestoreSlug")}
-                    </SettingsButton>
+                    </AppButton>
                   </div>
                 </form>
               )}

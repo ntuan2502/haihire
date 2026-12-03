@@ -298,7 +298,7 @@ describe("NotificationsPage", () => {
       await screen.findByText("notificationInbox.loadError"),
     ).toBeVisible();
 
-    const kindTrigger = screen.getByRole("button", {
+    const kindTrigger = screen.getByRole("combobox", {
       name: "notificationInbox.filterKindAll",
     });
     fireEvent.click(kindTrigger);

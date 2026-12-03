@@ -2,9 +2,9 @@
 
 import type { ChangeEvent, DragEvent, RefObject } from "react";
 import Link from "next/link";
-import { CheckCircle2, Eye, Loader2, RotateCcw, Sparkles } from "lucide-react";
+import { CheckCircle2, Eye, RotateCcw, Sparkles } from "lucide-react";
+import { AppButton } from "@/components/shared";
 import { FileUploadDropzone } from "@/components/shared/file-upload-dropzone";
-import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n";
 import { formatFileSize } from "@/lib/utils";
 
@@ -86,42 +86,32 @@ export function CandidateCvUploadZone({
         selectedFooter={
           <>
             <div className="flex flex-wrap items-center justify-center gap-2">
-              <Button
+              <AppButton
                 type="button"
                 variant="outline"
                 size="sm"
+                icon={Sparkles}
+                pending={isParsing}
                 data-testid="parse-cv-ai-btn"
-                disabled={isParsing || !isAiEnabled}
+                disabled={!isAiEnabled}
                 onClick={onParseCv}
-                className="h-8 gap-1.5 px-3 text-xs font-medium cursor-pointer disabled:cursor-not-allowed"
               >
-                {isParsing ? (
-                  <Loader2
-                    className="h-3.5 w-3.5 animate-spin"
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                )}
-                <span>
-                  {isParsing
-                    ? t("candidates.aiParse.parsing")
-                    : t("candidates.aiParse.button")}
-                </span>
-              </Button>
+                {isParsing
+                  ? t("candidates.aiParse.parsing")
+                  : t("candidates.aiParse.button")}
+              </AppButton>
 
               {onPreviewFile && (
-                <Button
+                <AppButton
                   type="button"
                   variant="outline"
                   size="sm"
+                  icon={Eye}
                   data-testid="preview-cv-btn"
                   onClick={onPreviewFile}
-                  className="h-8 gap-1.5 px-3 text-xs font-medium cursor-pointer"
                 >
-                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{t("common.preview")}</span>
-                </Button>
+                  {t("common.preview")}
+                </AppButton>
               )}
             </div>
 
@@ -158,17 +148,17 @@ export function CandidateCvUploadZone({
               })}
             </span>
           </div>
-          <Button
+          <AppButton
             type="button"
             variant="ghost"
-            size="sm"
+            size="xs"
+            icon={RotateCcw}
             data-testid="undo-parse-cv-btn"
             onClick={onUndoParse}
-            className="h-7 px-2 text-xs gap-1 shrink-0 text-emerald-900 hover:bg-emerald-100 dark:text-emerald-200 dark:hover:bg-emerald-900/40 cursor-pointer"
+            className="px-2 shrink-0 text-emerald-900 hover:bg-emerald-100 dark:text-emerald-200 dark:hover:bg-emerald-900/40"
           >
-            <RotateCcw className="h-3 w-3" aria-hidden="true" />
-            <span>{t("candidates.aiParse.undoButton")}</span>
-          </Button>
+            {t("candidates.aiParse.undoButton")}
+          </AppButton>
         </div>
       )}
     </div>

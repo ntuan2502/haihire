@@ -2,9 +2,13 @@
 
 import { useState } from "react";
 import { Download, ExternalLink } from "lucide-react";
-import { Button, buttonVariants } from "@/components/ui/button";
 import type { CandidateDocument } from "@/types";
-import { AuthenticatedDocumentViewer, PreviewModal } from "@/components/shared";
+import {
+  AppButton,
+  appButtonVariants,
+  AuthenticatedDocumentViewer,
+  PreviewModal,
+} from "@/components/shared";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/i18n";
 
@@ -75,8 +79,8 @@ export function DocumentPreviewModal({
                 aria-label={t("candidates.openInNewTab")}
                 title={t("candidates.openInNewTab")}
                 className={cn(
-                  buttonVariants({ variant: "outline", size: "sm" }),
-                  "h-8 px-2.5 sm:px-3 text-xs font-medium gap-1.5 cursor-pointer shadow-2xs",
+                  appButtonVariants({ variant: "outline", size: "sm" }),
+                  "px-2.5 sm:px-3 shadow-2xs",
                 )}
               >
                 <ExternalLink
@@ -89,22 +93,19 @@ export function DocumentPreviewModal({
               </a>
             )}
             {document && onDownload && (
-              <Button
+              <AppButton
                 type="button"
                 variant="outline"
                 size="sm"
-                disabled={isDownloading}
+                icon={Download}
+                pending={isDownloading}
                 onClick={handleDownloadClick}
                 aria-label={t("common.download")}
                 title={t("common.download")}
-                className="h-8 px-2.5 sm:px-3 text-xs font-medium gap-1.5 cursor-pointer shadow-2xs"
+                className="px-2.5 sm:px-3 shadow-2xs"
               >
-                <Download
-                  className="h-3.5 w-3.5 text-muted-foreground shrink-0"
-                  aria-hidden="true"
-                />
                 <span className="hidden sm:inline">{t("common.download")}</span>
-              </Button>
+              </AppButton>
             )}
           </div>
         ) : undefined

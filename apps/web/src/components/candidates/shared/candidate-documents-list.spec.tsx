@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { CandidateDocumentsList } from "./candidate-documents-list";
 import type { CandidateDocument } from "@/types";
 
@@ -39,6 +39,7 @@ describe("CandidateDocumentsList download permissions", () => {
   });
 
   it("gates application-owned documents with application:document_download and candidate-owned documents with candidate:document_download", () => {
+    const onDownloadDoc = vi.fn();
     grantedPermissions.add("application:document_download");
 
     const { rerender } = render(
@@ -46,15 +47,21 @@ describe("CandidateDocumentsList download permissions", () => {
         documents={sampleDocs}
         isUploading={false}
         onPreviewDoc={vi.fn()}
-        onDownloadDoc={vi.fn()}
+        onDownloadDoc={onDownloadDoc}
         onDeleteDoc={vi.fn()}
       />,
     );
 
-    // Only the application-owned document shows a download button
-    expect(
-      screen.getAllByRole("button", { name: "common.download" }),
-    ).toHaveLength(1);
+    const appDownloadButtons = screen.getAllByRole("button", {
+      name: "common.download",
+    });
+    expect(appDownloadButtons).toHaveLength(1);
+    fireEvent.click(appDownloadButtons[0]);
+    expect(onDownloadDoc).toHaveBeenLastCalledWith(
+      "resumes/app-cv.pdf",
+      "Application CV.pdf",
+      "app-99",
+    );
 
     // Switch permission to candidate:document_download only -> only candidate-owned doc is downloadable
     grantedPermissions.clear();
@@ -64,13 +71,21 @@ describe("CandidateDocumentsList download permissions", () => {
         documents={sampleDocs}
         isUploading={false}
         onPreviewDoc={vi.fn()}
-        onDownloadDoc={vi.fn()}
+        onDownloadDoc={onDownloadDoc}
         onDeleteDoc={vi.fn()}
       />,
     );
 
-    expect(
-      screen.getAllByRole("button", { name: "common.download" }),
-    ).toHaveLength(1);
+    const candDownloadButtons = screen.getAllByRole("button", {
+      name: "common.download",
+    });
+    expect(candDownloadButtons).toHaveLength(1);
+    fireEvent.click(candDownloadButtons[0]);
+    expect(onDownloadDoc).toHaveBeenLastCalledWith(
+      "resumes/cand-profile.pdf",
+      "Candidate Profile.pdf",
+      undefined,
+    );
+    expect(onDownloadDoc).toHaveBeenCalledTimes(2);
   });
 });

@@ -495,5 +495,6 @@ describe("AddCandidatePage (/candidates/new)", () => {
     await waitFor(() => expect(mockMutateAsync).toHaveBeenCalledTimes(1));
     expect(emailInput).not.toHaveAttribute("aria-invalid");
     expect(container.querySelector("#candidate-new-email-error")).toBeNull();
+    expect(container.querySelector("#candidate-new-error")).toBeTruthy();
   });
 });

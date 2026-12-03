@@ -262,6 +262,7 @@ describe("ScheduleInterviewModal Component", () => {
       scheduledAt: "2026-10-20T08:00:00.000Z",
       type: "TECHNICAL",
       format: "MEET",
+      linkOrLocation: "",
       interviewer: "Tran Tech Lead",
       interviewerId: "mem-2",
       notes: "Previous note",

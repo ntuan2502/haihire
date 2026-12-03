@@ -408,10 +408,7 @@ export function useCreateCandidateForm() {
           matchingFieldErrors[key] = msg;
         }
       }
-      if (
-        !applyValidationErrors(matchingFieldErrors) &&
-        Object.keys(apiFieldErrors).length === 0
-      ) {
+      if (!applyValidationErrors(matchingFieldErrors)) {
         setErrorMsg(getApiErrorMessage(err, t, "candidates.createFailed"));
       }
     } finally {

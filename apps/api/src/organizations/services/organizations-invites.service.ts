@@ -1296,6 +1296,13 @@ export class OrganizationsInvitesService {
           );
         }
 
+        // Enforce email-bound invite BEFORE locking/reading the organization or checking membership
+        const user = await tx.user.findFirst({
+          where: { id: userId },
+          select: { id: true, email: true },
+        });
+        this.assertInviteEmailMatch(link.invitedEmail, user?.email);
+
         if (typeof (tx as { $queryRaw?: unknown }).$queryRaw === "function") {
           const lockedOrgs = await tx.$queryRaw<
             Array<{ id: string }>
@@ -1322,13 +1329,6 @@ export class OrganizationsInvitesService {
           ...orgRecord,
           ...normalizeOrgLocalization(orgRecord),
         });
-
-        // Enforce email-bound invite BEFORE membership checks / org switch
-        const user = await tx.user.findFirst({
-          where: { id: userId },
-          select: { id: true, email: true },
-        });
-        this.assertInviteEmailMatch(link.invitedEmail, user?.email);
 
         const existingMemberships = await tx.organizationMember.findMany({
           where: { userId, organizationId: link.organizationId },

@@ -290,5 +290,6 @@ describe("EditCandidatePage (/candidates/[id]/edit)", () => {
     });
     expect(emailInput).not.toHaveAttribute("aria-invalid");
     expect(container.querySelector("#candidate-edit-email-error")).toBeNull();
+    expect(container.querySelector("#candidate-edit-error")).toBeTruthy();
   });
 });

@@ -15,6 +15,7 @@ type OrgLookupPrisma =
 export async function resolveOrgNameDisplayOrder(
   prisma: OrgLookupPrisma,
   organizationId?: string | null,
+  options?: { throwOnError?: boolean },
 ): Promise<NameDisplayOrder> {
   if (!organizationId || !prisma?.organization?.findFirst) {
     return "LAST_FIRST";
@@ -25,7 +26,10 @@ export async function resolveOrgNameDisplayOrder(
       select: { nameDisplayOrder: true },
     });
     return resolveNameDisplayOrder(org?.nameDisplayOrder);
-  } catch {
+  } catch (err) {
+    if (options?.throwOnError) {
+      throw err;
+    }
     return "LAST_FIRST";
   }
 }

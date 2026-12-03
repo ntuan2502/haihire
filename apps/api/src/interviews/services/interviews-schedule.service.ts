@@ -641,7 +641,7 @@ export class InterviewsScheduleService {
       updateData.interviewer = dto.interviewer;
     }
     if (dto.round !== undefined) updateData.round = dto.round;
-    if (dto.notes !== undefined) updateData.notes = dto.notes;
+    if (dto.notes !== undefined) updateData.notes = dto.notes.trim() || null;
     if (dto.scorecard !== undefined) {
       const sc = this.scorecardService.serializeScorecard(dto.scorecard);
       updateData.scorecard = sc ? sc : Prisma.DbNull;

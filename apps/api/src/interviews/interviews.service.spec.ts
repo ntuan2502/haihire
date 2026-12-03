@@ -353,6 +353,14 @@ describe("InterviewsService", () => {
     expect(updated.notes).toBe("Updated notes");
   });
 
+  it("clears interview notes to null when update receives an empty or whitespace note", async () => {
+    const cleared = await service.update("intv-1", {
+      notes: "   ",
+    });
+
+    expect(cleared.notes).toBeNull();
+  });
+
   it("should throw AppForbiddenException when updating an interview from another organization", async () => {
     await expect(
       service.update(

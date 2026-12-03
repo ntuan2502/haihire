@@ -1296,6 +1296,18 @@ export class OrganizationsInvitesService {
           );
         }
 
+        if (typeof (tx as { $queryRaw?: unknown }).$queryRaw === "function") {
+          const lockedOrgs = await tx.$queryRaw<
+            Array<{ id: string }>
+          >`SELECT "id" FROM "organization" WHERE "id" = ${link.organizationId} AND "deletedAt" IS NULL FOR SHARE`;
+          if (Array.isArray(lockedOrgs) && lockedOrgs.length === 0) {
+            throw new AppNotFoundException(
+              APP_ERROR_CODES.ORG_NOT_FOUND,
+              "Organization not found.",
+            );
+          }
+        }
+
         const orgRecord = await tx.organization.findFirst({
           where: { id: link.organizationId, deletedAt: null },
           select: ORG_CORE_SELECT,

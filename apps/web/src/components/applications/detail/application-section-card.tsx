@@ -11,6 +11,7 @@ export interface ApplicationSectionCardProps {
   statusMeta?: ReactNode;
   headerActions?: ReactNode;
   collapsible?: boolean;
+  keepMounted?: boolean;
   collapsed?: boolean;
   onToggleCollapse?: () => void;
   defaultCollapsed?: boolean;
@@ -36,6 +37,7 @@ export function ApplicationSectionCard({
   statusMeta,
   headerActions,
   collapsible = false,
+  keepMounted = false,
   collapsed,
   onToggleCollapse,
   defaultCollapsed = false,
@@ -84,6 +86,7 @@ export function ApplicationSectionCard({
               <button
                 type="button"
                 onClick={handleToggleCollapse}
+                aria-expanded={!isCollapsed}
                 aria-label={
                   isCollapsed
                     ? t("applications.aiEvaluation.expandAll")
@@ -102,8 +105,21 @@ export function ApplicationSectionCard({
         )}
       </div>
 
-      {!isCollapsed && (
-        <div className={getSectionBodyClassName(bodyDivider)}>{children}</div>
+      {keepMounted ? (
+        <div
+          className={cn(
+            getSectionBodyClassName(bodyDivider),
+            isCollapsed && "hidden",
+          )}
+          hidden={isCollapsed}
+          aria-hidden={isCollapsed || undefined}
+        >
+          {children}
+        </div>
+      ) : (
+        !isCollapsed && (
+          <div className={getSectionBodyClassName(bodyDivider)}>{children}</div>
+        )
       )}
     </div>
   );

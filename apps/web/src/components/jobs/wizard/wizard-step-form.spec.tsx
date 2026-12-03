@@ -279,7 +279,7 @@ describe("WizardStepForm Component", () => {
       { target: { value: "Preferred work model?" } },
     );
     fireEvent.click(
-      within(addEditor).getByRole("button", { name: "Answer type" }),
+      within(addEditor).getByRole("combobox", { name: "Answer type" }),
     );
     expect(screen.getByRole("option", { name: "Number" })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: "Date" })).toBeInTheDocument();

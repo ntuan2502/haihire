@@ -19,7 +19,11 @@ import { useI18n } from "@/i18n";
 import { FieldError } from "@/components/shared/field-error";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { sanitizeRedirectPath } from "@/lib/utils";
-import { PASSWORD_MIN_LENGTH, isValidEmail } from "@haihire/shared";
+import {
+  PASSWORD_MIN_LENGTH,
+  isValidEmail,
+  registerSchema,
+} from "@haihire/shared";
 
 function RegisterForm() {
   const router = useRouter();
@@ -102,19 +106,33 @@ function RegisterForm() {
       password?: string;
     } = {};
 
-    if (!trimmedFirst) {
-      validationErrors.firstName = t("candidates.errors.firstNameRequired");
-    }
-    if (!trimmedLast) {
-      validationErrors.lastName = t("candidates.errors.lastNameRequired");
-    }
-    if (!trimmedEmail || !isValidEmail(trimmedEmail)) {
-      validationErrors.email = t("validation.emailInvalid");
-    }
-    if (!password) {
-      validationErrors.password = t("validation.passwordRequired");
-    } else if (password.length < PASSWORD_MIN_LENGTH) {
-      validationErrors.password = t("auth.errorPasswordMinLength");
+    const parsed = registerSchema.safeParse({
+      firstName: trimmedFirst,
+      lastName: trimmedLast,
+      email: trimmedEmail,
+      password,
+    });
+    if (!parsed.success) {
+      for (const issue of parsed.error.issues) {
+        const field = issue.path[0];
+        if (field === "firstName" && !validationErrors.firstName) {
+          validationErrors.firstName =
+            issue.code === "too_big"
+              ? t("validation.nameMaxLength")
+              : t("candidates.errors.firstNameRequired");
+        } else if (field === "lastName" && !validationErrors.lastName) {
+          validationErrors.lastName =
+            issue.code === "too_big"
+              ? t("validation.nameMaxLength")
+              : t("candidates.errors.lastNameRequired");
+        } else if (field === "email" && !validationErrors.email) {
+          validationErrors.email = t("validation.emailInvalid");
+        } else if (field === "password" && !validationErrors.password) {
+          validationErrors.password = !password
+            ? t("validation.passwordRequired")
+            : t("auth.errorPasswordMinLength");
+        }
+      }
     }
 
     if (applyValidationErrors(validationErrors)) {

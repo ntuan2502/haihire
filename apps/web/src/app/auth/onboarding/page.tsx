@@ -412,6 +412,8 @@ function OnboardingContent() {
                   <Input
                     id="onboarding-invite-code"
                     type="text"
+                    required
+                    aria-required="true"
                     aria-label={t("onboarding.inviteLinkBoxTitle")}
                     aria-invalid={
                       Boolean(fieldErrors.inviteCodeOrSlug) || undefined

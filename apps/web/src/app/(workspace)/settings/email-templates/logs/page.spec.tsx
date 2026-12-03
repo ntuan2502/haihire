@@ -120,7 +120,7 @@ describe("EmailLogsPage", () => {
       limit: 50,
     });
 
-    const statusTrigger = screen.getByRole("button", {
+    const statusTrigger = screen.getByRole("combobox", {
       name: /Trạng thái: Đã gửi/i,
     });
     expect(statusTrigger).toHaveTextContent(/Đã gửi/i);

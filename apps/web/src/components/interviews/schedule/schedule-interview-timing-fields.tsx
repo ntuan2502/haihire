@@ -74,6 +74,8 @@ export function ScheduleInterviewTimingFields({
           <Input
             id="schedule-interview-date"
             type="date"
+            required
+            aria-required="true"
             aria-invalid={Boolean(fieldErrors.interviewDate) || undefined}
             aria-describedby={
               fieldErrors.interviewDate
@@ -110,6 +112,8 @@ export function ScheduleInterviewTimingFields({
           <Input
             id="schedule-interview-time"
             type="time"
+            required
+            aria-required="true"
             aria-invalid={Boolean(fieldErrors.interviewTime) || undefined}
             aria-describedby={
               fieldErrors.interviewTime

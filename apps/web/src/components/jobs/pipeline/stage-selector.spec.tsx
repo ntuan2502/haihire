@@ -38,7 +38,7 @@ describe("StageSelector Component", () => {
       );
 
       // Verify CustomSelect dropdown trigger is present and open it
-      const trigger = screen.getByRole("button", {
+      const trigger = screen.getByRole("combobox", {
         name: "Chuyển giai đoạn...",
       });
       expect(trigger).toBeInTheDocument();
@@ -68,7 +68,7 @@ describe("StageSelector Component", () => {
         />,
       );
 
-      const trigger = screen.getByRole("button", {
+      const trigger = screen.getByRole("combobox", {
         name: "Chuyển giai đoạn...",
       });
       fireEvent.click(trigger);

@@ -116,6 +116,7 @@ export function JobApplyScreeningFields({
                         <input
                           type="radio"
                           name={fieldId}
+                          required={Boolean(q.required)}
                           disabled={disabled}
                           checked={selected}
                           onChange={() => {
@@ -156,6 +157,7 @@ export function JobApplyScreeningFields({
                         <input
                           type="radio"
                           name={fieldId}
+                          required={Boolean(q.required)}
                           disabled={disabled}
                           checked={selected}
                           onChange={() => {
@@ -219,6 +221,7 @@ export function JobApplyScreeningFields({
             return (
               <fieldset
                 key={q.id}
+                aria-required={q.required || undefined}
                 aria-invalid={Boolean(questionError) || undefined}
                 aria-describedby={questionError ? errorId : undefined}
                 className={cn(
@@ -261,6 +264,8 @@ export function JobApplyScreeningFields({
                 <Textarea
                   id={fieldId}
                   rows={3}
+                  required={Boolean(q.required)}
+                  aria-required={q.required || undefined}
                   disabled={disabled}
                   aria-invalid={Boolean(questionError) || undefined}
                   aria-describedby={questionError ? errorId : undefined}
@@ -281,6 +286,8 @@ export function JobApplyScreeningFields({
                   type="text"
                   inputMode="decimal"
                   data-field-type="number"
+                  required={Boolean(q.required)}
+                  aria-required={q.required || undefined}
                   disabled={disabled}
                   aria-invalid={Boolean(questionError) || undefined}
                   aria-describedby={questionError ? errorId : undefined}
@@ -314,6 +321,8 @@ export function JobApplyScreeningFields({
                 <Input
                   id={fieldId}
                   type="date"
+                  required={Boolean(q.required)}
+                  aria-required={q.required || undefined}
                   disabled={disabled}
                   aria-invalid={Boolean(questionError) || undefined}
                   aria-describedby={questionError ? errorId : undefined}
@@ -331,6 +340,8 @@ export function JobApplyScreeningFields({
                 <Input
                   id={fieldId}
                   type="url"
+                  required={Boolean(q.required)}
+                  aria-required={q.required || undefined}
                   disabled={disabled}
                   aria-invalid={Boolean(questionError) || undefined}
                   aria-describedby={questionError ? errorId : undefined}
@@ -351,6 +362,10 @@ export function JobApplyScreeningFields({
                     id={fieldId}
                     type="file"
                     accept=".pdf"
+                    required={Boolean(q.required)}
+                    aria-required={q.required || undefined}
+                    aria-invalid={Boolean(effectiveFileError) || undefined}
+                    aria-describedby={effectiveFileError ? errorId : undefined}
                     disabled={disabled}
                     onChange={(e) => {
                       onClearFieldError?.(q.id);
@@ -411,6 +426,8 @@ export function JobApplyScreeningFields({
                 <Input
                   id={fieldId}
                   type="text"
+                  required={Boolean(q.required)}
+                  aria-required={q.required || undefined}
                   disabled={disabled}
                   aria-invalid={Boolean(questionError) || undefined}
                   aria-describedby={questionError ? errorId : undefined}

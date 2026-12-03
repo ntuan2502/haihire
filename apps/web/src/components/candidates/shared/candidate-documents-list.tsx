@@ -47,7 +47,12 @@ export function CandidateDocumentsList({
   const effectiveInputRef = docInputRef ?? internalInputRef;
 
   const canUploadDoc = useHasPermission("candidate:document_upload");
-  const canDownloadDoc = useHasPermission("candidate:document_download");
+  const canDownloadCandidateDoc = useHasPermission(
+    "candidate:document_download",
+  );
+  const canDownloadApplicationDoc = useHasPermission(
+    "application:document_download",
+  );
   const canDeleteDoc = useHasPermission("candidate:document_delete");
 
   const isCompact = density === "compact";
@@ -155,7 +160,9 @@ export function CandidateDocumentsList({
                   title={t("common.preview")}
                 />
 
-                {canDownloadDoc && (
+                {(doc.sourceApplicationId
+                  ? canDownloadApplicationDoc
+                  : canDownloadCandidateDoc) && (
                   <AppButton
                     type="button"
                     variant="ghost"

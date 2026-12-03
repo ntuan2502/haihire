@@ -336,7 +336,7 @@ export function useScheduleInterviewForm({
             format: (interviewFormat as InterviewFormat) || "MEET",
             linkOrLocation: linkOrLocation.trim(),
             interviewerId,
-            notes: interviewNotes.trim() || undefined,
+            notes: interviewNotes.trim(),
           },
         });
         toast.success(t("interviews.updateSuccessToast"));

@@ -172,7 +172,7 @@ describe("MemberInvitationsPage (/settings/members/invitations)", () => {
     const emailInput = screen.getByPlaceholderText("name@example.com");
     const inviteForm = emailInput.closest("form")!;
 
-    const memberRoleTrigger = within(inviteForm).getByRole("button", {
+    const memberRoleTrigger = within(inviteForm).getByRole("combobox", {
       name: "members.roleLabel",
     });
     expect(memberRoleTrigger).toHaveTextContent("Member");
@@ -233,7 +233,7 @@ describe("MemberInvitationsPage (/settings/members/invitations)", () => {
       fireEvent.click(screen.getByRole("button", { name: "Mời thành viên" }));
       const emailInput = screen.getByPlaceholderText("name@example.com");
       const inviteForm = emailInput.closest("form")!;
-      const roleTrigger = within(inviteForm).getByRole("button", {
+      const roleTrigger = within(inviteForm).getByRole("combobox", {
         name: "members.roleLabel",
       });
       expect(roleTrigger).toHaveTextContent("Member");

@@ -24,12 +24,72 @@ import {
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
 import { StatusState } from "@/components/shared/status-state";
 import { normalizeDateForInput, isValidUuid } from "@/lib/utils";
-import type { Gender } from "@/types";
+import type { Candidate, Gender } from "@/types";
 import { useLocalization } from "@/components/providers/localization-provider";
 import { useI18n } from "@/i18n";
 import { parseCandidatePhone } from "@haihire/shared";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
+
+interface CandidateEditSnapshot {
+  firstName: string;
+  lastName: string;
+  displayName: string;
+  email: string;
+  phone: string;
+  gender: Gender | "NOT_SPECIFIED";
+  dateOfBirth: string;
+}
+
+function buildCandidateEditSnapshot(
+  candidate: Candidate,
+): CandidateEditSnapshot {
+  const effGender = candidate.gender;
+  return {
+    firstName: candidate.firstName || "",
+    lastName: candidate.lastName || "",
+    displayName: candidate.displayName || "",
+    email: candidate.email || "",
+    phone: candidate.phone || "",
+    gender:
+      effGender === "MALE" || effGender === "FEMALE" || effGender === "OTHER"
+        ? effGender
+        : "NOT_SPECIFIED",
+    dateOfBirth: candidate.dateOfBirth
+      ? normalizeDateForInput(candidate.dateOfBirth)
+      : "",
+  };
+}
+
+function areCandidateSnapshotsEqual(
+  a: CandidateEditSnapshot,
+  b: CandidateEditSnapshot,
+): boolean {
+  return (
+    a.firstName === b.firstName &&
+    a.lastName === b.lastName &&
+    a.displayName === b.displayName &&
+    a.email === b.email &&
+    a.phone === b.phone &&
+    a.gender === b.gender &&
+    a.dateOfBirth === b.dateOfBirth
+  );
+}
+
+function isCandidateSnapshotDirty(
+  current: CandidateEditSnapshot,
+  baseline: CandidateEditSnapshot,
+): boolean {
+  return (
+    current.firstName.trim() !== baseline.firstName.trim() ||
+    current.lastName.trim() !== baseline.lastName.trim() ||
+    current.displayName.trim() !== baseline.displayName.trim() ||
+    current.email.trim() !== baseline.email.trim() ||
+    current.phone.trim() !== baseline.phone.trim() ||
+    current.gender !== baseline.gender ||
+    current.dateOfBirth !== baseline.dateOfBirth
+  );
+}
 
 export default function EditCandidatePage() {
   const params = useParams();
@@ -67,6 +127,28 @@ export default function EditCandidatePage() {
   );
   const [dateOfBirth, setDateOfBirth] = useState("");
   const [isInitialized, setIsInitialized] = useState(false);
+  const [initialSnapshot, setInitialSnapshot] =
+    useState<CandidateEditSnapshot | null>(null);
+  const latestFormValuesRef = useRef<CandidateEditSnapshot>({
+    firstName,
+    lastName,
+    displayName,
+    email,
+    phone,
+    gender,
+    dateOfBirth,
+  });
+  useEffect(() => {
+    latestFormValuesRef.current = {
+      firstName,
+      lastName,
+      displayName,
+      email,
+      phone,
+      gender,
+      dateOfBirth,
+    };
+  });
 
   // Status & Validation
   const {
@@ -93,52 +175,43 @@ export default function EditCandidatePage() {
     enabled: isInitialized && Boolean(candidate?.id),
   });
 
-  // Pre-fill form when candidate data is loaded
+  // Pre-fill form on first load and keep untouched fields in sync with refetches
   useEffect(() => {
-    if (candidate && !isInitialized) {
-      setFirstName(candidate.firstName || "");
-      setLastName(candidate.lastName || "");
-      setDisplayName(candidate.displayName || "");
-      setEmail(candidate.email || "");
-      setPhone(candidate.phone || "");
+    if (!candidate) return;
+    const nextSnapshot = buildCandidateEditSnapshot(candidate);
+    const applySnapshot = (snapshot: CandidateEditSnapshot) => {
+      setFirstName(snapshot.firstName);
+      setLastName(snapshot.lastName);
+      setDisplayName(snapshot.displayName);
+      setEmail(snapshot.email);
+      setPhone(snapshot.phone);
+      setGender(snapshot.gender);
+      setDateOfBirth(snapshot.dateOfBirth);
+      setInitialSnapshot(snapshot);
+    };
 
-      const effGender = candidate.gender;
-      if (
-        effGender === "MALE" ||
-        effGender === "FEMALE" ||
-        effGender === "OTHER"
-      ) {
-        setGender(effGender);
-      } else {
-        setGender("NOT_SPECIFIED");
-      }
-      const effDob = candidate.dateOfBirth;
-      if (effDob) {
-        setDateOfBirth(normalizeDateForInput(effDob));
-      }
+    if (!isInitialized) {
+      applySnapshot(nextSnapshot);
       setIsInitialized(true);
+      return;
     }
-  }, [candidate, isInitialized]);
 
-  const initialGender: Gender | "NOT_SPECIFIED" =
-    candidate?.gender === "MALE" ||
-    candidate?.gender === "FEMALE" ||
-    candidate?.gender === "OTHER"
-      ? candidate.gender
-      : "NOT_SPECIFIED";
-  const initialDateOfBirth = candidate?.dateOfBirth
-    ? normalizeDateForInput(candidate.dateOfBirth)
-    : "";
+    if (
+      initialSnapshot &&
+      !isCandidateSnapshotDirty(latestFormValuesRef.current, initialSnapshot) &&
+      !areCandidateSnapshotsEqual(nextSnapshot, initialSnapshot)
+    ) {
+      applySnapshot(nextSnapshot);
+    }
+  }, [candidate, isInitialized, initialSnapshot]);
+
   const isDirty = Boolean(
     isInitialized &&
-    candidate &&
-    (firstName.trim() !== (candidate.firstName || "").trim() ||
-      lastName.trim() !== (candidate.lastName || "").trim() ||
-      displayName.trim() !== (candidate.displayName || "").trim() ||
-      email.trim() !== (candidate.email || "").trim() ||
-      phone.trim() !== (candidate.phone || "").trim() ||
-      gender !== initialGender ||
-      dateOfBirth !== initialDateOfBirth),
+    initialSnapshot &&
+    isCandidateSnapshotDirty(
+      { firstName, lastName, displayName, email, phone, gender, dateOfBirth },
+      initialSnapshot,
+    ),
   );
   const hasRequiredFields = Boolean(
     firstName.trim() && lastName.trim() && email.trim(),
@@ -160,6 +233,15 @@ export default function EditCandidatePage() {
     }
     clearAllErrors();
     const parsedPhone = parseCandidatePhone(phone);
+    const submittedValues: CandidateEditSnapshot = {
+      firstName,
+      lastName,
+      displayName,
+      email,
+      phone,
+      gender,
+      dateOfBirth,
+    };
 
     submittingRef.current = true;
     try {
@@ -184,7 +266,20 @@ export default function EditCandidatePage() {
     } catch (err: unknown) {
       console.error("Failed to update candidate:", err);
       const apiFieldErrors = mapCandidateApiErrors(err, t);
-      if (!applyValidationErrors(apiFieldErrors)) {
+      const currentValues = latestFormValuesRef.current;
+      const matchingFieldErrors: Partial<Record<CandidateFormField, string>> =
+        {};
+      for (const [key, msg] of Object.entries(apiFieldErrors) as Array<
+        [CandidateFormField, string | undefined]
+      >) {
+        if (msg && currentValues[key] === submittedValues[key]) {
+          matchingFieldErrors[key] = msg;
+        }
+      }
+      if (
+        !applyValidationErrors(matchingFieldErrors) &&
+        Object.keys(apiFieldErrors).length === 0
+      ) {
         setErrorMsg(getApiErrorMessage(err, t, "candidates.updateFailed"));
       }
     } finally {

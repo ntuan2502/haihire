@@ -549,4 +549,84 @@ describe("JobPublicApplyForm", () => {
     const formData = mockMutateAsync.mock.calls[0]?.[0] as FormData;
     expect(formData.get("candidatePhone")).toBe("+84912345678");
   });
+
+  it("exposes required semantics on required screening questions and associates file upload errors via aria-invalid and aria-describedby", async () => {
+    const screeningA11yJob: Job = {
+      ...configuredJob,
+      id: "job-screening-a11y",
+      applicationFormConfig: {
+        phone: "hidden",
+        resume: "hidden",
+        coverLetter: "hidden",
+        screeningQuestions: [
+          {
+            id: "q-short",
+            text: "Short text Q",
+            type: "short_text",
+            required: true,
+          },
+          {
+            id: "q-multi",
+            text: "Skills Q",
+            type: "multiple_choice",
+            required: true,
+            options: ["TypeScript", "NestJS"],
+          },
+          {
+            id: "q-file",
+            text: "Portfolio PDF",
+            type: "file_upload",
+            required: true,
+          },
+        ],
+      },
+    };
+
+    const { container } = render(
+      <JobPublicApplyForm
+        job={screeningA11yJob}
+        orgName="Acme"
+        orgSlug="acme"
+        nameDisplayOrder="FIRST_LAST"
+        refParam={null}
+      />,
+    );
+
+    expect(container.querySelector("#career-q-q-short")).toHaveAttribute(
+      "required",
+    );
+    expect(container.querySelector("#career-q-q-short")).toHaveAttribute(
+      "aria-required",
+      "true",
+    );
+
+    const multiFieldset = screen.getByRole("group", { name: /Skills Q/ });
+    expect(multiFieldset).toHaveAttribute("aria-required", "true");
+    for (const checkbox of container.querySelectorAll(
+      'input[type="checkbox"]',
+    )) {
+      expect(checkbox).not.toHaveAttribute("required");
+    }
+
+    const screeningFileInput = container.querySelector(
+      "#career-q-q-file",
+    ) as HTMLInputElement;
+    expect(screeningFileInput).toHaveAttribute("required");
+    expect(screeningFileInput).toHaveAttribute("aria-required", "true");
+
+    // Trigger invalid file error -> file input must reference the FieldError via aria-describedby
+    const badFile = new File(["not-a-pdf"], "notes.txt", {
+      type: "text/plain",
+    });
+    fireEvent.change(screeningFileInput, { target: { files: [badFile] } });
+
+    await waitFor(() => {
+      expect(screeningFileInput).toHaveAttribute("aria-invalid", "true");
+    });
+    expect(screeningFileInput).toHaveAttribute(
+      "aria-describedby",
+      "career-q-q-file-error",
+    );
+    expect(container.querySelector("#career-q-q-file-error")).toBeTruthy();
+  });
 });

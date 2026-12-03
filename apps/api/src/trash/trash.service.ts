@@ -103,8 +103,9 @@ export class TrashService {
 
   private async getNameOrder(
     organizationId: string,
+    options?: { throwOnError?: boolean },
   ): Promise<NameDisplayOrder> {
-    return resolveOrgNameDisplayOrder(this.prisma, organizationId);
+    return resolveOrgNameDisplayOrder(this.prisma, organizationId, options);
   }
 
   private createEmptyCounts(): Record<TrashEntityType, number> {
@@ -842,7 +843,9 @@ export class TrashService {
       );
     }
 
-    const nameOrder = await this.getNameOrder(organizationId);
+    const nameOrder = await this.getNameOrder(organizationId, {
+      throwOnError: true,
+    });
     const now = toInstant();
 
     const restoreHandlers: Record<

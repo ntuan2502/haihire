@@ -236,6 +236,7 @@ export function CustomSelect<T extends string = string>({
           <button
             ref={triggerRef}
             type="button"
+            role="combobox"
             id={id ? `${id}-trigger` : undefined}
             disabled={disabled}
             aria-haspopup="listbox"
@@ -247,6 +248,7 @@ export function CustomSelect<T extends string = string>({
                 : undefined
             }
             aria-label={ariaLabel}
+            aria-invalid={invalid ? true : undefined}
             data-invalid={invalid ? "true" : undefined}
             aria-describedby={ariaDescribedBy}
             onClick={(e) => {

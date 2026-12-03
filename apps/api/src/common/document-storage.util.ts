@@ -118,6 +118,7 @@ export function streamDocumentToResponse(
     "Content-Disposition",
     `${dispType}; filename="${safeAsciiFallback}"; filename*=UTF-8''${payload.encodedFileName}`,
   );
+  res.setHeader("Cache-Control", "no-store");
   if (payload.mimeType) {
     res.setHeader("Content-Type", payload.mimeType);
   }

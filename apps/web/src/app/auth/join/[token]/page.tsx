@@ -183,11 +183,8 @@ export default function JoinOrganizationPage() {
                 </AppButton>
               )}
             <AppButton
-              type="button"
               variant="outline"
-              onClick={() =>
-                router.push(isAuthenticated ? "/dashboard" : "/auth/login")
-              }
+              href={isAuthenticated ? "/dashboard" : "/auth/login"}
               className="font-semibold"
             >
               {isAuthenticated ? t("join.goToDashboard") : t("common.back")}
@@ -260,26 +257,16 @@ export default function JoinOrganizationPage() {
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <AppButton
-                  type="button"
                   size="lg"
-                  onClick={() =>
-                    router.push(
-                      `/auth/login?redirect=${encodeURIComponent(`/auth/join/${token}`)}`,
-                    )
-                  }
+                  href={`/auth/login?redirect=${encodeURIComponent(`/auth/join/${token}`)}`}
                   className="font-bold text-xs"
                 >
                   {t("join.signInButton")}
                 </AppButton>
                 <AppButton
-                  type="button"
                   variant="outline"
                   size="lg"
-                  onClick={() =>
-                    router.push(
-                      `/auth/register?redirect=${encodeURIComponent(`/auth/join/${token}`)}`,
-                    )
-                  }
+                  href={`/auth/register?redirect=${encodeURIComponent(`/auth/join/${token}`)}`}
                   className="font-semibold text-xs"
                 >
                   {t("join.createAccountButton")}
@@ -328,9 +315,8 @@ export default function JoinOrganizationPage() {
                 </span>
               </div>
               <AppButton
-                type="button"
                 size="lg"
-                onClick={() => router.push("/dashboard")}
+                href="/dashboard"
                 className="w-full font-bold text-xs"
               >
                 {t("join.goToDashboard")}

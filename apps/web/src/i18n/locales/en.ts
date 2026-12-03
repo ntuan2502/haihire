@@ -234,6 +234,7 @@ export const en: TranslationSchema = {
   },
   validation: {
     requiredField: "This field is required.",
+    nameMaxLength: "Must be at most 100 characters.",
     emailInvalid: "Please enter a valid email address.",
     passwordRequired: "Please enter your password.",
     orgSlugInvalid:

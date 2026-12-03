@@ -204,4 +204,91 @@ describe("EditCandidatePage (/candidates/[id]/edit)", () => {
       `/candidates/${VALID_CAND_ID}`,
     );
   });
+
+  it("keeps untouched edit form clean on background refetch and preserves dirty edits without overwriting (Major #7)", async () => {
+    const initialCandidate = mockUseCandidate().data;
+    const { container, rerender } = render(<EditCandidatePage />);
+
+    const emailInput = container.querySelector(
+      "#candidate-edit-email",
+    ) as HTMLInputElement;
+    await waitFor(() => expect(emailInput.value).toBe("alice@example.com"));
+    const submitBtn = screen.getByRole("button", {
+      name: "Lưu",
+    }) as HTMLButtonElement;
+    expect(submitBtn.disabled).toBe(true);
+
+    // Background refetch updates email on server while form is untouched -> syncs cleanly and stays not dirty
+    mockUseCandidate.mockReturnValue({
+      isLoading: false,
+      data: { ...initialCandidate, email: "alice.refetched@example.com" },
+    });
+    rerender(<EditCandidatePage />);
+    await waitFor(() =>
+      expect(emailInput.value).toBe("alice.refetched@example.com"),
+    );
+    expect(submitBtn.disabled).toBe(true);
+
+    // User edits phone -> form becomes dirty; subsequent refetch of another field preserves user edit & stays dirty
+    const phoneInput = container.querySelector(
+      "#candidate-edit-phone",
+    ) as HTMLInputElement;
+    fireEvent.change(phoneInput, { target: { value: "0988777666" } });
+    expect(submitBtn.disabled).toBe(false);
+
+    mockUseCandidate.mockReturnValue({
+      isLoading: false,
+      data: {
+        ...initialCandidate,
+        email: "alice.refetched@example.com",
+        firstName: "Alice-Server",
+      },
+    });
+    rerender(<EditCandidatePage />);
+    expect(phoneInput.value).toBe("0988777666");
+    expect(submitBtn.disabled).toBe(false);
+  });
+
+  it("ignores stale server field error when user changed the field while save was in flight", async () => {
+    let rejectSave!: (reason?: unknown) => void;
+    mockUpdateMutate.mockImplementationOnce(
+      () =>
+        new Promise((_, reject) => {
+          rejectSave = reject;
+        }),
+    );
+
+    const { container } = render(<EditCandidatePage />);
+    const emailInput = container.querySelector(
+      "#candidate-edit-email",
+    ) as HTMLInputElement;
+    await waitFor(() => expect(emailInput.value).toBe("alice@example.com"));
+
+    fireEvent.change(emailInput, {
+      target: { value: "old-submit@example.com" },
+    });
+    fireEvent.submit(container.querySelector("form")!);
+
+    // Edit email before the in-flight request rejects for the old submitted value
+    fireEvent.change(emailInput, {
+      target: { value: "fresh-edit@example.com" },
+    });
+
+    rejectSave({
+      response: {
+        status: 400,
+        data: {
+          statusCode: 400,
+          code: "VALIDATION_ERROR",
+          fieldErrors: { email: "Invalid old email" },
+        },
+      },
+    });
+
+    await waitFor(() => {
+      expect(mockUpdateMutate).toHaveBeenCalledTimes(1);
+    });
+    expect(emailInput).not.toHaveAttribute("aria-invalid");
+    expect(container.querySelector("#candidate-edit-email-error")).toBeNull();
+  });
 });

@@ -913,7 +913,7 @@ describe("InterviewsCalendarView Component Tests", () => {
       });
 
       fireEvent.click(
-        screen.getByRole("button", { name: "interviews.selectMonth" }),
+        screen.getByRole("combobox", { name: "interviews.selectMonth" }),
       );
       fireEvent.click(screen.getByRole("option", { name: "December" }));
       expect(handleStateChange).toHaveBeenCalledWith({

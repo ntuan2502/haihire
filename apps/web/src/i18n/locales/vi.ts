@@ -231,6 +231,7 @@ export const vi: TranslationSchema = {
   },
   validation: {
     requiredField: "Trường này không được để trống.",
+    nameMaxLength: "Không được vượt quá 100 ký tự.",
     emailInvalid: "Vui lòng nhập địa chỉ email hợp lệ.",
     passwordRequired: "Vui lòng nhập mật khẩu.",
     orgSlugInvalid:

@@ -235,7 +235,7 @@ describe("MemberInviteLinksPage (/settings/members/links)", () => {
       fireEvent.click(screen.getByRole("button", { name: /Tạo liên kết/ }));
       const expiresLabel = screen.getByText("members.expiresInLabel");
       const createPanel = expiresLabel.closest("div")!.parentElement!;
-      const roleTrigger = within(createPanel).getByRole("button", {
+      const roleTrigger = within(createPanel).getByRole("combobox", {
         name: "members.roleLabel",
       });
       expect(roleTrigger).toHaveTextContent("Member");

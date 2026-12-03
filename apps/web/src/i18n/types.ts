@@ -185,6 +185,7 @@ export interface TranslationSchema {
   };
   validation: {
     requiredField: string;
+    nameMaxLength: string;
     emailInvalid: string;
     passwordRequired: string;
     orgSlugInvalid: string;

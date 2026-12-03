@@ -218,4 +218,31 @@ describe("RegisterPage Component Tests", () => {
       "text",
     );
   });
+
+  it("enforces registerSchema max(100) character limit on firstName and lastName", async () => {
+    render(<RegisterPage />);
+
+    const overLimit = "a".repeat(101);
+    fireEvent.change(screen.getByPlaceholderText("Văn A"), {
+      target: { value: overLimit },
+    });
+    fireEvent.change(screen.getByPlaceholderText("Nguyễn"), {
+      target: { value: overLimit },
+    });
+    fireEvent.change(screen.getByPlaceholderText("recruiter@company.com"), {
+      target: { value: "hr@company.com" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("••••••••"), {
+      target: { value: "Password123!" },
+    });
+
+    fireEvent.submit(
+      screen.getByRole("button", { name: /^Tạo tài khoản$/ }).closest("form")!,
+    );
+
+    await waitFor(() => {
+      expect(screen.getAllByText("validation.nameMaxLength")).toHaveLength(2);
+    });
+    expect(mockRegister).not.toHaveBeenCalled();
+  });
 });

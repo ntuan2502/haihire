@@ -378,7 +378,7 @@ describe("AccountPage Component", () => {
 
     renderAccountPage();
 
-    const langTrigger = screen.getByRole("button", {
+    const langTrigger = screen.getByRole("combobox", {
       name: "Ngôn ngữ giao diện ưu tiên",
     });
     fireEvent.click(langTrigger);
@@ -386,7 +386,7 @@ describe("AccountPage Component", () => {
       screen.getByRole("option", { name: "Tiếng Anh (English)" }),
     );
 
-    const tzTrigger = screen.getByRole("button", {
+    const tzTrigger = screen.getByRole("combobox", {
       name: "Múi giờ ưu tiên",
     });
     fireEvent.click(tzTrigger);
@@ -435,7 +435,7 @@ describe("AccountPage Component", () => {
 
     renderAccountPage();
 
-    const langTrigger = screen.getByRole("button", {
+    const langTrigger = screen.getByRole("combobox", {
       name: "Ngôn ngữ giao diện ưu tiên",
     });
     fireEvent.click(langTrigger);
@@ -443,7 +443,7 @@ describe("AccountPage Component", () => {
       screen.getByRole("option", { name: /Theo mặc định tổ chức/i }),
     );
 
-    const tzTrigger = screen.getByRole("button", {
+    const tzTrigger = screen.getByRole("combobox", {
       name: "Múi giờ ưu tiên",
     });
     fireEvent.click(tzTrigger);

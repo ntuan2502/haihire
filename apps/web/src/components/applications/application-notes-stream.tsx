@@ -81,6 +81,7 @@ export function ApplicationNotesStream({
         </span>
       }
       collapsible
+      keepMounted
       testId="application-notes-section"
     >
       {stream}

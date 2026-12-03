@@ -212,6 +212,20 @@ describe("ScheduleInterviewModal Component", () => {
     );
 
     expect(screen.getByText("Chỉnh sửa lịch phỏng vấn")).toBeInTheDocument();
+    expect(document.getElementById("schedule-interview-date")).toHaveAttribute(
+      "required",
+    );
+    expect(document.getElementById("schedule-interview-date")).toHaveAttribute(
+      "aria-required",
+      "true",
+    );
+    expect(document.getElementById("schedule-interview-time")).toHaveAttribute(
+      "required",
+    );
+    expect(document.getElementById("schedule-interview-time")).toHaveAttribute(
+      "aria-required",
+      "true",
+    );
     const updateBtn = screen.getByRole("button", {
       name: "Cập nhật lịch phỏng vấn",
     });
@@ -236,6 +250,52 @@ describe("ScheduleInterviewModal Component", () => {
         }),
       });
       expect(handleClose).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it("sends empty notes string on edit so clearing an existing interview note is persisted", async () => {
+    mockUpdateMutateAsync.mockResolvedValueOnce({ id: "int-clear-note" });
+    const handleClose = vi.fn();
+    const existingInterview: ScheduledInterviewInfo = {
+      id: "int-clear-note",
+      applicationId: "app-1",
+      scheduledAt: "2026-10-20T08:00:00.000Z",
+      type: "TECHNICAL",
+      format: "MEET",
+      interviewer: "Tran Tech Lead",
+      interviewerId: "mem-2",
+      notes: "Previous note",
+    };
+
+    renderWithClient(
+      <ScheduleInterviewModal
+        isOpen={true}
+        onClose={handleClose}
+        jobs={[mockJob]}
+        applications={[mockCandidate]}
+        selectedApplicationId="app-1"
+        selectedJobId="job-1"
+        editingInterview={existingInterview}
+      />,
+    );
+
+    const notesEl = document.getElementById(
+      "schedule-interview-notes",
+    ) as HTMLTextAreaElement;
+    fireEvent.change(notesEl, { target: { value: "   " } });
+
+    const updateBtn = screen.getByRole("button", {
+      name: "Cập nhật lịch phỏng vấn",
+    });
+    fireEvent.click(updateBtn);
+
+    await waitFor(() => {
+      expect(mockUpdateMutateAsync).toHaveBeenCalledWith({
+        id: "int-clear-note",
+        data: expect.objectContaining({
+          notes: "",
+        }),
+      });
     });
   });
 

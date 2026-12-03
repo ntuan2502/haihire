@@ -115,6 +115,8 @@ export function useCreateCandidateForm() {
   const parseRequestIdRef = useRef(0);
   const [previousFormSnapshot, setPreviousFormSnapshot] =
     useState<Partial<CandidateFormValues> | null>(null);
+  const [appliedParsedSnapshot, setAppliedParsedSnapshot] =
+    useState<Partial<CandidateFormValues> | null>(null);
   const [parsedBanner, setParsedBanner] = useState<{ count: number } | null>(
     null,
   );
@@ -182,6 +184,7 @@ export function useCreateCandidateForm() {
     setErrorMsg("");
     setParsedBanner(null);
     setPreviousFormSnapshot(null);
+    setAppliedParsedSnapshot(null);
     setIsPreviewModalOpen(false);
     setSelectedFile(file);
   };
@@ -216,6 +219,7 @@ export function useCreateCandidateForm() {
     setIsPreviewModalOpen(false);
     setParsedBanner(null);
     setPreviousFormSnapshot(null);
+    setAppliedParsedSnapshot(null);
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
@@ -230,6 +234,7 @@ export function useCreateCandidateForm() {
     setErrorMsg("");
     setParsedBanner(null);
     setPreviousFormSnapshot(null);
+    setAppliedParsedSnapshot(null);
 
     try {
       const result = await parseCvMutation.mutateAsync(selectedFile);
@@ -240,49 +245,57 @@ export function useCreateCandidateForm() {
       const { fields } = result;
       const current = formValuesRef.current;
       const changedBefore: Partial<CandidateFormValues> = {};
+      const appliedAfter: Partial<CandidateFormValues> = {};
       let appliedCount = 0;
 
       if (fields.firstName !== null) {
         changedBefore.firstName = current.firstName;
+        appliedAfter.firstName = fields.firstName;
         setFirstName(fields.firstName);
         clearFieldError("firstName");
         appliedCount++;
       }
       if (fields.lastName !== null) {
         changedBefore.lastName = current.lastName;
+        appliedAfter.lastName = fields.lastName;
         setLastName(fields.lastName);
         clearFieldError("lastName");
         appliedCount++;
       }
       if (fields.displayName !== null) {
         changedBefore.displayName = current.displayName;
+        appliedAfter.displayName = fields.displayName;
         setDisplayName(fields.displayName);
         clearFieldError("displayName");
         appliedCount++;
       }
       if (fields.email !== null) {
         changedBefore.email = current.email;
+        appliedAfter.email = fields.email;
         setEmail(fields.email);
         clearFieldError("email");
         appliedCount++;
       }
       if (fields.phone !== null) {
-        changedBefore.phone = current.phone;
-        setPhone(
+        const normalizedPhone =
           canonicalizeCandidatePhone(fields.phone) ??
-            filterCandidatePhoneInput(fields.phone),
-        );
+          filterCandidatePhoneInput(fields.phone);
+        changedBefore.phone = current.phone;
+        appliedAfter.phone = normalizedPhone;
+        setPhone(normalizedPhone);
         clearFieldError("phone");
         appliedCount++;
       }
       if (fields.gender !== null) {
         changedBefore.gender = current.gender;
+        appliedAfter.gender = fields.gender as Gender;
         setGender(fields.gender as Gender);
         clearFieldError("gender");
         appliedCount++;
       }
       if (fields.dateOfBirth !== null) {
         changedBefore.dateOfBirth = current.dateOfBirth;
+        appliedAfter.dateOfBirth = fields.dateOfBirth;
         setDateOfBirth(fields.dateOfBirth);
         clearFieldError("dateOfBirth");
         appliedCount++;
@@ -294,6 +307,7 @@ export function useCreateCandidateForm() {
       }
 
       setPreviousFormSnapshot(changedBefore);
+      setAppliedParsedSnapshot(appliedAfter);
       setParsedBanner({ count: appliedCount });
       toast.success(
         t("candidates.aiParse.successToast", { count: appliedCount }),
@@ -321,14 +335,19 @@ export function useCreateCandidateForm() {
       gender: setGender,
       dateOfBirth: setDateOfBirth,
     };
+    const currentValues = formValuesRef.current;
     (Object.keys(setters) as Array<keyof CandidateFormValues>).forEach(
       (key) => {
-        if (previousFormSnapshot[key] !== undefined) {
+        if (
+          previousFormSnapshot[key] !== undefined &&
+          currentValues[key] === appliedParsedSnapshot?.[key]
+        ) {
           (setters[key] as (val: unknown) => void)(previousFormSnapshot[key]);
         }
       },
     );
     setPreviousFormSnapshot(null);
+    setAppliedParsedSnapshot(null);
     setParsedBanner(null);
     toast.success(t("candidates.aiParse.undoneToast"));
   };
@@ -348,6 +367,7 @@ export function useCreateCandidateForm() {
     }
     clearAllErrors();
     const parsedPhone = parseCandidatePhone(phone);
+    const submittedValues: CandidateFormValues = { ...formValuesRef.current };
 
     submittingRef.current = true;
     try {
@@ -378,7 +398,20 @@ export function useCreateCandidateForm() {
       router.push("/candidates");
     } catch (err: unknown) {
       const apiFieldErrors = mapCandidateApiErrors(err, t);
-      if (!applyValidationErrors(apiFieldErrors)) {
+      const currentValues = formValuesRef.current;
+      const matchingFieldErrors: Partial<Record<CandidateFormField, string>> =
+        {};
+      for (const [key, msg] of Object.entries(apiFieldErrors) as Array<
+        [CandidateFormField, string | undefined]
+      >) {
+        if (msg && currentValues[key] === submittedValues[key]) {
+          matchingFieldErrors[key] = msg;
+        }
+      }
+      if (
+        !applyValidationErrors(matchingFieldErrors) &&
+        Object.keys(apiFieldErrors).length === 0
+      ) {
         setErrorMsg(getApiErrorMessage(err, t, "candidates.createFailed"));
       }
     } finally {

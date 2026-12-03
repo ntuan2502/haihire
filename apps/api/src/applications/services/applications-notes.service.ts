@@ -1,8 +1,5 @@
 import { Injectable, Inject, Optional } from "@nestjs/common";
-import {
-  PrismaService,
-  runWithSystemRlsBypass,
-} from "../../prisma/prisma.service";
+import { PrismaService } from "../../prisma/prisma.service";
 import { ActivitiesService } from "../../activities/activities.service";
 import {
   AppNotFoundException,
@@ -16,6 +13,12 @@ import { APP_ERROR_CODES, type NoteContentSchema } from "@haihire/shared";
 import { EventsService } from "../../events/events.service";
 
 export type { AuthenticatedUser };
+
+const ACTIVE_APPLICATION_WHERE = {
+  deletedAt: null,
+  job: { deletedAt: null },
+  candidate: { deletedAt: null },
+} as const;
 
 @Injectable()
 export class ApplicationsNotesService {
@@ -186,27 +189,12 @@ export class ApplicationsNotesService {
       where: {
         id: noteId,
         applicationId,
-        application: { deletedAt: null },
+        application: ACTIVE_APPLICATION_WHERE,
         ...(organizationId ? { organizationId } : {}),
       },
     });
 
     if (!note) {
-      if (organizationId) {
-        const otherOrgNote = await runWithSystemRlsBypass(this.prisma, (tx) =>
-          tx.applicationNote.findFirst({
-            where: { id: noteId },
-            select: { id: true, organizationId: true },
-          }),
-        );
-        if (otherOrgNote && otherOrgNote.organizationId !== organizationId) {
-          throw new AppForbiddenException(
-            APP_ERROR_CODES.FORBIDDEN_READ_ONLY,
-            "Access denied: note belongs to another organization.",
-            { noteId, applicationId },
-          );
-        }
-      }
       throw new AppNotFoundException(
         APP_ERROR_CODES.RESOURCE_NOT_FOUND,
         `Note with ID ${noteId} not found`,
@@ -236,40 +224,26 @@ export class ApplicationsNotesService {
     assertCanManageNote(note, user, "edit");
 
     const noteOrgId = note.organizationId || user.organizationId;
-    const updatedRes = await this.prisma.applicationNote.updateMany({
+    const updatedNotes = await this.prisma.applicationNote.updateManyAndReturn({
       where: {
         id: noteId,
         applicationId,
         ...(noteOrgId ? { organizationId: noteOrgId } : {}),
-        application: { deletedAt: null },
+        application: ACTIVE_APPLICATION_WHERE,
       },
       data: {
         content: dto.content.trim(),
         isEdited: true,
       },
     });
-    if (updatedRes.count !== 1) {
+    if (updatedNotes.length !== 1) {
       throw new AppNotFoundException(
         APP_ERROR_CODES.RESOURCE_NOT_FOUND,
         `Note with ID ${noteId} not found`,
         { noteId, applicationId },
       );
     }
-
-    const updatedNote = await this.prisma.applicationNote.findFirst({
-      where: {
-        id: noteId,
-        applicationId,
-        ...(noteOrgId ? { organizationId: noteOrgId } : {}),
-      },
-    });
-    if (!updatedNote) {
-      throw new AppNotFoundException(
-        APP_ERROR_CODES.RESOURCE_NOT_FOUND,
-        `Note with ID ${noteId} not found`,
-        { noteId, applicationId },
-      );
-    }
+    const updatedNote = updatedNotes[0];
 
     if (noteOrgId) {
       this.eventsService?.emit({
@@ -305,7 +279,7 @@ export class ApplicationsNotesService {
         id: noteId,
         applicationId,
         ...(noteOrgId ? { organizationId: noteOrgId } : {}),
-        application: { deletedAt: null },
+        application: ACTIVE_APPLICATION_WHERE,
       },
     });
     if (deletedRes.count !== 1) {

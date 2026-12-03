@@ -270,6 +270,7 @@ export interface TranslationSchema {
     goToDashboard: string;
     exploreCareers: string;
     navCareers: string;
+    navRoadmap: string;
     heroBadge: string;
     heroSubtitle: string;
     heroQuickSetup: string;
@@ -346,6 +347,7 @@ export interface TranslationSchema {
     footerAiScreening: string;
     footerScorecards: string;
     footerCareerPortals: string;
+    footerRoadmap: string;
     footerApiDocs: string;
     footerSecurity: string;
     footerPrivacy: string;
@@ -2754,6 +2756,118 @@ export interface TranslationSchema {
       editSuccess: string;
       notFoundTitle: string;
       notFoundDesc: string;
+    };
+  };
+  roadmap: {
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    summaryShipped: string;
+    summaryInProgress: string;
+    summaryPlanned: string;
+    filterPillarAria: string;
+    allPillars: string;
+    resetFilters: string;
+    emptyTitle: string;
+    emptyDesc: string;
+    ctaEyebrow: string;
+    ctaTitle: string;
+    ctaDesc: string;
+    ctaExploreCareers: string;
+    statuses: {
+      shipped: string;
+      inProgress: string;
+      planned: string;
+    };
+    sections: {
+      shippedDesc: string;
+      inProgressDesc: string;
+      plannedDesc: string;
+    };
+    pillars: {
+      coreAts: string;
+      aiAutomation: string;
+      complianceSecurity: string;
+      growthOps: string;
+    };
+    tags: {
+      released: string;
+      nearTerm: string;
+      upcoming: string;
+    };
+    items: {
+      multiTenantRbac: {
+        title: string;
+        description: string;
+      };
+      jobsCareers: {
+        title: string;
+        description: string;
+      };
+      kanbanPipeline: {
+        title: string;
+        description: string;
+      };
+      aiGateway: {
+        title: string;
+        description: string;
+      };
+      interviewsScorecards: {
+        title: string;
+        description: string;
+      };
+      importSourcing: {
+        title: string;
+        description: string;
+      };
+      emailRealtime: {
+        title: string;
+        description: string;
+      };
+      trashAuditI18n: {
+        title: string;
+        description: string;
+      };
+      vnDataLaw: {
+        title: string;
+        description: string;
+      };
+      aiGovernance: {
+        title: string;
+        description: string;
+      };
+      candidatePortal: {
+        title: string;
+        description: string;
+      };
+      googleJobsSeo: {
+        title: string;
+        description: string;
+      };
+      calendarVideoSync: {
+        title: string;
+        description: string;
+      };
+      offerApprovals: {
+        title: string;
+        description: string;
+      };
+      funnelAnalytics: {
+        title: string;
+        description: string;
+      };
+      emailThreading: {
+        title: string;
+        description: string;
+      };
+      onboardingQuotas: {
+        title: string;
+        description: string;
+      };
+      asyncExportsOps: {
+        title: string;
+        description: string;
+      };
     };
   };
 }

@@ -31,6 +31,7 @@ import {
 } from "../common/app-exception";
 import { resolveOrgNameDisplayOrder } from "../common/candidate-name.util";
 import { toInstant } from "../common/date.util";
+import { calculateTotalPages } from "../common/pagination.util";
 import { isPrismaUniqueConstraintError } from "../common/prisma-error.util";
 import { EventsService } from "../events/events.service";
 import { OrganizationsAuditLogService } from "../organizations/services/organizations-audit-log.service";
@@ -118,6 +119,126 @@ export class TrashService {
 
   private toIsoString(value: Date | string): string {
     return value instanceof Date ? value.toISOString() : String(value);
+  }
+
+  private buildTrashItemEnvelope(params: {
+    id: string;
+    entityType: TrashEntityType;
+    title: string;
+    subtitle?: string | null;
+    deletedAt: Date | string;
+    deletedById?: string | null;
+    actorMap: Map<string, string>;
+    now: Date;
+    blockedByParent?: TrashParentBlocker | null;
+  }): TrashItem {
+    return {
+      id: params.id,
+      entityType: params.entityType,
+      title: params.title,
+      subtitle: params.subtitle ?? null,
+      deletedAt: this.toIsoString(params.deletedAt),
+      expiresAt: getSoftDeleteExpiresAt(params.deletedAt).toISOString(),
+      daysRemaining: getSoftDeleteDaysRemaining(params.deletedAt, params.now),
+      deletedById: params.deletedById ?? null,
+      deletedByName: params.deletedById
+        ? (params.actorMap.get(params.deletedById) ?? null)
+        : null,
+      blockedByParent: params.blockedByParent ?? null,
+    };
+  }
+
+  private throwParentDeleted(
+    parentType: "job" | "candidate" | "application",
+    parentId: string,
+  ): never {
+    throw new AppConflictException(
+      APP_ERROR_CODES.RESTORE_PARENT_DELETED,
+      `Parent ${parentType} is still deleted. Please restore the ${parentType} first.`,
+      { parentType, parentId },
+    );
+  }
+
+  private async lockActiveParentInTx(
+    tx: Prisma.TransactionClient,
+    organizationId: string,
+    parentType: "job" | "candidate" | "application",
+    parentId: string,
+  ): Promise<void> {
+    const hasQueryRaw =
+      typeof (tx as { $queryRaw?: unknown }).$queryRaw === "function";
+
+    switch (parentType) {
+      case "job": {
+        if (hasQueryRaw) {
+          const locked = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+            SELECT "id"
+            FROM "job"
+            WHERE "id" = ${parentId}
+              AND "organizationId" = ${organizationId}
+              AND "deletedAt" IS NULL
+            FOR SHARE
+          `);
+          if (Array.isArray(locked) && locked.length === 0) {
+            this.throwParentDeleted("job", parentId);
+          }
+        }
+        const row = await tx.job.findFirst({
+          where: { id: parentId, organizationId, deletedAt: null },
+          select: { id: true },
+        });
+        if (!row) {
+          this.throwParentDeleted("job", parentId);
+        }
+        return;
+      }
+      case "candidate": {
+        if (hasQueryRaw) {
+          const locked = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+            SELECT "id"
+            FROM "candidate"
+            WHERE "id" = ${parentId}
+              AND "organizationId" = ${organizationId}
+              AND "deletedAt" IS NULL
+            FOR SHARE
+          `);
+          if (Array.isArray(locked) && locked.length === 0) {
+            this.throwParentDeleted("candidate", parentId);
+          }
+        }
+        const row = await tx.candidate.findFirst({
+          where: { id: parentId, organizationId, deletedAt: null },
+          select: { id: true },
+        });
+        if (!row) {
+          this.throwParentDeleted("candidate", parentId);
+        }
+        return;
+      }
+      case "application": {
+        if (hasQueryRaw) {
+          const locked = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+            SELECT "id"
+            FROM "application"
+            WHERE "id" = ${parentId}
+              AND "organizationId" = ${organizationId}
+              AND "deletedAt" IS NULL
+            FOR SHARE
+          `);
+          if (Array.isArray(locked) && locked.length === 0) {
+            this.throwParentDeleted("application", parentId);
+          }
+        }
+        const row = await tx.application.findFirst({
+          where: { id: parentId, organizationId, deletedAt: null },
+          select: { id: true },
+        });
+        if (!row) {
+          this.throwParentDeleted("application", parentId);
+        }
+        return;
+      }
+    }
   }
 
   async listTrash(
@@ -486,45 +607,34 @@ export class TrashService {
 
     for (const job of jobs) {
       if (!job.deletedAt) continue;
-      allItems.push({
-        id: job.id,
-        entityType: "job",
-        title: job.title,
-        subtitle: job.department || job.status,
-        deletedAt: this.toIsoString(job.deletedAt),
-        expiresAt: getSoftDeleteExpiresAt(job.deletedAt).toISOString(),
-        daysRemaining: getSoftDeleteDaysRemaining(job.deletedAt, now),
-        deletedById: job.deletedById ?? null,
-        deletedByName: job.deletedById
-          ? (actorMap.get(job.deletedById) ?? null)
-          : null,
-        blockedByParent: null,
-      });
+      allItems.push(
+        this.buildTrashItemEnvelope({
+          id: job.id,
+          entityType: "job",
+          title: job.title,
+          subtitle: job.department || job.status,
+          deletedAt: job.deletedAt,
+          deletedById: job.deletedById,
+          actorMap,
+          now,
+        }),
+      );
     }
 
     for (const cand of candidates) {
       if (!cand.deletedAt) continue;
-      const candName =
-        formatCandidateDisplayName(cand, nameOrder) || cand.email;
-      allItems.push({
-        id: cand.id,
-        entityType: "candidate",
-        title: candName,
-        subtitle: cand.email,
-        deletedAt: this.toIsoString(cand.deletedAt),
-        expiresAt: getSoftDeleteExpiresAt(cand.deletedAt).toISOString(),
-        daysRemaining: getSoftDeleteDaysRemaining(cand.deletedAt, now),
-        deletedById: cand.deletedById ?? null,
-        deletedByName: jobOrCandActor(cand.deletedById, actorMap),
-        blockedByParent: null,
-      });
-    }
-
-    function jobOrCandActor(
-      deletedById: string | null | undefined,
-      actors: Map<string, string>,
-    ): string | null {
-      return deletedById ? (actors.get(deletedById) ?? null) : null;
+      allItems.push(
+        this.buildTrashItemEnvelope({
+          id: cand.id,
+          entityType: "candidate",
+          title: formatCandidateDisplayName(cand, nameOrder) || cand.email,
+          subtitle: cand.email,
+          deletedAt: cand.deletedAt,
+          deletedById: cand.deletedById,
+          actorMap,
+          now,
+        }),
+      );
     }
 
     for (const app of applications) {
@@ -550,18 +660,19 @@ export class TrashService {
           label: candLabel,
         };
       }
-      allItems.push({
-        id: app.id,
-        entityType: "application",
-        title: `${candLabel} — ${jobTitle}`,
-        subtitle: app.stage,
-        deletedAt: this.toIsoString(app.deletedAt),
-        expiresAt: getSoftDeleteExpiresAt(app.deletedAt).toISOString(),
-        daysRemaining: getSoftDeleteDaysRemaining(app.deletedAt, now),
-        deletedById: app.deletedById ?? null,
-        deletedByName: jobOrCandActor(app.deletedById, actorMap),
-        blockedByParent,
-      });
+      allItems.push(
+        this.buildTrashItemEnvelope({
+          id: app.id,
+          entityType: "application",
+          title: `${candLabel} — ${jobTitle}`,
+          subtitle: app.stage,
+          deletedAt: app.deletedAt,
+          deletedById: app.deletedById,
+          actorMap,
+          now,
+          blockedByParent,
+        }),
+      );
     }
 
     for (const intv of interviews) {
@@ -604,18 +715,19 @@ export class TrashService {
       }
       const subtitleParts: string[] = [String(intv.type)];
       if (intv.round != null) subtitleParts.push(String(intv.round));
-      allItems.push({
-        id: intv.id,
-        entityType: "interview",
-        title: `${candLabel} — ${jobTitle}`,
-        subtitle: subtitleParts.join(" • "),
-        deletedAt: this.toIsoString(intv.deletedAt),
-        expiresAt: getSoftDeleteExpiresAt(intv.deletedAt).toISOString(),
-        daysRemaining: getSoftDeleteDaysRemaining(intv.deletedAt, now),
-        deletedById: intv.deletedById ?? null,
-        deletedByName: jobOrCandActor(intv.deletedById, actorMap),
-        blockedByParent,
-      });
+      allItems.push(
+        this.buildTrashItemEnvelope({
+          id: intv.id,
+          entityType: "interview",
+          title: `${candLabel} — ${jobTitle}`,
+          subtitle: subtitleParts.join(" • "),
+          deletedAt: intv.deletedAt,
+          deletedById: intv.deletedById,
+          actorMap,
+          now,
+          blockedByParent,
+        }),
+      );
     }
 
     for (const link of trackingLinks) {
@@ -630,20 +742,21 @@ export class TrashService {
             label: linkJobRel.title,
           }
         : null;
-      allItems.push({
-        id: link.id,
-        entityType: "tracking_link",
-        title: link.name,
-        subtitle: linkJobRel?.title
-          ? `${link.source} • ${linkJobRel.title}`
-          : link.source,
-        deletedAt: this.toIsoString(link.deletedAt),
-        expiresAt: getSoftDeleteExpiresAt(link.deletedAt).toISOString(),
-        daysRemaining: getSoftDeleteDaysRemaining(link.deletedAt, now),
-        deletedById: link.deletedById ?? null,
-        deletedByName: jobOrCandActor(link.deletedById, actorMap),
-        blockedByParent,
-      });
+      allItems.push(
+        this.buildTrashItemEnvelope({
+          id: link.id,
+          entityType: "tracking_link",
+          title: link.name,
+          subtitle: linkJobRel?.title
+            ? `${link.source} • ${linkJobRel.title}`
+            : link.source,
+          deletedAt: link.deletedAt,
+          deletedById: link.deletedById,
+          actorMap,
+          now,
+          blockedByParent,
+        }),
+      );
     }
 
     allItems.sort((a, b) => {
@@ -675,7 +788,7 @@ export class TrashService {
       total,
       page: safePage,
       limit: safeLimit,
-      totalPages: Math.max(1, Math.ceil(total / safeLimit)),
+      totalPages: calculateTotalPages(total, safeLimit, 1),
     };
   }
 
@@ -732,634 +845,520 @@ export class TrashService {
     const nameOrder = await this.getNameOrder(organizationId);
     const now = toInstant();
 
-    if (entityType === "job") {
-      const job = await this.prisma.job.findFirst({
-        where: { id, organizationId },
-        select: { id: true, title: true, deletedAt: true },
+    const restoreHandlers: Record<
+      TrashEntityType,
+      () => Promise<RestoreTrashResult>
+    > = {
+      job: () => this.restoreJob(organizationId, userId, id, now),
+      candidate: () =>
+        this.restoreCandidate(organizationId, userId, id, nameOrder, now),
+      application: () =>
+        this.restoreApplication(organizationId, userId, id, nameOrder, now),
+      interview: () =>
+        this.restoreInterview(organizationId, userId, id, nameOrder, now),
+      tracking_link: () =>
+        this.restoreTrackingLink(organizationId, userId, id, now),
+    };
+
+    return restoreHandlers[entityType]();
+  }
+
+  private async restoreJob(
+    organizationId: string,
+    userId: string,
+    id: string,
+    now: Date,
+  ): Promise<RestoreTrashResult> {
+    const entityType: TrashEntityType = "job";
+    const job = await this.prisma.job.findFirst({
+      where: { id, organizationId },
+      select: { id: true, title: true, deletedAt: true },
+    });
+    if (!job || !job.deletedAt) {
+      throw new AppNotFoundException(
+        APP_ERROR_CODES.JOB_NOT_FOUND,
+        `Deleted job '${id}' not found`,
+        { id },
+      );
+    }
+    this.assertRecoveryWindow(entityType, id, job.deletedAt);
+
+    await runInTransaction(this.prisma, async (tx) => {
+      const updated = await tx.job.updateMany({
+        where: { id, organizationId, deletedAt: job.deletedAt },
+        data: { deletedAt: null, deletedById: null, updatedAt: now },
       });
-      if (!job || !job.deletedAt) {
+      if (updated.count !== 1) {
         throw new AppNotFoundException(
           APP_ERROR_CODES.JOB_NOT_FOUND,
           `Deleted job '${id}' not found`,
           { id },
         );
       }
-      this.assertRecoveryWindow(entityType, id, job.deletedAt);
+      await this.auditLog?.logOrg(
+        organizationId,
+        userId,
+        AUDIT_ACTIONS.JOB_RESTORED,
+        AUDIT_RESOURCES.JOB,
+        { jobId: id, title: job.title },
+        tx,
+        { targetId: id, targetLabel: job.title },
+      );
+    });
 
+    this.eventsService?.emit({
+      type: "JOBS_CHANGED",
+      organizationId,
+      data: { jobId: id },
+    });
+    this.eventsService?.emit({
+      type: "APPLICATIONS_CHANGED",
+      organizationId,
+      data: { jobId: id },
+    });
+    this.eventsService?.emit({
+      type: "INTERVIEWS_CHANGED",
+      organizationId,
+      data: { jobId: id },
+    });
+
+    return { success: true, entityType, id };
+  }
+
+  private async restoreCandidate(
+    organizationId: string,
+    userId: string,
+    id: string,
+    nameOrder: NameDisplayOrder,
+    now: Date,
+  ): Promise<RestoreTrashResult> {
+    const entityType: TrashEntityType = "candidate";
+    const candidate = await this.prisma.candidate.findFirst({
+      where: { id, organizationId },
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        displayName: true,
+        email: true,
+        deletedAt: true,
+      },
+    });
+    if (!candidate || !candidate.deletedAt) {
+      throw new AppNotFoundException(
+        APP_ERROR_CODES.CANDIDATE_NOT_FOUND,
+        `Deleted candidate '${id}' not found`,
+        { id },
+      );
+    }
+    this.assertRecoveryWindow(entityType, id, candidate.deletedAt);
+
+    const candLabel =
+      formatCandidateDisplayName(candidate, nameOrder) || candidate.email;
+    const conflicting = await this.prisma.candidate.findFirst({
+      where: {
+        organizationId,
+        deletedAt: null,
+        id: { not: id },
+        email: { equals: candidate.email, mode: "insensitive" },
+      },
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        displayName: true,
+        email: true,
+      },
+    });
+    if (conflicting) {
+      const existingLabel =
+        formatCandidateDisplayName(conflicting, nameOrder) || conflicting.email;
+      throw new AppConflictException(
+        APP_ERROR_CODES.RESTORE_CONFLICT_EMAIL,
+        `An active candidate with email '${candidate.email}' already exists.`,
+        {
+          email: candidate.email,
+          existingId: conflicting.id,
+          existingLabel,
+        },
+      );
+    }
+
+    try {
       await runInTransaction(this.prisma, async (tx) => {
-        const updated = await tx.job.updateMany({
-          where: { id, organizationId, deletedAt: job.deletedAt },
+        const updated = await tx.candidate.updateMany({
+          where: { id, organizationId, deletedAt: candidate.deletedAt },
           data: { deletedAt: null, deletedById: null, updatedAt: now },
         });
         if (updated.count !== 1) {
           throw new AppNotFoundException(
-            APP_ERROR_CODES.JOB_NOT_FOUND,
-            `Deleted job '${id}' not found`,
+            APP_ERROR_CODES.CANDIDATE_NOT_FOUND,
+            `Deleted candidate '${id}' not found`,
             { id },
           );
         }
         await this.auditLog?.logOrg(
           organizationId,
           userId,
-          AUDIT_ACTIONS.JOB_RESTORED,
-          AUDIT_RESOURCES.JOB,
-          { jobId: id, title: job.title },
+          AUDIT_ACTIONS.CANDIDATE_RESTORED,
+          AUDIT_RESOURCES.CANDIDATE,
+          { candidateId: id, email: candidate.email },
           tx,
-          { targetId: id, targetLabel: job.title },
+          { targetId: id, targetLabel: candLabel },
         );
       });
-
-      this.eventsService?.emit({
-        type: "JOBS_CHANGED",
-        organizationId,
-        data: { jobId: id },
-      });
-      this.eventsService?.emit({
-        type: "APPLICATIONS_CHANGED",
-        organizationId,
-        data: { jobId: id },
-      });
-      this.eventsService?.emit({
-        type: "INTERVIEWS_CHANGED",
-        organizationId,
-        data: { jobId: id },
-      });
-
-      return { success: true, entityType, id };
-    }
-
-    if (entityType === "candidate") {
-      const candidate = await this.prisma.candidate.findFirst({
-        where: { id, organizationId },
-        select: {
-          id: true,
-          firstName: true,
-          lastName: true,
-          displayName: true,
-          email: true,
-          deletedAt: true,
-        },
-      });
-      if (!candidate || !candidate.deletedAt) {
-        throw new AppNotFoundException(
-          APP_ERROR_CODES.CANDIDATE_NOT_FOUND,
-          `Deleted candidate '${id}' not found`,
-          { id },
-        );
-      }
-      this.assertRecoveryWindow(entityType, id, candidate.deletedAt);
-
-      const candLabel =
-        formatCandidateDisplayName(candidate, nameOrder) || candidate.email;
-      const conflicting = await this.prisma.candidate.findFirst({
-        where: {
-          organizationId,
-          deletedAt: null,
-          id: { not: id },
-          email: { equals: candidate.email, mode: "insensitive" },
-        },
-        select: {
-          id: true,
-          firstName: true,
-          lastName: true,
-          displayName: true,
-          email: true,
-        },
-      });
-      if (conflicting) {
-        const existingLabel =
-          formatCandidateDisplayName(conflicting, nameOrder) ||
-          conflicting.email;
+    } catch (error: unknown) {
+      if (isPrismaUniqueConstraintError(error)) {
         throw new AppConflictException(
           APP_ERROR_CODES.RESTORE_CONFLICT_EMAIL,
           `An active candidate with email '${candidate.email}' already exists.`,
-          {
-            email: candidate.email,
-            existingId: conflicting.id,
-            existingLabel,
-          },
+          { email: candidate.email },
         );
       }
-
-      try {
-        await runInTransaction(this.prisma, async (tx) => {
-          const updated = await tx.candidate.updateMany({
-            where: { id, organizationId, deletedAt: candidate.deletedAt },
-            data: { deletedAt: null, deletedById: null, updatedAt: now },
-          });
-          if (updated.count !== 1) {
-            throw new AppNotFoundException(
-              APP_ERROR_CODES.CANDIDATE_NOT_FOUND,
-              `Deleted candidate '${id}' not found`,
-              { id },
-            );
-          }
-          await this.auditLog?.logOrg(
-            organizationId,
-            userId,
-            AUDIT_ACTIONS.CANDIDATE_RESTORED,
-            AUDIT_RESOURCES.CANDIDATE,
-            { candidateId: id, email: candidate.email },
-            tx,
-            { targetId: id, targetLabel: candLabel },
-          );
-        });
-      } catch (error: unknown) {
-        if (isPrismaUniqueConstraintError(error)) {
-          throw new AppConflictException(
-            APP_ERROR_CODES.RESTORE_CONFLICT_EMAIL,
-            `An active candidate with email '${candidate.email}' already exists.`,
-            { email: candidate.email },
-          );
-        }
-        throw error;
-      }
-
-      this.eventsService?.emit({
-        type: "CANDIDATES_CHANGED",
-        organizationId,
-        data: { candidateId: id },
-      });
-      this.eventsService?.emit({
-        type: "APPLICATIONS_CHANGED",
-        organizationId,
-        data: { candidateId: id },
-      });
-      this.eventsService?.emit({
-        type: "INTERVIEWS_CHANGED",
-        organizationId,
-        data: { candidateId: id },
-      });
-      this.eventsService?.emit({
-        type: "SOURCING_CHANGED",
-        organizationId,
-        data: { candidateId: id },
-      });
-
-      return { success: true, entityType, id };
+      throw error;
     }
 
-    if (entityType === "application") {
-      const app = await this.prisma.application.findFirst({
-        where: { id, organizationId },
+    this.eventsService?.emit({
+      type: "CANDIDATES_CHANGED",
+      organizationId,
+      data: { candidateId: id },
+    });
+    this.eventsService?.emit({
+      type: "APPLICATIONS_CHANGED",
+      organizationId,
+      data: { candidateId: id },
+    });
+    this.eventsService?.emit({
+      type: "INTERVIEWS_CHANGED",
+      organizationId,
+      data: { candidateId: id },
+    });
+    this.eventsService?.emit({
+      type: "SOURCING_CHANGED",
+      organizationId,
+      data: { candidateId: id },
+    });
+
+    return { success: true, entityType, id };
+  }
+
+  private async restoreApplication(
+    organizationId: string,
+    userId: string,
+    id: string,
+    nameOrder: NameDisplayOrder,
+    now: Date,
+  ): Promise<RestoreTrashResult> {
+    const entityType: TrashEntityType = "application";
+    const app = await this.prisma.application.findFirst({
+      where: { id, organizationId },
+      select: {
+        id: true,
+        jobId: true,
+        candidateId: true,
+        stage: true,
+        stageId: true,
+        deletedAt: true,
+      },
+    });
+    if (!app || !app.deletedAt) {
+      throw new AppNotFoundException(
+        APP_ERROR_CODES.APPLICATION_NOT_FOUND,
+        `Deleted application '${id}' not found`,
+        { id },
+      );
+    }
+    this.assertRecoveryWindow(entityType, id, app.deletedAt);
+
+    const [job, candidate] = await Promise.all([
+      this.prisma.job.findFirst({
+        where: { id: app.jobId, organizationId },
+        select: { id: true, title: true, deletedAt: true },
+      }),
+      this.prisma.candidate.findFirst({
+        where: { id: app.candidateId, organizationId },
         select: {
           id: true,
-          jobId: true,
-          candidateId: true,
-          stage: true,
-          stageId: true,
+          firstName: true,
+          lastName: true,
+          displayName: true,
+          email: true,
           deletedAt: true,
         },
-      });
-      if (!app || !app.deletedAt) {
-        throw new AppNotFoundException(
-          APP_ERROR_CODES.APPLICATION_NOT_FOUND,
-          `Deleted application '${id}' not found`,
-          { id },
-        );
-      }
-      this.assertRecoveryWindow(entityType, id, app.deletedAt);
+      }),
+    ]);
 
-      const [job, candidate] = await Promise.all([
-        this.prisma.job.findFirst({
-          where: { id: app.jobId, organizationId },
-          select: { id: true, title: true, deletedAt: true },
-        }),
-        this.prisma.candidate.findFirst({
-          where: { id: app.candidateId, organizationId },
-          select: {
-            id: true,
-            firstName: true,
-            lastName: true,
-            displayName: true,
-            email: true,
-            deletedAt: true,
-          },
-        }),
-      ]);
+    if (!job || job.deletedAt) {
+      this.throwParentDeleted("job", app.jobId);
+    }
+    if (!candidate || candidate.deletedAt) {
+      this.throwParentDeleted("candidate", app.candidateId);
+    }
 
-      if (!job || job.deletedAt) {
-        throw new AppConflictException(
-          APP_ERROR_CODES.RESTORE_PARENT_DELETED,
-          "Parent job is still deleted. Please restore the job first.",
-          { parentType: "job", parentId: app.jobId },
-        );
-      }
-      if (!candidate || candidate.deletedAt) {
-        throw new AppConflictException(
-          APP_ERROR_CODES.RESTORE_PARENT_DELETED,
-          "Parent candidate is still deleted. Please restore the candidate first.",
-          { parentType: "candidate", parentId: app.candidateId },
-        );
-      }
-
-      const duplicate = await this.prisma.application.findFirst({
-        where: {
-          organizationId,
+    const duplicate = await this.prisma.application.findFirst({
+      where: {
+        organizationId,
+        candidateId: app.candidateId,
+        jobId: app.jobId,
+        deletedAt: null,
+        id: { not: id },
+      },
+      select: { id: true },
+    });
+    if (duplicate) {
+      throw new AppConflictException(
+        APP_ERROR_CODES.RESTORE_CONFLICT_APPLICATION,
+        "An active application for this candidate and job already exists.",
+        {
+          existingId: duplicate.id,
           candidateId: app.candidateId,
           jobId: app.jobId,
-          deletedAt: null,
-          id: { not: id },
         },
-        select: { id: true },
-      });
-      if (duplicate) {
-        throw new AppConflictException(
-          APP_ERROR_CODES.RESTORE_CONFLICT_APPLICATION,
-          "An active application for this candidate and job already exists.",
-          {
-            existingId: duplicate.id,
+      );
+    }
+
+    const candLabel =
+      formatCandidateDisplayName(candidate, nameOrder) || candidate.email;
+
+    try {
+      await runInTransaction(this.prisma, async (tx) => {
+        await this.lockActiveParentInTx(tx, organizationId, "job", app.jobId);
+        await this.lockActiveParentInTx(
+          tx,
+          organizationId,
+          "candidate",
+          app.candidateId,
+        );
+
+        const duplicateInTx = await tx.application.findFirst({
+          where: {
+            organizationId,
             candidateId: app.candidateId,
             jobId: app.jobId,
+            deletedAt: null,
+            id: { not: id },
           },
-        );
-      }
-
-      const candLabel =
-        formatCandidateDisplayName(candidate, nameOrder) || candidate.email;
-
-      try {
-        await runInTransaction(this.prisma, async (tx) => {
-          const hasQueryRaw =
-            typeof (tx as { $queryRaw?: unknown }).$queryRaw === "function";
-          if (hasQueryRaw) {
-            const lockedJobs = await tx.$queryRaw<Array<{ id: string }>>(
-              Prisma.sql`
-                SELECT "id"
-                FROM "job"
-                WHERE "id" = ${app.jobId}
-                  AND "organizationId" = ${organizationId}
-                  AND "deletedAt" IS NULL
-                FOR SHARE
-              `,
-            );
-            if (Array.isArray(lockedJobs) && lockedJobs.length === 0) {
-              throw new AppConflictException(
-                APP_ERROR_CODES.RESTORE_PARENT_DELETED,
-                "Parent job is still deleted. Please restore the job first.",
-                { parentType: "job", parentId: app.jobId },
-              );
-            }
-            const lockedCandidates = await tx.$queryRaw<Array<{ id: string }>>(
-              Prisma.sql`
-                SELECT "id"
-                FROM "candidate"
-                WHERE "id" = ${app.candidateId}
-                  AND "organizationId" = ${organizationId}
-                  AND "deletedAt" IS NULL
-                FOR SHARE
-              `,
-            );
-            if (
-              Array.isArray(lockedCandidates) &&
-              lockedCandidates.length === 0
-            ) {
-              throw new AppConflictException(
-                APP_ERROR_CODES.RESTORE_PARENT_DELETED,
-                "Parent candidate is still deleted. Please restore the candidate first.",
-                { parentType: "candidate", parentId: app.candidateId },
-              );
-            }
-          }
-
-          const [jobInTx, candidateInTx] = await Promise.all([
-            tx.job.findFirst({
-              where: { id: app.jobId, organizationId, deletedAt: null },
-              select: { id: true },
-            }),
-            tx.candidate.findFirst({
-              where: {
-                id: app.candidateId,
-                organizationId,
-                deletedAt: null,
-              },
-              select: { id: true },
-            }),
-          ]);
-          if (!jobInTx) {
-            throw new AppConflictException(
-              APP_ERROR_CODES.RESTORE_PARENT_DELETED,
-              "Parent job is still deleted. Please restore the job first.",
-              { parentType: "job", parentId: app.jobId },
-            );
-          }
-          if (!candidateInTx) {
-            throw new AppConflictException(
-              APP_ERROR_CODES.RESTORE_PARENT_DELETED,
-              "Parent candidate is still deleted. Please restore the candidate first.",
-              { parentType: "candidate", parentId: app.candidateId },
-            );
-          }
-
-          const duplicateInTx = await tx.application.findFirst({
-            where: {
-              organizationId,
-              candidateId: app.candidateId,
-              jobId: app.jobId,
-              deletedAt: null,
-              id: { not: id },
-            },
-            select: { id: true },
-          });
-          if (duplicateInTx) {
-            throw new AppConflictException(
-              APP_ERROR_CODES.RESTORE_CONFLICT_APPLICATION,
-              "An active application for this candidate and job already exists.",
-              {
-                existingId: duplicateInTx.id,
-                candidateId: app.candidateId,
-                jobId: app.jobId,
-              },
-            );
-          }
-
-          let currentStage: { category: ApplicationStage } | null = null;
-          if (app.stageId) {
-            if (hasQueryRaw) {
-              const lockedStages = await tx.$queryRaw<
-                Array<{ category: ApplicationStage }>
-              >(Prisma.sql`
-                SELECT "category"
-                FROM "pipeline_stage"
-                WHERE "id" = ${app.stageId}
-                  AND "organizationId" = ${organizationId}
-                FOR SHARE
-              `);
-              currentStage = lockedStages[0] ?? null;
-            } else {
-              currentStage = await tx.pipelineStage.findFirst({
-                where: { id: app.stageId, organizationId },
-                select: { category: true },
-              });
-            }
-          }
-          const updated = await tx.application.updateMany({
-            where: { id, organizationId, deletedAt: app.deletedAt },
-            data: {
-              deletedAt: null,
-              deletedById: null,
-              ...(currentStage ? { stage: currentStage.category } : {}),
-              updatedAt: now,
-            },
-          });
-          if (updated.count !== 1) {
-            throw new AppNotFoundException(
-              APP_ERROR_CODES.APPLICATION_NOT_FOUND,
-              `Deleted application '${id}' not found`,
-              { id },
-            );
-          }
-          await this.auditLog?.logOrg(
-            organizationId,
-            userId,
-            AUDIT_ACTIONS.APPLICATION_RESTORED,
-            AUDIT_RESOURCES.APPLICATION,
-            {
-              applicationId: id,
-              jobId: app.jobId,
-              candidateId: app.candidateId,
-            },
-            tx,
-            { targetId: id, targetLabel: `${candLabel} — ${job.title}` },
-          );
+          select: { id: true },
         });
-      } catch (error: unknown) {
-        if (isPrismaUniqueConstraintError(error)) {
+        if (duplicateInTx) {
           throw new AppConflictException(
             APP_ERROR_CODES.RESTORE_CONFLICT_APPLICATION,
             "An active application for this candidate and job already exists.",
-            { candidateId: app.candidateId, jobId: app.jobId },
+            {
+              existingId: duplicateInTx.id,
+              candidateId: app.candidateId,
+              jobId: app.jobId,
+            },
           );
         }
-        throw error;
+
+        let currentStage: { category: ApplicationStage } | null = null;
+        if (app.stageId) {
+          const hasQueryRaw =
+            typeof (tx as { $queryRaw?: unknown }).$queryRaw === "function";
+          if (hasQueryRaw) {
+            const lockedStages = await tx.$queryRaw<
+              Array<{ category: ApplicationStage }>
+            >(Prisma.sql`
+              SELECT "category"
+              FROM "pipeline_stage"
+              WHERE "id" = ${app.stageId}
+                AND "organizationId" = ${organizationId}
+              FOR SHARE
+            `);
+            currentStage = lockedStages[0] ?? null;
+          } else {
+            currentStage = await tx.pipelineStage.findFirst({
+              where: { id: app.stageId, organizationId },
+              select: { category: true },
+            });
+          }
+        }
+        const updated = await tx.application.updateMany({
+          where: { id, organizationId, deletedAt: app.deletedAt },
+          data: {
+            deletedAt: null,
+            deletedById: null,
+            ...(currentStage ? { stage: currentStage.category } : {}),
+            updatedAt: now,
+          },
+        });
+        if (updated.count !== 1) {
+          throw new AppNotFoundException(
+            APP_ERROR_CODES.APPLICATION_NOT_FOUND,
+            `Deleted application '${id}' not found`,
+            { id },
+          );
+        }
+        await this.auditLog?.logOrg(
+          organizationId,
+          userId,
+          AUDIT_ACTIONS.APPLICATION_RESTORED,
+          AUDIT_RESOURCES.APPLICATION,
+          {
+            applicationId: id,
+            jobId: app.jobId,
+            candidateId: app.candidateId,
+          },
+          tx,
+          { targetId: id, targetLabel: `${candLabel} — ${job.title}` },
+        );
+      });
+    } catch (error: unknown) {
+      if (isPrismaUniqueConstraintError(error)) {
+        throw new AppConflictException(
+          APP_ERROR_CODES.RESTORE_CONFLICT_APPLICATION,
+          "An active application for this candidate and job already exists.",
+          { candidateId: app.candidateId, jobId: app.jobId },
+        );
       }
-
-      this.eventsService?.emit({
-        type: "APPLICATIONS_CHANGED",
-        organizationId,
-        data: { applicationId: id },
-      });
-      this.eventsService?.emit({
-        type: "INTERVIEWS_CHANGED",
-        organizationId,
-        data: { applicationId: id },
-      });
-      this.eventsService?.emit({
-        type: "JOBS_CHANGED",
-        organizationId,
-        data: { jobId: app.jobId },
-      });
-      this.eventsService?.emit({
-        type: "SOURCING_CHANGED",
-        organizationId,
-        data: { applicationId: id },
-      });
-
-      return { success: true, entityType, id };
+      throw error;
     }
 
-    if (entityType === "interview") {
-      const interview = await this.prisma.interview.findFirst({
-        where: { id, organizationId },
+    this.eventsService?.emit({
+      type: "APPLICATIONS_CHANGED",
+      organizationId,
+      data: { applicationId: id },
+    });
+    this.eventsService?.emit({
+      type: "INTERVIEWS_CHANGED",
+      organizationId,
+      data: { applicationId: id },
+    });
+    this.eventsService?.emit({
+      type: "JOBS_CHANGED",
+      organizationId,
+      data: { jobId: app.jobId },
+    });
+    this.eventsService?.emit({
+      type: "SOURCING_CHANGED",
+      organizationId,
+      data: { applicationId: id },
+    });
+
+    return { success: true, entityType, id };
+  }
+
+  private async restoreInterview(
+    organizationId: string,
+    userId: string,
+    id: string,
+    nameOrder: NameDisplayOrder,
+    now: Date,
+  ): Promise<RestoreTrashResult> {
+    const entityType: TrashEntityType = "interview";
+    const interview = await this.prisma.interview.findFirst({
+      where: { id, organizationId },
+      select: {
+        id: true,
+        applicationId: true,
+        type: true,
+        round: true,
+        deletedAt: true,
+      },
+    });
+    if (!interview || !interview.deletedAt) {
+      throw new AppNotFoundException(
+        APP_ERROR_CODES.INTERVIEW_NOT_FOUND,
+        `Deleted interview '${id}' not found`,
+        { id },
+      );
+    }
+    this.assertRecoveryWindow(entityType, id, interview.deletedAt);
+
+    const app = await this.prisma.application.findFirst({
+      where: { id: interview.applicationId, organizationId },
+      select: { id: true, jobId: true, candidateId: true, deletedAt: true },
+    });
+    if (!app || app.deletedAt) {
+      this.throwParentDeleted("application", interview.applicationId);
+    }
+
+    const [job, candidate] = await Promise.all([
+      this.prisma.job.findFirst({
+        where: { id: app.jobId, organizationId },
+        select: { id: true, title: true, deletedAt: true },
+      }),
+      this.prisma.candidate.findFirst({
+        where: { id: app.candidateId, organizationId },
         select: {
           id: true,
-          applicationId: true,
-          type: true,
-          round: true,
+          firstName: true,
+          lastName: true,
+          displayName: true,
+          email: true,
           deletedAt: true,
         },
+      }),
+    ]);
+
+    if (!job || job.deletedAt) {
+      this.throwParentDeleted("job", app.jobId);
+    }
+    if (!candidate || candidate.deletedAt) {
+      this.throwParentDeleted("candidate", app.candidateId);
+    }
+
+    const candLabel =
+      formatCandidateDisplayName(candidate, nameOrder) || candidate.email;
+    await runInTransaction(this.prisma, async (tx) => {
+      await this.lockActiveParentInTx(
+        tx,
+        organizationId,
+        "application",
+        interview.applicationId,
+      );
+      await this.lockActiveParentInTx(tx, organizationId, "job", app.jobId);
+      await this.lockActiveParentInTx(
+        tx,
+        organizationId,
+        "candidate",
+        app.candidateId,
+      );
+
+      const updated = await tx.interview.updateMany({
+        where: { id, organizationId, deletedAt: interview.deletedAt },
+        data: { deletedAt: null, deletedById: null, updatedAt: now },
       });
-      if (!interview || !interview.deletedAt) {
+      if (updated.count !== 1) {
         throw new AppNotFoundException(
           APP_ERROR_CODES.INTERVIEW_NOT_FOUND,
           `Deleted interview '${id}' not found`,
           { id },
         );
       }
-      this.assertRecoveryWindow(entityType, id, interview.deletedAt);
-
-      const app = await this.prisma.application.findFirst({
-        where: { id: interview.applicationId, organizationId },
-        select: { id: true, jobId: true, candidateId: true, deletedAt: true },
-      });
-      if (!app || app.deletedAt) {
-        throw new AppConflictException(
-          APP_ERROR_CODES.RESTORE_PARENT_DELETED,
-          "Parent application is still deleted. Please restore the application first.",
-          { parentType: "application", parentId: interview.applicationId },
-        );
-      }
-
-      const [job, candidate] = await Promise.all([
-        this.prisma.job.findFirst({
-          where: { id: app.jobId, organizationId },
-          select: { id: true, title: true, deletedAt: true },
-        }),
-        this.prisma.candidate.findFirst({
-          where: { id: app.candidateId, organizationId },
-          select: {
-            id: true,
-            firstName: true,
-            lastName: true,
-            displayName: true,
-            email: true,
-            deletedAt: true,
-          },
-        }),
-      ]);
-
-      if (!job || job.deletedAt) {
-        throw new AppConflictException(
-          APP_ERROR_CODES.RESTORE_PARENT_DELETED,
-          "Parent job is still deleted. Please restore the job first.",
-          { parentType: "job", parentId: app.jobId },
-        );
-      }
-      if (!candidate || candidate.deletedAt) {
-        throw new AppConflictException(
-          APP_ERROR_CODES.RESTORE_PARENT_DELETED,
-          "Parent candidate is still deleted. Please restore the candidate first.",
-          { parentType: "candidate", parentId: app.candidateId },
-        );
-      }
-
-      const candLabel =
-        formatCandidateDisplayName(candidate, nameOrder) || candidate.email;
-      await runInTransaction(this.prisma, async (tx) => {
-        if (typeof (tx as { $queryRaw?: unknown }).$queryRaw === "function") {
-          const lockedApps = await tx.$queryRaw<Array<{ id: string }>>(
-            Prisma.sql`
-              SELECT "id"
-              FROM "application"
-              WHERE "id" = ${interview.applicationId}
-                AND "organizationId" = ${organizationId}
-                AND "deletedAt" IS NULL
-              FOR SHARE
-            `,
-          );
-          if (Array.isArray(lockedApps) && lockedApps.length === 0) {
-            throw new AppConflictException(
-              APP_ERROR_CODES.RESTORE_PARENT_DELETED,
-              "Parent application is still deleted. Please restore the application first.",
-              { parentType: "application", parentId: interview.applicationId },
-            );
-          }
-          const lockedJobs = await tx.$queryRaw<Array<{ id: string }>>(
-            Prisma.sql`
-              SELECT "id"
-              FROM "job"
-              WHERE "id" = ${app.jobId}
-                AND "organizationId" = ${organizationId}
-                AND "deletedAt" IS NULL
-              FOR SHARE
-            `,
-          );
-          if (Array.isArray(lockedJobs) && lockedJobs.length === 0) {
-            throw new AppConflictException(
-              APP_ERROR_CODES.RESTORE_PARENT_DELETED,
-              "Parent job is still deleted. Please restore the job first.",
-              { parentType: "job", parentId: app.jobId },
-            );
-          }
-          const lockedCandidates = await tx.$queryRaw<Array<{ id: string }>>(
-            Prisma.sql`
-              SELECT "id"
-              FROM "candidate"
-              WHERE "id" = ${app.candidateId}
-                AND "organizationId" = ${organizationId}
-                AND "deletedAt" IS NULL
-              FOR SHARE
-            `,
-          );
-          if (
-            Array.isArray(lockedCandidates) &&
-            lockedCandidates.length === 0
-          ) {
-            throw new AppConflictException(
-              APP_ERROR_CODES.RESTORE_PARENT_DELETED,
-              "Parent candidate is still deleted. Please restore the candidate first.",
-              { parentType: "candidate", parentId: app.candidateId },
-            );
-          }
-        }
-
-        const [appInTx, jobInTx, candidateInTx] = await Promise.all([
-          tx.application.findFirst({
-            where: {
-              id: interview.applicationId,
-              organizationId,
-              deletedAt: null,
-            },
-            select: { id: true },
-          }),
-          tx.job.findFirst({
-            where: { id: app.jobId, organizationId, deletedAt: null },
-            select: { id: true },
-          }),
-          tx.candidate.findFirst({
-            where: { id: app.candidateId, organizationId, deletedAt: null },
-            select: { id: true },
-          }),
-        ]);
-        if (!appInTx) {
-          throw new AppConflictException(
-            APP_ERROR_CODES.RESTORE_PARENT_DELETED,
-            "Parent application is still deleted. Please restore the application first.",
-            { parentType: "application", parentId: interview.applicationId },
-          );
-        }
-        if (!jobInTx) {
-          throw new AppConflictException(
-            APP_ERROR_CODES.RESTORE_PARENT_DELETED,
-            "Parent job is still deleted. Please restore the job first.",
-            { parentType: "job", parentId: app.jobId },
-          );
-        }
-        if (!candidateInTx) {
-          throw new AppConflictException(
-            APP_ERROR_CODES.RESTORE_PARENT_DELETED,
-            "Parent candidate is still deleted. Please restore the candidate first.",
-            { parentType: "candidate", parentId: app.candidateId },
-          );
-        }
-
-        const updated = await tx.interview.updateMany({
-          where: { id, organizationId, deletedAt: interview.deletedAt },
-          data: { deletedAt: null, deletedById: null, updatedAt: now },
-        });
-        if (updated.count !== 1) {
-          throw new AppNotFoundException(
-            APP_ERROR_CODES.INTERVIEW_NOT_FOUND,
-            `Deleted interview '${id}' not found`,
-            { id },
-          );
-        }
-        await this.auditLog?.logOrg(
-          organizationId,
-          userId,
-          AUDIT_ACTIONS.INTERVIEW_RESTORED,
-          AUDIT_RESOURCES.INTERVIEW,
-          { interviewId: id, applicationId: interview.applicationId },
-          tx,
-          { targetId: id, targetLabel: `${candLabel} — ${job.title}` },
-        );
-      });
-
-      this.eventsService?.emit({
-        type: "INTERVIEWS_CHANGED",
+      await this.auditLog?.logOrg(
         organizationId,
-        data: { interviewId: id, applicationId: interview.applicationId },
-      });
-      this.eventsService?.emit({
-        type: "APPLICATIONS_CHANGED",
-        organizationId,
-        data: { applicationId: interview.applicationId },
-      });
+        userId,
+        AUDIT_ACTIONS.INTERVIEW_RESTORED,
+        AUDIT_RESOURCES.INTERVIEW,
+        { interviewId: id, applicationId: interview.applicationId },
+        tx,
+        { targetId: id, targetLabel: `${candLabel} — ${job.title}` },
+      );
+    });
 
-      return { success: true, entityType, id };
-    }
+    this.eventsService?.emit({
+      type: "INTERVIEWS_CHANGED",
+      organizationId,
+      data: { interviewId: id, applicationId: interview.applicationId },
+    });
+    this.eventsService?.emit({
+      type: "APPLICATIONS_CHANGED",
+      organizationId,
+      data: { applicationId: interview.applicationId },
+    });
 
-    // entityType === "tracking_link"
+    return { success: true, entityType, id };
+  }
+
+  private async restoreTrackingLink(
+    organizationId: string,
+    userId: string,
+    id: string,
+    now: Date,
+  ): Promise<RestoreTrashResult> {
+    const entityType: TrashEntityType = "tracking_link";
     const link = await this.prisma.trackingLink.findFirst({
       where: { id, organizationId },
       select: {
@@ -1386,47 +1385,19 @@ export class TrashService {
         select: { id: true, deletedAt: true },
       });
       if (!job || job.deletedAt) {
-        throw new AppConflictException(
-          APP_ERROR_CODES.RESTORE_PARENT_DELETED,
-          "Parent job is still deleted. Please restore the job first.",
-          { parentType: "job", parentId: link.jobId },
-        );
+        this.throwParentDeleted("job", link.jobId);
       }
     }
 
     try {
       await runInTransaction(this.prisma, async (tx) => {
         if (link.jobId) {
-          if (typeof (tx as { $queryRaw?: unknown }).$queryRaw === "function") {
-            const lockedJobs = await tx.$queryRaw<Array<{ id: string }>>(
-              Prisma.sql`
-                SELECT "id"
-                FROM "job"
-                WHERE "id" = ${link.jobId}
-                  AND "organizationId" = ${organizationId}
-                  AND "deletedAt" IS NULL
-                FOR SHARE
-              `,
-            );
-            if (Array.isArray(lockedJobs) && lockedJobs.length === 0) {
-              throw new AppConflictException(
-                APP_ERROR_CODES.RESTORE_PARENT_DELETED,
-                "Parent job is still deleted. Please restore the job first.",
-                { parentType: "job", parentId: link.jobId },
-              );
-            }
-          }
-          const jobInTx = await tx.job.findFirst({
-            where: { id: link.jobId, organizationId, deletedAt: null },
-            select: { id: true },
-          });
-          if (!jobInTx) {
-            throw new AppConflictException(
-              APP_ERROR_CODES.RESTORE_PARENT_DELETED,
-              "Parent job is still deleted. Please restore the job first.",
-              { parentType: "job", parentId: link.jobId },
-            );
-          }
+          await this.lockActiveParentInTx(
+            tx,
+            organizationId,
+            "job",
+            link.jobId,
+          );
         }
 
         const duplicateToken = await tx.trackingLink.findFirst({

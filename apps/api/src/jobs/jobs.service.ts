@@ -24,6 +24,10 @@ import {
 import { sanitizeRichTextHtml } from "../common/html-sanitizer";
 import { computeAuditDiff } from "../common/audit-diff.util";
 import {
+  buildPaginatedResult,
+  normalizePagination,
+} from "../common/pagination.util";
+import {
   ApplicationStage,
   ExperienceLevel,
   JobStatus,
@@ -80,10 +84,10 @@ export class JobsService {
     tenantOrgId?: string | null;
     includeApplications?: boolean;
   }) {
-    const page = filter?.page && filter.page > 0 ? filter.page : 1;
-    const limit = Math.min(
-      100,
-      filter?.limit && filter.limit > 0 ? filter.limit : 20,
+    const { page, limit, skip } = normalizePagination(
+      filter?.page,
+      filter?.limit,
+      { defaultLimit: 20, maxLimit: 100 },
     );
 
     const userOrgId = filter?.tenantOrgId || undefined;
@@ -123,7 +127,7 @@ export class JobsService {
         },
       });
       if (!targetOrg) {
-        return { data: [], total: 0, page, limit, totalPages: 0 };
+        return buildPaginatedResult([], 0, page, limit);
       }
       targetOrgId = targetOrg.id;
     } else if (targetOrgId) {
@@ -138,7 +142,7 @@ export class JobsService {
         },
       });
       if (!targetOrg) {
-        return { data: [], total: 0, page, limit, totalPages: 0 };
+        return buildPaginatedResult([], 0, page, limit);
       }
     }
 
@@ -257,7 +261,7 @@ export class JobsService {
           pagedJobs: await this.prisma.job.findMany({
             where,
             orderBy,
-            skip: sortByApplicants ? undefined : (page - 1) * limit,
+            skip: sortByApplicants ? undefined : skip,
             take: sortByApplicants ? undefined : limit,
             select: {
               id: true,
@@ -289,10 +293,8 @@ export class JobsService {
             },
           }),
         };
-    const totalPages = Math.ceil(total / limit);
-
     if (pagedJobs.length === 0) {
-      return { data: [], total, page, limit, totalPages };
+      return buildPaginatedResult([], total, page, limit);
     }
 
     const jobIds = [...new Set(pagedJobs.map((j) => j.id))];
@@ -407,8 +409,8 @@ export class JobsService {
       }
     }
 
-    return {
-      data: orderedPagedJobs.map((job) => ({
+    return buildPaginatedResult(
+      orderedPagedJobs.map((job) => ({
         ...job,
         applicationFormConfig: normalizeJobApplicationFormConfig(
           job.applicationFormConfig,
@@ -429,8 +431,7 @@ export class JobsService {
       total,
       page,
       limit,
-      totalPages,
-    };
+    );
   }
 
   async findOne(

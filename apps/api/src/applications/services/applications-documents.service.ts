@@ -6,19 +6,16 @@ import {
   type CandidateDocument,
 } from "@haihire/shared";
 import {
-  AppBadRequestException,
   AppForbiddenException,
   AppNotFoundException,
-  AppServiceUnavailableException,
 } from "../../common/app-exception";
 import { PrismaService, runInTransaction } from "../../prisma/prisma.service";
 import { MinioService } from "../../minio/minio.service";
 import { ActivitiesService } from "../../activities/activities.service";
 import {
-  validateUploadedFile,
-  sanitizeFilename,
-} from "../../common/upload-utils";
-import { fixUtf8String, resolveDocumentMimeType } from "../../common/doc-utils";
+  fetchAuthorizedDocumentDownload,
+  uploadValidatedResumeDocument,
+} from "../../common/document-storage.util";
 import { toTimestamp, toInstant } from "../../common/date.util";
 import { hasRemainingDocumentUrlReference } from "../../common/document-ref";
 import { EventsService } from "../../events/events.service";
@@ -65,42 +62,14 @@ export class ApplicationsDocumentsService {
       );
     }
 
-    if (!file) {
-      throw new AppBadRequestException(
-        APP_ERROR_CODES.DOCUMENT_FILE_REQUIRED,
-        "No document file provided",
-      );
-    }
-
-    validateUploadedFile(file);
-    const cleanOriginalName = sanitizeFilename(
-      fixUtf8String(file.originalname || "document.pdf"),
+    const uploadResult = await uploadValidatedResumeDocument(
+      this.minioService,
+      file,
+      targetOrgId,
     );
 
-    let uploadResult: {
-      url: string;
-      fileName?: string;
-      originalName: string;
-      size: number;
-      mimeType: string;
-    };
-
-    try {
-      uploadResult = await this.minioService.uploadFile(
-        file,
-        "resumes",
-        targetOrgId,
-      );
-      uploadResult.originalName = cleanOriginalName;
-    } catch {
-      throw new AppServiceUnavailableException(
-        APP_ERROR_CODES.DOCUMENT_UPLOAD_FAILED,
-        "Failed to upload document to storage service",
-      );
-    }
-
     const newDocId = crypto.randomUUID();
-    const cleanDocName = fixUtf8String(uploadResult.originalName);
+    const cleanDocName = uploadResult.originalName;
 
     try {
       await runInTransaction(this.prisma, async (tx) => {
@@ -247,33 +216,24 @@ export class ApplicationsDocumentsService {
       matchedDocMimeType = matchedEntry.mimeType ?? matchedDocMimeType;
     }
 
-    const rawName = targetName || app.resumeFileName || "document.pdf";
-    const cleanFileName = fixUtf8String(rawName);
-    const asciiFallback = cleanFileName.replace(/[^\x20-\x7E]|["\\;]/g, "_");
-    const encodedFileName = encodeURIComponent(cleanFileName);
-    const resolvedMimeType = resolveDocumentMimeType(
-      matchedDocMimeType,
-      cleanFileName || downloadUrl,
-    );
-
     const appOrgId =
       app?.job?.organizationId ||
       app?.candidate?.organizationId ||
       tenantOrgId ||
       null;
 
-    let stream: NodeJS.ReadableStream;
-    try {
-      stream = await this.minioService.getObjectStream(downloadUrl, appOrgId);
-    } catch (err: unknown) {
-      if (err instanceof AppForbiddenException) {
-        throw err;
-      }
-      throw new AppNotFoundException(
-        APP_ERROR_CODES.DOCUMENT_RETRIEVE_FAILED,
-        "Document file could not be retrieved from storage",
-      );
-    }
+    const {
+      fileName: cleanFileName,
+      asciiFallback,
+      encodedFileName,
+      mimeType: resolvedMimeType,
+      stream,
+    } = await fetchAuthorizedDocumentDownload(this.minioService, {
+      downloadUrl,
+      rawFileName: targetName || app.resumeFileName || "document.pdf",
+      matchedMimeType: matchedDocMimeType,
+      organizationId: appOrgId,
+    });
 
     if (currentUser?.id && app.candidateId && this.activitiesService) {
       const appOrgId =

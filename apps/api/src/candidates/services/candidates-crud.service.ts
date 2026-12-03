@@ -19,6 +19,10 @@ import {
 import { computeAuditDiff } from "../../common/audit-diff.util";
 import { resolveOrgNameDisplayOrder } from "../../common/candidate-name.util";
 import { assertValidTenantResumeKey } from "../../common/document-ref";
+import {
+  buildPaginatedResult,
+  normalizePagination,
+} from "../../common/pagination.util";
 import { findMatchingCandidateIds } from "../../common/person-search.util";
 import {
   AppBadRequestException,
@@ -157,17 +161,15 @@ export class CandidatesCrudService {
       );
     }
     const targetOrgId = tenantOrgId || organizationId || undefined;
-    const rawLimit = options?.limit && options.limit > 0 ? options.limit : 20;
-    const limit = Math.min(rawLimit, 100);
-    const page = options?.page && options.page > 0 ? options.page : 1;
+    const { page, limit, skip } = normalizePagination(
+      options?.page,
+      options?.limit,
+      { defaultLimit: 20, maxLimit: 100 },
+    );
 
     if (!targetOrgId) {
       return {
-        data: [],
-        total: 0,
-        page: 1,
-        limit,
-        totalPages: 0,
+        ...buildPaginatedResult([], 0, 1, limit),
         counts: { all: 0, withResume: 0, hasApplications: 0, unassigned: 0 },
       };
     }
@@ -234,11 +236,7 @@ export class CandidatesCrudService {
       if (matchedIds.length === 0) {
         const counts = await this.countOrgCandidateTabs(targetOrgId);
         return {
-          data: [],
-          total: 0,
-          page,
-          limit,
-          totalPages: 1,
+          ...buildPaginatedResult([], 0, page, limit, { minTotalPages: 1 }),
           counts,
         };
       }
@@ -302,14 +300,13 @@ export class CandidatesCrudService {
       hasFilters ? this.prisma.candidate.count({ where }) : Promise.resolve(-1),
       this.prisma.candidate.findMany({
         where,
-        skip: (page - 1) * limit,
+        skip,
         take: limit,
         orderBy,
       }),
     ]);
     const total = hasFilters ? filteredTotal : counts.all;
 
-    const totalPages = Math.ceil(total / limit) || 1;
     const candidateIds = candidates.map((c) => c.id);
 
     // Fetch applications and notes only for candidates in the current page
@@ -409,11 +406,7 @@ export class CandidatesCrudService {
     });
 
     return {
-      data,
-      total,
-      page,
-      limit,
-      totalPages,
+      ...buildPaginatedResult(data, total, page, limit, { minTotalPages: 1 }),
       counts,
     };
   }

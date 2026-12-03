@@ -13,6 +13,10 @@ import {
 } from "@haihire/shared";
 import { computeAuditDiff } from "../../common/audit-diff.util";
 import {
+  buildPaginatedResult,
+  normalizePagination,
+} from "../../common/pagination.util";
+import {
   AppBadRequestException,
   AppForbiddenException,
   AppNotFoundException,
@@ -69,10 +73,10 @@ export class SourcingLinksService {
       isActive?: boolean;
     },
   ): Promise<PaginatedResult<TrackingLinkItem>> {
-    const page = pagination.page && pagination.page > 0 ? pagination.page : 1;
-    const limit = Math.min(
-      100,
-      pagination.limit && pagination.limit > 0 ? pagination.limit : 20,
+    const { page, limit, skip } = normalizePagination(
+      pagination.page,
+      pagination.limit,
+      { defaultLimit: 20, maxLimit: 100 },
     );
 
     const where: Prisma.TrackingLinkWhereInput = {
@@ -119,15 +123,13 @@ export class SourcingLinksService {
           },
         },
         orderBy: { createdAt: "desc" },
-        skip: (page - 1) * limit,
+        skip,
         take: limit,
       }),
       this.prisma.trackingLink.count({
         where: { ...where, organizationId },
       }),
     ]);
-
-    const totalPages = Math.ceil(total / limit) || 1;
 
     let appCountMap: Map<string, number> | null = null;
     let jobTitleMap: Map<string, string> | null = null;
@@ -206,13 +208,9 @@ export class SourcingLinksService {
       };
     });
 
-    return {
-      data,
-      total,
-      page,
-      limit,
-      totalPages,
-    };
+    return buildPaginatedResult(data, total, page, limit, {
+      minTotalPages: 1,
+    });
   }
 
   async createLink(

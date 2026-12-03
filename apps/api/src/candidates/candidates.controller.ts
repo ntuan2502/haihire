@@ -25,6 +25,7 @@ import { FileInterceptor } from "@nestjs/platform-express";
 import { AiGenerationService } from "../ai/ai-generation.service";
 import { AppForbiddenException } from "../common/app-exception";
 import { CandidatesService } from "./candidates.service";
+import { streamDocumentToResponse } from "../common/document-storage.util";
 import { resumeFileFilter } from "../common/upload-utils";
 import { DtoPipe } from "../common/dto-validation.pipe";
 import {
@@ -293,47 +294,14 @@ export class CandidatesController {
     @Query("disposition", DtoPipe(optionalDocumentDispositionQuery))
     disposition?: string,
   ) {
-    const { asciiFallback, encodedFileName, mimeType, stream } =
-      await this.candidatesService.prepareDocumentDownload(
-        id,
-        targetUrl,
-        targetName,
-        req?.user?.organizationId,
-        req?.user,
-      );
-
-    const safeAsciiFallback = asciiFallback.replace(
-      /[^\x20-\x7E]|["\\;]/g,
-      "_",
+    const payload = await this.candidatesService.prepareDocumentDownload(
+      id,
+      targetUrl,
+      targetName,
+      req?.user?.organizationId,
+      req?.user,
     );
-    const dispType = disposition === "inline" ? "inline" : "attachment";
-    res.setHeader(
-      "Content-Disposition",
-      `${dispType}; filename="${safeAsciiFallback}"; filename*=UTF-8''${encodedFileName}`,
-    );
-    if (mimeType) {
-      res.setHeader("Content-Type", mimeType);
-    }
-
-    if (typeof stream.on === "function") {
-      stream.on("error", (err) => {
-        if (!res.headersSent) {
-          res.status(502).end();
-        } else if (typeof res.destroy === "function") {
-          res.destroy(err instanceof Error ? err : undefined);
-        }
-      });
-    }
-    if (typeof res.on === "function") {
-      res.on("close", () => {
-        const destroyable = stream as { destroy?: () => void };
-        if (!res.writableEnded && typeof destroyable.destroy === "function") {
-          destroyable.destroy();
-        }
-      });
-    }
-
-    stream.pipe(res);
+    streamDocumentToResponse(res, payload, disposition);
   }
 
   @Delete(":id/documents")

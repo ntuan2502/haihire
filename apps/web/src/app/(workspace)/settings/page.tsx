@@ -1,33 +1,19 @@
 "use client";
 
-import {
-  Building2,
-  AlertTriangle,
-  Trash2,
-  Globe,
-  ExternalLink,
-  LogOut,
-} from "lucide-react";
+import { Building2 } from "lucide-react";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsReadOnlyBanner } from "@/components/settings/settings-read-only-banner";
 import { OrgLogoCard } from "@/components/settings/general/org-logo-card";
-import { LeaveOrganizationModal } from "@/components/settings/leave-organization-modal";
+import { OrgCareersPortalCard } from "@/components/settings/general/org-careers-portal-card";
+import { OrgDangerZoneCard } from "@/components/settings/general/org-danger-zone-card";
 import { FormActionBar } from "@/components/shared/form-action-bar";
 import { cn } from "@/lib/utils";
-import { useContext, useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
-import { QueryClientContext } from "@tanstack/react-query";
+import { useState, type FormEvent } from "react";
 import { useAuth } from "@/context/auth-context";
 import { useHasPermission } from "@/hooks/use-has-permission";
-import {
-  useMyOrg,
-  useUpdateMyOrgMutation,
-  useDeleteMyOrgMutation,
-} from "@/hooks/use-queries";
+import { useMyOrg, useUpdateMyOrgMutation } from "@/hooks/use-queries";
 import { Input } from "@/components/ui/input";
 import {
-  AppButton,
-  ConfirmDestructiveModal,
   LoadingSpinner,
   OrganizationLogo,
   PageHeader,
@@ -38,14 +24,12 @@ import {
   sanitizeOrganizationSlugInput,
 } from "@haihire/shared";
 import { useI18n } from "@/i18n";
-import { getApiErrorMessage } from "@/lib/api-error";
 import { FieldError } from "@/components/shared/field-error";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { toast } from "@/lib/toast";
 
 export default function GeneralSettingsPage() {
-  const router = useRouter();
-  const { user, updateUserOrg, refreshUser, isOwner } = useAuth();
+  const { user, updateUserOrg, isOwner } = useAuth();
   const canView = useHasPermission("org:view");
   const canEdit = useHasPermission("org:update");
   const { t } = useI18n();
@@ -53,7 +37,6 @@ export default function GeneralSettingsPage() {
     enabled: canView,
   });
   const updateOrgMutation = useUpdateMyOrgMutation();
-  const deleteOrgMutation = useDeleteMyOrgMutation();
 
   const savedOrg = org ?? user?.organization;
 
@@ -62,9 +45,6 @@ export default function GeneralSettingsPage() {
   const [orgSlugDraft, setOrgSlug] = useState<string | null>(null);
   const orgName = orgNameDraft ?? (savedOrg?.name || "");
   const orgSlug = orgSlugDraft ?? (savedOrg?.slug || "");
-  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
-  const [leaveModalOpen, setLeaveModalOpen] = useState(false);
-  const [isFinalizingDelete, setIsFinalizingDelete] = useState(false);
   const {
     fieldErrors,
     setFieldErrors,
@@ -150,25 +130,6 @@ export default function GeneralSettingsPage() {
       if (!hasFieldErrors && message) {
         toast.error(message);
       }
-    }
-  };
-
-  // Handle deleting organization
-  const queryClient = useContext(QueryClientContext) ?? null;
-  const handleDeleteOrg = async () => {
-    setIsFinalizingDelete(true);
-    try {
-      await deleteOrgMutation.mutateAsync();
-      queryClient?.clear();
-      await refreshUser();
-      toast.success(t("settings.deleteOrgSuccess"));
-      setDeleteModalOpen(false);
-      router.replace("/auth/onboarding");
-    } catch (err) {
-      console.error("Failed to delete organization:", err);
-      toast.error(getApiErrorMessage(err, t));
-    } finally {
-      setIsFinalizingDelete(false);
     }
   };
 
@@ -355,146 +316,17 @@ export default function GeneralSettingsPage() {
           </form>
         </SettingsCard>
 
-        {/* Right Column: Workspace Careers Portal + Danger zone (Owner only) */}
+        {/* Right Column: Workspace Careers Portal + Danger zone (Owner / Member) */}
         <div className="xl:col-span-5 space-y-6">
-          <SettingsCard className="space-y-4">
-            <div className="flex items-start gap-3 pb-4 border-b border-border">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-muted/60 text-foreground shrink-0">
-                <Globe className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <div>
-                <h2 className="text-sm font-semibold text-foreground">
-                  {t("settings.publicJobBoardLink")}
-                </h2>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  {t("settings.workspaceSummaryDesc")}
-                </p>
-              </div>
-            </div>
+          <OrgCareersPortalCard displayHost={displayHost} orgSlug={orgSlug} />
 
-            <div className="rounded-lg border border-border bg-muted/40 p-3.5 space-y-1.5">
-              <p className="text-[11px] font-semibold text-muted-foreground">
-                {t("settings.urlSlug")}
-              </p>
-              <p
-                suppressHydrationWarning
-                className="text-xs font-mono text-foreground break-all"
-              >
-                {displayHost}/careers/{orgSlug || "..."}
-              </p>
-            </div>
-
-            <AppButton
-              href={orgSlug ? `/careers/${orgSlug}` : "/careers"}
-              target="_blank"
-              rel="noopener noreferrer"
-              variant="outline"
-              icon={ExternalLink}
-              className="font-semibold"
-            >
-              <span>{t("settings.openPublicCareers")}</span>
-            </AppButton>
-          </SettingsCard>
-
-          <div className="rounded-xl border border-destructive/30 bg-card text-card-foreground p-5 sm:p-6 shadow-xs space-y-4">
-            {/* Danger Header */}
-            <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-destructive/10 border border-destructive/20 text-destructive shrink-0">
-                <AlertTriangle className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <div>
-                <h2 className="text-sm font-semibold text-destructive">
-                  {t("settings.dangerZone")}
-                </h2>
-                <p className="text-xs text-destructive/80 mt-0.5">
-                  {t("settings.dangerZoneDesc")}
-                </p>
-              </div>
-            </div>
-
-            {isOwner ? (
-              <>
-                <div className="border-t border-destructive/20 pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div>
-                    <h3 className="text-xs font-semibold text-foreground">
-                      {t("settings.deleteOrg")}
-                    </h3>
-                    <p className="text-[11px] text-muted-foreground mt-0.5">
-                      {t("settings.deleteOrgDesc")}
-                    </p>
-                  </div>
-
-                  <AppButton
-                    type="button"
-                    variant="destructive"
-                    icon={Trash2}
-                    onClick={() => setDeleteModalOpen(true)}
-                  >
-                    {t("common.delete")}
-                  </AppButton>
-                </div>
-
-                <div className="border-t border-destructive/15 pt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <p className="text-[11px] text-muted-foreground">
-                    {t("settings.ownerLeaveHint")}
-                  </p>
-                  <AppButton
-                    href="/settings/members"
-                    variant="outline"
-                    className="shrink-0"
-                  >
-                    {t("settings.goToMembersTransfer")}
-                  </AppButton>
-                </div>
-              </>
-            ) : (
-              <div className="border-t border-destructive/20 pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <h3 className="text-xs font-semibold text-foreground">
-                    {t("settings.leaveOrg")}
-                  </h3>
-                  <p className="text-[11px] text-muted-foreground mt-0.5">
-                    {t("settings.leaveOrgDesc")}
-                  </p>
-                </div>
-
-                <AppButton
-                  type="button"
-                  variant="destructive"
-                  icon={LogOut}
-                  onClick={() => setLeaveModalOpen(true)}
-                >
-                  {t("settings.leaveOrgButton")}
-                </AppButton>
-              </div>
-            )}
-          </div>
+          <OrgDangerZoneCard
+            isOwner={isOwner}
+            organizationName={savedOrg?.name}
+            persistedOrgSlug={persistedOrgSlug}
+          />
         </div>
       </div>
-
-      {/* ================= DELETE ORGANIZATION CONFIRMATION MODAL ================= */}
-      <ConfirmDestructiveModal
-        isOpen={deleteModalOpen}
-        onClose={() => setDeleteModalOpen(false)}
-        onConfirm={handleDeleteOrg}
-        title={t("settings.deleteOrg")}
-        description={t("settings.dangerZoneDesc")}
-        notice={t("settings.deleteOrgConfirmPrompt", {
-          slug: persistedOrgSlug,
-        })}
-        confirmMatchText={persistedOrgSlug}
-        confirmButtonLabel={t("settings.deleteOrgButton")}
-        cancelButtonLabel={t("common.cancel")}
-        isLoading={deleteOrgMutation.isPending || isFinalizingDelete}
-        variant="danger"
-      />
-
-      {/* ================= LEAVE ORGANIZATION CONFIRMATION MODAL ================= */}
-      <LeaveOrganizationModal
-        isOpen={leaveModalOpen}
-        organizationName={savedOrg?.name}
-        onClose={() => setLeaveModalOpen(false)}
-      />
     </div>
   );
 }

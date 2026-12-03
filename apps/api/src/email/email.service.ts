@@ -39,6 +39,88 @@ export {
 
 export type { GetLogsOptions, EnrichedEmailTemplate, EnrichedEmailFlowConfig };
 
+export interface DispatchFlowEmailParams {
+  organizationId: string;
+  flowKey: EmailFlowKey;
+  legacyType: EmailTemplateType;
+  overrideTemplateId?: string;
+  to: string;
+  recipientName?: string;
+  candidateId?: string;
+  applicationId?: string;
+  buildVariables?: () => Record<string, string>;
+  resolveVariables?: () => Promise<{
+    recipientName?: string;
+    variables: Record<string, string>;
+  }>;
+  senderUser?: { id?: string; name?: string; email?: string };
+}
+
+async function buildFlowEmailPayload(
+  template: {
+    id?: string;
+    name?: string;
+    type?: EmailTemplateType;
+    subject: string;
+    body: string;
+  },
+  params: DispatchFlowEmailParams,
+): Promise<SendEmailDto> {
+  const resolved = params.resolveVariables
+    ? await params.resolveVariables()
+    : undefined;
+  return {
+    to: params.to,
+    recipientName: resolved?.recipientName ?? params.recipientName ?? "",
+    subject: template.subject,
+    body: template.body,
+    templateType: template.type || params.legacyType,
+    templateId: template.id,
+    templateName: template.name,
+    candidateId: params.candidateId,
+    applicationId: params.applicationId,
+    variables: resolved?.variables ?? params.buildVariables?.() ?? {},
+  };
+}
+
+export async function dispatchFlowEmailWithFallback(
+  emailService: Pick<
+    EmailService,
+    "resolveFlowTemplate" | "getTemplateByType" | "sendEmail"
+  > &
+    Partial<Pick<EmailService, "dispatchFlowEmail">>,
+  params: DispatchFlowEmailParams,
+): Promise<boolean> {
+  if (typeof emailService.dispatchFlowEmail === "function") {
+    return emailService.dispatchFlowEmail(params);
+  }
+  const template =
+    typeof emailService.resolveFlowTemplate === "function"
+      ? await emailService.resolveFlowTemplate(
+          params.organizationId,
+          params.flowKey,
+          params.overrideTemplateId,
+        )
+      : await emailService.getTemplateByType(
+          params.organizationId,
+          params.legacyType,
+        );
+  if (!template || !template.enabled) {
+    return false;
+  }
+  const payload = await buildFlowEmailPayload(template, params);
+  if (params.senderUser) {
+    await emailService.sendEmail(
+      payload,
+      params.organizationId,
+      params.senderUser,
+    );
+  } else {
+    await emailService.sendEmail(payload, params.organizationId);
+  }
+  return true;
+}
+
 @Injectable()
 export class EmailService {
   constructor(
@@ -249,6 +331,24 @@ export class EmailService {
     senderUser?: { id?: string; name?: string; email?: string },
   ) {
     return this.dispatch.executeSendEmail(dto, organizationId, senderUser);
+  }
+
+  async dispatchFlowEmail(params: DispatchFlowEmailParams): Promise<boolean> {
+    const template = await this.resolveFlowTemplate(
+      params.organizationId,
+      params.flowKey,
+      params.overrideTemplateId,
+    );
+    if (!template || !template.enabled) {
+      return false;
+    }
+    const payload = await buildFlowEmailPayload(template, params);
+    if (params.senderUser) {
+      await this.sendEmail(payload, params.organizationId, params.senderUser);
+    } else {
+      await this.sendEmail(payload, params.organizationId);
+    }
+    return true;
   }
 
   async sendTestEmail(

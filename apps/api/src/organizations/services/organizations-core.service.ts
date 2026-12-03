@@ -48,37 +48,10 @@ import {
   getPreferredMembershipOrderBy,
   getPreferredOwnedOrgOrderBy,
 } from "../organization-logo.util";
-
-const ORG_CORE_SELECT = {
-  id: true,
-  name: true,
-  slug: true,
-  ownerId: true,
-  logoObjectKey: true,
-  logoUpdatedAt: true,
-  defaultLanguage: true,
-  timezone: true,
-  dateFormat: true,
-  timeFormat: true,
-  nameDisplayOrder: true,
-  defaultCurrency: true,
-  createdAt: true,
-} as const;
-
-const ORG_PUBLIC_SELECT = {
-  id: true,
-  name: true,
-  slug: true,
-  logoObjectKey: true,
-  logoUpdatedAt: true,
-  defaultLanguage: true,
-  timezone: true,
-  dateFormat: true,
-  timeFormat: true,
-  nameDisplayOrder: true,
-  defaultCurrency: true,
-  createdAt: true,
-} as const;
+import {
+  ORG_CORE_SELECT,
+  ORG_PUBLIC_SELECT,
+} from "../../common/tenant-membership.util";
 
 @Injectable()
 export class OrganizationsCoreService {

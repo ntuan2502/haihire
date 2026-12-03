@@ -11,6 +11,10 @@ import {
   AppNotFoundException,
 } from "../../common/app-exception";
 import { resolveOrgNameDisplayOrder } from "../../common/candidate-name.util";
+import {
+  buildPaginatedResult,
+  normalizePagination,
+} from "../../common/pagination.util";
 import { findMatchingCandidateIds } from "../../common/person-search.util";
 import {
   PrismaService,
@@ -53,12 +57,6 @@ export class InterviewsQueryService {
     }
     const targetOrgId =
       options?.tenantOrgId || options?.organizationId || undefined;
-
-    const defaultLimit = Math.min(
-      100,
-      options?.limit && options.limit > 0 ? options.limit : 20,
-    );
-    const defaultPage = options?.page && options.page > 0 ? options.page : 1;
 
     const interviewWhere: Prisma.InterviewWhereInput = {
       deletedAt: null,
@@ -128,14 +126,13 @@ export class InterviewsQueryService {
     }
 
     const isCalendarMode = Boolean(options?.startDate && options?.endDate);
-    const limit = isCalendarMode
-      ? Math.min(
-          1000,
-          options?.limit && options.limit > 0 ? options.limit : 1000,
-        )
-      : defaultLimit;
-    const page = isCalendarMode ? 1 : defaultPage;
-    const skip = (page - 1) * limit;
+    const { page, limit, skip } = normalizePagination(
+      isCalendarMode ? 1 : options?.page,
+      options?.limit,
+      isCalendarMode
+        ? { defaultLimit: 1000, maxLimit: 1000 }
+        : { defaultLimit: 20, maxLimit: 100 },
+    );
 
     const [interviews, total] = await Promise.all([
       this.prisma.interview.findMany({
@@ -213,15 +210,9 @@ export class InterviewsQueryService {
       data.sort((a, b) => a.candidateName.localeCompare(b.candidateName));
     }
 
-    const totalPages = Math.ceil(total / limit) || 1;
-
-    return {
-      data,
-      total,
-      page,
-      limit,
-      totalPages,
-    };
+    return buildPaginatedResult(data, total, page, limit, {
+      minTotalPages: 1,
+    });
   }
 
   async findOne(id: string, tenantOrgId?: string | null) {

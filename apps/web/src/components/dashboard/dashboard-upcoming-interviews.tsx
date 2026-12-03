@@ -76,8 +76,8 @@ export function DashboardUpcomingInterviews({
           href="/interviews"
           className="text-xs font-semibold text-primary hover:underline flex items-center gap-1 transition-colors shrink-0"
         >
-          <span>{t("common.viewAll")}</span>
           <ArrowRight className="h-3 w-3" />
+          <span>{t("common.viewAll")}</span>
         </Link>
       </div>
 

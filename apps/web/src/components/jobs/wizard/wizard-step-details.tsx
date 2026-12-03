@@ -3,9 +3,8 @@
 import React from "react";
 import { Search } from "lucide-react";
 import { extractPlainTextFromHtml } from "@haihire/shared";
-import { RichTextEditor } from "@/components/shared";
+import { AppButton, RichTextEditor } from "@/components/shared";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import { cn } from "cn";
 import { useI18n } from "@/i18n";
 import type { JobType, ExperienceLevel, WorkplaceType } from "@/types";
@@ -364,23 +363,18 @@ export function WizardStepDetails({
 
       {/* Bottom Step 1 Actions */}
       <div className="hidden sm:flex flex-wrap items-center justify-end gap-2.5 pt-2">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={onCancel}
-          className="text-xs cursor-pointer"
-        >
+        <AppButton type="button" variant="outline" onClick={onCancel}>
           {t("common.cancel")}
-        </Button>
+        </AppButton>
 
-        <Button
+        <AppButton
           type="button"
           onClick={onContinue}
           disabled={!isStep1Valid}
-          className="text-xs font-semibold px-6 cursor-pointer"
+          className="px-6"
         >
           {t("jobs.wizard.continueToStep2")}
-        </Button>
+        </AppButton>
       </div>
     </div>
   );

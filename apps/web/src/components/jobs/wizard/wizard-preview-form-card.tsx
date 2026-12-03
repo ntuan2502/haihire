@@ -2,7 +2,7 @@
 
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Button } from "@/components/ui/button";
+import { AppButton } from "@/components/shared";
 import { useI18n } from "@/i18n";
 import { cn } from "cn";
 import { FileUp, ShieldCheck } from "lucide-react";
@@ -277,13 +277,14 @@ export function WizardPreviewFormCard({
             </div>
           )}
 
-          <Button
+          <AppButton
             type="button"
+            size="lg"
             disabled
-            className="w-full h-10 rounded-md text-xs font-semibold cursor-not-allowed opacity-90 mt-2"
+            className="w-full text-xs font-semibold opacity-90 mt-2"
           >
             {t("careers.submitApplication")}
-          </Button>
+          </AppButton>
 
           <div className="flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground pt-1">
             <ShieldCheck className="h-3.5 w-3.5 text-muted-foreground" />

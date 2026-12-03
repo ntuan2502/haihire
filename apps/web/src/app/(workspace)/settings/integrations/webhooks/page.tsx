@@ -7,13 +7,12 @@ import type {
   WebhookEventType,
   WebhookProviderType,
 } from "@haihire/shared";
-import { SettingsButton } from "@/components/settings/settings-button";
 import {
   WebhookSettingsTable,
   WebhookModal,
   DeleteWebhookModal,
 } from "@/components/settings/integrations";
-import { LoadingSpinner } from "@/components/shared";
+import { AppButton, LoadingSpinner } from "@/components/shared";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import {
   useWebhookSettingsQuery,
@@ -191,13 +190,9 @@ export default function WebhooksSettingsPage() {
   return (
     <div className="space-y-4">
       <div className="flex justify-end">
-        <SettingsButton
-          id="add-webhook-btn"
-          icon={Plus}
-          onClick={handleOpenAdd}
-        >
+        <AppButton id="add-webhook-btn" icon={Plus} onClick={handleOpenAdd}>
           {t("settings.integrations.webhooks.addButton")}
-        </SettingsButton>
+        </AppButton>
       </div>
 
       <WebhookSettingsTable

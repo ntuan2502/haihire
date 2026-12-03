@@ -4,7 +4,7 @@ import { useState, useEffect, Suspense, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/auth-context";
-import { Button } from "@/components/ui/button";
+import { AppButton } from "@/components/shared";
 import { Input } from "@/components/ui/input";
 import {
   Lock,
@@ -424,26 +424,17 @@ function RegisterForm() {
           />
         </div>
 
-        <Button
+        <AppButton
           type="submit"
+          size="lg"
+          pending={loading}
           disabled={
-            loading ||
-            !firstName.trim() ||
-            !lastName.trim() ||
-            !email.trim() ||
-            !password
+            !firstName.trim() || !lastName.trim() || !email.trim() || !password
           }
-          className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs h-10 rounded-md shadow-xs transition-colors cursor-pointer flex items-center justify-center gap-2"
+          className="w-full font-bold text-xs"
         >
-          {loading ? (
-            <>
-              <Loader2 className="h-4 w-4 animate-spin" />
-              <span>{t("auth.signingUp")}</span>
-            </>
-          ) : (
-            <span>{t("auth.signUpButton")}</span>
-          )}
-        </Button>
+          {loading ? t("auth.signingUp") : t("auth.signUpButton")}
+        </AppButton>
       </form>
 
       {/* Login Link */}

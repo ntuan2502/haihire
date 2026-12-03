@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Mail, Phone, ArrowRight, Clock } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { AppButton } from "@/components/shared";
 import { StageBadge } from "@/components/shared/stage-badge";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import { useI18n } from "@/i18n";
@@ -112,15 +112,15 @@ export function ApplicationDetailHeader({
         <div className="flex items-center gap-2 shrink-0 flex-wrap">
           {extraActions}
           {canSendEmail && onOpenSendEmail && (
-            <Button
+            <AppButton
               type="button"
               size="sm"
+              icon={Mail}
               onClick={onOpenSendEmail}
-              className="h-8 px-3 rounded-md text-xs font-medium shadow-xs cursor-pointer inline-flex items-center gap-1.5"
+              className="shadow-xs"
             >
-              <Mail className="h-3.5 w-3.5" />
-              <span>{t("email.sendEmailAction")}</span>
-            </Button>
+              {t("email.sendEmailAction")}
+            </AppButton>
           )}
         </div>
       )}

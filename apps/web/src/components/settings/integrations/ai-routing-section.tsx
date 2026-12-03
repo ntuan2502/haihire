@@ -14,13 +14,12 @@ import {
 import {
   AlertTriangle,
   CheckCircle2,
-  Loader2,
   PlugZap,
   SlidersHorizontal,
   XCircle,
 } from "lucide-react";
+import { AppButton } from "@/components/shared";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   useTestAiRouteMutation,
   useUpdateAiRoutesMutation,
@@ -206,45 +205,33 @@ export function AiRoutingSection({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <Button
+            <AppButton
               type="button"
               variant="outline"
               size="sm"
-              disabled={
-                disabled ||
-                policy.defaultRouteTargets.length === 0 ||
-                testingDefault
-              }
+              icon={PlugZap}
+              pending={testingDefault}
+              disabled={disabled || policy.defaultRouteTargets.length === 0}
               onClick={handleTestDefault}
-              className="h-8 text-xs gap-1.5 cursor-pointer disabled:cursor-not-allowed"
             >
-              {testingDefault ? (
-                <Loader2
-                  className="h-3.5 w-3.5 animate-spin"
-                  aria-hidden="true"
-                />
-              ) : (
-                <PlugZap className="h-3.5 w-3.5" aria-hidden="true" />
-              )}
               {testingDefault
                 ? t("settings.integrations.ai.testingRouteButton")
                 : t("settings.integrations.ai.testRouteButton")}
-            </Button>
+            </AppButton>
 
-            <Button
+            <AppButton
               type="button"
               variant="outline"
               size="sm"
+              icon={SlidersHorizontal}
               disabled={disabled}
               onClick={() => {
                 if (!disabled) setActiveDrawerTarget("GLOBAL_DEFAULT");
               }}
               aria-label={`${t("settings.integrations.ai.configureButton")}: ${t("settings.integrations.ai.globalDefaultTitle")}`}
-              className="h-8 text-xs gap-1.5 cursor-pointer disabled:cursor-not-allowed"
             >
-              <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
               {t("settings.integrations.ai.configureButton")}
-            </Button>
+            </AppButton>
           </div>
         </div>
 
@@ -422,10 +409,11 @@ export function AiRoutingSection({
                   </Badge>
                 )}
 
-                <Button
+                <AppButton
                   type="button"
                   variant="outline"
                   size="sm"
+                  icon={SlidersHorizontal}
                   disabled={disabled || !route.isEnabled}
                   onClick={() => {
                     if (!disabled && route.isEnabled) {
@@ -433,14 +421,9 @@ export function AiRoutingSection({
                     }
                   }}
                   aria-label={`${t("settings.integrations.ai.configureButton")}: ${t(`settings.integrations.ai.features.${route.feature}`)}`}
-                  className="h-8 text-xs gap-1.5 cursor-pointer disabled:cursor-not-allowed"
                 >
-                  <SlidersHorizontal
-                    className="h-3.5 w-3.5"
-                    aria-hidden="true"
-                  />
                   {t("settings.integrations.ai.configureButton")}
-                </Button>
+                </AppButton>
 
                 <button
                   type="button"

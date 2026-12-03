@@ -6,8 +6,11 @@ import {
   ALLOWED_ORG_LOGO_MIME_TYPES,
   MAX_ORG_LOGO_SIZE_BYTES,
 } from "@haihire/shared";
-import { SettingsButton } from "@/components/settings/settings-button";
-import { ConfirmDestructiveModal, OrganizationLogo } from "@/components/shared";
+import {
+  AppButton,
+  ConfirmDestructiveModal,
+  OrganizationLogo,
+} from "@/components/shared";
 import {
   useDeleteOrgLogoMutation,
   useUploadOrgLogoMutation,
@@ -160,7 +163,7 @@ export function OrgLogoCard({
                   disabled={isOrgLoading || isLogoMutating}
                   className="sr-only"
                 />
-                <SettingsButton
+                <AppButton
                   type="button"
                   variant="outline"
                   size="sm"
@@ -174,10 +177,10 @@ export function OrgLogoCard({
                     : savedOrg?.logoUrl
                       ? t("settings.logo.changeButton")
                       : t("settings.logo.uploadButton")}
-                </SettingsButton>
+                </AppButton>
 
                 {savedOrg?.logoUrl && (
-                  <SettingsButton
+                  <AppButton
                     type="button"
                     variant="destructive"
                     size="sm"
@@ -189,7 +192,7 @@ export function OrgLogoCard({
                     {deleteLogoMutation.isPending
                       ? t("settings.logo.removing")
                       : t("settings.logo.removeButton")}
-                  </SettingsButton>
+                  </AppButton>
                 )}
               </div>
             )}

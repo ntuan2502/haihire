@@ -10,6 +10,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { AppButton } from "@/components/shared/app-button";
 import { createOverlayDismissGuard } from "@/components/shared/overlay-primitives";
 import { useOptionalI18n } from "@/i18n/optional";
 
@@ -106,31 +107,29 @@ export function PreviewModal({
 
           <div className="flex items-center gap-1.5 shrink-0 sm:order-last">
             {allowMaximize && (
-              <button
+              <AppButton
                 type="button"
+                variant="ghost"
+                size="icon-sm"
+                icon={isMaximized ? Minimize2 : Maximize2}
                 onClick={() => setIsMaximized((prev) => !prev)}
-                className="p-2 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors cursor-pointer shrink-0"
+                className="text-muted-foreground hover:text-foreground shrink-0"
                 aria-label={
                   isMaximized ? t("common.restore") : t("common.maximize")
                 }
                 title={isMaximized ? t("common.restore") : t("common.maximize")}
-              >
-                {isMaximized ? (
-                  <Minimize2 className="h-4 w-4" aria-hidden="true" />
-                ) : (
-                  <Maximize2 className="h-4 w-4" aria-hidden="true" />
-                )}
-              </button>
+              />
             )}
 
-            <button
+            <AppButton
               type="button"
+              variant="ghost"
+              size="icon-sm"
+              icon={X}
               onClick={() => handleOpenChange(false)}
-              className="p-2 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors cursor-pointer shrink-0"
+              className="text-muted-foreground hover:text-foreground shrink-0"
               aria-label={t("common.close")}
-            >
-              <X className="h-4 w-4" aria-hidden="true" />
-            </button>
+            />
           </div>
 
           {headerActions && (

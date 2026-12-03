@@ -1,10 +1,9 @@
 "use client";
 
 import { useEffect, useContext, useState } from "react";
-import Link from "next/link";
 import { AlertTriangle, RefreshCw, Home } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { I18nContext, type TranslationKey } from "@/i18n";
+import { AppButton } from "./app-button";
 
 export interface ErrorFallbackProps {
   error: Error & { digest?: string };
@@ -126,21 +125,23 @@ export function ErrorFallback({
             )}
 
             <div className="flex flex-wrap items-center gap-2 pt-2 justify-center sm:justify-start">
-              <Button
+              <AppButton
+                size="sm"
+                icon={RefreshCw}
                 onClick={() => reset()}
-                className="h-8 px-3 rounded-md text-xs font-semibold bg-primary hover:bg-primary/90 text-primary-foreground cursor-pointer inline-flex items-center gap-1.5"
+                className="font-semibold"
               >
-                <RefreshCw className="h-3.5 w-3.5" />
                 <span>{tryAgainText}</span>
-              </Button>
+              </AppButton>
 
-              <Link
+              <AppButton
                 href={homeHref}
-                className="h-8 px-3 rounded-md text-xs font-medium bg-secondary hover:bg-secondary/80 text-secondary-foreground border border-border inline-flex items-center gap-1.5 transition-colors"
+                variant="outline"
+                size="sm"
+                icon={Home}
               >
-                <Home className="h-3.5 w-3.5" />
                 <span>{goHomeText}</span>
-              </Link>
+              </AppButton>
             </div>
           </div>
         </div>
@@ -176,21 +177,24 @@ export function ErrorFallback({
         )}
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2 w-full sm:w-auto">
-          <Button
+          <AppButton
+            size="lg"
+            icon={RefreshCw}
             onClick={() => reset()}
-            className="h-10 px-5 rounded-md text-xs sm:text-sm font-semibold bg-primary hover:bg-primary/90 active:scale-[0.98] text-primary-foreground shadow-xs inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+            className="text-xs sm:text-sm active:scale-[0.98]"
           >
-            <RefreshCw className="h-4 w-4" />
             <span>{tryAgainText}</span>
-          </Button>
+          </AppButton>
 
-          <Link
+          <AppButton
             href={homeHref}
-            className="h-10 px-4 rounded-md text-xs sm:text-sm font-medium bg-secondary hover:bg-secondary/80 active:scale-[0.98] text-secondary-foreground border border-border inline-flex items-center justify-center gap-2 select-none transition-colors"
+            variant="outline"
+            size="lg"
+            icon={Home}
+            className="text-xs sm:text-sm font-medium active:scale-[0.98] select-none"
           >
-            <Home className="h-4 w-4" />
             <span>{goHomeText}</span>
-          </Link>
+          </AppButton>
         </div>
       </div>
     </div>

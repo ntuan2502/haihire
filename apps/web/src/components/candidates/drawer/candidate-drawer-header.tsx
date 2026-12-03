@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { Pencil, ExternalLink, X } from "lucide-react";
+import { AppButton } from "@/components/shared";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import { useI18n } from "@/i18n";
 
@@ -23,43 +24,42 @@ export function CandidateDrawerHeader({
       <span className="text-xs font-semibold text-muted-foreground">
         {t("candidates.candidateDetail")}
       </span>
-      <button
+      <AppButton
         type="button"
+        variant="ghost"
+        size="icon-sm"
+        icon={X}
         onClick={onClose}
         aria-label={t("common.close")}
-        className="h-8 w-8 inline-flex items-center justify-center text-muted-foreground hover:text-foreground rounded-md hover:bg-accent transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0 sm:order-last"
-      >
-        <X className="h-4 w-4" />
-      </button>
+        className="text-muted-foreground hover:text-foreground shrink-0 sm:order-last"
+      />
       <div className="flex items-center justify-end gap-2 flex-wrap w-full sm:w-auto sm:ml-auto">
         {canUpdateCandidate && (
-          <button
+          <AppButton
             type="button"
+            variant="outline"
+            size="sm"
+            icon={Pencil}
             onClick={() => router.push(`/candidates/${candidateId}/edit`)}
-            className="h-8 px-3 rounded-md border border-input bg-background text-xs font-medium text-foreground hover:bg-accent shadow-xs flex items-center gap-1.5 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="shadow-xs"
             aria-label={t("common.edit")}
             title={t("common.edit")}
           >
-            <Pencil
-              className="h-3.5 w-3.5 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <span>{t("common.edit")}</span>
-          </button>
+            {t("common.edit")}
+          </AppButton>
         )}
-        <button
+        <AppButton
           type="button"
+          variant="outline"
+          size="sm"
+          icon={ExternalLink}
           onClick={() => router.push(`/candidates/${candidateId}`)}
-          className="h-8 px-3 rounded-md border border-input bg-background text-xs font-medium text-foreground hover:bg-accent shadow-xs flex items-center gap-1.5 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="shadow-xs"
           aria-label={t("candidates.openFullPage")}
           title={t("candidates.openFullPage")}
         >
-          <ExternalLink
-            className="h-3.5 w-3.5 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <span>{t("candidates.openFullPage")}</span>
-        </button>
+          {t("candidates.openFullPage")}
+        </AppButton>
       </div>
     </div>
   );

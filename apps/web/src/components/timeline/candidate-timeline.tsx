@@ -19,7 +19,7 @@ import { getOrgRoleLabel } from "@/lib/roles";
 import { formatDate, formatTime } from "@/lib/utils";
 import { useI18n } from "@/i18n";
 import { useLocalization } from "@/components/providers";
-import { Button } from "@/components/ui/button";
+import { AppButton } from "@/components/shared";
 import { ApplicationSectionCard } from "@/components/applications/detail/application-section-card";
 
 import {
@@ -317,23 +317,18 @@ export function CandidateTimeline({
                       </div>
 
                       {event.type === "EMAIL_SENT" && (
-                        <Button
+                        <AppButton
+                          type="button"
                           variant="ghost"
-                          size="sm"
+                          size="xs"
+                          icon={isExpanded ? ChevronUp : ChevronDown}
                           onClick={() => toggleExpand(event.id)}
-                          className="h-7 px-2 text-[11px] font-medium text-muted-foreground hover:text-foreground cursor-pointer inline-flex items-center gap-1 self-start sm:self-auto shrink-0"
+                          className="px-2 text-[11px] text-muted-foreground hover:text-foreground self-start sm:self-auto shrink-0"
                         >
-                          <span>
-                            {isExpanded
-                              ? t("timeline.hideEmailBody")
-                              : t("timeline.viewEmailBody")}
-                          </span>
-                          {isExpanded ? (
-                            <ChevronUp className="h-3 w-3" />
-                          ) : (
-                            <ChevronDown className="h-3 w-3" />
-                          )}
-                        </Button>
+                          {isExpanded
+                            ? t("timeline.hideEmailBody")
+                            : t("timeline.viewEmailBody")}
+                        </AppButton>
                       )}
                     </div>
 

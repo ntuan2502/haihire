@@ -45,8 +45,8 @@ export function DashboardPipeline({
           href="/jobs"
           className="text-xs font-semibold text-primary hover:underline flex items-center gap-1 transition-colors shrink-0"
         >
-          <span>{t("dashboard.allJobs")}</span>
           <ArrowRight className="h-3 w-3" />
+          <span>{t("dashboard.allJobs")}</span>
         </Link>
       </div>
 

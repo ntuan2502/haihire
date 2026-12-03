@@ -1,6 +1,5 @@
 "use client";
 
-import { SettingsButton } from "@/components/settings/settings-button";
 import { useState, useEffect, useId, type FormEvent } from "react";
 import { useI18n } from "@/i18n";
 import {
@@ -12,6 +11,7 @@ import {
 import { Send, HelpCircle } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import {
+  AppButton,
   FormModal,
   CustomSelect,
   FieldError,
@@ -273,7 +273,7 @@ export function WebhookModal({
       bodyClassName="space-y-4"
       footer={
         <div className="w-full flex flex-col sm:flex-row items-center justify-between gap-2">
-          <SettingsButton
+          <AppButton
             type="button"
             variant="outline"
             size="sm"
@@ -286,10 +286,10 @@ export function WebhookModal({
             {isTesting
               ? t("settings.integrations.webhooks.modal.testingButton")
               : t("settings.integrations.webhooks.modal.testButton")}
-          </SettingsButton>
+          </AppButton>
 
           <div className="flex items-center justify-end gap-2 w-full sm:w-auto">
-            <SettingsButton
+            <AppButton
               type="button"
               variant="outline"
               size="sm"
@@ -297,8 +297,8 @@ export function WebhookModal({
               onClick={onClose}
             >
               {t("common.cancel")}
-            </SettingsButton>
-            <SettingsButton
+            </AppButton>
+            <AppButton
               type="submit"
               size="sm"
               pending={isSaving}
@@ -311,7 +311,7 @@ export function WebhookModal({
               {isSaving
                 ? t("common.saving")
                 : t("settings.integrations.webhooks.modal.save")}
-            </SettingsButton>
+            </AppButton>
           </div>
         </div>
       }

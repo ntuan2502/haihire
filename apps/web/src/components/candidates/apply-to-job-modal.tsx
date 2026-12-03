@@ -2,10 +2,9 @@
 
 import { useState, useMemo, useRef, useEffect } from "react";
 import { Building2, Check, Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { useCreateApplicationMutation, useOpenJobs } from "@/hooks/use-queries";
 import { useAuth } from "@/context/auth-context";
-import { DetailModal } from "@/components/shared";
+import { AppButton, DetailModal } from "@/components/shared";
 import { useI18n } from "@/i18n";
 import { getApiErrorMessage, type AppErrorSource } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
@@ -150,16 +149,16 @@ export function ApplyToJobModal({
       size="md"
       disableClose={isAnySubmitting}
       footer={
-        <Button
+        <AppButton
           type="button"
           variant="outline"
           size="sm"
           disabled={isAnySubmitting}
           onClick={handleClose}
-          className="h-8 px-4 text-xs cursor-pointer"
+          className="px-4"
         >
           {t("common.close")}
-        </Button>
+        </AppButton>
       }
       bodyClassName="p-4 sm:p-5 bg-background text-foreground space-y-3"
     >
@@ -226,22 +225,17 @@ export function ApplyToJobModal({
                       {t("applications.appliedBadge")}
                     </span>
                   ) : (
-                    <Button
+                    <AppButton
                       type="button"
                       variant="outline"
                       size="sm"
+                      pending={isSubmittingThis}
                       disabled={isAnySubmitting}
                       onClick={() => handleApply(job)}
-                      className="h-8 px-3 text-xs font-semibold gap-1 cursor-pointer shadow-2xs"
+                      className="font-semibold shadow-2xs"
                     >
-                      {isSubmittingThis && (
-                        <Loader2
-                          className="h-3 w-3 animate-spin"
-                          aria-hidden="true"
-                        />
-                      )}
-                      <span>{t("applications.applyButton")}</span>
-                    </Button>
+                      {t("applications.applyButton")}
+                    </AppButton>
                   )}
                 </div>
               </div>

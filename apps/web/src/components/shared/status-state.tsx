@@ -1,11 +1,10 @@
 "use client";
 
 import type { ComponentType } from "react";
-import Link from "next/link";
 import { FileQuestion, ShieldAlert } from "lucide-react";
 import { cn } from "cn";
-import { Button, buttonVariants } from "@/components/ui/button";
 import { useOptionalI18n } from "@/i18n/optional";
+import { AppButton } from "./app-button";
 
 export type StatusStateCode = "403" | "404";
 export type StatusStateVariant = "card" | "page";
@@ -57,38 +56,32 @@ const STATUS_STYLE_MAP: Record<
 };
 
 function renderStatusAction(action: StatusStateAction) {
-  const Icon = action.icon;
   const variant = action.variant === "outline" ? "outline" : "default";
-  const baseClass = cn(
-    buttonVariants({ variant, size: "sm" }),
-    "h-9 px-4 text-xs font-semibold cursor-pointer",
-  );
-
-  const content = (
-    <>
-      {Icon && <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
-      <span>{action.label}</span>
-    </>
-  );
 
   if (action.onClick) {
     return (
-      <Button
+      <AppButton
         type="button"
         variant={variant}
+        icon={action.icon}
         onClick={action.onClick}
-        className={baseClass}
+        className="font-semibold"
       >
-        {content}
-      </Button>
+        <span>{action.label}</span>
+      </AppButton>
     );
   }
 
   if (action.href) {
     return (
-      <Link href={action.href} className={baseClass}>
-        {content}
-      </Link>
+      <AppButton
+        href={action.href}
+        variant={variant}
+        icon={action.icon}
+        className="font-semibold"
+      >
+        <span>{action.label}</span>
+      </AppButton>
     );
   }
 

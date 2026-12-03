@@ -1,14 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import {
-  MessageSquare,
-  Send,
-  Pencil,
-  Trash2,
-  Loader2,
-  Check,
-} from "lucide-react";
+import { MessageSquare, Send, Pencil, Trash2, Check } from "lucide-react";
 import { toast } from "@/lib/toast";
 import { useAuth } from "@/context/auth-context";
 import { useHasPermission } from "@/hooks/use-has-permission";
@@ -23,6 +16,7 @@ import { getApiErrorMessage } from "@/lib/api-error";
 import { getOrgRoleBadgeClass, getOrgRoleLabel } from "@/lib/roles";
 import { useI18n } from "@/i18n";
 import { useLocalization } from "@/components/providers";
+import { AppButton } from "@/components/shared";
 import { ApplicationSectionCard } from "@/components/applications/detail/application-section-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { ApplicationNote } from "@/types";
@@ -196,37 +190,32 @@ export function ApplicationNotesStream({
                   </span>
 
                   <div className="flex items-center gap-1.5">
-                    <button
+                    <AppButton
                       type="button"
+                      variant="ghost"
+                      size="xs"
                       onClick={() => {
                         setComposerContent("");
                         setIsFocused(false);
                       }}
-                      className="h-7 px-2.5 text-xs text-muted-foreground hover:text-foreground rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      className="text-muted-foreground hover:text-foreground whitespace-nowrap shrink-0"
                     >
                       {t("common.cancel")}
-                    </button>
+                    </AppButton>
 
-                    <button
+                    <AppButton
                       type="button"
-                      disabled={
-                        !composerContent.trim() || addNoteMutation.isPending
-                      }
+                      size="xs"
+                      icon={Send}
+                      pending={addNoteMutation.isPending}
+                      disabled={!composerContent.trim()}
                       onClick={handleAddNote}
-                      className="inline-flex h-7 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground shadow-xs transition-colors hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap shrink-0 cursor-pointer"
+                      className="px-3 font-semibold shadow-xs whitespace-nowrap shrink-0"
                     >
-                      {addNoteMutation.isPending ? (
-                        <>
-                          <Loader2 className="h-3 w-3 animate-spin" />
-                          <span>{t("common.saving")}</span>
-                        </>
-                      ) : (
-                        <>
-                          <Send className="h-3 w-3" />
-                          <span>{t("applications.notesStream.addNote")}</span>
-                        </>
-                      )}
-                    </button>
+                      {addNoteMutation.isPending
+                        ? t("common.saving")
+                        : t("applications.notesStream.addNote")}
+                    </AppButton>
                   </div>
                 </div>
               )}
@@ -358,26 +347,26 @@ export function ApplicationNotesStream({
                           {t("applications.notesStream.deleteConfirm")}
                         </p>
                         <div className="flex items-center justify-end gap-1.5">
-                          <button
+                          <AppButton
                             type="button"
+                            variant="outline"
+                            size="xs"
                             onClick={() => setDeletingNoteId(null)}
-                            className="h-6 px-2 rounded-md bg-background border border-input text-foreground hover:bg-accent text-[11px] font-medium transition-colors cursor-pointer"
+                            className="px-2 text-[11px]"
                           >
                             {t("common.cancel")}
-                          </button>
-                          <button
+                          </AppButton>
+                          <AppButton
                             type="button"
-                            disabled={deleteNoteMutation.isPending}
+                            variant="destructive"
+                            size="xs"
+                            icon={Trash2}
+                            pending={deleteNoteMutation.isPending}
                             onClick={() => handleDeleteNote(note.id)}
-                            className="h-6 px-2 rounded-md bg-rose-600 text-white hover:bg-rose-700 text-[11px] font-medium inline-flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
+                            className="px-2 text-[11px]"
                           >
-                            {deleteNoteMutation.isPending ? (
-                              <Loader2 className="h-2.5 w-2.5 animate-spin" />
-                            ) : (
-                              <Trash2 className="h-2.5 w-2.5" />
-                            )}
-                            <span>{t("common.delete")}</span>
-                          </button>
+                            {t("common.delete")}
+                          </AppButton>
                         </div>
                       </div>
                     )}
@@ -405,29 +394,26 @@ export function ApplicationNotesStream({
                             {t("applications.notesStream.keyboardHint")}
                           </span>
                           <div className="flex items-center gap-1.5">
-                            <button
+                            <AppButton
                               type="button"
+                              variant="ghost"
+                              size="xs"
                               onClick={handleCancelEdit}
-                              className="h-6 px-2 rounded-md text-xs text-muted-foreground hover:text-foreground transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                              className="px-2 text-muted-foreground hover:text-foreground whitespace-nowrap shrink-0"
                             >
                               {t("common.cancel")}
-                            </button>
-                            <button
+                            </AppButton>
+                            <AppButton
                               type="button"
-                              disabled={
-                                !editContent.trim() ||
-                                updateNoteMutation.isPending
-                              }
+                              size="xs"
+                              icon={Check}
+                              pending={updateNoteMutation.isPending}
+                              disabled={!editContent.trim()}
                               onClick={() => handleSaveEdit(note.id)}
-                              className="inline-flex h-6 items-center gap-1 rounded-md bg-primary px-2.5 text-xs font-semibold text-primary-foreground shadow-2xs transition-colors hover:bg-primary/90 disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+                              className="font-semibold shadow-2xs whitespace-nowrap shrink-0"
                             >
-                              {updateNoteMutation.isPending ? (
-                                <Loader2 className="h-2.5 w-2.5 animate-spin" />
-                              ) : (
-                                <Check className="h-2.5 w-2.5" />
-                              )}
-                              <span>{t("applications.notesStream.save")}</span>
-                            </button>
+                              {t("applications.notesStream.save")}
+                            </AppButton>
                           </div>
                         </div>
                       </div>

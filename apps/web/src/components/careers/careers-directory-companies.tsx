@@ -156,12 +156,12 @@ export function CareersDirectoryCompanies({
                 href={`/careers/${company.slug}`}
                 className="w-full py-2.5 px-4 rounded-md bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
+                <ArrowRight className="h-3.5 w-3.5" />
                 <span>
                   {t("careers.viewAllRolesAndApply", {
                     count: company.jobs.length,
                   })}
                 </span>
-                <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
           </div>

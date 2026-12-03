@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { AppButton } from "@/components/shared";
 import { useI18n } from "@/i18n";
 import { cn } from "cn";
 import { ArrowLeft, Eye, Check, CheckCircle2, Save } from "lucide-react";
@@ -162,18 +162,17 @@ export function WizardHeader({
             </span>
           </button>
           {mode === "edit" && (
-            <Button
+            <AppButton
               type="button"
               size="sm"
+              icon={Save}
+              pending={isSaving}
               onClick={onSaveJob}
-              disabled={isSaving || !isDirty || !isStep1Valid}
-              className="h-8 px-3.5 text-xs font-semibold gap-1.5 cursor-pointer"
+              disabled={!isDirty || !isStep1Valid}
+              className="px-3.5 font-semibold"
             >
-              <Save className="h-3.5 w-3.5" />
-              <span>
-                {isSaving ? t("common.saving") : t("common.saveChanges")}
-              </span>
-            </Button>
+              {isSaving ? t("common.saving") : t("common.saveChanges")}
+            </AppButton>
           )}
         </div>
       </div>

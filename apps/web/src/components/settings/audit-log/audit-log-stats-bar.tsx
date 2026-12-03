@@ -3,8 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { Activity, Clock, Settings2, ShieldAlert } from "lucide-react";
 import { AUDIT_RETENTION_PRESETS } from "@haihire/shared";
-import { SettingsButton } from "@/components/settings/settings-button";
-import { ConfirmDestructiveModal } from "@/components/shared";
+import { AppButton, ConfirmDestructiveModal } from "@/components/shared";
 import { FormModal } from "@/components/shared/form-modal";
 import { MetricCard } from "@/components/shared/metric-card";
 import { useHasPermission } from "@/hooks/use-has-permission";
@@ -99,7 +98,7 @@ export function AuditLogStatsBar() {
                 {t("settings.auditLog.statsRetentionLabel")}
               </p>
               {canUpdateOrg && (
-                <SettingsButton
+                <AppButton
                   variant="ghost"
                   size="sm"
                   icon={Settings2}
@@ -107,7 +106,7 @@ export function AuditLogStatsBar() {
                   className="h-8 sm:h-6 px-2 text-[11px]"
                 >
                   {t("settings.auditLog.retentionConfigureBtn")}
-                </SettingsButton>
+                </AppButton>
               )}
             </div>
             <div className="flex items-baseline gap-2 mt-1">

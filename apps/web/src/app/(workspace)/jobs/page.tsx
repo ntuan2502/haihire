@@ -9,7 +9,7 @@ import { useTableParams } from "@/hooks/use-table-params";
 import { useJobs, useAllJobs, useDeleteJobMutation } from "@/hooks/use-queries";
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
 import { PageHeader } from "@/components/shared/page-header";
-import { Button } from "@/components/ui/button";
+import { AppButton } from "@/components/shared";
 import { useI18n } from "@/i18n";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import { toast } from "@/lib/toast";
@@ -133,13 +133,14 @@ function JobsPageContent() {
             badge={stats.total}
             actions={
               canCreateJob ? (
-                <Button
+                <AppButton
+                  type="button"
+                  icon={Plus}
                   onClick={() => router.push("/jobs/new")}
-                  className="h-9 px-3.5 sm:px-4 text-xs font-semibold gap-1.5 cursor-pointer shrink-0"
+                  className="shrink-0"
                 >
-                  <Plus className="h-4 w-4" aria-hidden="true" />
-                  <span>{t("jobs.createJob")}</span>
-                </Button>
+                  {t("jobs.createJob")}
+                </AppButton>
               ) : undefined
             }
           />

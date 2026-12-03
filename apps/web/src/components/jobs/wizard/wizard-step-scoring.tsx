@@ -1,11 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
 import { extractPlainTextFromHtml } from "@haihire/shared";
-import { ArrowLeft, Loader2, Plus, Settings, Sparkles } from "lucide-react";
-import { ConfirmDestructiveModal } from "@/components/shared";
-import { Button } from "@/components/ui/button";
+import { ArrowLeft, Plus, Settings, Sparkles } from "lucide-react";
+import { AppButton, ConfirmDestructiveModal } from "@/components/shared";
 import {
   useAiStatusQuery,
   useGenerateScoringCriteriaMutation,
@@ -157,41 +155,30 @@ export function WizardStepScoring({
 
         <div className="flex items-center gap-2 shrink-0">
           {isCriteriaAiEnabled ? (
-            <Button
+            <AppButton
               type="button"
               variant="outline"
               size="sm"
+              icon={Sparkles}
+              pending={generateMutation.isPending}
               onClick={handleGenerateWithAi}
-              disabled={generateMutation.isPending}
-              className="h-8 px-3 text-xs font-medium gap-1.5 cursor-pointer"
             >
-              {generateMutation.isPending ? (
-                <Loader2
-                  className="h-3.5 w-3.5 animate-spin"
-                  aria-hidden="true"
-                />
-              ) : (
-                <Sparkles
-                  className="h-3.5 w-3.5 text-primary"
-                  aria-hidden="true"
-                />
-              )}
-              <span>
-                {generateMutation.isPending
-                  ? t("jobs.wizard.generatingCriteria")
-                  : t("jobs.wizard.generateCriteriaAiBtn")}
-              </span>
-            </Button>
+              {generateMutation.isPending
+                ? t("jobs.wizard.generatingCriteria")
+                : t("jobs.wizard.generateCriteriaAiBtn")}
+            </AppButton>
           ) : (
             aiStatus &&
             canManageIntegrations && (
-              <Link
+              <AppButton
                 href="/settings/integrations/ai"
-                className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium text-primary hover:bg-accent transition-colors"
+                variant="outline"
+                size="sm"
+                icon={Settings}
+                className="text-primary"
               >
-                <Settings className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{t("jobs.wizard.aiOpenSettingsBtn")}</span>
-              </Link>
+                {t("jobs.wizard.aiOpenSettingsBtn")}
+              </AppButton>
             )
           )}
         </div>
@@ -277,16 +264,16 @@ export function WizardStepScoring({
           }}
         />
       ) : (
-        <Button
+        <AppButton
           type="button"
           variant="outline"
           size="sm"
+          icon={Plus}
           onClick={() => setIsAddingCriterion(true)}
-          className="h-8 px-3 text-xs font-medium gap-1.5 border-dashed w-full sm:w-auto cursor-pointer"
+          className="border-dashed w-full sm:w-auto"
         >
-          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
           {t("jobs.wizard.addCriterionAction")}
-        </Button>
+        </AppButton>
       )}
 
       {/* Automatically Score Card */}
@@ -317,39 +304,20 @@ export function WizardStepScoring({
 
       {/* Bottom Step 3 Actions */}
       <div className="hidden sm:flex flex-wrap items-center justify-end gap-2.5 pt-2">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={onBack}
-          className="text-xs cursor-pointer"
-        >
+        <AppButton type="button" variant="outline" onClick={onBack}>
           {t("common.back")}
-        </Button>
+        </AppButton>
         {mode === "create" && onSkip && (
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={onSkip}
-            className="text-xs cursor-pointer"
-          >
+          <AppButton type="button" variant="ghost" onClick={onSkip}>
             {t("jobs.wizard.skipForNow")}
-          </Button>
+          </AppButton>
         )}
-        <Button
-          type="button"
-          variant="outline"
-          onClick={onCancel}
-          className="text-xs cursor-pointer"
-        >
+        <AppButton type="button" variant="outline" onClick={onCancel}>
           {t("common.cancel")}
-        </Button>
-        <Button
-          type="button"
-          onClick={onContinue}
-          className="text-xs font-semibold px-6 cursor-pointer"
-        >
+        </AppButton>
+        <AppButton type="button" onClick={onContinue} className="px-6">
           {t("jobs.wizard.continueToPublish")}
-        </Button>
+        </AppButton>
       </div>
 
       <ConfirmDestructiveModal

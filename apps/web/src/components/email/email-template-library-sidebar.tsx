@@ -1,7 +1,7 @@
 "use client";
 
-import { SettingsButton } from "@/components/settings/settings-button";
 import type { ElementType } from "react";
+import { AppButton } from "@/components/shared";
 import {
   Award,
   Calendar,
@@ -62,7 +62,7 @@ export function EmailTemplateLibrarySidebar({
           </p>
         </div>
         {canManageTemplates && (
-          <SettingsButton
+          <AppButton
             type="button"
             size="sm"
             icon={Plus}
@@ -70,7 +70,7 @@ export function EmailTemplateLibrarySidebar({
             className="shrink-0"
           >
             {t("email.newTemplateBtn")}
-          </SettingsButton>
+          </AppButton>
         )}
       </div>
 
@@ -152,7 +152,7 @@ export function EmailTemplateLibrarySidebar({
                 </div>
 
                 {canManageTemplates && !tpl.id.startsWith("tpl-") && (
-                  <SettingsButton
+                  <AppButton
                     variant="ghost"
                     size="icon-sm"
                     type="button"
@@ -161,7 +161,7 @@ export function EmailTemplateLibrarySidebar({
                     aria-label={t("email.duplicateBtn")}
                   >
                     <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                  </SettingsButton>
+                  </AppButton>
                 )}
               </div>
 

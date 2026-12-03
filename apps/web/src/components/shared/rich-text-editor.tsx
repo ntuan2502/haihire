@@ -18,8 +18,8 @@ import {
 } from "lucide-react";
 import { cn } from "cn";
 import { useI18n } from "@/i18n";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AppButton } from "./app-button";
 import {
   Popover,
   PopoverContent,
@@ -323,25 +323,20 @@ export function RichTextEditor({
             )}
             <div className="flex items-center justify-end gap-2">
               {editor?.isActive("link") && (
-                <Button
+                <AppButton
                   type="button"
                   variant="ghost"
-                  size="sm"
+                  size="xs"
+                  icon={Unlink}
                   onClick={handleRemoveLink}
-                  className="h-7 px-2 text-xs text-muted-foreground hover:text-destructive"
+                  className="px-2 text-muted-foreground hover:text-destructive"
                 >
-                  <Unlink className="mr-1 h-3 w-3" />
                   {t("jobs.wizard.editor.linkRemove")}
-                </Button>
+                </AppButton>
               )}
-              <Button
-                type="button"
-                size="sm"
-                onClick={handleApplyLink}
-                className="h-7 px-3 text-xs"
-              >
+              <AppButton type="button" size="xs" onClick={handleApplyLink}>
                 {t("jobs.wizard.editor.linkApply")}
-              </Button>
+              </AppButton>
             </div>
           </PopoverContent>
         </Popover>

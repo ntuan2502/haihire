@@ -2,10 +2,9 @@
 
 import { Suspense, useState } from "react";
 import { useParams } from "next/navigation";
-import { Loader2, Sparkles } from "lucide-react";
-import { ConfirmDestructiveModal } from "@/components/shared";
+import { Sparkles } from "lucide-react";
+import { AppButton, ConfirmDestructiveModal } from "@/components/shared";
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
-import { Button } from "@/components/ui/button";
 import { useAiStatusQuery } from "@/hooks/use-ai-setting-queries";
 import { useBatchAiScoreMutation } from "@/hooks/use-application-queries";
 import { useHasPermission } from "@/hooks/use-has-permission";
@@ -84,25 +83,19 @@ function JobPipelinePageContent() {
           canUpdateApplication &&
           aiStatus?.enabled &&
           batchEligibleCount > 0 ? (
-            <Button
+            <AppButton
               type="button"
               variant="outline"
-              size="sm"
+              size="xs"
+              icon={Sparkles}
+              pending={batchAiMutation.isPending}
               onClick={() => setIsBatchConfirmOpen(true)}
-              disabled={batchAiMutation.isPending}
-              className="h-7 px-2.5 text-xs gap-1.5 cursor-pointer shrink-0"
+              className="shrink-0"
             >
-              {batchAiMutation.isPending ? (
-                <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
-              ) : (
-                <Sparkles className="h-3 w-3 text-primary" aria-hidden="true" />
-              )}
-              <span>
-                {t("applications.aiEvaluation.batchButton", {
-                  count: batchEligibleCount,
-                })}
-              </span>
-            </Button>
+              {t("applications.aiEvaluation.batchButton", {
+                count: batchEligibleCount,
+              })}
+            </AppButton>
           ) : undefined
         }
       />

@@ -22,6 +22,7 @@ import { getInitials, formatRelativeTime, formatDate } from "@/lib/utils";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { getOrgRoleBadgeClass, getOrgRoleLabel } from "@/lib/roles";
 import { useI18n } from "@/i18n";
+import { AppButton } from "@/components/shared";
 import type { CandidateNote } from "@/types";
 
 interface CandidateNotesStreamProps {
@@ -239,37 +240,32 @@ export function CandidateNotesStream({
                   {t("applications.notesStream.keyboardHint")}
                 </span>
                 <div className="flex items-center gap-1.5 ml-auto">
-                  <button
+                  <AppButton
                     type="button"
+                    variant="outline"
+                    size="xs"
                     onClick={() => {
                       setComposerContent("");
                       setIsFocused(false);
                     }}
                     disabled={addNoteMutation.isPending}
-                    className="px-3 py-1.5 rounded-md border border-input bg-background text-xs font-medium text-foreground hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="px-3"
                   >
                     {t("common.cancel")}
-                  </button>
-                  <button
+                  </AppButton>
+                  <AppButton
                     type="button"
+                    size="xs"
+                    icon={Send}
+                    pending={addNoteMutation.isPending}
                     onClick={handleCreateNote}
-                    disabled={
-                      !composerContent.trim() || addNoteMutation.isPending
-                    }
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs shadow-2xs disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    disabled={!composerContent.trim()}
+                    className="px-3 font-semibold shadow-2xs"
                   >
-                    {addNoteMutation.isPending ? (
-                      <>
-                        <Loader2 className="h-3 w-3 animate-spin" />
-                        <span>{t("common.saving")}</span>
-                      </>
-                    ) : (
-                      <>
-                        <Send className="h-3 w-3" />
-                        <span>{t("applications.notesStream.addNote")}</span>
-                      </>
-                    )}
-                  </button>
+                    {addNoteMutation.isPending
+                      ? t("common.saving")
+                      : t("applications.notesStream.addNote")}
+                  </AppButton>
                 </div>
               </div>
             )}
@@ -383,25 +379,27 @@ export function CandidateNotesStream({
                       {t("applications.notesStream.deleteConfirm")}
                     </p>
                     <div className="flex items-center gap-1.5 shrink-0">
-                      <button
+                      <AppButton
                         type="button"
+                        variant="ghost"
+                        size="xs"
                         onClick={() => setDeleteConfirmId(null)}
                         disabled={deleteNoteMutation.isPending}
-                        className="px-2 py-0.5 text-[11px] font-medium text-muted-foreground hover:bg-background rounded-md transition-colors"
+                        className="px-2 text-[11px] text-muted-foreground hover:bg-background"
                       >
                         {t("common.cancel")}
-                      </button>
-                      <button
+                      </AppButton>
+                      <AppButton
                         type="button"
+                        variant="destructive"
+                        size="xs"
+                        icon={Trash2}
+                        pending={deleteNoteMutation.isPending}
                         onClick={() => handleDelete(note.id)}
-                        disabled={deleteNoteMutation.isPending}
-                        className="px-2.5 py-0.5 text-[11px] font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-lg shadow-2xs transition-colors flex items-center gap-1"
+                        className="text-[11px] font-bold shadow-2xs"
                       >
-                        {deleteNoteMutation.isPending && (
-                          <Loader2 className="h-2.5 w-2.5 animate-spin" />
-                        )}
-                        <span>{t("common.delete")}</span>
-                      </button>
+                        {t("common.delete")}
+                      </AppButton>
                     </div>
                   </div>
                 )}
@@ -421,31 +419,29 @@ export function CandidateNotesStream({
                         {t("applications.notesStream.keyboardHint")}
                       </span>
                       <div className="flex items-center gap-1.5">
-                        <button
+                        <AppButton
                           type="button"
+                          variant="outline"
+                          size="xs"
                           onClick={handleCancelEdit}
                           disabled={updateNoteMutation.isPending}
-                          className="px-2.5 py-1 rounded-md border border-input bg-background text-xs font-medium text-foreground hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           {t("common.cancel")}
-                        </button>
-                        <button
+                        </AppButton>
+                        <AppButton
                           type="button"
+                          size="xs"
+                          icon={Check}
+                          pending={updateNoteMutation.isPending}
                           onClick={() => handleSaveEdit(note.id)}
                           disabled={
                             !editContent.trim() ||
-                            editContent.trim() === note.content.trim() ||
-                            updateNoteMutation.isPending
+                            editContent.trim() === note.content.trim()
                           }
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs shadow-2xs disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                          className="font-semibold shadow-2xs"
                         >
-                          {updateNoteMutation.isPending ? (
-                            <Loader2 className="h-3 w-3 animate-spin" />
-                          ) : (
-                            <Check className="h-3 w-3" />
-                          )}
-                          <span>{t("applications.notesStream.save")}</span>
-                        </button>
+                          {t("applications.notesStream.save")}
+                        </AppButton>
                       </div>
                     </div>
                   </div>

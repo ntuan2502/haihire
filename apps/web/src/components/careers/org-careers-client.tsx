@@ -4,7 +4,7 @@ import { useState, useMemo, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { sourcingApi } from "@/lib/api";
-import { Button } from "@/components/ui/button";
+import { AppButton } from "@/components/shared";
 import { Input } from "@/components/ui/input";
 import { CareersHeader } from "@/components/careers/careers-header";
 import { CareersFooter } from "@/components/careers/careers-footer";
@@ -17,7 +17,6 @@ import {
   Clock,
   DollarSign,
   Search,
-  ArrowRight,
   AlertCircle,
   Globe2,
   ChevronRight,
@@ -139,13 +138,14 @@ export function OrgCareersClient({
         <p className="mt-2 text-sm text-muted-foreground max-w-md">
           {t("careers.orgNotFoundDesc", { slug: orgSlug })}
         </p>
-        <Button
+        <AppButton
+          type="button"
           onClick={() => router.push("/")}
-          className="mt-6 h-9 rounded-md text-xs font-semibold cursor-pointer"
+          className="mt-6 font-semibold"
           variant="outline"
         >
           {t("careers.backToHome")}
-        </Button>
+        </AppButton>
       </div>
     );
   }
@@ -276,7 +276,8 @@ export function OrgCareersClient({
               {t("careers.noCompanyJobsDesc")}
             </p>
             {(search || selectedDept !== "all" || selectedType !== "all") && (
-              <Button
+              <AppButton
+                type="button"
                 variant="outline"
                 size="sm"
                 onClick={() => {
@@ -284,10 +285,10 @@ export function OrgCareersClient({
                   setSelectedDept("all");
                   setSelectedType("all");
                 }}
-                className="mt-2 text-xs rounded-md cursor-pointer"
+                className="mt-2"
               >
                 {t("careers.resetFilter")}
-              </Button>
+              </AppButton>
             )}
           </div>
         ) : (
@@ -364,11 +365,13 @@ export function OrgCareersClient({
                   </div>
 
                   <div className="pt-6 mt-4 border-t border-border flex items-center justify-between">
-                    <span className="text-xs font-medium text-foreground group-hover:translate-x-0.5 transition-transform inline-flex items-center gap-1">
-                      {t("careers.viewDetailAndApply")}
-                      <ChevronRight className="h-3.5 w-3.5" />
+                    <span className="text-xs font-medium text-foreground group-hover:translate-x-0.5 transition-transform inline-flex items-center gap-1.5">
+                      <ChevronRight
+                        className="h-3.5 w-3.5"
+                        aria-hidden="true"
+                      />
+                      <span>{t("careers.viewDetailAndApply")}</span>
                     </span>
-                    <ArrowRight className="h-4 w-4 text-muted-foreground group-hover:text-foreground transition-colors" />
                   </div>
                 </Link>
               );

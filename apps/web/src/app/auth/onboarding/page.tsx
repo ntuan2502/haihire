@@ -17,7 +17,7 @@ import { api } from "@/lib/api";
 import { useMyOrgs, useSwitchOrgMutation } from "@/hooks/use-queries";
 import { queryKeys } from "@/hooks/query-keys";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { AppButton } from "@/components/shared";
 import { Link2, AlertCircle, ArrowLeft, Loader2 } from "lucide-react";
 import type { Organization } from "@/types";
 import { isValidOrganizationSlug } from "@haihire/shared";
@@ -452,17 +452,15 @@ function OnboardingContent() {
                     message={fieldErrors.inviteCodeOrSlug}
                   />
                 </div>
-                <Button
+                <AppButton
                   type="submit"
-                  disabled={submitting || !inviteCodeOrSlug.trim()}
-                  className="w-full sm:w-auto h-10 px-5 bg-primary hover:bg-primary/90 text-primary-foreground font-medium text-sm rounded-md shadow-xs cursor-pointer shrink-0"
+                  size="lg"
+                  pending={submitting}
+                  disabled={!inviteCodeOrSlug.trim()}
+                  className="w-full sm:w-auto px-5 font-medium text-sm shrink-0"
                 >
-                  {submitting ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    t("onboarding.joinButton")
-                  )}
-                </Button>
+                  {t("onboarding.joinButton")}
+                </AppButton>
               </form>
               <p className="text-[11px] text-muted-foreground mt-2">
                 {t("onboarding.inviteLinkHint")}

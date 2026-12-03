@@ -1,6 +1,5 @@
 "use client";
 
-import { SettingsButton } from "@/components/settings/settings-button";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsReadOnlyBanner } from "@/components/settings/settings-read-only-banner";
 import { useState } from "react";
@@ -16,7 +15,7 @@ import { useI18n } from "@/i18n";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
 import { Input } from "@/components/ui/input";
-import { LoadingSpinner } from "@/components/shared";
+import { AppButton, LoadingSpinner } from "@/components/shared";
 import {
   useEmailSettings,
   useUpdateEmailSettingsMutation,
@@ -433,7 +432,7 @@ export default function EmailSettingsPage() {
               className="text-xs flex-1"
             />
             {canSendTest && (
-              <SettingsButton
+              <AppButton
                 type="button"
                 icon={Send}
                 pending={isSendingTest}
@@ -444,7 +443,7 @@ export default function EmailSettingsPage() {
                 className="w-full sm:w-auto xl:w-full shrink-0"
               >
                 {isSendingTest ? t("email.sendingBtn") : t("email.sendTestBtn")}
-              </SettingsButton>
+              </AppButton>
             )}
           </div>
         </SettingsCard>

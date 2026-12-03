@@ -6,7 +6,7 @@ import {
   DataTableCard,
   SortableTableHead,
 } from "@/components/shared/data-table";
-import { Button } from "@/components/ui/button";
+import { AppButton } from "@/components/shared";
 import { Pagination } from "@/components/shared/pagination";
 import {
   Table,
@@ -79,12 +79,9 @@ export function ApplicationsTableView({
         <p className="text-xs text-muted-foreground max-w-sm mt-1 mb-6">
           {t("applications.noApplicationsYetDesc")}
         </p>
-        <Button
-          onClick={() => router.push("/jobs")}
-          className="h-9 px-4 text-xs font-semibold gap-1.5 cursor-pointer"
-        >
+        <AppButton type="button" onClick={() => router.push("/jobs")}>
           {t("applications.viewActiveJobs")}
-        </Button>
+        </AppButton>
       </div>
     );
   }

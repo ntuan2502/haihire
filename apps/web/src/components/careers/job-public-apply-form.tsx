@@ -10,7 +10,7 @@ import {
   type FormEvent,
 } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, Loader2, ShieldCheck } from "lucide-react";
+import { AlertCircle, ShieldCheck } from "lucide-react";
 import {
   convertFormattedNumericInputSeparator,
   isValidEmail,
@@ -20,7 +20,7 @@ import {
   type ScreeningAnswerValue,
 } from "@haihire/shared";
 import { useCreateApplicationMutation } from "@/hooks/use-queries";
-import { Button } from "@/components/ui/button";
+import { AppButton } from "@/components/shared";
 import { useI18n } from "@/i18n";
 import { getApiErrorMessage, mapApiFieldErrors } from "@/lib/api-error";
 import { focusFirstInvalidField } from "@/components/shared/field-error";
@@ -472,23 +472,16 @@ export function JobPublicApplyForm({
                 <span>{t("careers.privacyNotice")}</span>
               </div>
 
-              <Button
+              <AppButton
                 type="submit"
-                disabled={applyMutation.isPending}
-                className="w-full sm:w-auto sm:min-w-[220px] h-11 px-6 rounded-lg text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground cursor-pointer disabled:opacity-50 shrink-0"
+                size="lg"
+                pending={applyMutation.isPending}
+                className="w-full sm:w-auto sm:min-w-[220px] h-11 px-6 rounded-lg text-sm font-medium shrink-0"
               >
-                {applyMutation.isPending ? (
-                  <>
-                    <Loader2
-                      className="h-4 w-4 mr-2 animate-spin"
-                      aria-hidden="true"
-                    />
-                    {t("careers.submitting")}
-                  </>
-                ) : (
-                  <>{t("careers.submitApplication")}</>
-                )}
-              </Button>
+                {applyMutation.isPending
+                  ? t("careers.submitting")
+                  : t("careers.submitApplication")}
+              </AppButton>
             </div>
           </div>
         </form>

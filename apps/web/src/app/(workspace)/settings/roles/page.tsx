@@ -1,6 +1,5 @@
 "use client";
 
-import { SettingsButton } from "@/components/settings/settings-button";
 import { useState, useMemo } from "react";
 import {
   useRolePermissionsMatrix,
@@ -12,6 +11,7 @@ import { useI18n } from "@/i18n";
 import { Role, type Permission } from "@haihire/shared";
 import { ShieldCheck, RotateCcw, RefreshCw, Save } from "lucide-react";
 import {
+  AppButton,
   ConfirmDestructiveModal,
   LoadingSpinner,
   PageHeader,
@@ -143,7 +143,7 @@ export default function RolesPermissionsPage() {
 
   const headerActions = (
     <>
-      <SettingsButton
+      <AppButton
         variant="outline"
         size="sm"
         onClick={() => setIsResetConfirmOpen(true)}
@@ -152,10 +152,10 @@ export default function RolesPermissionsPage() {
         pending={resetDefaultMutation.isPending}
       >
         {t("settings.rolesMatrix.resetDefaultButton")}
-      </SettingsButton>
+      </AppButton>
 
       {dirtyCount > 0 && (
-        <SettingsButton
+        <AppButton
           variant="outline"
           size="sm"
           onClick={handleReset}
@@ -163,9 +163,9 @@ export default function RolesPermissionsPage() {
           disabled={isSaving || resetDefaultMutation.isPending}
         >
           {t("settings.rolesMatrix.resetButton")}
-        </SettingsButton>
+        </AppButton>
       )}
-      <SettingsButton
+      <AppButton
         size="sm"
         onClick={handleSave}
         icon={Save}
@@ -175,7 +175,7 @@ export default function RolesPermissionsPage() {
         }
       >
         {t(isSaving ? "common.saving" : "common.saveChanges")}
-      </SettingsButton>
+      </AppButton>
     </>
   );
 

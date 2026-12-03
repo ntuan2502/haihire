@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import {
   Briefcase,
   CalendarPlus,
@@ -8,6 +7,7 @@ import {
   MessageSquare,
   Plus,
 } from "lucide-react";
+import { AppButton } from "@/components/shared";
 import { CustomSelect } from "@/components/shared/custom-select";
 import { StageBadge } from "@/components/shared/stage-badge";
 import { CandidateInterviewsList } from "@/components/interviews/candidate-interviews-list";
@@ -78,14 +78,16 @@ export function CandidateDrawerApplicationsTab({
         />
 
         {canCreateApplication && (
-          <button
+          <AppButton
             type="button"
+            variant="outline"
+            size="xs"
+            icon={Plus}
             onClick={() => onApplyToJob(candidate)}
-            className="h-7 px-2.5 rounded-md border border-input bg-background text-[11px] font-medium text-foreground hover:bg-accent shadow-xs flex items-center gap-1 whitespace-nowrap cursor-pointer transition-colors"
+            className="text-[11px] shadow-xs whitespace-nowrap"
           >
-            <Plus className="h-3 w-3" />
-            <span>{t("candidates.applyToJob")}</span>
-          </button>
+            {t("candidates.applyToJob")}
+          </AppButton>
         )}
       </div>
 
@@ -125,29 +127,25 @@ export function CandidateDrawerApplicationsTab({
                   </div>
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
                     <StageBadge stage={app.stage} />
-                    <Link
+                    <AppButton
                       href={`/applications/${app.id}`}
-                      className="h-7 w-7 rounded-md border border-input bg-background text-muted-foreground hover:text-foreground hover:bg-accent flex items-center justify-center transition-colors shadow-2xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      variant="outline"
+                      size="icon-xs"
+                      icon={ExternalLink}
+                      className="size-7 text-muted-foreground hover:text-foreground shadow-2xs"
                       aria-label={t("applications.viewApplication")}
                       title={t("applications.viewApplication")}
-                    >
-                      <ExternalLink
-                        className="h-3.5 w-3.5"
-                        aria-hidden="true"
-                      />
-                    </Link>
+                    />
                     {canCreateInterview && allInterviews.length === 0 && (
-                      <button
+                      <AppButton
                         type="button"
+                        size="xs"
+                        icon={CalendarPlus}
                         onClick={() => onScheduleInterview(app)}
-                        className="h-7 px-2.5 rounded-md bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-medium flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+                        className="font-medium shadow-xs"
                       >
-                        <CalendarPlus
-                          className="h-3.5 w-3.5"
-                          aria-hidden="true"
-                        />
-                        <span>{t("interviews.scheduleInterview")}</span>
-                      </button>
+                        {t("interviews.scheduleInterview")}
+                      </AppButton>
                     )}
                   </div>
                 </div>

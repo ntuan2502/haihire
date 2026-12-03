@@ -14,16 +14,15 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
-  Loader2,
   PlugZap,
 } from "lucide-react";
 import {
+  AppButton,
   CustomSelect,
   FieldError,
   FormModal,
   focusFirstInvalidField,
 } from "@/components/shared";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   useCreateAiConnectionMutation,
@@ -336,23 +335,18 @@ export function AiConnectionModal({
       }
       error={formError}
       footerLeft={
-        <Button
+        <AppButton
           type="button"
           variant="outline"
-          size="sm"
+          icon={PlugZap}
+          pending={testMutation.isPending}
           onClick={handleTestConnection}
-          disabled={!canTestConnection || testMutation.isPending}
-          className="h-9 text-xs gap-1.5 cursor-pointer"
+          disabled={!canTestConnection}
         >
-          {testMutation.isPending ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-          ) : (
-            <PlugZap className="h-3.5 w-3.5" aria-hidden="true" />
-          )}
           {testMutation.isPending
             ? t("settings.integrations.ai.testingButton")
             : t("settings.integrations.ai.testButton")}
-        </Button>
+        </AppButton>
       }
     >
       {/* Connection Name */}
@@ -450,8 +444,8 @@ export function AiConnectionModal({
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline shrink-0"
             >
-              <span>{t("settings.integrations.ai.browseModelsLink")}</span>
               <ExternalLink className="h-3 w-3" aria-hidden="true" />
+              <span>{t("settings.integrations.ai.browseModelsLink")}</span>
             </a>
           )}
         </div>
@@ -519,8 +513,8 @@ export function AiConnectionModal({
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline shrink-0"
           >
-            <span>{t("settings.integrations.ai.getKeyLink")}</span>
             <ExternalLink className="h-3 w-3" aria-hidden="true" />
+            <span>{t("settings.integrations.ai.getKeyLink")}</span>
           </a>
         </div>
 

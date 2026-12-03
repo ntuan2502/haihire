@@ -1,6 +1,5 @@
 "use client";
 
-import { SettingsButton } from "@/components/settings/settings-button";
 import { SettingsLogTable } from "@/components/settings/settings-log-table";
 import { Suspense, useState } from "react";
 import { CheckCircle2, AlertCircle, Search } from "lucide-react";
@@ -18,7 +17,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { LoadingSpinner } from "@/components/shared";
+import { AppButton, LoadingSpinner } from "@/components/shared";
 import { CustomSelect } from "@/components/shared/custom-select";
 import { Pagination } from "@/components/shared/pagination";
 import { EmailPreviewModal } from "@/components/email/email-preview-modal";
@@ -214,14 +213,14 @@ function EmailLogsPageContent() {
                       )}
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <SettingsButton
+                      <AppButton
                         variant="ghost"
                         size="sm"
                         onClick={() => setViewingLog(log)}
                         className="h-7 px-2 text-[11px] font-medium text-foreground cursor-pointer"
                       >
                         {t("email.viewDetails")}
-                      </SettingsButton>
+                      </AppButton>
                     </td>
                   </tr>
                 );

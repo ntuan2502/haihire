@@ -15,7 +15,6 @@ import {
   Link2,
   Pencil,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -23,7 +22,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ConfirmDestructiveModal } from "@/components/shared";
+import { AppButton, ConfirmDestructiveModal } from "@/components/shared";
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
 import { Pagination } from "@/components/shared/pagination";
 import Link from "next/link";
@@ -237,11 +236,12 @@ export function TrackingLinksTab({
                     <td className="py-3.5 px-5 text-right">
                       <div className="flex items-center justify-end gap-1.5">
                         {/* Copy URL Button */}
-                        <Button
+                        <AppButton
+                          type="button"
                           size="sm"
                           variant="ghost"
                           onClick={() => handleCopyLink(link)}
-                          className="h-8 px-2.5 rounded-md text-muted-foreground hover:text-primary gap-1 text-[11px] font-semibold cursor-pointer"
+                          className="px-2.5 text-muted-foreground hover:text-primary gap-1 text-[11px] font-semibold"
                         >
                           {isCopied ? (
                             <>
@@ -256,68 +256,67 @@ export function TrackingLinksTab({
                               <span>{t("sourcing.links.copyLink")}</span>
                             </>
                           )}
-                        </Button>
+                        </AppButton>
 
                         {/* Open Career Link */}
-                        <a
+                        <AppButton
                           href={buildCareerPath(link)}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="h-8 w-8 inline-flex items-center justify-center rounded-md hover:bg-accent text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          prefetch={false}
+                          variant="ghost"
+                          size="icon-sm"
+                          icon={ExternalLink}
+                          className="text-muted-foreground hover:text-foreground"
                           title={t("sourcing.modal.previewLabel")}
                           aria-label={t("sourcing.modal.previewLabel")}
-                        >
-                          <ExternalLink
-                            className="h-4 w-4"
-                            aria-hidden="true"
-                          />
-                        </a>
+                        />
 
                         {/* Edit Link Button */}
                         {onEditLink && (
-                          <Button
-                            size="sm"
+                          <AppButton
+                            type="button"
+                            size="icon-sm"
                             variant="ghost"
+                            icon={Pencil}
                             onClick={() => onEditLink(link)}
-                            className="h-8 w-8 p-0 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent cursor-pointer"
+                            className="text-muted-foreground hover:text-foreground"
                             title={t("common.edit")}
                             aria-label={t("common.edit")}
-                          >
-                            <Pencil className="h-4 w-4" aria-hidden="true" />
-                          </Button>
+                          />
                         )}
 
                         {/* Toggle Power */}
                         {onToggleStatus && (
-                          <Button
-                            size="sm"
+                          <AppButton
+                            type="button"
+                            size="icon-sm"
                             variant="ghost"
+                            icon={Power}
                             onClick={() =>
                               onToggleStatus(link.id, link.isActive)
                             }
-                            className="h-8 w-8 p-0 rounded-md text-muted-foreground hover:text-foreground cursor-pointer"
+                            className="text-muted-foreground hover:text-foreground"
                             title={t("sourcing.links.toggleStatus")}
                             aria-label={t("sourcing.links.toggleStatus")}
-                          >
-                            <Power className="h-4 w-4" aria-hidden="true" />
-                          </Button>
+                          />
                         )}
 
                         {/* Delete Link */}
                         {onDeleteLink && (
-                          <Button
-                            size="sm"
+                          <AppButton
+                            type="button"
+                            size="icon-sm"
                             variant="ghost"
+                            icon={Trash2}
                             onClick={() => {
                               setLinkToDelete(link);
                               setIsDeleteModalOpen(true);
                             }}
                             aria-label={t("common.delete")}
                             title={t("common.delete")}
-                            className="h-8 w-8 p-0 rounded-md hover:bg-destructive/10 text-muted-foreground hover:text-destructive cursor-pointer"
-                          >
-                            <Trash2 className="h-4 w-4" aria-hidden="true" />
-                          </Button>
+                            className="hover:bg-destructive/10 text-muted-foreground hover:text-destructive"
+                          />
                         )}
                       </div>
                     </td>

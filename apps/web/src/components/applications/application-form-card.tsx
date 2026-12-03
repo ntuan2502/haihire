@@ -16,7 +16,7 @@ import {
   isValidHttpUrl,
   type ScreeningQuestionType,
 } from "@haihire/shared";
-import { Button } from "@/components/ui/button";
+import { AppButton } from "@/components/shared";
 import { ApplicationSectionCard } from "@/components/applications/detail/application-section-card";
 import { useI18n } from "@/i18n";
 import { formatFileSize } from "@/lib/utils";
@@ -186,20 +186,18 @@ export function ApplicationFormCard({
       }
       headerActions={
         !isCardCollapsed ? (
-          <Button
+          <AppButton
             type="button"
             variant="ghost"
-            size="sm"
+            size="xs"
+            icon={ChevronsUpDown}
             onClick={toggleExpandAll}
-            className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground gap-1 cursor-pointer"
+            className="px-2 text-muted-foreground hover:text-foreground"
           >
-            <ChevronsUpDown className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>
-              {allExpanded
-                ? t("applications.aiEvaluation.collapseAll")
-                : t("applications.aiEvaluation.expandAll")}
-            </span>
-          </Button>
+            {allExpanded
+              ? t("applications.aiEvaluation.collapseAll")
+              : t("applications.aiEvaluation.expandAll")}
+          </AppButton>
         ) : null
       }
       collapsible
@@ -277,8 +275,11 @@ export function ApplicationFormCard({
 
                       <div className="flex items-center justify-end gap-1.5 shrink-0">
                         {onPreviewDoc && (
-                          <button
+                          <AppButton
                             type="button"
+                            variant="outline"
+                            size="xs"
+                            icon={Eye}
                             onClick={() => {
                               if (!isScreeningFileAnswer(entry.rawAnswer)) {
                                 return;
@@ -295,18 +296,16 @@ export function ApplicationFormCard({
                                 sourceApplicationId: application.id,
                               });
                             }}
-                            className="h-7 px-2.5 rounded-md border border-input bg-background text-xs font-medium text-foreground hover:bg-accent inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                           >
-                            <Eye
-                              className="h-3.5 w-3.5 text-muted-foreground"
-                              aria-hidden="true"
-                            />
-                            <span>{t("common.preview")}</span>
-                          </button>
+                            {t("common.preview")}
+                          </AppButton>
                         )}
                         {onDownloadDoc && (
-                          <button
+                          <AppButton
                             type="button"
+                            variant="outline"
+                            size="xs"
+                            icon={Download}
                             onClick={() => {
                               if (!isScreeningFileAnswer(entry.rawAnswer)) {
                                 return;
@@ -317,14 +316,9 @@ export function ApplicationFormCard({
                                 application.id,
                               );
                             }}
-                            className="h-7 px-2.5 rounded-md border border-input bg-background text-xs font-medium text-foreground hover:bg-accent inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                           >
-                            <Download
-                              className="h-3.5 w-3.5 text-muted-foreground"
-                              aria-hidden="true"
-                            />
-                            <span>{t("common.download")}</span>
-                          </button>
+                            {t("common.download")}
+                          </AppButton>
                         )}
                       </div>
                     </div>
@@ -337,11 +331,11 @@ export function ApplicationFormCard({
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline break-all"
                     >
-                      <span>{entry.rawAnswer}</span>
                       <ExternalLink
                         className="h-3 w-3 shrink-0"
                         aria-hidden="true"
                       />
+                      <span>{entry.rawAnswer}</span>
                     </a>
                   ) : isChoiceArray ? (
                     <div className="flex flex-wrap gap-1.5">

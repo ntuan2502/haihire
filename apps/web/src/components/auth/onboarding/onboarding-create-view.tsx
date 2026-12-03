@@ -4,7 +4,7 @@ import { type ChangeEvent, type FormEvent } from "react";
 import { ArrowLeft } from "lucide-react";
 import { FieldError } from "@/components/shared/field-error";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { AppButton } from "@/components/shared";
 import { useI18n } from "@/i18n";
 import { cn } from "cn";
 
@@ -136,15 +136,17 @@ export function OnboardingCreateView({
           </p>
         </div>
 
-        <Button
+        <AppButton
           type="submit"
-          disabled={submitting || !orgName.trim() || !slug.trim()}
-          className="w-full h-10 mt-2 bg-primary hover:bg-primary/90 text-primary-foreground font-medium text-sm rounded-md shadow-xs transition-colors cursor-pointer"
+          size="lg"
+          pending={submitting}
+          disabled={!orgName.trim() || !slug.trim()}
+          className="w-full mt-2 font-medium text-sm"
         >
           {submitting
             ? t("onboarding.creatingOrg")
             : t("onboarding.createOrgButton")}
-        </Button>
+        </AppButton>
       </form>
 
       {/* Footer switch link */}

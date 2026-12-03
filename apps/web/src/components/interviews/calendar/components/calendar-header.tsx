@@ -1,7 +1,6 @@
 import { useMemo } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { CustomSelect } from "@/components/shared";
+import { AppButton, CustomSelect } from "@/components/shared";
 import { useI18n } from "@/i18n";
 import type { CalendarViewMode } from "../types";
 
@@ -77,14 +76,15 @@ export function CalendarHeader({
           </button>
         </div>
 
-        <Button
+        <AppButton
+          type="button"
           size="sm"
           variant="outline"
           onClick={handleToday}
-          className="h-8 px-3 rounded-md text-xs font-bold cursor-pointer"
+          className="font-bold"
         >
           {t("interviews.today")}
-        </Button>
+        </AppButton>
 
         <h2 className="text-base sm:text-lg font-semibold text-foreground">
           {calendarMode === "month" ? monthTitle : weekTitle}

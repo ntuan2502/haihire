@@ -1,7 +1,7 @@
 "use client";
 
-import { SettingsButton } from "@/components/settings/settings-button";
 import { SettingsCard } from "@/components/settings/settings-card";
+import { AppButton } from "@/components/shared";
 import { useState, type FormEvent } from "react";
 import { isValidEmail, Role } from "@haihire/shared";
 import { Input } from "@/components/ui/input";
@@ -128,13 +128,13 @@ export function InviteMemberCard({
     }
     return (
       <div>
-        <SettingsButton
+        <AppButton
           type="button"
           onClick={() => setInviteOpen(true)}
           icon={UserPlus}
         >
           {t("members.inviteMemberTitle")}
-        </SettingsButton>
+        </AppButton>
       </div>
     );
   }
@@ -148,7 +148,7 @@ export function InviteMemberCard({
             {t("members.inviteMemberTitle")}
           </h3>
         </div>
-        <SettingsButton
+        <AppButton
           variant="ghost"
           size="icon-sm"
           type="button"
@@ -156,7 +156,7 @@ export function InviteMemberCard({
           aria-label={t("common.close")}
         >
           <X className="h-4 w-4" />
-        </SettingsButton>
+        </AppButton>
       </div>
 
       <form
@@ -204,24 +204,23 @@ export function InviteMemberCard({
         </div>
 
         <div className="flex items-center justify-end gap-2 shrink-0">
-          <SettingsButton
+          <AppButton
             type="button"
             variant="outline"
             disabled={isInviting}
             onClick={() => setInviteOpen(false)}
-            className="h-9"
           >
             {t("common.cancel")}
-          </SettingsButton>
-          <SettingsButton
+          </AppButton>
+          <AppButton
             type="submit"
             icon={Send}
             pending={isInviting}
             disabled={isInviting || !inviteEmail.trim()}
-            className="h-9 shrink-0"
+            className="shrink-0"
           >
             {isInviting ? t("members.sendingInvite") : t("members.sendInvite")}
-          </SettingsButton>
+          </AppButton>
         </div>
       </form>
     </SettingsCard>

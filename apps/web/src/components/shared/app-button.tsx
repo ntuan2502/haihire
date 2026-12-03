@@ -1,0 +1,206 @@
+"use client";
+
+import type { ComponentProps, ElementType } from "react";
+import Link from "next/link";
+import type { VariantProps } from "class-variance-authority";
+import { Loader2 } from "lucide-react";
+import { cn } from "cn";
+import { Button, buttonVariants } from "@/components/ui/button";
+
+export type AppButtonVariant = NonNullable<
+  VariantProps<typeof buttonVariants>["variant"]
+>;
+export type AppButtonSize = NonNullable<
+  VariantProps<typeof buttonVariants>["size"]
+>;
+export type AppButtonTone = "emerald" | "amber";
+
+const SIZE_CLASSES: Record<AppButtonSize, string> = {
+  default: "h-9 px-4 gap-1.5 text-xs [&_svg]:size-3.5",
+  sm: "h-8 px-3 gap-1.5 text-xs font-medium [&_svg]:size-3.5",
+  xs: "h-7 px-2.5 gap-1 text-xs font-medium [&_svg]:size-3",
+  lg: "h-10 px-5 gap-2 text-sm font-semibold [&_svg]:size-4",
+  icon: "size-9 [&_svg]:size-4",
+  "icon-sm": "size-8 [&_svg]:size-3.5",
+  "icon-xs": "size-6 [&_svg]:size-3",
+  "icon-lg": "size-10 [&_svg]:size-4",
+};
+
+const TONE_CLASSES: Record<AppButtonTone, string> = {
+  emerald: "bg-emerald-600 hover:bg-emerald-700 text-white",
+  amber:
+    "bg-amber-700 text-white hover:bg-amber-800 focus-visible:ring-amber-600/30 dark:bg-amber-600 dark:hover:bg-amber-700",
+};
+
+function getWeightClass(
+  variant: AppButtonVariant,
+  size: AppButtonSize,
+): string {
+  if (size !== "default") return "";
+  if (
+    variant === "outline" ||
+    variant === "ghost" ||
+    variant === "secondary" ||
+    variant === "link"
+  ) {
+    return "font-medium";
+  }
+  return "font-semibold shadow-xs";
+}
+
+function getAppOverrideClasses({
+  variant = "default",
+  size = "default",
+  tone,
+}: {
+  variant?: AppButtonVariant | null;
+  size?: AppButtonSize | null;
+  tone?: AppButtonTone;
+}): string {
+  const resolvedVariant = variant ?? "default";
+  const resolvedSize = size ?? "default";
+  return cn(
+    "cursor-pointer",
+    SIZE_CLASSES[resolvedSize],
+    getWeightClass(resolvedVariant, resolvedSize),
+    tone && TONE_CLASSES[tone],
+  );
+}
+
+/**
+ * ClassName builder combining shadcn `buttonVariants` with HaiHire's standardized
+ * `AppButton` sizing, cursor, typography, and semantic tone overrides.
+ */
+export function appButtonVariants({
+  variant = "default",
+  size = "default",
+  tone,
+  className,
+}: {
+  variant?: AppButtonVariant | null;
+  size?: AppButtonSize | null;
+  tone?: AppButtonTone;
+  className?: string;
+} = {}): string {
+  return cn(
+    buttonVariants({ variant, size }),
+    getAppOverrideClasses({ variant, size, tone }),
+    className,
+  );
+}
+
+export type AppButtonProps = Omit<ComponentProps<typeof Button>, "children"> & {
+  icon?: ElementType;
+  pending?: boolean;
+  tone?: AppButtonTone;
+  href?: string;
+  target?: string;
+  rel?: string;
+  prefetch?: boolean;
+  children?: ComponentProps<typeof Button>["children"];
+};
+
+function getIconSizeClass(size: AppButtonSize): string {
+  if (size === "xs" || size === "icon-xs") return "size-3";
+  if (size === "lg" || size === "icon" || size === "icon-lg") return "size-4";
+  return "size-3.5";
+}
+
+/**
+ * Unified button component for all actions and link-buttons across HaiHire.
+ * Wraps the vanilla shadcn `Button` primitive without modifying `components/ui/`,
+ * placing optional icons consistently on the left of labels and managing loading state.
+ */
+export function AppButton({
+  children,
+  className,
+  variant = "default",
+  size = "default",
+  icon: Icon,
+  pending = false,
+  tone,
+  disabled,
+  asChild = false,
+  href,
+  target,
+  rel,
+  prefetch,
+  ...props
+}: AppButtonProps) {
+  const resolvedVariant: AppButtonVariant = variant ?? "default";
+  const resolvedSize: AppButtonSize = size ?? "default";
+  const isDisabled = Boolean(disabled || pending);
+  const overrideClasses = cn(
+    getAppOverrideClasses({
+      variant: resolvedVariant,
+      size: resolvedSize,
+      tone,
+    }),
+    className,
+  );
+
+  if (asChild && !href) {
+    return (
+      <Button
+        {...props}
+        asChild
+        variant={resolvedVariant}
+        size={resolvedSize}
+        disabled={isDisabled}
+        aria-busy={pending || undefined}
+        className={overrideClasses}
+      >
+        {children}
+      </Button>
+    );
+  }
+
+  const ActionIcon = pending ? Loader2 : Icon;
+  const iconNode = ActionIcon ? (
+    <ActionIcon
+      className={cn(
+        getIconSizeClass(resolvedSize),
+        "shrink-0",
+        pending && "animate-spin",
+      )}
+      aria-hidden="true"
+    />
+  ) : null;
+
+  const content = (
+    <>
+      {iconNode}
+      {children}
+    </>
+  );
+
+  if (href && !isDisabled) {
+    return (
+      <Button
+        {...props}
+        asChild
+        variant={resolvedVariant}
+        size={resolvedSize}
+        aria-busy={pending || undefined}
+        className={overrideClasses}
+      >
+        <Link href={href} target={target} rel={rel} prefetch={prefetch}>
+          {content}
+        </Link>
+      </Button>
+    );
+  }
+
+  return (
+    <Button
+      {...props}
+      variant={resolvedVariant}
+      size={resolvedSize}
+      disabled={isDisabled}
+      aria-busy={pending || undefined}
+      className={overrideClasses}
+    >
+      {content}
+    </Button>
+  );
+}

@@ -11,8 +11,7 @@ import {
   User,
   Video,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { DetailModal } from "@/components/shared";
+import { AppButton, DetailModal } from "@/components/shared";
 import { useLocalization } from "@/components/providers/localization-provider";
 import { getInterviewTypeLabel } from "@/lib/interviews";
 import {
@@ -84,32 +83,31 @@ export function DayDetailsModal({
       }
       headerActions={
         canEdit && openDayDetails ? (
-          <Button
+          <AppButton
             type="button"
             variant="default"
             size="sm"
+            icon={CalendarPlus}
             onClick={() => {
               const d = openDayDetails.dateStr;
               onClose();
               onScheduleDate(d);
             }}
-            className="h-8 px-3 text-xs font-medium gap-1.5 cursor-pointer"
           >
-            <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{t("interviews.scheduleNew")}</span>
-          </Button>
+            {t("interviews.scheduleNew")}
+          </AppButton>
         ) : undefined
       }
       footer={
-        <Button
+        <AppButton
           type="button"
           variant="outline"
           size="sm"
           onClick={onClose}
-          className="h-8 px-4 text-xs cursor-pointer"
+          className="px-4"
         >
           {t("common.close")}
-        </Button>
+        </AppButton>
       }
       size="lg"
       bodyClassName="p-4 sm:p-5 bg-background space-y-3"
@@ -297,11 +295,11 @@ export function DayDetailsModal({
                             rel="noopener noreferrer"
                             className="text-primary font-medium hover:underline break-all inline-flex items-center gap-1"
                           >
-                            <span>{rawLocation}</span>
                             <ExternalLink
                               className="h-3 w-3 shrink-0"
                               aria-hidden="true"
                             />
+                            <span>{rawLocation}</span>
                           </a>
                         </div>
                       </>

@@ -8,16 +8,13 @@ import {
   ExternalLink,
   LogOut,
 } from "lucide-react";
-import { SettingsButton } from "@/components/settings/settings-button";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsReadOnlyBanner } from "@/components/settings/settings-read-only-banner";
 import { OrgLogoCard } from "@/components/settings/general/org-logo-card";
 import { LeaveOrganizationModal } from "@/components/settings/leave-organization-modal";
-import { buttonVariants } from "@/components/ui/button";
 import { FormActionBar } from "@/components/shared/form-action-bar";
 import { cn } from "@/lib/utils";
 import { useContext, useState, type FormEvent } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { QueryClientContext } from "@tanstack/react-query";
 import { useAuth } from "@/context/auth-context";
@@ -29,6 +26,7 @@ import {
 } from "@/hooks/use-queries";
 import { Input } from "@/components/ui/input";
 import {
+  AppButton,
   ConfirmDestructiveModal,
   LoadingSpinner,
   OrganizationLogo,
@@ -398,18 +396,16 @@ export default function GeneralSettingsPage() {
               </p>
             </div>
 
-            <Link
+            <AppButton
               href={orgSlug ? `/careers/${orgSlug}` : "/careers"}
               target="_blank"
               rel="noopener noreferrer"
-              className={cn(
-                buttonVariants({ variant: "outline", size: "sm" }),
-                "gap-2 text-xs font-semibold",
-              )}
+              variant="outline"
+              icon={ExternalLink}
+              className="font-semibold"
             >
               <span>{t("settings.openPublicCareers")}</span>
-              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
+            </AppButton>
           </SettingsCard>
 
           <div className="rounded-xl border border-destructive/30 bg-card text-card-foreground p-5 sm:p-6 shadow-xs space-y-4">
@@ -440,29 +436,27 @@ export default function GeneralSettingsPage() {
                     </p>
                   </div>
 
-                  <SettingsButton
+                  <AppButton
                     type="button"
                     variant="destructive"
                     icon={Trash2}
                     onClick={() => setDeleteModalOpen(true)}
                   >
                     {t("common.delete")}
-                  </SettingsButton>
+                  </AppButton>
                 </div>
 
                 <div className="border-t border-destructive/15 pt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <p className="text-[11px] text-muted-foreground">
                     {t("settings.ownerLeaveHint")}
                   </p>
-                  <Link
+                  <AppButton
                     href="/settings/members"
-                    className={cn(
-                      buttonVariants({ variant: "outline", size: "sm" }),
-                      "text-xs font-medium shrink-0",
-                    )}
+                    variant="outline"
+                    className="shrink-0"
                   >
                     {t("settings.goToMembersTransfer")}
-                  </Link>
+                  </AppButton>
                 </div>
               </>
             ) : (
@@ -476,14 +470,14 @@ export default function GeneralSettingsPage() {
                   </p>
                 </div>
 
-                <SettingsButton
+                <AppButton
                   type="button"
                   variant="destructive"
                   icon={LogOut}
                   onClick={() => setLeaveModalOpen(true)}
                 >
                   {t("settings.leaveOrgButton")}
-                </SettingsButton>
+                </AppButton>
               </div>
             )}
           </div>

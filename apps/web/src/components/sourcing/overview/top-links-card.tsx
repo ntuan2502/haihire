@@ -29,8 +29,8 @@ export function TopLinksCard({ links, onViewAll }: TopLinksCardProps) {
             onClick={onViewAll}
             className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline transition-colors cursor-pointer"
           >
-            <span>{t("common.viewAll")}</span>
             <ArrowUpRight className="h-3.5 w-3.5" />
+            <span>{t("common.viewAll")}</span>
           </button>
         )}
       </div>

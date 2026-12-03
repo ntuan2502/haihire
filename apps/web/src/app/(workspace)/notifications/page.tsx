@@ -18,8 +18,7 @@ import {
   type NotificationStatusFilter,
   type WebsiteNotification,
 } from "@haihire/shared";
-import { SettingsButton } from "@/components/settings/settings-button";
-import { CustomSelect, PageHeader } from "@/components/shared";
+import { AppButton, CustomSelect, PageHeader } from "@/components/shared";
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
 import { Pagination } from "@/components/shared/pagination";
 import { useLocalization } from "@/components/providers/localization-provider";
@@ -247,7 +246,7 @@ function NotificationsPageContent() {
           bordered
           actions={
             <>
-              <SettingsButton
+              <AppButton
                 type="button"
                 variant="outline"
                 size="sm"
@@ -257,8 +256,8 @@ function NotificationsPageContent() {
                 onClick={() => markAllRead.mutate()}
               >
                 {t("notificationInbox.readAll")}
-              </SettingsButton>
-              <SettingsButton
+              </AppButton>
+              <AppButton
                 type="button"
                 variant="outline"
                 size="sm"
@@ -266,7 +265,7 @@ function NotificationsPageContent() {
                 onClick={() => router.push("/account/notifications")}
               >
                 {t("notificationInbox.settings")}
-              </SettingsButton>
+              </AppButton>
             </>
           }
         />
@@ -319,7 +318,7 @@ function NotificationsPageContent() {
             )}
 
             {hasActiveFilters && (
-              <SettingsButton
+              <AppButton
                 type="button"
                 variant="ghost"
                 size="sm"
@@ -329,7 +328,7 @@ function NotificationsPageContent() {
                 }
               >
                 {t("notificationInbox.clearFilters")}
-              </SettingsButton>
+              </AppButton>
             )}
           </div>
         </div>
@@ -346,7 +345,7 @@ function NotificationsPageContent() {
               <p className="text-sm font-medium text-muted-foreground">
                 {t("notificationInbox.loadError")}
               </p>
-              <SettingsButton
+              <AppButton
                 type="button"
                 variant="outline"
                 size="sm"
@@ -354,7 +353,7 @@ function NotificationsPageContent() {
                 onClick={() => void inbox.refetch()}
               >
                 {t("notificationInbox.retry")}
-              </SettingsButton>
+              </AppButton>
             </div>
           )}
 
@@ -377,7 +376,7 @@ function NotificationsPageContent() {
                   <p className="text-sm font-semibold text-foreground">
                     {t("notificationInbox.emptyFiltered")}
                   </p>
-                  <SettingsButton
+                  <AppButton
                     type="button"
                     variant="outline"
                     size="sm"
@@ -388,7 +387,7 @@ function NotificationsPageContent() {
                     className="mt-2"
                   >
                     {t("notificationInbox.clearFilters")}
-                  </SettingsButton>
+                  </AppButton>
                 </>
               ) : (
                 <>

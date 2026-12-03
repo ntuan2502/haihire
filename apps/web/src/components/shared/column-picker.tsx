@@ -1,7 +1,6 @@
 "use client";
 
 import { Columns3 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -10,6 +9,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuCheckboxItem,
 } from "@/components/ui/dropdown-menu";
+import { AppButton } from "./app-button";
 
 export interface ColumnPickerItem {
   key: string;
@@ -36,15 +36,14 @@ export function ColumnPicker({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button
+        <AppButton
           type="button"
           variant="outline"
-          size="sm"
-          className="h-9 px-3 text-xs font-semibold gap-1.5 shrink-0 cursor-pointer"
+          icon={Columns3}
+          className="px-3 font-semibold shrink-0"
         >
-          <Columns3 className="h-3.5 w-3.5" aria-hidden="true" />
           <span>{label}</span>
-        </Button>
+        </AppButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent align={align} className="w-48">
         <DropdownMenuLabel className="text-[10px] font-bold text-muted-foreground">

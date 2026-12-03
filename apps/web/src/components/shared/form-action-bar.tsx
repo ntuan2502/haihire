@@ -1,10 +1,10 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Loader2, Save } from "lucide-react";
+import { Save } from "lucide-react";
 import { cn } from "cn";
-import { Button } from "@/components/ui/button";
 import { useOptionalI18n } from "@/i18n/optional";
+import { AppButton } from "./app-button";
 
 export interface FormActionBarProps {
   onCancel?: () => void;
@@ -56,9 +56,7 @@ export function FormActionBar({
       </span>
     ) : null;
 
-  const resolvedIcon = isSubmitting ? (
-    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-  ) : submitIcon !== undefined ? (
+  const resolvedIcon = isSubmitting ? null : submitIcon !== undefined ? (
     submitIcon
   ) : (
     <Save className="h-3.5 w-3.5" aria-hidden="true" />
@@ -75,29 +73,23 @@ export function FormActionBar({
 
       <div className="flex flex-wrap items-center justify-end gap-2.5 ml-auto">
         {onCancel && (
-          <Button
+          <AppButton
             type="button"
             variant="outline"
-            size="sm"
             disabled={cancelDisabled || isSubmitting}
             onClick={onCancel}
-            className="h-9 px-4 text-xs font-medium cursor-pointer"
           >
             {cancelLabel || t("common.cancel")}
-          </Button>
+          </AppButton>
         )}
 
-        <Button
+        <AppButton
           type={submitType}
           variant={submitVariant === "destructive" ? "destructive" : "default"}
-          size="sm"
+          tone={submitVariant === "emerald" ? "emerald" : undefined}
+          pending={isSubmitting}
           disabled={submitDisabled || isSubmitting}
           onClick={submitType === "button" ? onSubmitClick : undefined}
-          className={cn(
-            "h-9 px-4 text-xs font-semibold shadow-xs gap-1.5 cursor-pointer",
-            submitVariant === "emerald" &&
-              "bg-emerald-600 hover:bg-emerald-700 text-white",
-          )}
         >
           {resolvedIcon}
           <span>
@@ -105,7 +97,7 @@ export function FormActionBar({
               ? savingLabel || t("common.saving")
               : submitLabel || t("common.save")}
           </span>
-        </Button>
+        </AppButton>
       </div>
     </div>
   );

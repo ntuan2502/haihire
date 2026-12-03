@@ -1,6 +1,5 @@
 "use client";
 
-import { SettingsButton } from "@/components/settings/settings-button";
 import { useLocalization } from "@/components/providers/localization-provider";
 import { useI18n } from "@/i18n";
 import { formatDateTime } from "@/lib/utils";
@@ -21,6 +20,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { AppButton } from "@/components/shared";
 import { DataTableCard } from "@/components/shared/data-table";
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
 
@@ -127,7 +127,7 @@ export function WebhookSettingsTable({
                 </td>
                 <td className="py-3.5 px-4 text-right whitespace-nowrap">
                   <div className="inline-flex items-center gap-1">
-                    <SettingsButton
+                    <AppButton
                       variant="ghost"
                       size="icon-sm"
                       onClick={() => onTest(item)}
@@ -141,10 +141,10 @@ export function WebhookSettingsTable({
                       className="text-muted-foreground hover:text-foreground cursor-pointer"
                     >
                       <Send className="h-3.5 w-3.5" />
-                    </SettingsButton>
+                    </AppButton>
                     {isAdmin && (
                       <>
-                        <SettingsButton
+                        <AppButton
                           variant="ghost"
                           size="icon-sm"
                           onClick={() => onOpenEdit(item)}
@@ -153,8 +153,8 @@ export function WebhookSettingsTable({
                           className="text-muted-foreground hover:text-foreground"
                         >
                           <Pencil className="h-3.5 w-3.5" />
-                        </SettingsButton>
-                        <SettingsButton
+                        </AppButton>
+                        <AppButton
                           variant="ghost"
                           size="icon-sm"
                           onClick={() => onDelete(item.id)}
@@ -163,7 +163,7 @@ export function WebhookSettingsTable({
                           className="text-destructive hover:text-destructive hover:bg-destructive/10"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
-                        </SettingsButton>
+                        </AppButton>
                       </>
                     )}
                   </div>

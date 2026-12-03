@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { Archive, ArrowRight, CalendarX2, FileSearch } from "lucide-react";
+import { AppButton } from "@/components/shared";
 import { cn } from "cn";
 
 export type JobStatusNoticeVariant = "closed" | "expired" | "not_found";
@@ -90,20 +90,23 @@ export function JobStatusNoticeCard({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0 pt-4 md:pt-0 border-t md:border-t-0 border-border">
-          <Link
+          <AppButton
             href={primaryAction.href}
-            className="w-full sm:w-auto h-10 px-5 rounded-lg text-xs sm:text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground inline-flex items-center justify-center gap-2 transition-colors cursor-pointer select-none"
+            size="lg"
+            icon={ArrowRight}
+            className="w-full sm:w-auto h-10 px-5 rounded-lg text-xs sm:text-sm font-medium select-none"
           >
-            <span>{primaryAction.label}</span>
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
+            {primaryAction.label}
+          </AppButton>
           {secondaryAction && (
-            <Link
+            <AppButton
               href={secondaryAction.href}
-              className="w-full sm:w-auto h-10 px-5 rounded-lg text-xs sm:text-sm font-medium border border-border bg-background hover:bg-accent text-foreground inline-flex items-center justify-center gap-2 transition-colors cursor-pointer select-none"
+              variant="outline"
+              size="lg"
+              className="w-full sm:w-auto h-10 px-5 rounded-lg text-xs sm:text-sm font-medium select-none"
             >
-              <span>{secondaryAction.label}</span>
-            </Link>
+              {secondaryAction.label}
+            </AppButton>
           )}
         </div>
       </div>

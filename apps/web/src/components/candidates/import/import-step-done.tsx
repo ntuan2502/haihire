@@ -1,10 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { CheckCircle2, Download, Kanban, RotateCcw, Users } from "lucide-react";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { AppButton } from "@/components/shared";
 import { useI18n } from "@/i18n";
-import { cn } from "@/lib/utils";
 
 export interface ImportSummaryTotals {
   totalRows: number;
@@ -97,53 +95,40 @@ export function ImportStepDone({
       </div>
 
       <div className="flex flex-wrap items-center gap-3 pt-1">
-        <Link
-          href="/candidates"
-          className={cn(
-            buttonVariants({ variant: "default", size: "sm" }),
-            "h-9 px-4 text-xs font-semibold gap-1.5 cursor-pointer",
-          )}
-        >
-          <Users className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>{t("candidates.import.done.viewCandidates")}</span>
-        </Link>
+        <AppButton href="/candidates" icon={Users}>
+          {t("candidates.import.done.viewCandidates")}
+        </AppButton>
 
         {selectedJobId && (
-          <Link
+          <AppButton
             href={`/jobs/${selectedJobId}/pipeline`}
-            className={cn(
-              buttonVariants({ variant: "outline", size: "sm" }),
-              "h-9 px-4 text-xs font-medium gap-1.5 cursor-pointer",
-            )}
+            variant="outline"
+            icon={Kanban}
           >
-            <Kanban className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{t("candidates.import.done.openJobPipeline")}</span>
-          </Link>
+            {t("candidates.import.done.openJobPipeline")}
+          </AppButton>
         )}
 
         {failedRowCount > 0 && (
-          <Button
+          <AppButton
             type="button"
             variant="outline"
-            size="sm"
+            icon={Download}
             onClick={onDownloadFailedRows}
-            className="h-9 px-4 text-xs font-medium gap-1.5 cursor-pointer"
           >
-            <Download className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{t("candidates.import.done.downloadFailedRows")}</span>
-          </Button>
+            {t("candidates.import.done.downloadFailedRows")}
+          </AppButton>
         )}
 
-        <Button
+        <AppButton
           type="button"
           variant="ghost"
-          size="sm"
+          icon={RotateCcw}
           onClick={onReset}
-          className="h-9 px-3 text-xs font-medium gap-1.5 cursor-pointer"
+          className="px-3"
         >
-          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>{t("candidates.import.done.importAnother")}</span>
-        </Button>
+          {t("candidates.import.done.importAnother")}
+        </AppButton>
       </div>
     </div>
   );

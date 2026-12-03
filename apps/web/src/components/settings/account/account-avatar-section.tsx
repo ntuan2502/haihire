@@ -8,8 +8,7 @@ import {
   MAX_USER_AVATAR_SIZE_BYTES,
   type UserAvatarSource,
 } from "@haihire/shared";
-import { SettingsButton } from "@/components/settings/settings-button";
-import { ConfirmDestructiveModal } from "@/components/shared";
+import { AppButton, ConfirmDestructiveModal } from "@/components/shared";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { useI18n } from "@/i18n";
 import { authApi } from "@/lib/api/auth";
@@ -206,7 +205,7 @@ export function AccountAvatarSection({
               disabled={isMutating}
               className="sr-only"
             />
-            <SettingsButton
+            <AppButton
               type="button"
               variant="outline"
               size="sm"
@@ -220,9 +219,9 @@ export function AccountAvatarSection({
                 : currentSource === "UPLOAD"
                   ? t("settings.accountAvatar.changeButton")
                   : t("settings.accountAvatar.uploadButton")}
-            </SettingsButton>
+            </AppButton>
 
-            <SettingsButton
+            <AppButton
               type="button"
               variant={currentSource === "GRAVATAR" ? "secondary" : "outline"}
               size="sm"
@@ -234,10 +233,10 @@ export function AccountAvatarSection({
               {currentSource === "GRAVATAR"
                 ? t("settings.accountAvatar.gravatarActive")
                 : t("settings.accountAvatar.useGravatarButton")}
-            </SettingsButton>
+            </AppButton>
 
             {hasAvatar && (
-              <SettingsButton
+              <AppButton
                 type="button"
                 variant="destructive"
                 size="sm"
@@ -249,7 +248,7 @@ export function AccountAvatarSection({
                 {pendingSource === "NONE"
                   ? t("settings.accountAvatar.removing")
                   : t("settings.accountAvatar.removeButton")}
-              </SettingsButton>
+              </AppButton>
             )}
           </div>
 

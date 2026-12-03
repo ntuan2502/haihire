@@ -3,8 +3,7 @@
 import type { KeyboardEvent } from "react";
 import type { AlignLeft } from "lucide-react";
 import { Check, Circle, FileUp, Plus, Square, X } from "lucide-react";
-import { CustomSelect } from "@/components/shared";
-import { Button } from "@/components/ui/button";
+import { AppButton, CustomSelect } from "@/components/shared";
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
@@ -200,16 +199,16 @@ export function WizardQuestionEditorCard({
             </div>
 
             {draftOptions.length < MAX_QUESTION_OPTIONS && (
-              <Button
+              <AppButton
                 type="button"
                 variant="ghost"
                 size="sm"
+                icon={Plus}
                 onClick={onAddOptionRow}
-                className="h-8 text-xs text-primary hover:text-primary hover:bg-primary/8 gap-1.5 px-2.5 cursor-pointer"
+                className="text-primary hover:text-primary hover:bg-primary/8 px-2.5"
               >
-                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 {t("jobs.wizard.addOptionAction")}
-              </Button>
+              </AppButton>
             )}
           </div>
         )}
@@ -217,31 +216,20 @@ export function WizardQuestionEditorCard({
 
       {/* Editor Footer */}
       <div className="flex items-center justify-end gap-2 px-4 py-3 bg-muted/20 border-t border-border/70">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={onCancel}
-          className="h-8 text-xs cursor-pointer"
-        >
+        <AppButton type="button" variant="outline" size="sm" onClick={onCancel}>
           {t("common.cancel")}
-        </Button>
-        <Button
+        </AppButton>
+        <AppButton
           type="button"
           size="sm"
+          icon={editingId ? Check : Plus}
           onClick={onSave}
           disabled={!isDraftValid}
-          className="h-8 text-xs gap-1.5 cursor-pointer"
         >
-          {editingId ? (
-            <Check className="h-3.5 w-3.5" aria-hidden="true" />
-          ) : (
-            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-          )}
           {editingId
             ? t("jobs.wizard.saveQuestionAction")
             : t("jobs.wizard.addQuestionAction")}
-        </Button>
+        </AppButton>
       </div>
     </div>
   );

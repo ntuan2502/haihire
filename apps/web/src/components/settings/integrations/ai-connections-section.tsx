@@ -12,16 +12,13 @@ import {
   CheckCircle2,
   Clock,
   KeyRound,
-  Loader2,
   Pencil,
   PlugZap,
   Plus,
   Trash2,
 } from "lucide-react";
-import { SettingsButton } from "@/components/settings/settings-button";
-import { ConfirmDestructiveModal } from "@/components/shared";
+import { AppButton, ConfirmDestructiveModal } from "@/components/shared";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   useDeleteAiConnectionMutation,
   useTestAiConnectionMutation,
@@ -172,7 +169,7 @@ export function AiConnectionsSection({
           </Badge>
         </div>
 
-        <SettingsButton
+        <AppButton
           type="button"
           icon={Plus}
           disabled={
@@ -183,10 +180,10 @@ export function AiConnectionsSection({
             setEditingConnection(null);
             setIsModalOpen(true);
           }}
-          className="shrink-0 w-full sm:w-auto cursor-pointer disabled:cursor-not-allowed"
+          className="shrink-0 w-full sm:w-auto"
         >
           {t("settings.integrations.ai.addConnectionButton")}
-        </SettingsButton>
+        </AppButton>
       </div>
 
       {connections.length === 0 ? (
@@ -294,30 +291,23 @@ export function AiConnectionsSection({
                     />
                   </button>
 
-                  <Button
+                  <AppButton
                     type="button"
                     variant="ghost"
                     size="icon-sm"
-                    disabled={disabled || isTesting}
+                    icon={PlugZap}
+                    pending={isTesting}
+                    disabled={disabled}
                     onClick={() => handleTestConnection(conn)}
                     aria-label={`${t("settings.integrations.ai.testButton")}: ${conn.name}`}
                     title={t("settings.integrations.ai.testButton")}
-                    className="h-8 w-8 cursor-pointer disabled:cursor-not-allowed"
-                  >
-                    {isTesting ? (
-                      <Loader2
-                        className="h-3.5 w-3.5 animate-spin"
-                        aria-hidden="true"
-                      />
-                    ) : (
-                      <PlugZap className="h-3.5 w-3.5" aria-hidden="true" />
-                    )}
-                  </Button>
+                  />
 
-                  <Button
+                  <AppButton
                     type="button"
                     variant="ghost"
                     size="icon-sm"
+                    icon={Pencil}
                     disabled={disabled}
                     onClick={() => {
                       if (disabled) return;
@@ -326,25 +316,21 @@ export function AiConnectionsSection({
                     }}
                     aria-label={`${t("common.edit")}: ${conn.name}`}
                     title={t("common.edit")}
-                    className="h-8 w-8 cursor-pointer disabled:cursor-not-allowed"
-                  >
-                    <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                  </Button>
+                  />
 
-                  <Button
+                  <AppButton
                     type="button"
                     variant="ghost"
                     size="icon-sm"
+                    icon={Trash2}
                     disabled={disabled}
                     onClick={() => {
                       if (!disabled) setDeleteTarget(conn);
                     }}
                     aria-label={`${t("common.delete")}: ${conn.name}`}
                     title={t("common.delete")}
-                    className="h-8 w-8 text-destructive hover:text-destructive cursor-pointer disabled:cursor-not-allowed"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  </Button>
+                    className="text-destructive hover:text-destructive"
+                  />
                 </div>
               </div>
             );

@@ -216,8 +216,8 @@ export function CareersHeader({
                 prefetch={false}
                 className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
               >
-                <span>{t("careers.forEmployers")}</span>
                 <ArrowRight className="h-3.5 w-3.5" />
+                <span>{t("careers.forEmployers")}</span>
               </Link>
             )}
 

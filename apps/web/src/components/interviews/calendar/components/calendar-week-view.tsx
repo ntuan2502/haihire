@@ -1,5 +1,5 @@
 import { CalendarPlus } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { AppButton } from "@/components/shared";
 import { useI18n } from "@/i18n";
 import { CalendarWeekCard } from "./calendar-week-card";
 import type { CalendarWeekDayInfo, CalendarEventItem } from "../types";
@@ -61,19 +61,16 @@ export function CalendarWeekView({
                   </div>
 
                   {canEdit && (
-                    <Button
-                      size="sm"
+                    <AppButton
+                      type="button"
+                      size="icon-sm"
                       variant="ghost"
+                      icon={CalendarPlus}
                       onClick={() => onScheduleDate(day.dateStr)}
-                      className="h-8 w-8 sm:h-7 sm:w-7 p-0 rounded-md hover:bg-primary/10 text-primary cursor-pointer shrink-0"
+                      className="sm:size-7 hover:bg-primary/10 text-primary shrink-0"
                       aria-label={t("interviews.scheduleNew")}
                       title={t("interviews.scheduleNew")}
-                    >
-                      <CalendarPlus
-                        className="h-3.5 w-3.5"
-                        aria-hidden="true"
-                      />
-                    </Button>
+                    />
                   )}
                 </div>
 

@@ -3,7 +3,7 @@
 import { useI18n } from "@/i18n";
 import type { TrackingLinkItem, TimeRangeFilter } from "@haihire/shared";
 import { ChannelBadge } from "../channel-badge";
-import { Button } from "@/components/ui/button";
+import { AppButton } from "@/components/shared";
 import {
   ArrowLeft,
   Calendar,
@@ -124,25 +124,23 @@ export function LinkHeader({
 
           {/* Edit Button */}
           {onOpenEdit && (
-            <Button
+            <AppButton
               type="button"
               variant="outline"
               size="sm"
+              icon={Pencil}
               onClick={onOpenEdit}
-              className="h-8 px-3 rounded-md border-input text-foreground text-xs font-medium hover:bg-accent hover:text-accent-foreground transition-colors flex items-center gap-1.5 cursor-pointer"
             >
-              <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
-              <span>{t("common.edit")}</span>
-            </Button>
+              {t("common.edit")}
+            </AppButton>
           )}
 
           {/* Copy URL Button */}
-          <Button
+          <AppButton
             type="button"
             variant="outline"
             size="sm"
             onClick={onCopyUrl}
-            className="h-8 px-3 rounded-md border-input text-foreground text-xs font-medium hover:bg-accent hover:text-accent-foreground transition-colors flex items-center gap-1.5 cursor-pointer"
           >
             {isCopied ? (
               <>
@@ -157,7 +155,7 @@ export function LinkHeader({
                 <span>{t("sourcing.details.copyUrl")}</span>
               </>
             )}
-          </Button>
+          </AppButton>
         </div>
       </div>
     </div>

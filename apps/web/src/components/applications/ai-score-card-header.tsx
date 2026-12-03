@@ -6,13 +6,12 @@ import {
   ChevronDown,
   ChevronUp,
   ChevronsUpDown,
-  Loader2,
   RefreshCw,
   Settings,
   Sparkles,
 } from "lucide-react";
 import type { AiCriterionEvaluation, ApplicationAiEvaluation } from "@/types";
-import { Button } from "@/components/ui/button";
+import { AppButton } from "@/components/shared";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
 import {
@@ -43,25 +42,18 @@ export function AiScoreTriggerButton({
   if (!canScore || !isAiEnabled) return null;
 
   return (
-    <Button
+    <AppButton
       type="button"
       variant="default"
       size="sm"
+      icon={icon === "rescore" ? RefreshCw : Sparkles}
+      pending={isPending}
+      disabled={isInFlight}
       onClick={onRunScore}
-      disabled={isPending || isInFlight}
-      className="h-8 px-3 text-xs font-medium gap-1.5 cursor-pointer shrink-0"
+      className="shrink-0"
     >
-      {isPending ? (
-        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-      ) : icon === "rescore" ? (
-        <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-      ) : (
-        <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-      )}
-      <span>
-        {isPending ? t("applications.aiEvaluation.scoringButton") : label}
-      </span>
-    </Button>
+      {isPending ? t("applications.aiEvaluation.scoringButton") : label}
+    </AppButton>
   );
 }
 
@@ -172,20 +164,18 @@ export function AiScoreCardHeader({
           criteriaResults &&
           criteriaResults.length > 0 &&
           !isCardCollapsed && (
-            <Button
+            <AppButton
               type="button"
               variant="ghost"
-              size="sm"
+              size="xs"
+              icon={ChevronsUpDown}
               onClick={onToggleExpandAll}
-              className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground gap-1 cursor-pointer"
+              className="px-2 text-muted-foreground hover:text-foreground"
             >
-              <ChevronsUpDown className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>
-                {allExpanded
-                  ? t("applications.aiEvaluation.collapseAll")
-                  : t("applications.aiEvaluation.expandAll")}
-              </span>
-            </Button>
+              {allExpanded
+                ? t("applications.aiEvaluation.collapseAll")
+                : t("applications.aiEvaluation.expandAll")}
+            </AppButton>
           )}
 
         {hasScore && !isInFlight && (

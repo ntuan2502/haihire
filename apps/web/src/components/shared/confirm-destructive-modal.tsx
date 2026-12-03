@@ -8,8 +8,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
-import { AlertTriangle, Trash2, Loader2, Copy, Check } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { AlertTriangle, Trash2, Copy, Check } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import {
   Dialog,
@@ -19,6 +18,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { AppButton } from "@/components/shared/app-button";
 import {
   OverlayCloseButton,
   createOverlayDismissGuard,
@@ -218,39 +218,29 @@ export function ConfirmDestructiveModal({
           )}
 
           <DialogFooter className="pt-4 mt-1 border-t border-border flex-col-reverse sm:flex-row sm:flex-wrap justify-end gap-2.5 sm:justify-end">
-            <Button
+            <AppButton
               type="button"
               variant="outline"
               disabled={isLoading}
               onClick={onClose}
-              className="h-9 px-4 rounded-md text-xs font-medium cursor-pointer"
             >
               {cancelButtonLabel || t("common.cancel")}
-            </Button>
+            </AppButton>
 
-            <Button
+            <AppButton
               type="submit"
               variant={isDanger ? "destructive" : "default"}
+              tone={isDanger ? undefined : "amber"}
+              pending={isLoading}
               disabled={!canSubmit}
-              className={`h-9 px-4 rounded-md text-xs font-semibold shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-                isDanger
-                  ? ""
-                  : "bg-amber-700 text-white hover:bg-amber-800 focus-visible:ring-amber-600/30 dark:bg-amber-600 dark:hover:bg-amber-700"
-              }`}
             >
-              {isLoading && (
-                <Loader2
-                  className="h-3.5 w-3.5 animate-spin"
-                  aria-hidden="true"
-                />
-              )}
               <span>
                 {isLoading
                   ? t("common.loading")
                   : confirmButtonLabel ||
                     (isDanger ? t("common.delete") : t("common.confirm"))}
               </span>
-            </Button>
+            </AppButton>
           </DialogFooter>
         </form>
         <OverlayCloseButton primitive="dialog" disabled={isLoading} />

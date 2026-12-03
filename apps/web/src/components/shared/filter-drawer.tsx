@@ -3,8 +3,8 @@
 import type { ReactNode } from "react";
 import { RotateCcw } from "lucide-react";
 import { cn } from "cn";
-import { Button } from "@/components/ui/button";
 import { useOptionalI18n } from "@/i18n/optional";
+import { AppButton } from "./app-button";
 import { SlideOver } from "./slide-over";
 
 export interface FilterDrawerProps {
@@ -45,26 +45,21 @@ export function FilterDrawer({
       </div>
 
       <div className="px-4 sm:px-6 py-3.5 border-t border-border bg-muted/30 shrink-0 flex items-center justify-between gap-3">
-        <Button
+        <AppButton
           type="button"
           variant="ghost"
           size="sm"
+          icon={RotateCcw}
           onClick={onReset}
           disabled={!hasActiveFilters}
-          className="text-xs font-medium text-muted-foreground hover:text-foreground flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
+          className="text-muted-foreground hover:text-foreground disabled:opacity-40"
         >
-          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
           <span>{resetLabel || t("jobs.resetAll")}</span>
-        </Button>
+        </AppButton>
 
-        <Button
-          type="button"
-          size="sm"
-          onClick={onClose}
-          className="h-8 px-4 text-xs font-semibold cursor-pointer"
-        >
+        <AppButton type="button" onClick={onClose}>
           {doneLabel || t("jobs.done")}
-        </Button>
+        </AppButton>
       </div>
     </SlideOver>
   );

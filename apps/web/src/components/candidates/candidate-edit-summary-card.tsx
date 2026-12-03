@@ -108,8 +108,8 @@ export function CandidateEditSummaryCard({
           data-testid="candidate-edit-view-profile-link"
           className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
         >
-          <span>{t("candidates.duplicate.viewProfile")}</span>
           <ExternalLink className="h-3 w-3" aria-hidden="true" />
+          <span>{t("candidates.duplicate.viewProfile")}</span>
         </Link>
       </div>
     </div>

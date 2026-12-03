@@ -12,7 +12,7 @@ import {
   Star,
   Trash2,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { AppButton } from "@/components/shared";
 import { ApplicationSectionCard } from "@/components/applications/detail/application-section-card";
 import { useMemo, useState } from "react";
 import { formatDate, formatTime } from "@/lib/utils";
@@ -96,16 +96,16 @@ export function CandidateInterviewsList({
 
   const scheduleButton =
     canScheduleNew && onSchedule ? (
-      <Button
+      <AppButton
         type="button"
         variant="default"
         size="sm"
+        icon={CalendarPlus}
         onClick={() => onSchedule?.()}
-        className="h-8 px-3 text-xs font-medium gap-1.5 cursor-pointer shrink-0"
+        className="shrink-0"
       >
-        <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" />
-        <span>{t("applications.scheduleInterview")}</span>
-      </Button>
+        {t("applications.scheduleInterview")}
+      </AppButton>
     ) : null;
 
   if (allInterviews.length === 0) {
@@ -363,30 +363,29 @@ export function CandidateInterviewsList({
           {(canCancelSchedule || canUpdateSchedule) && (
             <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-border">
               {idx === 0 && canCancelSchedule && onCancelInterview && (
-                <Button
+                <AppButton
+                  type="button"
                   size="sm"
                   variant="ghost"
+                  icon={Trash2}
                   onClick={() => setInterviewToCancel(scheduled)}
-                  className="h-8 px-3 text-xs font-medium gap-1.5 text-destructive hover:text-destructive hover:bg-destructive/10 cursor-pointer"
+                  className="text-destructive hover:text-destructive hover:bg-destructive/10"
                 >
-                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{t("interviews.cancelThisSchedule")}</span>
-                </Button>
+                  {t("interviews.cancelThisSchedule")}
+                </AppButton>
               )}
               {canUpdateSchedule && onSchedule && (
-                <Button
+                <AppButton
+                  type="button"
                   size="sm"
                   variant="outline"
+                  icon={Pencil}
                   onClick={() => onSchedule(scheduled)}
-                  className="h-8 px-3 text-xs font-medium gap-1.5 cursor-pointer"
                 >
-                  <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>
-                    {idx === 0
-                      ? t("interviews.editScheduleBtn")
-                      : t("interviews.updateBtn")}
-                  </span>
-                </Button>
+                  {idx === 0
+                    ? t("interviews.editScheduleBtn")
+                    : t("interviews.updateBtn")}
+                </AppButton>
               )}
             </div>
           )}

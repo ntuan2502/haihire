@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { SettingsButton } from "@/components/settings/settings-button";
 import { SettingsCard } from "@/components/settings/settings-card";
+import { AppButton } from "@/components/shared";
 import { Input } from "@/components/ui/input";
 import {
   DropdownMenu,
@@ -292,7 +292,7 @@ export function MembersListCard({
                     !isProtectedAdminTarget && (
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <SettingsButton
+                          <AppButton
                             variant="ghost"
                             size="icon-sm"
                             type="button"
@@ -305,7 +305,7 @@ export function MembersListCard({
                             ) : (
                               <MoreHorizontal className="h-4 w-4" />
                             )}
-                          </SettingsButton>
+                          </AppButton>
                         </DropdownMenuTrigger>
 
                         <DropdownMenuContent align="end" className="w-48">

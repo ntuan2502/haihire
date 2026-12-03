@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import {
   ArrowLeft,
   ChevronLeft,
@@ -8,7 +7,7 @@ import {
   ExternalLink,
   User,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { AppButton } from "@/components/shared";
 import {
   ApplicationStageBar,
   ApplicationDetailHeader,
@@ -169,15 +168,14 @@ export function PipelineCandidateDetail({
               className="w-full text-xs rounded-md border border-input bg-background text-foreground p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
             <div className="flex justify-end">
-              <Button
+              <AppButton
                 type="button"
-                size="sm"
+                size="xs"
                 onClick={onAddNote}
                 disabled={!candidateNoteInput?.trim() || isUpdatingNote}
-                className="h-7 text-xs cursor-pointer"
               >
                 {t("pipeline.saveNote")}
-              </Button>
+              </AppButton>
             </div>
           </div>
         )}
@@ -267,18 +265,19 @@ export function PipelineCandidateDetail({
                 <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
 
-              <Link
+              <AppButton
                 href={
                   candidateTab && candidateTab !== "overview"
                     ? `/applications/${selectedCandidate.id}?tab=${candidateTab}`
                     : `/applications/${selectedCandidate.id}`
                 }
-                className="h-8 w-8 rounded-md border border-input bg-background flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-accent transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                variant="outline"
+                size="icon-sm"
+                icon={ExternalLink}
+                className="text-muted-foreground hover:text-foreground"
                 aria-label={t("applications.openFullPage")}
                 title={t("applications.openFullPage")}
-              >
-                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
+              />
             </div>
           }
         />

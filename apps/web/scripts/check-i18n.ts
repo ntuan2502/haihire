@@ -747,6 +747,121 @@ function scanDuplicateCoreCommonKeys(): Array<{
   return hits;
 }
 
+function scanLegalDocumentsParity(): string[] {
+  const issues: string[] = [];
+  const localesDir = path.join(I18N_DIR, "locales");
+  const legalDir = path.join(ROOT_DIR, "src", "content", "legal");
+
+  const locales = fs
+    .readdirSync(localesDir)
+    .filter((file) => file.endsWith(".ts"))
+    .map((file) => file.slice(0, -3))
+    .sort();
+
+  for (const slug of ["privacy", "terms"] as const) {
+    let baseline: {
+      locale: string;
+      version: string;
+      effectiveDate: string;
+      sectionCount: number;
+    } | null = null;
+
+    for (const locale of locales) {
+      const filename = `${slug}.${locale}.md`;
+      const filePath = path.join(legalDir, filename);
+
+      if (!fs.existsSync(filePath)) {
+        issues.push(`Missing legal document ${filename}`);
+        continue;
+      }
+
+      const raw = fs.readFileSync(filePath, "utf-8").replace(/\r\n/g, "\n");
+      const fmMatch = raw.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
+      if (!fmMatch) {
+        issues.push(`${filename}: missing YAML frontmatter block`);
+        continue;
+      }
+
+      const meta: Record<string, string> = {};
+      for (const line of fmMatch[1].split("\n")) {
+        const kv = line.match(/^([a-zA-Z0-9_]+)\s*:\s*(.*)$/);
+        if (!kv) continue;
+        const val = kv[2].trim();
+        meta[kv[1]] =
+          (val.startsWith('"') && val.endsWith('"')) ||
+          (val.startsWith("'") && val.endsWith("'"))
+            ? val.slice(1, -1)
+            : val;
+      }
+
+      for (const field of ["version", "effectiveDate", "title", "summary"]) {
+        if (!meta[field]?.trim()) {
+          issues.push(`${filename}: missing required frontmatter "${field}"`);
+        }
+      }
+
+      const bodyLines = fmMatch[2].split("\n");
+      const sections: Array<{ heading: string; hasBody: boolean }> = [];
+      for (const line of bodyLines) {
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+        if (/^\s+##\s+/.test(line)) {
+          issues.push(
+            `${filename}: indented section heading "${trimmed}" is not supported`,
+          );
+          continue;
+        }
+        const headingMatch = line.match(/^##\s+(.+)$/);
+        if (headingMatch) {
+          sections.push({ heading: headingMatch[1].trim(), hasBody: false });
+        } else if (sections.length > 0) {
+          sections[sections.length - 1].hasBody = true;
+        }
+      }
+
+      if (sections.length === 0) {
+        issues.push(`${filename}: must contain at least one "##" section`);
+        continue;
+      }
+
+      for (const section of sections) {
+        if (!section.hasBody) {
+          issues.push(
+            `${filename}: section "${section.heading}" has no body content`,
+          );
+        }
+      }
+
+      if (!baseline) {
+        baseline = {
+          locale,
+          version: meta.version || "",
+          effectiveDate: meta.effectiveDate || "",
+          sectionCount: sections.length,
+        };
+      } else {
+        if (meta.version !== baseline.version) {
+          issues.push(
+            `${filename}: version "${meta.version}" differs from ${slug}.${baseline.locale}.md "${baseline.version}"`,
+          );
+        }
+        if (meta.effectiveDate !== baseline.effectiveDate) {
+          issues.push(
+            `${filename}: effectiveDate "${meta.effectiveDate}" differs from ${slug}.${baseline.locale}.md "${baseline.effectiveDate}"`,
+          );
+        }
+        if (sections.length !== baseline.sectionCount) {
+          issues.push(
+            `${filename}: has ${sections.length} sections, expected ${baseline.sectionCount} (matching ${slug}.${baseline.locale}.md)`,
+          );
+        }
+      }
+    }
+  }
+
+  return issues;
+}
+
 function main(): void {
   console.log("\n🔍 Running ATS Two-Way i18n Verification Check...\n");
 
@@ -921,6 +1036,18 @@ function main(): void {
     errors += duplicateCommonKeys.length;
   }
 
+  // 6. Direction 5: Guard bilingual legal Markdown parity & non-empty sections
+  const legalIssues = scanLegalDocumentsParity();
+  if (legalIssues.length > 0) {
+    console.error(
+      `❌ Found ${legalIssues.length} legal document parity issue(s) in src/content/legal:`,
+    );
+    for (const issue of legalIssues) {
+      console.error(`   - ${issue}`);
+    }
+    errors += legalIssues.length;
+  }
+
   if (errors > 0) {
     console.error(
       `\n❌ Two-Way i18n Check FAILED with ${errors} total issue(s).\n`,
@@ -939,6 +1066,9 @@ function main(): void {
   );
   console.log(
     "✅ Direction 4: Zero unused keys and zero duplicate common action/status keys!",
+  );
+  console.log(
+    "✅ Direction 5: Legal Markdown documents are 100% present, non-empty, and synchronized across locales!",
   );
   console.log("🎉 Two-Way i18n Verification PASSED 100%!\n");
   process.exit(0);

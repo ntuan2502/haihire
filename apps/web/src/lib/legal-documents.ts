@@ -1,8 +1,9 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { SUPPORTED_LOCALES, type SupportedLocale } from "@/i18n/config";
 
 export type LegalDocumentSlug = "privacy" | "terms";
-export type LegalLocale = "vi" | "en";
+export type LegalLocale = SupportedLocale;
 
 export type LegalInlineSegment =
   | { type: "text"; text: string }
@@ -218,12 +219,35 @@ function readLegalMarkdownFile(
 
 export function loadLegalDocument(
   slug: LegalDocumentSlug,
+  readFile: (
+    slug: LegalDocumentSlug,
+    locale: LegalLocale,
+  ) => string = readLegalMarkdownFile,
 ): BilingualLegalDocument {
-  const viRaw = readLegalMarkdownFile(slug, "vi");
-  const enRaw = readLegalMarkdownFile(slug, "en");
+  const locales = Object.keys(SUPPORTED_LOCALES) as LegalLocale[];
+  const result = {} as BilingualLegalDocument;
 
-  return {
-    vi: parseLegalMarkdown(viRaw, slug, "vi"),
-    en: parseLegalMarkdown(enRaw, slug, "en"),
-  };
+  for (const locale of locales) {
+    const raw = readFile(slug, locale);
+    const parsed = parseLegalMarkdown(raw, slug, locale);
+
+    if (parsed.sections.length === 0) {
+      throw new Error(
+        `Legal document ${slug}.${locale}.md contains no sections`,
+      );
+    }
+
+    const emptySection = parsed.sections.find(
+      (section) => section.blocks.length === 0,
+    );
+    if (emptySection) {
+      throw new Error(
+        `Legal document ${slug}.${locale}.md has empty section "${emptySection.heading}"`,
+      );
+    }
+
+    result[locale] = parsed;
+  }
+
+  return result;
 }

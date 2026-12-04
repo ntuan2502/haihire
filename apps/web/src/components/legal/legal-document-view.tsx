@@ -3,6 +3,7 @@
 import { ArrowRight, Calendar } from "lucide-react";
 import { AppButton, TableOfContents } from "@/components/shared";
 import { useI18n } from "@/i18n";
+import { DEFAULT_LOCALE } from "@/i18n/config";
 import type {
   BilingualLegalDocument,
   LegalDocumentSlug,
@@ -43,7 +44,7 @@ function renderInlineSegments(
 
 export function LegalDocumentView({ slug, documents }: LegalDocumentViewProps) {
   const { locale, t } = useI18n();
-  const doc = locale === "en" ? documents.en : documents.vi;
+  const doc = documents[locale] ?? documents[DEFAULT_LOCALE];
 
   const tocItems = doc.sections.map((section) => ({
     id: section.id,

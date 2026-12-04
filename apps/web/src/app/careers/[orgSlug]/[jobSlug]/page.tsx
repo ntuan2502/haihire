@@ -7,7 +7,7 @@ import {
   toDateOnlyString,
 } from "@haihire/shared";
 import { JobDetailsClient } from "@/components/careers/job-details-client";
-import { getApiBaseUrl } from "@/lib/api/client";
+import { getApiBaseUrl } from "@/lib/api";
 import { JobClosed } from "./job-closed";
 import type { Job, Organization } from "@/types";
 

@@ -11,14 +11,14 @@ import {
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/auth-context";
 import { usePermissionState } from "@/hooks/use-has-permission";
-import { useAiStatusQuery } from "@/hooks/use-ai-setting-queries";
-import { useUnsavedChangesWarning } from "@/hooks/use-unsaved-changes-warning";
-import { useFormErrors } from "@/hooks/use-form-errors";
 import {
+  useAiStatusQuery,
   useCreateCandidateMutation,
   useDebouncedCandidateDuplicateCheck,
   useParseCandidateCvMutation,
 } from "@/hooks/use-queries";
+import { useUnsavedChangesWarning } from "@/hooks/use-unsaved-changes-warning";
+import { useFormErrors } from "@/hooks/use-form-errors";
 import {
   getCandidateFormFocusConfig,
   mapCandidateApiErrors,
@@ -28,9 +28,10 @@ import {
   type CandidateFormField,
 } from "@/components/candidates/candidate-form-layout";
 import type { Gender } from "@/types";
-import { useLocalization } from "@/components/providers/localization-provider";
+import { useLocalization } from "@/components/providers";
 import { useI18n } from "@/i18n";
 import {
+  MAX_RESUME_FILE_SIZE_MB,
   canonicalizeCandidatePhone,
   filterCandidatePhoneInput,
   parseCandidatePhone,
@@ -170,7 +171,9 @@ export function useCreateCandidateForm() {
       setIsFileError(true);
       setErrorMsg(
         fileError === "tooLarge"
-          ? t("candidates.errors.fileTooLarge")
+          ? t("candidates.errors.fileTooLarge", {
+              size: MAX_RESUME_FILE_SIZE_MB,
+            })
           : t("candidates.errors.fileInvalidType"),
       );
       if (fileInputRef.current) {
@@ -335,7 +338,15 @@ export function useCreateCandidateForm() {
       gender: setGender,
       dateOfBirth: setDateOfBirth,
     };
-    const currentValues = formValuesRef.current;
+    const currentValues: CandidateFormValues = {
+      firstName,
+      lastName,
+      displayName,
+      email,
+      phone,
+      gender,
+      dateOfBirth,
+    };
     (Object.keys(setters) as Array<keyof CandidateFormValues>).forEach(
       (key) => {
         if (

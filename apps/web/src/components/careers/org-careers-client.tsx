@@ -4,11 +4,10 @@ import { useState, useMemo, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { sourcingApi } from "@/lib/api";
-import { AppButton } from "@/components/shared";
+import { AppButton, CustomSelect } from "@/components/shared";
 import { Input } from "@/components/ui/input";
 import { CareersHeader } from "@/components/careers/careers-header";
 import { CareersFooter } from "@/components/careers/careers-footer";
-import { CustomSelect } from "@/components/shared/custom-select";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import {
   Briefcase,

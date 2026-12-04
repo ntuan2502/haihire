@@ -1,5 +1,4 @@
-export const CSV_DEFAULT_MAX_ROWS = 2000;
-export const CSV_DEFAULT_MAX_COLUMNS = 100;
+import { CSV_DEFAULT_MAX_COLUMNS, CSV_DEFAULT_MAX_ROWS } from "./constants";
 
 const CSV_FORMULA_PREFIX_REGEX = /^[=+\-@\t\r]/;
 

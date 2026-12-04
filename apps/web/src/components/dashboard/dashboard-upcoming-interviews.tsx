@@ -22,7 +22,7 @@ import {
   getInterviewTypeLabel,
   type ScheduledInterviewInfo,
 } from "@/lib/interviews";
-import { useLocalization } from "@/components/providers/localization-provider";
+import { useLocalization } from "@/components/providers";
 import { useI18n } from "@/i18n";
 import type { Job, Application } from "@/types";
 

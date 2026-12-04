@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Building2, MapPin, ArrowRight } from "lucide-react";
-import { OrganizationLogo } from "@/components/shared/organization-logo";
+import { OrganizationLogo } from "@/components/shared";
 import { buildCareerJobPath, formatLocalizedSalary } from "@/lib/jobs";
 import type { Job } from "@/types";
 import { useI18n } from "@/i18n";

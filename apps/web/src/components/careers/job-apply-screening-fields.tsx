@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  MAX_RESUME_FILE_SIZE_MB,
   SCREENING_ANSWER_TEXT_MAX_LENGTH,
   formatNumberWithSeparators,
   formatNumericInputWithSeparators,
@@ -9,7 +10,7 @@ import {
   type ScreeningQuestion,
 } from "@haihire/shared";
 import { FileText, UploadCloud, X } from "lucide-react";
-import { FieldError } from "@/components/shared/field-error";
+import { FieldError } from "@/components/shared";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/i18n";
@@ -286,7 +287,14 @@ export function JobApplyScreeningFields({
                   <div className="flex justify-end">
                     <span className="text-[10px] text-muted-foreground tabular-nums">
                       {t("careers.screeningAnswerCharsCount", {
-                        count: typeof val === "string" ? val.length : 0,
+                        count: formatNumberWithSeparators(
+                          typeof val === "string" ? val.length : 0,
+                          { locale },
+                        ),
+                        max: formatNumberWithSeparators(
+                          SCREENING_ANSWER_TEXT_MAX_LENGTH,
+                          { locale },
+                        ),
                       })}
                     </span>
                   </div>
@@ -429,7 +437,11 @@ export function JobApplyScreeningFields({
                         className="h-4 w-4 shrink-0"
                         aria-hidden="true"
                       />
-                      <span>{t("careers.uploadScreeningPdf")}</span>
+                      <span>
+                        {t("careers.uploadScreeningPdf", {
+                          size: MAX_RESUME_FILE_SIZE_MB,
+                        })}
+                      </span>
                     </label>
                   )}
                   <FieldError id={errorId} message={effectiveFileError} />

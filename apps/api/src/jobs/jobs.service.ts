@@ -7,8 +7,10 @@ import {
   extractPlainTextFromHtml,
   formatCandidateDisplayName,
   formatSalaryRangeDisplay,
-  jobApplicationFormConfigSchema,
+  jobApplicationFormConfigBaseSchema,
   jobScoringConfigSchema,
+  MAX_APPLICATION_UPLOAD_FILES,
+  MAX_SCREENING_FILE_QUESTIONS,
   normalizeJobApplicationFormConfig,
   normalizeJobScoringConfig,
   parseSalaryDescriptor,
@@ -876,15 +878,37 @@ export class JobsService {
 
   private parseApplicationFormConfigInput(
     raw?: unknown,
+    maxFileUploadQuestions = MAX_SCREENING_FILE_QUESTIONS,
+    maxRequiredUploads = MAX_APPLICATION_UPLOAD_FILES,
   ): JobApplicationFormConfig | null | undefined {
     if (raw === undefined) return undefined;
     if (raw === null) return null;
-    const parsed = jobApplicationFormConfigSchema.safeParse(raw);
+    const parsed = jobApplicationFormConfigBaseSchema.safeParse(raw);
     if (!parsed.success) {
       throw new AppBadRequestException(
         APP_ERROR_CODES.VALIDATION_ERROR,
         parsed.error.issues[0]?.message ||
           "Invalid application form configuration",
+      );
+    }
+    const fileUploadCount = parsed.data.screeningQuestions.filter(
+      (q) => q.type === "file_upload",
+    ).length;
+    if (fileUploadCount > maxFileUploadQuestions) {
+      throw new AppBadRequestException(
+        APP_ERROR_CODES.VALIDATION_ERROR,
+        `At most ${maxFileUploadQuestions} file upload screening questions are permitted`,
+      );
+    }
+    const requiredUploads =
+      (parsed.data.resume === "required" ? 1 : 0) +
+      parsed.data.screeningQuestions.filter(
+        (q) => q.type === "file_upload" && q.required,
+      ).length;
+    if (requiredUploads > maxRequiredUploads) {
+      throw new AppBadRequestException(
+        APP_ERROR_CODES.VALIDATION_ERROR,
+        `At most ${maxRequiredUploads} required file uploads are permitted`,
       );
     }
     return parsed.data;
@@ -1107,8 +1131,19 @@ export class JobsService {
       dto.startDate !== undefined
         ? this.parseDateOnly(dto.startDate, "startDate")
         : undefined;
+    const existingFileUploadCount =
+      beforeSnapshot.applicationFormConfig.screeningQuestions.filter(
+        (q) => q.type === "file_upload",
+      ).length;
+    const existingRequiredUploads =
+      (beforeSnapshot.applicationFormConfig.resume === "required" ? 1 : 0) +
+      beforeSnapshot.applicationFormConfig.screeningQuestions.filter(
+        (q) => q.type === "file_upload" && q.required,
+      ).length;
     const validatedFormConfig = this.parseApplicationFormConfigInput(
       dto.applicationFormConfig,
+      Math.max(MAX_SCREENING_FILE_QUESTIONS, existingFileUploadCount),
+      Math.max(MAX_APPLICATION_UPLOAD_FILES, existingRequiredUploads),
     );
     const validatedScoringConfig = this.parseScoringConfigInput(
       dto.scoringConfig,

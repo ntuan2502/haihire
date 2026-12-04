@@ -47,6 +47,8 @@ import {
   APP_ERROR_CODES,
   batchAiScoreSchema,
   hasPermission,
+  MAX_APPLICATION_UPLOAD_FILES,
+  MAX_RESUME_FILE_SIZE_BYTES,
   noteContentSchema,
   publicApplySchema,
   queryApplicationsSchema,
@@ -250,7 +252,10 @@ export class ApplicationsController {
   @UseGuards(OptionalJwtAuthGuard)
   @UseInterceptors(
     AnyFilesInterceptor({
-      limits: { fileSize: 10 * 1024 * 1024, files: 12 }, // 10MB per file, up to 12 attachments
+      limits: {
+        fileSize: MAX_RESUME_FILE_SIZE_BYTES,
+        files: MAX_APPLICATION_UPLOAD_FILES,
+      },
       fileFilter: resumeFileFilter,
     }),
   )
@@ -346,7 +351,7 @@ export class ApplicationsController {
   @RequirePermission("application:document_upload")
   @UseInterceptors(
     FileInterceptor("file", {
-      limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit
+      limits: { fileSize: MAX_RESUME_FILE_SIZE_BYTES },
       fileFilter: resumeFileFilter,
     }),
   )

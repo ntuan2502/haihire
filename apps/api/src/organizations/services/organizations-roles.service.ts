@@ -7,6 +7,7 @@ import { AppBadRequestException } from "../../common/app-exception";
 import {
   APP_ERROR_CODES,
   Role,
+  ROLE_LIST,
   PERMISSION_LIST,
   hasPermission,
   type Permission,
@@ -16,13 +17,7 @@ import { OrganizationsAuditLogService } from "./organizations-audit-log.service"
 import { EventsService } from "../../events/events.service";
 import type { AuditChangeEntry } from "@haihire/shared";
 
-export const CUSTOMIZABLE_ROLES: Role[] = [
-  Role.ADMIN,
-  Role.RECRUITER,
-  Role.HIRING_MANAGER,
-  Role.INTERVIEWER,
-  Role.MEMBER,
-];
+export const CUSTOMIZABLE_ROLES: Role[] = [...ROLE_LIST];
 
 export const CORE_ADMIN_PERMISSIONS: Permission[] = [
   "org:manage_roles",

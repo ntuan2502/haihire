@@ -1,6 +1,11 @@
 "use client";
 
 import { FileText, FileUp, Lock } from "lucide-react";
+import {
+  COVER_LETTER_MAX_LENGTH,
+  MAX_RESUME_FILE_SIZE_MB,
+  formatNumberWithSeparators,
+} from "@haihire/shared";
 import { useI18n } from "@/i18n";
 import type { ApplicationFormFieldMode } from "./types";
 import { FieldModeSegmentedControl } from "./wizard-form-question-item";
@@ -24,7 +29,7 @@ export function WizardStepFormStandardFields({
   coverLetterSetting,
   setCoverLetterSetting,
 }: WizardStepFormStandardFieldsProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
 
   const nameFieldRows = isLastFirst
     ? [
@@ -119,7 +124,9 @@ export function WizardStepFormStandardFields({
                   {t("jobs.wizard.resumeCvTitle")}
                 </span>
                 <p className="text-[11px] text-muted-foreground mt-0.5">
-                  {t("jobs.wizard.resumeCvDesc")}
+                  {t("jobs.wizard.resumeCvDesc", {
+                    size: MAX_RESUME_FILE_SIZE_MB,
+                  })}
                 </p>
               </div>
             </div>
@@ -142,7 +149,11 @@ export function WizardStepFormStandardFields({
                   {t("jobs.wizard.coverLetterTitle")}
                 </span>
                 <p className="text-[11px] text-muted-foreground mt-0.5">
-                  {t("jobs.wizard.coverLetterDesc")}
+                  {t("jobs.wizard.coverLetterDesc", {
+                    max: formatNumberWithSeparators(COVER_LETTER_MAX_LENGTH, {
+                      locale,
+                    }),
+                  })}
                 </p>
               </div>
             </div>

@@ -12,11 +12,10 @@ import {
   type UpdateUserPreferencesPayload,
 } from "@haihire/shared";
 import { SettingsCard } from "@/components/settings/settings-card";
-import { CustomSelect } from "@/components/shared";
-import { FormActionBar } from "@/components/shared/form-action-bar";
+import { CustomSelect, FormActionBar } from "@/components/shared";
 import { useI18n } from "@/i18n";
 import { LOCALE_COOKIE_KEY, LOCALE_STORAGE_KEY } from "@/i18n/config";
-import { authApi } from "@/lib/api/auth";
+import { authApi } from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
 import type { User } from "@/types";

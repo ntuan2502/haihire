@@ -2,11 +2,12 @@
 
 import { Fragment } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from "@haihire/shared";
 import { CustomSelect } from "./custom-select";
 import { useI18n } from "@/i18n";
 
-export const DEFAULT_PAGE_SIZE = 20;
-export const DEFAULT_PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
+export { DEFAULT_PAGE_SIZE };
+export const DEFAULT_PAGE_SIZE_OPTIONS: number[] = [...PAGE_SIZE_OPTIONS];
 
 export interface PaginationProps {
   currentPage: number;

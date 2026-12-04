@@ -24,8 +24,6 @@ import type {
   ScreeningQuestionType,
 } from "./types";
 
-export const MAX_QUESTION_OPTIONS = 20;
-
 export const QUESTION_TYPE_ICONS: Record<
   ScreeningQuestionType,
   typeof AlignLeft

@@ -1,54 +1,93 @@
 import { describe, it, expect } from "vitest";
-import { validate } from "class-validator";
-import { plainToInstance } from "class-transformer";
-import { UpdateOrgDto } from "./update-org.dto";
+import { BadRequestException } from "@nestjs/common";
+import {
+  ORG_NAME_MAX_LENGTH,
+  ORG_NAME_MIN_LENGTH,
+  ORG_SLUG_MAX_LENGTH,
+  updateOrganizationSchema,
+} from "@haihire/shared";
+import { DtoPipe } from "../../common/dto-validation.pipe";
 
-describe("UpdateOrgDto", () => {
+describe("updateOrganizationSchema (DtoPipe)", () => {
+  const pipe = DtoPipe(updateOrganizationSchema);
+
   it("passes with valid partial localization fields", async () => {
-    const dto = plainToInstance(UpdateOrgDto, {
+    const result = await pipe.transform(
+      {
+        defaultLanguage: "en",
+        timezone: "America/New_York",
+        dateFormat: "MM/DD/YYYY",
+        timeFormat: "12H",
+        nameDisplayOrder: "LAST_FIRST",
+        defaultCurrency: "USD",
+      },
+      { type: "body" },
+    );
+    expect(result).toMatchObject({
       defaultLanguage: "en",
       timezone: "America/New_York",
-      dateFormat: "MM/DD/YYYY",
-      timeFormat: "12H",
-      nameDisplayOrder: "LAST_FIRST",
-      defaultCurrency: "USD",
     });
-
-    const errors = await validate(dto);
-    expect(errors).toHaveLength(0);
   });
 
-  it("passes when only name or empty payload is sent", async () => {
-    const dto = plainToInstance(UpdateOrgDto, { name: "Acme Corp" });
-    const errors = await validate(dto);
-    expect(errors).toHaveLength(0);
+  it("passes when only name is sent", async () => {
+    const result = await pipe.transform(
+      { name: "Acme Corp" },
+      { type: "body" },
+    );
+    expect(result).toEqual({ name: "Acme Corp" });
   });
 
-  it("rejects invalid defaultLanguage", async () => {
-    const dto = plainToInstance(UpdateOrgDto, { defaultLanguage: "fr" });
-    const errors = await validate(dto);
-    expect(errors.some((e) => e.property === "defaultLanguage")).toBe(true);
+  it("rejects invalid defaultLanguage", () => {
+    expect(() =>
+      pipe.transform({ defaultLanguage: "fr" }, { type: "body" }),
+    ).toThrow(BadRequestException);
   });
 
-  it("rejects invalid IANA timezone", async () => {
-    const dto = plainToInstance(UpdateOrgDto, { timezone: "Mars/Olympus" });
-    const errors = await validate(dto);
-    expect(errors.some((e) => e.property === "timezone")).toBe(true);
+  it("rejects invalid IANA timezone", () => {
+    expect(() =>
+      pipe.transform({ timezone: "Mars/Olympus" }, { type: "body" }),
+    ).toThrow(BadRequestException);
   });
 
-  it("rejects invalid dateFormat, timeFormat, nameDisplayOrder, or defaultCurrency", async () => {
-    const dto = plainToInstance(UpdateOrgDto, {
-      dateFormat: "YYYY/MM/DD",
-      timeFormat: "MILITARY",
-      nameDisplayOrder: "MIDDLE_FIRST",
-      defaultCurrency: "BTC",
-    });
+  it("rejects invalid dateFormat, timeFormat, nameDisplayOrder, or defaultCurrency", () => {
+    expect(() =>
+      pipe.transform({ dateFormat: "YYYY/MM/DD" }, { type: "body" }),
+    ).toThrow(BadRequestException);
+    expect(() =>
+      pipe.transform({ timeFormat: "MILITARY" }, { type: "body" }),
+    ).toThrow(BadRequestException);
+    expect(() =>
+      pipe.transform({ nameDisplayOrder: "MIDDLE_FIRST" }, { type: "body" }),
+    ).toThrow(BadRequestException);
+    expect(() =>
+      pipe.transform({ defaultCurrency: "BTC" }, { type: "body" }),
+    ).toThrow(BadRequestException);
+  });
 
-    const errors = await validate(dto);
-    const props = errors.map((e) => e.property);
-    expect(props).toContain("dateFormat");
-    expect(props).toContain("timeFormat");
-    expect(props).toContain("nameDisplayOrder");
-    expect(props).toContain("defaultCurrency");
+  it("rejects organization name shorter than ORG_NAME_MIN_LENGTH or longer than ORG_NAME_MAX_LENGTH", () => {
+    expect(() =>
+      pipe.transform(
+        { name: "a".repeat(Math.max(1, ORG_NAME_MIN_LENGTH - 1)) },
+        { type: "body" },
+      ),
+    ).toThrow(BadRequestException);
+    expect(() =>
+      pipe.transform(
+        { name: "a".repeat(ORG_NAME_MAX_LENGTH + 1) },
+        { type: "body" },
+      ),
+    ).toThrow(BadRequestException);
+  });
+
+  it("rejects invalid or over-length organization slug", () => {
+    expect(() =>
+      pipe.transform({ slug: "Invalid Slug!" }, { type: "body" }),
+    ).toThrow(BadRequestException);
+    expect(() =>
+      pipe.transform(
+        { slug: "a".repeat(ORG_SLUG_MAX_LENGTH + 1) },
+        { type: "body" },
+      ),
+    ).toThrow(BadRequestException);
   });
 });

@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LoadingSpinner } from "@/components/shared/loading-spinner";
-import { StatusState } from "@/components/shared/status-state";
+import { LoadingSpinner, StatusState } from "@/components/shared";
 import { ArrowLeft } from "lucide-react";
 import { useI18n } from "@/i18n";
 

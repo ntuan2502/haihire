@@ -3,12 +3,9 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import LocalizationSettingsPage from "./page";
 import { useAuth } from "@/context/auth-context";
 import { useHasPermission } from "@/hooks/use-has-permission";
-import {
-  useMyOrg,
-  useUpdateMyOrgMutation,
-} from "@/hooks/use-organization-queries";
+import { useMyOrg, useUpdateMyOrgMutation } from "@/hooks/use-queries";
 import { useI18n } from "@/i18n";
-import { authApi } from "@/lib/api/auth";
+import { authApi } from "@/lib/api";
 import { toast } from "@/lib/toast";
 
 vi.mock("@/lib/toast", () => ({

@@ -14,7 +14,7 @@ import {
   type CandidateImportDuplicateStrategy,
   type CandidateImportPreviewRowResult,
 } from "@haihire/shared";
-import { useLocalization } from "@/components/providers/localization-provider";
+import { useLocalization } from "@/components/providers";
 import { AppButton } from "@/components/shared";
 import {
   Table,

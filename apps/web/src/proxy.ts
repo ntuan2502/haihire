@@ -1,15 +1,14 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { AUTH_COOKIE_NAMES, REFRESH_TOKEN_TTL_SECONDS } from "@haihire/shared";
 import { env } from "@/lib/env";
 import { isWorkspaceRoute } from "@/lib/workspace-routes";
 
-const AUTH_COOKIE_NAMES = [
-  "haihire_token",
-  "haihire_refresh_token",
-  "haihire_has_org",
+const AUTH_COOKIE_NAME_LIST = [
+  AUTH_COOKIE_NAMES.ACCESS_TOKEN,
+  AUTH_COOKIE_NAMES.REFRESH_TOKEN,
+  AUTH_COOKIE_NAMES.HAS_ORG,
 ] as const;
-
-const COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
 
 interface ProxySessionStatus {
   valid: boolean;
@@ -62,7 +61,8 @@ async function verifySessionWithBackend(
   }
   const baseUrl = internalApiUrl.replace(/\/+$/, "");
   const cookieHeader =
-    request.headers.get("cookie") || `haihire_token=${token}`;
+    request.headers.get("cookie") ||
+    `${AUTH_COOKIE_NAMES.ACCESS_TOKEN}=${token}`;
   try {
     const response = await fetch(`${baseUrl}/auth/me`, {
       method: "GET",
@@ -100,25 +100,31 @@ function finalizeResponse(
   },
 ): NextResponse {
   if (options.clearAuth) {
-    for (const name of AUTH_COOKIE_NAMES) {
+    for (const name of AUTH_COOKIE_NAME_LIST) {
       response.cookies.set(name, "", { path: "/", maxAge: 0 });
     }
     return response;
   }
   if (options.clearAccessTokenOnly) {
-    response.cookies.set("haihire_token", "", { path: "/", maxAge: 0 });
-    response.cookies.set("haihire_has_org", "", { path: "/", maxAge: 0 });
+    response.cookies.set(AUTH_COOKIE_NAMES.ACCESS_TOKEN, "", {
+      path: "/",
+      maxAge: 0,
+    });
+    response.cookies.set(AUTH_COOKIE_NAMES.HAS_ORG, "", {
+      path: "/",
+      maxAge: 0,
+    });
   }
   if (
     typeof options.syncHasOrg === "boolean" &&
     !options.clearAccessTokenOnly
   ) {
     response.cookies.set(
-      "haihire_has_org",
+      AUTH_COOKIE_NAMES.HAS_ORG,
       options.syncHasOrg ? "true" : "false",
       {
         path: "/",
-        maxAge: COOKIE_MAX_AGE_SECONDS,
+        maxAge: REFRESH_TOKEN_TTL_SECONDS,
         httpOnly: false,
         sameSite: "lax",
       },
@@ -129,7 +135,7 @@ function finalizeResponse(
 
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
-  const rawToken = request.cookies.get("haihire_token")?.value;
+  const rawToken = request.cookies.get(AUTH_COOKIE_NAMES.ACCESS_TOKEN)?.value;
   let token =
     rawToken &&
     rawToken !== "null" &&
@@ -137,7 +143,7 @@ export async function proxy(request: NextRequest) {
     rawToken.trim().length > 0
       ? rawToken
       : undefined;
-  const rawHasOrgCookie = request.cookies.get("haihire_has_org")?.value;
+  const rawHasOrgCookie = request.cookies.get(AUTH_COOKIE_NAMES.HAS_ORG)?.value;
   let hasOrg = rawHasOrgCookie === "true";
   let shouldClearAccessTokenOnly = Boolean(rawToken && !token);
   let syncHasOrg: boolean | undefined;

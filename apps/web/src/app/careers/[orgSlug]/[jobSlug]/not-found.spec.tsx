@@ -28,11 +28,15 @@ vi.mock("@/context/auth-context", () => ({
   useAuth: () => ({ isAuthenticated: false, user: null, logout: vi.fn() }),
 }));
 
-vi.mock("@/lib/api", () => ({
-  organizationsApi: {
-    getPublicOrg: vi.fn(),
-  },
-}));
+vi.mock("@/lib/api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api")>();
+  return {
+    ...actual,
+    organizationsApi: {
+      getPublicOrg: vi.fn(),
+    },
+  };
+});
 
 describe("CareerJobNotFound", () => {
   beforeEach(() => {

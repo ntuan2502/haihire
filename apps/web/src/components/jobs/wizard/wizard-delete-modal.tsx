@@ -1,5 +1,6 @@
 "use client";
 
+import { SOFT_DELETE_RECOVERY_DAYS } from "@haihire/shared";
 import { ConfirmDestructiveModal } from "@/components/shared";
 import { useI18n } from "@/i18n";
 
@@ -27,7 +28,9 @@ export function WizardDeleteModal({
       onConfirm={onConfirm}
       title={t("jobs.wizard.deleteConfirmTitle")}
       description={t("jobs.wizard.deleteConfirmQuestion", { title: jobTitle })}
-      notice={t("jobs.wizard.deleteConfirmNotice")}
+      notice={t("jobs.wizard.deleteConfirmNotice", {
+        days: SOFT_DELETE_RECOVERY_DAYS,
+      })}
       confirmMatchText={jobTitle}
       confirmButtonLabel={t("jobs.wizard.confirmDeleteButton")}
       cancelButtonLabel={t("common.cancel")}

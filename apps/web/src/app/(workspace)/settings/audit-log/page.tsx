@@ -4,16 +4,10 @@ import { Suspense, useMemo, useState } from "react";
 import { Download, Eye, History } from "lucide-react";
 import { useTableParams } from "@/hooks/use-table-params";
 import { useI18n } from "@/i18n";
-import { useLocalization } from "@/components/providers/localization-provider";
+import { useLocalization } from "@/components/providers";
 import { useHasPermission } from "@/hooks/use-has-permission";
-import {
-  useAuditLogsQuery,
-  useOrgMembers,
-} from "@/hooks/use-organization-queries";
-import {
-  organizationsApi,
-  type OrganizationAuditLogRecord,
-} from "@/lib/api/organizations";
+import { useAuditLogsQuery, useOrgMembers } from "@/hooks/use-queries";
+import { organizationsApi, type OrganizationAuditLogRecord } from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { formatDateTime, getUserDisplayName } from "@/lib/utils";
 import { toast } from "@/lib/toast";
@@ -37,8 +31,8 @@ import {
   PageHeader,
   StatusState,
   UserAvatar,
+  Pagination,
 } from "@/components/shared";
-import { Pagination } from "@/components/shared/pagination";
 import {
   AuditLogFilters,
   type AuditDateRangePreset,

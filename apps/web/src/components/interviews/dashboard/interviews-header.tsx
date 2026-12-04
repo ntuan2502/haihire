@@ -2,8 +2,7 @@
 
 import { useI18n } from "@/i18n";
 import { CalendarPlus } from "lucide-react";
-import { AppButton } from "@/components/shared";
-import { PageHeader } from "@/components/shared/page-header";
+import { AppButton, PageHeader } from "@/components/shared";
 
 export interface InterviewsHeaderProps {
   totalCount?: number;

@@ -12,10 +12,6 @@ export interface PaginatedResult<T> {
   totalPages: number;
 }
 
-export const PASSWORD_MIN_LENGTH = 6;
-
-export const NOTE_CONTENT_MAX_LENGTH = 5000;
-
 export const RICH_TEXT_ALLOWED_TAGS = [
   "p",
   "br",

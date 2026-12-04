@@ -10,12 +10,12 @@ import {
 import {
   OverlayCloseButton,
   createOverlayDismissGuard,
-} from "@/components/shared/overlay-primitives";
+  LoadingSpinner,
+  UserAvatar,
+} from "@/components/shared";
 import { Badge } from "@/components/ui/badge";
-import { LoadingSpinner } from "@/components/shared/loading-spinner";
-import { UserAvatar } from "@/components/shared/user-avatar";
 import { useI18n } from "@/i18n";
-import { useLocalization } from "@/components/providers/localization-provider";
+import { useLocalization } from "@/components/providers";
 import { useInviteLinkUsages } from "@/hooks/use-queries";
 import { getOrgRoleLabel } from "@/lib/roles";
 import { formatDateTime } from "@/lib/utils";

@@ -1,29 +1,20 @@
 "use client";
 
 import { useMemo, useCallback } from "react";
+import { CANDIDATE_SORT_FIELDS, CANDIDATE_TAB_FILTERS } from "@haihire/shared";
 import { useTableParams } from "@/hooks/use-table-params";
 import { useCandidates } from "@/hooks/use-queries";
 import type { CandidateSortBy } from "@/lib/api";
 import { useI18n } from "@/i18n";
-import { useLocalization } from "@/components/providers/localization-provider";
+import { useLocalization } from "@/components/providers";
 import { getCandidateDisplayName, type CandidateItem } from "@/lib/utils";
 
 export type SortField = CandidateSortBy;
 export type SortDirection = "asc" | "desc";
 
-const VALID_SORT_FIELDS = new Set<SortField>([
-  "name",
-  "email",
-  "phone",
-  "applications",
-  "added",
-]);
+const VALID_SORT_FIELDS = new Set<SortField>(CANDIDATE_SORT_FIELDS);
 
-const VALID_TAB_FILTERS = new Set([
-  "WITH_RESUME",
-  "HAS_APPLICATIONS",
-  "UNASSIGNED",
-]);
+const VALID_TAB_FILTERS = new Set<string>(CANDIDATE_TAB_FILTERS);
 
 export function useCandidatesFilterSort(
   organizationId?: string | null,

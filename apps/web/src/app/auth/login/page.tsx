@@ -4,7 +4,7 @@ import { useState, useEffect, Suspense, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/auth-context";
-import { AppButton, PasswordInput } from "@/components/shared";
+import { AppButton, PasswordInput, FieldError } from "@/components/shared";
 import { Input } from "@/components/ui/input";
 import {
   Lock,
@@ -23,7 +23,6 @@ import {
 import { isValidEmail } from "@haihire/shared";
 import { useI18n } from "@/i18n";
 import { getApiErrorMessage } from "@/lib/api-error";
-import { FieldError } from "@/components/shared/field-error";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { sanitizeRedirectPath } from "@/lib/utils";
 

@@ -2,14 +2,14 @@
 
 import { useI18n } from "@/i18n";
 import { CalendarDays, List } from "lucide-react";
-import { SearchInput } from "@/components/shared/search-input";
 import {
+  SearchInput,
   ActiveFilterChipsBar,
   FilterTriggerButton,
   type ActiveFilterChipItem,
+  SegmentedTabs,
+  ColumnPicker,
 } from "@/components/shared";
-import { SegmentedTabs } from "@/components/shared/segmented-tabs";
-import { ColumnPicker } from "@/components/shared/column-picker";
 import type { Job } from "@/types";
 
 export type ViewMode = "table" | "calendar";

@@ -7,8 +7,6 @@ import {
   runWithSystemRlsBypass,
   runWithTenantRls,
 } from "../../prisma/prisma.service";
-import { CreateOrgDto } from "../dto/create-org.dto";
-import { UpdateOrgDto } from "../dto/update-org.dto";
 import { toInstant } from "../../common/date.util";
 import { isPrismaUniqueConstraintError } from "../../common/prisma-error.util";
 import {
@@ -28,9 +26,11 @@ import {
   hasPermission,
   isWithinSoftDeleteRecoveryWindow,
   normalizeOrgLocalization,
+  type CreateOrganizationSchema,
   type DeletedOrganizationItem,
   type OrganizationLocalizationSettings,
   type Role,
+  type UpdateOrganizationSchema,
 } from "@haihire/shared";
 import { OrganizationsAuditLogService } from "./organizations-audit-log.service";
 import { computeAuditDiff } from "../../common/audit-diff.util";
@@ -101,7 +101,7 @@ export class OrganizationsCoreService {
       OrganizationLocalizationSettings & { logoUrl: string | null };
   }
 
-  async create(userId: string, dto: CreateOrgDto) {
+  async create(userId: string, dto: CreateOrganizationSchema) {
     const normalizedSlug = dto.slug.toLowerCase().trim();
 
     const recoveryCutoff = getSoftDeleteRecoveryCutoff();
@@ -602,7 +602,7 @@ export class OrganizationsCoreService {
 
   async updateMyOrg(
     userId: string,
-    dto: UpdateOrgDto,
+    dto: UpdateOrganizationSchema,
     activeOrgId?: string | null,
   ) {
     const { orgId, currentOrg } = await this.resolveAndAuthorizeOrgUpdate(

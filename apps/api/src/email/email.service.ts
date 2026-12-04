@@ -5,7 +5,6 @@ import {
   UpdateEmailTemplateDto,
 } from "./dto/update-template.dto";
 import { UpdateEmailFlowDto } from "./dto/update-flow.dto";
-import { UpdateEmailSettingDto } from "./dto/update-setting.dto";
 import { SendEmailDto, SendTestEmailDto } from "./dto/send-email.dto";
 import {
   SendSystemEmailDto,
@@ -25,6 +24,7 @@ import {
   type EmailTemplateType,
   type EmailFlowKey,
   type TemplateDefinition,
+  type UpdateEmailSettingSchema,
   DEFAULT_TEMPLATES,
   interpolateEmail as interpolate,
 } from "@haihire/shared";
@@ -296,7 +296,7 @@ export class EmailService {
 
   async updateSettings(
     organizationId: string | undefined,
-    dto: UpdateEmailSettingDto,
+    dto: UpdateEmailSettingSchema,
     userOrgId?: string | null,
     actorId?: string,
   ) {

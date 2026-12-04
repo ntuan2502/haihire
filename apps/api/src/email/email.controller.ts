@@ -15,6 +15,10 @@ import {
 } from "@nestjs/common";
 import { AuthGuard } from "@nestjs/passport";
 import { EmailFlowKey, EmailTemplateType } from "@prisma/client";
+import {
+  updateEmailSettingSchema,
+  type UpdateEmailSettingSchema,
+} from "@haihire/shared";
 import { RolesGuard } from "../auth/roles.guard";
 import { RequirePermission } from "../auth/require-permission.decorator";
 import { EmailService } from "./email.service";
@@ -25,7 +29,6 @@ import {
   UpdateEmailTemplateDto,
 } from "./dto/update-template.dto";
 import { UpdateEmailFlowDto } from "./dto/update-flow.dto";
-import { UpdateEmailSettingDto } from "./dto/update-setting.dto";
 import { SendEmailDto, SendTestEmailDto } from "./dto/send-email.dto";
 import { DtoPipe } from "../common/dto-validation.pipe";
 import {
@@ -194,7 +197,7 @@ export class EmailController {
   @Put("settings")
   @RequirePermission("email:manage_settings")
   updateSettings(
-    @Body(DtoPipe(UpdateEmailSettingDto)) dto: UpdateEmailSettingDto,
+    @Body(DtoPipe(updateEmailSettingSchema)) dto: UpdateEmailSettingSchema,
     @Request() req: { user: { id?: string; organizationId?: string | null } },
     @Query("organizationId", DtoPipe(optionalUuidQuery))
     organizationId?: string,

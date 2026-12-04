@@ -3,10 +3,7 @@
 import { useState, useEffect } from "react";
 import { Moon, Sun, Laptop, Check } from "lucide-react";
 import { useTheme } from "next-themes";
-import {
-  useInitialTheme,
-  syncThemeCookies,
-} from "@/components/providers/theme-provider";
+import { useInitialTheme, syncThemeCookies } from "@/components/providers";
 import { useI18n } from "@/i18n";
 import { cn } from "cn";
 import {

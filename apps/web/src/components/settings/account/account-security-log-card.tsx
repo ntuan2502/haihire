@@ -2,15 +2,15 @@
 
 import { useState } from "react";
 import { ShieldCheck } from "lucide-react";
+import { USER_SECURITY_ACTIONS } from "@haihire/shared";
 import { SettingsCard } from "@/components/settings/settings-card";
-import { LoadingSpinner } from "@/components/shared/loading-spinner";
-import { Pagination } from "@/components/shared/pagination";
-import { useLocalization } from "@/components/providers/localization-provider";
+import { LoadingSpinner, Pagination } from "@/components/shared";
+import { useLocalization } from "@/components/providers";
 import { parseUserAgent } from "@/components/settings/audit-log/audit-log-formatters";
 import { useUserSecurityLogsQuery } from "@/hooks/use-account-security";
 import { useI18n } from "@/i18n";
 import { getApiErrorMessage } from "@/lib/api-error";
-import type { UserSecurityLogCategory } from "@/lib/api/auth";
+import type { UserSecurityLogCategory } from "@/lib/api";
 import { cn, formatDateTime } from "@/lib/utils";
 
 const DEFAULT_PAGE_SIZE = 10;
@@ -21,15 +21,9 @@ const CATEGORY_TABS: { value: UserSecurityLogCategory; labelKey: string }[] = [
   { value: "security", labelKey: "settings.accountSecurity.filterSecurity" },
 ];
 
-const KNOWN_SECURITY_ACTIONS = new Set([
-  "AUTH_LOGIN",
-  "AUTH_LOGIN_FAILED",
-  "AUTH_LOGOUT",
-  "AUTH_PASSWORD_CHANGED",
-  "AUTH_SESSION_REVOKED",
-  "AUTH_ALL_SESSIONS_REVOKED",
-  "ACCOUNT_PROFILE_UPDATED",
-]);
+const KNOWN_SECURITY_ACTIONS = new Set<string>(
+  Object.values(USER_SECURITY_ACTIONS),
+);
 
 export function AccountSecurityLogCard() {
   const { t } = useI18n();

@@ -10,6 +10,7 @@ import {
 import { useRouter } from "next/navigation";
 import {
   CANDIDATE_IMPORT_MAX_COLUMNS,
+  CANDIDATE_IMPORT_MAX_FILE_MB,
   CANDIDATE_IMPORT_MAX_ROWS,
   autoMapCsvHeaders,
   chunkCandidateImportRows,
@@ -225,7 +226,9 @@ export function useCandidateImportFlow() {
       case "invalidType":
         return t("candidates.import.upload.invalidType");
       case "tooLarge":
-        return t("candidates.import.upload.tooLarge");
+        return t("candidates.import.upload.tooLarge", {
+          size: CANDIDATE_IMPORT_MAX_FILE_MB,
+        });
       case "invalidXlsx":
         return t("candidates.import.upload.invalidXlsx");
       case "unclosedQuote":

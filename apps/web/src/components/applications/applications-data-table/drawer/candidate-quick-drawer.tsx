@@ -1,6 +1,6 @@
 "use client";
 
-import { SlideOver } from "@/components/shared/slide-over";
+import { SlideOver } from "@/components/shared";
 import {
   ApplicationStageBar,
   ApplicationDetailHeader,

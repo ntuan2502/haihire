@@ -19,15 +19,21 @@ import {
   normalizeNameInput,
   splitFullName,
 } from "../person-name";
+import {
+  CANDIDATE_IMPORT_CHUNK_MAX_BYTES,
+  CANDIDATE_IMPORT_CHUNK_SIZE,
+  CANDIDATE_IMPORT_MAX_FILE_BYTES,
+  CANDIDATE_IMPORT_TRANSPORT_MAX_CELL_LENGTH,
+  CSV_DEFAULT_MAX_COLUMNS,
+  CSV_DEFAULT_MAX_ROWS,
+  EMAIL_MAX_LENGTH,
+} from "../constants";
 import { SourcingChannel } from "../sourcing";
 
 export { escapeCsvCell, parseCsvText, type ParsedCsvDocument };
 
-export const CANDIDATE_IMPORT_MAX_ROWS = 2000;
-export const CANDIDATE_IMPORT_MAX_COLUMNS = 100;
-export const CANDIDATE_IMPORT_CHUNK_SIZE = 150;
-export const CANDIDATE_IMPORT_CHUNK_MAX_BYTES = 64 * 1024;
-export const CANDIDATE_IMPORT_MAX_FILE_BYTES = 25 * 1024 * 1024;
+export const CANDIDATE_IMPORT_MAX_ROWS = CSV_DEFAULT_MAX_ROWS;
+export const CANDIDATE_IMPORT_MAX_COLUMNS = CSV_DEFAULT_MAX_COLUMNS;
 
 export const CANDIDATE_IMPORT_FIELD_KEYS = [
   "ignore",
@@ -120,15 +126,13 @@ export const CANDIDATE_IMPORT_FIELD_LIMITS = {
   lastName: 120,
   fullName: 240,
   displayName: 120,
-  email: 255,
+  email: EMAIL_MAX_LENGTH,
   phone: 50,
   gender: 32,
   dateOfBirth: 32,
   notes: 2000,
   sourceChannel: 64,
 } as const;
-
-export const CANDIDATE_IMPORT_TRANSPORT_MAX_CELL_LENGTH = 4000;
 
 export const importCandidateRowSchema = z.object({
   rowNumber: z.number().int().min(2),

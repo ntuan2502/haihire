@@ -24,34 +24,35 @@ let mockCreateIsPending = false;
 let mockUpdateIsPending = false;
 let mockDeleteIsPending = false;
 
-vi.mock("@/hooks/use-queries", () => ({
-  useCreateJobMutation: () => ({
-    mutateAsync: mockCreateMutateAsync,
-    isPending: mockCreateIsPending,
-  }),
-  useUpdateJobMutation: () => ({
-    mutateAsync: mockUpdateMutateAsync,
-    isPending: mockUpdateIsPending,
-  }),
-  useDeleteJobMutation: () => ({
-    mutateAsync: mockDeleteMutateAsync,
-    isPending: mockDeleteIsPending,
-  }),
-}));
-
-vi.mock("@/hooks/use-ai-setting-queries", () => ({
-  useAiStatusQuery: () => ({
-    data: { configured: true, enabled: true, autoScoreApplications: false },
-  }),
-  useGenerateScreeningQuestionsMutation: () => ({
-    mutateAsync: vi.fn(),
-    isPending: false,
-  }),
-  useGenerateScoringCriteriaMutation: () => ({
-    mutateAsync: vi.fn(),
-    isPending: false,
-  }),
-}));
+vi.mock("@/hooks/use-queries", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/hooks/use-queries")>();
+  return {
+    ...actual,
+    useCreateJobMutation: () => ({
+      mutateAsync: mockCreateMutateAsync,
+      isPending: mockCreateIsPending,
+    }),
+    useUpdateJobMutation: () => ({
+      mutateAsync: mockUpdateMutateAsync,
+      isPending: mockUpdateIsPending,
+    }),
+    useDeleteJobMutation: () => ({
+      mutateAsync: mockDeleteMutateAsync,
+      isPending: mockDeleteIsPending,
+    }),
+    useAiStatusQuery: () => ({
+      data: { configured: true, enabled: true, autoScoreApplications: false },
+    }),
+    useGenerateScreeningQuestionsMutation: () => ({
+      mutateAsync: vi.fn(),
+      isPending: false,
+    }),
+    useGenerateScoringCriteriaMutation: () => ({
+      mutateAsync: vi.fn(),
+      isPending: false,
+    }),
+  };
+});
 
 vi.mock("@/context/auth-context", () => ({
   useAuth: () => ({

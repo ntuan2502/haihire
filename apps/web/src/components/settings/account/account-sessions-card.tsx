@@ -3,10 +3,12 @@
 import { useState } from "react";
 import { LogOut, Monitor, ShieldAlert, Smartphone } from "lucide-react";
 import { SettingsCard } from "@/components/settings/settings-card";
-import { AppButton } from "@/components/shared";
-import { ConfirmDestructiveModal } from "@/components/shared/confirm-destructive-modal";
-import { LoadingSpinner } from "@/components/shared/loading-spinner";
-import { useLocalization } from "@/components/providers/localization-provider";
+import {
+  AppButton,
+  ConfirmDestructiveModal,
+  LoadingSpinner,
+} from "@/components/shared";
+import { useLocalization } from "@/components/providers";
 import { parseUserAgent } from "@/components/settings/audit-log/audit-log-formatters";
 import {
   useRevokeOtherSessionsMutation,
@@ -15,7 +17,7 @@ import {
 } from "@/hooks/use-account-security";
 import { useI18n } from "@/i18n";
 import { getApiErrorMessage } from "@/lib/api-error";
-import type { UserSessionRecord } from "@/lib/api/auth";
+import type { UserSessionRecord } from "@/lib/api";
 import { toast } from "@/lib/toast";
 import { formatDateTime } from "@/lib/utils";
 

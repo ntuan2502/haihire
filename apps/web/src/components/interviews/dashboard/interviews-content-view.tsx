@@ -1,9 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { LoadingSpinner } from "@/components/shared/loading-spinner";
-import { Pagination } from "@/components/shared/pagination";
-import { StatusState } from "@/components/shared/status-state";
+import { LoadingSpinner, Pagination, StatusState } from "@/components/shared";
 import { InterviewsCalendarView } from "@/components/interviews/interviews-calendar-view";
 import { InterviewsTableView } from "@/components/interviews/interviews-table-view";
 import { InterviewsEmptyState, type ViewMode } from "./index";

@@ -2,10 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { Users, Plus, Upload } from "lucide-react";
-import { AppButton } from "@/components/shared";
-import { LoadingSpinner } from "@/components/shared/loading-spinner";
-import { PageHeader } from "@/components/shared/page-header";
-import { StatusState } from "@/components/shared/status-state";
+import {
+  AppButton,
+  LoadingSpinner,
+  PageHeader,
+  StatusState,
+} from "@/components/shared";
 import { CandidateDrawer } from "@/components/candidates/candidate-drawer";
 import { ApplyToJobModal } from "@/components/candidates/apply-to-job-modal";
 import { ScheduleInterviewModal } from "@/components/interviews/schedule-interview-modal";

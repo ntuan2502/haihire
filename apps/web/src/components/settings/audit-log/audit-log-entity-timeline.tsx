@@ -8,11 +8,10 @@ import {
   GitCommitHorizontal,
   TableProperties,
 } from "lucide-react";
-import { AppButton, UserAvatar } from "@/components/shared";
-import { Pagination } from "@/components/shared/pagination";
-import { useLocalization } from "@/components/providers/localization-provider";
+import { AppButton, UserAvatar, Pagination } from "@/components/shared";
+import { useLocalization } from "@/components/providers";
 import { useI18n } from "@/i18n";
-import type { OrganizationAuditLogRecord } from "@/lib/api/organizations";
+import type { OrganizationAuditLogRecord } from "@/lib/api";
 import { formatDateTime, getUserDisplayName } from "@/lib/utils";
 import {
   formatAuditFieldLabel,

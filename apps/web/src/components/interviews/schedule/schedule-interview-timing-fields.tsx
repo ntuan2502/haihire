@@ -8,6 +8,7 @@ import {
   MapPin,
   Video,
 } from "lucide-react";
+import { INTERVIEW_LOCATION_MAX_LENGTH } from "@haihire/shared";
 import { Input } from "@/components/ui/input";
 import { CustomSelect, FieldError } from "@/components/shared";
 import { INTERVIEW_TYPE_OPTIONS } from "@/lib/interviews";
@@ -243,6 +244,7 @@ export function ScheduleInterviewTimingFields({
         <Input
           id="schedule-interview-location"
           type="text"
+          maxLength={INTERVIEW_LOCATION_MAX_LENGTH}
           aria-invalid={Boolean(fieldErrors.linkOrLocation) || undefined}
           aria-describedby={
             fieldErrors.linkOrLocation

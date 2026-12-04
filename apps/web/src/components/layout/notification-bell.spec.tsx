@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NotificationBell } from "./notification-bell";
-import { api } from "@/lib/api/client";
+import { api } from "@/lib/api";
 
 const { mockPush } = vi.hoisted(() => ({
   mockPush: vi.fn(),

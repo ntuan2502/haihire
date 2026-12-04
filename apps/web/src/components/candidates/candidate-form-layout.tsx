@@ -4,19 +4,21 @@ import type { FormEvent, ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import {
+  CANDIDATE_PHONE_MAX_DIGITS,
   CANDIDATE_PHONE_MAX_INPUT_LENGTH,
+  CANDIDATE_PHONE_MIN_DIGITS,
   canonicalizeCandidatePhone,
   filterCandidatePhoneInput,
   isValidEmail,
   parseCandidatePhone,
 } from "@haihire/shared";
 import { CandidateDuplicateAlert } from "@/components/candidates/candidate-duplicate-alert";
-import { CustomSelect } from "@/components/shared/custom-select";
 import {
+  CustomSelect,
   FieldError,
   focusFirstInvalidField,
-} from "@/components/shared/field-error";
-import { FormActionBar } from "@/components/shared/form-action-bar";
+  FormActionBar,
+} from "@/components/shared";
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/i18n";
 import {
@@ -55,7 +57,10 @@ export function validateCandidateFormFields(
     errors.email = t("candidates.errors.validEmailRequired");
   }
   if (parseCandidatePhone(input.phone).invalid) {
-    errors.phone = t("candidates.errors.validPhoneRequired");
+    errors.phone = t("candidates.errors.validPhoneRequired", {
+      minDigits: CANDIDATE_PHONE_MIN_DIGITS,
+      maxDigits: CANDIDATE_PHONE_MAX_DIGITS,
+    });
   }
   return errors;
 }
@@ -83,7 +88,10 @@ export function validateCandidatePhoneOnBlur(
 ): string | null {
   const trimmed = phone.trim();
   if (trimmed && parseCandidatePhone(trimmed).invalid) {
-    return t("candidates.errors.validPhoneRequired");
+    return t("candidates.errors.validPhoneRequired", {
+      minDigits: CANDIDATE_PHONE_MIN_DIGITS,
+      maxDigits: CANDIDATE_PHONE_MAX_DIGITS,
+    });
   }
   return null;
 }
@@ -156,7 +164,11 @@ export function mapCandidateApiErrors(
     },
     translateFieldError: (field, rawMessage) => {
       if (field === "email") return t("candidates.errors.validEmailRequired");
-      if (field === "phone") return t("candidates.errors.validPhoneRequired");
+      if (field === "phone")
+        return t("candidates.errors.validPhoneRequired", {
+          minDigits: CANDIDATE_PHONE_MIN_DIGITS,
+          maxDigits: CANDIDATE_PHONE_MAX_DIGITS,
+        });
       if (field === "firstName")
         return t("candidates.errors.firstNameRequired");
       if (field === "lastName") return t("candidates.errors.lastNameRequired");

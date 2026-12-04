@@ -1,6 +1,10 @@
 "use client";
 
 import { FileText, User } from "lucide-react";
+import {
+  INTERVIEW_NOTES_MAX_LENGTH,
+  formatNumberWithSeparators,
+} from "@haihire/shared";
 import { CustomSelect, FieldError } from "@/components/shared";
 import { Input } from "@/components/ui/input";
 import { FlowEmailToggleField } from "@/components/email/flow-email-toggle-field";
@@ -43,7 +47,7 @@ export function ScheduleInterviewInterviewerFields({
   activeTemplates,
   isSaving,
 }: ScheduleInterviewInterviewerFieldsProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -90,19 +94,34 @@ export function ScheduleInterviewInterviewerFields({
       </div>
 
       <div className="space-y-1.5">
-        <label
-          htmlFor="schedule-interview-notes"
-          className="text-xs font-bold text-foreground flex items-center gap-1"
-        >
-          <FileText
-            className="h-3.5 w-3.5 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <span>{t("interviews.notesOrRequirements")}</span>
-        </label>
+        <div className="flex items-center justify-between gap-2">
+          <label
+            htmlFor="schedule-interview-notes"
+            className="text-xs font-bold text-foreground flex items-center gap-1"
+          >
+            <FileText
+              className="h-3.5 w-3.5 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <span>{t("interviews.notesOrRequirements")}</span>
+          </label>
+          {interviewNotes.length > 0 && (
+            <span className="text-[10px] text-muted-foreground tabular-nums">
+              {t("validation.charCount", {
+                count: formatNumberWithSeparators(interviewNotes.length, {
+                  locale,
+                }),
+                max: formatNumberWithSeparators(INTERVIEW_NOTES_MAX_LENGTH, {
+                  locale,
+                }),
+              })}
+            </span>
+          )}
+        </div>
         <Input
           id="schedule-interview-notes"
           type="text"
+          maxLength={INTERVIEW_NOTES_MAX_LENGTH}
           aria-invalid={Boolean(fieldErrors.notes) || undefined}
           aria-describedby={
             fieldErrors.notes ? "schedule-interview-notes-error" : undefined

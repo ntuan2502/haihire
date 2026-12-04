@@ -6,7 +6,14 @@ import { SettingsReadOnlyBanner } from "@/components/settings/settings-read-only
 import { OrgLogoCard } from "@/components/settings/general/org-logo-card";
 import { OrgCareersPortalCard } from "@/components/settings/general/org-careers-portal-card";
 import { OrgDangerZoneCard } from "@/components/settings/general/org-danger-zone-card";
-import { FormActionBar } from "@/components/shared/form-action-bar";
+import {
+  FormActionBar,
+  LoadingSpinner,
+  OrganizationLogo,
+  PageHeader,
+  StatusState,
+  FieldError,
+} from "@/components/shared";
 import { cn } from "@/lib/utils";
 import { useState, type FormEvent } from "react";
 import { useAuth } from "@/context/auth-context";
@@ -14,17 +21,14 @@ import { useHasPermission } from "@/hooks/use-has-permission";
 import { useMyOrg, useUpdateMyOrgMutation } from "@/hooks/use-queries";
 import { Input } from "@/components/ui/input";
 import {
-  LoadingSpinner,
-  OrganizationLogo,
-  PageHeader,
-  StatusState,
-} from "@/components/shared";
-import {
+  ORG_NAME_MAX_LENGTH,
+  ORG_NAME_MIN_LENGTH,
+  ORG_SLUG_MAX_LENGTH,
+  ORG_SLUG_MIN_LENGTH,
   isValidOrganizationSlug,
   sanitizeOrganizationSlugInput,
 } from "@haihire/shared";
 import { useI18n } from "@/i18n";
-import { FieldError } from "@/components/shared/field-error";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { toast } from "@/lib/toast";
 
@@ -89,13 +93,21 @@ export default function GeneralSettingsPage() {
 
     if (!trimmedName) {
       validationErrors.name = t("settings.orgNameRequiredError");
-    } else if (trimmedName.length < 2) {
-      validationErrors.name = t("validation.orgNameMinLength");
+    } else if (trimmedName.length < ORG_NAME_MIN_LENGTH) {
+      validationErrors.name = t("validation.orgNameMinLength", {
+        min: ORG_NAME_MIN_LENGTH,
+      });
+    } else if (trimmedName.length > ORG_NAME_MAX_LENGTH) {
+      validationErrors.name = t("validation.maxLength", {
+        max: ORG_NAME_MAX_LENGTH,
+      });
     }
     if (!trimmedSlug) {
       validationErrors.slug = t("settings.orgSlugRequiredError");
     } else if (!isValidOrganizationSlug(trimmedSlug)) {
-      validationErrors.slug = t("validation.orgSlugInvalid");
+      validationErrors.slug = t("validation.orgSlugInvalid", {
+        min: ORG_SLUG_MIN_LENGTH,
+      });
     }
 
     if (applyValidationErrors(validationErrors)) {
@@ -212,6 +224,7 @@ export default function GeneralSettingsPage() {
               <Input
                 id="org-name-input"
                 type="text"
+                maxLength={ORG_NAME_MAX_LENGTH}
                 aria-invalid={Boolean(fieldErrors.name) || undefined}
                 aria-describedby={
                   fieldErrors.name ? "org-name-input-error" : undefined
@@ -268,6 +281,7 @@ export default function GeneralSettingsPage() {
                     fieldErrors.slug ? "org-slug-input-error" : undefined
                   }
                   type="text"
+                  maxLength={ORG_SLUG_MAX_LENGTH}
                   placeholder={t("settings.placeholders.orgSlug")}
                   value={orgSlug}
                   onChange={(e) => {
@@ -277,7 +291,12 @@ export default function GeneralSettingsPage() {
                   onBlur={() => {
                     const trimmed = orgSlug.toLowerCase().trim();
                     if (trimmed && !isValidOrganizationSlug(trimmed)) {
-                      setFieldError("slug", t("validation.orgSlugInvalid"));
+                      setFieldError(
+                        "slug",
+                        t("validation.orgSlugInvalid", {
+                          min: ORG_SLUG_MIN_LENGTH,
+                        }),
+                      );
                     }
                   }}
                   className="w-full min-w-0 flex-1 h-9 px-3 text-xs bg-transparent text-foreground placeholder:text-muted-foreground outline-none"

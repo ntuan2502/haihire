@@ -5,7 +5,7 @@ import {
   canonicalizeCandidatePhone,
   filterCandidatePhoneInput,
 } from "@haihire/shared";
-import { FieldError } from "@/components/shared/field-error";
+import { FieldError } from "@/components/shared";
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/i18n";
 import type { PublicApplicationFieldErrors } from "./job-apply-helpers";

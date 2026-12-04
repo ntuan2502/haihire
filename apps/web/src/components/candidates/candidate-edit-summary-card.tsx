@@ -8,7 +8,7 @@ import {
   ExternalLink,
   FileText,
 } from "lucide-react";
-import { useLocalization } from "@/components/providers/localization-provider";
+import { useLocalization } from "@/components/providers";
 import { useI18n } from "@/i18n";
 import { formatDate, getCandidateDisplayName, getInitials } from "@/lib/utils";
 import type { Candidate } from "@/types";

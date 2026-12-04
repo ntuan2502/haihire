@@ -3,7 +3,8 @@
 import React from "react";
 import { Search } from "lucide-react";
 import { extractPlainTextFromHtml } from "@haihire/shared";
-import { AppButton, RichTextEditor } from "@/components/shared";
+import { AppButton } from "@/components/shared";
+import { RichTextEditor } from "@/components/shared/rich-text-editor";
 import { Input } from "@/components/ui/input";
 import { cn } from "cn";
 import { useI18n } from "@/i18n";

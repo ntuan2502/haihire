@@ -1,4 +1,4 @@
-import type { OrganizationAuditLogRecord } from "@/lib/api/organizations";
+import type { OrganizationAuditLogRecord } from "@/lib/api";
 import { getOrgRoleLabel } from "@/lib/roles";
 
 export type AuditTranslateFn = (

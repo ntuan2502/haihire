@@ -13,7 +13,7 @@ import { DashboardUpcomingInterviews } from "@/components/dashboard/dashboard-up
 import { CareersDirectoryJobs } from "@/components/careers/careers-directory-jobs";
 import { CareersDirectoryCompanies } from "@/components/careers/careers-directory-companies";
 import { AiConnectionModal } from "@/components/settings/integrations/ai-connection-modal";
-import { Pagination } from "@/components/shared/pagination";
+import { Pagination } from "@/components/shared";
 import { AccountProfileCard } from "@/components/settings/account/account-profile-card";
 
 vi.mock("next/navigation", () => ({

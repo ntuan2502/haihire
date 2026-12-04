@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/context/auth-context";
-import { authApi, type UserSecurityLogCategory } from "@/lib/api/auth";
+import { authApi, type UserSecurityLogCategory } from "@/lib/api";
 import { queryKeys } from "./query-keys";
 
 export function useUserSessionsQuery(options?: { enabled?: boolean }) {

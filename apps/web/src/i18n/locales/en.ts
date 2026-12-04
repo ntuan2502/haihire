@@ -123,7 +123,7 @@ export const en: TranslationSchema = {
     ORG_DELETED:
       "This organization has been deleted and is currently disabled.",
     RECOVERY_WINDOW_EXPIRED:
-      "The 30-day self-service recovery window has expired. Please contact Support for assistance restoring this record.",
+      "The {days}-day self-service recovery window has expired. Please contact Support for assistance restoring this record.",
     RESTORE_PARENT_DELETED:
       "Cannot restore while the parent record ({parentType}) is in the trash. Please restore the parent record first.",
     RESTORE_CONFLICT_EMAIL:
@@ -234,12 +234,20 @@ export const en: TranslationSchema = {
   },
   validation: {
     requiredField: "This field is required.",
-    nameMaxLength: "Must be at most 100 characters.",
+    nameMaxLength: "Must be at most {max} characters.",
+    maxLength: "Must be at most {max} characters.",
+    charCount: "{count} / {max} characters",
+    portRange: "Port must be between {min} and {max}.",
+    screeningMaxQuestions:
+      "Maximum of {max} screening questions allowed per job.",
+    screeningMaxFileQuestions:
+      "Maximum of {max} file upload questions allowed per job.",
+    scoringMaxCriteria: "Maximum of {max} scoring criteria allowed per job.",
     emailInvalid: "Please enter a valid email address.",
     passwordRequired: "Please enter your password.",
     orgSlugInvalid:
-      "Slug must be at least 2 characters and contain only lowercase letters, numbers, and hyphens.",
-    orgNameMinLength: "Organization name must be at least 2 characters.",
+      "Slug must be at least {min} characters and contain only lowercase letters, numbers, and hyphens.",
+    orgNameMinLength: "Organization name must be at least {min} characters.",
     inviteCodeRequired: "Please enter an invite link or code.",
     invalidUrl: "Please enter a valid http:// or https:// URL.",
     webhookUrlRequired: "Please enter a webhook URL.",
@@ -302,8 +310,8 @@ export const en: TranslationSchema = {
     orEmail: "Or sign in with email",
     invalidInvitation: "Invalid or expired invitation link",
     errorAuthFailed: "Authentication failed. Please check your credentials.",
-    errorPasswordMinLength: "Password must be at least 6 characters long.",
-    minPasswordLength: "Min 6 characters",
+    errorPasswordMinLength: "Password must be at least {min} characters long.",
+    minPasswordLength: "Min {min} characters",
     showPassword: "Show password",
     hidePassword: "Hide password",
     sseRoleChanged: "Your role has been updated to {role}.",
@@ -652,7 +660,7 @@ export const en: TranslationSchema = {
       startDateHint: 'Leave blank for "as soon as possible".',
       openingsLabel: "Openings",
       openingsHint: "How many people you are hiring for this role.",
-      openingsError: "Openings must be a whole number of at least 1.",
+      openingsError: "Openings must be a whole number of at least {min}.",
       editor: {
         bold: "Bold",
         italic: "Italic",
@@ -686,9 +694,9 @@ export const en: TranslationSchema = {
       requiredOption: "Required",
       documentsTitle: "Documents",
       resumeCvTitle: "Resume / CV",
-      resumeCvDesc: "PDF only up to 10 MB",
+      resumeCvDesc: "PDF only up to {size} MB",
       coverLetterTitle: "Cover letter",
-      coverLetterDesc: "Free text field, max 10,000 characters",
+      coverLetterDesc: "Free text field, max {max} characters",
       screeningQuestionsTitle: "Screening questions",
       screeningQuestionsDesc:
         "Add screening questions to quickly evaluate applicants",
@@ -708,7 +716,7 @@ export const en: TranslationSchema = {
       },
       questionRequiredToggle: "Required question",
       questionOptionsLabel: "Answer options",
-      questionOptionsHint: "Enter at least 2 distinct options.",
+      questionOptionsHint: "Enter at least {min} distinct options.",
       newQuestionTitle: "New screening question",
       editQuestionTitle: "Edit screening question",
       questionPromptLabel: "Question",
@@ -794,17 +802,18 @@ export const en: TranslationSchema = {
       questionsCountText: "custom questions",
       untitledJob: "Untitled Job",
       dangerZoneTitle: "Danger Zone",
-      dangerZoneDesc: "Irreversible actions related to this job opening.",
+      dangerZoneDesc:
+        "Sensitive actions that move records to Trash for {days} days.",
       deletePermanentTitle: "Delete this job opening",
       deletePermanentDesc:
-        "This job will be moved to Trash and can be restored within 30 days without losing candidate applications.",
+        "This job will be moved to Trash and can be restored within {days} days without losing candidate applications.",
       deleteJobAction: "Delete Job",
       continueToPublish: "Save & continue",
       // Delete confirmation modal
       deleteConfirmTitle: "Delete Job Opening",
       deleteConfirmQuestion: 'Are you sure you want to delete "{title}"?',
       deleteConfirmNotice:
-        "This job and its applications will be hidden from active views. You can restore it from Trash within 30 days.",
+        "This job and its applications will be hidden from active views. You can restore it from Trash within {days} days.",
       confirmDeleteButton: "Yes, Delete Job",
       // Preview modal
       previewModalTitle: "Job post preview",
@@ -845,7 +854,7 @@ export const en: TranslationSchema = {
       clearCriteriaConfirmAction: "Clear All Criteria",
     },
     statusUpdateSuccess: "Job status updated.",
-    deleteSuccessToast: "Moved job to Trash (recoverable for 30 days).",
+    deleteSuccessToast: "Moved job to Trash (recoverable for {days} days).",
     statusConfirmTitle: "Hide job from public careers page?",
     statusConfirmCloseDesc:
       "Closing an open job will immediately hide it from external applicants.",
@@ -909,7 +918,7 @@ export const en: TranslationSchema = {
       upload: {
         dropTitle: "Drag a CSV or Excel file here, or",
         browseAction: "browse to upload",
-        hint: "CSV or XLSX up to 25 MB · one candidate per row · a header row with column names",
+        hint: "CSV or XLSX up to {size} MB · one candidate per row · a header row with column names",
         downloadTemplate: "Download CSV template",
         downloadXlsxTemplate: "Download Excel template",
         rowsDetected: "{rows} candidate rows · {columns} columns detected",
@@ -925,7 +934,7 @@ export const en: TranslationSchema = {
         invalidType: "Please select a valid .csv or .xlsx file.",
         invalidXlsx:
           "Unable to read this Excel file. Ensure it is a valid, unencrypted .xlsx workbook.",
-        tooLarge: "File exceeds the 25 MB size limit.",
+        tooLarge: "File exceeds the {size} MB size limit.",
         emptyCsv:
           "This file must include a header row and at least 1 candidate row.",
         tooManyRows:
@@ -1051,7 +1060,7 @@ export const en: TranslationSchema = {
     zoomOut: "Zoom out",
     resetZoom: "Fit to width",
     uploadDocHint:
-      "Upload a resume, cover letter, or other document (PDF only — max 10 MB).",
+      "Upload a resume, cover letter, or other document (PDF only — max {size} MB).",
     noApplicationsYet: "No applications yet.",
     noApplicationsMatchingStage: "No applications matching this stage.",
     applyCandidateHint:
@@ -1070,9 +1079,9 @@ export const en: TranslationSchema = {
       lastNameRequired: "Last name is required.",
       validEmailRequired: "Please enter a valid email address.",
       validPhoneRequired:
-        "Please enter a valid phone number (7–15 digits, optional leading +).",
+        "Please enter a valid phone number ({minDigits}–{maxDigits} digits, optional leading +).",
       fileInvalidType: "Unsupported file format. Please upload a PDF file.",
-      fileTooLarge: "File size exceeds the 10MB limit.",
+      fileTooLarge: "File size exceeds the {size} MB limit.",
     },
     createFailed: "Failed to create candidate. Please try again.",
     updateFailed: "Failed to update candidate. Please try again.",
@@ -1098,7 +1107,8 @@ export const en: TranslationSchema = {
     },
     createSuccessToast: "Candidate profile created.",
     updateSuccessToast: "Candidate profile updated.",
-    deleteSuccessToast: "Moved candidate to Trash (recoverable for 30 days).",
+    deleteSuccessToast:
+      "Moved candidate to Trash (recoverable for {days} days).",
     applySuccessToast: "Candidate applied to job.",
     documentUploadSuccess: "Document uploaded.",
     documentDeleteSuccess: "Document deleted.",
@@ -1161,7 +1171,7 @@ export const en: TranslationSchema = {
         CV_UNREADABLE_SCANNED:
           "CV appears to be an image scan without extractable text for this provider.",
         CV_TRUNCATED:
-          "Long CV truncated to the first 12,000 characters for scoring.",
+          "Long CV truncated to the first {max} characters for scoring.",
       },
     },
     rejectionReasonLabel: "Rejection reason",
@@ -1246,12 +1256,12 @@ export const en: TranslationSchema = {
     applyButton: "Apply",
     deleteApplicationHeading: "Delete Application",
     deleteApplicationWarning:
-      "This application and its scheduled interviews will be hidden and moved to Trash for 30 days. The candidate profile remains intact in your directory.",
+      "This application and its scheduled interviews will be hidden and moved to Trash for {days} days. The candidate profile remains intact in your directory.",
     deleteCandidateHeading: "Delete Candidate",
     deleteCandidateDescription:
       "You are requesting to delete candidate {name}.",
     deleteCandidateWarning:
-      "This candidate profile and active applications will be moved to Trash for 30 days, while historical audit logs remain intact.",
+      "This candidate profile and active applications will be moved to Trash for {days} days, while historical audit logs remain intact.",
     deleteDocumentHeading: "Delete Document",
     deleteDocumentWarning:
       "Are you sure you want to delete this document? This action cannot be undone.",
@@ -1296,7 +1306,8 @@ export const en: TranslationSchema = {
       noAnswerProvided: "Not answered",
     },
     stageUpdateSuccess: "Application stage updated.",
-    deleteSuccessToast: "Moved application to Trash (recoverable for 30 days).",
+    deleteSuccessToast:
+      "Moved application to Trash (recoverable for {days} days).",
   },
   interviews: {
     title: "Interviews Workspace",
@@ -1477,7 +1488,7 @@ export const en: TranslationSchema = {
     viewEvaluation: "View Evaluation",
     cancelInterviewTitle: "Delete Scheduled Interview",
     cancelInterviewWarning:
-      "This interview will be removed from the schedule and moved to Trash. You can restore it within 30 days.",
+      "This interview will be removed from the schedule and moved to Trash. You can restore it within {days} days.",
     interviewEventAria: "Interview with {candidate} at {time}",
     errors: {
       selectCandidate: "Please select a candidate.",
@@ -1493,7 +1504,8 @@ export const en: TranslationSchema = {
     scheduleSuccessToast: "Interview scheduled.",
     updateSuccessToast: "Interview updated.",
     scorecardSaveSuccessToast: "Interview scorecard saved.",
-    deleteSuccessToast: "Moved interview to Trash (recoverable for 30 days).",
+    deleteSuccessToast:
+      "Moved interview to Trash (recoverable for {days} days).",
   },
   members: {
     title: "Team Members",
@@ -1703,12 +1715,12 @@ export const en: TranslationSchema = {
       "You have view-only access and do not have permission to edit settings on this page.",
     dangerZone: "Danger zone",
     dangerZoneDesc:
-      "Sensitive actions that move records to Trash for 30 days or revoke workspace access.",
+      "Sensitive actions that move records to Trash for {days} days or revoke workspace access.",
     deleteOrg: "Delete organization",
     deleteOrgDesc:
-      "Move this organization to Deleted Organizations. All jobs, candidates, and records remain preserved for 30 days for owner recovery.",
+      "Move this organization to Deleted Organizations. All jobs, candidates, and records remain preserved for {days} days for owner recovery.",
     deleteOrgConfirmPrompt:
-      "This organization will be deactivated immediately and can be restored within 30 days from Deleted Organizations. To confirm, type your workspace slug {slug} below:",
+      "This organization will be deactivated immediately and can be restored within {days} days from Deleted Organizations. To confirm, type your workspace slug {slug} below:",
     deleteOrgButton: "Delete Organization",
     leaveOrg: "Leave Organization",
     leaveOrgDesc:
@@ -1730,14 +1742,14 @@ export const en: TranslationSchema = {
     currentPassword: "Current Password",
     currentPasswordPlaceholder: "Enter your current password",
     newPassword: "New Password",
-    newPasswordPlaceholder: "Enter new password (min. 6 characters)",
+    newPasswordPlaceholder: "Enter new password (min. {min} characters)",
     confirmNewPassword: "Confirm New Password",
     confirmNewPasswordPlaceholder: "Re-enter new password",
     updatePasswordBtn: "Update Password",
     updatingPassword: "Updating Password...",
     passwordChangedSuccess: "Password changed successfully.",
     passwordMismatchError: "New passwords do not match.",
-    passwordTooShortError: "Password must be at least 6 characters.",
+    passwordTooShortError: "Password must be at least {min} characters.",
     currentPasswordRequiredError: "Current password is required.",
     backToSettings: "Back to Settings",
     generalProfileDesc:
@@ -1750,9 +1762,9 @@ export const en: TranslationSchema = {
       changeButton: "Change logo",
       removeButton: "Remove logo",
       removing: "Removing...",
-      hint: "Supports PNG, JPG, or WebP images up to 2 MB.",
+      hint: "Supports PNG, JPG, or WebP images up to {size} MB.",
       invalidTypeError: "Only PNG, JPG, or WebP images are supported.",
-      fileTooLargeError: "Logo file size must not exceed 2 MB.",
+      fileTooLargeError: "Logo file size must not exceed {size} MB.",
       uploadSuccess: "Organization logo updated.",
       removeSuccess: "Organization logo removed.",
       removeConfirmTitle: "Remove organization logo",
@@ -1764,7 +1776,7 @@ export const en: TranslationSchema = {
     orgSlugRequiredError: "URL slug is required.",
     orgSavedSuccess: "Organization settings saved.",
     deleteOrgSuccess:
-      "Organization moved to Deleted Organizations (recoverable for 30 days).",
+      "Organization moved to Deleted Organizations (recoverable for {days} days).",
     accountProfileDesc:
       "Manage your account identity, password security, and personal workspace preferences.",
     accountInfoSub:
@@ -1781,7 +1793,7 @@ export const en: TranslationSchema = {
       title: "Profile Photo",
       description:
         "Upload an image or sync your Gravatar from your account email.",
-      hint: "PNG, JPG or WebP up to 2 MB. Images are cropped to 256×256 automatically.",
+      hint: "PNG, JPG or WebP up to {size} MB. Images are cropped to {pixels}×{pixels} automatically.",
       sourceDefault: "Initials",
       sourceUpload: "Uploaded",
       sourceGravatar: "Gravatar",
@@ -1794,7 +1806,7 @@ export const en: TranslationSchema = {
       removeButton: "Remove",
       removing: "Removing...",
       invalidTypeError: "Please select a PNG, JPG, or WebP image.",
-      fileTooLargeError: "Profile photo must be 2 MB or smaller.",
+      fileTooLargeError: "Profile photo must be {size} MB or smaller.",
       uploadSuccess: "Profile photo updated.",
       gravatarSuccess: "Switched profile photo to Gravatar.",
       removeSuccess: "Profile photo removed.",
@@ -1894,9 +1906,9 @@ export const en: TranslationSchema = {
     trash: {
       title: "Trash & Recovery",
       description:
-        "Restore soft-deleted workspace items within 30 days of deletion.",
+        "Restore soft-deleted workspace items within {days} days of deletion.",
       retentionNotice:
-        "Deleted items remain available for self-service recovery for 30 days. After 30 days, self-service restore is locked and requires Support assistance.",
+        "Deleted items remain available for self-service recovery for {days} days. After {days} days, self-service restore is locked and requires Support assistance.",
       filterAll: "All",
       types: {
         job: "Job",
@@ -1915,7 +1927,8 @@ export const en: TranslationSchema = {
       restoreError: "Unable to restore this item. Please try again.",
       loadError: "Failed to load trash items.",
       emptyTitle: "Trash is empty",
-      emptyDesc: "No deleted items within the last 30 days match this filter.",
+      emptyDesc:
+        "No deleted items within the last {days} days match this filter.",
       noAccessTitle: "No Trash Access",
       noAccessDesc:
         "You need at least one resource delete permission to view and restore deleted items.",
@@ -1923,7 +1936,7 @@ export const en: TranslationSchema = {
     deletedOrgs: {
       title: "Deleted Organizations",
       description:
-        "Owners can restore deleted organizations and their data within 30 days of deletion.",
+        "Owners can restore deleted organizations and their data within {days} days of deletion.",
       slugTakenNotice:
         "This slug is currently in use. Enter a new slug to restore:",
       newSlugPlaceholder: "e.g. my-restored-org",
@@ -2339,7 +2352,7 @@ export const en: TranslationSchema = {
       statsRetentionLabel: "Retention Policy",
       retentionDaysValue: "{days} days",
       retentionUnlimitedValue: "Unlimited",
-      retentionSubtitle: "Daily cleanup at 03:00",
+      retentionSubtitle: "Daily cleanup at {hour}",
       retentionConfigureBtn: "Configure",
       retentionModalTitle: "Configure Audit Log Retention",
       retentionModalDesc:
@@ -2351,7 +2364,7 @@ export const en: TranslationSchema = {
       retentionSaveSuccess: "Audit log retention policy updated.",
       retentionShortenConfirmTitle: "Shorten audit log retention?",
       retentionShortenConfirmDesc:
-        "Reducing retention to {days} days will permanently purge older audit records during the next 03:00 daily cleanup.",
+        "Reducing retention to {days} days will permanently purge older audit records during the next {hour} daily cleanup.",
       retentionShortenConfirmAction: "Confirm Reduction",
       timelineHeaderTitle: "Entity Event Timeline",
       timelineHeaderSubtitle: "{count} recorded event(s) for this target",
@@ -2657,7 +2670,7 @@ export const en: TranslationSchema = {
     notes: "Notes for hiring team (Optional)",
     resume: "Resume attachment (CV)",
     dropCvHere: "Drag and drop CV here or click to browse",
-    cvFormats: "PDF format only (Up to 10MB)",
+    cvFormats: "PDF format only (Up to {size} MB)",
     submitting: "Submitting application...",
     submitApplication: "Submit Application Now",
     submitSuccessTitle: "Application Submitted",
@@ -2669,7 +2682,7 @@ export const en: TranslationSchema = {
     errorResume: "Please attach your resume file (PDF).",
     errorPhoneRequired: "Please enter your phone number.",
     errorPhoneInvalid:
-      "Please enter a valid phone number (7–15 digits, optional leading +).",
+      "Please enter a valid phone number ({minDigits}–{maxDigits} digits, optional leading +).",
     errorCoverLetterRequired: "Please enter your cover letter.",
     errorScreeningRequired: "Please answer required question: {question}",
     errorInvalidNumber: 'Please enter a valid number for "{question}".',
@@ -2678,18 +2691,18 @@ export const en: TranslationSchema = {
       'Please enter a valid URL (http:// or https://) for "{question}".',
     errorScreeningMaxLength:
       'Answer for "{question}" must be at most {max} characters.',
-    screeningAnswerCharsCount: "{count} / 4,000 characters",
-    uploadScreeningPdf: "Upload PDF (max 10 MB)",
+    screeningAnswerCharsCount: "{count} / {max} characters",
+    uploadScreeningPdf: "Upload PDF (max {size} MB)",
     urlAnswerPlaceholder: "https://...",
     numberAnswerPlaceholder: "Enter a number",
     phoneRequiredLabel: "Phone number",
     coverLetterLabel: "Cover letter",
     coverLetterPlaceholder:
       "Introduce yourself and explain why you are a strong fit for this role...",
-    coverLetterCharsCount: "{count} / 10,000 characters",
+    coverLetterCharsCount: "{count} / {max} characters",
     screeningSectionTitle: "Screening questions",
     errorGeneric: "An error occurred while submitting. Please try again.",
-    fileTooLarge: "File size exceeds the 10MB limit.",
+    fileTooLarge: "File size exceeds the {size} MB limit.",
     fileInvalidType: "Unsupported file format. Please upload a PDF file.",
     placeholders: {
       lastName: "e.g. Doe",
@@ -2982,9 +2995,10 @@ export const en: TranslationSchema = {
       searchPlaceholder: "Search by link name, token, campaign...",
       toggleStatus: "Toggle Status",
       deleteConfirm:
-        "Are you sure you want to delete this tracking link? It will remain in Trash for 30 days for recovery.",
+        "Are you sure you want to delete this tracking link? It will remain in Trash for {days} days for recovery.",
       deleteTitle: "Delete Tracking Link",
-      deleteSuccess: "Moved tracking link to Trash (recoverable for 30 days).",
+      deleteSuccess:
+        "Moved tracking link to Trash (recoverable for {days} days).",
       activateSuccess: "Tracking link activated.",
       pauseSuccess: "Tracking link paused.",
       copyError: "Failed to copy link to clipboard.",

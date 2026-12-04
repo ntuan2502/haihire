@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense } from "react";
-import { LoadingSpinner } from "@/components/shared/loading-spinner";
+import { LoadingSpinner } from "@/components/shared";
 import { ApplicationDetailView } from "./application-detail-view";
 
 export default function ApplicationDetailPage() {

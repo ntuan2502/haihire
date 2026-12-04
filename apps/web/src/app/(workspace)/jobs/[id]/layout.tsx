@@ -5,9 +5,13 @@ import Link from "next/link";
 import { useParams, useRouter, usePathname } from "next/navigation";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import { useJob, useUpdateJobMutation } from "@/hooks/use-queries";
-import { AppButton, ConfirmDestructiveModal } from "@/components/shared";
-import { LoadingSpinner } from "@/components/shared/loading-spinner";
-import { StatusState } from "@/components/shared/status-state";
+import {
+  AppButton,
+  ConfirmDestructiveModal,
+  LoadingSpinner,
+  StatusState,
+  JobStatusBadge,
+} from "@/components/shared";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
 import {
@@ -21,7 +25,6 @@ import {
   ChevronDown,
   Check,
 } from "lucide-react";
-import { JobStatusBadge } from "@/components/shared/job-status-badge";
 import {
   DropdownMenu,
   DropdownMenuTrigger,

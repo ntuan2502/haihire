@@ -1,14 +1,13 @@
 import { z } from "zod";
 import type { Permission } from "./permissions";
 import {
+  DEFAULT_PAGE,
+  MAX_PAGE_SIZE,
   ORG_SLUG_MAX_LENGTH,
   ORG_SLUG_MIN_LENGTH,
   ORG_SLUG_REGEX,
-} from "./slug";
-
-export const SOFT_DELETE_RECOVERY_DAYS = 30;
-export const SOFT_DELETE_RECOVERY_MS =
-  SOFT_DELETE_RECOVERY_DAYS * 24 * 60 * 60 * 1000;
+  SOFT_DELETE_RECOVERY_MS,
+} from "./constants";
 
 export const TRASH_ENTITY_TYPES = [
   "job",
@@ -83,18 +82,18 @@ export interface RestoreTrashResult {
   id: string;
 }
 
-export { ORG_SLUG_REGEX };
-
-export const restoreOrganizationSchema = z.object({
-  newSlug: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .min(ORG_SLUG_MIN_LENGTH)
-    .max(ORG_SLUG_MAX_LENGTH)
-    .regex(ORG_SLUG_REGEX, "Invalid organization slug format")
-    .optional(),
-});
+export const restoreOrganizationSchema = z
+  .object({
+    newSlug: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .min(ORG_SLUG_MIN_LENGTH)
+      .max(ORG_SLUG_MAX_LENGTH)
+      .regex(ORG_SLUG_REGEX, "Invalid organization slug format")
+      .optional(),
+  })
+  .default({});
 
 export type RestoreOrganizationSchema = z.infer<
   typeof restoreOrganizationSchema
@@ -102,8 +101,13 @@ export type RestoreOrganizationSchema = z.infer<
 
 export const trashQuerySchema = z.object({
   type: z.enum(["all", ...TRASH_ENTITY_TYPES]).optional(),
-  page: z.coerce.number().int().min(1).optional(),
-  limit: z.coerce.number().int().min(1).max(100).optional(),
+  page: z.coerce.number().int().min(DEFAULT_PAGE).optional(),
+  limit: z.coerce
+    .number()
+    .int()
+    .min(DEFAULT_PAGE)
+    .max(MAX_PAGE_SIZE)
+    .optional(),
 });
 
 export type TrashQuerySchema = z.infer<typeof trashQuerySchema>;

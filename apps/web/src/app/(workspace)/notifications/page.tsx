@@ -12,16 +12,23 @@ import {
 } from "lucide-react";
 import { cn } from "cn";
 import {
+  DEFAULT_PAGE,
+  DEFAULT_PAGE_SIZE,
+  NOTIFICATIONS_PAGE_SIZE_OPTIONS,
   notificationStatusFilters,
   type NotificationKind,
   type NotificationKindFilter,
   type NotificationStatusFilter,
   type WebsiteNotification,
 } from "@haihire/shared";
-import { AppButton, CustomSelect, PageHeader } from "@/components/shared";
-import { LoadingSpinner } from "@/components/shared/loading-spinner";
-import { Pagination } from "@/components/shared/pagination";
-import { useLocalization } from "@/components/providers/localization-provider";
+import {
+  AppButton,
+  CustomSelect,
+  PageHeader,
+  LoadingSpinner,
+  Pagination,
+} from "@/components/shared";
+import { useLocalization } from "@/components/providers";
 import { useAuth } from "@/context/auth-context";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import {
@@ -29,7 +36,7 @@ import {
   useMarkNotificationReadMutation,
   useMarkNotificationUnreadMutation,
   useNotificationsQuery,
-} from "@/hooks/use-notification-queries";
+} from "@/hooks/use-queries";
 import { useI18n } from "@/i18n";
 import { resolveEffectiveTimezone } from "@/lib/utils";
 import {
@@ -39,9 +46,8 @@ import {
 } from "@/components/notifications/notification-utils";
 import { NotificationRow } from "@/components/notifications/notification-row";
 
-const DEFAULT_PAGE = 1;
-const DEFAULT_LIMIT = 20;
-const ALLOWED_LIMITS = [10, 20, 50] as const;
+const DEFAULT_LIMIT = DEFAULT_PAGE_SIZE;
+const ALLOWED_LIMITS = NOTIFICATIONS_PAGE_SIZE_OPTIONS;
 
 const GROUP_TITLE_KEYS: Record<NotificationDateGroupKey, string> = {
   today: "notificationInbox.groupToday",

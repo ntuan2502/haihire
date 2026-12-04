@@ -4,7 +4,7 @@ import { useState, useEffect, Suspense, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/auth-context";
-import { AppButton, PasswordInput } from "@/components/shared";
+import { AppButton, PasswordInput, FieldError } from "@/components/shared";
 import { Input } from "@/components/ui/input";
 import {
   Lock,
@@ -16,11 +16,12 @@ import {
   LogIn,
 } from "lucide-react";
 import { useI18n } from "@/i18n";
-import { FieldError } from "@/components/shared/field-error";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { sanitizeRedirectPath } from "@/lib/utils";
 import {
+  EMAIL_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
+  USER_NAME_MAX_LENGTH,
   isValidEmail,
   registerSchema,
 } from "@haihire/shared";
@@ -124,19 +125,19 @@ function RegisterForm() {
         if (field === "firstName" && !validationErrors.firstName) {
           validationErrors.firstName =
             issue.code === "too_big"
-              ? t("validation.nameMaxLength")
+              ? t("validation.nameMaxLength", { max: USER_NAME_MAX_LENGTH })
               : t("candidates.errors.firstNameRequired");
         } else if (field === "lastName" && !validationErrors.lastName) {
           validationErrors.lastName =
             issue.code === "too_big"
-              ? t("validation.nameMaxLength")
+              ? t("validation.nameMaxLength", { max: USER_NAME_MAX_LENGTH })
               : t("candidates.errors.lastNameRequired");
         } else if (field === "email" && !validationErrors.email) {
           validationErrors.email = t("validation.emailInvalid");
         } else if (field === "password" && !validationErrors.password) {
           validationErrors.password = !password
             ? t("validation.passwordRequired")
-            : t("auth.errorPasswordMinLength");
+            : t("auth.errorPasswordMinLength", { min: PASSWORD_MIN_LENGTH });
         } else if (
           field === "acceptLegalTerms" &&
           !validationErrors.acceptLegalTerms
@@ -300,6 +301,7 @@ function RegisterForm() {
                 <Input
                   id={field.id}
                   type="text"
+                  maxLength={USER_NAME_MAX_LENGTH}
                   aria-invalid={Boolean(errText) || undefined}
                   aria-describedby={errText ? errId : undefined}
                   placeholder={field.placeholder}
@@ -330,6 +332,7 @@ function RegisterForm() {
           <Input
             id="register-email"
             type="email"
+            maxLength={EMAIL_MAX_LENGTH}
             aria-invalid={Boolean(fieldErrors.email) || undefined}
             aria-describedby={
               fieldErrors.email ? "register-email-error" : undefined
@@ -370,7 +373,7 @@ function RegisterForm() {
               </span>
             </label>
             <span className="text-[11px] text-muted-foreground">
-              {t("auth.minPasswordLength")}
+              {t("auth.minPasswordLength", { min: PASSWORD_MIN_LENGTH })}
             </span>
           </div>
           <PasswordInput
@@ -393,7 +396,9 @@ function RegisterForm() {
               ) {
                 setFieldErrors((prev) => ({
                   ...prev,
-                  password: t("auth.errorPasswordMinLength"),
+                  password: t("auth.errorPasswordMinLength", {
+                    min: PASSWORD_MIN_LENGTH,
+                  }),
                 }));
               }
             }}

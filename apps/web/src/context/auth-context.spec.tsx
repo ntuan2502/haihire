@@ -2,10 +2,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { toast } from "@/lib/toast";
-import { queryKeys } from "@/hooks/query-keys";
+import { queryKeys } from "@/hooks/use-queries";
 import type { ReactNode } from "react";
 import { AuthProvider, useAuth } from "./auth-context";
-import { api, refreshAuthSession } from "@/lib/api/client";
+import { api, refreshAuthSession } from "@/lib/api";
 
 // Mock next/navigation
 const mockReplace = vi.fn();

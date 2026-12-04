@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import type {
-  CandidateDuplicateCheckResult,
-  CandidateImportCommitInput,
-  CandidateImportPreviewInput,
-  CheckCandidateDuplicateSchema,
+import {
+  CANDIDATE_PHONE_MIN_DIGITS,
+  type CandidateDuplicateCheckResult,
+  type CandidateImportCommitInput,
+  type CandidateImportPreviewInput,
+  type CheckCandidateDuplicateSchema,
 } from "@haihire/shared";
 import {
   candidatesApi,
@@ -109,7 +110,9 @@ export function useCandidateDuplicateCheck(
   const excludeId = params.excludeId || undefined;
 
   const hasValidEmail = Boolean(email && email.includes("@"));
-  const hasValidPhone = Boolean(phone && phone.replace(/\D/g, "").length >= 7);
+  const hasValidPhone = Boolean(
+    phone && phone.replace(/\D/g, "").length >= CANDIDATE_PHONE_MIN_DIGITS,
+  );
   const hasValidNameDob = Boolean(firstName && lastName && dateOfBirth);
   const hasInput = hasValidEmail || hasValidPhone || hasValidNameDob;
 

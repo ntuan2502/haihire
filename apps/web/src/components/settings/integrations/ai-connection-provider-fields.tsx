@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  AI_API_KEY_MAX_LENGTH,
+  AI_BASE_URL_MAX_LENGTH,
   AI_PROVIDERS,
   AI_PROVIDER_PRESETS,
   isValidHttpUrl,
@@ -219,6 +221,7 @@ export function AiConnectionProviderFields({
 
         <PasswordInput
           id={apiKeyInputId}
+          maxLength={AI_API_KEY_MAX_LENGTH}
           visible={showApiKey}
           onVisibleChange={onShowApiKeyChange}
           showLabel={t("settings.integrations.ai.showApiKey")}
@@ -261,6 +264,7 @@ export function AiConnectionProviderFields({
           <Input
             id={baseUrlInputId}
             type="url"
+            maxLength={AI_BASE_URL_MAX_LENGTH}
             aria-invalid={Boolean(fieldErrors.baseUrl) || undefined}
             aria-describedby={
               fieldErrors.baseUrl ? `${baseUrlInputId}-error` : undefined
@@ -311,6 +315,7 @@ export function AiConnectionProviderFields({
               <Input
                 id={baseUrlInputId}
                 type="url"
+                maxLength={AI_BASE_URL_MAX_LENGTH}
                 aria-invalid={Boolean(fieldErrors.baseUrl) || undefined}
                 aria-describedby={
                   fieldErrors.baseUrl ? `${baseUrlInputId}-error` : undefined

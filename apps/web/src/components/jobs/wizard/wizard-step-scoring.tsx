@@ -1,13 +1,20 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { extractPlainTextFromHtml } from "@haihire/shared";
+import {
+  AI_GENERATE_DEFAULT_COUNT,
+  AI_GENERATE_DEPARTMENT_MAX_LENGTH,
+  AI_GENERATE_DESCRIPTION_MAX_LENGTH,
+  AI_GENERATE_TITLE_MAX_LENGTH,
+  MAX_JOB_SCORING_CRITERIA,
+  extractPlainTextFromHtml,
+} from "@haihire/shared";
 import { ArrowLeft, Plus, Settings, Sparkles } from "lucide-react";
 import { AppButton, ConfirmDestructiveModal } from "@/components/shared";
 import {
   useAiStatusQuery,
   useGenerateScoringCriteriaMutation,
-} from "@/hooks/use-ai-setting-queries";
+} from "@/hooks/use-queries";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import { useI18n } from "@/i18n";
 import { getApiErrorMessage } from "@/lib/api-error";
@@ -102,14 +109,22 @@ export function WizardStepScoring({
     }
 
     try {
+      const trimmedDept = department.trim();
       const res = await generateMutation.mutateAsync({
-        title: jobTitle.trim(),
-        description,
-        ...(department.trim() ? { department: department.trim() } : {}),
+        title: jobTitle.trim().slice(0, AI_GENERATE_TITLE_MAX_LENGTH),
+        description: plainDesc.slice(0, AI_GENERATE_DESCRIPTION_MAX_LENGTH),
+        ...(trimmedDept
+          ? {
+              department: trimmedDept.slice(
+                0,
+                AI_GENERATE_DEPARTMENT_MAX_LENGTH,
+              ),
+            }
+          : {}),
         ...(experienceLevel ? { experienceLevel } : {}),
         ...(workplace ? { workplace } : {}),
         language: locale === "en" ? "en" : "vi",
-        count: 5,
+        count: AI_GENERATE_DEFAULT_COUNT,
         existingTitles: [],
       });
       onReplaceCriteria(res.criteria);
@@ -264,16 +279,26 @@ export function WizardStepScoring({
           }}
         />
       ) : (
-        <AppButton
-          type="button"
-          variant="outline"
-          size="sm"
-          icon={Plus}
-          onClick={() => setIsAddingCriterion(true)}
-          className="border-dashed w-full sm:w-auto"
-        >
-          {t("jobs.wizard.addCriterionAction")}
-        </AppButton>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <AppButton
+            type="button"
+            variant="outline"
+            size="sm"
+            icon={Plus}
+            disabled={criteria.length >= MAX_JOB_SCORING_CRITERIA}
+            onClick={() => setIsAddingCriterion(true)}
+            className="border-dashed w-full sm:w-auto"
+          >
+            {t("jobs.wizard.addCriterionAction")}
+          </AppButton>
+          {criteria.length >= MAX_JOB_SCORING_CRITERIA && (
+            <span className="text-[11px] text-amber-600 dark:text-amber-400">
+              {t("validation.scoringMaxCriteria", {
+                max: MAX_JOB_SCORING_CRITERIA,
+              })}
+            </span>
+          )}
+        </div>
       )}
 
       {/* Automatically Score Card */}

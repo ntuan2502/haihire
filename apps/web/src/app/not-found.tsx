@@ -2,7 +2,7 @@
 
 import { Home, LayoutDashboard } from "lucide-react";
 import { useOptionalI18n } from "@/i18n/optional";
-import { StatusState } from "@/components/shared/status-state";
+import { StatusState } from "@/components/shared";
 
 export default function NotFound() {
   const { t } = useOptionalI18n();

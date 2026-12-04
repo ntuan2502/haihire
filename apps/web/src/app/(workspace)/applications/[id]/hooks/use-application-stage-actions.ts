@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { SOFT_DELETE_RECOVERY_DAYS } from "@haihire/shared";
 import type { RejectApplicationConfirmPayload } from "@/components/applications/reject-application-modal";
 import type { OfferApplicationConfirmPayload } from "@/components/applications/offer-application-modal";
 import { useRouter } from "next/navigation";
@@ -13,8 +14,8 @@ import {
   useUpdateStageMutation,
   useDeleteApplicationMutation,
   useDeleteInterviewMutation,
+  queryKeys,
 } from "@/hooks/use-queries";
-import { queryKeys } from "@/hooks/query-keys";
 import type { Application, ApplicationStage } from "@/types";
 import type { ScheduledInterviewInfo } from "@/lib/interviews";
 
@@ -149,7 +150,11 @@ export function useApplicationStageActions({
 
       if (targetId && typeof targetId === "string") {
         await deleteInterviewMutation.mutateAsync(targetId);
-        toast.success(t("interviews.deleteSuccessToast"));
+        toast.success(
+          t("interviews.deleteSuccessToast", {
+            days: SOFT_DELETE_RECOVERY_DAYS,
+          }),
+        );
       }
     } catch (err) {
       console.error("Failed to cancel interview:", err);
@@ -163,7 +168,11 @@ export function useApplicationStageActions({
     try {
       setIsDeleting(true);
       await deleteAppMutation.mutateAsync(app.id);
-      toast.success(t("applications.deleteSuccessToast"));
+      toast.success(
+        t("applications.deleteSuccessToast", {
+          days: SOFT_DELETE_RECOVERY_DAYS,
+        }),
+      );
       setIsDeleteModalOpen(false);
       router.push("/applications");
     } catch (err) {

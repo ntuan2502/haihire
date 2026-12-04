@@ -5,9 +5,9 @@ import { FileText } from "lucide-react";
 import {
   DataTableCard,
   SortableTableHead,
-} from "@/components/shared/data-table";
-import { AppButton } from "@/components/shared";
-import { Pagination } from "@/components/shared/pagination";
+  AppButton,
+  Pagination,
+} from "@/components/shared";
 import {
   Table,
   TableBody,

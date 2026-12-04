@@ -1,11 +1,13 @@
 import { describe, it, expect } from "vitest";
+import { BadRequestException } from "@nestjs/common";
 import { validate } from "class-validator";
 import { plainToInstance } from "class-transformer";
 import {
-  SwitchOrgDto,
-  UpdateMemberRoleDto,
-  CreateInviteLinkDto,
-} from "./org-actions.dto";
+  createInviteLinkSchema,
+  updateMemberRoleSchema,
+} from "@haihire/shared";
+import { DtoPipe } from "../../common/dto-validation.pipe";
+import { SwitchOrgDto } from "./org-actions.dto";
 
 describe("Organizations Extended DTO Specs", () => {
   // -------------------------------------------------------------
@@ -56,114 +58,118 @@ describe("Organizations Extended DTO Specs", () => {
   });
 
   // -------------------------------------------------------------
-  // 2. UpdateMemberRoleDto Tests (6 cases)
+  // 2. updateMemberRoleSchema Tests (10 cases)
   // -------------------------------------------------------------
-  describe("UpdateMemberRoleDto", () => {
-    it("should pass when role is ADMIN", async () => {
-      const dto = plainToInstance(UpdateMemberRoleDto, { role: "ADMIN" });
-      const errors = await validate(dto);
-      expect(errors.length).toBe(0);
+  describe("updateMemberRoleSchema (DtoPipe)", () => {
+    const pipe = DtoPipe(updateMemberRoleSchema);
+
+    it("should pass when role is ADMIN", () => {
+      expect(pipe.transform({ role: "ADMIN" }, { type: "body" })).toEqual({
+        role: "ADMIN",
+      });
     });
 
-    it("should pass when role is MEMBER", async () => {
-      const dto = plainToInstance(UpdateMemberRoleDto, { role: "MEMBER" });
-      const errors = await validate(dto);
-      expect(errors.length).toBe(0);
+    it("should pass when role is MEMBER", () => {
+      expect(pipe.transform({ role: "MEMBER" }, { type: "body" })).toEqual({
+        role: "MEMBER",
+      });
     });
 
-    it("should pass when role is RECRUITER", async () => {
-      const dto = plainToInstance(UpdateMemberRoleDto, { role: "RECRUITER" });
-      const errors = await validate(dto);
-      expect(errors.length).toBe(0);
+    it("should pass when role is RECRUITER", () => {
+      expect(pipe.transform({ role: "RECRUITER" }, { type: "body" })).toEqual({
+        role: "RECRUITER",
+      });
     });
 
-    it("should pass when role is HIRING_MANAGER", async () => {
-      const dto = plainToInstance(UpdateMemberRoleDto, {
+    it("should pass when role is HIRING_MANAGER", () => {
+      expect(
+        pipe.transform({ role: "HIRING_MANAGER" }, { type: "body" }),
+      ).toEqual({
         role: "HIRING_MANAGER",
       });
-      const errors = await validate(dto);
-      expect(errors.length).toBe(0);
     });
 
-    it("should pass when role is INTERVIEWER", async () => {
-      const dto = plainToInstance(UpdateMemberRoleDto, { role: "INTERVIEWER" });
-      const errors = await validate(dto);
-      expect(errors.length).toBe(0);
-    });
-
-    it("should fail when role is omitted", async () => {
-      const dto = plainToInstance(UpdateMemberRoleDto, {});
-      const errors = await validate(dto);
-      expect(errors.length).toBeGreaterThan(0);
-      expect(errors[0].constraints?.isNotEmpty).toBe("Role is required");
-    });
-
-    it("should fail when role is an invalid string enum", async () => {
-      const dto = plainToInstance(UpdateMemberRoleDto, { role: "SUPERUSER" });
-      const errors = await validate(dto);
-      expect(errors.length).toBeGreaterThan(0);
-      expect(errors[0].constraints?.isIn).toBe(
-        "Role must be one of: ADMIN, RECRUITER, HIRING_MANAGER, INTERVIEWER, MEMBER",
+    it("should pass when role is INTERVIEWER", () => {
+      expect(pipe.transform({ role: "INTERVIEWER" }, { type: "body" })).toEqual(
+        {
+          role: "INTERVIEWER",
+        },
       );
     });
 
-    it("should fail when role is SUPERADMIN", async () => {
-      const dto = plainToInstance(UpdateMemberRoleDto, { role: "SUPERADMIN" });
-      const errors = await validate(dto);
-      expect(errors.length).toBeGreaterThan(0);
-      expect(errors[0].constraints?.isIn).toBe(
-        "Role must be one of: ADMIN, RECRUITER, HIRING_MANAGER, INTERVIEWER, MEMBER",
+    it("should fail when role is omitted", () => {
+      expect(() => pipe.transform({}, { type: "body" })).toThrow(
+        BadRequestException,
       );
     });
 
-    it("should fail when role contains injection script / special chars", async () => {
-      const dto = plainToInstance(UpdateMemberRoleDto, {
-        role: "<script>alert('xss')</script>",
-      });
-      const errors = await validate(dto);
-      expect(errors.length).toBeGreaterThan(0);
-      expect(errors[0].constraints?.isIn).toBe(
-        "Role must be one of: ADMIN, RECRUITER, HIRING_MANAGER, INTERVIEWER, MEMBER",
-      );
+    it("should fail when role is an invalid string enum", () => {
+      expect(() =>
+        pipe.transform({ role: "SUPERUSER" }, { type: "body" }),
+      ).toThrow(BadRequestException);
     });
 
-    it("should fail when role is a number", async () => {
-      const dto = plainToInstance(UpdateMemberRoleDto, { role: 1 });
-      const errors = await validate(dto);
-      expect(errors.length).toBeGreaterThan(0);
-      expect(errors[0].constraints?.isIn).toBe(
-        "Role must be one of: ADMIN, RECRUITER, HIRING_MANAGER, INTERVIEWER, MEMBER",
+    it("should fail when role is SUPERADMIN", () => {
+      expect(() =>
+        pipe.transform({ role: "SUPERADMIN" }, { type: "body" }),
+      ).toThrow(BadRequestException);
+    });
+
+    it("should fail when role contains XSS payload", () => {
+      expect(() =>
+        pipe.transform(
+          { role: "<script>alert('xss')</script>" },
+          { type: "body" },
+        ),
+      ).toThrow(BadRequestException);
+    });
+
+    it("should fail when role is a non-string type", () => {
+      expect(() => pipe.transform({ role: 1 }, { type: "body" })).toThrow(
+        BadRequestException,
       );
     });
   });
 
   // -------------------------------------------------------------
-  // 3. CreateInviteLinkDto Tests (6 cases)
+  // 3. createInviteLinkSchema Tests (10 cases)
   // -------------------------------------------------------------
-  describe("CreateInviteLinkDto", () => {
-    it("should pass with all optional fields valid strings", async () => {
-      const dto = plainToInstance(CreateInviteLinkDto, {
+  describe("createInviteLinkSchema (DtoPipe)", () => {
+    const pipe = DtoPipe(createInviteLinkSchema);
+
+    it("should pass with all optional fields valid strings", () => {
+      expect(
+        pipe.transform(
+          {
+            role: "MEMBER",
+            email: "USER@Example.COM ",
+            expiresIn: "7d",
+            maxUses: "10",
+          },
+          { type: "body" },
+        ),
+      ).toEqual({
         role: "MEMBER",
+        email: "user@example.com",
         expiresIn: "7d",
         maxUses: "10",
       });
-      const errors = await validate(dto);
-      expect(errors.length).toBe(0);
     });
 
-    it("should pass when all optional fields are omitted (empty object)", async () => {
-      const dto = plainToInstance(CreateInviteLinkDto, {});
-      const errors = await validate(dto);
-      expect(errors.length).toBe(0);
+    it("should pass when all optional fields are omitted", () => {
+      expect(pipe.transform({}, { type: "body" })).toEqual({});
     });
 
-    it("should pass with partial payload (only role specified)", async () => {
-      const dto = plainToInstance(CreateInviteLinkDto, { role: "ADMIN" });
-      const errors = await validate(dto);
-      expect(errors.length).toBe(0);
+    it("should reject empty or whitespace-only email instead of coercing to undefined", () => {
+      expect(() =>
+        pipe.transform({ role: "ADMIN", email: "" }, { type: "body" }),
+      ).toThrow(BadRequestException);
+      expect(() =>
+        pipe.transform({ role: "ADMIN", email: "   " }, { type: "body" }),
+      ).toThrow(BadRequestException);
     });
 
-    it("should pass for all valid system roles", async () => {
+    it("should pass for all valid system roles", () => {
       for (const role of [
         "ADMIN",
         "RECRUITER",
@@ -171,48 +177,53 @@ describe("Organizations Extended DTO Specs", () => {
         "INTERVIEWER",
         "MEMBER",
       ]) {
-        const dto = plainToInstance(CreateInviteLinkDto, { role });
-        const errors = await validate(dto);
-        expect(errors).toHaveLength(0);
-        expect(dto.role).toBe(role);
+        expect(pipe.transform({ role }, { type: "body" })).toEqual({ role });
       }
     });
 
-    it("should trim and uppercase legacy mixed-case role input", async () => {
-      const dto = plainToInstance(CreateInviteLinkDto, { role: "  Member  " });
-      const errors = await validate(dto);
-      expect(errors).toHaveLength(0);
-      expect(dto.role).toBe("MEMBER");
+    it("should trim and uppercase role input", () => {
+      expect(pipe.transform({ role: "  Member  " }, { type: "body" })).toEqual({
+        role: "MEMBER",
+      });
     });
 
-    it("should fail when role is an invalid string value", async () => {
-      const dto = plainToInstance(CreateInviteLinkDto, { role: "SUPERUSER" });
-      const errors = await validate(dto);
-      expect(errors.length).toBeGreaterThan(0);
-      expect(errors[0].constraints?.isIn).toBe(
-        "Role must be one of: ADMIN, RECRUITER, HIRING_MANAGER, INTERVIEWER, MEMBER",
+    it("should fail when role is an invalid enum", () => {
+      expect(() =>
+        pipe.transform({ role: "SUPERUSER" }, { type: "body" }),
+      ).toThrow(BadRequestException);
+    });
+
+    it("should fail when role is a non-string type", () => {
+      expect(() => pipe.transform({ role: 123 }, { type: "body" })).toThrow(
+        BadRequestException,
       );
     });
 
-    it("should fail when role is non-string (number)", async () => {
-      const dto = plainToInstance(CreateInviteLinkDto, { role: 123 });
-      const errors = await validate(dto);
-      expect(errors.length).toBeGreaterThan(0);
-      expect(errors[0].constraints?.isString).toBeDefined();
+    it("should fail when email is invalid", () => {
+      expect(() =>
+        pipe.transform({ email: "not-an-email" }, { type: "body" }),
+      ).toThrow(BadRequestException);
     });
 
-    it("should fail when expiresIn is non-string (boolean)", async () => {
-      const dto = plainToInstance(CreateInviteLinkDto, { expiresIn: true });
-      const errors = await validate(dto);
-      expect(errors.length).toBeGreaterThan(0);
-      expect(errors[0].constraints?.isString).toBeDefined();
+    it("should fail when expiresIn is non-string", () => {
+      expect(() =>
+        pipe.transform({ expiresIn: true }, { type: "body" }),
+      ).toThrow(BadRequestException);
     });
 
-    it("should fail when maxUses is an object", async () => {
-      const dto = plainToInstance(CreateInviteLinkDto, { maxUses: { val: 5 } });
-      const errors = await validate(dto);
-      expect(errors.length).toBeGreaterThan(0);
-      expect(errors[0].constraints?.isString).toBeDefined();
+    it("should fail when maxUses is non-string", () => {
+      expect(() =>
+        pipe.transform({ maxUses: { val: 5 } }, { type: "body" }),
+      ).toThrow(BadRequestException);
+    });
+
+    it("should reject unrecognized fields on createInviteLinkSchema", () => {
+      expect(() =>
+        pipe.transform(
+          { emial: "hr@acme.io", role: "MEMBER" },
+          { type: "body" },
+        ),
+      ).toThrow(BadRequestException);
     });
   });
 });

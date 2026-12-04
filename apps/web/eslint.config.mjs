@@ -2,6 +2,39 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
+const BUTTON_RESTRICTION_PATH = {
+  name: "@/components/ui/button",
+  message:
+    "Import AppButton or appButtonVariants from '@/components/shared' instead of '@/components/ui/button'.",
+};
+
+const BARREL_IMPORT_PATTERNS = [
+  {
+    group: [
+      "@/components/shared/*",
+      "!@/components/shared/rich-text-editor",
+      "!@/components/shared/authenticated-document-viewer",
+      "!@/components/shared/pdf-canvas-viewer",
+      "!@/components/shared/error-fallback",
+    ],
+    message:
+      "Import shared components from '@/components/shared' instead of subpath imports (heavy/error-boundary modules excluded).",
+  },
+  {
+    group: ["@/hooks/query-keys", "@/hooks/use-*-queries"],
+    message:
+      "Import query keys and domain query hooks from '@/hooks/use-queries'.",
+  },
+  {
+    group: ["@/lib/api/*"],
+    message: "Import API clients and endpoints from '@/lib/api'.",
+  },
+  {
+    group: ["@/components/providers/*"],
+    message: "Import providers and hooks from '@/components/providers'.",
+  },
+];
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -38,13 +71,26 @@ const eslintConfig = defineConfig([
       "no-restricted-imports": [
         "error",
         {
-          paths: [
-            {
-              name: "@/components/ui/button",
-              message:
-                "Import AppButton or appButtonVariants from '@/components/shared' instead of '@/components/ui/button'.",
-            },
-          ],
+          paths: [BUTTON_RESTRICTION_PATH],
+          patterns: BARREL_IMPORT_PATTERNS,
+        },
+      ],
+    },
+  },
+  {
+    // Barrel source directories (and co-located unit specs) may reference sibling subpaths directly,
+    // while still respecting the global AppButton restriction on '@/components/ui/button'.
+    files: [
+      "src/components/shared/**/*.{ts,tsx}",
+      "src/hooks/**/*.{ts,tsx}",
+      "src/lib/api/**/*.{ts,tsx}",
+      "src/components/providers/**/*.{ts,tsx}",
+    ],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [BUTTON_RESTRICTION_PATH],
         },
       ],
     },

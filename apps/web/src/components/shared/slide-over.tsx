@@ -12,7 +12,7 @@ import {
 import {
   OverlayCloseButton,
   createOverlayDismissGuard,
-} from "@/components/shared/overlay-primitives";
+} from "./overlay-primitives";
 import { useOptionalI18n } from "@/i18n/optional";
 
 export type DetailDrawerSize = "sm" | "md" | "lg" | "xl" | "2xl";

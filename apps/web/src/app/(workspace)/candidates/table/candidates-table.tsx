@@ -3,8 +3,8 @@
 import {
   DataTableCard,
   SortableTableHead,
-} from "@/components/shared/data-table";
-import { Pagination } from "@/components/shared/pagination";
+  Pagination,
+} from "@/components/shared";
 import {
   Table,
   TableBody,

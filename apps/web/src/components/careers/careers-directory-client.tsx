@@ -2,10 +2,9 @@
 
 import { useState, useMemo, useRef, type KeyboardEvent } from "react";
 import { useAllPublicJobs } from "@/hooks/use-queries";
-import { LoadingSpinner } from "@/components/shared/loading-spinner";
+import { LoadingSpinner, CustomSelect } from "@/components/shared";
 import { CareersHeader } from "@/components/careers/careers-header";
 import { CareersFooter } from "@/components/careers/careers-footer";
-import { CustomSelect } from "@/components/shared/custom-select";
 import { Briefcase, Building2 } from "lucide-react";
 import { slugify } from "@/lib/utils";
 import type { Job } from "@/types";

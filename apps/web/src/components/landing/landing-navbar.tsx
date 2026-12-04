@@ -8,9 +8,7 @@ import { Briefcase, Compass, Menu, X, LogIn, UserPlus } from "lucide-react";
 import { useAuth } from "@/context/auth-context";
 import { useI18n } from "@/i18n";
 import { BRAND_CONFIG } from "@haihire/shared";
-import { BrandLogo } from "@/components/shared";
-import { LanguageDropdown } from "@/components/shared/language-dropdown";
-import { ThemeToggle } from "@/components/shared/theme-toggle";
+import { BrandLogo, LanguageDropdown, ThemeToggle } from "@/components/shared";
 import {
   UserMenu,
   MobileDrawer,

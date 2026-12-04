@@ -37,19 +37,20 @@ vi.mock("@/hooks/use-has-permission", () => ({
   usePermissionState: (permission: string) => mockPermState(permission),
 }));
 
-vi.mock("@/hooks/use-ai-setting-queries", () => ({
-  useAiStatusQuery: (options?: { enabled?: boolean }) =>
-    mockAiStatusQuery(options),
-}));
-
-vi.mock("@/hooks/use-queries", () => ({
-  useCreateCandidateMutation: () => ({ mutateAsync: mockMutateAsync }),
-  useParseCandidateCvMutation: () => ({
-    mutateAsync: mockParseCvMutateAsync,
-    isPending: false,
-  }),
-  useDebouncedCandidateDuplicateCheck: () => ({ data: undefined }),
-}));
+vi.mock("@/hooks/use-queries", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/hooks/use-queries")>();
+  return {
+    ...actual,
+    useAiStatusQuery: (options?: { enabled?: boolean }) =>
+      mockAiStatusQuery(options),
+    useCreateCandidateMutation: () => ({ mutateAsync: mockMutateAsync }),
+    useParseCandidateCvMutation: () => ({
+      mutateAsync: mockParseCvMutateAsync,
+      isPending: false,
+    }),
+    useDebouncedCandidateDuplicateCheck: () => ({ data: undefined }),
+  };
+});
 
 vi.mock("@/lib/toast", () => ({
   toast: {

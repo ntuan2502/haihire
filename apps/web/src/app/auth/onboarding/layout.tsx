@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { AuthGuard } from "@/components/shared/auth-guard";
+import { AuthGuard } from "@/components/shared";
 
 export default function OnboardingLayout({
   children,

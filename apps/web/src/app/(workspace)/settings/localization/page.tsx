@@ -13,10 +13,7 @@ import {
 import { LoadingSpinner, PageHeader, StatusState } from "@/components/shared";
 import { useAuth } from "@/context/auth-context";
 import { useHasPermission } from "@/hooks/use-has-permission";
-import {
-  useMyOrg,
-  useUpdateMyOrgMutation,
-} from "@/hooks/use-organization-queries";
+import { useMyOrg, useUpdateMyOrgMutation } from "@/hooks/use-queries";
 import { useI18n } from "@/i18n";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
@@ -185,6 +182,7 @@ export default function LocalizationSettingsPage() {
 
         <LocalizationPreviewCard
           draft={draft}
+          previewDateIso={PREVIEW_DATE_ISO}
           previewRelativeDate={previewRelativeDate}
         />
       </div>

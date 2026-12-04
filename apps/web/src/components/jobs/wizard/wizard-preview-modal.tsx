@@ -14,7 +14,7 @@ import {
   type SalaryPeriod,
 } from "@haihire/shared";
 import { useI18n } from "@/i18n";
-import { useLocalization } from "@/components/providers/localization-provider";
+import { useLocalization } from "@/components/providers";
 import type {
   ApplicationFormFieldMode,
   Job,

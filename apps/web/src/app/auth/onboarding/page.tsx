@@ -14,20 +14,25 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/context/auth-context";
 import { api } from "@/lib/api";
-import { useMyOrgs, useSwitchOrgMutation } from "@/hooks/use-queries";
-import { queryKeys } from "@/hooks/query-keys";
+import {
+  useMyOrgs,
+  useSwitchOrgMutation,
+  queryKeys,
+} from "@/hooks/use-queries";
 import { Input } from "@/components/ui/input";
-import { AppButton } from "@/components/shared";
+import { AppButton, FieldError } from "@/components/shared";
 import { Link2, AlertCircle, ArrowLeft, Loader2 } from "lucide-react";
 import type { Organization } from "@/types";
 import {
+  ORG_NAME_MAX_LENGTH,
+  ORG_NAME_MIN_LENGTH,
+  ORG_SLUG_MIN_LENGTH,
   isValidOrganizationSlug,
   sanitizeOrganizationSlugInput,
   slugify,
 } from "@haihire/shared";
 import { useI18n } from "@/i18n";
 import { getApiErrorMessage, type AppErrorSource } from "@/lib/api-error";
-import { FieldError } from "@/components/shared/field-error";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { toast } from "@/lib/toast";
 import { OnboardingSelectView } from "@/components/auth/onboarding/onboarding-select-view";
@@ -187,13 +192,21 @@ function OnboardingContent() {
 
     if (!trimmedName) {
       validationErrors.name = t("settings.orgNameRequiredError");
-    } else if (trimmedName.length < 2) {
-      validationErrors.name = t("validation.orgNameMinLength");
+    } else if (trimmedName.length < ORG_NAME_MIN_LENGTH) {
+      validationErrors.name = t("validation.orgNameMinLength", {
+        min: ORG_NAME_MIN_LENGTH,
+      });
+    } else if (trimmedName.length > ORG_NAME_MAX_LENGTH) {
+      validationErrors.name = t("validation.maxLength", {
+        max: ORG_NAME_MAX_LENGTH,
+      });
     }
     if (!trimmedSlug) {
       validationErrors.slug = t("settings.orgSlugRequiredError");
     } else if (!isValidOrganizationSlug(trimmedSlug)) {
-      validationErrors.slug = t("validation.orgSlugInvalid");
+      validationErrors.slug = t("validation.orgSlugInvalid", {
+        min: ORG_SLUG_MIN_LENGTH,
+      });
     }
 
     if (
@@ -358,7 +371,9 @@ function OnboardingContent() {
             if (trimmed && !isValidOrganizationSlug(trimmed)) {
               setFieldErrors((prev) => ({
                 ...prev,
-                slug: t("validation.orgSlugInvalid"),
+                slug: t("validation.orgSlugInvalid", {
+                  min: ORG_SLUG_MIN_LENGTH,
+                }),
               }));
             }
           }}

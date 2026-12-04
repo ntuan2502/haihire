@@ -1,11 +1,11 @@
 "use client";
 
-import { FilterTriggerButton } from "@/components/shared";
 import {
+  FilterTriggerButton,
   SegmentedTabs,
   type TabItem,
-} from "@/components/shared/segmented-tabs";
-import { SearchInput } from "@/components/shared/search-input";
+  SearchInput,
+} from "@/components/shared";
 import { useI18n } from "@/i18n";
 import type { Job } from "@/types";
 import {

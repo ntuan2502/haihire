@@ -2,11 +2,13 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { AppButton } from "@/components/shared";
-import { LanguageDropdown } from "@/components/shared/language-dropdown";
-import { ThemeToggle } from "@/components/shared/theme-toggle";
-import { BrandLogo } from "@/components/shared/brand-logo";
-import { OrganizationLogo } from "@/components/shared/organization-logo";
+import {
+  AppButton,
+  LanguageDropdown,
+  ThemeToggle,
+  BrandLogo,
+  OrganizationLogo,
+} from "@/components/shared";
 import {
   UserMenu,
   MobileDrawer,

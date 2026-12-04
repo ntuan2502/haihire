@@ -1,10 +1,14 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { z } from "zod";
 import {
   APP_ERROR_CODES,
+  CANDIDATE_DISPLAY_NAME_MAX_LENGTH,
+  CANDIDATE_PHONE_MIN_DIGITS,
+  DATE_ONLY_REGEX,
   JOB_SCORING_CATEGORIES,
   SCREENING_QUESTION_TYPES,
+  emailSchema,
   jobScoringCriterionSchema,
+  normalizeImportGender,
   normalizeNameInput,
   screeningQuestionSchema,
   splitFullName,
@@ -33,8 +37,6 @@ import {
   extractPdfTextFromBuffer,
 } from "./pdf-text.util";
 
-const cvEmailValidator = z.string().trim().email().max(254);
-
 function normalizeNullableString(
   value: unknown,
   maxLen: number,
@@ -49,7 +51,7 @@ function normalizeCandidateEmail(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const cleaned = value.trim().toLowerCase();
   if (!cleaned) return null;
-  return cvEmailValidator.safeParse(cleaned).success ? cleaned : null;
+  return emailSchema.safeParse(cleaned).success ? cleaned : null;
 }
 
 function normalizeCandidatePhone(value: unknown): string | null {
@@ -60,32 +62,17 @@ function normalizeCandidatePhone(value: unknown): string | null {
     .slice(0, 40);
   if (!cleaned) return null;
   const digits = cleaned.replace(/\D/g, "");
-  return digits.length >= 7 ? cleaned : null;
-}
-
-function normalizeCandidateGender(
-  value: unknown,
-): "MALE" | "FEMALE" | "OTHER" | null {
-  if (typeof value !== "string") return null;
-  const upper = value.trim().toUpperCase();
-  if (upper === "MALE" || upper === "M" || upper === "NAM") return "MALE";
-  if (upper === "FEMALE" || upper === "F" || upper === "NU" || upper === "NỮ") {
-    return "FEMALE";
-  }
-  if (upper === "OTHER" || upper === "KHAC" || upper === "KHÁC") {
-    return "OTHER";
-  }
-  return null;
+  return digits.length >= CANDIDATE_PHONE_MIN_DIGITS ? cleaned : null;
 }
 
 function normalizeCandidateDateOfBirth(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
-  const match = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (!match) return null;
-  const year = Number.parseInt(match[1], 10);
-  const month = Number.parseInt(match[2], 10);
-  const day = Number.parseInt(match[3], 10);
+  if (!DATE_ONLY_REGEX.test(trimmed)) return null;
+  const [yearStr, monthStr, dayStr] = trimmed.split("-");
+  const year = Number.parseInt(yearStr, 10);
+  const month = Number.parseInt(monthStr, 10);
+  const day = Number.parseInt(dayStr, 10);
   const maxYear = new Date().getUTCFullYear() - 14;
   if (year < 1940 || year > maxYear || month < 1 || month > 12) {
     return null;
@@ -127,10 +114,15 @@ export function sanitizeParsedCandidateCv(
   return {
     firstName,
     lastName,
-    displayName: normalizeNullableString(rec.displayName, 160),
+    displayName: normalizeNullableString(
+      rec.displayName,
+      CANDIDATE_DISPLAY_NAME_MAX_LENGTH,
+    ),
     email: normalizeCandidateEmail(rec.email),
     phone: normalizeCandidatePhone(rec.phone),
-    gender: normalizeCandidateGender(rec.gender),
+    gender: normalizeImportGender(
+      typeof rec.gender === "string" ? rec.gender : null,
+    ),
     dateOfBirth: normalizeCandidateDateOfBirth(rec.dateOfBirth),
   };
 }

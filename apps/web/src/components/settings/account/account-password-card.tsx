@@ -1,14 +1,12 @@
 "use client";
 
 import { SettingsCard } from "@/components/settings/settings-card";
-import { FormActionBar } from "@/components/shared/form-action-bar";
+import { FormActionBar, PasswordInput, FieldError } from "@/components/shared";
 import { useState } from "react";
-import { PasswordInput } from "@/components/shared";
 import { Lock, KeyRound } from "lucide-react";
-import { FieldError } from "@/components/shared/field-error";
 import { useI18n } from "@/i18n";
 import { useFormErrors } from "@/hooks/use-form-errors";
-import { authApi } from "@/lib/api/auth";
+import { authApi } from "@/lib/api";
 import { PASSWORD_MIN_LENGTH } from "@haihire/shared";
 import { toast } from "@/lib/toast";
 import type { User } from "@/types";
@@ -64,7 +62,9 @@ export function AccountPasswordCard({ setSession }: AccountPasswordCardProps) {
     }
 
     if (!newPassword || newPassword.length < PASSWORD_MIN_LENGTH) {
-      validationErrors.newPassword = t("settings.passwordTooShortError");
+      validationErrors.newPassword = t("settings.passwordTooShortError", {
+        min: PASSWORD_MIN_LENGTH,
+      });
     }
 
     if (newPassword !== confirmPassword) {
@@ -179,7 +179,9 @@ export function AccountPasswordCard({ setSession }: AccountPasswordCardProps) {
                   ? "account-new-password-error"
                   : undefined
               }
-              placeholder={t("settings.newPasswordPlaceholder")}
+              placeholder={t("settings.newPasswordPlaceholder", {
+                min: PASSWORD_MIN_LENGTH,
+              })}
               value={newPassword}
               onChange={(e) => {
                 setNewPassword(e.target.value);
@@ -190,7 +192,9 @@ export function AccountPasswordCard({ setSession }: AccountPasswordCardProps) {
                 if (newPassword && newPassword.length < PASSWORD_MIN_LENGTH) {
                   setFieldErrors((prev) => ({
                     ...prev,
-                    newPassword: t("settings.passwordTooShortError"),
+                    newPassword: t("settings.passwordTooShortError", {
+                      min: PASSWORD_MIN_LENGTH,
+                    }),
                   }));
                 }
               }}

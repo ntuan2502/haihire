@@ -1,4 +1,8 @@
 import { z } from "zod";
+import {
+  TRACKING_LINK_FIELD_MAX_LENGTH,
+  TRACKING_REFERRER_MAX_LENGTH,
+} from "../constants";
 import { SOURCING_TIME_RANGES, SourcingChannel } from "../sourcing";
 
 export const sourcingFilterSchema = z.object({
@@ -13,38 +17,54 @@ export const sourcingFilterSchema = z.object({
 
 export type SourcingFilterSchema = z.infer<typeof sourcingFilterSchema>;
 
+const optionalTrackingField = z
+  .string()
+  .trim()
+  .max(TRACKING_LINK_FIELD_MAX_LENGTH)
+  .optional();
+const nullableOptionalTrackingField = z
+  .string()
+  .trim()
+  .max(TRACKING_LINK_FIELD_MAX_LENGTH)
+  .nullable()
+  .optional();
+
 export const createTrackingLinkSchema = z.object({
-  name: z.string().trim().min(1, "Tracking link name is required").max(200),
+  name: z
+    .string()
+    .trim()
+    .min(1, "Tracking link name is required")
+    .max(TRACKING_LINK_FIELD_MAX_LENGTH),
   source: z.nativeEnum(SourcingChannel),
-  customSource: z.string().trim().max(200).optional(),
+  customSource: optionalTrackingField,
   jobId: z.string().uuid().optional(),
-  campaign: z.string().trim().max(200).optional(),
-  medium: z.string().trim().max(200).optional(),
-  utmSource: z.string().trim().max(200).optional(),
-  utmMedium: z.string().trim().max(200).optional(),
-  utmCampaign: z.string().trim().max(200).optional(),
-  utmTerm: z.string().trim().max(200).optional(),
-  utmContent: z.string().trim().max(200).optional(),
+  campaign: optionalTrackingField,
+  medium: optionalTrackingField,
+  utmSource: optionalTrackingField,
+  utmMedium: optionalTrackingField,
+  utmCampaign: optionalTrackingField,
+  utmTerm: optionalTrackingField,
+  utmContent: optionalTrackingField,
 });
 
 export const updateTrackingLinkSchema = createTrackingLinkSchema
   .partial()
   .extend({
-    customSource: z.string().trim().max(200).nullable().optional(),
+    customSource: nullableOptionalTrackingField,
     jobId: z.string().uuid().nullable().optional(),
-    campaign: z.string().trim().max(200).nullable().optional(),
-    medium: z.string().trim().max(200).nullable().optional(),
-    utmSource: z.string().trim().max(200).nullable().optional(),
-    utmMedium: z.string().trim().max(200).nullable().optional(),
-    utmCampaign: z.string().trim().max(200).nullable().optional(),
-    utmTerm: z.string().trim().max(200).nullable().optional(),
-    utmContent: z.string().trim().max(200).nullable().optional(),
+    campaign: nullableOptionalTrackingField,
+    medium: nullableOptionalTrackingField,
+    utmSource: nullableOptionalTrackingField,
+    utmMedium: nullableOptionalTrackingField,
+    utmCampaign: nullableOptionalTrackingField,
+    utmTerm: nullableOptionalTrackingField,
+    utmContent: nullableOptionalTrackingField,
     isActive: z.boolean().optional(),
   });
 
 export const recordClickSchema = z.object({
   token: z.string().trim().min(1, "Tracking token is required"),
-  referrer: z.string().trim().max(2000).optional(),
+  referrer: z.string().trim().max(TRACKING_REFERRER_MAX_LENGTH).optional(),
 });
 
 export type CreateTrackingLinkSchema = z.infer<typeof createTrackingLinkSchema>;

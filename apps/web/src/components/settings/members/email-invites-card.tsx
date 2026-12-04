@@ -2,12 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { SettingsCard } from "@/components/settings/settings-card";
-import { AppButton } from "@/components/shared";
+import { AppButton, LoadingSpinner, UserAvatar } from "@/components/shared";
 import { Badge } from "@/components/ui/badge";
-import { LoadingSpinner } from "@/components/shared/loading-spinner";
-import { UserAvatar } from "@/components/shared/user-avatar";
 import { useI18n } from "@/i18n";
-import { useLocalization } from "@/components/providers/localization-provider";
+import { useLocalization } from "@/components/providers";
 import { getOrgRoleLabel } from "@/lib/roles";
 import { formatDate, formatDateTime } from "@/lib/utils";
 import type { DerivedInviteStatus, InviteLink } from "@/types";

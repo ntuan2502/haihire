@@ -7,8 +7,8 @@ import {
 import { ROUTE_ARGS_METADATA } from "@nestjs/common/constants";
 import { EmailFlowKey, EmailTemplateType } from "@prisma/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { updateEmailSettingSchema } from "@haihire/shared";
 import { DtoPipe } from "../common/dto-validation.pipe";
-import { UpdateEmailSettingDto } from "./dto/update-setting.dto";
 import { EmailController } from "./email.controller";
 import type { EmailService } from "./email.service";
 import { AVAILABLE_VARIABLES } from "./variable-registry";
@@ -75,57 +75,69 @@ describe("EmailController route parameter validation (L-04)", () => {
     ).resolves.toBe(EmailFlowKey.INTERVIEW_SCHEDULED);
   });
 
-  it("validates UpdateEmailSettingDto bounds, provider enum, and email format (M-05)", async () => {
-    const pipe = DtoPipe(UpdateEmailSettingDto);
+  it("validates updateEmailSettingSchema bounds, provider enum, and email format (M-05)", () => {
+    const pipe = DtoPipe(updateEmailSettingSchema);
 
-    await expect(
-      pipe.transform(
-        { provider: "MALICIOUS_PROVIDER" },
-        { type: "body", metatype: UpdateEmailSettingDto },
-      ),
-    ).rejects.toThrow(BadRequestException);
+    expect(() =>
+      pipe.transform({ provider: "MALICIOUS_PROVIDER" }, { type: "body" }),
+    ).toThrow(BadRequestException);
 
-    await expect(
-      pipe.transform(
-        { smtpPort: 70000 },
-        { type: "body", metatype: UpdateEmailSettingDto },
-      ),
-    ).rejects.toThrow(BadRequestException);
+    expect(() => pipe.transform({ smtpPort: 70000 }, { type: "body" })).toThrow(
+      BadRequestException,
+    );
 
-    await expect(
-      pipe.transform(
-        { fromEmail: "not-an-email" },
-        { type: "body", metatype: UpdateEmailSettingDto },
-      ),
-    ).rejects.toThrow(BadRequestException);
+    expect(() =>
+      pipe.transform({ fromEmail: "not-an-email" }, { type: "body" }),
+    ).toThrow(BadRequestException);
 
-    await expect(
-      pipe.transform(
-        { fromEmail: 123 },
-        { type: "body", metatype: UpdateEmailSettingDto },
-      ),
-    ).rejects.toThrow(BadRequestException);
+    expect(() => pipe.transform({ fromEmail: 123 }, { type: "body" })).toThrow(
+      BadRequestException,
+    );
 
-    await expect(
-      pipe.transform(
-        { fromEmail: " ".repeat(255) },
-        { type: "body", metatype: UpdateEmailSettingDto },
-      ),
-    ).rejects.toThrow(BadRequestException);
+    expect(() =>
+      pipe.transform({ fromEmail: " ".repeat(255) }, { type: "body" }),
+    ).toThrow(BadRequestException);
 
-    await expect(
+    expect(
       pipe.transform(
         { provider: "SMTP", smtpPort: 2525, fromEmail: "" },
-        { type: "body", metatype: UpdateEmailSettingDto },
+        { type: "body" },
       ),
-    ).resolves.toMatchObject({ provider: "SMTP", smtpPort: 2525 });
+    ).toMatchObject({ provider: "SMTP", smtpPort: 2525 });
 
-    await expect(
-      pipe.transform(
-        { fromEmail: "hr@haihire.local" },
-        { type: "body", metatype: UpdateEmailSettingDto },
-      ),
-    ).resolves.toMatchObject({ fromEmail: "hr@haihire.local" });
+    expect(
+      pipe.transform({ fromEmail: "hr@haihire.local" }, { type: "body" }),
+    ).toMatchObject({ fromEmail: "hr@haihire.local" });
+  });
+
+  it("accepts null to clear nullable SMTP/API email settings fields", () => {
+    const pipe = DtoPipe(updateEmailSettingSchema);
+    const result = pipe.transform(
+      {
+        smtpHost: null,
+        smtpPort: null,
+        smtpUser: null,
+        smtpPass: null,
+        resendApiKey: null,
+        sendgridApiKey: null,
+      },
+      { type: "body" },
+    );
+    expect(result).toEqual({
+      smtpHost: null,
+      smtpPort: null,
+      smtpUser: null,
+      smtpPass: null,
+      resendApiKey: null,
+      sendgridApiKey: null,
+    });
+  });
+
+  it("rejects unrecognized fields on updateEmailSettingSchema", () => {
+    const pipe = DtoPipe(updateEmailSettingSchema);
+    expect(() =>
+      pipe.transform({ smtpPassword: "secret" }, { type: "body" }),
+    ).toThrow(BadRequestException);
   });
 });
 

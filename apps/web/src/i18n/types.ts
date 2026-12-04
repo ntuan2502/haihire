@@ -186,6 +186,12 @@ export interface TranslationSchema {
   validation: {
     requiredField: string;
     nameMaxLength: string;
+    maxLength: string;
+    charCount: string;
+    portRange: string;
+    screeningMaxQuestions: string;
+    screeningMaxFileQuestions: string;
+    scoringMaxCriteria: string;
     emailInvalid: string;
     passwordRequired: string;
     orgSlugInvalid: string;

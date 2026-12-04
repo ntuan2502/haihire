@@ -1,7 +1,10 @@
 import { Inject, Injectable, Optional } from "@nestjs/common";
 import crypto from "node:crypto";
 import { isEmail } from "class-validator";
-import { APP_ERROR_CODES } from "@haihire/shared";
+import {
+  APP_ERROR_CODES,
+  type UpdateEmailSettingSchema,
+} from "@haihire/shared";
 import {
   AppBadRequestException,
   AppForbiddenException,
@@ -9,7 +12,6 @@ import {
 } from "../../common/app-exception";
 import { PrismaService } from "../../prisma/prisma.service";
 import { EncryptionService } from "../../common/encryption.service";
-import { UpdateEmailSettingDto } from "../dto/update-setting.dto";
 import { toInstant } from "../../common/date.util";
 import { validatePublicHost } from "../../common/network.util";
 import { isPrismaUniqueConstraintError } from "../../common/prisma-error.util";
@@ -184,7 +186,7 @@ export class EmailSettingsService {
 
   async updateSettings(
     organizationId: string | undefined,
-    dto: UpdateEmailSettingDto,
+    dto: UpdateEmailSettingSchema,
     userOrgId?: string | null,
     actorId?: string,
   ) {

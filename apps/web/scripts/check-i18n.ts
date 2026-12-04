@@ -747,6 +747,105 @@ function scanDuplicateCoreCommonKeys(): Array<{
   return hits;
 }
 
+const NUMERIC_LIMIT_ALLOWLIST_PREFIXES = ["roadmap.", "landing.", "legal."];
+
+const NUMERIC_LIMIT_ALLOWLIST_KEYS = new Set<string>([
+  "candidates.import.upload.emptyCsv",
+  "dashboard.next7Days",
+  "members.expires1Day",
+  "members.expires7Days",
+  "members.expires30Days",
+  "settings.auditLog.dateRange7d",
+  "settings.auditLog.dateRange24h",
+  "settings.auditLog.dateRange30d",
+  "settings.auditLog.statsEvents24h",
+  "settings.auditLog.statsSensitive7d",
+  "settings.localization.timeFormat12H",
+  "settings.localization.timeFormat24H",
+  "sourcing.time7d",
+  "sourcing.time30d",
+  "sourcing.time90d",
+]);
+
+const NUMERIC_LIMIT_UNIT_RE =
+  /(?<![\p{L}\p{N}_])\d[\d.,]*\s*(?:MB|KB|GB|px|ký tự|characters?|chữ số|digits?|ngày|days?|giờ|hours?|phút|minutes?|lựa chọn|options?)(?![\p{L}\p{N}_])/iu;
+const NUMERIC_LIMIT_BOUND_RE =
+  /(?<![\p{L}\p{N}_])(?:tối thiểu|ít nhất|at least|minimum|min\.?|tối đa|up to|max(?:imum)?)\s+\d[\d.,]*(?![\p{L}\p{N}_])/iu;
+const NUMERIC_LIMIT_TIME_RE = /(?<![\p{L}\p{N}_])\d{2}:\d{2}(?![\p{L}\p{N}_])/u;
+
+interface HardcodedLimitHit {
+  locale: string;
+  key: string;
+  line: number;
+  text: string;
+}
+
+/**
+ * Guard locale dictionaries against hardcoded numeric limits/bounds/sizes (enforce @haihire/shared parameterization).
+ */
+function scanHardcodedNumericLimits(
+  filePath: string,
+  localeLabel: string,
+): HardcodedLimitHit[] {
+  const content = fs.readFileSync(filePath, "utf-8");
+  const sf = ts.createSourceFile(
+    filePath,
+    content,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TS,
+  );
+  const hits: HardcodedLimitHit[] = [];
+
+  function isAllowlistedKey(key: string): boolean {
+    if (NUMERIC_LIMIT_ALLOWLIST_KEYS.has(key)) return true;
+    if (key.includes(".placeholders.")) return true;
+    if (key.startsWith("emailTemplates.sample")) return true;
+    return NUMERIC_LIMIT_ALLOWLIST_PREFIXES.some((prefix) =>
+      key.startsWith(prefix),
+    );
+  }
+
+  function walk(node: ts.Node, keyPath: string[]): void {
+    if (ts.isPropertyAssignment(node)) {
+      const propName = node.name.getText(sf).replace(/['"]/g, "");
+      const nextPath = [...keyPath, propName];
+      if (
+        ts.isStringLiteral(node.initializer) ||
+        ts.isNoSubstitutionTemplateLiteral(node.initializer)
+      ) {
+        const fullKey = nextPath.join(".");
+        if (!isAllowlistedKey(fullKey)) {
+          const text = node.initializer.text;
+          const stripped = text.replace(/\{[^}]+\}/g, " ");
+          if (
+            NUMERIC_LIMIT_UNIT_RE.test(stripped) ||
+            NUMERIC_LIMIT_BOUND_RE.test(stripped) ||
+            NUMERIC_LIMIT_TIME_RE.test(stripped)
+          ) {
+            const { line } = sf.getLineAndCharacterOfPosition(
+              node.initializer.getStart(sf),
+            );
+            hits.push({
+              locale: localeLabel,
+              key: fullKey,
+              line: line + 1,
+              text,
+            });
+          }
+        }
+      } else {
+        ts.forEachChild(node.initializer, (child) => walk(child, nextPath));
+      }
+      return;
+    }
+    ts.forEachChild(node, (child) => walk(child, keyPath));
+  }
+
+  walk(sf, []);
+  return hits;
+}
+
 function scanLegalDocumentsParity(): string[] {
   const issues: string[] = [];
   const localesDir = path.join(I18N_DIR, "locales");
@@ -1048,6 +1147,23 @@ function main(): void {
     errors += legalIssues.length;
   }
 
+  // 7. Direction 6: Guard locale dictionaries against hardcoded numeric limits
+  const limitHits = [
+    ...scanHardcodedNumericLimits(VI_FILE, "vi"),
+    ...scanHardcodedNumericLimits(EN_FILE, "en"),
+  ];
+  if (limitHits.length > 0) {
+    console.error(
+      `❌ Found ${limitHits.length} hardcoded numeric limit(s) in locale dictionaries (parameterize with @haihire/shared constants):`,
+    );
+    for (const hit of limitHits) {
+      console.error(
+        `   - [${hit.locale}] ${hit.key} (${hit.locale}.ts:${hit.line}): "${hit.text}"`,
+      );
+    }
+    errors += limitHits.length;
+  }
+
   if (errors > 0) {
     console.error(
       `\n❌ Two-Way i18n Check FAILED with ${errors} total issue(s).\n`,
@@ -1069,6 +1185,9 @@ function main(): void {
   );
   console.log(
     "✅ Direction 5: Legal Markdown documents are 100% present, non-empty, and synchronized across locales!",
+  );
+  console.log(
+    "✅ Direction 6: Zero hardcoded numeric limits found in locale dictionaries!",
   );
   console.log("🎉 Two-Way i18n Verification PASSED 100%!\n");
   process.exit(0);

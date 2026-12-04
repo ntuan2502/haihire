@@ -21,11 +21,10 @@ import {
   validateCandidatePhoneOnBlur,
   type CandidateFormField,
 } from "@/components/candidates/candidate-form-layout";
-import { LoadingSpinner } from "@/components/shared/loading-spinner";
-import { StatusState } from "@/components/shared/status-state";
+import { LoadingSpinner, StatusState } from "@/components/shared";
 import { normalizeDateForInput, isValidUuid } from "@/lib/utils";
 import type { Candidate, Gender } from "@/types";
-import { useLocalization } from "@/components/providers/localization-provider";
+import { useLocalization } from "@/components/providers";
 import { useI18n } from "@/i18n";
 import { parseCandidatePhone } from "@haihire/shared";
 import { getApiErrorMessage } from "@/lib/api-error";

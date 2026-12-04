@@ -9,7 +9,7 @@ import { AccountProfileCard } from "@/components/settings/account/account-profil
 import { DeletedOrganizationsCard } from "@/components/settings/account/deleted-organizations-card";
 import { LeaveOrganizationModal } from "@/components/settings/leave-organization-modal";
 import { useAuth } from "@/context/auth-context";
-import { queryKeys } from "@/hooks/query-keys";
+import { queryKeys } from "@/hooks/use-queries";
 import type { User } from "@/types";
 
 export default function AccountPage() {

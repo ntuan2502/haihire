@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Building2 } from "lucide-react";
 import { cn } from "cn";
-import { resolveOrganizationLogoUrl } from "@/lib/api/client";
+import { resolveOrganizationLogoUrl } from "@/lib/api";
 
 export type OrganizationLogoSize = "xs" | "sm" | "md" | "lg" | "xl";
 export type OrganizationLogoVariant = "default" | "sidebar" | "gradient";

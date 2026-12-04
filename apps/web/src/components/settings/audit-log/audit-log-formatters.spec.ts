@@ -10,7 +10,7 @@ import {
   getAuditResourceLabel,
   parseUserAgent,
 } from "./audit-log-formatters";
-import type { OrganizationAuditLogRecord } from "@/lib/api/organizations";
+import type { OrganizationAuditLogRecord } from "@/lib/api";
 
 const mockT = (key: string, params?: Record<string, string | number>) => {
   const dict: Record<string, string> = {

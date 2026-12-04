@@ -1,7 +1,7 @@
 "use client";
 
 import { History, Star, User } from "lucide-react";
-import { useLocalization } from "@/components/providers/localization-provider";
+import { useLocalization } from "@/components/providers";
 import { formatDate, formatTime } from "@/lib/utils";
 import {
   getInterviewTypeLabel,

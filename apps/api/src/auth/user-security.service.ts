@@ -1,7 +1,11 @@
 import { Inject, Injectable } from "@nestjs/common";
 import crypto from "node:crypto";
 import type { Prisma } from "@prisma/client";
-import { APP_ERROR_CODES, USER_SECURITY_ACTIONS } from "@haihire/shared";
+import {
+  APP_ERROR_CODES,
+  REFRESH_TOKEN_TTL_MS,
+  USER_SECURITY_ACTIONS,
+} from "@haihire/shared";
 import {
   AppNotFoundException,
   AppUnauthorizedException,
@@ -10,7 +14,6 @@ import { toInstant } from "../common/date.util";
 import { correlationStorage } from "../common/middleware/correlation-id.middleware";
 import { PrismaService } from "../prisma/prisma.service";
 
-const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const LAST_ACTIVE_TOUCH_INTERVAL_MS = 60 * 1000;
 
 const LOGIN_CATEGORY_ACTIONS = [
@@ -60,7 +63,7 @@ export class UserSecurityService {
     }
 
     const now = toInstant();
-    const expiresAt = new Date(now.getTime() + SESSION_TTL_MS);
+    const expiresAt = new Date(now.getTime() + REFRESH_TOKEN_TTL_MS);
     const correlation = correlationStorage.getStore();
     const sessionId = crypto.randomUUID();
 
@@ -168,7 +171,7 @@ export class UserSecurityService {
         where: { id: sessionId },
         data: {
           lastActiveAt: now,
-          expiresAt: new Date(now.getTime() + SESSION_TTL_MS),
+          expiresAt: new Date(now.getTime() + REFRESH_TOKEN_TTL_MS),
           ...(correlation?.ipAddress
             ? { ipAddress: correlation.ipAddress }
             : {}),

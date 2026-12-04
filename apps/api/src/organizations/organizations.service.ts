@@ -1,7 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { CreateOrgDto } from "./dto/create-org.dto";
 import { JoinOrgDto } from "./dto/join-org.dto";
-import { UpdateOrgDto } from "./dto/update-org.dto";
 import {
   OrganizationsCoreService,
   OrganizationsMembersService,
@@ -11,7 +9,12 @@ import {
   type InviteLinkRecord,
   type OrgAuditLogFilter,
 } from "./services";
-import { Role, APP_ERROR_CODES } from "@haihire/shared";
+import {
+  Role,
+  APP_ERROR_CODES,
+  type CreateOrganizationSchema,
+  type UpdateOrganizationSchema,
+} from "@haihire/shared";
 import { AppBadRequestException } from "../common/app-exception";
 import type { RolePermissionItemDto } from "./dto/role-permissions.dto";
 
@@ -35,7 +38,7 @@ export class OrganizationsService {
   // ==========================================
   // 1. ORGANIZATION CORE LIFECYCLE
   // ==========================================
-  create(userId: string, dto: CreateOrgDto) {
+  create(userId: string, dto: CreateOrganizationSchema) {
     return this.core.create(userId, dto);
   }
 
@@ -51,7 +54,11 @@ export class OrganizationsService {
     return this.core.switchOrg(userId, targetOrgId);
   }
 
-  updateMyOrg(userId: string, dto: UpdateOrgDto, activeOrgId?: string | null) {
+  updateMyOrg(
+    userId: string,
+    dto: UpdateOrganizationSchema,
+    activeOrgId?: string | null,
+  ) {
     return this.core.updateMyOrg(userId, dto, activeOrgId);
   }
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronDown, ChevronRight } from "lucide-react";
+import { JOB_OPENINGS_MIN } from "@haihire/shared";
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/i18n";
 import { cn } from "cn";
@@ -114,7 +115,7 @@ export function WizardStepScheduleHeadcountAccordion({
             <Input
               id="job-openings"
               type="number"
-              min={1}
+              min={JOB_OPENINGS_MIN}
               max={10000}
               step={1}
               value={openings}
@@ -128,7 +129,7 @@ export function WizardStepScheduleHeadcountAccordion({
             />
             {showOpeningsError ? (
               <p className="text-[11px] text-destructive font-medium mt-1">
-                {t("jobs.wizard.openingsError")}
+                {t("jobs.wizard.openingsError", { min: JOB_OPENINGS_MIN })}
               </p>
             ) : (
               <p className="text-[11px] text-muted-foreground mt-1">

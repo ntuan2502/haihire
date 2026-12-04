@@ -1,6 +1,18 @@
 import { useState, useEffect, useRef } from "react";
 import { arrayMove } from "@dnd-kit/sortable";
 import {
+  AI_SCORING_CRITERION_DEFAULT_MAX_SCORE,
+  AI_SCORING_CRITERION_DESC_MAX_LENGTH,
+  AI_SCORING_CRITERION_KEY_MAX_LENGTH,
+  AI_SCORING_CRITERION_TITLE_MAX_LENGTH,
+  MAX_JOB_SCORING_CRITERIA,
+  MAX_SCREENING_FILE_QUESTIONS,
+  MAX_SCREENING_QUESTIONS,
+  SCREENING_QUESTION_MAX_OPTIONS,
+  SCREENING_QUESTION_OPTION_MAX_LENGTH,
+  SCREENING_QUESTION_TEXT_MAX_LENGTH,
+} from "@haihire/shared";
+import {
   DEFAULT_JOB_APPLICATION_FORM_CONFIG,
   normalizeJobApplicationFormConfig,
   normalizeJobScoringConfig,
@@ -222,28 +234,61 @@ export function useJobWizardFormState(initialJob?: Job | null) {
   const handleAddScreeningQuestion = (
     question: Omit<ScreeningQuestion, "id">,
   ) => {
-    const trimmedText = question.text.trim();
+    const trimmedText = question.text
+      .trim()
+      .slice(0, SCREENING_QUESTION_TEXT_MAX_LENGTH);
     if (!trimmedText) return;
-    const newQ: ScreeningQuestion = {
-      id: generateQuestionId(),
-      text: trimmedText,
-      type: question.type,
-      required: question.required,
-      ...(question.options && question.options.length > 0
-        ? { options: question.options }
-        : {}),
-    };
-    setScreeningQuestions((prev) => [...prev, newQ].slice(0, 30));
+    setScreeningQuestions((prev) => {
+      if (prev.length >= MAX_SCREENING_QUESTIONS) return prev;
+      if (
+        question.type === "file_upload" &&
+        prev.filter((q) => q.type === "file_upload").length >=
+          MAX_SCREENING_FILE_QUESTIONS
+      ) {
+        return prev;
+      }
+      const newQ: ScreeningQuestion = {
+        id: generateQuestionId(),
+        text: trimmedText,
+        type: question.type,
+        required: question.required,
+        ...(question.options && question.options.length > 0
+          ? {
+              options: question.options
+                .map((opt) =>
+                  opt.trim().slice(0, SCREENING_QUESTION_OPTION_MAX_LENGTH),
+                )
+                .filter(Boolean)
+                .slice(0, SCREENING_QUESTION_MAX_OPTIONS),
+            }
+          : {}),
+      };
+      return [...prev, newQ];
+    });
   };
 
   const handleUpdateScreeningQuestion = (
     id: string,
     patch: Omit<ScreeningQuestion, "id">,
   ) => {
-    const trimmedText = patch.text.trim();
+    const trimmedText = patch.text
+      .trim()
+      .slice(0, SCREENING_QUESTION_TEXT_MAX_LENGTH);
     if (!trimmedText) return;
-    setScreeningQuestions((prev) =>
-      prev.map((q) =>
+    setScreeningQuestions((prev) => {
+      const existing = prev.find((q) => q.id === id);
+      const isAlreadyFileUpload = existing?.type === "file_upload";
+      const currentFileCount = prev.filter(
+        (q) => q.type === "file_upload",
+      ).length;
+      if (
+        patch.type === "file_upload" &&
+        !isAlreadyFileUpload &&
+        currentFileCount >= MAX_SCREENING_FILE_QUESTIONS
+      ) {
+        return prev;
+      }
+      return prev.map((q) =>
         q.id === id
           ? {
               id,
@@ -251,12 +296,21 @@ export function useJobWizardFormState(initialJob?: Job | null) {
               type: patch.type,
               required: patch.required,
               ...(patch.options && patch.options.length > 0
-                ? { options: patch.options }
+                ? {
+                    options: patch.options
+                      .map((opt) =>
+                        opt
+                          .trim()
+                          .slice(0, SCREENING_QUESTION_OPTION_MAX_LENGTH),
+                      )
+                      .filter(Boolean)
+                      .slice(0, SCREENING_QUESTION_MAX_OPTIONS),
+                  }
                 : {}),
             }
           : q,
-      ),
-    );
+      );
+    });
   };
 
   const handleBulkAddScreeningQuestions = (
@@ -265,16 +319,35 @@ export function useJobWizardFormState(initialJob?: Job | null) {
     const valid = items
       .map((item) => ({
         id: generateQuestionId(),
-        text: item.text.trim(),
+        text: item.text.trim().slice(0, SCREENING_QUESTION_TEXT_MAX_LENGTH),
         type: item.type,
         required: item.required,
         ...(item.options && item.options.length > 0
-          ? { options: item.options }
+          ? {
+              options: item.options
+                .map((opt) =>
+                  opt.trim().slice(0, SCREENING_QUESTION_OPTION_MAX_LENGTH),
+                )
+                .filter(Boolean)
+                .slice(0, SCREENING_QUESTION_MAX_OPTIONS),
+            }
           : {}),
       }))
       .filter((item) => item.text.length > 0);
     if (valid.length === 0) return;
-    setScreeningQuestions((prev) => [...prev, ...valid].slice(0, 30));
+    setScreeningQuestions((prev) => {
+      let fileCount = prev.filter((q) => q.type === "file_upload").length;
+      const accepted: ScreeningQuestion[] = [];
+      for (const item of valid) {
+        if (prev.length + accepted.length >= MAX_SCREENING_QUESTIONS) break;
+        if (item.type === "file_upload") {
+          if (fileCount >= MAX_SCREENING_FILE_QUESTIONS) continue;
+          fileCount += 1;
+        }
+        accepted.push(item);
+      }
+      return accepted.length > 0 ? [...prev, ...accepted] : prev;
+    });
   };
 
   const handleReorderScreeningQuestions = (
@@ -295,21 +368,32 @@ export function useJobWizardFormState(initialJob?: Job | null) {
   };
 
   const handleAddCriterion = () => {
-    if (!newCriterionTitle.trim()) return;
-    const newCrit: ScoringCriterion = {
-      id: "crit_" + Date.now(),
-      title: newCriterionTitle.trim(),
-      category: newCriterionCategory,
-      description:
-        newCriterionDesc.trim() || "Criterion evaluation requirement.",
-      weight: 50,
-      maxScore: 10,
-      key: newCriterionTitle
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "_")
-        .slice(0, 30),
-    };
-    setCriteria((prev) => [...prev, newCrit]);
+    const trimmedTitle = newCriterionTitle
+      .trim()
+      .slice(0, AI_SCORING_CRITERION_TITLE_MAX_LENGTH);
+    if (!trimmedTitle) return;
+    setCriteria((prev) => {
+      if (prev.length >= MAX_JOB_SCORING_CRITERIA) return prev;
+      const newCrit: ScoringCriterion = {
+        id: "crit_" + Date.now(),
+        title: trimmedTitle,
+        category: newCriterionCategory,
+        description:
+          newCriterionDesc
+            .trim()
+            .slice(0, AI_SCORING_CRITERION_DESC_MAX_LENGTH) ||
+          "Criterion evaluation requirement.",
+        weight: 50,
+        maxScore: AI_SCORING_CRITERION_DEFAULT_MAX_SCORE,
+        key:
+          trimmedTitle
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "_")
+            .replace(/^_+|_+$/g, "")
+            .slice(0, AI_SCORING_CRITERION_KEY_MAX_LENGTH) || "criterion",
+      };
+      return [...prev, newCrit];
+    });
     setNewCriterionTitle("");
     setNewCriterionDesc("");
     setIsAddingCriterion(false);
@@ -330,7 +414,7 @@ export function useJobWizardFormState(initialJob?: Job | null) {
   };
 
   const handleReplaceCriteria = (next: ScoringCriterion[]) => {
-    setCriteria(next.slice(0, 12));
+    setCriteria(next.slice(0, MAX_JOB_SCORING_CRITERIA));
   };
 
   const resetForm = () => {

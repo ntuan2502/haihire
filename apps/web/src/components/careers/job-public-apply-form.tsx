@@ -11,6 +11,9 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import {
+  CANDIDATE_PHONE_MAX_DIGITS,
+  CANDIDATE_PHONE_MIN_DIGITS,
+  MAX_RESUME_FILE_SIZE_MB,
   convertFormattedNumericInputSeparator,
   isValidEmail,
   normalizeJobApplicationFormConfig,
@@ -129,7 +132,8 @@ export function JobPublicApplyForm({
   const resolvePdfError = (file: File): string | null => {
     const err = validatePdfFile(file);
     if (err === "invalidType") return t("careers.fileInvalidType");
-    if (err === "tooLarge") return t("careers.fileTooLarge");
+    if (err === "tooLarge")
+      return t("careers.fileTooLarge", { size: MAX_RESUME_FILE_SIZE_MB });
     return null;
   };
 
@@ -288,7 +292,11 @@ export function JobPublicApplyForm({
         },
         translateFieldError: (field, rawMessage) => {
           if (field === "email") return t("careers.errorEmail");
-          if (field === "phone") return t("careers.errorPhoneInvalid");
+          if (field === "phone")
+            return t("careers.errorPhoneInvalid", {
+              minDigits: CANDIDATE_PHONE_MIN_DIGITS,
+              maxDigits: CANDIDATE_PHONE_MAX_DIGITS,
+            });
           if (field === "firstName") return t("careers.errorFirstName");
           if (field === "lastName") return t("careers.errorLastName");
           if (field === "resume") return t("careers.errorResume");
@@ -371,7 +379,10 @@ export function JobPublicApplyForm({
         if (trimmed && parseCandidatePhone(trimmed).invalid) {
           setFieldErrors((prev) => ({
             ...prev,
-            phone: t("careers.errorPhoneInvalid"),
+            phone: t("careers.errorPhoneInvalid", {
+              minDigits: CANDIDATE_PHONE_MIN_DIGITS,
+              maxDigits: CANDIDATE_PHONE_MAX_DIGITS,
+            }),
           }));
         }
       }}

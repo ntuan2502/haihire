@@ -9,8 +9,8 @@ import {
   MapPin,
   Users,
 } from "lucide-react";
-import { OrganizationLogo } from "@/components/shared/organization-logo";
-import { useLocalization } from "@/components/providers/localization-provider";
+import { OrganizationLogo } from "@/components/shared";
+import { useLocalization } from "@/components/providers";
 import { useI18n } from "@/i18n";
 import {
   formatDateOnlyDisplay,

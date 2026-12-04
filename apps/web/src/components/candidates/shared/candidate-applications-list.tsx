@@ -8,9 +8,7 @@ import {
   Plus,
 } from "lucide-react";
 import { CandidateInterviewsList } from "@/components/interviews/candidate-interviews-list";
-import { AppButton } from "@/components/shared";
-import { CustomSelect } from "@/components/shared/custom-select";
-import { StageBadge } from "@/components/shared/stage-badge";
+import { AppButton, CustomSelect, StageBadge } from "@/components/shared";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import { useI18n } from "@/i18n";
 import {

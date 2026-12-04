@@ -4,6 +4,7 @@ import { useContext, useState } from "react";
 import { useRouter } from "next/navigation";
 import { QueryClientContext } from "@tanstack/react-query";
 import { AlertTriangle, LogOut, Trash2 } from "lucide-react";
+import { SOFT_DELETE_RECOVERY_DAYS } from "@haihire/shared";
 import { useAuth } from "@/context/auth-context";
 import { useDeleteMyOrgMutation } from "@/hooks/use-queries";
 import { LeaveOrganizationModal } from "@/components/settings/leave-organization-modal";
@@ -39,7 +40,9 @@ export function OrgDangerZoneCard({
       await deleteOrgMutation.mutateAsync();
       queryClient?.clear();
       await refreshUser();
-      toast.success(t("settings.deleteOrgSuccess"));
+      toast.success(
+        t("settings.deleteOrgSuccess", { days: SOFT_DELETE_RECOVERY_DAYS }),
+      );
       setDeleteModalOpen(false);
       router.replace("/auth/onboarding");
     } catch (err) {
@@ -62,7 +65,9 @@ export function OrgDangerZoneCard({
               {t("settings.dangerZone")}
             </h2>
             <p className="text-xs text-destructive/80 mt-0.5">
-              {t("settings.dangerZoneDesc")}
+              {t("settings.dangerZoneDesc", {
+                days: SOFT_DELETE_RECOVERY_DAYS,
+              })}
             </p>
           </div>
         </div>
@@ -75,7 +80,9 @@ export function OrgDangerZoneCard({
                   {t("settings.deleteOrg")}
                 </h3>
                 <p className="text-[11px] text-muted-foreground mt-0.5">
-                  {t("settings.deleteOrgDesc")}
+                  {t("settings.deleteOrgDesc", {
+                    days: SOFT_DELETE_RECOVERY_DAYS,
+                  })}
                 </p>
               </div>
 
@@ -130,9 +137,12 @@ export function OrgDangerZoneCard({
         onClose={() => setDeleteModalOpen(false)}
         onConfirm={handleDeleteOrg}
         title={t("settings.deleteOrg")}
-        description={t("settings.dangerZoneDesc")}
+        description={t("settings.dangerZoneDesc", {
+          days: SOFT_DELETE_RECOVERY_DAYS,
+        })}
         notice={t("settings.deleteOrgConfirmPrompt", {
           slug: persistedOrgSlug,
+          days: SOFT_DELETE_RECOVERY_DAYS,
         })}
         confirmMatchText={persistedOrgSlug}
         confirmButtonLabel={t("settings.deleteOrgButton")}

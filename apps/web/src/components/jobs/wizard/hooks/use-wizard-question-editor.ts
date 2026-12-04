@@ -2,13 +2,25 @@
 
 import { useState, type FormEvent, type KeyboardEvent } from "react";
 import {
+  AI_GENERATE_DEFAULT_COUNT,
+  AI_GENERATE_DEPARTMENT_MAX_LENGTH,
+  AI_GENERATE_DESCRIPTION_MAX_LENGTH,
+  AI_GENERATE_TITLE_MAX_LENGTH,
+  MAX_SCREENING_FILE_QUESTIONS,
+  MAX_SCREENING_QUESTIONS,
+  SCREENING_QUESTION_MAX_OPTIONS,
+  SCREENING_QUESTION_MIN_OPTIONS,
+  SCREENING_QUESTION_OPTION_MAX_LENGTH,
+  SCREENING_QUESTION_TEXT_MAX_LENGTH,
+  extractPlainTextFromHtml,
+} from "@haihire/shared";
+import {
   useAiStatusQuery,
   useGenerateScreeningQuestionsMutation,
-} from "@/hooks/use-ai-setting-queries";
+} from "@/hooks/use-queries";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { useI18n } from "@/i18n";
 import type { ScreeningQuestion, ScreeningQuestionType } from "../types";
-import { MAX_QUESTION_OPTIONS } from "../wizard-form-question-item";
 
 interface UseWizardQuestionEditorParams {
   jobTitle: string;
@@ -55,16 +67,34 @@ export function useWizardQuestionEditor({
   const [selectedAiIndices, setSelectedAiIndices] = useState<number[]>([]);
   const [aiError, setAiError] = useState<string | null>(null);
 
+  const isAtQuestionCap = screeningQuestions.length >= MAX_SCREENING_QUESTIONS;
+  const fileUploadCount = screeningQuestions.filter(
+    (q) => q.type === "file_upload",
+  ).length;
+  const editingIsFileUpload = editingId
+    ? screeningQuestions.find((q) => q.id === editingId)?.type === "file_upload"
+    : false;
+  const canUseFileUploadType =
+    editingIsFileUpload || fileUploadCount < MAX_SCREENING_FILE_QUESTIONS;
+
   const isChoiceType =
     draftType === "single_choice" || draftType === "multiple_choice";
 
   const cleanedDraftOptions = Array.from(
-    new Set(draftOptions.map((opt) => opt.trim()).filter(Boolean)),
+    new Set(
+      draftOptions
+        .map((opt) => opt.trim().slice(0, SCREENING_QUESTION_OPTION_MAX_LENGTH))
+        .filter(Boolean),
+    ),
   );
 
   const isDraftValid =
     draftText.trim().length > 0 &&
-    (!isChoiceType || cleanedDraftOptions.length >= 2);
+    draftText.trim().length <= SCREENING_QUESTION_TEXT_MAX_LENGTH &&
+    (Boolean(editingId) || !isAtQuestionCap) &&
+    (draftType !== "file_upload" || canUseFileUploadType) &&
+    (!isChoiceType ||
+      cleanedDraftOptions.length >= SCREENING_QUESTION_MIN_OPTIONS);
 
   const resetEditor = () => {
     setIsEditorOpen(false);
@@ -100,10 +130,13 @@ export function useWizardQuestionEditor({
   };
 
   const handleSelectDraftType = (nextType: ScreeningQuestionType) => {
+    if (nextType === "file_upload" && !canUseFileUploadType) {
+      return;
+    }
     setDraftType(nextType);
     if (
       (nextType === "single_choice" || nextType === "multiple_choice") &&
-      draftOptions.length < 2
+      draftOptions.length < SCREENING_QUESTION_MIN_OPTIONS
     ) {
       setDraftOptions(["", ""]);
     }
@@ -117,13 +150,13 @@ export function useWizardQuestionEditor({
 
   const handleAddOptionRow = () => {
     setDraftOptions((prev) =>
-      prev.length >= MAX_QUESTION_OPTIONS ? prev : [...prev, ""],
+      prev.length >= SCREENING_QUESTION_MAX_OPTIONS ? prev : [...prev, ""],
     );
   };
 
   const handleRemoveOptionRow = (index: number) => {
     setDraftOptions((prev) => {
-      if (prev.length <= 2) return prev;
+      if (prev.length <= SCREENING_QUESTION_MIN_OPTIONS) return prev;
       return prev.filter((_, idx) => idx !== index);
     });
   };
@@ -135,7 +168,7 @@ export function useWizardQuestionEditor({
     if (
       e.key === "Enter" &&
       index === draftOptions.length - 1 &&
-      draftOptions.length < MAX_QUESTION_OPTIONS
+      draftOptions.length < SCREENING_QUESTION_MAX_OPTIONS
     ) {
       e.preventDefault();
       handleAddOptionRow();
@@ -143,7 +176,7 @@ export function useWizardQuestionEditor({
   };
 
   const handleSaveEditor = () => {
-    if (!isDraftValid) return;
+    if (!isDraftValid || (!editingId && isAtQuestionCap)) return;
     const payload: Omit<ScreeningQuestion, "id"> = {
       text: draftText.trim(),
       type: draftType,
@@ -160,14 +193,19 @@ export function useWizardQuestionEditor({
 
   const parsedPasteLines = pasteText
     .split(/\r?\n/)
-    .map((line) => line.trim())
+    .map((line) => line.trim().slice(0, SCREENING_QUESTION_TEXT_MAX_LENGTH))
     .filter(Boolean);
+
+  const remainingQuestionSlots = Math.max(
+    0,
+    MAX_SCREENING_QUESTIONS - screeningQuestions.length,
+  );
 
   const handleImportPaste = (e: FormEvent) => {
     e.preventDefault();
-    if (parsedPasteLines.length === 0) return;
+    if (parsedPasteLines.length === 0 || remainingQuestionSlots === 0) return;
     onBulkAddQuestions(
-      parsedPasteLines.map((line) => ({
+      parsedPasteLines.slice(0, remainingQuestionSlots).map((line) => ({
         text: line,
         type: "short_text",
         required: true,
@@ -177,10 +215,7 @@ export function useWizardQuestionEditor({
     setIsPasteModalOpen(false);
   };
 
-  const plainDescription = description
-    .replace(/<[^>]+>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+  const plainDescription = extractPlainTextFromHtml(description);
   const hasJobDetailsForAi =
     jobTitle.trim().length > 0 && plainDescription.length > 0;
 
@@ -193,17 +228,33 @@ export function useWizardQuestionEditor({
     setAiSuggestions([]);
     setSelectedAiIndices([]);
     try {
+      const trimmedDept = department.trim();
       const res = await generateAiMutation.mutateAsync({
-        title: jobTitle.trim(),
-        description: plainDescription,
-        ...(department.trim() ? { department: department.trim() } : {}),
+        title: jobTitle.trim().slice(0, AI_GENERATE_TITLE_MAX_LENGTH),
+        description: plainDescription.slice(
+          0,
+          AI_GENERATE_DESCRIPTION_MAX_LENGTH,
+        ),
+        ...(trimmedDept
+          ? {
+              department: trimmedDept.slice(
+                0,
+                AI_GENERATE_DEPARTMENT_MAX_LENGTH,
+              ),
+            }
+          : {}),
         ...(experienceLevel.trim()
           ? { experienceLevel: experienceLevel.trim() }
           : {}),
         ...(workplace.trim() ? { workplace: workplace.trim() } : {}),
         language: locale === "en" ? "en" : "vi",
-        count: 5,
-        existingQuestions: screeningQuestions.map((q) => q.text),
+        count: AI_GENERATE_DEFAULT_COUNT,
+        existingQuestions: screeningQuestions
+          .slice(0, MAX_SCREENING_QUESTIONS)
+          .map((q) =>
+            q.text.trim().slice(0, SCREENING_QUESTION_TEXT_MAX_LENGTH),
+          )
+          .filter(Boolean),
       });
       setAiSuggestions(res.questions);
       setSelectedAiIndices(res.questions.map((_, i) => i));
@@ -245,6 +296,8 @@ export function useWizardQuestionEditor({
   return {
     editingId,
     isEditorOpen,
+    isAtQuestionCap,
+    canUseFileUploadType,
     draftText,
     setDraftText,
     draftType,

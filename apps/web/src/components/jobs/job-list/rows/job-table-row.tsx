@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { MapPin, ExternalLink, Eye, Pencil, Trash2 } from "lucide-react";
 import type { Job } from "@/types";
-import { JobStatusBadge } from "@/components/shared/job-status-badge";
+import { JobStatusBadge } from "@/components/shared";
 import { useI18n } from "@/i18n";
 import { buildCareerJobPath, getJobTypeLabel } from "@/lib/jobs";
 import { useAuth } from "@/context/auth-context";

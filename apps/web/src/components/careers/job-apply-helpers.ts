@@ -1,7 +1,11 @@
 import {
+  CANDIDATE_PHONE_MAX_DIGITS,
+  CANDIDATE_PHONE_MIN_DIGITS,
+  COVER_LETTER_MAX_LENGTH,
   SCREENING_ANSWER_TEXT_MAX_LENGTH,
   canonicalizeCandidatePhone,
   formatCandidateDisplayName,
+  formatNumberWithSeparators,
   isValidDateOnlyString,
   isValidEmail,
   isValidHttpUrl,
@@ -95,13 +99,22 @@ export function validatePublicApplicationFields(
     candidatePhone.trim() &&
     parseCandidatePhone(candidatePhone).invalid
   ) {
-    errors.phone = t("careers.errorPhoneInvalid");
+    errors.phone = t("careers.errorPhoneInvalid", {
+      minDigits: CANDIDATE_PHONE_MIN_DIGITS,
+      maxDigits: CANDIDATE_PHONE_MAX_DIGITS,
+    });
   }
   if (resumeMode === "required" && !resumeFile) {
     errors.resume = t("careers.errorResume");
   }
   if (coverLetterMode === "required" && !coverLetter.trim()) {
     errors.coverLetter = t("careers.errorCoverLetterRequired");
+  } else if (coverLetter.length > COVER_LETTER_MAX_LENGTH) {
+    errors.coverLetter = t("validation.maxLength", {
+      max: formatNumberWithSeparators(COVER_LETTER_MAX_LENGTH, {
+        decimalSeparator,
+      }),
+    });
   }
 
   for (const q of screeningQuestions) {

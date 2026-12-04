@@ -2,6 +2,10 @@
 
 import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
 import {
+  AI_API_KEY_MAX_LENGTH,
+  AI_BASE_URL_MAX_LENGTH,
+  AI_CONNECTION_NAME_MAX_LENGTH,
+  AI_MODEL_ID_MAX_LENGTH,
   AI_PROVIDER_PRESETS,
   isValidHttpUrl,
   type AiConnectionResponse,
@@ -14,7 +18,7 @@ import {
   useCreateAiConnectionMutation,
   useTestAiConnectionMutation,
   useUpdateAiConnectionMutation,
-} from "@/hooks/use-ai-setting-queries";
+} from "@/hooks/use-queries";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { useI18n } from "@/i18n";
 import { getApiErrorMessage } from "@/lib/api-error";
@@ -201,17 +205,33 @@ export function AiConnectionModal({
 
     if (!trimmedName) {
       validationErrors.name = t("validation.aiConnectionNameRequired");
+    } else if (trimmedName.length > AI_CONNECTION_NAME_MAX_LENGTH) {
+      validationErrors.name = t("validation.maxLength", {
+        max: AI_CONNECTION_NAME_MAX_LENGTH,
+      });
     }
     if (!trimmedModel) {
       validationErrors.defaultModelId = t("validation.aiModelRequired");
+    } else if (trimmedModel.length > AI_MODEL_ID_MAX_LENGTH) {
+      validationErrors.defaultModelId = t("validation.maxLength", {
+        max: AI_MODEL_ID_MAX_LENGTH,
+      });
     }
     if (isCustomProvider && !trimmedBaseUrl) {
       validationErrors.baseUrl = t("validation.invalidUrl");
+    } else if (trimmedBaseUrl.length > AI_BASE_URL_MAX_LENGTH) {
+      validationErrors.baseUrl = t("validation.maxLength", {
+        max: AI_BASE_URL_MAX_LENGTH,
+      });
     } else if (trimmedBaseUrl && !isValidHttpUrl(trimmedBaseUrl)) {
       validationErrors.baseUrl = t("validation.invalidUrl");
     }
     if (!isCustomProvider && !trimmedApiKey && !hasStoredKeyForProvider) {
       validationErrors.apiKey = t("validation.aiApiKeyRequired");
+    } else if (trimmedApiKey.length > AI_API_KEY_MAX_LENGTH) {
+      validationErrors.apiKey = t("validation.maxLength", {
+        max: AI_API_KEY_MAX_LENGTH,
+      });
     }
 
     if (Object.keys(validationErrors).length > 0) {
@@ -331,7 +351,7 @@ export function AiConnectionModal({
             clearFieldError("name");
           }}
           placeholder={t("settings.integrations.ai.connectionNamePlaceholder")}
-          maxLength={80}
+          maxLength={AI_CONNECTION_NAME_MAX_LENGTH}
           className="h-9 text-xs bg-background"
         />
         <FieldError id={`${nameInputId}-error`} message={fieldErrors.name} />

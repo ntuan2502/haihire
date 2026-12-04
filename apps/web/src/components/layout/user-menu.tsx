@@ -11,7 +11,7 @@ import {
   LogOut,
   User,
 } from "lucide-react";
-import { OrganizationLogo } from "@/components/shared/organization-logo";
+import { OrganizationLogo } from "@/components/shared";
 import { useAuth } from "@/context/auth-context";
 import { useMyOrgs, useSwitchOrgMutation } from "@/hooks/use-queries";
 import {

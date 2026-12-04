@@ -1,8 +1,8 @@
 import { useState } from "react";
+import { SOFT_DELETE_RECOVERY_DAYS } from "@haihire/shared";
 import { useRouter } from "next/navigation";
 import { toast } from "@/lib/toast";
-import { LoadingSpinner } from "@/components/shared/loading-spinner";
-import { StatusState } from "@/components/shared/status-state";
+import { LoadingSpinner, StatusState } from "@/components/shared";
 import { CandidateTimeline } from "@/components/timeline/candidate-timeline";
 import { useI18n } from "@/i18n";
 import { useHasPermission } from "@/hooks/use-has-permission";
@@ -63,7 +63,11 @@ export function CandidateDetailView() {
     try {
       setIsDeletingCandidate(true);
       await deleteCandidateMutation.mutateAsync(state.candidate.id);
-      toast.success(t("candidates.deleteSuccessToast"));
+      toast.success(
+        t("candidates.deleteSuccessToast", {
+          days: SOFT_DELETE_RECOVERY_DAYS,
+        }),
+      );
       setIsDeleteModalOpen(false);
       router.push("/candidates");
     } catch (err) {
@@ -95,7 +99,11 @@ export function CandidateDetailView() {
 
       if (targetId && typeof targetId === "string") {
         await deleteInterviewMutation.mutateAsync(targetId);
-        toast.success(t("interviews.deleteSuccessToast"));
+        toast.success(
+          t("interviews.deleteSuccessToast", {
+            days: SOFT_DELETE_RECOVERY_DAYS,
+          }),
+        );
       }
     } catch (err) {
       console.error("Failed to cancel interview:", err);

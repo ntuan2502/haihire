@@ -1,6 +1,27 @@
-import { IsIn, IsOptional, IsString, Validate } from "class-validator";
-import { SUPPORTED_ORG_LANGUAGES, type OrgLanguage } from "@haihire/shared";
-import { IsIanaTimezoneConstraint } from "../../organizations/dto/update-org.dto";
+import {
+  IsIn,
+  IsOptional,
+  IsString,
+  Validate,
+  ValidatorConstraint,
+  type ValidatorConstraintInterface,
+} from "class-validator";
+import {
+  SUPPORTED_ORG_LANGUAGES,
+  isValidIanaTimezone,
+  type OrgLanguage,
+} from "@haihire/shared";
+
+@ValidatorConstraint({ name: "isIanaTimezone", async: false })
+export class IsIanaTimezoneConstraint implements ValidatorConstraintInterface {
+  validate(value: unknown): boolean {
+    return typeof value === "string" && isValidIanaTimezone(value);
+  }
+
+  defaultMessage(): string {
+    return "Timezone must be a valid IANA timezone identifier (e.g. Asia/Ho_Chi_Minh)";
+  }
+}
 
 export class UpdateUserPreferencesDto {
   @IsOptional()

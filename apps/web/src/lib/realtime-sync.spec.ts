@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { QueryClient } from "@tanstack/react-query";
 import { APP_EVENT_TYPES } from "@haihire/shared";
-import { queryKeys } from "@/hooks/query-keys";
+import { queryKeys } from "@/hooks/use-queries";
 import {
   createRealtimeInvalidator,
   getQueryKeyPrefixesForEvent,

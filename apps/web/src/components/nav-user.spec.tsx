@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { User } from "@/types";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { NavUser } from "./nav-user";
-import { api } from "@/lib/api/client";
+import { api } from "@/lib/api";
 
 vi.mock("@/lib/api/client", () => ({
   api: {

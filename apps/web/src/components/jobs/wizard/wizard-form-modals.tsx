@@ -9,8 +9,7 @@ import {
   RefreshCw,
   Sparkles,
 } from "lucide-react";
-import { FormModal } from "@/components/shared/form-modal";
-import { AppButton } from "@/components/shared";
+import { FormModal, AppButton } from "@/components/shared";
 import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";

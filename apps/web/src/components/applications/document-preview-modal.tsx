@@ -6,9 +6,9 @@ import type { CandidateDocument } from "@/types";
 import {
   AppButton,
   appButtonVariants,
-  AuthenticatedDocumentViewer,
   PreviewModal,
 } from "@/components/shared";
+import { AuthenticatedDocumentViewer } from "@/components/shared/authenticated-document-viewer";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/i18n";
 

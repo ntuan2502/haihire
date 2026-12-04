@@ -4,9 +4,11 @@ import { Suspense, useMemo, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/auth-context";
 import { useI18n } from "@/i18n";
-import { useMyOrg } from "@/hooks/use-organization-queries";
-import { useAllJobs } from "@/hooks/use-queries";
-import { useTrackingLinkDetailQuery } from "@/hooks/use-sourcing-queries";
+import {
+  useMyOrg,
+  useAllJobs,
+  useTrackingLinkDetailQuery,
+} from "@/hooks/use-queries";
 import {
   LinkHeader,
   LinkUrlBanner,
@@ -18,8 +20,7 @@ import {
   LinkReferrersCard,
   EditLinkModal,
 } from "@/components/sourcing";
-import { LoadingSpinner } from "@/components/shared/loading-spinner";
-import { StatusState } from "@/components/shared/status-state";
+import { LoadingSpinner, StatusState } from "@/components/shared";
 import { ArrowLeft } from "lucide-react";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import { toast } from "@/lib/toast";

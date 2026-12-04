@@ -5,24 +5,30 @@ import { useParams } from "next/navigation";
 import { useAuth } from "@/context/auth-context";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import { useI18n } from "@/i18n";
-import { useMyOrg } from "@/hooks/use-organization-queries";
-import { useJob, useAllJobs } from "@/hooks/use-queries";
-import { useTableParams } from "@/hooks/use-table-params";
 import {
+  useMyOrg,
+  useJob,
+  useAllJobs,
   useTrackingLinksQuery,
   useUpdateTrackingLinkMutation,
   useDeleteTrackingLinkMutation,
-} from "@/hooks/use-sourcing-queries";
-import type { TrackingLinkItem } from "@haihire/shared";
+} from "@/hooks/use-queries";
+import { useTableParams } from "@/hooks/use-table-params";
+import {
+  SOFT_DELETE_RECOVERY_DAYS,
+  type TrackingLinkItem,
+} from "@haihire/shared";
 import {
   TrackingLinksTab,
   CreateLinkModal,
   EditLinkModal,
 } from "@/components/sourcing";
-import { AppButton } from "@/components/shared";
-import { SearchInput } from "@/components/shared/search-input";
-import { LoadingSpinner } from "@/components/shared/loading-spinner";
-import { StatusState } from "@/components/shared/status-state";
+import {
+  AppButton,
+  SearchInput,
+  LoadingSpinner,
+  StatusState,
+} from "@/components/shared";
 import { Plus } from "lucide-react";
 import { toast } from "@/lib/toast";
 import { getApiErrorMessage } from "@/lib/api-error";
@@ -100,7 +106,11 @@ function JobTrackingPageContent() {
   const handleDeleteLink = async (id: string) => {
     try {
       await deleteLinkMutation.mutateAsync(id);
-      toast.success(t("sourcing.links.deleteSuccess"));
+      toast.success(
+        t("sourcing.links.deleteSuccess", {
+          days: SOFT_DELETE_RECOVERY_DAYS,
+        }),
+      );
     } catch (err) {
       toast.error(getApiErrorMessage(err, t));
       throw err;

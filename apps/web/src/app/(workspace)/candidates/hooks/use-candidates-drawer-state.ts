@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import { SOFT_DELETE_RECOVERY_DAYS } from "@haihire/shared";
 import { useCandidate, useDeleteCandidateMutation } from "@/hooks/use-queries";
 import { useI18n } from "@/i18n";
 import { toast } from "@/lib/toast";
@@ -37,7 +38,11 @@ export function useCandidatesDrawerState() {
     if (!candidateToDelete) return;
     try {
       await deleteCandidateMutation.mutateAsync(candidateToDelete.id);
-      toast.success(t("candidates.deleteSuccessToast"));
+      toast.success(
+        t("candidates.deleteSuccessToast", {
+          days: SOFT_DELETE_RECOVERY_DAYS,
+        }),
+      );
       setCandidateToDelete(null);
     } catch (err) {
       console.error("Failed to delete candidate:", err);

@@ -2,11 +2,17 @@
 
 import { useState, useEffect, type FormEvent } from "react";
 import { useI18n } from "@/i18n";
-import { SourcingChannel, type TrackingLinkItem } from "@haihire/shared";
+import {
+  SourcingChannel,
+  TRACKING_LINK_FIELD_MAX_LENGTH,
+  createTrackingLinkSchema,
+  updateTrackingLinkSchema,
+  type TrackingLinkItem,
+} from "@haihire/shared";
 import {
   useCreateTrackingLinkMutation,
   useUpdateTrackingLinkMutation,
-} from "@/hooks/use-sourcing-queries";
+} from "@/hooks/use-queries";
 import { Input } from "@/components/ui/input";
 import { FormModal, CustomSelect, FieldError } from "@/components/shared";
 import { useFormErrors } from "@/hooks/use-form-errors";
@@ -197,49 +203,69 @@ export function TrackingLinkModal({
     e.preventDefault();
     setFormError(null);
 
-    if (!name.trim()) {
-      applyValidationErrors({ name: t("sourcing.modal.nameRequired") });
-      return;
+    const effectiveJobId = lockJob && defaultJobId ? defaultJobId : jobId;
+
+    const createPayload = {
+      name: name.trim(),
+      source,
+      customSource:
+        source === SourcingChannel.OTHER
+          ? customSource.trim() || undefined
+          : undefined,
+      jobId: effectiveJobId === "ALL" ? undefined : effectiveJobId,
+      utmSource: utmSource.trim() || undefined,
+      utmMedium: utmMedium.trim() || undefined,
+      utmCampaign: utmCampaign.trim() || undefined,
+      utmTerm: utmTerm.trim() || undefined,
+      utmContent: utmContent.trim() || undefined,
+    };
+    const updatePayload = {
+      name: name.trim(),
+      source,
+      customSource:
+        source === SourcingChannel.OTHER ? customSource.trim() || null : null,
+      jobId: effectiveJobId === "ALL" ? null : effectiveJobId,
+      utmSource: utmSource.trim() || null,
+      utmMedium: utmMedium.trim() || null,
+      utmCampaign: utmCampaign.trim() || null,
+      utmTerm: utmTerm.trim() || null,
+      utmContent: utmContent.trim() || null,
+    };
+
+    const parsed = isEdit
+      ? updateTrackingLinkSchema.safeParse(updatePayload)
+      : createTrackingLinkSchema.safeParse(createPayload);
+    if (!parsed.success) {
+      const validationErrors: Record<string, string> = {};
+      for (const issue of parsed.error.issues) {
+        const field = String(issue.path[0] ?? "");
+        if (field && !validationErrors[field]) {
+          validationErrors[field] =
+            issue.code === "too_big"
+              ? t("validation.maxLength", {
+                  max: TRACKING_LINK_FIELD_MAX_LENGTH,
+                })
+              : field === "name"
+                ? t("sourcing.modal.nameRequired")
+                : issue.message;
+        }
+      }
+      if (Object.keys(validationErrors).length > 0) {
+        applyValidationErrors(validationErrors);
+        return;
+      }
     }
     clearAllErrors();
-
-    const effectiveJobId = lockJob && defaultJobId ? defaultJobId : jobId;
 
     try {
       if (isEdit && link) {
         await updateMutation.mutateAsync({
           id: link.id,
-          data: {
-            name: name.trim(),
-            source,
-            customSource:
-              source === SourcingChannel.OTHER
-                ? customSource.trim() || null
-                : null,
-            jobId: effectiveJobId === "ALL" ? null : effectiveJobId,
-            utmSource: utmSource.trim() || null,
-            utmMedium: utmMedium.trim() || null,
-            utmCampaign: utmCampaign.trim() || null,
-            utmTerm: utmTerm.trim() || null,
-            utmContent: utmContent.trim() || null,
-          },
+          data: updatePayload,
         });
         toast.success(t("sourcing.details.editSuccess"));
       } else {
-        await createMutation.mutateAsync({
-          name: name.trim(),
-          source,
-          customSource:
-            source === SourcingChannel.OTHER
-              ? customSource.trim() || undefined
-              : undefined,
-          jobId: effectiveJobId === "ALL" ? undefined : effectiveJobId,
-          utmSource: utmSource.trim() || undefined,
-          utmMedium: utmMedium.trim() || undefined,
-          utmCampaign: utmCampaign.trim() || undefined,
-          utmTerm: utmTerm.trim() || undefined,
-          utmContent: utmContent.trim() || undefined,
-        });
+        await createMutation.mutateAsync(createPayload);
         toast.success(t("sourcing.modal.successToast"));
       }
       onClose();
@@ -327,6 +353,7 @@ export function TrackingLinkModal({
         <Input
           id="tracking-link-name-input"
           name="name"
+          maxLength={TRACKING_LINK_FIELD_MAX_LENGTH}
           aria-label={t("sourcing.modal.linkNameLabel")}
           aria-invalid={Boolean(fieldErrors.name) || undefined}
           aria-describedby={
@@ -380,6 +407,7 @@ export function TrackingLinkModal({
           <Input
             id="tracking-link-custom-source-input"
             name="customSource"
+            maxLength={TRACKING_LINK_FIELD_MAX_LENGTH}
             aria-label={t("sourcing.modal.customSourceLabel")}
             aria-invalid={Boolean(fieldErrors.customSource) || undefined}
             aria-describedby={

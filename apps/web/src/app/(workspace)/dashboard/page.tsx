@@ -10,7 +10,7 @@ import {
   StartRecruiting,
   type DashboardInterviewItem,
 } from "@/components/dashboard";
-import { LoadingSpinner } from "@/components/shared/loading-spinner";
+import { LoadingSpinner } from "@/components/shared";
 import { useAuth } from "@/context/auth-context";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import {

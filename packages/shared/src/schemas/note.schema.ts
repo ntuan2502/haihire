@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { NOTE_CONTENT_MAX_LENGTH } from "../common";
+import { NOTE_CONTENT_MAX_LENGTH } from "../constants";
 
 export const noteContentSchema = z.object({
   content: z

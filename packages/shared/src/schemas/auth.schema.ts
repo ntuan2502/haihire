@@ -1,20 +1,34 @@
 import { z } from "zod";
-import { PASSWORD_MIN_LENGTH } from "../common";
 import {
   ALLOWED_IMAGE_EXTENSIONS,
   ALLOWED_IMAGE_MIME_TYPES,
+  EMAIL_MAX_LENGTH,
   MAX_IMAGE_FILE_SIZE_BYTES,
-} from "../uploads";
+  PASSWORD_MIN_LENGTH,
+  USER_NAME_MAX_LENGTH,
+} from "../constants";
 
-export const emailSchema = z.string().trim().email("Invalid email address");
+export const emailSchema = z
+  .string()
+  .trim()
+  .max(EMAIL_MAX_LENGTH, `Email must be at most ${EMAIL_MAX_LENGTH} characters`)
+  .email("Invalid email address");
 
 export function isValidEmail(value: string): boolean {
   return emailSchema.safeParse(value).success;
 }
 
 export const updateUserProfileSchema = z.object({
-  firstName: z.string().trim().min(1, "First name is required").max(100),
-  lastName: z.string().trim().min(1, "Last name is required").max(100),
+  firstName: z
+    .string()
+    .trim()
+    .min(1, "First name is required")
+    .max(USER_NAME_MAX_LENGTH),
+  lastName: z
+    .string()
+    .trim()
+    .min(1, "Last name is required")
+    .max(USER_NAME_MAX_LENGTH),
 });
 
 export type UpdateUserProfileSchema = z.infer<typeof updateUserProfileSchema>;

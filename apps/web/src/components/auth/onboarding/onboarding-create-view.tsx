@@ -2,9 +2,9 @@
 
 import { type ChangeEvent, type FormEvent } from "react";
 import { ArrowLeft } from "lucide-react";
-import { FieldError } from "@/components/shared/field-error";
+import { ORG_NAME_MAX_LENGTH, ORG_SLUG_MAX_LENGTH } from "@haihire/shared";
+import { FieldError, AppButton } from "@/components/shared";
 import { Input } from "@/components/ui/input";
-import { AppButton } from "@/components/shared";
 import { useI18n } from "@/i18n";
 import { cn } from "cn";
 
@@ -75,6 +75,7 @@ export function OnboardingCreateView({
           <Input
             id="onboarding-org-name"
             type="text"
+            maxLength={ORG_NAME_MAX_LENGTH}
             required
             aria-invalid={Boolean(fieldErrors.name) || undefined}
             aria-describedby={
@@ -115,6 +116,7 @@ export function OnboardingCreateView({
             <input
               id="onboarding-org-slug"
               type="text"
+              maxLength={ORG_SLUG_MAX_LENGTH}
               required
               aria-invalid={Boolean(fieldErrors.slug) || undefined}
               aria-describedby={

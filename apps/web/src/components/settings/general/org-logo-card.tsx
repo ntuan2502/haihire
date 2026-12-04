@@ -4,6 +4,7 @@ import { useRef, useState, type ChangeEvent, type DragEvent } from "react";
 import { Upload, Trash2 } from "lucide-react";
 import {
   ALLOWED_ORG_LOGO_MIME_TYPES,
+  MAX_IMAGE_FILE_SIZE_MB,
   MAX_ORG_LOGO_SIZE_BYTES,
 } from "@haihire/shared";
 import {
@@ -70,7 +71,11 @@ export function OrgLogoCard({
     }
 
     if (file.size > MAX_ORG_LOGO_SIZE_BYTES) {
-      toast.error(t("settings.logo.fileTooLargeError"));
+      toast.error(
+        t("settings.logo.fileTooLargeError", {
+          size: MAX_IMAGE_FILE_SIZE_MB,
+        }),
+      );
       return;
     }
 
@@ -198,7 +203,7 @@ export function OrgLogoCard({
             )}
 
             <p className="text-[11px] text-muted-foreground">
-              {t("settings.logo.hint")}
+              {t("settings.logo.hint", { size: MAX_IMAGE_FILE_SIZE_MB })}
             </p>
           </div>
         </div>

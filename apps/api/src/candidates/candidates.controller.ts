@@ -43,6 +43,7 @@ import {
   candidateImportPreviewSchema,
   checkCandidateDuplicateSchema,
   createCandidateSchema,
+  MAX_RESUME_FILE_SIZE_BYTES,
   noteContentSchema,
   queryCandidatesSchema,
   updateCandidateSchema,
@@ -116,7 +117,7 @@ export class CandidatesController {
   @RequirePermission("candidate:create")
   @UseInterceptors(
     FileInterceptor("resume", {
-      limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit
+      limits: { fileSize: MAX_RESUME_FILE_SIZE_BYTES },
       fileFilter: resumeFileFilter,
     }),
   )
@@ -222,7 +223,7 @@ export class CandidatesController {
   @RequirePermission("candidate:create")
   @UseInterceptors(
     FileInterceptor("resume", {
-      limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit
+      limits: { fileSize: MAX_RESUME_FILE_SIZE_BYTES },
       fileFilter: resumeFileFilter,
     }),
   )
@@ -260,7 +261,7 @@ export class CandidatesController {
   @RequirePermission("candidate:document_upload")
   @UseInterceptors(
     FileInterceptor("file", {
-      limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit
+      limits: { fileSize: MAX_RESUME_FILE_SIZE_BYTES },
       fileFilter: resumeFileFilter,
     }),
   )

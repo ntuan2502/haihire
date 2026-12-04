@@ -11,8 +11,13 @@ import {
 } from "@/hooks/use-queries";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import {
-  extractDateTimeInTimezone,
+  INTERVIEW_LOCATION_MAX_LENGTH,
+  INTERVIEW_NOTES_MAX_LENGTH,
+  INTERVIEW_ROUND_MAX,
+  INTERVIEW_ROUND_MIN,
   combineDateTimeInTimezone,
+  extractDateTimeInTimezone,
+  formatNumberWithSeparators,
 } from "@haihire/shared";
 import { resolveEffectiveTimezone } from "@/lib/utils";
 import {
@@ -20,7 +25,7 @@ import {
   normalizeInterviewType,
 } from "@/lib/interviews";
 import { toast } from "@/lib/toast";
-import { useLocalization } from "@/components/providers/localization-provider";
+import { useLocalization } from "@/components/providers";
 import { useI18n } from "@/i18n";
 import type {
   Application,
@@ -84,7 +89,7 @@ export function useScheduleInterviewForm({
   onJobChange,
   onInterviewScheduled,
 }: UseScheduleInterviewFormParams) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { localization, isConfigured } = useLocalization();
   const effectiveTimezone = resolveEffectiveTimezone(
     localization.timezone,
@@ -290,9 +295,21 @@ export function useScheduleInterviewForm({
     if (!interviewFormat) {
       validationErrors.format = t("interviews.errors.selectFormat");
     }
+    if (linkOrLocation.trim().length > INTERVIEW_LOCATION_MAX_LENGTH) {
+      validationErrors.linkOrLocation = t("validation.maxLength", {
+        max: formatNumberWithSeparators(INTERVIEW_LOCATION_MAX_LENGTH, {
+          locale,
+        }),
+      });
+    }
     const interviewer = members.find((member) => member.id === interviewerId);
     if (!interviewer) {
       validationErrors.interviewerId = t("interviews.errors.enterInterviewer");
+    }
+    if (interviewNotes.trim().length > INTERVIEW_NOTES_MAX_LENGTH) {
+      validationErrors.notes = t("validation.maxLength", {
+        max: formatNumberWithSeparators(INTERVIEW_NOTES_MAX_LENGTH, { locale }),
+      });
     }
 
     if (applyValidationErrors(validationErrors)) {
@@ -349,7 +366,13 @@ export function useScheduleInterviewForm({
           linkOrLocation: linkOrLocation.trim(),
           interviewerId,
           notes: interviewNotes.trim() || undefined,
-          round: (candidate.interviews?.length || 0) + 1,
+          round: Math.min(
+            INTERVIEW_ROUND_MAX,
+            Math.max(
+              INTERVIEW_ROUND_MIN,
+              (candidate.interviews?.length || 0) + 1,
+            ),
+          ),
           sendInvitationEmail: canViewEmail ? sendEmailInvite : false,
           ...(canViewEmail && sendEmailInvite && selectedTemplateId
             ? { templateId: selectedTemplateId }

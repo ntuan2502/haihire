@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo, useCallback } from "react";
+import { SOFT_DELETE_RECOVERY_DAYS } from "@haihire/shared";
 import { useRouter } from "next/navigation";
 import { toast } from "@/lib/toast";
 import { usePersistedColumns } from "@/hooks/use-persisted-columns";
@@ -227,7 +228,11 @@ export function useApplicationsTable({
     try {
       setIsDeleting(true);
       await deleteAppMutation.mutateAsync(deleteModalApp.id);
-      toast.success(t("applications.deleteSuccessToast"));
+      toast.success(
+        t("applications.deleteSuccessToast", {
+          days: SOFT_DELETE_RECOVERY_DAYS,
+        }),
+      );
       if (selectedApp?.id === deleteModalApp.id) {
         setSelectedApp(null);
       }

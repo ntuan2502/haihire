@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, type ChangeEvent, type RefObject } from "react";
+import { MAX_RESUME_FILE_SIZE_MB } from "@haihire/shared";
 import { Download, Eye, FileText, Trash2, Upload } from "lucide-react";
 import { AppButton } from "@/components/shared";
 import { useHasPermission } from "@/hooks/use-has-permission";
@@ -203,7 +204,9 @@ export function CandidateDocumentsList({
           </h4>
           <p className="text-[10px] text-muted-foreground max-w-xs">
             {canUploadDoc
-              ? t("candidates.uploadDocHint")
+              ? t("candidates.uploadDocHint", {
+                  size: MAX_RESUME_FILE_SIZE_MB,
+                })
               : t("candidates.noDocuments")}
           </p>
         </div>
@@ -222,7 +225,9 @@ export function CandidateDocumentsList({
           </h4>
           {canUploadDoc && (
             <p className="text-[11px] text-muted-foreground max-w-sm">
-              {t("candidates.uploadDocHint")}
+              {t("candidates.uploadDocHint", {
+                size: MAX_RESUME_FILE_SIZE_MB,
+              })}
             </p>
           )}
         </button>

@@ -4,10 +4,10 @@ import {
   ActiveFilterChipsBar,
   FilterTriggerButton,
   type ActiveFilterChipItem,
+  SearchInput,
+  SegmentedTabs,
+  ColumnPicker,
 } from "@/components/shared";
-import { SearchInput } from "@/components/shared/search-input";
-import { SegmentedTabs } from "@/components/shared/segmented-tabs";
-import { ColumnPicker } from "@/components/shared/column-picker";
 import { useI18n } from "@/i18n";
 import {
   getJobTypeLabel,

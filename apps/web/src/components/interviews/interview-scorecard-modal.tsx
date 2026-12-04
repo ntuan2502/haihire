@@ -5,11 +5,15 @@ import { Textarea } from "@/components/ui/textarea";
 import { FormModal } from "@/components/shared";
 import { Star, AlertCircle, Briefcase, Calendar } from "lucide-react";
 import {
+  INTERVIEW_FEEDBACK_MAX_LENGTH,
+  formatNumberWithSeparators,
+} from "@haihire/shared";
+import {
   ScorecardRecommendationPicker,
   type ScorecardRecommendation,
 } from "./scorecard-recommendation-picker";
 import { useAuth } from "@/context/auth-context";
-import { useLocalization } from "@/components/providers/localization-provider";
+import { useLocalization } from "@/components/providers";
 import { useI18n } from "@/i18n";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
@@ -40,7 +44,7 @@ export function InterviewScorecardModal({
   onSaved,
 }: InterviewScorecardModalProps) {
   const { user } = useAuth();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { localization, isConfigured } = useLocalization();
   const locOverrides = isConfigured ? localization : undefined;
   const feedbackId = useId();
@@ -109,6 +113,16 @@ export function InterviewScorecardModal({
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
     if (!canSubmitScorecard || isSaving || !interview.id) return;
+    if (feedback.trim().length > INTERVIEW_FEEDBACK_MAX_LENGTH) {
+      setErrorMsg(
+        t("validation.maxLength", {
+          max: formatNumberWithSeparators(INTERVIEW_FEEDBACK_MAX_LENGTH, {
+            locale,
+          }),
+        }),
+      );
+      return;
+    }
     setErrorMsg(null);
     try {
       const scorecardData: InterviewScorecard = {
@@ -357,15 +371,26 @@ export function InterviewScorecardModal({
 
         {/* 4. Detailed Feedback & Comments */}
         <div className="space-y-1.5">
-          <label
-            htmlFor={feedbackId}
-            className="text-xs font-bold text-foreground"
-          >
-            {t("interviews.detailedFeedback")}
-          </label>
+          <div className="flex items-center justify-between gap-2">
+            <label
+              htmlFor={feedbackId}
+              className="text-xs font-bold text-foreground"
+            >
+              {t("interviews.detailedFeedback")}
+            </label>
+            <span className="text-[10px] text-muted-foreground tabular-nums">
+              {t("validation.charCount", {
+                count: formatNumberWithSeparators(feedback.length, { locale }),
+                max: formatNumberWithSeparators(INTERVIEW_FEEDBACK_MAX_LENGTH, {
+                  locale,
+                }),
+              })}
+            </span>
+          </div>
           <Textarea
             id={feedbackId}
             rows={4}
+            maxLength={INTERVIEW_FEEDBACK_MAX_LENGTH}
             disabled={isDisabled}
             placeholder={t("interviews.feedbackPlaceholder")}
             value={feedback}

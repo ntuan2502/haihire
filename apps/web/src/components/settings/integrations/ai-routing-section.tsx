@@ -23,7 +23,7 @@ import { Badge } from "@/components/ui/badge";
 import {
   useTestAiRouteMutation,
   useUpdateAiRoutesMutation,
-} from "@/hooks/use-ai-setting-queries";
+} from "@/hooks/use-queries";
 import { useI18n } from "@/i18n";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { toast } from "@/lib/toast";

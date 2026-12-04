@@ -70,6 +70,9 @@ function getAllowedDevOrigins(): string[] {
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  experimental: {
+    optimizePackageImports: ["radix-ui", "@haihire/shared"],
+  },
   outputFileTracingRoot: repoRoot,
   outputFileTracingIncludes: {
     "/privacy": ["./src/content/legal/**/*"],

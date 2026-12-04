@@ -2,8 +2,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import AccountNotificationsPage from "./page";
-import { api } from "@/lib/api/client";
-import { queryKeys } from "@/hooks/query-keys";
+import { api } from "@/lib/api";
+import { queryKeys } from "@/hooks/use-queries";
 import { toast } from "@/lib/toast";
 
 vi.mock("@/lib/toast", () => ({

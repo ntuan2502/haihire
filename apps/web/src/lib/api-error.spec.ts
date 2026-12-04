@@ -1,5 +1,10 @@
 import { describe, it, expect } from "vitest";
 import {
+  CANDIDATE_PHONE_MAX_DIGITS,
+  CANDIDATE_PHONE_MIN_DIGITS,
+  SOFT_DELETE_RECOVERY_DAYS,
+} from "@haihire/shared";
+import {
   getApiErrorCode,
   getApiErrorMessage,
   getApiFieldErrors,
@@ -12,6 +17,7 @@ describe("getApiErrorMessage", () => {
     "errors.ORG_SLUG_ALREADY_EXISTS":
       "Tổ chức với đường dẫn '{slug}' đã tồn tại.",
     "errors.ORG_NAME_REQUIRED": "Vui lòng nhập tên tổ chức.",
+    "errors.RECOVERY_WINDOW_EXPIRED": "Đã hết thời hạn khôi phục {days} ngày.",
     "errors.generic": "Đã có lỗi xảy ra.",
     "errors.networkError": "Lỗi kết nối mạng.",
   };
@@ -521,7 +527,10 @@ describe("getApiErrorMessage", () => {
       }),
     ).toEqual({
       email: vi.validation.emailInvalid,
-      phone: vi.candidates.errors.validPhoneRequired,
+      phone: realT("candidates.errors.validPhoneRequired", {
+        minDigits: CANDIDATE_PHONE_MIN_DIGITS,
+        maxDigits: CANDIDATE_PHONE_MAX_DIGITS,
+      }),
     });
 
     // Fallback parsing when only `message` array contains "field: reason"
@@ -557,5 +566,22 @@ describe("getApiErrorMessage", () => {
     ).toEqual({
       slug: vi.errors.ORG_SLUG_ALREADY_EXISTS.replace("{slug}", "acme"),
     });
+  });
+
+  it("injects default SOFT_DELETE_RECOVERY_DAYS when RECOVERY_WINDOW_EXPIRED omits params.days", () => {
+    const expiredErr = {
+      name: "AxiosError",
+      isAxiosError: true,
+      response: {
+        status: 410,
+        data: {
+          statusCode: 410,
+          code: "RECOVERY_WINDOW_EXPIRED",
+        },
+      },
+    };
+    expect(getApiErrorMessage(expiredErr, mockT)).toBe(
+      `Đã hết thời hạn khôi phục ${SOFT_DELETE_RECOVERY_DAYS} ngày.`,
+    );
   });
 });

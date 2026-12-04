@@ -2,7 +2,11 @@
 
 import { AlertCircle, ArrowLeft, ArrowRight } from "lucide-react";
 import type { CandidateImportFieldKey } from "@haihire/shared";
-import { AppButton } from "@/components/shared";
+import {
+  AppButton,
+  CustomSelect,
+  type CustomSelectOption,
+} from "@/components/shared";
 import {
   Table,
   TableBody,
@@ -11,10 +15,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  CustomSelect,
-  type CustomSelectOption,
-} from "@/components/shared/custom-select";
 import { useI18n } from "@/i18n";
 
 export interface ImportStepMapColumnsProps {

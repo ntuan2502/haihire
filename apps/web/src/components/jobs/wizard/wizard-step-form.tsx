@@ -15,9 +15,12 @@ import {
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { SCREENING_QUESTION_TYPES } from "@haihire/shared";
+import {
+  MAX_SCREENING_QUESTIONS,
+  SCREENING_QUESTION_TYPES,
+} from "@haihire/shared";
 import { ClipboardPaste, Plus, ShieldCheck, Sparkles } from "lucide-react";
-import { useLocalization } from "@/components/providers/localization-provider";
+import { useLocalization } from "@/components/providers";
 import { AppButton } from "@/components/shared";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import { useI18n } from "@/i18n";
@@ -119,6 +122,7 @@ export function WizardStepForm({
     value: typeKey,
     label: t(`jobs.wizard.questionTypes.${typeKey}`),
     icon: QUESTION_TYPE_ICONS[typeKey],
+    disabled: typeKey === "file_upload" && !editor.canUseFileUploadType,
   }));
 
   const renderQuestionEditor = () => (
@@ -137,6 +141,7 @@ export function WizardStepForm({
       onAddOptionRow={editor.handleAddOptionRow}
       onOptionInputKeyDown={editor.handleOptionInputKeyDown}
       questionTypeOptions={questionTypeOptions}
+      canUseFileUploadType={editor.canUseFileUploadType}
       isChoiceType={editor.isChoiceType}
       isDraftValid={editor.isDraftValid}
       onCancel={editor.resetEditor}
@@ -183,6 +188,7 @@ export function WizardStepForm({
               variant="outline"
               size="sm"
               icon={Sparkles}
+              disabled={editor.isAtQuestionCap || editor.isEditorOpen}
               onClick={editor.handleOpenAiModal}
             >
               {t("jobs.wizard.aiGenerateBtn")}
@@ -192,6 +198,7 @@ export function WizardStepForm({
               variant="outline"
               size="sm"
               icon={ClipboardPaste}
+              disabled={editor.isAtQuestionCap || editor.isEditorOpen}
               onClick={() => editor.setIsPasteModalOpen(true)}
             >
               {t("jobs.wizard.pasteExistingBtn")}
@@ -272,16 +279,26 @@ export function WizardStepForm({
           renderQuestionEditor()}
 
         {!editor.isEditorOpen && screeningQuestions.length > 0 && (
-          <AppButton
-            type="button"
-            variant="outline"
-            size="sm"
-            icon={Plus}
-            onClick={editor.openAddEditor}
-            className="w-full sm:w-auto"
-          >
-            {t("jobs.wizard.addQuestionAction")}
-          </AppButton>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <AppButton
+              type="button"
+              variant="outline"
+              size="sm"
+              icon={Plus}
+              disabled={editor.isAtQuestionCap}
+              onClick={editor.openAddEditor}
+              className="w-full sm:w-auto"
+            >
+              {t("jobs.wizard.addQuestionAction")}
+            </AppButton>
+            {editor.isAtQuestionCap && (
+              <span className="text-[11px] text-amber-600 dark:text-amber-400">
+                {t("validation.screeningMaxQuestions", {
+                  max: MAX_SCREENING_QUESTIONS,
+                })}
+              </span>
+            )}
+          </div>
         )}
       </div>
 

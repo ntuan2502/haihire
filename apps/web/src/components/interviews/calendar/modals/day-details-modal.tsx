@@ -12,7 +12,7 @@ import {
   Video,
 } from "lucide-react";
 import { AppButton, DetailModal } from "@/components/shared";
-import { useLocalization } from "@/components/providers/localization-provider";
+import { useLocalization } from "@/components/providers";
 import { getInterviewTypeLabel } from "@/lib/interviews";
 import {
   formatDate,

@@ -193,7 +193,9 @@ describe("EmailService", () => {
     it.each(["SMTP", "RESEND", "SENDGRID", "UNKNOWN"])(
       "rejects incomplete or unsupported %s settings in the worker",
       async (provider) => {
-        await service.updateSettings("org-test", { provider });
+        await service.updateSettings("org-test", {
+          provider: provider as never,
+        });
         const transporter = vi
           .spyOn(EmailTransporterFactory, "create")
           .mockReturnValue({

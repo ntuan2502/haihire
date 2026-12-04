@@ -7,8 +7,8 @@ import {
   getInterviewsFromApplication,
   type ScheduledInterviewInfo,
 } from "@/lib/interviews";
-import { useLocalization } from "@/components/providers/localization-provider";
-import { DataTableCard } from "@/components/shared/data-table";
+import { useLocalization } from "@/components/providers";
+import { DataTableCard } from "@/components/shared";
 import {
   Table,
   TableBody,

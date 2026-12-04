@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { AlertCircle } from "lucide-react";
 import { CustomSelect } from "@/components/shared";
 import { useHasPermission } from "@/hooks/use-has-permission";
-import { useEmailFlows, useEmailTemplates } from "@/hooks/use-email-queries";
+import { useEmailFlows, useEmailTemplates } from "@/hooks/use-queries";
 import {
   getEmailTemplateTypeLabel,
   type EmailFlowConfig,

@@ -1,7 +1,5 @@
 import { z } from "zod";
-
-const emptyToUndefined = (val: unknown): unknown =>
-  typeof val === "string" && val.trim() === "" ? undefined : val;
+import { SOURCING_TIME_RANGES, emptyToUndefined } from "@haihire/shared";
 
 export const optionalQueryString = z.preprocess(
   emptyToUndefined,
@@ -61,7 +59,7 @@ export const optionalDocumentDispositionQuery = z.preprocess(
 
 export const optionalSourcingTimeRangeQuery = z.preprocess(
   emptyToUndefined,
-  z.enum(["7d", "30d", "90d", "all"]).optional(),
+  z.enum(SOURCING_TIME_RANGES).optional(),
 );
 
 export const activitiesQuerySchema = z.strictObject({

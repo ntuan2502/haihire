@@ -13,7 +13,7 @@ import {
 import {
   OverlayCloseButton,
   createOverlayDismissGuard,
-} from "@/components/shared/overlay-primitives";
+} from "./overlay-primitives";
 
 export type DetailModalSize = "sm" | "md" | "lg" | "xl";
 

@@ -1,10 +1,12 @@
 import { z } from "zod";
 import { Gender } from "../candidates";
+import {
+  CANDIDATE_PHONE_MAX_DIGITS,
+  CANDIDATE_PHONE_MAX_INPUT_LENGTH,
+  CANDIDATE_PHONE_MIN_DIGITS,
+} from "../constants";
 import { emailSchema } from "./auth.schema";
-
-export const CANDIDATE_PHONE_MIN_DIGITS = 7;
-export const CANDIDATE_PHONE_MAX_DIGITS = 15;
-export const CANDIDATE_PHONE_MAX_INPUT_LENGTH = 30;
+import { emptyToUndefined } from "./common.schema";
 
 export interface ParsedCandidatePhoneResult {
   value: string | null;
@@ -123,7 +125,7 @@ export type UpdateCandidateSchema = z.infer<typeof updateCandidateSchema>;
 export function normalizeCandidatePhone(phone?: string | null): string | null {
   if (!phone) return null;
   const digits = phone.trim().replace(/\D/g, "");
-  if (digits.length < 7) return null;
+  if (digits.length < CANDIDATE_PHONE_MIN_DIGITS) return null;
   if (
     digits.startsWith("84") &&
     (digits.length === 10 || digits.length === 11)
@@ -174,28 +176,19 @@ export const CANDIDATE_SORT_FIELDS = [
 
 export type CandidateSortBy = (typeof CANDIDATE_SORT_FIELDS)[number];
 
-const emptyToUndefinedCandidateQuery = (val: unknown): unknown =>
-  typeof val === "string" && val.trim() === "" ? undefined : val;
-
 export const queryCandidatesSchema = z.object({
-  organizationId: z.preprocess(
-    emptyToUndefinedCandidateQuery,
-    z.string().uuid().optional(),
-  ),
+  organizationId: z.preprocess(emptyToUndefined, z.string().uuid().optional()),
   page: z.preprocess(
-    emptyToUndefinedCandidateQuery,
+    emptyToUndefined,
     z.coerce.number().int().min(1).optional(),
   ),
   limit: z.preprocess(
-    emptyToUndefinedCandidateQuery,
+    emptyToUndefined,
     z.coerce.number().int().min(1).optional(),
   ),
   search: z.string().optional(),
   filter: z.string().optional(),
-  jobId: z.preprocess(
-    emptyToUndefinedCandidateQuery,
-    z.string().uuid().optional(),
-  ),
+  jobId: z.preprocess(emptyToUndefined, z.string().uuid().optional()),
   sortBy: z.enum(CANDIDATE_SORT_FIELDS).optional(),
   sortOrder: z.enum(["asc", "desc"]).optional(),
 });

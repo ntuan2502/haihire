@@ -18,8 +18,9 @@ import {
 import { PrismaService } from "../prisma/prisma.service";
 import { MinioService } from "../minio/minio.service";
 
-export const EMAIL_QUEUE_NAME = "email-queue";
-export const EMAIL_DLQ_NAME = "email-dlq-queue";
+import { EMAIL_QUEUE_NAME, EMAIL_DLQ_NAME } from "../email/email.processor";
+
+export { EMAIL_QUEUE_NAME, EMAIL_DLQ_NAME };
 
 export const BULLMQ_TRACKED_STATES = [
   "waiting",

@@ -20,7 +20,7 @@ import {
   useUpdateWebhookSettingMutation,
   useDeleteWebhookSettingMutation,
   useTestWebhookSettingMutation,
-} from "@/hooks/use-webhook-setting-queries";
+} from "@/hooks/use-queries";
 import { useI18n } from "@/i18n";
 import {
   getApiErrorCode,

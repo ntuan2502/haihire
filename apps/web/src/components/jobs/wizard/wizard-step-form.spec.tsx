@@ -1,5 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
+  MAX_SCREENING_FILE_QUESTIONS,
+  MAX_SCREENING_QUESTIONS,
+} from "@haihire/shared";
+import {
   render,
   screen,
   fireEvent,
@@ -100,6 +104,8 @@ vi.mock("@/i18n", () => ({
         "jobs.wizard.optionalBadge": "Optional",
         "jobs.wizard.placeholders.screeningQuestion": "Enter your question...",
         "jobs.wizard.continueToPublish": "Save & continue",
+        "validation.screeningMaxQuestions": `Maximum of ${params?.max ?? 30} screening questions allowed per job.`,
+        "validation.screeningMaxFileQuestions": `Maximum of ${params?.max ?? 11} file upload questions allowed per job.`,
         "common.cancel": "Cancel",
         "common.back": "Back",
         "common.close": "Close",
@@ -387,5 +393,77 @@ describe("WizardStepForm Component", () => {
     expect(
       within(setupDialog).getByRole("link", { name: "Configure AI settings" }),
     ).toHaveAttribute("href", "/settings/integrations/ai");
+  });
+
+  it("enforces MAX_SCREENING_QUESTIONS and MAX_SCREENING_FILE_QUESTIONS caps in the UI", () => {
+    const maxedQuestions: ScreeningQuestion[] = Array.from(
+      { length: MAX_SCREENING_QUESTIONS },
+      (_, idx) => ({
+        id: `q-${idx}`,
+        text: `Question ${idx + 1}`,
+        type: "short_text",
+        required: true,
+      }),
+    );
+
+    const { unmount } = render(
+      <WizardStepForm
+        phoneSetting="optional"
+        setPhoneSetting={vi.fn()}
+        resumeSetting="required"
+        setResumeSetting={vi.fn()}
+        coverLetterSetting="hidden"
+        setCoverLetterSetting={vi.fn()}
+        screeningQuestions={maxedQuestions}
+        onAddQuestion={vi.fn()}
+        onUpdateQuestion={vi.fn()}
+        onBulkAddQuestions={vi.fn()}
+        onReorderQuestions={vi.fn()}
+        onRemoveQuestion={vi.fn()}
+        onCancel={vi.fn()}
+        onBack={vi.fn()}
+        onContinue={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: "Add question" })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Paste existing" }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Generate with AI" }),
+    ).toBeDisabled();
+    unmount();
+
+    const maxedFileQuestions: ScreeningQuestion[] = Array.from(
+      { length: MAX_SCREENING_FILE_QUESTIONS },
+      (_, idx) => ({
+        id: `fq-${idx}`,
+        text: `Upload ${idx + 1}`,
+        type: "file_upload",
+        required: false,
+      }),
+    );
+
+    renderStepForm({ screeningQuestions: maxedFileQuestions });
+    fireEvent.click(screen.getByRole("button", { name: "Add question" }));
+    const editor = screen.getByTestId("screening-question-editor");
+    expect(
+      within(editor).getByText(
+        `Maximum of ${MAX_SCREENING_FILE_QUESTIONS} file upload questions allowed per job.`,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("disables Paste existing and Generate with AI while manual question editor is open", () => {
+    renderStepForm();
+    fireEvent.click(screen.getByRole("button", { name: "Add first question" }));
+    expect(screen.getByTestId("screening-question-editor")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Paste existing" }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Generate with AI" }),
+    ).toBeDisabled();
   });
 });

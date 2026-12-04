@@ -3,10 +3,12 @@
 import { Suspense, useState } from "react";
 import { useParams } from "next/navigation";
 import { Sparkles } from "lucide-react";
-import { AppButton, ConfirmDestructiveModal } from "@/components/shared";
-import { LoadingSpinner } from "@/components/shared/loading-spinner";
-import { useAiStatusQuery } from "@/hooks/use-ai-setting-queries";
-import { useBatchAiScoreMutation } from "@/hooks/use-application-queries";
+import {
+  AppButton,
+  ConfirmDestructiveModal,
+  LoadingSpinner,
+} from "@/components/shared";
+import { useAiStatusQuery, useBatchAiScoreMutation } from "@/hooks/use-queries";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import { toast } from "@/lib/toast";
 import { getApiErrorMessage } from "@/lib/api-error";
@@ -17,7 +19,7 @@ import { DocumentPreviewModal } from "@/components/applications/document-preview
 import { ScheduleInterviewModal } from "@/components/interviews/schedule-interview-modal";
 import { SendEmailModal } from "@/components/email/send-email-modal";
 import { getCandidateDisplayName, normalizeEmailAddress } from "@/lib/utils";
-import { BRAND_CONFIG } from "@haihire/shared";
+import { BRAND_CONFIG, MAX_BATCH_AI_SCORE_LIMIT } from "@haihire/shared";
 import { useI18n } from "@/i18n";
 import { PipelineStageSelector } from "@/components/jobs/pipeline/pipeline-stage-selector";
 import { PipelineCandidatesSidebar } from "@/components/jobs/pipeline/page-components";
@@ -53,13 +55,16 @@ function JobPipelinePageContent() {
   const retryableFailedCount = pipeline.jobApplications.filter(
     (app) => app.aiScoreStatus === "FAILED",
   ).length;
-  const batchEligibleCount = Math.min(20, unscoredCount + retryableFailedCount);
+  const batchEligibleCount = Math.min(
+    MAX_BATCH_AI_SCORE_LIMIT,
+    unscoredCount + retryableFailedCount,
+  );
 
   const handleBatchAiScore = async () => {
     try {
       const res = await batchAiMutation.mutateAsync({
         jobId: pipeline.job!.id,
-        limit: 20,
+        limit: MAX_BATCH_AI_SCORE_LIMIT,
       });
       toast.success(
         t("applications.aiEvaluation.batchSuccess", { count: res.enqueued }),

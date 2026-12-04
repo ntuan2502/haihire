@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { useLocalization } from "@/components/providers/localization-provider";
-import { useAiStatusQuery } from "@/hooks/use-ai-setting-queries";
+import { useLocalization } from "@/components/providers";
 import {
+  useAiStatusQuery,
   useApplication,
   useTriggerAiScoreMutation,
-} from "@/hooks/use-application-queries";
+} from "@/hooks/use-queries";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import { useI18n } from "@/i18n";
 import { getApiErrorMessage } from "@/lib/api-error";

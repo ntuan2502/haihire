@@ -7,7 +7,7 @@ import {
   getInitials,
   formatRelativeTime,
 } from "@/lib/utils";
-import { StageBadge } from "@/components/shared/stage-badge";
+import { StageBadge } from "@/components/shared";
 import { useI18n } from "@/i18n";
 import type { Job, Application } from "@/types";
 

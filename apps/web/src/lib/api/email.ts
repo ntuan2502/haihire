@@ -1,3 +1,4 @@
+import { EMAIL_TEMPLATE_TYPES } from "@haihire/shared";
 import { api } from "./client";
 import { isValidUuid } from "../utils";
 import type {
@@ -8,13 +9,7 @@ import type {
   EmailLog,
 } from "../email-templates";
 
-const EMAIL_TEMPLATE_TYPE_SET = new Set<string>([
-  "APPLICATION_CONFIRMATION",
-  "INTERVIEW_INVITATION",
-  "REJECTION",
-  "OFFER",
-  "CUSTOM",
-]);
+const EMAIL_TEMPLATE_TYPE_SET = new Set<string>(EMAIL_TEMPLATE_TYPES);
 
 function resolveUpdateTemplateEndpoint(
   idOrType: string,

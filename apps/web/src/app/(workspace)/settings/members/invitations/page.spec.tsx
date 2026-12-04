@@ -7,6 +7,7 @@ import {
   within,
 } from "@testing-library/react";
 import MemberInvitationsPage from "./page";
+// eslint-disable-next-line no-restricted-imports -- Vitest vi.spyOn requires direct leaf module namespace
 import * as OrgQueriesModule from "@/hooks/use-organization-queries";
 import { toast } from "@/lib/toast";
 

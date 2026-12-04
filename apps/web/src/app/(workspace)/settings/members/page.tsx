@@ -9,7 +9,7 @@ import {
 } from "@/hooks/use-queries";
 import { type Role } from "@haihire/shared";
 import { useI18n } from "@/i18n";
-import { useLocalization } from "@/components/providers/localization-provider";
+import { useLocalization } from "@/components/providers";
 import { toast } from "@/lib/toast";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { getUserDisplayName } from "@/lib/utils";

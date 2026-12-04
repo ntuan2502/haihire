@@ -1,6 +1,14 @@
 import axios from "axios";
+import {
+  CANDIDATE_PHONE_MAX_DIGITS,
+  CANDIDATE_PHONE_MIN_DIGITS,
+  ORG_NAME_MIN_LENGTH,
+  ORG_SLUG_MIN_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  SOFT_DELETE_RECOVERY_DAYS,
+  type ApiErrorPayload,
+} from "@haihire/shared";
 import type { TranslationKey } from "@/i18n";
-import type { ApiErrorPayload } from "@haihire/shared";
 
 export type AppErrorSource =
   | { code: string; params?: Record<string, string | number>; message?: string }
@@ -149,19 +157,28 @@ export function translateBackendFieldMessage(
     return t("validation.emailInvalid");
   }
   if (normalized.includes("phone")) {
-    return t("candidates.errors.validPhoneRequired");
+    return t("candidates.errors.validPhoneRequired", {
+      minDigits: CANDIDATE_PHONE_MIN_DIGITS,
+      maxDigits: CANDIDATE_PHONE_MAX_DIGITS,
+    });
   }
-  if (normalized.includes("password") && normalized.includes("6")) {
-    return t("auth.errorPasswordMinLength");
+  if (
+    normalized.includes("password") &&
+    normalized.includes(String(PASSWORD_MIN_LENGTH))
+  ) {
+    return t("auth.errorPasswordMinLength", { min: PASSWORD_MIN_LENGTH });
   }
   if (normalized.includes("password")) {
     return t("validation.passwordRequired");
   }
   if (normalized.includes("slug")) {
-    return t("validation.orgSlugInvalid");
+    return t("validation.orgSlugInvalid", { min: ORG_SLUG_MIN_LENGTH });
   }
-  if (normalized.includes("organization name") && normalized.includes("2")) {
-    return t("validation.orgNameMinLength");
+  if (
+    normalized.includes("organization name") &&
+    normalized.includes(String(ORG_NAME_MIN_LENGTH))
+  ) {
+    return t("validation.orgNameMinLength", { min: ORG_NAME_MIN_LENGTH });
   }
   if (normalized.includes("organization name")) {
     return t("settings.orgNameRequiredError");
@@ -241,8 +258,14 @@ export function getApiErrorMessage(
       if (payload) {
         if (payload.code && typeof payload.code === "string") {
           const errorKey = `errors.${payload.code}` as TranslationKey;
+          const params = {
+            ...(payload.code === "RECOVERY_WINDOW_EXPIRED"
+              ? { days: SOFT_DELETE_RECOVERY_DAYS }
+              : {}),
+            ...payload.params,
+          };
           try {
-            const translated = t(errorKey, payload.params);
+            const translated = t(errorKey, params);
             if (translated && translated !== errorKey) {
               return translated;
             }
@@ -328,8 +351,14 @@ export function getApiErrorMessage(
         message?: string;
       };
       const errorKey = `errors.${errObj.code}` as TranslationKey;
+      const params = {
+        ...(errObj.code === "RECOVERY_WINDOW_EXPIRED"
+          ? { days: SOFT_DELETE_RECOVERY_DAYS }
+          : {}),
+        ...errObj.params,
+      };
       try {
-        const translated = t(errorKey, errObj.params);
+        const translated = t(errorKey, params);
         if (translated && translated !== errorKey) {
           return translated;
         }

@@ -5,6 +5,7 @@ import { Prisma } from "@prisma/client";
 import type { Queue } from "bullmq";
 import {
   APP_ERROR_CODES,
+  MAX_BATCH_AI_SCORE_LIMIT,
   aiScoreRawOutputSchema,
   isScreeningFileAnswer,
   normalizeJobScoringConfig,
@@ -36,7 +37,7 @@ import { parseJsonPayload, stripHtmlTags } from "./ai-text.util";
 import { extractPdfTextFromBuffer, streamToBuffer } from "./pdf-text.util";
 
 export const AI_SCORING_QUEUE = "ai-scoring-queue";
-export const MAX_BATCH_AI_SCORE_LIMIT = 20;
+export { MAX_BATCH_AI_SCORE_LIMIT };
 const MIN_READABLE_CV_CHARS = 200;
 const MAX_NATIVE_PDF_ATTACHMENT_BYTES = 5 * 1024 * 1024;
 const AI_SCORING_TIMEOUT_MS = 45_000;

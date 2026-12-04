@@ -8,7 +8,7 @@ This document defines mandatory code, validation, security, localization, UI, an
 
 - **TypeScript 6 Strict Mode:** Avoid `any`; model external payloads with `unknown` and narrow with `@haihire/shared` Zod schemas or explicit type guards.
 - **NestJS ESM & Explicit DI:** `apps/api` runs ESM and compiles to `dist/server.mjs` with `esbuild`. Annotate every constructor dependency with `@Inject(Token)` (and `@Optional() @Inject(Token)` when optional) so runtime injection never relies solely on emitted metadata.
-- **Zero-Duplication Contracts:** Place shared enums, permission constants, event types, error codes, and validation schemas in `packages/shared/src/` rather than duplicating across frontend and backend.
+- **Zero-Duplication Contracts:** Place shared enums, permission constants, domain/validation constants (`packages/shared/src/constants/`: `validation`, `recruitment`, `uploads`, `ai`, `pagination`, `auth`), event types, error codes, and Zod schemas in `packages/shared/src/` rather than duplicating across frontend and backend; consume the same `@haihire/shared` Zod schemas in both backend `DtoPipe(...)` validation and frontend forms.
 
 ---
 
@@ -49,6 +49,7 @@ This document defines mandatory code, validation, security, localization, UI, an
 - **Unified Workspace List Layout:** Keep the primary workspace list views (`jobs`, `candidates`, `applications`, `interviews`, `source-tracking`) aligned around `<PageHeader>` ([apps/web/src/components/shared/page-header.tsx](../../apps/web/src/components/shared/page-header.tsx)) with `font-bold` `<h1>`, `rounded-full` count pill, `h-9` primary CTA buttons, unified filter toolbars (`h-9` Filter button with active badge, `RotateCcw` Reset action, mobile wrapping, active filter chips), `DataTableCard` / `SortableTableHead` ([apps/web/src/components/shared/data-table.tsx](../../apps/web/src/components/shared/data-table.tsx)) with Sentence-case `<thead>` columns and active sort highlight, `h-8 w-8` row action buttons, and in-card `<Pagination>` ([apps/web/src/components/shared/pagination.tsx](../../apps/web/src/components/shared/pagination.tsx)) footers (`border-t border-border bg-muted/30`).
 - **TanStack Query v5 Multi-Tenant Isolation:** Manage query keys centrally in [apps/web/src/hooks/query-keys.ts](../../apps/web/src/hooks/query-keys.ts) with `orgId` scoped keys (`[domain, orgId, ...]`) to guarantee complete cross-tenant cache isolation. Proxy browser calls through [apps/web/src/lib/api/client.ts](../../apps/web/src/lib/api/client.ts) (`/api/*`), and invalidate via `createRealtimeInvalidator`.
 - **Notifications & Controlled Forms:** Always import `{ toast } from "@/lib/toast"` (backed by Shadcn `sonner` in [apps/web/src/components/ui/sonner.tsx](../../apps/web/src/components/ui/sonner.tsx)), avoid `useEffect` state-mirroring, and validate controlled form state cleanly before submit.
+- **Barrel Import Discipline (`apps/web/eslint.config.mjs`):** Outside a barrel's own implementation directory, import shared UI primitives from `@/components/shared`, domain query hooks and `queryKeys` from `@/hooks/use-queries`, API clients and endpoints from `@/lib/api`, and context providers from `@/components/providers` (`no-restricted-imports` enforces this). Keep `rich-text-editor`, `authenticated-document-viewer`, `pdf-canvas-viewer`, and `error-fallback` as explicit deep-import exemptions so heavy editor/PDF bundles stay code-split out of general routes.
 - **Unified Full-Page Loading State:** Always use `<LoadingSpinner />` ([apps/web/src/components/shared/loading-spinner.tsx](../../apps/web/src/components/shared/loading-spinner.tsx)) covering the full page content area with `t("common.loading")` (`"Đang tải dữ liệu..."` / `"Loading..."`) for workspace loading states rather than ad-hoc `animate-pulse` skeletons or partial block placeholders.
 
 ---
@@ -57,6 +58,7 @@ This document defines mandatory code, validation, security, localization, UI, an
 
 - Keep `apps/web/src/i18n/types.ts` (`TranslationSchema`), `apps/web/src/i18n/locales/en.ts`, and `apps/web/src/i18n/locales/vi.ts` 100% synchronized.
 - Zero hardcoded user-facing strings in UI JSX and zero unlocalized error codes (`78` codes tested via `pnpm lint:error-i18n`).
+- Zero hardcoded numeric limits, bounds, or file sizes in locale dictionaries (Direction 6 of `pnpm lint:i18n`); parameterize dynamic numbers via `{min}`, `{max}`, `{size}`, `{days}`, `{hour}` from `@haihire/shared`.
 - Dictionaries are loaded dynamically with zero FOUC: `RootLayout` passes the active server-resolved dictionary to `I18nProvider`, and alternate language chunks load on-demand.
 - Follow 2-tier precedence (`user.preferredLanguage` -> cookie/storage -> `organization.defaultLanguage`, and `user.preferredTimezone` -> `organization.timezone`).
 

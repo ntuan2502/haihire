@@ -122,7 +122,7 @@ export const vi: TranslationSchema = {
       "Quyền hạn của vai trò Quản trị viên là cố định và không thể thay đổi.",
     ORG_DELETED: "Tổ chức này đã bị xóa và đang trong trạng thái tạm khóa.",
     RECOVERY_WINDOW_EXPIRED:
-      "Đã quá thời hạn 30 ngày tự khôi phục. Vui lòng liên hệ bộ phận Hỗ trợ để được xem xét khôi phục dữ liệu.",
+      "Đã quá thời hạn {days} ngày tự khôi phục. Vui lòng liên hệ bộ phận Hỗ trợ để được xem xét khôi phục dữ liệu.",
     RESTORE_PARENT_DELETED:
       "Không thể khôi phục do dữ liệu cha liên quan ({parentType}) đang nằm trong thùng rác. Vui lòng khôi phục dữ liệu cha trước.",
     RESTORE_CONFLICT_EMAIL:
@@ -231,12 +231,21 @@ export const vi: TranslationSchema = {
   },
   validation: {
     requiredField: "Trường này không được để trống.",
-    nameMaxLength: "Không được vượt quá 100 ký tự.",
+    nameMaxLength: "Không được vượt quá {max} ký tự.",
+    maxLength: "Không được vượt quá {max} ký tự.",
+    charCount: "{count} / {max} ký tự",
+    portRange: "Cổng phải từ {min} đến {max}.",
+    screeningMaxQuestions:
+      "Mỗi tin tuyển dụng chỉ được tối đa {max} câu hỏi sàng lọc.",
+    screeningMaxFileQuestions:
+      "Mỗi tin tuyển dụng chỉ được tối đa {max} câu hỏi tải tệp.",
+    scoringMaxCriteria:
+      "Mỗi tin tuyển dụng chỉ được tối đa {max} tiêu chí đánh giá.",
     emailInvalid: "Vui lòng nhập địa chỉ email hợp lệ.",
     passwordRequired: "Vui lòng nhập mật khẩu.",
     orgSlugInvalid:
-      "Đường dẫn phải có ít nhất 2 ký tự và chỉ chứa chữ thường, số và dấu gạch ngang.",
-    orgNameMinLength: "Tên tổ chức phải có ít nhất 2 ký tự.",
+      "Đường dẫn phải có ít nhất {min} ký tự và chỉ chứa chữ thường, số và dấu gạch ngang.",
+    orgNameMinLength: "Tên tổ chức phải có ít nhất {min} ký tự.",
     inviteCodeRequired: "Vui lòng nhập liên kết hoặc mã mời.",
     invalidUrl:
       "Vui lòng nhập URL hợp lệ (bắt đầu bằng http:// hoặc https://).",
@@ -302,8 +311,8 @@ export const vi: TranslationSchema = {
     invalidInvitation: "Liên kết mời không hợp lệ hoặc đã hết hạn",
     errorAuthFailed:
       "Đăng nhập không thành công. Vui lòng kiểm tra lại thông tin.",
-    errorPasswordMinLength: "Mật khẩu phải có ít nhất 6 ký tự.",
-    minPasswordLength: "Tối thiểu 6 ký tự",
+    errorPasswordMinLength: "Mật khẩu phải có ít nhất {min} ký tự.",
+    minPasswordLength: "Tối thiểu {min} ký tự",
     showPassword: "Hiện mật khẩu",
     hidePassword: "Ẩn mật khẩu",
     sseRoleChanged: "Vai trò của bạn đã được cập nhật thành {role}.",
@@ -652,7 +661,7 @@ export const vi: TranslationSchema = {
       startDateHint: "Để trống nếu có thể đi làm ngay.",
       openingsLabel: "Số lượng cần tuyển",
       openingsHint: "Số lượng nhân sự dự kiến tuyển cho vị trí này.",
-      openingsError: "Số lượng tuyển phải là số nguyên từ 1 trở lên.",
+      openingsError: "Số lượng tuyển phải là số nguyên từ {min} trở lên.",
       editor: {
         bold: "In đậm",
         italic: "In nghiêng",
@@ -687,9 +696,9 @@ export const vi: TranslationSchema = {
       requiredOption: "Bắt buộc",
       documentsTitle: "Tài liệu đính kèm",
       resumeCvTitle: "CV / Sơ yếu lý lịch",
-      resumeCvDesc: "Chỉ định dạng PDF tối đa 10 MB",
+      resumeCvDesc: "Chỉ định dạng PDF tối đa {size} MB",
       coverLetterTitle: "Thư xin việc",
-      coverLetterDesc: "Trường văn bản tự do, tối đa 10.000 ký tự",
+      coverLetterDesc: "Trường văn bản tự do, tối đa {max} ký tự",
       screeningQuestionsTitle: "Câu hỏi sàng lọc",
       screeningQuestionsDesc:
         "Thêm các câu hỏi để sàng lọc và đánh giá nhanh ứng viên",
@@ -709,7 +718,7 @@ export const vi: TranslationSchema = {
       },
       questionRequiredToggle: "Bắt buộc trả lời",
       questionOptionsLabel: "Danh sách lựa chọn",
-      questionOptionsHint: "Nhập tối thiểu 2 lựa chọn khác nhau.",
+      questionOptionsHint: "Nhập tối thiểu {min} lựa chọn khác nhau.",
       newQuestionTitle: "Thêm câu hỏi mới",
       editQuestionTitle: "Chỉnh sửa câu hỏi",
       questionPromptLabel: "Nội dung câu hỏi",
@@ -796,17 +805,17 @@ export const vi: TranslationSchema = {
       untitledJob: "Vị trí chưa đặt tên",
       dangerZoneTitle: "Khu vực nguy hiểm",
       dangerZoneDesc:
-        "Các thao tác nhạy cảm có thể tạm ẩn dữ liệu vào Thùng rác trong 30 ngày.",
+        "Các thao tác nhạy cảm có thể tạm ẩn dữ liệu vào Thùng rác trong {days} ngày.",
       deletePermanentTitle: "Xóa vị trí tuyển dụng này",
       deletePermanentDesc:
-        "Vị trí này sẽ được chuyển vào Thùng rác và có thể khôi phục trong vòng 30 ngày mà không làm mất dữ liệu ứng viên.",
+        "Vị trí này sẽ được chuyển vào Thùng rác và có thể khôi phục trong vòng {days} ngày mà không làm mất dữ liệu ứng viên.",
       deleteJobAction: "Xóa vị trí",
       continueToPublish: "Lưu & tiếp tục",
       // Delete confirmation modal
       deleteConfirmTitle: "Xóa vị trí tuyển dụng",
       deleteConfirmQuestion: 'Bạn có chắc chắn muốn xóa "{title}" không?',
       deleteConfirmNotice:
-        "Vị trí và các hồ sơ ứng tuyển liên quan sẽ tạm ẩn khỏi quy trình. Bạn có thể khôi phục lại trong Thùng rác trong vòng 30 ngày.",
+        "Vị trí và các hồ sơ ứng tuyển liên quan sẽ tạm ẩn khỏi quy trình. Bạn có thể khôi phục lại trong Thùng rác trong vòng {days} ngày.",
       confirmDeleteButton: "Đồng ý, Xóa vị trí",
       // Preview modal
       previewModalTitle: "Xem trước tin tuyển dụng",
@@ -848,7 +857,7 @@ export const vi: TranslationSchema = {
     },
     statusUpdateSuccess: "Đã cập nhật trạng thái vị trí tuyển dụng.",
     deleteSuccessToast:
-      "Đã chuyển vị trí vào Thùng rác (khôi phục được trong 30 ngày).",
+      "Đã chuyển vị trí vào Thùng rác (khôi phục được trong {days} ngày).",
     statusConfirmTitle: "Tạm ẩn vị trí khỏi trang tuyển dụng công khai?",
     statusConfirmCloseDesc:
       "Chuyển vị trí đang mở sang trạng thái Đã đóng sẽ ẩn tin tuyển dụng khỏi ứng viên bên ngoài ngay lập tức.",
@@ -913,7 +922,7 @@ export const vi: TranslationSchema = {
       upload: {
         dropTitle: "Kéo thả tệp CSV hoặc Excel vào đây, hoặc",
         browseAction: "chọn tệp từ máy",
-        hint: "Tệp CSV hoặc XLSX tối đa 25 MB · mỗi dòng một ứng viên · có dòng tiêu đề cột",
+        hint: "Tệp CSV hoặc XLSX tối đa {size} MB · mỗi dòng một ứng viên · có dòng tiêu đề cột",
         downloadTemplate: "Tải tệp CSV mẫu",
         downloadXlsxTemplate: "Tải tệp Excel mẫu",
         rowsDetected: "Phát hiện {rows} dòng ứng viên · {columns} cột",
@@ -929,7 +938,7 @@ export const vi: TranslationSchema = {
         invalidType: "Vui lòng chọn tệp định dạng .csv hoặc .xlsx hợp lệ.",
         invalidXlsx:
           "Không thể đọc tệp Excel này. Vui lòng kiểm tra tệp đúng định dạng .xlsx và không đặt mật khẩu.",
-        tooLarge: "Kích thước tệp vượt quá giới hạn 25 MB.",
+        tooLarge: "Kích thước tệp vượt quá giới hạn {size} MB.",
         emptyCsv:
           "Tệp phải có dòng tiêu đề và ít nhất 1 dòng dữ liệu ứng viên.",
         tooManyRows:
@@ -1056,7 +1065,7 @@ export const vi: TranslationSchema = {
     zoomOut: "Thu nhỏ",
     resetZoom: "Vừa khung",
     uploadDocHint:
-      "Tải lên CV, thư xin việc hoặc tài liệu khác (Chỉ định dạng PDF — tối đa 10 MB).",
+      "Tải lên CV, thư xin việc hoặc tài liệu khác (Chỉ định dạng PDF — tối đa {size} MB).",
     noApplicationsYet: "Chưa có hồ sơ ứng tuyển nào.",
     noApplicationsMatchingStage: "Không có hồ sơ nào ở giai đoạn này.",
     applyCandidateHint:
@@ -1075,9 +1084,9 @@ export const vi: TranslationSchema = {
       lastNameRequired: "Vui lòng nhập họ và tên đệm.",
       validEmailRequired: "Vui lòng nhập địa chỉ email hợp lệ.",
       validPhoneRequired:
-        "Vui lòng nhập số điện thoại hợp lệ (7–15 chữ số, có thể bắt đầu bằng dấu +).",
+        "Vui lòng nhập số điện thoại hợp lệ ({minDigits}–{maxDigits} chữ số, có thể bắt đầu bằng dấu +).",
       fileInvalidType: "Định dạng tệp không hợp lệ. Vui lòng chọn tệp PDF.",
-      fileTooLarge: "Kích thước tệp vượt quá giới hạn 10MB.",
+      fileTooLarge: "Kích thước tệp vượt quá giới hạn {size} MB.",
     },
     createFailed: "Không thể thêm ứng viên. Vui lòng thử lại sau.",
     updateFailed: "Không thể cập nhật ứng viên. Vui lòng thử lại sau.",
@@ -1103,7 +1112,7 @@ export const vi: TranslationSchema = {
     createSuccessToast: "Đã thêm hồ sơ ứng viên mới.",
     updateSuccessToast: "Đã cập nhật thông tin ứng viên.",
     deleteSuccessToast:
-      "Đã chuyển ứng viên vào Thùng rác (khôi phục được trong 30 ngày).",
+      "Đã chuyển ứng viên vào Thùng rác (khôi phục được trong {days} ngày).",
     applySuccessToast: "Đã đưa ứng viên vào vị trí tuyển dụng.",
     documentUploadSuccess: "Đã tải tài liệu lên thành công.",
     documentDeleteSuccess: "Đã xóa tài liệu.",
@@ -1164,7 +1173,7 @@ export const vi: TranslationSchema = {
         CV_UNREADABLE_SCANNED:
           "File CV có thể là ảnh scan chưa nhận dạng được chữ với nhà cung cấp AI hiện tại.",
         CV_TRUNCATED:
-          "CV dài hơn giới hạn nên hệ thống đã phân tích 12.000 ký tự đầu tiên.",
+          "CV dài hơn giới hạn nên hệ thống đã phân tích {max} ký tự đầu tiên.",
       },
     },
     rejectionReasonLabel: "Lý do từ chối",
@@ -1251,11 +1260,11 @@ export const vi: TranslationSchema = {
     applyButton: "Ứng tuyển",
     deleteApplicationHeading: "Xóa hồ sơ ứng tuyển",
     deleteApplicationWarning:
-      "Hồ sơ ứng tuyển và các lịch phỏng vấn gắn kèm sẽ tạm ẩn và được chuyển vào Thùng rác trong 30 ngày để có thể khôi phục. Hồ sơ ứng viên gốc vẫn giữ nguyên trong danh bạ.",
+      "Hồ sơ ứng tuyển và các lịch phỏng vấn gắn kèm sẽ tạm ẩn và được chuyển vào Thùng rác trong {days} ngày để có thể khôi phục. Hồ sơ ứng viên gốc vẫn giữ nguyên trong danh bạ.",
     deleteCandidateHeading: "Xóa ứng viên",
     deleteCandidateDescription: "Bạn đang yêu cầu xóa ứng viên {name}.",
     deleteCandidateWarning:
-      "Hồ sơ ứng viên và các đơn ứng tuyển đang hoạt động sẽ được chuyển vào Thùng rác trong 30 ngày để có thể khôi phục, trong khi nhật ký kiểm toán lịch sử vẫn được giữ nguyên.",
+      "Hồ sơ ứng viên và các đơn ứng tuyển đang hoạt động sẽ được chuyển vào Thùng rác trong {days} ngày để có thể khôi phục, trong khi nhật ký kiểm toán lịch sử vẫn được giữ nguyên.",
     deleteDocumentHeading: "Xóa tài liệu",
     deleteDocumentWarning:
       "Bạn có chắc chắn muốn xóa tài liệu này không? Thao tác này không thể hoàn tác.",
@@ -1300,7 +1309,7 @@ export const vi: TranslationSchema = {
     },
     stageUpdateSuccess: "Đã cập nhật giai đoạn tuyển dụng.",
     deleteSuccessToast:
-      "Đã chuyển hồ sơ ứng tuyển vào Thùng rác (khôi phục được trong 30 ngày).",
+      "Đã chuyển hồ sơ ứng tuyển vào Thùng rác (khôi phục được trong {days} ngày).",
   },
   interviews: {
     title: "Không gian Phỏng vấn",
@@ -1482,7 +1491,7 @@ export const vi: TranslationSchema = {
     viewEvaluation: "Xem đánh giá",
     cancelInterviewTitle: "Xóa lịch phỏng vấn",
     cancelInterviewWarning:
-      "Lịch phỏng vấn này sẽ bị xóa khỏi lịch trình và chuyển vào Thùng rác. Bạn có thể khôi phục lại trong vòng 30 ngày.",
+      "Lịch phỏng vấn này sẽ bị xóa khỏi lịch trình và chuyển vào Thùng rác. Bạn có thể khôi phục lại trong vòng {days} ngày.",
     interviewEventAria: "Phỏng vấn cùng {candidate} lúc {time}",
     errors: {
       selectCandidate: "Vui lòng chọn ứng viên.",
@@ -1499,7 +1508,7 @@ export const vi: TranslationSchema = {
     updateSuccessToast: "Đã cập nhật lịch phỏng vấn.",
     scorecardSaveSuccessToast: "Đã lưu phiếu đánh giá phỏng vấn.",
     deleteSuccessToast:
-      "Đã chuyển lịch phỏng vấn vào Thùng rác (khôi phục được trong 30 ngày).",
+      "Đã chuyển lịch phỏng vấn vào Thùng rác (khôi phục được trong {days} ngày).",
   },
   members: {
     title: "Thành viên nhóm",
@@ -1710,12 +1719,12 @@ export const vi: TranslationSchema = {
       "Bạn chỉ có quyền xem và không có quyền chỉnh sửa cài đặt ở trang này.",
     dangerZone: "Khu vực nguy hiểm",
     dangerZoneDesc:
-      "Các thao tác nhạy cảm có thể tạm ngưng quyền truy cập hoặc đưa dữ liệu vào danh sách khôi phục trong 30 ngày.",
+      "Các thao tác nhạy cảm có thể tạm ngưng quyền truy cập hoặc đưa dữ liệu vào danh sách khôi phục trong {days} ngày.",
     deleteOrg: "Xóa tổ chức",
     deleteOrgDesc:
-      "Đưa tổ chức này vào danh sách Tổ chức đã xóa. Toàn bộ tin tuyển dụng, hồ sơ ứng viên và dữ liệu sẽ được bảo lưu trong 30 ngày để chủ sở hữu khôi phục.",
+      "Đưa tổ chức này vào danh sách Tổ chức đã xóa. Toàn bộ tin tuyển dụng, hồ sơ ứng viên và dữ liệu sẽ được bảo lưu trong {days} ngày để chủ sở hữu khôi phục.",
     deleteOrgConfirmPrompt:
-      "Tổ chức sẽ ngừng hoạt động ngay lập tức và có thể được khôi phục trong vòng 30 ngày từ mục Tổ chức đã xóa. Để xác nhận, hãy nhập mã slug {slug} bên dưới:",
+      "Tổ chức sẽ ngừng hoạt động ngay lập tức và có thể được khôi phục trong vòng {days} ngày từ mục Tổ chức đã xóa. Để xác nhận, hãy nhập mã slug {slug} bên dưới:",
     deleteOrgButton: "Xác nhận xóa tổ chức",
     leaveOrg: "Rời khỏi tổ chức",
     leaveOrgDesc:
@@ -1739,14 +1748,14 @@ export const vi: TranslationSchema = {
     currentPassword: "Mật khẩu hiện tại",
     currentPasswordPlaceholder: "Nhập mật khẩu hiện tại",
     newPassword: "Mật khẩu mới",
-    newPasswordPlaceholder: "Nhập mật khẩu mới (tối thiểu 6 ký tự)",
+    newPasswordPlaceholder: "Nhập mật khẩu mới (tối thiểu {min} ký tự)",
     confirmNewPassword: "Xác nhận mật khẩu mới",
     confirmNewPasswordPlaceholder: "Nhập lại mật khẩu mới",
     updatePasswordBtn: "Cập nhật mật khẩu",
     updatingPassword: "Đang cập nhật mật khẩu...",
     passwordChangedSuccess: "Đổi mật khẩu thành công.",
     passwordMismatchError: "Mật khẩu xác nhận không khớp.",
-    passwordTooShortError: "Mật khẩu mới phải có ít nhất 6 ký tự.",
+    passwordTooShortError: "Mật khẩu mới phải có ít nhất {min} ký tự.",
     currentPasswordRequiredError: "Vui lòng nhập mật khẩu hiện tại.",
     backToSettings: "Quay lại Cài đặt",
     generalProfileDesc:
@@ -1759,9 +1768,9 @@ export const vi: TranslationSchema = {
       changeButton: "Thay đổi logo",
       removeButton: "Xóa logo",
       removing: "Đang xóa...",
-      hint: "Hỗ trợ định dạng PNG, JPG hoặc WebP, dung lượng tối đa 2 MB.",
+      hint: "Hỗ trợ định dạng PNG, JPG hoặc WebP, dung lượng tối đa {size} MB.",
       invalidTypeError: "Chỉ hỗ trợ tệp ảnh PNG, JPG hoặc WebP.",
-      fileTooLargeError: "Dung lượng logo không được vượt quá 2 MB.",
+      fileTooLargeError: "Dung lượng logo không được vượt quá {size} MB.",
       uploadSuccess: "Đã cập nhật logo tổ chức.",
       removeSuccess: "Đã xóa logo tổ chức.",
       removeConfirmTitle: "Xóa logo tổ chức",
@@ -1773,7 +1782,7 @@ export const vi: TranslationSchema = {
     orgSlugRequiredError: "Vui lòng nhập đường dẫn định danh.",
     orgSavedSuccess: "Đã lưu thông tin tổ chức.",
     deleteOrgSuccess:
-      "Đã chuyển tổ chức vào danh sách Tổ chức đã xóa (khôi phục được trong 30 ngày).",
+      "Đã chuyển tổ chức vào danh sách Tổ chức đã xóa (khôi phục được trong {days} ngày).",
     accountProfileDesc:
       "Quản lý thông tin tài khoản, bảo mật mật khẩu và tùy chọn cá nhân.",
     accountInfoSub:
@@ -1790,7 +1799,7 @@ export const vi: TranslationSchema = {
       title: "Ảnh đại diện",
       description:
         "Tải ảnh lên hoặc đồng bộ Gravatar theo email tài khoản của bạn.",
-      hint: "PNG, JPG hoặc WebP tối đa 2 MB. Ảnh được tự động cắt vuông 256×256.",
+      hint: "PNG, JPG hoặc WebP tối đa {size} MB. Ảnh được tự động cắt vuông {pixels}×{pixels}.",
       sourceDefault: "Chữ viết tắt",
       sourceUpload: "Ảnh tải lên",
       sourceGravatar: "Ảnh từ Gravatar",
@@ -1803,7 +1812,7 @@ export const vi: TranslationSchema = {
       removeButton: "Gỡ ảnh",
       removing: "Đang gỡ...",
       invalidTypeError: "Vui lòng chọn ảnh định dạng PNG, JPG hoặc WebP.",
-      fileTooLargeError: "Ảnh đại diện không được vượt quá 2 MB.",
+      fileTooLargeError: "Ảnh đại diện không được vượt quá {size} MB.",
       uploadSuccess: "Đã cập nhật ảnh đại diện.",
       gravatarSuccess: "Đã chuyển ảnh đại diện sang Gravatar.",
       removeSuccess: "Đã gỡ ảnh đại diện về mặc định.",
@@ -1904,9 +1913,9 @@ export const vi: TranslationSchema = {
     trash: {
       title: "Thùng rác & Khôi phục",
       description:
-        "Khôi phục các mục đã xóa mềm trong vòng 30 ngày kể từ lúc xóa.",
+        "Khôi phục các mục đã xóa mềm trong vòng {days} ngày kể từ lúc xóa.",
       retentionNotice:
-        "Dữ liệu đã xóa được giữ lại tối đa 30 ngày để bạn tự khôi phục. Sau 30 ngày, mục sẽ bị khóa tự khôi phục và cần liên hệ đội ngũ Hỗ trợ để xử lý.",
+        "Dữ liệu đã xóa được giữ lại tối đa {days} ngày để bạn tự khôi phục. Sau {days} ngày, mục sẽ bị khóa tự khôi phục và cần liên hệ đội ngũ Hỗ trợ để xử lý.",
       filterAll: "Tất cả",
       types: {
         job: "Tin tuyển dụng",
@@ -1925,7 +1934,8 @@ export const vi: TranslationSchema = {
       restoreError: "Không thể khôi phục mục này. Vui lòng thử lại.",
       loadError: "Không thể tải danh sách thùng rác.",
       emptyTitle: "Thùng rác đang trống",
-      emptyDesc: "Không có mục nào đã xóa trong 30 ngày qua cho bộ lọc này.",
+      emptyDesc:
+        "Không có mục nào đã xóa trong {days} ngày qua cho bộ lọc này.",
       noAccessTitle: "Không có quyền truy cập Thùng rác",
       noAccessDesc:
         "Bạn cần có ít nhất một quyền xóa dữ liệu để xem và khôi phục mục đã xóa.",
@@ -1933,7 +1943,7 @@ export const vi: TranslationSchema = {
     deletedOrgs: {
       title: "Tổ chức đã xóa",
       description:
-        "Chủ sở hữu có thể khôi phục tổ chức cùng toàn bộ dữ liệu bên trong trong vòng 30 ngày kể từ khi xóa.",
+        "Chủ sở hữu có thể khôi phục tổ chức cùng toàn bộ dữ liệu bên trong trong vòng {days} ngày kể từ khi xóa.",
       slugTakenNotice:
         "Đường dẫn hiện tại đã có tổ chức khác sử dụng. Hãy nhập đường dẫn mới để khôi phục:",
       newSlugPlaceholder: "VD: ten-to-chuc-moi",
@@ -2348,7 +2358,7 @@ export const vi: TranslationSchema = {
       statsRetentionLabel: "Thời hạn lưu trữ",
       retentionDaysValue: "{days} ngày",
       retentionUnlimitedValue: "Không giới hạn",
-      retentionSubtitle: "Tự động dọn dẹp lúc 03:00",
+      retentionSubtitle: "Tự động dọn dẹp lúc {hour}",
       retentionConfigureBtn: "Cấu hình",
       retentionModalTitle: "Cấu hình thời hạn lưu trữ nhật ký",
       retentionModalDesc:
@@ -2360,7 +2370,7 @@ export const vi: TranslationSchema = {
       retentionSaveSuccess: "Đã cập nhật chính sách lưu trữ nhật ký.",
       retentionShortenConfirmTitle: "Xác nhận rút ngắn thời hạn lưu trữ?",
       retentionShortenConfirmDesc:
-        "Giảm thời hạn lưu trữ xuống {days} ngày sẽ khiến các bản ghi cũ hơn mốc này bị xóa vĩnh viễn trong lần dọn dẹp tự động lúc 03:00 sắp tới.",
+        "Giảm thời hạn lưu trữ xuống {days} ngày sẽ khiến các bản ghi cũ hơn mốc này bị xóa vĩnh viễn trong lần dọn dẹp tự động lúc {hour} sắp tới.",
       retentionShortenConfirmAction: "Xác nhận rút ngắn",
       timelineHeaderTitle: "Dòng thời gian sự kiện đối tượng",
       timelineHeaderSubtitle: "Đã ghi nhận {count} sự kiện cho đối tượng này",
@@ -2665,7 +2675,7 @@ export const vi: TranslationSchema = {
     notes: "Ghi chú cho nhà tuyển dụng (Tùy chọn)",
     resume: "CV / Sơ yếu lý lịch",
     dropCvHere: "Kéo và thả CV vào đây hoặc nhấn để duyệt",
-    cvFormats: "Chỉ định dạng PDF (Tối đa 10MB)",
+    cvFormats: "Chỉ định dạng PDF (Tối đa {size} MB)",
     submitting: "Đang nộp hồ sơ...",
     submitApplication: "Nộp hồ sơ ứng tuyển ngay",
     submitSuccessTitle: "Ứng tuyển thành công",
@@ -2677,7 +2687,7 @@ export const vi: TranslationSchema = {
     errorResume: "Vui lòng đính kèm tệp CV của bạn (PDF).",
     errorPhoneRequired: "Vui lòng nhập số điện thoại.",
     errorPhoneInvalid:
-      "Vui lòng nhập số điện thoại hợp lệ (7–15 chữ số, có thể bắt đầu bằng dấu +).",
+      "Vui lòng nhập số điện thoại hợp lệ ({minDigits}–{maxDigits} chữ số, có thể bắt đầu bằng dấu +).",
     errorCoverLetterRequired: "Vui lòng nhập thư xin việc.",
     errorScreeningRequired: "Vui lòng trả lời câu hỏi bắt buộc: {question}",
     errorInvalidNumber: 'Vui lòng nhập số hợp lệ cho "{question}".',
@@ -2685,18 +2695,18 @@ export const vi: TranslationSchema = {
     errorInvalidUrl:
       'Vui lòng nhập đường dẫn hợp lệ (http:// hoặc https://) cho "{question}".',
     errorScreeningMaxLength: 'Câu trả lời cho "{question}" tối đa {max} ký tự.',
-    screeningAnswerCharsCount: "{count} / 4.000 ký tự",
-    uploadScreeningPdf: "Tải lên tệp PDF (tối đa 10 MB)",
+    screeningAnswerCharsCount: "{count} / {max} ký tự",
+    uploadScreeningPdf: "Tải lên tệp PDF (tối đa {size} MB)",
     urlAnswerPlaceholder: "https://...",
     numberAnswerPlaceholder: "Nhập số",
     phoneRequiredLabel: "Số điện thoại",
     coverLetterLabel: "Thư xin việc",
     coverLetterPlaceholder:
       "Giới thiệu ngắn gọn về bản thân và lý do bạn phù hợp với vị trí này...",
-    coverLetterCharsCount: "{count} / 10.000 ký tự",
+    coverLetterCharsCount: "{count} / {max} ký tự",
     screeningSectionTitle: "Câu hỏi sàng lọc",
     errorGeneric: "Đã có lỗi xảy ra khi nộp hồ sơ. Vui lòng thử lại.",
-    fileTooLarge: "Kích thước tệp vượt quá giới hạn 10MB.",
+    fileTooLarge: "Kích thước tệp vượt quá giới hạn {size} MB.",
     fileInvalidType:
       "Định dạng tệp không được hỗ trợ. Vui lòng tải lên tệp PDF.",
     placeholders: {
@@ -2990,10 +3000,10 @@ export const vi: TranslationSchema = {
       searchPlaceholder: "Tìm kiếm theo tên liên kết, token, chiến dịch...",
       toggleStatus: "Bật/Tắt hoạt động",
       deleteConfirm:
-        "Bạn có chắc chắn muốn xóa liên kết này không? Liên kết sẽ được lưu trong Thùng rác 30 ngày để khôi phục.",
+        "Bạn có chắc chắn muốn xóa liên kết này không? Liên kết sẽ được lưu trong Thùng rác {days} ngày để khôi phục.",
       deleteTitle: "Xóa liên kết theo dõi",
       deleteSuccess:
-        "Đã chuyển liên kết vào Thùng rác (khôi phục được trong 30 ngày).",
+        "Đã chuyển liên kết vào Thùng rác (khôi phục được trong {days} ngày).",
       activateSuccess: "Đã kích hoạt lại liên kết theo dõi.",
       pauseSuccess: "Đã tạm dừng liên kết theo dõi.",
       copyError: "Không thể sao chép liên kết vào bộ nhớ tạm.",

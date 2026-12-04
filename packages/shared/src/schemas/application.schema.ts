@@ -1,7 +1,11 @@
 import { z } from "zod";
-import { COVER_LETTER_MAX_LENGTH } from "../application-form";
 import { ApplicationStage } from "../applications";
+import {
+  COVER_LETTER_MAX_LENGTH,
+  REJECTION_REASON_MAX_LENGTH,
+} from "../constants";
 import { candidatePhoneSchema } from "./candidate.schema";
+import { emptyToUndefined } from "./common.schema";
 
 const coerceBooleanFromFormData = (val: unknown): unknown => {
   if (val === undefined || val === null) return undefined;
@@ -131,24 +135,18 @@ export const APPLICATION_SORT_FIELDS = [
 ] as const;
 export type ApplicationSortBy = (typeof APPLICATION_SORT_FIELDS)[number];
 
-const emptyToUndefinedAppQuery = (val: unknown): unknown =>
-  typeof val === "string" && val.trim() === "" ? undefined : val;
-
 export const queryApplicationsSchema = z.object({
-  organizationId: z.preprocess(
-    emptyToUndefinedAppQuery,
-    z.string().uuid().optional(),
-  ),
+  organizationId: z.preprocess(emptyToUndefined, z.string().uuid().optional()),
   page: z.preprocess(
-    emptyToUndefinedAppQuery,
+    emptyToUndefined,
     z.coerce.number().int().min(1).optional(),
   ),
   limit: z.preprocess(
-    emptyToUndefinedAppQuery,
+    emptyToUndefined,
     z.coerce.number().int().min(1).optional(),
   ),
   search: z.string().optional(),
-  jobId: z.preprocess(emptyToUndefinedAppQuery, z.string().uuid().optional()),
+  jobId: z.preprocess(emptyToUndefined, z.string().uuid().optional()),
   stage: z.string().optional(),
   score: z.enum(APPLICATION_SCORE_FILTERS).optional(),
   sortBy: z.enum(APPLICATION_SORT_FIELDS).optional(),
@@ -163,7 +161,7 @@ export const updateApplicationStageSchema = z
     stageId: z.string().uuid().optional(),
     orderIndex: z.coerce.number().optional(),
     version: z.coerce.number().optional(),
-    rejectionReason: z.string().max(1000).optional(),
+    rejectionReason: z.string().max(REJECTION_REASON_MAX_LENGTH).optional(),
     sendRejectionEmail: z.boolean().optional(),
     sendOfferEmail: z.boolean().optional(),
     emailTemplateId: z.string().optional(),

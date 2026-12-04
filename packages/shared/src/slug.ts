@@ -1,7 +1,3 @@
-export const ORG_SLUG_MIN_LENGTH = 2;
-export const ORG_SLUG_MAX_LENGTH = 60;
-export const ORG_SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-
 /**
  * Generates a URL-friendly ASCII slug with Vietnamese diacritic folding
  * (e.g., "Công ty Đổi mới" -> "cong-ty-doi-moi").

@@ -1,4 +1,6 @@
+export * from "./common.schema";
 export * from "./auth.schema";
+export * from "./email.schema";
 export * from "./candidate.schema";
 export * from "./candidate-import.schema";
 export * from "./job.schema";

@@ -1,4 +1,18 @@
 import { z } from "zod";
+import {
+  COVER_LETTER_MAX_LENGTH,
+  MAX_SCREENING_FILE_QUESTIONS,
+  MAX_SCREENING_QUESTIONS,
+  SCREENING_ANSWER_TEXT_MAX_LENGTH,
+  SCREENING_FILE_MIME_MAX_LENGTH,
+  SCREENING_FILE_NAME_MAX_LENGTH,
+  SCREENING_FILE_URL_MAX_LENGTH,
+  SCREENING_QUESTION_ID_MAX_LENGTH,
+  SCREENING_QUESTION_MAX_OPTIONS,
+  SCREENING_QUESTION_MIN_OPTIONS,
+  SCREENING_QUESTION_OPTION_MAX_LENGTH,
+  SCREENING_QUESTION_TEXT_MAX_LENGTH,
+} from "./constants";
 
 export const APPLICATION_FORM_FIELD_MODES = [
   "hidden",
@@ -23,14 +37,10 @@ export const SCREENING_QUESTION_TYPES = [
 
 export type ScreeningQuestionType = (typeof SCREENING_QUESTION_TYPES)[number];
 
-export const COVER_LETTER_MAX_LENGTH = 10000;
-export const MAX_SCREENING_QUESTIONS = 30;
-export const SCREENING_ANSWER_TEXT_MAX_LENGTH = 4000;
-
 export const screeningFileAnswerSchema = z.object({
-  url: z.string().trim().min(1).max(2048),
-  fileName: z.string().trim().min(1).max(255),
-  mimeType: z.string().trim().min(1).max(100),
+  url: z.string().trim().min(1).max(SCREENING_FILE_URL_MAX_LENGTH),
+  fileName: z.string().trim().min(1).max(SCREENING_FILE_NAME_MAX_LENGTH),
+  mimeType: z.string().trim().min(1).max(SCREENING_FILE_MIME_MAX_LENGTH),
   size: z.number().nonnegative(),
 });
 
@@ -80,26 +90,32 @@ export function isValidHttpUrl(val: string): boolean {
 
 export const screeningQuestionSchema = z
   .object({
-    id: z.string().trim().min(1).max(100),
+    id: z.string().trim().min(1).max(SCREENING_QUESTION_ID_MAX_LENGTH),
     text: z
       .string()
       .trim()
       .min(1, "Question text is required")
-      .max(500, "Question text must be 500 characters or fewer"),
+      .max(
+        SCREENING_QUESTION_TEXT_MAX_LENGTH,
+        `Question text must be ${SCREENING_QUESTION_TEXT_MAX_LENGTH} characters or fewer`,
+      ),
     type: z.enum(SCREENING_QUESTION_TYPES),
     required: z.boolean(),
-    options: z.array(z.string().trim().min(1).max(200)).max(20).optional(),
+    options: z
+      .array(z.string().trim().min(1).max(SCREENING_QUESTION_OPTION_MAX_LENGTH))
+      .max(SCREENING_QUESTION_MAX_OPTIONS)
+      .optional(),
   })
   .superRefine((val, ctx) => {
     if (val.type === "single_choice" || val.type === "multiple_choice") {
       const uniqueOptions = new Set(
         (val.options ?? []).map((opt) => opt.trim()).filter(Boolean),
       );
-      if (uniqueOptions.size < 2) {
+      if (uniqueOptions.size < SCREENING_QUESTION_MIN_OPTIONS) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ["options"],
-          message: "Choice questions require at least 2 distinct options",
+          message: `Choice questions require at least ${SCREENING_QUESTION_MIN_OPTIONS} distinct options`,
         });
       }
     }
@@ -107,14 +123,27 @@ export const screeningQuestionSchema = z
 
 export type ScreeningQuestion = z.infer<typeof screeningQuestionSchema>;
 
-export const jobApplicationFormConfigSchema = z.object({
-  phone: z.enum(APPLICATION_FORM_FIELD_MODES),
-  resume: z.enum(APPLICATION_FORM_FIELD_MODES),
-  coverLetter: z.enum(APPLICATION_FORM_FIELD_MODES),
-  screeningQuestions: z
-    .array(screeningQuestionSchema)
-    .max(MAX_SCREENING_QUESTIONS),
-});
+export const jobApplicationFormConfigSchema = z
+  .object({
+    phone: z.enum(APPLICATION_FORM_FIELD_MODES),
+    resume: z.enum(APPLICATION_FORM_FIELD_MODES),
+    coverLetter: z.enum(APPLICATION_FORM_FIELD_MODES),
+    screeningQuestions: z
+      .array(screeningQuestionSchema)
+      .max(MAX_SCREENING_QUESTIONS),
+  })
+  .superRefine((val, ctx) => {
+    const fileUploadCount = val.screeningQuestions.filter(
+      (q) => q.type === "file_upload",
+    ).length;
+    if (fileUploadCount > MAX_SCREENING_FILE_QUESTIONS) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["screeningQuestions"],
+        message: `At most ${MAX_SCREENING_FILE_QUESTIONS} file upload screening questions are permitted`,
+      });
+    }
+  });
 
 export type JobApplicationFormConfig = z.infer<
   typeof jobApplicationFormConfigSchema
@@ -131,7 +160,7 @@ export type ScreeningAnswerValue =
   string | number | boolean | string[] | ScreeningFileAnswer | null;
 
 export const screeningAnswerSubmissionSchema = z.object({
-  questionId: z.string().trim().min(1).max(100),
+  questionId: z.string().trim().min(1).max(SCREENING_QUESTION_ID_MAX_LENGTH),
   answer: z
     .union([
       z
@@ -142,7 +171,9 @@ export const screeningAnswerSubmissionSchema = z.object({
         ),
       z.number().finite(),
       z.boolean(),
-      z.array(z.string().max(200)).max(20),
+      z
+        .array(z.string().max(SCREENING_QUESTION_OPTION_MAX_LENGTH))
+        .max(SCREENING_QUESTION_MAX_OPTIONS),
       z.null(),
     ])
     .optional()
@@ -239,16 +270,19 @@ export function normalizeJobApplicationFormConfig(
               .map((o) => o.trim())
               .filter(Boolean),
           ),
-        ).slice(0, 20)
+        ).slice(0, SCREENING_QUESTION_MAX_OPTIONS)
       : undefined;
 
     if (type === "single_choice" || type === "multiple_choice") {
-      if (!cleanedOptions || cleanedOptions.length < 2) {
+      if (
+        !cleanedOptions ||
+        cleanedOptions.length < SCREENING_QUESTION_MIN_OPTIONS
+      ) {
         continue;
       }
       screeningQuestions.push({
         id,
-        text: text.slice(0, 500),
+        text: text.slice(0, SCREENING_QUESTION_TEXT_MAX_LENGTH),
         type,
         required,
         options: cleanedOptions,
@@ -256,7 +290,7 @@ export function normalizeJobApplicationFormConfig(
     } else {
       screeningQuestions.push({
         id,
-        text: text.slice(0, 500),
+        text: text.slice(0, SCREENING_QUESTION_TEXT_MAX_LENGTH),
         type,
         required,
       });

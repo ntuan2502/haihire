@@ -350,8 +350,6 @@ export function inferAuditVerb(action: string): AuditVerb {
   return "UPDATE";
 }
 
-export const AUDIT_RETENTION_PRESETS = [30, 90, 180, 365] as const;
-
 export const updateAuditRetentionSchema = z.object({
   retentionDays: z.union([
     z.literal(30),

@@ -16,7 +16,7 @@ import {
   ALLOWED_IMAGE_EXTENSIONS,
   ALLOWED_IMAGE_MIME_TYPES,
   MAX_IMAGE_FILE_SIZE_BYTES,
-} from "./uploads";
+} from "./constants";
 
 export const InviteStatus = {
   ACTIVE: "ACTIVE",

@@ -1,18 +1,43 @@
 import { z } from "zod";
 import {
+  INTERVIEW_FEEDBACK_MAX_LENGTH,
+  INTERVIEW_LOCATION_MAX_LENGTH,
+  INTERVIEW_NOTES_MAX_LENGTH,
+  INTERVIEW_RATING_MAX,
+  INTERVIEW_RATING_MIN,
+  INTERVIEW_ROUND_MAX,
+  INTERVIEW_ROUND_MIN,
+} from "../constants";
+import {
   INTERVIEW_FORMATS,
   INTERVIEW_RECOMMENDATIONS,
   INTERVIEW_TYPES,
 } from "../interviews";
 
 export const interviewScorecardSchema = z.object({
-  overallRating: z.number().min(1).max(5),
+  overallRating: z.number().min(INTERVIEW_RATING_MIN).max(INTERVIEW_RATING_MAX),
   recommendation: z.enum(INTERVIEW_RECOMMENDATIONS),
-  technicalScore: z.number().min(1).max(5).optional(),
-  communicationScore: z.number().min(1).max(5).optional(),
-  cultureScore: z.number().min(1).max(5).optional(),
-  problemSolvingScore: z.number().min(1).max(5).optional(),
-  feedback: z.string().max(4000).optional(),
+  technicalScore: z
+    .number()
+    .min(INTERVIEW_RATING_MIN)
+    .max(INTERVIEW_RATING_MAX)
+    .optional(),
+  communicationScore: z
+    .number()
+    .min(INTERVIEW_RATING_MIN)
+    .max(INTERVIEW_RATING_MAX)
+    .optional(),
+  cultureScore: z
+    .number()
+    .min(INTERVIEW_RATING_MIN)
+    .max(INTERVIEW_RATING_MAX)
+    .optional(),
+  problemSolvingScore: z
+    .number()
+    .min(INTERVIEW_RATING_MIN)
+    .max(INTERVIEW_RATING_MAX)
+    .optional(),
+  feedback: z.string().max(INTERVIEW_FEEDBACK_MAX_LENGTH).optional(),
   evaluatedBy: z.string().optional(),
   evaluatedAt: z.string().optional(),
 });
@@ -22,12 +47,21 @@ const interviewScheduleSchema = z.object({
   scheduledAt: z.string().datetime({ offset: true }),
   type: z.enum(INTERVIEW_TYPES),
   format: z.enum(INTERVIEW_FORMATS).optional(),
-  linkOrLocation: z.string().trim().max(500).optional(),
+  linkOrLocation: z
+    .string()
+    .trim()
+    .max(INTERVIEW_LOCATION_MAX_LENGTH)
+    .optional(),
   interviewer: z.string().trim().min(1, "Interviewer is required").optional(),
   interviewerId: z.string().trim().min(1).optional(),
-  round: z.number().int().min(1).max(20).optional(),
+  round: z
+    .number()
+    .int()
+    .min(INTERVIEW_ROUND_MIN)
+    .max(INTERVIEW_ROUND_MAX)
+    .optional(),
   scorecard: z.union([interviewScorecardSchema, z.string()]).optional(),
-  notes: z.string().max(4000).optional(),
+  notes: z.string().max(INTERVIEW_NOTES_MAX_LENGTH).optional(),
   sendInvitationEmail: z.boolean().optional(),
   templateId: z.string().optional(),
 });
@@ -67,7 +101,7 @@ const scorecardJsonStringSchema = z
     }
   });
 
-export const submitScorecardSchema = z.object({
+export const submitScorecardSchema = z.strictObject({
   scorecard: z.union([interviewScorecardSchema, scorecardJsonStringSchema]),
 });
 

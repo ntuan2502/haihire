@@ -1,4 +1,4 @@
-import { Inject, Injectable, Optional } from "@nestjs/common";
+import { Inject, Injectable, Logger, Optional } from "@nestjs/common";
 import {
   APP_ERROR_CODES,
   AUDIT_ACTIONS,
@@ -58,6 +58,8 @@ import { OrganizationsAuditLogService } from "../organizations/services/organiza
 
 @Injectable()
 export class JobsService {
+  private readonly logger = new Logger(JobsService.name);
+
   constructor(
     @Inject(PrismaService)
     private readonly prisma: PrismaService,
@@ -565,16 +567,24 @@ export class JobsService {
       let aiAssistedScreening = false;
       if (job.organizationId && this.aiGatewayService) {
         const aiGatewayService = this.aiGatewayService;
-        const featureStatus = await runWithTenantRls(
-          this.prisma,
-          job.organizationId as string,
-          () =>
-            aiGatewayService.resolveFeatureStatus(
-              job.organizationId as string,
-              "APPLICATION_SCORING",
-            ),
-        );
-        aiAssistedScreening = Boolean(featureStatus.enabled);
+        try {
+          const featureStatus = await runWithTenantRls(
+            this.prisma,
+            job.organizationId as string,
+            () =>
+              aiGatewayService.resolveFeatureStatus(
+                job.organizationId as string,
+                "APPLICATION_SCORING",
+              ),
+          );
+          aiAssistedScreening = Boolean(featureStatus.enabled);
+        } catch (error: unknown) {
+          const reason = error instanceof Error ? error.message : String(error);
+          this.logger.warn(
+            `Failed to resolve AI screening status for public job=${job.id} org=${job.organizationId}: ${reason}`,
+          );
+          aiAssistedScreening = false;
+        }
       }
 
       return {

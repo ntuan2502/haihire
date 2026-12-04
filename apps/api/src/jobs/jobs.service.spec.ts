@@ -1001,5 +1001,28 @@ describe("JobsService - Multi-Tenant Job Management", () => {
       expect(publicEnabled).toMatchObject({ aiAssistedScreening: true });
       expect("scoringConfig" in publicEnabled).toBe(false);
     });
+
+    it("serves public job with aiAssistedScreening=false when AI readiness lookup fails", async () => {
+      const resolveFeatureStatus = vi
+        .fn()
+        .mockRejectedValueOnce(new Error("AI lookup failed"));
+      const serviceWithFailingAi = new JobsService(
+        mockPrismaService as never,
+        undefined,
+        undefined,
+        { resolveFeatureStatus } as never,
+      );
+
+      const publicJob = await serviceWithFailingAi.findOne(
+        "job-1",
+        undefined,
+        true,
+      );
+      expect(publicJob).toMatchObject({
+        id: "job-1",
+        aiAssistedScreening: false,
+      });
+      expect("scoringConfig" in publicJob).toBe(false);
+    });
   });
 });

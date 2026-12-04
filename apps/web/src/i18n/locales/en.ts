@@ -2676,6 +2676,9 @@ export const en: TranslationSchema = {
     errorInvalidDate: 'Please select a valid date for "{question}".',
     errorInvalidUrl:
       'Please enter a valid URL (http:// or https://) for "{question}".',
+    errorScreeningMaxLength:
+      'Answer for "{question}" must be at most {max} characters.',
+    screeningAnswerCharsCount: "{count} / 4,000 characters",
     uploadScreeningPdf: "Upload PDF (max 10 MB)",
     urlAnswerPlaceholder: "https://...",
     numberAnswerPlaceholder: "Enter a number",

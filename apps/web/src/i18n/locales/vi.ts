@@ -2684,6 +2684,8 @@ export const vi: TranslationSchema = {
     errorInvalidDate: 'Vui lòng chọn ngày hợp lệ cho "{question}".',
     errorInvalidUrl:
       'Vui lòng nhập đường dẫn hợp lệ (http:// hoặc https://) cho "{question}".',
+    errorScreeningMaxLength: 'Câu trả lời cho "{question}" tối đa {max} ký tự.',
+    screeningAnswerCharsCount: "{count} / 4.000 ký tự",
     uploadScreeningPdf: "Tải lên tệp PDF (tối đa 10 MB)",
     urlAnswerPlaceholder: "https://...",
     numberAnswerPlaceholder: "Nhập số",

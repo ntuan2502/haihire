@@ -134,7 +134,12 @@ export const screeningAnswerSubmissionSchema = z.object({
   questionId: z.string().trim().min(1).max(100),
   answer: z
     .union([
-      z.string().max(SCREENING_ANSWER_TEXT_MAX_LENGTH),
+      z
+        .string()
+        .max(
+          SCREENING_ANSWER_TEXT_MAX_LENGTH,
+          `Answer must be ${SCREENING_ANSWER_TEXT_MAX_LENGTH} characters or fewer`,
+        ),
       z.number().finite(),
       z.boolean(),
       z.array(z.string().max(200)).max(20),

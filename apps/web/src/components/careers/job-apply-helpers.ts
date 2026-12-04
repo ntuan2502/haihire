@@ -1,4 +1,5 @@
 import {
+  SCREENING_ANSWER_TEXT_MAX_LENGTH,
   canonicalizeCandidatePhone,
   formatCandidateDisplayName,
   isValidDateOnlyString,
@@ -110,6 +111,17 @@ export function validatePublicApplicationFields(
 
     if (q.required && !isQuestionAnswered(q, answerVal, attachedFile)) {
       errors[key] = t("careers.errorScreeningRequired", { question: q.text });
+      continue;
+    }
+
+    if (
+      typeof answerVal === "string" &&
+      answerVal.length > SCREENING_ANSWER_TEXT_MAX_LENGTH
+    ) {
+      errors[key] = t("careers.errorScreeningMaxLength", {
+        question: q.text,
+        max: SCREENING_ANSWER_TEXT_MAX_LENGTH,
+      });
       continue;
     }
 

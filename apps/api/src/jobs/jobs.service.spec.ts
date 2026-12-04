@@ -1002,7 +1002,7 @@ describe("JobsService - Multi-Tenant Job Management", () => {
       expect("scoringConfig" in publicEnabled).toBe(false);
     });
 
-    it("serves public job with aiAssistedScreening=false when AI readiness lookup fails", async () => {
+    it("serves public job with aiAssistedScreening=null when AI readiness lookup fails", async () => {
       const resolveFeatureStatus = vi
         .fn()
         .mockRejectedValueOnce(new Error("AI lookup failed"));
@@ -1020,7 +1020,7 @@ describe("JobsService - Multi-Tenant Job Management", () => {
       );
       expect(publicJob).toMatchObject({
         id: "job-1",
-        aiAssistedScreening: false,
+        aiAssistedScreening: null,
       });
       expect("scoringConfig" in publicJob).toBe(false);
     });

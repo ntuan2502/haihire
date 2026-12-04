@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  SCREENING_ANSWER_TEXT_MAX_LENGTH,
   formatNumberWithSeparators,
   formatNumericInputWithSeparators,
   getLocaleDecimalSeparator,
@@ -261,25 +262,35 @@ export function JobApplyScreeningFields({
               </label>
 
               {q.type === "long_text" ? (
-                <Textarea
-                  id={fieldId}
-                  rows={3}
-                  required={Boolean(q.required)}
-                  aria-required={q.required || undefined}
-                  disabled={disabled}
-                  aria-invalid={Boolean(questionError) || undefined}
-                  aria-describedby={questionError ? errorId : undefined}
-                  placeholder={t("jobs.wizard.answerPlaceholder")}
-                  value={typeof val === "string" ? val : ""}
-                  onChange={(e) => {
-                    onClearFieldError?.(q.id);
-                    setScreeningAnswers((prev) => ({
-                      ...prev,
-                      [q.id]: e.target.value,
-                    }));
-                  }}
-                  className="w-full p-3 text-xs rounded-md bg-background resize-y disabled:cursor-not-allowed disabled:opacity-80"
-                />
+                <div className="space-y-1">
+                  <Textarea
+                    id={fieldId}
+                    rows={3}
+                    maxLength={SCREENING_ANSWER_TEXT_MAX_LENGTH}
+                    required={Boolean(q.required)}
+                    aria-required={q.required || undefined}
+                    disabled={disabled}
+                    aria-invalid={Boolean(questionError) || undefined}
+                    aria-describedby={questionError ? errorId : undefined}
+                    placeholder={t("jobs.wizard.answerPlaceholder")}
+                    value={typeof val === "string" ? val : ""}
+                    onChange={(e) => {
+                      onClearFieldError?.(q.id);
+                      setScreeningAnswers((prev) => ({
+                        ...prev,
+                        [q.id]: e.target.value,
+                      }));
+                    }}
+                    className="w-full p-3 text-xs rounded-md bg-background resize-y disabled:cursor-not-allowed disabled:opacity-80"
+                  />
+                  <div className="flex justify-end">
+                    <span className="text-[10px] text-muted-foreground tabular-nums">
+                      {t("careers.screeningAnswerCharsCount", {
+                        count: typeof val === "string" ? val.length : 0,
+                      })}
+                    </span>
+                  </div>
+                </div>
               ) : q.type === "number" ? (
                 <Input
                   id={fieldId}
@@ -340,6 +351,7 @@ export function JobApplyScreeningFields({
                 <Input
                   id={fieldId}
                   type="url"
+                  maxLength={SCREENING_ANSWER_TEXT_MAX_LENGTH}
                   required={Boolean(q.required)}
                   aria-required={q.required || undefined}
                   disabled={disabled}
@@ -426,6 +438,7 @@ export function JobApplyScreeningFields({
                 <Input
                   id={fieldId}
                   type="text"
+                  maxLength={SCREENING_ANSWER_TEXT_MAX_LENGTH}
                   required={Boolean(q.required)}
                   aria-required={q.required || undefined}
                   disabled={disabled}

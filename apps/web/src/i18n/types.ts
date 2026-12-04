@@ -2392,6 +2392,8 @@ export interface TranslationSchema {
     errorInvalidNumber: string;
     errorInvalidDate: string;
     errorInvalidUrl: string;
+    errorScreeningMaxLength: string;
+    screeningAnswerCharsCount: string;
     uploadScreeningPdf: string;
     urlAnswerPlaceholder: string;
     numberAnswerPlaceholder: string;

@@ -564,7 +564,7 @@ export class JobsService {
           scoringConfig?: unknown;
         };
 
-      let aiAssistedScreening = false;
+      let aiAssistedScreening: boolean | null = false;
       if (job.organizationId && this.aiGatewayService) {
         const aiGatewayService = this.aiGatewayService;
         try {
@@ -583,7 +583,7 @@ export class JobsService {
           this.logger.warn(
             `Failed to resolve AI screening status for public job=${job.id} org=${job.organizationId}: ${reason}`,
           );
-          aiAssistedScreening = false;
+          aiAssistedScreening = null;
         }
       }
 

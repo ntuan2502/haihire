@@ -60,6 +60,8 @@ vi.mock("@/i18n", () => ({
         "careers.errorInvalidNumber": `Invalid number: ${params?.question ?? ""}`,
         "careers.errorInvalidDate": `Invalid date: ${params?.question ?? ""}`,
         "careers.errorInvalidUrl": `Invalid url: ${params?.question ?? ""}`,
+        "careers.errorScreeningMaxLength": `Max length ${params?.max ?? 4000}: ${params?.question ?? ""}`,
+        "careers.screeningAnswerCharsCount": `${params?.count ?? 0} / 4,000 characters`,
         "careers.uploadScreeningPdf": "Upload PDF (max 10 MB)",
         "careers.urlAnswerPlaceholder": "https://...",
         "careers.numberAnswerPlaceholder": "Enter a number",
@@ -729,5 +731,82 @@ describe("JobPublicApplyForm", () => {
       screen.getByRole("button", { name: "Submit Application Now" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("note")).not.toBeInTheDocument();
+  });
+
+  it("enforces maxLength and blocks screening text answers longer than 4000 characters client-side", async () => {
+    const longTextJob: Job = {
+      ...configuredJob,
+      id: "job-screening-max",
+      applicationFormConfig: {
+        phone: "hidden",
+        resume: "hidden",
+        coverLetter: "hidden",
+        screeningQuestions: [
+          {
+            id: "q-long",
+            text: "Architecture essay",
+            type: "long_text",
+            required: true,
+          },
+        ],
+      },
+    };
+
+    render(
+      <JobPublicApplyForm
+        job={longTextJob}
+        orgName="Acme"
+        orgSlug="acme"
+        nameDisplayOrder="FIRST_LAST"
+        refParam={null}
+      />,
+    );
+
+    expect(screen.getByText("0 / 4,000 characters")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByPlaceholderText("Jane"), {
+      target: { value: "An" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("Doe"), {
+      target: { value: "Tran" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("jane@example.com"), {
+      target: { value: "an@example.com" },
+    });
+
+    const essayTextarea = screen.getByLabelText(/Architecture essay/);
+    expect(essayTextarea).toHaveAttribute("maxLength", "4000");
+
+    fireEvent.change(essayTextarea, {
+      target: { value: "a".repeat(4001) },
+    });
+    expect(screen.getByText("4001 / 4,000 characters")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("checkbox", { name: /Privacy notice/ }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Submit Application Now" }),
+    );
+
+    expect(
+      await screen.findByText("Max length 4000: Architecture essay"),
+    ).toBeInTheDocument();
+    expect(essayTextarea).toHaveAttribute("aria-invalid", "true");
+    expect(mockMutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("shows the AI transparency notice conservatively when aiAssistedScreening is unknown (null)", () => {
+    render(
+      <JobPublicApplyForm
+        job={{ ...configuredJob, aiAssistedScreening: null }}
+        orgName="Acme"
+        orgSlug="acme"
+        nameDisplayOrder="FIRST_LAST"
+        refParam={null}
+      />,
+    );
+
+    expect(screen.getByRole("note")).toHaveTextContent(
+      "AI Transparency Notice",
+    );
   });
 });

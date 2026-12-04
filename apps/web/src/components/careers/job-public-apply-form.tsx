@@ -267,7 +267,11 @@ export function JobPublicApplyForm({
       await applyMutation.mutateAsync(formData);
       setIsSuccess(true);
     } catch (err: unknown) {
-      console.error("Apply error:", err);
+      const status = (err as { response?: { status?: number } })?.response
+        ?.status;
+      if (!status || status >= 500) {
+        console.error("Apply error:", err);
+      }
       applyApiError(err, {
         fieldMap: {
           firstName: "firstName",
@@ -413,7 +417,9 @@ export function JobPublicApplyForm({
       }}
       talentPoolConsent={talentPoolConsent}
       onTalentPoolConsentChange={setTalentPoolConsent}
-      aiAssistedScreening={Boolean(job.aiAssistedScreening)}
+      aiAssistedScreening={
+        job.aiAssistedScreening === true || job.aiAssistedScreening === null
+      }
       fieldErrors={fieldErrors}
       submitError={submitError}
       isSubmitting={applyMutation.isPending}

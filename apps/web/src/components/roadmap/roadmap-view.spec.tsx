@@ -57,6 +57,7 @@ describe("RoadmapView", () => {
 
     const panel = screen.getByRole("tabpanel");
     expect(panel).toHaveAttribute("id", "roadmap-results-panel");
+    expect(panel).toHaveAttribute("tabindex", "0");
     expect(panel).toHaveAttribute("aria-labelledby", "roadmap-status-tab-ALL");
 
     const shippedTab = screen.getByRole("tab", {

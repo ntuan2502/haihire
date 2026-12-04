@@ -225,7 +225,9 @@ export function RoadmapView() {
         <div
           id={ROADMAP_PANEL_ID}
           role="tabpanel"
+          tabIndex={0}
           aria-labelledby={`${ROADMAP_TAB_ID_PREFIX}-${activeStatus}`}
+          className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
           {visibleSections.length === 0 ? (
             <div className="rounded-xl border border-border bg-card p-10 text-center space-y-4">

@@ -102,6 +102,7 @@ export interface Job {
   status: JobStatus;
   applicationFormConfig?: JobApplicationFormConfig | null;
   scoringConfig?: JobScoringConfig | null;
+  aiAssistedScreening?: boolean | null;
   createdById?: string | null;
   organizationId: string;
   organization?: Organization | null;

@@ -300,6 +300,7 @@ test.describe("Tenant Isolation — HTTP E2E Security Verification", () => {
           candidateEmail: `public-response-${randomUUID()}@example.com`,
           candidatePhone: "+84900000000",
           notes: "Private application note",
+          privacyConsent: true,
         },
       });
       expect(response.status()).toBe(201);
@@ -346,6 +347,7 @@ test.describe("Tenant Isolation — HTTP E2E Security Verification", () => {
         lastName: "Isolation Test",
         email: `${slug}@example.com`,
         password: "TenantIsolationTest2026!",
+        acceptLegalTerms: true,
       },
     });
     expect(registration.status()).toBe(201);
@@ -389,6 +391,7 @@ test.describe("Tenant Isolation — HTTP E2E Security Verification", () => {
         lastName: "Isolation Test",
         email: `tenant-isolation-${randomUUID()}@example.com`,
         password: "TenantIsolationTest2026!",
+        acceptLegalTerms: true,
       },
     });
     expect(registration.status()).toBe(201);
@@ -775,6 +778,7 @@ test.describe("Tenant Isolation — HTTP E2E Security Verification", () => {
         lastName: "Outsider",
         email: `unattached-role-${randomUUID().slice(0, 8)}@example.com`,
         password: "E2EIsolatedPassword2026!",
+        acceptLegalTerms: true,
       },
     });
     expect(unattachedRes.status()).toBe(201);

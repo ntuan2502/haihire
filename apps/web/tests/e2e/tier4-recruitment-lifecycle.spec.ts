@@ -48,6 +48,7 @@ test.describe("Tier 4: Real-World Recruitment Lifecycle Workloads (E2E Web)", ()
           firstName: "Thanh",
           lastName: "Vu",
           email: candidateEmail,
+          privacyConsent: true,
         },
       });
       expect(applyRes.ok()).toBe(true);
@@ -166,6 +167,7 @@ test.describe("Tier 4: Real-World Recruitment Lifecycle Workloads (E2E Web)", ()
           firstName: "Thuy",
           lastName: "Le",
           email: candidateEmail,
+          privacyConsent: true,
         },
       });
       expect(apply1Res.ok()).toBe(true);
@@ -195,6 +197,7 @@ test.describe("Tier 4: Real-World Recruitment Lifecycle Workloads (E2E Web)", ()
           firstName: "Thuy",
           lastName: "Le",
           email: candidateEmail,
+          privacyConsent: true,
         },
       });
       expect(apply2Res.ok()).toBe(true);

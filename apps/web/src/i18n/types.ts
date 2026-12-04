@@ -241,6 +241,7 @@ export interface TranslationSchema {
     legalNoticePrefix: string;
     legalNoticeAnd: string;
     legalNoticeSuffix: string;
+    errorAcceptLegalTerms: string;
     hasAccount: string;
     loginLink: string;
     quickLoginDev: string;
@@ -2359,6 +2360,10 @@ export interface TranslationSchema {
     allJobsAt: string;
     privacyNotice: string;
     readPrivacyPolicy: string;
+    talentPoolConsentLabel: string;
+    errorPrivacyConsentRequired: string;
+    aiTransparencyNoticeTitle: string;
+    aiTransparencyNoticeBody: string;
     applicationFormTitle: string;
     applicationFormSubtitle: string;
     personalInfoSectionTitle: string;
@@ -2387,6 +2392,8 @@ export interface TranslationSchema {
     errorInvalidNumber: string;
     errorInvalidDate: string;
     errorInvalidUrl: string;
+    errorScreeningMaxLength: string;
+    screeningAnswerCharsCount: string;
     uploadScreeningPdf: string;
     urlAnswerPlaceholder: string;
     numberAnswerPlaceholder: string;

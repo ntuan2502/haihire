@@ -1,4 +1,5 @@
 import {
+  SCREENING_ANSWER_TEXT_MAX_LENGTH,
   canonicalizeCandidatePhone,
   formatCandidateDisplayName,
   isValidDateOnlyString,
@@ -52,6 +53,7 @@ export interface ValidatePublicApplicationInput {
   screeningAnswers: Record<string, ScreeningAnswerValue>;
   screeningFiles: Record<string, File | null>;
   decimalSeparator: "." | ",";
+  privacyConsent?: boolean;
 }
 
 export function validatePublicApplicationFields(
@@ -72,6 +74,7 @@ export function validatePublicApplicationFields(
     screeningAnswers,
     screeningFiles,
     decimalSeparator,
+    privacyConsent,
   } = input;
 
   const errors: PublicApplicationFieldErrors = {};
@@ -112,6 +115,17 @@ export function validatePublicApplicationFields(
     }
 
     if (
+      typeof answerVal === "string" &&
+      answerVal.length > SCREENING_ANSWER_TEXT_MAX_LENGTH
+    ) {
+      errors[key] = t("careers.errorScreeningMaxLength", {
+        question: q.text,
+        max: SCREENING_ANSWER_TEXT_MAX_LENGTH,
+      });
+      continue;
+    }
+
+    if (
       q.type === "number" &&
       typeof answerVal === "string" &&
       answerVal.trim() &&
@@ -139,6 +153,10 @@ export function validatePublicApplicationFields(
     ) {
       errors[key] = t("careers.errorInvalidUrl", { question: q.text });
     }
+  }
+
+  if (privacyConsent !== true) {
+    errors.privacyConsent = t("careers.errorPrivacyConsentRequired");
   }
 
   return errors;
@@ -172,6 +190,8 @@ export interface BuildPublicApplicationFormDataInput {
   screeningFiles: Record<string, File | null>;
   decimalSeparator: "." | ",";
   refParam: string | null;
+  privacyConsent?: boolean;
+  talentPoolConsent?: boolean;
 }
 
 export function buildPublicApplicationFormData(
@@ -224,6 +244,11 @@ export function buildPublicApplicationFormData(
   if (input.resumeMode !== "hidden" && input.resumeFile) {
     formData.append("resume", input.resumeFile);
   }
+  formData.append("privacyConsent", String(Boolean(input.privacyConsent)));
+  formData.append(
+    "talentPoolConsent",
+    String(Boolean(input.privacyConsent && input.talentPoolConsent)),
+  );
 
   const activeRef =
     input.refParam ||

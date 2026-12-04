@@ -1,4 +1,4 @@
-import { Inject, Injectable, Optional } from "@nestjs/common";
+import { Inject, Injectable, Logger, Optional } from "@nestjs/common";
 import {
   APP_ERROR_CODES,
   AUDIT_ACTIONS,
@@ -52,11 +52,14 @@ import { isPrismaErrorCode } from "../common/prisma-error.util";
 import { formatInterviewRecord } from "../interviews/constants";
 
 import { EventsService } from "../events/events.service";
+import { AiGatewayService } from "../ai/ai-gateway.service";
 import { attachOrganizationLogoUrl } from "../organizations/organization-logo.util";
 import { OrganizationsAuditLogService } from "../organizations/services/organizations-audit-log.service";
 
 @Injectable()
 export class JobsService {
+  private readonly logger = new Logger(JobsService.name);
+
   constructor(
     @Inject(PrismaService)
     private readonly prisma: PrismaService,
@@ -66,6 +69,9 @@ export class JobsService {
     @Optional()
     @Inject(OrganizationsAuditLogService)
     private readonly auditLog?: OrganizationsAuditLogService,
+    @Optional()
+    @Inject(AiGatewayService)
+    private readonly aiGatewayService?: AiGatewayService,
   ) {}
 
   async listPaginated(filter?: {
@@ -557,11 +563,36 @@ export class JobsService {
         job as typeof job & {
           scoringConfig?: unknown;
         };
+
+      let aiAssistedScreening: boolean | null = false;
+      if (job.organizationId && this.aiGatewayService) {
+        const aiGatewayService = this.aiGatewayService;
+        try {
+          const featureStatus = await runWithTenantRls(
+            this.prisma,
+            job.organizationId as string,
+            () =>
+              aiGatewayService.resolveFeatureStatus(
+                job.organizationId as string,
+                "APPLICATION_SCORING",
+              ),
+          );
+          aiAssistedScreening = Boolean(featureStatus.enabled);
+        } catch (error: unknown) {
+          const reason = error instanceof Error ? error.message : String(error);
+          this.logger.warn(
+            `Failed to resolve AI screening status for public job=${job.id} org=${job.organizationId}: ${reason}`,
+          );
+          aiAssistedScreening = null;
+        }
+      }
+
       return {
         ...publicJob,
         applicationFormConfig: normalizeJobApplicationFormConfig(
           job.applicationFormConfig,
         ),
+        aiAssistedScreening,
         organization,
         applications: [],
         applicationsCount: 0,

@@ -98,6 +98,7 @@ describe("Vitest Integration: Tier 1 Feature Coverage (16 Core Features)", () =>
       firstName: "Anonymous",
       lastName: "Applicant",
       email: `anon-${Date.now()}@example.com`,
+      privacyConsent: true,
     });
 
     expect([200, 201]).toContain(res.status);
@@ -161,6 +162,7 @@ describe("Vitest Integration: Tier 1 Feature Coverage (16 Core Features)", () =>
     formData.append("firstName", "Doc");
     formData.append("lastName", "Applicant");
     formData.append("email", `doc-${Date.now()}@example.com`);
+    formData.append("privacyConsent", "true");
     formData.append(
       "file",
       new Blob(["%PDF-1.4 test document stream\n%%EOF"], {
@@ -315,6 +317,7 @@ describe("Vitest Integration: Tier 1 Feature Coverage (16 Core Features)", () =>
       firstName: "Atomic",
       lastName: "Test",
       email: candidateEmail,
+      privacyConsent: true,
     });
 
     expect([200, 201]).toContain(res.status);
@@ -465,6 +468,7 @@ describe("Vitest Integration: Tier 1 Feature Coverage (16 Core Features)", () =>
       firstName: "Default",
       lastName: "Stage",
       email: candidateEmail,
+      privacyConsent: true,
     });
     expect([200, 201]).toContain(res.status);
 
@@ -513,6 +517,7 @@ describe("Vitest Integration: Tier 1 Feature Coverage (16 Core Features)", () =>
     formData.append("firstName", "Image");
     formData.append("lastName", "Resume");
     formData.append("email", `img-${Date.now()}@example.com`);
+    formData.append("privacyConsent", "true");
     formData.append(
       "file",
       new Blob(["\x89PNG\r\n\x1a\n fake png image stream"], {

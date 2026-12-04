@@ -206,6 +206,7 @@ describe("Vitest Integration: Tier 2 Boundary & Corner Cases", () => {
     formData.append("firstName", "Bad");
     formData.append("lastName", "Extension");
     formData.append("email", `bad-ext-${Date.now()}@example.com`);
+    formData.append("privacyConsent", "true");
     formData.append(
       "file",
       new Blob(["MZ executed malware"], { type: "application/x-dosexec" }),
@@ -318,6 +319,7 @@ describe("Vitest Integration: Tier 2 Boundary & Corner Cases", () => {
       firstName: "Malformed",
       lastName: "Email",
       email: "not-an-email-address",
+      privacyConsent: true,
     });
     expect(res.status).toBe(400);
   });
@@ -370,6 +372,7 @@ describe("Vitest Integration: Tier 2 Boundary & Corner Cases", () => {
       firstName: "Ghost",
       lastName: "Hunter",
       email: `ghost-${Date.now()}@example.com`,
+      privacyConsent: true,
     });
     expect(res.status).toBe(404);
   });

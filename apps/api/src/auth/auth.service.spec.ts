@@ -4,6 +4,10 @@ import { AuthService } from "./auth.service";
 import { ConflictException, UnauthorizedException } from "@nestjs/common";
 import bcrypt from "bcryptjs";
 import { BCRYPT_SALT_ROUNDS, DEMO_ACCOUNTS, DEMO_PASSWORD } from "./constants";
+import {
+  CURRENT_PRIVACY_POLICY_VERSION,
+  CURRENT_TERMS_OF_SERVICE_VERSION,
+} from "@haihire/shared";
 
 describe("AuthService - Authentication & RBAC (ADMIN and MEMBER)", () => {
   let authService: AuthService;
@@ -293,12 +297,13 @@ describe("AuthService - Authentication & RBAC (ADMIN and MEMBER)", () => {
   });
 
   describe("Registration Flow", () => {
-    it("6. Should register a new user successfully with default MEMBER role", async () => {
+    it("6. Should register a new user successfully with default MEMBER role and audit legal consent versions", async () => {
       const result = await authService.register({
         firstName: "Member",
         lastName: "New",
         email: "newmember@company.com",
         password: "securepassword",
+        acceptLegalTerms: true,
       });
 
       expect(result).toBeDefined();
@@ -310,6 +315,31 @@ describe("AuthService - Authentication & RBAC (ADMIN and MEMBER)", () => {
       expect(result.user.role).toBe("MEMBER");
       expect(result.user.organizationId).toBeNull();
       expect(result.user.tokenVersion).toBe(0);
+
+      const savedUser = mockUsers.find(
+        (u) => u.email === "newmember@company.com",
+      ) as (typeof mockUsers)[number] & {
+        termsAcceptedAt?: Date | null;
+        termsVersion?: string | null;
+        privacyAcceptedAt?: Date | null;
+        privacyVersion?: string | null;
+      };
+      expect(savedUser.termsAcceptedAt).toBeInstanceOf(Date);
+      expect(savedUser.termsVersion).toBe(CURRENT_TERMS_OF_SERVICE_VERSION);
+      expect(savedUser.privacyAcceptedAt).toBeInstanceOf(Date);
+      expect(savedUser.privacyVersion).toBe(CURRENT_PRIVACY_POLICY_VERSION);
+    });
+
+    it("6b. Should throw BadRequestException if acceptLegalTerms is not true", async () => {
+      await expect(
+        authService.register({
+          firstName: "No",
+          lastName: "Terms",
+          email: "noterms@company.com",
+          password: "securepassword",
+          acceptLegalTerms: false,
+        }),
+      ).rejects.toThrow("Terms of Service and Privacy Policy");
     });
 
     it("7. Should throw ConflictException if email is already registered", async () => {
@@ -319,6 +349,7 @@ describe("AuthService - Authentication & RBAC (ADMIN and MEMBER)", () => {
           lastName: "Duplicate",
           email: DEMO_ACCOUNTS.ADMIN.email,
           password: DEMO_PASSWORD,
+          acceptLegalTerms: true,
         }),
       ).rejects.toThrow(ConflictException);
     });

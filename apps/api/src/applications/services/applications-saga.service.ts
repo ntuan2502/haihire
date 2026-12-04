@@ -8,6 +8,7 @@ import {
   AUDIT_ACTIONS,
   AUDIT_RESOURCES,
   COVER_LETTER_MAX_LENGTH,
+  CURRENT_PRIVACY_POLICY_VERSION,
   Role,
   SourcingChannel,
   formatCandidateDisplayName,
@@ -207,6 +208,15 @@ export class ApplicationsSagaService {
     );
 
     const isAnonymousPublicApply = !isRecruiterMode;
+    if (
+      isAnonymousPublicApply &&
+      (!("privacyConsent" in dto) || dto.privacyConsent !== true)
+    ) {
+      throw new AppBadRequestException(
+        APP_ERROR_CODES.VALIDATION_ERROR,
+        "Privacy policy consent is required to submit an application.",
+      );
+    }
     const rawResumeUrl =
       isRecruiterMode && "resumeUrl" in dto ? dto.resumeUrl : undefined;
     const rawResumeFileName =
@@ -364,6 +374,20 @@ export class ApplicationsSagaService {
         attribution,
         isRecruiterMode,
         currentUser,
+        consent: {
+          privacyConsentVersion:
+            created && "privacyConsentVersion" in created
+              ? ((created as { privacyConsentVersion?: string | null })
+                  .privacyConsentVersion ?? null)
+              : null,
+          talentPoolConsent:
+            created && "talentPoolConsent" in created
+              ? Boolean(
+                  (created as { talentPoolConsent?: boolean })
+                    .talentPoolConsent,
+                )
+              : false,
+        },
       });
 
       return result;
@@ -1342,6 +1366,14 @@ export class ApplicationsSagaService {
           })
         : null;
 
+    const hasPrivacyConsent =
+      "privacyConsent" in dto && dto.privacyConsent === true;
+    const hasTalentPoolConsent =
+      hasPrivacyConsent &&
+      "talentPoolConsent" in dto &&
+      dto.talentPoolConsent === true;
+    const now = toInstant();
+
     const savedApp = await tx.application.create({
       data: {
         id: crypto.randomUUID(),
@@ -1361,6 +1393,13 @@ export class ApplicationsSagaService {
                 screeningAnswersSnapshot as unknown as Prisma.InputJsonValue,
             }
           : {}),
+        ...(hasPrivacyConsent
+          ? {
+              privacyConsentAcceptedAt: now,
+              privacyConsentVersion: CURRENT_PRIVACY_POLICY_VERSION,
+            }
+          : {}),
+        talentPoolConsent: hasTalentPoolConsent,
         orderIndex: maxOrder + 1,
         trackingLinkId,
         sourceChannel,
@@ -1371,7 +1410,7 @@ export class ApplicationsSagaService {
         utmCampaign,
         utmTerm,
         utmContent,
-        updatedAt: toInstant(),
+        updatedAt: now,
       },
     });
 
@@ -1411,9 +1450,20 @@ export class ApplicationsSagaService {
     };
     isRecruiterMode: boolean;
     currentUser?: { id?: string } | null;
+    consent?: {
+      privacyConsentVersion?: string | null;
+      talentPoolConsent?: boolean;
+    };
   }): Promise<void> {
-    const { orgId, job, result, attribution, isRecruiterMode, currentUser } =
-      params;
+    const {
+      orgId,
+      job,
+      result,
+      attribution,
+      isRecruiterMode,
+      currentUser,
+      consent,
+    } = params;
     if (!orgId) return;
 
     const { sourceChannel, sourceDetails, utmCampaign } = attribution;
@@ -1435,6 +1485,12 @@ export class ApplicationsSagaService {
           sourceChannel,
           sourceDetails,
           utmCampaign,
+          ...(consent?.privacyConsentVersion
+            ? { privacyConsentVersion: consent.privacyConsentVersion }
+            : {}),
+          ...(typeof consent?.talentPoolConsent === "boolean"
+            ? { talentPoolConsent: consent.talentPoolConsent }
+            : {}),
         },
       });
 

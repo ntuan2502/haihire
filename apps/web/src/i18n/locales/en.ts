@@ -288,9 +288,11 @@ export const en: TranslationSchema = {
     lastNamePlaceholder: "Doe",
     signUpButton: "Create Account",
     signingUp: "Creating account...",
-    legalNoticePrefix: "By creating an account, you agree to our",
+    legalNoticePrefix: "I agree to the",
     legalNoticeAnd: "and",
     legalNoticeSuffix: ".",
+    errorAcceptLegalTerms:
+      "Please accept the Terms of Service and Privacy Policy to continue.",
     hasAccount: "Already have an account?",
     loginLink: "Sign in",
     quickLoginDev: "1-Click Demo Accounts:",
@@ -2633,8 +2635,15 @@ export const en: TranslationSchema = {
     jobDescription: "Job Description",
     allJobsAt: "All jobs at {org}",
     privacyNotice:
-      "By submitting your application, you agree to allow the employer to process your application data.",
+      "I have read and agree to allow the hiring organization to process my application data.",
     readPrivacyPolicy: "Read Privacy Policy",
+    talentPoolConsentLabel:
+      "Allow the hiring organization to retain my profile in its talent pool for suitable future opportunities (optional).",
+    errorPrivacyConsentRequired:
+      "Please confirm your agreement to the Privacy Policy before submitting.",
+    aiTransparencyNoticeTitle: "AI Transparency Notice",
+    aiTransparencyNoticeBody:
+      "The hiring organization may use AI tools to assist with CV summarization and advisory scoring. AI outputs never automatically reject applications; all hiring decisions are reviewed by qualified human reviewers.",
     applicationFormTitle: "Submit Your Application",
     applicationFormSubtitle:
       "Fill in your information and attach your CV to apply for this role.",
@@ -2667,6 +2676,9 @@ export const en: TranslationSchema = {
     errorInvalidDate: 'Please select a valid date for "{question}".',
     errorInvalidUrl:
       'Please enter a valid URL (http:// or https://) for "{question}".',
+    errorScreeningMaxLength:
+      'Answer for "{question}" must be at most {max} characters.',
+    screeningAnswerCharsCount: "{count} / 4,000 characters",
     uploadScreeningPdf: "Upload PDF (max 10 MB)",
     urlAnswerPlaceholder: "https://...",
     numberAnswerPlaceholder: "Enter a number",

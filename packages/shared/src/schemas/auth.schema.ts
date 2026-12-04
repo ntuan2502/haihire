@@ -27,6 +27,9 @@ export const registerSchema = updateUserProfileSchema.extend({
       PASSWORD_MIN_LENGTH,
       `Password must be at least ${PASSWORD_MIN_LENGTH} characters`,
     ),
+  acceptLegalTerms: z.boolean().refine((val) => val === true, {
+    message: "You must accept the Terms of Service and Privacy Policy",
+  }),
 });
 
 export type RegisterSchema = z.infer<typeof registerSchema>;

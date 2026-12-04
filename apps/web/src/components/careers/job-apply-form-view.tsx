@@ -9,13 +9,13 @@ import {
   type RefObject,
 } from "react";
 import Link from "next/link";
-import { AlertCircle, ShieldCheck } from "lucide-react";
+import { AlertCircle, Info } from "lucide-react";
 import type {
   ApplicationFormFieldMode,
   ScreeningAnswerValue,
   ScreeningQuestion,
 } from "@haihire/shared";
-import { AppButton } from "@/components/shared";
+import { AppButton, FieldError } from "@/components/shared";
 import { useI18n } from "@/i18n";
 import { cn } from "cn";
 import type { PublicApplicationFieldErrors } from "./job-apply-helpers";
@@ -72,6 +72,11 @@ export interface JobApplyFormViewProps {
   onClearScreeningFile?: (questionId: string) => void;
   onToggleMultiOption?: (questionId: string, option: string) => void;
   fieldErrors?: PublicApplicationFieldErrors;
+  privacyConsent?: boolean;
+  onPrivacyConsentChange?: (checked: boolean) => void;
+  talentPoolConsent?: boolean;
+  onTalentPoolConsentChange?: (checked: boolean) => void;
+  aiAssistedScreening?: boolean;
   submitError?: string | null;
   isSubmitting?: boolean;
   isHydrated?: boolean;
@@ -117,6 +122,11 @@ export function JobApplyFormView({
   onClearScreeningFile = NOOP,
   onToggleMultiOption = NOOP,
   fieldErrors = EMPTY_FIELD_ERRORS,
+  privacyConsent = false,
+  onPrivacyConsentChange = NOOP,
+  talentPoolConsent = false,
+  onTalentPoolConsentChange = NOOP,
+  aiAssistedScreening = false,
   submitError = null,
   isSubmitting = false,
   isHydrated = false,
@@ -129,6 +139,9 @@ export function JobApplyFormView({
   const fileInputId = fileInputIdProp ?? generatedFileInputId;
   const activeFileInputRef = fileInputRefProp ?? fallbackFileInputRef;
   const notesInputId = `${idPrefix}-notes`;
+  const privacyConsentInputId = `${idPrefix}-privacy-consent`;
+  const talentPoolConsentInputId = `${idPrefix}-talent-pool-consent`;
+  const privacyConsentErrorId = `${privacyConsentInputId}-error`;
 
   const formContent = (
     <div className="space-y-6">
@@ -221,39 +234,106 @@ export function JobApplyFormView({
           />
         </div>
 
-        <div className="pt-2 flex flex-col @sm:flex-row @sm:items-center @sm:justify-between gap-4">
-          <div className="flex items-start gap-2 text-xs text-muted-foreground max-w-xl leading-relaxed">
-            <ShieldCheck
-              className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5"
+        {aiAssistedScreening && (
+          <div
+            role="note"
+            className="rounded-lg border border-border bg-muted/50 px-3.5 py-2.5 text-xs text-muted-foreground flex items-start gap-2.5"
+          >
+            <Info
+              className="h-4 w-4 shrink-0 mt-0.5 text-foreground"
               aria-hidden="true"
             />
-            <span>
-              {t("careers.privacyNotice")}{" "}
-              <Link
-                href="/privacy"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-medium text-foreground underline underline-offset-2 hover:text-primary transition-colors"
-              >
-                {t("careers.readPrivacyPolicy")}
-              </Link>
-            </span>
+            <div className="space-y-0.5 leading-relaxed">
+              <p className="font-medium text-foreground">
+                {t("careers.aiTransparencyNoticeTitle")}
+              </p>
+              <p>{t("careers.aiTransparencyNoticeBody")}</p>
+            </div>
+          </div>
+        )}
+
+        <div className="pt-2 flex flex-col gap-4">
+          <div className="space-y-3">
+            <div className="space-y-1">
+              <div className="flex items-start gap-2.5 text-xs text-muted-foreground leading-relaxed">
+                <input
+                  id={privacyConsentInputId}
+                  type="checkbox"
+                  checked={preview ? false : privacyConsent}
+                  disabled={preview}
+                  onChange={(e) => onPrivacyConsentChange(e.target.checked)}
+                  required
+                  aria-required="true"
+                  aria-invalid={
+                    Boolean(fieldErrors.privacyConsent) || undefined
+                  }
+                  aria-describedby={
+                    fieldErrors.privacyConsent
+                      ? privacyConsentErrorId
+                      : undefined
+                  }
+                  className={cn(
+                    "mt-0.5 h-4 w-4 shrink-0 rounded border-input accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    preview && "cursor-not-allowed opacity-80",
+                  )}
+                />
+                <label htmlFor={privacyConsentInputId}>
+                  {t("careers.privacyNotice")}{" "}
+                  <Link
+                    href="/privacy"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium text-foreground underline underline-offset-2 hover:text-primary transition-colors"
+                  >
+                    {t("careers.readPrivacyPolicy")}
+                  </Link>{" "}
+                  <span className="text-destructive" aria-hidden="true">
+                    *
+                  </span>
+                </label>
+              </div>
+              {!preview && (
+                <FieldError
+                  id={privacyConsentErrorId}
+                  message={fieldErrors.privacyConsent}
+                />
+              )}
+            </div>
+
+            <div className="flex items-start gap-2.5 text-xs text-muted-foreground leading-relaxed">
+              <input
+                id={talentPoolConsentInputId}
+                type="checkbox"
+                checked={preview ? false : talentPoolConsent}
+                disabled={preview}
+                onChange={(e) => onTalentPoolConsentChange(e.target.checked)}
+                className={cn(
+                  "mt-0.5 h-4 w-4 shrink-0 rounded border-input accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  preview && "cursor-not-allowed opacity-80",
+                )}
+              />
+              <label htmlFor={talentPoolConsentInputId}>
+                {t("careers.talentPoolConsentLabel")}
+              </label>
+            </div>
           </div>
 
-          <AppButton
-            type={preview ? "button" : "submit"}
-            size="lg"
-            disabled={preview}
-            pending={!preview && isSubmitting}
-            className={cn(
-              "w-full @sm:w-auto @sm:min-w-[220px] h-11 px-6 rounded-lg shrink-0",
-              preview && "opacity-90",
-            )}
-          >
-            {!preview && isSubmitting
-              ? t("careers.submitting")
-              : t("careers.submitApplication")}
-          </AppButton>
+          <div className="flex justify-end">
+            <AppButton
+              type={preview ? "button" : "submit"}
+              size="lg"
+              disabled={preview}
+              pending={!preview && isSubmitting}
+              className={cn(
+                "w-full @sm:w-auto @sm:min-w-[220px] h-11 px-6 rounded-lg shrink-0",
+                preview && "opacity-90",
+              )}
+            >
+              {!preview && isSubmitting
+                ? t("careers.submitting")
+                : t("careers.submitApplication")}
+            </AppButton>
+          </div>
         </div>
       </div>
     </div>

@@ -54,6 +54,11 @@ export class PublicCareerPage {
     }
 
     await this.fillRequiredScreeningQuestions();
+
+    const privacyCheckbox = this.page.locator("#career-privacy-consent");
+    if ((await privacyCheckbox.count()) > 0) {
+      await privacyCheckbox.check();
+    }
   }
 
   async fillRequiredScreeningQuestions() {

@@ -135,6 +135,7 @@ describe("JobsService - Multi-Tenant Job Management", () => {
       { id: "cand-3", organizationId: "org-2", deletedAt: null },
     ]);
     const interviewTable = createMockTable();
+    const aiSettingTable = createMockTable();
 
     mockPrismaService = createMockPrismaService({
       job: jobTable,
@@ -142,6 +143,7 @@ describe("JobsService - Multi-Tenant Job Management", () => {
       organization: orgTable,
       candidate: candidateTable,
       interview: interviewTable,
+      organizationAiSetting: aiSettingTable,
     });
     service = new JobsService(mockPrismaService as never);
   });
@@ -955,6 +957,72 @@ describe("JobsService - Multi-Tenant Job Management", () => {
         service.getPipelineStages("job-1", "org-1"),
       ).rejects.toMatchObject({ code: "JOB_NOT_FOUND" });
       delete prismaAny.$queryRaw;
+    });
+
+    it("computes aiAssistedScreening on public findOne without exposing scoringConfig", async () => {
+      const resolveFeatureStatus = vi.fn().mockResolvedValueOnce({
+        enabled: false,
+        mode: "INHERIT_DEFAULT",
+        effectiveMode: "SINGLE",
+        activeTargetCount: 0,
+      });
+      const serviceWithAi = new JobsService(
+        mockPrismaService as never,
+        undefined,
+        undefined,
+        { resolveFeatureStatus } as never,
+      );
+
+      const publicBefore = await serviceWithAi.findOne(
+        "job-1",
+        undefined,
+        true,
+      );
+      expect(publicBefore).toMatchObject({ aiAssistedScreening: false });
+      expect("scoringConfig" in publicBefore).toBe(false);
+      expect(resolveFeatureStatus).toHaveBeenCalledWith(
+        "org-1",
+        "APPLICATION_SCORING",
+      );
+
+      // Even when org auto-score & job criteria are absent, manual/batch AI screening is enabled
+      resolveFeatureStatus.mockResolvedValueOnce({
+        enabled: true,
+        mode: "INHERIT_DEFAULT",
+        effectiveMode: "SINGLE",
+        activeTargetCount: 1,
+      });
+
+      const publicEnabled = await serviceWithAi.findOne(
+        "job-1",
+        undefined,
+        true,
+      );
+      expect(publicEnabled).toMatchObject({ aiAssistedScreening: true });
+      expect("scoringConfig" in publicEnabled).toBe(false);
+    });
+
+    it("serves public job with aiAssistedScreening=null when AI readiness lookup fails", async () => {
+      const resolveFeatureStatus = vi
+        .fn()
+        .mockRejectedValueOnce(new Error("AI lookup failed"));
+      const serviceWithFailingAi = new JobsService(
+        mockPrismaService as never,
+        undefined,
+        undefined,
+        { resolveFeatureStatus } as never,
+      );
+
+      const publicJob = await serviceWithFailingAi.findOne(
+        "job-1",
+        undefined,
+        true,
+      );
+      expect(publicJob).toMatchObject({
+        id: "job-1",
+        aiAssistedScreening: null,
+      });
+      expect("scoringConfig" in publicJob).toBe(false);
     });
   });
 });

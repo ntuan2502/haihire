@@ -261,6 +261,7 @@ describe("ApplicationsSagaService", () => {
       firstName: "Impersonator",
       lastName: "User",
       candidateEmail: "existing@example.com",
+      privacyConsent: true,
     });
     expect(Object.keys(result).sort()).toEqual([
       "createdAt",
@@ -345,6 +346,7 @@ describe("ApplicationsSagaService", () => {
             firstName: "Test",
             lastName: "User",
             candidateEmail: "test@example.com",
+            privacyConsent: true,
           },
           undefined,
           { role: "ADMIN" },
@@ -361,6 +363,7 @@ describe("ApplicationsSagaService", () => {
           firstName: "Late",
           lastName: "Applicant",
           candidateEmail: "late@example.com",
+          privacyConsent: true,
         }),
       ).rejects.toMatchObject({
         code: APP_ERROR_CODES.JOB_NOT_ACCEPTING_APPLICATIONS,
@@ -413,6 +416,7 @@ describe("ApplicationsSagaService", () => {
         firstName: "Existing",
         lastName: "Candidate",
         candidateEmail: "existing@example.com",
+        privacyConsent: true,
       });
 
       expect(result).toBeDefined();
@@ -535,6 +539,7 @@ describe("ApplicationsSagaService", () => {
         lastName: "User",
         candidateEmail: "attr@example.com",
         ref: "ref-linkedin",
+        privacyConsent: true,
       });
 
       expect(result).toBeDefined();
@@ -598,6 +603,7 @@ describe("ApplicationsSagaService", () => {
           lastName: `User ${i}`,
           candidateEmail: `ref-${i}@example.com`,
           referrer: tc.referrer,
+          privacyConsent: true,
         });
         expect(result).toBeDefined();
         const createdApp = applicationTable.store.find(
@@ -658,6 +664,7 @@ describe("ApplicationsSagaService", () => {
             firstName: "Rollback",
             lastName: "User",
             candidateEmail: "rb@example.com",
+            privacyConsent: true,
           },
           fakeFile,
         ),
@@ -714,6 +721,7 @@ describe("ApplicationsSagaService", () => {
             firstName: "DLQ Err",
             lastName: "User",
             candidateEmail: "dlq@example.com",
+            privacyConsent: true,
           },
           fakeFile,
         ),
@@ -740,6 +748,7 @@ describe("ApplicationsSagaService", () => {
         firstName: "Email",
         lastName: "User",
         candidateEmail: "email-user@example.com",
+        privacyConsent: true,
       });
 
       expect(result).toBeDefined();
@@ -764,6 +773,7 @@ describe("ApplicationsSagaService", () => {
         candidateEmail: "organic@example.com",
         referrer: "https://www.linkedin.com/jobs/view/999",
         candidateId: "cand-existing",
+        privacyConsent: true,
       };
 
       await service.create(publicDto);
@@ -853,6 +863,7 @@ describe("ApplicationsSagaService", () => {
         lastName: "Candidate",
         candidateEmail: "existing@example.com",
         candidatePhone: "0909888777",
+        privacyConsent: true,
       });
       expect(candidateTable.store[0].phone).toBe("0909888777");
 
@@ -869,6 +880,7 @@ describe("ApplicationsSagaService", () => {
         lastName: "Candidate",
         candidateEmail: "existing@example.com",
         candidatePhone: "0911222333",
+        privacyConsent: true,
       });
       expect(candidateTable.store[0].phone).toBe("0909888777");
     });
@@ -908,6 +920,7 @@ describe("ApplicationsSagaService", () => {
           lastName: "Tran",
           candidateEmail: "linh@example.com",
           coverLetter: "Excited to join!",
+          privacyConsent: true,
           screeningAnswers: JSON.stringify([
             { questionId: "q-react", answer: "5 years" },
           ]),
@@ -923,6 +936,7 @@ describe("ApplicationsSagaService", () => {
           candidateEmail: "linh@example.com",
           candidatePhone: "0901234567",
           coverLetter: "Excited to join!",
+          privacyConsent: true,
         }),
       ).rejects.toBeInstanceOf(AppBadRequestException);
 
@@ -934,6 +948,7 @@ describe("ApplicationsSagaService", () => {
         candidateEmail: "linh2@example.com",
         candidatePhone: "0901234567",
         coverLetter: "Excited to contribute!",
+        privacyConsent: true,
         screeningAnswers: JSON.stringify([
           { questionId: "q-react", answer: "5 years" },
           { questionId: "q-remote", answer: true },
@@ -1020,6 +1035,7 @@ describe("ApplicationsSagaService", () => {
           firstName: "Minh",
           lastName: "Le",
           candidateEmail: "minh2@example.com",
+          privacyConsent: true,
           screeningAnswers: JSON.stringify([
             { questionId: "q-num", answer: 4 },
             { questionId: "q-date", answer: "2026-12-01" },
@@ -1034,6 +1050,7 @@ describe("ApplicationsSagaService", () => {
           firstName: "Minh",
           lastName: "Le",
           candidateEmail: "minh3@example.com",
+          privacyConsent: true,
           screeningAnswers: JSON.stringify([
             { questionId: "q-num", answer: "4" },
             { questionId: "q-date", answer: "2026-12-01" },
@@ -1129,6 +1146,7 @@ describe("ApplicationsSagaService", () => {
             firstName: "No",
             lastName: "Phone",
             candidateEmail: "nophone@example.com",
+            privacyConsent: true,
           },
           undefined,
           unattachedUser,
@@ -1143,6 +1161,7 @@ describe("ApplicationsSagaService", () => {
           lastName: "Member",
           candidateEmail: "ext@example.com",
           candidatePhone: "0901234567",
+          privacyConsent: true,
         },
         undefined,
         externalOrgMember,
@@ -1190,6 +1209,7 @@ describe("ApplicationsSagaService", () => {
           firstName: "Concurrent",
           lastName: "Close",
           candidateEmail: "toctou@example.com",
+          privacyConsent: true,
         }),
       ).rejects.toMatchObject({
         code: APP_ERROR_CODES.JOB_NOT_ACCEPTING_APPLICATIONS,
@@ -1204,6 +1224,7 @@ describe("ApplicationsSagaService", () => {
         lastName: "Phone",
         candidateEmail: "canon.phone@example.com",
         candidatePhone: "+84 (901) 234-567",
+        privacyConsent: true,
       });
 
       const createdCand = candidateTable.store.find(
@@ -1218,10 +1239,39 @@ describe("ApplicationsSagaService", () => {
           lastName: "Phone",
           candidateEmail: "invalid.phone@example.com",
           candidatePhone: "call me 0901",
+          privacyConsent: true,
         }),
       ).rejects.toMatchObject({
         code: APP_ERROR_CODES.VALIDATION_ERROR,
       });
+    });
+
+    it("enforces privacyConsent on anonymous public apply before upload and persists consent version and talentPoolConsent", async () => {
+      await expect(
+        service.create({
+          jobId: "job-1",
+          firstName: "No",
+          lastName: "Consent",
+          candidateEmail: "noconsent@example.com",
+        }),
+      ).rejects.toMatchObject({
+        code: APP_ERROR_CODES.VALIDATION_ERROR,
+      });
+      expect(mockMinio.uploadFile).not.toHaveBeenCalled();
+
+      await service.create({
+        jobId: "job-1",
+        firstName: "Opted",
+        lastName: "In",
+        candidateEmail: "optedin@example.com",
+        privacyConsent: true,
+        talentPoolConsent: true,
+      });
+
+      const persisted = applicationTable.store[0] as Record<string, unknown>;
+      expect(persisted.privacyConsentAcceptedAt).toBeInstanceOf(Date);
+      expect(persisted.privacyConsentVersion).toBe("1.0");
+      expect(persisted.talentPoolConsent).toBe(true);
     });
   });
 });

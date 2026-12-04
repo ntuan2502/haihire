@@ -432,12 +432,20 @@ describe("ApplicationsController", () => {
           lastName: "Applicant",
           candidateEmail: "public@example.com",
           referrer: "https://www.linkedin.com/jobs/view/123",
+          privacyConsent: "true",
+          talentPoolConsent: "false",
         },
         argMeta,
-      )) as { referrer?: string };
+      )) as {
+        referrer?: string;
+        privacyConsent?: boolean;
+        talentPoolConsent?: boolean;
+      };
       expect(publicResult.referrer).toBe(
         "https://www.linkedin.com/jobs/view/123",
       );
+      expect(publicResult.privacyConsent).toBe(true);
+      expect(publicResult.talentPoolConsent).toBe(false);
 
       const internalResult = (await pipe.transform(
         {

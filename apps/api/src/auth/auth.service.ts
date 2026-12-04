@@ -25,6 +25,8 @@ import {
 } from "../common/app-exception";
 import {
   APP_ERROR_CODES,
+  CURRENT_PRIVACY_POLICY_VERSION,
+  CURRENT_TERMS_OF_SERVICE_VERSION,
   USER_SECURITY_ACTIONS,
   canonicalizeTimezone,
   formatUserDisplayName,
@@ -539,6 +541,13 @@ export class AuthService {
       );
     }
 
+    if (dto.acceptLegalTerms !== true) {
+      throw new AppBadRequestException(
+        APP_ERROR_CODES.VALIDATION_ERROR,
+        "You must accept the Terms of Service and Privacy Policy.",
+      );
+    }
+
     const existing = await this.prisma.user.findFirst({
       where: { email: normalizedEmail },
       select: { id: true },
@@ -553,6 +562,7 @@ export class AuthService {
 
     const hashedPassword = await bcrypt.hash(dto.password, BCRYPT_SALT_ROUNDS);
     const id = crypto.randomUUID();
+    const now = toInstant();
 
     try {
       await this.prisma.user.create({
@@ -563,7 +573,11 @@ export class AuthService {
           lastName,
           password: hashedPassword,
           tokenVersion: 0,
-          updatedAt: toInstant(),
+          termsAcceptedAt: now,
+          termsVersion: CURRENT_TERMS_OF_SERVICE_VERSION,
+          privacyAcceptedAt: now,
+          privacyVersion: CURRENT_PRIVACY_POLICY_VERSION,
+          updatedAt: now,
         },
       });
     } catch (err: unknown) {

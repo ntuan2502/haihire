@@ -77,6 +77,7 @@ describe("Vitest Integration: Tier 4 Real-World Recruitment Workloads", () => {
       firstName: "Jane",
       lastName: "Doe",
       email,
+      privacyConsent: true,
     });
     expect([200, 201]).toContain(reapplyRes.status);
 
@@ -190,6 +191,7 @@ describe("Vitest Integration: Tier 4 Real-World Recruitment Workloads", () => {
       lastName: "Candidate",
       email: candidateEmail,
       ref: linkToken,
+      privacyConsent: true,
     });
     expect([200, 201]).toContain(applyRes.status);
 

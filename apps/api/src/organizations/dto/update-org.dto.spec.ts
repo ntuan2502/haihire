@@ -1,6 +1,11 @@
 import { describe, it, expect } from "vitest";
 import { BadRequestException } from "@nestjs/common";
-import { updateOrganizationSchema } from "@haihire/shared";
+import {
+  ORG_NAME_MAX_LENGTH,
+  ORG_NAME_MIN_LENGTH,
+  ORG_SLUG_MAX_LENGTH,
+  updateOrganizationSchema,
+} from "@haihire/shared";
 import { DtoPipe } from "../../common/dto-validation.pipe";
 
 describe("updateOrganizationSchema (DtoPipe)", () => {
@@ -56,6 +61,33 @@ describe("updateOrganizationSchema (DtoPipe)", () => {
     ).toThrow(BadRequestException);
     expect(() =>
       pipe.transform({ defaultCurrency: "BTC" }, { type: "body" }),
+    ).toThrow(BadRequestException);
+  });
+
+  it("rejects organization name shorter than ORG_NAME_MIN_LENGTH or longer than ORG_NAME_MAX_LENGTH", () => {
+    expect(() =>
+      pipe.transform(
+        { name: "a".repeat(Math.max(1, ORG_NAME_MIN_LENGTH - 1)) },
+        { type: "body" },
+      ),
+    ).toThrow(BadRequestException);
+    expect(() =>
+      pipe.transform(
+        { name: "a".repeat(ORG_NAME_MAX_LENGTH + 1) },
+        { type: "body" },
+      ),
+    ).toThrow(BadRequestException);
+  });
+
+  it("rejects invalid or over-length organization slug", () => {
+    expect(() =>
+      pipe.transform({ slug: "Invalid Slug!" }, { type: "body" }),
+    ).toThrow(BadRequestException);
+    expect(() =>
+      pipe.transform(
+        { slug: "a".repeat(ORG_SLUG_MAX_LENGTH + 1) },
+        { type: "body" },
+      ),
     ).toThrow(BadRequestException);
   });
 });

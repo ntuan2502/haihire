@@ -58,37 +58,73 @@ describe("Organizations Extended DTO Specs", () => {
   });
 
   // -------------------------------------------------------------
-  // 2. updateMemberRoleSchema Tests
+  // 2. updateMemberRoleSchema Tests (10 cases)
   // -------------------------------------------------------------
   describe("updateMemberRoleSchema (DtoPipe)", () => {
     const pipe = DtoPipe(updateMemberRoleSchema);
 
-    it.each([
-      "ADMIN",
-      "MEMBER",
-      "RECRUITER",
-      "HIRING_MANAGER",
-      "INTERVIEWER",
-    ] as const)("should pass when role is %s", (role) => {
-      expect(pipe.transform({ role }, { type: "body" })).toEqual({ role });
+    it("should pass when role is ADMIN", () => {
+      expect(pipe.transform({ role: "ADMIN" }, { type: "body" })).toEqual({
+        role: "ADMIN",
+      });
     });
 
-    it("should fail when role is omitted, invalid, or non-string", () => {
+    it("should pass when role is MEMBER", () => {
+      expect(pipe.transform({ role: "MEMBER" }, { type: "body" })).toEqual({
+        role: "MEMBER",
+      });
+    });
+
+    it("should pass when role is RECRUITER", () => {
+      expect(pipe.transform({ role: "RECRUITER" }, { type: "body" })).toEqual({
+        role: "RECRUITER",
+      });
+    });
+
+    it("should pass when role is HIRING_MANAGER", () => {
+      expect(
+        pipe.transform({ role: "HIRING_MANAGER" }, { type: "body" }),
+      ).toEqual({
+        role: "HIRING_MANAGER",
+      });
+    });
+
+    it("should pass when role is INTERVIEWER", () => {
+      expect(pipe.transform({ role: "INTERVIEWER" }, { type: "body" })).toEqual(
+        {
+          role: "INTERVIEWER",
+        },
+      );
+    });
+
+    it("should fail when role is omitted", () => {
       expect(() => pipe.transform({}, { type: "body" })).toThrow(
         BadRequestException,
       );
+    });
+
+    it("should fail when role is an invalid string enum", () => {
       expect(() =>
         pipe.transform({ role: "SUPERUSER" }, { type: "body" }),
       ).toThrow(BadRequestException);
+    });
+
+    it("should fail when role is SUPERADMIN", () => {
       expect(() =>
         pipe.transform({ role: "SUPERADMIN" }, { type: "body" }),
       ).toThrow(BadRequestException);
+    });
+
+    it("should fail when role contains XSS payload", () => {
       expect(() =>
         pipe.transform(
           { role: "<script>alert('xss')</script>" },
           { type: "body" },
         ),
       ).toThrow(BadRequestException);
+    });
+
+    it("should fail when role is a non-string type", () => {
       expect(() => pipe.transform({ role: 1 }, { type: "body" })).toThrow(
         BadRequestException,
       );
@@ -96,7 +132,7 @@ describe("Organizations Extended DTO Specs", () => {
   });
 
   // -------------------------------------------------------------
-  // 3. createInviteLinkSchema Tests
+  // 3. createInviteLinkSchema Tests (10 cases)
   // -------------------------------------------------------------
   describe("createInviteLinkSchema (DtoPipe)", () => {
     const pipe = DtoPipe(createInviteLinkSchema);
@@ -120,14 +156,17 @@ describe("Organizations Extended DTO Specs", () => {
       });
     });
 
-    it("should pass when all optional fields are omitted or empty email is given", () => {
+    it("should pass when all optional fields are omitted", () => {
       expect(pipe.transform({}, { type: "body" })).toEqual({});
+    });
+
+    it("should strip blank or whitespace-only email to undefined", () => {
       expect(
         pipe.transform({ role: "ADMIN", email: "   " }, { type: "body" }),
       ).toEqual({ role: "ADMIN" });
     });
 
-    it("should pass for all valid system roles and uppercase trimmed input", () => {
+    it("should pass for all valid system roles", () => {
       for (const role of [
         "ADMIN",
         "RECRUITER",
@@ -137,25 +176,39 @@ describe("Organizations Extended DTO Specs", () => {
       ]) {
         expect(pipe.transform({ role }, { type: "body" })).toEqual({ role });
       }
+    });
 
+    it("should trim and uppercase role input", () => {
       expect(pipe.transform({ role: "  Member  " }, { type: "body" })).toEqual({
         role: "MEMBER",
       });
     });
 
-    it("should fail on invalid role, email, or non-string fields", () => {
+    it("should fail when role is an invalid enum", () => {
       expect(() =>
         pipe.transform({ role: "SUPERUSER" }, { type: "body" }),
       ).toThrow(BadRequestException);
+    });
+
+    it("should fail when role is a non-string type", () => {
       expect(() => pipe.transform({ role: 123 }, { type: "body" })).toThrow(
         BadRequestException,
       );
+    });
+
+    it("should fail when email is invalid", () => {
       expect(() =>
         pipe.transform({ email: "not-an-email" }, { type: "body" }),
       ).toThrow(BadRequestException);
+    });
+
+    it("should fail when expiresIn is non-string", () => {
       expect(() =>
         pipe.transform({ expiresIn: true }, { type: "body" }),
       ).toThrow(BadRequestException);
+    });
+
+    it("should fail when maxUses is non-string", () => {
       expect(() =>
         pipe.transform({ maxUses: { val: 5 } }, { type: "body" }),
       ).toThrow(BadRequestException);

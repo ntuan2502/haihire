@@ -322,6 +322,7 @@ export const vi: TranslationSchema = {
     goToDashboard: "Vào Bảng điều khiển",
     exploreCareers: "Khám phá việc làm",
     navCareers: "Cổng tuyển dụng",
+    navRoadmap: "Lộ trình",
     heroBadge: "ATS thế hệ mới • Tuyển dụng bài bản",
     heroSubtitle:
       "Tự động hóa toàn diện từ bóc tách CV, tính điểm tương thích AI, xếp lịch phỏng vấn đồng bộ đến thiết lập trang tuyển dụng thương hiệu riêng trong 60 giây.",
@@ -426,6 +427,7 @@ export const vi: TranslationSchema = {
     footerAiScreening: "AI Sàng lọc hồ sơ",
     footerScorecards: "Phiếu đánh giá phỏng vấn",
     footerCareerPortals: "Cổng tuyển dụng Doanh nghiệp",
+    footerRoadmap: "Lộ trình sản phẩm",
     footerApiDocs: "Tài liệu API",
     footerSecurity: "Bảo mật & MinIO",
     footerPrivacy: "Chính sách quyền riêng tư",
@@ -3085,6 +3087,142 @@ export const vi: TranslationSchema = {
       editSuccess: "Đã cập nhật liên kết thành công",
       notFoundTitle: "Không tìm thấy liên kết",
       notFoundDesc: "Liên kết nguồn này không tồn tại hoặc đã bị xóa.",
+    },
+  },
+  roadmap: {
+    eyebrow: "Lộ trình sản phẩm • Minh bạch tiến độ",
+    title: "Những tính năng đã hoàn thiện và kế hoạch sắp tới",
+    subtitle:
+      "Theo dõi toàn bộ năng lực đang vận hành ổn định cùng các cột mốc nâng cấp về quy trình tuyển dụng, tuân thủ pháp lý và trí tuệ nhân tạo.",
+    summaryShipped: "Tính năng đã ra mắt",
+    summaryInProgress: "Đang ưu tiên triển khai",
+    summaryPlanned: "Kế hoạch sắp tới",
+    filterPillarAria: "Lọc tính năng theo lĩnh vực",
+    allPillars: "Tất cả lĩnh vực",
+    resetFilters: "Đặt lại bộ lọc",
+    emptyTitle: "Không có mục lộ trình nào khớp bộ lọc",
+    emptyDesc:
+      "Hãy thử đổi thẻ trạng thái hoặc chọn lĩnh vực khác để xem các hạng mục đang lên kế hoạch.",
+    ctaEyebrow: "Trải nghiệm HaiHire ngay hôm nay",
+    ctaTitle: "Ứng dụng ngay các tính năng thực chiến cho đội ngũ nhân sự",
+    ctaDesc:
+      "Bắt đầu quản lý tin tuyển dụng, bảng quy trình trực quan và sàng lọc hồ sơ thông minh trong không gian làm việc tách biệt.",
+    ctaExploreCareers: "Xem cổng tuyển dụng công khai",
+    statuses: {
+      shipped: "Đã hoàn thành",
+      inProgress: "Đang ưu tiên",
+      planned: "Sắp triển khai",
+    },
+    sections: {
+      shippedDesc:
+        "Các tính năng cốt lõi đã kiểm chứng và đang phục vụ đầy đủ quy trình vận hành tuyển dụng hằng ngày.",
+      inProgressDesc:
+        "Các hạng mục trọng tâm đang được hoàn thiện về tuân thủ bảo vệ dữ liệu, trải nghiệm ứng viên và tối ưu tìm kiếm.",
+      plannedDesc:
+        "Các bước mở rộng quy trình, phân tích dữ liệu và hạ tầng vận hành dựa trên nhu cầu thực tế của doanh nghiệp.",
+    },
+    pillars: {
+      coreAts: "Tuyển dụng cốt lõi",
+      aiAutomation: "AI & Tự động hóa",
+      complianceSecurity: "Pháp lý & Bảo mật",
+      growthOps: "Tăng trưởng & Vận hành",
+    },
+    tags: {
+      released: "Đã phát hành v0.1",
+      nearTerm: "Sắp ra mắt",
+      upcoming: "Kế hoạch tới",
+    },
+    items: {
+      multiTenantRbac: {
+        title: "Kiến trúc đa tổ chức & Phân quyền động",
+        description:
+          "Cô lập dữ liệu từng doanh nghiệp ở cấp độ cơ sở dữ liệu, hỗ trợ 5 vai trò linh hoạt, ghi đè quyền theo tổ chức và chuyển quyền sở hữu an toàn.",
+      },
+      jobsCareers: {
+        title: "Trình tạo tin tuyển dụng & Trang việc làm thương hiệu riêng",
+        description:
+          "Thiết lập tin tuyển dụng từng bước với câu hỏi sàng lọc tùy biến, dải lương rõ ràng, xem trước giao diện và trang nộp hồ sơ mang dấu ấn công ty.",
+      },
+      kanbanPipeline: {
+        title: "Bảng quy trình trực quan & Giai đoạn tùy biến",
+        description:
+          "Kéo thả hồ sơ qua từng vòng tuyển dụng, tùy chỉnh danh sách vòng theo vị trí và kiểm soát xung đột phiên bản khi nhiều người thao tác.",
+      },
+      aiGateway: {
+        title: "Cổng kết nối AI đa nhà cung cấp & Phân tích CV",
+        description:
+          "Hỗ trợ 5 nhà cung cấp AI với cơ chế dự phòng lỗi tự động, đọc hiểu file CV, chấm điểm theo tiêu chí và gợi ý bộ câu hỏi sàng lọc.",
+      },
+      interviewsScorecards: {
+        title: "Lên lịch phỏng vấn & Phiếu chấm điểm chuẩn hóa",
+        description:
+          "Đặt lịch theo múi giờ chính xác, tự động đẩy vòng phỏng vấn và giới hạn quyền chấm phiếu đánh giá đúng người phụ trách.",
+      },
+      importSourcing: {
+        title: "Nhập ứng viên hàng loạt & Đo lường nguồn tuyển dụng",
+        description:
+          "Nhập danh sách ứng viên từ tệp CSV hoặc bảng tính theo lô an toàn, kiểm tra trùng email, gắn liên kết theo dõi nguồn và đo tỷ lệ chuyển đổi.",
+      },
+      emailRealtime: {
+        title: "Email tự động theo vòng, Đồng bộ tức thì & Thông báo",
+        description:
+          "Mẫu thư tùy biến tự gửi khi đổi trạng thái hồ sơ, đồng bộ dữ liệu thời gian thực giữa các phiên làm việc và tùy chọn hộp thư thông báo.",
+      },
+      trashAuditI18n: {
+        title: "Thùng rác khôi phục 30 ngày, Nhật ký kiểm toán & Song ngữ",
+        description:
+          "Khôi phục dữ liệu xóa mềm giữ nguyên quan hệ cha con trong 30 ngày, nhật ký thao tác xuất tệp đầy đủ, hỗ trợ giao diện sáng tối và tiếng Việt.",
+      },
+      vnDataLaw: {
+        title: "Tuân thủ Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15",
+        description:
+          "Thu thập đồng thuận rõ ràng khi nộp hồ sơ, tách riêng đồng ý lưu kho dự bị và bộ xử lý dọn vĩnh viễn hồ sơ từ chối đúng quy định.",
+      },
+      aiGovernance: {
+        title: "Minh bạch AI & Cơ chế con người xét duyệt thực chất",
+        description:
+          "Hiển thị thông báo minh bạch khi dùng AI, đảm bảo quyết định tuyển loại do nhân sự có thẩm quyền xem xét và tùy chọn ẩn thông tin cá nhân.",
+      },
+      candidatePortal: {
+        title: "Trang tự tra cứu tiến độ dành cho ứng viên",
+        description:
+          "Cung cấp đường dẫn bảo mật chỉ đọc giúp ứng viên tự xem mình đang ở vòng nào và lịch phỏng vấn sắp tới mà không cần nhắn hỏi thủ công.",
+      },
+      googleJobsSeo: {
+        title: "Tối ưu tìm kiếm Google Jobs & Dữ liệu có cấu trúc",
+        description:
+          "Xuất dữ liệu có cấu trúc theo chuẩn tin tuyển dụng, thẻ chia sẻ mạng xã hội riêng cho từng vị trí và sơ đồ trang web giúp tăng hiển thị tự nhiên.",
+      },
+      calendarVideoSync: {
+        title: "Đồng bộ Lịch làm việc & Phòng họp trực tuyến",
+        description:
+          "Kết nối lịch làm việc với Google Workspace, Microsoft Teams, Zoom để tự tạo liên kết phòng họp và đính kèm tệp lịch mời chuẩn.",
+      },
+      offerApprovals: {
+        title: "Quản lý Thư mời nhận việc & Luồng phê duyệt nội bộ",
+        description:
+          "Quy trình duyệt mức đãi ngộ nội bộ và xuất thư mời nhận việc bản PDF trước khi xác nhận chuyển ứng viên sang trạng thái trúng tuyển.",
+      },
+      funnelAnalytics: {
+        title: "Phân tích phễu chuyển đổi & Hiệu quả từng kênh nguồn",
+        description:
+          "Báo cáo thời gian tuyển trung bình, tỷ lệ rớt qua từng vòng phỏng vấn, tỷ lệ nhận việc và hiệu suất sinh ứng viên chất lượng theo kênh.",
+      },
+      emailThreading: {
+        title: "Đồng bộ luồng email trao đổi hai chiều",
+        description:
+          "Tự động gom thư phản hồi từ ứng viên gắn thẳng vào dòng thời gian lịch sử trao đổi của hồ sơ ngay trong hệ thống.",
+      },
+      onboardingQuotas: {
+        title: "Hướng dẫn thiết lập nhanh & Quản lý hạn mức gói dịch vụ",
+        description:
+          "Danh sách từng bước giúp đội ngũ mới kích hoạt hệ thống thuận lợi kèm theo dõi hạn mức vị trí tuyển dụng, thành viên và lượt AI.",
+      },
+      asyncExportsOps: {
+        title: "Xuất báo cáo bất đồng bộ & Giám sát lỗi tập trung",
+        description:
+          "Xử lý xuất tệp dữ liệu lớn qua hàng đợi nền với đường dẫn tải giới hạn thời gian, kết hợp theo dõi lỗi tập trung theo mã truy vết.",
+      },
     },
   },
 };

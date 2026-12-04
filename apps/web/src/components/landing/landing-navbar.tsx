@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Briefcase, Menu, X, LogIn, UserPlus } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { cn } from "cn";
+import { Briefcase, Compass, Menu, X, LogIn, UserPlus } from "lucide-react";
 import { useAuth } from "@/context/auth-context";
 import { useI18n } from "@/i18n";
 import { BRAND_CONFIG } from "@haihire/shared";
@@ -18,7 +20,11 @@ import {
 export const LandingNavbar = () => {
   const { isAuthenticated, user } = useAuth();
   const { t } = useI18n();
+  const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const isCareersActive = pathname?.startsWith("/careers") ?? false;
+  const isRoadmapActive = pathname?.startsWith("/roadmap") ?? false;
 
   return (
     <>
@@ -38,13 +44,45 @@ export const LandingNavbar = () => {
             <nav className="hidden md:flex items-center gap-1">
               <Link
                 href="/careers"
-                className="flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-colors cursor-pointer"
+                aria-current={isCareersActive ? "page" : undefined}
+                className={cn(
+                  "flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer",
+                  isCareersActive
+                    ? "bg-accent text-foreground"
+                    : "text-muted-foreground hover:text-foreground hover:bg-accent",
+                )}
               >
                 <Briefcase
-                  className="h-3.5 w-3.5 text-muted-foreground"
+                  className={cn(
+                    "h-3.5 w-3.5",
+                    isCareersActive
+                      ? "text-foreground"
+                      : "text-muted-foreground",
+                  )}
                   aria-hidden="true"
                 />
                 <span>{t("landing.navCareers")}</span>
+              </Link>
+              <Link
+                href="/roadmap"
+                aria-current={isRoadmapActive ? "page" : undefined}
+                className={cn(
+                  "flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer",
+                  isRoadmapActive
+                    ? "bg-accent text-foreground"
+                    : "text-muted-foreground hover:text-foreground hover:bg-accent",
+                )}
+              >
+                <Compass
+                  className={cn(
+                    "h-3.5 w-3.5",
+                    isRoadmapActive
+                      ? "text-foreground"
+                      : "text-muted-foreground",
+                  )}
+                  aria-hidden="true"
+                />
+                <span>{t("landing.navRoadmap")}</span>
               </Link>
             </nav>
           </div>
@@ -135,11 +173,43 @@ export const LandingNavbar = () => {
       >
         <Link
           href="/careers"
+          aria-current={isCareersActive ? "page" : undefined}
           onClick={() => setMobileMenuOpen(false)}
-          className="flex h-10 w-full items-center gap-3 rounded-md px-3 text-xs font-semibold text-foreground/80 hover:bg-accent hover:text-accent-foreground transition-colors"
+          className={cn(
+            "flex h-10 w-full items-center gap-3 rounded-md px-3 text-xs font-semibold transition-colors",
+            isCareersActive
+              ? "bg-accent text-foreground"
+              : "text-foreground/80 hover:bg-accent hover:text-accent-foreground",
+          )}
         >
-          <Briefcase className="h-4 w-4 text-muted-foreground shrink-0" />
+          <Briefcase
+            className={cn(
+              "h-4 w-4 shrink-0",
+              isCareersActive ? "text-foreground" : "text-muted-foreground",
+            )}
+            aria-hidden="true"
+          />
           <span>{t("landing.navCareers")}</span>
+        </Link>
+        <Link
+          href="/roadmap"
+          aria-current={isRoadmapActive ? "page" : undefined}
+          onClick={() => setMobileMenuOpen(false)}
+          className={cn(
+            "flex h-10 w-full items-center gap-3 rounded-md px-3 text-xs font-semibold transition-colors",
+            isRoadmapActive
+              ? "bg-accent text-foreground"
+              : "text-foreground/80 hover:bg-accent hover:text-accent-foreground",
+          )}
+        >
+          <Compass
+            className={cn(
+              "h-4 w-4 shrink-0",
+              isRoadmapActive ? "text-foreground" : "text-muted-foreground",
+            )}
+            aria-hidden="true"
+          />
+          <span>{t("landing.navRoadmap")}</span>
         </Link>
       </MobileDrawer>
     </>

@@ -26,6 +26,10 @@ export interface SegmentedTabsProps<T extends string = string> {
   allTabId?: T;
   /** Multi-select mode: callback when user clicks "All" */
   onClearAll?: () => void;
+  /** Single-select mode: ID of the controlled tabpanel element (`aria-controls`) */
+  panelId?: string;
+  /** Single-select mode: optional prefix to generate `id={`${tabIdPrefix}-${tab.id}`}` on tabs */
+  tabIdPrefix?: string;
   className?: string;
   size?: "sm" | "md";
 }
@@ -39,6 +43,8 @@ export function SegmentedTabs<T extends string = string>({
   onToggleTab,
   allTabId = "ALL" as T,
   onClearAll,
+  panelId,
+  tabIdPrefix,
   className,
   size = "sm",
 }: SegmentedTabsProps<T>) {
@@ -121,9 +127,11 @@ export function SegmentedTabs<T extends string = string>({
         return (
           <button
             key={tab.id}
+            id={tabIdPrefix ? `${tabIdPrefix}-${tab.id}` : undefined}
             role="tab"
             type="button"
             aria-selected={isActive}
+            aria-controls={panelId}
             onClick={() => onChange?.(tab.id)}
             className={cn(
               "flex items-center gap-1.5 rounded-md whitespace-nowrap transition-colors duration-150 cursor-pointer shrink-0 select-none",

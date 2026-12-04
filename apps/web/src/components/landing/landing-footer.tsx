@@ -32,28 +32,28 @@ export const LandingFooter: React.FC = () => {
               </h2>
               <ul className="space-y-2 text-xs">
                 <li>
-                  <a
-                    href="#features"
+                  <Link
+                    href="/#features"
                     className="text-muted-foreground hover:text-primary transition-colors"
                   >
                     {t("landing.footerPipeline")}
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
-                    href="#features"
+                  <Link
+                    href="/#features"
                     className="text-muted-foreground hover:text-primary transition-colors"
                   >
                     {t("landing.footerAiScreening")}
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
-                    href="#features"
+                  <Link
+                    href="/#features"
                     className="text-muted-foreground hover:text-primary transition-colors"
                   >
                     {t("landing.footerScorecards")}
-                  </a>
+                  </Link>
                 </li>
                 <li>
                   <Link
@@ -74,6 +74,14 @@ export const LandingFooter: React.FC = () => {
               <ul className="space-y-2 text-xs">
                 <li>
                   <Link
+                    href="/roadmap"
+                    className="text-muted-foreground hover:text-primary transition-colors"
+                  >
+                    {t("landing.footerRoadmap")}
+                  </Link>
+                </li>
+                <li>
+                  <Link
                     href="/careers"
                     className="text-muted-foreground hover:text-primary transition-colors"
                   >
@@ -81,12 +89,12 @@ export const LandingFooter: React.FC = () => {
                   </Link>
                 </li>
                 <li>
-                  <a
-                    href="#features"
+                  <Link
+                    href="/#features"
                     className="text-muted-foreground hover:text-primary transition-colors"
                   >
                     {t("landing.footerSecurity")}
-                  </a>
+                  </Link>
                 </li>
               </ul>
             </div>

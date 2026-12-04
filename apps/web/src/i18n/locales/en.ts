@@ -322,6 +322,7 @@ export const en: TranslationSchema = {
     goToDashboard: "Go to Dashboard",
     exploreCareers: "Explore Careers",
     navCareers: "Careers Portal",
+    navRoadmap: "Roadmap",
     heroBadge: "Next-gen ATS • Structured hiring",
     heroSubtitle:
       "End-to-end recruitment intelligence: automated CV parsing, AI match scoring, synchronized interview scheduling, and instant branded career portals in 60 seconds.",
@@ -426,6 +427,7 @@ export const en: TranslationSchema = {
     footerAiScreening: "AI CV Screening",
     footerScorecards: "Interview Scorecards",
     footerCareerPortals: "Branded Career Portals",
+    footerRoadmap: "Product Roadmap",
     footerApiDocs: "API Documentation",
     footerSecurity: "Security & MinIO",
     footerPrivacy: "Privacy Policy",
@@ -3075,6 +3077,142 @@ export const en: TranslationSchema = {
       editSuccess: "Tracking link updated successfully",
       notFoundTitle: "Link Not Found",
       notFoundDesc: "This tracking link does not exist or has been deleted.",
+    },
+  },
+  roadmap: {
+    eyebrow: "Product Roadmap • Transparent Delivery",
+    title: "What We Built and What Comes Next",
+    subtitle:
+      "Track capabilities already live in production alongside upcoming compliance, AI governance, and hiring workflow milestones.",
+    summaryShipped: "Shipped Capabilities",
+    summaryInProgress: "In Active Priority",
+    summaryPlanned: "Planned Milestones",
+    filterPillarAria: "Filter roadmap items by area",
+    allPillars: "All areas",
+    resetFilters: "Reset filters",
+    emptyTitle: "No roadmap items match these filters",
+    emptyDesc:
+      "Try switching the status tab or selecting another functional area to view planned deliverables.",
+    ctaEyebrow: "Experience HaiHire Today",
+    ctaTitle: "Put the live capabilities to work for your hiring team",
+    ctaDesc:
+      "Start managing requisitions, structured pipelines, and AI-assisted screening inside your isolated workspace.",
+    ctaExploreCareers: "Browse Public Careers",
+    statuses: {
+      shipped: "Shipped",
+      inProgress: "In Progress",
+      planned: "Planned",
+    },
+    sections: {
+      shippedDesc:
+        "Verified capabilities running in production across workspace operations, security, and candidate workflows.",
+      inProgressDesc:
+        "High-priority initiatives focused on legal compliance, candidate visibility, and search discoverability.",
+      plannedDesc:
+        "Upcoming workflow, analytics, and operational scale enhancements shaped by real recruiting teams.",
+    },
+    pillars: {
+      coreAts: "Core Hiring",
+      aiAutomation: "AI & Automation",
+      complianceSecurity: "Compliance & Security",
+      growthOps: "Growth & Operations",
+    },
+    tags: {
+      released: "Live in v0.1",
+      nearTerm: "Near-Term",
+      upcoming: "Upcoming",
+    },
+    items: {
+      multiTenantRbac: {
+        title: "Multi-Tenant Workspaces & Dynamic RBAC",
+        description:
+          "Isolated organization boundaries enforced by PostgreSQL row-level security, 5 roles with per-org permission overrides, and atomic ownership transfer.",
+      },
+      jobsCareers: {
+        title: "Requisition Wizard & Branded Careers Portal",
+        description:
+          "Guided job creation with custom screening questions, structured salary ranges, mobile preview frames, and branded public apply flows.",
+      },
+      kanbanPipeline: {
+        title: "Visual Kanban Pipeline & Custom Stages",
+        description:
+          "Drag-and-drop candidate progression backed by customizable stages, optimistic version checks, and strict state transition guards.",
+      },
+      aiGateway: {
+        title: "Multi-Provider AI Gateway & Resume Intelligence",
+        description:
+          "Supports 5 AI providers with failover routing, circuit breakers, structured CV parsing, AI scoring, and question or criteria generation.",
+      },
+      interviewsScorecards: {
+        title: "Interview Scheduling & Scorecards",
+        description:
+          "Timezone-aware interview scheduling with automatic pipeline stage advancement and interviewer-scoped structured evaluation scorecards.",
+      },
+      importSourcing: {
+        title: "Bulk Candidate Import & Sourcing Attribution",
+        description:
+          "Chunked CSV and XLSX imports, email duplicate detection, UTM tracking links, referrer attribution, and per-channel conversion metrics.",
+      },
+      emailRealtime: {
+        title: "Automated Email Flows, Real-Time SSE & Inbox",
+        description:
+          "Configurable organization templates, stage-triggered email delivery, live server-sent workspace updates, and personal notification preferences.",
+      },
+      trashAuditI18n: {
+        title: "30-Day Trash Recovery, Audit Logs & Bilingual UI",
+        description:
+          "Parent-child soft-delete restoration within 30 days, exportable organization and security audit logs, plus Vietnamese and English localization.",
+      },
+      vnDataLaw: {
+        title: "Vietnam Personal Data Law 91/2025/QH15 Readiness",
+        description:
+          "Explicit recruitment consent capture, optional talent pool opt-in agreements, and scheduled deletion of expired Trash and non-retained rejected records.",
+      },
+      aiGovernance: {
+        title: "AI Transparency & Human Review Safeguards",
+        description:
+          "Mandatory AI transparency notices, meaningful human-in-the-loop review workflows aligned with EU AI Act and GDPR Article 22, and pre-LLM PII redaction.",
+      },
+      candidatePortal: {
+        title: "Candidate Self-Service Status Portal",
+        description:
+          "Tokenized read-only status pages allowing applicants to check their current stage timeline and upcoming interview details without manual follow-ups.",
+      },
+      googleJobsSeo: {
+        title: "Google for Jobs SEO & Structured Metadata",
+        description:
+          "Schema.org JobPosting JSON-LD markup, dynamic per-job OpenGraph cards, and automated sitemaps so public roles index cleanly across search engines.",
+      },
+      calendarVideoSync: {
+        title: "Calendar & Video Conferencing Sync",
+        description:
+          "Two-way calendar integrations for Google Calendar, Microsoft Teams, and Zoom with automatic meeting link generation and .ics attachments.",
+      },
+      offerApprovals: {
+        title: "Offer Management & Internal Approval Loop",
+        description:
+          "Structured compensation review workflows and branded Offer Letter PDF generation prior to marking an application as hired.",
+      },
+      funnelAnalytics: {
+        title: "Hiring Funnel & Sourcing ROI Analytics",
+        description:
+          "Executive dashboards tracking time-to-hire benchmarks, stage-to-stage drop-off conversion, offer acceptance rates, and channel ROI.",
+      },
+      emailThreading: {
+        title: "Two-Way Email Reply Threading",
+        description:
+          "Reply-to inbound ingestion linking candidate email responses directly onto the candidate activity timeline inside each workspace.",
+      },
+      onboardingQuotas: {
+        title: "Guided Setup Checklist & Workspace Quotas",
+        description:
+          "First-session activation checklist for new teams alongside workspace plan limits and usage metering across jobs, seats, and AI scoring.",
+      },
+      asyncExportsOps: {
+        title: "Streaming Exports & Distributed Observability",
+        description:
+          "Background BullMQ jobs for large CSV and Excel exports via signed expiring links, paired with centralized error tracking and request tracing.",
+      },
     },
   },
 };

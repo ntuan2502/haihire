@@ -22,7 +22,6 @@ import {
   getCandidateDisplayName,
 } from "@/lib/utils";
 
-const PREVIEW_DATE_ISO = "2026-08-27T12:00:00.000Z";
 const PREVIEW_TIME = "14:30";
 const PREVIEW_CANDIDATE = {
   firstName: "An",
@@ -39,11 +38,13 @@ const PREVIEW_SALARY_AMOUNTS: Record<CurrencyCode, number> = {
 
 interface LocalizationPreviewCardProps {
   draft: OrganizationLocalizationSettings;
+  previewDateIso: string;
   previewRelativeDate: Date;
 }
 
 export function LocalizationPreviewCard({
   draft,
+  previewDateIso,
   previewRelativeDate,
 }: LocalizationPreviewCardProps) {
   const { t } = useI18n();
@@ -96,7 +97,7 @@ export function LocalizationPreviewCard({
             data-testid="preview-date"
             className="text-xs font-semibold font-mono text-foreground text-right shrink-0"
           >
-            {formatDate(PREVIEW_DATE_ISO, "numeric", draft)}
+            {formatDate(previewDateIso, "numeric", draft)}
           </span>
         </div>
 

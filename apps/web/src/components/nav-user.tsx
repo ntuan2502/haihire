@@ -4,12 +4,12 @@ import { useContext } from "react";
 import { QueryClientContext } from "@tanstack/react-query";
 import { BadgeCheck, Bell, ChevronsUpDown, LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useLocalization } from "@/components/providers/localization-provider";
+import { useLocalization } from "@/components/providers";
 import { useAuth } from "@/context/auth-context";
-import { useNotificationsQuery } from "@/hooks/use-notification-queries";
+import { useNotificationsQuery } from "@/hooks/use-queries";
 import { useI18n } from "@/i18n";
 import { getUserDisplayName } from "@/lib/utils";
-import { UserAvatar } from "@/components/shared/user-avatar";
+import { UserAvatar } from "@/components/shared";
 import {
   DropdownMenu,
   DropdownMenuContent,

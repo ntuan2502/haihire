@@ -2,6 +2,10 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { UserX } from "lucide-react";
+import {
+  REJECTION_REASON_MAX_LENGTH,
+  formatNumberWithSeparators,
+} from "@haihire/shared";
 import { Textarea } from "@/components/ui/textarea";
 import { FormModal } from "@/components/shared";
 import { FlowEmailToggleField } from "@/components/email/flow-email-toggle-field";
@@ -39,7 +43,7 @@ export function RejectApplicationModal({
   jobTitle,
   isSubmitting = false,
 }: RejectApplicationModalProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const reasonId = useId();
   const { canViewEmail, activeTemplates, defaultTemplateId } =
     useFlowTemplateSelection("APPLICATION_REJECTED", isOpen);
@@ -105,17 +109,29 @@ export function RejectApplicationModal({
       bodyClassName="py-4 space-y-4"
     >
       <div className="space-y-1.5">
-        <label
-          htmlFor={reasonId}
-          className="text-xs font-medium text-foreground block"
-        >
-          {t("applications.rejectModal.reasonLabel")}
-        </label>
+        <div className="flex items-center justify-between gap-2">
+          <label
+            htmlFor={reasonId}
+            className="text-xs font-medium text-foreground block"
+          >
+            {t("applications.rejectModal.reasonLabel")}
+          </label>
+          <span className="text-[10px] text-muted-foreground tabular-nums">
+            {t("validation.charCount", {
+              count: formatNumberWithSeparators(rejectionReason.length, {
+                locale,
+              }),
+              max: formatNumberWithSeparators(REJECTION_REASON_MAX_LENGTH, {
+                locale,
+              }),
+            })}
+          </span>
+        </div>
         <Textarea
           id={reasonId}
           value={rejectionReason}
           onChange={(e) => setRejectionReason(e.target.value)}
-          maxLength={1000}
+          maxLength={REJECTION_REASON_MAX_LENGTH}
           rows={3}
           disabled={isSubmitting}
           placeholder={t("applications.rejectModal.reasonPlaceholder")}

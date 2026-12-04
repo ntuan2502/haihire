@@ -3,7 +3,7 @@
 import { useI18n } from "@/i18n";
 import { Search, ArrowUpDown, User } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { CustomSelect } from "@/components/shared/custom-select";
+import { CustomSelect } from "@/components/shared";
 import { PipelineCandidateCard } from "@/components/jobs/pipeline/pipeline-candidate-card";
 import type { Application } from "@/types";
 

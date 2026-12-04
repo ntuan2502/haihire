@@ -42,18 +42,26 @@ vi.mock("@/context/auth-context", () => ({
   }),
 }));
 
-vi.mock("@/hooks/use-queries", () => ({
-  useCreateApplicationMutation: () => ({
-    mutateAsync: vi.fn(),
-    isPending: false,
-  }),
-}));
+vi.mock("@/hooks/use-queries", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/hooks/use-queries")>();
+  return {
+    ...actual,
+    useCreateApplicationMutation: () => ({
+      mutateAsync: vi.fn(),
+      isPending: false,
+    }),
+  };
+});
 
-vi.mock("@/lib/api", () => ({
-  sourcingApi: {
-    trackClick: vi.fn(),
-  },
-}));
+vi.mock("@/lib/api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api")>();
+  return {
+    ...actual,
+    sourcingApi: {
+      trackClick: vi.fn(),
+    },
+  };
+});
 
 describe("JobDetailsClient Accessibility", () => {
   const mockJob: Job = {

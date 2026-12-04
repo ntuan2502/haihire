@@ -2,6 +2,10 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Check, MessageSquare, Pencil, Send, Trash2 } from "lucide-react";
+import {
+  NOTE_CONTENT_MAX_LENGTH,
+  formatNumberWithSeparators,
+} from "@haihire/shared";
 import { useLocalization } from "@/components/providers";
 import { useAuth } from "@/context/auth-context";
 import { useI18n } from "@/i18n";
@@ -114,6 +118,14 @@ export function NotesStream({
   const handleCreateNote = async () => {
     const trimmed = composerContent.trim();
     if (!trimmed || isAdding) return;
+    if (trimmed.length > NOTE_CONTENT_MAX_LENGTH) {
+      toast.error(
+        t("validation.maxLength", {
+          max: formatNumberWithSeparators(NOTE_CONTENT_MAX_LENGTH, { locale }),
+        }),
+      );
+      return;
+    }
 
     try {
       await onAddNote(trimmed);
@@ -139,6 +151,14 @@ export function NotesStream({
   const handleSaveEdit = async (noteId: string) => {
     const trimmed = editContent.trim();
     if (!trimmed || isUpdating) return;
+    if (trimmed.length > NOTE_CONTENT_MAX_LENGTH) {
+      toast.error(
+        t("validation.maxLength", {
+          max: formatNumberWithSeparators(NOTE_CONTENT_MAX_LENGTH, { locale }),
+        }),
+      );
+      return;
+    }
 
     try {
       await onUpdateNote(noteId, trimmed);
@@ -218,6 +238,7 @@ export function NotesStream({
               <textarea
                 ref={composerTextareaRef}
                 rows={isFocused || composerContent ? 3 : compact ? 1 : 2}
+                maxLength={NOTE_CONTENT_MAX_LENGTH}
                 value={composerContent}
                 onChange={(e) => setComposerContent(e.target.value)}
                 onFocus={() => setIsFocused(true)}
@@ -230,9 +251,23 @@ export function NotesStream({
 
               {(isFocused || composerContent.length > 0) && (
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 mt-2 border-t border-border">
-                  <span className="text-[10px] text-muted-foreground hidden sm:inline">
-                    {t("applications.notesStream.keyboardHint")}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] text-muted-foreground tabular-nums">
+                      {t("validation.charCount", {
+                        count: formatNumberWithSeparators(
+                          composerContent.length,
+                          { locale },
+                        ),
+                        max: formatNumberWithSeparators(
+                          NOTE_CONTENT_MAX_LENGTH,
+                          { locale },
+                        ),
+                      })}
+                    </span>
+                    <span className="text-[10px] text-muted-foreground hidden sm:inline">
+                      · {t("applications.notesStream.keyboardHint")}
+                    </span>
+                  </div>
                   <div className="flex items-center gap-1.5 ml-auto">
                     <AppButton
                       type="button"
@@ -421,15 +456,30 @@ export function NotesStream({
                   <div className="pt-2.5 space-y-2">
                     <textarea
                       ref={editTextareaRef}
+                      maxLength={NOTE_CONTENT_MAX_LENGTH}
                       value={editContent}
                       onChange={(e) => setEditContent(e.target.value)}
                       onKeyDown={(e) => handleEditKeyDown(e, note.id)}
                       className="w-full text-xs text-foreground bg-muted/40 border border-input rounded-lg p-2.5 focus:outline-none focus:ring-2 focus:ring-ring/20 leading-relaxed resize-none"
                     />
                     <div className="flex flex-wrap items-center justify-end sm:justify-between gap-2">
-                      <span className="hidden sm:inline text-[10px] text-muted-foreground">
-                        {t("applications.notesStream.keyboardHint")}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] text-muted-foreground tabular-nums">
+                          {t("validation.charCount", {
+                            count: formatNumberWithSeparators(
+                              editContent.length,
+                              { locale },
+                            ),
+                            max: formatNumberWithSeparators(
+                              NOTE_CONTENT_MAX_LENGTH,
+                              { locale },
+                            ),
+                          })}
+                        </span>
+                        <span className="hidden sm:inline text-[10px] text-muted-foreground">
+                          · {t("applications.notesStream.keyboardHint")}
+                        </span>
+                      </div>
                       <div className="flex items-center gap-1.5">
                         <AppButton
                           type="button"

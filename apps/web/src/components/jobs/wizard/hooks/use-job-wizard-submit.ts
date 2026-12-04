@@ -1,5 +1,6 @@
 import { useRouter } from "next/navigation";
 import {
+  SOFT_DELETE_RECOVERY_DAYS,
   buildFormattedSalaryRange,
   normalizeSalaryPeriod,
   parseFormattedNumber,
@@ -195,7 +196,9 @@ export function useJobWizardSubmit({
     if (!initialJob) return;
     try {
       await deleteJobMutation.mutateAsync(initialJob.id);
-      toast.success(t("jobs.deleteSuccessToast"));
+      toast.success(
+        t("jobs.deleteSuccessToast", { days: SOFT_DELETE_RECOVERY_DAYS }),
+      );
       router.push("/jobs");
     } catch (err) {
       console.error("Failed to delete job:", err);

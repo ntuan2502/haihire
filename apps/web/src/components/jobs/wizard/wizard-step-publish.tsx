@@ -1,5 +1,6 @@
 "use client";
 
+import { SOFT_DELETE_RECOVERY_DAYS } from "@haihire/shared";
 import { AppButton } from "@/components/shared";
 import { useI18n } from "@/i18n";
 import {
@@ -274,7 +275,9 @@ export function WizardStepPublish({
               <span>{t("jobs.wizard.dangerZoneTitle")}</span>
             </h3>
             <p className="text-xs text-muted-foreground mt-0.5">
-              {t("jobs.wizard.dangerZoneDesc")}
+              {t("jobs.wizard.dangerZoneDesc", {
+                days: SOFT_DELETE_RECOVERY_DAYS,
+              })}
             </p>
           </div>
 
@@ -284,7 +287,9 @@ export function WizardStepPublish({
                 {t("jobs.wizard.deletePermanentTitle")}
               </h4>
               <p className="text-[11px] text-muted-foreground">
-                {t("jobs.wizard.deletePermanentDesc")}
+                {t("jobs.wizard.deletePermanentDesc", {
+                  days: SOFT_DELETE_RECOVERY_DAYS,
+                })}
               </p>
             </div>
 

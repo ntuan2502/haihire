@@ -3,8 +3,7 @@
 import type { ChangeEvent, DragEvent, RefObject } from "react";
 import Link from "next/link";
 import { CheckCircle2, Eye, RotateCcw, Sparkles } from "lucide-react";
-import { AppButton } from "@/components/shared";
-import { FileUploadDropzone } from "@/components/shared/file-upload-dropzone";
+import { AppButton, FileUploadDropzone } from "@/components/shared";
 import { useI18n } from "@/i18n";
 import { formatFileSize } from "@/lib/utils";
 

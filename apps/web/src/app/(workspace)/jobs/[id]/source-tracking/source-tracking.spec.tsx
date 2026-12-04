@@ -22,23 +22,38 @@ vi.mock("@/context/auth-context", () => ({
   }),
 }));
 
-vi.mock("@/hooks/use-organization-queries", () => ({
-  useMyOrg: () => ({
-    data: { slug: "acme-corp" },
-    isLoading: false,
-  }),
-}));
-
-vi.mock("@/hooks/use-queries", () => ({
-  useJob: (id: string) => ({
-    data: { id, title: "Senior Frontend Engineer" },
-    isLoading: false,
-  }),
-  useAllJobs: () => ({
-    data: [{ id: "job-1", title: "Senior Frontend Engineer" }],
-    isLoading: false,
-  }),
-}));
+vi.mock("@/hooks/use-queries", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/hooks/use-queries")>();
+  return {
+    ...actual,
+    useMyOrg: () => ({
+      data: { slug: "acme-corp" },
+      isLoading: false,
+    }),
+    useJob: (id: string) => ({
+      data: { id, title: "Senior Frontend Engineer" },
+      isLoading: false,
+    }),
+    useAllJobs: () => ({
+      data: [{ id: "job-1", title: "Senior Frontend Engineer" }],
+      isLoading: false,
+    }),
+    useTrackingLinksQuery: () => ({
+      data: mockLinksData,
+      isLoading: false,
+    }),
+    useUpdateTrackingLinkMutation: () => ({
+      mutate: vi.fn(),
+    }),
+    useDeleteTrackingLinkMutation: () => ({
+      mutate: vi.fn(),
+    }),
+    useCreateTrackingLinkMutation: () => ({
+      mutateAsync: vi.fn(),
+      isPending: false,
+    }),
+  };
+});
 
 const mockLinksData = {
   data: [
@@ -64,23 +79,6 @@ const mockLinksData = {
   limit: 15,
   totalPages: 1,
 };
-
-vi.mock("@/hooks/use-sourcing-queries", () => ({
-  useTrackingLinksQuery: () => ({
-    data: mockLinksData,
-    isLoading: false,
-  }),
-  useUpdateTrackingLinkMutation: () => ({
-    mutate: vi.fn(),
-  }),
-  useDeleteTrackingLinkMutation: () => ({
-    mutate: vi.fn(),
-  }),
-  useCreateTrackingLinkMutation: () => ({
-    mutateAsync: vi.fn(),
-    isPending: false,
-  }),
-}));
 
 describe("JobTrackingPage", () => {
   it("renders search input, new link button, and tracking links table", () => {

@@ -5,13 +5,18 @@ import { Globe, Trash2, Upload } from "lucide-react";
 import {
   ALLOWED_USER_AVATAR_EXTENSIONS,
   ALLOWED_USER_AVATAR_MIME_TYPES,
+  AVATAR_CROP_SIZE_PX,
+  MAX_IMAGE_FILE_SIZE_MB,
   MAX_USER_AVATAR_SIZE_BYTES,
   type UserAvatarSource,
 } from "@haihire/shared";
-import { AppButton, ConfirmDestructiveModal } from "@/components/shared";
-import { UserAvatar } from "@/components/shared/user-avatar";
+import {
+  AppButton,
+  ConfirmDestructiveModal,
+  UserAvatar,
+} from "@/components/shared";
 import { useI18n } from "@/i18n";
-import { authApi } from "@/lib/api/auth";
+import { authApi } from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { prepareAvatarUploadFile } from "@/lib/avatar-image";
 import { toast } from "@/lib/toast";
@@ -92,7 +97,11 @@ export function AccountAvatarSection({
     }
 
     if (file.size > MAX_USER_AVATAR_SIZE_BYTES) {
-      toast.error(t("settings.accountAvatar.fileTooLargeError"));
+      toast.error(
+        t("settings.accountAvatar.fileTooLargeError", {
+          size: MAX_IMAGE_FILE_SIZE_MB,
+        }),
+      );
       return;
     }
 
@@ -253,7 +262,10 @@ export function AccountAvatarSection({
           </div>
 
           <p className="text-[11px] text-muted-foreground">
-            {t("settings.accountAvatar.hint")}
+            {t("settings.accountAvatar.hint", {
+              size: MAX_IMAGE_FILE_SIZE_MB,
+              pixels: AVATAR_CROP_SIZE_PX,
+            })}
           </p>
 
           {isGravatarMissing && user?.email && (

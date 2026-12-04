@@ -1,5 +1,6 @@
 "use client";
 
+import { SOFT_DELETE_RECOVERY_DAYS } from "@haihire/shared";
 import { ScheduleInterviewModal } from "@/components/interviews/schedule-interview-modal";
 import { InterviewScorecardModal } from "@/components/interviews/interview-scorecard-modal";
 import { CancelInterviewModal } from "@/components/interviews/cancel-interview-modal";
@@ -120,7 +121,11 @@ export function InterviewsModalsBundle({
           if (!cancelInterviewState?.interview?.id) return;
           try {
             await onDeleteInterview(cancelInterviewState.interview.id);
-            toast.success(t("interviews.deleteSuccessToast"));
+            toast.success(
+              t("interviews.deleteSuccessToast", {
+                days: SOFT_DELETE_RECOVERY_DAYS,
+              }),
+            );
             onCloseCancelModal();
           } catch (err: unknown) {
             toast.error(getApiErrorMessage(err, t));

@@ -1,7 +1,7 @@
 "use client";
 
 import { useI18n } from "@/i18n";
-import { ColumnPicker } from "@/components/shared/column-picker";
+import { ColumnPicker } from "@/components/shared";
 
 export interface CandidateVisibleColumns {
   name: boolean;

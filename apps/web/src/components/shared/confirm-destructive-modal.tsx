@@ -18,11 +18,11 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { AppButton } from "@/components/shared/app-button";
+import { AppButton } from "./app-button";
 import {
   OverlayCloseButton,
   createOverlayDismissGuard,
-} from "@/components/shared/overlay-primitives";
+} from "./overlay-primitives";
 import { useI18n } from "@/i18n";
 
 export interface ConfirmDestructiveModalProps {

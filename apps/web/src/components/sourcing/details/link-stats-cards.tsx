@@ -2,8 +2,7 @@
 
 import { useI18n } from "@/i18n";
 import type { TrackingLinkDetail } from "@haihire/shared";
-import { MetricCard } from "@/components/shared/metric-card";
-import { LoadingSpinner } from "@/components/shared/loading-spinner";
+import { MetricCard, LoadingSpinner } from "@/components/shared";
 import {
   MousePointerClick,
   Users,

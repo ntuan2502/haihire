@@ -9,7 +9,7 @@ import {
   useApplications,
   useApplicationStats,
 } from "@/hooks/use-queries";
-import { LoadingSpinner } from "@/components/shared/loading-spinner";
+import { LoadingSpinner } from "@/components/shared";
 import { ApplicationsDataTable } from "@/components/applications/applications-data-table";
 import {
   buildStageCounts,

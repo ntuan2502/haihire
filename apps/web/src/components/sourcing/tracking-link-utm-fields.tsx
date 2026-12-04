@@ -1,5 +1,6 @@
 "use client";
 
+import { TRACKING_LINK_FIELD_MAX_LENGTH } from "@haihire/shared";
 import { Input } from "@/components/ui/input";
 import { FieldError } from "@/components/shared";
 import { useI18n } from "@/i18n";
@@ -66,6 +67,7 @@ export function TrackingLinkUtmFields({
         <Input
           id={id}
           name={name}
+          maxLength={TRACKING_LINK_FIELD_MAX_LENGTH}
           aria-label={label}
           aria-invalid={Boolean(errorMessage) || undefined}
           aria-describedby={errorMessage ? errorId : undefined}

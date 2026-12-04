@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import type { ApplicationStage } from "@haihire/shared";
-import { CustomSelect } from "@/components/shared/custom-select";
+import { CustomSelect } from "@/components/shared";
 import {
   usePipelineStages,
   canTransition,

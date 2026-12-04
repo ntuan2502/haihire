@@ -5,7 +5,7 @@ import type {
   ListNotificationsQuery,
   WebsiteNotificationInbox,
 } from "@haihire/shared";
-import { notificationsApi } from "@/lib/api/notifications";
+import { notificationsApi } from "@/lib/api";
 import { useI18n } from "@/i18n";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { toast } from "@/lib/toast";

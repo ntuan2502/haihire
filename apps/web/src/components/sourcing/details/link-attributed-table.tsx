@@ -2,7 +2,7 @@
 
 import { useI18n } from "@/i18n";
 import type { AttributedApplicationDetailItem } from "@haihire/shared";
-import { StageBadge } from "@/components/shared/stage-badge";
+import { StageBadge } from "@/components/shared";
 import {
   Table,
   TableBody,

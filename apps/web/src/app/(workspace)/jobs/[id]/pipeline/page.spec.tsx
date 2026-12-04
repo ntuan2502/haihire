@@ -5,9 +5,13 @@ import JobPipelinePage from "./page";
 import { downloadAuthenticatedFile } from "@/lib/api";
 import { toast } from "@/lib/toast";
 
-vi.mock("@/lib/api", () => ({
-  downloadAuthenticatedFile: vi.fn(),
-}));
+vi.mock("@/lib/api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api")>();
+  return {
+    ...actual,
+    downloadAuthenticatedFile: vi.fn(),
+  };
+});
 
 vi.mock("@/lib/toast", () => ({
   toast: {
@@ -35,43 +39,11 @@ vi.mock("@tanstack/react-query", async (importOriginal) => {
   };
 });
 
-vi.mock("@/hooks/use-ai-setting-queries", () => ({
-  useAiStatusQuery: () => ({
-    data: { configured: false, enabled: false, autoScoreApplications: false },
-  }),
-}));
-
-vi.mock("@/hooks/use-application-queries", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("@/hooks/use-application-queries")>();
-  return {
-    ...actual,
-    useApplication: () => ({ data: undefined }),
-    useTriggerAiScoreMutation: () => ({
-      mutateAsync: vi.fn(),
-      isPending: false,
-    }),
-    useBatchAiScoreMutation: () => ({
-      mutateAsync: vi.fn(),
-      isPending: false,
-    }),
-  };
-});
-
 vi.mock("@/context/auth-context", () => ({
   useAuth: () => ({
     user: { id: "user-1", organizationId: "org-1", role: "ADMIN" },
     canEdit: true,
   }),
-}));
-
-vi.mock("@/hooks/use-organization-queries", () => ({
-  useRolePermissionsMatrix: () => ({ data: undefined }),
-  useMyPermissions: () => ({ data: undefined }),
-}));
-
-vi.mock("@/hooks/use-email-queries", () => ({
-  useEmailFlows: () => ({ data: [], isLoading: false }),
 }));
 
 vi.mock("@/i18n", () => ({
@@ -107,42 +79,61 @@ const mockUseJobApplications = vi
   .fn()
   .mockReturnValue({ data: mockApplications, isLoading: false });
 
-vi.mock("@/hooks/use-queries", () => ({
-  useJob: () => ({ data: mockJob, isLoading: false }),
-  useJobStages: () => ({ data: undefined, isLoading: false }),
-  useJobApplications: () => mockUseJobApplications(),
-  useUpdateCandidateMutation: () => ({
-    mutateAsync: vi.fn(),
-    isPending: false,
-  }),
-  useUpdateStageMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
-  useDeleteApplicationMutation: () => ({
-    mutateAsync: vi.fn(),
-    isPending: false,
-  }),
-  useDeleteInterviewMutation: () => ({
-    mutateAsync: vi.fn(),
-    isPending: false,
-  }),
-  useApplicationNotes: () => ({ data: [], isLoading: false }),
-  useAddApplicationNoteMutation: () => ({
-    mutateAsync: vi.fn(),
-    isPending: false,
-  }),
-  useUpdateApplicationNoteMutation: () => ({
-    mutateAsync: vi.fn(),
-    isPending: false,
-  }),
-  useDeleteApplicationNoteMutation: () => ({
-    mutateAsync: vi.fn(),
-    isPending: false,
-  }),
-  useApplicationActivities: () => ({ data: { data: [] }, isLoading: false }),
-  useCandidateActivities: () => ({ data: { data: [] }, isLoading: false }),
-  useEmailTemplates: () => ({ data: [], isLoading: false }),
-  useSendEmailMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
-  useOrgInterviewers: () => ({ data: [], isLoading: false }),
-}));
+vi.mock("@/hooks/use-queries", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/hooks/use-queries")>();
+  return {
+    ...actual,
+    useAiStatusQuery: () => ({
+      data: { configured: false, enabled: false, autoScoreApplications: false },
+    }),
+    useApplication: () => ({ data: undefined }),
+    useTriggerAiScoreMutation: () => ({
+      mutateAsync: vi.fn(),
+      isPending: false,
+    }),
+    useBatchAiScoreMutation: () => ({
+      mutateAsync: vi.fn(),
+      isPending: false,
+    }),
+    useRolePermissionsMatrix: () => ({ data: undefined }),
+    useMyPermissions: () => ({ data: undefined }),
+    useEmailFlows: () => ({ data: [], isLoading: false }),
+    useJob: () => ({ data: mockJob, isLoading: false }),
+    useJobStages: () => ({ data: undefined, isLoading: false }),
+    useJobApplications: () => mockUseJobApplications(),
+    useUpdateCandidateMutation: () => ({
+      mutateAsync: vi.fn(),
+      isPending: false,
+    }),
+    useUpdateStageMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
+    useDeleteApplicationMutation: () => ({
+      mutateAsync: vi.fn(),
+      isPending: false,
+    }),
+    useDeleteInterviewMutation: () => ({
+      mutateAsync: vi.fn(),
+      isPending: false,
+    }),
+    useApplicationNotes: () => ({ data: [], isLoading: false }),
+    useAddApplicationNoteMutation: () => ({
+      mutateAsync: vi.fn(),
+      isPending: false,
+    }),
+    useUpdateApplicationNoteMutation: () => ({
+      mutateAsync: vi.fn(),
+      isPending: false,
+    }),
+    useDeleteApplicationNoteMutation: () => ({
+      mutateAsync: vi.fn(),
+      isPending: false,
+    }),
+    useApplicationActivities: () => ({ data: { data: [] }, isLoading: false }),
+    useCandidateActivities: () => ({ data: { data: [] }, isLoading: false }),
+    useEmailTemplates: () => ({ data: [], isLoading: false }),
+    useSendEmailMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
+    useOrgInterviewers: () => ({ data: [], isLoading: false }),
+  };
+});
 
 vi.mock("@/components/interviews/schedule-interview-modal", () => ({
   ScheduleInterviewModal: () => null,

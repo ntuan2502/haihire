@@ -1,7 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { Pagination } from "@/components/shared/pagination";
-import { SearchInput } from "@/components/shared/search-input";
+import { Pagination, SearchInput } from "@/components/shared";
 import { JobTableRow } from "@/components/jobs/job-list/rows/job-table-row";
 import { LandingFooter } from "@/components/landing/landing-footer";
 import type { Job } from "@/types";

@@ -8,8 +8,7 @@ import {
   within,
 } from "@testing-library/react";
 import AccountPage from "./page";
-import { authApi } from "@/lib/api/auth";
-import { api } from "@/lib/api/client";
+import { authApi, api } from "@/lib/api";
 import { toast } from "@/lib/toast";
 
 vi.mock("@/lib/toast", () => ({

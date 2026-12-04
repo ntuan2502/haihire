@@ -1,7 +1,7 @@
 "use client";
 
 import type { SourcingStats } from "@haihire/shared";
-import { LoadingSpinner } from "@/components/shared/loading-spinner";
+import { LoadingSpinner } from "@/components/shared";
 import { ApplicationsBySource } from "../overview/applications-by-source";
 import { TopLinksCard } from "../overview/top-links-card";
 import { TopReferrersCard } from "../overview/top-referrers-card";

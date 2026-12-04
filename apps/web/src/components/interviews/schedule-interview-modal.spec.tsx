@@ -16,11 +16,6 @@ vi.mock("@/hooks/use-has-permission", () => ({
   useHasPermission: () => mockCanViewEmail,
 }));
 
-vi.mock("@/hooks/use-email-queries", () => ({
-  useEmailTemplates: () => ({ data: mockEmailTemplates, isLoading: false }),
-  useEmailFlows: () => ({ data: mockEmailFlows, isLoading: false }),
-}));
-
 afterEach(() => {
   resetActiveLocalization();
 });
@@ -29,27 +24,37 @@ const mockCreateMutateAsync = vi.fn();
 const mockUpdateMutateAsync = vi.fn();
 const mockUpdateStageMutateAsync = vi.fn();
 
-vi.mock("@/hooks/use-queries", () => ({
-  useCreateInterviewMutation: () => ({
-    mutateAsync: mockCreateMutateAsync,
-    isPending: false,
-  }),
-  useUpdateInterviewMutation: () => ({
-    mutateAsync: mockUpdateMutateAsync,
-    isPending: false,
-  }),
-  useUpdateStageMutation: () => ({
-    mutateAsync: mockUpdateStageMutateAsync,
-    isPending: false,
-  }),
-  useOrgInterviewers: () => ({
-    data: [
-      { id: "mem-1", name: "Nguyen Recruiter", email: "recruiter@haihire.vn" },
-      { id: "mem-2", name: "Tran Tech Lead", email: "techlead@haihire.vn" },
-    ],
-    isLoading: false,
-  }),
-}));
+vi.mock("@/hooks/use-queries", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/hooks/use-queries")>();
+  return {
+    ...actual,
+    useEmailTemplates: () => ({ data: mockEmailTemplates, isLoading: false }),
+    useEmailFlows: () => ({ data: mockEmailFlows, isLoading: false }),
+    useCreateInterviewMutation: () => ({
+      mutateAsync: mockCreateMutateAsync,
+      isPending: false,
+    }),
+    useUpdateInterviewMutation: () => ({
+      mutateAsync: mockUpdateMutateAsync,
+      isPending: false,
+    }),
+    useUpdateStageMutation: () => ({
+      mutateAsync: mockUpdateStageMutateAsync,
+      isPending: false,
+    }),
+    useOrgInterviewers: () => ({
+      data: [
+        {
+          id: "mem-1",
+          name: "Nguyen Recruiter",
+          email: "recruiter@haihire.vn",
+        },
+        { id: "mem-2", name: "Tran Tech Lead", email: "techlead@haihire.vn" },
+      ],
+      isLoading: false,
+    }),
+  };
+});
 
 vi.mock("@/i18n", () => ({
   useI18n: () => ({

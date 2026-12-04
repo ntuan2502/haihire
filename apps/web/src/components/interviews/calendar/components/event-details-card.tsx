@@ -2,7 +2,7 @@
 
 import { ExternalLink, MapPin, Star } from "lucide-react";
 import { cn } from "cn";
-import { useLocalization } from "@/components/providers/localization-provider";
+import { useLocalization } from "@/components/providers";
 import { useI18n } from "@/i18n";
 import { formatDate, formatTime } from "@/lib/utils";
 import {

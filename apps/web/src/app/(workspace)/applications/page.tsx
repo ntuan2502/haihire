@@ -12,8 +12,7 @@ import {
   buildStageCounts,
   useApplicationsUrlParams,
 } from "@/components/applications/applications-data-table/hooks/use-applications-url-params";
-import { LoadingSpinner } from "@/components/shared/loading-spinner";
-import { PageHeader } from "@/components/shared/page-header";
+import { LoadingSpinner, PageHeader } from "@/components/shared";
 import { useI18n } from "@/i18n";
 
 function ApplicationsPageContent() {

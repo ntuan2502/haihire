@@ -2,9 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { BrandLogo } from "@/components/shared/brand-logo";
-import { ThemeToggle } from "@/components/shared/theme-toggle";
-import { LanguageDropdown } from "@/components/shared/language-dropdown";
+import { BrandLogo, ThemeToggle, LanguageDropdown } from "@/components/shared";
 import { UserMenu } from "@/components/layout/user-menu";
 import { MobileDrawer } from "@/components/layout/mobile-drawer";
 import { useAuth } from "@/context/auth-context";

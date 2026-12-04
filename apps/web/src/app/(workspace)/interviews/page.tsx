@@ -10,9 +10,9 @@ import {
   useApplications,
   useInterviews,
   useDeleteInterviewMutation,
+  useInterview,
 } from "@/hooks/use-queries";
-import { useInterview } from "@/hooks/use-interview-queries";
-import { LoadingSpinner } from "@/components/shared/loading-spinner";
+import { LoadingSpinner } from "@/components/shared";
 import { type ScheduledInterviewInfo } from "@/lib/interviews";
 import { resolveEffectiveTimezone } from "@/lib/utils";
 import {
@@ -23,7 +23,7 @@ import {
 } from "@/components/interviews/dashboard";
 import { InterviewsContentView } from "@/components/interviews/dashboard/interviews-content-view";
 import { InterviewsModalsBundle } from "@/components/interviews/dashboard/interviews-modals-bundle";
-import { useLocalization } from "@/components/providers/localization-provider";
+import { useLocalization } from "@/components/providers";
 import { useI18n } from "@/i18n";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import type { Application } from "@/types";

@@ -1,6 +1,6 @@
 "use client";
 
-import { useLocalization } from "@/components/providers/localization-provider";
+import { useLocalization } from "@/components/providers";
 import { useI18n } from "@/i18n";
 import { formatDateTime } from "@/lib/utils";
 import type { WebhookSettingResponse } from "@haihire/shared";
@@ -20,9 +20,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { AppButton } from "@/components/shared";
-import { DataTableCard } from "@/components/shared/data-table";
-import { LoadingSpinner } from "@/components/shared/loading-spinner";
+import { AppButton, DataTableCard, LoadingSpinner } from "@/components/shared";
 
 export interface WebhookSettingsTableProps {
   webhookSettings: WebhookSettingResponse[];

@@ -1,24 +1,24 @@
 "use client";
 
 import { SettingsCard } from "@/components/settings/settings-card";
-import { AppButton } from "@/components/shared";
-import { useState } from "react";
-import { Role } from "@haihire/shared";
 import {
+  AppButton,
   CustomSelect,
   type CustomSelectOption,
-} from "@/components/shared/custom-select";
-import { LoadingSpinner } from "@/components/shared/loading-spinner";
+  LoadingSpinner,
+  UserAvatar,
+} from "@/components/shared";
+import { useState } from "react";
+import { Role } from "@haihire/shared";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import { Badge } from "@/components/ui/badge";
-import { UserAvatar } from "@/components/shared/user-avatar";
 import { Link2, Plus, X, Shield, Copy, Check, Trash2 } from "lucide-react";
 import { useI18n } from "@/i18n";
 import { toast } from "@/lib/toast";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { getOrgRoleLabel, getOrgRoleOptions } from "@/lib/roles";
 import { useCreateInviteLinkMutation } from "@/hooks/use-queries";
-import { useLocalization } from "@/components/providers/localization-provider";
+import { useLocalization } from "@/components/providers";
 import { formatDate } from "@/lib/utils";
 import type { InviteLink } from "@/types";
 import {

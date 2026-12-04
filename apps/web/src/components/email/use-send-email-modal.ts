@@ -27,8 +27,11 @@ import {
   normalizeEmailAddress,
 } from "@/lib/utils";
 import { useHasPermission } from "@/hooks/use-has-permission";
-import { useEmailFlows } from "@/hooks/use-email-queries";
-import { useEmailTemplates, useSendEmailMutation } from "@/hooks/use-queries";
+import {
+  useEmailFlows,
+  useEmailTemplates,
+  useSendEmailMutation,
+} from "@/hooks/use-queries";
 
 export const ADHOC_TEMPLATE_VALUE = "__ADHOC__";
 export const STATIC_TEMPLATE_PREFIX = "__STATIC__";

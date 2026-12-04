@@ -118,67 +118,68 @@ const mockNotesList = [
   },
 ];
 
-vi.mock("@/hooks/use-email-queries", () => ({
-  useEmailFlows: () => ({ data: [], isLoading: false }),
-}));
-
-vi.mock("@/hooks/use-queries", () => ({
-  useApplication: () => ({ data: undefined }),
-  useEmailTemplates: () => ({ data: [], isLoading: false }),
-  useSendEmailMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
-  useApplicationActivities: () => ({ data: { data: [] }, isLoading: false }),
-  useCandidateActivities: () => ({ data: { data: [] }, isLoading: false }),
-  useUpdateStageMutation: () => ({
-    mutateAsync: mockUpdateStage,
-    isPending: false,
-  }),
-  useDeleteApplicationMutation: () => ({
-    mutateAsync: mockDeleteApp,
-    isPending: false,
-  }),
-  useUpdateCandidateMutation: () => ({
-    mutateAsync: mockUpdateCandidate,
-    isPending: false,
-  }),
-  useDeleteInterviewMutation: () => ({
-    mutateAsync: mockDeleteInterview,
-    isPending: false,
-  }),
-  useCreateInterviewMutation: () => ({
-    mutateAsync: mockCreateInterview,
-    isPending: false,
-  }),
-  useUpdateInterviewMutation: () => ({
-    mutateAsync: mockUpdateInterview,
-    isPending: false,
-  }),
-  useOrgInterviewers: () => ({
-    data: [
-      {
-        id: "mem-1",
-        role: "ADMIN",
-        user: { id: "u-1", name: "Alice Recruiter", email: "alice@test.com" },
-      },
-    ],
-    isLoading: false,
-  }),
-  useApplicationNotes: (appId?: string) => ({
-    data: appId === "app-1" ? mockNotesList : [],
-    isLoading: false,
-  }),
-  useAddApplicationNoteMutation: () => ({
-    mutateAsync: mockAddApplicationNote,
-    isPending: false,
-  }),
-  useUpdateApplicationNoteMutation: () => ({
-    mutateAsync: mockUpdateApplicationNote,
-    isPending: false,
-  }),
-  useDeleteApplicationNoteMutation: () => ({
-    mutateAsync: mockDeleteApplicationNote,
-    isPending: false,
-  }),
-}));
+vi.mock("@/hooks/use-queries", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/hooks/use-queries")>();
+  return {
+    ...actual,
+    useEmailFlows: () => ({ data: [], isLoading: false }),
+    useApplication: () => ({ data: undefined }),
+    useEmailTemplates: () => ({ data: [], isLoading: false }),
+    useSendEmailMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
+    useApplicationActivities: () => ({ data: { data: [] }, isLoading: false }),
+    useCandidateActivities: () => ({ data: { data: [] }, isLoading: false }),
+    useUpdateStageMutation: () => ({
+      mutateAsync: mockUpdateStage,
+      isPending: false,
+    }),
+    useDeleteApplicationMutation: () => ({
+      mutateAsync: mockDeleteApp,
+      isPending: false,
+    }),
+    useUpdateCandidateMutation: () => ({
+      mutateAsync: mockUpdateCandidate,
+      isPending: false,
+    }),
+    useDeleteInterviewMutation: () => ({
+      mutateAsync: mockDeleteInterview,
+      isPending: false,
+    }),
+    useCreateInterviewMutation: () => ({
+      mutateAsync: mockCreateInterview,
+      isPending: false,
+    }),
+    useUpdateInterviewMutation: () => ({
+      mutateAsync: mockUpdateInterview,
+      isPending: false,
+    }),
+    useOrgInterviewers: () => ({
+      data: [
+        {
+          id: "mem-1",
+          role: "ADMIN",
+          user: { id: "u-1", name: "Alice Recruiter", email: "alice@test.com" },
+        },
+      ],
+      isLoading: false,
+    }),
+    useApplicationNotes: (appId?: string) => ({
+      data: appId === "app-1" ? mockNotesList : [],
+      isLoading: false,
+    }),
+    useAddApplicationNoteMutation: () => ({
+      mutateAsync: mockAddApplicationNote,
+      isPending: false,
+    }),
+    useUpdateApplicationNoteMutation: () => ({
+      mutateAsync: mockUpdateApplicationNote,
+      isPending: false,
+    }),
+    useDeleteApplicationNoteMutation: () => ({
+      mutateAsync: mockDeleteApplicationNote,
+      isPending: false,
+    }),
+  };
+});
 
 const mockJobs: Job[] = [
   {

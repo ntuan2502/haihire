@@ -2,7 +2,7 @@
 
 import { FileText, Pencil, Star, Trash2 } from "lucide-react";
 import { AppButton, DetailModal } from "@/components/shared";
-import { useLocalization } from "@/components/providers/localization-provider";
+import { useLocalization } from "@/components/providers";
 import { getCandidateDisplayName } from "@/lib/utils";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import { useI18n } from "@/i18n";

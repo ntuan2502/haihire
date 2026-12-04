@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense } from "react";
-import { LoadingSpinner } from "@/components/shared/loading-spinner";
+import { LoadingSpinner } from "@/components/shared";
 import { CandidatesView } from "./candidates-view";
 
 export default function CandidatesPage() {

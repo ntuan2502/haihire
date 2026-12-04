@@ -3,19 +3,31 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Building2, RotateCcw } from "lucide-react";
-import { APP_ERROR_CODES, type DeletedOrganizationItem } from "@haihire/shared";
+import {
+  APP_ERROR_CODES,
+  ORG_SLUG_MAX_LENGTH,
+  SOFT_DELETE_RECOVERY_DAYS,
+  TRASH_EXPIRING_SOON_DAYS,
+  isValidOrganizationSlug,
+  sanitizeOrganizationSlugInput,
+  type DeletedOrganizationItem,
+} from "@haihire/shared";
 import { AppButton, OrganizationLogo } from "@/components/shared";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import {
-  useDeletedOrgs,
-  useRestoreOrgMutation,
-} from "@/hooks/use-organization-queries";
+import { useDeletedOrgs, useRestoreOrgMutation } from "@/hooks/use-queries";
 import { useI18n } from "@/i18n";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+
+function buildRestoredSlugSuggestion(slug: string): string {
+  const suffix = "-restored";
+  const maxBaseLength = ORG_SLUG_MAX_LENGTH - suffix.length;
+  const trimmedBase = slug.slice(0, maxBaseLength).replace(/-+$/, "");
+  return trimmedBase ? `${trimmedBase}${suffix}` : "org-restored";
+}
 
 function extractErrorCode(error: unknown): string | null {
   if (!error || typeof error !== "object") return null;
@@ -80,7 +92,7 @@ export function DeletedOrganizationsCard({
         setConflictOrgId(org.id);
         setSlugDrafts((prev) => ({
           ...prev,
-          [org.id]: prev[org.id] ?? `${org.slug}-restored`,
+          [org.id]: prev[org.id] ?? buildRestoredSlugSuggestion(org.slug),
         }));
       }
       toast.error(
@@ -105,7 +117,9 @@ export function DeletedOrganizationsCard({
             {t("settings.deletedOrgs.title")}
           </h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            {t("settings.deletedOrgs.description")}
+            {t("settings.deletedOrgs.description", {
+              days: SOFT_DELETE_RECOVERY_DAYS,
+            })}
           </p>
         </div>
       </div>
@@ -114,7 +128,8 @@ export function DeletedOrganizationsCard({
         {deletedOrgs.map((org) => {
           const isRestoring = restoringId === org.id;
           const needsSlugInput = !org.slugAvailable || conflictOrgId === org.id;
-          const draftSlug = slugDrafts[org.id] ?? `${org.slug}-restored`;
+          const draftSlug =
+            slugDrafts[org.id] ?? buildRestoredSlugSuggestion(org.slug);
 
           return (
             <div
@@ -137,7 +152,9 @@ export function DeletedOrganizationsCard({
                       </p>
                       <Badge
                         variant={
-                          org.daysRemaining <= 5 ? "destructive" : "secondary"
+                          org.daysRemaining <= TRASH_EXPIRING_SOON_DAYS
+                            ? "destructive"
+                            : "secondary"
                         }
                         className="text-[11px]"
                       >
@@ -185,13 +202,16 @@ export function DeletedOrganizationsCard({
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                     <Input
                       type="text"
+                      maxLength={ORG_SLUG_MAX_LENGTH}
                       value={draftSlug}
                       aria-label={t("settings.deletedOrgs.newSlugPlaceholder")}
                       placeholder={t("settings.deletedOrgs.newSlugPlaceholder")}
                       onChange={(e) =>
                         setSlugDrafts((prev) => ({
                           ...prev,
-                          [org.id]: e.target.value,
+                          [org.id]: sanitizeOrganizationSlugInput(
+                            e.target.value,
+                          ),
                         }))
                       }
                       className="h-9 text-xs"
@@ -203,7 +223,7 @@ export function DeletedOrganizationsCard({
                       pending={isRestoring}
                       disabled={
                         restoreOrgMutation.isPending ||
-                        draftSlug.trim().length < 2
+                        !isValidOrganizationSlug(draftSlug.trim())
                       }
                       className="shrink-0"
                     >

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { focusFirstInvalidField } from "@/components/shared/field-error";
+import { focusFirstInvalidField } from "@/components/shared";
 import {
   getApiErrorMessage,
   mapApiFieldErrors,

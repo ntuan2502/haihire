@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo, type Dispatch, type SetStateAction } from "react";
+import { SOFT_DELETE_RECOVERY_DAYS } from "@haihire/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "@/lib/toast";
 import { useI18n } from "@/i18n";
@@ -126,7 +127,11 @@ export function useCandidateDrawer({
 
       if (targetId && typeof targetId === "string") {
         await deleteInterviewMutation.mutateAsync(targetId);
-        toast.success(t("interviews.deleteSuccessToast"));
+        toast.success(
+          t("interviews.deleteSuccessToast", {
+            days: SOFT_DELETE_RECOVERY_DAYS,
+          }),
+        );
       }
     } catch (err) {
       console.error("Failed to cancel interview:", err);

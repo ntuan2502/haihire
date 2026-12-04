@@ -11,17 +11,18 @@ vi.mock("@/hooks/use-has-permission", () => ({
   useHasPermission: () => true,
 }));
 
-vi.mock("@/hooks/use-queries", () => ({
-  useEmailTemplates: () => ({ data: mockTemplates, isLoading: false }),
-  useSendEmailMutation: () => ({
-    mutateAsync: mockSendEmailMutateAsync,
-    isPending: false,
-  }),
-}));
-
-vi.mock("@/hooks/use-email-queries", () => ({
-  useEmailFlows: () => ({ data: mockFlows, isLoading: false }),
-}));
+vi.mock("@/hooks/use-queries", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/hooks/use-queries")>();
+  return {
+    ...actual,
+    useEmailTemplates: () => ({ data: mockTemplates, isLoading: false }),
+    useEmailFlows: () => ({ data: mockFlows, isLoading: false }),
+    useSendEmailMutation: () => ({
+      mutateAsync: mockSendEmailMutateAsync,
+      isPending: false,
+    }),
+  };
+});
 
 vi.mock("@/i18n", () => ({
   useI18n: () => ({

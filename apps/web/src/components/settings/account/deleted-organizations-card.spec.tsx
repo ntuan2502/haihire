@@ -1,6 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import { APP_ERROR_CODES, type DeletedOrganizationItem } from "@haihire/shared";
+import {
+  APP_ERROR_CODES,
+  ORG_SLUG_MAX_LENGTH,
+  isValidOrganizationSlug,
+  type DeletedOrganizationItem,
+} from "@haihire/shared";
 import { DeletedOrganizationsCard } from "./deleted-organizations-card";
 
 const {
@@ -144,5 +149,30 @@ describe("DeletedOrganizationsCard", () => {
         newSlug: "conflict-new",
       });
     });
+  });
+
+  it("truncates long base slugs before appending -restored to stay within ORG_SLUG_MAX_LENGTH", () => {
+    const longSlug = "a".repeat(ORG_SLUG_MAX_LENGTH);
+    mockDeletedOrgs.current = [
+      {
+        id: "org-del-3",
+        name: "Very Long Slug Org",
+        slug: longSlug,
+        logoUrl: null,
+        deletedAt: "2026-11-25T00:00:00.000Z",
+        expiresAt: "2026-12-25T00:00:00.000Z",
+        daysRemaining: 10,
+        slugAvailable: false,
+      },
+    ];
+
+    render(<DeletedOrganizationsCard />);
+
+    const input = screen.getByPlaceholderText(
+      "settings.deletedOrgs.newSlugPlaceholder",
+    ) as HTMLInputElement;
+    expect(input.value.length).toBeLessThanOrEqual(ORG_SLUG_MAX_LENGTH);
+    expect(input.value.endsWith("-restored")).toBe(true);
+    expect(isValidOrganizationSlug(input.value)).toBe(true);
   });
 });

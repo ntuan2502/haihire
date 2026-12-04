@@ -1,4 +1,5 @@
 import {
+  APPLICATION_STAGES,
   ApplicationStage,
   VALID_APPLICATION_STAGE_TRANSITIONS,
   type PipelineStageItem,
@@ -35,14 +36,7 @@ export interface StageConfig {
   btnHover: string;
 }
 
-export const STAGES_ORDER: ApplicationStage[] = [
-  "APPLIED",
-  "SCREENING",
-  "INTERVIEW",
-  "OFFER",
-  "HIRED",
-  "REJECTED",
-];
+export const STAGES_ORDER: ApplicationStage[] = [...APPLICATION_STAGES];
 
 export const STAGE_CONFIG_MAP: Record<ApplicationStage, StageConfig> = {
   APPLIED: {

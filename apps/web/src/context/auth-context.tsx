@@ -11,8 +11,8 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import { QueryClientContext } from "@tanstack/react-query";
-import { api } from "@/lib/api/client";
-import { clearTenantQueries, queryKeys } from "@/hooks/query-keys";
+import { api } from "@/lib/api";
+import { clearTenantQueries, queryKeys } from "@/hooks/use-queries";
 import { isWorkspaceRoute } from "@/lib/workspace-routes";
 import { useOptionalI18n } from "@/i18n/optional";
 import {

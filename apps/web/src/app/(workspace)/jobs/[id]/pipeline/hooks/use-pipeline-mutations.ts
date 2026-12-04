@@ -1,12 +1,13 @@
 "use client";
 
 import { useState, type MutableRefObject } from "react";
+import { SOFT_DELETE_RECOVERY_DAYS } from "@haihire/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import type { OfferApplicationConfirmPayload } from "@/components/applications/offer-application-modal";
 import type { RejectApplicationConfirmPayload } from "@/components/applications/reject-application-modal";
 import { useAuth } from "@/context/auth-context";
-import { queryKeys } from "@/hooks/query-keys";
 import {
+  queryKeys,
   useDeleteApplicationMutation,
   useDeleteInterviewMutation,
   useUpdateStageMutation,
@@ -191,7 +192,11 @@ export function usePipelineMutations({
     try {
       setIsDeletingApp(true);
       await deleteAppMutation.mutateAsync(selectedCandidate.id);
-      toast.success(t("applications.deleteSuccessToast"));
+      toast.success(
+        t("applications.deleteSuccessToast", {
+          days: SOFT_DELETE_RECOVERY_DAYS,
+        }),
+      );
       setDeleteAppModalOpen(false);
       setSelectedAppId(null);
       setMobileDetailOpen(false);
@@ -228,7 +233,11 @@ export function usePipelineMutations({
 
       if (targetId && typeof targetId === "string") {
         await deleteInterviewMutation.mutateAsync(targetId);
-        toast.success(t("interviews.deleteSuccessToast"));
+        toast.success(
+          t("interviews.deleteSuccessToast", {
+            days: SOFT_DELETE_RECOVERY_DAYS,
+          }),
+        );
       }
     } catch (err) {
       console.error("Failed to cancel interview:", err);

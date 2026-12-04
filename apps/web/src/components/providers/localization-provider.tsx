@@ -15,7 +15,7 @@ import {
   type OrganizationLocalizationSettings,
 } from "@haihire/shared";
 import { useAuth } from "@/context/auth-context";
-import { useMyOrg } from "@/hooks/use-organization-queries";
+import { useMyOrg } from "@/hooks/use-queries";
 import { useI18n } from "@/i18n";
 import { LOCALE_COOKIE_KEY, LOCALE_STORAGE_KEY } from "@/i18n/config";
 import { resetActiveLocalization, setActiveLocalization } from "@/lib/utils";

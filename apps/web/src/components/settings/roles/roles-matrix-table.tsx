@@ -3,7 +3,7 @@
 import { Fragment } from "react";
 import { Role, type Permission } from "@haihire/shared";
 import { Lock } from "lucide-react";
-import { DataTableCard } from "@/components/shared/data-table";
+import { DataTableCard } from "@/components/shared";
 import {
   Table,
   TableBody,

@@ -5,13 +5,12 @@ import { Bell, Mail } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { NotificationPreferences } from "@haihire/shared";
 import { SettingsCard } from "@/components/settings/settings-card";
-import { FormActionBar } from "@/components/shared/form-action-bar";
-import { LoadingSpinner } from "@/components/shared/loading-spinner";
+import { FormActionBar, LoadingSpinner } from "@/components/shared";
 import { useAuth } from "@/context/auth-context";
-import { queryKeys } from "@/hooks/query-keys";
+import { queryKeys } from "@/hooks/use-queries";
 import { useI18n } from "@/i18n";
 import { getApiErrorMessage } from "@/lib/api-error";
-import { api } from "@/lib/api/client";
+import { api } from "@/lib/api";
 import { toast } from "@/lib/toast";
 
 const channels = [

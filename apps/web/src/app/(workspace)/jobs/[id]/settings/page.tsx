@@ -5,8 +5,7 @@ import { useParams } from "next/navigation";
 import { useJob } from "@/hooks/use-queries";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import { useI18n } from "@/i18n";
-import { LoadingSpinner } from "@/components/shared/loading-spinner";
-import { StatusState } from "@/components/shared/status-state";
+import { LoadingSpinner, StatusState } from "@/components/shared";
 import { JobWizardEditor } from "@/components/jobs/job-wizard-editor";
 
 function JobSettingsPageContent() {

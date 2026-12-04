@@ -38,7 +38,7 @@ vi.mock("@/i18n", () => ({
         "careers.cvFormats": "PDF only",
         "careers.coverLetterLabel": "Cover letter",
         "careers.coverLetterPlaceholder": "Write your cover letter...",
-        "careers.coverLetterCharsCount": `${params?.count ?? 0} / 10,000 characters`,
+        "careers.coverLetterCharsCount": `${params?.count ?? 0} / ${params?.max ?? 0} characters`,
         "careers.screeningSectionTitle": "Screening questions",
         "careers.notes": "Notes",
         "careers.privacyNotice": "Privacy notice",
@@ -61,7 +61,7 @@ vi.mock("@/i18n", () => ({
         "careers.errorInvalidDate": `Invalid date: ${params?.question ?? ""}`,
         "careers.errorInvalidUrl": `Invalid url: ${params?.question ?? ""}`,
         "careers.errorScreeningMaxLength": `Max length ${params?.max ?? 4000}: ${params?.question ?? ""}`,
-        "careers.screeningAnswerCharsCount": `${params?.count ?? 0} / 4,000 characters`,
+        "careers.screeningAnswerCharsCount": `${params?.count ?? 0} / ${params?.max ?? 0} characters`,
         "careers.uploadScreeningPdf": "Upload PDF (max 10 MB)",
         "careers.urlAnswerPlaceholder": "https://...",
         "careers.numberAnswerPlaceholder": "Enter a number",
@@ -780,7 +780,7 @@ describe("JobPublicApplyForm", () => {
     fireEvent.change(essayTextarea, {
       target: { value: "a".repeat(4001) },
     });
-    expect(screen.getByText("4001 / 4,000 characters")).toBeInTheDocument();
+    expect(screen.getByText("4,001 / 4,000 characters")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("checkbox", { name: /Privacy notice/ }));
     fireEvent.click(

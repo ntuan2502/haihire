@@ -3,18 +3,19 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { User as UserIcon } from "lucide-react";
 import {
+  USER_NAME_MAX_LENGTH,
   splitFullName,
+  updateUserProfileSchema,
   type OrganizationLocalizationSettings,
   type UpdateUserProfilePayload,
 } from "@haihire/shared";
 import { AccountAvatarSection } from "@/components/settings/account/account-avatar-section";
 import { SettingsCard } from "@/components/settings/settings-card";
-import { FormActionBar } from "@/components/shared/form-action-bar";
+import { FormActionBar, FieldError } from "@/components/shared";
 import { Input } from "@/components/ui/input";
-import { FieldError } from "@/components/shared/field-error";
 import { useI18n } from "@/i18n";
 import { useFormErrors } from "@/hooks/use-form-errors";
-import { authApi } from "@/lib/api/auth";
+import { authApi } from "@/lib/api";
 import { toast } from "@/lib/toast";
 import { getUserDisplayName } from "@/lib/utils";
 import type { User } from "@/types";
@@ -71,11 +72,25 @@ export function AccountProfileCard({
     const trimmedFirst = activeFirstName.trim();
     const trimmedLast = activeLastName.trim();
     const validationErrors: { firstName?: string; lastName?: string } = {};
-    if (!trimmedFirst) {
-      validationErrors.firstName = t("candidates.errors.firstNameRequired");
-    }
-    if (!trimmedLast) {
-      validationErrors.lastName = t("candidates.errors.lastNameRequired");
+    const parsed = updateUserProfileSchema.safeParse({
+      firstName: trimmedFirst,
+      lastName: trimmedLast,
+    });
+    if (!parsed.success) {
+      for (const issue of parsed.error.issues) {
+        const field = issue.path[0];
+        if (field === "firstName" && !validationErrors.firstName) {
+          validationErrors.firstName =
+            issue.code === "too_big"
+              ? t("validation.nameMaxLength", { max: USER_NAME_MAX_LENGTH })
+              : t("candidates.errors.firstNameRequired");
+        } else if (field === "lastName" && !validationErrors.lastName) {
+          validationErrors.lastName =
+            issue.code === "too_big"
+              ? t("validation.nameMaxLength", { max: USER_NAME_MAX_LENGTH })
+              : t("candidates.errors.lastNameRequired");
+        }
+      }
     }
     if (applyValidationErrors(validationErrors)) {
       return;
@@ -206,6 +221,7 @@ export function AccountProfileCard({
                 <Input
                   id={field.id}
                   type="text"
+                  maxLength={USER_NAME_MAX_LENGTH}
                   aria-invalid={Boolean(errText) || undefined}
                   aria-describedby={errText ? errId : undefined}
                   placeholder={field.placeholder}

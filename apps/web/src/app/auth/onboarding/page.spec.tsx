@@ -25,14 +25,22 @@ vi.mock("@/context/auth-context", () => ({
   }),
 }));
 
-vi.mock("@/hooks/use-queries", () => ({
-  useMyOrgs: () => mockUseMyOrgs(),
-  useSwitchOrgMutation: () => ({ mutateAsync: mockSwitchMutate }),
-}));
+vi.mock("@/hooks/use-queries", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/hooks/use-queries")>();
+  return {
+    ...actual,
+    useMyOrgs: () => mockUseMyOrgs(),
+    useSwitchOrgMutation: () => ({ mutateAsync: mockSwitchMutate }),
+  };
+});
 
-vi.mock("@/lib/api", () => ({
-  api: { post: vi.fn() },
-}));
+vi.mock("@/lib/api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api")>();
+  return {
+    ...actual,
+    api: { post: vi.fn() },
+  };
+});
 
 vi.mock("@/lib/toast", () => ({
   toast: { success: vi.fn(), error: vi.fn() },

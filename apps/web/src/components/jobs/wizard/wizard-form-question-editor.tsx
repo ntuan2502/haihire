@@ -3,11 +3,18 @@
 import type { KeyboardEvent } from "react";
 import type { AlignLeft } from "lucide-react";
 import { Check, Circle, FileUp, Plus, Square, X } from "lucide-react";
+import {
+  MAX_RESUME_FILE_SIZE_MB,
+  MAX_SCREENING_FILE_QUESTIONS,
+  SCREENING_QUESTION_MAX_OPTIONS,
+  SCREENING_QUESTION_MIN_OPTIONS,
+  SCREENING_QUESTION_OPTION_MAX_LENGTH,
+  SCREENING_QUESTION_TEXT_MAX_LENGTH,
+} from "@haihire/shared";
 import { AppButton, CustomSelect, ToggleSwitch } from "@/components/shared";
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/i18n";
 import type { ScreeningQuestionType } from "./types";
-import { MAX_QUESTION_OPTIONS } from "./wizard-form-question-item";
 
 interface WizardQuestionEditorCardProps {
   questionInputId: string;
@@ -30,7 +37,9 @@ interface WizardQuestionEditorCardProps {
     value: ScreeningQuestionType;
     label: string;
     icon: typeof AlignLeft;
+    disabled?: boolean;
   }>;
+  canUseFileUploadType: boolean;
   isChoiceType: boolean;
   isDraftValid: boolean;
   onCancel: () => void;
@@ -52,6 +61,7 @@ export function WizardQuestionEditorCard({
   onAddOptionRow,
   onOptionInputKeyDown,
   questionTypeOptions,
+  canUseFileUploadType,
   isChoiceType,
   isDraftValid,
   onCancel,
@@ -108,6 +118,7 @@ export function WizardQuestionEditorCard({
           <Input
             id={questionInputId}
             type="text"
+            maxLength={SCREENING_QUESTION_TEXT_MAX_LENGTH}
             placeholder={t("jobs.wizard.placeholders.screeningQuestion")}
             value={draftText}
             onChange={(e) => setDraftText(e.target.value)}
@@ -129,7 +140,18 @@ export function WizardQuestionEditorCard({
           {draftType === "file_upload" && (
             <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
               <FileUp className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>{t("jobs.wizard.resumeCvDesc")}</span>
+              <span>
+                {t("jobs.wizard.resumeCvDesc", {
+                  size: MAX_RESUME_FILE_SIZE_MB,
+                })}
+              </span>
+            </p>
+          )}
+          {!canUseFileUploadType && (
+            <p className="mt-1.5 text-[11px] text-amber-600 dark:text-amber-400">
+              {t("validation.screeningMaxFileQuestions", {
+                max: MAX_SCREENING_FILE_QUESTIONS,
+              })}
             </p>
           )}
         </div>
@@ -141,7 +163,9 @@ export function WizardQuestionEditorCard({
                 {t("jobs.wizard.questionOptionsLabel")}
               </span>
               <span className="text-[11px] text-muted-foreground">
-                {t("jobs.wizard.questionOptionsHint")}
+                {t("jobs.wizard.questionOptionsHint", {
+                  min: SCREENING_QUESTION_MIN_OPTIONS,
+                })}
               </span>
             </div>
 
@@ -157,6 +181,7 @@ export function WizardQuestionEditorCard({
                     />
                     <Input
                       type="text"
+                      maxLength={SCREENING_QUESTION_OPTION_MAX_LENGTH}
                       value={opt}
                       onChange={(e) => onChangeOption(idx, e.target.value)}
                       onKeyDown={(e) => onOptionInputKeyDown(e, idx)}
@@ -168,7 +193,7 @@ export function WizardQuestionEditorCard({
                       })}
                       className="h-8 text-xs bg-background"
                     />
-                    {draftOptions.length > 2 && (
+                    {draftOptions.length > SCREENING_QUESTION_MIN_OPTIONS && (
                       <button
                         type="button"
                         onClick={() => onRemoveOptionRow(idx)}
@@ -184,7 +209,7 @@ export function WizardQuestionEditorCard({
               })}
             </div>
 
-            {draftOptions.length < MAX_QUESTION_OPTIONS && (
+            {draftOptions.length < SCREENING_QUESTION_MAX_OPTIONS && (
               <AppButton
                 type="button"
                 variant="ghost"

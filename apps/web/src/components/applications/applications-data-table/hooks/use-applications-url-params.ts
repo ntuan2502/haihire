@@ -1,18 +1,12 @@
 "use client";
 
 import { useCallback, useMemo } from "react";
+import { APPLICATION_SORT_FIELDS } from "@haihire/shared";
 import { useTableParams } from "@/hooks/use-table-params";
 import { APPLICATION_DETAIL_TABS } from "@/components/applications/detail/application-detail-tabs";
 import type { DrawerTabId, SortDirection, SortField } from "../types";
 
-const VALID_SORT_FIELDS: readonly SortField[] = [
-  "candidate",
-  "email",
-  "job",
-  "status",
-  "score",
-  "applied",
-];
+const VALID_SORT_FIELDS: readonly SortField[] = APPLICATION_SORT_FIELDS;
 
 export function buildStageCounts(
   source?: { total: number; byStage: Record<string, number> } | null,

@@ -2,9 +2,12 @@
 
 import type { ChangeEvent, DragEvent, RefObject } from "react";
 import { CheckCircle2 } from "lucide-react";
-import { COVER_LETTER_MAX_LENGTH } from "@haihire/shared";
-import { FileUploadDropzone } from "@/components/shared/file-upload-dropzone";
-import { FieldError } from "@/components/shared/field-error";
+import {
+  COVER_LETTER_MAX_LENGTH,
+  MAX_RESUME_FILE_SIZE_MB,
+  formatNumberWithSeparators,
+} from "@haihire/shared";
+import { FileUploadDropzone, FieldError } from "@/components/shared";
 import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/i18n";
 import { formatFileSize } from "@/lib/utils";
@@ -44,7 +47,7 @@ export function JobApplyDocumentsFields({
   disabled = false,
   idPrefix = "career",
 }: JobApplyDocumentsFieldsProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const coverLetterId = `${idPrefix}-cover-letter`;
 
   if (resumeMode === "hidden" && coverLetterMode === "hidden") {
@@ -82,7 +85,9 @@ export function JobApplyDocumentsFields({
             accept=".pdf"
             selectedFile={resumeFile}
             emptyTitle={t("careers.dropCvHere")}
-            emptyHint={t("careers.cvFormats")}
+            emptyHint={t("careers.cvFormats", {
+              size: MAX_RESUME_FILE_SIZE_MB,
+            })}
             selectedMeta={
               resumeFile ? (
                 <>
@@ -137,7 +142,12 @@ export function JobApplyDocumentsFields({
             </label>
             <span className="text-[10px] text-muted-foreground tabular-nums shrink-0">
               {t("careers.coverLetterCharsCount", {
-                count: coverLetter.length,
+                count: formatNumberWithSeparators(coverLetter.length, {
+                  locale,
+                }),
+                max: formatNumberWithSeparators(COVER_LETTER_MAX_LENGTH, {
+                  locale,
+                }),
               })}
             </span>
           </div>

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { extractPlainTextFromHtml } from "@haihire/shared";
 import { OrgCareersClient } from "@/components/careers/org-careers-client";
-import { getApiBaseUrl } from "@/lib/api/client";
+import { getApiBaseUrl } from "@/lib/api";
 import { buildCareerJobPath } from "@/lib/jobs";
 import type { Organization, Job } from "@/types";
 

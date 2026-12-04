@@ -27,12 +27,16 @@ vi.mock("@/context/auth-context", () => ({
   }),
 }));
 
-vi.mock("@/lib/api", () => ({
-  organizationsApi: {
-    getPublicInvite: vi.fn(),
-    joinByToken: vi.fn(),
-  },
-}));
+vi.mock("@/lib/api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api")>();
+  return {
+    ...actual,
+    organizationsApi: {
+      getPublicInvite: vi.fn(),
+      joinByToken: vi.fn(),
+    },
+  };
+});
 
 vi.mock("@/lib/toast", () => ({
   toast: {

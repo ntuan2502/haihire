@@ -11,9 +11,9 @@ import {
   History,
   Info,
 } from "lucide-react";
-import type { OrganizationAuditLogRecord } from "@/lib/api/organizations";
+import type { OrganizationAuditLogRecord } from "@/lib/api";
 import { useI18n } from "@/i18n";
-import { useLocalization } from "@/components/providers/localization-provider";
+import { useLocalization } from "@/components/providers";
 import { formatDateTime, getUserDisplayName } from "@/lib/utils";
 import { AppButton, SlideOver, UserAvatar } from "@/components/shared";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";

@@ -7,7 +7,7 @@ import {
   useMarkNotificationReadMutation,
   useMarkNotificationUnreadMutation,
 } from "./use-notification-queries";
-import { notificationsApi } from "@/lib/api/notifications";
+import { notificationsApi } from "@/lib/api";
 import { toast } from "@/lib/toast";
 
 vi.mock("@/lib/api/notifications", () => ({

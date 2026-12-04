@@ -2,7 +2,7 @@
 
 import { useSearchParams, usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
-import { DEFAULT_PAGE_SIZE } from "@/components/shared/pagination";
+import { DEFAULT_PAGE_SIZE } from "@/components/shared";
 
 export interface UseTableParamsOptions {
   defaultLimit?: number;

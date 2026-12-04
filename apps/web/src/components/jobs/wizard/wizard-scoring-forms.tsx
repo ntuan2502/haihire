@@ -1,6 +1,12 @@
 "use client";
 
 import { Plus, Trash2 } from "lucide-react";
+import {
+  AI_SCORING_CRITERION_DESC_MAX_LENGTH,
+  AI_SCORING_CRITERION_TITLE_MAX_LENGTH,
+  AI_SCORING_CRITERION_WEIGHT_MAX,
+  AI_SCORING_CRITERION_WEIGHT_MIN,
+} from "@haihire/shared";
 import { AppButton, CustomSelect } from "@/components/shared";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -81,8 +87,8 @@ export function WizardScoringCriterionCard({
             name={`weight-${criterion.id}`}
             aria-label={`${t("jobs.wizard.weightLabel")} - ${criterion.title}`}
             type="range"
-            min="0"
-            max="100"
+            min={AI_SCORING_CRITERION_WEIGHT_MIN}
+            max={AI_SCORING_CRITERION_WEIGHT_MAX}
             step="5"
             value={criterion.weight}
             onChange={(e) =>
@@ -145,6 +151,7 @@ export function WizardAddCriterionForm({
           <Input
             id="wizard-criterion-title"
             type="text"
+            maxLength={AI_SCORING_CRITERION_TITLE_MAX_LENGTH}
             placeholder={t("jobs.wizard.placeholders.criterionTitle")}
             value={newCriterionTitle}
             onChange={(e) => setNewCriterionTitle(e.target.value)}
@@ -201,6 +208,7 @@ export function WizardAddCriterionForm({
         </label>
         <Textarea
           id="wizard-criterion-desc"
+          maxLength={AI_SCORING_CRITERION_DESC_MAX_LENGTH}
           placeholder={t("jobs.wizard.placeholders.criterionDesc")}
           value={newCriterionDesc}
           onChange={(e) => setNewCriterionDesc(e.target.value)}

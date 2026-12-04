@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
+import { SOFT_DELETE_RECOVERY_DAYS } from "@haihire/shared";
 import { toast } from "@/lib/toast";
 import {
   useCandidate,
@@ -19,7 +20,7 @@ import {
   getCandidateDisplayName,
   type CandidateItem,
 } from "@/lib/utils";
-import { useLocalization } from "@/components/providers/localization-provider";
+import { useLocalization } from "@/components/providers";
 import {
   getInterviewsFromApplication,
   type ScheduledInterviewInfo,
@@ -240,7 +241,11 @@ export function useCandidateDrawerState({
 
       if (targetId && typeof targetId === "string") {
         await deleteInterviewMutation.mutateAsync(targetId);
-        toast.success(t("interviews.deleteSuccessToast"));
+        toast.success(
+          t("interviews.deleteSuccessToast", {
+            days: SOFT_DELETE_RECOVERY_DAYS,
+          }),
+        );
       }
     } catch (err) {
       console.error("Failed to cancel interview:", err);

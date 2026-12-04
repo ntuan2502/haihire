@@ -28,17 +28,15 @@ vi.mock("@/hooks/use-has-permission", () => ({
   useHasPermission: () => mockHasPerm(),
 }));
 
-vi.mock("@/hooks/use-organization-queries", () => ({
-  useMyOrg: () => ({ data: { id: "org-1", slug: "alpha" } }),
-}));
-
-vi.mock("@/hooks/use-queries", () => ({
-  useAllJobs: () => ({ data: [{ id: "job-1", title: "Staff Engineer" }] }),
-}));
-
-vi.mock("@/hooks/use-sourcing-queries", () => ({
-  useTrackingLinkDetailQuery: () => mockUseDetail(),
-}));
+vi.mock("@/hooks/use-queries", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/hooks/use-queries")>();
+  return {
+    ...actual,
+    useMyOrg: () => ({ data: { id: "org-1", slug: "alpha" } }),
+    useAllJobs: () => ({ data: [{ id: "job-1", title: "Staff Engineer" }] }),
+    useTrackingLinkDetailQuery: () => mockUseDetail(),
+  };
+});
 
 vi.mock("@/hooks/use-copy-to-clipboard", () => ({
   useCopyToClipboard: () => ({ copied: false, copy: mockCopy }),

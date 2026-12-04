@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useI18n } from "@/i18n";
 import { BRAND_CONFIG } from "@haihire/shared";
 import { cn } from "cn";
-import { OrganizationLogo } from "@/components/shared/organization-logo";
+import { OrganizationLogo } from "@/components/shared";
 
 export interface PublicFooterProps {
   /** Company/Organization name (optional) */

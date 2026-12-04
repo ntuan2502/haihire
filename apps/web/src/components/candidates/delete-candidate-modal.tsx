@@ -1,5 +1,6 @@
 "use client";
 
+import { SOFT_DELETE_RECOVERY_DAYS } from "@haihire/shared";
 import { ConfirmDestructiveModal } from "@/components/shared";
 import { useI18n } from "@/i18n";
 
@@ -29,7 +30,9 @@ export function DeleteCandidateModal({
       description={t("applications.deleteCandidateDescription", {
         name: candidateName,
       })}
-      notice={t("applications.deleteCandidateWarning")}
+      notice={t("applications.deleteCandidateWarning", {
+        days: SOFT_DELETE_RECOVERY_DAYS,
+      })}
       confirmMatchText={candidateName}
       confirmButtonLabel={t("candidates.deleteCandidate")}
       cancelButtonLabel={t("common.cancel")}

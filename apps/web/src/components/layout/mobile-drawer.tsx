@@ -2,18 +2,18 @@
 
 import { useEffect, type ReactNode } from "react";
 import { Globe } from "lucide-react";
-import { ThemeToggle } from "@/components/shared/theme-toggle";
-import { LanguageDropdown } from "@/components/shared/language-dropdown";
+import {
+  ThemeToggle,
+  LanguageDropdown,
+  OverlayCloseButton,
+  createOverlayDismissGuard,
+} from "@/components/shared";
 import {
   Sheet,
   SheetContent,
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import {
-  OverlayCloseButton,
-  createOverlayDismissGuard,
-} from "@/components/shared/overlay-primitives";
 import { useI18n } from "@/i18n";
 import { cn } from "cn";
 

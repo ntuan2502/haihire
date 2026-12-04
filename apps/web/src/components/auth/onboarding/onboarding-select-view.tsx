@@ -2,7 +2,7 @@
 
 import { ArrowRight, Loader2 } from "lucide-react";
 import { cn } from "cn";
-import { OrganizationLogo } from "@/components/shared/organization-logo";
+import { OrganizationLogo } from "@/components/shared";
 import type { Organization } from "@/types";
 import { useI18n } from "@/i18n";
 

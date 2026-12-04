@@ -10,8 +10,8 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { AppButton } from "@/components/shared/app-button";
-import { createOverlayDismissGuard } from "@/components/shared/overlay-primitives";
+import { AppButton } from "./app-button";
+import { createOverlayDismissGuard } from "./overlay-primitives";
 import { useOptionalI18n } from "@/i18n/optional";
 
 export type PreviewModalSize = "lg" | "xl" | "full";

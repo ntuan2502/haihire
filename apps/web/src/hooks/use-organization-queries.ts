@@ -1,8 +1,11 @@
 "use client";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { organizationsApi, authApi } from "@/lib/api";
-import type { AuditLogsQueryParams } from "@/lib/api/organizations";
+import {
+  organizationsApi,
+  authApi,
+  type AuditLogsQueryParams,
+} from "@/lib/api";
 import { useAuth } from "@/context/auth-context";
 import type {
   Organization,

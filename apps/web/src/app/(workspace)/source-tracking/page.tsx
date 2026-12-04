@@ -3,17 +3,20 @@
 import { Suspense, useMemo, useState } from "react";
 import { useAuth } from "@/context/auth-context";
 import { useI18n } from "@/i18n";
-import { useMyOrg } from "@/hooks/use-organization-queries";
-import { useAllJobs } from "@/hooks/use-queries";
-import { useTableParams } from "@/hooks/use-table-params";
 import {
+  useMyOrg,
+  useAllJobs,
   useSourcingStatsQuery,
   useTrackingLinksQuery,
   useAttributionLogQuery,
   useUpdateTrackingLinkMutation,
   useDeleteTrackingLinkMutation,
-} from "@/hooks/use-sourcing-queries";
-import type { TrackingLinkItem } from "@haihire/shared";
+} from "@/hooks/use-queries";
+import { useTableParams } from "@/hooks/use-table-params";
+import {
+  SOFT_DELETE_RECOVERY_DAYS,
+  type TrackingLinkItem,
+} from "@haihire/shared";
 import {
   SourcingStatsCards,
   OverviewTab,
@@ -22,16 +25,16 @@ import {
   CreateLinkModal,
   EditLinkModal,
 } from "@/components/sourcing";
-import { AppButton } from "@/components/shared";
 import {
+  AppButton,
   SegmentedTabs,
   type TabItem,
-} from "@/components/shared/segmented-tabs";
-import { CustomSelect } from "@/components/shared/custom-select";
-import { SearchInput } from "@/components/shared/search-input";
-import { LoadingSpinner } from "@/components/shared/loading-spinner";
-import { PageHeader } from "@/components/shared/page-header";
-import { StatusState } from "@/components/shared/status-state";
+  CustomSelect,
+  SearchInput,
+  LoadingSpinner,
+  PageHeader,
+  StatusState,
+} from "@/components/shared";
 import { Plus } from "lucide-react";
 import type { TimeRangeFilter } from "@haihire/shared";
 import { useHasPermission } from "@/hooks/use-has-permission";
@@ -137,7 +140,11 @@ function SourceTrackingContent() {
   const handleDeleteLink = async (id: string) => {
     try {
       await deleteLinkMutation.mutateAsync(id);
-      toast.success(t("sourcing.links.deleteSuccess"));
+      toast.success(
+        t("sourcing.links.deleteSuccess", {
+          days: SOFT_DELETE_RECOVERY_DAYS,
+        }),
+      );
     } catch (err) {
       toast.error(getApiErrorMessage(err, t));
       throw err;

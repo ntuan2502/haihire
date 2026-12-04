@@ -80,21 +80,22 @@ vi.mock("@/hooks/use-mobile", () => ({
   useIsMobile: () => false,
 }));
 
-vi.mock("@/hooks/use-organization-queries", () => ({
-  useMyOrgs: () => ({ data: [mockOrganization] }),
-  useSwitchOrgMutation: () => ({
-    mutateAsync: vi.fn(),
-    isPending: false,
-  }),
-}));
-
-vi.mock("@/hooks/use-queries", () => ({
-  useAllJobs: () => mockJobs,
-  useApplicationStats: () => mockStats,
-  useApplications: () => mockApps,
-  useCandidates: () => mockCandidates,
-  useInterviews: () => mockInterviews,
-}));
+vi.mock("@/hooks/use-queries", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/hooks/use-queries")>();
+  return {
+    ...actual,
+    useMyOrgs: () => ({ data: [mockOrganization] }),
+    useSwitchOrgMutation: () => ({
+      mutateAsync: vi.fn(),
+      isPending: false,
+    }),
+    useAllJobs: () => mockJobs,
+    useApplicationStats: () => mockStats,
+    useApplications: () => mockApps,
+    useCandidates: () => mockCandidates,
+    useInterviews: () => mockInterviews,
+  };
+});
 
 vi.mock("@/components/layout/notification-bell", () => ({
   NotificationBell: () => <div data-testid="notification-bell" />,

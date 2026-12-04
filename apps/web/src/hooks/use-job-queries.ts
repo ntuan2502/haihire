@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { JOB_PICKER_PAGE_LIMIT } from "@haihire/shared";
 import { jobsApi } from "@/lib/api";
 import { useAuth } from "@/context/auth-context";
 import type {
@@ -77,7 +78,6 @@ export function useJobs(
   });
 }
 
-const JOB_PICKER_PAGE_LIMIT = 100;
 const MAX_JOB_PICKER_PAGES = 100;
 
 async function fetchAllJobPages(

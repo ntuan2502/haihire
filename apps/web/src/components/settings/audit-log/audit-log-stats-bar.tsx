@@ -2,15 +2,21 @@
 
 import { useState, type FormEvent } from "react";
 import { Activity, Clock, Settings2, ShieldAlert } from "lucide-react";
-import { AUDIT_RETENTION_PRESETS } from "@haihire/shared";
-import { AppButton, ConfirmDestructiveModal } from "@/components/shared";
-import { FormModal } from "@/components/shared/form-modal";
-import { MetricCard } from "@/components/shared/metric-card";
+import {
+  AUDIT_CLEANUP_HOUR_LABEL,
+  AUDIT_RETENTION_PRESETS,
+} from "@haihire/shared";
+import {
+  AppButton,
+  ConfirmDestructiveModal,
+  FormModal,
+  MetricCard,
+} from "@/components/shared";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import {
   useAuditLogStatsQuery,
   useUpdateAuditLogRetentionMutation,
-} from "@/hooks/use-organization-queries";
+} from "@/hooks/use-queries";
 import { useI18n } from "@/i18n";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
@@ -118,7 +124,9 @@ export function AuditLogStatsBar() {
               </span>
             </div>
             <p className="text-xs text-muted-foreground mt-0.5 truncate">
-              {t("settings.auditLog.retentionSubtitle")}
+              {t("settings.auditLog.retentionSubtitle", {
+                hour: AUDIT_CLEANUP_HOUR_LABEL,
+              })}
             </p>
           </div>
 
@@ -197,6 +205,7 @@ export function AuditLogStatsBar() {
         title={t("settings.auditLog.retentionShortenConfirmTitle")}
         description={t("settings.auditLog.retentionShortenConfirmDesc", {
           days: selectedDays ?? 0,
+          hour: AUDIT_CLEANUP_HOUR_LABEL,
         })}
         confirmButtonLabel={t(
           "settings.auditLog.retentionShortenConfirmAction",

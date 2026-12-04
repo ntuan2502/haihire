@@ -1,15 +1,15 @@
 "use client";
 
 import { SettingsCard } from "@/components/settings/settings-card";
-import { AppButton } from "@/components/shared";
+import {
+  AppButton,
+  FieldError,
+  CustomSelect,
+  type CustomSelectOption,
+} from "@/components/shared";
 import { useState, type FormEvent } from "react";
 import { isValidEmail, Role } from "@haihire/shared";
 import { Input } from "@/components/ui/input";
-import { FieldError } from "@/components/shared/field-error";
-import {
-  CustomSelect,
-  type CustomSelectOption,
-} from "@/components/shared/custom-select";
 import { UserPlus, X, Send } from "lucide-react";
 import { useI18n } from "@/i18n";
 import { getOrgRoleLabel, getOrgRoleOptions } from "@/lib/roles";

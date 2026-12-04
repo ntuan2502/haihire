@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { extractDateTimeInTimezone } from "@haihire/shared";
 import { getInterviewsFromApplication } from "@/lib/interviews";
 import { resolveEffectiveTimezone } from "@/lib/utils";
-import { useLocalization } from "@/components/providers/localization-provider";
+import { useLocalization } from "@/components/providers";
 import { formatLocalDate } from "./use-calendar-date-math";
 import type { Application, Job } from "@/types";
 import type { CalendarEventItem } from "../types";

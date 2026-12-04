@@ -1,6 +1,7 @@
 "use client";
 
 import type { ChangeEvent, DragEvent, RefObject } from "react";
+import { CANDIDATE_IMPORT_MAX_FILE_MB } from "@haihire/shared";
 import {
   AlertTriangle,
   ArrowRight,
@@ -8,12 +9,12 @@ import {
   Download,
   FileSpreadsheet,
 } from "lucide-react";
-import { AppButton } from "@/components/shared";
 import {
+  AppButton,
   CustomSelect,
   type CustomSelectOption,
-} from "@/components/shared/custom-select";
-import { FileUploadDropzone } from "@/components/shared/file-upload-dropzone";
+  FileUploadDropzone,
+} from "@/components/shared";
 import { useI18n } from "@/i18n";
 import { formatFileSize } from "@/lib/utils";
 import type { Job } from "@/types";
@@ -107,7 +108,9 @@ export function ImportStepUpload({
             </span>
           </>
         }
-        emptyHint={t("candidates.import.upload.hint")}
+        emptyHint={t("candidates.import.upload.hint", {
+          size: CANDIDATE_IMPORT_MAX_FILE_MB,
+        })}
         selectedMeta={
           <>
             <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden="true" />

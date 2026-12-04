@@ -4,9 +4,7 @@ import { useI18n } from "@/i18n";
 import type { AttributionLogItem, PaginatedResult } from "@haihire/shared";
 import type { ApplicationStage } from "@/types";
 import { ChannelBadge } from "../channel-badge";
-import { StageBadge } from "@/components/shared/stage-badge";
-import { LoadingSpinner } from "@/components/shared/loading-spinner";
-import { Pagination } from "@/components/shared/pagination";
+import { StageBadge, LoadingSpinner, Pagination } from "@/components/shared";
 import {
   getCandidateDisplayName,
   getInitials,

@@ -1,6 +1,6 @@
 "use client";
 
-import { LoadingSpinner } from "@/components/shared/loading-spinner";
+import { LoadingSpinner } from "@/components/shared";
 import { getCandidateDisplayName, normalizeEmailAddress } from "@/lib/utils";
 import { getJobTypeLabel } from "@/lib/jobs";
 import { DocumentPreviewModal } from "@/components/applications/document-preview-modal";

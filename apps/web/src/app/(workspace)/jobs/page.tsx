@@ -1,15 +1,14 @@
 "use client";
 
 import { Suspense, useMemo, useState } from "react";
+import { SOFT_DELETE_RECOVERY_DAYS } from "@haihire/shared";
 import { WizardDeleteModal } from "@/components/jobs/wizard";
 import { JobList } from "@/components/jobs/job-list";
 import { useAuth } from "@/context/auth-context";
 import { useRouter } from "next/navigation";
 import { useTableParams } from "@/hooks/use-table-params";
 import { useJobs, useAllJobs, useDeleteJobMutation } from "@/hooks/use-queries";
-import { LoadingSpinner } from "@/components/shared/loading-spinner";
-import { PageHeader } from "@/components/shared/page-header";
-import { AppButton } from "@/components/shared";
+import { LoadingSpinner, PageHeader, AppButton } from "@/components/shared";
 import { useI18n } from "@/i18n";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import { toast } from "@/lib/toast";
@@ -113,7 +112,9 @@ function JobsPageContent() {
     if (!jobToDelete) return;
     try {
       await deleteJobMutation.mutateAsync(jobToDelete.id);
-      toast.success(t("jobs.deleteSuccessToast"));
+      toast.success(
+        t("jobs.deleteSuccessToast", { days: SOFT_DELETE_RECOVERY_DAYS }),
+      );
       setIsDeleteModalOpen(false);
     } catch (err) {
       console.error("Failed to delete job:", err);

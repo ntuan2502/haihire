@@ -8,7 +8,7 @@ import {
   MapPin,
   ChevronRight,
 } from "lucide-react";
-import { OrganizationLogo } from "@/components/shared/organization-logo";
+import { OrganizationLogo } from "@/components/shared";
 import {
   buildCareerJobPath,
   formatLocalizedSalary,

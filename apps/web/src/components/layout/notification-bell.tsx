@@ -22,7 +22,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useLocalization } from "@/components/providers/localization-provider";
+import { useLocalization } from "@/components/providers";
 import { useI18n } from "@/i18n";
 import { formatDate, formatRelativeTime, formatTime } from "@/lib/utils";
 import { useHasPermission } from "@/hooks/use-has-permission";
@@ -30,7 +30,7 @@ import {
   useMarkAllNotificationsReadMutation,
   useMarkNotificationReadMutation,
   useNotificationsQuery,
-} from "@/hooks/use-notification-queries";
+} from "@/hooks/use-queries";
 import {
   NOTIFICATION_KIND_STYLES,
   formatNotificationContextLine,

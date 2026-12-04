@@ -4,8 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { LanguageDropdown } from "@/components/shared/language-dropdown";
-import { ThemeToggle } from "@/components/shared/theme-toggle";
+import { LanguageDropdown, ThemeToggle } from "@/components/shared";
 import { NotificationBell } from "@/components/layout/notification-bell";
 import {
   Breadcrumb,

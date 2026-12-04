@@ -2,8 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Mail, Phone, ArrowRight, Clock } from "lucide-react";
-import { AppButton } from "@/components/shared";
-import { StageBadge } from "@/components/shared/stage-badge";
+import { AppButton, StageBadge } from "@/components/shared";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import { useI18n } from "@/i18n";
 import type { ApplicationStage } from "@/types";

@@ -3,12 +3,14 @@
 import { useState } from "react";
 import { AlertCircle, Info, RotateCcw, Trash2 } from "lucide-react";
 import {
+  SOFT_DELETE_RECOVERY_DAYS,
   TRASH_ENTITY_TYPES,
+  TRASH_EXPIRING_SOON_DAYS,
   type TrashEntityType,
   type TrashItem,
 } from "@haihire/shared";
 import { SettingsCard } from "@/components/settings/settings-card";
-import { useLocalization } from "@/components/providers/localization-provider";
+import { useLocalization } from "@/components/providers";
 import {
   AppButton,
   DEFAULT_PAGE_SIZE,
@@ -21,7 +23,7 @@ import { Badge } from "@/components/ui/badge";
 import {
   useRestoreTrashItemMutation,
   useTrashItems,
-} from "@/hooks/use-trash-queries";
+} from "@/hooks/use-queries";
 import { useI18n, type TranslationKey } from "@/i18n";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
@@ -115,7 +117,9 @@ export default function TrashSettingsPage() {
       <PageHeader
         icon={Trash2}
         title={t("settings.trash.title")}
-        subtitle={t("settings.trash.description")}
+        subtitle={t("settings.trash.description", {
+          days: SOFT_DELETE_RECOVERY_DAYS,
+        })}
         badge={totalCount}
         bordered
       />
@@ -125,7 +129,11 @@ export default function TrashSettingsPage() {
           className="mt-0.5 h-4 w-4 shrink-0 text-primary"
           aria-hidden="true"
         />
-        <span>{t("settings.trash.retentionNotice")}</span>
+        <span>
+          {t("settings.trash.retentionNotice", {
+            days: SOFT_DELETE_RECOVERY_DAYS,
+          })}
+        </span>
       </div>
 
       {visibleTabs.length > 0 && (
@@ -189,7 +197,9 @@ export default function TrashSettingsPage() {
             {t("settings.trash.emptyTitle")}
           </h2>
           <p className="mt-1 max-w-md text-xs text-muted-foreground">
-            {t("settings.trash.emptyDesc")}
+            {t("settings.trash.emptyDesc", {
+              days: SOFT_DELETE_RECOVERY_DAYS,
+            })}
           </p>
         </SettingsCard>
       ) : (
@@ -221,7 +231,9 @@ export default function TrashSettingsPage() {
                       </Badge>
                       <Badge
                         variant={
-                          item.daysRemaining <= 5 ? "destructive" : "outline"
+                          item.daysRemaining <= TRASH_EXPIRING_SOON_DAYS
+                            ? "destructive"
+                            : "outline"
                         }
                         className="text-[11px]"
                       >

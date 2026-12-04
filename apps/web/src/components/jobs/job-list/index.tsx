@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Briefcase, Search } from "lucide-react";
-import { AppButton } from "@/components/shared";
+import { AppButton, DataTableCard, Pagination } from "@/components/shared";
 import {
   Table,
   TableBody,
@@ -10,8 +10,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { DataTableCard } from "@/components/shared/data-table";
-import { Pagination } from "@/components/shared/pagination";
 import { usePersistedColumns } from "@/hooks/use-persisted-columns";
 import { useI18n } from "@/i18n";
 import type { JobListProps, VisibleColumns } from "./types";

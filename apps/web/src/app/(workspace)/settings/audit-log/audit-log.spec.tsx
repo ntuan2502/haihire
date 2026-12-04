@@ -7,7 +7,7 @@ import {
   within,
 } from "@testing-library/react";
 import AuditLogPage from "./page";
-import { organizationsApi } from "@/lib/api/organizations";
+import { organizationsApi } from "@/lib/api";
 import { toast } from "@/lib/toast";
 
 let mockSearchParamString = "";

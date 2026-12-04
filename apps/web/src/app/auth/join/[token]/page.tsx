@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@/context/auth-context";
 import { organizationsApi } from "@/lib/api";
-import { AppButton } from "@/components/shared";
+import { AppButton, OrganizationLogo } from "@/components/shared";
 import {
   Shield,
   User as UserIcon,
@@ -15,7 +15,6 @@ import {
   LogOut,
   Mail,
 } from "lucide-react";
-import { OrganizationLogo } from "@/components/shared/organization-logo";
 import { useI18n, type TranslationKey } from "@/i18n";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { getOrgRoleLabel } from "@/lib/roles";

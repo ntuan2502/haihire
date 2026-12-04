@@ -9,7 +9,7 @@ import {
 } from "react";
 import { User as UserIcon } from "lucide-react";
 import { cn } from "cn";
-import { resolveUserAvatarUrl } from "@/lib/api/client";
+import { resolveUserAvatarUrl } from "@/lib/api";
 import { getInitials } from "@/lib/utils";
 
 export type UserAvatarSize = "xs" | "sm" | "md" | "lg" | "xl";

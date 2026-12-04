@@ -1,5 +1,5 @@
 import { Role, ROLE_LIST, type Permission } from "@haihire/shared";
-import type { CustomSelectOption } from "@/components/shared/custom-select";
+import type { CustomSelectOption } from "@/components/shared";
 
 export type OrgDisplayRole = Role | "OWNER";
 

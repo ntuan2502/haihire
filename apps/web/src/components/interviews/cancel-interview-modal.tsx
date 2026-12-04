@@ -1,5 +1,6 @@
 "use client";
 
+import { SOFT_DELETE_RECOVERY_DAYS } from "@haihire/shared";
 import { ConfirmDestructiveModal } from "@/components/shared";
 import { useI18n } from "@/i18n";
 
@@ -30,13 +31,17 @@ export function CancelInterviewModal({
       description={
         candidateName ? (
           <span>
-            {t("interviews.cancelInterviewWarning")}{" "}
+            {t("interviews.cancelInterviewWarning", {
+              days: SOFT_DELETE_RECOVERY_DAYS,
+            })}{" "}
             <strong className="font-semibold text-foreground">
               ({candidateName})
             </strong>
           </span>
         ) : (
-          t("interviews.cancelInterviewWarning")
+          t("interviews.cancelInterviewWarning", {
+            days: SOFT_DELETE_RECOVERY_DAYS,
+          })
         )
       }
       confirmMatchText={t("common.deleteConfirmWord")}

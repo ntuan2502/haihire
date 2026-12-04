@@ -9,14 +9,14 @@ import {
   User as UserIcon,
   X,
 } from "lucide-react";
-import { SearchInput } from "@/components/shared/search-input";
 import {
+  SearchInput,
   AppButton,
   CustomSelect,
   type CustomSelectOption,
 } from "@/components/shared";
 import { useI18n } from "@/i18n";
-import { useLocalization } from "@/components/providers/localization-provider";
+import { useLocalization } from "@/components/providers";
 import { getUserDisplayName } from "@/lib/utils";
 import type { User } from "@/types";
 import {

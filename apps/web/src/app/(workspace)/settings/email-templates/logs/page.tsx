@@ -17,9 +17,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { AppButton, LoadingSpinner } from "@/components/shared";
-import { CustomSelect } from "@/components/shared/custom-select";
-import { Pagination } from "@/components/shared/pagination";
+import {
+  AppButton,
+  LoadingSpinner,
+  CustomSelect,
+  Pagination,
+} from "@/components/shared";
 import { EmailPreviewModal } from "@/components/email/email-preview-modal";
 import { useEmailLogs } from "@/hooks/use-queries";
 import { useTableParams } from "@/hooks/use-table-params";

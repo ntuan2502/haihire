@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { cookies } from "next/headers";
-import { AuthGuard } from "@/components/shared/auth-guard";
+import { AuthGuard } from "@/components/shared";
 import { DashboardFrame } from "@/components/layout/dashboard-frame";
 
 export default async function DashboardLayout({

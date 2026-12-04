@@ -1,7 +1,11 @@
 "use client";
 
 import { AlertTriangle, Loader2 } from "lucide-react";
-import type { OrganizationLocalizationSettings } from "@haihire/shared";
+import {
+  AI_CV_MAX_EXTRACTED_CHARS,
+  formatNumberWithSeparators,
+  type OrganizationLocalizationSettings,
+} from "@haihire/shared";
 import type { AiCriterionEvaluation, ApplicationAiEvaluation } from "@/types";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
@@ -64,13 +68,22 @@ export function AiScoreCardBody({
   localization,
   isLocalizationConfigured,
 }: AiScoreCardBodyProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
 
   const warningText =
     evaluation?.warningCode === "NO_CV" ||
     evaluation?.warningCode === "CV_UNREADABLE_SCANNED" ||
     evaluation?.warningCode === "CV_TRUNCATED"
-      ? t(`applications.aiEvaluation.warnings.${evaluation.warningCode}`)
+      ? t(
+          `applications.aiEvaluation.warnings.${evaluation.warningCode}`,
+          evaluation.warningCode === "CV_TRUNCATED"
+            ? {
+                max: formatNumberWithSeparators(AI_CV_MAX_EXTRACTED_CHARS, {
+                  locale,
+                }),
+              }
+            : undefined,
+        )
       : null;
 
   const legacyBreakdownEntries =

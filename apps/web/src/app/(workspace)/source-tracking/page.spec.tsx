@@ -21,13 +21,28 @@ vi.mock("@/hooks/use-has-permission", () => ({
   useHasPermission: () => mockHasPerm(),
 }));
 
-vi.mock("@/hooks/use-organization-queries", () => ({
-  useMyOrg: () => ({ data: { id: "org-1", slug: "alpha" } }),
-}));
-
-vi.mock("@/hooks/use-queries", () => ({
-  useAllJobs: () => ({ data: [{ id: "job-1", title: "Frontend Dev" }] }),
-}));
+vi.mock("@/hooks/use-queries", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/hooks/use-queries")>();
+  return {
+    ...actual,
+    useMyOrg: () => ({ data: { id: "org-1", slug: "alpha" } }),
+    useAllJobs: () => ({ data: [{ id: "job-1", title: "Frontend Dev" }] }),
+    useSourcingStatsQuery: () => ({
+      data: { totalLinksCount: 2, trackedCount: 5, clicks: 20 },
+      isLoading: false,
+    }),
+    useTrackingLinksQuery: () => ({
+      data: { data: [], total: 2 },
+      isLoading: false,
+    }),
+    useAttributionLogQuery: () => ({
+      data: { data: [], total: 5 },
+      isLoading: false,
+    }),
+    useUpdateTrackingLinkMutation: () => ({ mutateAsync: vi.fn() }),
+    useDeleteTrackingLinkMutation: () => ({ mutateAsync: vi.fn() }),
+  };
+});
 
 vi.mock("@/hooks/use-table-params", () => ({
   useTableParams: () => ({
@@ -40,23 +55,6 @@ vi.mock("@/hooks/use-table-params", () => ({
     getParam: (k: string, def = "") => (k === "tab" ? mockActiveTab : def),
     setParams: mockSetParams,
   }),
-}));
-
-vi.mock("@/hooks/use-sourcing-queries", () => ({
-  useSourcingStatsQuery: () => ({
-    data: { totalLinksCount: 2, trackedCount: 5, clicks: 20 },
-    isLoading: false,
-  }),
-  useTrackingLinksQuery: () => ({
-    data: { data: [], total: 2 },
-    isLoading: false,
-  }),
-  useAttributionLogQuery: () => ({
-    data: { data: [], total: 5 },
-    isLoading: false,
-  }),
-  useUpdateTrackingLinkMutation: () => ({ mutateAsync: vi.fn() }),
-  useDeleteTrackingLinkMutation: () => ({ mutateAsync: vi.fn() }),
 }));
 
 vi.mock("@/components/sourcing", () => ({

@@ -2,12 +2,9 @@
 
 import { Check, ChevronsUpDown, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { OrganizationLogo } from "@/components/shared/organization-logo";
+import { OrganizationLogo } from "@/components/shared";
 import { useAuth } from "@/context/auth-context";
-import {
-  useMyOrgs,
-  useSwitchOrgMutation,
-} from "@/hooks/use-organization-queries";
+import { useMyOrgs, useSwitchOrgMutation } from "@/hooks/use-queries";
 import { useI18n } from "@/i18n";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { getOrgRoleLabel } from "@/lib/roles";

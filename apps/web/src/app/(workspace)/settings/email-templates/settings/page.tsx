@@ -5,7 +5,18 @@ import { SettingsReadOnlyBanner } from "@/components/settings/settings-read-only
 import { useState } from "react";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import { Send, Sliders } from "lucide-react";
-import { FormActionBar } from "@/components/shared/form-action-bar";
+import { FormActionBar, AppButton, LoadingSpinner } from "@/components/shared";
+import {
+  EMAIL_FROM_NAME_MAX_LENGTH,
+  EMAIL_MAX_LENGTH,
+  EMAIL_SECRET_MAX_LENGTH,
+  EMAIL_SMTP_HOST_MAX_LENGTH,
+  EMAIL_SMTP_PORT_MAX,
+  EMAIL_SMTP_PORT_MIN,
+  EMAIL_SMTP_USER_MAX_LENGTH,
+  formatNumberWithSeparators,
+  updateEmailSettingSchema,
+} from "@haihire/shared";
 import {
   type EmailSettings,
   type EmailProviderType,
@@ -15,7 +26,6 @@ import { useI18n } from "@/i18n";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
 import { Input } from "@/components/ui/input";
-import { AppButton, LoadingSpinner } from "@/components/shared";
 import {
   useEmailSettings,
   useUpdateEmailSettingsMutation,
@@ -23,7 +33,7 @@ import {
 } from "@/hooks/use-queries";
 
 export default function EmailSettingsPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const canManageSettings = useHasPermission("email:manage_settings");
   const canSendTest = useHasPermission("email:send");
 
@@ -59,21 +69,50 @@ export default function EmailSettingsPage() {
 
   const handleSaveSettings = async () => {
     if (!canEdit || !hasChanges) return;
-    try {
-      const payload: Partial<EmailSettings> = {
-        provider: emailSettings.provider,
-        fromName: (emailSettings.fromName || "").trim(),
-        fromEmail: (emailSettings.fromEmail || "").trim(),
-        smtpHost: (emailSettings.smtpHost ?? "").trim(),
-        smtpPort: emailSettings.smtpPort
-          ? Number(emailSettings.smtpPort)
-          : undefined,
-        smtpUser: (emailSettings.smtpUser ?? "").trim(),
-        smtpPass: emailSettings.smtpPass ?? "",
-        resendApiKey: (emailSettings.resendApiKey ?? "").trim(),
-        sendgridApiKey: (emailSettings.sendgridApiKey ?? "").trim(),
-      };
+    const payload: Partial<EmailSettings> = {
+      provider: emailSettings.provider,
+      fromName: (emailSettings.fromName || "").trim(),
+      fromEmail: (emailSettings.fromEmail || "").trim(),
+      smtpHost: (emailSettings.smtpHost ?? "").trim(),
+      smtpPort: emailSettings.smtpPort
+        ? Number(emailSettings.smtpPort)
+        : undefined,
+      smtpUser: (emailSettings.smtpUser ?? "").trim(),
+      smtpPass: emailSettings.smtpPass ?? "",
+      resendApiKey: (emailSettings.resendApiKey ?? "").trim(),
+      sendgridApiKey: (emailSettings.sendgridApiKey ?? "").trim(),
+    };
 
+    const parsed = updateEmailSettingSchema.safeParse(payload);
+    if (!parsed.success) {
+      const firstIssue = parsed.error.issues[0];
+      const field = String(firstIssue?.path[0] ?? "");
+      if (field === "fromEmail") {
+        toast.error(t("validation.emailInvalid"));
+      } else if (field === "smtpPort") {
+        toast.error(
+          t("validation.portRange", {
+            min: EMAIL_SMTP_PORT_MIN,
+            max: formatNumberWithSeparators(EMAIL_SMTP_PORT_MAX, { locale }),
+          }),
+        );
+      } else if (firstIssue?.code === "too_big") {
+        const maxVal =
+          "maximum" in firstIssue && typeof firstIssue.maximum === "number"
+            ? firstIssue.maximum
+            : EMAIL_SMTP_HOST_MAX_LENGTH;
+        toast.error(
+          t("validation.maxLength", {
+            max: formatNumberWithSeparators(maxVal, { locale }),
+          }),
+        );
+      } else {
+        toast.error(firstIssue?.message || t("email.settingsSaveError"));
+      }
+      return;
+    }
+
+    try {
       await updateSettingsMutation.mutateAsync(payload);
       setDraft(null);
       toast.success(t("email.settingsSavedSuccess"));
@@ -207,6 +246,7 @@ export default function EmailSettingsPage() {
                 </label>
                 <Input
                   id="email-from-name"
+                  maxLength={EMAIL_FROM_NAME_MAX_LENGTH}
                   value={emailSettings.fromName ?? ""}
                   onChange={(e) =>
                     setEmailSettings((prev) => ({
@@ -228,6 +268,7 @@ export default function EmailSettingsPage() {
                 </label>
                 <Input
                   id="email-from-email"
+                  maxLength={EMAIL_MAX_LENGTH}
                   value={emailSettings.fromEmail ?? ""}
                   onChange={(e) =>
                     setEmailSettings((prev) => ({
@@ -254,6 +295,7 @@ export default function EmailSettingsPage() {
                     </label>
                     <Input
                       id="email-smtp-host"
+                      maxLength={EMAIL_SMTP_HOST_MAX_LENGTH}
                       value={emailSettings.smtpHost ?? ""}
                       onChange={(e) =>
                         setEmailSettings((prev) => ({
@@ -276,6 +318,8 @@ export default function EmailSettingsPage() {
                     <Input
                       id="email-smtp-port"
                       type="number"
+                      min={EMAIL_SMTP_PORT_MIN}
+                      max={EMAIL_SMTP_PORT_MAX}
                       value={emailSettings.smtpPort ?? 587}
                       onChange={(e) =>
                         setEmailSettings((prev) => ({
@@ -299,6 +343,7 @@ export default function EmailSettingsPage() {
                     </label>
                     <Input
                       id="email-smtp-user"
+                      maxLength={EMAIL_SMTP_USER_MAX_LENGTH}
                       value={emailSettings.smtpUser ?? ""}
                       onChange={(e) =>
                         setEmailSettings((prev) => ({
@@ -321,6 +366,7 @@ export default function EmailSettingsPage() {
                     <Input
                       id="email-smtp-pass"
                       type="password"
+                      maxLength={EMAIL_SECRET_MAX_LENGTH}
                       value={emailSettings.smtpPass ?? ""}
                       onChange={(e) =>
                         setEmailSettings((prev) => ({
@@ -348,6 +394,7 @@ export default function EmailSettingsPage() {
                 <Input
                   id="email-resend-api-key"
                   type="password"
+                  maxLength={EMAIL_SECRET_MAX_LENGTH}
                   value={emailSettings.resendApiKey ?? ""}
                   onChange={(e) =>
                     setEmailSettings((prev) => ({
@@ -373,6 +420,7 @@ export default function EmailSettingsPage() {
                 <Input
                   id="email-sendgrid-api-key"
                   type="password"
+                  maxLength={EMAIL_SECRET_MAX_LENGTH}
                   value={emailSettings.sendgridApiKey ?? ""}
                   onChange={(e) =>
                     setEmailSettings((prev) => ({

@@ -4,7 +4,11 @@ import { useState } from "react";
 import { useI18n } from "@/i18n";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import { buildCareerJobSlug } from "@/lib/jobs";
-import type { TrackingLinkItem, PaginatedResult } from "@haihire/shared";
+import {
+  SOFT_DELETE_RECOVERY_DAYS,
+  type TrackingLinkItem,
+  type PaginatedResult,
+} from "@haihire/shared";
 import { ChannelBadge } from "../channel-badge";
 import {
   Copy,
@@ -22,9 +26,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { AppButton, ConfirmDestructiveModal } from "@/components/shared";
-import { LoadingSpinner } from "@/components/shared/loading-spinner";
-import { Pagination } from "@/components/shared/pagination";
+import {
+  AppButton,
+  ConfirmDestructiveModal,
+  LoadingSpinner,
+  Pagination,
+} from "@/components/shared";
 import Link from "next/link";
 
 interface TrackingLinksTabProps {
@@ -357,7 +364,9 @@ export function TrackingLinksTab({
           }
         }}
         title={t("sourcing.links.deleteTitle")}
-        description={t("sourcing.links.deleteConfirm")}
+        description={t("sourcing.links.deleteConfirm", {
+          days: SOFT_DELETE_RECOVERY_DAYS,
+        })}
         notice={
           linkToDelete ? (
             <div className="flex flex-col gap-0.5 text-xs">

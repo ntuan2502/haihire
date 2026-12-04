@@ -3,7 +3,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { Permission, WebsiteNotificationInbox } from "@haihire/shared";
 import NotificationsPage from "./page";
-import { api } from "@/lib/api/client";
+import { api } from "@/lib/api";
 
 const { mockPush, mockReplace, mockSearchParams, mockPermissions } = vi.hoisted(
   () => ({

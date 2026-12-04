@@ -13,7 +13,7 @@ import {
   parseCandidateDocuments,
   getCandidateDisplayName,
 } from "@/lib/utils";
-import { useLocalization } from "@/components/providers/localization-provider";
+import { useLocalization } from "@/components/providers";
 
 export function useCandidateDetailState() {
   const params = useParams();

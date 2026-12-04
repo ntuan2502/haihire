@@ -1,6 +1,6 @@
 "use client";
 
-import { SlideOver } from "@/components/shared/slide-over";
+import { SlideOver } from "@/components/shared";
 import { DeleteDocumentModal } from "@/components/candidates/delete-document-modal";
 import { DocumentPreviewModal } from "@/components/applications/document-preview-modal";
 import { CandidateNotesStream } from "./candidate-notes-stream";

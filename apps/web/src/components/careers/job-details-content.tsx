@@ -1,6 +1,6 @@
 "use client";
 
-import { RichTextContent } from "@/components/shared/rich-text-content";
+import { RichTextContent } from "@/components/shared";
 import { useI18n } from "@/i18n";
 
 interface JobDetailsContentProps {

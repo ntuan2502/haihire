@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { CareersDirectoryClient } from "@/components/careers/careers-directory-client";
-import { getApiBaseUrl } from "@/lib/api/client";
+import { getApiBaseUrl } from "@/lib/api";
 import type { Job } from "@/types";
 
 export const dynamic = "force-dynamic";

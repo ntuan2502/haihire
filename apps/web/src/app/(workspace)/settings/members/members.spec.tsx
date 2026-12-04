@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import MembersSettingsPage from "./page";
+// eslint-disable-next-line no-restricted-imports -- Vitest vi.spyOn requires direct leaf module namespace
 import * as OrgQueriesModule from "@/hooks/use-organization-queries";
 import { toast } from "@/lib/toast";
 

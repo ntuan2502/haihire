@@ -17,10 +17,12 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import type {
-  AiConnectionResponse,
-  AiProxyMode,
-  AiRouteTarget,
+import {
+  AI_ROUTE_WEIGHT_MAX,
+  AI_ROUTE_WEIGHT_MIN,
+  type AiConnectionResponse,
+  type AiProxyMode,
+  type AiRouteTarget,
 } from "@haihire/shared";
 import { AlertTriangle, Clock, GripVertical, Trash2 } from "lucide-react";
 import { AppButton, CustomSelect } from "@/components/shared";
@@ -232,8 +234,8 @@ function SortableTargetRow({
               <Input
                 id={`${rowKey}-weight`}
                 type="number"
-                min={1}
-                max={100}
+                min={AI_ROUTE_WEIGHT_MIN}
+                max={AI_ROUTE_WEIGHT_MAX}
                 disabled={disabled}
                 value={target.weight}
                 onChange={(e) => {
@@ -242,8 +244,11 @@ function SortableTargetRow({
                   onChange({
                     ...target,
                     weight: Number.isFinite(parsed)
-                      ? Math.max(1, Math.min(100, parsed))
-                      : 1,
+                      ? Math.max(
+                          AI_ROUTE_WEIGHT_MIN,
+                          Math.min(AI_ROUTE_WEIGHT_MAX, parsed),
+                        )
+                      : AI_ROUTE_WEIGHT_MIN,
                   });
                 }}
                 className="h-9 w-16 text-xs text-center bg-background"

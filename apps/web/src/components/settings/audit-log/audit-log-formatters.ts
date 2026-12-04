@@ -7,7 +7,7 @@ import {
   type AuditResource,
   type AuditVerb,
 } from "@haihire/shared";
-import type { OrganizationAuditLogRecord } from "@/lib/api/organizations";
+import type { OrganizationAuditLogRecord } from "@/lib/api";
 import { getOrgRoleLabel } from "@/lib/roles";
 import type { CustomSelectOption } from "@/components/shared";
 import {

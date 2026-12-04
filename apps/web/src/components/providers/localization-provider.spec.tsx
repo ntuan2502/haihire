@@ -2,7 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LocalizationProvider, useLocalization } from "./localization-provider";
 import { useAuth } from "@/context/auth-context";
-import { useMyOrg } from "@/hooks/use-organization-queries";
+import { useMyOrg } from "@/hooks/use-queries";
 import { useI18n } from "@/i18n";
 import { LOCALE_STORAGE_KEY } from "@/i18n/config";
 import {

@@ -658,7 +658,7 @@ describe("JobPublicApplyForm", () => {
       },
     };
 
-    const { rerender } = render(
+    render(
       <JobPublicApplyForm
         job={aiJob}
         orgName="Acme"
@@ -712,17 +712,22 @@ describe("JobPublicApplyForm", () => {
     const submittedFormData = mockMutateAsync.mock.calls[0][0] as FormData;
     expect(submittedFormData.get("privacyConsent")).toBe("true");
     expect(submittedFormData.get("talentPoolConsent")).toBe("true");
+  });
 
-    // Re-render with aiAssistedScreening=false -> notice is hidden
-    rerender(
+  it("hides the AI transparency notice when aiAssistedScreening is false", () => {
+    render(
       <JobPublicApplyForm
-        job={{ ...aiJob, aiAssistedScreening: false }}
+        job={{ ...configuredJob, aiAssistedScreening: false }}
         orgName="Acme"
         orgSlug="acme"
         nameDisplayOrder="FIRST_LAST"
         refParam={null}
       />,
     );
+
+    expect(
+      screen.getByRole("button", { name: "Submit Application Now" }),
+    ).toBeInTheDocument();
     expect(screen.queryByRole("note")).not.toBeInTheDocument();
   });
 });

@@ -52,6 +52,7 @@ import { isPrismaErrorCode } from "../common/prisma-error.util";
 import { formatInterviewRecord } from "../interviews/constants";
 
 import { EventsService } from "../events/events.service";
+import { AiGatewayService } from "../ai/ai-gateway.service";
 import { attachOrganizationLogoUrl } from "../organizations/organization-logo.util";
 import { OrganizationsAuditLogService } from "../organizations/services/organizations-audit-log.service";
 
@@ -66,6 +67,9 @@ export class JobsService {
     @Optional()
     @Inject(OrganizationsAuditLogService)
     private readonly auditLog?: OrganizationsAuditLogService,
+    @Optional()
+    @Inject(AiGatewayService)
+    private readonly aiGatewayService?: AiGatewayService,
   ) {}
 
   async listPaginated(filter?: {
@@ -559,26 +563,18 @@ export class JobsService {
         };
 
       let aiAssistedScreening = false;
-      if (job.organizationId) {
-        const aiSetting = await runWithSystemRlsBypass(
+      if (job.organizationId && this.aiGatewayService) {
+        const aiGatewayService = this.aiGatewayService;
+        const featureStatus = await runWithTenantRls(
           this.prisma,
-          async (tx) =>
-            typeof tx.organizationAiSetting?.findFirst === "function"
-              ? tx.organizationAiSetting.findFirst({
-                  where: { organizationId: job.organizationId as string },
-                  select: { isEnabled: true, autoScoreApplications: true },
-                })
-              : null,
+          job.organizationId as string,
+          () =>
+            aiGatewayService.resolveFeatureStatus(
+              job.organizationId as string,
+              "APPLICATION_SCORING",
+            ),
         );
-        const normalizedScoring = normalizeJobScoringConfig(
-          (job as { scoringConfig?: unknown }).scoringConfig,
-        );
-        aiAssistedScreening = Boolean(
-          aiSetting?.isEnabled &&
-          (aiSetting.autoScoreApplications ||
-            normalizedScoring.autoScore ||
-            normalizedScoring.criteria.length > 0),
-        );
+        aiAssistedScreening = Boolean(featureStatus.enabled);
       }
 
       return {

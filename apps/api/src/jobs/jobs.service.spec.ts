@@ -960,25 +960,44 @@ describe("JobsService - Multi-Tenant Job Management", () => {
     });
 
     it("computes aiAssistedScreening on public findOne without exposing scoringConfig", async () => {
-      const publicBefore = await service.findOne("job-1", undefined, true);
+      const resolveFeatureStatus = vi.fn().mockResolvedValueOnce({
+        enabled: false,
+        mode: "INHERIT_DEFAULT",
+        effectiveMode: "SINGLE",
+        activeTargetCount: 0,
+      });
+      const serviceWithAi = new JobsService(
+        mockPrismaService as never,
+        undefined,
+        undefined,
+        { resolveFeatureStatus } as never,
+      );
+
+      const publicBefore = await serviceWithAi.findOne(
+        "job-1",
+        undefined,
+        true,
+      );
       expect(publicBefore).toMatchObject({ aiAssistedScreening: false });
       expect("scoringConfig" in publicBefore).toBe(false);
+      expect(resolveFeatureStatus).toHaveBeenCalledWith(
+        "org-1",
+        "APPLICATION_SCORING",
+      );
 
-      const prismaAny = mockPrismaService as {
-        organizationAiSetting: {
-          create: (args: { data: Record<string, unknown> }) => Promise<unknown>;
-        };
-      };
-      await prismaAny.organizationAiSetting.create({
-        data: {
-          id: "ai-org-1",
-          organizationId: "org-1",
-          isEnabled: true,
-          autoScoreApplications: true,
-        },
+      // Even when org auto-score & job criteria are absent, manual/batch AI screening is enabled
+      resolveFeatureStatus.mockResolvedValueOnce({
+        enabled: true,
+        mode: "INHERIT_DEFAULT",
+        effectiveMode: "SINGLE",
+        activeTargetCount: 1,
       });
 
-      const publicEnabled = await service.findOne("job-1", undefined, true);
+      const publicEnabled = await serviceWithAi.findOne(
+        "job-1",
+        undefined,
+        true,
+      );
       expect(publicEnabled).toMatchObject({ aiAssistedScreening: true });
       expect("scoringConfig" in publicEnabled).toBe(false);
     });

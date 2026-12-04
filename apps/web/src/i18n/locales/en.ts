@@ -288,6 +288,9 @@ export const en: TranslationSchema = {
     lastNamePlaceholder: "Doe",
     signUpButton: "Create Account",
     signingUp: "Creating account...",
+    legalNoticePrefix: "By creating an account, you agree to our",
+    legalNoticeAnd: "and",
+    legalNoticeSuffix: ".",
     hasAccount: "Already have an account?",
     loginLink: "Sign in",
     quickLoginDev: "1-Click Demo Accounts:",
@@ -432,10 +435,6 @@ export const en: TranslationSchema = {
     footerSecurity: "Security & MinIO",
     footerPrivacy: "Privacy Policy",
     footerTerms: "Terms of Service",
-    privacySummaryBody:
-      "HaiHire collects only the workspace account and recruiting workflow data necessary to operate your hiring pipeline. Uploaded resumes and candidate records are isolated per organization in private storage and are never sold; when AI scoring is enabled for a job, candidate resume and screening content may be sent to the configured AI provider.",
-    termsSummaryBody:
-      "By using HaiHire, workspace administrators remain responsible for lawful candidate data processing, role-based access assignments, and compliance with applicable employment and privacy regulations within their organization.",
     footerSystemsNormal: "All systems normal",
     footerRights: "Copyright {brand}. All rights reserved.",
   },
@@ -2635,6 +2634,7 @@ export const en: TranslationSchema = {
     allJobsAt: "All jobs at {org}",
     privacyNotice:
       "By submitting your application, you agree to allow the employer to process your application data.",
+    readPrivacyPolicy: "Read Privacy Policy",
     applicationFormTitle: "Submit Your Application",
     applicationFormSubtitle:
       "Fill in your information and attach your CV to apply for this role.",
@@ -3214,5 +3214,16 @@ export const en: TranslationSchema = {
           "Background BullMQ jobs for large CSV and Excel exports via signed expiring links, paired with centralized error tracking and request tracing.",
       },
     },
+  },
+  legal: {
+    eyebrow: "Legal & Data Governance",
+    versionLabel: "Version",
+    effectiveDateLabel: "Effective date",
+    tocTitle: "On this page",
+    tocAria: "Legal document table of contents",
+    relatedTitle: "Related Resources",
+    relatedDesc:
+      "Review companion policies and explore upcoming compliance milestones on the product roadmap.",
+    viewRoadmap: "View Product Roadmap",
   },
 };

@@ -71,6 +71,10 @@ function getAllowedDevOrigins(): string[] {
 const nextConfig: NextConfig = {
   output: "standalone",
   outputFileTracingRoot: repoRoot,
+  outputFileTracingIncludes: {
+    "/privacy": ["./src/content/legal/**/*"],
+    "/terms": ["./src/content/legal/**/*"],
+  },
   allowedDevOrigins: getAllowedDevOrigins(),
   images: {
     remotePatterns: [

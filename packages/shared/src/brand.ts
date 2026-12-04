@@ -6,10 +6,10 @@ export const BRAND_CONFIG = {
   tagline: "Modern Applicant Tracking System",
   description:
     "Next-Gen ATS with drag-and-drop hiring pipeline, MinIO CV storage, and live job board",
-  domain: "haihire.com",
+  domain: "haihire.tun.io.vn",
   careersTitle: "HaiHire Careers",
   systemEmailFromName: "HaiHire Platform",
-  supportEmail: "support@haihire.com",
+  supportEmail: "support@haihire.tun.io.vn",
 } as const;
 
 export type BrandConfig = typeof BRAND_CONFIG;

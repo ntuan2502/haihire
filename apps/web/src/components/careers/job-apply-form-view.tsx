@@ -8,6 +8,7 @@ import {
   type FormEvent,
   type RefObject,
 } from "react";
+import Link from "next/link";
 import { AlertCircle, ShieldCheck } from "lucide-react";
 import type {
   ApplicationFormFieldMode,
@@ -226,7 +227,17 @@ export function JobApplyFormView({
               className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5"
               aria-hidden="true"
             />
-            <span>{t("careers.privacyNotice")}</span>
+            <span>
+              {t("careers.privacyNotice")}{" "}
+              <Link
+                href="/privacy"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-foreground underline underline-offset-2 hover:text-primary transition-colors"
+              >
+                {t("careers.readPrivacyPolicy")}
+              </Link>
+            </span>
           </div>
 
           <AppButton

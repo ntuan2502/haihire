@@ -287,6 +287,9 @@ export const vi: TranslationSchema = {
     lastNamePlaceholder: "Nguyễn",
     signUpButton: "Đăng ký tài khoản",
     signingUp: "Đang tạo tài khoản...",
+    legalNoticePrefix: "Bằng việc tạo tài khoản, bạn đồng ý với",
+    legalNoticeAnd: "và",
+    legalNoticeSuffix: ".",
     hasAccount: "Đã có tài khoản?",
     loginLink: "Đăng nhập",
     quickLoginDev: "Tài khoản mẫu trải nghiệm nhanh:",
@@ -432,10 +435,6 @@ export const vi: TranslationSchema = {
     footerSecurity: "Bảo mật & MinIO",
     footerPrivacy: "Chính sách quyền riêng tư",
     footerTerms: "Điều khoản dịch vụ",
-    privacySummaryBody:
-      "HaiHire chỉ thu thập thông tin tài khoản không gian làm việc và dữ liệu quy trình tuyển dụng cần thiết để vận hành hệ thống. Hồ sơ ứng viên và CV được cô lập theo từng tổ chức trong kho lưu trữ riêng và không bao giờ được bán; khi bật chấm điểm AI cho tin tuyển dụng, nội dung CV và câu hỏi sàng lọc có thể được gửi tới nhà cung cấp AI đã cấu hình.",
-    termsSummaryBody:
-      "Khi sử dụng HaiHire, quản trị viên tổ chức chịu trách nhiệm về việc xử lý dữ liệu ứng viên hợp pháp, phân quyền truy cập theo vai trò và tuân thủ các quy định pháp luật hiện hành về lao động và bảo mật dữ liệu.",
     footerSystemsNormal: "Tất cả hệ thống hoạt động bình thường",
     footerRights: "Bản quyền thuộc về {brand}. Mọi quyền được bảo lưu.",
   },
@@ -2643,6 +2642,7 @@ export const vi: TranslationSchema = {
     allJobsAt: "Tất cả vị trí tại {org}",
     privacyNotice:
       "Bằng việc nộp đơn ứng tuyển, bạn đồng ý cho phép nhà tuyển dụng liên hệ và xử lý dữ liệu hồ sơ theo quy định.",
+    readPrivacyPolicy: "Xem Chính sách Quyền riêng tư",
     applicationFormTitle: "Nộp đơn ứng tuyển",
     applicationFormSubtitle:
       "Điền thông tin và đính kèm CV của bạn để ứng tuyển vào vị trí này.",
@@ -3224,5 +3224,16 @@ export const vi: TranslationSchema = {
           "Xử lý xuất tệp dữ liệu lớn qua hàng đợi nền với đường dẫn tải giới hạn thời gian, kết hợp theo dõi lỗi tập trung theo mã truy vết.",
       },
     },
+  },
+  legal: {
+    eyebrow: "Pháp lý & Bảo vệ dữ liệu",
+    versionLabel: "Phiên bản",
+    effectiveDateLabel: "Hiệu lực từ",
+    tocTitle: "Mục lục",
+    tocAria: "Mục lục tài liệu pháp lý",
+    relatedTitle: "Tài liệu liên quan",
+    relatedDesc:
+      "Tham khảo chính sách đi kèm và lộ trình hoàn thiện tuân thủ bảo vệ dữ liệu của HaiHire.",
+    viewRoadmap: "Xem Lộ trình sản phẩm",
   },
 };

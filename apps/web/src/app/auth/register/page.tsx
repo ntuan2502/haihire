@@ -405,6 +405,28 @@ function RegisterForm() {
         >
           {loading ? t("auth.signingUp") : t("auth.signUpButton")}
         </AppButton>
+
+        <p className="text-[11px] leading-relaxed text-muted-foreground text-center">
+          {t("auth.legalNoticePrefix")}{" "}
+          <Link
+            href="/terms"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-foreground underline underline-offset-2 hover:text-primary transition-colors"
+          >
+            {t("landing.footerTerms")}
+          </Link>{" "}
+          {t("auth.legalNoticeAnd")}{" "}
+          <Link
+            href="/privacy"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-foreground underline underline-offset-2 hover:text-primary transition-colors"
+          >
+            {t("landing.footerPrivacy")}
+          </Link>
+          {t("auth.legalNoticeSuffix")}
+        </p>
       </form>
 
       {/* Login Link */}

@@ -96,3 +96,5 @@ pnpm check:all       # Full CI architecture, security, i18n, doc, and build veri
 - **SRE Runbooks:** [docs/runbooks/alerts.md](docs/runbooks/alerts.md)
 - **Contributing:** [CONTRIBUTING.md](CONTRIBUTING.md)
 - **Changelog:** [CHANGELOG.md](CHANGELOG.md)
+- **Security Policy:** [SECURITY.md](SECURITY.md)
+- **License:** [LICENSE](LICENSE) (`GNU AGPL-3.0`)

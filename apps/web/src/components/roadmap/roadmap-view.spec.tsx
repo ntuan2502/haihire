@@ -51,16 +51,30 @@ describe("RoadmapView", () => {
     expect(articles).toHaveLength(ROADMAP_ITEMS.length);
   });
 
-  it("filters roadmap items by status tab", () => {
+  it("filters roadmap items by status tab and links tabpanel via aria-controls", () => {
     render(<RoadmapView />);
     const counts = getRoadmapCounts(ROADMAP_ITEMS);
+
+    const panel = screen.getByRole("tabpanel");
+    expect(panel).toHaveAttribute("id", "roadmap-results-panel");
+    expect(panel).toHaveAttribute("aria-labelledby", "roadmap-status-tab-ALL");
 
     const shippedTab = screen.getByRole("tab", {
       name: new RegExp(viLocale.roadmap.statuses.shipped),
     });
+    expect(shippedTab).toHaveAttribute(
+      "aria-controls",
+      "roadmap-results-panel",
+    );
+    expect(shippedTab).toHaveAttribute("id", "roadmap-status-tab-shipped");
+
     fireEvent.click(shippedTab);
 
     expect(shippedTab).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tabpanel")).toHaveAttribute(
+      "aria-labelledby",
+      "roadmap-status-tab-shipped",
+    );
     expect(screen.getAllByRole("article")).toHaveLength(counts.shipped);
     expect(
       screen.queryByRole("heading", {

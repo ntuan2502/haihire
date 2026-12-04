@@ -25,6 +25,13 @@ import {
 type StatusFilter = "ALL" | RoadmapStatus;
 type PillarFilter = "ALL" | RoadmapPillar;
 
+const ROADMAP_PANEL_ID = "roadmap-results-panel";
+const ROADMAP_TAB_ID_PREFIX = "roadmap-status-tab";
+const PILLAR_OPTIONS: readonly { id: PillarFilter; labelKey: string }[] = [
+  { id: "ALL", labelKey: "roadmap.allPillars" },
+  ...ROADMAP_PILLARS,
+];
+
 const SECTION_META: Record<
   RoadmapStatus,
   {
@@ -182,6 +189,8 @@ export function RoadmapView() {
             tabs={statusTabs}
             activeTab={activeStatus}
             onChange={setActiveStatus}
+            panelId={ROADMAP_PANEL_ID}
+            tabIdPrefix={ROADMAP_TAB_ID_PREFIX}
           />
 
           <div
@@ -189,101 +198,95 @@ export function RoadmapView() {
             aria-label={t("roadmap.filterPillarAria")}
             className="flex flex-wrap items-center gap-2"
           >
-            <button
-              type="button"
-              aria-pressed={activePillar === "ALL"}
-              onClick={() => setActivePillar("ALL")}
-              className={cn(
-                "rounded-full border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                activePillar === "ALL"
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-card text-muted-foreground hover:text-foreground hover:border-foreground/30",
-              )}
-            >
-              {t("roadmap.allPillars")}
-            </button>
-
-            {ROADMAP_PILLARS.map((pillar) => {
+            {PILLAR_OPTIONS.map((pillar) => {
               const isSelected = activePillar === pillar.id;
               return (
-                <button
+                <AppButton
                   key={pillar.id}
                   type="button"
+                  size="xs"
+                  variant={isSelected ? "default" : "outline"}
                   aria-pressed={isSelected}
                   onClick={() => setActivePillar(pillar.id)}
                   className={cn(
-                    "rounded-full border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "rounded-full px-3",
                     isSelected
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-border bg-card text-muted-foreground hover:text-foreground hover:border-foreground/30",
+                      ? "border border-primary"
+                      : "text-muted-foreground hover:text-foreground",
                   )}
                 >
                   {t(pillar.labelKey)}
-                </button>
+                </AppButton>
               );
             })}
           </div>
         </div>
 
-        {visibleSections.length === 0 ? (
-          <div className="rounded-xl border border-border bg-card p-10 text-center space-y-4">
-            <div className="mx-auto w-fit rounded-full bg-muted p-3 text-muted-foreground">
-              <Compass className="h-5 w-5" aria-hidden="true" />
+        <div
+          id={ROADMAP_PANEL_ID}
+          role="tabpanel"
+          aria-labelledby={`${ROADMAP_TAB_ID_PREFIX}-${activeStatus}`}
+        >
+          {visibleSections.length === 0 ? (
+            <div className="rounded-xl border border-border bg-card p-10 text-center space-y-4">
+              <div className="mx-auto w-fit rounded-full bg-muted p-3 text-muted-foreground">
+                <Compass className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <div className="space-y-1">
+                <h2 className="text-lg font-medium text-foreground">
+                  {t("roadmap.emptyTitle")}
+                </h2>
+                <p className="text-sm text-muted-foreground max-w-md mx-auto">
+                  {t("roadmap.emptyDesc")}
+                </p>
+              </div>
+              <AppButton variant="outline" onClick={handleResetFilters}>
+                {t("roadmap.resetFilters")}
+              </AppButton>
             </div>
-            <div className="space-y-1">
-              <h2 className="text-lg font-medium text-foreground">
-                {t("roadmap.emptyTitle")}
-              </h2>
-              <p className="text-sm text-muted-foreground max-w-md mx-auto">
-                {t("roadmap.emptyDesc")}
-              </p>
-            </div>
-            <AppButton variant="outline" onClick={handleResetFilters}>
-              {t("roadmap.resetFilters")}
-            </AppButton>
-          </div>
-        ) : (
-          <div className="space-y-12">
-            {visibleSections.map(({ status, items }) => {
-              const meta = SECTION_META[status];
-              const SectionIcon = meta.Icon;
-              return (
-                <section
-                  key={status}
-                  aria-labelledby={`roadmap-section-${status}`}
-                  className="space-y-5"
-                >
-                  <div className="flex flex-col gap-1.5">
-                    <div className="flex items-center gap-2.5">
-                      <SectionIcon
-                        className={cn("h-5 w-5 shrink-0", meta.iconClass)}
-                        aria-hidden="true"
-                      />
-                      <h2
-                        id={`roadmap-section-${status}`}
-                        className="text-xl sm:text-2xl font-medium text-foreground tracking-tight"
-                      >
-                        {t(meta.titleKey)}
-                      </h2>
-                      <span className="inline-flex items-center rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground tabular-nums">
-                        {items.length}
-                      </span>
+          ) : (
+            <div className="space-y-12">
+              {visibleSections.map(({ status, items }) => {
+                const meta = SECTION_META[status];
+                const SectionIcon = meta.Icon;
+                return (
+                  <section
+                    key={status}
+                    aria-labelledby={`roadmap-section-${status}`}
+                    className="space-y-5"
+                  >
+                    <div className="flex flex-col gap-1.5">
+                      <div className="flex items-center gap-2.5">
+                        <SectionIcon
+                          className={cn("h-5 w-5 shrink-0", meta.iconClass)}
+                          aria-hidden="true"
+                        />
+                        <h2
+                          id={`roadmap-section-${status}`}
+                          className="text-xl sm:text-2xl font-medium text-foreground tracking-tight"
+                        >
+                          {t(meta.titleKey)}
+                        </h2>
+                        <span className="inline-flex items-center rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground tabular-nums">
+                          {items.length}
+                        </span>
+                      </div>
+                      <p className="text-sm text-muted-foreground">
+                        {t(meta.descKey)}
+                      </p>
                     </div>
-                    <p className="text-sm text-muted-foreground">
-                      {t(meta.descKey)}
-                    </p>
-                  </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
-                    {items.map((item) => (
-                      <RoadmapCard key={item.id} item={item} />
-                    ))}
-                  </div>
-                </section>
-              );
-            })}
-          </div>
-        )}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+                      {items.map((item) => (
+                        <RoadmapCard key={item.id} item={item} />
+                      ))}
+                    </div>
+                  </section>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </section>
 
       {/* Bottom CTA Banner */}

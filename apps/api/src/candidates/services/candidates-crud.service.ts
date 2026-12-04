@@ -61,11 +61,9 @@ export interface CandidateListOptions {
   sortOrder?: "asc" | "desc";
 }
 
-const VALID_CANDIDATE_TAB_FILTERS = new Set([
-  "WITH_RESUME",
-  "HAS_APPLICATIONS",
-  "UNASSIGNED",
-]);
+import { CANDIDATE_TAB_FILTERS } from "@haihire/shared";
+
+const VALID_CANDIDATE_TAB_FILTERS = new Set<string>(CANDIDATE_TAB_FILTERS);
 
 @Injectable()
 export class CandidatesCrudService {

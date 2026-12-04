@@ -23,23 +23,25 @@ import { Throttle } from "@nestjs/throttler";
 import type { Response } from "express";
 import {
   MAX_ORG_LOGO_SIZE_BYTES,
+  createInviteLinkSchema,
+  createOrganizationSchema,
+  restoreOrganizationSchema,
   updateAuditRetentionSchema,
+  updateMemberRoleSchema,
+  updateOrganizationSchema,
+  type CreateInviteLinkSchema,
+  type CreateOrganizationSchema,
+  type RestoreOrganizationSchema,
   type UpdateAuditRetentionSchema,
+  type UpdateMemberRoleSchema,
+  type UpdateOrganizationSchema,
 } from "@haihire/shared";
 import { OrganizationsService } from "./organizations.service";
 import { AuthService } from "../auth/auth.service";
 import { setAuthCookies, setHasOrgCookie } from "../auth/auth-cookies";
-import { CreateOrgDto } from "./dto/create-org.dto";
 import { JoinOrgDto } from "./dto/join-org.dto";
-import { UpdateOrgDto } from "./dto/update-org.dto";
-import { RestoreOrganizationDto } from "./dto/restore-organization.dto";
 import { TransferOwnershipDto } from "./dto/transfer-ownership.dto";
-import {
-  SwitchOrgDto,
-  UpdateMemberRoleDto,
-  CreateInviteLinkDto,
-  GetInviteLinksQueryDto,
-} from "./dto/org-actions.dto";
+import { SwitchOrgDto, GetInviteLinksQueryDto } from "./dto/org-actions.dto";
 import { UpdateRolePermissionsDto } from "./dto/role-permissions.dto";
 import {
   AuditLogQueryDto,
@@ -90,7 +92,7 @@ export class OrganizationsController {
   @HttpCode(HttpStatus.CREATED)
   async create(
     @Request() req: { user: { id: string; sessionId?: string | null } },
-    @Body(DtoPipe(CreateOrgDto)) dto: CreateOrgDto,
+    @Body(DtoPipe(createOrganizationSchema)) dto: CreateOrganizationSchema,
     @Res({ passthrough: true }) res?: Response,
   ) {
     const org = await this.orgsService.create(req.user.id, dto);
@@ -147,7 +149,7 @@ export class OrganizationsController {
   async restoreOrg(
     @Request() req: { user: { id: string; sessionId?: string | null } },
     @Param("id", new ParseUUIDPipe({ version: "4" })) id: string,
-    @Body(DtoPipe(RestoreOrganizationDto)) body: RestoreOrganizationDto,
+    @Body(DtoPipe(restoreOrganizationSchema)) body: RestoreOrganizationSchema,
     @Res({ passthrough: true }) res?: Response,
   ) {
     const result = await this.orgsService.restoreOrg(
@@ -212,7 +214,7 @@ export class OrganizationsController {
   updateMemberRole(
     @Request() req: { user: { id: string; organizationId?: string | null } },
     @Param("memberId", new ParseUUIDPipe()) memberId: string,
-    @Body(DtoPipe(UpdateMemberRoleDto)) body: UpdateMemberRoleDto,
+    @Body(DtoPipe(updateMemberRoleSchema)) body: UpdateMemberRoleSchema,
   ) {
     return this.orgsService.updateMemberRole(
       req.user.id,
@@ -417,7 +419,7 @@ export class OrganizationsController {
   @Patch("my")
   updateMyOrg(
     @Request() req: { user: { id: string; organizationId?: string | null } },
-    @Body(DtoPipe(UpdateOrgDto)) dto: UpdateOrgDto,
+    @Body(DtoPipe(updateOrganizationSchema)) dto: UpdateOrganizationSchema,
   ) {
     return this.orgsService.updateMyOrg(
       req.user.id,
@@ -510,7 +512,7 @@ export class OrganizationsController {
   @Post("my/invite-links")
   createInviteLink(
     @Request() req: { user: { id: string; organizationId?: string | null } },
-    @Body(DtoPipe(CreateInviteLinkDto)) dto: CreateInviteLinkDto,
+    @Body(DtoPipe(createInviteLinkSchema)) dto: CreateInviteLinkSchema,
   ) {
     return this.orgsService.createInviteLink(
       req.user.id,

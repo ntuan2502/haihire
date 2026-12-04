@@ -1,29 +1,30 @@
 import { describe, it, expect } from "vitest";
-import { validate } from "class-validator";
-import { plainToInstance } from "class-transformer";
-import { RestoreOrganizationDto } from "./restore-organization.dto";
+import { BadRequestException } from "@nestjs/common";
+import { restoreOrganizationSchema } from "@haihire/shared";
+import { DtoPipe } from "../../common/dto-validation.pipe";
 
-describe("RestoreOrganizationDto", () => {
+describe("restoreOrganizationSchema (DtoPipe)", () => {
+  const pipe = DtoPipe(restoreOrganizationSchema);
+
   it("passes when empty body is sent", async () => {
-    const dto = plainToInstance(RestoreOrganizationDto, {});
-    const errors = await validate(dto);
-    expect(errors).toHaveLength(0);
+    const result = await pipe.transform({}, { type: "body" });
+    expect(result).toEqual({});
   });
 
   it("passes with a valid newSlug", async () => {
-    const dto = plainToInstance(RestoreOrganizationDto, {
-      newSlug: "acme-corp-2",
-    });
-    const errors = await validate(dto);
-    expect(errors).toHaveLength(0);
+    const result = await pipe.transform(
+      { newSlug: "acme-corp-2" },
+      { type: "body" },
+    );
+    expect(result).toEqual({ newSlug: "acme-corp-2" });
   });
 
-  it("rejects short or invalid newSlug", async () => {
-    const shortDto = plainToInstance(RestoreOrganizationDto, { newSlug: "a" });
-    const badCharsDto = plainToInstance(RestoreOrganizationDto, {
-      newSlug: "Acme_Corp!",
-    });
-    expect(await validate(shortDto)).not.toHaveLength(0);
-    expect(await validate(badCharsDto)).not.toHaveLength(0);
+  it("rejects short or invalid newSlug", () => {
+    expect(() => pipe.transform({ newSlug: "a" }, { type: "body" })).toThrow(
+      BadRequestException,
+    );
+    expect(() =>
+      pipe.transform({ newSlug: "Acme_Corp!" }, { type: "body" }),
+    ).toThrow(BadRequestException);
   });
 });

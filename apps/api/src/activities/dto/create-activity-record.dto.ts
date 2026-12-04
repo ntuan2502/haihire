@@ -1,3 +1,4 @@
+import { ACTIVITY_TYPES } from "@haihire/shared";
 import { IsIn, IsNotEmpty, IsOptional, IsString } from "class-validator";
 import { type ActivityType } from "../activities.service";
 
@@ -10,18 +11,7 @@ export class CreateActivityRecordDto {
   @IsString()
   applicationId?: string | null;
 
-  @IsIn(
-    [
-      "APPLIED",
-      "STAGE_CHANGED",
-      "EMAIL_SENT",
-      "INTERVIEW_SCHEDULED",
-      "INTERVIEW_UPDATED",
-      "SCORECARD_SUBMITTED",
-      "NOTE_ADDED",
-    ],
-    { message: "Invalid activity type" },
-  )
+  @IsIn(ACTIVITY_TYPES, { message: "Invalid activity type" })
   type!: ActivityType;
 
   @IsString()

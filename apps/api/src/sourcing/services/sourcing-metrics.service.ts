@@ -2,6 +2,7 @@ import { Inject, Injectable, Optional } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import {
   APP_ERROR_CODES,
+  APPLICATION_STAGES,
   DEFAULT_ORG_LOCALIZATION,
   SourcingChannel,
   combineDateTimeInTimezone,
@@ -28,14 +29,7 @@ import { toTimestamp } from "../../common/date.util";
 import { SourcingLinksService } from "./sourcing-links.service";
 import { SourcingQueryService } from "./sourcing-query.service";
 
-const PIPELINE_STAGES = [
-  "APPLIED",
-  "SCREENING",
-  "INTERVIEW",
-  "OFFER",
-  "HIRED",
-  "REJECTED",
-] as const;
+const PIPELINE_STAGES = APPLICATION_STAGES;
 
 @Injectable()
 export class SourcingMetricsService {

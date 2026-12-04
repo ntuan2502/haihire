@@ -1,8 +1,10 @@
 import type { Response } from "express";
+import {
+  ACCESS_TOKEN_TTL_MS,
+  AUTH_COOKIE_NAMES,
+  REFRESH_TOKEN_TTL_MS,
+} from "@haihire/shared";
 import { env } from "../config/env";
-
-const ACCESS_TOKEN_COOKIE_MAX_AGE_MS = 15 * 60 * 1000; // 15m
-const REFRESH_TOKEN_COOKIE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // 7d
 
 /**
  * Sets the readable organization-membership indicator cookie consumed by the
@@ -13,11 +15,11 @@ export function setHasOrgCookie(
   hasOrg: boolean,
 ): void {
   if (!res?.cookie) return;
-  res.cookie("haihire_has_org", hasOrg ? "true" : "false", {
+  res.cookie(AUTH_COOKIE_NAMES.HAS_ORG, hasOrg ? "true" : "false", {
     httpOnly: false,
     secure: env.NODE_ENV === "production",
     sameSite: "lax",
-    maxAge: REFRESH_TOKEN_COOKIE_MAX_AGE_MS,
+    maxAge: REFRESH_TOKEN_TTL_MS,
     path: "/",
   });
 }
@@ -34,19 +36,19 @@ export function setAuthCookies(
 ): void {
   if (!res?.cookie) return;
   const secure = env.NODE_ENV === "production";
-  res.cookie("haihire_token", accessToken, {
+  res.cookie(AUTH_COOKIE_NAMES.ACCESS_TOKEN, accessToken, {
     httpOnly: true,
     secure,
     sameSite: "lax",
-    maxAge: ACCESS_TOKEN_COOKIE_MAX_AGE_MS,
+    maxAge: ACCESS_TOKEN_TTL_MS,
     path: "/",
   });
   if (refreshToken) {
-    res.cookie("haihire_refresh_token", refreshToken, {
+    res.cookie(AUTH_COOKIE_NAMES.REFRESH_TOKEN, refreshToken, {
       httpOnly: true,
       secure,
       sameSite: "lax",
-      maxAge: REFRESH_TOKEN_COOKIE_MAX_AGE_MS,
+      maxAge: REFRESH_TOKEN_TTL_MS,
       path: "/",
     });
   }
@@ -67,7 +69,16 @@ export function clearAuthCookies(res: Response | undefined): void {
     maxAge: 0,
     path: "/",
   };
-  res.cookie("haihire_token", "", { ...baseOptions, httpOnly: true });
-  res.cookie("haihire_refresh_token", "", { ...baseOptions, httpOnly: true });
-  res.cookie("haihire_has_org", "", { ...baseOptions, httpOnly: false });
+  res.cookie(AUTH_COOKIE_NAMES.ACCESS_TOKEN, "", {
+    ...baseOptions,
+    httpOnly: true,
+  });
+  res.cookie(AUTH_COOKIE_NAMES.REFRESH_TOKEN, "", {
+    ...baseOptions,
+    httpOnly: true,
+  });
+  res.cookie(AUTH_COOKIE_NAMES.HAS_ORG, "", {
+    ...baseOptions,
+    httpOnly: false,
+  });
 }

@@ -17,8 +17,10 @@ import { RolesGuard } from "../auth/roles.guard";
 import { RequirePermission } from "../auth/require-permission.decorator";
 import {
   createInterviewSchema,
+  submitScorecardSchema,
   updateInterviewSchema,
   type CreateInterviewSchema,
+  type SubmitScorecardSchema,
   type UpdateInterviewSchema,
 } from "@haihire/shared";
 import { InterviewsService } from "./interviews.service";
@@ -29,7 +31,6 @@ import {
 } from "../common/query-schemas";
 import { ActiveTenantGuard } from "../common/guards/active-tenant.guard";
 import { TenantGuard } from "../common/guards/tenant.guard";
-import { SubmitScorecardDto } from "./dto/submit-scorecard.dto";
 
 @Controller("interviews")
 @UseGuards(AuthGuard("jwt"), ActiveTenantGuard, TenantGuard, RolesGuard)
@@ -87,7 +88,7 @@ export class InterviewsController {
   @RequirePermission("interview:scorecard_submit")
   submitScorecard(
     @Param("id", new ParseUUIDPipe()) id: string,
-    @Body(DtoPipe(SubmitScorecardDto)) dto: SubmitScorecardDto,
+    @Body(DtoPipe(submitScorecardSchema)) dto: SubmitScorecardSchema,
     @Request()
     req?: {
       user?: {

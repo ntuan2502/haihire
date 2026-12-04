@@ -1,13 +1,13 @@
 import { Inject, Injectable, Optional } from "@nestjs/common";
 import crypto from "node:crypto";
 import { Prisma } from "@prisma/client";
-import { z } from "zod";
 import {
   APP_ERROR_CODES,
   AUDIT_ACTIONS,
   AUDIT_RESOURCES,
   Role,
   SourcingChannel,
+  emailSchema,
   hasOverlengthImportRowField,
   hasPermission,
   normalizeCandidatePhone,
@@ -69,8 +69,6 @@ interface NormalizedImportRow {
   errorCode: CandidateImportErrorCode | null;
 }
 
-const EMAIL_SCHEMA = z.string().email();
-
 function toUtcNoonDate(isoDay: string | null): Date | null {
   if (!isoDay) return null;
   return new Date(`${isoDay}T12:00:00.000Z`);
@@ -110,7 +108,7 @@ function normalizeRow(
     errorCode = "FIELD_TOO_LONG";
   } else if (!email) {
     errorCode = "MISSING_EMAIL";
-  } else if (!EMAIL_SCHEMA.safeParse(email).success) {
+  } else if (!emailSchema.safeParse(email).success) {
     errorCode = "INVALID_EMAIL";
   } else if (!firstName || !lastName) {
     errorCode = "MISSING_NAME";

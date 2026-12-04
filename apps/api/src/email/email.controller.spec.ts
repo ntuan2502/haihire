@@ -132,6 +132,13 @@ describe("EmailController route parameter validation (L-04)", () => {
       sendgridApiKey: null,
     });
   });
+
+  it("rejects unrecognized fields on updateEmailSettingSchema", () => {
+    const pipe = DtoPipe(updateEmailSettingSchema);
+    expect(() =>
+      pipe.transform({ smtpPassword: "secret" }, { type: "body" }),
+    ).toThrow(BadRequestException);
+  });
 });
 
 describe("EmailController endpoint delegation", () => {

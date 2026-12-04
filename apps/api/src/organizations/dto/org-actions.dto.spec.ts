@@ -216,5 +216,14 @@ describe("Organizations Extended DTO Specs", () => {
         pipe.transform({ maxUses: { val: 5 } }, { type: "body" }),
       ).toThrow(BadRequestException);
     });
+
+    it("should reject unrecognized fields on createInviteLinkSchema", () => {
+      expect(() =>
+        pipe.transform(
+          { emial: "hr@acme.io", role: "MEMBER" },
+          { type: "body" },
+        ),
+      ).toThrow(BadRequestException);
+    });
   });
 });

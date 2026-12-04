@@ -78,7 +78,7 @@ export const updateMemberRoleSchema = z.object({
   role: z.enum(ROLE_LIST),
 });
 
-export const createInviteLinkSchema = z.object({
+export const createInviteLinkSchema = z.strictObject({
   role: z
     .preprocess(
       (v) => (typeof v === "string" ? v.trim().toUpperCase() : v),

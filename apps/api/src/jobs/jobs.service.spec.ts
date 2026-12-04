@@ -934,6 +934,24 @@ describe("JobsService - Multi-Tenant Job Management", () => {
           "org-1",
         ),
       ).rejects.toThrow();
+
+      await expect(
+        service.update(
+          "job-1",
+          {
+            applicationFormConfig: {
+              phone: "optional",
+              resume: "required",
+              coverLetter: "hidden",
+              screeningQuestions: legacyFileQuestions.map((q) => ({
+                ...q,
+                required: true,
+              })),
+            },
+          },
+          "org-1",
+        ),
+      ).rejects.toThrow();
     });
 
     it("hides published jobs and companies from careers directory & public detail when organization is soft-deleted", async () => {

@@ -756,8 +756,11 @@ const NUMERIC_LIMIT_ALLOWLIST_KEYS = new Set<string>([
   "members.expires7Days",
   "members.expires30Days",
   "settings.auditLog.dateRange7d",
+  "settings.auditLog.dateRange24h",
   "settings.auditLog.dateRange30d",
+  "settings.auditLog.statsEvents24h",
   "settings.auditLog.statsSensitive7d",
+  "settings.localization.timeFormat12H",
   "settings.localization.timeFormat24H",
   "sourcing.time7d",
   "sourcing.time30d",
@@ -765,7 +768,7 @@ const NUMERIC_LIMIT_ALLOWLIST_KEYS = new Set<string>([
 ]);
 
 const NUMERIC_LIMIT_UNIT_RE =
-  /(?<![\p{L}\p{N}_])\d[\d.,]*\s*(?:MB|KB|GB|px|ký tự|characters?|chữ số|digits?|ngày|days?|lựa chọn|options?)(?![\p{L}\p{N}_])/iu;
+  /(?<![\p{L}\p{N}_])\d[\d.,]*\s*(?:MB|KB|GB|px|ký tự|characters?|chữ số|digits?|ngày|days?|giờ|hours?|phút|minutes?|lựa chọn|options?)(?![\p{L}\p{N}_])/iu;
 const NUMERIC_LIMIT_BOUND_RE =
   /(?<![\p{L}\p{N}_])(?:tối thiểu|ít nhất|at least|minimum|min\.?|tối đa|up to|max(?:imum)?)\s+\d[\d.,]*(?![\p{L}\p{N}_])/iu;
 const NUMERIC_LIMIT_TIME_RE = /(?<![\p{L}\p{N}_])\d{2}:\d{2}(?![\p{L}\p{N}_])/u;

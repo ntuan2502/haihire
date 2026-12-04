@@ -11,7 +11,7 @@ import {
 } from "../constants";
 import { emailSchema } from "./auth.schema";
 
-export const updateEmailSettingSchema = z.object({
+export const updateEmailSettingSchema = z.strictObject({
   provider: z.enum(EMAIL_PROVIDER_TYPES).optional(),
   fromName: z.string().max(EMAIL_FROM_NAME_MAX_LENGTH).optional(),
   fromEmail: z

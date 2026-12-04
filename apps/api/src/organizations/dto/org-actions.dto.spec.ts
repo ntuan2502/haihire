@@ -160,10 +160,13 @@ describe("Organizations Extended DTO Specs", () => {
       expect(pipe.transform({}, { type: "body" })).toEqual({});
     });
 
-    it("should strip blank or whitespace-only email to undefined", () => {
-      expect(
+    it("should reject empty or whitespace-only email instead of coercing to undefined", () => {
+      expect(() =>
+        pipe.transform({ role: "ADMIN", email: "" }, { type: "body" }),
+      ).toThrow(BadRequestException);
+      expect(() =>
         pipe.transform({ role: "ADMIN", email: "   " }, { type: "body" }),
-      ).toEqual({ role: "ADMIN" });
+      ).toThrow(BadRequestException);
     });
 
     it("should pass for all valid system roles", () => {

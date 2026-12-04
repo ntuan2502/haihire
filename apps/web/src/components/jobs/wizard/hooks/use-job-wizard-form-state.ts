@@ -276,12 +276,15 @@ export function useJobWizardFormState(initialJob?: Job | null) {
       .slice(0, SCREENING_QUESTION_TEXT_MAX_LENGTH);
     if (!trimmedText) return;
     setScreeningQuestions((prev) => {
-      const otherFileCount = prev.filter(
-        (q) => q.id !== id && q.type === "file_upload",
+      const existing = prev.find((q) => q.id === id);
+      const isAlreadyFileUpload = existing?.type === "file_upload";
+      const currentFileCount = prev.filter(
+        (q) => q.type === "file_upload",
       ).length;
       if (
         patch.type === "file_upload" &&
-        otherFileCount >= MAX_SCREENING_FILE_QUESTIONS
+        !isAlreadyFileUpload &&
+        currentFileCount >= MAX_SCREENING_FILE_QUESTIONS
       ) {
         return prev;
       }

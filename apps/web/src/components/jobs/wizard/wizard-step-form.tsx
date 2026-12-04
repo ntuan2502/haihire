@@ -188,7 +188,7 @@ export function WizardStepForm({
               variant="outline"
               size="sm"
               icon={Sparkles}
-              disabled={editor.isAtQuestionCap}
+              disabled={editor.isAtQuestionCap || editor.isEditorOpen}
               onClick={editor.handleOpenAiModal}
             >
               {t("jobs.wizard.aiGenerateBtn")}
@@ -198,7 +198,7 @@ export function WizardStepForm({
               variant="outline"
               size="sm"
               icon={ClipboardPaste}
-              disabled={editor.isAtQuestionCap}
+              disabled={editor.isAtQuestionCap || editor.isEditorOpen}
               onClick={() => editor.setIsPasteModalOpen(true)}
             >
               {t("jobs.wizard.pasteExistingBtn")}

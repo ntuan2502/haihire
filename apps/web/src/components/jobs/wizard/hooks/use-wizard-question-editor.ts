@@ -91,6 +91,7 @@ export function useWizardQuestionEditor({
   const isDraftValid =
     draftText.trim().length > 0 &&
     draftText.trim().length <= SCREENING_QUESTION_TEXT_MAX_LENGTH &&
+    (Boolean(editingId) || !isAtQuestionCap) &&
     (draftType !== "file_upload" || canUseFileUploadType) &&
     (!isChoiceType ||
       cleanedDraftOptions.length >= SCREENING_QUESTION_MIN_OPTIONS);
@@ -175,7 +176,7 @@ export function useWizardQuestionEditor({
   };
 
   const handleSaveEditor = () => {
-    if (!isDraftValid) return;
+    if (!isDraftValid || (!editingId && isAtQuestionCap)) return;
     const payload: Omit<ScreeningQuestion, "id"> = {
       text: draftText.trim(),
       type: draftType,

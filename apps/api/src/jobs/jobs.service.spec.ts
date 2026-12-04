@@ -864,6 +864,78 @@ describe("JobsService - Multi-Tenant Job Management", () => {
       ).rejects.toThrow();
     });
 
+    it("allows updating legacy jobs with >11 file_upload questions without exceeding existing count, while blocking increases or new legacy jobs", async () => {
+      const legacyFileQuestions = Array.from({ length: 12 }, (_, idx) => ({
+        id: `q-file-${idx + 1}`,
+        text: `Upload doc ${idx + 1}`,
+        type: "file_upload" as const,
+        required: false,
+      }));
+      const legacyConfig = {
+        phone: "optional" as const,
+        resume: "required" as const,
+        coverLetter: "hidden" as const,
+        screeningQuestions: legacyFileQuestions,
+      };
+
+      await expect(
+        service.create({
+          title: "New Over-Cap Job",
+          department: "Engineering",
+          location: "Hanoi",
+          type: JobType.FULL_TIME,
+          description: "Should reject >11 file upload questions",
+          organizationId: "org-1",
+          applicationFormConfig: legacyConfig,
+        }),
+      ).rejects.toThrow();
+
+      await (
+        mockPrismaService as {
+          job: {
+            update: (args: unknown) => Promise<unknown>;
+          };
+        }
+      ).job.update({
+        where: { id: "job-1" },
+        data: { applicationFormConfig: legacyConfig },
+      });
+
+      const updatedLegacy = await service.update(
+        "job-1",
+        {
+          title: "Legacy Role Edited",
+          applicationFormConfig: legacyConfig,
+        },
+        "org-1",
+      );
+      expect(updatedLegacy.title).toBe("Legacy Role Edited");
+      expect(
+        updatedLegacy.applicationFormConfig.screeningQuestions,
+      ).toHaveLength(12);
+
+      await expect(
+        service.update(
+          "job-1",
+          {
+            applicationFormConfig: {
+              ...legacyConfig,
+              screeningQuestions: [
+                ...legacyFileQuestions,
+                {
+                  id: "q-file-13",
+                  text: "Extra upload",
+                  type: "file_upload",
+                  required: false,
+                },
+              ],
+            },
+          },
+          "org-1",
+        ),
+      ).rejects.toThrow();
+    });
+
     it("hides published jobs and companies from careers directory & public detail when organization is soft-deleted", async () => {
       await (
         mockPrismaService as {

@@ -123,16 +123,17 @@ export const screeningQuestionSchema = z
 
 export type ScreeningQuestion = z.infer<typeof screeningQuestionSchema>;
 
-export const jobApplicationFormConfigSchema = z
-  .object({
-    phone: z.enum(APPLICATION_FORM_FIELD_MODES),
-    resume: z.enum(APPLICATION_FORM_FIELD_MODES),
-    coverLetter: z.enum(APPLICATION_FORM_FIELD_MODES),
-    screeningQuestions: z
-      .array(screeningQuestionSchema)
-      .max(MAX_SCREENING_QUESTIONS),
-  })
-  .superRefine((val, ctx) => {
+export const jobApplicationFormConfigBaseSchema = z.object({
+  phone: z.enum(APPLICATION_FORM_FIELD_MODES),
+  resume: z.enum(APPLICATION_FORM_FIELD_MODES),
+  coverLetter: z.enum(APPLICATION_FORM_FIELD_MODES),
+  screeningQuestions: z
+    .array(screeningQuestionSchema)
+    .max(MAX_SCREENING_QUESTIONS),
+});
+
+export const jobApplicationFormConfigSchema =
+  jobApplicationFormConfigBaseSchema.superRefine((val, ctx) => {
     const fileUploadCount = val.screeningQuestions.filter(
       (q) => q.type === "file_upload",
     ).length;

@@ -109,6 +109,29 @@ describe("EmailController route parameter validation (L-04)", () => {
       pipe.transform({ fromEmail: "hr@haihire.local" }, { type: "body" }),
     ).toMatchObject({ fromEmail: "hr@haihire.local" });
   });
+
+  it("accepts null to clear nullable SMTP/API email settings fields", () => {
+    const pipe = DtoPipe(updateEmailSettingSchema);
+    const result = pipe.transform(
+      {
+        smtpHost: null,
+        smtpPort: null,
+        smtpUser: null,
+        smtpPass: null,
+        resendApiKey: null,
+        sendgridApiKey: null,
+      },
+      { type: "body" },
+    );
+    expect(result).toEqual({
+      smtpHost: null,
+      smtpPort: null,
+      smtpUser: null,
+      smtpPass: null,
+      resendApiKey: null,
+      sendgridApiKey: null,
+    });
+  });
 });
 
 describe("EmailController endpoint delegation", () => {

@@ -86,11 +86,10 @@ export const createInviteLinkSchema = z.object({
     )
     .optional(),
   email: z
-    .preprocess((v) => {
-      if (typeof v !== "string") return v;
-      const trimmed = v.trim().toLowerCase();
-      return trimmed.length > 0 ? trimmed : undefined;
-    }, emailSchema.optional())
+    .preprocess(
+      (v) => (typeof v === "string" ? v.trim().toLowerCase() : v),
+      emailSchema,
+    )
     .optional(),
   expiresIn: z.string().trim().optional(),
   maxUses: z.string().trim().optional(),

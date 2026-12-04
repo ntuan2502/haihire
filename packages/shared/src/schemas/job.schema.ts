@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { ApplicationStage } from "../applications";
-import { jobApplicationFormConfigSchema } from "../application-form";
+import {
+  jobApplicationFormConfigBaseSchema,
+  jobApplicationFormConfigSchema,
+} from "../application-form";
 import { jobScoringConfigSchema } from "../ai";
 import {
   DATE_ONLY_REGEX,
@@ -69,7 +72,11 @@ export const createJobSchema = z.object({
 
 export type CreateJobSchema = z.infer<typeof createJobSchema>;
 
-export const updateJobSchema = createJobSchema.partial();
+export const updateJobSchema = createJobSchema.partial().extend({
+  applicationFormConfig: jobApplicationFormConfigBaseSchema
+    .nullable()
+    .optional(),
+});
 export type UpdateJobSchema = z.infer<typeof updateJobSchema>;
 
 export const pipelineStageInputSchema = z.object({

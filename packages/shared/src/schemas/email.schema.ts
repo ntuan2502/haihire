@@ -23,17 +23,18 @@ export const updateEmailSettingSchema = z.object({
       "fromEmail must be an email",
     )
     .optional(),
-  smtpHost: z.string().max(EMAIL_SMTP_HOST_MAX_LENGTH).optional(),
+  smtpHost: z.string().max(EMAIL_SMTP_HOST_MAX_LENGTH).nullable().optional(),
   smtpPort: z
     .number()
     .int()
     .min(EMAIL_SMTP_PORT_MIN)
     .max(EMAIL_SMTP_PORT_MAX)
+    .nullable()
     .optional(),
-  smtpUser: z.string().max(EMAIL_SMTP_USER_MAX_LENGTH).optional(),
-  smtpPass: z.string().max(EMAIL_SECRET_MAX_LENGTH).optional(),
-  resendApiKey: z.string().max(EMAIL_SECRET_MAX_LENGTH).optional(),
-  sendgridApiKey: z.string().max(EMAIL_SECRET_MAX_LENGTH).optional(),
+  smtpUser: z.string().max(EMAIL_SMTP_USER_MAX_LENGTH).nullable().optional(),
+  smtpPass: z.string().max(EMAIL_SECRET_MAX_LENGTH).nullable().optional(),
+  resendApiKey: z.string().max(EMAIL_SECRET_MAX_LENGTH).nullable().optional(),
+  sendgridApiKey: z.string().max(EMAIL_SECRET_MAX_LENGTH).nullable().optional(),
 });
 
 export type UpdateEmailSettingSchema = z.infer<typeof updateEmailSettingSchema>;

@@ -765,10 +765,10 @@ const NUMERIC_LIMIT_ALLOWLIST_KEYS = new Set<string>([
 ]);
 
 const NUMERIC_LIMIT_UNIT_RE =
-  /\b\d[\d.,]*\s*(?:MB|KB|GB|px|ký tự|characters?|chữ số|digits?|ngày|days?|lựa chọn|options?)\b/i;
+  /(?<![\p{L}\p{N}_])\d[\d.,]*\s*(?:MB|KB|GB|px|ký tự|characters?|chữ số|digits?|ngày|days?|lựa chọn|options?)(?![\p{L}\p{N}_])/iu;
 const NUMERIC_LIMIT_BOUND_RE =
-  /\b(?:tối thiểu|ít nhất|at least|minimum|min\.?|tối đa|up to|max(?:imum)?)\s+\d[\d.,]*\b/i;
-const NUMERIC_LIMIT_TIME_RE = /\b\d{2}:\d{2}\b/;
+  /(?<![\p{L}\p{N}_])(?:tối thiểu|ít nhất|at least|minimum|min\.?|tối đa|up to|max(?:imum)?)\s+\d[\d.,]*(?![\p{L}\p{N}_])/iu;
+const NUMERIC_LIMIT_TIME_RE = /(?<![\p{L}\p{N}_])\d{2}:\d{2}(?![\p{L}\p{N}_])/u;
 
 interface HardcodedLimitHit {
   locale: string;

@@ -454,4 +454,16 @@ describe("WizardStepForm Component", () => {
       ),
     ).toBeInTheDocument();
   });
+
+  it("disables Paste existing and Generate with AI while manual question editor is open", () => {
+    renderStepForm();
+    fireEvent.click(screen.getByRole("button", { name: "Add first question" }));
+    expect(screen.getByTestId("screening-question-editor")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Paste existing" }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Generate with AI" }),
+    ).toBeDisabled();
+  });
 });

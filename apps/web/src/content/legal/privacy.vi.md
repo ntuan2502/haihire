@@ -77,7 +77,7 @@ Theo pháp luật bảo vệ dữ liệu cá nhân, người dùng và ứng vi�
 - Quyền được biết về hoạt động xử lý dữ liệu, quyền đồng ý hoặc rút lại sự đồng ý đã cấp.
 - Quyền truy cập để xem, sao chép, chỉnh sửa hoặc yêu cầu cập nhật dữ liệu cá nhân chưa chính xác.
 - Quyền yêu cầu hạn chế xử lý, phản đối quyết định hoàn toàn tự động hoặc yêu cầu xóa, hủy dữ liệu khi hết mục đích tuyển dụng hợp pháp.
-- **Quy trình tiếp nhận và xác minh:** Đối với hồ sơ đã nộp vào một công ty cụ thể, ứng viên vui lòng liên hệ trực tiếp bộ phận tuyển dụng hoặc đầu mối bảo vệ dữ liệu của công ty đó; người dùng tài khoản HaiHire hoặc quản trị viên tổ chức có thể gửi yêu cầu qua email bảo vệ dữ liệu bên dưới. HaiHire sẽ xác minh danh tính hợp lệ trước khi xử lý hoặc chuyển tiếp yêu cầu tới tổ chức kiểm soát dữ liệu tương ứng trong thời hạn luật định (ưu tiên phản hồi bước đầu trong **72 giờ** đối với thông báo vi phạm và xử lý yêu cầu quyền chủ thể theo khung thời hạn của **Nghị định 356/2025/NĐ-CP**).
+- **Quy trình tiếp nhận và xác minh:** Đối với hồ sơ đã nộp vào một công ty cụ thể, ứng viên vui lòng liên hệ trực tiếp bộ phận tuyển dụng hoặc đầu mối bảo vệ dữ liệu của công ty đó; người dùng tài khoản HaiHire hoặc quản trị viên tổ chức có thể gửi yêu cầu qua email bảo vệ dữ liệu bên dưới. HaiHire sẽ xác minh danh tính hợp lệ và cung cấp **phản hồi bước đầu trong vòng 02 ngày làm việc** đối với các yêu cầu rút lại sự đồng ý, truy cập, chỉnh sửa hoặc xóa dữ liệu cá nhân theo **Điều 5 Nghị định 356/2025/NĐ-CP**, đồng thời phối hợp với tổ chức kiểm soát dữ liệu hoàn tất xử lý theo đúng thời hạn pháp định riêng của từng loại yêu cầu (tách biệt với thời hạn thông báo sự cố bảo mật 72 giờ tại Mục 7).
 
 ## 10. Cập nhật chính sách và thông tin liên hệ
 

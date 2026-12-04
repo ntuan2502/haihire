@@ -17,6 +17,8 @@ export interface ScrollToElementOptions {
   behavior?: ScrollBehavior;
   /** Update window.location.hash via history.replaceState without jumping (default true). */
   updateHash?: boolean;
+  /** Move keyboard focus to target element without extra scrolling (default true). */
+  focusTarget?: boolean;
 }
 
 export interface UseScrollSpyOptions {
@@ -30,6 +32,8 @@ export interface UseScrollSpyOptions {
   smoothScrollLockMs?: number;
   /** Update window.location.hash via history.replaceState on click (default true). */
   updateHash?: boolean;
+  /** Move keyboard focus to target section on programmatic navigation (default true). */
+  focusTarget?: boolean;
 }
 
 export interface TableOfContentsItem {
@@ -95,6 +99,21 @@ export function scrollToElementById(
     window.history.replaceState(null, "", `#${id}`);
   }
 
+  if (options?.focusTarget !== false && typeof el.focus === "function") {
+    const hadTabIndex = el.hasAttribute("tabindex");
+    if (!hadTabIndex) {
+      el.setAttribute("tabindex", "-1");
+      el.addEventListener(
+        "blur",
+        () => {
+          el.removeAttribute("tabindex");
+        },
+        { once: true },
+      );
+    }
+    el.focus({ preventScroll: true });
+  }
+
   return true;
 }
 
@@ -113,6 +132,7 @@ export function useScrollSpy(
   const smoothScrollLockMs =
     options?.smoothScrollLockMs ?? DEFAULT_SMOOTH_SCROLL_LOCK_MS;
   const updateHash = options?.updateHash ?? true;
+  const focusTarget = options?.focusTarget ?? true;
 
   const idsKey = sectionIds.join("\0");
   const stableIds = useMemo(() => (idsKey ? idsKey.split("\0") : []), [idsKey]);
@@ -141,6 +161,7 @@ export function useScrollSpy(
         offsetPx: scrollOffsetPx,
         behavior: reduceMotion ? "auto" : "smooth",
         updateHash,
+        focusTarget,
       });
 
       if (scrolled && !reduceMotion && smoothScrollLockMs > 0) {
@@ -156,7 +177,13 @@ export function useScrollSpy(
         unlockProgrammaticScroll();
       }
     },
-    [scrollOffsetPx, smoothScrollLockMs, unlockProgrammaticScroll, updateHash],
+    [
+      focusTarget,
+      scrollOffsetPx,
+      smoothScrollLockMs,
+      unlockProgrammaticScroll,
+      updateHash,
+    ],
   );
 
   useEffect(() => {

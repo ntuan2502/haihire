@@ -77,7 +77,7 @@ Depending on applicable law, individuals hold clear rights regarding their perso
 - Right to be informed, grant consent, or withdraw previously granted consent.
 - Right to access, inspect, receive a copy of, or request correction of inaccurate personal data.
 - Right to request restriction of processing, meaningful human review of automated assistance, or deletion when retention is no longer legally justified.
-- **Verification & Routing Workflow:** Candidates who applied to a specific employer should direct privacy requests to that hiring Organization's recruiting or data protection contact; workspace users and administrators may contact HaiHire directly below. HaiHire verifies requestor identity and processes or routes requests to the responsible Data Controller within statutory deadlines aligned with **Decree 356/2025/ND-CP** (including initial 72-hour responsiveness commitments).
+- **Verification & Routing Workflow:** Candidates who applied to a specific employer should direct privacy requests to that hiring Organization's recruiting or data protection contact; workspace users and administrators may contact HaiHire directly below. HaiHire verifies requestor identity and provides an **initial response within two working days** for withdrawal, access, correction, and deletion requests in accordance with **Article 5 of Decree 356/2025/ND-CP**, while coordinating with the responsible Data Controller to complete fulfillment within the distinct statutory period applicable to each request type (separate from the 72-hour breach-notification deadline in Section 7).
 
 ## 10. Policy Revisions and Contact
 

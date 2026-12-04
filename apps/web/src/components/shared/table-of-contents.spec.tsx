@@ -98,6 +98,7 @@ describe("TableOfContents", () => {
     const s1 = document.getElementById("section-1")!;
     const s2 = document.getElementById("section-2")!;
     const s3 = document.getElementById("section-3")!;
+    const s2FocusSpy = vi.spyOn(s2, "focus");
 
     vi.spyOn(s1, "getBoundingClientRect").mockReturnValue({
       top: -100,
@@ -119,6 +120,12 @@ describe("TableOfContents", () => {
     });
     expect(window.location.hash).toBe("#section-2");
     expect(link2).toHaveAttribute("aria-current", "location");
+    expect(s2FocusSpy).toHaveBeenCalledWith({ preventScroll: true });
+    expect(document.activeElement).toBe(s2);
+    expect(s2).toHaveAttribute("tabindex", "-1");
+
+    fireEvent.blur(s2);
+    expect(s2).not.toHaveAttribute("tabindex");
 
     // Simulate intermediate scroll frames where section-1 would look active
     vi.spyOn(s1, "getBoundingClientRect").mockReturnValue({
@@ -226,6 +233,9 @@ describe("TableOfContents", () => {
     fireEvent.click(link2, { ctrlKey: true });
 
     expect(scrollToSpy).not.toHaveBeenCalled();
+    expect(document.activeElement).not.toBe(
+      document.getElementById("section-2"),
+    );
   });
 
   it("highlights the final section when scrolled near the bottom of the page", () => {

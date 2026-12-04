@@ -238,6 +238,9 @@ export interface TranslationSchema {
     lastNamePlaceholder: string;
     signUpButton: string;
     signingUp: string;
+    legalNoticePrefix: string;
+    legalNoticeAnd: string;
+    legalNoticeSuffix: string;
     hasAccount: string;
     loginLink: string;
     quickLoginDev: string;
@@ -352,8 +355,6 @@ export interface TranslationSchema {
     footerSecurity: string;
     footerPrivacy: string;
     footerTerms: string;
-    privacySummaryBody: string;
-    termsSummaryBody: string;
     footerSystemsNormal: string;
     footerRights: string;
   };
@@ -2357,6 +2358,7 @@ export interface TranslationSchema {
     jobDescription: string;
     allJobsAt: string;
     privacyNotice: string;
+    readPrivacyPolicy: string;
     applicationFormTitle: string;
     applicationFormSubtitle: string;
     personalInfoSectionTitle: string;
@@ -2869,5 +2871,15 @@ export interface TranslationSchema {
         description: string;
       };
     };
+  };
+  legal: {
+    eyebrow: string;
+    versionLabel: string;
+    effectiveDateLabel: string;
+    tocTitle: string;
+    tocAria: string;
+    relatedTitle: string;
+    relatedDesc: string;
+    viewRoadmap: string;
   };
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { BRAND_CONFIG } from "@haihire/shared";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
 import { cn } from "cn";
 import { EmailHtmlPreview } from "./email-html-preview";
@@ -58,7 +59,7 @@ export function EmailPreviewModal({
   };
 
   const displaySenderName = senderName || t("email.defaultSenderName");
-  const displaySenderEmail = senderEmail || "careers@haihire.vn";
+  const displaySenderEmail = senderEmail || `careers@${BRAND_CONFIG.domain}`;
   const displayCandidateName = candidateName || t("email.sampleCandidateName");
   const displayCandidateEmail = candidateEmail || "an.nguyen@example.com";
 

@@ -38,3 +38,4 @@ export * from "./filter-toolbar";
 export * from "./toggle-switch";
 export * from "./password-input";
 export * from "./detail-drawer-header";
+export * from "./table-of-contents";

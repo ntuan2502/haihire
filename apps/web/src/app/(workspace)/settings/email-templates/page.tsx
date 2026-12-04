@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { BRAND_CONFIG } from "@haihire/shared";
 import {
   DEFAULT_EMAIL_TEMPLATES,
   getEmailFlowTitle,
@@ -123,7 +124,8 @@ export default function EmailTemplatesSettingsPage() {
   }, [remoteFlows]);
 
   const senderName = remoteSettings?.fromName || t("email.defaultSenderName");
-  const senderEmail = remoteSettings?.fromEmail || "careers@haihire.vn";
+  const senderEmail =
+    remoteSettings?.fromEmail || `careers@${BRAND_CONFIG.domain}`;
 
   const sampleVariables = useMemo(
     () => ({

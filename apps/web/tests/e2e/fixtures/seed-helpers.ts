@@ -213,6 +213,7 @@ export async function createIsolatedTenant(
       lastName: "Admin",
       email,
       password,
+      acceptLegalTerms: true,
     },
   });
   if (!regRes.ok()) {

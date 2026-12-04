@@ -287,9 +287,11 @@ export const vi: TranslationSchema = {
     lastNamePlaceholder: "Nguyễn",
     signUpButton: "Đăng ký tài khoản",
     signingUp: "Đang tạo tài khoản...",
-    legalNoticePrefix: "Bằng việc tạo tài khoản, bạn đồng ý với",
+    legalNoticePrefix: "Tôi đồng ý với",
     legalNoticeAnd: "và",
     legalNoticeSuffix: ".",
+    errorAcceptLegalTerms:
+      "Vui lòng đồng ý với Điều khoản Dịch vụ và Chính sách Quyền riêng tư để tiếp tục.",
     hasAccount: "Đã có tài khoản?",
     loginLink: "Đăng nhập",
     quickLoginDev: "Tài khoản mẫu trải nghiệm nhanh:",
@@ -2641,8 +2643,15 @@ export const vi: TranslationSchema = {
     jobDescription: "Mô tả công việc",
     allJobsAt: "Tất cả vị trí tại {org}",
     privacyNotice:
-      "Bằng việc nộp đơn ứng tuyển, bạn đồng ý cho phép nhà tuyển dụng liên hệ và xử lý dữ liệu hồ sơ theo quy định.",
+      "Tôi đã đọc và đồng ý để nhà tuyển dụng xử lý dữ liệu hồ sơ ứng tuyển của tôi theo quy định.",
     readPrivacyPolicy: "Xem Chính sách Quyền riêng tư",
+    talentPoolConsentLabel:
+      "Cho phép doanh nghiệp lưu hồ sơ của tôi vào kho ứng viên dự bị cho các cơ hội phù hợp sau này (không bắt buộc).",
+    errorPrivacyConsentRequired:
+      "Vui lòng xác nhận đồng ý Chính sách Quyền riêng tư trước khi nộp hồ sơ.",
+    aiTransparencyNoticeTitle: "Thông báo minh bạch về hỗ trợ AI",
+    aiTransparencyNoticeBody:
+      "Doanh nghiệp có thể sử dụng AI hỗ trợ tóm tắt và chấm điểm tham khảo CV. Kết quả AI không tự động từ chối hồ sơ; mọi quyết định tuyển dụng đều do nhân sự có thẩm quyền xem xét.",
     applicationFormTitle: "Nộp đơn ứng tuyển",
     applicationFormSubtitle:
       "Điền thông tin và đính kèm CV của bạn để ứng tuyển vào vị trí này.",

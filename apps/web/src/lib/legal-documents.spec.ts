@@ -1,4 +1,8 @@
 import { describe, expect, it } from "vitest";
+import {
+  CURRENT_PRIVACY_POLICY_VERSION,
+  CURRENT_TERMS_OF_SERVICE_VERSION,
+} from "@haihire/shared";
 import { SUPPORTED_LOCALES, type SupportedLocale } from "@/i18n/config";
 import {
   loadLegalDocument,
@@ -68,8 +72,12 @@ Reach \`support@haihire.tun.io.vn\`.
     for (const slug of ["privacy", "terms"] as const) {
       const docs = loadLegalDocument(slug);
       const baseline = docs[locales[0]];
+      const expectedVersion =
+        slug === "privacy"
+          ? CURRENT_PRIVACY_POLICY_VERSION
+          : CURRENT_TERMS_OF_SERVICE_VERSION;
 
-      expect(baseline.version).toMatch(/^\d+\.\d+$/);
+      expect(baseline.version).toBe(expectedVersion);
       expect(baseline.effectiveDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(baseline.sections).toHaveLength(10);
 

@@ -102,6 +102,8 @@ export function JobPublicApplyForm({
     Record<string, string | null>
   >({});
   const [notes, setNotes] = useState("");
+  const [privacyConsent, setPrivacyConsent] = useState(false);
+  const [talentPoolConsent, setTalentPoolConsent] = useState(false);
   const [resumeFile, setResumeFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const {
@@ -188,6 +190,7 @@ export function JobPublicApplyForm({
       "resume",
       "coverLetter",
       ...screeningQuestions.map((q) => `screening:${q.id}`),
+      "privacyConsent",
     ],
     idMap: {
       firstName: "career-firstName",
@@ -202,6 +205,7 @@ export function JobPublicApplyForm({
           `career-q-${q.id}`,
         ]),
       ),
+      privacyConsent: "career-privacy-consent",
     },
   };
 
@@ -228,6 +232,7 @@ export function JobPublicApplyForm({
         screeningAnswers,
         screeningFiles,
         decimalSeparator,
+        privacyConsent,
       },
       t,
     );
@@ -255,6 +260,8 @@ export function JobPublicApplyForm({
         screeningFiles,
         decimalSeparator,
         refParam,
+        privacyConsent,
+        talentPoolConsent,
       });
 
       await applyMutation.mutateAsync(formData);
@@ -273,6 +280,7 @@ export function JobPublicApplyForm({
           candidatePhone: "phone",
           coverLetter: "coverLetter",
           resume: "resume",
+          privacyConsent: "privacyConsent",
         },
         translateFieldError: (field, rawMessage) => {
           if (field === "email") return t("careers.errorEmail");
@@ -282,6 +290,8 @@ export function JobPublicApplyForm({
           if (field === "resume") return t("careers.errorResume");
           if (field === "coverLetter")
             return t("careers.errorCoverLetterRequired");
+          if (field === "privacyConsent")
+            return t("careers.errorPrivacyConsentRequired");
           return rawMessage;
         },
         fallbackKey: "careers.errorGeneric",
@@ -396,6 +406,14 @@ export function JobPublicApplyForm({
         }));
       }}
       onToggleMultiOption={handleToggleMultiOption}
+      privacyConsent={privacyConsent}
+      onPrivacyConsentChange={(checked) => {
+        setPrivacyConsent(checked);
+        clearFieldError("privacyConsent");
+      }}
+      talentPoolConsent={talentPoolConsent}
+      onTalentPoolConsentChange={setTalentPoolConsent}
+      aiAssistedScreening={Boolean(job.aiAssistedScreening)}
       fieldErrors={fieldErrors}
       submitError={submitError}
       isSubmitting={applyMutation.isPending}

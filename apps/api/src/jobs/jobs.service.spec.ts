@@ -135,6 +135,7 @@ describe("JobsService - Multi-Tenant Job Management", () => {
       { id: "cand-3", organizationId: "org-2", deletedAt: null },
     ]);
     const interviewTable = createMockTable();
+    const aiSettingTable = createMockTable();
 
     mockPrismaService = createMockPrismaService({
       job: jobTable,
@@ -142,6 +143,7 @@ describe("JobsService - Multi-Tenant Job Management", () => {
       organization: orgTable,
       candidate: candidateTable,
       interview: interviewTable,
+      organizationAiSetting: aiSettingTable,
     });
     service = new JobsService(mockPrismaService as never);
   });
@@ -955,6 +957,30 @@ describe("JobsService - Multi-Tenant Job Management", () => {
         service.getPipelineStages("job-1", "org-1"),
       ).rejects.toMatchObject({ code: "JOB_NOT_FOUND" });
       delete prismaAny.$queryRaw;
+    });
+
+    it("computes aiAssistedScreening on public findOne without exposing scoringConfig", async () => {
+      const publicBefore = await service.findOne("job-1", undefined, true);
+      expect(publicBefore).toMatchObject({ aiAssistedScreening: false });
+      expect("scoringConfig" in publicBefore).toBe(false);
+
+      const prismaAny = mockPrismaService as {
+        organizationAiSetting: {
+          create: (args: { data: Record<string, unknown> }) => Promise<unknown>;
+        };
+      };
+      await prismaAny.organizationAiSetting.create({
+        data: {
+          id: "ai-org-1",
+          organizationId: "org-1",
+          isEnabled: true,
+          autoScoreApplications: true,
+        },
+      });
+
+      const publicEnabled = await service.findOne("job-1", undefined, true);
+      expect(publicEnabled).toMatchObject({ aiAssistedScreening: true });
+      expect("scoringConfig" in publicEnabled).toBe(false);
     });
   });
 });

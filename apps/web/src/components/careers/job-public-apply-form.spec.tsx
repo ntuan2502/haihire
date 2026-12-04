@@ -42,6 +42,13 @@ vi.mock("@/i18n", () => ({
         "careers.screeningSectionTitle": "Screening questions",
         "careers.notes": "Notes",
         "careers.privacyNotice": "Privacy notice",
+        "careers.readPrivacyPolicy": "Read Privacy Policy",
+        "careers.talentPoolConsentLabel": "Retain in talent pool (optional)",
+        "careers.errorPrivacyConsentRequired":
+          "Please confirm your agreement to the Privacy Policy.",
+        "careers.aiTransparencyNoticeTitle": "AI Transparency Notice",
+        "careers.aiTransparencyNoticeBody":
+          "AI tools assist with screening and never auto-reject.",
         "careers.placeholders.firstName": "Jane",
         "careers.placeholders.lastName": "Doe",
         "careers.placeholders.email": "jane@example.com",
@@ -171,6 +178,7 @@ describe("JobPublicApplyForm", () => {
       target: { value: "6 years" },
     });
     fireEvent.click(screen.getByLabelText("Remote"));
+    fireEvent.click(screen.getByRole("checkbox", { name: /Privacy notice/ }));
 
     fireEvent.click(
       screen.getByRole("button", { name: "Submit Application Now" }),
@@ -181,6 +189,8 @@ describe("JobPublicApplyForm", () => {
     });
 
     const submittedFormData = mockMutateAsync.mock.calls[0][0] as FormData;
+    expect(submittedFormData.get("privacyConsent")).toBe("true");
+    expect(submittedFormData.get("talentPoolConsent")).toBe("false");
     expect(submittedFormData.get("coverLetter")).toBe("Excited to join Acme!");
     expect(
       JSON.parse(String(submittedFormData.get("screeningAnswers"))),
@@ -249,6 +259,7 @@ describe("JobPublicApplyForm", () => {
     fireEvent.change(screen.getByLabelText("Certificate PDF"), {
       target: { files: [pdfFile] },
     });
+    fireEvent.click(screen.getByRole("checkbox", { name: /Privacy notice/ }));
 
     // Invalid URL triggers inline alert
     fireEvent.click(
@@ -325,6 +336,7 @@ describe("JobPublicApplyForm", () => {
     fireEvent.change(screen.getByPlaceholderText("jane@example.com"), {
       target: { value: "linh@example.com" },
     });
+    fireEvent.click(screen.getByRole("checkbox", { name: /Privacy notice/ }));
 
     const bonusInput = screen.getByLabelText(
       /Expected bonus/,
@@ -428,6 +440,7 @@ describe("JobPublicApplyForm", () => {
     expect(salaryInput.value).toBe("1.000,5");
     expect(yearsInput.value).toBe("5,5");
 
+    fireEvent.click(screen.getByRole("checkbox", { name: /Privacy notice/ }));
     fireEvent.click(
       screen.getByRole("button", { name: "Submit Application Now" }),
     );
@@ -483,6 +496,7 @@ describe("JobPublicApplyForm", () => {
     fireEvent.change(screen.getByPlaceholderText("jane@example.com"), {
       target: { value: "jane@example.com" },
     });
+    fireEvent.click(screen.getByRole("checkbox", { name: /Privacy notice/ }));
 
     const form = container.querySelector("form")!;
     fireEvent.submit(form);
@@ -542,6 +556,7 @@ describe("JobPublicApplyForm", () => {
     fireEvent.blur(phoneInput);
     expect(phoneInput.value).toBe("+84912345678");
 
+    fireEvent.click(screen.getByRole("checkbox", { name: /Privacy notice/ }));
     fireEvent.submit(form);
     await waitFor(() => {
       expect(mockMutateAsync).toHaveBeenCalledTimes(1);
@@ -602,7 +617,7 @@ describe("JobPublicApplyForm", () => {
 
     const multiFieldset = screen.getByRole("group", { name: /Skills Q/ });
     expect(multiFieldset).toHaveAttribute("aria-required", "true");
-    for (const checkbox of container.querySelectorAll(
+    for (const checkbox of multiFieldset.querySelectorAll(
       'input[type="checkbox"]',
     )) {
       expect(checkbox).not.toHaveAttribute("required");
@@ -628,5 +643,86 @@ describe("JobPublicApplyForm", () => {
       "career-q-q-file-error",
     );
     expect(container.querySelector("#career-q-q-file-error")).toBeTruthy();
+  });
+
+  it("blocks submission without privacy consent, supports optional talent pool opt-in, and renders AI transparency notice when enabled", async () => {
+    const aiJob: Job = {
+      ...configuredJob,
+      id: "job-ai-transparency",
+      aiAssistedScreening: true,
+      applicationFormConfig: {
+        phone: "hidden",
+        resume: "hidden",
+        coverLetter: "hidden",
+        screeningQuestions: [],
+      },
+    };
+
+    const { rerender } = render(
+      <JobPublicApplyForm
+        job={aiJob}
+        orgName="Acme"
+        orgSlug="acme"
+        nameDisplayOrder="FIRST_LAST"
+        refParam={null}
+      />,
+    );
+
+    expect(screen.getByRole("note")).toHaveTextContent(
+      "AI Transparency Notice",
+    );
+
+    fireEvent.change(screen.getByPlaceholderText("Jane"), {
+      target: { value: "An" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("Doe"), {
+      target: { value: "Tran" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("jane@example.com"), {
+      target: { value: "an@example.com" },
+    });
+
+    // Submit without privacy consent -> blocked with inline alert
+    fireEvent.click(
+      screen.getByRole("button", { name: "Submit Application Now" }),
+    );
+    expect(
+      await screen.findByText(
+        "Please confirm your agreement to the Privacy Policy.",
+      ),
+    ).toBeInTheDocument();
+    const privacyCheckbox = screen.getByRole("checkbox", {
+      name: /Privacy notice/,
+    });
+    expect(privacyCheckbox).toHaveAttribute("aria-invalid", "true");
+    expect(mockMutateAsync).not.toHaveBeenCalled();
+
+    // Check both required privacy consent and optional talent pool opt-in
+    fireEvent.click(privacyCheckbox);
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: /Retain in talent pool/ }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Submit Application Now" }),
+    );
+
+    await waitFor(() => {
+      expect(mockMutateAsync).toHaveBeenCalledTimes(1);
+    });
+    const submittedFormData = mockMutateAsync.mock.calls[0][0] as FormData;
+    expect(submittedFormData.get("privacyConsent")).toBe("true");
+    expect(submittedFormData.get("talentPoolConsent")).toBe("true");
+
+    // Re-render with aiAssistedScreening=false -> notice is hidden
+    rerender(
+      <JobPublicApplyForm
+        job={{ ...aiJob, aiAssistedScreening: false }}
+        orgName="Acme"
+        orgSlug="acme"
+        nameDisplayOrder="FIRST_LAST"
+        refParam={null}
+      />,
+    );
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
   });
 });

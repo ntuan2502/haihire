@@ -247,6 +247,10 @@ model User {
   avatarUpdatedAt    DateTime?
   preferredLanguage  String?
   preferredTimezone  String?
+  termsAcceptedAt    DateTime?
+  termsVersion       String?
+  privacyAcceptedAt  DateTime?
+  privacyVersion     String?
   tokenVersion       Int                    @default(0)
   ownedOrganizations Organization[]         @relation("OrganizationOwner")
   jobs               Job[]
@@ -445,8 +449,11 @@ model Application {
   activityLogs     ActivityLog[]
   applicationNotes ApplicationNote[]
   aiEvaluation     ApplicationAiEvaluation?
-  version          Int               @default(1)
-  deletedAt        DateTime?
+  version                  Int                      @default(1)
+  privacyConsentAcceptedAt DateTime?
+  privacyConsentVersion    String?
+  talentPoolConsent        Boolean                  @default(false)
+  deletedAt                DateTime?
   deletedById      String?
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt

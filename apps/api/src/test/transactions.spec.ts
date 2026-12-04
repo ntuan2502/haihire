@@ -280,6 +280,7 @@ describe("Database Transactions & Saga Pattern Verification (Phase 16A)", () => 
           firstName: "John",
           lastName: "Doe",
           candidateEmail: "john@example.com",
+          privacyConsent: true,
         },
         mockFile,
       );
@@ -341,6 +342,7 @@ describe("Database Transactions & Saga Pattern Verification (Phase 16A)", () => 
             firstName: "Fatal",
             lastName: "Candidate",
             candidateEmail: "fatal@example.com",
+            privacyConsent: true,
           },
           mockFile,
         ),

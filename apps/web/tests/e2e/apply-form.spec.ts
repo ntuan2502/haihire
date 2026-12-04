@@ -37,6 +37,8 @@ test.describe("Apply Form E2E Flow", () => {
       buffer: Buffer.from("%PDF-1.4 sample resume content\n%%EOF"),
     });
 
+    await page.locator("#career-privacy-consent").check();
+
     // Click submit
     await page.locator("form button[type='submit']").click();
 
@@ -94,6 +96,7 @@ test.describe("Apply Form E2E Flow", () => {
       });
 
       await new PublicCareerPage(page).fillRequiredScreeningQuestions();
+      await page.locator("#career-privacy-consent").check();
 
       // Intercept POST request to verify HTTP response
       const submitResponsePromise = page.waitForResponse(

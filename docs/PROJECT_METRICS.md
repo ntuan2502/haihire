@@ -8,7 +8,7 @@ This inventory is generated from the Prisma schema, SQL migrations & RLS policie
 | ------------------------------------------------ | ---------------------: |
 | Prisma models                                    |                     34 |
 | Prisma enums                                     |                     25 |
-| Prisma SQL migrations                            |                     25 |
+| Prisma SQL migrations                            |                     26 |
 | PostgreSQL FORCE RLS tables                      |                     30 |
 | Project modules registered directly in AppModule |                     18 |
 | Tenant-scoped backend modules                    |                     12 |

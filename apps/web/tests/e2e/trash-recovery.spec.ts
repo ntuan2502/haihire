@@ -80,6 +80,7 @@ test.describe("Trash Recovery E2E Flow", () => {
         firstName: "TrashParent",
         lastName: suffix,
         email: `trash-parent-${suffix}@example.com`,
+        privacyConsent: true,
       },
     });
     expect(applyRes.ok()).toBe(true);

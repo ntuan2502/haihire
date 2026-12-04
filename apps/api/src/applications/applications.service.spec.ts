@@ -659,6 +659,7 @@ describe("ApplicationsService - Multi-Tenant Candidate & Application Management"
         lastName: "Beckham",
         candidateEmail: "david@example.com",
         candidatePhone: "0123456789",
+        privacyConsent: true,
       });
 
       expect(created).toBeDefined();
@@ -681,6 +682,7 @@ describe("ApplicationsService - Multi-Tenant Candidate & Application Management"
             firstName: "Alice",
             lastName: "Nguyen",
             candidateEmail: "  ALICE@GMAIL.COM  ",
+            privacyConsent: true,
           },
           mockFile,
         ),
@@ -751,6 +753,7 @@ describe("ApplicationsService - Multi-Tenant Candidate & Application Management"
           firstName: "Race",
           lastName: "Candidate",
           candidateEmail: "race.candidate@example.com",
+          privacyConsent: true,
         },
         mockFile,
       );
@@ -1605,6 +1608,7 @@ describe("ApplicationsService - Multi-Tenant Candidate & Application Management"
               lastName: "Tester",
               candidateEmail: "comp-tester@example.com",
               phone: "0901234567",
+              privacyConsent: true,
             },
             fakeResume,
             null,

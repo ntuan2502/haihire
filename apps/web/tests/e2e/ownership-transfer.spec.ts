@@ -10,6 +10,7 @@ async function register(request: APIRequestContext): Promise<Actor> {
       lastName: "Transfer Test",
       email: `ownership-${randomUUID()}@example.com`,
       password: "OwnershipTransferTest2026!",
+      acceptLegalTerms: true,
     },
   });
   expect(response.status()).toBe(201);

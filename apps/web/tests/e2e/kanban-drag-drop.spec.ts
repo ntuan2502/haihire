@@ -68,6 +68,7 @@ test.describe("Kanban Drag and Drop E2E Flow", () => {
         candidateEmail: email,
         firstName: "Kanban",
         lastName: "Fixture",
+        privacyConsent: true,
       },
     });
     expect(applyResponse.ok()).toBe(true);

@@ -3,6 +3,24 @@ import { COVER_LETTER_MAX_LENGTH } from "../application-form";
 import { ApplicationStage } from "../applications";
 import { candidatePhoneSchema } from "./candidate.schema";
 
+const coerceBooleanFromFormData = (val: unknown): unknown => {
+  if (val === undefined || val === null) return undefined;
+  if (typeof val === "boolean") return val;
+  if (typeof val === "string") {
+    const normalized = val.trim().toLowerCase();
+    if (normalized === "true" || normalized === "1") return true;
+    if (normalized === "false" || normalized === "0" || normalized === "") {
+      return false;
+    }
+  }
+  return val;
+};
+
+const optionalBooleanFromFormData = z.preprocess(
+  coerceBooleanFromFormData,
+  z.boolean().optional(),
+);
+
 export const createApplicationSchema = z
   .object({
     jobId: z.string().min(1, "Job ID is required"),
@@ -76,6 +94,8 @@ export const publicApplySchema = z
     notes: z.string().optional(),
     coverLetter: z.string().max(COVER_LETTER_MAX_LENGTH).optional(),
     screeningAnswers: z.string().optional(),
+    privacyConsent: optionalBooleanFromFormData,
+    talentPoolConsent: optionalBooleanFromFormData,
   })
   .superRefine((data, ctx) => {
     if (!data.candidateId) {

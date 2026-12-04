@@ -1,4 +1,5 @@
 export * from "./brand";
+export * from "./legal";
 export * from "./csv";
 export * from "./uploads";
 export * from "./slug";

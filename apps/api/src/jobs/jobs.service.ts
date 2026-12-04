@@ -557,11 +557,36 @@ export class JobsService {
         job as typeof job & {
           scoringConfig?: unknown;
         };
+
+      let aiAssistedScreening = false;
+      if (job.organizationId) {
+        const aiSetting = await runWithSystemRlsBypass(
+          this.prisma,
+          async (tx) =>
+            typeof tx.organizationAiSetting?.findFirst === "function"
+              ? tx.organizationAiSetting.findFirst({
+                  where: { organizationId: job.organizationId as string },
+                  select: { isEnabled: true, autoScoreApplications: true },
+                })
+              : null,
+        );
+        const normalizedScoring = normalizeJobScoringConfig(
+          (job as { scoringConfig?: unknown }).scoringConfig,
+        );
+        aiAssistedScreening = Boolean(
+          aiSetting?.isEnabled &&
+          (aiSetting.autoScoreApplications ||
+            normalizedScoring.autoScore ||
+            normalizedScoring.criteria.length > 0),
+        );
+      }
+
       return {
         ...publicJob,
         applicationFormConfig: normalizeJobApplicationFormConfig(
           job.applicationFormConfig,
         ),
+        aiAssistedScreening,
         organization,
         applications: [],
         applicationsCount: 0,

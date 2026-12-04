@@ -66,6 +66,13 @@ vi.mock("@/i18n", () => ({
         "auth.loginLink": "Đăng nhập ngay",
         "auth.showPassword": viLocale.auth.showPassword,
         "auth.hidePassword": viLocale.auth.hidePassword,
+        "auth.legalNoticePrefix": "Tôi đồng ý với",
+        "auth.legalNoticeAnd": "và",
+        "auth.legalNoticeSuffix": ".",
+        "auth.errorAcceptLegalTerms":
+          "Vui lòng đồng ý với Điều khoản Dịch vụ và Chính sách Quyền riêng tư để tiếp tục.",
+        "landing.footerTerms": "Điều khoản Dịch vụ",
+        "landing.footerPrivacy": "Chính sách Quyền riêng tư",
       };
       return translations[key] || key;
     },
@@ -169,6 +176,7 @@ describe("RegisterPage Component Tests", () => {
     fireEvent.change(firstNameInput, { target: { value: "Tuyển Dụng" } });
     fireEvent.change(emailInput, { target: { value: "tran@company.com" } });
     fireEvent.change(passwordInput, { target: { value: "Password123!" } });
+    fireEvent.click(screen.getByRole("checkbox"));
 
     const submitBtn = screen.getByRole("button", { name: /^Tạo tài khoản$/ });
     fireEvent.click(submitBtn);
@@ -179,9 +187,43 @@ describe("RegisterPage Component Tests", () => {
         "Trần",
         "tran@company.com",
         "Password123!",
+        true,
       );
       expect(mockPush).toHaveBeenCalledWith("/auth/onboarding");
     });
+  });
+
+  it("blocks registration and shows inline error when legal terms checkbox is unchecked", async () => {
+    render(<RegisterPage />);
+
+    fireEvent.change(screen.getByPlaceholderText("Nguyễn"), {
+      target: { value: "Trần" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("Văn A"), {
+      target: { value: "Tuyển Dụng" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("recruiter@company.com"), {
+      target: { value: "tran@company.com" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("••••••••"), {
+      target: { value: "Password123!" },
+    });
+
+    const submitBtn = screen.getByRole("button", { name: /^Tạo tài khoản$/ });
+    fireEvent.click(submitBtn);
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(
+          "Vui lòng đồng ý với Điều khoản Dịch vụ và Chính sách Quyền riêng tư để tiếp tục.",
+        ),
+      ).toBeInTheDocument();
+    });
+    expect(screen.getByRole("checkbox")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    expect(mockRegister).not.toHaveBeenCalled();
   });
 
   it("renders neutral loading text instead of alreadySignedIn while authLoading is true and unauthenticated", () => {

@@ -52,6 +52,7 @@ export interface ValidatePublicApplicationInput {
   screeningAnswers: Record<string, ScreeningAnswerValue>;
   screeningFiles: Record<string, File | null>;
   decimalSeparator: "." | ",";
+  privacyConsent?: boolean;
 }
 
 export function validatePublicApplicationFields(
@@ -72,6 +73,7 @@ export function validatePublicApplicationFields(
     screeningAnswers,
     screeningFiles,
     decimalSeparator,
+    privacyConsent,
   } = input;
 
   const errors: PublicApplicationFieldErrors = {};
@@ -141,6 +143,10 @@ export function validatePublicApplicationFields(
     }
   }
 
+  if (privacyConsent !== true) {
+    errors.privacyConsent = t("careers.errorPrivacyConsentRequired");
+  }
+
   return errors;
 }
 
@@ -172,6 +178,8 @@ export interface BuildPublicApplicationFormDataInput {
   screeningFiles: Record<string, File | null>;
   decimalSeparator: "." | ",";
   refParam: string | null;
+  privacyConsent?: boolean;
+  talentPoolConsent?: boolean;
 }
 
 export function buildPublicApplicationFormData(
@@ -224,6 +232,11 @@ export function buildPublicApplicationFormData(
   if (input.resumeMode !== "hidden" && input.resumeFile) {
     formData.append("resume", input.resumeFile);
   }
+  formData.append("privacyConsent", String(Boolean(input.privacyConsent)));
+  formData.append(
+    "talentPoolConsent",
+    String(Boolean(input.privacyConsent && input.talentPoolConsent)),
+  );
 
   const activeRef =
     input.refParam ||

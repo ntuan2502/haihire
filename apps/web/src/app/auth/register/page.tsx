@@ -38,6 +38,7 @@ function RegisterForm() {
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [acceptLegalTerms, setAcceptLegalTerms] = useState(false);
   const [loading, setLoading] = useState(false);
   const {
     fieldErrors,
@@ -47,15 +48,18 @@ function RegisterForm() {
     clearAllErrors,
     applyValidationErrors,
     applyApiError,
-  } = useFormErrors<"firstName" | "lastName" | "email" | "password">({
+  } = useFormErrors<
+    "firstName" | "lastName" | "email" | "password" | "acceptLegalTerms"
+  >({
     order: isLastFirst
-      ? ["lastName", "firstName", "email", "password"]
-      : ["firstName", "lastName", "email", "password"],
+      ? ["lastName", "firstName", "email", "password", "acceptLegalTerms"]
+      : ["firstName", "lastName", "email", "password", "acceptLegalTerms"],
     idMap: {
       firstName: "register-firstName",
       lastName: "register-lastName",
       email: "register-email",
       password: "register-password",
+      acceptLegalTerms: "register-accept-legal-terms",
     },
   });
 
@@ -104,6 +108,7 @@ function RegisterForm() {
       lastName?: string;
       email?: string;
       password?: string;
+      acceptLegalTerms?: string;
     } = {};
 
     const parsed = registerSchema.safeParse({
@@ -111,6 +116,7 @@ function RegisterForm() {
       lastName: trimmedLast,
       email: trimmedEmail,
       password,
+      acceptLegalTerms,
     });
     if (!parsed.success) {
       for (const issue of parsed.error.issues) {
@@ -131,6 +137,11 @@ function RegisterForm() {
           validationErrors.password = !password
             ? t("validation.passwordRequired")
             : t("auth.errorPasswordMinLength");
+        } else if (
+          field === "acceptLegalTerms" &&
+          !validationErrors.acceptLegalTerms
+        ) {
+          validationErrors.acceptLegalTerms = t("auth.errorAcceptLegalTerms");
         }
       }
     }
@@ -147,6 +158,7 @@ function RegisterForm() {
         trimmedLast,
         trimmedEmail,
         password,
+        acceptLegalTerms,
       );
 
       // Smart routing: if coming from invite link (/auth/join/[token]), return there!
@@ -165,6 +177,7 @@ function RegisterForm() {
           lastName: "lastName",
           email: "email",
           password: "password",
+          acceptLegalTerms: "acceptLegalTerms",
         },
         codeToField: {
           USER_EMAIL_EXISTS: "email",
@@ -394,6 +407,60 @@ function RegisterForm() {
           />
         </div>
 
+        <div className="space-y-1">
+          <div className="flex items-start gap-2.5">
+            <input
+              id="register-accept-legal-terms"
+              type="checkbox"
+              checked={acceptLegalTerms}
+              onChange={(e) => {
+                setAcceptLegalTerms(e.target.checked);
+                clearFieldError("acceptLegalTerms");
+              }}
+              required
+              aria-required="true"
+              aria-invalid={Boolean(fieldErrors.acceptLegalTerms) || undefined}
+              aria-describedby={
+                fieldErrors.acceptLegalTerms
+                  ? "register-legal-terms-error"
+                  : undefined
+              }
+              className="mt-0.5 h-4 w-4 shrink-0 rounded border-input accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            />
+            <label
+              htmlFor="register-accept-legal-terms"
+              className="text-xs leading-relaxed text-muted-foreground"
+            >
+              {t("auth.legalNoticePrefix")}{" "}
+              <Link
+                href="/terms"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-foreground underline underline-offset-2 hover:text-primary transition-colors"
+              >
+                {t("landing.footerTerms")}
+              </Link>{" "}
+              {t("auth.legalNoticeAnd")}{" "}
+              <Link
+                href="/privacy"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-foreground underline underline-offset-2 hover:text-primary transition-colors"
+              >
+                {t("landing.footerPrivacy")}
+              </Link>
+              {t("auth.legalNoticeSuffix")}{" "}
+              <span className="text-destructive" aria-hidden="true">
+                *
+              </span>
+            </label>
+          </div>
+          <FieldError
+            id="register-legal-terms-error"
+            message={fieldErrors.acceptLegalTerms}
+          />
+        </div>
+
         <AppButton
           type="submit"
           size="lg"
@@ -405,28 +472,6 @@ function RegisterForm() {
         >
           {loading ? t("auth.signingUp") : t("auth.signUpButton")}
         </AppButton>
-
-        <p className="text-[11px] leading-relaxed text-muted-foreground text-center">
-          {t("auth.legalNoticePrefix")}{" "}
-          <Link
-            href="/terms"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-medium text-foreground underline underline-offset-2 hover:text-primary transition-colors"
-          >
-            {t("landing.footerTerms")}
-          </Link>{" "}
-          {t("auth.legalNoticeAnd")}{" "}
-          <Link
-            href="/privacy"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-medium text-foreground underline underline-offset-2 hover:text-primary transition-colors"
-          >
-            {t("landing.footerPrivacy")}
-          </Link>
-          {t("auth.legalNoticeSuffix")}
-        </p>
       </form>
 
       {/* Login Link */}

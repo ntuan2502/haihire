@@ -92,6 +92,7 @@ test.describe("Notifications Center & Preferences E2E Flow", () => {
         firstName: "Notif",
         lastName: suffix,
         email: `notif-${suffix}@example.com`,
+        privacyConsent: true,
       },
     });
     expect(applyRes.ok()).toBe(true);

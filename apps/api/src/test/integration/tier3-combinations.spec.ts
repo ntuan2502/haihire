@@ -98,6 +98,7 @@ describe("Vitest Integration: Tier 3 Cross-Feature Pairwise Combinations", () =>
       formData.append("firstName", "Saga");
       formData.append("lastName", "Tester");
       formData.append("email", email);
+      formData.append("privacyConsent", "true");
       formData.append(
         "resume",
         new Blob(["%PDF-1.4 simulated resume for saga test\n%%EOF"], {
@@ -216,6 +217,7 @@ describe("Vitest Integration: Tier 3 Cross-Feature Pairwise Combinations", () =>
       firstName: "Reapplied",
       lastName: "Candidate",
       email,
+      privacyConsent: true,
     });
 
     expect([200, 201]).toContain(res.status);
@@ -331,6 +333,7 @@ describe("Vitest Integration: Tier 3 Cross-Feature Pairwise Combinations", () =>
     formData.append("lastName", "Applicant");
     formData.append("email", candidateEmail);
     formData.append("ref", linkToken);
+    formData.append("privacyConsent", "true");
     formData.append(
       "resume",
       new Blob(["%PDF-1.4 combo test resume\n%%EOF"], {

@@ -41,6 +41,7 @@ interface AuthContextType {
     lastName: string,
     email: string,
     password: string,
+    acceptLegalTerms?: boolean,
   ) => Promise<User>;
   logout: {
     (options?: { redirectTo?: string }): Promise<void> | void;
@@ -361,12 +362,19 @@ export function AuthProvider({
     lastName: string,
     email: string,
     password: string,
+    acceptLegalTerms = true,
   ): Promise<User> => {
     const response = await api.post<{
       accessToken: string;
       refreshToken?: string;
       user: User;
-    }>("/auth/register", { firstName, lastName, email, password });
+    }>("/auth/register", {
+      firstName,
+      lastName,
+      email,
+      password,
+      acceptLegalTerms,
+    });
     applyAuthenticatedUser(response.data.user);
     return response.data.user;
   };

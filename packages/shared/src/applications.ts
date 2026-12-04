@@ -73,6 +73,9 @@ export interface Application {
   matchScore?: number | null;
   aiScoreStatus?: AiScoreStatus | null;
   aiEvaluation?: ApplicationAiEvaluation | null;
+  privacyConsentAcceptedAt?: string | null;
+  privacyConsentVersion?: string | null;
+  talentPoolConsent?: boolean;
   interviews?: Interview[];
   createdAt: string;
   updatedAt: string;

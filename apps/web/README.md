@@ -6,7 +6,7 @@ Enterprise recruiter dashboard and public careers portal built with **Next.js 16
 
 ## Stack Summary
 
-_(Exact dependency versions are pinned in [package.json](package.json).)_
+_(Dependency specifications live in [package.json](package.json) and [pnpm-workspace.yaml](../../pnpm-workspace.yaml); exact resolved versions are locked in [pnpm-lock.yaml](../../pnpm-lock.yaml).)_
 
 - **Framework:** Next.js `16` (`output: "standalone"`, Turbopack, [next.config.ts](next.config.ts) `allowedDevOrigins`, unified Caddy App Gateway routing in [deploy/caddy/Caddyfile](../../deploy/caddy/Caddyfile), and Next.js 16 boundary proxy [src/proxy.ts](src/proxy.ts))
 - **UI & Styling:** React `19`, Tailwind CSS `v4` CSS-first `@theme inline` with `oklch(...)` tokens in [src/app/globals.css](src/app/globals.css), `shadcn` v4 (`style: "new-york"` backed by `radix-ui`), standalone `cn` ([src/lib/utils.ts](src/lib/utils.ts)), `lucide-react`

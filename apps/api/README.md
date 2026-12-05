@@ -6,7 +6,7 @@ Multi-tenant NestJS 12 REST & SSE backend bundled as a standalone ESM artifact (
 
 ## Stack Summary
 
-_(Exact dependency versions are pinned in [package.json](package.json).)_
+_(Dependency specifications live in [package.json](package.json) and [pnpm-workspace.yaml](../../pnpm-workspace.yaml); exact resolved versions are locked in [pnpm-lock.yaml](../../pnpm-lock.yaml).)_
 
 - **Framework:** NestJS `12` (`@nestjs/platform-express`, `"type": "module"`)
 - **Database:** PostgreSQL 19 + Prisma `7` (`@prisma/adapter-pg` + `pg.Pool`) in [src/prisma/schema.prisma](src/prisma/schema.prisma) (see [Project Metrics](../../docs/PROJECT_METRICS.md) for live model/enum/RLS counts)

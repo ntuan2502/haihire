@@ -4,7 +4,7 @@ FROM node:26-alpine AS builder
 RUN apk add --no-cache libc6-compat
 
 # Install pinned pnpm matching packageManager and clean npm cache
-RUN npm install -g pnpm@12.18.0 && npm cache clean --force
+RUN npm install -g pnpm@12.26.0 && npm cache clean --force
 
 WORKDIR /app
 
@@ -41,7 +41,7 @@ LABEL org.opencontainers.image.title="HaiHire Backend Service" \
 RUN apk add --no-cache libc6-compat
 
 # Install pinned pnpm matching packageManager and clean npm cache
-RUN npm install -g pnpm@12.18.0 && npm cache clean --force
+RUN npm install -g pnpm@12.26.0 && npm cache clean --force
 
 WORKDIR /app
 

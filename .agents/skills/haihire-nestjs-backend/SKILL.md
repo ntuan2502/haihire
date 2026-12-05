@@ -5,11 +5,11 @@ description: Develops NestJS 12 ESM backend modules, facade/sub-service architec
 
 # HaiHire NestJS 12 Backend, Queues, Outbox & AI Gateway Skill
 
-Stack baselines verified in `apps/api/package.json` and `apps/api/src/app.module.ts`:
-- **Framework**: NestJS `^12.6.0` on `@nestjs/platform-express`, ESM (`"type": "module"`), bundled via `esbuild --platform=node --format=esm --packages=external` to `dist/server.mjs` and `dist/cleanup-orphan-minio.mjs`
+Stack baselines verified in `apps/api/package.json` and `apps/api/src/app.module.ts` (exact dependency versions pinned in `apps/api/package.json`):
+- **Framework**: NestJS `12` on `@nestjs/platform-express`, ESM (`"type": "module"`), bundled via `esbuild --platform=node --format=esm --packages=external` to `dist/server.mjs` and `dist/cleanup-orphan-minio.mjs`
 - **Architecture**: `18` project modules in `AppModule` (`12` tenant-scoped domain modules, `AuthModule`, `5` infra modules) + `CommonModule` (`docs/PROJECT_METRICS.md` for live counts)
 - **Validation**: `DtoPipe()` ONLY (`apps/api/src/common/dto-validation.pipe.ts`) supporting `class-validator` and `@haihire/shared` Zod schemas (`query-schemas.ts` `z.strictObject` + `emptyToUndefined`, `@IsCandidatePhone()`)
-- **Queues & Media**: `@nestjs/bullmq@^12.0.2` + `bullmq@^6.7.10` (`ioredis@^6.1.0`), `@aws-sdk/client-s3`, `nodemailer@^10.6.1`, `unpdf@^2.2.2`
+- **Queues & Media**: `@nestjs/bullmq` + `bullmq` (`ioredis`), `@aws-sdk/client-s3`, `nodemailer`, `unpdf`
 
 *(See `haihire-security-rbac` for JWT/guards/RBAC/SSRF/CWE controls, `haihire-prisma-postgres` for Prisma 7/RLS/locking, `haihire-ai-engineering` for LLM prompt/routing/circuit-breaker rules, and `haihire-domain-workflows` for stage/saga/interview/trash state machines.)*
 

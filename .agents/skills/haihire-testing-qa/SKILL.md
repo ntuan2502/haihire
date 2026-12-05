@@ -5,10 +5,10 @@ description: Guides Vitest 5 (apps/api node + apps/web jsdom), Prisma composer m
 
 # HaiHire Testing & QA Skill (Vitest 5 & Playwright)
 
-Verified baselines in `apps/api/vitest.config.ts`, `apps/web/vitest.config.mts`, and `playwright.config.ts`:
-- **Backend (`pnpm test:api`, coverage `lines 83 / functions 82 / branches 66 / statements 83`):** Runs `vitest@5.1.1` in `node` with **`fileParallelism: false`** and `globalSetup: ["./src/test/vitest-global-setup.ts"]`, matching `apps/api/{src,test,scripts}/**/*.{spec,test,e2e-spec}.ts`, `monitoring/**/*.spec.ts`, `scripts/**/*.spec.ts`, and `packages/shared/src/**/*.spec.ts`.
+Verified baselines in `apps/api/vitest.config.ts`, `apps/web/vitest.config.mts`, `playwright.config.ts`, and `package.json`:
+- **Backend (`pnpm test:api`, coverage `lines 83 / functions 82 / branches 66 / statements 83`):** Runs `vitest` 5 in `node` with **`fileParallelism: false`** and `globalSetup: ["./src/test/vitest-global-setup.ts"]`, matching `apps/api/{src,test,scripts}/**/*.{spec,test,e2e-spec}.ts`, `monitoring/**/*.spec.ts`, `scripts/**/*.spec.ts`, and `packages/shared/src/**/*.spec.ts`.
 - **Frontend (`pnpm test:web`, coverage `lines 65 / functions 56 / branches 59 / statements 65`):** Runs `apps/web/src/**/*.{spec,test}.{ts,tsx}` in `jsdom` (`pool: "vmThreads"`, `globals: true`, `testTimeout: 10000`, `setupFiles: ["./src/test/setup.ts"]`).
-- **E2E (`pnpm test:e2e`):** `@playwright/test@^1.65.1` (`apps/web/tests/e2e/`, Chromium) against `http://localhost:8080`.
+- **E2E (`pnpm test:e2e`):** `@playwright/test` (`apps/web/tests/e2e/`, Chromium) against `http://localhost:8080`.
 
 ---
 

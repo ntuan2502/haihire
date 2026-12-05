@@ -6,10 +6,12 @@ Enterprise recruiter dashboard and public careers portal built with **Next.js 16
 
 ## Stack Summary
 
-- **Framework:** Next.js `16.4.6` (`output: "standalone"`, Turbopack, [next.config.ts](next.config.ts) `allowedDevOrigins`, unified Caddy App Gateway routing in [deploy/caddy/Caddyfile](../../deploy/caddy/Caddyfile), and Next.js 16 boundary proxy [src/proxy.ts](src/proxy.ts))
-- **UI & Styling:** React `19.3.1`, Tailwind CSS `^4.3.5` CSS-first `@theme inline` with `oklch(...)` tokens in [src/app/globals.css](src/app/globals.css), `shadcn@^4.23.0` (`style: "new-york"` backed by `radix-ui@^1.8.1`), standalone `cn@^0.5.2` ([src/lib/utils.ts](src/lib/utils.ts)), `lucide-react@^1.79.0`
-- **Data & Real-Time:** `@tanstack/react-query@^5.108.4` ([src/hooks/query-keys.ts](src/hooks/query-keys.ts)), `axios@^1.21.1` URL Gatekeeper + 401 refresh queue ([src/lib/api/client.ts](src/lib/api/client.ts)), debounced SSE `createRealtimeInvalidator` ([src/lib/realtime-sync.ts](src/lib/realtime-sync.ts))
-- **Notifications & Localization:** `sonner@^2.0.8` via [src/components/ui/sonner.tsx](src/components/ui/sonner.tsx) and [src/lib/toast.ts](src/lib/toast.ts) (`@/lib/toast`), 2-tier 2-way `vi` / `en` i18n (`I18nProvider` + `LocalizationProvider`)
+_(Dependency specifications live in [package.json](package.json) and [pnpm-workspace.yaml](../../pnpm-workspace.yaml); exact resolved versions are locked in [pnpm-lock.yaml](../../pnpm-lock.yaml).)_
+
+- **Framework:** Next.js `16` (`output: "standalone"`, Turbopack, [next.config.ts](next.config.ts) `allowedDevOrigins`, unified Caddy App Gateway routing in [deploy/caddy/Caddyfile](../../deploy/caddy/Caddyfile), and Next.js 16 boundary proxy [src/proxy.ts](src/proxy.ts))
+- **UI & Styling:** React `19`, Tailwind CSS `v4` CSS-first `@theme inline` with `oklch(...)` tokens in [src/app/globals.css](src/app/globals.css), `shadcn` v4 (`style: "new-york"` backed by `radix-ui`), standalone `cn` ([src/lib/utils.ts](src/lib/utils.ts)), `lucide-react`
+- **Data & Real-Time:** `@tanstack/react-query` v5 ([src/hooks/query-keys.ts](src/hooks/query-keys.ts)), `axios` URL Gatekeeper + 401 refresh queue ([src/lib/api/client.ts](src/lib/api/client.ts)), debounced SSE `createRealtimeInvalidator` ([src/lib/realtime-sync.ts](src/lib/realtime-sync.ts))
+- **Notifications & Localization:** `sonner` via [src/components/ui/sonner.tsx](src/components/ui/sonner.tsx) and [src/lib/toast.ts](src/lib/toast.ts) (`@/lib/toast`), 2-tier 2-way `vi` / `en` i18n (`I18nProvider` + `LocalizationProvider`)
 
 ---
 

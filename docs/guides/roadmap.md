@@ -7,7 +7,7 @@ Post-restructure roadmap tracking operational excellence, legal compliance, prod
 ## 1. Completed Baseline (`v0.1.0` + Hardening)
 
 - Multi-tenant NestJS 12 ESM backend and Next.js 16 App Router UI (`src/proxy.ts`, Shadcn `new-york`, Tailwind CSS v4 `oklch`).
-- Prisma `7.10.1` Stable GA + `@prisma/adapter-pg` with `AsyncLocalStorage` transactions and PostgreSQL `FORCE ROW LEVEL SECURITY`.
+- Prisma `7` Stable GA + `@prisma/adapter-pg` with `AsyncLocalStorage` transactions and PostgreSQL `FORCE ROW LEVEL SECURITY`.
 - Closed cross-tenant IDOR vectors (`interviews`, `sourcing`), hardened per-method AST tenant gate auditing, fixed document storage compensation, and tightened demo seed ordering.
 - Aligned `.agents/skills/` (modular HaiHire skills — see [Project Metrics](../PROJECT_METRICS.md)) and automated SSOT documentation sync (`pnpm lint:doc-sync`, `pnpm lint:doc-links`).
 

@@ -6,7 +6,7 @@ description: Governs HaiHire pnpm 12 catalog and security overrides, Turborepo p
 # HaiHire DevOps, CI Gates, Git Hooks & Release Skill
 
 Stack baselines verified in `package.json`, `pnpm-workspace.yaml`, `turbo.json`, `scripts/check-all.ts`, and `.github/`:
-- **Monorepo Tooling:** `pnpm@12.18.0`, Node `26`, `turbo@^2.11.13`, `typescript@^6.0.3`
+- **Monorepo Tooling:** `pnpm` `12`, Node `26`, `turbo`, `typescript` `6` (exact pins live in `package.json` and `pnpm-workspace.yaml`)
 - **`pnpm-workspace.yaml`:** `8` `catalog:` shared tools, `13` security/compat `overrides`, `6` `allowBuilds` packages (`esbuild`, `msgpackr-extract`, `unrs-resolver`, `workerd`, `prisma`, `@prisma/engines`), and `minimumReleaseAge: 1440` (24h quarantine; `.npmrc` defers `allowBuilds` to `pnpm-workspace.yaml`)
 - **Turborepo (`turbo.json`):** Declares `globalEnv: ["NODE_ENV"]`, caches `.next/**` (`!.next/cache/**`) & `dist/**`, passes explicit DB/port/`NEXT_PUBLIC_*` env vars cleanly
 

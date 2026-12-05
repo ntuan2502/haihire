@@ -1,6 +1,6 @@
 # Data Model & Database Schema
 
-HaiHire uses **PostgreSQL 19.0** managed through **Prisma `7.10.1`** with the native `@prisma/adapter-pg` driver adapter (`pg.Pool`) configured via [apps/api/prisma.config.ts](../../apps/api/prisma.config.ts) and [apps/api/src/prisma/schema.prisma](../../apps/api/src/prisma/schema.prisma).
+HaiHire uses **PostgreSQL 19.0** managed through **Prisma `7`** with the native `@prisma/adapter-pg` driver adapter (`pg.Pool`) configured via [apps/api/prisma.config.ts](../../apps/api/prisma.config.ts) and [apps/api/src/prisma/schema.prisma](../../apps/api/src/prisma/schema.prisma).
 
 - **Models:** `34`
 - **Enums:** `25`
@@ -129,7 +129,7 @@ User (email unique, tokenVersion, avatarSource, preferredLanguage?, preferredTim
 
 ## 4. Schema Evolution & Critical Query Invariants
 
-- **PostgreSQL Datasource Configuration:** Since Prisma `7.10.1`, `datasource db` in `schema.prisma` omits inline `url`; database connections resolve from `apps/api/prisma.config.ts` (`env("DATABASE_URL")`) and `PrismaPg` at runtime.
+- **PostgreSQL Datasource Configuration:** Since Prisma `7`, `datasource db` in `schema.prisma` omits inline `url`; database connections resolve from `apps/api/prisma.config.ts` (`env("DATABASE_URL")`) and `PrismaPg` at runtime.
 - **Schema Synchronization:** Versioned SQL migrations (`25` migration directories in `apps/api/src/prisma/migrations/`, including Wave 2 partial unique indexes and default pipeline stage columns in `20261129000000_wave2_unique_indexes_and_default_stages`) apply via `pnpm db:migrate` (`prisma migrate deploy`) + `pnpm db:generate`.
 - **Partial Unique Indexes & 30-Day Soft Delete Recovery:** All `6` core entities (`Organization`, `Job`, `Candidate`, `Application`, `TrackingLink`, `Interview`) support soft delete with `deletedAt` + `deletedById` and a 30-day self-service recovery window (`SOFT_DELETE_RECOVERY_DAYS = 30`), while remaining in PostgreSQL & MinIO indefinitely after expiry (support/super-admin recovery only). `Organization` (`uq_organization_slug_active` on `[slug]`), `Candidate` (`[organizationId, email]`), `Application` (`uq_application_candidate_job_active` on `[candidateId, jobId]`), `TrackingLink` (`[token]`), `EmailTemplate` (`uq_email_template_org_type_system` on `[organizationId, type]` where `"isSystem" = true`), and `PipelineStage` (`uq_pipeline_stage_default_job_category` on `[organizationId, jobId, category]` where `"isDefault" = true`) use PostgreSQL partial unique indexes (`WHERE "deletedAt" IS NULL` or partial predicate); `Organization` additionally enforces a 30-day slug reservation window in `OrganizationsCoreService`. Deleting a parent (`Organization`, `Job`, `Candidate`, `Application`) preserves child `deletedAt` timestamps so restoring a parent brings back previously active children without touching previously deleted children.
 - **Strict Tenant Column Isolation & RLS:** `30` of `34` models carry `organizationId` (only `Organization`, `User`, `UserSession`, and `UserSecurityLog` omit it), and all `30` tenant-scoped tables enforce PostgreSQL `FORCE ROW LEVEL SECURITY` via `haihire_rls_user` (`SET LOCAL ROLE haihire_rls_user` inside `PrismaService.transaction()`).

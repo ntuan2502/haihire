@@ -1,12 +1,12 @@
 ---
 name: haihire-prisma-postgres
-description: Enforces Prisma 7.10.1 with createSerializedPgAdapter, PROXIED_PRISMA_DELEGATES, AsyncLocalStorage transactions, 30-table PostgreSQL FORCE RLS, CI tenant-scoping rules, row locking (FOR UPDATE/SHARE/SKIP LOCKED), atomic writes, 6 partial unique indexes, soft-delete integrity, and Vietnamese unaccent search in apps/api. Use when editing schema.prisma, PrismaService, repositories, or DB queries.
+description: Enforces Prisma 7 with createSerializedPgAdapter, PROXIED_PRISMA_DELEGATES, AsyncLocalStorage transactions, 30-table PostgreSQL FORCE RLS, CI tenant-scoping rules, row locking (FOR UPDATE/SHARE/SKIP LOCKED), atomic writes, 6 partial unique indexes, soft-delete integrity, and Vietnamese unaccent search in apps/api. Use when editing schema.prisma, PrismaService, repositories, or DB queries.
 ---
 
 # HaiHire Prisma 7, PostgreSQL, RLS & Concurrency Skill
 
 Stack baselines verified in `apps/api/package.json`, `apps/api/prisma.config.ts`, and `apps/api/src/prisma/`:
-- **Prisma**: `7.10.1` (`prisma`, `@prisma/client`, `@prisma/adapter-pg`, `pg@^8.23.1`)
+- **Prisma**: `7` (`prisma`, `@prisma/client`, `@prisma/adapter-pg`, `pg`; exact lockstep pin in `apps/api/package.json`)
 - **Schema (`apps/api/src/prisma/schema.prisma`)**: `34` models, `25` enums, `provider = "prisma-client-js"`, `datasource db { provider = "postgresql" }` (URL configured in `apps/api/prisma.config.ts`)
 
 ---

@@ -4,7 +4,7 @@ HaiHire verifies application correctness across **unit**, **integration**, **sta
 
 ---
 
-## 1. Unit & Integration Suites (`Vitest 5.1.1`)
+## 1. Unit & Integration Suites (`Vitest 5`)
 
 | Workspace Command | Included Test Roots                                                                                  |                         Verified Scope                         | Coverage Thresholds (`L / F / B / S`) |
 | :---------------- | :--------------------------------------------------------------------------------------------------- | :------------------------------------------------------------: | :------------------------------------ |

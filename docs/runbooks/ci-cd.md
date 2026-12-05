@@ -13,7 +13,7 @@ All continuous integration and delivery pipelines reside in `.github/workflows/`
 | `.github/workflows/cd-release.yml`      | Version tags (`v*.*.*`) / manual      | Runs `verify` (`pnpm check:all`), builds & scans Docker images (`trivy-api-results.sarif`, `trivy-web-results.sarif`), promotes release tags |
 | `.github/workflows/e2e-weekly.yml`      | Weekly schedule (`dev`) / manual      | Runs Playwright Chromium E2E suite (`apps/web/tests/e2e/`)                                                                                   |
 | `.github/workflows/security-weekly.yml` | Weekly schedule / manual              | Dependency & tenant-isolation security posture sweeps                                                                                        |
-| `.github/actions/setup-workspace`       | Shared composite action               | Installs Node 26 + pinned `pnpm@12.18.0`, caches pnpm store, and runs `pnpm install --frozen-lockfile`                                       |
+| `.github/actions/setup-workspace`       | Shared composite action               | Installs Node 26 + pinned `pnpm` `12` matching `package.json`, caches pnpm store, and runs `pnpm install --frozen-lockfile`                  |
 | `.github/actions/setup-e2e`             | Shared composite action               | Configures test env, boots MinIO/Valkey, migrates & seeds DB, installs Chromium, builds apps, and starts services + `caddy:2.11.9-alpine`    |
 
 ---

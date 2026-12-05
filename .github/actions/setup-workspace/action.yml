@@ -1,5 +1,5 @@
 name: Setup HaiHire Workspace
-description: Configure Node 26, pinned pnpm@12.18.0, pnpm store cache, and frozen dependencies
+description: Configure Node 26, pinned pnpm@12.26.0, pnpm store cache, and frozen dependencies
 
 inputs:
   install-deps:
@@ -16,9 +16,9 @@ runs:
         node-version: 26
         package-manager-cache: false
 
-    - name: Install pinned pnpm@12.18.0
+    - name: Install pinned pnpm@12.26.0
       shell: bash
-      run: npm install -g pnpm@12.18.0
+      run: npm install -g pnpm@12.26.0
 
     - name: Get pnpm store directory
       if: ${{ inputs.install-deps == 'true' }}

@@ -1,16 +1,16 @@
 # Prisma Version & Schema Policy Runbook
 
-> Authoritative policy governing Prisma `7.10.1` (`@prisma/adapter-pg`), `pg.Pool` connection management, and PostgreSQL schema evolution.
+> Authoritative policy governing Prisma `7` (`@prisma/adapter-pg`), `pg.Pool` connection management, and PostgreSQL schema evolution.
 
 ---
 
 ## 1. Standard Stack Baseline (Decision `D-001`)
 
-HaiHire standardizes on **Prisma `7.10.1` (Stable GA)** with the driver-adapter architecture:
+HaiHire standardizes on **Prisma `7` (Stable GA)** with the driver-adapter architecture:
 
 | Component              | Baseline                                                   | Authoritative File                                                                   |
 | :--------------------- | :--------------------------------------------------------- | :----------------------------------------------------------------------------------- |
-| **ORM & CLI**          | `prisma` & `@prisma/client` pinned in lockstep (`7.10.1`)  | [apps/api/package.json](../../apps/api/package.json)                                 |
+| **ORM & CLI**          | `prisma` & `@prisma/client` pinned in exact lockstep       | [apps/api/package.json](../../apps/api/package.json)                                 |
 | **Driver Adapter**     | `@prisma/adapter-pg` + `pg.Pool`                           | [apps/api/src/prisma/prisma.service.ts](../../apps/api/src/prisma/prisma.service.ts) |
 | **Prisma CLI Config**  | Explicit `prisma.config.ts` schema entry                   | [apps/api/prisma.config.ts](../../apps/api/prisma.config.ts)                         |
 | **Schema Definition**  | PostgreSQL schema with tenant RLS                          | [apps/api/src/prisma/schema.prisma](../../apps/api/src/prisma/schema.prisma)         |

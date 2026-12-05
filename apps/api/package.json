@@ -20,8 +20,8 @@
     "db:generate": "prisma generate --schema src/prisma/schema.prisma"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1181.0",
-    "@aws-sdk/s3-request-presigner": "^3.1181.0",
+    "@aws-sdk/client-s3": "^3.1183.0",
+    "@aws-sdk/s3-request-presigner": "^3.1183.0",
     "@haihire/shared": "workspace:*",
     "@nestjs/bullmq": "^12.0.2",
     "@nestjs/common": "^12.6.0",
@@ -39,7 +39,7 @@
     "class-validator": "^0.15.1",
     "dotenv": "^18.0.10",
     "ioredis": "^6.1.0",
-    "nodemailer": "^10.6.1",
+    "nodemailer": "^10.6.2",
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
     "pg": "^8.23.1",
@@ -47,7 +47,7 @@
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
     "sanitize-html": "^2.18.2",
-    "unpdf": "^2.2.2",
+    "unpdf": "^2.2.3",
     "zod": "catalog:"
   },
   "devDependencies": {

@@ -5,11 +5,11 @@ description: Builds and reviews Next.js 16 App Router pages, React 19 UI compone
 
 # HaiHire Next.js 16, React 19, Tailwind v4 & Shared UI Skill
 
-Stack baselines verified in `apps/web/package.json` and `apps/web/components.json`:
-- **Next.js**: `16.4.6` (`output: "standalone"`, Turbopack App Router, `src/proxy.ts` exporting `proxy`)
-- **React**: `19.3.1` (`react`, `react-dom`, `eslint-config-next: 16.4.6` with React Compiler checks)
-- **UI Primitives**: `shadcn@^4.23.0` (`style: "new-york"`, `radix-ui@^1.8.1`, `lucide-react@^1.79.0`, `class-variance-authority@^0.7.1`, `cn@^0.5.2`)
-- **Styling & Media**: `tailwindcss@^4.3.5` (`oklch(...)` CSS-first tokens), `tw-animate-css@^1.4.0`, `next-themes@^0.4.6`, `@tiptap/*@^3.35.0`, `pdfjs-dist@^6.5.438`, `@dnd-kit/*`
+Stack baselines verified in `apps/web/package.json` and `apps/web/components.json` (exact dependency versions pinned in `apps/web/package.json`):
+- **Next.js**: `16` (`output: "standalone"`, Turbopack App Router, `src/proxy.ts` exporting `proxy`)
+- **React**: `19` (`react`, `react-dom`, `eslint-config-next` with React Compiler checks)
+- **UI Primitives**: `shadcn` v4 (`style: "new-york"`, `radix-ui`, `lucide-react`, `class-variance-authority`, `cn`)
+- **Styling & Media**: `tailwindcss` v4 (`oklch(...)` CSS-first tokens), `tw-animate-css`, `next-themes`, `@tiptap/*` v3, `pdfjs-dist`, `@dnd-kit/*`
 
 *(See `haihire-forms-a11y` for controlled forms/validation/A11y and `haihire-frontend-data-i18n` for TanStack Query/Axios/SSE/i18n.)*
 

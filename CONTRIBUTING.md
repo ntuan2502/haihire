@@ -6,7 +6,7 @@ Thank you for contributing to HaiHire. All contributors and automated coding age
 
 ## 1. Prerequisites & Branch Workflow
 
-- **Node.js `26.x`** and **`pnpm@12.18.0`** (enabled via Corepack or global install matching [package.json](package.json)).
+- **Node.js `26.x`** and **`pnpm` `12.x`** (enabled via Corepack or global install matching `packageManager` in [package.json](package.json)).
 - Branch off `dev` using clean feature/fix branch naming (`feat/...`, `fix/...`, `chore/...`).
 - Commit messages follow **Conventional Commits** enforced by `commitlint` + `husky` (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `test:`, `ci:`).
 

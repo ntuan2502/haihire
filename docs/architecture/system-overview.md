@@ -23,7 +23,7 @@ NestJS 12 ESM Backend (apps/api, port 3001, dist/server.mjs)
    │                      -> JwtAuthGuard -> TenantGuard -> RolesGuard (PermissionResolverService 2-tier cache) -> DtoPipe (Zod validation coverage)
    ├── Error Handling:    GlobalExceptionFilter + AppException (shared APP_ERROR_CODES)
    │
-   ├── PostgreSQL 19.0 ◄── Prisma 7.10.1 (@prisma/adapter-pg + pg.Pool + AsyncLocalStorage tx)
+   ├── PostgreSQL 19.0 ◄── Prisma 7 (@prisma/adapter-pg + pg.Pool + AsyncLocalStorage tx)
    ├── Valkey 9.2.1     ◄── ioredis + BullMQ (email, orphan-cleanup, ai-scoring,
    │                        audit-log-retention, outbox-relay queues + DLQs), SSE pub/sub,
    │                        Distributed Rate Limiting, and Permission Resolver L2 Cache
@@ -43,7 +43,7 @@ Consumed directly by both `apps/api` and `apps/web` without build drift (see [Pr
 - `events.ts`: typed `APP_EVENT_TYPES` powering server SSE broadcasts and frontend cache invalidation.
 - `schemas/`: Zod contracts (`application`, `auth`, `candidate`, `candidate-import`, `interview`, `job`, `note`, `organization`, `sourcing`) plus domain helpers (`ai`, `ai-features`, `ai-providers`, `application-form`, `applications`, `audit-log`, `candidates`, `jobs`, `interviews`, `notifications`, `sourcing`, `email-templates`, `trash`, `uploads`, `users`, `webhooks`, `person-name`, `organizations`).
 
-### `apps/api` (NestJS `^12.6.0` Backend)
+### `apps/api` (NestJS `12` Backend)
 
 Compiled into standalone ESM artifacts (`dist/server.mjs` and `dist/cleanup-orphan-minio.mjs`) via `esbuild`.
 
@@ -51,11 +51,11 @@ Compiled into standalone ESM artifacts (`dist/server.mjs` and `dist/cleanup-orph
 - **API Surface:** Full REST and SSE surface documented in [API Overview](../api/overview.md).
 - **Observability:** `GET /health` probes PostgreSQL, Valkey/Redis, and MinIO; `GET /metrics` exposes Prometheus gauges gated by constant-time `METRICS_TOKEN` verification (`404` in production if unset).
 
-### `apps/web` (Next.js `16.4.6` Portal)
+### `apps/web` (Next.js `16` Portal)
 
 - **App Router & `output: "standalone"`:** Configured in [apps/web/next.config.ts](../../apps/web/next.config.ts) with dynamic local network `allowedDevOrigins` (supporting `FRONTEND_PORT` and `GATEWAY_PORT`). Public HTTP routing is unified through Caddy App Gateway ([deploy/caddy/Caddyfile](../../deploy/caddy/Caddyfile)), while SSR uses `INTERNAL_API_URL`. Features shared dashboard shell (`src/app/(workspace)/layout.tsx`), React Server Components (RSC) for landing, auth layouts, and careers directories, and modular UI components under 500 LOC.
 - **Request Boundary (`src/proxy.ts`):** Uses Next.js 16 `proxy()` convention (with zero legacy `middleware.ts` files).
-- **UI Stack:** React `19.3.1`, Tailwind CSS `^4.3.5` CSS-first `@theme inline` + `oklch(...)` variables in [apps/web/src/app/globals.css](../../apps/web/src/app/globals.css), and Shadcn `new-york` built on `radix-ui` + standalone `cn` package. Shared overlay archetypes ([apps/web/src/components/shared/index.ts](../../apps/web/src/components/shared/index.ts)) standardize confirmation, form, preview, and detail dialogs, `Sheet` slide-over & filter drawers (`SlideOver`, `FilterDrawer`), `DropdownMenu` pickers (`ColumnPicker`), `Popover`-backed `CustomSelect` controls, and `<PageHeader>` + in-card `<Pagination>` workspace list views.
+- **UI Stack:** React `19`, Tailwind CSS `v4` CSS-first `@theme inline` + `oklch(...)` variables in [apps/web/src/app/globals.css](../../apps/web/src/app/globals.css), and Shadcn `new-york` built on `radix-ui` + standalone `cn` package. Shared overlay archetypes ([apps/web/src/components/shared/index.ts](../../apps/web/src/components/shared/index.ts)) standardize confirmation, form, preview, and detail dialogs, `Sheet` slide-over & filter drawers (`SlideOver`, `FilterDrawer`), `DropdownMenu` pickers (`ColumnPicker`), `Popover`-backed `CustomSelect` controls, and `<PageHeader>` + in-card `<Pagination>` workspace list views.
 - **Data & Real-Time Layer:** Axios interceptor chain in [apps/web/src/lib/api/client.ts](../../apps/web/src/lib/api/client.ts) prevents `[object Object]` URL leaks, queues concurrent `401` retries behind a cookie-authenticated refresh request with an empty body and credentials enabled, and routes resume previews through tenant-guarded API download routes. TanStack Query v5 keys are scoped by `orgId` for strict multi-tenant cache isolation. SSE events trigger debounced (`100ms`) query prefix invalidation via `createRealtimeInvalidator` ([apps/web/src/lib/realtime-sync.ts](../../apps/web/src/lib/realtime-sync.ts)).
 - **Internationalization (i18n):** 2-tier Vietnamese/English dictionaries loaded dynamically with zero FOUC via server-side dictionary injection in root layout and client-side on-demand chunk loading.
 

@@ -13,7 +13,7 @@ Central index for **HaiHire Platform** architecture, API contracts, engineering 
 | [Security & RBAC](architecture/security-rbac.md)       | Cookie JWT + `tokenVersion`, `TenantGuard`, dynamic `ownerId`, dynamic 5-role/permission RBAC |
 | [Engineering Conventions](architecture/conventions.md) | TypeScript strictness, Zod env, `DtoPipe`, 2-way i18n, Shadcn `new-york` + `"cn"`             |
 | [REST & SSE API Overview](api/overview.md)             | REST & SSE controllers, `GlobalExceptionFilter`, shared `APP_ERROR_CODES`                     |
-| [Architectural Decisions](decisions/DECISIONS.md)      | Decisions `D-001` through `D-018` (including Prisma `7.10.1` Stable GA)                       |
+| [Architectural Decisions](decisions/DECISIONS.md)      | Decisions `D-001` through `D-018` (including Prisma `7` Stable GA)                            |
 | [Project Metrics](PROJECT_METRICS.md)                  | Verified codebase inventory, test totals, env keys, and CI gates                              |
 
 ---
@@ -43,6 +43,6 @@ Central index for **HaiHire Platform** architecture, API contracts, engineering 
 | [Environment Management](runbooks/env-management.md)                 | `.env.example`, `.env.staging.example`, `.env.production.example` parity & secrets                     |
 | [CI/CD Pipelines](runbooks/ci-cd.md)                                 | GitHub Actions `dev`/`main` gates, composite actions, and Trivy SARIF release flow                     |
 | [Branch Protection](runbooks/branch-protection.md)                   | Rules across `feature/*`, `dev`, and `main`                                                            |
-| [Prisma Version Policy](runbooks/prisma-version-policy.md)           | Prisma `7.10.1` GA lock, `@prisma/adapter-pg`, and `pnpm` catalog policy                               |
+| [Prisma Version Policy](runbooks/prisma-version-policy.md)           | Prisma `7` GA lock, `@prisma/adapter-pg`, and `pnpm` catalog policy                                    |
 | [Production Deployment Plan](runbooks/production-deployment-plan.md) | `docker-compose.prod.yml` rollout, TLS/proxy checklist, and smoke tests                                |
 | [Versioning & Release Policy](runbooks/versioning.md)                | SemVer tags (`v0.1.0` baseline), `CHANGELOG.md`, and version sync scripts                              |

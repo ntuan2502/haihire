@@ -5,9 +5,9 @@ description: Manages TanStack Query v5 orgId-scoped caches, onError invalidation
 
 # HaiHire Frontend Data Fetching, Real-Time & i18n Skill
 
-Stack baselines verified in `apps/web/package.json` and `apps/web/src/`:
-- **Server State**: `@tanstack/react-query@^5.108.4` (`QueryProvider`: `staleTime: 2m`, `refetchOnWindowFocus: false`, `retry: 1`)
-- **HTTP Client**: `axios@^1.21.1` (`apps/web/src/lib/api/client.ts`)
+Stack baselines verified in `apps/web/package.json` and `apps/web/src/` (exact dependency versions pinned in `apps/web/package.json`):
+- **Server State**: `@tanstack/react-query` v5 (`QueryProvider`: `staleTime: 2m`, `refetchOnWindowFocus: false`, `retry: 1`)
+- **HTTP Client**: `axios` (`apps/web/src/lib/api/client.ts`)
 - **Real-Time Sync**: SSE (`apps/api/src/events/`) + `useAuthSse` (`apps/web/src/context/use-auth-sse.ts`) + `createRealtimeInvalidator` (`apps/web/src/lib/realtime-sync.ts`)
 - **Toasts**: Always import `{ toast } from "@/lib/toast"` (never import `sonner` directly)
 - **Localization**: Dynamic SSR/on-demand 2-way `I18nProvider` (`apps/web/src/i18n/`) + `LocalizationProvider` (`apps/web/src/components/providers/localization-provider.tsx`)

@@ -6,8 +6,8 @@ Welcome to **HaiHire**. This guide sets up a complete local multi-tenant workspa
 
 ## 1. Prerequisites
 
-- **Node.js `26.x`** (matching `node:26-alpine` production images and `@types/node@^26.6.7`)
-- **`pnpm@12.18.0`** (`corepack enable` or `npm i -g pnpm@12`)
+- **Node.js `26.x`** (matching `node:26-alpine` production images)
+- **`pnpm` `12.x`** (`corepack enable` or `npm i -g pnpm@12`, matching `packageManager` in [package.json](../../package.json))
 - **Docker Engine / Docker Desktop** with Compose v2
 
 ---
@@ -68,7 +68,7 @@ Verify core infrastructure ports from [docker-compose.yml](../../docker-compose.
 
 ## 4. Database, Seeding & Prisma Workflow
 
-HaiHire uses **Prisma `7.10.1`** with `@prisma/adapter-pg` and `apps/api/prisma.config.ts`:
+HaiHire uses **Prisma `7`** with `@prisma/adapter-pg` and `apps/api/prisma.config.ts`:
 
 ```bash
 pnpm db:verify     # Validate src/prisma/schema.prisma

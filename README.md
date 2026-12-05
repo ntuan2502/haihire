@@ -39,7 +39,7 @@ haihire/
 ### Prerequisites
 
 - **Node.js** `26.x`
-- **pnpm** `12.18.0+`
+- **pnpm** `12.x` (pinned via `packageManager` in [package.json](package.json))
 - **Docker** (PostgreSQL 19.0, Valkey 9.2.1, Silo `pgsty/silo`)
 
 ### Setup & Run

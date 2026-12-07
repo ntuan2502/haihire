@@ -3,6 +3,9 @@
 import { useState, useEffect, useId, type FormEvent } from "react";
 import { useI18n } from "@/i18n";
 import {
+  WEBHOOK_CHAT_ID_MAX_LENGTH,
+  WEBHOOK_SECRET_MAX_LENGTH,
+  WEBHOOK_URL_MAX_LENGTH,
   isValidHttpUrl,
   type WebhookSettingResponse,
   type WebhookEventType,
@@ -345,6 +348,7 @@ export function WebhookModal({
         <Input
           id={urlInputId}
           type="text"
+          maxLength={WEBHOOK_URL_MAX_LENGTH}
           value={webhookUrl}
           disabled={isBusy}
           aria-invalid={Boolean(fieldErrors.webhookUrl) || undefined}
@@ -399,6 +403,7 @@ export function WebhookModal({
           <Input
             id={chatIdInputId}
             type="text"
+            maxLength={WEBHOOK_CHAT_ID_MAX_LENGTH}
             value={chatId}
             disabled={isBusy}
             aria-invalid={Boolean(fieldErrors.chatId) || undefined}
@@ -433,6 +438,7 @@ export function WebhookModal({
           <Input
             id={secretInputId}
             type="password"
+            maxLength={WEBHOOK_SECRET_MAX_LENGTH}
             value={secretToken}
             disabled={isBusy}
             aria-invalid={Boolean(fieldErrors.secretToken) || undefined}

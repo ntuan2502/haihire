@@ -10,12 +10,14 @@ import {
 } from "react";
 import Link from "next/link";
 import { AlertCircle, Info } from "lucide-react";
-import type {
-  ApplicationFormFieldMode,
-  ScreeningAnswerValue,
-  ScreeningQuestion,
+import {
+  APPLICATION_NOTES_MAX_LENGTH,
+  type ApplicationFormFieldMode,
+  type ScreeningAnswerValue,
+  type ScreeningQuestion,
 } from "@haihire/shared";
-import { AppButton, FieldError } from "@/components/shared";
+import { AppButton, FieldError, FieldFooter } from "@/components/shared";
+import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/i18n";
 import { cn } from "cn";
 import type { PublicApplicationFieldErrors } from "./job-apply-helpers";
@@ -216,21 +218,23 @@ export function JobApplyFormView({
         <div className="space-y-1.5">
           <label
             htmlFor={notesInputId}
-            className="text-xs font-medium text-foreground"
+            className="text-xs font-medium text-foreground block"
           >
             {t("careers.notes")}
           </label>
-          <textarea
+          <Textarea
             id={notesInputId}
             rows={3}
+            maxLength={APPLICATION_NOTES_MAX_LENGTH}
             disabled={preview}
             placeholder={t("careers.placeholders.notes")}
             value={notes}
             onChange={(e) => onNotesChange(e.target.value)}
-            className={cn(
-              "w-full p-3 text-xs rounded-md bg-background border border-input focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-colors resize-none",
-              preview && "cursor-not-allowed opacity-80",
-            )}
+            className="w-full p-3 text-xs rounded-md bg-background resize-none disabled:cursor-not-allowed disabled:opacity-80"
+          />
+          <FieldFooter
+            count={notes.length}
+            max={APPLICATION_NOTES_MAX_LENGTH}
           />
         </div>
 

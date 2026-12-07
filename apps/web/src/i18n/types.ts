@@ -2401,14 +2401,12 @@ export interface TranslationSchema {
     errorInvalidDate: string;
     errorInvalidUrl: string;
     errorScreeningMaxLength: string;
-    screeningAnswerCharsCount: string;
     uploadScreeningPdf: string;
     urlAnswerPlaceholder: string;
     numberAnswerPlaceholder: string;
     phoneRequiredLabel: string;
     coverLetterLabel: string;
     coverLetterPlaceholder: string;
-    coverLetterCharsCount: string;
     screeningSectionTitle: string;
     errorGeneric: string;
     fileTooLarge: string;

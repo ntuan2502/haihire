@@ -20,7 +20,7 @@ import {
   DEMO_PASSWORD,
   isDemoLoginEnabled,
 } from "@/constants/auth.constants";
-import { isValidEmail } from "@haihire/shared";
+import { EMAIL_MAX_LENGTH, isValidEmail } from "@haihire/shared";
 import { useI18n } from "@/i18n";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { useFormErrors } from "@/hooks/use-form-errors";
@@ -273,6 +273,7 @@ function LoginForm() {
           <Input
             id="login-email"
             type="email"
+            maxLength={EMAIL_MAX_LENGTH}
             aria-invalid={Boolean(fieldErrors.email) || undefined}
             aria-describedby={
               fieldErrors.email ? "login-email-error" : undefined

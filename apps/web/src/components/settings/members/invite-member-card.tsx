@@ -8,7 +8,7 @@ import {
   type CustomSelectOption,
 } from "@/components/shared";
 import { useState, type FormEvent } from "react";
-import { isValidEmail, Role } from "@haihire/shared";
+import { EMAIL_MAX_LENGTH, isValidEmail, Role } from "@haihire/shared";
 import { Input } from "@/components/ui/input";
 import { UserPlus, X, Send } from "lucide-react";
 import { useI18n } from "@/i18n";
@@ -164,6 +164,7 @@ export function InviteMemberCard({
           <Input
             id="invite-member-email"
             type="email"
+            maxLength={EMAIL_MAX_LENGTH}
             aria-label={t("members.inviteEmailPlaceholder")}
             aria-invalid={Boolean(emailError) || undefined}
             aria-describedby={

@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useId, useRef, type FormEvent } from "react";
 import { Textarea } from "@/components/ui/textarea";
-import { FormModal } from "@/components/shared";
+import { FieldFooter, FormModal } from "@/components/shared";
 import { Star, AlertCircle, Briefcase, Calendar } from "lucide-react";
 import {
   INTERVIEW_FEEDBACK_MAX_LENGTH,
@@ -371,22 +371,12 @@ export function InterviewScorecardModal({
 
         {/* 4. Detailed Feedback & Comments */}
         <div className="space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <label
-              htmlFor={feedbackId}
-              className="text-xs font-bold text-foreground"
-            >
-              {t("interviews.detailedFeedback")}
-            </label>
-            <span className="text-[10px] text-muted-foreground tabular-nums">
-              {t("validation.charCount", {
-                count: formatNumberWithSeparators(feedback.length, { locale }),
-                max: formatNumberWithSeparators(INTERVIEW_FEEDBACK_MAX_LENGTH, {
-                  locale,
-                }),
-              })}
-            </span>
-          </div>
+          <label
+            htmlFor={feedbackId}
+            className="text-xs font-bold text-foreground block"
+          >
+            {t("interviews.detailedFeedback")}
+          </label>
           <Textarea
             id={feedbackId}
             rows={4}
@@ -396,6 +386,10 @@ export function InterviewScorecardModal({
             value={feedback}
             onChange={(e) => setFeedback(e.target.value)}
             className="rounded-lg text-xs resize-none disabled:opacity-70 disabled:cursor-not-allowed"
+          />
+          <FieldFooter
+            count={feedback.length}
+            max={INTERVIEW_FEEDBACK_MAX_LENGTH}
           />
         </div>
       </div>

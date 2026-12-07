@@ -3,6 +3,10 @@
 import { useId, useRef } from "react";
 import { AlertTriangle, Send, Eye, Edit3 } from "lucide-react";
 import {
+  EMAIL_BODY_MAX_LENGTH,
+  EMAIL_SUBJECT_MAX_LENGTH,
+} from "@haihire/shared";
+import {
   type EmailFlowKey,
   type EmailTemplateType,
   type EmailLog,
@@ -135,6 +139,7 @@ export function SendEmailModal({
         </label>
         <Input
           id={subjectInputId}
+          maxLength={EMAIL_SUBJECT_MAX_LENGTH}
           aria-invalid={Boolean(state.fieldErrors.subject) || undefined}
           aria-describedby={
             state.fieldErrors.subject ? `${subjectInputId}-error` : undefined
@@ -215,6 +220,7 @@ export function SendEmailModal({
           <Textarea
             id={bodyInputId}
             ref={bodyInputRef}
+            maxLength={EMAIL_BODY_MAX_LENGTH}
             aria-invalid={Boolean(state.fieldErrors.body) || undefined}
             aria-describedby={
               state.fieldErrors.body ? `${bodyInputId}-error` : undefined

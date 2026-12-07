@@ -2694,7 +2694,6 @@ export const en: TranslationSchema = {
       'Please enter a valid URL (http:// or https://) for "{question}".',
     errorScreeningMaxLength:
       'Answer for "{question}" must be at most {max} characters.',
-    screeningAnswerCharsCount: "{count} / {max} characters",
     uploadScreeningPdf: "Upload PDF (max {size} MB)",
     urlAnswerPlaceholder: "https://...",
     numberAnswerPlaceholder: "Enter a number",
@@ -2702,7 +2701,6 @@ export const en: TranslationSchema = {
     coverLetterLabel: "Cover letter",
     coverLetterPlaceholder:
       "Introduce yourself and explain why you are a strong fit for this role...",
-    coverLetterCharsCount: "{count} / {max} characters",
     screeningSectionTitle: "Screening questions",
     errorGeneric: "An error occurred while submitting. Please try again.",
     fileTooLarge: "File size exceeds the {size} MB limit.",

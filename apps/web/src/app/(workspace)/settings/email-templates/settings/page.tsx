@@ -472,6 +472,7 @@ export default function EmailSettingsPage() {
           <div className="flex flex-col sm:flex-row xl:flex-col items-stretch sm:items-center xl:items-stretch gap-3">
             <Input
               type="email"
+              maxLength={EMAIL_MAX_LENGTH}
               aria-label={t("email.testEmailPlaceholder")}
               disabled={!canSendTest || isSendingTest}
               value={testEmailAddress}

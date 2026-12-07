@@ -5,9 +5,8 @@ import { CheckCircle2 } from "lucide-react";
 import {
   COVER_LETTER_MAX_LENGTH,
   MAX_RESUME_FILE_SIZE_MB,
-  formatNumberWithSeparators,
 } from "@haihire/shared";
-import { FileUploadDropzone, FieldError } from "@/components/shared";
+import { FieldFooter, FileUploadDropzone } from "@/components/shared";
 import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/i18n";
 import { formatFileSize } from "@/lib/utils";
@@ -47,7 +46,7 @@ export function JobApplyDocumentsFields({
   disabled = false,
   idPrefix = "career",
 }: JobApplyDocumentsFieldsProps) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const coverLetterId = `${idPrefix}-cover-letter`;
 
   if (resumeMode === "hidden" && coverLetterMode === "hidden") {
@@ -124,33 +123,21 @@ export function JobApplyDocumentsFields({
       {/* Cover Letter (Hidden / Optional / Required) */}
       {coverLetterMode !== "hidden" && (
         <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
-            <label
-              htmlFor={coverLetterId}
-              className="text-xs font-medium text-foreground"
-            >
-              {t("careers.coverLetterLabel")}{" "}
-              {coverLetterMode === "required" ? (
-                <span className="text-destructive" aria-hidden="true">
-                  *
-                </span>
-              ) : (
-                <span className="text-muted-foreground font-normal">
-                  ({t("jobs.wizard.optionalOption")})
-                </span>
-              )}
-            </label>
-            <span className="text-[10px] text-muted-foreground tabular-nums shrink-0">
-              {t("careers.coverLetterCharsCount", {
-                count: formatNumberWithSeparators(coverLetter.length, {
-                  locale,
-                }),
-                max: formatNumberWithSeparators(COVER_LETTER_MAX_LENGTH, {
-                  locale,
-                }),
-              })}
-            </span>
-          </div>
+          <label
+            htmlFor={coverLetterId}
+            className="text-xs font-medium text-foreground block"
+          >
+            {t("careers.coverLetterLabel")}{" "}
+            {coverLetterMode === "required" ? (
+              <span className="text-destructive" aria-hidden="true">
+                *
+              </span>
+            ) : (
+              <span className="text-muted-foreground font-normal">
+                ({t("jobs.wizard.optionalOption")})
+              </span>
+            )}
+          </label>
           <Textarea
             id={coverLetterId}
             rows={4}
@@ -166,9 +153,11 @@ export function JobApplyDocumentsFields({
             onChange={(e) => onCoverLetterChange(e.target.value)}
             className="w-full p-3 text-xs rounded-md bg-background resize-y disabled:cursor-not-allowed disabled:opacity-80"
           />
-          <FieldError
-            id={`${coverLetterId}-error`}
-            message={coverLetterError}
+          <FieldFooter
+            errorId={`${coverLetterId}-error`}
+            errorMessage={coverLetterError}
+            count={coverLetter.length}
+            max={COVER_LETTER_MAX_LENGTH}
           />
         </div>
       )}

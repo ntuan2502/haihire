@@ -2,12 +2,9 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { UserX } from "lucide-react";
-import {
-  REJECTION_REASON_MAX_LENGTH,
-  formatNumberWithSeparators,
-} from "@haihire/shared";
+import { REJECTION_REASON_MAX_LENGTH } from "@haihire/shared";
 import { Textarea } from "@/components/ui/textarea";
-import { FormModal } from "@/components/shared";
+import { FieldFooter, FormModal } from "@/components/shared";
 import { FlowEmailToggleField } from "@/components/email/flow-email-toggle-field";
 import { useFlowTemplateSelection } from "@/components/email/flow-template-selector";
 import { useI18n } from "@/i18n";
@@ -43,7 +40,7 @@ export function RejectApplicationModal({
   jobTitle,
   isSubmitting = false,
 }: RejectApplicationModalProps) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const reasonId = useId();
   const { canViewEmail, activeTemplates, defaultTemplateId } =
     useFlowTemplateSelection("APPLICATION_REJECTED", isOpen);
@@ -109,24 +106,12 @@ export function RejectApplicationModal({
       bodyClassName="py-4 space-y-4"
     >
       <div className="space-y-1.5">
-        <div className="flex items-center justify-between gap-2">
-          <label
-            htmlFor={reasonId}
-            className="text-xs font-medium text-foreground block"
-          >
-            {t("applications.rejectModal.reasonLabel")}
-          </label>
-          <span className="text-[10px] text-muted-foreground tabular-nums">
-            {t("validation.charCount", {
-              count: formatNumberWithSeparators(rejectionReason.length, {
-                locale,
-              }),
-              max: formatNumberWithSeparators(REJECTION_REASON_MAX_LENGTH, {
-                locale,
-              }),
-            })}
-          </span>
-        </div>
+        <label
+          htmlFor={reasonId}
+          className="text-xs font-medium text-foreground block"
+        >
+          {t("applications.rejectModal.reasonLabel")}
+        </label>
         <Textarea
           id={reasonId}
           value={rejectionReason}
@@ -136,6 +121,10 @@ export function RejectApplicationModal({
           disabled={isSubmitting}
           placeholder={t("applications.rejectModal.reasonPlaceholder")}
           className="text-xs resize-none focus-visible:ring-rose-500"
+        />
+        <FieldFooter
+          count={rejectionReason.length}
+          max={REJECTION_REASON_MAX_LENGTH}
         />
       </div>
 

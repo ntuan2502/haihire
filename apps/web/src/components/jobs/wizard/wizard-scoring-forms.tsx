@@ -7,7 +7,7 @@ import {
   AI_SCORING_CRITERION_WEIGHT_MAX,
   AI_SCORING_CRITERION_WEIGHT_MIN,
 } from "@haihire/shared";
-import { AppButton, CustomSelect } from "@/components/shared";
+import { AppButton, CustomSelect, FieldFooter } from "@/components/shared";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/i18n";
@@ -214,6 +214,10 @@ export function WizardAddCriterionForm({
           onChange={(e) => setNewCriterionDesc(e.target.value)}
           rows={2}
           className="text-xs bg-background"
+        />
+        <FieldFooter
+          count={newCriterionDesc.length}
+          max={AI_SCORING_CRITERION_DESC_MAX_LENGTH}
         />
       </div>
 

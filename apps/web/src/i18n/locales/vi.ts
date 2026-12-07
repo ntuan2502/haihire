@@ -2698,7 +2698,6 @@ export const vi: TranslationSchema = {
     errorInvalidUrl:
       'Vui lòng nhập đường dẫn hợp lệ (http:// hoặc https://) cho "{question}".',
     errorScreeningMaxLength: 'Câu trả lời cho "{question}" tối đa {max} ký tự.',
-    screeningAnswerCharsCount: "{count} / {max} ký tự",
     uploadScreeningPdf: "Tải lên tệp PDF (tối đa {size} MB)",
     urlAnswerPlaceholder: "https://...",
     numberAnswerPlaceholder: "Nhập số",
@@ -2706,7 +2705,6 @@ export const vi: TranslationSchema = {
     coverLetterLabel: "Thư xin việc",
     coverLetterPlaceholder:
       "Giới thiệu ngắn gọn về bản thân và lý do bạn phù hợp với vị trí này...",
-    coverLetterCharsCount: "{count} / {max} ký tự",
     screeningSectionTitle: "Câu hỏi sàng lọc",
     errorGeneric: "Đã có lỗi xảy ra khi nộp hồ sơ. Vui lòng thử lại.",
     fileTooLarge: "Kích thước tệp vượt quá giới hạn {size} MB.",

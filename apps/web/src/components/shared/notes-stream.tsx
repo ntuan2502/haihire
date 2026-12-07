@@ -20,6 +20,7 @@ import {
 } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AppButton } from "./app-button";
+import { CharacterCount } from "./field-character-count";
 
 export interface NotesStreamItem {
   id: string;
@@ -252,18 +253,10 @@ export function NotesStream({
               {(isFocused || composerContent.length > 0) && (
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 mt-2 border-t border-border">
                   <div className="flex items-center gap-2">
-                    <span className="text-[10px] text-muted-foreground tabular-nums">
-                      {t("validation.charCount", {
-                        count: formatNumberWithSeparators(
-                          composerContent.length,
-                          { locale },
-                        ),
-                        max: formatNumberWithSeparators(
-                          NOTE_CONTENT_MAX_LENGTH,
-                          { locale },
-                        ),
-                      })}
-                    </span>
+                    <CharacterCount
+                      count={composerContent.length}
+                      max={NOTE_CONTENT_MAX_LENGTH}
+                    />
                     <span className="text-[10px] text-muted-foreground hidden sm:inline">
                       · {t("applications.notesStream.keyboardHint")}
                     </span>
@@ -464,18 +457,10 @@ export function NotesStream({
                     />
                     <div className="flex flex-wrap items-center justify-end sm:justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <span className="text-[10px] text-muted-foreground tabular-nums">
-                          {t("validation.charCount", {
-                            count: formatNumberWithSeparators(
-                              editContent.length,
-                              { locale },
-                            ),
-                            max: formatNumberWithSeparators(
-                              NOTE_CONTENT_MAX_LENGTH,
-                              { locale },
-                            ),
-                          })}
-                        </span>
+                        <CharacterCount
+                          count={editContent.length}
+                          max={NOTE_CONTENT_MAX_LENGTH}
+                        />
                         <span className="hidden sm:inline text-[10px] text-muted-foreground">
                           · {t("applications.notesStream.keyboardHint")}
                         </span>

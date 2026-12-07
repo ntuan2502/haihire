@@ -2,7 +2,13 @@
 
 import React from "react";
 import { Search } from "lucide-react";
-import { extractPlainTextFromHtml } from "@haihire/shared";
+import {
+  JOB_DEPARTMENT_MAX_LENGTH,
+  JOB_LOCATION_MAX_LENGTH,
+  JOB_POSTAL_CODE_MAX_LENGTH,
+  JOB_TITLE_MAX_LENGTH,
+  extractPlainTextFromHtml,
+} from "@haihire/shared";
 import { AppButton } from "@/components/shared";
 import { RichTextEditor } from "@/components/shared/rich-text-editor";
 import { Input } from "@/components/ui/input";
@@ -162,6 +168,7 @@ export function WizardStepDetails({
             <Input
               id="wizard-job-title"
               type="text"
+              maxLength={JOB_TITLE_MAX_LENGTH}
               placeholder={t("jobs.wizard.placeholders.title")}
               value={jobTitle}
               onChange={(e) => setJobTitle(e.target.value)}
@@ -190,6 +197,7 @@ export function WizardStepDetails({
             <Input
               id="wizard-job-department"
               type="text"
+              maxLength={JOB_DEPARTMENT_MAX_LENGTH}
               placeholder={t("jobs.wizard.placeholders.department")}
               value={department}
               onChange={(e) => setDepartment(e.target.value)}
@@ -219,6 +227,7 @@ export function WizardStepDetails({
               <Input
                 id="wizard-job-location"
                 type="text"
+                maxLength={JOB_LOCATION_MAX_LENGTH}
                 placeholder={t("jobs.wizard.placeholders.location")}
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
@@ -257,6 +266,7 @@ export function WizardStepDetails({
             <Input
               id="wizard-job-postal-code"
               type="text"
+              maxLength={JOB_POSTAL_CODE_MAX_LENGTH}
               placeholder={t("jobs.wizard.placeholders.postalCode")}
               value={postalCode}
               onChange={(e) => setPostalCode(e.target.value)}

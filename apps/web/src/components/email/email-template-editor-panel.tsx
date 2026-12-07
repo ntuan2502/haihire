@@ -2,7 +2,13 @@
 
 import type { RefObject } from "react";
 import { Copy, Eye, Lock, RotateCcw, Save, Trash2 } from "lucide-react";
+import {
+  EMAIL_BODY_MAX_LENGTH,
+  EMAIL_SUBJECT_MAX_LENGTH,
+  EMAIL_TEMPLATE_NAME_MAX_LENGTH,
+} from "@haihire/shared";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { AppButton, CustomSelect } from "@/components/shared";
 import { useI18n, type TranslationKey } from "@/i18n";
 import {
@@ -115,6 +121,7 @@ export function EmailTemplateEditorPanel({
           </label>
           <Input
             id="template-name-input"
+            maxLength={EMAIL_TEMPLATE_NAME_MAX_LENGTH}
             value={activeTemplate.name}
             disabled={!canManageTemplates}
             onChange={(e) =>
@@ -163,6 +170,7 @@ export function EmailTemplateEditorPanel({
         </label>
         <Input
           id="template-subject-input"
+          maxLength={EMAIL_SUBJECT_MAX_LENGTH}
           value={activeTemplate.subject}
           disabled={!canManageTemplates}
           onChange={(e) =>
@@ -190,9 +198,10 @@ export function EmailTemplateEditorPanel({
             {t("email.htmlAndVariables")}
           </span>
         </div>
-        <textarea
+        <Textarea
           id="template-body-input"
           ref={bodyTextareaRef}
+          maxLength={EMAIL_BODY_MAX_LENGTH}
           value={activeTemplate.body}
           disabled={!canManageTemplates}
           onChange={(e) =>
@@ -202,7 +211,7 @@ export function EmailTemplateEditorPanel({
           }
           rows={13}
           placeholder={t("email.bodyPlaceholder")}
-          className="w-full p-3.5 rounded-lg border border-input bg-transparent dark:bg-input/30 text-xs text-foreground font-mono leading-relaxed placeholder:text-muted-foreground focus-visible:outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 shadow-xs"
+          className="w-full p-3.5 rounded-lg text-xs font-mono leading-relaxed shadow-xs"
         />
       </div>
 

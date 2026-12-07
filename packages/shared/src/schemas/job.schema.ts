@@ -7,9 +7,13 @@ import {
 import { jobScoringConfigSchema } from "../ai";
 import {
   DATE_ONLY_REGEX,
+  JOB_DEPARTMENT_MAX_LENGTH,
+  JOB_LOCATION_MAX_LENGTH,
   JOB_OPENINGS_MAX,
   JOB_OPENINGS_MIN,
+  JOB_POSTAL_CODE_MAX_LENGTH,
   JOB_SALARY_CURRENCY_MAX_LENGTH,
+  JOB_TITLE_MAX_LENGTH,
   PIPELINE_STAGE_COLOR_MAX_LENGTH,
   PIPELINE_STAGE_NAME_MAX_LENGTH,
 } from "../constants";
@@ -23,10 +27,16 @@ import {
 } from "../jobs";
 
 export const createJobSchema = z.object({
-  title: z.string().min(1, "Job title is required"),
-  department: z.string().min(1, "Department is required"),
-  location: z.string().min(1, "Location is required"),
-  postalCode: z.string().nullable().optional(),
+  title: z.string().min(1, "Job title is required").max(JOB_TITLE_MAX_LENGTH),
+  department: z
+    .string()
+    .min(1, "Department is required")
+    .max(JOB_DEPARTMENT_MAX_LENGTH),
+  location: z
+    .string()
+    .min(1, "Location is required")
+    .max(JOB_LOCATION_MAX_LENGTH),
+  postalCode: z.string().max(JOB_POSTAL_CODE_MAX_LENGTH).nullable().optional(),
   experienceLevel: z.nativeEnum(ExperienceLevel).nullable().optional(),
   workplace: z.nativeEnum(WorkplaceType).nullable().optional(),
   type: z.nativeEnum(JobType).optional(),

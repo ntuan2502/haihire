@@ -2,6 +2,8 @@
 
 import {
   CANDIDATE_PHONE_MAX_INPUT_LENGTH,
+  EMAIL_MAX_LENGTH,
+  USER_NAME_MAX_LENGTH,
   canonicalizeCandidatePhone,
   filterCandidatePhoneInput,
 } from "@haihire/shared";
@@ -113,6 +115,7 @@ export function JobApplyPersonalFields({
               <Input
                 id={field.id}
                 type="text"
+                maxLength={USER_NAME_MAX_LENGTH}
                 required
                 disabled={disabled}
                 aria-invalid={Boolean(errText) || undefined}
@@ -149,6 +152,7 @@ export function JobApplyPersonalFields({
           <Input
             id={emailInputId}
             type="email"
+            maxLength={EMAIL_MAX_LENGTH}
             required
             disabled={disabled}
             aria-invalid={Boolean(fieldErrors.email) || undefined}

@@ -4,9 +4,12 @@ import type { FormEvent, ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import {
+  CANDIDATE_DISPLAY_NAME_MAX_LENGTH,
   CANDIDATE_PHONE_MAX_DIGITS,
   CANDIDATE_PHONE_MAX_INPUT_LENGTH,
   CANDIDATE_PHONE_MIN_DIGITS,
+  EMAIL_MAX_LENGTH,
+  USER_NAME_MAX_LENGTH,
   canonicalizeCandidatePhone,
   filterCandidatePhoneInput,
   isValidEmail,
@@ -351,6 +354,7 @@ export function CandidateFormLayout({
                   </label>
                   <Input
                     id={`${idPrefix}-${field.key}`}
+                    maxLength={USER_NAME_MAX_LENGTH}
                     required
                     aria-invalid={Boolean(errText) || undefined}
                     aria-describedby={errText ? errId : undefined}
@@ -374,6 +378,7 @@ export function CandidateFormLayout({
               </label>
               <Input
                 id={`${idPrefix}-displayName`}
+                maxLength={CANDIDATE_DISPLAY_NAME_MAX_LENGTH}
                 aria-invalid={Boolean(fieldErrors.displayName) || undefined}
                 aria-describedby={
                   fieldErrors.displayName
@@ -410,6 +415,7 @@ export function CandidateFormLayout({
               <Input
                 id={`${idPrefix}-email`}
                 type="email"
+                maxLength={EMAIL_MAX_LENGTH}
                 required
                 aria-invalid={Boolean(fieldErrors.email) || undefined}
                 aria-describedby={

@@ -2,6 +2,11 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { MailPlus } from "lucide-react";
+import {
+  EMAIL_BODY_MAX_LENGTH,
+  EMAIL_SUBJECT_MAX_LENGTH,
+  EMAIL_TEMPLATE_NAME_MAX_LENGTH,
+} from "@haihire/shared";
 import { CustomSelect, FieldError, FormModal } from "@/components/shared";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -174,6 +179,7 @@ export function EmailTemplateCreateModal({
           </label>
           <Input
             id="new-template-name"
+            maxLength={EMAIL_TEMPLATE_NAME_MAX_LENGTH}
             aria-invalid={Boolean(fieldErrors.name) || undefined}
             aria-describedby={
               fieldErrors.name ? "new-template-name-error" : undefined
@@ -240,6 +246,7 @@ export function EmailTemplateCreateModal({
         </label>
         <Input
           id="new-template-subject"
+          maxLength={EMAIL_SUBJECT_MAX_LENGTH}
           aria-invalid={Boolean(fieldErrors.subject) || undefined}
           aria-describedby={
             fieldErrors.subject ? "new-template-subject-error" : undefined
@@ -273,6 +280,7 @@ export function EmailTemplateCreateModal({
         <Textarea
           id="new-template-body"
           ref={bodyRef}
+          maxLength={EMAIL_BODY_MAX_LENGTH}
           aria-invalid={Boolean(fieldErrors.body) || undefined}
           aria-describedby={
             fieldErrors.body ? "new-template-body-error" : undefined

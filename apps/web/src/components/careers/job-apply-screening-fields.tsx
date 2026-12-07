@@ -10,7 +10,7 @@ import {
   type ScreeningQuestion,
 } from "@haihire/shared";
 import { FileText, UploadCloud, X } from "lucide-react";
-import { FieldError } from "@/components/shared";
+import { FieldError, FieldFooter } from "@/components/shared";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/i18n";
@@ -263,7 +263,7 @@ export function JobApplyScreeningFields({
               </label>
 
               {q.type === "long_text" ? (
-                <div className="space-y-1">
+                <div>
                   <Textarea
                     id={fieldId}
                     rows={3}
@@ -284,20 +284,12 @@ export function JobApplyScreeningFields({
                     }}
                     className="w-full p-3 text-xs rounded-md bg-background resize-y disabled:cursor-not-allowed disabled:opacity-80"
                   />
-                  <div className="flex justify-end">
-                    <span className="text-[10px] text-muted-foreground tabular-nums">
-                      {t("careers.screeningAnswerCharsCount", {
-                        count: formatNumberWithSeparators(
-                          typeof val === "string" ? val.length : 0,
-                          { locale },
-                        ),
-                        max: formatNumberWithSeparators(
-                          SCREENING_ANSWER_TEXT_MAX_LENGTH,
-                          { locale },
-                        ),
-                      })}
-                    </span>
-                  </div>
+                  <FieldFooter
+                    errorId={errorId}
+                    errorMessage={questionError}
+                    count={typeof val === "string" ? val.length : 0}
+                    max={SCREENING_ANSWER_TEXT_MAX_LENGTH}
+                  />
                 </div>
               ) : q.type === "number" ? (
                 <Input
@@ -468,7 +460,7 @@ export function JobApplyScreeningFields({
                   className="h-10 text-xs rounded-md bg-background disabled:cursor-not-allowed disabled:opacity-80"
                 />
               )}
-              {q.type !== "file_upload" && (
+              {q.type !== "file_upload" && q.type !== "long_text" && (
                 <FieldError id={errorId} message={questionError} />
               )}
             </div>

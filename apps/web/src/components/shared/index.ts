@@ -30,6 +30,7 @@ export * from "./rich-text-content";
 export * from "./file-upload-dropzone";
 export * from "./data-table";
 export * from "./field-error";
+export * from "./field-character-count";
 export * from "./form-action-bar";
 export * from "./notes-stream";
 export * from "./filter-toolbar";

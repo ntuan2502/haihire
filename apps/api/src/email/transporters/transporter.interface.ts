@@ -3,6 +3,7 @@ export interface EmailSendPayload {
   to: string;
   subject: string;
   html: string;
+  text?: string;
 }
 
 export interface EmailSendResult {

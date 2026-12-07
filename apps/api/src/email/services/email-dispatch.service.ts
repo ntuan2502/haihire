@@ -6,11 +6,14 @@ import { Queue } from "bullmq";
 import {
   APP_ERROR_CODES,
   type EmailTemplateType,
+  applyInterviewMapHref,
+  htmlToPlainText,
   interpolateEmail as interpolate,
   interpolateEmailSubject,
   redactSensitiveEmailHtml,
   renderEmailDocument,
   renderOrganizationTestEmail,
+  resolveEmailLocale,
 } from "@haihire/shared";
 import { AppNotFoundException } from "../../common/app-exception";
 import { PrismaService } from "../../prisma/prisma.service";
@@ -122,7 +125,7 @@ export class EmailDispatchService {
           "send-email",
           { dto, organizationId: targetOrgId, senderUser },
           {
-            jobId: deterministicJobId,
+            ...(dto.bypassDedup ? {} : { jobId: deterministicJobId }),
             attempts: 3,
             backoff: {
               type: "exponential",
@@ -164,21 +167,37 @@ export class EmailDispatchService {
             this.prisma.withTenantRls(organizationId, fn)
         : <T>(fn: () => Promise<T>) => fn();
 
-    const settings = await runWithRls(async () => {
+    const { settings, organizationMeta } = await runWithRls(async () => {
       await this.verifyTargetEntities(dto, organizationId);
-      return this.settingsService.requireDeliverySettings(organizationId);
+      const [deliverySettings, orgRecord] = await Promise.all([
+        this.settingsService.requireDeliverySettings(organizationId),
+        typeof this.prisma.organization?.findFirst === "function"
+          ? this.prisma.organization.findFirst({
+              where: { id: organizationId },
+              select: { name: true, defaultLanguage: true },
+            })
+          : Promise.resolve(null),
+      ]);
+      return { settings: deliverySettings, organizationMeta: orgRecord };
     });
 
     const variables = dto.variables || {};
     const renderedSubject = interpolateEmailSubject(dto.subject, variables);
     const renderedBody = interpolate(dto.body, variables);
+    const bodyWithMaps = applyInterviewMapHref(renderedBody, variables);
 
+    const orgName = organizationMeta?.name?.trim() || settings.fromName;
+    const orgLocale = resolveEmailLocale(organizationMeta?.defaultLanguage);
     const fromName = senderUser?.name || settings.fromName;
     const fromEmail = settings.fromEmail;
     const wrappedHtml = renderEmailDocument({
-      bodyHtml: renderedBody,
-      brandName: settings.fromName,
+      bodyHtml: bodyWithMaps,
+      brandName: orgName,
+      organizationName: orgName,
+      locale: orgLocale,
+      emailKind: dto.isAutomated ? "automated" : "manual",
     });
+    const plainText = htmlToPlainText(wrappedHtml);
     const persistedBody = redactSensitiveEmailHtml(wrappedHtml);
 
     const transporter = EmailTransporterFactory.create({
@@ -199,6 +218,7 @@ export class EmailDispatchService {
       to: dto.to,
       subject: renderedSubject,
       html: wrappedHtml,
+      ...(plainText ? { text: plainText } : {}),
     });
 
     const logScope =
@@ -327,11 +347,19 @@ export class EmailDispatchService {
     )!;
     const settings =
       await this.settingsService.requireDeliverySettings(targetOrgId);
+    const orgRecord =
+      typeof this.prisma.organization?.findFirst === "function"
+        ? await this.prisma.organization.findFirst({
+            where: { id: targetOrgId },
+            select: { name: true, defaultLanguage: true },
+          })
+        : null;
     const rendered = renderOrganizationTestEmail({
+      organizationName: orgRecord?.name || settings.fromName,
       provider: settings.provider,
       fromName: settings.fromName,
       fromEmail: settings.fromEmail,
-      locale: "vi",
+      locale: resolveEmailLocale(orgRecord?.defaultLanguage),
     });
     return this.sendEmail(
       {
@@ -340,6 +368,8 @@ export class EmailDispatchService {
         subject: rendered.subject,
         body: rendered.html,
         templateType: "CUSTOM",
+        isAutomated: true,
+        bypassDedup: true,
       },
       targetOrgId,
       senderUser,

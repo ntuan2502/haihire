@@ -138,26 +138,28 @@ export function ScheduleInterviewInterviewerFields({
         />
       </div>
 
-      {/* Send Email Invitation Checkbox + Template Override (Create Only) */}
-      {!isEditing && (
-        <div className="sm:col-span-2">
-          <FlowEmailToggleField
-            hasEmail={true}
-            checkboxId="sendEmailInviteCheckbox"
-            checked={sendEmailInvite}
-            onCheckedChange={onSendEmailInviteChange}
-            sendLabel={t("email.sendEmailInviteCheckbox")}
-            noEmailHint=""
-            canSelectTemplate={canViewEmail}
-            templateSelectId="interview-email-template-select"
-            templateLabel={t("email.interviewTemplateSelectLabel")}
-            templateValue={selectedTemplateId}
-            onTemplateChange={onSelectedTemplateIdChange}
-            activeTemplates={activeTemplates}
-            disabled={isSaving}
-          />
-        </div>
-      )}
+      {/* Send / Resend Email Invitation Checkbox + Template Override */}
+      <div className="sm:col-span-2">
+        <FlowEmailToggleField
+          hasEmail={true}
+          checkboxId="sendEmailInviteCheckbox"
+          checked={sendEmailInvite}
+          onCheckedChange={onSendEmailInviteChange}
+          sendLabel={
+            isEditing
+              ? t("email.resendInterviewScheduleCheckbox")
+              : t("email.sendEmailInviteCheckbox")
+          }
+          noEmailHint=""
+          canSelectTemplate={canViewEmail}
+          templateSelectId="interview-email-template-select"
+          templateLabel={t("email.interviewTemplateSelectLabel")}
+          templateValue={selectedTemplateId}
+          onTemplateChange={onSelectedTemplateIdChange}
+          activeTemplates={activeTemplates}
+          disabled={isSaving}
+        />
+      </div>
     </div>
   );
 }

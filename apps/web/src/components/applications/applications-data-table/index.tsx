@@ -1,6 +1,8 @@
 "use client";
 
 import { LoadingSpinner } from "@/components/shared";
+import { useAuth } from "@/context/auth-context";
+import { resolveLatestInterviewDetails } from "@/lib/interviews";
 import { getCandidateDisplayName, normalizeEmailAddress } from "@/lib/utils";
 import { getJobTypeLabel } from "@/lib/jobs";
 import { DocumentPreviewModal } from "@/components/applications/document-preview-modal";
@@ -23,6 +25,7 @@ export function ApplicationsDataTable(props: ApplicationsDataTableProps) {
 
   const table = useApplicationsTable(props);
   const { t, canEdit } = table;
+  const { user } = useAuth();
 
   const drawer = useCandidateDrawer({
     initialApplications: props.applications,
@@ -201,6 +204,7 @@ export function ApplicationsDataTable(props: ApplicationsDataTableProps) {
         <SendEmailModal
           isOpen={table.isSendEmailOpen}
           onClose={() => table.setIsSendEmailOpen(false)}
+          applicationId={drawer.currentApp.id}
           candidate={{
             id: drawer.currentApp.candidateId,
             name: getCandidateDisplayName(drawer.currentApp),
@@ -213,13 +217,8 @@ export function ApplicationsDataTable(props: ApplicationsDataTableProps) {
               drawer.currentApp.candidate?.phone,
           }}
           jobTitle={drawer.selectedJob?.title || drawer.selectedJobTitle}
-          organizationName={
-            drawer.selectedJob?.department
-              ? t("common.departmentSuffix", {
-                  department: drawer.selectedJob.department,
-                })
-              : BRAND_CONFIG.name
-          }
+          organizationName={user?.organization?.name || BRAND_CONFIG.name}
+          interviewDetails={resolveLatestInterviewDetails(drawer.currentApp)}
         />
       )}
 

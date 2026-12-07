@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   BRAND_CONFIG,
+  applyInterviewMapHref,
   renderEmailDocument,
   resolveEmailLocale,
 } from "@haihire/shared";
@@ -149,6 +150,7 @@ export default function EmailTemplatesSettingsPage() {
       interview_time: "14:30",
       interview_format: "Google Meet",
       interview_link: "https://meet.google.com/xyz-abcd-efg",
+      interview_link_href: "https://meet.google.com/xyz-abcd-efg",
       interviewer_name: t("email.sampleInterviewerName"),
       sender_name: senderName,
       start_date: "01/10/2026",
@@ -169,12 +171,17 @@ export default function EmailTemplatesSettingsPage() {
     () =>
       activeTemplate
         ? renderEmailDocument({
-            bodyHtml: interpolateTemplate(activeTemplate.body, sampleVariables),
-            brandName: senderName,
+            bodyHtml: applyInterviewMapHref(
+              interpolateTemplate(activeTemplate.body, sampleVariables),
+              sampleVariables,
+            ),
+            brandName: workspaceName,
+            organizationName: workspaceName,
             locale: resolveEmailLocale(locale),
+            emailKind: "automated",
           })
         : "",
-    [activeTemplate, sampleVariables, senderName, locale],
+    [activeTemplate, sampleVariables, workspaceName, locale],
   );
 
   const handleInsertVariable = (varKey: string) => {

@@ -50,6 +50,7 @@ export interface Interview {
   type: InterviewType;
   format: InterviewFormat;
   linkOrLocation: string;
+  locationMapUrl?: string | null;
   interviewer: string;
   interviewerId?: string | null;
   round: number;
@@ -71,6 +72,7 @@ export interface CreateInterviewInput {
   type: InterviewType;
   format?: InterviewFormat;
   linkOrLocation?: string;
+  locationMapUrl?: string | null;
   interviewer?: string;
   interviewerId?: string;
   round?: number;
@@ -85,11 +87,31 @@ export interface UpdateInterviewInput {
   type?: InterviewType;
   format?: InterviewFormat;
   linkOrLocation?: string;
+  locationMapUrl?: string | null;
   interviewer?: string;
   interviewerId?: string;
   round?: number;
   scorecard?: InterviewScorecard;
   notes?: string;
+  sendInvitationEmail?: boolean;
+  templateId?: string;
+}
+
+export function formatInterviewFormatLabel(
+  format?: string | null,
+  locale: "vi" | "en" = "vi",
+): string {
+  switch (format) {
+    case "OFFICE":
+      return locale === "en" ? "In-Person (At Office)" : "Tại văn phòng";
+    case "ZOOM":
+      return "Zoom";
+    case "TEAMS":
+      return "Microsoft Teams";
+    case "MEET":
+    default:
+      return "Google Meet";
+  }
 }
 
 function parseZonedWallParts(

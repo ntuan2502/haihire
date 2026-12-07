@@ -66,7 +66,6 @@ export const en: TranslationSchema = {
     toggleNavigationMenu: "Toggle navigation menu",
     positionFallback: "Position",
     openRoleFallback: "Open position",
-    departmentSuffix: "{department} Department",
     unknownUserFallback: "Member",
     filterStatusTabs: "Filter status tabs",
     organizationFallback: "Organization",
@@ -1443,6 +1442,7 @@ export const en: TranslationSchema = {
     savingSchedule: "Saving schedule...",
     placeholders: {
       officeLocation: "e.g. 8th Floor, Building ABC, 123 Street, District 1",
+      officeMapUrl: "https://maps.google.com/?q=...",
       meetingUrl: "https://meet.google.com/xyz-abcd-efg",
       notes: "e.g. Please bring laptop or prepare portfolio...",
       selectJob: "Select a job...",
@@ -1481,6 +1481,7 @@ export const en: TranslationSchema = {
       "Set time, format, and interviewers for this session. Data syncs automatically across the platform.",
     targetJobAndCandidate: "Target Job & Candidate",
     officeAddressLabel: "Office Address / In-person Room",
+    officeMapUrlLabel: "Google Maps Link (optional)",
     addressLabel: "Address",
     meetingUrlLabel: "Online Meeting Room (Meeting URL)",
     overallRatingTitle: "Overall Rating",
@@ -1497,6 +1498,8 @@ export const en: TranslationSchema = {
       selectType: "Please select round type.",
       selectFormat: "Please select interview format.",
       enterInterviewer: "Please enter or select an interviewer.",
+      invalidMapUrl:
+        "Please enter a valid Google Maps link starting with http:// or https://.",
       candidateNotFound: "Candidate information not found.",
       saveScorecardFailed:
         "An error occurred while saving the scorecard. Please try again.",
@@ -2802,6 +2805,10 @@ export const en: TranslationSchema = {
     sendEmailAction: "Send Email",
     sendEmailInviteCheckbox:
       "Send interview invitation email to candidate with details",
+    resendInterviewScheduleCheckbox:
+      "Resend updated interview schedule email to candidate",
+    unresolvedVariablesWarning:
+      "Missing data for placeholders: {variables}. Please fill them in before sending or verify candidate details.",
     templateSaveError: "Error saving email template",
     settingsSavedSuccess: "Email settings saved",
     settingsSaveError: "Error saving email settings",

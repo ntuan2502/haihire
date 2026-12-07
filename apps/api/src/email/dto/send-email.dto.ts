@@ -1,4 +1,10 @@
-import { IsEmail, IsNotEmpty, IsOptional, IsString } from "class-validator";
+import {
+  IsBoolean,
+  IsEmail,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+} from "class-validator";
 
 export class SendEmailDto {
   @IsEmail()
@@ -39,6 +45,14 @@ export class SendEmailDto {
 
   @IsOptional()
   variables?: Record<string, string>;
+
+  @IsBoolean()
+  @IsOptional()
+  isAutomated?: boolean;
+
+  @IsBoolean()
+  @IsOptional()
+  bypassDedup?: boolean;
 }
 
 export class SendTestEmailDto {

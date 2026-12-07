@@ -54,6 +54,8 @@ export interface DispatchFlowEmailParams {
     variables: Record<string, string>;
   }>;
   senderUser?: { id?: string; name?: string; email?: string };
+  bypassDedup?: boolean;
+  subjectPrefix?: string;
 }
 
 async function buildFlowEmailPayload(
@@ -69,10 +71,16 @@ async function buildFlowEmailPayload(
   const resolved = params.resolveVariables
     ? await params.resolveVariables()
     : undefined;
+  const rawSubject = template.subject;
+  const prefix = params.subjectPrefix;
+  const subject =
+    prefix && !rawSubject.startsWith(prefix)
+      ? `${prefix}${rawSubject}`
+      : rawSubject;
   return {
     to: params.to,
     recipientName: resolved?.recipientName ?? params.recipientName ?? "",
-    subject: template.subject,
+    subject,
     body: template.body,
     templateType: template.type || params.legacyType,
     templateId: template.id,
@@ -80,6 +88,8 @@ async function buildFlowEmailPayload(
     candidateId: params.candidateId,
     applicationId: params.applicationId,
     variables: resolved?.variables ?? params.buildVariables?.() ?? {},
+    isAutomated: true,
+    ...(params.bypassDedup ? { bypassDedup: true } : {}),
   };
 }
 

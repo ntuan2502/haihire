@@ -1439,5 +1439,83 @@ describe("EmailService", () => {
           originalEnv;
       }
     });
+
+    it("renders org name in header, distinguishes manual vs automated footers, includes plain text, and sanitizes OFFICE map links", async () => {
+      await mockPrismaService.organization.create({
+        data: {
+          id: "org-branded",
+          name: "Acme Studio",
+          defaultLanguage: "vi",
+        } as never,
+      });
+      await service.updateSettings("org-branded", {
+        provider: "SIMULATED",
+        fromName: "Acme HR",
+        fromEmail: "hr@acme.example.com",
+      });
+
+      const sentPayloads: Array<{ html: string; text?: string }> = [];
+      const createSpy = vi
+        .spyOn(EmailTransporterFactory, "create")
+        .mockImplementation(() => ({
+          send: vi.fn().mockImplementation(async (p) => {
+            sentPayloads.push({ html: p.html, text: p.text });
+            return { success: true, status: "SENT" as const, messageId: "m-b" };
+          }),
+        }));
+
+      try {
+        // Manual recruiter email: header uses org name, footer omits "tự động", plain text included, blank map link becomes plain text
+        await service.executeSendEmail(
+          {
+            to: "cand@example.com",
+            recipientName: "Ứng viên A",
+            subject: "Mời phỏng vấn",
+            body: '<p>Địa điểm: <a href="{{interview_link}}">{{interview_link}}</a></p>',
+            variables: {
+              interview_link: "Tầng 5, 123 Cầu Giấy",
+              interview_link_href: "",
+            },
+          },
+          "org-branded",
+          { name: "Nguyễn HR" },
+        );
+        expect(sentPayloads[0]?.html).toContain("Acme Studio");
+        expect(sentPayloads[0]?.html).toContain("Email từ Acme Studio");
+        expect(sentPayloads[0]?.html).not.toContain("Email tự động");
+        expect(sentPayloads[0]?.html).toContain("© Acme Studio");
+        expect(sentPayloads[0]?.html).toContain(
+          "<p>Địa điểm: Tầng 5, 123 Cầu Giấy</p>",
+        );
+        expect(sentPayloads[0]?.text).toContain(
+          "Địa điểm: Tầng 5, 123 Cầu Giấy",
+        );
+
+        // Automated email with valid Google Maps URL upgrades the legacy href
+        await service.executeSendEmail(
+          {
+            to: "cand@example.com",
+            recipientName: "Ứng viên A",
+            subject: "Mời phỏng vấn",
+            body: '<p>Địa điểm: <a href="{{interview_link}}">{{interview_link}}</a></p>',
+            variables: {
+              interview_link: "Tầng 5, 123 Cầu Giấy",
+              interview_link_href: "https://maps.google.com/?q=Cau+Giay",
+            },
+            isAutomated: true,
+          },
+          "org-branded",
+        );
+        expect(sentPayloads[1]?.html).toContain("Email tự động từ Acme Studio");
+        expect(sentPayloads[1]?.html).toContain(
+          '<a href="https://maps.google.com/?q=Cau+Giay">Tầng 5, 123 Cầu Giấy</a>',
+        );
+        expect(sentPayloads[1]?.text).toContain(
+          "Tầng 5, 123 Cầu Giấy (https://maps.google.com/?q=Cau+Giay)",
+        );
+      } finally {
+        createSpy.mockRestore();
+      }
+    });
   });
 });

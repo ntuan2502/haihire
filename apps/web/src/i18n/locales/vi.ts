@@ -66,7 +66,6 @@ export const vi: TranslationSchema = {
     toggleNavigationMenu: "Mở / đóng menu điều hướng",
     positionFallback: "Vị trí",
     openRoleFallback: "Vị trí đang tuyển",
-    departmentSuffix: "Phòng ban {department}",
     unknownUserFallback: "Thành viên",
     filterStatusTabs: "Bộ lọc trạng thái",
     organizationFallback: "Tổ chức",
@@ -1446,6 +1445,7 @@ export const vi: TranslationSchema = {
     savingSchedule: "Đang lưu lịch...",
     placeholders: {
       officeLocation: "VD: Tầng 8, Tòa nhà ABC, 123 Đường XYZ, Quận 1, TP.HCM",
+      officeMapUrl: "https://maps.google.com/?q=...",
       meetingUrl: "https://meet.google.com/xyz-abcd-efg",
       notes: "VD: Mang theo laptop hoặc chuẩn bị portfolio...",
       selectJob: "Chọn vị trí tuyển dụng...",
@@ -1484,6 +1484,7 @@ export const vi: TranslationSchema = {
       "Thiết lập thời gian, hình thức và người đánh giá cho buổi phỏng vấn. Dữ liệu sẽ đồng bộ tự động trên toàn hệ thống.",
     targetJobAndCandidate: "Vị trí tuyển dụng & Ứng viên",
     officeAddressLabel: "Địa chỉ văn phòng / Phòng họp trực tiếp",
+    officeMapUrlLabel: "Liên kết bản đồ Google Maps (tùy chọn)",
     addressLabel: "Địa chỉ",
     meetingUrlLabel: "Đường dẫn phòng họp trực tuyến",
     overallRatingTitle: "Đánh giá tổng quan",
@@ -1500,6 +1501,8 @@ export const vi: TranslationSchema = {
       selectType: "Vui lòng chọn vòng phỏng vấn.",
       selectFormat: "Vui lòng chọn hình thức phỏng vấn.",
       enterInterviewer: "Vui lòng nhập hoặc chọn người phỏng vấn.",
+      invalidMapUrl:
+        "Vui lòng nhập liên kết bản đồ hợp lệ bắt đầu bằng http:// hoặc https://.",
       candidateNotFound: "Không tìm thấy thông tin ứng viên.",
       saveScorecardFailed:
         "Đã có lỗi xảy ra khi lưu phiếu đánh giá. Vui lòng thử lại.",
@@ -2806,6 +2809,10 @@ export const vi: TranslationSchema = {
     sendEmailAction: "Gửi Email",
     sendEmailInviteCheckbox:
       "Gửi email mời phỏng vấn cho ứng viên kèm thông tin chi tiết",
+    resendInterviewScheduleCheckbox:
+      "Gửi lại email thông báo lịch phỏng vấn mới cho ứng viên",
+    unresolvedVariablesWarning:
+      "Thiếu dữ liệu cho biến: {variables}. Vui lòng bổ sung nội dung trước khi gửi hoặc kiểm tra lại hồ sơ ứng viên.",
     templateSaveError: "Lỗi khi lưu mẫu email",
     settingsSavedSuccess: "Đã lưu cấu hình gửi thư",
     settingsSaveError: "Lỗi khi lưu cấu hình gửi thư",

@@ -26,12 +26,15 @@ interface ScheduleInterviewTimingFieldsProps {
   onFormatChange: (val: InterviewFormat) => void;
   linkOrLocation: string;
   onLinkOrLocationChange: (val: string) => void;
+  locationMapUrl: string;
+  onLocationMapUrlChange: (val: string) => void;
   fieldErrors?: {
     interviewDate?: string;
     interviewTime?: string;
     type?: string;
     format?: string;
     linkOrLocation?: string;
+    locationMapUrl?: string;
   };
   disabled?: boolean;
 }
@@ -47,6 +50,8 @@ export function ScheduleInterviewTimingFields({
   onFormatChange,
   linkOrLocation,
   onLinkOrLocationChange,
+  locationMapUrl,
+  onLocationMapUrlChange,
   fieldErrors = {},
   disabled = false,
 }: ScheduleInterviewTimingFieldsProps) {
@@ -266,6 +271,42 @@ export function ScheduleInterviewTimingFields({
           message={fieldErrors.linkOrLocation}
         />
       </div>
+
+      {/* Optional Google Maps Link for In-Person / Office Interviews */}
+      {interviewFormat === "OFFICE" && (
+        <div className="space-y-1.5">
+          <label
+            htmlFor="schedule-interview-map-url"
+            className="text-xs font-bold text-foreground flex items-center gap-1"
+          >
+            <MapPin
+              className="h-3.5 w-3.5 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <span>{t("interviews.officeMapUrlLabel")}</span>
+          </label>
+          <Input
+            id="schedule-interview-map-url"
+            type="url"
+            maxLength={INTERVIEW_LOCATION_MAX_LENGTH}
+            aria-invalid={Boolean(fieldErrors.locationMapUrl) || undefined}
+            aria-describedby={
+              fieldErrors.locationMapUrl
+                ? "schedule-interview-map-url-error"
+                : undefined
+            }
+            placeholder={t("interviews.placeholders.officeMapUrl")}
+            value={locationMapUrl}
+            onChange={(e) => onLocationMapUrlChange(e.target.value)}
+            disabled={disabled}
+            className="h-10 rounded-md text-xs bg-background border-input"
+          />
+          <FieldError
+            id="schedule-interview-map-url-error"
+            message={fieldErrors.locationMapUrl}
+          />
+        </div>
+      )}
     </div>
   );
 }

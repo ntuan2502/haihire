@@ -159,4 +159,83 @@ describe("SendEmailModal", () => {
       expect(payload.templateType).toBe("CUSTOM");
     });
   });
+
+  it("interpolates interview variables + link href when interviewDetails are provided, renders manual preview shell, and forwards applicationId", async () => {
+    mockTemplates[1].body =
+      '<p>Thời gian: {{interview_time}}, {{interview_date}} | {{interview_format}} | <a href="{{interview_link_href}}">{{interview_link}}</a> | {{interviewer_name}}</p>';
+
+    render(
+      <SendEmailModal
+        isOpen={true}
+        onClose={vi.fn()}
+        applicationId="app-99"
+        candidate={{
+          id: "cand-1",
+          name: "Le Thi C",
+          email: "lethic@example.com",
+        }}
+        jobTitle="Fullstack Engineer"
+        organizationName="Acme Corp"
+        defaultFlowKey="INTERVIEW_SCHEDULED"
+        interviewDetails={{
+          scheduledAt: "2026-10-25T09:00:00.000Z",
+          format: "OFFICE",
+          linkOrLocation: "Tầng 5, Tòa nhà A",
+          interviewer: "CTO Minh",
+        }}
+      />,
+    );
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    // Open Live Preview tab -> manual footer with org name & unwrapped plain text link (no href)
+    fireEvent.click(screen.getByRole("button", { name: "Xem trước" }));
+    const iframe = screen.getByTitle("Mời Tech Lead Le Thi C");
+    const srcDoc = iframe.getAttribute("srcdoc") || "";
+    expect(srcDoc).toContain("Acme Corp");
+    expect(srcDoc).toContain("Email từ Acme Corp");
+    expect(srcDoc).toContain("© Acme Corp");
+    expect(srcDoc).toContain("Tầng 5, Tòa nhà A");
+    expect(srcDoc).not.toContain("<a ");
+    expect(srcDoc).toContain("Tại văn phòng");
+
+    fireEvent.click(screen.getByRole("button", { name: "Gửi Email" }));
+    await waitFor(() => {
+      expect(mockSendEmailMutateAsync).toHaveBeenCalledWith(
+        expect.objectContaining({
+          applicationId: "app-99",
+          to: "lethic@example.com",
+          variables: expect.objectContaining({
+            interview_format: "Tại văn phòng",
+            interview_link: "Tầng 5, Tòa nhà A",
+            interview_link_href: "",
+            interviewer_name: "CTO Minh",
+          }),
+        }),
+      );
+    });
+  });
+
+  it("shows unresolved placeholder advisory when interview template is chosen without scheduled interview context", () => {
+    mockTemplates[1].body =
+      "<p>Thời gian: {{interview_time}}, {{interview_date}} - {{interviewer_name}}</p>";
+
+    render(
+      <SendEmailModal
+        isOpen={true}
+        onClose={vi.fn()}
+        candidate={{
+          id: "cand-1",
+          name: "Le Thi C",
+          email: "lethic@example.com",
+        }}
+        jobTitle="Fullstack Engineer"
+        defaultFlowKey="INTERVIEW_SCHEDULED"
+      />,
+    );
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "email.unresolvedVariablesWarning",
+    );
+  });
 });

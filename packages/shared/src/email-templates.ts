@@ -195,6 +195,13 @@ export const EMAIL_TEMPLATE_VARIABLES: readonly EmailTemplateVariableDefinition[
       exampleValue: "https://meet.google.com/xyz-abcd-efg",
     },
     {
+      key: "interview_link_href",
+      category: "interview",
+      viLabel: "URL liên kết cuộc họp / Google Maps",
+      enLabel: "Meeting / Google Maps URL",
+      exampleValue: "https://meet.google.com/xyz-abcd-efg",
+    },
+    {
       key: "interviewer_name",
       category: "interview",
       viLabel: "Người phỏng vấn",
@@ -276,7 +283,7 @@ export const DEFAULT_EMAIL_TEMPLATES: Record<EmailTemplateType, EmailTemplate> =
 <ul>
   <li><strong>Thời gian:</strong> {{interview_time}}, Ngày {{interview_date}}</li>
   <li><strong>Hình thức:</strong> {{interview_format}}</li>
-  <li><strong>Địa điểm / Link cuộc họp:</strong> <a href="{{interview_link}}">{{interview_link}}</a></li>
+  <li><strong>Địa điểm / Link cuộc họp:</strong> <a href="{{interview_link_href}}">{{interview_link}}</a></li>
   <li><strong>Người phỏng vấn:</strong> {{interviewer_name}}</li>
 </ul>
 <p>Vui lòng phản hồi email này để xác nhận sự tham gia của bạn hoặc thông báo nếu bạn cần điều chỉnh lại lịch hẹn.</p>
@@ -303,7 +310,7 @@ export const DEFAULT_EMAIL_TEMPLATES: Record<EmailTemplateType, EmailTemplate> =
       body: `<p>Kính gửi <strong>{{candidate_name}}</strong>,</p>
 <p>Thay mặt <strong>{{company_name}}</strong>, chúng tôi chân thành cảm ơn bạn đã dành thời gian và sự quan tâm đến cơ hội nghề nghiệp tại công ty chúng tôi cho vị trí <strong>{{job_title}}</strong>.</p>
 <p>Hội đồng tuyển dụng đã xem xét rất kỹ lưỡng hồ sơ của bạn. Mặc dù ấn tượng với những thành tích và năng lực của bạn, chúng tôi rất tiếc phải thông báo rằng ở thời điểm hiện tại, chúng tôi đã chọn một ứng viên khác có lộ trình kinh nghiệm phù hợp hơn với các yêu cầu đặc thù của dự án.</p>
-<p>Chúng tôi sẽ lưu lại thông tin của bạn trong kho dữ liệu nhân tài (Talent Pool) và sẽ chủ động liên hệ lại khi có vị trí mới phù hợp với chuyên môn của bạn trong tương lai.</p>
+<p>Chúng tôi rất trân trọng cơ hội được tìm hiểu về bạn và hy vọng sẽ có dịp đồng hành cùng bạn ở những vị trí phù hợp trong tương lai.</p>
 <p>Chúc bạn luôn gặt hái được nhiều thành công trên con đường sự nghiệp!</p>
 <p>Trân trọng,<br><strong>Đội ngũ Tuyển dụng {{company_name}}</strong></p>`,
       enabled: true,

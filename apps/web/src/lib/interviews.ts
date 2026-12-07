@@ -132,6 +132,7 @@ export interface ScheduledInterviewInfo {
   type: InterviewType;
   format: InterviewFormat;
   linkOrLocation: string;
+  locationMapUrl?: string | null;
   interviewer: string;
   interviewerId?: string | null;
   notes?: string;
@@ -157,6 +158,7 @@ export function getInterviewsFromApplication(
       type?: InterviewType | string;
       format?: InterviewFormat | string;
       linkOrLocation: string;
+      locationMapUrl?: string | null;
       interviewer: string;
       interviewerId?: string | null;
       round?: number;
@@ -194,6 +196,7 @@ export function getInterviewsFromApplication(
         type: normalizeInterviewType(inv.type),
         format: (inv.format as InterviewFormat) || "MEET",
         linkOrLocation: inv.linkOrLocation,
+        locationMapUrl: inv.locationMapUrl || undefined,
         interviewer: inv.interviewer,
         interviewerId: inv.interviewerId,
         notes: inv.notes || undefined,
@@ -226,6 +229,7 @@ export function getLatestInterviewFromApplication(
       type?: InterviewType | string;
       format?: InterviewFormat | string;
       linkOrLocation: string;
+      locationMapUrl?: string | null;
       interviewer: string;
       round?: number;
       scorecard?: InterviewScorecard | string | null;
@@ -244,4 +248,29 @@ export function getLatestInterviewFromApplication(
     return upcomingList[upcomingList.length - 1];
   }
   return all[0];
+}
+
+export interface ResolvedSendEmailInterviewDetails {
+  scheduledAt?: string;
+  format?: string;
+  linkOrLocation?: string;
+  locationMapUrl?: string;
+  interviewer?: string;
+}
+
+/**
+ * Resolve the latest or upcoming interview details into SendEmailModal's input shape.
+ */
+export function resolveLatestInterviewDetails(
+  app?: Parameters<typeof getLatestInterviewFromApplication>[0],
+): ResolvedSendEmailInterviewDetails | undefined {
+  const latest = getLatestInterviewFromApplication(app);
+  if (!latest) return undefined;
+  return {
+    scheduledAt: latest.scheduledAt || undefined,
+    format: latest.format || undefined,
+    linkOrLocation: latest.linkOrLocation || undefined,
+    locationMapUrl: latest.locationMapUrl || undefined,
+    interviewer: latest.interviewer || undefined,
+  };
 }

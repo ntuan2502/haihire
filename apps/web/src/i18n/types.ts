@@ -64,7 +64,6 @@ export interface TranslationSchema {
     toggleNavigationMenu: string;
     positionFallback: string;
     openRoleFallback: string;
-    departmentSuffix: string;
     unknownUserFallback: string;
     filterStatusTabs: string;
     organizationFallback: string;
@@ -1270,6 +1269,7 @@ export interface TranslationSchema {
     savingSchedule: string;
     placeholders: {
       officeLocation: string;
+      officeMapUrl: string;
       meetingUrl: string;
       notes: string;
       selectJob: string;
@@ -1307,6 +1307,7 @@ export interface TranslationSchema {
     modalSubtitle: string;
     targetJobAndCandidate: string;
     officeAddressLabel: string;
+    officeMapUrlLabel: string;
     addressLabel: string;
     meetingUrlLabel: string;
     overallRatingTitle: string;
@@ -1322,6 +1323,7 @@ export interface TranslationSchema {
       selectType: string;
       selectFormat: string;
       enterInterviewer: string;
+      invalidMapUrl: string;
       candidateNotFound: string;
       saveScorecardFailed: string;
     };
@@ -2495,6 +2497,8 @@ export interface TranslationSchema {
     recipient: string;
     sendEmailAction: string;
     sendEmailInviteCheckbox: string;
+    resendInterviewScheduleCheckbox: string;
+    unresolvedVariablesWarning: string;
     templateSaveError: string;
     settingsSavedSuccess: string;
     settingsSaveError: string;

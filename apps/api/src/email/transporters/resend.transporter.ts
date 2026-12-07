@@ -27,6 +27,7 @@ export class ResendTransporter implements IEmailTransporter {
           to: [payload.to],
           subject: payload.subject,
           html: payload.html,
+          ...(payload.text ? { text: payload.text } : {}),
         }),
       });
 

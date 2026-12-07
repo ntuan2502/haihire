@@ -18,6 +18,8 @@ import { OfferApplicationModal } from "@/components/applications/offer-applicati
 import { DocumentPreviewModal } from "@/components/applications/document-preview-modal";
 import { ScheduleInterviewModal } from "@/components/interviews/schedule-interview-modal";
 import { SendEmailModal } from "@/components/email/send-email-modal";
+import { useAuth } from "@/context/auth-context";
+import { resolveLatestInterviewDetails } from "@/lib/interviews";
 import { getCandidateDisplayName, normalizeEmailAddress } from "@/lib/utils";
 import { BRAND_CONFIG, MAX_BATCH_AI_SCORE_LIMIT } from "@haihire/shared";
 import { useI18n } from "@/i18n";
@@ -31,6 +33,7 @@ function JobPipelinePageContent() {
   const rawJobId = params?.id;
   const jobId = Array.isArray(rawJobId) ? rawJobId[0] : (rawJobId as string);
   const { t } = useI18n();
+  const { user } = useAuth();
 
   const pipeline = usePipelineKanban(jobId);
   const { data: aiStatus } = useAiStatusQuery();
@@ -230,6 +233,7 @@ function JobPipelinePageContent() {
         <SendEmailModal
           isOpen={pipeline.isSendEmailOpen}
           onClose={() => pipeline.setIsSendEmailOpen(false)}
+          applicationId={pipeline.selectedCandidate.id}
           candidate={{
             id: pipeline.selectedCandidate.candidateId,
             name: getCandidateDisplayName(pipeline.selectedCandidate),
@@ -242,13 +246,10 @@ function JobPipelinePageContent() {
               pipeline.selectedCandidate.candidate?.phone,
           }}
           jobTitle={pipeline.job.title}
-          organizationName={
-            pipeline.job.department
-              ? t("common.departmentSuffix", {
-                  department: pipeline.job.department,
-                })
-              : BRAND_CONFIG.name
-          }
+          organizationName={user?.organization?.name || BRAND_CONFIG.name}
+          interviewDetails={resolveLatestInterviewDetails(
+            pipeline.selectedCandidate,
+          )}
         />
       )}
 

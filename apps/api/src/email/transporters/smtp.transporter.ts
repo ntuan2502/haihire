@@ -125,6 +125,7 @@ export class SmtpTransporter implements IEmailTransporter {
         to: payload.to,
         subject: payload.subject,
         html: payload.html,
+        ...(payload.text ? { text: payload.text } : {}),
       });
       this.logger.log(
         `[SMTP EMAIL SENT] Message ID: ${info.messageId} | To: ${payload.to}`,

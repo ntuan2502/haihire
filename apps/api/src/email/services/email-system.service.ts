@@ -5,6 +5,7 @@ import { InjectQueue } from "@nestjs/bullmq";
 import { Queue } from "bullmq";
 import {
   type EmailTemplateType,
+  htmlToPlainText,
   interpolateEmail as interpolate,
   interpolateEmailSubject,
   redactSensitiveEmailHtml,
@@ -114,7 +115,9 @@ export class EmailSystemService {
     const wrappedHtml = renderEmailDocument({
       bodyHtml: renderedBody,
       brandName: config.fromName,
+      emailKind: "system",
     });
+    const plainText = htmlToPlainText(wrappedHtml);
     const persistedBody = redactSensitiveEmailHtml(wrappedHtml);
 
     const transporter = EmailTransporterFactory.create({
@@ -127,6 +130,7 @@ export class EmailSystemService {
       to: dto.to,
       subject: renderedSubject,
       html: wrappedHtml,
+      ...(plainText ? { text: plainText } : {}),
     });
 
     const logId = crypto.randomUUID();

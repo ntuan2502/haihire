@@ -14,6 +14,7 @@ export interface RawInterviewLike {
   type?: unknown;
   format?: unknown;
   linkOrLocation?: unknown;
+  locationMapUrl?: unknown;
   interviewer?: unknown;
   round?: number | null;
   scorecard?: unknown;
@@ -51,6 +52,7 @@ export function formatInterviewRecord<T extends RawInterviewLike>(intv: T) {
     scheduledAt,
     type: (intv.type as string) || "",
     linkOrLocation: (intv.linkOrLocation as string) || "",
+    locationMapUrl: (intv.locationMapUrl as string) || null,
     interviewer: (intv.interviewer as string) || "",
     scorecard: parsedScorecard,
     notes: (intv.notes as string) || null,

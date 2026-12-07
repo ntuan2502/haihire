@@ -1,6 +1,7 @@
 "use client";
 
 import { User, Briefcase } from "lucide-react";
+import { applyInterviewMapHref, renderEmailDocument } from "@haihire/shared";
 import { useI18n, type TranslationKey } from "@/i18n";
 import { TEMPLATE_VARIABLES, interpolateTemplate } from "@/lib/email-templates";
 import { EmailHtmlPreview } from "./email-html-preview";
@@ -97,6 +98,8 @@ interface SendEmailPreviewPaneProps {
   candidateDisplayName: string;
   normalizedEmail: string;
   hasEmail: boolean;
+  organizationName?: string;
+  locale?: "vi" | "en";
 }
 
 /**
@@ -109,15 +112,29 @@ export function SendEmailPreviewPane({
   candidateDisplayName,
   normalizedEmail,
   hasEmail,
+  organizationName,
+  locale = "vi",
 }: SendEmailPreviewPaneProps) {
   const { t } = useI18n();
+  const interpolatedSubject = interpolateTemplate(subject, variablesMap);
+  const interpolatedBody = applyInterviewMapHref(
+    interpolateTemplate(body, variablesMap),
+    variablesMap,
+  );
+  const previewDocument = renderEmailDocument({
+    bodyHtml: interpolatedBody,
+    brandName: organizationName,
+    organizationName,
+    locale,
+    emailKind: "manual",
+  });
 
   return (
     <div className="rounded-xl border border-border bg-card text-card-foreground p-3.5 sm:p-6 shadow-xs space-y-4">
       <div className="border-b border-border pb-3 text-xs space-y-1 text-muted-foreground">
         <div className="break-words">
           <strong className="text-foreground">{t("email.thSubject")}:</strong>{" "}
-          {interpolateTemplate(subject, variablesMap)}
+          {interpolatedSubject}
         </div>
         <div className="break-words">
           <strong className="text-foreground">{t("email.thRecipient")}:</strong>{" "}
@@ -127,10 +144,7 @@ export function SendEmailPreviewPane({
           )}
         </div>
       </div>
-      <EmailHtmlPreview
-        title={interpolateTemplate(subject, variablesMap)}
-        body={interpolateTemplate(body, variablesMap)}
-      />
+      <EmailHtmlPreview title={interpolatedSubject} body={previewDocument} />
     </div>
   );
 }

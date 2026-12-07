@@ -7,8 +7,10 @@ import {
   AUDIT_ACTIONS,
   AUDIT_RESOURCES,
   formatCandidateDisplayName,
+  formatInterviewFormatLabel,
   formatUserDisplayName,
   formatInterviewDateTimeInTimezone,
+  resolveEmailLocale,
   resolveNameDisplayOrder,
   type CreateInterviewSchema,
   type NameDisplayOrder,
@@ -44,6 +46,7 @@ export interface InterviewUpdatePayload {
   type?: InterviewType;
   format?: InterviewFormat;
   linkOrLocation?: string;
+  locationMapUrl?: string | null;
   interviewer?: string;
   interviewerId?: string;
   round?: number;
@@ -296,6 +299,10 @@ export class InterviewsScheduleService {
           type: dto.type as InterviewType,
           format: (dto.format as InterviewFormat) || "MEET",
           linkOrLocation: dto.linkOrLocation || "",
+          locationMapUrl:
+            (dto.format || "MEET") === "OFFICE"
+              ? dto.locationMapUrl?.trim() || null
+              : null,
           interviewer,
           ...(dto.interviewerId ? { interviewerId: dto.interviewerId } : {}),
           round: dto.round || 1,
@@ -429,6 +436,7 @@ export class InterviewsScheduleService {
             where: { id: orgId },
             select: {
               name: true,
+              defaultLanguage: true,
               timezone: true,
               dateFormat: true,
               timeFormat: true,
@@ -468,60 +476,29 @@ export class InterviewsScheduleService {
       });
 
       if (dto.sendInvitationEmail === true && candidate.email) {
-        try {
-          const orgName = orgSettings?.name || "Company";
-          const formatLabel =
-            dto.format === "OFFICE"
-              ? "In-Person (At Office)"
-              : dto.format === "ZOOM"
-                ? "Zoom"
-                : dto.format === "TEAMS"
-                  ? "Microsoft Teams"
-                  : "Google Meet";
-          const resolvedLocation =
-            dto.linkOrLocation?.trim() ||
-            (dto.format === "OFFICE"
-              ? job?.location || ""
-              : "https://meet.google.com");
-
-          await dispatchFlowEmailWithFallback(this.emailService, {
-            organizationId: orgId,
-            flowKey: "INTERVIEW_SCHEDULED",
-            legacyType: "INTERVIEW_INVITATION",
-            overrideTemplateId: dto.templateId,
-            to: candidate.email,
-            recipientName: resolvedCandidateName,
-            candidateId: candidate.id,
-            applicationId: app.id,
-            senderUser: { name: interviewer },
-            buildVariables: () =>
-              buildDynamicEmailContext({
-                candidate: {
-                  name: resolvedCandidateName,
-                  email: candidate.email,
-                  phone: candidate.phone,
-                },
-                job: {
-                  title: job?.title || "Vị trí tuyển dụng",
-                  department: job?.department || "",
-                  location: job?.location || "",
-                },
-                organization: { name: orgName },
-                interview: {
-                  date: formattedEmailDt.date,
-                  time: formattedEmailDt.time,
-                  format: formatLabel,
-                  linkOrLocation: resolvedLocation,
-                  interviewer,
-                },
-                sender: { name: interviewer },
-              }),
-          });
-        } catch (emailErr) {
-          this.logger.warn(
-            `Failed to send auto interview invitation email: ${emailErr instanceof Error ? emailErr.message : String(emailErr)}`,
-          );
-        }
+        await this.dispatchInterviewScheduleEmail({
+          organizationId: orgId,
+          orgName: orgSettings?.name || "Company",
+          orgLanguage: orgSettings?.defaultLanguage,
+          overrideTemplateId: dto.templateId,
+          candidate: {
+            email: candidate.email,
+            phone: candidate.phone,
+            id: candidate.id,
+            displayName: resolvedCandidateName,
+          },
+          applicationId: app.id,
+          job: {
+            title: job?.title || "Vị trí tuyển dụng",
+            department: job?.department || "",
+            location: job?.location || "",
+          },
+          formattedDt: formattedEmailDt,
+          format: dto.format,
+          linkOrLocation: dto.linkOrLocation,
+          locationMapUrl: dto.locationMapUrl,
+          interviewer,
+        });
       }
     }
 
@@ -596,6 +573,7 @@ export class InterviewsScheduleService {
       type: existing.type,
       format: existing.format,
       linkOrLocation: existing.linkOrLocation || null,
+      locationMapUrl: existing.locationMapUrl || null,
       interviewer: existing.interviewer,
       round: existing.round ?? 1,
       notes: existing.notes ?? null,
@@ -631,6 +609,15 @@ export class InterviewsScheduleService {
       updateData.format = dto.format as InterviewFormat;
     if (dto.linkOrLocation !== undefined)
       updateData.linkOrLocation = dto.linkOrLocation;
+    const effectiveFormat = dto.format ?? existing.format;
+    if (dto.format !== undefined && dto.format !== "OFFICE") {
+      updateData.locationMapUrl = null;
+    } else if (dto.locationMapUrl !== undefined) {
+      updateData.locationMapUrl =
+        effectiveFormat === "OFFICE"
+          ? dto.locationMapUrl?.trim() || null
+          : null;
+    }
     if (dto.interviewerId) {
       updateData.interviewer = await this.resolveInterviewer(
         dto.interviewerId,
@@ -696,6 +683,9 @@ export class InterviewsScheduleService {
         ? await this.prisma.organization.findFirst({
             where: { id: candidate.organizationId },
             select: {
+              name: true,
+              defaultLanguage: true,
+              nameDisplayOrder: true,
               timezone: true,
               dateFormat: true,
               timeFormat: true,
@@ -728,6 +718,45 @@ export class InterviewsScheduleService {
           changes: Object.keys(updateData),
         },
       });
+
+      if (
+        dto.sendInvitationEmail === true &&
+        !isScorecardUpdate &&
+        candidate.email
+      ) {
+        const updateOrgOrder: NameDisplayOrder = resolveNameDisplayOrder(
+          orgSettings?.nameDisplayOrder,
+        );
+        const resolvedUpdateCandidateName = formatCandidateDisplayName(
+          candidate,
+          updateOrgOrder,
+        );
+        const updatedJob = updated.application?.job;
+        await this.dispatchInterviewScheduleEmail({
+          organizationId: candidate.organizationId,
+          orgName: orgSettings?.name || "Company",
+          orgLanguage: orgSettings?.defaultLanguage,
+          overrideTemplateId: dto.templateId,
+          isReschedule: true,
+          candidate: {
+            id: candidate.id,
+            email: candidate.email,
+            phone: candidate.phone,
+            displayName: resolvedUpdateCandidateName,
+          },
+          applicationId: updated.applicationId,
+          job: {
+            title: updatedJob?.title || "Vị trí tuyển dụng",
+            department: updatedJob?.department || "",
+            location: updatedJob?.location || "",
+          },
+          formattedDt: formattedUpdateDt,
+          format: updated.format,
+          linkOrLocation: updated.linkOrLocation,
+          locationMapUrl: updated.locationMapUrl,
+          interviewer: updated.interviewer,
+        });
+      }
     }
 
     const updateOrgId = candidate?.organizationId || tenantOrgId;
@@ -783,6 +812,7 @@ export class InterviewsScheduleService {
         type: updated.type,
         format: updated.format,
         linkOrLocation: updated.linkOrLocation || null,
+        locationMapUrl: updated.locationMapUrl || null,
         interviewer: updated.interviewer,
         round: updated.round ?? 1,
         notes: updated.notes ?? null,
@@ -897,5 +927,84 @@ export class InterviewsScheduleService {
       }
     }
     return { success: true, message: `Interview ${id} deleted successfully` };
+  }
+
+  private async dispatchInterviewScheduleEmail(params: {
+    organizationId: string;
+    orgName: string;
+    orgLanguage?: string | null;
+    overrideTemplateId?: string;
+    isReschedule?: boolean;
+    candidate: {
+      id: string;
+      email: string;
+      phone?: string | null;
+      displayName: string;
+    };
+    applicationId: string;
+    job: {
+      title: string;
+      department: string;
+      location: string;
+    };
+    formattedDt: { date: string; time: string };
+    format?: string | null;
+    linkOrLocation?: string | null;
+    locationMapUrl?: string | null;
+    interviewer: string;
+  }): Promise<void> {
+    try {
+      const orgLocale = resolveEmailLocale(params.orgLanguage);
+      const formatLabel = formatInterviewFormatLabel(params.format, orgLocale);
+      const resolvedLocation =
+        params.linkOrLocation?.trim() ||
+        (params.format === "OFFICE" ? params.job.location : "");
+      const resolvedMapUrl =
+        params.format === "OFFICE"
+          ? params.locationMapUrl?.trim() || null
+          : null;
+
+      await dispatchFlowEmailWithFallback(this.emailService, {
+        organizationId: params.organizationId,
+        flowKey: "INTERVIEW_SCHEDULED",
+        legacyType: "INTERVIEW_INVITATION",
+        overrideTemplateId: params.overrideTemplateId,
+        ...(params.isReschedule
+          ? {
+              bypassDedup: true,
+              subjectPrefix:
+                orgLocale === "en" ? "[Rescheduled] " : "[Cập nhật lịch] ",
+            }
+          : {}),
+        to: params.candidate.email,
+        recipientName: params.candidate.displayName,
+        candidateId: params.candidate.id,
+        applicationId: params.applicationId,
+        senderUser: { name: params.interviewer },
+        buildVariables: () =>
+          buildDynamicEmailContext({
+            candidate: {
+              name: params.candidate.displayName,
+              email: params.candidate.email,
+              phone: params.candidate.phone,
+            },
+            job: params.job,
+            organization: { name: params.orgName },
+            interview: {
+              date: params.formattedDt.date,
+              time: params.formattedDt.time,
+              format: formatLabel,
+              linkOrLocation: resolvedLocation,
+              locationMapUrl: resolvedMapUrl,
+              interviewer: params.interviewer,
+            },
+            sender: { name: params.interviewer },
+          }),
+      });
+    } catch (emailErr) {
+      this.logger.warn(
+        `Failed to send auto interview invitation email: ${emailErr instanceof Error ? emailErr.message : String(emailErr)}`,
+      );
+    }
   }
 }

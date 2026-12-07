@@ -12,6 +12,7 @@ import {
   APP_ERROR_CODES,
   AUDIT_ACTIONS,
   AUDIT_RESOURCES,
+  updateInterviewSchema,
 } from "@haihire/shared";
 import { InterviewsService } from "./interviews.service";
 import { formatInterviewRecord } from "./constants";
@@ -70,6 +71,7 @@ describe("InterviewsService", () => {
   interface MockOrg {
     id: string;
     name: string;
+    defaultLanguage?: string;
     timezone?: string;
     dateFormat?: string;
     timeFormat?: string;
@@ -505,7 +507,7 @@ describe("InterviewsService", () => {
 
     const [withJobLoc] = mockEmailService.sendEmail.mock.calls[0];
     expect(withJobLoc.variables).toMatchObject({
-      interview_format: "In-Person (At Office)",
+      interview_format: "Tại văn phòng",
       interview_link: "Ha Noi HQ",
     });
 
@@ -525,9 +527,7 @@ describe("InterviewsService", () => {
     );
 
     const [withoutJobLoc] = mockEmailService.sendEmail.mock.calls[0];
-    expect(withoutJobLoc.variables.interview_format).toBe(
-      "In-Person (At Office)",
-    );
+    expect(withoutJobLoc.variables.interview_format).toBe("Tại văn phòng");
     expect(withoutJobLoc.variables.interview_link).toBeUndefined();
   });
 
@@ -818,6 +818,137 @@ describe("InterviewsService", () => {
       ).rejects.toMatchObject({ code: APP_ERROR_CODES.INTERVIEW_NOT_FOUND });
 
       delete prismaAny.$queryRaw;
+    });
+
+    it("persists optional OFFICE locationMapUrl, supports resending updated schedule email on update, and clears map URL when switching away from OFFICE", async () => {
+      mockOrgs[0] = {
+        id: "org-1",
+        name: "HaiHire Corp",
+        defaultLanguage: "vi",
+        timezone: "Asia/Ho_Chi_Minh",
+        dateFormat: "DD/MM/YYYY",
+        timeFormat: "24H",
+        nameDisplayOrder: "FIRST_LAST",
+      };
+      mockEmailService.getTemplateByType.mockResolvedValue({
+        enabled: true,
+        subject: "Thư mời {{job_title}}",
+        body: '<p><a href="{{interview_link_href}}">{{interview_link}}</a></p>',
+      });
+
+      const createdOffice = await service.create(
+        {
+          applicationId: "app-1",
+          scheduledAt: "2026-10-25T09:00:00.000Z",
+          type: "TECHNICAL",
+          format: "OFFICE",
+          linkOrLocation: "Tầng 5, Tòa nhà A",
+          locationMapUrl: "https://maps.google.com/?q=Toa+nha+A",
+          interviewer: "Tech Lead",
+          sendInvitationEmail: true,
+        },
+        "org-1",
+      );
+      expect(createdOffice.locationMapUrl).toBe(
+        "https://maps.google.com/?q=Toa+nha+A",
+      );
+      expect(mockEmailService.sendEmail).toHaveBeenCalledWith(
+        expect.objectContaining({
+          isAutomated: true,
+          variables: expect.objectContaining({
+            interview_format: "Tại văn phòng",
+            interview_link: "Tầng 5, Tòa nhà A",
+            interview_link_href: "https://maps.google.com/?q=Toa+nha+A",
+          }),
+        }),
+        "org-1",
+        expect.objectContaining({ name: "Tech Lead" }),
+      );
+
+      mockEmailService.sendEmail.mockClear();
+
+      // Attach mock relation onto inserted interview row just like Prisma include returns
+      const createdRow = mockInterviews.find((i) => i.id === createdOffice.id);
+      if (createdRow) {
+        createdRow.application = mockInterviews[0].application;
+      }
+
+      // Reschedule update with sendInvitationEmail: true resends email with [Cập nhật lịch] + bypassDedup
+      const updatedOffice = await service.update(
+        createdOffice.id,
+        {
+          scheduledAt: "2026-10-26T10:30:00.000Z",
+          linkOrLocation: "Tầng 8, Tòa nhà B",
+          locationMapUrl: "",
+          sendInvitationEmail: true,
+        },
+        "org-1",
+      );
+      expect(updatedOffice.locationMapUrl).toBeNull();
+      expect(mockEmailService.sendEmail).toHaveBeenCalledWith(
+        expect.objectContaining({
+          subject: "[Cập nhật lịch] Thư mời {{job_title}}",
+          bypassDedup: true,
+          variables: expect.objectContaining({
+            interview_link: "Tầng 8, Tòa nhà B",
+            interview_link_href: "",
+          }),
+        }),
+        "org-1",
+        expect.objectContaining({ name: "Tech Lead" }),
+      );
+
+      // Switching format away from OFFICE clears any previous locationMapUrl
+      const switchedToZoom = await service.update(
+        createdOffice.id,
+        {
+          format: "ZOOM",
+          linkOrLocation: "https://zoom.us/j/123456",
+          locationMapUrl: "https://maps.google.com/?q=should-clear",
+        },
+        "org-1",
+      );
+      expect(switchedToZoom.locationMapUrl).toBeNull();
+    });
+
+    it("validates updateInterviewSchema with nullable locationMapUrl and resend flags while rejecting non-http(s) URLs", () => {
+      const basePayload = {
+        scheduledAt: "2026-10-26T10:30:00.000Z",
+        type: "TECHNICAL" as const,
+        format: "MEET" as const,
+        linkOrLocation: "https://meet.google.com/abc-defg-hij",
+        interviewerId: "user-1",
+        notes: "",
+        sendInvitationEmail: true,
+        templateId: "tpl-intv-1",
+      };
+
+      expect(
+        updateInterviewSchema.safeParse({
+          ...basePayload,
+          locationMapUrl: null,
+        }).success,
+      ).toBe(true);
+      expect(
+        updateInterviewSchema.safeParse({
+          ...basePayload,
+          locationMapUrl: "",
+        }).success,
+      ).toBe(true);
+      expect(
+        updateInterviewSchema.safeParse({
+          ...basePayload,
+          format: "OFFICE",
+          locationMapUrl: "https://maps.google.com/?q=HQ",
+        }).success,
+      ).toBe(true);
+
+      const badUrlResult = updateInterviewSchema.safeParse({
+        ...basePayload,
+        format: "OFFICE",
+        locationMapUrl: "ftp://bad.example.com",
+      });
+      expect(badUrlResult.success).toBe(false);
     });
   });
 });

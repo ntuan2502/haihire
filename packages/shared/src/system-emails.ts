@@ -13,12 +13,16 @@ export const SYSTEM_EMAIL_KEYS = [
 
 export type SystemEmailKey = (typeof SYSTEM_EMAIL_KEYS)[number];
 
+export type EmailDocumentKind = "automated" | "manual" | "system";
+
 export interface RenderEmailDocumentOptions {
   bodyHtml: string;
   brandName?: string;
+  organizationName?: string;
   preheader?: string;
   footerText?: string;
   locale?: EmailLocale;
+  emailKind?: EmailDocumentKind;
 }
 
 export interface RenderedEmail {
@@ -77,30 +81,170 @@ function sanitizeEmailActionUrl(url: string): string {
   return /^https?:\/\//i.test(trimmed) ? trimmed : "#";
 }
 
+function isSafeClickableEmailHref(rawHref: string): boolean {
+  const trimmed = rawHref.trim();
+  if (!trimmed || trimmed.includes("{{") || trimmed.includes("}}")) {
+    return false;
+  }
+  return /^(?:https?:\/\/|mailto:)/i.test(trimmed);
+}
+
+/**
+ * Unwraps `<a>` elements whose `href` is empty, unresolved (`{{...}}`), or not an
+ * `http://`, `https://`, or `mailto:` URL so plain-text addresses and broken
+ * placeholders render as non-clickable text rather than broken links.
+ */
+export function sanitizeEmailAnchors(html: string): string {
+  return html.replace(
+    /<a\b[^>]*\bhref=(["'])([^"']*)\1[^>]*>([\s\S]*?)<\/a>/gi,
+    (fullMatch, _quote: string, hrefValue: string, innerHtml: string) =>
+      isSafeClickableEmailHref(hrefValue) ? fullMatch : innerHtml,
+  );
+}
+
+/**
+ * Upgrades legacy `<a href="{{interview_link}}">{{interview_link}}</a>` anchors in
+ * customized DB templates to use `interview_link_href` (e.g. an optional Google Maps
+ * URL for in-person interviews) when both variables are populated.
+ */
+export function applyInterviewMapHref(
+  html: string,
+  variables?: Record<string, string | number | undefined | null>,
+): string {
+  if (!variables) return html;
+  const rawLabel = variables.interview_link;
+  const rawHref = variables.interview_link_href;
+  if (
+    rawLabel === undefined ||
+    rawLabel === null ||
+    rawHref === undefined ||
+    rawHref === null
+  ) {
+    return html;
+  }
+  const labelStr = String(rawLabel).trim();
+  const hrefStr = String(rawHref).trim();
+  if (!labelStr || !isSafeClickableEmailHref(hrefStr) || labelStr === hrefStr) {
+    return html;
+  }
+  const escapedLabel = escapeHtml(labelStr);
+  const escapedHref = escapeHtml(hrefStr);
+  const regexFriendly = escapedLabel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const pattern = new RegExp(
+    `(<a\\b[^>]*\\bhref=)(["'])${regexFriendly}\\2([^>]*>${regexFriendly}<\\/a>)`,
+    "gi",
+  );
+  return html.replace(pattern, `$1$2${escapedHref}$2$3`);
+}
+
+export function findUnresolvedTemplateVariables(text: string): string[] {
+  const seen = new Set<string>();
+  const matches = text.match(/\{\{\s*[a-zA-Z0-9_.]+\s*\}\}/g) ?? [];
+  for (const token of matches) {
+    seen.add(token.trim());
+  }
+  return Array.from(seen);
+}
+
+/**
+ * Converts rendered email HTML into readable plain-text fallback (`text/plain`)
+ * for multipart SMTP/Resend/SendGrid delivery.
+ */
+export function htmlToPlainText(html: string): string {
+  let text = html
+    .replace(/<head\b[\s\S]*?<\/head>/gi, "")
+    .replace(/<style\b[\s\S]*?<\/style>/gi, "")
+    .replace(/<script\b[\s\S]*?<\/script>/gi, "")
+    .replace(/<div[^>]*display\s*:\s*none[^>]*>[\s\S]*?<\/div>/gi, "")
+    .replace(/<!--[\s\S]*?-->/g, "");
+
+  text = text.replace(
+    /<a\b[^>]*\bhref=(["'])([^"']*)\1[^>]*>([\s\S]*?)<\/a>/gi,
+    (_m, _q: string, href: string, inner: string) => {
+      const label = inner.replace(/<[^>]+>/g, "").trim();
+      const trimmedHref = href.trim();
+      if (!isSafeClickableEmailHref(trimmedHref)) {
+        return label;
+      }
+      if (!label || label === trimmedHref) {
+        return trimmedHref;
+      }
+      return `${label} (${trimmedHref})`;
+    },
+  );
+
+  text = text
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(?:p|div|h[1-6]|tr|table|ul|ol)>/gi, "\n")
+    .replace(/<li\b[^>]*>/gi, "• ")
+    .replace(/<\/li>/gi, "\n")
+    .replace(/<[^>]+>/g, "");
+
+  return text
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#039;/gi, "'")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+function buildDefaultFooterCopy(
+  emailKind: EmailDocumentKind,
+  orgName: string,
+  locale: EmailLocale,
+): string {
+  if (emailKind === "system") {
+    return locale === "en"
+      ? `Automated system email from ${BRAND_CONFIG.name}.`
+      : `Email hệ thống tự động từ ${BRAND_CONFIG.name}.`;
+  }
+  if (emailKind === "manual") {
+    return locale === "en"
+      ? `Message from ${orgName} · Sent via ${BRAND_CONFIG.name}.`
+      : `Email từ ${orgName} · Gửi qua ${BRAND_CONFIG.name}.`;
+  }
+  return locale === "en"
+    ? `Automated email from ${orgName} · Powered by ${BRAND_CONFIG.name}.`
+    : `Email tự động từ ${orgName} · Gửi qua ${BRAND_CONFIG.name}.`;
+}
+
 /**
  * Wraps an email body fragment inside HaiHire's table-based inline-CSS email
  * shell so sent emails and UI live previews render identically across mail clients.
- * Already-wrapped documents pass through unchanged (idempotent).
+ * Already-wrapped documents have their anchors sanitized and pass through unchanged.
  */
 export function renderEmailDocument(
   options: RenderEmailDocumentOptions,
 ): string {
-  const { bodyHtml, brandName, preheader, footerText } = options;
+  const { bodyHtml, brandName, organizationName, preheader, footerText } =
+    options;
+  const sanitizedBody = sanitizeEmailAnchors(bodyHtml);
   if (
-    bodyHtml.includes(EMAIL_SHELL_MARKER) ||
-    /^\s*<!doctype\s+html/i.test(bodyHtml)
+    sanitizedBody.includes(EMAIL_SHELL_MARKER) ||
+    /^\s*<!doctype\s+html/i.test(sanitizedBody)
   ) {
-    return bodyHtml;
+    return sanitizedBody;
   }
 
   const locale: EmailLocale = resolveEmailLocale(options.locale);
-  const safeBrand = escapeHtml(brandName?.trim() || BRAND_CONFIG.name);
-  const defaultFooter =
-    locale === "en"
-      ? `Automated message sent via ${BRAND_CONFIG.name}. Please do not reply unless instructed.`
-      : `Email tự động được gửi qua ${BRAND_CONFIG.name}.`;
+  const emailKind: EmailDocumentKind = options.emailKind ?? "automated";
+  const resolvedBrandName =
+    brandName?.trim() || organizationName?.trim() || BRAND_CONFIG.name;
+  const resolvedOrgName = organizationName?.trim() || resolvedBrandName;
+  const safeBrand = escapeHtml(resolvedBrandName);
+  const defaultFooter = buildDefaultFooterCopy(
+    emailKind,
+    resolvedOrgName,
+    locale,
+  );
   const safeFooter = escapeHtml(footerText?.trim() || defaultFooter);
-  const safeCopyright = escapeHtml(`© ${BRAND_CONFIG.name}`);
+  const copyrightOwner =
+    emailKind === "system" ? BRAND_CONFIG.name : resolvedOrgName;
+  const safeCopyright = escapeHtml(`© ${copyrightOwner}`);
   const preheaderHtml = preheader?.trim()
     ? `<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:#f8fafc;opacity:0;">${escapeHtml(preheader.trim())}</div>`
     : "";
@@ -129,7 +273,7 @@ export function renderEmailDocument(
     "</tr>",
     "<tr>",
     "<td style=\"padding:28px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.65;color:#0f172a;word-break:break-word;\">",
-    bodyHtml,
+    sanitizedBody,
     "</td>",
     "</tr>",
     "<tr>",
@@ -239,8 +383,10 @@ export function renderWorkspaceInvitationEmail(
     html: renderEmailDocument({
       bodyHtml,
       brandName: params.organizationName || BRAND_CONFIG.name,
+      organizationName: params.organizationName || BRAND_CONFIG.name,
       preheader: subject,
       locale,
+      emailKind: "automated",
     }),
   };
 }
@@ -282,13 +428,16 @@ ${summaryTable}`
 <p style="margin:0 0 4px 0;font-weight:600;">Cấu hình hiện tại:</p>
 ${summaryTable}`;
 
+  const resolvedOrg = params.organizationName?.trim() || params.fromName;
   return {
     subject,
     html: renderEmailDocument({
       bodyHtml,
-      brandName: params.organizationName?.trim() || params.fromName,
+      brandName: resolvedOrg,
+      organizationName: resolvedOrg,
       preheader: subject,
       locale,
+      emailKind: "automated",
     }),
   };
 }
@@ -337,6 +486,7 @@ ${summaryTable}`;
       brandName: params.fromName,
       preheader: subject,
       locale,
+      emailKind: "system",
     }),
   };
 }

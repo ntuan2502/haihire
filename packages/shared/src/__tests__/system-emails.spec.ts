@@ -2,13 +2,17 @@ import { describe, expect, it } from "vitest";
 import { BRAND_CONFIG } from "../brand";
 import {
   EMAIL_SHELL_MARKER,
+  applyInterviewMapHref,
+  findUnresolvedTemplateVariables,
   getSystemEmailPreview,
+  htmlToPlainText,
   redactSensitiveEmailHtml,
   renderEmailDocument,
   renderOrganizationTestEmail,
   renderSystemTestEmail,
   renderWorkspaceInvitationEmail,
   resolveEmailLocale,
+  sanitizeEmailAnchors,
 } from "../system-emails";
 
 describe("shared system email builders & layout shell", () => {
@@ -75,7 +79,8 @@ describe("shared system email builders & layout shell", () => {
       `Invitation to join Beta Org on ${BRAND_CONFIG.name}`,
     );
     expect(enNever.html).toContain("does not expire");
-    expect(enNever.html).toContain('href="#"');
+    expect(enNever.html).toContain("Accept Invitation");
+    expect(enNever.html).not.toContain("<a ");
     expect(enNever.html).not.toContain("javascript:");
 
     const enDays = renderWorkspaceInvitationEmail({
@@ -145,5 +150,71 @@ describe("shared system email builders & layout shell", () => {
     expect(sysPreview.html).not.toContain("SecretOrgFromName");
     expect(sysPreview.html).not.toContain("secret@internal.corp");
     expect(sysPreview.html).toContain("noreply@haihire.internal");
+    expect(sysPreview.html).toContain("Email hệ thống tự động từ");
+  });
+
+  it("differentiates manual, automated, and system email footers and org copyright", () => {
+    const manual = renderEmailDocument({
+      bodyHtml: "<p>Hello</p>",
+      brandName: "Acme Corp",
+      organizationName: "Acme Corp",
+      locale: "vi",
+      emailKind: "manual",
+    });
+    expect(manual).toContain("Email từ Acme Corp");
+    expect(manual).not.toContain("tự động");
+    expect(manual).toContain("© Acme Corp");
+
+    const automated = renderEmailDocument({
+      bodyHtml: "<p>Auto</p>",
+      brandName: "Acme Corp",
+      organizationName: "Acme Corp",
+      locale: "en",
+      emailKind: "automated",
+    });
+    expect(automated).toContain("Automated email from Acme Corp");
+    expect(automated).toContain("© Acme Corp");
+  });
+
+  it("sanitizes broken anchors, upgrades legacy interview map hrefs, detects unresolved tokens, and outputs plain text", () => {
+    const raw =
+      '<p>Office: <a href="">Tầng 5</a></p>' +
+      '<p>Legacy: <a href="Tầng 5, Cầu Giấy">Tầng 5, Cầu Giấy</a></p>' +
+      '<p>Token: <a href="{{interview_link}}">{{interview_link}}</a></p>' +
+      '<p>Valid: <a href="https://meet.google.com/abc">Join Meet</a></p>';
+
+    const upgraded = applyInterviewMapHref(raw, {
+      interview_link: "Tầng 5, Cầu Giấy",
+      interview_link_href: "https://maps.google.com/?q=Cau+Giay",
+    });
+    const sanitized = sanitizeEmailAnchors(upgraded);
+    expect(sanitized).toContain("<p>Office: Tầng 5</p>");
+    expect(sanitized).toContain(
+      '<a href="https://maps.google.com/?q=Cau+Giay">Tầng 5, Cầu Giấy</a>',
+    );
+    expect(sanitized).toContain("<p>Token: {{interview_link}}</p>");
+    expect(sanitized).toContain(
+      '<a href="https://meet.google.com/abc">Join Meet</a>',
+    );
+
+    expect(
+      findUnresolvedTemplateVariables(
+        "Hello {{candidate_name}} on {{interview_date}} & {{interview_date}}",
+      ),
+    ).toEqual(["{{candidate_name}}", "{{interview_date}}"]);
+
+    const plain = htmlToPlainText(
+      renderEmailDocument({
+        bodyHtml:
+          '<p>Hi <strong>An</strong></p><p><a href="https://meet.google.com/abc">Join Call</a></p>',
+        brandName: "Acme",
+        organizationName: "Acme",
+        locale: "en",
+        emailKind: "manual",
+      }),
+    );
+    expect(plain).toContain("Hi An");
+    expect(plain).toContain("Join Call (https://meet.google.com/abc)");
+    expect(plain).not.toContain("<p>");
   });
 });

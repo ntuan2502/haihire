@@ -572,4 +572,188 @@ describe("ScheduleInterviewModal Component", () => {
       expect(handleClose).toHaveBeenCalledTimes(1);
     });
   });
+
+  it("renders optional Google Maps URL input for OFFICE format, validates invalid URLs, and submits locationMapUrl", async () => {
+    setActiveLocalization({ timezone: "Asia/Ho_Chi_Minh" });
+    mockCanViewEmail = false;
+    mockCreateMutateAsync.mockResolvedValueOnce({ id: "int-office" });
+    const handleClose = vi.fn();
+
+    renderWithClient(
+      <ScheduleInterviewModal
+        isOpen={true}
+        onClose={handleClose}
+        jobs={[mockJob]}
+        applications={[mockCandidate]}
+        selectedApplicationId="app-1"
+        selectedJobId="job-1"
+      />,
+    );
+
+    const dateInput = document.querySelector(
+      'input[type="date"]',
+    ) as HTMLInputElement;
+    const timeInput = document.querySelector(
+      'input[type="time"]',
+    ) as HTMLInputElement;
+    fireEvent.change(dateInput, { target: { value: "2026-10-25" } });
+    fireEvent.change(timeInput, { target: { value: "10:00" } });
+
+    fireEvent.click(
+      screen.getByText("interviews.placeholders.selectRoundType"),
+    );
+    fireEvent.click((await screen.findAllByRole("option"))[0]);
+
+    // Map URL input hidden before OFFICE is chosen
+    expect(
+      document.getElementById("schedule-interview-map-url"),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("interviews.placeholders.selectFormat"));
+    fireEvent.click(
+      await screen.findByRole("option", { name: "interviews.formats.office" }),
+    );
+
+    const mapInput = document.getElementById(
+      "schedule-interview-map-url",
+    ) as HTMLInputElement;
+    expect(mapInput).toBeInTheDocument();
+
+    fireEvent.click(screen.getByLabelText("interviews.primaryInterviewer"));
+    fireEvent.click(
+      await screen.findByRole("option", { name: /Tran Tech Lead/ }),
+    );
+
+    // Invalid map URL triggers validation error
+    fireEvent.change(mapInput, { target: { value: "not-a-valid-url" } });
+    fireEvent.click(screen.getByRole("button", { name: "Xác nhận lên lịch" }));
+    expect(
+      await screen.findByText("interviews.errors.invalidMapUrl"),
+    ).toBeInTheDocument();
+    expect(mockCreateMutateAsync).not.toHaveBeenCalled();
+
+    // Valid https:// map URL passes and is forwarded
+    const locationInput = document.getElementById(
+      "schedule-interview-location",
+    ) as HTMLInputElement;
+    fireEvent.change(locationInput, {
+      target: { value: "Tầng 5, 123 Cầu Giấy" },
+    });
+    fireEvent.change(mapInput, {
+      target: { value: "https://maps.google.com/?q=Cau+Giay" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Xác nhận lên lịch" }));
+
+    await waitFor(() => {
+      expect(mockCreateMutateAsync).toHaveBeenCalledWith(
+        expect.objectContaining({
+          applicationId: "app-1",
+          format: "OFFICE",
+          linkOrLocation: "Tầng 5, 123 Cầu Giấy",
+          locationMapUrl: "https://maps.google.com/?q=Cau+Giay",
+        }),
+      );
+      expect(handleClose).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it("allows resending schedule email in Edit mode (default unchecked, enables submit, passes templateId)", async () => {
+    setActiveLocalization({ timezone: "Asia/Ho_Chi_Minh" });
+    mockCanViewEmail = true;
+    mockEmailTemplates = [
+      {
+        id: "tpl-intv-r1",
+        type: "INTERVIEW_INVITATION",
+        name: "Mời phỏng vấn V1",
+        subject: "Invite V1",
+        body: "<p>V1</p>",
+        enabled: true,
+        isSystem: true,
+      },
+      {
+        id: "tpl-intv-r2",
+        type: "INTERVIEW_INVITATION",
+        name: "Thông báo đổi lịch",
+        subject: "Reschedule",
+        body: "<p>New time</p>",
+        enabled: true,
+        isSystem: false,
+      },
+    ];
+    mockEmailFlows = [
+      {
+        id: "flow-intv",
+        flowKey: "INTERVIEW_SCHEDULED",
+        templateId: "tpl-intv-r1",
+        enabled: true,
+        template: mockEmailTemplates[0],
+      },
+    ];
+    mockUpdateMutateAsync.mockResolvedValueOnce({ id: "intv-edit-1" });
+    const handleClose = vi.fn();
+
+    const existingInterview: ScheduledInterviewInfo = {
+      id: "intv-edit-1",
+      applicationId: "app-1",
+      scheduledAt: "2026-10-25T07:00:00.000Z",
+      type: "TECHNICAL",
+      format: "OFFICE",
+      linkOrLocation: "Tầng 5",
+      locationMapUrl: "https://maps.google.com/?q=Old",
+      interviewer: "Tran Tech Lead",
+      interviewerId: "mem-2",
+      notes: "",
+    };
+
+    renderWithClient(
+      <ScheduleInterviewModal
+        isOpen={true}
+        onClose={handleClose}
+        jobs={[mockJob]}
+        applications={[mockCandidate]}
+        selectedApplicationId="app-1"
+        selectedJobId="job-1"
+        editingInterview={existingInterview}
+      />,
+    );
+
+    const resendCheckbox = document.getElementById(
+      "sendEmailInviteCheckbox",
+    ) as HTMLInputElement;
+    expect(resendCheckbox).toBeInTheDocument();
+    expect(resendCheckbox.checked).toBe(false);
+    expect(
+      screen.getByText("email.resendInterviewScheduleCheckbox"),
+    ).toBeInTheDocument();
+
+    const submitBtn = screen.getByRole("button", {
+      name: "Cập nhật lịch phỏng vấn",
+    }) as HTMLButtonElement;
+    expect(submitBtn.disabled).toBe(true);
+
+    // Toggling resend checkbox ON enables Update without requiring other field edits
+    fireEvent.click(resendCheckbox);
+    expect(resendCheckbox.checked).toBe(true);
+    expect(submitBtn.disabled).toBe(false);
+
+    const templateTrigger = document.getElementById(
+      "interview-email-template-select-trigger",
+    );
+    fireEvent.click(templateTrigger!);
+    fireEvent.click(await screen.findByText(/Thông báo đổi lịch/));
+
+    fireEvent.click(submitBtn);
+
+    await waitFor(() => {
+      expect(mockUpdateMutateAsync).toHaveBeenCalledWith({
+        id: "intv-edit-1",
+        data: expect.objectContaining({
+          sendInvitationEmail: true,
+          templateId: "tpl-intv-r2",
+          locationMapUrl: "https://maps.google.com/?q=Old",
+        }),
+      });
+      expect(handleClose).toHaveBeenCalledTimes(1);
+    });
+  });
 });

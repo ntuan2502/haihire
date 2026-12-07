@@ -483,6 +483,7 @@ model Interview {
   type            InterviewType   @default(TECHNICAL)
   format          InterviewFormat @default(MEET)
   linkOrLocation  String
+  locationMapUrl  String?
   interviewer     String
   interviewerId   String?
   interviewerUser User?           @relation("InterviewAssignee", fields: [interviewerId], references: [id], onDelete: SetNull)

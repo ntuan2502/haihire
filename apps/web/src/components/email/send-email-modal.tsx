@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef } from "react";
-import { Send, Eye, Edit3 } from "lucide-react";
+import { AlertTriangle, Send, Eye, Edit3 } from "lucide-react";
 import {
   type EmailFlowKey,
   type EmailTemplateType,
@@ -25,6 +25,7 @@ export interface SendEmailModalProps {
   isOpen: boolean;
   onClose: () => void;
   candidate?: SendEmailCandidateInfo | null;
+  applicationId?: string;
   jobTitle?: string;
   organizationName?: string;
   defaultTemplateType?: EmailTemplateType;
@@ -37,6 +38,7 @@ export function SendEmailModal({
   isOpen,
   onClose,
   candidate,
+  applicationId,
   jobTitle,
   organizationName,
   defaultTemplateType = "APPLICATION_CONFIRMATION",
@@ -54,6 +56,7 @@ export function SendEmailModal({
     isOpen,
     onClose,
     candidate,
+    applicationId,
     jobTitle,
     organizationName,
     defaultTemplateType,
@@ -186,6 +189,26 @@ export function SendEmailModal({
         )}
       </div>
 
+      {/* Unresolved Template Variable Advisory */}
+      {state.unresolvedVariables.length > 0 && (
+        <div
+          role="alert"
+          className="rounded-lg border border-amber-500/40 bg-amber-50/70 dark:bg-amber-950/30 px-3 py-2 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2"
+        >
+          <AlertTriangle
+            className="h-4 w-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400"
+            aria-hidden="true"
+          />
+          <span>
+            {t("email.unresolvedVariablesWarning", {
+              variables: state.unresolvedVariables
+                .map((v) => `{{${v}}}`)
+                .join(", "),
+            })}
+          </span>
+        </div>
+      )}
+
       {/* Body Editor or Preview Mode */}
       {!state.isPreviewMode ? (
         <div className="space-y-2">
@@ -221,6 +244,8 @@ export function SendEmailModal({
           candidateDisplayName={state.candidateDisplayName}
           normalizedEmail={state.normalizedEmail}
           hasEmail={state.hasEmail}
+          organizationName={state.effectiveOrgName}
+          locale={state.emailLocale}
         />
       )}
     </FormModal>

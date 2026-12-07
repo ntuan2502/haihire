@@ -2578,6 +2578,21 @@ export interface TranslationSchema {
     resetConfirmTitle: string;
     resetConfirmDesc: string;
     resetConfirmAction: string;
+    systemPreviewSectionTitle: string;
+    systemPreviewSectionDesc: string;
+    systemPreviewLanguageLabel: string;
+    systemPreviewLangVi: string;
+    systemPreviewLangEn: string;
+    systemPreviewReadOnlyBadge: string;
+    systemPreviewWorkspaceScope: string;
+    systemPreviewPlatformScope: string;
+    systemPreviewBtn: string;
+    systemPreviewInviteTitle: string;
+    systemPreviewInviteDesc: string;
+    systemPreviewOrgTestTitle: string;
+    systemPreviewOrgTestDesc: string;
+    systemPreviewSystemTestTitle: string;
+    systemPreviewSystemTestDesc: string;
   };
   timeline: {
     title: string;

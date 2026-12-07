@@ -8,6 +8,9 @@ import {
   type EmailTemplateType,
   interpolateEmail as interpolate,
   interpolateEmailSubject,
+  redactSensitiveEmailHtml,
+  renderEmailDocument,
+  renderOrganizationTestEmail,
 } from "@haihire/shared";
 import { AppNotFoundException } from "../../common/app-exception";
 import { PrismaService } from "../../prisma/prisma.service";
@@ -16,6 +19,7 @@ import { EmailSettingsService } from "./email-settings.service";
 import { SendEmailDto, SendTestEmailDto } from "../dto/send-email.dto";
 import { EmailTransporterFactory } from "../transporters/transporter.factory";
 import { toInstant } from "../../common/date.util";
+import { env } from "../../config/env";
 import type { GetLogsOptions } from "./email-system.service";
 import { EventsService } from "../../events/events.service";
 
@@ -171,6 +175,11 @@ export class EmailDispatchService {
 
     const fromName = senderUser?.name || settings.fromName;
     const fromEmail = settings.fromEmail;
+    const wrappedHtml = renderEmailDocument({
+      bodyHtml: renderedBody,
+      brandName: settings.fromName,
+    });
+    const persistedBody = redactSensitiveEmailHtml(wrappedHtml);
 
     const transporter = EmailTransporterFactory.create({
       provider: settings.provider,
@@ -180,6 +189,7 @@ export class EmailDispatchService {
       smtpPort: settings.smtpPort,
       smtpUser: settings.smtpUser,
       smtpPass: settings.smtpPass,
+      allowLocalDevSmtp: env.NODE_ENV === "development",
       resendApiKey: settings.resendApiKey,
       sendgridApiKey: settings.sendgridApiKey,
     });
@@ -188,7 +198,7 @@ export class EmailDispatchService {
       from: `${fromName} <${fromEmail}>`,
       to: dto.to,
       subject: renderedSubject,
-      html: renderedBody,
+      html: wrappedHtml,
     });
 
     const logScope =
@@ -243,7 +253,7 @@ export class EmailDispatchService {
                 templateType:
                   (dto.templateType as EmailTemplateType) || "CUSTOM",
                 subject: renderedSubject,
-                body: renderedBody,
+                body: persistedBody,
                 status: sendResult.status,
                 errorMessage: sendResult.error || null,
                 sentAt: now,
@@ -317,21 +327,18 @@ export class EmailDispatchService {
     )!;
     const settings =
       await this.settingsService.requireDeliverySettings(targetOrgId);
+    const rendered = renderOrganizationTestEmail({
+      provider: settings.provider,
+      fromName: settings.fromName,
+      fromEmail: settings.fromEmail,
+      locale: "vi",
+    });
     return this.sendEmail(
       {
         to: dto.to,
         recipientName: "Test Recipient",
-        subject: `[Test] Kiểm tra kết nối gửi email - ${settings.fromName}`,
-        body: `<div style="font-family: sans-serif; line-height: 1.6; color: #1e293b; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px;">
-  <h2 style="color: #0284c7;">Kiểm tra cấu hình Email thành công! ✅</h2>
-  <p>Email này được gửi từ hệ thống ATS để xác thực cấu hình gửi thư của bạn.</p>
-  <p><strong>Cấu hình hiện tại:</strong></p>
-  <ul>
-    <li>Provider: ${settings.provider}</li>
-    <li>From Name: ${settings.fromName}</li>
-    <li>From Email: ${settings.fromEmail}</li>
-  </ul>
-</div>`,
+        subject: rendered.subject,
+        body: rendered.html,
         templateType: "CUSTOM",
       },
       targetOrgId,

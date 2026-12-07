@@ -1,5 +1,6 @@
 import { createTestEmailService } from "../test/helpers/service-factories";
 import { describe, expect, it, vi, beforeEach } from "vitest";
+import { EMAIL_SHELL_MARKER } from "@haihire/shared";
 import { EmailService, interpolate, DEFAULT_TEMPLATES } from "./email.service";
 import { EmailTransporterFactory } from "./transporters/transporter.factory";
 import { EncryptionService } from "../common/encryption.service";
@@ -1265,6 +1266,67 @@ describe("EmailService", () => {
       sendSpy.mockRestore();
     });
 
+    it("wraps rendered emails in EMAIL_SHELL_MARKER, escapes test-email metadata, and redacts join tokens in EmailLog", async () => {
+      const { EmailSystemService } = await import("./services");
+      const sentPayloads: Array<{ subject: string; html: string }> = [];
+      const sendSpy = vi
+        .spyOn(EmailTransporterFactory, "create")
+        .mockImplementation(() => ({
+          send: vi.fn().mockImplementation(async (p) => {
+            sentPayloads.push({ subject: p.subject, html: p.html });
+            return { success: true, status: "SENT" as const, messageId: "m-1" };
+          }),
+        }));
+
+      try {
+        const systemService = new EmailSystemService(
+          mockPrismaService as never,
+          encryptionService,
+        );
+
+        const inviteResult = await systemService.executeSendSystemEmail({
+          to: "teammate@example.com",
+          recipientName: "Teammate",
+          subject: "Invite",
+          body: '<p><a href="https://haihire.tun.io.vn/auth/join/secret-hex-token-123">Accept</a></p>',
+        });
+
+        expect(sentPayloads[0]?.html).toContain(EMAIL_SHELL_MARKER);
+        expect(sentPayloads[0]?.html).toContain(
+          "https://haihire.tun.io.vn/auth/join/secret-hex-token-123",
+        );
+
+        const createdLog = await mockPrismaService.emailLog.findFirst({
+          where: { id: inviteResult.logId ?? undefined },
+        });
+        expect(createdLog?.body).toContain(EMAIL_SHELL_MARKER);
+        expect(createdLog?.body).toContain("/auth/join/[REDACTED]");
+        expect(createdLog?.body).not.toContain("secret-hex-token-123");
+
+        await systemService.sendSystemTestEmail(
+          { to: "ops@example.com" },
+          {
+            provider: "SIMULATED",
+            fromName: 'Platform <script>alert("x")</script>',
+            fromEmail: "noreply@haihire.internal",
+            smtpHost: null,
+            smtpPort: 587,
+            smtpUser: null,
+            smtpPass: null,
+            resendApiKey: null,
+            sendgridApiKey: null,
+          },
+        );
+        expect(sentPayloads[1]?.html).toContain(EMAIL_SHELL_MARKER);
+        expect(sentPayloads[1]?.html).not.toContain("<script>");
+        expect(sentPayloads[1]?.html).toContain(
+          "Platform &lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;",
+        );
+      } finally {
+        sendSpy.mockRestore();
+      }
+    });
+
     it("uses atomic upsert on EmailSettingsService.getSettings and transactional lock + skipDuplicates on seedDefaultTemplates (H-07)", async () => {
       const upsertSpy = vi.spyOn(mockPrismaService.emailSetting, "upsert");
       const [s1, s2] = await Promise.all([
@@ -1318,6 +1380,64 @@ describe("EmailService", () => {
         },
       );
       expect(updated.subject).toBe("Updated Offer Subject");
+    });
+
+    it("allows localhost:1025 Mailpit in org settings only when NODE_ENV is development and rejects port changes", async () => {
+      const originalEnv = env.NODE_ENV;
+      try {
+        // Non-development environments reject loopback SMTP even on port 1025
+        await expect(
+          service.updateSettings("org-mailpit", {
+            provider: "SMTP",
+            fromName: "Recruiting",
+            fromEmail: "hr@example.com",
+            smtpHost: "localhost",
+            smtpPort: 1025,
+          }),
+        ).rejects.toMatchObject({
+          code: "EMAIL_SETTINGS_INVALID",
+        });
+
+        (env as { NODE_ENV: "development" | "production" | "test" }).NODE_ENV =
+          "development";
+
+        // Development accepts localhost:1025 Mailpit without failing requireDeliverySettings
+        await service.updateSettings("org-mailpit", {
+          provider: "SMTP",
+          fromName: "Recruiting",
+          fromEmail: "hr@example.com",
+          smtpHost: "localhost",
+          smtpPort: 1025,
+          smtpUser: "",
+          smtpPass: "",
+        });
+
+        const settingsService = (
+          service as unknown as {
+            settings: {
+              requireDeliverySettings: (orgId: string) => Promise<unknown>;
+            };
+          }
+        ).settings;
+        await expect(
+          settingsService.requireDeliverySettings("org-mailpit"),
+        ).resolves.toMatchObject({
+          smtpHost: "localhost",
+          smtpPort: 1025,
+        });
+
+        // Changing port away from 1025 while keeping localhost must still be rejected
+        await expect(
+          service.updateSettings("org-mailpit", {
+            smtpPort: 587,
+          }),
+        ).rejects.toMatchObject({
+          code: "EMAIL_SETTINGS_INVALID",
+        });
+      } finally {
+        (env as { NODE_ENV: "development" | "production" | "test" }).NODE_ENV =
+          originalEnv;
+      }
     });
   });
 });

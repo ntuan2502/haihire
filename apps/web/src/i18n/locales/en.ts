@@ -2898,6 +2898,25 @@ export const en: TranslationSchema = {
     resetConfirmDesc:
       "This will overwrite your unsaved edits in the subject and body with the system default content.",
     resetConfirmAction: "Reset to Default",
+    systemPreviewSectionTitle: "System & Automated Email Previews",
+    systemPreviewSectionDesc:
+      "Inspect the exact layout used for built-in workspace and system emails across Desktop, Tablet, and Mobile.",
+    systemPreviewLanguageLabel: "Preview language",
+    systemPreviewLangVi: "Vietnamese",
+    systemPreviewLangEn: "English",
+    systemPreviewReadOnlyBadge: "Built-in Layout",
+    systemPreviewWorkspaceScope: "Workspace",
+    systemPreviewPlatformScope: "Platform",
+    systemPreviewBtn: "Preview Layout",
+    systemPreviewInviteTitle: "Workspace Member Invitation",
+    systemPreviewInviteDesc:
+      "Sent when inviting a team member by email with a single-use join link.",
+    systemPreviewOrgTestTitle: "Workspace Delivery Test",
+    systemPreviewOrgTestDesc:
+      "Sent when verifying workspace email delivery provider settings.",
+    systemPreviewSystemTestTitle: "Platform System Test",
+    systemPreviewSystemTestDesc:
+      "Sample preview of the platform-level connectivity check email (uses placeholder values, never exposes server credentials).",
   },
   timeline: {
     title: "Activity Timeline",

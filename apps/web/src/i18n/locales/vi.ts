@@ -2902,6 +2902,25 @@ export const vi: TranslationSchema = {
     resetConfirmDesc:
       "Thao tác này sẽ ghi đè toàn bộ tiêu đề và nội dung bạn vừa chỉnh sửa chưa lưu bằng mẫu mặc định của hệ thống.",
     resetConfirmAction: "Khôi phục mặc định",
+    systemPreviewSectionTitle: "Xem trước email hệ thống",
+    systemPreviewSectionDesc:
+      "Kiểm tra giao diện thực tế của các mẫu email hệ thống trên máy tính, máy tính bảng và điện thoại.",
+    systemPreviewLanguageLabel: "Ngôn ngữ xem trước",
+    systemPreviewLangVi: "Tiếng Việt",
+    systemPreviewLangEn: "Tiếng Anh",
+    systemPreviewReadOnlyBadge: "Mẫu hệ thống",
+    systemPreviewWorkspaceScope: "Tổ chức",
+    systemPreviewPlatformScope: "Nền tảng",
+    systemPreviewBtn: "Xem giao diện",
+    systemPreviewInviteTitle: "Lời mời tham gia tổ chức",
+    systemPreviewInviteDesc:
+      "Gửi khi mời thành viên qua email kèm đường dẫn tham gia dùng một lần.",
+    systemPreviewOrgTestTitle: "Kiểm tra gửi thư tổ chức",
+    systemPreviewOrgTestDesc:
+      "Gửi khi kiểm tra cấu hình máy chủ gửi thư của tổ chức.",
+    systemPreviewSystemTestTitle: "Kiểm tra thư hệ thống",
+    systemPreviewSystemTestDesc:
+      "Bản xem trước mẫu email kiểm tra kết nối cấp nền tảng (dùng dữ liệu minh họa, không hiển thị cấu hình máy chủ).",
   },
   timeline: {
     title: "Dòng thời gian hoạt động",

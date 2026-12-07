@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BRAND_CONFIG } from "@haihire/shared";
+import {
+  BRAND_CONFIG,
+  renderEmailDocument,
+  resolveEmailLocale,
+} from "@haihire/shared";
 import {
   DEFAULT_EMAIL_TEMPLATES,
   getEmailFlowTitle,
@@ -9,6 +13,7 @@ import {
   type EmailFlowKey,
   type EmailTemplate,
 } from "@/lib/email-templates";
+import { useAuth } from "@/context/auth-context";
 import { useI18n } from "@/i18n";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
@@ -29,6 +34,7 @@ import { ConfirmDestructiveModal, LoadingSpinner } from "@/components/shared";
 import { SettingsReadOnlyBanner } from "@/components/settings/settings-read-only-banner";
 import { EmailFlowsCard } from "@/components/email/email-flows-card";
 import { EmailPreviewModal } from "@/components/email/email-preview-modal";
+import { SystemEmailPreviewCard } from "@/components/email/system-email-preview-card";
 import {
   EmailTemplateCreateModal,
   type EmailTemplateCreatePayload,
@@ -37,8 +43,10 @@ import { EmailTemplateLibrarySidebar } from "@/components/email/email-template-l
 import { EmailTemplateEditorPanel } from "@/components/email/email-template-editor-panel";
 
 export default function EmailTemplatesSettingsPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const { user } = useAuth();
   const canManageTemplates = useHasPermission("email:manage_templates");
+  const workspaceName = user?.organization?.name || BRAND_CONFIG.name;
 
   const { data: remoteTemplates = [], isLoading: templatesLoading } =
     useEmailTemplates();
@@ -136,7 +144,7 @@ export default function EmailTemplatesSettingsPage() {
       job_department: "Engineering",
       job_location: "Hà Nội / Remote",
       job_salary: "35,000,000 - 45,000,000 VND",
-      company_name: "HaiHire",
+      company_name: workspaceName,
       interview_date: "22/09/2026",
       interview_time: "14:30",
       interview_format: "Google Meet",
@@ -146,7 +154,7 @@ export default function EmailTemplatesSettingsPage() {
       start_date: "01/10/2026",
       salary: "40,000,000 VND",
     }),
-    [senderName, t],
+    [senderName, t, workspaceName],
   );
 
   const previewSubject = useMemo(
@@ -160,9 +168,13 @@ export default function EmailTemplatesSettingsPage() {
   const previewBody = useMemo(
     () =>
       activeTemplate
-        ? interpolateTemplate(activeTemplate.body, sampleVariables)
+        ? renderEmailDocument({
+            bodyHtml: interpolateTemplate(activeTemplate.body, sampleVariables),
+            brandName: senderName,
+            locale: resolveEmailLocale(locale),
+          })
         : "",
-    [activeTemplate, sampleVariables],
+    [activeTemplate, sampleVariables, senderName, locale],
   );
 
   const handleInsertVariable = (varKey: string) => {
@@ -367,6 +379,14 @@ export default function EmailTemplatesSettingsPage() {
           />
         )}
       </section>
+
+      {/* Section 3: System & Automated Email Previews */}
+      <SystemEmailPreviewCard
+        organizationName={workspaceName}
+        senderName={senderName}
+        senderEmail={senderEmail}
+        provider={remoteSettings?.provider || "SIMULATED"}
+      />
 
       <EmailTemplateCreateModal
         isOpen={isCreateModalOpen}

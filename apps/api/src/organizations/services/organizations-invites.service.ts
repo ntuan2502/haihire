@@ -22,6 +22,8 @@ import {
   formatUserDisplayName,
   hasPermission,
   normalizeOrgLocalization,
+  renderWorkspaceInvitationEmail,
+  resolveEmailLocale,
   resolveNameDisplayOrder,
   type DerivedInviteStatus,
   type InviteLinkUsageItem,
@@ -263,6 +265,7 @@ export class OrganizationsInvitesService {
         slug: true,
         ownerId: true,
         nameDisplayOrder: true,
+        defaultLanguage: true,
       },
     });
     if (!org) {
@@ -479,20 +482,27 @@ export class OrganizationsInvitesService {
     });
 
     if (invitedEmail && this.emailSystemService) {
-      const escapeHtml = (val: string) =>
-        val
-          .replace(/&/g, "&amp;")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;")
-          .replace(/"/g, "&quot;");
       const joinUrl = `${env.FRONTEND_URL.replace(/\/$/, "")}/auth/join/${token}`;
+      const inviteLocale = resolveEmailLocale(
+        (org as { defaultLanguage?: string | null }).defaultLanguage,
+      );
+      const inviteEmail = renderWorkspaceInvitationEmail({
+        organizationName: org.name,
+        inviterName:
+          user.name ||
+          (inviteLocale === "en" ? "A team member" : "Thành viên quản trị"),
+        roleLabel: linkRole,
+        joinUrl,
+        expiresInDays,
+        locale: inviteLocale,
+      });
       await this.emailSystemService.sendSystemEmail({
         to: invitedEmail,
         recipientName: invitedEmail,
         organizationId: org.id,
         templateType: "CUSTOM",
-        subject: `Invitation to join ${org.name} on HaiHire`,
-        body: `<p>Hello,</p><p><strong>${escapeHtml(user.name || "A team member")}</strong> has invited you to join <strong>${escapeHtml(org.name)}</strong> on HaiHire as <strong>${escapeHtml(linkRole)}</strong>.</p><p><a href="${escapeHtml(joinUrl)}">Accept Invitation</a></p><p>This invitation link expires in 7 days and can be used once.</p>`,
+        subject: inviteEmail.subject,
+        body: inviteEmail.html,
       });
     }
 

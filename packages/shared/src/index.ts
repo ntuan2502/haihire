@@ -15,6 +15,7 @@ export * from "./candidates";
 export * from "./applications";
 export * from "./interviews";
 export * from "./email-templates";
+export * from "./system-emails";
 export * from "./common";
 export * from "./errors";
 export * from "./sourcing";

@@ -25,6 +25,7 @@ export interface TransporterConfig {
   smtpUser?: string | null;
   smtpPass?: string | null;
   smtpSecure?: boolean;
+  allowLocalDevSmtp?: boolean;
   resendApiKey?: string | null;
   sendgridApiKey?: string | null;
 }

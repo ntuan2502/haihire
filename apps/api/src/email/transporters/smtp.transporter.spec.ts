@@ -10,6 +10,7 @@ import type SMTPTransport from "nodemailer/lib/smtp-transport";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SmtpTransporter } from "./smtp.transporter";
 import { lookupPublicAddress } from "../../common/network.util";
+import { env } from "../../config/env";
 
 type LookupAll = (
   host: string,
@@ -132,5 +133,63 @@ describe("SMTP destination validation on the actual socket", () => {
     expect((await transporter.send(payload)).success).toBe(true);
     expect((await transporter.send(payload)).success).toBe(false);
     expect(dns).toHaveBeenCalledTimes(2);
+  });
+
+  it("restricts allowLocalDevSmtp Mailpit exception strictly to NODE_ENV=development and port 1025", async () => {
+    const originalEnv = env.NODE_ENV;
+    try {
+      // Outside development (e.g. test/production), loopback remains rejected
+      const blockedOutsideDev = await new SmtpTransporter({
+        provider: "SMTP",
+        fromName: "Test",
+        fromEmail: payload.from,
+        smtpHost: "127.0.0.1",
+        smtpPort: 1025,
+        allowLocalDevSmtp: true,
+      }).send(payload);
+      expect(blockedOutsideDev.success).toBe(false);
+      expect(blockedOutsideDev.error).toContain("SMTP destination rejected");
+
+      (env as { NODE_ENV: "development" | "production" | "test" }).NODE_ENV =
+        "development";
+
+      // Non-1025 port in development remains rejected
+      const blockedWrongPort = await new SmtpTransporter({
+        provider: "SMTP",
+        fromName: "Test",
+        fromEmail: payload.from,
+        smtpHost: "127.0.0.1",
+        smtpPort: 587,
+        allowLocalDevSmtp: true,
+      }).send(payload);
+      expect(blockedWrongPort.success).toBe(false);
+      expect(blockedWrongPort.error).toContain("SMTP destination rejected");
+
+      // Local Mailpit in development (localhost:1025) connects without TLS or public-DNS getSocket
+      vi.mocked(nodemailer.createTransport).mockImplementationOnce(((
+        config: SMTPTransport.Options,
+      ) => {
+        options = config;
+        return {
+          sendMail: vi.fn().mockResolvedValue({ messageId: "mailpit-1" }),
+        };
+      }) as unknown as typeof nodemailer.createTransport);
+
+      const allowedDevMailpit = await new SmtpTransporter({
+        provider: "SMTP",
+        fromName: "Test",
+        fromEmail: payload.from,
+        smtpHost: "localhost",
+        smtpPort: 1025,
+        allowLocalDevSmtp: true,
+      }).send(payload);
+      expect(allowedDevMailpit.success).toBe(true);
+      expect(options.ignoreTLS).toBe(true);
+      expect(options.requireTLS).toBe(false);
+      expect(options.getSocket).toBeUndefined();
+    } finally {
+      (env as { NODE_ENV: "development" | "production" | "test" }).NODE_ENV =
+        originalEnv;
+    }
   });
 });

@@ -14,6 +14,20 @@ import type {
   TransporterConfig,
 } from "./transporter.interface";
 
+const DEV_MAILPIT_HOSTS = new Set(["localhost", "127.0.0.1", "mailpit"]);
+const DEV_MAILPIT_PORT = 1025;
+
+export function isAllowedDevMailpitSmtp(
+  host?: string | null,
+  port?: number | null,
+): boolean {
+  if (env.NODE_ENV !== "development") {
+    return false;
+  }
+  const normalizedHost = (host || "").trim().toLowerCase();
+  return DEV_MAILPIT_HOSTS.has(normalizedHost) && port === DEV_MAILPIT_PORT;
+}
+
 export class SmtpTransporter implements IEmailTransporter {
   private readonly logger = new Logger(SmtpTransporter.name);
   private transporter: Transporter;
@@ -21,52 +35,66 @@ export class SmtpTransporter implements IEmailTransporter {
 
   constructor(config: TransporterConfig) {
     const rawHost = (config.smtpHost || "").trim();
-    this.hostValidationError = validatePublicHost(rawHost);
-
     const port = config.smtpPort || 587;
+    const isAllowedLocalDevMailpit = Boolean(
+      config.allowLocalDevSmtp && isAllowedDevMailpitSmtp(rawHost, port),
+    );
+    this.hostValidationError = isAllowedLocalDevMailpit
+      ? null
+      : validatePublicHost(rawHost);
 
     // Port 465 → implicit SSL/TLS (secure: true)
     // Port 587/25/custom → STARTTLS required unless implicit SSL is used
-    const isImplicitSsl = port === 465;
-    const secure =
-      config.smtpSecure !== undefined
+    const isImplicitSsl = !isAllowedLocalDevMailpit && port === 465;
+    const secure = isAllowedLocalDevMailpit
+      ? false
+      : config.smtpSecure !== undefined
         ? config.smtpSecure && isImplicitSsl
         : isImplicitSsl;
-    const requireTLS = !secure;
+    const requireTLS = isAllowedLocalDevMailpit ? false : !secure;
 
     const isProduction = env.NODE_ENV === "production";
 
-    this.transporter = nodemailer.createTransport({
+    const transportOptions: SMTPTransport.Options = {
       host: rawHost,
       port,
       secure,
       requireTLS,
-      auth: {
-        user: config.smtpUser || "",
-        pass: config.smtpPass || "",
-      },
-      getSocket: (_options, callback) => {
-        const socket = createConnection({
-          host: rawHost,
-          port,
-          lookup: lookupPublicAddress,
-        });
-        const onError = (error: Error) => {
-          socket.destroy();
-          callback(error, undefined);
-        };
-        socket.setTimeout(5000, () =>
-          socket.destroy(new Error("SMTP connection timed out")),
-        );
-        socket.once("error", onError);
-        socket.once("connect", () => {
-          socket.setTimeout(0);
-          socket.removeListener("error", onError);
-          // Nodemailer upgrades this raw socket for implicit TLS or STARTTLS,
-          // retaining rawHost for SNI and certificate hostname verification.
-          callback(null, { connection: socket });
-        });
-      },
+      ...(isAllowedLocalDevMailpit ? { ignoreTLS: true } : {}),
+      ...(!isAllowedLocalDevMailpit || config.smtpUser || config.smtpPass
+        ? {
+            auth: {
+              user: config.smtpUser || "",
+              pass: config.smtpPass || "",
+            },
+          }
+        : {}),
+      ...(!isAllowedLocalDevMailpit
+        ? {
+            getSocket: (_options, callback) => {
+              const socket = createConnection({
+                host: rawHost,
+                port,
+                lookup: lookupPublicAddress,
+              });
+              const onError = (error: Error) => {
+                socket.destroy();
+                callback(error, undefined);
+              };
+              socket.setTimeout(5000, () =>
+                socket.destroy(new Error("SMTP connection timed out")),
+              );
+              socket.once("error", onError);
+              socket.once("connect", () => {
+                socket.setTimeout(0);
+                socket.removeListener("error", onError);
+                // Nodemailer upgrades this raw socket for implicit TLS or STARTTLS,
+                // retaining rawHost for SNI and certificate hostname verification.
+                callback(null, { connection: socket });
+              });
+            },
+          }
+        : {}),
       tls: {
         // Enforce valid TLS certificate in production, allow self-signed in dev/test
         rejectUnauthorized: isProduction,
@@ -75,7 +103,9 @@ export class SmtpTransporter implements IEmailTransporter {
       connectionTimeout: 5000,
       greetingTimeout: 5000,
       socketTimeout: 10000,
-    } satisfies SMTPTransport.Options);
+    };
+
+    this.transporter = nodemailer.createTransport(transportOptions);
   }
 
   async send(payload: EmailSendPayload): Promise<EmailSendResult> {

@@ -7,6 +7,9 @@ import {
   type EmailTemplateType,
   interpolateEmail as interpolate,
   interpolateEmailSubject,
+  redactSensitiveEmailHtml,
+  renderEmailDocument,
+  renderSystemTestEmail,
 } from "@haihire/shared";
 import { PrismaService } from "../../prisma/prisma.service";
 import { EncryptionService } from "../../common/encryption.service";
@@ -108,14 +111,22 @@ export class EmailSystemService {
     const variables = dto.variables || {};
     const renderedSubject = interpolateEmailSubject(dto.subject, variables);
     const renderedBody = interpolate(dto.body, variables);
+    const wrappedHtml = renderEmailDocument({
+      bodyHtml: renderedBody,
+      brandName: config.fromName,
+    });
+    const persistedBody = redactSensitiveEmailHtml(wrappedHtml);
 
-    const transporter = EmailTransporterFactory.create(config);
+    const transporter = EmailTransporterFactory.create({
+      ...config,
+      allowLocalDevSmtp: env.NODE_ENV === "development",
+    });
 
     const sendResult = await transporter.send({
       from: `${config.fromName} <${config.fromEmail}>`,
       to: dto.to,
       subject: renderedSubject,
-      html: renderedBody,
+      html: wrappedHtml,
     });
 
     const logId = crypto.randomUUID();
@@ -134,7 +145,7 @@ export class EmailSystemService {
           recipientName: dto.recipientName || dto.to,
           templateType: (dto.templateType as EmailTemplateType) || "CUSTOM",
           subject: renderedSubject,
-          body: renderedBody,
+          body: persistedBody,
           status: sendResult.status,
           errorMessage: sendResult.error || null,
           updatedAt: toInstant(),
@@ -163,21 +174,18 @@ export class EmailSystemService {
     overrideRawConfig?: ReturnType<typeof this.getRawSystemEmailConfig>,
   ) {
     const config = overrideDisplayConfig || this.getSystemEmailConfig();
+    const rendered = renderSystemTestEmail({
+      provider: config.provider,
+      fromName: config.fromName,
+      fromEmail: config.fromEmail,
+      locale: "vi",
+    });
     return this.sendSystemEmail(
       {
         to: dto.to,
         recipientName: "System Administrator",
-        subject: `[System Test] Kiểm tra kết nối gửi Email Hệ thống - ${config.fromName}`,
-        body: `<div style="font-family: sans-serif; line-height: 1.6; color: #1e293b; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px;">
-  <h2 style="color: #0284c7;">Kiểm tra cấu hình System Email thành công! 🚀</h2>
-  <p>Email này được gửi từ cấp độ toàn hệ thống (System Level) để xác thực cấu hình môi trường .env.</p>
-  <p><strong>Cấu hình hiện tại (.env):</strong></p>
-  <ul>
-    <li><strong>Provider:</strong> ${config.provider}</li>
-    <li><strong>From Name:</strong> ${config.fromName}</li>
-    <li><strong>From Email:</strong> ${config.fromEmail}</li>
-  </ul>
-</div>`,
+        subject: rendered.subject,
+        body: rendered.html,
       },
       overrideRawConfig,
     );

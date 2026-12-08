@@ -33,10 +33,11 @@ const TONE_CLASSES: Record<AppButtonTone, string> = {
 };
 
 const RESPONSIVE_ICON_ONLY_CLASSES: Partial<Record<AppButtonSize, string>> = {
-  default: "w-9 px-0 gap-0 sm:w-auto sm:px-4 sm:gap-1.5",
-  sm: "w-8 px-0 gap-0 sm:w-auto sm:px-3 sm:gap-1.5",
-  xs: "w-7 px-0 gap-0 sm:w-auto sm:px-2.5 sm:gap-1",
-  lg: "w-10 px-0 gap-0 sm:w-auto sm:px-5 sm:gap-2",
+  default:
+    "w-9 px-0 has-[>svg]:px-0 gap-0 sm:w-auto sm:px-4 sm:has-[>svg]:px-3 sm:gap-1.5",
+  sm: "w-8 px-0 has-[>svg]:px-0 gap-0 sm:w-auto sm:px-3 sm:has-[>svg]:px-2.5 sm:gap-1.5",
+  xs: "w-7 px-0 has-[>svg]:px-0 gap-0 sm:w-auto sm:px-2.5 sm:has-[>svg]:px-1.5 sm:gap-1",
+  lg: "w-10 px-0 has-[>svg]:px-0 gap-0 sm:w-auto sm:px-5 sm:has-[>svg]:px-4 sm:gap-2",
 };
 
 function getWeightClass(

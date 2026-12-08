@@ -111,6 +111,7 @@ describe("AppButton component", () => {
     const button = screen.getByRole("button", { name: "Create Job" });
     expect(button.className).toContain("w-9");
     expect(button.className).toContain("px-0");
+    expect(button.className).toContain("has-[>svg]:px-0");
     expect(button).toHaveAttribute("title", "Create Job");
     const labelSpan = screen.getByText("Create Job");
     expect(labelSpan.className).toContain("sr-only");

@@ -345,7 +345,7 @@ function InterviewsPageContent() {
   }
 
   return (
-    <div className="flex-1 w-full p-3 sm:p-6 space-y-4">
+    <div className="flex-1 w-full p-4 sm:p-6 space-y-4">
       {/* Standard Header Row */}
       <InterviewsHeader
         totalCount={allData ? totalCandidateCount : undefined}

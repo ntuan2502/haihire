@@ -1,7 +1,7 @@
 "use client";
 
 import { Trash2 } from "lucide-react";
-import { AppButton } from "@/components/shared";
+import { AppButton, MobileOverflowMenu } from "@/components/shared";
 import { StageSelector } from "@/components/jobs/pipeline/stage-selector";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import { useI18n } from "@/i18n";
@@ -31,8 +31,8 @@ export function ApplicationStageBar({
   const canDeleteApplication = useHasPermission("application:delete");
 
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-card text-card-foreground p-3 rounded-xl border border-border shadow-xs">
-      <div className="flex items-center gap-2 flex-wrap">
+    <div className="flex items-start sm:items-center justify-between gap-2 sm:gap-3 bg-card text-card-foreground p-3 rounded-xl border border-border shadow-xs">
+      <div className="flex items-center gap-2 flex-wrap min-w-0 flex-1">
         {app && (
           <StageSelector
             currentStage={app.stage}
@@ -43,8 +43,8 @@ export function ApplicationStageBar({
         )}
       </div>
 
-      <div className="flex items-center gap-2 shrink-0">
-        {canDeleteApplication && (
+      {canDeleteApplication && (
+        <div className="flex items-center gap-2 shrink-0">
           <AppButton
             type="button"
             variant="outline"
@@ -52,12 +52,25 @@ export function ApplicationStageBar({
             icon={Trash2}
             disabled={isDeleting}
             onClick={onOpenDeleteModal}
-            className="border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive shadow-xs"
+            className="hidden sm:inline-flex border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive shadow-xs"
           >
             <span>{t("applications.deleteApplication")}</span>
           </AppButton>
-        )}
-      </div>
+          <MobileOverflowMenu
+            size="sm"
+            actions={[
+              {
+                id: "delete",
+                label: t("applications.deleteApplication"),
+                icon: Trash2,
+                destructive: true,
+                disabled: isDeleting,
+                onSelect: onOpenDeleteModal,
+              },
+            ]}
+          />
+        </div>
+      )}
     </div>
   );
 }

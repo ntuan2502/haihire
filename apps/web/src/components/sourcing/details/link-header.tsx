@@ -3,7 +3,7 @@
 import { useI18n } from "@/i18n";
 import type { TrackingLinkItem, TimeRangeFilter } from "@haihire/shared";
 import { ChannelBadge } from "../channel-badge";
-import { AppButton } from "@/components/shared";
+import { AppButton, MobileOverflowMenu } from "@/components/shared";
 import {
   ArrowLeft,
   Calendar,
@@ -100,7 +100,7 @@ export function LinkHeader({
         </div>
 
         {/* Right controls: TimeRange Pills + Edit + Copy URL */}
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 sm:gap-3">
           {/* Time Filter Segmented Pill Group */}
           <div className="inline-flex items-center p-1 rounded-lg bg-muted border border-border">
             {timeOptions.map((opt) => {
@@ -122,40 +122,66 @@ export function LinkHeader({
             })}
           </div>
 
-          {/* Edit Button */}
-          {onOpenEdit && (
+          <div className="hidden sm:flex items-center gap-2">
+            {/* Edit Button */}
+            {onOpenEdit && (
+              <AppButton
+                type="button"
+                variant="outline"
+                size="sm"
+                icon={Pencil}
+                onClick={onOpenEdit}
+              >
+                {t("common.edit")}
+              </AppButton>
+            )}
+
+            {/* Copy URL Button */}
             <AppButton
               type="button"
               variant="outline"
               size="sm"
-              icon={Pencil}
-              onClick={onOpenEdit}
+              onClick={onCopyUrl}
             >
-              {t("common.edit")}
+              {isCopied ? (
+                <>
+                  <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                  <span className="text-emerald-600 dark:text-emerald-400">
+                    {t("common.copied")}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3.5 w-3.5 text-muted-foreground" />
+                  <span>{t("sourcing.details.copyUrl")}</span>
+                </>
+              )}
             </AppButton>
-          )}
+          </div>
 
-          {/* Copy URL Button */}
-          <AppButton
-            type="button"
-            variant="outline"
+          <MobileOverflowMenu
             size="sm"
-            onClick={onCopyUrl}
-          >
-            {isCopied ? (
-              <>
-                <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                <span className="text-emerald-600 dark:text-emerald-400">
-                  {t("common.copied")}
-                </span>
-              </>
-            ) : (
-              <>
-                <Copy className="h-3.5 w-3.5 text-muted-foreground" />
-                <span>{t("sourcing.details.copyUrl")}</span>
-              </>
-            )}
-          </AppButton>
+            actions={[
+              ...(onOpenEdit
+                ? [
+                    {
+                      id: "edit",
+                      label: t("common.edit"),
+                      icon: Pencil,
+                      onSelect: onOpenEdit,
+                    },
+                  ]
+                : []),
+              {
+                id: "copy-url",
+                label: isCopied
+                  ? t("common.copied")
+                  : t("sourcing.details.copyUrl"),
+                icon: isCopied ? Check : Copy,
+                onSelect: onCopyUrl,
+              },
+            ]}
+          />
         </div>
       </div>
     </div>

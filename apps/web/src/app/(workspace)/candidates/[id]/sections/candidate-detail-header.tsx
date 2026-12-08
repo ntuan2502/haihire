@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Mail, Phone, Pencil, Trash2 } from "lucide-react";
-import { AppButton } from "@/components/shared";
+import { AppButton, MobileOverflowMenu } from "@/components/shared";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import { useI18n } from "@/i18n";
 
@@ -46,9 +46,9 @@ export function CandidateDetailHeader({
       </div>
 
       {/* Candidate Header */}
-      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground break-words">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground break-words">
             {candidateName}
           </h1>
           <div className="flex items-center gap-3 text-xs text-muted-foreground mt-1 flex-wrap">
@@ -72,33 +72,65 @@ export function CandidateDetailHeader({
         </div>
 
         {/* Action Buttons */}
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {canUpdateCandidate && (
-            <AppButton
-              type="button"
-              variant="outline"
+        {(canUpdateCandidate || canDeleteCandidate) && (
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="hidden sm:flex items-center gap-2">
+              {canUpdateCandidate && (
+                <AppButton
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  icon={Pencil}
+                  onClick={() => router.push(`/candidates/${candidateId}/edit`)}
+                  className="shadow-xs"
+                >
+                  {t("common.edit")}
+                </AppButton>
+              )}
+              {canDeleteCandidate && (
+                <AppButton
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  icon={Trash2}
+                  pending={isDeleting}
+                  onClick={onOpenDeleteModal}
+                  className="border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive shadow-xs"
+                >
+                  {t("common.delete")}
+                </AppButton>
+              )}
+            </div>
+            <MobileOverflowMenu
               size="sm"
-              icon={Pencil}
-              onClick={() => router.push(`/candidates/${candidateId}/edit`)}
-              className="shadow-xs"
-            >
-              {t("common.edit")}
-            </AppButton>
-          )}
-          {canDeleteCandidate && (
-            <AppButton
-              type="button"
-              variant="outline"
-              size="sm"
-              icon={Trash2}
-              pending={isDeleting}
-              onClick={onOpenDeleteModal}
-              className="border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive shadow-xs"
-            >
-              {t("common.delete")}
-            </AppButton>
-          )}
-        </div>
+              actions={[
+                ...(canUpdateCandidate
+                  ? [
+                      {
+                        id: "edit",
+                        label: t("common.edit"),
+                        icon: Pencil,
+                        onSelect: () =>
+                          router.push(`/candidates/${candidateId}/edit`),
+                      },
+                    ]
+                  : []),
+                ...(canDeleteCandidate
+                  ? [
+                      {
+                        id: "delete",
+                        label: t("common.delete"),
+                        icon: Trash2,
+                        destructive: true,
+                        disabled: isDeleting,
+                        onSelect: onOpenDeleteModal,
+                      },
+                    ]
+                  : []),
+              ]}
+            />
+          </div>
+        )}
       </div>
     </div>
   );

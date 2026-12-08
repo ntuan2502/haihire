@@ -19,7 +19,10 @@ import { env } from "../../config/env";
 import { EventsService } from "../../events/events.service";
 import { computeAuditDiff } from "../../common/audit-diff.util";
 import { OrganizationsAuditLogService } from "../../organizations/services/organizations-audit-log.service";
-import { isAllowedDevMailpitSmtp } from "../transporters/smtp.transporter";
+import {
+  isAllowedDevMailpitSmtp,
+  isAllowedPrivateSmtpHost,
+} from "../transporters/smtp.transporter";
 
 @Injectable()
 export class EmailSettingsService {
@@ -146,8 +149,10 @@ export class EmailSettingsService {
       settings.smtpHost,
       settings.smtpPort,
     );
+    const isAllowedPrivate =
+      isDevMailpit || isAllowedPrivateSmtpHost(settings.smtpHost);
     const hostError =
-      settings.provider === "SMTP" && settings.smtpHost && !isDevMailpit
+      settings.provider === "SMTP" && settings.smtpHost && !isAllowedPrivate
         ? validatePublicHost(settings.smtpHost)
         : null;
 
@@ -234,7 +239,8 @@ export class EmailSettingsService {
       (dto.smtpHost !== undefined || dto.smtpPort !== undefined) &&
       effectiveHost &&
       effectiveHost.trim() &&
-      !isAllowedDevMailpitSmtp(effectiveHost, effectivePort)
+      !isAllowedDevMailpitSmtp(effectiveHost, effectivePort) &&
+      !isAllowedPrivateSmtpHost(effectiveHost)
     ) {
       const hostError = validatePublicHost(effectiveHost);
       if (hostError) {

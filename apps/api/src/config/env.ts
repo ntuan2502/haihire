@@ -85,6 +85,7 @@ const backendEnvSchema = z
       .default(587),
     SYSTEM_EMAIL_SMTP_USER: z.string().default(""),
     SYSTEM_EMAIL_SMTP_PASS: z.string().default(""),
+    SMTP_ALLOWED_PRIVATE_HOSTS: z.string().default(""),
     SYSTEM_EMAIL_RESEND_API_KEY: z.string().default(""),
     SYSTEM_EMAIL_SENDGRID_API_KEY: z.string().default(""),
     // Multi-Channel Webhook Configuration (Optional Global Fallback)

@@ -39,7 +39,6 @@ describe("EmailHtmlPreview", () => {
     const doc = renderEmailDocument({
       bodyHtml: "<p>Full layout document</p>",
       brandName: "HaiHire",
-      locale: "vi",
     });
     render(<EmailHtmlPreview title="Full Document Preview" body={doc} />);
 

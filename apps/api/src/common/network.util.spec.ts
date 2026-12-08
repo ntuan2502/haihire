@@ -80,6 +80,21 @@ describe("network.util", () => {
       );
     });
 
+    it("rejects hostnames containing URL schemes or paths", () => {
+      expect(validatePublicHost("http://10.10.31.104")).toContain(
+        "without a URL scheme",
+      );
+      expect(validatePublicHost("https://smtp.gmail.com")).toContain(
+        "without a URL scheme",
+      );
+      expect(validatePublicHost("smtp://127.0.0.1")).toContain(
+        "without a URL scheme",
+      );
+      expect(validatePublicHost("smtp.example.com/path")).toContain(
+        "without a URL scheme",
+      );
+    });
+
     it("accepts valid public domain names and public IPs", () => {
       expect(validatePublicHost("smtp.sendgrid.net")).toBeNull();
       expect(validatePublicHost("smtp.gmail.com")).toBeNull();

@@ -192,4 +192,104 @@ describe("SMTP destination validation on the actual socket", () => {
         originalEnv;
     }
   });
+
+  it("permits private LAN SMTP hosts only when explicitly configured in SMTP_ALLOWED_PRIVATE_HOSTS", async () => {
+    const originalEnv = env.NODE_ENV;
+    const originalAllowed = env.SMTP_ALLOWED_PRIVATE_HOSTS;
+    try {
+      (
+        env as { SMTP_ALLOWED_PRIVATE_HOSTS: string }
+      ).SMTP_ALLOWED_PRIVATE_HOSTS = "";
+
+      const rejectedByDefault = await new SmtpTransporter({
+        provider: "SMTP",
+        fromName: "Test",
+        fromEmail: payload.from,
+        smtpHost: "10.10.31.104",
+        smtpPort: 1025,
+        allowLocalDevSmtp: true,
+      }).send(payload);
+      expect(rejectedByDefault.success).toBe(false);
+      expect(rejectedByDefault.error).toContain("SMTP destination rejected");
+
+      (
+        env as { SMTP_ALLOWED_PRIVATE_HOSTS: string }
+      ).SMTP_ALLOWED_PRIVATE_HOSTS = "10.10.31.104";
+
+      // Other unallowlisted private IPs and URL-scheme inputs remain rejected
+      const otherPrivateIp = await new SmtpTransporter({
+        provider: "SMTP",
+        fromName: "Test",
+        fromEmail: payload.from,
+        smtpHost: "10.10.31.105",
+        smtpPort: 587,
+      }).send(payload);
+      expect(otherPrivateIp.success).toBe(false);
+
+      const schemeHost = await new SmtpTransporter({
+        provider: "SMTP",
+        fromName: "Test",
+        fromEmail: payload.from,
+        smtpHost: "http://10.10.31.104",
+        smtpPort: 1025,
+        allowLocalDevSmtp: true,
+      }).send(payload);
+      expect(schemeHost.success).toBe(false);
+      expect(schemeHost.error).toContain("without a URL scheme");
+
+      // In development + port 1025, allowlisted LAN Mailpit connects without TLS or public DNS getSocket
+      (env as { NODE_ENV: "development" | "production" | "test" }).NODE_ENV =
+        "development";
+      vi.mocked(nodemailer.createTransport).mockImplementationOnce(((
+        config: SMTPTransport.Options,
+      ) => {
+        options = config;
+        return {
+          sendMail: vi.fn().mockResolvedValue({ messageId: "lan-mailpit-1" }),
+        };
+      }) as unknown as typeof nodemailer.createTransport);
+
+      const lanMailpit = await new SmtpTransporter({
+        provider: "SMTP",
+        fromName: "Test",
+        fromEmail: payload.from,
+        smtpHost: "10.10.31.104",
+        smtpPort: 1025,
+        allowLocalDevSmtp: true,
+      }).send(payload);
+      expect(lanMailpit.success).toBe(true);
+      expect(options.ignoreTLS).toBe(true);
+      expect(options.requireTLS).toBe(false);
+      expect(options.getSocket).toBeUndefined();
+
+      // Standard SMTP port (587) on allowlisted private host retains requireTLS=true while skipping public DNS check
+      vi.mocked(nodemailer.createTransport).mockImplementationOnce(((
+        config: SMTPTransport.Options,
+      ) => {
+        options = config;
+        return {
+          sendMail: vi.fn().mockResolvedValue({ messageId: "lan-smtp-1" }),
+        };
+      }) as unknown as typeof nodemailer.createTransport);
+
+      const lanSmtp587 = await new SmtpTransporter({
+        provider: "SMTP",
+        fromName: "Test",
+        fromEmail: payload.from,
+        smtpHost: "10.10.31.104",
+        smtpPort: 587,
+        smtpUser: "mailpit",
+        smtpPass: "mailpit",
+      }).send(payload);
+      expect(lanSmtp587.success).toBe(true);
+      expect(options.requireTLS).toBe(true);
+      expect(options.getSocket).toBeUndefined();
+    } finally {
+      (env as { NODE_ENV: "development" | "production" | "test" }).NODE_ENV =
+        originalEnv;
+      (
+        env as { SMTP_ALLOWED_PRIVATE_HOSTS: string }
+      ).SMTP_ALLOWED_PRIVATE_HOSTS = originalAllowed;
+    }
+  });
 });

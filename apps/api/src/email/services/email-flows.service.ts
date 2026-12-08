@@ -7,7 +7,10 @@ import {
   EMAIL_FLOW_KEYS,
   type EmailFlowKey,
 } from "@haihire/shared";
-import { AppNotFoundException } from "../../common/app-exception";
+import {
+  AppBadRequestException,
+  AppNotFoundException,
+} from "../../common/app-exception";
 import { toInstant, toTimestamp } from "../../common/date.util";
 import { EventsService } from "../../events/events.service";
 import { computeAuditDiff } from "../../common/audit-diff.util";
@@ -189,6 +192,20 @@ export class EmailFlowsService {
             { templateId: normalized },
           );
         }
+        const expectedType =
+          EMAIL_FLOW_DEFINITIONS[flowKey].defaultTemplateType;
+        if (matched.type !== expectedType) {
+          throw new AppBadRequestException(
+            APP_ERROR_CODES.VALIDATION_ERROR,
+            `Template ${matched.id} of type ${matched.type} cannot be assigned to flow ${flowKey} (expected ${expectedType})`,
+            {
+              flowKey,
+              templateId: matched.id,
+              templateType: matched.type,
+              expectedType,
+            },
+          );
+        }
         nextTemplateId = matched.id;
       }
     }
@@ -256,13 +273,14 @@ export class EmailFlowsService {
     flowKey: EmailFlowKey,
     overrideTemplateId?: string,
   ): Promise<EnrichedEmailTemplate | undefined> {
+    const expectedType = EMAIL_FLOW_DEFINITIONS[flowKey].defaultTemplateType;
     const trimmedOverride = overrideTemplateId?.trim();
     if (trimmedOverride) {
       const override = await this.templatesService.getTemplateById(
         organizationId,
         trimmedOverride,
       );
-      if (!override || !override.enabled) {
+      if (!override || !override.enabled || override.type !== expectedType) {
         return undefined;
       }
       return override;
@@ -270,7 +288,13 @@ export class EmailFlowsService {
 
     const flows = await this.getFlows(organizationId);
     const flow = flows.find((f) => f.flowKey === flowKey);
-    if (!flow || !flow.enabled || !flow.template || !flow.template.enabled) {
+    if (
+      !flow ||
+      !flow.enabled ||
+      !flow.template ||
+      !flow.template.enabled ||
+      flow.template.type !== expectedType
+    ) {
       return undefined;
     }
     return flow.template;

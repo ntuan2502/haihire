@@ -1143,6 +1143,44 @@ describe("EmailService", () => {
           templateId: otherOrgTpl.id,
         }),
       ).rejects.toMatchObject({ code: "EMAIL_TEMPLATE_NOT_FOUND" });
+
+      // Cannot bind template of a mismatched category to a flow
+      const enabledOfferTpl = await service.createTemplate("org-res", {
+        name: "Enabled Offer",
+        type: "OFFER",
+        subject: "Offer",
+        body: "<p>Offer</p>",
+        enabled: true,
+      });
+      await expect(
+        service.updateFlow("org-res", "INTERVIEW_SCHEDULED", {
+          templateId: enabledOfferTpl.id,
+        }),
+      ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+
+      // Override templateId with mismatched category returns undefined
+      expect(
+        await service.resolveFlowTemplate(
+          "org-res",
+          "APPLICATION_REJECTED",
+          enabledOfferTpl.id,
+        ),
+      ).toBeUndefined();
+
+      // Re-categorizing a custom template unassigns and disables incompatible bound flows
+      await service.updateFlow("org-res", "APPLICATION_REJECTED", {
+        templateId: customReject.id,
+        enabled: true,
+      });
+      await service.updateTemplate("org-res", customReject.id, {
+        type: "OFFER",
+      });
+      const flowsAfterRecategorize = await service.getFlows("org-res");
+      const rejFlowAfterRecategorize = flowsAfterRecategorize.find(
+        (f) => f.flowKey === "APPLICATION_REJECTED",
+      );
+      expect(rejFlowAfterRecategorize?.templateId).toBeNull();
+      expect(rejFlowAfterRecategorize?.enabled).toBe(false);
     });
 
     it("stores templateId and templateName snapshot in email logs", async () => {
@@ -1440,6 +1478,58 @@ describe("EmailService", () => {
       }
     });
 
+    it("accepts allowlisted LAN SMTP hosts (SMTP_ALLOWED_PRIVATE_HOSTS) in settings and rejects URL schemes", async () => {
+      const originalEnv = env.NODE_ENV;
+      const originalAllowed = env.SMTP_ALLOWED_PRIVATE_HOSTS;
+      try {
+        (env as { NODE_ENV: "development" | "production" | "test" }).NODE_ENV =
+          "development";
+        (
+          env as { SMTP_ALLOWED_PRIVATE_HOSTS: string }
+        ).SMTP_ALLOWED_PRIVATE_HOSTS = "10.10.31.104";
+
+        await expect(
+          service.updateSettings("org-lan-smtp", {
+            provider: "SMTP",
+            fromName: "Recruiting",
+            fromEmail: "hr@example.com",
+            smtpHost: "http://10.10.31.104",
+            smtpPort: 1025,
+          }),
+        ).rejects.toMatchObject({
+          code: "EMAIL_SETTINGS_INVALID",
+        });
+
+        await service.updateSettings("org-lan-smtp", {
+          provider: "SMTP",
+          fromName: "Recruiting",
+          fromEmail: "hr@example.com",
+          smtpHost: "10.10.31.104",
+          smtpPort: 1025,
+        });
+
+        const settingsService = (
+          service as unknown as {
+            settings: {
+              requireDeliverySettings: (orgId: string) => Promise<unknown>;
+            };
+          }
+        ).settings;
+        await expect(
+          settingsService.requireDeliverySettings("org-lan-smtp"),
+        ).resolves.toMatchObject({
+          smtpHost: "10.10.31.104",
+          smtpPort: 1025,
+        });
+      } finally {
+        (env as { NODE_ENV: "development" | "production" | "test" }).NODE_ENV =
+          originalEnv;
+        (
+          env as { SMTP_ALLOWED_PRIVATE_HOSTS: string }
+        ).SMTP_ALLOWED_PRIVATE_HOSTS = originalAllowed;
+      }
+    });
+
     it("renders org name in header, distinguishes manual vs automated footers, includes plain text, and sanitizes OFFICE map links", async () => {
       await mockPrismaService.organization.create({
         data: {
@@ -1465,57 +1555,82 @@ describe("EmailService", () => {
         }));
 
       try {
-        // Manual recruiter email: header uses org name, footer omits "tự động", plain text included, blank map link becomes plain text
+        // Manual recruiter email: header uses org name, footer omits "Automated email", plain text included, blank map link becomes plain text
         await service.executeSendEmail(
           {
             to: "cand@example.com",
-            recipientName: "Ứng viên A",
-            subject: "Mời phỏng vấn",
-            body: '<p>Địa điểm: <a href="{{interview_link}}">{{interview_link}}</a></p>',
+            recipientName: "Candidate A",
+            subject: "Interview Invitation",
+            body: '<p>Location: <a href="{{interview_link}}">{{interview_link}}</a></p>',
             variables: {
-              interview_link: "Tầng 5, 123 Cầu Giấy",
+              interview_link: "Floor 5, 123 Cau Giay",
               interview_link_href: "",
             },
           },
           "org-branded",
-          { name: "Nguyễn HR" },
+          { name: "Nguyen HR" },
         );
+        expect(sentPayloads[0]?.html).toContain('<html lang="en">');
         expect(sentPayloads[0]?.html).toContain("Acme Studio");
-        expect(sentPayloads[0]?.html).toContain("Email từ Acme Studio");
-        expect(sentPayloads[0]?.html).not.toContain("Email tự động");
+        expect(sentPayloads[0]?.html).toContain("Message from Acme Studio");
+        expect(sentPayloads[0]?.html).not.toContain("Automated email");
         expect(sentPayloads[0]?.html).toContain("© Acme Studio");
         expect(sentPayloads[0]?.html).toContain(
-          "<p>Địa điểm: Tầng 5, 123 Cầu Giấy</p>",
+          "<p>Location: Floor 5, 123 Cau Giay</p>",
         );
         expect(sentPayloads[0]?.text).toContain(
-          "Địa điểm: Tầng 5, 123 Cầu Giấy",
+          "Location: Floor 5, 123 Cau Giay",
         );
 
         // Automated email with valid Google Maps URL upgrades the legacy href
         await service.executeSendEmail(
           {
             to: "cand@example.com",
-            recipientName: "Ứng viên A",
-            subject: "Mời phỏng vấn",
-            body: '<p>Địa điểm: <a href="{{interview_link}}">{{interview_link}}</a></p>',
+            recipientName: "Candidate A",
+            subject: "Interview Invitation",
+            body: '<p>Location: <a href="{{interview_link}}">{{interview_link}}</a></p>',
             variables: {
-              interview_link: "Tầng 5, 123 Cầu Giấy",
+              interview_link: "Floor 5, 123 Cau Giay",
               interview_link_href: "https://maps.google.com/?q=Cau+Giay",
             },
             isAutomated: true,
           },
           "org-branded",
         );
-        expect(sentPayloads[1]?.html).toContain("Email tự động từ Acme Studio");
         expect(sentPayloads[1]?.html).toContain(
-          '<a href="https://maps.google.com/?q=Cau+Giay">Tầng 5, 123 Cầu Giấy</a>',
+          "Automated email from Acme Studio",
+        );
+        expect(sentPayloads[1]?.html).toContain(
+          '<a href="https://maps.google.com/?q=Cau+Giay">Floor 5, 123 Cau Giay</a>',
         );
         expect(sentPayloads[1]?.text).toContain(
-          "Tầng 5, 123 Cầu Giấy (https://maps.google.com/?q=Cau+Giay)",
+          "Floor 5, 123 Cau Giay (https://maps.google.com/?q=Cau+Giay)",
         );
       } finally {
         createSpy.mockRestore();
       }
+    });
+
+    it("seeds the 5 standard English default templates regardless of organization defaultLanguage", async () => {
+      await mockPrismaService.organization.create({
+        data: {
+          id: "org-en-seed",
+          name: "Cong Ty Viet",
+          defaultLanguage: "vi",
+        } as never,
+      });
+
+      const seededTemplates = await service.seedDefaultTemplates("org-en-seed");
+      expect(seededTemplates).toHaveLength(5);
+      const confirmTpl = seededTemplates.find(
+        (t) => t.type === "APPLICATION_CONFIRMATION",
+      );
+      expect(confirmTpl?.subject).toContain("[Confirmation]");
+      const inviteTpl = seededTemplates.find(
+        (t) => t.type === "INTERVIEW_INVITATION",
+      );
+      expect(inviteTpl?.subject).toContain("[Interview Invitation]");
+      expect(inviteTpl?.body).toContain("{{interview_link_href}}");
     });
   });
 });

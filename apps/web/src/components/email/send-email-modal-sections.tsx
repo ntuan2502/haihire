@@ -99,7 +99,6 @@ interface SendEmailPreviewPaneProps {
   normalizedEmail: string;
   hasEmail: boolean;
   organizationName?: string;
-  locale?: "vi" | "en";
 }
 
 /**
@@ -113,7 +112,6 @@ export function SendEmailPreviewPane({
   normalizedEmail,
   hasEmail,
   organizationName,
-  locale = "vi",
 }: SendEmailPreviewPaneProps) {
   const { t } = useI18n();
   const interpolatedSubject = interpolateTemplate(subject, variablesMap);
@@ -125,7 +123,6 @@ export function SendEmailPreviewPane({
     bodyHtml: interpolatedBody,
     brandName: organizationName,
     organizationName,
-    locale,
     emailKind: "manual",
   });
 

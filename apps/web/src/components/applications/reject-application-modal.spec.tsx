@@ -149,6 +149,24 @@ describe("RejectApplicationModal", () => {
         enabled: true,
         isSystem: false,
       },
+      {
+        id: "tpl-offer-other",
+        type: "OFFER",
+        name: "Mẫu Offer không liên quan",
+        subject: "Offer",
+        body: "<p>Offer</p>",
+        enabled: true,
+        isSystem: true,
+      },
+      {
+        id: "tpl-intv-other",
+        type: "INTERVIEW_INVITATION",
+        name: "Mẫu Mời phỏng vấn khác",
+        subject: "Interview",
+        body: "<p>Interview</p>",
+        enabled: true,
+        isSystem: true,
+      },
     ];
     mockFlows = [
       {
@@ -184,9 +202,16 @@ describe("RejectApplicationModal", () => {
     );
     expect(trigger).toBeTruthy();
     fireEvent.click(trigger!);
-    fireEvent.click(
-      await screen.findByText(/Giữ hồ sơ Talent Pool \(Từ chối\)/),
+    const talentPoolOption = await screen.findByText(
+      /Giữ hồ sơ Talent Pool \(Từ chối\)/,
     );
+    expect(
+      screen.queryByText(/Mẫu Offer không liên quan/),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Mẫu Mời phỏng vấn khác/),
+    ).not.toBeInTheDocument();
+    fireEvent.click(talentPoolOption);
 
     fireEvent.click(screen.getByRole("button", { name: "Xác nhận từ chối" }));
 

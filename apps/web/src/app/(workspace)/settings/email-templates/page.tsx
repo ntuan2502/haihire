@@ -5,7 +5,6 @@ import {
   BRAND_CONFIG,
   applyInterviewMapHref,
   renderEmailDocument,
-  resolveEmailLocale,
 } from "@haihire/shared";
 import {
   DEFAULT_EMAIL_TEMPLATES,
@@ -44,7 +43,7 @@ import { EmailTemplateLibrarySidebar } from "@/components/email/email-template-l
 import { EmailTemplateEditorPanel } from "@/components/email/email-template-editor-panel";
 
 export default function EmailTemplatesSettingsPage() {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const { user } = useAuth();
   const canManageTemplates = useHasPermission("email:manage_templates");
   const workspaceName = user?.organization?.name || BRAND_CONFIG.name;
@@ -143,8 +142,8 @@ export default function EmailTemplatesSettingsPage() {
       candidate_phone: "0912 345 678",
       job_title: "Senior Frontend Engineer",
       job_department: "Engineering",
-      job_location: "Hà Nội / Remote",
-      job_salary: "35,000,000 - 45,000,000 VND",
+      job_location: "Hanoi / Remote",
+      job_salary: "$2,500 - $3,500 / month",
       company_name: workspaceName,
       interview_date: "22/09/2026",
       interview_time: "14:30",
@@ -154,7 +153,7 @@ export default function EmailTemplatesSettingsPage() {
       interviewer_name: t("email.sampleInterviewerName"),
       sender_name: senderName,
       start_date: "01/10/2026",
-      salary: "40,000,000 VND",
+      salary: "$3,200 / month",
     }),
     [senderName, t, workspaceName],
   );
@@ -177,11 +176,10 @@ export default function EmailTemplatesSettingsPage() {
             ),
             brandName: workspaceName,
             organizationName: workspaceName,
-            locale: resolveEmailLocale(locale),
             emailKind: "automated",
           })
         : "",
-    [activeTemplate, sampleVariables, workspaceName, locale],
+    [activeTemplate, sampleVariables, workspaceName],
   );
 
   const handleInsertVariable = (varKey: string) => {

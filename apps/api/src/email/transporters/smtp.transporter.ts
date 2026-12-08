@@ -16,6 +16,36 @@ import type {
 
 const DEV_MAILPIT_HOSTS = new Set(["localhost", "127.0.0.1", "mailpit"]);
 const DEV_MAILPIT_PORT = 1025;
+const UNSAFE_HOST_PATTERN = /:\/\/|[/?#@\s]/;
+
+function normalizeSmtpHost(host?: string | null): string {
+  return (host || "")
+    .trim()
+    .toLowerCase()
+    .replace(/^\[|\]$|\.$/g, "");
+}
+
+function getAllowedPrivateSmtpHosts(): Set<string> {
+  const raw = env.SMTP_ALLOWED_PRIVATE_HOSTS || "";
+  return new Set(
+    raw
+      .split(",")
+      .map((entry) => entry.trim())
+      .filter((entry) => entry.length > 0 && !UNSAFE_HOST_PATTERN.test(entry))
+      .map((entry) => normalizeSmtpHost(entry))
+      .filter((entry) => entry.length > 0),
+  );
+}
+
+export function isAllowedPrivateSmtpHost(host?: string | null): boolean {
+  const trimmed = (host || "").trim();
+  if (!trimmed || UNSAFE_HOST_PATTERN.test(trimmed)) {
+    return false;
+  }
+  const normalizedHost = normalizeSmtpHost(trimmed);
+  if (!normalizedHost) return false;
+  return getAllowedPrivateSmtpHosts().has(normalizedHost);
+}
 
 export function isAllowedDevMailpitSmtp(
   host?: string | null,
@@ -24,8 +54,19 @@ export function isAllowedDevMailpitSmtp(
   if (env.NODE_ENV !== "development") {
     return false;
   }
-  const normalizedHost = (host || "").trim().toLowerCase();
-  return DEV_MAILPIT_HOSTS.has(normalizedHost) && port === DEV_MAILPIT_PORT;
+  const trimmed = (host || "").trim();
+  if (
+    !trimmed ||
+    UNSAFE_HOST_PATTERN.test(trimmed) ||
+    port !== DEV_MAILPIT_PORT
+  ) {
+    return false;
+  }
+  const normalizedHost = normalizeSmtpHost(trimmed);
+  return (
+    DEV_MAILPIT_HOSTS.has(normalizedHost) ||
+    isAllowedPrivateSmtpHost(normalizedHost)
+  );
 }
 
 export class SmtpTransporter implements IEmailTransporter {
@@ -39,7 +80,9 @@ export class SmtpTransporter implements IEmailTransporter {
     const isAllowedLocalDevMailpit = Boolean(
       config.allowLocalDevSmtp && isAllowedDevMailpitSmtp(rawHost, port),
     );
-    this.hostValidationError = isAllowedLocalDevMailpit
+    const isAllowedPrivate =
+      isAllowedLocalDevMailpit || isAllowedPrivateSmtpHost(rawHost);
+    this.hostValidationError = isAllowedPrivate
       ? null
       : validatePublicHost(rawHost);
 
@@ -69,7 +112,7 @@ export class SmtpTransporter implements IEmailTransporter {
             },
           }
         : {}),
-      ...(!isAllowedLocalDevMailpit
+      ...(!isAllowedPrivate
         ? {
             getSocket: (_options, callback) => {
               const socket = createConnection({

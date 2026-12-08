@@ -108,7 +108,7 @@ export const EMAIL_TEMPLATE_VARIABLES: readonly EmailTemplateVariableDefinition[
       category: "candidate",
       viLabel: "Họ và tên ứng viên",
       enLabel: "Candidate Name",
-      exampleValue: "Nguyễn Văn An",
+      exampleValue: "Alex Nguyen",
     },
     {
       key: "candidate_email",
@@ -136,21 +136,21 @@ export const EMAIL_TEMPLATE_VARIABLES: readonly EmailTemplateVariableDefinition[
       category: "job",
       viLabel: "Phòng ban",
       enLabel: "Department",
-      exampleValue: "Kỹ thuật (Engineering)",
+      exampleValue: "Engineering",
     },
     {
       key: "job_location",
       category: "job",
       viLabel: "Địa điểm làm việc",
       enLabel: "Work Location",
-      exampleValue: "Hà Nội / Remote",
+      exampleValue: "Hanoi / Remote",
     },
     {
       key: "job_salary",
       category: "job",
       viLabel: "Mức lương dự kiến",
       enLabel: "Salary Range",
-      exampleValue: "35,000,000 - 45,000,000 VND",
+      exampleValue: "$2,500 - $3,500 / month",
     },
     {
       key: "company_name",
@@ -164,7 +164,7 @@ export const EMAIL_TEMPLATE_VARIABLES: readonly EmailTemplateVariableDefinition[
       category: "organization",
       viLabel: "Tên người gửi / HR phụ trách",
       enLabel: "Sender Name",
-      exampleValue: "Ban Tuyển dụng",
+      exampleValue: "Recruiting Team",
     },
     {
       key: "interview_date",
@@ -206,7 +206,7 @@ export const EMAIL_TEMPLATE_VARIABLES: readonly EmailTemplateVariableDefinition[
       category: "interview",
       viLabel: "Người phỏng vấn",
       enLabel: "Interviewer Name",
-      exampleValue: "Trần Minh (Tech Lead)",
+      exampleValue: "Sarah Chen (Tech Lead)",
     },
     {
       key: "start_date",
@@ -220,7 +220,7 @@ export const EMAIL_TEMPLATE_VARIABLES: readonly EmailTemplateVariableDefinition[
       category: "custom",
       viLabel: "Mức lương chính thức",
       enLabel: "Official Salary",
-      exampleValue: "40,000,000 VND",
+      exampleValue: "$3,200 / month",
     },
   ];
 
@@ -261,33 +261,32 @@ export const DEFAULT_EMAIL_TEMPLATES: Record<EmailTemplateType, EmailTemplate> =
     APPLICATION_CONFIRMATION: {
       id: "tpl-app-confirm",
       type: "APPLICATION_CONFIRMATION",
-      name: "Xác nhận nộp hồ sơ thành công",
+      name: "Application Confirmation",
       subject:
-        "[Xác nhận] Hồ sơ ứng tuyển vị trí {{job_title}} tại {{company_name}}",
-      body: `<p>Kính gửi <strong>{{candidate_name}}</strong>,</p>
-<p>Cảm ơn bạn đã quan tâm và ứng tuyển vào vị trí <strong>{{job_title}}</strong> tại <strong>{{company_name}}</strong>.</p>
-<p>Chúng tôi đã tiếp nhận hồ sơ ứng tuyển của bạn. Đội ngũ tuyển dụng sẽ tiến hành đánh giá chi tiết kinh nghiệm và kỹ năng của bạn. Nếu hồ sơ của bạn phù hợp với tiêu chí tuyển dụng, chúng tôi sẽ liên hệ trong vòng 3 - 5 ngày làm việc để trao đổi về bước tiếp theo.</p>
-<p>Chúc bạn một ngày làm việc hiệu quả và nhiều niềm vui!</p>
-<p>Trân trọng,<br><strong>Đội ngũ Tuyển dụng {{company_name}}</strong></p>`,
+        "[Confirmation] Your application for {{job_title}} at {{company_name}}",
+      body: `<p>Dear <strong>{{candidate_name}}</strong>,</p>
+<p>Thank you for applying for the <strong>{{job_title}}</strong> position at <strong>{{company_name}}</strong>.</p>
+<p>We have received your application and our hiring team is carefully reviewing your background and skills. If your profile aligns with our current requirements, we will reach out within 3 to 5 business days regarding next steps.</p>
+<p>Best regards,<br><strong>{{company_name}} Recruiting Team</strong></p>`,
       enabled: true,
       variables: ["candidate_name", "job_title", "company_name"],
     },
     INTERVIEW_INVITATION: {
       id: "tpl-interview-invite",
       type: "INTERVIEW_INVITATION",
-      name: "Thư mời tham gia phỏng vấn",
-      subject: "[Thư mời phỏng vấn] Vị trí {{job_title}} - {{company_name}}",
-      body: `<p>Chào <strong>{{candidate_name}}</strong>,</p>
-<p>Sau khi xem xét hồ sơ ứng tuyển của bạn cho vị trí <strong>{{job_title}}</strong>, <strong>{{company_name}}</strong> rất ấn tượng với những kinh nghiệm của bạn và trân trọng mời bạn tham gia buổi phỏng vấn tiếp theo.</p>
-<p><strong>Thông tin chi tiết buổi phỏng vấn:</strong></p>
+      name: "Interview Invitation",
+      subject: "[Interview Invitation] {{job_title}} at {{company_name}}",
+      body: `<p>Hi <strong>{{candidate_name}}</strong>,</p>
+<p>After reviewing your application for the <strong>{{job_title}}</strong> role, <strong>{{company_name}}</strong> is pleased to invite you to an interview with our team.</p>
+<p><strong>Interview details:</strong></p>
 <ul>
-  <li><strong>Thời gian:</strong> {{interview_time}}, Ngày {{interview_date}}</li>
-  <li><strong>Hình thức:</strong> {{interview_format}}</li>
-  <li><strong>Địa điểm / Link cuộc họp:</strong> <a href="{{interview_link_href}}">{{interview_link}}</a></li>
-  <li><strong>Người phỏng vấn:</strong> {{interviewer_name}}</li>
+  <li><strong>Time &amp; Date:</strong> {{interview_time}}, {{interview_date}}</li>
+  <li><strong>Format:</strong> {{interview_format}}</li>
+  <li><strong>Location / Meeting Link:</strong> <a href="{{interview_link_href}}">{{interview_link}}</a></li>
+  <li><strong>Interviewer:</strong> {{interviewer_name}}</li>
 </ul>
-<p>Vui lòng phản hồi email này để xác nhận sự tham gia của bạn hoặc thông báo nếu bạn cần điều chỉnh lại lịch hẹn.</p>
-<p>Trân trọng,<br><strong>{{sender_name}} - {{company_name}}</strong></p>`,
+<p>Please reply to this email to confirm your availability or let us know if you need to reschedule.</p>
+<p>Best regards,<br><strong>{{sender_name}} - {{company_name}}</strong></p>`,
       enabled: true,
       variables: [
         "candidate_name",
@@ -304,59 +303,54 @@ export const DEFAULT_EMAIL_TEMPLATES: Record<EmailTemplateType, EmailTemplate> =
     REJECTION: {
       id: "tpl-rejection",
       type: "REJECTION",
-      name: "Thư thông báo kết quả tuyển dụng",
+      name: "Application Update",
       subject:
-        "Thông báo kết quả ứng tuyển vị trí {{job_title}} - {{company_name}}",
-      body: `<p>Kính gửi <strong>{{candidate_name}}</strong>,</p>
-<p>Thay mặt <strong>{{company_name}}</strong>, chúng tôi chân thành cảm ơn bạn đã dành thời gian và sự quan tâm đến cơ hội nghề nghiệp tại công ty chúng tôi cho vị trí <strong>{{job_title}}</strong>.</p>
-<p>Hội đồng tuyển dụng đã xem xét rất kỹ lưỡng hồ sơ của bạn. Mặc dù ấn tượng với những thành tích và năng lực của bạn, chúng tôi rất tiếc phải thông báo rằng ở thời điểm hiện tại, chúng tôi đã chọn một ứng viên khác có lộ trình kinh nghiệm phù hợp hơn với các yêu cầu đặc thù của dự án.</p>
-<p>Chúng tôi rất trân trọng cơ hội được tìm hiểu về bạn và hy vọng sẽ có dịp đồng hành cùng bạn ở những vị trí phù hợp trong tương lai.</p>
-<p>Chúc bạn luôn gặt hái được nhiều thành công trên con đường sự nghiệp!</p>
-<p>Trân trọng,<br><strong>Đội ngũ Tuyển dụng {{company_name}}</strong></p>`,
+        "Update on your application for {{job_title}} - {{company_name}}",
+      body: `<p>Dear <strong>{{candidate_name}}</strong>,</p>
+<p>On behalf of <strong>{{company_name}}</strong>, thank you for taking the time to apply for the <strong>{{job_title}}</strong> position.</p>
+<p>Our hiring team carefully reviewed your background. Although we were impressed by your skills and accomplishments, we have decided to move forward with another candidate whose experience more closely aligns with our current team needs.</p>
+<p>We truly appreciate the opportunity to learn about you and wish you every success in your career ahead.</p>
+<p>Warm regards,<br><strong>{{company_name}} Recruiting Team</strong></p>`,
       enabled: true,
       variables: ["candidate_name", "job_title", "company_name"],
     },
     OFFER: {
       id: "tpl-offer",
       type: "OFFER",
-      name: "Thư mời nhận việc (Job Offer)",
-      subject:
-        "[Chúc mừng] Thư mời nhận việc vị trí {{job_title}} tại {{company_name}}",
-      body: `<p>Thân gửi <strong>{{candidate_name}}</strong>,</p>
-<p>Thay mặt <strong>{{company_name}}</strong>, chúng tôi rất vui mừng và vinh hạnh được gửi đến bạn Thư mời nhận việc cho vị trí <strong>{{job_title}}</strong>.</p>
-<p>Qua các vòng trao đổi và phỏng vấn, ban lãnh đạo và đội ngũ chuyên môn đánh giá rất cao năng lực cũng như sự phù hợp văn hóa của bạn với định hướng phát triển của công ty.</p>
-<p>Chi tiết về mức đãi ngộ, chế độ phúc lợi và ngày bắt đầu nhận việc đã được đính kèm trong tài liệu Offer chi tiết. Vui lòng xem xét và phản hồi xác nhận trước ngày được nêu trong văn bản.</p>
-<p>Chào mừng bạn gia nhập đại gia đình <strong>{{company_name}}</strong>!</p>
-<p>Trân trọng,<br><strong>{{sender_name}} - {{company_name}}</strong></p>`,
+      name: "Job Offer Letter",
+      subject: "[Offer] Welcome to {{company_name}} — {{job_title}}",
+      body: `<p>Dear <strong>{{candidate_name}}</strong>,</p>
+<p>On behalf of <strong>{{company_name}}</strong>, we are thrilled to extend a formal job offer for the <strong>{{job_title}}</strong> position.</p>
+<p>Throughout our interviews, our team was deeply impressed by your expertise and collaboration, and we are excited about the impact you will bring to our organization.</p>
+<p>Details regarding compensation, benefits, and your proposed start date are outlined in the offer documentation. Please review and confirm your acceptance by the deadline specified.</p>
+<p>We look forward to welcoming you to <strong>{{company_name}}</strong>!</p>
+<p>Best regards,<br><strong>{{sender_name}} - {{company_name}}</strong></p>`,
       enabled: true,
       variables: ["candidate_name", "job_title", "company_name", "sender_name"],
     },
     CUSTOM: {
       id: "tpl-custom",
       type: "CUSTOM",
-      name: "Email soạn thảo tùy chỉnh",
-      subject: "Trao đổi về cơ hội nghề nghiệp tại {{company_name}}",
-      body: `<p>Chào <strong>{{candidate_name}}</strong>,</p>
-<p>Tôi là {{sender_name}} từ bộ phận tuyển dụng của <strong>{{company_name}}</strong>.</p>
-<p>Tôi liên hệ với bạn liên quan đến hồ sơ ứng tuyển vị trí <strong>{{job_title}}</strong>...</p>
-<p>Trân trọng,<br><strong>{{sender_name}} - {{company_name}}</strong></p>`,
+      name: "Custom Email",
+      subject: "Regarding your career opportunity at {{company_name}}",
+      body: `<p>Hi <strong>{{candidate_name}}</strong>,</p>
+<p>I am {{sender_name}} from the recruiting team at <strong>{{company_name}}</strong>.</p>
+<p>I am reaching out regarding your application for <strong>{{job_title}}</strong>...</p>
+<p>Best regards,<br><strong>{{sender_name}} - {{company_name}}</strong></p>`,
       enabled: true,
       variables: ["candidate_name", "job_title", "company_name", "sender_name"],
     },
   };
 
-export const DEFAULT_TEMPLATES: TemplateDefinition[] = (
-  Object.keys(DEFAULT_EMAIL_TEMPLATES) as EmailTemplateType[]
-).map((key) => {
-  const tpl = DEFAULT_EMAIL_TEMPLATES[key];
-  return {
-    type: tpl.type,
-    name: tpl.name,
-    subject: tpl.subject,
-    body: tpl.body,
-    variables: tpl.variables,
-  };
-});
+export const DEFAULT_TEMPLATES: TemplateDefinition[] = Object.values(
+  DEFAULT_EMAIL_TEMPLATES,
+).map((tpl) => ({
+  type: tpl.type,
+  name: tpl.name,
+  subject: tpl.subject,
+  body: tpl.body,
+  variables: tpl.variables,
+}));
 
 export function escapeHtml(str: string): string {
   return str

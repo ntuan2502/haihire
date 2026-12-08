@@ -6,6 +6,7 @@ import { CustomSelect } from "@/components/shared";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import { useEmailFlows, useEmailTemplates } from "@/hooks/use-queries";
 import {
+  EMAIL_FLOW_DEFINITIONS,
   getEmailTemplateTypeLabel,
   type EmailFlowConfig,
   type EmailFlowKey,
@@ -60,9 +61,15 @@ export function useFlowTemplateSelection(
     [flows, flowKey],
   );
 
+  const expectedTemplateType =
+    EMAIL_FLOW_DEFINITIONS[flowKey].defaultTemplateType;
+
   const activeTemplates = useMemo(
-    () => templates.filter((tpl) => Boolean(tpl.enabled)),
-    [templates],
+    () =>
+      templates.filter(
+        (tpl) => Boolean(tpl.enabled) && tpl.type === expectedTemplateType,
+      ),
+    [templates, expectedTemplateType],
   );
 
   const defaultTemplateId = useMemo(() => {
@@ -76,7 +83,9 @@ export function useFlowTemplateSelection(
   }, [matchedFlow, activeTemplates]);
 
   const defaultSendEnabled = Boolean(
-    matchedFlow?.enabled && matchedFlow?.template?.enabled,
+    matchedFlow?.enabled &&
+    matchedFlow?.template?.enabled &&
+    matchedFlow.template.type === expectedTemplateType,
   );
 
   return {

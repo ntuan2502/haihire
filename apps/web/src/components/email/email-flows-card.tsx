@@ -12,6 +12,7 @@ import {
 import { CustomSelect } from "@/components/shared";
 import { useI18n } from "@/i18n";
 import {
+  EMAIL_FLOW_DEFINITIONS,
   EMAIL_FLOW_KEYS,
   getEmailFlowDescription,
   getEmailFlowTitle,
@@ -51,19 +52,6 @@ export function EmailFlowsCard({
 
   const flowMap = new Map(flows.map((flow) => [flow.flowKey, flow]));
 
-  const templateOptions = [
-    {
-      value: "",
-      label: t("email.flowUnassigned"),
-    },
-    ...templates.map((tpl) => ({
-      value: tpl.id,
-      label: tpl.enabled
-        ? `${tpl.name} — ${getEmailTemplateTypeLabel(tpl.type, t)}`
-        : `${tpl.name} (${t("email.statusDisabled")})`,
-    })),
-  ];
-
   return (
     <section className="w-full rounded-xl border border-border bg-card text-card-foreground p-4 sm:p-6 shadow-xs space-y-4">
       <div className="flex items-start gap-3 pb-3 border-b border-border">
@@ -84,10 +72,31 @@ export function EmailFlowsCard({
         {EMAIL_FLOW_KEYS.map((flowKey) => {
           const flow = flowMap.get(flowKey);
           const IconComp = FLOW_ICONS[flowKey] || GitBranch;
+          const expectedTemplateType =
+            EMAIL_FLOW_DEFINITIONS[flowKey].defaultTemplateType;
           const selectedTemplateId = flow?.templateId ?? "";
           const assignedTemplate = templates.find(
             (tpl) => tpl.id === selectedTemplateId,
           );
+          const flowTemplates = templates.filter(
+            (tpl) => tpl.type === expectedTemplateType,
+          );
+          const selectableTemplates =
+            assignedTemplate && assignedTemplate.type !== expectedTemplateType
+              ? [assignedTemplate, ...flowTemplates]
+              : flowTemplates;
+          const templateOptions = [
+            {
+              value: "",
+              label: t("email.flowUnassigned"),
+            },
+            ...selectableTemplates.map((tpl) => ({
+              value: tpl.id,
+              label: tpl.enabled
+                ? `${tpl.name} — ${getEmailTemplateTypeLabel(tpl.type, t)}`
+                : `${tpl.name} (${t("email.statusDisabled")})`,
+            })),
+          ];
           const isTemplateMissing = !selectedTemplateId || !assignedTemplate;
           const isTemplateDisabled = Boolean(
             assignedTemplate && !assignedTemplate.enabled,

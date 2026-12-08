@@ -20,7 +20,6 @@ import {
 import {
   formatInterviewFormatLabel,
   findUnresolvedTemplateVariables,
-  resolveEmailLocale,
 } from "@haihire/shared";
 import { useI18n } from "@/i18n";
 import { useAuth } from "@/context/auth-context";
@@ -91,10 +90,9 @@ export function useSendEmailModal({
   bodyInputId,
   bodyInputRef,
 }: UseSendEmailModalParams) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const { user } = useAuth();
   const canViewEmail = useHasPermission("email:view");
-  const emailLocale = resolveEmailLocale(locale);
 
   const candidateDisplayName = candidate
     ? getCandidateDisplayName(candidate)
@@ -121,7 +119,10 @@ export function useSendEmailModal({
   const sendEmailMutation = useSendEmailMutation();
 
   const activeTemplates = useMemo(
-    () => (remoteTemplates ?? []).filter((tpl) => Boolean(tpl.enabled)),
+    () =>
+      (remoteTemplates ?? []).filter(
+        (tpl) => Boolean(tpl.enabled) && tpl.type !== "INTERVIEW_INVITATION",
+      ),
     [remoteTemplates],
   );
 
@@ -141,7 +142,6 @@ export function useSendEmailModal({
 
     const staticTypes: EmailTemplateType[] = [
       "APPLICATION_CONFIRMATION",
-      "INTERVIEW_INVITATION",
       "REJECTION",
       "OFFER",
     ];
@@ -175,7 +175,10 @@ export function useSendEmailModal({
       );
       return byType ? byType.id : activeTemplates[0].id;
     }
-    if (defaultTemplateType === "CUSTOM") {
+    if (
+      defaultTemplateType === "CUSTOM" ||
+      defaultTemplateType === "INTERVIEW_INVITATION"
+    ) {
       return ADHOC_TEMPLATE_VALUE;
     }
     return `${STATIC_TEMPLATE_PREFIX}${defaultTemplateType}`;
@@ -234,7 +237,7 @@ export function useSendEmailModal({
         ? formatTime(interviewScheduledAt)
         : undefined,
       interview_format: interviewFormat
-        ? formatInterviewFormatLabel(interviewFormat, emailLocale)
+        ? formatInterviewFormatLabel(interviewFormat)
         : undefined,
       interview_link: interviewLinkOrLocation || undefined,
       interview_link_href: hasInterviewContext ? resolvedLinkHref : undefined,
@@ -248,7 +251,6 @@ export function useSendEmailModal({
     effectiveJobTitle,
     effectiveOrgName,
     effectiveSenderName,
-    emailLocale,
     hasInterviewContext,
     interviewScheduledAt,
     interviewFormat,
@@ -454,7 +456,6 @@ export function useSendEmailModal({
     hasEmail,
     effectiveJobTitle,
     effectiveOrgName,
-    emailLocale,
     unresolvedVariables,
     templateOptions,
     selectedValue,

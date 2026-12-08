@@ -23,7 +23,6 @@ import {
   hasPermission,
   normalizeOrgLocalization,
   renderWorkspaceInvitationEmail,
-  resolveEmailLocale,
   resolveNameDisplayOrder,
   type DerivedInviteStatus,
   type InviteLinkUsageItem,
@@ -483,18 +482,12 @@ export class OrganizationsInvitesService {
 
     if (invitedEmail && this.emailSystemService) {
       const joinUrl = `${env.FRONTEND_URL.replace(/\/$/, "")}/auth/join/${token}`;
-      const inviteLocale = resolveEmailLocale(
-        (org as { defaultLanguage?: string | null }).defaultLanguage,
-      );
       const inviteEmail = renderWorkspaceInvitationEmail({
         organizationName: org.name,
-        inviterName:
-          user.name ||
-          (inviteLocale === "en" ? "A team member" : "Thành viên quản trị"),
+        inviterName: user.name || "A team member",
         roleLabel: linkRole,
         joinUrl,
         expiresInDays,
-        locale: inviteLocale,
       });
       await this.emailSystemService.sendSystemEmail({
         to: invitedEmail,

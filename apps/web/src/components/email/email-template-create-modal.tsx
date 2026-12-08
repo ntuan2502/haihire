@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { MailPlus } from "lucide-react";
 import {
+  DEFAULT_EMAIL_TEMPLATES,
   EMAIL_BODY_MAX_LENGTH,
   EMAIL_SUBJECT_MAX_LENGTH,
   EMAIL_TEMPLATE_NAME_MAX_LENGTH,
@@ -13,7 +14,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { useI18n, type TranslationKey } from "@/i18n";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import {
-  DEFAULT_EMAIL_TEMPLATES,
   TEMPLATE_VARIABLES,
   getEmailTemplateTypeOptions,
   type EmailTemplateType,
@@ -44,6 +44,7 @@ export function EmailTemplateCreateModal({
   const enabledId = useId();
   const bodyRef = useRef<HTMLTextAreaElement>(null);
   const focusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hasEditedContentRef = useRef(false);
 
   const [name, setName] = useState("");
   const [type, setType] = useState<EmailTemplateType>("CUSTOM");
@@ -71,6 +72,7 @@ export function EmailTemplateCreateModal({
 
   useEffect(() => {
     if (isOpen) {
+      hasEditedContentRef.current = false;
       setName("");
       setType("CUSTOM");
       setSubject(DEFAULT_EMAIL_TEMPLATES.CUSTOM.subject);
@@ -97,6 +99,7 @@ export function EmailTemplateCreateModal({
     }
     const start = textarea.selectionStart;
     const end = textarea.selectionEnd;
+    hasEditedContentRef.current = true;
     setBody(body.substring(0, start) + varKey + body.substring(end));
     clearFieldError("body");
     if (focusTimerRef.current) {
@@ -209,7 +212,15 @@ export function EmailTemplateCreateModal({
             size="sm"
             value={type}
             disabled={isSubmitting}
-            onChange={(val) => setType(val as EmailTemplateType)}
+            onChange={(val) => {
+              const nextType = val as EmailTemplateType;
+              setType(nextType);
+              if (!hasEditedContentRef.current) {
+                const nextDefault = DEFAULT_EMAIL_TEMPLATES[nextType];
+                setSubject(nextDefault.subject);
+                setBody(nextDefault.body);
+              }
+            }}
             options={getEmailTemplateTypeOptions(t)}
             className="w-full"
             triggerClassName="h-9 text-xs"
@@ -219,7 +230,7 @@ export function EmailTemplateCreateModal({
 
       <label
         htmlFor={enabledId}
-        className="flex items-center gap-2.5 cursor-pointer select-none"
+        className="flex items-center gap-2.5 cursor-pointer select-none pt-0.5"
       >
         <input
           id={enabledId}
@@ -254,6 +265,7 @@ export function EmailTemplateCreateModal({
           value={subject}
           disabled={isSubmitting}
           onChange={(e) => {
+            hasEditedContentRef.current = true;
             setSubject(e.target.value);
             clearFieldError("subject");
           }}
@@ -288,6 +300,7 @@ export function EmailTemplateCreateModal({
           value={body}
           disabled={isSubmitting}
           onChange={(e) => {
+            hasEditedContentRef.current = true;
             setBody(e.target.value);
             clearFieldError("body");
           }}

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { BRAND_CONFIG } from "../brand";
+import { DEFAULT_EMAIL_TEMPLATES, DEFAULT_TEMPLATES } from "../email-templates";
+import {
+  INTERVIEW_RESCHEDULED_SUBJECT_PREFIX,
+  formatInterviewFormatLabel,
+} from "../interviews";
 import {
   EMAIL_SHELL_MARKER,
   applyInterviewMapHref,
@@ -11,25 +16,16 @@ import {
   renderOrganizationTestEmail,
   renderSystemTestEmail,
   renderWorkspaceInvitationEmail,
-  resolveEmailLocale,
   sanitizeEmailAnchors,
 } from "../system-emails";
 
 describe("shared system email builders & layout shell", () => {
-  it("resolves email locales safely with vi default", () => {
-    expect(resolveEmailLocale(undefined)).toBe("vi");
-    expect(resolveEmailLocale("vi-VN")).toBe("vi");
-    expect(resolveEmailLocale("en")).toBe("en");
-    expect(resolveEmailLocale("en-US")).toBe("en");
-  });
-
   it("wraps fragments in EMAIL_SHELL_MARKER idempotently and escapes shell metadata", () => {
     const html = renderEmailDocument({
       bodyHtml: "<p>Hello candidate</p>",
       brandName: "Acme <script>alert(1)</script> & Co",
       preheader: "Preheader & <tag>",
       footerText: 'Footer "quoted"',
-      locale: "en",
     });
 
     expect(html).toContain(EMAIL_SHELL_MARKER);
@@ -47,51 +43,48 @@ describe("shared system email builders & layout shell", () => {
     );
   });
 
-  it("renders workspace invitation email in vi and en with accurate expiration copy and XSS escaping", () => {
-    const viOneDay = renderWorkspaceInvitationEmail({
-      organizationName: "Công ty <Alpha> & Co",
+  it("renders workspace invitation email in English with accurate expiration copy and XSS escaping", () => {
+    const oneDay = renderWorkspaceInvitationEmail({
+      organizationName: "Alpha <Org> & Co",
       inviterName: 'Minh "Boss"',
       roleLabel: "RECRUITER",
       joinUrl: "https://haihire.tun.io.vn/auth/join/abc123token",
       expiresInDays: 1,
-      locale: "vi",
     });
-    expect(viOneDay.subject).toBe(
-      `Lời mời tham gia Công ty <Alpha> & Co trên ${BRAND_CONFIG.name}`,
+    expect(oneDay.subject).toBe(
+      `Invitation to join Alpha <Org> & Co on ${BRAND_CONFIG.name}`,
     );
-    expect(viOneDay.html).toContain(EMAIL_SHELL_MARKER);
-    expect(viOneDay.html).toContain("Công ty &lt;Alpha&gt; &amp; Co");
-    expect(viOneDay.html).toContain("Minh &quot;Boss&quot;");
-    expect(viOneDay.html).toContain("trong 1 ngày");
-    expect(viOneDay.html).toContain(
+    expect(oneDay.html).toContain(EMAIL_SHELL_MARKER);
+    expect(oneDay.html).toContain("Alpha &lt;Org&gt; &amp; Co");
+    expect(oneDay.html).toContain("Minh &quot;Boss&quot;");
+    expect(oneDay.html).toContain("expires in 1 day");
+    expect(oneDay.html).toContain(
       'href="https://haihire.tun.io.vn/auth/join/abc123token"',
     );
 
-    const enNever = renderWorkspaceInvitationEmail({
+    const neverExpires = renderWorkspaceInvitationEmail({
       organizationName: "Beta Org",
       inviterName: "Alice",
       roleLabel: "HIRING_MANAGER",
       joinUrl: "javascript:alert(1)",
       expiresInDays: null,
-      locale: "en",
     });
-    expect(enNever.subject).toBe(
+    expect(neverExpires.subject).toBe(
       `Invitation to join Beta Org on ${BRAND_CONFIG.name}`,
     );
-    expect(enNever.html).toContain("does not expire");
-    expect(enNever.html).toContain("Accept Invitation");
-    expect(enNever.html).not.toContain("<a ");
-    expect(enNever.html).not.toContain("javascript:");
+    expect(neverExpires.html).toContain("does not expire");
+    expect(neverExpires.html).toContain("Accept Invitation");
+    expect(neverExpires.html).not.toContain("<a ");
+    expect(neverExpires.html).not.toContain("javascript:");
 
-    const enDays = renderWorkspaceInvitationEmail({
+    const thirtyDays = renderWorkspaceInvitationEmail({
       organizationName: "Gamma Org",
       inviterName: "Bob",
       roleLabel: "ADMIN",
       joinUrl: "https://example.com/auth/join/t1",
       expiresInDays: 30,
-      locale: "en",
     });
-    expect(enDays.html).toContain("expires in 30 days");
+    expect(thirtyDays.html).toContain("expires in 30 days");
   });
 
   it("renders organization and system test emails with escaped fields and expected subject prefixes", () => {
@@ -100,7 +93,6 @@ describe("shared system email builders & layout shell", () => {
       provider: "SMTP",
       fromName: 'Team <script> & "HR"',
       fromEmail: "hr@acme.io",
-      locale: "vi",
     });
     expect(orgTest.subject).toContain("[Test]");
     expect(orgTest.html).toContain(EMAIL_SHELL_MARKER);
@@ -110,7 +102,6 @@ describe("shared system email builders & layout shell", () => {
       provider: "RESEND",
       fromName: "HaiHire <Admin>",
       fromEmail: "noreply@haihire.internal",
-      locale: "en",
     });
     expect(sysTest.subject).toContain("[System Test]");
     expect(sysTest.html).toContain(EMAIL_SHELL_MARKER);
@@ -136,21 +127,20 @@ describe("shared system email builders & layout shell", () => {
   it("returns safe WYSIWYG previews for all system email keys", () => {
     const invitePreview = getSystemEmailPreview("WORKSPACE_INVITATION", {
       organizationName: "TechCorp VN",
-      locale: "en",
     });
     expect(invitePreview.html).toContain("TechCorp VN");
+    expect(invitePreview.html).toContain("Accept Invitation");
     expect(invitePreview.html).toContain(EMAIL_SHELL_MARKER);
 
     const sysPreview = getSystemEmailPreview("SYSTEM_TEST_EMAIL", {
       provider: "RESEND",
       fromName: "SecretOrgFromName",
       fromEmail: "secret@internal.corp",
-      locale: "vi",
     });
     expect(sysPreview.html).not.toContain("SecretOrgFromName");
     expect(sysPreview.html).not.toContain("secret@internal.corp");
     expect(sysPreview.html).toContain("noreply@haihire.internal");
-    expect(sysPreview.html).toContain("Email hệ thống tự động từ");
+    expect(sysPreview.html).toContain("Automated system email from");
   });
 
   it("differentiates manual, automated, and system email footers and org copyright", () => {
@@ -158,18 +148,16 @@ describe("shared system email builders & layout shell", () => {
       bodyHtml: "<p>Hello</p>",
       brandName: "Acme Corp",
       organizationName: "Acme Corp",
-      locale: "vi",
       emailKind: "manual",
     });
-    expect(manual).toContain("Email từ Acme Corp");
-    expect(manual).not.toContain("tự động");
+    expect(manual).toContain("Message from Acme Corp");
+    expect(manual).not.toContain("Automated email");
     expect(manual).toContain("© Acme Corp");
 
     const automated = renderEmailDocument({
       bodyHtml: "<p>Auto</p>",
       brandName: "Acme Corp",
       organizationName: "Acme Corp",
-      locale: "en",
       emailKind: "automated",
     });
     expect(automated).toContain("Automated email from Acme Corp");
@@ -178,19 +166,19 @@ describe("shared system email builders & layout shell", () => {
 
   it("sanitizes broken anchors, upgrades legacy interview map hrefs, detects unresolved tokens, and outputs plain text", () => {
     const raw =
-      '<p>Office: <a href="">Tầng 5</a></p>' +
-      '<p>Legacy: <a href="Tầng 5, Cầu Giấy">Tầng 5, Cầu Giấy</a></p>' +
+      '<p>Office: <a href="">Floor 5</a></p>' +
+      '<p>Legacy: <a href="Floor 5, Cau Giay">Floor 5, Cau Giay</a></p>' +
       '<p>Token: <a href="{{interview_link}}">{{interview_link}}</a></p>' +
       '<p>Valid: <a href="https://meet.google.com/abc">Join Meet</a></p>';
 
     const upgraded = applyInterviewMapHref(raw, {
-      interview_link: "Tầng 5, Cầu Giấy",
+      interview_link: "Floor 5, Cau Giay",
       interview_link_href: "https://maps.google.com/?q=Cau+Giay",
     });
     const sanitized = sanitizeEmailAnchors(upgraded);
-    expect(sanitized).toContain("<p>Office: Tầng 5</p>");
+    expect(sanitized).toContain("<p>Office: Floor 5</p>");
     expect(sanitized).toContain(
-      '<a href="https://maps.google.com/?q=Cau+Giay">Tầng 5, Cầu Giấy</a>',
+      '<a href="https://maps.google.com/?q=Cau+Giay">Floor 5, Cau Giay</a>',
     );
     expect(sanitized).toContain("<p>Token: {{interview_link}}</p>");
     expect(sanitized).toContain(
@@ -206,15 +194,31 @@ describe("shared system email builders & layout shell", () => {
     const plain = htmlToPlainText(
       renderEmailDocument({
         bodyHtml:
-          '<p>Hi <strong>An</strong></p><p><a href="https://meet.google.com/abc">Join Call</a></p>',
+          '<p>Hi <strong>Alex</strong></p><p><a href="https://meet.google.com/abc">Join Call</a></p>',
         brandName: "Acme",
         organizationName: "Acme",
-        locale: "en",
         emailKind: "manual",
       }),
     );
-    expect(plain).toContain("Hi An");
+    expect(plain).toContain("Hi Alex");
     expect(plain).toContain("Join Call (https://meet.google.com/abc)");
     expect(plain).not.toContain("<p>");
+  });
+
+  it("provides English default recruitment email templates and interview helpers", () => {
+    expect(DEFAULT_EMAIL_TEMPLATES.APPLICATION_CONFIRMATION.subject).toContain(
+      "[Confirmation]",
+    );
+    expect(DEFAULT_EMAIL_TEMPLATES.INTERVIEW_INVITATION.body).toContain(
+      '<a href="{{interview_link_href}}">{{interview_link}}</a>',
+    );
+    expect(DEFAULT_EMAIL_TEMPLATES.REJECTION.name).toBe("Application Update");
+    expect(DEFAULT_TEMPLATES).toHaveLength(5);
+
+    expect(formatInterviewFormatLabel("OFFICE")).toBe("In-Person (At Office)");
+    expect(formatInterviewFormatLabel("ZOOM")).toBe("Zoom");
+    expect(formatInterviewFormatLabel("TEAMS")).toBe("Microsoft Teams");
+    expect(formatInterviewFormatLabel("MEET")).toBe("Google Meet");
+    expect(INTERVIEW_RESCHEDULED_SUBJECT_PREFIX).toBe("[Rescheduled] ");
   });
 });

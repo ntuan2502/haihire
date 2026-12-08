@@ -1,14 +1,8 @@
 "use client";
 
 import { useState, type ElementType } from "react";
-import {
-  getSystemEmailPreview,
-  resolveEmailLocale,
-  type EmailLocale,
-  type SystemEmailKey,
-} from "@haihire/shared";
+import { getSystemEmailPreview, type SystemEmailKey } from "@haihire/shared";
 import { Eye, MailCheck, ShieldCheck, UserPlus, Wrench } from "lucide-react";
-import { cn } from "cn";
 import { useI18n } from "@/i18n";
 import { AppButton } from "@/components/shared";
 import { EmailPreviewModal } from "./email-preview-modal";
@@ -58,15 +52,11 @@ export function SystemEmailPreviewCard({
   senderEmail,
   provider,
 }: SystemEmailPreviewCardProps) {
-  const { t, locale } = useI18n();
-  const [previewLocale, setPreviewLocale] = useState<EmailLocale>(() =>
-    resolveEmailLocale(locale),
-  );
+  const { t } = useI18n();
   const [activeKey, setActiveKey] = useState<SystemEmailKey | null>(null);
 
   const activePreview = activeKey
     ? getSystemEmailPreview(activeKey, {
-        locale: previewLocale,
         organizationName,
         fromName: senderName,
         fromEmail: senderEmail,
@@ -101,46 +91,12 @@ export function SystemEmailPreviewCard({
             {t("email.systemPreviewSectionDesc")}
           </p>
         </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          <span className="text-xs text-muted-foreground">
-            {t("email.systemPreviewLanguageLabel")}
-          </span>
-          <div
-            role="group"
-            aria-label={t("email.systemPreviewLanguageLabel")}
-            className="inline-flex items-center rounded-lg border border-border bg-muted/40 p-0.5"
-          >
-            {(["vi", "en"] as const).map((lang) => {
-              const isSelected = previewLocale === lang;
-              return (
-                <button
-                  key={lang}
-                  type="button"
-                  aria-pressed={isSelected}
-                  onClick={() => setPreviewLocale(lang)}
-                  className={cn(
-                    "px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer",
-                    isSelected
-                      ? "bg-background text-foreground shadow-2xs border border-border"
-                      : "text-muted-foreground hover:text-foreground border border-transparent",
-                  )}
-                >
-                  {lang === "vi"
-                    ? t("email.systemPreviewLangVi")
-                    : t("email.systemPreviewLangEn")}
-                </button>
-              );
-            })}
-          </div>
-        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {SYSTEM_EMAIL_CARDS.map((card) => {
           const IconComp = card.icon;
           const preview = getSystemEmailPreview(card.key, {
-            locale: previewLocale,
             organizationName,
             fromName: senderName,
             fromEmail: senderEmail,

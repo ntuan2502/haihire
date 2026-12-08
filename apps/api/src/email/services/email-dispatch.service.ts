@@ -13,7 +13,6 @@ import {
   redactSensitiveEmailHtml,
   renderEmailDocument,
   renderOrganizationTestEmail,
-  resolveEmailLocale,
 } from "@haihire/shared";
 import { AppNotFoundException } from "../../common/app-exception";
 import { PrismaService } from "../../prisma/prisma.service";
@@ -174,11 +173,14 @@ export class EmailDispatchService {
         typeof this.prisma.organization?.findFirst === "function"
           ? this.prisma.organization.findFirst({
               where: { id: organizationId },
-              select: { name: true, defaultLanguage: true },
+              select: { name: true },
             })
           : Promise.resolve(null),
       ]);
-      return { settings: deliverySettings, organizationMeta: orgRecord };
+      return {
+        settings: deliverySettings,
+        organizationMeta: orgRecord,
+      };
     });
 
     const variables = dto.variables || {};
@@ -187,14 +189,12 @@ export class EmailDispatchService {
     const bodyWithMaps = applyInterviewMapHref(renderedBody, variables);
 
     const orgName = organizationMeta?.name?.trim() || settings.fromName;
-    const orgLocale = resolveEmailLocale(organizationMeta?.defaultLanguage);
     const fromName = senderUser?.name || settings.fromName;
     const fromEmail = settings.fromEmail;
     const wrappedHtml = renderEmailDocument({
       bodyHtml: bodyWithMaps,
       brandName: orgName,
       organizationName: orgName,
-      locale: orgLocale,
       emailKind: dto.isAutomated ? "automated" : "manual",
     });
     const plainText = htmlToPlainText(wrappedHtml);
@@ -351,7 +351,7 @@ export class EmailDispatchService {
       typeof this.prisma.organization?.findFirst === "function"
         ? await this.prisma.organization.findFirst({
             where: { id: targetOrgId },
-            select: { name: true, defaultLanguage: true },
+            select: { name: true },
           })
         : null;
     const rendered = renderOrganizationTestEmail({
@@ -359,7 +359,6 @@ export class EmailDispatchService {
       provider: settings.provider,
       fromName: settings.fromName,
       fromEmail: settings.fromEmail,
-      locale: resolveEmailLocale(orgRecord?.defaultLanguage),
     });
     return this.sendEmail(
       {

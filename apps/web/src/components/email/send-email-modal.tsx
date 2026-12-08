@@ -90,7 +90,7 @@ export function SendEmailModal({
           {state.candidateDisplayName}
         </span>
       }
-      size="lg"
+      size="xl"
       noValidate={true}
       error={state.formError}
       isSubmitting={state.isSending}
@@ -251,7 +251,6 @@ export function SendEmailModal({
           normalizedEmail={state.normalizedEmail}
           hasEmail={state.hasEmail}
           organizationName={state.effectiveOrgName}
-          locale={state.emailLocale}
         />
       )}
     </FormModal>

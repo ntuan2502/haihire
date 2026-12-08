@@ -286,7 +286,18 @@ describe("EmailTemplatesSettingsPage", () => {
     expect(screen.getByText("settings.readOnlyAdmin")).toBeInTheDocument();
   });
 
-  it("keeps disabled flow OFF (enabled: false) when assigning a template to an unassigned/disabled flow", async () => {
+  it("keeps disabled flow OFF (enabled: false) when assigning a matching-category template to an unassigned/disabled flow", async () => {
+    const interviewTpl: EmailTemplate = {
+      id: "uuid-intv-1",
+      type: "INTERVIEW_INVITATION",
+      name: "Mẫu mời phỏng vấn chuẩn",
+      subject: "Interview {{job_title}}",
+      body: "<p>Hi {{candidate_name}}</p>",
+      enabled: true,
+      isSystem: true,
+    };
+    mockTemplates = [...mockTemplates, interviewTpl];
+
     render(<EmailTemplatesSettingsPage />);
 
     const selectTrigger = screen.getByRole("combobox", {
@@ -295,15 +306,21 @@ describe("EmailTemplatesSettingsPage", () => {
     fireEvent.click(selectTrigger);
 
     const templateOption = await screen.findByRole("option", {
-      name: /Thư mời Tech Lead/,
+      name: /Mẫu mời phỏng vấn chuẩn/,
     });
+    expect(
+      screen.queryByRole("option", { name: /Thư mời Tech Lead/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("option", { name: /Mẫu xác nhận mặc định/ }),
+    ).not.toBeInTheDocument();
     fireEvent.click(templateOption);
 
     await waitFor(() => {
       expect(mockUpdateFlow).toHaveBeenCalledWith({
         flowKey: "INTERVIEW_SCHEDULED",
         data: {
-          templateId: "uuid-cust-2",
+          templateId: "uuid-intv-1",
           enabled: false,
         },
       });

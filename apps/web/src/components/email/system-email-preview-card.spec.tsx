@@ -10,9 +10,6 @@ vi.mock("@/i18n", () => ({
       const map: Record<string, string> = {
         "email.systemPreviewSectionTitle": "Xem trước email hệ thống",
         "email.systemPreviewSectionDesc": "Mô tả xem trước",
-        "email.systemPreviewLanguageLabel": "Ngôn ngữ xem trước",
-        "email.systemPreviewLangVi": "Tiếng Việt",
-        "email.systemPreviewLangEn": "Tiếng Anh",
         "email.systemPreviewReadOnlyBadge": "Mẫu hệ thống",
         "email.systemPreviewWorkspaceScope": "Tổ chức",
         "email.systemPreviewPlatformScope": "Nền tảng",
@@ -39,7 +36,7 @@ vi.mock("@/i18n", () => ({
 }));
 
 describe("SystemEmailPreviewCard", () => {
-  it("renders all 3 built-in system emails and opens sandboxed WYSIWYG previews across vi and en", () => {
+  it("renders all 3 built-in system emails and opens sandboxed English WYSIWYG previews", () => {
     render(
       <SystemEmailPreviewCard
         organizationName="Acme Recruiting"
@@ -53,8 +50,6 @@ describe("SystemEmailPreviewCard", () => {
     expect(screen.getByText("Kiểm tra gửi thư tổ chức")).toBeInTheDocument();
     expect(screen.getByText("Kiểm tra thư hệ thống")).toBeInTheDocument();
 
-    // Switch preview language to EN and open the workspace invitation preview
-    fireEvent.click(screen.getByRole("button", { name: "Tiếng Anh" }));
     const viewButtons = screen.getAllByRole("button", {
       name: "Xem giao diện",
     });
@@ -64,6 +59,7 @@ describe("SystemEmailPreviewCard", () => {
     expect(iframe).not.toBeNull();
     const srcDoc = iframe?.getAttribute("srcdoc") ?? "";
     expect(srcDoc).toContain(EMAIL_SHELL_MARKER);
+    expect(srcDoc).toContain('<html lang="en">');
     expect(srcDoc).toContain("Acme Recruiting");
     expect(srcDoc).toContain("Accept Invitation");
     expect(srcDoc).toContain("default-src 'none'");

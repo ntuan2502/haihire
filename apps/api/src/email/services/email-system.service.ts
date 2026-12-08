@@ -182,7 +182,6 @@ export class EmailSystemService {
       provider: config.provider,
       fromName: config.fromName,
       fromEmail: config.fromEmail,
-      locale: "vi",
     });
     return this.sendSystemEmail(
       {

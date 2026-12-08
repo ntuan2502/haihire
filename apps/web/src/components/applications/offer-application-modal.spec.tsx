@@ -64,6 +64,24 @@ describe("OfferApplicationModal", () => {
         enabled: true,
         isSystem: false,
       },
+      {
+        id: "tpl-rej-other",
+        type: "REJECTION",
+        name: "Từ chối không liên quan",
+        subject: "Reject",
+        body: "<p>Reject</p>",
+        enabled: true,
+        isSystem: true,
+      },
+      {
+        id: "tpl-intv-other",
+        type: "INTERVIEW_INVITATION",
+        name: "Mời phỏng vấn không liên quan",
+        subject: "Interview",
+        body: "<p>Interview</p>",
+        enabled: true,
+        isSystem: true,
+      },
     ];
     mockFlows = [
       {
@@ -131,6 +149,12 @@ describe("OfferApplicationModal", () => {
     const seniorOption = await screen.findByText(
       /Offer Senior \(Đề nghị nhận việc\)/,
     );
+    expect(
+      screen.queryByText(/Từ chối không liên quan/),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Mời phỏng vấn không liên quan/),
+    ).not.toBeInTheDocument();
     fireEvent.click(seniorOption);
 
     fireEvent.click(

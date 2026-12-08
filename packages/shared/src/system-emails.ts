@@ -3,8 +3,6 @@ import { escapeHtml, interpolateEmailSubject } from "./email-templates";
 
 export const EMAIL_SHELL_MARKER = "<!-- haihire-email-shell -->";
 
-export type EmailLocale = "vi" | "en";
-
 export const SYSTEM_EMAIL_KEYS = [
   "WORKSPACE_INVITATION",
   "ORGANIZATION_TEST_EMAIL",
@@ -21,7 +19,6 @@ export interface RenderEmailDocumentOptions {
   organizationName?: string;
   preheader?: string;
   footerText?: string;
-  locale?: EmailLocale;
   emailKind?: EmailDocumentKind;
 }
 
@@ -36,7 +33,6 @@ export interface WorkspaceInvitationEmailParams {
   roleLabel: string;
   joinUrl: string;
   expiresInDays: number | null;
-  locale?: EmailLocale;
 }
 
 export interface OrganizationTestEmailParams {
@@ -44,18 +40,15 @@ export interface OrganizationTestEmailParams {
   provider: string;
   fromName: string;
   fromEmail: string;
-  locale?: EmailLocale;
 }
 
 export interface SystemTestEmailParams {
   provider: string;
   fromName: string;
   fromEmail: string;
-  locale?: EmailLocale;
 }
 
 export interface SystemEmailPreviewOptions {
-  locale?: EmailLocale;
   organizationName?: string;
   fromName?: string;
   fromEmail?: string;
@@ -70,10 +63,6 @@ export interface SystemEmailPreviewResult {
   senderEmail: string;
   recipientName: string;
   recipientEmail: string;
-}
-
-export function resolveEmailLocale(raw?: string | null): EmailLocale {
-  return raw?.trim().toLowerCase().startsWith("en") ? "en" : "vi";
 }
 
 function sanitizeEmailActionUrl(url: string): string {
@@ -195,21 +184,14 @@ export function htmlToPlainText(html: string): string {
 function buildDefaultFooterCopy(
   emailKind: EmailDocumentKind,
   orgName: string,
-  locale: EmailLocale,
 ): string {
   if (emailKind === "system") {
-    return locale === "en"
-      ? `Automated system email from ${BRAND_CONFIG.name}.`
-      : `Email hệ thống tự động từ ${BRAND_CONFIG.name}.`;
+    return `Automated system email from ${BRAND_CONFIG.name}.`;
   }
   if (emailKind === "manual") {
-    return locale === "en"
-      ? `Message from ${orgName} · Sent via ${BRAND_CONFIG.name}.`
-      : `Email từ ${orgName} · Gửi qua ${BRAND_CONFIG.name}.`;
+    return `Message from ${orgName} · Sent via ${BRAND_CONFIG.name}.`;
   }
-  return locale === "en"
-    ? `Automated email from ${orgName} · Powered by ${BRAND_CONFIG.name}.`
-    : `Email tự động từ ${orgName} · Gửi qua ${BRAND_CONFIG.name}.`;
+  return `Automated email from ${orgName} · Powered by ${BRAND_CONFIG.name}.`;
 }
 
 /**
@@ -230,17 +212,12 @@ export function renderEmailDocument(
     return sanitizedBody;
   }
 
-  const locale: EmailLocale = resolveEmailLocale(options.locale);
   const emailKind: EmailDocumentKind = options.emailKind ?? "automated";
   const resolvedBrandName =
     brandName?.trim() || organizationName?.trim() || BRAND_CONFIG.name;
   const resolvedOrgName = organizationName?.trim() || resolvedBrandName;
   const safeBrand = escapeHtml(resolvedBrandName);
-  const defaultFooter = buildDefaultFooterCopy(
-    emailKind,
-    resolvedOrgName,
-    locale,
-  );
+  const defaultFooter = buildDefaultFooterCopy(emailKind, resolvedOrgName);
   const safeFooter = escapeHtml(footerText?.trim() || defaultFooter);
   const copyrightOwner =
     emailKind === "system" ? BRAND_CONFIG.name : resolvedOrgName;
@@ -251,7 +228,7 @@ export function renderEmailDocument(
 
   return [
     "<!doctype html>",
-    `<html lang="${locale}">`,
+    '<html lang="en">',
     "<head>",
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width,initial-scale=1.0">',
@@ -301,20 +278,12 @@ export function redactSensitiveEmailHtml(html: string): string {
     .replace(/(\/auth\/reset-password\/)[A-Za-z0-9._~-]+/gi, "$1[REDACTED]");
 }
 
-function formatInvitationExpiryCopy(
-  expiresInDays: number | null,
-  locale: EmailLocale,
-): string {
+function formatInvitationExpiryCopy(expiresInDays: number | null): string {
   if (expiresInDays === null) {
-    return locale === "en"
-      ? "This invitation link does not expire and can be used once."
-      : "Liên kết mời này không giới hạn thời gian và chỉ sử dụng một lần.";
+    return "This invitation link does not expire and can be used once.";
   }
-  if (locale === "en") {
-    const unit = expiresInDays === 1 ? "day" : "days";
-    return `This invitation link expires in ${expiresInDays} ${unit} and can be used once.`;
-  }
-  return `Liên kết mời này có hiệu lực trong ${expiresInDays} ngày và chỉ sử dụng một lần.`;
+  const unit = expiresInDays === 1 ? "day" : "days";
+  return `This invitation link expires in ${expiresInDays} ${unit} and can be used once.`;
 }
 
 function renderSummaryRows(
@@ -338,45 +307,32 @@ function renderSummaryRows(
 export function renderWorkspaceInvitationEmail(
   params: WorkspaceInvitationEmailParams,
 ): RenderedEmail {
-  const locale = resolveEmailLocale(params.locale);
   const safeOrg = escapeHtml(params.organizationName);
   const safeInviter = escapeHtml(params.inviterName);
+  const safeBrand = escapeHtml(BRAND_CONFIG.name);
   const safeRole = escapeHtml(params.roleLabel);
   const safeUrl = escapeHtml(sanitizeEmailActionUrl(params.joinUrl));
   const expiryText = escapeHtml(
-    formatInvitationExpiryCopy(params.expiresInDays, locale),
+    formatInvitationExpiryCopy(params.expiresInDays),
   );
 
   const subject = interpolateEmailSubject(
-    locale === "en"
-      ? "Invitation to join {{org}} on {{brand}}"
-      : "Lời mời tham gia {{org}} trên {{brand}}",
+    "Invitation to join {{org}} on {{brand}}",
     {
       org: params.organizationName,
       brand: BRAND_CONFIG.name,
     },
   );
 
-  const bodyHtml =
-    locale === "en"
-      ? `<p style="margin:0 0 14px 0;">Hello,</p>
-<p style="margin:0 0 14px 0;"><strong>${safeInviter}</strong> has invited you to join <strong>${safeOrg}</strong> on ${escapeHtml(BRAND_CONFIG.name)} with the role <span style="display:inline-block;padding:2px 8px;border-radius:9999px;background-color:#f1f5f9;border:1px solid #cbd5e1;color:#0f172a;font-size:12px;font-weight:600;">${safeRole}</span>.</p>
+  const bodyHtml = `<p style="margin:0 0 14px 0;">Hello,</p>
+<p style="margin:0 0 14px 0;"><strong>${safeInviter}</strong> has invited you to join <strong>${safeOrg}</strong> on ${safeBrand} with the role <span style="display:inline-block;padding:2px 8px;border-radius:9999px;background-color:#f1f5f9;border:1px solid #cbd5e1;color:#0f172a;font-size:12px;font-weight:600;">${safeRole}</span>.</p>
 <p style="margin:22px 0;">
   <a href="${safeUrl}" style="display:inline-block;padding:12px 24px;border-radius:8px;background-color:#0f172a;color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;">Accept Invitation</a>
 </p>
 <p style="margin:0 0 8px 0;font-size:13px;color:#475569;">${expiryText}</p>
 <p style="margin:0 0 8px 0;font-size:12px;color:#64748b;">If the button above does not work, copy and paste this link into your browser:</p>
 <p style="margin:0 0 16px 0;padding:10px 12px;border-radius:6px;background-color:#f8fafc;border:1px solid #e2e8f0;font-size:12px;color:#0284c7;word-break:break-all;">${safeUrl}</p>
-<p style="margin:0;font-size:12px;color:#64748b;">If you did not expect this invitation, you can safely ignore this email.</p>`
-      : `<p style="margin:0 0 14px 0;">Xin chào,</p>
-<p style="margin:0 0 14px 0;"><strong>${safeInviter}</strong> đã mời bạn tham gia tổ chức <strong>${safeOrg}</strong> trên ${escapeHtml(BRAND_CONFIG.name)} với vai trò <span style="display:inline-block;padding:2px 8px;border-radius:9999px;background-color:#f1f5f9;border:1px solid #cbd5e1;color:#0f172a;font-size:12px;font-weight:600;">${safeRole}</span>.</p>
-<p style="margin:22px 0;">
-  <a href="${safeUrl}" style="display:inline-block;padding:12px 24px;border-radius:8px;background-color:#0f172a;color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;">Chấp nhận lời mời</a>
-</p>
-<p style="margin:0 0 8px 0;font-size:13px;color:#475569;">${expiryText}</p>
-<p style="margin:0 0 8px 0;font-size:12px;color:#64748b;">Nếu nút phía trên không hoạt động, hãy sao chép và mở đường dẫn sau trên trình duyệt:</p>
-<p style="margin:0 0 16px 0;padding:10px 12px;border-radius:6px;background-color:#f8fafc;border:1px solid #e2e8f0;font-size:12px;color:#0284c7;word-break:break-all;">${safeUrl}</p>
-<p style="margin:0;font-size:12px;color:#64748b;">Nếu bạn không mong đợi lời mời này, vui lòng bỏ qua email.</p>`;
+<p style="margin:0;font-size:12px;color:#64748b;">If you did not expect this invitation, you can safely ignore this email.</p>`;
 
   return {
     subject,
@@ -385,7 +341,6 @@ export function renderWorkspaceInvitationEmail(
       brandName: params.organizationName || BRAND_CONFIG.name,
       organizationName: params.organizationName || BRAND_CONFIG.name,
       preheader: subject,
-      locale,
       emailKind: "automated",
     }),
   };
@@ -394,38 +349,22 @@ export function renderWorkspaceInvitationEmail(
 export function renderOrganizationTestEmail(
   params: OrganizationTestEmailParams,
 ): RenderedEmail {
-  const locale = resolveEmailLocale(params.locale);
   const subject = interpolateEmailSubject(
-    locale === "en"
-      ? "[Test] Workspace email delivery check - {{fromName}}"
-      : "[Test] Kiểm tra kết nối gửi email - {{fromName}}",
-    { fromName: params.fromName },
+    "[Test] Workspace email delivery check - {{fromName}}",
+    {
+      fromName: params.fromName,
+    },
   );
 
   const summaryTable = renderSummaryRows([
-    {
-      label: locale === "en" ? "Provider" : "Nhà cung cấp",
-      value: params.provider,
-    },
-    {
-      label: locale === "en" ? "From Name" : "Tên người gửi",
-      value: params.fromName,
-    },
-    {
-      label: locale === "en" ? "From Email" : "Email người gửi",
-      value: params.fromEmail,
-    },
+    { label: "Provider", value: params.provider },
+    { label: "From Name", value: params.fromName },
+    { label: "From Email", value: params.fromEmail },
   ]);
 
-  const bodyHtml =
-    locale === "en"
-      ? `<h2 style="margin:0 0 12px 0;font-size:18px;font-weight:700;color:#0284c7;">Workspace email configuration verified</h2>
+  const bodyHtml = `<h2 style="margin:0 0 12px 0;font-size:18px;font-weight:700;color:#0284c7;">Workspace email configuration verified</h2>
 <p style="margin:0 0 12px 0;">This email was dispatched by the ATS to verify your workspace email delivery configuration.</p>
 <p style="margin:0 0 4px 0;font-weight:600;">Active settings:</p>
-${summaryTable}`
-      : `<h2 style="margin:0 0 12px 0;font-size:18px;font-weight:700;color:#0284c7;">Kiểm tra cấu hình Email thành công</h2>
-<p style="margin:0 0 12px 0;">Email này được gửi từ hệ thống ATS để xác thực cấu hình gửi thư của tổ chức.</p>
-<p style="margin:0 0 4px 0;font-weight:600;">Cấu hình hiện tại:</p>
 ${summaryTable}`;
 
   const resolvedOrg = params.organizationName?.trim() || params.fromName;
@@ -436,7 +375,6 @@ ${summaryTable}`;
       brandName: resolvedOrg,
       organizationName: resolvedOrg,
       preheader: subject,
-      locale,
       emailKind: "automated",
     }),
   };
@@ -445,38 +383,22 @@ ${summaryTable}`;
 export function renderSystemTestEmail(
   params: SystemTestEmailParams,
 ): RenderedEmail {
-  const locale = resolveEmailLocale(params.locale);
   const subject = interpolateEmailSubject(
-    locale === "en"
-      ? "[System Test] Platform email delivery check - {{fromName}}"
-      : "[System Test] Kiểm tra kết nối gửi Email Hệ thống - {{fromName}}",
-    { fromName: params.fromName },
+    "[System Test] Platform email delivery check - {{fromName}}",
+    {
+      fromName: params.fromName,
+    },
   );
 
   const summaryTable = renderSummaryRows([
-    {
-      label: locale === "en" ? "Provider" : "Nhà cung cấp",
-      value: params.provider,
-    },
-    {
-      label: locale === "en" ? "From Name" : "Tên người gửi",
-      value: params.fromName,
-    },
-    {
-      label: locale === "en" ? "From Email" : "Email người gửi",
-      value: params.fromEmail,
-    },
+    { label: "Provider", value: params.provider },
+    { label: "From Name", value: params.fromName },
+    { label: "From Email", value: params.fromEmail },
   ]);
 
-  const bodyHtml =
-    locale === "en"
-      ? `<h2 style="margin:0 0 12px 0;font-size:18px;font-weight:700;color:#0284c7;">Platform system email check succeeded</h2>
+  const bodyHtml = `<h2 style="margin:0 0 12px 0;font-size:18px;font-weight:700;color:#0284c7;">Platform system email check succeeded</h2>
 <p style="margin:0 0 12px 0;">This message validates platform-level environment email delivery settings.</p>
 <p style="margin:0 0 4px 0;font-weight:600;">Current environment configuration:</p>
-${summaryTable}`
-      : `<h2 style="margin:0 0 12px 0;font-size:18px;font-weight:700;color:#0284c7;">Kiểm tra cấu hình System Email thành công</h2>
-<p style="margin:0 0 12px 0;">Email này được gửi từ cấp độ toàn hệ thống (System Level) để xác thực cấu hình môi trường.</p>
-<p style="margin:0 0 4px 0;font-weight:600;">Cấu hình hiện tại:</p>
 ${summaryTable}`;
 
   return {
@@ -485,7 +407,6 @@ ${summaryTable}`;
       bodyHtml,
       brandName: params.fromName,
       preheader: subject,
-      locale,
       emailKind: "system",
     }),
   };
@@ -500,7 +421,6 @@ export function getSystemEmailPreview(
   key: SystemEmailKey,
   options?: SystemEmailPreviewOptions,
 ): SystemEmailPreviewResult {
-  const locale = resolveEmailLocale(options?.locale);
   const orgName = options?.organizationName?.trim() || BRAND_CONFIG.name;
   const orgFromName = options?.fromName?.trim() || orgName;
   const orgFromEmail =
@@ -511,11 +431,10 @@ export function getSystemEmailPreview(
     case "WORKSPACE_INVITATION": {
       const rendered = renderWorkspaceInvitationEmail({
         organizationName: orgName,
-        inviterName: locale === "en" ? "Alex Nguyen" : "Nguyễn Minh Anh",
+        inviterName: "Alex Nguyen",
         roleLabel: "RECRUITER",
         joinUrl: `https://${BRAND_CONFIG.domain}/auth/join/sample-invite-token`,
         expiresInDays: 7,
-        locale,
       });
       return {
         key,
@@ -523,8 +442,7 @@ export function getSystemEmailPreview(
         html: rendered.html,
         senderName: BRAND_CONFIG.systemEmailFromName,
         senderEmail: `noreply@${BRAND_CONFIG.domain}`,
-        recipientName:
-          locale === "en" ? "Invited Teammate" : "Thành viên được mời",
+        recipientName: "Invited Teammate",
         recipientEmail: "teammate@example.com",
       };
     }
@@ -534,7 +452,6 @@ export function getSystemEmailPreview(
         provider: orgProvider,
         fromName: orgFromName,
         fromEmail: orgFromEmail,
-        locale,
       });
       return {
         key,
@@ -542,8 +459,7 @@ export function getSystemEmailPreview(
         html: rendered.html,
         senderName: orgFromName,
         senderEmail: orgFromEmail,
-        recipientName:
-          locale === "en" ? "Workspace Admin" : "Quản trị viên tổ chức",
+        recipientName: "Workspace Admin",
         recipientEmail: "admin@example.com",
       };
     }
@@ -554,7 +470,6 @@ export function getSystemEmailPreview(
         provider: "SMTP",
         fromName: placeholderFromName,
         fromEmail: placeholderFromEmail,
-        locale,
       });
       return {
         key,

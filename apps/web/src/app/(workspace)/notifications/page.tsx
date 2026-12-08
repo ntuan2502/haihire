@@ -24,6 +24,7 @@ import {
 import {
   AppButton,
   CustomSelect,
+  MobileOverflowMenu,
   PageHeader,
   LoadingSpinner,
   Pagination,
@@ -252,26 +253,46 @@ function NotificationsPageContent() {
           bordered
           actions={
             <>
-              <AppButton
-                type="button"
-                variant="outline"
+              <div className="hidden sm:flex items-center gap-2">
+                <AppButton
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  icon={CheckCheck}
+                  pending={markAllRead.isPending}
+                  disabled={unreadCount === 0 || isMutating}
+                  onClick={() => markAllRead.mutate()}
+                >
+                  {t("notificationInbox.readAll")}
+                </AppButton>
+                <AppButton
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  icon={Settings}
+                  onClick={() => router.push("/account/notifications")}
+                >
+                  {t("notificationInbox.settings")}
+                </AppButton>
+              </div>
+              <MobileOverflowMenu
                 size="sm"
-                icon={CheckCheck}
-                pending={markAllRead.isPending}
-                disabled={unreadCount === 0 || isMutating}
-                onClick={() => markAllRead.mutate()}
-              >
-                {t("notificationInbox.readAll")}
-              </AppButton>
-              <AppButton
-                type="button"
-                variant="outline"
-                size="sm"
-                icon={Settings}
-                onClick={() => router.push("/account/notifications")}
-              >
-                {t("notificationInbox.settings")}
-              </AppButton>
+                actions={[
+                  {
+                    id: "read-all",
+                    label: t("notificationInbox.readAll"),
+                    icon: CheckCheck,
+                    disabled: unreadCount === 0 || isMutating,
+                    onSelect: () => markAllRead.mutate(),
+                  },
+                  {
+                    id: "settings",
+                    label: t("notificationInbox.settings"),
+                    icon: Settings,
+                    onSelect: () => router.push("/account/notifications"),
+                  },
+                ]}
+              />
             </>
           }
         />

@@ -16,11 +16,13 @@ export interface CandidateVisibleColumns {
 export interface CandidatesColumnPickerProps {
   visibleColumns: CandidateVisibleColumns;
   toggleColumn: (key: keyof CandidateVisibleColumns) => void;
+  className?: string;
 }
 
 export function CandidatesColumnPicker({
   visibleColumns,
   toggleColumn,
+  className,
 }: CandidatesColumnPickerProps) {
   const { t } = useI18n();
 
@@ -73,6 +75,7 @@ export function CandidatesColumnPicker({
       label={t("common.columns")}
       menuTitle={t("common.toggleColumns")}
       align="end"
+      className={className}
     />
   );
 }

@@ -100,4 +100,35 @@ describe("AppButton component", () => {
     expect(classes).toContain("bg-amber-700");
     expect(classes).toContain("cursor-pointer");
   });
+
+  it("supports responsiveIconOnly without losing accessible label or title", () => {
+    render(
+      <AppButton icon={Save} responsiveIconOnly>
+        Create Job
+      </AppButton>,
+    );
+
+    const button = screen.getByRole("button", { name: "Create Job" });
+    expect(button.className).toContain("w-9");
+    expect(button.className).toContain("px-0");
+    expect(button).toHaveAttribute("title", "Create Job");
+    const labelSpan = screen.getByText("Create Job");
+    expect(labelSpan.className).toContain("sr-only");
+    expect(labelSpan.className).toContain("sm:not-sr-only");
+  });
+
+  it("supports mobileLabel while preserving full accessible aria-label", () => {
+    render(
+      <AppButton icon={Save} mobileLabel="Save">
+        Save All Changes
+      </AppButton>,
+    );
+
+    const button = screen.getByRole("button", { name: "Save All Changes" });
+    expect(screen.getByText("Save").className).toContain("sm:hidden");
+    expect(screen.getByText("Save All Changes").className).toContain(
+      "hidden sm:inline",
+    );
+    expect(button).toHaveAttribute("aria-label", "Save All Changes");
+  });
 });

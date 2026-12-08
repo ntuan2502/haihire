@@ -94,7 +94,7 @@ export function InterviewsFilterBar({
         )}
 
         {/* Right: View Mode Switcher + Search Box + Columns Dropdown + Filters Button */}
-        <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto lg:ml-auto">
+        <div className="flex items-center gap-2 sm:gap-2.5 w-full lg:w-auto lg:ml-auto">
           {/* View Mode Switcher (Table / Calendar) */}
           <div className="h-9 flex items-center p-0.5 rounded-lg bg-muted border border-border shrink-0">
             <button
@@ -128,7 +128,7 @@ export function InterviewsFilterBar({
           </div>
 
           {/* Search Input */}
-          <div className="order-last sm:order-none w-full sm:w-64 md:w-72">
+          <div className="flex-1 min-w-0 sm:flex-none sm:w-64 md:w-72">
             <SearchInput
               placeholder={t("interviews.searchPlaceholder")}
               aria-label={t("interviews.searchPlaceholder")}
@@ -181,6 +181,7 @@ export function InterviewsFilterBar({
               label={t("common.columns")}
               menuTitle={t("common.toggleColumns")}
               align="end"
+              className="hidden md:inline-flex"
             />
           )}
 

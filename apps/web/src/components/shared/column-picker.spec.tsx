@@ -59,4 +59,20 @@ describe("ColumnPicker component", () => {
     fireEvent.click(disabledItem);
     expect(onToggle).not.toHaveBeenCalled();
   });
+
+  it("forwards custom className to the dropdown trigger", () => {
+    render(
+      <ColumnPicker
+        columns={columns}
+        onToggle={vi.fn()}
+        label="Columns"
+        menuTitle="Visible Columns"
+        className="hidden md:inline-flex"
+      />,
+    );
+
+    const trigger = screen.getByRole("button", { name: "Columns" });
+    expect(trigger.className).toContain("hidden");
+    expect(trigger.className).toContain("md:inline-flex");
+  });
 });

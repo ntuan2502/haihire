@@ -1,6 +1,7 @@
 "use client";
 
 import { RotateCcw, SlidersHorizontal, X } from "lucide-react";
+import { cn } from "cn";
 import { useI18n } from "@/i18n";
 import { AppButton } from "./app-button";
 
@@ -18,6 +19,7 @@ export function FilterTriggerButton({
   className = "shrink-0 font-semibold",
 }: FilterTriggerButtonProps) {
   const { t } = useI18n();
+  const resolvedLabel = label ?? t("common.filter");
 
   return (
     <AppButton
@@ -25,9 +27,10 @@ export function FilterTriggerButton({
       variant="outline"
       icon={SlidersHorizontal}
       onClick={onClick}
-      className={className}
+      title={resolvedLabel}
+      className={cn("px-2.5 sm:px-3", className)}
     >
-      <span>{label ?? t("common.filter")}</span>
+      <span className="sr-only sm:not-sr-only">{resolvedLabel}</span>
       {activeCount > 0 && (
         <span className="h-4 min-w-4 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center">
           {activeCount}

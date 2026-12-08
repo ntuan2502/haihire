@@ -207,6 +207,7 @@ function SourceTrackingContent() {
             <AppButton
               type="button"
               icon={Plus}
+              responsiveIconOnly
               onClick={() => setIsCreateModalOpen(true)}
               className="shrink-0"
             >

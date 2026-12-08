@@ -5,6 +5,7 @@ import { Users, Plus, Upload } from "lucide-react";
 import {
   AppButton,
   LoadingSpinner,
+  MobileOverflowMenu,
   PageHeader,
   StatusState,
 } from "@/components/shared";
@@ -87,12 +88,24 @@ export function CandidatesView() {
                 variant="outline"
                 icon={Upload}
                 onClick={() => router.push("/candidates/import")}
+                className="hidden sm:inline-flex"
               >
                 {t("candidates.import.button")}
               </AppButton>
+              <MobileOverflowMenu
+                actions={[
+                  {
+                    id: "import",
+                    label: t("candidates.import.button"),
+                    icon: Upload,
+                    onSelect: () => router.push("/candidates/import"),
+                  },
+                ]}
+              />
               <AppButton
                 type="button"
                 icon={Plus}
+                responsiveIconOnly
                 onClick={() => router.push("/candidates/new")}
                 className="shrink-0"
               >

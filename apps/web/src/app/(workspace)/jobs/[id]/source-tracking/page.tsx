@@ -140,8 +140,8 @@ function JobTrackingPageContent() {
   return (
     <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 w-full space-y-4">
       {/* Search and Action Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="w-full sm:w-80">
+      <div className="flex items-center justify-between gap-2 sm:gap-3">
+        <div className="flex-1 min-w-0 sm:max-w-sm">
           <SearchInput
             value={search}
             onChange={(val) => {
@@ -157,8 +157,9 @@ function JobTrackingPageContent() {
           <AppButton
             type="button"
             icon={Plus}
+            responsiveIconOnly
             onClick={() => setIsCreateModalOpen(true)}
-            className="self-start sm:self-auto shrink-0"
+            className="shrink-0"
           >
             {t("sourcing.newLink")}
           </AppButton>

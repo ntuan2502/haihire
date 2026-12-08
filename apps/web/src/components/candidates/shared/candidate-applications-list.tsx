@@ -103,11 +103,12 @@ export function CandidateApplicationsList({
             variant="outline"
             size="xs"
             icon={Plus}
+            responsiveIconOnly
             onClick={onApplyToJob}
             className={
               isCompact
                 ? "text-[11px] shadow-xs whitespace-nowrap"
-                : "h-8 px-3 shadow-xs whitespace-nowrap"
+                : "h-8 sm:px-3 shadow-xs whitespace-nowrap"
             }
           >
             {t("candidates.applyToJob")}

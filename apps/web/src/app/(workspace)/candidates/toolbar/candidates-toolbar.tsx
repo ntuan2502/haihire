@@ -64,8 +64,8 @@ export function CandidatesToolbar({
         />
 
         {/* Right: Search Box + Columns Dropdown + Filter Button */}
-        <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
-          <div className="w-full sm:w-64 md:w-72">
+        <div className="flex items-center gap-2 sm:gap-2.5 w-full lg:w-auto">
+          <div className="flex-1 min-w-0 sm:flex-none sm:w-64 md:w-72">
             <SearchInput
               placeholder={t("candidates.searchCandidates")}
               aria-label={t("candidates.searchCandidates")}
@@ -74,10 +74,11 @@ export function CandidatesToolbar({
             />
           </div>
 
-          {/* Columns Dropdown */}
+          {/* Columns Dropdown (desktop table only) */}
           <CandidatesColumnPicker
             visibleColumns={visibleColumns}
             toggleColumn={toggleColumn}
+            className="hidden md:inline-flex"
           />
 
           {/* Filters Button */}

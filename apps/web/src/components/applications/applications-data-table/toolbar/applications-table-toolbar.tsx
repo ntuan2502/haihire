@@ -77,8 +77,8 @@ export function ApplicationsTableToolbar({
         />
 
         {/* Right: Search Box + Columns Dropdown */}
-        <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
-          <div className="w-full sm:w-64 md:w-72">
+        <div className="flex items-center gap-2 sm:gap-2.5 w-full lg:w-auto">
+          <div className="flex-1 min-w-0 sm:flex-none sm:w-64 md:w-72">
             <SearchInput
               placeholder={t("applications.searchApplications")}
               aria-label={t("applications.searchApplications")}
@@ -129,6 +129,7 @@ export function ApplicationsTableToolbar({
             label={t("common.columns")}
             menuTitle={t("common.toggleColumns")}
             align="end"
+            className="hidden md:inline-flex"
           />
 
           {/* Filters Button */}

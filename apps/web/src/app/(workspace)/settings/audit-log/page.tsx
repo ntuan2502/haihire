@@ -194,6 +194,7 @@ function AuditLogPageContent() {
                 variant="outline"
                 size="sm"
                 icon={Download}
+                responsiveIconOnly
                 pending={isExporting}
                 disabled={isExporting}
               >

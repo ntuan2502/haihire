@@ -20,26 +20,33 @@ export function PageHeader({
   bordered = false,
   className,
 }: PageHeaderProps) {
+  const isCompact = !Icon && !subtitle;
+
   return (
     <div
       data-bordered={bordered ? "true" : undefined}
       className={cn(
-        !Icon && !subtitle
-          ? "flex flex-row items-center justify-between gap-3 flex-wrap min-h-9"
-          : "flex flex-col sm:flex-row sm:items-center justify-between gap-4",
+        isCompact
+          ? "flex flex-row items-center justify-between gap-2 sm:gap-3 min-h-9"
+          : "flex flex-row items-start sm:items-center justify-between gap-2.5 sm:gap-4",
         bordered && "pb-5 border-b border-border",
         className,
       )}
     >
-      <div className="flex items-start gap-3.5 min-w-0">
+      <div className="flex items-start gap-3 sm:gap-3.5 min-w-0 flex-1">
         {Icon && (
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/60 text-foreground">
             <Icon className="h-5 w-5" aria-hidden="true" />
           </div>
         )}
-        <div className="min-w-0">
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <h1 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap">
+            <h1
+              className={cn(
+                "text-lg sm:text-2xl font-bold text-foreground tracking-tight",
+                isCompact ? "truncate" : "break-words",
+              )}
+            >
               {title}
             </h1>
             {badge !== undefined &&
@@ -61,7 +68,7 @@ export function PageHeader({
       </div>
 
       {actions && (
-        <div className="flex items-center gap-2.5 flex-wrap shrink-0 max-w-full">
+        <div className="flex items-center gap-2 shrink-0 max-w-full">
           {actions}
         </div>
       )}

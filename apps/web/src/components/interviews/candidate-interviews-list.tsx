@@ -139,6 +139,7 @@ export function CandidateInterviewsList({
         variant="default"
         size="sm"
         icon={CalendarPlus}
+        responsiveIconOnly={showSectionHeader}
         onClick={() => onSchedule?.()}
         className="shrink-0"
       >

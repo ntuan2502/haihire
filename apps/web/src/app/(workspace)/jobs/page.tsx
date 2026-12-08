@@ -137,6 +137,7 @@ function JobsPageContent() {
                 <AppButton
                   type="button"
                   icon={Plus}
+                  responsiveIconOnly
                   onClick={() => router.push("/jobs/new")}
                   className="shrink-0"
                 >

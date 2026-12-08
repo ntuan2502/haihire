@@ -23,7 +23,6 @@ import {
   Crown,
   Shield,
   MoreHorizontal,
-  Loader2,
   Trash2,
   Search,
   X,
@@ -115,17 +114,17 @@ export function MembersListCard({
 
   return (
     <SettingsCard className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
           <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-muted/60 text-foreground shrink-0">
             <Users className="h-4 w-4" aria-hidden="true" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h3 className="text-xs font-semibold text-foreground">
               {t("members.activeMembers")}
             </h3>
             {!isLoading && (
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-[11px] text-muted-foreground tabular-nums">
                 {members.length === 1
                   ? t("members.memberCountOne", { count: members.length })
                   : t("members.memberCountOther", { count: members.length })}
@@ -135,7 +134,7 @@ export function MembersListCard({
         </div>
 
         {!isLoading && members.length > 0 && (
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 min-w-0">
             <div className="relative sm:w-56">
               <Search
                 className="h-3.5 w-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -167,7 +166,7 @@ export function MembersListCard({
               options={roleFilterSelectOptions}
               size="sm"
               aria-label={t("members.filterByRole")}
-              className="w-full sm:w-40"
+              className="w-full sm:w-48"
             />
           </div>
         )}
@@ -212,23 +211,23 @@ export function MembersListCard({
                   />
 
                   {/* Name, Email and Join Date */}
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-xs font-semibold text-foreground truncate">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-xs font-semibold text-foreground break-words sm:truncate">
                         {displayName}
                       </span>
                       {m.isCurrent && (
-                        <span className="text-[11px] text-muted-foreground font-medium">
+                        <span className="text-[11px] text-muted-foreground font-medium shrink-0 whitespace-nowrap">
                           ({t("common.you")})
                         </span>
                       )}
                     </div>
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground">
-                      <span className="truncate">{m.email}</span>
+                      <span className="break-all sm:truncate">{m.email}</span>
                       {m.createdAt && (
                         <>
                           <span aria-hidden="true">•</span>
-                          <span>
+                          <span className="tabular-nums">
                             {t("members.joinedOn", {
                               date: formatDate(
                                 m.createdAt,
@@ -257,9 +256,6 @@ export function MembersListCard({
 
                   {canManageMembers ? (
                     <div className="flex items-center gap-1.5 flex-1 min-w-0 sm:flex-none">
-                      {actionLoadingId === m.id && (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
-                      )}
                       <CustomSelect<Role>
                         value={normalizedRole}
                         onChange={(newRole) => onRoleChange(m.id, newRole)}
@@ -271,7 +267,7 @@ export function MembersListCard({
                         disabled={isRoleLocked || actionLoadingId === m.id}
                         size="sm"
                         aria-label={t("members.roleLabel")}
-                        className="w-full sm:w-36"
+                        className="w-full sm:w-44 lg:w-48"
                       />
                     </div>
                   ) : (
@@ -289,6 +285,7 @@ export function MembersListCard({
                   {canEdit &&
                     !isMemberOwner &&
                     !m.isCurrent &&
+                    currentUserId !== m.id &&
                     !isProtectedAdminTarget && (
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -315,7 +312,10 @@ export function MembersListCard({
                                 }
                                 className="gap-2 text-xs font-medium cursor-pointer"
                               >
-                                <Crown className="h-3.5 w-3.5 shrink-0" />
+                                <Crown
+                                  className="h-3.5 w-3.5 shrink-0"
+                                  aria-hidden="true"
+                                />
                                 <span>{t("members.transferOwnership")}</span>
                               </DropdownMenuItem>
                               <DropdownMenuSeparator />
@@ -332,7 +332,10 @@ export function MembersListCard({
                             }
                             className="gap-2 text-xs font-medium cursor-pointer"
                           >
-                            <Trash2 className="h-3.5 w-3.5 shrink-0" />
+                            <Trash2
+                              className="h-3.5 w-3.5 shrink-0"
+                              aria-hidden="true"
+                            />
                             <span>{t("members.removeMember")}</span>
                           </DropdownMenuItem>
                         </DropdownMenuContent>

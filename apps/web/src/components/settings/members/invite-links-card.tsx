@@ -71,6 +71,14 @@ export function InviteLinksCard({
   const resolveRoleLabel = (role: string) =>
     getRoleLabel ? getRoleLabel(role) : getOrgRoleLabel(role, t);
 
+  const handleCloseCreateLink = () => {
+    if (createInviteMutation.isPending) return;
+    setLinkRole(Role.MEMBER);
+    setLinkExpiresIn("7 days");
+    setLinkMaxUses("1");
+    setIsCreateLinkOpen(false);
+  };
+
   const handleCreateLink = async () => {
     try {
       await createInviteMutation.mutateAsync({
@@ -79,6 +87,9 @@ export function InviteLinksCard({
         maxUses: linkMaxUses,
       });
       toast.success(t("members.createLinkSuccess"));
+      setLinkRole(Role.MEMBER);
+      setLinkExpiresIn("7 days");
+      setLinkMaxUses("1");
       setIsCreateLinkOpen(false);
       refetchLinks();
     } catch (err: unknown) {
@@ -137,10 +148,11 @@ export function InviteLinksCard({
               variant="ghost"
               size="icon-sm"
               type="button"
-              onClick={() => setIsCreateLinkOpen(false)}
+              disabled={createInviteMutation.isPending}
+              onClick={handleCloseCreateLink}
               aria-label={t("common.close")}
             >
-              <X className="h-4 w-4" />
+              <X className="h-4 w-4" aria-hidden="true" />
             </AppButton>
           </div>
 
@@ -181,7 +193,7 @@ export function InviteLinksCard({
                   { value: "30 days", label: t("members.expires30Days") },
                   { value: "Never", label: t("members.expiresNever") },
                 ]}
-                className="w-full lg:w-36"
+                className="w-full lg:w-44"
                 triggerClassName="h-9 text-xs font-medium"
               />
             </div>
@@ -204,17 +216,17 @@ export function InviteLinksCard({
                   { value: "10", label: t("members.uses10") },
                   { value: "Unlimited", label: t("members.usesUnlimited") },
                 ]}
-                className="w-full lg:w-36"
+                className="w-full lg:w-48"
                 triggerClassName="h-9 text-xs font-medium"
               />
             </div>
 
-            <div className="flex items-center justify-end gap-2 w-full lg:w-auto lg:ml-auto">
+            <div className="flex items-center justify-end gap-2 w-full sm:self-end lg:w-auto lg:ml-auto">
               <AppButton
                 type="button"
                 variant="outline"
                 disabled={createInviteMutation.isPending}
-                onClick={() => setIsCreateLinkOpen(false)}
+                onClick={handleCloseCreateLink}
               >
                 {t("common.cancel")}
               </AppButton>
@@ -261,12 +273,15 @@ export function InviteLinksCard({
             const derived = resolveDerivedInviteStatus(link, mountedTime);
             const isLimitReached = derived === "LIMIT_REACHED";
             const isInactive = derived !== "ACTIVE";
-            const expiryText = formatInviteExpiry(
-              link.expiresAt,
-              link.status,
-              mountedTime,
-              t,
-            );
+            const expiryText =
+              derived === "ACTIVE"
+                ? formatInviteExpiry(
+                    link.expiresAt,
+                    link.status,
+                    mountedTime,
+                    t,
+                  )
+                : null;
             const usesText = t("members.usesCount", {
               used: link.usesCount,
               max: link.maxUses !== null ? link.maxUses : "∞",
@@ -276,7 +291,9 @@ export function InviteLinksCard({
                   date: formatDate(link.createdAt, "numeric", localization),
                 })
               : null;
-            const createdByText = `${t("common.created")}: ${link.createdByName || t("members.roleAdmin")}`;
+            const createdByText = t("members.createdByLabel", {
+              name: link.createdByName || t("members.roleAdmin"),
+            });
             const metaLine = [
               usesText,
               expiryText,
@@ -338,7 +355,7 @@ export function InviteLinksCard({
                         <button
                           type="button"
                           onClick={() => onViewUsagesClick(link)}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/50 hover:bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/50 hover:bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           {recentUsages.length > 0 && (
                             <span className="flex -space-x-1.5">
@@ -354,7 +371,7 @@ export function InviteLinksCard({
                               ))}
                             </span>
                           )}
-                          <span>
+                          <span className="tabular-nums">
                             {t("members.viewUsageHistory", {
                               count: usageCount,
                             })}
@@ -363,13 +380,13 @@ export function InviteLinksCard({
                       )}
                     </div>
 
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-[11px] text-muted-foreground tabular-nums">
                       {metaLine}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
                   {!isInactive && (
                     <AppButton
                       type="button"
@@ -379,12 +396,15 @@ export function InviteLinksCard({
                     >
                       {isCopied ? (
                         <>
-                          <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                          <Check
+                            className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400"
+                            aria-hidden="true"
+                          />
                           <span>{t("common.copied")}</span>
                         </>
                       ) : (
                         <>
-                          <Copy className="h-3.5 w-3.5" />
+                          <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>{t("members.copyLink")}</span>
                         </>
                       )}

@@ -69,6 +69,14 @@ export function InviteMemberCard({
     }
   };
 
+  const handleClose = () => {
+    if (isInviting) return;
+    setInviteEmail("");
+    setInviteRole(Role.MEMBER);
+    clearAllErrors();
+    setInviteOpen(false);
+  };
+
   if (!canEdit) return null;
 
   const resolvedRoleOptions = roleOptions ?? getOrgRoleOptions(t);
@@ -148,24 +156,25 @@ export function InviteMemberCard({
           variant="ghost"
           size="icon-sm"
           type="button"
-          onClick={() => setInviteOpen(false)}
+          disabled={isInviting}
+          onClick={handleClose}
           aria-label={t("common.close")}
         >
-          <X className="h-4 w-4" />
+          <X className="h-4 w-4" aria-hidden="true" />
         </AppButton>
       </div>
 
       <form
         onSubmit={handleSendInvite}
         noValidate
-        className="flex flex-col sm:flex-row items-stretch sm:items-start gap-2.5"
+        className="flex flex-col lg:flex-row items-stretch lg:items-start gap-2.5"
       >
         <div className="flex-1 min-w-0">
           <Input
             id="invite-member-email"
             type="email"
             maxLength={EMAIL_MAX_LENGTH}
-            aria-label={t("members.inviteEmailPlaceholder")}
+            aria-label={t("members.inviteEmailLabel")}
             aria-invalid={Boolean(emailError) || undefined}
             aria-describedby={
               emailError ? "invite-member-email-error" : undefined
@@ -195,7 +204,7 @@ export function InviteMemberCard({
             value={inviteRole}
             onChange={(val) => setInviteRole(val)}
             options={resolvedRoleOptions}
-            className="w-full sm:w-48"
+            className="w-full lg:w-48"
             triggerClassName="text-xs font-medium"
           />
         </div>
@@ -205,7 +214,7 @@ export function InviteMemberCard({
             type="button"
             variant="outline"
             disabled={isInviting}
-            onClick={() => setInviteOpen(false)}
+            onClick={handleClose}
           >
             {t("common.cancel")}
           </AppButton>

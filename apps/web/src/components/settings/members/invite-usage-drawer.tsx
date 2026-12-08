@@ -83,7 +83,7 @@ export function InviteUsageDrawer({
                 <Shield className="h-3 w-3" aria-hidden="true" />
                 <span>{resolveRoleLabel(link.role)}</span>
               </Badge>
-              <Badge variant="outline" className="text-[11px]">
+              <Badge variant="outline" className="text-[11px] tabular-nums">
                 {t("members.usesCount", {
                   used: link.usesCount,
                   max: link.maxUses !== null ? link.maxUses : "∞",
@@ -114,21 +114,22 @@ export function InviteUsageDrawer({
                   key={usage.id}
                   className="py-3 flex items-center justify-between gap-3"
                 >
-                  <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex items-start gap-3 min-w-0 flex-1">
                     <UserAvatar
                       name={usage.userName}
                       avatarUrl={usage.userAvatarUrl}
                       size="sm"
                       rounded="full"
+                      className="shrink-0 mt-0.5"
                     />
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold text-foreground truncate">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-semibold text-foreground break-words">
                         {usage.userName}
                       </p>
-                      <p className="text-[11px] text-muted-foreground truncate">
+                      <p className="text-[11px] text-muted-foreground break-all">
                         {usage.userEmail}
                       </p>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">
+                      <p className="text-[11px] text-muted-foreground tabular-nums mt-0.5">
                         {t("members.joinedAtLabel", {
                           date: formatDateTime(usage.usedAt, localization),
                         })}

@@ -297,4 +297,24 @@ describe("TrashSettingsPage", () => {
     expect(screen.getByText("Demo Admin 1")).toBeInTheDocument();
     expect(screen.queryByText("TECHNICAL • 2")).not.toBeInTheDocument();
   });
+
+  it("renders PageHeader and Back to Settings link on 403 empty allowedTypes", () => {
+    mockTrashData.current = {
+      allowedTypes: [],
+      counts: {
+        job: 0,
+        candidate: 0,
+        application: 0,
+        interview: 0,
+        tracking_link: 0,
+      },
+      items: [],
+    };
+
+    renderWithProviders(<TrashSettingsPage />);
+
+    expect(
+      screen.getByRole("link", { name: /Quay lại Cài đặt/i }),
+    ).toHaveAttribute("href", "/settings");
+  });
 });

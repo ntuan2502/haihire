@@ -2,9 +2,9 @@
 
 import { useState, useMemo } from "react";
 import { useInviteLinks } from "@/hooks/use-queries";
-import type { InviteLink } from "@haihire/shared";
 import { useI18n } from "@/i18n";
 import { toast } from "@/lib/toast";
+import { getApiErrorMessage } from "@/lib/api-error";
 import {
   InviteLinksCard,
   InviteUsageDrawer,
@@ -13,7 +13,8 @@ import {
 import { partitionOrgInvites } from "@/components/settings/members/invite-format";
 import { useMembersAccess } from "@/components/settings/members/use-members-access";
 import { useMembersInviteActions } from "@/components/settings/members/use-members-invites";
-import { StatusState } from "@/components/shared";
+import { AppButton, StatusState } from "@/components/shared";
+import { AlertTriangle, RefreshCw } from "lucide-react";
 
 export default function MemberInviteLinksPage() {
   const { t } = useI18n();
@@ -23,6 +24,8 @@ export default function MemberInviteLinksPage() {
   const {
     data: serverInviteLinks = [],
     isLoading: linksLoading,
+    isError: linksError,
+    error: linksErrorObj,
     refetch: refetchLinks,
   } = useInviteLinks({ enabled: canManageMembers, includeRevoked: true });
 
@@ -36,7 +39,7 @@ export default function MemberInviteLinksPage() {
     handleConfirmRevokeLink,
   } = useMembersInviteActions(refetchLinks);
 
-  const [usageDrawerLink, setUsageDrawerLink] = useState<InviteLink | null>(
+  const [usageDrawerLinkId, setUsageDrawerLinkId] = useState<string | null>(
     null,
   );
   const [appHost] = useState(() =>
@@ -46,6 +49,14 @@ export default function MemberInviteLinksPage() {
   const { shareableLinks } = useMemo(
     () => partitionOrgInvites(serverInviteLinks),
     [serverInviteLinks],
+  );
+
+  const usageDrawerLink = useMemo(
+    () =>
+      usageDrawerLinkId
+        ? (shareableLinks.find((l) => l.id === usageDrawerLinkId) ?? null)
+        : null,
+    [shareableLinks, usageDrawerLinkId],
   );
 
   if (!canManageMembers) {
@@ -59,8 +70,42 @@ export default function MemberInviteLinksPage() {
     );
   }
 
+  if (linksError) {
+    return (
+      <div
+        role="alert"
+        className="p-6 rounded-xl border border-destructive/30 bg-destructive/10 text-destructive text-center space-y-3"
+      >
+        <div className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-destructive/15 mx-auto">
+          <AlertTriangle className="h-5 w-5" aria-hidden="true" />
+        </div>
+        <div>
+          <p className="font-semibold text-sm">
+            {t("members.invitesLoadError")}
+          </p>
+          <p className="text-xs text-destructive/80 mt-1">
+            {getApiErrorMessage(linksErrorObj, t)}
+          </p>
+        </div>
+        <div>
+          <AppButton
+            type="button"
+            variant="outline"
+            size="sm"
+            icon={RefreshCw}
+            onClick={() => {
+              void refetchLinks?.();
+            }}
+          >
+            {t("common.retry")}
+          </AppButton>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-6 animate-in fade-in duration-200">
+    <div className="min-w-0 space-y-6 animate-in fade-in duration-200">
       <InviteLinksCard
         canEdit={canManageMembers}
         roleOptions={inviteRoleOptions}
@@ -69,7 +114,7 @@ export default function MemberInviteLinksPage() {
         isLoading={Boolean(linksLoading)}
         refetchLinks={refetchLinks}
         onRevokeClick={openRevokeModal}
-        onViewUsagesClick={(link) => setUsageDrawerLink(link)}
+        onViewUsagesClick={(link) => setUsageDrawerLinkId(link.id)}
         revokingId={revokingId}
         onError={(msg) => toast.error(msg)}
         displayHost={appHost || "localhost:3000"}
@@ -79,7 +124,7 @@ export default function MemberInviteLinksPage() {
       <InviteUsageDrawer
         link={usageDrawerLink}
         isOpen={Boolean(usageDrawerLink)}
-        onClose={() => setUsageDrawerLink(null)}
+        onClose={() => setUsageDrawerLinkId(null)}
         getRoleLabel={getRoleLabel}
       />
 

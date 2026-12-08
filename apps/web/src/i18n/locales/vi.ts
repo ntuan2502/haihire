@@ -1563,6 +1563,7 @@ export const vi: TranslationSchema = {
     updateRoleSuccess: "Cập nhật vai trò thành viên thành công.",
     updateRoleError: "Không thể cập nhật vai trò thành viên.",
     memberActionsTitle: "Thao tác thành viên",
+    inviteEmailLabel: "Địa chỉ email",
     inviteEmailRequired: "Vui lòng nhập địa chỉ email.",
     inviteSentSuccess: 'Đã gửi lời mời đến {email} với vai trò "{role}".',
     usesCount: "{used}/{max} lượt dùng",
@@ -1591,6 +1592,9 @@ export const vi: TranslationSchema = {
     resendInviteSuccess: "Đã gửi lại lời mời đến {email}.",
     acceptedByOn: "Được {name} chấp nhận lúc {date}",
     invitedByLabel: "Mời bởi {name}",
+    createdByLabel: "Tạo bởi {name}",
+    loadError: "Không thể tải danh sách thành viên.",
+    invitesLoadError: "Không thể tải danh sách lời mời.",
     emailInvitesTitle: "Danh sách lời mời qua email",
     emailInvitesSubtitle:
       "Theo dõi các lời mời định danh được gửi trực tiếp qua email đồng nghiệp.",

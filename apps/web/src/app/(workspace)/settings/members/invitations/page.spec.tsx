@@ -339,6 +339,71 @@ describe("MemberInvitationsPage (/settings/members/invitations)", () => {
     expect(screen.queryByText("pending@haihire.vn")).not.toBeInTheDocument();
   });
 
+  it("hides Resend on ADMIN email invitations for non-admin users with org:manage_members", () => {
+    mockAuthUser = {
+      id: "user-recruiter",
+      name: "Recruiter User",
+      email: "recruiter@haihire.vn",
+      role: "RECRUITER",
+      isOwner: false,
+      organization: { id: "org-1", ownerId: "mem-owner" },
+    };
+    mockIsOwner = false;
+    mockCanEdit = true;
+    mockInviteLinks = [
+      {
+        id: "email-admin",
+        token: "tok-admin",
+        role: "ADMIN",
+        inviteType: "EMAIL",
+        invitedEmail: "admin-invite@haihire.vn",
+        status: "ACTIVE",
+        derivedStatus: "PENDING",
+        expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+        maxUses: 1,
+        usesCount: 0,
+        createdByName: "Le Owner",
+        recentUsages: [],
+        createdAt: "2026-01-10T08:00:00Z",
+      },
+      {
+        id: "email-member",
+        token: "tok-mem",
+        role: "MEMBER",
+        inviteType: "EMAIL",
+        invitedEmail: "member-invite@haihire.vn",
+        status: "ACTIVE",
+        derivedStatus: "PENDING",
+        expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+        maxUses: 1,
+        usesCount: 0,
+        createdByName: "Le Owner",
+        recentUsages: [],
+        createdAt: "2026-01-10T08:00:00Z",
+      },
+    ];
+
+    const myPermsSpy = vi
+      .spyOn(OrgQueriesModule, "useMyPermissions")
+      .mockReturnValue({
+        data: { permissions: ["org:manage_members"] },
+      } as ReturnType<typeof OrgQueriesModule.useMyPermissions>);
+
+    try {
+      render(<MemberInvitationsPage />);
+
+      // Only the non-admin invitation displays a Resend button
+      expect(screen.getAllByRole("button", { name: "Gửi lại" })).toHaveLength(
+        1,
+      );
+      expect(screen.getAllByRole("button", { name: "Thu hồi" })).toHaveLength(
+        2,
+      );
+    } finally {
+      myPermsSpy.mockRestore();
+    }
+  });
+
   it("revokes a pending email invite via RevokeLinkModal confirmation", async () => {
     mockRevokeInviteMutateAsync.mockResolvedValueOnce({ success: true });
     mockInviteLinks = [

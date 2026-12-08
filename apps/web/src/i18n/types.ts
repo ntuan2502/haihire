@@ -1375,6 +1375,7 @@ export interface TranslationSchema {
     updateRoleSuccess: string;
     updateRoleError: string;
     memberActionsTitle: string;
+    inviteEmailLabel: string;
     inviteEmailRequired: string;
     inviteSentSuccess: string;
     usesCount: string;
@@ -1403,6 +1404,9 @@ export interface TranslationSchema {
     resendInviteSuccess: string;
     acceptedByOn: string;
     invitedByLabel: string;
+    createdByLabel: string;
+    loadError: string;
+    invitesLoadError: string;
     emailInvitesTitle: string;
     emailInvitesSubtitle: string;
     noEmailInvites: string;

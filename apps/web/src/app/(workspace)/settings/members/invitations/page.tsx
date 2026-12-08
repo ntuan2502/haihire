@@ -16,16 +16,23 @@ import {
 import { partitionOrgInvites } from "@/components/settings/members/invite-format";
 import { useMembersAccess } from "@/components/settings/members/use-members-access";
 import { useMembersInviteActions } from "@/components/settings/members/use-members-invites";
-import { StatusState } from "@/components/shared";
+import { AppButton, StatusState } from "@/components/shared";
+import { AlertTriangle, RefreshCw } from "lucide-react";
 
 export default function MemberInvitationsPage() {
   const { t } = useI18n();
-  const { canManageMembers, inviteRoleOptions, getRoleLabel } =
-    useMembersAccess();
+  const {
+    canManageMembers,
+    canManageAdminTargets,
+    inviteRoleOptions,
+    getRoleLabel,
+  } = useMembersAccess();
 
   const {
     data: serverInviteLinks = [],
     isLoading: linksLoading,
+    isError: linksError,
+    error: linksErrorObj,
     refetch: refetchLinks,
   } = useInviteLinks({ enabled: canManageMembers, includeRevoked: true });
   const resendInviteMutation = useResendInviteLinkMutation();
@@ -86,8 +93,42 @@ export default function MemberInvitationsPage() {
     );
   }
 
+  if (linksError) {
+    return (
+      <div
+        role="alert"
+        className="p-6 rounded-xl border border-destructive/30 bg-destructive/10 text-destructive text-center space-y-3"
+      >
+        <div className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-destructive/15 mx-auto">
+          <AlertTriangle className="h-5 w-5" aria-hidden="true" />
+        </div>
+        <div>
+          <p className="font-semibold text-sm">
+            {t("members.invitesLoadError")}
+          </p>
+          <p className="text-xs text-destructive/80 mt-1">
+            {getApiErrorMessage(linksErrorObj, t)}
+          </p>
+        </div>
+        <div>
+          <AppButton
+            type="button"
+            variant="outline"
+            size="sm"
+            icon={RefreshCw}
+            onClick={() => {
+              void refetchLinks?.();
+            }}
+          >
+            {t("common.retry")}
+          </AppButton>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-6 animate-in fade-in duration-200">
+    <div className="min-w-0 space-y-6 animate-in fade-in duration-200">
       <InviteMemberCard
         canEdit={canManageMembers}
         roleOptions={inviteRoleOptions}
@@ -101,6 +142,7 @@ export default function MemberInvitationsPage() {
 
       <EmailInvitesCard
         canEdit={canManageMembers}
+        canManageAdminTargets={canManageAdminTargets}
         emailInvites={emailInvites}
         isLoading={Boolean(linksLoading)}
         mountedTime={mountedTime}

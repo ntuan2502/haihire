@@ -1562,6 +1562,7 @@ export const en: TranslationSchema = {
     updateRoleSuccess: "Member role updated successfully.",
     updateRoleError: "Failed to update member role.",
     memberActionsTitle: "Member actions",
+    inviteEmailLabel: "Email address",
     inviteEmailRequired: "Please enter an email address.",
     inviteSentSuccess: 'Invitation sent to {email} with role "{role}".',
     usesCount: "{used}/{max} uses",
@@ -1590,6 +1591,9 @@ export const en: TranslationSchema = {
     resendInviteSuccess: "Invitation resent to {email}.",
     acceptedByOn: "Accepted by {name} on {date}",
     invitedByLabel: "Invited by {name}",
+    createdByLabel: "Created by {name}",
+    loadError: "Failed to load members.",
+    invitesLoadError: "Failed to load invitations.",
     emailInvitesTitle: "Email Invitations",
     emailInvitesSubtitle:
       "Track single-use invitations sent directly to a colleague's inbox.",

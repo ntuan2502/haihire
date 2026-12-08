@@ -99,11 +99,22 @@ export default function TrashSettingsPage() {
   const allowedTypes = data?.allowedTypes ?? [];
   if (data && allowedTypes.length === 0) {
     return (
-      <div className="max-w-4xl">
+      <div className="w-full max-w-5xl min-w-0 space-y-6">
+        <PageHeader
+          icon={Trash2}
+          title={t("settings.trash.title")}
+          subtitle={t("settings.trash.description", {
+            days: SOFT_DELETE_RECOVERY_DAYS,
+          })}
+          bordered
+        />
         <StatusState
           status="403"
+          variant="card"
           title={t("settings.trash.noAccessTitle")}
           description={t("settings.trash.noAccessDesc")}
+          actionLabel={t("settings.backToSettings")}
+          actionHref="/settings"
         />
       </div>
     );
@@ -119,7 +130,10 @@ export default function TrashSettingsPage() {
   );
 
   return (
-    <div data-testid="trash-page" className="max-w-5xl space-y-6">
+    <div
+      data-testid="trash-page"
+      className="w-full max-w-5xl min-w-0 space-y-6"
+    >
       <PageHeader
         icon={Trash2}
         title={t("settings.trash.title")}
@@ -153,14 +167,14 @@ export default function TrashSettingsPage() {
             aria-pressed={selectedType === "all"}
             onClick={() => handleTypeChange("all")}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer",
+              "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               selectedType === "all"
                 ? "border-primary bg-primary text-primary-foreground"
                 : "border-border bg-card text-foreground hover:bg-muted/60",
             )}
           >
             <span>{t("settings.trash.filterAll")}</span>
-            <span className="opacity-80">{totalCount}</span>
+            <span className="opacity-80 tabular-nums">{totalCount}</span>
           </button>
 
           {visibleTabs.map((type) => {
@@ -173,14 +187,14 @@ export default function TrashSettingsPage() {
                 aria-pressed={active}
                 onClick={() => handleTypeChange(type)}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer",
+                  "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   active
                     ? "border-primary bg-primary text-primary-foreground"
                     : "border-border bg-card text-foreground hover:bg-muted/60",
                 )}
               >
                 <span>{t(ENTITY_TYPE_LABELS[type])}</span>
-                <span className="opacity-80">{count}</span>
+                <span className="opacity-80 tabular-nums">{count}</span>
               </button>
             );
           })}
@@ -241,7 +255,7 @@ export default function TrashSettingsPage() {
                             ? "destructive"
                             : "outline"
                         }
-                        className="text-[11px]"
+                        className="text-[11px] tabular-nums"
                       >
                         {t("settings.trash.daysRemaining", {
                           days: item.daysRemaining,
@@ -249,7 +263,7 @@ export default function TrashSettingsPage() {
                       </Badge>
                     </div>
 
-                    <p className="truncate text-sm font-semibold text-foreground">
+                    <p className="break-words sm:truncate text-sm font-semibold text-foreground">
                       {item.title}
                     </p>
 
@@ -266,12 +280,12 @@ export default function TrashSettingsPage() {
                           interactive={false}
                         />
                         {item.interviewMeta.interviewer && (
-                          <span className="inline-flex items-center gap-1 text-xs text-muted-foreground min-w-0">
+                          <span className="inline-flex max-w-full items-center gap-1 text-xs text-muted-foreground min-w-0">
                             <User
                               className="h-3 w-3 shrink-0"
                               aria-hidden="true"
                             />
-                            <span className="truncate">
+                            <span className="break-words sm:truncate">
                               {item.interviewMeta.interviewer}
                             </span>
                           </span>
@@ -283,14 +297,14 @@ export default function TrashSettingsPage() {
                       </div>
                     ) : (
                       item.subtitle && (
-                        <p className="truncate text-xs text-muted-foreground">
+                        <p className="break-words sm:truncate text-xs text-muted-foreground">
                           {item.subtitle}
                         </p>
                       )
                     )}
 
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
-                      <span>
+                      <span className="tabular-nums">
                         {t("settings.trash.deletedAt", {
                           date: formatDateTime(item.deletedAt, localization),
                         })}
@@ -305,12 +319,14 @@ export default function TrashSettingsPage() {
                     </div>
 
                     {blockedMessage && (
-                      <div className="mt-1 inline-flex items-center gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
+                      <div className="mt-1 inline-flex max-w-full items-start sm:items-center gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
                         <AlertCircle
-                          className="h-3.5 w-3.5 shrink-0"
+                          className="mt-0.5 sm:mt-0 h-3.5 w-3.5 shrink-0"
                           aria-hidden="true"
                         />
-                        <span>{blockedMessage}</span>
+                        <span className="min-w-0 break-words">
+                          {blockedMessage}
+                        </span>
                       </div>
                     )}
                   </div>

@@ -50,7 +50,7 @@ export function CalendarWeekCard({
       }`}
     >
       {/* Line 1: Time + Format Icon + Round Badge + Optional Rating Pill */}
-      <div className="flex items-center justify-between gap-1 text-[11px]">
+      <div className="flex flex-wrap items-center justify-between gap-x-1.5 gap-y-1 text-[11px]">
         <span className="font-bold text-foreground inline-flex items-center gap-1 font-mono shrink-0">
           <Clock className="h-3 w-3 text-primary" aria-hidden="true" />
           <span>{formattedTime}</span>

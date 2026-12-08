@@ -70,5 +70,7 @@ export interface InterviewsCalendarViewProps {
     endDate?: string;
   }) => void;
   canEdit?: boolean;
+  canCreate?: boolean;
+  canUpdate?: boolean;
   canResend?: boolean;
 }

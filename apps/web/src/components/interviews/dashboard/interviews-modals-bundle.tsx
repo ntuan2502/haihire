@@ -14,6 +14,7 @@ import { useI18n } from "@/i18n";
 import { getApiErrorMessage } from "@/lib/api-error";
 import type { ScheduledInterviewInfo } from "@/lib/interviews";
 import { toast } from "@/lib/toast";
+import { useLocalization } from "@/components/providers";
 import { getCandidateDisplayName } from "@/lib/utils";
 import type { Application, Job } from "@/types";
 
@@ -97,6 +98,8 @@ export function InterviewsModalsBundle({
   viewMode,
 }: InterviewsModalsBundleProps) {
   const { t } = useI18n();
+  const { localization, isConfigured } = useLocalization();
+  const locOverrides = isConfigured ? localization : undefined;
 
   return (
     <>
@@ -141,7 +144,7 @@ export function InterviewsModalsBundle({
         }}
         candidateName={
           cancelInterviewState
-            ? getCandidateDisplayName(cancelInterviewState.app)
+            ? getCandidateDisplayName(cancelInterviewState.app, locOverrides)
             : ""
         }
         interview={cancelInterviewState?.interview}
@@ -160,7 +163,9 @@ export function InterviewsModalsBundle({
         onClose={() => onCloseResendModal?.()}
         interview={resendState?.interview ?? null}
         candidateName={
-          resendState ? getCandidateDisplayName(resendState.app) : ""
+          resendState
+            ? getCandidateDisplayName(resendState.app, locOverrides)
+            : ""
         }
         candidateEmail={
           resendState

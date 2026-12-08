@@ -38,7 +38,7 @@ export function CalendarWeekView({
   return (
     <div className="rounded-xl border border-border bg-card text-card-foreground shadow-xs overflow-hidden">
       <div className="overflow-x-auto">
-        <div className="grid grid-cols-1 sm:grid-cols-7 sm:min-w-[980px] divide-y sm:divide-y-0 sm:divide-x divide-border">
+        <div className="grid grid-cols-1 md:grid-cols-7 md:min-w-[1050px] divide-y md:divide-y-0 md:divide-x divide-border">
           {weekDays.map((day, idx) => {
             const events = eventsByDate.get(day.dateStr) || [];
             const dayName = dayHeaders[idx];
@@ -46,7 +46,7 @@ export function CalendarWeekView({
             return (
               <div
                 key={day.dateStr}
-                className={`min-h-[96px] sm:min-h-[340px] p-2.5 flex flex-col space-y-2.5 ${
+                className={`min-h-[96px] md:min-h-[340px] p-2.5 flex flex-col space-y-2.5 ${
                   day.isToday ? "bg-primary/5" : "bg-card"
                 }`}
               >
@@ -91,7 +91,7 @@ export function CalendarWeekView({
                   {events.length === 0 ? (
                     <p
                       aria-label={t("interviews.noScheduleForDay")}
-                      className="text-xs text-muted-foreground/50 text-center py-3 sm:py-8 select-none"
+                      className="text-xs text-muted-foreground/50 text-center py-3 md:py-8 select-none"
                     >
                       —
                     </p>

@@ -77,4 +77,16 @@ describe("MobileOverflowMenu component", () => {
     fireEvent.click(deleteItem);
     expect(onDelete).not.toHaveBeenCalled();
   });
+
+  it("omits sm:hidden when visibility is always", () => {
+    render(
+      <MobileOverflowMenu
+        visibility="always"
+        actions={[{ id: "act", label: "Resend", onSelect: vi.fn() }]}
+      />,
+    );
+
+    const trigger = screen.getByRole("button", { name: "common.actions" });
+    expect(trigger.className).not.toContain("sm:hidden");
+  });
 });

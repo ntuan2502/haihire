@@ -89,12 +89,13 @@ export function DayDetailsModal({
             variant="default"
             size="sm"
             icon={CalendarPlus}
+            responsiveIconOnly
             onClick={() => {
               const d = openDayDetails.dateStr;
               onClose();
               onScheduleDate(d);
             }}
-            className="w-full sm:w-auto justify-center whitespace-nowrap"
+            className="justify-center whitespace-nowrap"
           >
             {t("interviews.scheduleNew")}
           </AppButton>
@@ -167,7 +168,7 @@ export function DayDetailsModal({
                       <span className="font-bold text-primary shrink-0 font-mono text-xs px-2 py-0.5 rounded-md bg-primary/10 border border-primary/20">
                         {formattedTime}
                       </span>
-                      <span className="font-semibold text-sm text-foreground leading-snug break-words min-w-0">
+                      <span className="font-semibold text-sm text-foreground leading-5 break-words min-w-0">
                         {candidateName}
                       </span>
                     </div>

@@ -101,3 +101,42 @@ export function InterviewRecommendationBadge({
     </span>
   );
 }
+
+export interface InterviewRateButtonProps {
+  onClick: () => void;
+  ariaLabel?: string;
+  className?: string;
+}
+
+/**
+ * Shared light/dark-mode call-to-action pill for submitting an interview scorecard.
+ */
+export function InterviewRateButton({
+  onClick,
+  ariaLabel,
+  className,
+}: InterviewRateButtonProps) {
+  const { t } = useI18n();
+
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick();
+      }}
+      aria-label={ariaLabel}
+      className={cn(
+        "inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-bold border cursor-pointer transition-colors shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "text-amber-700 bg-amber-50/80 hover:bg-amber-100/70 border-amber-200/70 dark:text-amber-400 dark:bg-amber-950/40 dark:hover:bg-amber-950/60 dark:border-amber-900/60",
+        className,
+      )}
+    >
+      <Star
+        className="h-2.5 w-2.5 text-amber-500 shrink-0"
+        aria-hidden="true"
+      />
+      <span>{t("interviews.rateNow")}</span>
+    </button>
+  );
+}

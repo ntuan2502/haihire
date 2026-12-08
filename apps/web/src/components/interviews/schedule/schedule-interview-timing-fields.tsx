@@ -62,8 +62,8 @@ export function ScheduleInterviewTimingFields({
   return (
     <div className="space-y-4">
       {/* Date & Time */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="space-y-1.5">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4">
+        <div className="space-y-1.5 min-w-0">
           <label
             htmlFor="schedule-interview-date"
             className="text-xs font-bold text-foreground flex items-center gap-1"
@@ -94,7 +94,7 @@ export function ScheduleInterviewTimingFields({
             value={interviewDate}
             onChange={(e) => onDateChange(e.target.value)}
             disabled={disabled}
-            className="h-10 rounded-md text-xs bg-background border-input"
+            className="h-10 min-w-0 rounded-md text-xs bg-background border-input"
           />
           <FieldError
             id="schedule-interview-date-error"
@@ -102,7 +102,7 @@ export function ScheduleInterviewTimingFields({
           />
         </div>
 
-        <div className="space-y-1.5">
+        <div className="space-y-1.5 min-w-0">
           <label
             htmlFor="schedule-interview-time"
             className="text-xs font-bold text-foreground flex items-center gap-1"
@@ -132,7 +132,7 @@ export function ScheduleInterviewTimingFields({
             value={interviewTime}
             onChange={(e) => onTimeChange(e.target.value)}
             disabled={disabled}
-            className="h-10 rounded-md text-xs bg-background border-input"
+            className="h-10 min-w-0 rounded-md text-xs bg-background border-input"
           />
           <FieldError
             id="schedule-interview-time-error"

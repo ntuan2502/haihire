@@ -66,3 +66,28 @@ export function InterviewRoundBadge({
 
   return <span className={baseClassName}>{label}</span>;
 }
+
+export interface InterviewAwaitingBadgeProps {
+  className?: string;
+}
+
+/**
+ * Shared amber badge shown for candidates in an interview stage without a scheduled session yet.
+ */
+export function InterviewAwaitingBadge({
+  className,
+}: InterviewAwaitingBadgeProps) {
+  const { t } = useI18n();
+
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 text-[10px] font-bold border border-amber-200/80 dark:border-amber-900/60 whitespace-nowrap",
+        className,
+      )}
+    >
+      <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+      <span>{t("interviews.awaitingScheduleBadge")}</span>
+    </span>
+  );
+}

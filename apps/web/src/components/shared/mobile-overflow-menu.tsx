@@ -26,17 +26,19 @@ export interface MobileOverflowAction {
 export interface MobileOverflowMenuProps {
   actions: MobileOverflowAction[];
   size?: "default" | "sm";
+  visibility?: "mobile" | "always";
   ariaLabel?: string;
   className?: string;
 }
 
 /**
- * Compact mobile-only overflow dropdown (`sm:hidden`) collapsing secondary header actions
- * into a single icon trigger so headers stay single-row on narrow screens.
+ * Compact overflow dropdown collapsing secondary actions into a single icon trigger.
+ * Defaults to `sm:hidden` for responsive headers; pass `visibility="always"` inside mobile-only cards.
  */
 export function MobileOverflowMenu({
   actions,
   size = "default",
+  visibility = "mobile",
   ariaLabel,
   className,
 }: MobileOverflowMenuProps) {
@@ -55,7 +57,11 @@ export function MobileOverflowMenu({
           icon={MoreVertical}
           aria-label={resolvedAriaLabel}
           title={resolvedAriaLabel}
-          className={cn("sm:hidden shrink-0 shadow-xs", className)}
+          className={cn(
+            visibility === "mobile" && "sm:hidden",
+            "shrink-0 shadow-xs",
+            className,
+          )}
         />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-44">

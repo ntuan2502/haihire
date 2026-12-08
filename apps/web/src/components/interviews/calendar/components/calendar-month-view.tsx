@@ -64,7 +64,9 @@ export function CalendarMonthView({
           {monthDays.map((day, idx) => {
             const events = eventsByDate.get(day.dateStr) || [];
             const isWeekend = idx % 7 === 5 || idx % 7 === 6;
-            const visibleDots = Math.min(events.length, 3);
+            const allScored =
+              events.length > 0 &&
+              events.every((evt) => Boolean(evt.interview.scorecard));
 
             return (
               <button
@@ -79,7 +81,7 @@ export function CalendarMonthView({
                 aria-label={`${formatDate(day.dateStr, "numeric", locOverrides)}${
                   events.length > 0 ? ` (${events.length})` : ""
                 }`}
-                className={`min-h-[58px] p-1.5 flex flex-col items-center justify-between transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${
+                className={`min-h-[56px] p-1.5 flex flex-col items-center justify-between transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${
                   day.isCurrentMonth
                     ? isWeekend
                       ? "bg-muted/20 hover:bg-muted/40"
@@ -100,22 +102,15 @@ export function CalendarMonthView({
                 </span>
 
                 {events.length > 0 ? (
-                  <div className="flex flex-col items-center gap-0.5 mt-1">
-                    <span className="px-1.5 py-0.5 rounded-full bg-primary/15 text-primary text-[10px] font-bold leading-none tabular-nums">
-                      {events.length}
-                    </span>
-                    <span
-                      className="flex items-center gap-0.5"
-                      aria-hidden="true"
-                    >
-                      {Array.from({ length: visibleDots }).map((_, dotIdx) => (
-                        <span
-                          key={dotIdx}
-                          className="h-1 w-1 rounded-full bg-primary"
-                        />
-                      ))}
-                    </span>
-                  </div>
+                  <span
+                    className={`mt-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none tabular-nums ${
+                      allScored
+                        ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                        : "bg-primary/15 text-primary"
+                    }`}
+                  >
+                    {events.length}
+                  </span>
                 ) : (
                   <span className="h-4" aria-hidden="true" />
                 )}

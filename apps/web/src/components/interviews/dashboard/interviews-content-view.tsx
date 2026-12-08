@@ -1,7 +1,11 @@
 "use client";
 
-import Link from "next/link";
-import { LoadingSpinner, Pagination, StatusState } from "@/components/shared";
+import {
+  AppButton,
+  LoadingSpinner,
+  Pagination,
+  StatusState,
+} from "@/components/shared";
 import { InterviewsCalendarView } from "@/components/interviews/interviews-calendar-view";
 import { InterviewsTableView } from "@/components/interviews/interviews-table-view";
 import { InterviewsEmptyState, type ViewMode } from "./index";
@@ -151,6 +155,8 @@ export function InterviewsContentView({
           onResendInvitation={onResendInvitation}
           onVisibleRangeChange={onVisibleRangeChange}
           canEdit={canCreateInterview}
+          canCreate={canCreateInterview}
+          canUpdate={canUpdateInterview}
           canResend={canUpdateInterview}
         />
       </div>
@@ -186,6 +192,22 @@ export function InterviewsContentView({
 
   return (
     <>
+      {focusedInterviewId && (
+        <div className="rounded-lg border border-primary/20 bg-primary/5 px-3.5 py-2 flex items-center justify-between gap-2 text-xs">
+          <span className="font-medium text-foreground truncate">
+            {t("interviews.title")}
+          </span>
+          <AppButton
+            href="/interviews"
+            size="xs"
+            variant="outline"
+            className="shrink-0"
+          >
+            {t("common.viewAll")}
+          </AppButton>
+        </div>
+      )}
+
       <InterviewsTableView
         applications={paginatedList}
         jobs={jobs}
@@ -196,6 +218,8 @@ export function InterviewsContentView({
         onResendInvitation={onResendInvitation}
         onNavigateToPipeline={onNavigateToPipeline}
         canEdit={canCreateInterview}
+        canCreate={canCreateInterview}
+        canUpdate={canUpdateInterview}
         canResend={canUpdateInterview}
         footer={
           !focusedInterviewId && paginatedList.length > 0 ? (
@@ -212,15 +236,6 @@ export function InterviewsContentView({
           ) : undefined
         }
       />
-
-      {focusedInterviewId && (
-        <Link
-          href="/interviews"
-          className="text-sm font-medium text-primary underline"
-        >
-          {t("common.viewAll")}
-        </Link>
-      )}
     </>
   );
 }

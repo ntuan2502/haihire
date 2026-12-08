@@ -289,58 +289,52 @@ export function InterviewScorecardModal({
           <label className="text-xs font-bold text-foreground block">
             {t("interviews.criteriaTitle")}
           </label>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {/* Technical Skills */}
-            <div className="p-4 rounded-xl bg-card text-card-foreground border border-border shadow-xs flex flex-wrap items-center justify-between gap-2">
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-foreground">
-                  {t("interviews.technicalCriteria")}
-                </p>
-                <p className="text-[10px] text-muted-foreground">
-                  {t("interviews.technicalDesc")}
-                </p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {[
+              {
+                key: "technical",
+                title: t("interviews.technicalCriteria"),
+                desc: t("interviews.technicalDesc"),
+                score: technicalScore,
+                onChange: setTechnicalScore,
+              },
+              {
+                key: "communication",
+                title: t("interviews.communicationCriteria"),
+                desc: t("interviews.communicationDesc"),
+                score: communicationScore,
+                onChange: setCommunicationScore,
+              },
+              {
+                key: "culture",
+                title: t("interviews.cultureFitCriteria"),
+                desc: t("interviews.cultureFitDesc"),
+                score: cultureScore,
+                onChange: setCultureScore,
+              },
+              {
+                key: "problemSolving",
+                title: t("interviews.problemSolvingCriteria"),
+                desc: t("interviews.problemSolvingDesc"),
+                score: problemSolvingScore,
+                onChange: setProblemSolvingScore,
+              },
+            ].map((item) => (
+              <div
+                key={item.key}
+                className="p-3.5 sm:p-4 rounded-xl bg-card text-card-foreground border border-border shadow-xs flex flex-wrap items-center justify-between gap-2"
+              >
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-foreground">
+                    {item.title}
+                  </p>
+                  <p className="text-[10px] text-muted-foreground">
+                    {item.desc}
+                  </p>
+                </div>
+                {renderStarRating(item.score, item.onChange)}
               </div>
-              {renderStarRating(technicalScore, setTechnicalScore)}
-            </div>
-
-            {/* Communication Skills */}
-            <div className="p-4 rounded-xl bg-card text-card-foreground border border-border shadow-xs flex flex-wrap items-center justify-between gap-2">
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-foreground">
-                  {t("interviews.communicationCriteria")}
-                </p>
-                <p className="text-[10px] text-muted-foreground">
-                  {t("interviews.communicationDesc")}
-                </p>
-              </div>
-              {renderStarRating(communicationScore, setCommunicationScore)}
-            </div>
-
-            {/* Culture Fit */}
-            <div className="p-4 rounded-xl bg-card text-card-foreground border border-border shadow-xs flex flex-wrap items-center justify-between gap-2">
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-foreground">
-                  {t("interviews.cultureFitCriteria")}
-                </p>
-                <p className="text-[10px] text-muted-foreground">
-                  {t("interviews.cultureFitDesc")}
-                </p>
-              </div>
-              {renderStarRating(cultureScore, setCultureScore)}
-            </div>
-
-            {/* Problem Solving */}
-            <div className="p-4 rounded-xl bg-card text-card-foreground border border-border shadow-xs flex flex-wrap items-center justify-between gap-2">
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-foreground">
-                  {t("interviews.problemSolvingCriteria")}
-                </p>
-                <p className="text-[10px] text-muted-foreground">
-                  {t("interviews.problemSolvingDesc")}
-                </p>
-              </div>
-              {renderStarRating(problemSolvingScore, setProblemSolvingScore)}
-            </div>
+            ))}
           </div>
         </div>
 

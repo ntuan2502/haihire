@@ -261,7 +261,14 @@ describe("InterviewsTableView", () => {
       "href",
       "https://meet.google.com/mobile",
     );
-    const resendBtn = screen.getByRole("button", {
+    const overflowTrigger = screen.getByRole("button", {
+      name: "common.actions",
+    });
+    expect(overflowTrigger.className).not.toContain("sm:hidden");
+    fireEvent.pointerDown(overflowTrigger, { button: 0, ctrlKey: false });
+    fireEvent.click(overflowTrigger);
+
+    const resendBtn = screen.getByRole("menuitem", {
       name: "interviews.resendInvitation",
     });
     fireEvent.click(resendBtn);
@@ -269,5 +276,67 @@ describe("InterviewsTableView", () => {
       upcomingApp,
       expect.objectContaining({ id: "intv-mobile" }),
     );
+  });
+
+  it("renders office InterviewLocationLine on desktop and separates canCreate/canUpdate/onCancelInterview RBAC actions", () => {
+    const officeAndAwaitingApps: Application[] = [
+      {
+        ...mockApplications[0],
+        id: "app-office",
+        interviews: [
+          {
+            id: "intv-office",
+            applicationId: "app-office",
+            scheduledAt: "2027-11-20T03:00:00.000Z",
+            type: "TECHNICAL",
+            format: "OFFICE",
+            linkOrLocation: "Floor 8, Lotte Center Hanoi",
+            locationMapUrl: "https://maps.google.com/?q=lotte",
+            interviewer: "CTO Minh",
+            round: 1,
+          },
+        ],
+      },
+      {
+        ...mockApplications[0],
+        id: "app-awaiting",
+        candidateName: "Bob Awaiting",
+        interviews: [],
+      },
+    ];
+
+    render(
+      <InterviewsTableView
+        applications={officeAndAwaitingApps}
+        jobs={mockJobs}
+        onOpenScheduleModal={vi.fn()}
+        onOpenScorecard={vi.fn()}
+        onNavigateToPipeline={vi.fn()}
+        onCancelInterview={vi.fn()}
+        canCreate={false}
+        canUpdate={true}
+      />,
+    );
+
+    expect(screen.getByText("Floor 8, Lotte Center Hanoi")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "interviews.viewOnMap" }),
+    ).toHaveAttribute("href", "https://maps.google.com/?q=lotte");
+
+    expect(
+      screen.getByRole("button", {
+        name: "interviews.editSchedule - Alice Nguyen",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: "interviews.cancelThisSchedule - Alice Nguyen",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", {
+        name: "interviews.scheduleNow - Bob Awaiting",
+      }),
+    ).not.toBeInTheDocument();
   });
 });

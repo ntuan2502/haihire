@@ -7,16 +7,22 @@ import {
   ChevronDown,
   Mail,
   Pencil,
-  Star,
   Trash2,
   User,
 } from "lucide-react";
 import { isStageEligibleForInterview } from "@haihire/shared";
-import { AppButton } from "@/components/shared";
 import {
+  AppButton,
+  MobileOverflowMenu,
+  type MobileOverflowAction,
+} from "@/components/shared";
+import {
+  InterviewAwaitingBadge,
   InterviewDateTime,
   InterviewFormatBadge,
+  InterviewHistoryCard,
   InterviewLocationLine,
+  InterviewRateButton,
   InterviewRatingBadge,
   InterviewRecommendationBadge,
   InterviewRoundBadge,
@@ -62,6 +68,8 @@ export interface InterviewsMobileCardProps {
     interview: ScheduledInterviewInfo,
   ) => void;
   canEdit?: boolean;
+  canCreate?: boolean;
+  canUpdate?: boolean;
   canResend?: boolean;
 }
 
@@ -79,6 +87,8 @@ export function InterviewsMobileCard({
   onCancelInterview,
   onResendInvitation,
   canEdit = true,
+  canCreate,
+  canUpdate,
   canResend = Boolean(onResendInvitation),
 }: InterviewsMobileCardProps) {
   const { t } = useI18n();
@@ -86,6 +96,8 @@ export function InterviewsMobileCard({
   const locOverrides = isConfigured ? localization : undefined;
   const canSubmitScorecard = useHasPermission("interview:scorecard_submit");
   const [nowMs] = useState(() => Date.now());
+  const effectiveCanCreate = canCreate ?? canEdit;
+  const effectiveCanUpdate = canUpdate ?? canEdit;
 
   const displayName = getCandidateDisplayName(app, locOverrides);
   const candidateEmail = normalizeEmailAddress(
@@ -97,19 +109,51 @@ export function InterviewsMobileCard({
   );
   const canScheduleStage =
     allInterviews.length > 0 || isStageEligibleForInterview(app.stage);
+  const canMutateSchedule =
+    allInterviews.length > 0
+      ? effectiveCanUpdate
+      : effectiveCanCreate && canScheduleStage;
+
+  const overflowActions: MobileOverflowAction[] = [
+    ...(canResend &&
+    currentInterview &&
+    candidateEmail &&
+    isUpcoming &&
+    onResendInvitation
+      ? [
+          {
+            id: "resend",
+            label: t("interviews.resendInvitation"),
+            icon: Mail,
+            onSelect: () => onResendInvitation(app, currentInterview),
+          },
+        ]
+      : []),
+    ...(currentInterview && onCancelInterview
+      ? [
+          {
+            id: "cancel",
+            label: t("interviews.cancelThisSchedule"),
+            icon: Trash2,
+            destructive: true,
+            onSelect: () => onCancelInterview(app, currentInterview),
+          },
+        ]
+      : []),
+  ];
 
   return (
     <div className="p-3.5 space-y-3 bg-card text-card-foreground">
-      {/* Header: Candidate + Round Badges */}
-      <div className="flex items-start justify-between gap-2.5">
+      {/* Header: Full-width Candidate Info + Dedicated Round Row */}
+      <div className="space-y-1.5">
         <button
           type="button"
-          className="flex items-center min-w-0 text-left cursor-pointer"
+          className="flex items-center min-w-0 w-full text-left cursor-pointer"
           onClick={() => {
             if (job) onNavigateToPipeline(job.id, app.id, app.stage);
           }}
         >
-          <div className="min-w-0">
+          <div className="min-w-0 w-full">
             <p className="font-bold text-sm text-foreground truncate">
               {displayName}
             </p>
@@ -121,14 +165,14 @@ export function InterviewsMobileCard({
           </div>
         </button>
 
-        <div className="flex flex-col items-end gap-1 shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5">
           {currentInterview ? (
-            <InterviewRoundBadge interview={currentInterview} />
+            <InterviewRoundBadge
+              interview={currentInterview}
+              className="whitespace-normal break-words"
+            />
           ) : (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 text-[10px] font-bold border border-amber-200/80 dark:border-amber-900/60 whitespace-nowrap">
-              <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-              <span>{t("interviews.awaitingScheduleBadge")}</span>
-            </span>
+            <InterviewAwaitingBadge />
           )}
         </div>
       </div>
@@ -178,17 +222,10 @@ export function InterviewsMobileCard({
                   />
                 </div>
               ) : canSubmitScorecard ? (
-                <button
-                  type="button"
+                <InterviewRateButton
                   onClick={() => onOpenScorecard(app, currentInterview)}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-50/80 text-amber-700 text-[10px] font-bold border border-amber-200/70 shrink-0 cursor-pointer"
-                >
-                  <Star
-                    className="h-2.5 w-2.5 text-amber-500"
-                    aria-hidden="true"
-                  />
-                  <span>{t("interviews.rateNow")}</span>
-                </button>
+                  ariaLabel={`${t("interviews.rateNow")} - ${displayName}`}
+                />
               ) : null}
             </div>
           </>
@@ -196,101 +233,64 @@ export function InterviewsMobileCard({
       </div>
 
       {/* Actions Row */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        {previousInterviews.length > 0 ? (
-          <button
-            type="button"
-            onClick={onToggleExpand}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-secondary text-secondary-foreground text-[11px] font-semibold cursor-pointer"
-          >
-            <span>
-              {t("interviews.previousRoundsCount", {
-                count: previousInterviews.length,
-              })}
-            </span>
-            <ChevronDown
-              className={`h-3 w-3 transition-transform ${isExpanded ? "rotate-180" : ""}`}
-            />
-          </button>
-        ) : (
-          <span />
-        )}
+      {(previousInterviews.length > 0 ||
+        canMutateSchedule ||
+        overflowActions.length > 0) && (
+        <div className="flex items-center justify-between gap-2">
+          {previousInterviews.length > 0 ? (
+            <button
+              type="button"
+              onClick={onToggleExpand}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-secondary text-secondary-foreground text-[11px] font-semibold cursor-pointer shrink-0"
+            >
+              <span>
+                {t("interviews.previousRoundsCount", {
+                  count: previousInterviews.length,
+                })}
+              </span>
+              <ChevronDown
+                className={`h-3 w-3 transition-transform ${isExpanded ? "rotate-180" : ""}`}
+              />
+            </button>
+          ) : (
+            <span />
+          )}
 
-        <div className="flex flex-wrap items-center gap-1.5 ml-auto">
-          {canResend &&
-            currentInterview &&
-            candidateEmail &&
-            isUpcoming &&
-            onResendInvitation && (
+          <div className="flex items-center gap-1.5 ml-auto shrink-0">
+            {canMutateSchedule && (
               <AppButton
                 type="button"
                 size="sm"
                 variant="outline"
-                icon={Mail}
-                onClick={() => onResendInvitation(app, currentInterview)}
-                className="h-8 px-2.5 text-xs"
+                icon={allInterviews.length > 0 ? Pencil : CalendarPlus}
+                onClick={() =>
+                  onOpenScheduleModal(app, undefined, currentInterview)
+                }
+                className="h-8 px-2.5 text-xs shadow-xs whitespace-nowrap"
               >
-                {t("interviews.resendInvitation")}
+                {allInterviews.length > 0
+                  ? t("interviews.editSchedule")
+                  : t("interviews.scheduleNow")}
               </AppButton>
             )}
-          {canEdit && canScheduleStage && (
-            <AppButton
-              type="button"
+            <MobileOverflowMenu
+              visibility="always"
               size="sm"
-              variant="outline"
-              icon={allInterviews.length > 0 ? Pencil : CalendarPlus}
-              onClick={() =>
-                onOpenScheduleModal(app, undefined, currentInterview)
-              }
-              className="h-8 px-2.5 text-xs"
-            >
-              {allInterviews.length > 0
-                ? t("interviews.editSchedule")
-                : t("interviews.scheduleNow")}
-            </AppButton>
-          )}
-          {canEdit && currentInterview && onCancelInterview && (
-            <AppButton
-              type="button"
-              size="icon-sm"
-              variant="ghost"
-              icon={Trash2}
-              onClick={() => onCancelInterview(app, currentInterview)}
-              aria-label={`${t("interviews.cancelThisSchedule")} - ${displayName}`}
-              className="h-8 w-8 text-destructive hover:bg-destructive/10"
+              ariaLabel={t("common.actions")}
+              actions={overflowActions}
             />
-          )}
+          </div>
         </div>
-      </div>
+      )}
 
       {isExpanded && previousInterviews.length > 0 && (
         <div className="pt-2 border-t border-border space-y-2">
           {previousInterviews.map((prev, idx) => (
-            <div
+            <InterviewHistoryCard
               key={prev.id || `${prev.scheduledAt}-${idx}`}
-              className="p-2.5 rounded-lg bg-muted/40 border border-border text-[11px] space-y-1.5"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <InterviewRoundBadge interview={prev} />
-                <InterviewFormatBadge interview={prev} />
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <InterviewDateTime
-                  scheduledAt={prev.scheduledAt}
-                  className="text-[11px] font-medium text-muted-foreground"
-                />
-                {prev.scorecard && (
-                  <div className="inline-flex items-center gap-1">
-                    <InterviewRatingBadge
-                      rating={prev.scorecard.overallRating}
-                    />
-                    <InterviewRecommendationBadge
-                      recommendation={prev.scorecard.recommendation}
-                    />
-                  </div>
-                )}
-              </div>
-            </div>
+              interview={prev}
+              variant="subtle"
+            />
           ))}
         </div>
       )}

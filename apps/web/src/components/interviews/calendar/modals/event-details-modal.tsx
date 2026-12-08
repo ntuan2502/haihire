@@ -192,7 +192,7 @@ export function EventDetailsModal({
         ) : undefined
       }
       size="lg"
-      panelClassName="sm:max-w-[760px]"
+      panelClassName="sm:max-w-[820px]"
       footerClassName="px-4 sm:px-5 py-3.5"
       bodyClassName="p-4 sm:p-5 bg-background space-y-4"
     >

@@ -28,8 +28,12 @@ export function InterviewsCalendarView({
   onResendInvitation,
   onVisibleRangeChange,
   canEdit = true,
+  canCreate,
+  canUpdate,
   canResend = false,
 }: InterviewsCalendarViewProps) {
+  const effectiveCanCreate = canCreate ?? canEdit;
+  const effectiveCanUpdate = canUpdate ?? canEdit;
   const [selectedEvent, setSelectedEvent] = useState<CalendarEventItem | null>(
     null,
   );
@@ -96,7 +100,7 @@ export function InterviewsCalendarView({
           onSelectEvent={setSelectedEvent}
           onOpenDayDetails={setOpenDayDetails}
           onScheduleDate={onScheduleDate}
-          canEdit={canEdit}
+          canEdit={effectiveCanCreate}
         />
       )}
 
@@ -107,7 +111,7 @@ export function InterviewsCalendarView({
           eventsByDate={eventsByDate}
           onScheduleDate={onScheduleDate}
           onSelectEvent={setSelectedEvent}
-          canEdit={canEdit}
+          canEdit={effectiveCanCreate}
         />
       )}
 
@@ -118,7 +122,7 @@ export function InterviewsCalendarView({
         onClose={() => setOpenDayDetails(null)}
         onSelectEvent={setSelectedEvent}
         onScheduleDate={onScheduleDate}
-        canEdit={canEdit}
+        canEdit={effectiveCanCreate}
       />
 
       <EventDetailsModal
@@ -129,7 +133,7 @@ export function InterviewsCalendarView({
         onOpenScorecard={onOpenScorecard}
         onCancelInterview={onCancelInterview}
         onResendInvitation={onResendInvitation}
-        canEdit={canEdit}
+        canEdit={effectiveCanUpdate}
         canResend={canResend}
       />
     </div>

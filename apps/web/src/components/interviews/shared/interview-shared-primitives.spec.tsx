@@ -2,9 +2,12 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { resetActiveLocalization, setActiveLocalization } from "@/lib/utils";
 import {
+  InterviewAwaitingBadge,
   InterviewDateTime,
   InterviewFormatBadge,
+  InterviewHistoryCard,
   InterviewLocationLine,
+  InterviewRateButton,
   InterviewRatingBadge,
   InterviewRecommendationBadge,
   InterviewRoundBadge,
@@ -149,5 +152,44 @@ describe("Shared interview display primitives", () => {
       screen.getByText("interviews.onlineFormat:MEET"),
     ).toBeInTheDocument();
     expect(screen.getByText("Tran B")).toBeInTheDocument();
+  });
+
+  it("renders InterviewHistoryCard, InterviewAwaitingBadge, and dark-mode-safe InterviewRateButton", () => {
+    const onRate = vi.fn();
+    render(
+      <div>
+        <InterviewAwaitingBadge />
+        <InterviewRateButton onClick={onRate} ariaLabel="Rate candidate" />
+        <InterviewHistoryCard
+          variant="subtle"
+          interview={{
+            scheduledAt: "2026-10-18T03:30:00.000Z",
+            type: "HR_SCREENING",
+            format: "MEET",
+            linkOrLocation: "https://meet.google.com/hist",
+            round: 1,
+            interviewer: "HR Linh",
+            scorecard: {
+              overallRating: 4,
+              recommendation: "YES",
+            },
+          }}
+        />
+      </div>,
+    );
+
+    expect(
+      screen.getByText("interviews.awaitingScheduleBadge"),
+    ).toBeInTheDocument();
+    const rateBtn = screen.getByRole("button", { name: "Rate candidate" });
+    expect(rateBtn.className).toContain("dark:bg-amber-950/40");
+    fireEvent.click(rateBtn);
+    expect(onRate).toHaveBeenCalledTimes(1);
+
+    expect(screen.getByText("HR Linh")).toBeInTheDocument();
+    expect(screen.getByText("4")).toBeInTheDocument();
+    expect(
+      screen.getByText("interviews.recommendations.yes"),
+    ).toBeInTheDocument();
   });
 });

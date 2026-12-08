@@ -112,8 +112,8 @@ export function DetailModal({
       >
         <DialogHeader
           className={cn(
-            "text-left px-4 sm:px-6 py-3.5 sm:py-4 border-b border-border bg-card flex-row flex-wrap sm:flex-nowrap justify-between gap-x-3 gap-y-2.5 shrink-0",
-            headerActions ? "items-start sm:items-center" : "items-start",
+            "text-left px-4 sm:px-6 py-3.5 sm:py-4 border-b border-border bg-card flex-row flex-nowrap justify-between gap-3 shrink-0",
+            headerActions ? "items-center" : "items-start",
           )}
         >
           <div className="space-y-1 min-w-0 flex-1">
@@ -134,21 +134,17 @@ export function DetailModal({
             )}
           </div>
 
-          {showCloseButton && (
-            <OverlayCloseButton
-              primitive="dialog"
-              placement="inline"
-              disabled={disableClose}
-              className={cn(
-                "sm:order-last",
-                headerActions ? "-my-1.5 sm:my-0" : "-my-1.5",
-              )}
-            />
-          )}
-
-          {headerActions && (
-            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto shrink-0">
+          {(headerActions || showCloseButton) && (
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               {headerActions}
+              {showCloseButton && (
+                <OverlayCloseButton
+                  primitive="dialog"
+                  placement="inline"
+                  disabled={disableClose}
+                  className={headerActions ? undefined : "-my-1.5"}
+                />
+              )}
             </div>
           )}
         </DialogHeader>

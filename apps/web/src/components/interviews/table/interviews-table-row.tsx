@@ -7,7 +7,6 @@ import {
   Clock,
   Mail,
   Pencil,
-  Star,
   Trash2,
   User,
 } from "lucide-react";
@@ -18,8 +17,11 @@ import {
   type ScheduledInterviewInfo,
 } from "@/lib/interviews";
 import {
+  InterviewAwaitingBadge,
   InterviewDateTime,
   InterviewFormatBadge,
+  InterviewLocationLine,
+  InterviewRateButton,
   InterviewRatingBadge,
   InterviewRecommendationBadge,
   InterviewRoundBadge,
@@ -67,6 +69,8 @@ interface InterviewsTableRowProps {
     interview: ScheduledInterviewInfo,
   ) => void;
   canEdit?: boolean;
+  canCreate?: boolean;
+  canUpdate?: boolean;
   canResend?: boolean;
 }
 
@@ -84,12 +88,16 @@ export function InterviewsTableRow({
   onCancelInterview,
   onResendInvitation,
   canEdit = true,
+  canCreate,
+  canUpdate,
   canResend = Boolean(onResendInvitation),
 }: InterviewsTableRowProps) {
   const { t } = useI18n();
   const { localization, isConfigured } = useLocalization();
   const locOverrides = isConfigured ? localization : undefined;
   const canSubmitScorecard = useHasPermission("interview:scorecard_submit");
+  const effectiveCanCreate = canCreate ?? canEdit;
+  const effectiveCanUpdate = canUpdate ?? canEdit;
   const displayName = getCandidateDisplayName(app, locOverrides);
   const candidateEmail = normalizeEmailAddress(
     app.candidateEmail ?? app.candidate?.email,
@@ -101,14 +109,18 @@ export function InterviewsTableRow({
   );
   const canScheduleStage =
     allInterviews.length > 0 || isStageEligibleForInterview(app.stage);
+  const canMutateSchedule =
+    allInterviews.length > 0
+      ? effectiveCanUpdate
+      : effectiveCanCreate && canScheduleStage;
 
   return (
     <tr className="hover:bg-muted/50 transition-colors">
       {/* 1. Candidate Info */}
-      <td className="py-3.5 px-4 align-middle">
+      <td className="py-3.5 px-4 align-middle max-w-[200px]">
         <button
           type="button"
-          className="flex items-center pr-2 min-w-0 cursor-pointer group/cand text-left"
+          className="flex items-center pr-2 min-w-0 w-full cursor-pointer group/cand text-left"
           onClick={() => {
             if (job) {
               onNavigateToPipeline(job.id, app.id, app.stage);
@@ -117,7 +129,7 @@ export function InterviewsTableRow({
           title={t("interviews.viewCandidateInPipeline")}
           aria-label={`${t("interviews.viewCandidateInPipeline")}: ${displayName}`}
         >
-          <div className="min-w-0">
+          <div className="min-w-0 w-full">
             <p className="font-bold text-foreground truncate group-hover/cand:text-primary group-hover/cand:underline transition-colors">
               {displayName}
             </p>
@@ -130,9 +142,12 @@ export function InterviewsTableRow({
 
       {/* 2. Job Position */}
       {visibleColumns?.job !== false && (
-        <td className="py-3.5 px-4 align-middle">
+        <td className="py-3.5 px-4 align-middle max-w-[220px]">
           <div className="pr-2 min-w-0">
-            <div className="flex items-center gap-1.5 font-semibold text-foreground truncate">
+            <div
+              className="flex items-center gap-1.5 font-semibold text-foreground min-w-0"
+              title={job?.title || t("interviews.defaultJob")}
+            >
               <Briefcase className="h-3.5 w-3.5 text-primary shrink-0" />
               <span className="truncate">
                 {job?.title || t("interviews.defaultJob")}
@@ -147,7 +162,7 @@ export function InterviewsTableRow({
 
       {/* 3. Schedule & Format */}
       {visibleColumns?.schedule !== false && (
-        <td className="py-3.5 px-4 align-middle">
+        <td className="py-3.5 px-4 align-middle max-w-[260px]">
           <div className="pr-2 min-w-0">
             {currentInterview ? (
               <div className="space-y-1">
@@ -158,6 +173,11 @@ export function InterviewsTableRow({
                 <div className="flex items-center flex-wrap gap-1.5 pt-0.5">
                   <InterviewFormatBadge interview={currentInterview} />
                 </div>
+                <InterviewLocationLine
+                  interview={currentInterview}
+                  showLabel={false}
+                  className="pt-0.5 text-[11px]"
+                />
               </div>
             ) : (
               <div className="inline-flex items-center gap-1.5 text-amber-600 dark:text-amber-400 font-medium text-[11px] bg-amber-50/80 dark:bg-amber-950/30 px-2 py-1 rounded-lg border border-amber-200/60 dark:border-amber-900/40">
@@ -171,10 +191,13 @@ export function InterviewsTableRow({
 
       {/* 4. Interviewer */}
       {visibleColumns?.interviewer !== false && (
-        <td className="py-3.5 px-4 align-middle">
+        <td className="py-3.5 px-4 align-middle max-w-[160px]">
           <div className="pr-2 min-w-0">
             {currentInterview ? (
-              <div className="flex items-center gap-1.5 text-foreground font-medium truncate">
+              <div
+                className="flex items-center gap-1.5 text-foreground font-medium min-w-0"
+                title={currentInterview.interviewer}
+              >
                 <User
                   className="h-3.5 w-3.5 text-muted-foreground shrink-0"
                   aria-hidden="true"
@@ -206,10 +229,7 @@ export function InterviewsTableRow({
                 }
               />
             ) : (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 text-[10px] font-bold border border-amber-200/80 dark:border-amber-900/60 whitespace-nowrap">
-                <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-                <span>{t("interviews.awaitingScheduleBadge")}</span>
-              </span>
+              <InterviewAwaitingBadge />
             )}
           </div>
         </td>
@@ -231,15 +251,10 @@ export function InterviewsTableRow({
               />
             </div>
           ) : currentInterview && canSubmitScorecard ? (
-            <button
-              type="button"
+            <InterviewRateButton
               onClick={() => onOpenScorecard(app, currentInterview)}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] text-amber-700 dark:text-amber-400 bg-amber-50/70 hover:bg-amber-100/70 dark:bg-amber-950/40 font-bold border border-amber-200/70 dark:border-amber-900/60 cursor-pointer transition-colors"
-              aria-label={`${t("interviews.rateNow")} - ${displayName}`}
-            >
-              <Star className="h-2.5 w-2.5 text-amber-500" aria-hidden="true" />
-              <span>{t("interviews.rateNow")}</span>
-            </button>
+              ariaLabel={`${t("interviews.rateNow")} - ${displayName}`}
+            />
           ) : (
             <span className="text-muted-foreground">—</span>
           )}
@@ -267,7 +282,7 @@ export function InterviewsTableRow({
                 <Mail className="h-4 w-4" aria-hidden="true" />
               </button>
             )}
-          {canEdit && canScheduleStage && (
+          {canMutateSchedule && (
             <button
               type="button"
               onClick={(e) => {
@@ -293,7 +308,7 @@ export function InterviewsTableRow({
               )}
             </button>
           )}
-          {canEdit && currentInterview && onCancelInterview && (
+          {currentInterview && onCancelInterview && (
             <button
               type="button"
               onClick={(e) => {

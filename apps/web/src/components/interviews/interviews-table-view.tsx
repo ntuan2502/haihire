@@ -54,6 +54,8 @@ export interface InterviewsTableViewProps {
     interview: ScheduledInterviewInfo,
   ) => void;
   canEdit?: boolean;
+  canCreate?: boolean;
+  canUpdate?: boolean;
   canResend?: boolean;
   footer?: ReactNode;
 }
@@ -68,6 +70,8 @@ export function InterviewsTableView({
   onCancelInterview,
   onResendInvitation,
   canEdit = true,
+  canCreate,
+  canUpdate,
   canResend = Boolean(onResendInvitation),
   footer,
 }: InterviewsTableViewProps) {
@@ -121,6 +125,8 @@ export function InterviewsTableView({
                 onCancelInterview={onCancelInterview}
                 onResendInvitation={onResendInvitation}
                 canEdit={canEdit}
+                canCreate={canCreate}
+                canUpdate={canUpdate}
                 canResend={canResend}
               />
             );
@@ -181,6 +187,8 @@ export function InterviewsTableView({
                   onCancelInterview={onCancelInterview}
                   onResendInvitation={onResendInvitation}
                   canEdit={canEdit}
+                  canCreate={canCreate}
+                  canUpdate={canUpdate}
                   canResend={canResend}
                 />
 

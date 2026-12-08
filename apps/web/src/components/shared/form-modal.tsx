@@ -188,6 +188,9 @@ export function FormModal({
                     tone={submitVariant === "emerald" ? "emerald" : undefined}
                     pending={isSubmitting}
                     disabled={isSubmitting || submitDisabled}
+                    className={
+                      !footerLeft ? "flex-1 sm:flex-initial" : undefined
+                    }
                   >
                     <span>
                       {isSubmitting

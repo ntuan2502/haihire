@@ -35,7 +35,7 @@ export function OverviewTab({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       {/* Left Column (7 cols): Applications by Source + Conversion by Source */}
-      <div className="lg:col-span-7 space-y-6">
+      <div className="lg:col-span-7 min-w-0 space-y-6">
         <ApplicationsBySource
           data={channelBreakdown}
           totalApplications={totalApplications}
@@ -44,7 +44,7 @@ export function OverviewTab({
       </div>
 
       {/* Right Column (5 cols): Top Links + Top Referrers + Recent Attributed */}
-      <div className="lg:col-span-5 space-y-6">
+      <div className="lg:col-span-5 min-w-0 space-y-6">
         <TopLinksCard links={topLinks} onViewAll={onNavigateToLinks} />
         <TopReferrersCard referrers={topReferrers} />
         <RecentAttributedCard

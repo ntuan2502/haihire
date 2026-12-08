@@ -3,6 +3,7 @@
 import { SourcingChannel } from "@haihire/shared";
 import { useI18n } from "@/i18n";
 import { cn } from "cn";
+import { getChannelLabel } from "./sourcing-utils";
 
 interface ChannelBadgeProps {
   channel: SourcingChannel | string;
@@ -121,10 +122,7 @@ export function ChannelBadge({
 
   const style =
     CHANNEL_STYLES[channel] || CHANNEL_STYLES[SourcingChannel.OTHER];
-  const translatedName =
-    customLabel ||
-    (t as (key: string) => string)(`sourcing.channels.${channel}`) ||
-    channel;
+  const translatedName = getChannelLabel(t, channel, customLabel);
 
   return (
     <span
@@ -138,7 +136,7 @@ export function ChannelBadge({
       )}
     >
       <span className={cn("h-1.5 w-1.5 rounded-full shrink-0", style.dot)} />
-      <span className="truncate max-w-[120px]">{translatedName}</span>
+      <span className="truncate max-w-[220px]">{translatedName}</span>
     </span>
   );
 }

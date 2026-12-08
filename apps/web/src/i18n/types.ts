@@ -2657,6 +2657,7 @@ export interface TranslationSchema {
       cvr: string;
       hireRate: string;
       noLinksYet: string;
+      noApplicationsYet: string;
       noReferrersYet: string;
       noRecentCandidates: string;
       noConversionData: string;

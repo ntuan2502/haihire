@@ -2993,6 +2993,7 @@ export const en: TranslationSchema = {
       cvr: "CVR",
       hireRate: "Hire rate",
       noLinksYet: "No tracking links created yet.",
+      noApplicationsYet: "No attributed applications yet.",
       noReferrersYet: "No referrer data available.",
       noRecentCandidates: "No recently attributed candidates.",
       noConversionData: "No conversion data available.",

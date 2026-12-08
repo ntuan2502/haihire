@@ -1,23 +1,13 @@
 "use client";
 
-import { useState, useMemo, Suspense } from "react";
+import { useMemo, Suspense } from "react";
 import { useParams } from "next/navigation";
 import { useAuth } from "@/context/auth-context";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import { useI18n } from "@/i18n";
-import {
-  useMyOrg,
-  useJob,
-  useAllJobs,
-  useTrackingLinksQuery,
-  useUpdateTrackingLinkMutation,
-  useDeleteTrackingLinkMutation,
-} from "@/hooks/use-queries";
+import { useJob, useAllJobs, useTrackingLinksQuery } from "@/hooks/use-queries";
+import { useTrackingLinkActions } from "@/hooks/use-tracking-link-actions";
 import { useTableParams } from "@/hooks/use-table-params";
-import {
-  SOFT_DELETE_RECOVERY_DAYS,
-  type TrackingLinkItem,
-} from "@haihire/shared";
 import {
   TrackingLinksTab,
   CreateLinkModal,
@@ -30,8 +20,6 @@ import {
   StatusState,
 } from "@/components/shared";
 import { Plus } from "lucide-react";
-import { toast } from "@/lib/toast";
-import { getApiErrorMessage } from "@/lib/api-error";
 
 function JobTrackingPageContent() {
   const params = useParams();
@@ -55,12 +43,15 @@ function JobTrackingPageContent() {
     setLimit: setRowsPerPage,
   } = useTableParams();
 
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  const [editingLink, setEditingLink] = useState<TrackingLinkItem | null>(null);
-
-  const { data: myOrg } = useMyOrg();
-  const orgSlug =
-    myOrg?.slug || user?.organization?.slug || user?.organizationId || "demo";
+  const {
+    orgSlug,
+    isCreateModalOpen,
+    setIsCreateModalOpen,
+    editingLink,
+    setEditingLink,
+    handleToggleStatus,
+    handleDeleteLink,
+  } = useTrackingLinkActions();
 
   const { data: job, isLoading: jobLoading } = useJob(jobId);
   const { data: rawJobs = [] } = useAllJobs(user?.organizationId);
@@ -77,45 +68,10 @@ function JobTrackingPageContent() {
 
   const { data: linksData, isLoading: linksLoading } = useTrackingLinksQuery({
     page: currentPage,
-    limit: rowsPerPage || 15,
+    limit: rowsPerPage,
     search: search.trim() || undefined,
     jobId,
   });
-
-  const updateLinkMutation = useUpdateTrackingLinkMutation();
-  const deleteLinkMutation = useDeleteTrackingLinkMutation();
-
-  const handleToggleStatus = async (id: string, currentActive: boolean) => {
-    try {
-      await updateLinkMutation.mutateAsync({
-        id,
-        data: { isActive: !currentActive },
-      });
-      toast.success(
-        t(
-          currentActive
-            ? "sourcing.links.pauseSuccess"
-            : "sourcing.links.activateSuccess",
-        ),
-      );
-    } catch (err) {
-      toast.error(getApiErrorMessage(err, t));
-    }
-  };
-
-  const handleDeleteLink = async (id: string) => {
-    try {
-      await deleteLinkMutation.mutateAsync(id);
-      toast.success(
-        t("sourcing.links.deleteSuccess", {
-          days: SOFT_DELETE_RECOVERY_DAYS,
-        }),
-      );
-    } catch (err) {
-      toast.error(getApiErrorMessage(err, t));
-      throw err;
-    }
-  };
 
   if (!canViewSourcing) {
     return (
@@ -139,7 +95,6 @@ function JobTrackingPageContent() {
 
   return (
     <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 w-full space-y-4">
-      {/* Search and Action Bar */}
       <div className="flex items-center justify-between gap-2 sm:gap-3">
         <div className="flex-1 min-w-0 sm:max-w-sm">
           <SearchInput
@@ -166,12 +121,11 @@ function JobTrackingPageContent() {
         )}
       </div>
 
-      {/* Sourcing Links Table (Reused from TrackingLinksTab) */}
       <TrackingLinksTab
         data={linksData}
         isLoading={linksLoading}
         page={currentPage}
-        pageSize={rowsPerPage || 15}
+        pageSize={rowsPerPage}
         onPageChange={(p) => setCurrentPage(p)}
         onPageSizeChange={(newSize) => setRowsPerPage(newSize)}
         orgSlug={orgSlug}
@@ -180,7 +134,6 @@ function JobTrackingPageContent() {
         onEditLink={canUpdateLink ? (link) => setEditingLink(link) : undefined}
       />
 
-      {/* Create Link Modal */}
       <CreateLinkModal
         isOpen={isCreateModalOpen}
         onClose={() => setIsCreateModalOpen(false)}
@@ -189,7 +142,6 @@ function JobTrackingPageContent() {
         lockJob={true}
       />
 
-      {/* Edit Link Modal */}
       {editingLink && (
         <EditLinkModal
           isOpen={Boolean(editingLink)}

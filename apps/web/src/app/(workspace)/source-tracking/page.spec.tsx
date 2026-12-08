@@ -57,15 +57,19 @@ vi.mock("@/hooks/use-table-params", () => ({
   }),
 }));
 
-vi.mock("@/components/sourcing", () => ({
-  SourcingStatsCards: () => <div data-testid="sourcing-stats-cards" />,
-  OverviewTab: () => <div data-testid="sourcing-overview-tab" />,
-  TrackingLinksTab: () => <div data-testid="sourcing-links-tab" />,
-  AttributionLogTab: () => <div data-testid="sourcing-attribution-tab" />,
-  CreateLinkModal: ({ isOpen }: { isOpen: boolean }) =>
-    isOpen ? <div data-testid="create-link-modal" /> : null,
-  EditLinkModal: () => null,
-}));
+vi.mock("@/components/sourcing", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/components/sourcing")>();
+  return {
+    TimeRangeSelect: actual.TimeRangeSelect,
+    SourcingStatsCards: () => <div data-testid="sourcing-stats-cards" />,
+    OverviewTab: () => <div data-testid="sourcing-overview-tab" />,
+    TrackingLinksTab: () => <div data-testid="sourcing-links-tab" />,
+    AttributionLogTab: () => <div data-testid="sourcing-attribution-tab" />,
+    CreateLinkModal: ({ isOpen }: { isOpen: boolean }) =>
+      isOpen ? <div data-testid="create-link-modal" /> : null,
+    EditLinkModal: () => null,
+  };
+});
 
 describe("SourceTrackingPage (/source-tracking)", () => {
   beforeEach(() => {
@@ -82,10 +86,12 @@ describe("SourceTrackingPage (/source-tracking)", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("renders overview, opens create link modal, and renders links/attribution tabs", () => {
+  it("renders overview, opens create link modal, and hides time-range selector on links tab", () => {
     const { rerender } = render(<SourceTrackingPage />);
 
     expect(screen.getByTestId("sourcing-overview-tab")).toBeInTheDocument();
+    expect(screen.getByLabelText("Khoảng thời gian")).toBeInTheDocument();
+
     const createBtn = screen.getByRole("button", { name: /Tạo liên kết/i });
     fireEvent.click(createBtn);
     expect(screen.getByTestId("create-link-modal")).toBeInTheDocument();
@@ -93,9 +99,11 @@ describe("SourceTrackingPage (/source-tracking)", () => {
     mockActiveTab = "links";
     rerender(<SourceTrackingPage />);
     expect(screen.getByTestId("sourcing-links-tab")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Khoảng thời gian")).not.toBeInTheDocument();
 
     mockActiveTab = "attribution";
     rerender(<SourceTrackingPage />);
     expect(screen.getByTestId("sourcing-attribution-tab")).toBeInTheDocument();
+    expect(screen.getByLabelText("Khoảng thời gian")).toBeInTheDocument();
   });
 });

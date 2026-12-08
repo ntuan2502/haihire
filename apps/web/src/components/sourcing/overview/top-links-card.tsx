@@ -4,6 +4,7 @@ import { useI18n } from "@/i18n";
 import type { TopTrackingLinkItem } from "@haihire/shared";
 import { ChannelBadge } from "../channel-badge";
 import { Link2, ArrowUpRight, MousePointerClick, FileText } from "lucide-react";
+import Link from "next/link";
 
 interface TopLinksCardProps {
   links: TopTrackingLinkItem[];
@@ -47,21 +48,30 @@ export function TopLinksCard({ links, onViewAll }: TopLinksCardProps) {
               key={link.id}
               className="py-3 first:pt-0 last:pb-0 space-y-1.5"
             >
-              <div className="flex items-start justify-between gap-2">
+              <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1.5 sm:gap-2">
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-bold text-foreground truncate">
+                  <Link
+                    href={`/source-tracking/${link.id}`}
+                    className="text-xs font-bold text-foreground hover:text-primary transition-colors line-clamp-2 sm:line-clamp-1 break-words block"
+                    title={link.name}
+                  >
                     {link.name}
-                  </p>
+                  </Link>
                   {link.jobTitle && (
-                    <p className="text-[11px] text-muted-foreground truncate mt-0.5">
+                    <p
+                      className="text-[11px] text-muted-foreground line-clamp-2 sm:line-clamp-1 break-words mt-0.5"
+                      title={link.jobTitle}
+                    >
                       {link.jobTitle}
                     </p>
                   )}
                 </div>
-                <ChannelBadge channel={link.source} size="sm" />
+                <div className="shrink-0">
+                  <ChannelBadge channel={link.source} size="sm" />
+                </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground tabular-nums">
                 <span className="inline-flex items-center gap-1">
                   <MousePointerClick className="h-3 w-3 text-muted-foreground" />
                   <span>

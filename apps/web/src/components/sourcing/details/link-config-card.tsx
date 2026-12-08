@@ -1,22 +1,52 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useI18n } from "@/i18n";
 import type { TrackingLinkItem } from "@haihire/shared";
 import { getChannelColor } from "../channel-badge";
+import { getChannelLabel } from "../sourcing-utils";
 import { Sliders } from "lucide-react";
 
 interface LinkConfigCardProps {
   link: TrackingLinkItem;
 }
 
+function ConfigRow({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3 py-0.5">
+      <span className="text-muted-foreground font-medium shrink-0">
+        {label}
+      </span>
+      {children}
+    </div>
+  );
+}
+
+function UtmValuePill({ value }: { value: string | null }) {
+  if (!value) {
+    return <span className="text-muted-foreground">—</span>;
+  }
+  return (
+    <span
+      className="inline-block w-fit font-mono text-xs text-secondary-foreground bg-secondary px-2 py-0.5 rounded-md break-all sm:truncate sm:max-w-[60%]"
+      title={value}
+    >
+      {value}
+    </span>
+  );
+}
+
 export function LinkConfigCard({ link }: LinkConfigCardProps) {
   const { t } = useI18n();
 
   const channelColor = getChannelColor(link.source);
-  const channelName =
-    (t as (key: string) => string)(`sourcing.channels.${link.source}`) ||
-    link.customSource ||
-    link.source;
+  const channelName = getChannelLabel(t, link.source, link.customSource);
 
   const utmSource = link.utmSource || link.source.toLowerCase();
   const utmMedium = link.utmMedium || link.medium || "—";
@@ -26,46 +56,35 @@ export function LinkConfigCard({ link }: LinkConfigCardProps) {
 
   return (
     <div className="rounded-xl bg-card text-card-foreground border border-border shadow-2xs p-5 space-y-5">
-      {/* Header */}
       <div className="flex items-center gap-2">
-        <div className="h-7 w-7 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
-          <Sliders className="h-4 w-4" />
+        <div className="h-7 w-7 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0">
+          <Sliders className="h-4 w-4" aria-hidden="true" />
         </div>
         <h3 className="text-sm font-bold text-foreground">
           {t("sourcing.details.configTitle")}
         </h3>
       </div>
 
-      {/* Main Configurations */}
       <div className="space-y-3 text-xs">
-        {/* Channel */}
-        <div className="flex items-center justify-between gap-3 py-1">
-          <span className="text-muted-foreground font-medium shrink-0">
-            {t("sourcing.details.configChannel")}
-          </span>
-          <div className="flex items-center gap-1.5 font-bold text-foreground min-w-0 truncate">
+        <ConfigRow label={t("sourcing.details.configChannel")}>
+          <div className="flex items-center gap-1.5 font-bold text-foreground min-w-0">
             <span className={`h-2 w-2 rounded-full shrink-0 ${channelColor}`} />
-            <span className="truncate">{channelName}</span>
+            <span className="break-words sm:truncate">{channelName}</span>
           </div>
-        </div>
+        </ConfigRow>
 
-        {/* Code */}
-        <div className="flex items-center justify-between gap-3 py-1">
-          <span className="text-muted-foreground font-medium shrink-0">
-            {t("sourcing.details.configCode")}
-          </span>
-          <span className="font-mono text-secondary-foreground font-semibold bg-secondary px-2 py-0.5 rounded-md min-w-0 max-w-[60%] truncate">
+        <ConfigRow label={t("sourcing.details.configCode")}>
+          <span className="inline-block w-fit font-mono text-secondary-foreground font-semibold bg-secondary px-2 py-0.5 rounded-md break-all sm:truncate sm:max-w-[60%]">
             {link.token}
           </span>
-        </div>
+        </ConfigRow>
 
-        {/* Job Scope */}
-        <div className="flex items-start justify-between gap-3 py-1">
+        <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-3 py-0.5">
           <span className="text-muted-foreground font-medium shrink-0">
             {t("sourcing.details.configJobScope")}
           </span>
           <span
-            className="font-semibold text-foreground text-right min-w-0 break-words max-w-[260px] leading-relaxed"
+            className="font-semibold text-foreground sm:text-right min-w-0 break-words sm:max-w-[260px] leading-relaxed"
             title={link.jobTitle || t("sourcing.details.allJobs")}
           >
             {link.jobTitle || t("sourcing.details.allJobs")}
@@ -73,74 +92,35 @@ export function LinkConfigCard({ link }: LinkConfigCardProps) {
         </div>
       </div>
 
-      {/* UTM Parameters Divider & Section */}
       <div className="pt-3 border-t border-border space-y-3">
         <p className="text-[10px] font-bold text-muted-foreground">
           {t("sourcing.details.configUtmParameters")}
         </p>
 
         <div className="space-y-2.5 text-xs">
-          {/* UTM Source */}
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-muted-foreground font-medium shrink-0">
-              {t("sourcing.details.configSource")}
-            </span>
-            <span className="font-mono text-foreground min-w-0 truncate text-right">
+          <ConfigRow label={t("sourcing.details.configSource")}>
+            <span className="font-mono text-foreground min-w-0 break-all sm:truncate sm:text-right">
               {utmSource}
             </span>
-          </div>
+          </ConfigRow>
 
-          {/* UTM Medium */}
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-muted-foreground font-medium shrink-0">
-              {t("sourcing.details.configMedium")}
-            </span>
-            <span className="font-mono text-foreground min-w-0 truncate text-right">
+          <ConfigRow label={t("sourcing.details.configMedium")}>
+            <span className="font-mono text-foreground min-w-0 break-all sm:truncate sm:text-right">
               {utmMedium}
             </span>
-          </div>
+          </ConfigRow>
 
-          {/* UTM Campaign */}
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-muted-foreground font-medium shrink-0">
-              {t("sourcing.details.configCampaign")}
-            </span>
-            {utmCampaign ? (
-              <span className="font-mono text-xs text-secondary-foreground bg-secondary px-2 py-0.5 rounded-md truncate min-w-0 max-w-[60%] sm:max-w-[180px]">
-                {utmCampaign}
-              </span>
-            ) : (
-              <span className="text-muted-foreground">—</span>
-            )}
-          </div>
+          <ConfigRow label={t("sourcing.details.configCampaign")}>
+            <UtmValuePill value={utmCampaign} />
+          </ConfigRow>
 
-          {/* UTM Term */}
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-muted-foreground font-medium shrink-0">
-              {t("sourcing.details.configTerm")}
-            </span>
-            {utmTerm ? (
-              <span className="font-mono text-xs text-secondary-foreground bg-secondary px-2 py-0.5 rounded-md truncate min-w-0 max-w-[60%] sm:max-w-[180px]">
-                {utmTerm}
-              </span>
-            ) : (
-              <span className="text-muted-foreground">—</span>
-            )}
-          </div>
+          <ConfigRow label={t("sourcing.details.configTerm")}>
+            <UtmValuePill value={utmTerm} />
+          </ConfigRow>
 
-          {/* UTM Content */}
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-muted-foreground font-medium shrink-0">
-              {t("sourcing.details.configContent")}
-            </span>
-            {utmContent ? (
-              <span className="font-mono text-xs text-secondary-foreground bg-secondary px-2 py-0.5 rounded-md truncate min-w-0 max-w-[60%] sm:max-w-[180px]">
-                {utmContent}
-              </span>
-            ) : (
-              <span className="text-muted-foreground">—</span>
-            )}
-          </div>
+          <ConfigRow label={t("sourcing.details.configContent")}>
+            <UtmValuePill value={utmContent} />
+          </ConfigRow>
         </div>
       </div>
     </div>

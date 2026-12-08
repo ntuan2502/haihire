@@ -1,20 +1,23 @@
 "use client";
 
 import { useI18n } from "@/i18n";
+import { useIsMobile } from "@/hooks/use-mobile";
 import type { AttributionLogItem, PaginatedResult } from "@haihire/shared";
 import type { ApplicationStage } from "@/types";
 import { ChannelBadge } from "../channel-badge";
-import { StageBadge, LoadingSpinner, Pagination } from "@/components/shared";
 import {
-  getCandidateDisplayName,
-  getInitials,
-  formatRelativeTime,
-} from "@/lib/utils";
+  DataTableCard,
+  StageBadge,
+  LoadingSpinner,
+  Pagination,
+} from "@/components/shared";
+import { getCandidateDisplayName, formatRelativeTime } from "@/lib/utils";
 import { Users } from "lucide-react";
 import Link from "next/link";
 import {
   Table,
   TableBody,
+  TableCell,
   TableHead,
   TableHeader,
   TableRow,
@@ -33,20 +36,33 @@ export function AttributionLogTab({
   data,
   isLoading,
   page,
-  pageSize = 15,
+  pageSize = 20,
   onPageChange,
   onPageSizeChange,
 }: AttributionLogTabProps) {
   const { t, locale } = useI18n();
+  const isMobile = useIsMobile();
 
   const logs = data?.data ?? [];
   const total = data?.total ?? 0;
   const totalPages = data?.totalPages ?? 1;
 
+  const footer =
+    total > 0 ? (
+      <Pagination
+        currentPage={page}
+        totalPages={totalPages}
+        totalItems={total}
+        pageSize={pageSize}
+        onPageChange={onPageChange}
+        onPageSizeChange={onPageSizeChange}
+        itemLabel={t("sourcing.tabs.attributionLog").toLowerCase()}
+      />
+    ) : undefined;
+
   return (
     <div className="space-y-4">
-      {/* Table Container */}
-      <div className="rounded-xl bg-card text-card-foreground border border-border shadow-xs overflow-hidden">
+      <DataTableCard footer={footer}>
         {isLoading ? (
           <LoadingSpinner />
         ) : logs.length === 0 ? (
@@ -60,6 +76,58 @@ export function AttributionLogTab({
             <p className="text-xs text-muted-foreground max-w-sm mt-1">
               {t("sourcing.attribution.emptyDesc")}
             </p>
+          </div>
+        ) : isMobile ? (
+          <div className="divide-y divide-border">
+            {logs.map((log) => {
+              const displayName = getCandidateDisplayName(log);
+              const appliedTime = formatRelativeTime(log.appliedAt, {
+                defaultLanguage: locale,
+              });
+
+              return (
+                <div key={log.applicationId} className="p-4 space-y-2.5">
+                  <div className="min-w-0">
+                    <Link
+                      href={`/candidates/${log.candidateId}`}
+                      className="text-sm font-bold leading-snug text-foreground hover:text-primary transition-colors block break-words"
+                    >
+                      {displayName}
+                    </Link>
+                    <p className="text-[11px] text-muted-foreground break-all">
+                      {log.candidateEmail}
+                    </p>
+                  </div>
+
+                  <p className="text-xs font-medium leading-snug text-foreground break-words">
+                    {log.jobTitle}
+                  </p>
+
+                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                    <StageBadge stage={log.stage as ApplicationStage} />
+                    <ChannelBadge channel={log.source} size="sm" />
+                    <span className="ml-auto text-[11px] font-mono text-muted-foreground whitespace-nowrap tabular-nums shrink-0">
+                      {appliedTime}
+                    </span>
+                  </div>
+
+                  {(log.sourceDetails || log.campaign) && (
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
+                      {log.sourceDetails && (
+                        <span className="break-words">
+                          {t("sourcing.attribution.via")} {log.sourceDetails}
+                        </span>
+                      )}
+                      {log.campaign && (
+                        <span className="font-mono break-all">
+                          • {log.campaign}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         ) : (
           <Table className="min-w-[720px]">
@@ -82,88 +150,73 @@ export function AttributionLogTab({
             <TableBody className="font-medium">
               {logs.map((log) => {
                 const displayName = getCandidateDisplayName(log);
-                const initials = getInitials(displayName);
+                const appliedTime = formatRelativeTime(log.appliedAt, {
+                  defaultLanguage: locale,
+                });
 
                 return (
-                  <tr
-                    key={log.applicationId}
-                    className="hover:bg-muted/50 transition-colors"
-                  >
-                    {/* Candidate Avatar & Info */}
-                    <td className="py-3.5 px-5">
-                      <div className="flex items-center gap-3">
-                        <div className="h-8 w-8 rounded-full bg-primary/10 text-primary font-bold text-xs flex items-center justify-center shrink-0">
-                          {initials}
-                        </div>
-                        <div className="min-w-0">
-                          <Link
-                            href={`/candidates/${log.candidateId}`}
-                            className="font-bold text-foreground hover:text-primary transition-colors truncate block"
-                          >
-                            {displayName}
-                          </Link>
-                          <p className="text-[11px] text-muted-foreground truncate">
-                            {log.candidateEmail}
-                          </p>
-                        </div>
+                  <TableRow key={log.applicationId}>
+                    <TableCell className="py-3.5 px-5 max-w-[220px]">
+                      <div className="min-w-0">
+                        <Link
+                          href={`/candidates/${log.candidateId}`}
+                          className="font-bold text-foreground hover:text-primary transition-colors truncate block"
+                          title={displayName}
+                        >
+                          {displayName}
+                        </Link>
+                        <p
+                          className="text-[11px] text-muted-foreground truncate"
+                          title={log.candidateEmail}
+                        >
+                          {log.candidateEmail}
+                        </p>
                       </div>
-                    </td>
+                    </TableCell>
 
-                    {/* Job */}
-                    <td className="py-3.5 px-4 text-foreground font-medium">
-                      {log.jobTitle}
-                    </td>
+                    <TableCell className="py-3.5 px-4 max-w-[180px] text-foreground font-medium">
+                      <span className="block truncate" title={log.jobTitle}>
+                        {log.jobTitle}
+                      </span>
+                    </TableCell>
 
-                    {/* Source */}
-                    <td className="py-3.5 px-4">
-                      <div className="space-y-0.5">
+                    <TableCell className="py-3.5 px-4 max-w-[180px]">
+                      <div className="space-y-0.5 min-w-0">
                         <ChannelBadge channel={log.source} size="sm" />
                         {log.sourceDetails && (
-                          <p className="text-[10px] text-muted-foreground truncate">
+                          <p
+                            className="text-[10px] text-muted-foreground truncate"
+                            title={log.sourceDetails}
+                          >
                             {t("sourcing.attribution.via")} {log.sourceDetails}
                           </p>
                         )}
                       </div>
-                    </td>
+                    </TableCell>
 
-                    {/* Campaign */}
-                    <td className="py-3.5 px-4 text-muted-foreground">
-                      {log.campaign || "—"}
-                    </td>
+                    <TableCell className="py-3.5 px-4 max-w-[160px] text-muted-foreground">
+                      <span
+                        className="block truncate"
+                        title={log.campaign || undefined}
+                      >
+                        {log.campaign || "—"}
+                      </span>
+                    </TableCell>
 
-                    {/* Status */}
-                    <td className="py-3.5 px-4 text-center">
+                    <TableCell className="py-3.5 px-4 text-center">
                       <StageBadge stage={log.stage as ApplicationStage} />
-                    </td>
+                    </TableCell>
 
-                    {/* Applied */}
-                    <td className="py-3.5 px-5 text-right text-muted-foreground font-mono text-[11px]">
-                      {formatRelativeTime(log.appliedAt, {
-                        defaultLanguage: locale,
-                      })}
-                    </td>
-                  </tr>
+                    <TableCell className="py-3.5 px-5 text-right text-muted-foreground font-mono text-[11px] whitespace-nowrap tabular-nums">
+                      {appliedTime}
+                    </TableCell>
+                  </TableRow>
                 );
               })}
             </TableBody>
           </Table>
         )}
-
-        {/* Server-Side Pagination */}
-        {total > 0 && (
-          <div className="py-3 px-4 sm:px-5 border-t border-border bg-muted/30">
-            <Pagination
-              currentPage={page}
-              totalPages={totalPages}
-              totalItems={total}
-              pageSize={pageSize}
-              onPageChange={onPageChange}
-              onPageSizeChange={onPageSizeChange}
-              itemLabel={t("sourcing.tabs.attributionLog").toLowerCase()}
-            />
-          </div>
-        )}
-      </div>
+      </DataTableCard>
     </div>
   );
 }

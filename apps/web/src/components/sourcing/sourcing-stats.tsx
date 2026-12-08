@@ -18,7 +18,7 @@ export function SourcingStatsCards({ stats, isLoading }: SourcingStatsProps) {
   }
 
   const tracked = stats?.trackedCount ?? 0;
-  const attributionRate = stats?.attributionRate ?? 100;
+  const attributionRate = stats?.attributionRate ?? 0;
   const activeLinks = stats?.activeLinksCount ?? 0;
   const totalLinks = stats?.totalLinksCount ?? 0;
   const untracked = stats?.untrackedCount ?? 0;

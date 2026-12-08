@@ -19,7 +19,11 @@ import type {
   OrganizationLocalizationSettings,
   DeletedOrganizationItem,
 } from "@haihire/shared";
-import { clearTenantQueries, queryKeys } from "./query-keys";
+import {
+  clearTenantQueries,
+  keepPreviousDataForSameOrg,
+  queryKeys,
+} from "./query-keys";
 
 export function useMyOrg(options?: { enabled?: boolean }) {
   const { user } = useAuth();
@@ -478,6 +482,7 @@ export function useAuditLogsQuery(
     }),
     queryFn: () => organizationsApi.getAuditLogs(params),
     enabled: Boolean(orgId) && (options?.enabled ?? true),
+    placeholderData: keepPreviousDataForSameOrg(orgId),
   });
 }
 

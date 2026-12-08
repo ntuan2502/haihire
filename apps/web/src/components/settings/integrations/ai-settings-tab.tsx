@@ -3,10 +3,12 @@
 import { useEffect, useState } from "react";
 import { Brain, KeyRound, Lock } from "lucide-react";
 import {
+  AppButton,
   ConfirmDestructiveModal,
   LoadingSpinner,
   ToggleSwitch,
 } from "@/components/shared";
+import { SettingsCard } from "@/components/settings/settings-card";
 import { Badge } from "@/components/ui/badge";
 import {
   useAiOverviewQuery,
@@ -20,7 +22,7 @@ import { AiRoutingSection } from "./ai-routing-section";
 
 export function AiSettingsTab() {
   const { t } = useI18n();
-  const { data: overview, isLoading } = useAiOverviewQuery();
+  const { data: overview, isLoading, isError, refetch } = useAiOverviewQuery();
   const updatePolicyMutation = useUpdateAiPolicyMutation();
 
   const [isEnabled, setIsEnabled] = useState(true);
@@ -33,8 +35,29 @@ export function AiSettingsTab() {
     setAutoScoreApplications(overview.policy.autoScoreApplications);
   }, [overview]);
 
-  if (isLoading || !overview) {
+  if (isLoading) {
     return <LoadingSpinner />;
+  }
+
+  if (isError || !overview) {
+    return (
+      <SettingsCard>
+        <div
+          role="alert"
+          className="flex flex-col items-start gap-3 py-2 text-sm text-destructive"
+        >
+          <p>{t("settings.integrations.ai.overviewLoadError")}</p>
+          <AppButton
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void refetch?.()}
+          >
+            {t("common.retry")}
+          </AppButton>
+        </div>
+      </SettingsCard>
+    );
   }
 
   const activeCount = overview.connections.filter((c) => c.isEnabled).length;

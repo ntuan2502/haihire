@@ -18,6 +18,8 @@ import {
   FormModal,
   CustomSelect,
   FieldError,
+  PasswordInput,
+  ToggleSwitch,
   type CustomSelectOption,
 } from "@/components/shared";
 import { useFormErrors } from "@/hooks/use-form-errors";
@@ -159,10 +161,13 @@ export function WebhookModal({
       secretToken !== (editingSetting.secretToken || "") ||
       chatId.trim() !== (editingSetting.chatId || "").trim() ||
       isEnabled !== editingSetting.isEnabled;
-  const hasRequiredFields = Boolean(webhookUrl.trim());
+  const hasRequiredFields = Boolean(
+    webhookUrl.trim() && (provider !== "TELEGRAM" || chatId.trim()),
+  );
 
   const validateWebhookFields = () => {
     const trimmedUrl = webhookUrl.trim();
+    const trimmedChatId = chatId.trim();
     const errs: { webhookUrl?: string; chatId?: string; secretToken?: string } =
       {};
     if (!trimmedUrl) {
@@ -172,6 +177,9 @@ export function WebhookModal({
       !isValidHttpUrl(trimmedUrl)
     ) {
       errs.webhookUrl = t("validation.invalidUrl");
+    }
+    if (provider === "TELEGRAM" && !trimmedChatId) {
+      errs.chatId = t("validation.chatIdRequired");
     }
     if (applyValidationErrors(errs)) {
       return false;
@@ -398,11 +406,16 @@ export function WebhookModal({
             htmlFor={chatIdInputId}
             className="text-xs font-medium text-foreground block"
           >
-            {t("settings.integrations.webhooks.modal.chatId")}
+            {t("settings.integrations.webhooks.modal.chatId")}{" "}
+            <span className="text-destructive" aria-hidden="true">
+              *
+            </span>
           </label>
           <Input
             id={chatIdInputId}
             type="text"
+            required
+            aria-required="true"
             maxLength={WEBHOOK_CHAT_ID_MAX_LENGTH}
             value={chatId}
             disabled={isBusy}
@@ -435,9 +448,8 @@ export function WebhookModal({
           >
             {t("settings.integrations.webhooks.modal.secretToken")}
           </label>
-          <Input
+          <PasswordInput
             id={secretInputId}
-            type="password"
             maxLength={WEBHOOK_SECRET_MAX_LENGTH}
             value={secretToken}
             disabled={isBusy}
@@ -462,21 +474,19 @@ export function WebhookModal({
       )}
 
       {/* Is Enabled Toggle */}
-      <div className="flex items-center gap-2 pt-2">
-        <input
-          id={enabledCheckboxId}
-          type="checkbox"
-          checked={isEnabled}
-          disabled={isBusy}
-          onChange={(e) => setIsEnabled(e.target.checked)}
-          className="h-4 w-4 rounded border-input accent-primary focus-visible:ring-ring cursor-pointer disabled:opacity-50"
-        />
+      <div className="flex items-center justify-between gap-2 pt-2">
         <label
           htmlFor={enabledCheckboxId}
           className="text-xs font-medium text-foreground select-none cursor-pointer"
         >
           {t("settings.integrations.webhooks.modal.isEnabled")}
         </label>
+        <ToggleSwitch
+          id={enabledCheckboxId}
+          checked={isEnabled}
+          disabled={isBusy}
+          onCheckedChange={setIsEnabled}
+        />
       </div>
     </FormModal>
   );

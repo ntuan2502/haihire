@@ -6,9 +6,11 @@ import {
   inferAuditVerb,
   type AuditResource,
   type AuditVerb,
+  type OrganizationLocalizationSettings,
 } from "@haihire/shared";
 import type { OrganizationAuditLogRecord } from "@/lib/api";
 import { getOrgRoleLabel } from "@/lib/roles";
+import { getUserDisplayName } from "@/lib/utils";
 import type { CustomSelectOption } from "@/components/shared";
 import {
   formatAuditMetadataLines,
@@ -50,6 +52,31 @@ function humanizeAuditToken(raw: string): string {
     .toLowerCase();
   if (!spaced) return raw;
   return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+}
+
+/**
+ * Resolves consistent display name, email, and avatar for an audit log actor or snapshot.
+ */
+export function resolveAuditActor(
+  log: Pick<
+    OrganizationAuditLogRecord,
+    "actor" | "actorNameSnapshot" | "actorEmailSnapshot"
+  >,
+  localization?: OrganizationLocalizationSettings,
+): {
+  name: string | null;
+  email: string | null;
+  avatarUrl?: string | null;
+} {
+  const name = log.actor
+    ? getUserDisplayName(log.actor, localization)
+    : log.actorNameSnapshot || log.actorEmailSnapshot || null;
+  const email = log.actor?.email || log.actorEmailSnapshot || null;
+  return {
+    name,
+    email,
+    avatarUrl: log.actor?.avatarUrl,
+  };
 }
 
 /**

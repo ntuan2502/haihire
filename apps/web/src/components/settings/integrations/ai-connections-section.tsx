@@ -33,7 +33,7 @@ import { getApiErrorMessage } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { AiConnectionModal } from "./ai-connection-modal";
-import { AI_PROVIDER_SHORT_LABELS } from "./ai-provider-ui";
+import { getAiProviderShortLabel } from "./ai-provider-ui";
 
 export interface AiConnectionsSectionProps {
   connections: AiConnectionResponse[];
@@ -226,7 +226,7 @@ export function AiConnectionsSection({
                     variant="outline"
                     className="text-[10px] font-medium h-5 shrink-0"
                   >
-                    {AI_PROVIDER_SHORT_LABELS[conn.provider] || conn.provider}
+                    {getAiProviderShortLabel(conn.provider, t)}
                   </Badge>
                   <span className="text-[11px] font-mono text-muted-foreground truncate">
                     {conn.defaultModelId}

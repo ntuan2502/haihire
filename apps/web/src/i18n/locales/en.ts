@@ -251,6 +251,7 @@ export const en: TranslationSchema = {
     inviteCodeRequired: "Please enter an invite link or code.",
     invalidUrl: "Please enter a valid http:// or https:// URL.",
     webhookUrlRequired: "Please enter a webhook URL.",
+    chatIdRequired: "Please enter a Telegram Chat ID.",
     aiConnectionNameRequired: "Please enter a connection name.",
     aiModelRequired: "Please select or enter a model ID.",
     aiApiKeyRequired: "Please enter an API key.",
@@ -2094,6 +2095,11 @@ export const en: TranslationSchema = {
         addTargetLabel: "+ Add connection to proxy pool...",
         weightLabel: "Weight",
         dragToReorderLabel: "Drag to reorder",
+        moveTargetUp: "Move priority up",
+        moveTargetDown: "Move priority down",
+        customProviderShort: "Custom",
+        overviewLoadError:
+          "Unable to load AI gateway settings right now. Please try again.",
         removeTargetLabel: "Remove from route",
         noTargetsHint: "No connections selected for this route yet.",
         inheritingDefaultSummary: "Inheriting: {mode} ({count} connections)",
@@ -2212,6 +2218,8 @@ export const en: TranslationSchema = {
           GENERIC: "Generic Webhook (Custom)",
         },
         emptyState: "No webhook configurations found for your organization.",
+        loadError:
+          "Unable to load webhook configurations right now. Please try again.",
         disabled: "Paused",
       },
     },

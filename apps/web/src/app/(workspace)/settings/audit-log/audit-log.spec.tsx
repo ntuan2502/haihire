@@ -31,8 +31,15 @@ vi.mock("@/lib/api/organizations", () => ({
 }));
 
 let mockCanViewAuditLog = true;
+let mockCanManageMembers = true;
+let mockIsMobile = false;
 vi.mock("@/hooks/use-has-permission", () => ({
-  useHasPermission: () => mockCanViewAuditLog,
+  useHasPermission: (perm?: string) =>
+    perm === "org:manage_members" ? mockCanManageMembers : mockCanViewAuditLog,
+}));
+
+vi.mock("@/hooks/use-mobile", () => ({
+  useIsMobile: () => mockIsMobile,
 }));
 
 const mockMembers = [
@@ -243,6 +250,8 @@ describe("AuditLogPage", () => {
     mockSearchParamString = "";
     window.history.replaceState(null, "", "/settings/audit-log");
     mockCanViewAuditLog = true;
+    mockCanManageMembers = true;
+    mockIsMobile = false;
     mockAuditLogLoading = false;
     mockAuditLogError = null;
     capturedQueryParams = null;
@@ -584,5 +593,38 @@ describe("AuditLogPage", () => {
     await waitFor(() => {
       expect(mockUpdateRetentionMutate).toHaveBeenCalledWith(30);
     });
+  });
+
+  it("gates useOrgMembers on org:manage_members, renders mobile cards on small screens, and resets raw JSON toggle across logs", () => {
+    mockCanManageMembers = false;
+    mockIsMobile = true;
+
+    const { rerender } = render(<AuditLogPage />);
+    expect(capturedMembersOptions).toEqual({ enabled: false });
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+
+    const detailButtons = screen.getAllByRole("button", {
+      name: "Inspect",
+    });
+    expect(detailButtons).toHaveLength(2);
+
+    fireEvent.click(detailButtons[0]);
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Show raw JSON" }),
+    );
+    expect(
+      within(dialog).getByLabelText("Raw JSON Payload"),
+    ).toBeInTheDocument();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: /close/i }));
+    mockIsMobile = false;
+    rerender(<AuditLogPage />);
+
+    const desktopDetailButtons = screen.getAllByRole("button", {
+      name: "Inspect",
+    });
+    fireEvent.click(desktopDetailButtons[1]);
+    expect(screen.queryByLabelText("Raw JSON Payload")).not.toBeInTheDocument();
   });
 });

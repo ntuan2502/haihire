@@ -104,8 +104,8 @@ export function AuditLogFilters({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-col lg:flex-row lg:items-center gap-2.5">
-        <div className="w-full lg:w-72">
+      <div className="flex flex-col xl:flex-row xl:items-center gap-2.5">
+        <div className="w-full xl:w-72 shrink-0">
           <SearchInput
             value={searchInput}
             onChange={onSearchChange}
@@ -114,7 +114,7 @@ export function AuditLogFilters({
           />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2 flex-1">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 flex-1">
           <CustomSelect
             aria-label={t("settings.auditLog.filterResource")}
             icon={Layers}
@@ -159,7 +159,7 @@ export function AuditLogFilters({
             size="sm"
             icon={RotateCcw}
             onClick={onResetAll}
-            className="shrink-0 self-start lg:self-auto text-muted-foreground hover:text-foreground"
+            className="shrink-0 self-start xl:self-auto text-muted-foreground hover:text-foreground"
           >
             {t("settings.auditLog.resetFilters")}
           </AppButton>

@@ -1,9 +1,17 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import type { OrganizationAiOverviewResponse } from "@haihire/shared";
 import { AiSettingsTab } from "./ai-settings-tab";
 
 let mockOverview: OrganizationAiOverviewResponse;
+let mockOverviewError = false;
+const mockRefetchOverview = vi.fn();
 const mockUpdatePolicyMutateAsync = vi.fn();
 const mockCreateConnMutateAsync = vi.fn();
 const mockUpdateConnMutateAsync = vi.fn();
@@ -14,8 +22,10 @@ const mockTestRouteMutateAsync = vi.fn();
 
 vi.mock("@/hooks/use-ai-setting-queries", () => ({
   useAiOverviewQuery: () => ({
-    data: mockOverview,
+    data: mockOverviewError ? undefined : mockOverview,
     isLoading: false,
+    isError: mockOverviewError,
+    refetch: mockRefetchOverview,
   }),
   useUpdateAiPolicyMutation: () => ({
     mutateAsync: mockUpdatePolicyMutateAsync,
@@ -199,6 +209,12 @@ vi.mock("@/i18n", () => ({
         "common.saveChanges": "Save changes",
         "common.cancel": "Cancel",
         "common.close": "Close",
+        "common.retry": "Retry",
+        "settings.integrations.ai.overviewLoadError":
+          "Unable to load AI gateway settings right now.",
+        "settings.integrations.ai.customProviderShort": "Custom",
+        "settings.integrations.ai.moveTargetUp": "Move priority up",
+        "settings.integrations.ai.moveTargetDown": "Move priority down",
       };
       return dict[key] || key;
     },
@@ -211,6 +227,7 @@ const conn2Id = "22222222-2222-4222-8222-222222222222";
 describe("AiSettingsTab (Option 1 Refactored UI)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockOverviewError = false;
     mockOverview = {
       policy: {
         id: "pol-1",
@@ -578,5 +595,60 @@ describe("AiSettingsTab (Option 1 Refactored UI)", () => {
         name: "Configure: CV & Application AI Evaluation",
       }),
     ).toBeDisabled();
+  });
+
+  it("renders retry UI when AI overview fails to load and supports keyboard-friendly priority reorder buttons", async () => {
+    mockOverviewError = true;
+    const { rerender } = render(<AiSettingsTab />);
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Unable to load AI gateway settings right now.",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(mockRefetchOverview).toHaveBeenCalledTimes(1);
+
+    mockOverviewError = false;
+    mockOverview = {
+      ...mockOverview,
+      policy: {
+        ...mockOverview.policy,
+        defaultRouteMode: "FAILOVER",
+        defaultRouteTargets: [
+          { connectionId: conn1Id, modelId: null, weight: 1 },
+          { connectionId: conn2Id, modelId: null, weight: 1 },
+        ],
+      },
+    };
+    mockUpdatePolicyMutateAsync.mockResolvedValue({ ...mockOverview.policy });
+    rerender(<AiSettingsTab />);
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Configure: Organization Default Route",
+      }),
+    );
+
+    const dialog = await screen.findByRole("dialog");
+    const moveUpBtns = within(dialog).getAllByRole("button", {
+      name: "Move priority up",
+    });
+    expect(moveUpBtns[0]).toBeDisabled();
+    expect(moveUpBtns[1]).toBeEnabled();
+    fireEvent.click(moveUpBtns[1]);
+
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Save changes" }),
+    );
+
+    await waitFor(() => {
+      expect(mockUpdatePolicyMutateAsync).toHaveBeenCalledWith(
+        expect.objectContaining({
+          defaultRouteTargets: [
+            { connectionId: conn2Id, modelId: null, weight: 1 },
+            { connectionId: conn1Id, modelId: null, weight: 1 },
+          ],
+        }),
+      );
+    });
   });
 });

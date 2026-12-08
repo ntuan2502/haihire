@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   AI_FEATURE_KEYS,
   type AiConnectionResponse,
@@ -11,13 +11,7 @@ import {
   type AiRouteTestTarget,
   type TestAiRouteResponse,
 } from "@haihire/shared";
-import {
-  AlertTriangle,
-  CheckCircle2,
-  PlugZap,
-  SlidersHorizontal,
-  XCircle,
-} from "lucide-react";
+import { AlertTriangle, PlugZap, SlidersHorizontal } from "lucide-react";
 import { AppButton, ToggleSwitch } from "@/components/shared";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -30,6 +24,7 @@ import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { getConnectionHealthIssue } from "./ai-provider-ui";
 import { AiRouteConfigDrawer } from "./ai-route-config-drawer";
+import { AiRouteTestResultCard } from "./ai-route-test-result-card";
 
 export interface AiRoutingSectionProps {
   connections: AiConnectionResponse[];
@@ -71,14 +66,23 @@ export function AiRoutingSection({
     }
   }, [disabled]);
 
-  const resolvedRoutes: AiFeatureRouteResponse[] = AI_FEATURE_KEYS.map(
-    (featureKey) =>
-      routes.find((r) => r.feature === featureKey) ?? {
-        feature: featureKey,
-        isEnabled: true,
-        mode: "INHERIT_DEFAULT" as AiFeatureRouteMode,
-        targets: [],
-      },
+  const connectionMap = useMemo(
+    () => new Map(connections.map((c) => [c.id, c])),
+    [connections],
+  );
+
+  const resolvedRoutes = useMemo<AiFeatureRouteResponse[]>(
+    () =>
+      AI_FEATURE_KEYS.map(
+        (featureKey) =>
+          routes.find((r) => r.feature === featureKey) ?? {
+            feature: featureKey,
+            isEnabled: true,
+            mode: "INHERIT_DEFAULT" as AiFeatureRouteMode,
+            targets: [],
+          },
+      ),
+    [routes],
   );
 
   const handleToggleFeature = async (featureKey: AiFeatureKey) => {
@@ -129,10 +133,6 @@ export function AiRoutingSection({
     }
   };
 
-  const okCount = defaultTestResult
-    ? defaultTestResult.attempts.filter((a) => a.ok).length
-    : 0;
-
   return (
     <section
       className={cn(
@@ -140,7 +140,7 @@ export function AiRoutingSection({
         disabled && "opacity-60",
       )}
     >
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold text-foreground">
           {t("settings.integrations.ai.routingTitle")}
         </h3>
@@ -168,9 +168,7 @@ export function AiRoutingSection({
             ) : (
               <div className="flex flex-wrap items-center gap-1.5">
                 {policy.defaultRouteTargets.map((tgt, idx) => {
-                  const conn = connections.find(
-                    (c) => c.id === tgt.connectionId,
-                  );
+                  const conn = connectionMap.get(tgt.connectionId);
                   const issue = conn ? getConnectionHealthIssue(conn) : "error";
                   return (
                     <span
@@ -204,7 +202,7 @@ export function AiRoutingSection({
             )}
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <AppButton
               type="button"
               variant="outline"
@@ -236,59 +234,7 @@ export function AiRoutingSection({
         </div>
 
         {defaultTestResult && (
-          <div className="rounded-lg border border-border bg-background/80 p-3 space-y-2 text-xs">
-            <div
-              className={cn(
-                "font-medium flex items-center gap-1.5",
-                defaultTestResult.ok
-                  ? "text-emerald-700 dark:text-emerald-400"
-                  : "text-destructive",
-              )}
-            >
-              {defaultTestResult.ok ? (
-                <CheckCircle2
-                  className="h-3.5 w-3.5 shrink-0"
-                  aria-hidden="true"
-                />
-              ) : (
-                <XCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              )}
-              <span>
-                {defaultTestResult.ok
-                  ? t("settings.integrations.ai.routeTestOk", {
-                      ok: okCount,
-                      total: defaultTestResult.attempts.length,
-                    })
-                  : t("settings.integrations.ai.routeTestFailed", {
-                      total: defaultTestResult.attempts.length,
-                    })}
-              </span>
-            </div>
-
-            <div className="space-y-1">
-              {defaultTestResult.attempts.map((attempt) => (
-                <div
-                  key={attempt.connectionId}
-                  className="flex flex-wrap items-center justify-between gap-2 text-[11px]"
-                >
-                  <span className="text-foreground font-medium truncate">
-                    {attempt.connectionName} ({attempt.modelId})
-                  </span>
-                  {attempt.ok ? (
-                    <span className="text-emerald-700 dark:text-emerald-400 font-mono">
-                      {t("settings.integrations.ai.routeResultLatency", {
-                        ms: attempt.latencyMs,
-                      })}
-                    </span>
-                  ) : (
-                    <span className="text-destructive truncate max-w-md">
-                      {attempt.error}
-                    </span>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
+          <AiRouteTestResultCard result={defaultTestResult} />
         )}
       </div>
 
@@ -298,10 +244,10 @@ export function AiRoutingSection({
           const isToggling = togglingFeature === route.feature;
           const singleConn =
             route.mode === "SINGLE" && route.targets[0]
-              ? connections.find((c) => c.id === route.targets[0].connectionId)
+              ? (connectionMap.get(route.targets[0].connectionId) ?? null)
               : null;
           const hasPoolWarning = route.targets.some((tgt) => {
-            const conn = connections.find((c) => c.id === tgt.connectionId);
+            const conn = connectionMap.get(tgt.connectionId);
             return !conn || Boolean(getConnectionHealthIssue(conn));
           });
 
@@ -346,7 +292,7 @@ export function AiRoutingSection({
                 )}
               </div>
 
-              <div className="flex items-center justify-between sm:justify-end gap-2.5 shrink-0">
+              <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 shrink-0">
                 {route.mode === "INHERIT_DEFAULT" ? (
                   <Badge
                     variant="secondary"

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowRight,
   Check,
@@ -14,7 +14,7 @@ import {
 import type { OrganizationAuditLogRecord } from "@/lib/api";
 import { useI18n } from "@/i18n";
 import { useLocalization } from "@/components/providers";
-import { formatDateTime, getUserDisplayName } from "@/lib/utils";
+import { formatDateTime } from "@/lib/utils";
 import { AppButton, SlideOver, UserAvatar } from "@/components/shared";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import {
@@ -26,6 +26,7 @@ import {
   getAuditEntityHref,
   getAuditResourceLabel,
   parseUserAgent,
+  resolveAuditActor,
 } from "./audit-log-formatters";
 
 interface AuditLogDetailDrawerProps {
@@ -43,6 +44,10 @@ export function AuditLogDetailDrawer({
   const { localization } = useLocalization();
   const [showRawJson, setShowRawJson] = useState(false);
   const { copiedKey, copy } = useCopyToClipboard();
+
+  useEffect(() => {
+    setShowRawJson(false);
+  }, [log?.id]);
 
   const handleCopy = (key: string, value: string) => {
     void copy(value, key);
@@ -66,10 +71,9 @@ export function AuditLogDetailDrawer({
   const changes = Array.isArray(log.changes) ? log.changes : [];
   const legacyLines =
     changes.length === 0 ? formatAuditMetadataLines(log, t) : [];
-  const actorName = log.actor
-    ? getUserDisplayName(log.actor, localization)
-    : log.actorNameSnapshot || log.actorEmailSnapshot || null;
-  const actorEmail = log.actor?.email || log.actorEmailSnapshot || null;
+  const actor = resolveAuditActor(log, localization);
+  const actorName = actor.name;
+  const actorEmail = actor.email;
   const parsedClient = parseUserAgent(log.userAgent);
   const rawPayload = JSON.stringify(
     {
@@ -81,6 +85,10 @@ export function AuditLogDetailDrawer({
     null,
     2,
   );
+  const targetIdCopyLabel =
+    copiedKey === "targetId" ? t("common.copied") : t("common.copy");
+  const requestIdCopyLabel =
+    copiedKey === "requestId" ? t("common.copied") : t("common.copy");
 
   return (
     <SlideOver
@@ -170,7 +178,7 @@ export function AuditLogDetailDrawer({
           </h3>
 
           <div className="rounded-xl border border-border bg-card divide-y divide-border overflow-hidden text-xs">
-            <div className="px-4 py-3 flex items-center justify-between gap-4">
+            <div className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-4">
               <span className="text-muted-foreground shrink-0">
                 {t("settings.auditLog.labelActor")}
               </span>
@@ -182,7 +190,7 @@ export function AuditLogDetailDrawer({
                     size="xs"
                     rounded="full"
                   />
-                  <div className="text-right min-w-0">
+                  <div className="text-left sm:text-right min-w-0">
                     <div className="font-medium text-foreground truncate">
                       {actorName}
                     </div>
@@ -200,17 +208,17 @@ export function AuditLogDetailDrawer({
               )}
             </div>
 
-            <div className="px-4 py-3 flex items-center justify-between gap-4">
+            <div className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-4">
               <span className="text-muted-foreground shrink-0">
                 {t("settings.auditLog.labelTarget")}
               </span>
-              <span className="font-medium text-foreground text-right min-w-0 break-words">
+              <span className="font-medium text-foreground text-left sm:text-right min-w-0 break-words">
                 {log.targetLabel || getAuditResourceLabel(log.resource, t)}
               </span>
             </div>
 
             {log.targetId && (
-              <div className="px-4 py-3 flex items-center justify-between gap-4">
+              <div className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-4">
                 <span className="text-muted-foreground shrink-0">
                   {t("settings.auditLog.labelTargetId")}
                 </span>
@@ -224,39 +232,40 @@ export function AuditLogDetailDrawer({
                   <AppButton
                     type="button"
                     variant="ghost"
-                    size="sm"
+                    size="icon-sm"
                     onClick={() => handleCopy("targetId", log.targetId!)}
-                    aria-label={t("common.copy")}
-                    className="h-8 sm:h-6 min-w-8 sm:min-w-0 px-1.5 text-[11px] shrink-0"
+                    aria-label={targetIdCopyLabel}
+                    title={targetIdCopyLabel}
+                    className="size-7 shrink-0"
                   >
                     {copiedKey === "targetId" ? (
-                      <>
-                        <Check className="w-3 h-3" aria-hidden="true" />
-                        <span>{t("common.copied")}</span>
-                      </>
+                      <Check
+                        className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400"
+                        aria-hidden="true"
+                      />
                     ) : (
-                      <Copy className="w-3 h-3" aria-hidden="true" />
+                      <Copy className="w-3.5 h-3.5" aria-hidden="true" />
                     )}
                   </AppButton>
                 </div>
               </div>
             )}
 
-            <div className="px-4 py-3 flex items-center justify-between gap-4">
+            <div className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-4">
               <span className="text-muted-foreground shrink-0">
                 {t("settings.auditLog.labelIpAddress")}
               </span>
-              <span className="font-mono text-[11px] text-foreground min-w-0 break-all text-right">
+              <span className="font-mono tabular-nums text-[11px] text-foreground min-w-0 break-all text-left sm:text-right">
                 {log.ipAddress || t("settings.auditLog.valueEmpty")}
               </span>
             </div>
 
-            <div className="px-4 py-3 flex items-center justify-between gap-4">
+            <div className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-4">
               <span className="text-muted-foreground shrink-0">
                 {t("settings.auditLog.labelClient")}
               </span>
               <span
-                className="text-foreground text-right min-w-0 truncate max-w-[260px]"
+                className="text-foreground text-left sm:text-right min-w-0 truncate max-w-full sm:max-w-[260px]"
                 title={log.userAgent || undefined}
               >
                 {parsedClient || t("settings.auditLog.valueEmpty")}
@@ -264,7 +273,7 @@ export function AuditLogDetailDrawer({
             </div>
 
             {log.requestId && (
-              <div className="px-4 py-3 flex items-center justify-between gap-4">
+              <div className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-4">
                 <span className="text-muted-foreground shrink-0">
                   {t("settings.auditLog.labelRequestId")}
                 </span>
@@ -278,18 +287,19 @@ export function AuditLogDetailDrawer({
                   <AppButton
                     type="button"
                     variant="ghost"
-                    size="sm"
+                    size="icon-sm"
                     onClick={() => handleCopy("requestId", log.requestId!)}
-                    aria-label={t("common.copy")}
-                    className="h-8 sm:h-6 min-w-8 sm:min-w-0 px-1.5 text-[11px] shrink-0"
+                    aria-label={requestIdCopyLabel}
+                    title={requestIdCopyLabel}
+                    className="size-7 shrink-0"
                   >
                     {copiedKey === "requestId" ? (
-                      <>
-                        <Check className="w-3 h-3" aria-hidden="true" />
-                        <span>{t("common.copied")}</span>
-                      </>
+                      <Check
+                        className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400"
+                        aria-hidden="true"
+                      />
                     ) : (
-                      <Copy className="w-3 h-3" aria-hidden="true" />
+                      <Copy className="w-3.5 h-3.5" aria-hidden="true" />
                     )}
                   </AppButton>
                 </div>

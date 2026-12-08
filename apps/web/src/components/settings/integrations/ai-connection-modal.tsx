@@ -21,7 +21,7 @@ import {
 } from "@/hooks/use-queries";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { useI18n } from "@/i18n";
-import { getApiErrorMessage } from "@/lib/api-error";
+import { getApiErrorMessage, getApiFieldErrors } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { buildProviderModelOptions } from "./ai-provider-ui";
@@ -271,7 +271,7 @@ export function AiConnectionModal({
       }
       onClose();
     } catch (err: unknown) {
-      const { hasFieldErrors } = applyApiError(err, {
+      applyApiError(err, {
         fieldMap: {
           name: "name",
           defaultModelId: "defaultModelId",
@@ -282,7 +282,7 @@ export function AiConnectionModal({
         fallbackKey: "errors.GENERIC_ERROR",
         t,
       });
-      if (hasFieldErrors && !isCustomProvider) {
+      if (!isCustomProvider && getApiFieldErrors(err).baseUrl) {
         setShowAdvanced(true);
       }
     }
@@ -341,6 +341,8 @@ export function AiConnectionModal({
         </label>
         <Input
           id={nameInputId}
+          required
+          aria-required="true"
           aria-invalid={Boolean(fieldErrors.name) || undefined}
           aria-describedby={
             fieldErrors.name ? `${nameInputId}-error` : undefined

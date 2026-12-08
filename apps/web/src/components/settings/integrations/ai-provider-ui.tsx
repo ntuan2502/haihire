@@ -15,6 +15,16 @@ export const AI_PROVIDER_SHORT_LABELS: Record<AiProvider, string> = {
   OPENAI_COMPATIBLE: "Custom",
 };
 
+export function getAiProviderShortLabel(
+  provider: AiProvider,
+  t: (key: string) => string,
+): string {
+  if (provider === "OPENAI_COMPATIBLE") {
+    return t("settings.integrations.ai.customProviderShort");
+  }
+  return AI_PROVIDER_SHORT_LABELS[provider] || provider;
+}
+
 export type AiConnectionHealthIssue = "disabled" | "cooldown" | "error" | null;
 
 export function getConnectionHealthIssue(

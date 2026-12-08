@@ -12,13 +12,14 @@ import { AppButton, UserAvatar, Pagination } from "@/components/shared";
 import { useLocalization } from "@/components/providers";
 import { useI18n } from "@/i18n";
 import type { OrganizationAuditLogRecord } from "@/lib/api";
-import { formatDateTime, getUserDisplayName } from "@/lib/utils";
+import { formatDateTime } from "@/lib/utils";
 import {
   formatAuditFieldLabel,
   formatAuditSummary,
   formatAuditValue,
   getAuditActionBadge,
   getAuditEntityHref,
+  resolveAuditActor,
 } from "./audit-log-formatters";
 
 interface AuditLogEntityTimelineProps {
@@ -85,11 +86,9 @@ export function AuditLogEntityTimeline({
             const changes = Array.isArray(log.changes) ? log.changes : [];
             const visibleChanges = changes.slice(0, 3);
             const hiddenCount = Math.max(0, changes.length - 3);
-            const actorName = log.actor
-              ? getUserDisplayName(log.actor, localization)
-              : log.actorNameSnapshot ||
-                log.actorEmailSnapshot ||
-                t("settings.auditLog.systemActor");
+            const actorName =
+              resolveAuditActor(log, localization).name ||
+              t("settings.auditLog.systemActor");
 
             return (
               <li

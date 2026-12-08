@@ -199,6 +199,7 @@ export interface TranslationSchema {
     inviteCodeRequired: string;
     invalidUrl: string;
     webhookUrlRequired: string;
+    chatIdRequired: string;
     aiConnectionNameRequired: string;
     aiModelRequired: string;
     aiApiKeyRequired: string;
@@ -1849,6 +1850,10 @@ export interface TranslationSchema {
         addTargetLabel: string;
         weightLabel: string;
         dragToReorderLabel: string;
+        moveTargetUp: string;
+        moveTargetDown: string;
+        customProviderShort: string;
+        overviewLoadError: string;
         removeTargetLabel: string;
         noTargetsHint: string;
         inheritingDefaultSummary: string;
@@ -1949,6 +1954,7 @@ export interface TranslationSchema {
           GENERIC: string;
         };
         emptyState: string;
+        loadError: string;
         disabled: string;
       };
     };

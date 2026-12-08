@@ -79,7 +79,7 @@ export function AuditLogStatsBar() {
     <>
       <div
         data-testid="audit-log-stats-bar"
-        className="grid grid-cols-1 md:grid-cols-3 gap-4"
+        className="grid grid-cols-1 lg:grid-cols-3 gap-4"
       >
         <MetricCard
           label={t("settings.auditLog.statsEvents24h")}
@@ -99,7 +99,7 @@ export function AuditLogStatsBar() {
 
         <div className="p-4 sm:p-5 rounded-xl bg-card text-card-foreground border border-border flex items-center justify-between gap-3">
           <div className="min-w-0 pr-2">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center justify-between flex-wrap gap-2">
               <p className="text-xs font-medium text-muted-foreground truncate">
                 {t("settings.auditLog.statsRetentionLabel")}
               </p>

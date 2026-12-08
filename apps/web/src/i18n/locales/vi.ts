@@ -250,6 +250,7 @@ export const vi: TranslationSchema = {
     invalidUrl:
       "Vui lòng nhập URL hợp lệ (bắt đầu bằng http:// hoặc https://).",
     webhookUrlRequired: "Vui lòng nhập đường dẫn webhook.",
+    chatIdRequired: "Vui lòng nhập ID nhóm / kênh Telegram.",
     aiConnectionNameRequired: "Vui lòng nhập tên kết nối.",
     aiModelRequired: "Vui lòng chọn hoặc nhập mã mô hình.",
     aiApiKeyRequired: "Vui lòng nhập khóa API.",
@@ -2100,6 +2101,11 @@ export const vi: TranslationSchema = {
         addTargetLabel: "+ Thêm kết nối vào nhóm proxy...",
         weightLabel: "Trọng số",
         dragToReorderLabel: "Kéo để đổi thứ tự",
+        moveTargetUp: "Tăng thứ tự ưu tiên",
+        moveTargetDown: "Giảm thứ tự ưu tiên",
+        customProviderShort: "Tùy chỉnh",
+        overviewLoadError:
+          "Không thể tải cấu hình AI lúc này. Vui lòng thử lại.",
         removeTargetLabel: "Gỡ khỏi luồng",
         noTargetsHint: "Chưa chọn kết nối nào cho luồng này.",
         inheritingDefaultSummary: "Đang kế thừa: {mode} ({count} kết nối)",
@@ -2219,6 +2225,7 @@ export const vi: TranslationSchema = {
           GENERIC: "Webhook tùy chỉnh",
         },
         emptyState: "Chưa có webhook nào được cấu hình cho tổ chức của bạn.",
+        loadError: "Không thể tải cấu hình webhook lúc này. Vui lòng thử lại.",
         disabled: "Ngừng hoạt động",
       },
     },

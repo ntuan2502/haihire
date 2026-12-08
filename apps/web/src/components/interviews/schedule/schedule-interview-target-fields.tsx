@@ -52,7 +52,12 @@ export function ScheduleInterviewTargetFields({
             htmlFor="schedule-interview-job-trigger"
             className="text-xs font-semibold text-foreground"
           >
-            {t("interviews.targetJob")}
+            {t("interviews.targetJob")}{" "}
+            {!isJobLocked && (
+              <span className="text-destructive" aria-hidden="true">
+                *
+              </span>
+            )}
           </label>
           <CustomSelect
             id="schedule-interview-job"
@@ -115,7 +120,7 @@ export function ScheduleInterviewTargetFields({
             }
             value={modalCandidateId}
             onChange={onCandidateChange}
-            disabled={isSaving || isCandidateLocked}
+            disabled={isSaving || isCandidateLocked || !modalJobId}
             placeholder={
               !modalJobId && jobs.length > 0
                 ? t("interviews.placeholders.selectJobFirst")

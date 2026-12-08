@@ -7,6 +7,7 @@ import {
   MessageSquare,
   Plus,
 } from "lucide-react";
+import { isStageEligibleForInterview } from "@haihire/shared";
 import { CandidateInterviewsList } from "@/components/interviews/candidate-interviews-list";
 import { AppButton, CustomSelect, StageBadge } from "@/components/shared";
 import { useHasPermission } from "@/hooks/use-has-permission";
@@ -202,17 +203,19 @@ export function CandidateApplicationsList({
                         title={t("applications.viewApplication")}
                       />
                     )}
-                    {canCreateInterview && allInterviews.length === 0 && (
-                      <AppButton
-                        type="button"
-                        size="xs"
-                        icon={CalendarPlus}
-                        onClick={() => onScheduleInterview(app, null)}
-                        className="font-medium shadow-xs"
-                      >
-                        {t("interviews.scheduleInterview")}
-                      </AppButton>
-                    )}
+                    {canCreateInterview &&
+                      allInterviews.length === 0 &&
+                      isStageEligibleForInterview(app.stage) && (
+                        <AppButton
+                          type="button"
+                          size="xs"
+                          icon={CalendarPlus}
+                          onClick={() => onScheduleInterview(app, null)}
+                          className="font-medium shadow-xs"
+                        >
+                          {t("interviews.scheduleInterview")}
+                        </AppButton>
+                      )}
                   </div>
                 </div>
 

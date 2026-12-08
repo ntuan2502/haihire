@@ -68,6 +68,8 @@ export function ApplicationDetailTabContent({
     <CandidateInterviewsList
       application={app}
       interviews={candidateInterviews}
+      candidateName={candidateName}
+      candidateEmail={candidateEmail}
       onSchedule={onScheduleInterview}
       onCancelInterview={onCancelInterview}
       canEdit={canEdit}

@@ -39,6 +39,7 @@ function InterviewsPageContent() {
   );
 
   const canCreateInterview = useHasPermission("interview:create");
+  const canUpdateInterview = useHasPermission("interview:update");
   const canDeleteInterview = useHasPermission("interview:delete");
 
   const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
@@ -67,6 +68,10 @@ function InterviewsPageContent() {
     interview: ScheduledInterviewInfo;
   } | null>(null);
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
+  const [resendInvitationState, setResendInvitationState] = useState<{
+    app: Application;
+    interview: ScheduledInterviewInfo;
+  } | null>(null);
 
   // Synchronized URL Query State for Pagination, Search & Filters
   const {
@@ -340,7 +345,7 @@ function InterviewsPageContent() {
   }
 
   return (
-    <div className="flex-1 w-full p-4 sm:p-6 space-y-4">
+    <div className="flex-1 w-full p-3 sm:p-6 space-y-4">
       {/* Standard Header Row */}
       <InterviewsHeader
         totalCount={allData ? totalCandidateCount : undefined}
@@ -395,6 +400,7 @@ function InterviewsPageContent() {
         totalItems={totalItems}
         pageSize={pageSize}
         canCreateInterview={canCreateInterview}
+        canUpdateInterview={canUpdateInterview}
         canDeleteInterview={canDeleteInterview}
         onCalendarStateChange={(next) =>
           setParams(
@@ -413,6 +419,9 @@ function InterviewsPageContent() {
           setCancelInterviewState({ app, interview });
           setIsCancelModalOpen(true);
         }}
+        onResendInvitation={(app, interview) =>
+          setResendInvitationState({ app, interview })
+        }
         onNavigateToPipeline={(jobId, applicationId, stage) => {
           const query = new URLSearchParams();
           query.set("stage", stage || "INTERVIEW");
@@ -454,6 +463,8 @@ function InterviewsPageContent() {
         cancelInterviewState={cancelInterviewState}
         onDeleteInterview={(id) => deleteInterviewMutation.mutateAsync(id)}
         isCancellingInterview={deleteInterviewMutation.isPending}
+        resendState={resendInvitationState}
+        onCloseResendModal={() => setResendInvitationState(null)}
         isFilterOpen={isFilterOpen}
         onCloseFilter={() => setIsFilterOpen(false)}
         selectedJobFilter={selectedJobFilter}

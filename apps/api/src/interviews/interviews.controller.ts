@@ -17,9 +17,11 @@ import { RolesGuard } from "../auth/roles.guard";
 import { RequirePermission } from "../auth/require-permission.decorator";
 import {
   createInterviewSchema,
+  resendInterviewInvitationSchema,
   submitScorecardSchema,
   updateInterviewSchema,
   type CreateInterviewSchema,
+  type ResendInterviewInvitationSchema,
   type SubmitScorecardSchema,
   type UpdateInterviewSchema,
 } from "@haihire/shared";
@@ -156,6 +158,39 @@ export class InterviewsController {
       );
     }
     return this.interviewsService.update(id, dto, req?.user?.organizationId);
+  }
+
+  @Post(":id/resend-invitation")
+  @RequirePermission("interview:update")
+  resendInvitation(
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Body(DtoPipe(resendInterviewInvitationSchema))
+    dto: ResendInterviewInvitationSchema,
+    @Request()
+    req?: {
+      user?: {
+        id?: string;
+        name?: string;
+        email?: string;
+        role?: string;
+        organizationId?: string | null;
+      };
+    },
+  ) {
+    const actor =
+      req?.user?.id || req?.user?.name || req?.user?.role
+        ? {
+            id: req.user.id,
+            name: req.user.name || req.user.email,
+            role: req.user.role,
+          }
+        : undefined;
+    return this.interviewsService.resendInvitation(
+      id,
+      dto,
+      req?.user?.organizationId,
+      actor,
+    );
   }
 
   @Delete(":id")

@@ -6,17 +6,25 @@ import {
   Clock,
   User,
   ExternalLink,
+  Mail,
   MapPin,
   Pencil,
   Video,
   Star,
   Trash2,
 } from "lucide-react";
+import { isStageEligibleForInterview } from "@haihire/shared";
 import { AppButton } from "@/components/shared";
 import { ApplicationSectionCard } from "@/components/applications/detail/application-section-card";
 import { useMemo, useState } from "react";
-import { formatDate, formatTime } from "@/lib/utils";
+import {
+  formatDate,
+  formatTime,
+  getCandidateDisplayName,
+  normalizeEmailAddress,
+} from "@/lib/utils";
 import { CancelInterviewModal } from "./cancel-interview-modal";
+import { ResendInterviewInvitationModal } from "./resend-interview-invitation-modal";
 import {
   getInterviewsFromApplication,
   getInterviewTypeLabel,
@@ -30,11 +38,27 @@ import type { Interview } from "@/types";
 
 export interface CandidateInterviewsListProps {
   application?: {
+    stage?: string | null;
+    candidateName?: string | null;
+    candidateEmail?: string | null;
+    firstName?: string | null;
+    lastName?: string | null;
+    candidate?: {
+      name?: string | null;
+      email?: string | null;
+      firstName?: string | null;
+      lastName?: string | null;
+    } | null;
+    job?: {
+      title?: string | null;
+    } | null;
     interviews?: Interview[] | null;
     notes?: string | null;
   } | null;
   interviews?: Interview[] | null;
   notes?: string | null;
+  candidateName?: string;
+  candidateEmail?: string | null;
   onSchedule?: (interview?: ScheduledInterviewInfo) => void;
   onCancelInterview?: (interview?: ScheduledInterviewInfo) => void;
   canEdit?: boolean;
@@ -48,6 +72,8 @@ export function CandidateInterviewsList({
   application,
   interviews,
   notes,
+  candidateName,
+  candidateEmail,
   onSchedule,
   onCancelInterview,
   canEdit = true,
@@ -62,10 +88,24 @@ export function CandidateInterviewsList({
   const hasCreateInterview = useHasPermission("interview:create");
   const hasUpdateInterview = useHasPermission("interview:update");
   const hasDeleteInterview = useHasPermission("interview:delete");
-  const canScheduleNew = canEdit && hasCreateInterview;
+  const canScheduleNew =
+    canEdit &&
+    hasCreateInterview &&
+    isStageEligibleForInterview(application?.stage);
   const canUpdateSchedule = canEdit && hasUpdateInterview;
   const canCancelSchedule = canEdit && hasDeleteInterview;
+  const resolvedCandidateEmail = normalizeEmailAddress(
+    candidateEmail ??
+      application?.candidateEmail ??
+      application?.candidate?.email,
+  );
+  const resolvedCandidateName =
+    candidateName?.trim() ||
+    (application ? getCandidateDisplayName(application, locOverrides) : "");
+  const [nowMs] = useState(() => Date.now());
   const [interviewToCancel, setInterviewToCancel] =
+    useState<ScheduledInterviewInfo | null>(null);
+  const [interviewToResend, setInterviewToResend] =
     useState<ScheduledInterviewInfo | null>(null);
   const [isCancelling, setIsCancelling] = useState(false);
 
@@ -374,6 +414,20 @@ export function CandidateInterviewsList({
                   {t("interviews.cancelThisSchedule")}
                 </AppButton>
               )}
+              {canUpdateSchedule &&
+                scheduled.id &&
+                resolvedCandidateEmail &&
+                Date.parse(scheduled.scheduledAt) > nowMs && (
+                  <AppButton
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    icon={Mail}
+                    onClick={() => setInterviewToResend(scheduled)}
+                  >
+                    {t("interviews.resendInvitation")}
+                  </AppButton>
+                )}
               {canUpdateSchedule && onSchedule && (
                 <AppButton
                   type="button"
@@ -404,6 +458,16 @@ export function CandidateInterviewsList({
           onConfirm={handleConfirmCancel}
           isCancelling={isCancelling}
         />
+        {interviewToResend && (
+          <ResendInterviewInvitationModal
+            isOpen={true}
+            onClose={() => setInterviewToResend(null)}
+            interview={interviewToResend}
+            candidateName={resolvedCandidateName}
+            candidateEmail={resolvedCandidateEmail}
+            jobTitle={application?.job?.title || undefined}
+          />
+        )}
       </div>
     );
   }
@@ -429,6 +493,16 @@ export function CandidateInterviewsList({
         onConfirm={handleConfirmCancel}
         isCancelling={isCancelling}
       />
+      {interviewToResend && (
+        <ResendInterviewInvitationModal
+          isOpen={true}
+          onClose={() => setInterviewToResend(null)}
+          interview={interviewToResend}
+          candidateName={resolvedCandidateName}
+          candidateEmail={resolvedCandidateEmail}
+          jobTitle={application?.job?.title || undefined}
+        />
+      )}
     </ApplicationSectionCard>
   );
 }

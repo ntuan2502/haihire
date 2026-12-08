@@ -97,13 +97,25 @@ export interface UpdateInterviewInput {
   templateId?: string;
 }
 
-export function formatInterviewFormatLabel(
-  format?: string | null,
-  locale: "vi" | "en" = "vi",
-): string {
+export const INTERVIEW_SCHEDULING_BLOCKED_STAGES = [
+  "OFFER",
+  "HIRED",
+  "REJECTED",
+] as const;
+
+export function isStageEligibleForInterview(stage?: string | null): boolean {
+  if (!stage) return true;
+  return !(INTERVIEW_SCHEDULING_BLOCKED_STAGES as readonly string[]).includes(
+    stage.toUpperCase(),
+  );
+}
+
+export const INTERVIEW_RESCHEDULED_SUBJECT_PREFIX = "[Rescheduled] ";
+
+export function formatInterviewFormatLabel(format?: string | null): string {
   switch (format) {
     case "OFFICE":
-      return locale === "en" ? "In-Person (At Office)" : "Tại văn phòng";
+      return "In-Person (At Office)";
     case "ZOOM":
       return "Zoom";
     case "TEAMS":

@@ -426,6 +426,33 @@ describe("ScheduleInterviewModal Component", () => {
         enabled: true,
         isSystem: false,
       },
+      {
+        id: "tpl-reject-other",
+        type: "REJECTION",
+        name: "Từ chối ứng viên",
+        subject: "Rejection {{candidate_name}}",
+        body: "<p>Sorry</p>",
+        enabled: true,
+        isSystem: true,
+      },
+      {
+        id: "tpl-offer-other",
+        type: "OFFER",
+        name: "Đề nghị nhận việc",
+        subject: "Offer {{candidate_name}}",
+        body: "<p>Offer</p>",
+        enabled: true,
+        isSystem: true,
+      },
+      {
+        id: "tpl-custom-other",
+        type: "CUSTOM",
+        name: "Mẫu tùy chỉnh",
+        subject: "Custom {{candidate_name}}",
+        body: "<p>Custom</p>",
+        enabled: true,
+        isSystem: false,
+      },
     ];
     mockEmailFlows = [
       {
@@ -456,7 +483,7 @@ describe("ScheduleInterviewModal Component", () => {
     const timeInput = document.querySelector(
       'input[type="time"]',
     ) as HTMLInputElement;
-    fireEvent.change(dateInput, { target: { value: "2026-10-25" } });
+    fireEvent.change(dateInput, { target: { value: "2027-10-25" } });
     fireEvent.change(timeInput, { target: { value: "14:00" } });
 
     fireEvent.click(
@@ -484,6 +511,9 @@ describe("ScheduleInterviewModal Component", () => {
     fireEvent.click(templateTrigger!);
 
     const r2Option = await screen.findByText(/Phỏng vấn Vòng 2/);
+    expect(screen.queryByText(/Từ chối ứng viên/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Đề nghị nhận việc/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Mẫu tùy chỉnh/)).not.toBeInTheDocument();
     fireEvent.click(r2Option);
 
     const submitBtn = screen.getByRole("button", { name: "Xác nhận lên lịch" });
@@ -540,7 +570,7 @@ describe("ScheduleInterviewModal Component", () => {
     const timeInput = document.querySelector(
       'input[type="time"]',
     ) as HTMLInputElement;
-    fireEvent.change(dateInput, { target: { value: "2026-10-25" } });
+    fireEvent.change(dateInput, { target: { value: "2027-10-25" } });
     fireEvent.change(timeInput, { target: { value: "14:00" } });
 
     fireEvent.click(
@@ -596,7 +626,7 @@ describe("ScheduleInterviewModal Component", () => {
     const timeInput = document.querySelector(
       'input[type="time"]',
     ) as HTMLInputElement;
-    fireEvent.change(dateInput, { target: { value: "2026-10-25" } });
+    fireEvent.change(dateInput, { target: { value: "2027-10-25" } });
     fireEvent.change(timeInput, { target: { value: "10:00" } });
 
     fireEvent.click(
@@ -679,6 +709,15 @@ describe("ScheduleInterviewModal Component", () => {
         enabled: true,
         isSystem: false,
       },
+      {
+        id: "tpl-offer-other",
+        type: "OFFER",
+        name: "Mẫu Offer khác",
+        subject: "Offer",
+        body: "<p>Offer</p>",
+        enabled: true,
+        isSystem: true,
+      },
     ];
     mockEmailFlows = [
       {
@@ -740,7 +779,9 @@ describe("ScheduleInterviewModal Component", () => {
       "interview-email-template-select-trigger",
     );
     fireEvent.click(templateTrigger!);
-    fireEvent.click(await screen.findByText(/Thông báo đổi lịch/));
+    const rescheduleOption = await screen.findByText(/Thông báo đổi lịch/);
+    expect(screen.queryByText(/Mẫu Offer khác/)).not.toBeInTheDocument();
+    fireEvent.click(rescheduleOption);
 
     fireEvent.click(submitBtn);
 
@@ -755,5 +796,154 @@ describe("ScheduleInterviewModal Component", () => {
       });
       expect(handleClose).toHaveBeenCalledTimes(1);
     });
+  });
+
+  it("rejects scheduling an interview in the past on Create, while allowing notes update on an existing past interview", async () => {
+    setActiveLocalization({ timezone: "Asia/Ho_Chi_Minh" });
+    mockCreateMutateAsync.mockResolvedValueOnce({ id: "int-future" });
+
+    const { unmount } = renderWithClient(
+      <ScheduleInterviewModal
+        isOpen={true}
+        onClose={vi.fn()}
+        jobs={[mockJob]}
+        applications={[mockCandidate]}
+        selectedApplicationId="app-1"
+        selectedJobId="job-1"
+      />,
+    );
+
+    const dateInput = document.getElementById(
+      "schedule-interview-date",
+    ) as HTMLInputElement;
+    const timeInput = document.getElementById(
+      "schedule-interview-time",
+    ) as HTMLInputElement;
+    fireEvent.change(dateInput, { target: { value: "2020-01-01" } });
+    fireEvent.change(timeInput, { target: { value: "09:00" } });
+
+    fireEvent.click(
+      screen.getByText("interviews.placeholders.selectRoundType"),
+    );
+    fireEvent.click((await screen.findAllByRole("option"))[0]);
+    fireEvent.click(screen.getByText("interviews.placeholders.selectFormat"));
+    fireEvent.click((await screen.findAllByRole("option"))[0]);
+    fireEvent.click(screen.getByLabelText("interviews.primaryInterviewer"));
+    fireEvent.click(
+      await screen.findByRole("option", { name: /Tran Tech Lead/ }),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Xác nhận lên lịch" }));
+
+    expect(
+      await screen.findByText("interviews.errors.pastDateTime"),
+    ).toBeInTheDocument();
+    expect(mockCreateMutateAsync).not.toHaveBeenCalled();
+
+    unmount();
+
+    // Editing notes on a past interview without changing scheduledAt succeeds
+    mockUpdateMutateAsync.mockResolvedValueOnce({ id: "int-past-1" });
+    const handleEditClose = vi.fn();
+    renderWithClient(
+      <ScheduleInterviewModal
+        isOpen={true}
+        onClose={handleEditClose}
+        jobs={[mockJob]}
+        applications={[mockCandidate]}
+        selectedApplicationId="app-1"
+        selectedJobId="job-1"
+        editingInterview={{
+          id: "int-past-1",
+          applicationId: "app-1",
+          scheduledAt: "2025-05-01T08:00:00.000Z",
+          type: "TECHNICAL",
+          format: "MEET",
+          interviewer: "Tran Tech Lead",
+          interviewerId: "mem-2",
+        }}
+      />,
+    );
+
+    const notesEl = document.getElementById(
+      "schedule-interview-notes",
+    ) as HTMLTextAreaElement;
+    fireEvent.change(notesEl, { target: { value: "Added internal note" } });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Cập nhật lịch phỏng vấn" }),
+    );
+
+    await waitFor(() => {
+      expect(mockUpdateMutateAsync).toHaveBeenCalledTimes(1);
+      expect(handleEditClose).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it("disables Candidate select until Job is selected and hides OFFER, HIRED, REJECTED applications while keeping custom stages", async () => {
+    const candidatesByStage: Application[] = [
+      {
+        ...mockCandidate,
+        id: "app-applied",
+        candidateName: "Applied Cand",
+        stage: "APPLIED",
+      },
+      {
+        ...mockCandidate,
+        id: "app-screen",
+        candidateName: "Screening Cand",
+        stage: "SCREENING",
+      },
+      {
+        ...mockCandidate,
+        id: "app-custom",
+        candidateName: "Custom Cand",
+        stage: "TECHNICAL_TEST",
+      },
+      {
+        ...mockCandidate,
+        id: "app-offer",
+        candidateName: "Offer Cand",
+        stage: "OFFER",
+      },
+      {
+        ...mockCandidate,
+        id: "app-hired",
+        candidateName: "Hired Cand",
+        stage: "HIRED",
+      },
+      {
+        ...mockCandidate,
+        id: "app-rejected",
+        candidateName: "Rejected Cand",
+        stage: "REJECTED",
+      },
+    ];
+
+    renderWithClient(
+      <ScheduleInterviewModal
+        isOpen={true}
+        onClose={vi.fn()}
+        jobs={[mockJob]}
+        applications={candidatesByStage}
+      />,
+    );
+
+    const candidateTrigger = document.getElementById(
+      "schedule-interview-candidate-trigger",
+    ) as HTMLButtonElement;
+    expect(candidateTrigger).toBeDisabled();
+
+    fireEvent.click(document.getElementById("schedule-interview-job-trigger")!);
+    fireEvent.click(await screen.findByText(/Senior Fullstack Engineer/));
+
+    expect(candidateTrigger).not.toBeDisabled();
+    fireEvent.click(candidateTrigger);
+
+    expect(await screen.findByText(/Applied Cand/)).toBeInTheDocument();
+    expect(screen.getByText(/Screening Cand/)).toBeInTheDocument();
+    expect(screen.getByText(/Custom Cand/)).toBeInTheDocument();
+    expect(screen.queryByText(/Offer Cand/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Hired Cand/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Rejected Cand/)).not.toBeInTheDocument();
   });
 });

@@ -179,6 +179,23 @@ export function useSubmitScorecardMutation() {
   });
 }
 
+export function useResendInterviewInvitationMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, templateId }: { id: string; templateId?: string }) =>
+      interviewsApi.resendInvitation(id, templateId ? { templateId } : {}),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["activities"] }),
+        queryClient.invalidateQueries({ queryKey: ["email-logs"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["organization", "audit-logs"],
+        }),
+      ]),
+  });
+}
+
 export function useDeleteInterviewMutation() {
   const queryClient = useQueryClient();
 

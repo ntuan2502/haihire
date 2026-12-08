@@ -308,6 +308,12 @@ describe("Recruitment Web API Clients (jobs, candidates, applications, interview
         { scorecard: { overallRating: 5 } },
       );
 
+      await interviewsApi.resendInvitation("int-1", { templateId: "tpl-2" });
+      expect(mockApi.post).toHaveBeenCalledWith(
+        "/interviews/int-1/resend-invitation",
+        { templateId: "tpl-2" },
+      );
+
       await interviewsApi.delete("int-1");
       expect(mockApi.delete).toHaveBeenCalledWith("/interviews/int-1");
 

@@ -144,4 +144,24 @@ describe("EventDetailsCard recommendation badge semantics", () => {
     expect(addrNode).toHaveTextContent(officeAddress);
     expect(screen.getByText("01/05/2026 at 2:30 PM")).toBeInTheDocument();
   });
+
+  it("renders internal interview notes when provided", () => {
+    const base = buildEventWithRecommendation("YES");
+    const eventWithNotes: CalendarEventItem = {
+      ...base,
+      interview: {
+        ...base.interview,
+        notes: "Focus on Kubernetes and distributed systems debugging.",
+      },
+    };
+
+    render(<EventDetailsCard event={eventWithNotes} />);
+
+    expect(screen.getByText("interviews.notesAttached")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Focus on Kubernetes and distributed systems debugging.",
+      ),
+    ).toBeInTheDocument();
+  });
 });

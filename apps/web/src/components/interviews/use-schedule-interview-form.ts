@@ -18,6 +18,7 @@ import {
   combineDateTimeInTimezone,
   extractDateTimeInTimezone,
   formatNumberWithSeparators,
+  isStageEligibleForInterview,
 } from "@haihire/shared";
 import { resolveEffectiveTimezone } from "@/lib/utils";
 import {
@@ -150,12 +151,35 @@ export function useScheduleInterviewForm({
     defaultTemplateId,
   } = useFlowTemplateSelection("INTERVIEW_SCHEDULED", isOpen);
 
+  const todayInOrgTz = extractDateTimeInTimezone(
+    new Date().toISOString(),
+    effectiveTimezone,
+  ).date;
+  const isCandidateLocked = Boolean(selectedApplicationId);
+
   const modalCandidates = useMemo(() => {
-    if (!modalJobId) return applications;
-    return applications.filter(
-      (app) => String(app.jobId) === String(modalJobId),
-    );
-  }, [applications, modalJobId]);
+    if (!modalJobId) {
+      if (isCandidateLocked || editingInterview?.applicationId) {
+        const targetAppId =
+          selectedApplicationId || editingInterview?.applicationId;
+        return applications.filter((app) => app.id === targetAppId);
+      }
+      return [];
+    }
+    return applications.filter((app) => {
+      if (String(app.jobId) !== String(modalJobId)) return false;
+      if (!editingInterview && !isCandidateLocked) {
+        return isStageEligibleForInterview(app.stage);
+      }
+      return true;
+    });
+  }, [
+    applications,
+    modalJobId,
+    isCandidateLocked,
+    editingInterview,
+    selectedApplicationId,
+  ]);
 
   const currentCandidate = useMemo(() => {
     return applications.find((a) => a.id === modalCandidateId);
@@ -337,6 +361,38 @@ export function useScheduleInterviewForm({
       });
     }
 
+    const editInitialSchedule = editingInterview
+      ? extractDateTimeInTimezone(
+          editingInterview.scheduledAt,
+          effectiveTimezone,
+        )
+      : null;
+    const isScheduleDateTimeChanged =
+      !editingInterview ||
+      !editInitialSchedule ||
+      interviewDate !== editInitialSchedule.date ||
+      interviewTime !== editInitialSchedule.time;
+
+    let scheduledAtCandidate: string | null = null;
+    if (!validationErrors.interviewDate && !validationErrors.interviewTime) {
+      scheduledAtCandidate = combineDateTimeInTimezone(
+        interviewDate,
+        interviewTime,
+        effectiveTimezone,
+      );
+      if (
+        isScheduleDateTimeChanged &&
+        Date.parse(scheduledAtCandidate) <= Date.now()
+      ) {
+        const pastMsg = t("interviews.errors.pastDateTime");
+        if (interviewDate < todayInOrgTz) {
+          validationErrors.interviewDate = pastMsg;
+        } else {
+          validationErrors.interviewTime = pastMsg;
+        }
+      }
+    }
+
     if (applyValidationErrors(validationErrors)) {
       return;
     }
@@ -351,11 +407,13 @@ export function useScheduleInterviewForm({
     const selectedInterviewer = interviewer!;
 
     try {
-      const scheduledAt = combineDateTimeInTimezone(
-        interviewDate,
-        interviewTime,
-        effectiveTimezone,
-      );
+      const scheduledAt =
+        scheduledAtCandidate ??
+        combineDateTimeInTimezone(
+          interviewDate,
+          interviewTime,
+          effectiveTimezone,
+        );
 
       const normalizedMapUrl =
         interviewFormat === "OFFICE" ? locationMapUrl.trim() : "";
@@ -479,9 +537,18 @@ export function useScheduleInterviewForm({
         interviewNotes.trim() !== (editingInterview.notes || "").trim(),
       );
 
+  const minDate =
+    editingInterview &&
+    initialSchedule &&
+    initialSchedule.date &&
+    initialSchedule.date < todayInOrgTz
+      ? undefined
+      : todayInOrgTz;
+
   return {
     t,
     members,
+    minDate,
     modalJobId,
     modalCandidateId,
     modalCandidates,

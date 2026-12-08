@@ -188,4 +188,26 @@ describe("InterviewsQueryService", () => {
       }),
     ).rejects.toMatchObject({ status: 400 });
   });
+
+  it("orders tab=UPCOMING ascending by scheduledAt and default/ALL tab descending so upcoming interviews stay on page 1", async () => {
+    await service.listPaginated({
+      organizationId: "org-1",
+      tab: "UPCOMING",
+    });
+    expect(interviewTable.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        orderBy: { scheduledAt: "asc" },
+      }),
+    );
+
+    await service.listPaginated({
+      organizationId: "org-1",
+      tab: "ALL",
+    });
+    expect(interviewTable.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        orderBy: { scheduledAt: "desc" },
+      }),
+    );
+  });
 });

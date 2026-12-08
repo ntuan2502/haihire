@@ -6,14 +6,16 @@ import {
   APP_ERROR_CODES,
   AUDIT_ACTIONS,
   AUDIT_RESOURCES,
+  INTERVIEW_RESCHEDULED_SUBJECT_PREFIX,
   formatCandidateDisplayName,
   formatInterviewFormatLabel,
   formatUserDisplayName,
   formatInterviewDateTimeInTimezone,
-  resolveEmailLocale,
+  isStageEligibleForInterview,
   resolveNameDisplayOrder,
   type CreateInterviewSchema,
   type NameDisplayOrder,
+  type ResendInterviewInvitationSchema,
   type UpdateInterviewSchema,
 } from "@haihire/shared";
 import { computeAuditDiff } from "../../common/audit-diff.util";
@@ -152,10 +154,10 @@ export class InterviewsScheduleService {
       );
     }
 
-    if (app.stage === "REJECTED") {
+    if (!isStageEligibleForInterview(app.stage)) {
       throw new AppBadRequestException(
         APP_ERROR_CODES.VALIDATION_ERROR,
-        "Cannot schedule an interview for a rejected application.",
+        "Cannot schedule an interview for an application in OFFER, HIRED, or REJECTED stage.",
       );
     }
 
@@ -200,6 +202,12 @@ export class InterviewsScheduleService {
       throw new AppBadRequestException(
         APP_ERROR_CODES.VALIDATION_ERROR,
         "Invalid scheduledAt timestamp.",
+      );
+    }
+    if (parsedScheduledAt.getTime() <= Date.now()) {
+      throw new AppBadRequestException(
+        APP_ERROR_CODES.VALIDATION_ERROR,
+        "Interview date and time must be in the future.",
       );
     }
     const scheduledInstant = toInstant(parsedScheduledAt);
@@ -251,10 +259,10 @@ export class InterviewsScheduleService {
           { applicationId: dto.applicationId, id: dto.applicationId },
         );
       }
-      if (freshApp.stage === "REJECTED") {
+      if (!isStageEligibleForInterview(freshApp.stage)) {
         throw new AppBadRequestException(
           APP_ERROR_CODES.VALIDATION_ERROR,
-          "Cannot schedule an interview for a rejected application.",
+          "Cannot schedule an interview for an application in OFFER, HIRED, or REJECTED stage.",
         );
       }
       previousStage = freshApp.stage;
@@ -436,7 +444,6 @@ export class InterviewsScheduleService {
             where: { id: orgId },
             select: {
               name: true,
-              defaultLanguage: true,
               timezone: true,
               dateFormat: true,
               timeFormat: true,
@@ -479,7 +486,6 @@ export class InterviewsScheduleService {
         await this.dispatchInterviewScheduleEmail({
           organizationId: orgId,
           orgName: orgSettings?.name || "Company",
-          orgLanguage: orgSettings?.defaultLanguage,
           overrideTemplateId: dto.templateId,
           candidate: {
             email: candidate.email,
@@ -601,6 +607,16 @@ export class InterviewsScheduleService {
           "Invalid scheduledAt timestamp.",
         );
       }
+      const existingTimeMs = Date.parse(existing.scheduledAt);
+      if (
+        (Number.isNaN(existingTimeMs) || parsed.getTime() !== existingTimeMs) &&
+        parsed.getTime() <= Date.now()
+      ) {
+        throw new AppBadRequestException(
+          APP_ERROR_CODES.VALIDATION_ERROR,
+          "Interview date and time must be in the future.",
+        );
+      }
       updateData.scheduledAt = toInstant(parsed);
     }
 
@@ -684,7 +700,6 @@ export class InterviewsScheduleService {
             where: { id: candidate.organizationId },
             select: {
               name: true,
-              defaultLanguage: true,
               nameDisplayOrder: true,
               timezone: true,
               dateFormat: true,
@@ -735,7 +750,6 @@ export class InterviewsScheduleService {
         await this.dispatchInterviewScheduleEmail({
           organizationId: candidate.organizationId,
           orgName: orgSettings?.name || "Company",
-          orgLanguage: orgSettings?.defaultLanguage,
           overrideTemplateId: dto.templateId,
           isReschedule: true,
           candidate: {
@@ -929,12 +943,183 @@ export class InterviewsScheduleService {
     return { success: true, message: `Interview ${id} deleted successfully` };
   }
 
+  async resendInvitation(
+    id: string,
+    dto: ResendInterviewInvitationSchema,
+    tenantOrgId?: string | null,
+    actor?: { id?: string; name?: string; role?: string },
+  ): Promise<{ success: true; interviewId: string; templateId: string }> {
+    const existing = await this.queryService.findOne(id, tenantOrgId);
+    const scheduledMs = Date.parse(existing.scheduledAt);
+    if (!Number.isNaN(scheduledMs) && scheduledMs <= Date.now()) {
+      throw new AppBadRequestException(
+        APP_ERROR_CODES.VALIDATION_ERROR,
+        "Cannot resend invitation for a past interview.",
+      );
+    }
+
+    const candidate = existing.application?.candidate;
+    const candidateEmail = candidate?.email?.trim();
+    if (!candidate || !candidateEmail) {
+      throw new AppBadRequestException(
+        APP_ERROR_CODES.VALIDATION_ERROR,
+        "Candidate has no email address.",
+      );
+    }
+
+    const orgId =
+      existing.organizationId || candidate.organizationId || tenantOrgId || "";
+    const trimmedTemplateId = dto.templateId?.trim();
+    const resolvedTemplate = trimmedTemplateId
+      ? await this.emailService.resolveFlowTemplate?.(
+          orgId,
+          "INTERVIEW_SCHEDULED",
+          trimmedTemplateId,
+        )
+      : ((await this.emailService.resolveFlowTemplate?.(
+          orgId,
+          "INTERVIEW_SCHEDULED",
+        )) ??
+        (await this.emailService.getTemplateByType?.(
+          orgId,
+          "INTERVIEW_INVITATION",
+        )));
+
+    if (
+      !resolvedTemplate ||
+      !resolvedTemplate.enabled ||
+      resolvedTemplate.type !== "INTERVIEW_INVITATION"
+    ) {
+      throw new AppBadRequestException(
+        APP_ERROR_CODES.VALIDATION_ERROR,
+        trimmedTemplateId
+          ? "Selected interview invitation template is unavailable."
+          : "No active interview invitation template is available.",
+      );
+    }
+
+    const orgSettings =
+      orgId && this.prisma.organization?.findFirst
+        ? await this.prisma.organization.findFirst({
+            where: { id: orgId },
+            select: {
+              name: true,
+              nameDisplayOrder: true,
+              timezone: true,
+              dateFormat: true,
+              timeFormat: true,
+            },
+          })
+        : null;
+    const orgOrder: NameDisplayOrder = resolveNameDisplayOrder(
+      orgSettings?.nameDisplayOrder,
+    );
+    const resolvedCandidateName = formatCandidateDisplayName(
+      candidate,
+      orgOrder,
+    );
+    const formattedDt = formatInterviewDateTimeInTimezone(
+      existing.scheduledAt,
+      orgSettings ?? undefined,
+    );
+    const job = existing.application?.job;
+    const sent = await this.dispatchInterviewScheduleEmail({
+      organizationId: orgId,
+      orgName: orgSettings?.name || "Company",
+      overrideTemplateId: resolvedTemplate.id,
+      isReschedule: false,
+      bypassDedup: true,
+      candidate: {
+        id: candidate.id,
+        email: candidateEmail,
+        phone: candidate.phone,
+        displayName: resolvedCandidateName,
+      },
+      applicationId: existing.applicationId,
+      job: {
+        title: job?.title || existing.jobTitle || "Open Position",
+        department: job?.department || "",
+        location: job?.location || "",
+      },
+      formattedDt,
+      format: existing.format,
+      linkOrLocation: existing.linkOrLocation,
+      locationMapUrl: existing.locationMapUrl,
+      interviewer: existing.interviewer,
+    });
+    if (!sent) {
+      throw new AppBadRequestException(
+        APP_ERROR_CODES.VALIDATION_ERROR,
+        "Unable to dispatch interview invitation email.",
+      );
+    }
+
+    const actorDisplayName = actor?.name || existing.interviewer;
+    const actorRole = actor?.role || "RECRUITER";
+    await this.activitiesService.createActivity({
+      organizationId: orgId,
+      candidateId: candidate.id,
+      applicationId: existing.applicationId,
+      type: "EMAIL_SENT",
+      title: `Interview Invitation Resent (${existing.type})`,
+      description: `Resent interview invitation (${resolvedTemplate.name}) for ${formattedDt.date} at ${formattedDt.time}`,
+      actorId: actor?.id ?? null,
+      actorName: actorDisplayName,
+      actorRole,
+      metadata: {
+        interviewId: id,
+        templateId: resolvedTemplate.id,
+        templateName: resolvedTemplate.name,
+        scheduledAt: existing.scheduledAt,
+      },
+    });
+    this.eventsService?.emit({
+      type: "ACTIVITIES_CHANGED",
+      organizationId: orgId,
+      data: {
+        candidateId: candidate.id,
+        applicationId: existing.applicationId,
+      },
+    });
+
+    try {
+      await this.auditLog?.logOrg(
+        orgId,
+        actor?.id ?? null,
+        AUDIT_ACTIONS.INTERVIEW_UPDATED,
+        AUDIT_RESOURCES.INTERVIEW,
+        {
+          action: "RESEND_INVITATION",
+          interviewId: id,
+          applicationId: existing.applicationId,
+          templateId: resolvedTemplate.id,
+        },
+        undefined,
+        {
+          targetId: existing.id,
+          targetLabel: this.buildTargetLabel(
+            resolvedCandidateName,
+            job?.title || existing.jobTitle,
+          ),
+        },
+      );
+    } catch {
+      // Fail-open audit logging
+    }
+
+    return {
+      success: true,
+      interviewId: id,
+      templateId: resolvedTemplate.id,
+    };
+  }
+
   private async dispatchInterviewScheduleEmail(params: {
     organizationId: string;
     orgName: string;
-    orgLanguage?: string | null;
     overrideTemplateId?: string;
     isReschedule?: boolean;
+    bypassDedup?: boolean;
     candidate: {
       id: string;
       email: string;
@@ -952,10 +1137,8 @@ export class InterviewsScheduleService {
     linkOrLocation?: string | null;
     locationMapUrl?: string | null;
     interviewer: string;
-  }): Promise<void> {
+  }): Promise<boolean> {
     try {
-      const orgLocale = resolveEmailLocale(params.orgLanguage);
-      const formatLabel = formatInterviewFormatLabel(params.format, orgLocale);
       const resolvedLocation =
         params.linkOrLocation?.trim() ||
         (params.format === "OFFICE" ? params.job.location : "");
@@ -964,17 +1147,16 @@ export class InterviewsScheduleService {
           ? params.locationMapUrl?.trim() || null
           : null;
 
-      await dispatchFlowEmailWithFallback(this.emailService, {
+      return await dispatchFlowEmailWithFallback(this.emailService, {
         organizationId: params.organizationId,
         flowKey: "INTERVIEW_SCHEDULED",
         legacyType: "INTERVIEW_INVITATION",
         overrideTemplateId: params.overrideTemplateId,
+        ...(params.isReschedule || params.bypassDedup
+          ? { bypassDedup: true }
+          : {}),
         ...(params.isReschedule
-          ? {
-              bypassDedup: true,
-              subjectPrefix:
-                orgLocale === "en" ? "[Rescheduled] " : "[Cập nhật lịch] ",
-            }
+          ? { subjectPrefix: INTERVIEW_RESCHEDULED_SUBJECT_PREFIX }
           : {}),
         to: params.candidate.email,
         recipientName: params.candidate.displayName,
@@ -993,7 +1175,7 @@ export class InterviewsScheduleService {
             interview: {
               date: params.formattedDt.date,
               time: params.formattedDt.time,
-              format: formatLabel,
+              format: formatInterviewFormatLabel(params.format),
               linkOrLocation: resolvedLocation,
               locationMapUrl: resolvedMapUrl,
               interviewer: params.interviewer,
@@ -1005,6 +1187,7 @@ export class InterviewsScheduleService {
       this.logger.warn(
         `Failed to send auto interview invitation email: ${emailErr instanceof Error ? emailErr.message : String(emailErr)}`,
       );
+      return false;
     }
   }
 }

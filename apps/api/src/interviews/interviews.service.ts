@@ -1,6 +1,7 @@
 import { Inject, Injectable, Optional } from "@nestjs/common";
 import type {
   CreateInterviewSchema,
+  ResendInterviewInvitationSchema,
   UpdateInterviewSchema,
 } from "@haihire/shared";
 import { PrismaService } from "../prisma/prisma.service";
@@ -102,5 +103,14 @@ export class InterviewsService {
     actorId?: string | null,
   ) {
     return this.scheduleService.remove(id, tenantOrgId, actorId);
+  }
+
+  async resendInvitation(
+    id: string,
+    dto: ResendInterviewInvitationSchema,
+    tenantOrgId?: string | null,
+    actor?: { id?: string; name?: string; role?: string },
+  ) {
+    return this.scheduleService.resendInvitation(id, dto, tenantOrgId, actor);
   }
 }

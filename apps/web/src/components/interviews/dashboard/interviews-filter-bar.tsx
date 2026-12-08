@@ -84,11 +84,13 @@ export function InterviewsFilterBar({
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         {/* Left: Quick Status Tabs using SegmentedTabs */}
         {!isCalendar && (
-          <SegmentedTabs
-            tabs={tabs}
-            activeTab={activeTab}
-            onChange={onTabChange}
-          />
+          <div className="overflow-x-auto max-w-full">
+            <SegmentedTabs
+              tabs={tabs}
+              activeTab={activeTab}
+              onChange={onTabChange}
+            />
+          </div>
         )}
 
         {/* Right: View Mode Switcher + Search Box + Columns Dropdown + Filters Button */}
@@ -126,7 +128,7 @@ export function InterviewsFilterBar({
           </div>
 
           {/* Search Input */}
-          <div className="flex-1 min-w-[160px] sm:w-64 md:w-72 sm:flex-initial">
+          <div className="order-last sm:order-none w-full sm:w-64 md:w-72">
             <SearchInput
               placeholder={t("interviews.searchPlaceholder")}
               aria-label={t("interviews.searchPlaceholder")}
@@ -162,7 +164,7 @@ export function InterviewsFilterBar({
                 },
                 {
                   key: "status",
-                  label: t("common.status"),
+                  label: t("interviews.roundType"),
                   checked: visibleColumns.status,
                 },
                 {

@@ -1,5 +1,8 @@
 import { CalendarPlus } from "lucide-react";
+import { extractDateTimeInTimezone } from "@haihire/shared";
 import { AppButton } from "@/components/shared";
+import { useLocalization } from "@/components/providers";
+import { resolveEffectiveTimezone } from "@/lib/utils";
 import { useI18n } from "@/i18n";
 import { CalendarWeekCard } from "./calendar-week-card";
 import type { CalendarWeekDayInfo, CalendarEventItem } from "../types";
@@ -22,6 +25,15 @@ export function CalendarWeekView({
   canEdit = true,
 }: CalendarWeekViewProps) {
   const { t } = useI18n();
+  const { localization, isConfigured } = useLocalization();
+  const effectiveTimezone = resolveEffectiveTimezone(
+    localization.timezone,
+    isConfigured,
+  );
+  const todayYmd = extractDateTimeInTimezone(
+    new Date().toISOString(),
+    effectiveTimezone,
+  ).date;
 
   return (
     <div className="rounded-xl border border-border bg-card text-card-foreground shadow-xs overflow-hidden">
@@ -60,7 +72,7 @@ export function CalendarWeekView({
                     </div>
                   </div>
 
-                  {canEdit && (
+                  {canEdit && day.dateStr >= todayYmd && (
                     <AppButton
                       type="button"
                       size="icon-sm"

@@ -110,7 +110,7 @@ export function DetailModal({
           panelClassName,
         )}
       >
-        <DialogHeader className="px-4 sm:px-6 py-4 pr-12 border-b border-border bg-card flex-row items-center justify-between gap-3 flex-wrap shrink-0">
+        <DialogHeader className="pl-4 sm:pl-6 pr-12 sm:pr-14 py-4 border-b border-border bg-card flex-row items-center justify-between gap-3 flex-wrap shrink-0">
           <div className="space-y-0.5 min-w-0 flex-1">
             <div className="flex items-center gap-2 flex-wrap">
               <DialogTitle className="text-base font-semibold text-foreground leading-snug">

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { InterviewsCalendarView } from "./interviews-calendar-view";
 import type { Application, Job } from "@/types";
 
@@ -465,9 +465,12 @@ describe("InterviewsCalendarView Component Tests", () => {
       expect(moreBtn).toBeInTheDocument();
       fireEvent.click(moreBtn);
 
+      const dialog = screen.getByRole("dialog");
+      expect(dialog).toBeInTheDocument();
       expect(
-        screen.getByText("interviews.candidateInterviewsMultiple"),
-      ).toBeInTheDocument();
+        screen.queryByText("interviews.candidateInterviewsMultiple"),
+      ).not.toBeInTheDocument();
+      expect(within(dialog).getByText("5")).toBeInTheDocument();
     });
 
     it("updates week dates when navigating next/prev in week view", () => {
@@ -722,9 +725,7 @@ describe("InterviewsCalendarView Component Tests", () => {
       fireEvent.click(weekBtn);
 
       // Week card shows round + score consistently and displays full job title without truncation
-      expect(
-        screen.queryByText("interviews.joinMeetingShort"),
-      ).not.toBeInTheDocument();
+      expect(screen.queryByRole("link")).not.toBeInTheDocument();
       expect(screen.queryByText(/5 ⭐/)).not.toBeInTheDocument();
       expect(screen.getByText("interviews.roundShort")).toBeInTheDocument();
       expect(screen.getByText("5")).toBeInTheDocument();
@@ -771,6 +772,11 @@ describe("InterviewsCalendarView Component Tests", () => {
       expect(
         screen.getByRole("link", { name: "applications.viewApplication" }),
       ).toHaveAttribute("href", "/applications/app-1");
+      const dialog = screen.getByRole("dialog");
+      const header = dialog.querySelector('[data-slot="dialog-header"]');
+      expect(header?.className).toContain("pr-12");
+      expect(header?.className).toContain("sm:pr-14");
+      expect(header?.className).not.toContain("sm:px-6");
 
       const cancelBtn = screen.getByRole("button", {
         name: "interviews.cancelThisSchedule",

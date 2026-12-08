@@ -25,8 +25,10 @@ export function InterviewsCalendarView({
   onEditSchedule,
   onOpenScorecard,
   onCancelInterview,
+  onResendInvitation,
   onVisibleRangeChange,
   canEdit = true,
+  canResend = false,
 }: InterviewsCalendarViewProps) {
   const [selectedEvent, setSelectedEvent] = useState<CalendarEventItem | null>(
     null,
@@ -126,7 +128,9 @@ export function InterviewsCalendarView({
         onEditSchedule={onEditSchedule}
         onOpenScorecard={onOpenScorecard}
         onCancelInterview={onCancelInterview}
+        onResendInvitation={onResendInvitation}
         canEdit={canEdit}
+        canResend={canResend}
       />
     </div>
   );

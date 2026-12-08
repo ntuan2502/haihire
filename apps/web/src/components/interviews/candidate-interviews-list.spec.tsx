@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent, act } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { CandidateInterviewsList } from "./candidate-interviews-list";
 import type { ScheduledInterviewInfo } from "@/lib/interviews";
 
@@ -30,6 +31,8 @@ vi.mock("@/i18n", () => ({
         "common.cancel": "Hủy",
         "interviews.editScheduleBtn": "Chỉnh sửa lịch phỏng vấn",
         "interviews.updateBtn": "Cập nhật",
+        "interviews.resendInvitation": "Gửi lại thư mời",
+        "interviews.resendInvitationTitle": "Gửi lại thư mời phỏng vấn",
         "interviews.atOffice": "Tại văn phòng",
         "interviews.round": "Vòng",
       };
@@ -200,5 +203,57 @@ describe("CandidateInterviewsList Regression & Component Tests", () => {
 
     expect(failingCancel).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("hides Schedule Interview button for OFFER, HIRED, and REJECTED applications, while keeping it for APPLIED/SCREENING/INTERVIEW", () => {
+    const { rerender } = render(
+      <CandidateInterviewsList
+        application={{ stage: "SCREENING", interviews: [] }}
+        onSchedule={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getByRole("button", { name: "Lên lịch phỏng vấn" }),
+    ).toBeInTheDocument();
+
+    for (const blockedStage of ["OFFER", "HIRED", "REJECTED"]) {
+      rerender(
+        <CandidateInterviewsList
+          application={{ stage: blockedStage, interviews: [] }}
+          onSchedule={vi.fn()}
+        />,
+      );
+      expect(
+        screen.queryByRole("button", { name: "Lên lịch phỏng vấn" }),
+      ).not.toBeInTheDocument();
+    }
+  });
+
+  it("renders quick Resend Invitation button for upcoming interviews with candidate email and opens resend dialog", () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <CandidateInterviewsList
+          application={{
+            stage: "INTERVIEW",
+            candidateName: "Nguyen Van A",
+            candidateEmail: "vana@example.com",
+            interviews: [
+              {
+                ...mockInterview,
+                scheduledAt: "2027-10-25T09:00:00.000Z",
+              },
+            ],
+          }}
+        />
+      </QueryClientProvider>,
+    );
+
+    const resendBtn = screen.getByRole("button", { name: "Gửi lại thư mời" });
+    fireEvent.click(resendBtn);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByText("Gửi lại thư mời phỏng vấn")).toBeInTheDocument();
   });
 });

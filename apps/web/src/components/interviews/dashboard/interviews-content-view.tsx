@@ -42,6 +42,7 @@ interface InterviewsContentViewProps {
   totalItems: number;
   pageSize: number;
   canCreateInterview: boolean;
+  canUpdateInterview?: boolean;
   canDeleteInterview: boolean;
   onCalendarStateChange: (next: {
     calendarMode: "month" | "week";
@@ -62,6 +63,10 @@ interface InterviewsContentViewProps {
     interview: ScheduledInterviewInfo,
   ) => void;
   onRequestCancel: (
+    app: Application,
+    interview: ScheduledInterviewInfo,
+  ) => void;
+  onResendInvitation?: (
     app: Application,
     interview: ScheduledInterviewInfo,
   ) => void;
@@ -102,12 +107,14 @@ export function InterviewsContentView({
   totalItems,
   pageSize,
   canCreateInterview,
+  canUpdateInterview = false,
   canDeleteInterview,
   onCalendarStateChange,
   onVisibleRangeChange,
   onOpenScheduleModal,
   onOpenScorecard,
   onRequestCancel,
+  onResendInvitation,
   onNavigateToPipeline,
   onPageChange,
   onPageSizeChange,
@@ -141,8 +148,10 @@ export function InterviewsContentView({
           }
           onOpenScorecard={onOpenScorecard}
           onCancelInterview={canDeleteInterview ? onRequestCancel : undefined}
+          onResendInvitation={onResendInvitation}
           onVisibleRangeChange={onVisibleRangeChange}
           canEdit={canCreateInterview}
+          canResend={canUpdateInterview}
         />
       </div>
     );
@@ -184,8 +193,10 @@ export function InterviewsContentView({
         onOpenScheduleModal={onOpenScheduleModal}
         onOpenScorecard={onOpenScorecard}
         onCancelInterview={canDeleteInterview ? onRequestCancel : undefined}
+        onResendInvitation={onResendInvitation}
         onNavigateToPipeline={onNavigateToPipeline}
         canEdit={canCreateInterview}
+        canResend={canUpdateInterview}
         footer={
           !focusedInterviewId && paginatedList.length > 0 ? (
             <Pagination

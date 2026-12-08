@@ -52,7 +52,7 @@ export function CalendarHeader({
   }, [currentYear]);
 
   return (
-    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-4 rounded-xl bg-card text-card-foreground border border-border shadow-2xs">
+    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-3 sm:p-4 rounded-xl bg-card text-card-foreground border border-border shadow-2xs">
       {/* Left: Date Title & Nav Arrows */}
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-1">

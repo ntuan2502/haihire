@@ -4,6 +4,7 @@ import { SOFT_DELETE_RECOVERY_DAYS } from "@haihire/shared";
 import { ScheduleInterviewModal } from "@/components/interviews/schedule-interview-modal";
 import { InterviewScorecardModal } from "@/components/interviews/interview-scorecard-modal";
 import { CancelInterviewModal } from "@/components/interviews/cancel-interview-modal";
+import { ResendInterviewInvitationModal } from "@/components/interviews/resend-interview-invitation-modal";
 import {
   InterviewsFilterDrawer,
   type SortOption,
@@ -37,6 +38,11 @@ interface InterviewsModalsBundleProps {
   } | null;
   onDeleteInterview: (id: string) => Promise<unknown>;
   isCancellingInterview: boolean;
+  resendState?: {
+    app: Application;
+    interview: ScheduledInterviewInfo;
+  } | null;
+  onCloseResendModal?: () => void;
   isFilterOpen: boolean;
   onCloseFilter: () => void;
   selectedJobFilter: string;
@@ -74,6 +80,8 @@ export function InterviewsModalsBundle({
   cancelInterviewState,
   onDeleteInterview,
   isCancellingInterview,
+  resendState,
+  onCloseResendModal,
   isFilterOpen,
   onCloseFilter,
   selectedJobFilter,
@@ -137,6 +145,28 @@ export function InterviewsModalsBundle({
             : ""
         }
         isCancelling={isCancellingInterview}
+      />
+
+      <ResendInterviewInvitationModal
+        isOpen={Boolean(resendState)}
+        onClose={() => onCloseResendModal?.()}
+        interview={resendState?.interview ?? null}
+        candidateName={
+          resendState ? getCandidateDisplayName(resendState.app) : ""
+        }
+        candidateEmail={
+          resendState
+            ? (resendState.app.candidateEmail ??
+              resendState.app.candidate?.email ??
+              null)
+            : null
+        }
+        jobTitle={
+          resendState
+            ? jobs.find((j) => String(j.id) === String(resendState.app.jobId))
+                ?.title
+            : undefined
+        }
       />
 
       <InterviewsFilterDrawer

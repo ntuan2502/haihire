@@ -5,6 +5,7 @@ import { BadRequestException, type ExecutionContext } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import {
   INTERVIEW_FEEDBACK_MAX_LENGTH,
+  resendInterviewInvitationSchema,
   Role,
   submitScorecardSchema,
 } from "@haihire/shared";
@@ -180,5 +181,48 @@ describe("Scorecard endpoint field isolation", () => {
       "org-1",
       { id: "user-admin", name: "Admin Reviewer", role: "ADMIN" },
     );
+  });
+
+  it("resendInvitation validates strict body with DtoPipe and delegates to interviewsService.resendInvitation", async () => {
+    expect(() =>
+      DtoPipe(resendInterviewInvitationSchema).transform(
+        { templateId: "tpl-1", unexpected: true },
+        { type: "body" },
+      ),
+    ).toThrow(BadRequestException);
+
+    const dto = (await DtoPipe(resendInterviewInvitationSchema).transform(
+      { templateId: "tpl-1" },
+      { type: "body" },
+    )) as { templateId?: string };
+    const resendInvitation = vi.fn().mockResolvedValueOnce({
+      success: true,
+      interviewId: "interview-1",
+      templateId: "tpl-1",
+    });
+    const controller = new InterviewsController({
+      resendInvitation,
+    } as unknown as InterviewsService);
+
+    const res = await controller.resendInvitation("interview-1", dto, {
+      user: {
+        id: "user-hr",
+        name: "HR Lead",
+        role: "RECRUITER",
+        organizationId: "org-1",
+      },
+    } as never);
+
+    expect(resendInvitation).toHaveBeenCalledWith(
+      "interview-1",
+      { templateId: "tpl-1" },
+      "org-1",
+      { id: "user-hr", name: "HR Lead", role: "RECRUITER" },
+    );
+    expect(res).toEqual({
+      success: true,
+      interviewId: "interview-1",
+      templateId: "tpl-1",
+    });
   });
 });

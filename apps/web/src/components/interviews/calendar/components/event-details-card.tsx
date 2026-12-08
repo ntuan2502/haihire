@@ -42,30 +42,30 @@ export function EventDetailsCard({ event }: EventDetailsCardProps) {
 
   return (
     <>
-      <div className="p-4 rounded-xl bg-card text-card-foreground border border-border space-y-2.5 text-xs shadow-2xs">
-        <div className="flex items-center justify-between gap-3">
+      <div className="p-3.5 sm:p-4 rounded-xl bg-card text-card-foreground border border-border space-y-2.5 text-xs shadow-2xs">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 sm:gap-3">
           <span className="text-muted-foreground shrink-0">
             {t("interviews.role")}:
           </span>
-          <span className="font-bold text-foreground min-w-0 truncate text-right">
+          <span className="font-bold text-foreground min-w-0 sm:truncate sm:text-right break-words">
             {event.job?.title || t("interviews.defaultJob")}
           </span>
         </div>
 
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 sm:gap-3">
           <span className="text-muted-foreground shrink-0">
             {t("interviews.roundType")}:
           </span>
-          <span className="font-bold text-primary min-w-0 truncate text-right">
+          <span className="font-bold text-primary min-w-0 sm:truncate sm:text-right">
             {getInterviewTypeLabel(event.interview.type, t)}
           </span>
         </div>
 
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 sm:gap-3">
           <span className="text-muted-foreground shrink-0">
             {t("interviews.timeLabel")}:
           </span>
-          <span className="font-bold text-primary min-w-0 truncate text-right">
+          <span className="font-bold text-primary min-w-0 sm:truncate sm:text-right">
             {t("interviews.atTime", {
               date: formatDate(
                 event.interview.scheduledAt,
@@ -77,20 +77,20 @@ export function EventDetailsCard({ event }: EventDetailsCardProps) {
           </span>
         </div>
 
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 sm:gap-3">
           <span className="text-muted-foreground shrink-0">
             {t("interviews.tableHeaders.interviewer")}:
           </span>
-          <span className="font-semibold text-foreground min-w-0 truncate text-right">
+          <span className="font-semibold text-foreground min-w-0 sm:truncate sm:text-right">
             {event.interview.interviewer}
           </span>
         </div>
 
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 sm:gap-3">
           <span className="text-muted-foreground shrink-0">
             {t("interviews.formatLabel")}:
           </span>
-          <span className="font-semibold text-foreground min-w-0 truncate text-right">
+          <span className="font-semibold text-foreground min-w-0 sm:truncate sm:text-right">
             {isOffice
               ? t("interviews.atOffice")
               : t("interviews.onlineFormat", {
@@ -100,7 +100,7 @@ export function EventDetailsCard({ event }: EventDetailsCardProps) {
         </div>
 
         {rawLocation && (
-          <div className="pt-2 border-t border-border flex flex-wrap items-start justify-between gap-2 sm:gap-4">
+          <div className="pt-2 border-t border-border flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1.5 sm:gap-4">
             <span className="text-muted-foreground shrink-0">
               {isOffice
                 ? t("interviews.addressLabel")
@@ -118,7 +118,7 @@ export function EventDetailsCard({ event }: EventDetailsCardProps) {
                 <span>{t("interviews.openMeetingShort")}</span>
               </a>
             ) : (
-              <div className="inline-flex items-start justify-end gap-1.5 min-w-0 flex-1 text-right font-medium text-foreground">
+              <div className="inline-flex items-start sm:justify-end gap-1.5 min-w-0 flex-1 sm:text-right font-medium text-foreground">
                 <MapPin
                   className="h-3.5 w-3.5 text-rose-500 shrink-0 mt-0.5"
                   aria-hidden="true"
@@ -128,6 +128,16 @@ export function EventDetailsCard({ event }: EventDetailsCardProps) {
                 </span>
               </div>
             )}
+          </div>
+        )}
+        {event.interview.notes?.trim() && (
+          <div className="pt-2 border-t border-border space-y-1">
+            <span className="text-muted-foreground block">
+              {t("interviews.notesAttached")}
+            </span>
+            <p className="font-medium text-foreground whitespace-pre-wrap break-words leading-relaxed">
+              {event.interview.notes}
+            </p>
           </div>
         )}
       </div>

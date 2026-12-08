@@ -81,7 +81,9 @@ export function InterviewsTableSubrow({
                   <span className="shrink-0">
                     {prev.format === "OFFICE"
                       ? t("interviews.atOffice")
-                      : t("interviews.onlineMeeting")}
+                      : prev.format
+                        ? t("interviews.onlineFormat", { format: prev.format })
+                        : t("interviews.onlineMeeting")}
                   </span>
                 </div>
 

@@ -13,7 +13,7 @@ This inventory is generated from the Prisma schema, SQL migrations & RLS policie
 | Project modules registered directly in AppModule |                     18 |
 | Tenant-scoped backend modules                    |                     12 |
 | Backend controllers                              |                     15 |
-| API endpoints                                    | 152 (151 REST + 1 SSE) |
+| API endpoints                                    | 153 (152 REST + 1 SSE) |
 | Shared APP_ERROR_CODES                           |                     78 |
 | RBAC permissions                                 |                     41 |
 | SSE AppEventTypes                                |                     20 |

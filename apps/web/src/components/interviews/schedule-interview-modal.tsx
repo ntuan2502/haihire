@@ -102,6 +102,7 @@ export function ScheduleInterviewModal({
         locationMapUrl={form.locationMapUrl}
         onLocationMapUrlChange={form.handleLocationMapUrlChange}
         fieldErrors={form.fieldErrors}
+        minDate={form.minDate}
         disabled={form.isSaving}
       />
 

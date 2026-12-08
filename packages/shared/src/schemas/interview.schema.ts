@@ -115,6 +115,13 @@ export const submitScorecardSchema = z.strictObject({
   scorecard: z.union([interviewScorecardSchema, scorecardJsonStringSchema]),
 });
 
+export const resendInterviewInvitationSchema = z.strictObject({
+  templateId: z.string().trim().min(1).optional(),
+});
+
 export type CreateInterviewSchema = z.infer<typeof createInterviewSchema>;
 export type UpdateInterviewSchema = z.infer<typeof updateInterviewSchema>;
 export type SubmitScorecardSchema = z.infer<typeof submitScorecardSchema>;
+export type ResendInterviewInvitationSchema = z.infer<
+  typeof resendInterviewInvitationSchema
+>;

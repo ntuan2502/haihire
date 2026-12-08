@@ -36,6 +36,7 @@ interface ScheduleInterviewTimingFieldsProps {
     linkOrLocation?: string;
     locationMapUrl?: string;
   };
+  minDate?: string;
   disabled?: boolean;
 }
 
@@ -53,6 +54,7 @@ export function ScheduleInterviewTimingFields({
   locationMapUrl,
   onLocationMapUrlChange,
   fieldErrors = {},
+  minDate,
   disabled = false,
 }: ScheduleInterviewTimingFieldsProps) {
   const { t } = useI18n();
@@ -80,6 +82,7 @@ export function ScheduleInterviewTimingFields({
           <Input
             id="schedule-interview-date"
             type="date"
+            min={minDate}
             required
             aria-required="true"
             aria-invalid={Boolean(fieldErrors.interviewDate) || undefined}

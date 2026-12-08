@@ -1,6 +1,8 @@
 import { Plus } from "lucide-react";
+import { extractDateTimeInTimezone } from "@haihire/shared";
 import { useLocalization } from "@/components/providers";
-import { formatDate } from "@/lib/utils";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { formatDate, resolveEffectiveTimezone } from "@/lib/utils";
 import { useI18n } from "@/i18n";
 import { CalendarEventChip } from "./calendar-event-chip";
 import type {
@@ -29,8 +31,101 @@ export function CalendarMonthView({
   canEdit = true,
 }: CalendarMonthViewProps) {
   const { t } = useI18n();
+  const isMobile = useIsMobile();
   const { localization, isConfigured } = useLocalization();
   const locOverrides = isConfigured ? localization : undefined;
+  const effectiveTimezone = resolveEffectiveTimezone(
+    localization.timezone,
+    isConfigured,
+  );
+  const todayYmd = extractDateTimeInTimezone(
+    new Date().toISOString(),
+    effectiveTimezone,
+  ).date;
+
+  if (isMobile) {
+    return (
+      <div className="rounded-xl border border-border bg-card text-card-foreground shadow-xs overflow-hidden">
+        <div className="grid grid-cols-7 border-b border-border bg-muted/50 text-center py-2 text-[11px] font-bold text-muted-foreground">
+          {dayHeaders.map((day, idx) => (
+            <div
+              key={day}
+              data-weekend={idx >= 5 ? "true" : undefined}
+              className={
+                idx >= 5 ? "text-rose-500/80 dark:text-rose-400/80" : ""
+              }
+            >
+              {day}
+            </div>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-7 divide-x divide-y divide-border">
+          {monthDays.map((day, idx) => {
+            const events = eventsByDate.get(day.dateStr) || [];
+            const isWeekend = idx % 7 === 5 || idx % 7 === 6;
+            const visibleDots = Math.min(events.length, 3);
+
+            return (
+              <button
+                key={`${day.dateStr}-${idx}`}
+                type="button"
+                onClick={() =>
+                  onOpenDayDetails({
+                    dateStr: day.dateStr,
+                    dayNumber: day.dayNumber,
+                  })
+                }
+                aria-label={`${formatDate(day.dateStr, "numeric", locOverrides)}${
+                  events.length > 0 ? ` (${events.length})` : ""
+                }`}
+                className={`min-h-[58px] p-1.5 flex flex-col items-center justify-between transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${
+                  day.isCurrentMonth
+                    ? isWeekend
+                      ? "bg-muted/20 hover:bg-muted/40"
+                      : "bg-card hover:bg-muted/30"
+                    : "bg-muted/40 text-muted-foreground"
+                } ${day.isToday ? "ring-2 ring-inset ring-primary/40 bg-primary/5" : ""}`}
+              >
+                <span
+                  className={`inline-flex items-center justify-center text-xs font-bold rounded-md ${
+                    day.isToday
+                      ? "h-6 w-6 bg-primary text-primary-foreground shadow-2xs"
+                      : day.isCurrentMonth
+                        ? "text-foreground"
+                        : "text-muted-foreground"
+                  }`}
+                >
+                  {day.dayNumber}
+                </span>
+
+                {events.length > 0 ? (
+                  <div className="flex flex-col items-center gap-0.5 mt-1">
+                    <span className="px-1.5 py-0.5 rounded-full bg-primary/15 text-primary text-[10px] font-bold leading-none tabular-nums">
+                      {events.length}
+                    </span>
+                    <span
+                      className="flex items-center gap-0.5"
+                      aria-hidden="true"
+                    >
+                      {Array.from({ length: visibleDots }).map((_, dotIdx) => (
+                        <span
+                          key={dotIdx}
+                          className="h-1 w-1 rounded-full bg-primary"
+                        />
+                      ))}
+                    </span>
+                  </div>
+                ) : (
+                  <span className="h-4" aria-hidden="true" />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="rounded-xl border border-border bg-card text-card-foreground shadow-xs overflow-hidden">
@@ -85,7 +180,7 @@ export function CalendarMonthView({
                       {day.dayNumber}
                     </span>
 
-                    {canEdit && (
+                    {canEdit && day.dateStr >= todayYmd && (
                       <button
                         type="button"
                         onClick={() => onScheduleDate(day.dateStr)}

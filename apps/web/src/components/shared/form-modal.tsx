@@ -108,7 +108,7 @@ export function FormModal({
           noValidate={noValidate}
           className="flex flex-col flex-1 min-h-0"
         >
-          <DialogHeader className="px-4 sm:px-6 py-4 pr-12 border-b border-border bg-card shrink-0">
+          <DialogHeader className="pl-4 sm:pl-6 pr-12 sm:pr-14 py-4 border-b border-border bg-card shrink-0">
             <div className="flex items-center gap-3 min-w-0">
               {icon && <div className="shrink-0">{icon}</div>}
               <div className="space-y-0.5 min-w-0 flex-1">

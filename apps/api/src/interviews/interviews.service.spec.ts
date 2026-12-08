@@ -229,7 +229,7 @@ describe("InterviewsService", () => {
     const interview = await service.create(
       {
         applicationId: "app-1",
-        scheduledAt: "2026-09-25T14:00:00.000Z",
+        scheduledAt: "2027-09-25T14:00:00.000Z",
         type: "TECHNICAL",
         interviewerId: "user-1",
       },
@@ -256,7 +256,7 @@ describe("InterviewsService", () => {
       service.create(
         {
           applicationId: "app-1",
-          scheduledAt: "2026-09-25T14:00:00.000Z",
+          scheduledAt: "2027-09-25T14:00:00.000Z",
           type: "TECHNICAL",
           interviewerId: "user-2",
         },
@@ -284,7 +284,7 @@ describe("InterviewsService", () => {
     mockApps[0].stage = "APPLIED";
     const created = await service.create({
       applicationId: "app-1",
-      scheduledAt: "2026-09-25T14:00:00.000Z",
+      scheduledAt: "2027-09-25T14:00:00.000Z",
       type: "CULTURE_FIT",
       format: "ZOOM",
       linkOrLocation: "https://zoom.us/test",
@@ -296,14 +296,51 @@ describe("InterviewsService", () => {
     expect(mockApps[0].stage).toBe("INTERVIEW");
   });
 
-  it("should throw AppBadRequestException when scheduling interview for a rejected application", async () => {
-    mockApps[0].stage = "REJECTED";
+  it("blocks scheduling interviews for OFFER, HIRED, and REJECTED applications while allowing APPLIED, SCREENING, INTERVIEW, and custom stages", async () => {
+    for (const blockedStage of ["OFFER", "HIRED", "REJECTED"]) {
+      mockApps[0].stage = blockedStage;
+      await expect(
+        service.create({
+          applicationId: "app-1",
+          scheduledAt: "2027-09-25T14:00:00.000Z",
+          type: "TECHNICAL",
+          interviewer: "Lead Engineer",
+        }),
+      ).rejects.toThrow(AppBadRequestException);
+    }
+
+    mockApps[0].stage = "TECHNICAL_TEST";
+    const createdCustom = await service.create({
+      applicationId: "app-1",
+      scheduledAt: "2027-09-26T14:00:00.000Z",
+      type: "ASSESSMENT",
+      interviewer: "Lead Engineer",
+    });
+    expect(createdCustom.type).toBe("ASSESSMENT");
+  });
+
+  it("rejects scheduling an interview in the past on create and changing scheduledAt into the past on update, while allowing note edits on past interviews", async () => {
+    mockApps[0].stage = "APPLIED";
     await expect(
       service.create({
         applicationId: "app-1",
-        scheduledAt: "2026-09-25T14:00:00.000Z",
+        scheduledAt: "2020-01-01T10:00:00.000Z",
         type: "TECHNICAL",
         interviewer: "Lead Engineer",
+      }),
+    ).rejects.toThrow(AppBadRequestException);
+
+    // Keeping existing past scheduledAt unchanged while updating notes is allowed
+    const noteUpdated = await service.update("intv-1", {
+      scheduledAt: "2026-09-20T10:00:00.000Z",
+      notes: "Internal review note added later",
+    });
+    expect(noteUpdated.notes).toBe("Internal review note added later");
+
+    // Changing scheduledAt to another past timestamp is rejected
+    await expect(
+      service.update("intv-1", {
+        scheduledAt: "2026-09-21T10:00:00.000Z",
       }),
     ).rejects.toThrow(AppBadRequestException);
   });
@@ -314,24 +351,13 @@ describe("InterviewsService", () => {
       service.create(
         {
           applicationId: "app-1",
-          scheduledAt: "2026-09-25T14:00:00.000Z",
+          scheduledAt: "2027-09-25T14:00:00.000Z",
           type: "TECHNICAL",
           interviewer: "Lead Engineer",
         },
         "different-org-id",
       ),
     ).rejects.toThrow(AppForbiddenException);
-  });
-
-  it("should not overwrite stage if application is already in OFFER stage", async () => {
-    mockApps[0].stage = "OFFER";
-    await service.create({
-      applicationId: "app-1",
-      scheduledAt: "2026-09-25T14:00:00.000Z",
-      type: "FINAL_ROUND",
-      interviewer: "Director",
-    });
-    expect(mockApps[0].stage).toBe("OFFER");
   });
 
   it("should throw AppForbiddenException when accessing an interview belonging to another organization", async () => {
@@ -347,11 +373,11 @@ describe("InterviewsService", () => {
 
   it("should update an existing interview", async () => {
     const updated = await service.update("intv-1", {
-      scheduledAt: "2026-09-20T11:30:00.000Z",
+      scheduledAt: "2027-09-20T11:30:00.000Z",
       notes: "Updated notes",
     });
 
-    expect(updated.scheduledAt).toBe("2026-09-20T11:30:00.000Z");
+    expect(updated.scheduledAt).toBe("2027-09-20T11:30:00.000Z");
     expect(updated.notes).toBe("Updated notes");
   });
 
@@ -368,7 +394,7 @@ describe("InterviewsService", () => {
       service.update(
         "intv-1",
         {
-          scheduledAt: "2026-09-20T11:30:00.000Z",
+          scheduledAt: "2027-09-20T11:30:00.000Z",
         },
         "other-org",
       ),
@@ -415,7 +441,7 @@ describe("InterviewsService", () => {
     await service.create(
       {
         applicationId: "app-1",
-        scheduledAt: "2026-10-20T18:30:00.000Z", // 2026-10-21 01:30 AM in Asia/Ho_Chi_Minh
+        scheduledAt: "2027-10-20T18:30:00.000Z", // 2027-10-21 01:30 AM in Asia/Ho_Chi_Minh
         type: "TECHNICAL",
         format: "MEET",
         interviewer: "Lead Engineer",
@@ -429,7 +455,7 @@ describe("InterviewsService", () => {
     expect(emailPayload.recipientName).toBe("Nguyễn Văn An");
     expect(emailPayload.variables).toMatchObject({
       candidate_name: "Nguyễn Văn An",
-      interview_date: "21/10/2026",
+      interview_date: "21/10/2027",
       interview_time: "1:30 AM",
     });
   });
@@ -451,7 +477,7 @@ describe("InterviewsService", () => {
       await service.create(
         {
           applicationId: "app-1",
-          scheduledAt: "2026-10-21T09:00:00.000Z",
+          scheduledAt: "2027-10-21T09:00:00.000Z",
           type: "TECHNICAL",
           format: "MEET",
           interviewer: "CTO",
@@ -496,7 +522,7 @@ describe("InterviewsService", () => {
     await service.create(
       {
         applicationId: "app-1",
-        scheduledAt: "2026-10-22T03:00:00.000Z",
+        scheduledAt: "2027-10-22T03:00:00.000Z",
         type: "CULTURE_FIT",
         format: "OFFICE",
         interviewer: "HR Lead",
@@ -507,7 +533,7 @@ describe("InterviewsService", () => {
 
     const [withJobLoc] = mockEmailService.sendEmail.mock.calls[0];
     expect(withJobLoc.variables).toMatchObject({
-      interview_format: "Tại văn phòng",
+      interview_format: "In-Person (At Office)",
       interview_link: "Ha Noi HQ",
     });
 
@@ -517,7 +543,7 @@ describe("InterviewsService", () => {
     await service.create(
       {
         applicationId: "app-1",
-        scheduledAt: "2026-10-23T03:00:00.000Z",
+        scheduledAt: "2027-10-23T03:00:00.000Z",
         type: "CULTURE_FIT",
         format: "OFFICE",
         interviewer: "HR Lead",
@@ -527,7 +553,9 @@ describe("InterviewsService", () => {
     );
 
     const [withoutJobLoc] = mockEmailService.sendEmail.mock.calls[0];
-    expect(withoutJobLoc.variables.interview_format).toBe("Tại văn phòng");
+    expect(withoutJobLoc.variables.interview_format).toBe(
+      "In-Person (At Office)",
+    );
     expect(withoutJobLoc.variables.interview_link).toBeUndefined();
   });
 
@@ -619,7 +647,7 @@ describe("InterviewsService", () => {
       await service.create(
         {
           applicationId: "app-1",
-          scheduledAt: "2026-10-01T10:00:00Z",
+          scheduledAt: "2027-10-01T10:00:00Z",
           type: "TECHNICAL",
           interviewer: "Lead",
         },
@@ -661,7 +689,7 @@ describe("InterviewsService", () => {
         service.create(
           {
             applicationId: "app-1",
-            scheduledAt: "2026-10-01T10:00:00Z",
+            scheduledAt: "2027-10-01T10:00:00Z",
             type: "TECHNICAL",
             interviewer: "Lead",
           },
@@ -686,7 +714,7 @@ describe("InterviewsService", () => {
       const created = await auditedService.create(
         {
           applicationId: "app-1",
-          scheduledAt: "2026-10-05T09:00:00Z",
+          scheduledAt: "2027-10-05T09:00:00Z",
           type: "TECHNICAL",
           interviewer: "Staff Engineer",
         },
@@ -781,7 +809,7 @@ describe("InterviewsService", () => {
       const scheduled = await service.create(
         {
           applicationId: "app-1",
-          scheduledAt: "2026-10-10T09:00:00Z",
+          scheduledAt: "2027-10-10T09:00:00Z",
           type: "TECHNICAL",
           interviewer: "Lead Eng",
         },
@@ -832,14 +860,14 @@ describe("InterviewsService", () => {
       };
       mockEmailService.getTemplateByType.mockResolvedValue({
         enabled: true,
-        subject: "Thư mời {{job_title}}",
+        subject: "Interview Invitation - {{job_title}}",
         body: '<p><a href="{{interview_link_href}}">{{interview_link}}</a></p>',
       });
 
       const createdOffice = await service.create(
         {
           applicationId: "app-1",
-          scheduledAt: "2026-10-25T09:00:00.000Z",
+          scheduledAt: "2027-10-25T09:00:00.000Z",
           type: "TECHNICAL",
           format: "OFFICE",
           linkOrLocation: "Tầng 5, Tòa nhà A",
@@ -856,7 +884,7 @@ describe("InterviewsService", () => {
         expect.objectContaining({
           isAutomated: true,
           variables: expect.objectContaining({
-            interview_format: "Tại văn phòng",
+            interview_format: "In-Person (At Office)",
             interview_link: "Tầng 5, Tòa nhà A",
             interview_link_href: "https://maps.google.com/?q=Toa+nha+A",
           }),
@@ -873,11 +901,11 @@ describe("InterviewsService", () => {
         createdRow.application = mockInterviews[0].application;
       }
 
-      // Reschedule update with sendInvitationEmail: true resends email with [Cập nhật lịch] + bypassDedup
+      // Reschedule update with sendInvitationEmail: true resends email with [Rescheduled] + bypassDedup
       const updatedOffice = await service.update(
         createdOffice.id,
         {
-          scheduledAt: "2026-10-26T10:30:00.000Z",
+          scheduledAt: "2027-10-26T10:30:00.000Z",
           linkOrLocation: "Tầng 8, Tòa nhà B",
           locationMapUrl: "",
           sendInvitationEmail: true,
@@ -887,7 +915,7 @@ describe("InterviewsService", () => {
       expect(updatedOffice.locationMapUrl).toBeNull();
       expect(mockEmailService.sendEmail).toHaveBeenCalledWith(
         expect.objectContaining({
-          subject: "[Cập nhật lịch] Thư mời {{job_title}}",
+          subject: "[Rescheduled] Interview Invitation - {{job_title}}",
           bypassDedup: true,
           variables: expect.objectContaining({
             interview_link: "Tầng 8, Tòa nhà B",
@@ -949,6 +977,83 @@ describe("InterviewsService", () => {
         locationMapUrl: "ftp://bad.example.com",
       });
       expect(badUrlResult.success).toBe(false);
+    });
+
+    it("resendInvitation sends email with bypassDedup and without [Rescheduled] prefix, while rejecting past interviews or missing email", async () => {
+      mockEmailService.getTemplateByType.mockResolvedValueOnce({
+        id: "tpl-intv-default",
+        name: "Default Interview Invitation",
+        type: "INTERVIEW_INVITATION",
+        enabled: true,
+        subject: "Interview Invitation - {{job_title}}",
+        body: "<p>See you on {{interview_date}}</p>",
+      });
+      const createdFuture = await service.create(
+        {
+          applicationId: "app-1",
+          scheduledAt: "2027-11-10T09:00:00.000Z",
+          type: "TECHNICAL",
+          format: "MEET",
+          linkOrLocation: "https://meet.google.com/abc-defg-hij",
+          interviewer: "Lead Engineer",
+          sendInvitationEmail: false,
+        },
+        "org-1",
+      );
+      const futureRow = mockInterviews.find((i) => i.id === createdFuture.id);
+      if (futureRow) {
+        futureRow.application = mockInterviews[0].application;
+      }
+
+      const resolveFlowMock = vi.fn().mockResolvedValue({
+        id: "tpl-intv-custom",
+        name: "Custom Invite",
+        type: "INTERVIEW_INVITATION",
+        enabled: true,
+        subject: "Reminder: {{job_title}}",
+        body: "<p>Hello {{candidate_name}}</p>",
+      });
+      (
+        mockEmailService as { resolveFlowTemplate?: typeof resolveFlowMock }
+      ).resolveFlowTemplate = resolveFlowMock;
+
+      try {
+        const resendRes = await service.resendInvitation(
+          createdFuture.id,
+          { templateId: "tpl-intv-custom" },
+          "org-1",
+          { id: "hr-1", name: "HR Lead", role: "RECRUITER" },
+        );
+        expect(resendRes).toEqual({
+          success: true,
+          interviewId: createdFuture.id,
+          templateId: "tpl-intv-custom",
+        });
+        expect(mockEmailService.sendEmail).toHaveBeenCalledWith(
+          expect.objectContaining({
+            subject: "Reminder: {{job_title}}",
+            bypassDedup: true,
+            templateId: "tpl-intv-custom",
+          }),
+          "org-1",
+          expect.objectContaining({ name: "Lead Engineer" }),
+        );
+      } finally {
+        delete (
+          mockEmailService as { resolveFlowTemplate?: typeof resolveFlowMock }
+        ).resolveFlowTemplate;
+      }
+
+      // Past interview cannot be resent
+      await expect(
+        service.resendInvitation("intv-1", {}, "org-1"),
+      ).rejects.toThrow(AppBadRequestException);
+
+      // Missing candidate email cannot be resent
+      mockCandidates[0].email = "";
+      await expect(
+        service.resendInvitation(createdFuture.id, {}, "org-1"),
+      ).rejects.toThrow(AppBadRequestException);
     });
   });
 });

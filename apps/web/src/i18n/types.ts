@@ -1206,7 +1206,6 @@ export interface TranslationSchema {
     sortName: string;
     noInterviewsFound: string;
     noInterviewsFoundDesc: string;
-    hasScheduleBadge: string;
     awaitingScheduleBadge: string;
     roundBadge: string;
     round: string;
@@ -1238,7 +1237,6 @@ export interface TranslationSchema {
     atTime: string;
     notScheduledYet: string;
     roundsCount: string;
-    joinMeetingShort: string;
     modalTitle: string;
     targetJob: string;
     noJobsAvailable: string;
@@ -1320,6 +1318,7 @@ export interface TranslationSchema {
       selectCandidate: string;
       selectDate: string;
       selectTime: string;
+      pastDateTime: string;
       selectType: string;
       selectFormat: string;
       enterInterviewer: string;
@@ -1327,6 +1326,12 @@ export interface TranslationSchema {
       candidateNotFound: string;
       saveScorecardFailed: string;
     };
+    resendInvitation: string;
+    resendInvitationTitle: string;
+    resendInvitationDesc: string;
+    resendInvitationBtn: string;
+    resendInvitationSuccessToast: string;
+    resendInvitationNoEmail: string;
     scheduleSuccessToast: string;
     updateSuccessToast: string;
     scorecardSaveSuccessToast: string;
@@ -2582,9 +2587,6 @@ export interface TranslationSchema {
     resetConfirmAction: string;
     systemPreviewSectionTitle: string;
     systemPreviewSectionDesc: string;
-    systemPreviewLanguageLabel: string;
-    systemPreviewLangVi: string;
-    systemPreviewLangEn: string;
     systemPreviewReadOnlyBadge: string;
     systemPreviewWorkspaceScope: string;
     systemPreviewPlatformScope: string;

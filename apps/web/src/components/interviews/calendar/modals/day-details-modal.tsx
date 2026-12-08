@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { extractDateTimeInTimezone } from "@haihire/shared";
 import {
   Briefcase,
   CalendarPlus,
@@ -49,6 +50,10 @@ export function DayDetailsModal({
     localization.timezone,
     isConfigured,
   );
+  const todayYmd = extractDateTimeInTimezone(
+    new Date().toISOString(),
+    effectiveTimezone,
+  ).date;
 
   const formattedDate = useMemo(() => {
     if (!openDayDetails) return "";
@@ -82,7 +87,7 @@ export function DayDetailsModal({
         ) : undefined
       }
       headerActions={
-        canEdit && openDayDetails ? (
+        canEdit && openDayDetails && openDayDetails.dateStr >= todayYmd ? (
           <AppButton
             type="button"
             variant="default"
@@ -112,19 +117,6 @@ export function DayDetailsModal({
       size="lg"
       bodyClassName="p-4 sm:p-5 bg-background space-y-3"
     >
-      <div className="flex items-center justify-between pb-3 border-b border-border gap-2">
-        <span className="text-xs font-semibold text-muted-foreground">
-          {t("interviews.candidateInterviewsMultiple", {
-            count: events.length,
-          })}
-        </span>
-        {formattedDate && (
-          <span className="text-xs font-mono font-medium text-muted-foreground shrink-0">
-            {formattedDate}
-          </span>
-        )}
-      </div>
-
       {/* Detailed Event list */}
       <div className="space-y-3">
         {events.length === 0 ? (

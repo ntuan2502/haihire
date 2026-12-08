@@ -54,6 +54,18 @@ export const interviewsApi = {
     return response.data;
   },
 
+  resendInvitation: async (
+    id: string,
+    data?: { templateId?: string },
+  ): Promise<{ success: boolean; interviewId: string; templateId: string }> => {
+    const response = await api.post<{
+      success: boolean;
+      interviewId: string;
+      templateId: string;
+    }>(`/interviews/${id}/resend-invitation`, data ?? {});
+    return response.data;
+  },
+
   delete: async (
     id: string,
   ): Promise<{ success: boolean; message: string }> => {

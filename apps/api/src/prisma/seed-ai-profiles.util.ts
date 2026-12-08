@@ -1,6 +1,7 @@
 import type {
   JobApplicationFormConfig,
   JobScoringConfig,
+  OrgLanguage,
   ScreeningAnswerItem,
   ScreeningQuestion,
 } from "@haihire/shared";
@@ -42,17 +43,20 @@ export function buildJobBlueprintTemplates(
   roleIndex: number,
   roleTitle: string,
   department: string,
+  locale: OrgLanguage = "vi",
 ): SeedJobBlueprintTemplates {
   const normalizedIdx = ((roleIndex % 20) + 20) % 20;
   const formConfig = buildApplicationFormForRole(
     normalizedIdx,
     roleTitle,
     department,
+    locale,
   );
   const scoringConfig = buildScoringConfigForRole(
     normalizedIdx,
     roleTitle,
     department,
+    locale,
   );
   return {
     applicationFormConfig: formConfig,
@@ -64,144 +68,300 @@ function buildApplicationFormForRole(
   idx: number,
   roleTitle: string,
   department: string,
+  locale: OrgLanguage,
 ): JobApplicationFormConfig {
   const sharedMode = idx === 0 || idx === 1 ? "optional" : "required";
 
-  const roleQuestionsMap: Record<number, ScreeningQuestion[]> = {
-    0: [
-      {
-        id: "fs-years",
-        text: "Số năm kinh nghiệm sản xuất với React, TypeScript và Node.js/NestJS?",
-        type: "number",
-        required: true,
-      },
-      {
-        id: "fs-stack",
-        text: "Những công nghệ nào bạn đã trực tiếp vận hành ở môi trường Production?",
-        type: "multiple_choice",
-        required: true,
-        options: [
-          "React / Next.js App Router",
-          "NestJS / Express TypeScript",
-          "PostgreSQL & Prisma / TypeORM",
-          "Redis & Message Queues (BullMQ)",
-          "Docker & CI/CD Pipelines",
-        ],
-      },
-      {
-        id: "fs-arch",
-        text: "Mô tả một bài toán tối ưu hiệu năng Frontend hoặc Backend API mà bạn từng giải quyết (kèm số liệu đo lường nếu có).",
-        type: "long_text",
-        required: true,
-      },
-      {
-        id: "fs-notice",
-        text: "Thời gian sẵn sàng nhận việc nếu trúng tuyển?",
-        type: "single_choice",
-        required: true,
-        options: ["Nhận việc ngay", "Sau 15 ngày", "Sau 30 ngày", "Thỏa thuận"],
-      },
-      {
-        id: "fs-hybrid",
-        text: "Bạn có sẵn sàng tham gia làm việc Hybrid cùng team tại văn phòng 2-3 ngày/tuần không?",
-        type: "yes_no",
-        required: false,
-      },
-    ],
-    1: [
-      {
-        id: "be-years",
-        text: "Số năm kinh nghiệm chuyên sâu với Node.js / NestJS và PostgreSQL?",
-        type: "number",
-        required: true,
-      },
-      {
-        id: "be-patterns",
-        text: "Những mẫu thiết kế & hạ tầng Backend nào bạn đã triển khai thực tế?",
-        type: "multiple_choice",
-        required: true,
-        options: [
-          "PostgreSQL Indexing & Query Tuning",
-          "Row-Level Security / Multi-tenancy",
-          "BullMQ / Kafka Background Queues",
-          "Server-Sent Events (SSE) / WebSockets",
-          "MinIO / AWS S3 Object Storage",
-        ],
-      },
-      {
-        id: "be-scale",
-        text: "Chia sẻ kinh nghiệm thiết kế database migration không downtime hoặc xử lý queue retry / dead-letter.",
-        type: "long_text",
-        required: true,
-      },
-      {
-        id: "be-english",
-        text: "Mức độ tự tin đọc tài liệu kiến trúc và viết RFC bằng tiếng Anh?",
-        type: "single_choice",
-        required: true,
-        options: ["Thành thạo hoàn toàn", "Đọc viết kỹ thuật tốt", "Cơ bản"],
-      },
-    ],
-    2: [
-      {
-        id: "fe-years",
-        text: "Số năm kinh nghiệm xây dựng Design System và tối ưu Core Web Vitals?",
-        type: "number",
-        required: true,
-      },
-      {
-        id: "fe-stack",
-        text: "Các kỹ thuật tối ưu Frontend bạn đã áp dụng thành công?",
-        type: "multiple_choice",
-        required: true,
-        options: [
-          "Next.js App Router & Streaming SSR",
-          "Core Web Vitals (LCP/INP/CLS)",
-          "Bundle Splitting & Tree Shaking",
-          "WCAG Accessibility (a11y)",
-          "React Profiling & Memoization",
-        ],
-      },
-      {
-        id: "fe-case",
-        text: "Nêu ví dụ cụ thể bạn đã giảm bundle size hoặc cải thiện LCP cho một ứng dụng thực tế.",
-        type: "long_text",
-        required: true,
-      },
-    ],
-    3: [
-      {
-        id: "pd-portfolio",
-        text: "Đường dẫn Portfolio / Figma Case Studies của bạn",
-        type: "url",
-        required: false,
-      },
-      {
-        id: "pd-years",
-        text: "Số năm kinh nghiệm thiết kế sản phẩm B2B SaaS / Enterprise?",
-        type: "number",
-        required: true,
-      },
-      {
-        id: "pd-methods",
-        text: "Phương pháp nghiên cứu & xây dựng Design System bạn thường áp dụng?",
-        type: "multiple_choice",
-        required: true,
-        options: [
-          "User Interviews & Usability Testing",
-          "Design Tokens (Color/Spacing/Type)",
-          "Figma Auto-Layout & Variants",
-          "Developer Handoff Specs",
-        ],
-      },
-      {
-        id: "pd-impact",
-        text: "Mô tả 1 case study thiết kế lại luồng phức tạp giúp cải thiện tỷ lệ hoàn thành tác vụ hoặc mức độ hài lòng người dùng.",
-        type: "long_text",
-        required: true,
-      },
-    ],
-  };
+  const roleQuestionsMap: Record<number, ScreeningQuestion[]> =
+    locale === "vi"
+      ? {
+          0: [
+            {
+              id: "fs-years",
+              text: "Số năm kinh nghiệm sản xuất với React, TypeScript và Node.js/NestJS?",
+              type: "number",
+              required: true,
+            },
+            {
+              id: "fs-stack",
+              text: "Những công nghệ nào bạn đã trực tiếp vận hành ở môi trường Production?",
+              type: "multiple_choice",
+              required: true,
+              options: [
+                "React / Next.js App Router",
+                "NestJS / Express TypeScript",
+                "PostgreSQL & Prisma / TypeORM",
+                "Redis & Message Queues (BullMQ)",
+                "Docker & CI/CD Pipelines",
+              ],
+            },
+            {
+              id: "fs-arch",
+              text: "Mô tả một bài toán tối ưu hiệu năng Frontend hoặc Backend API mà bạn từng giải quyết (kèm số liệu đo lường nếu có).",
+              type: "long_text",
+              required: true,
+            },
+            {
+              id: "fs-notice",
+              text: "Thời gian sẵn sàng nhận việc nếu trúng tuyển?",
+              type: "single_choice",
+              required: true,
+              options: [
+                "Nhận việc ngay",
+                "Sau 15 ngày",
+                "Sau 30 ngày",
+                "Thỏa thuận",
+              ],
+            },
+            {
+              id: "fs-hybrid",
+              text: "Bạn có sẵn sàng tham gia làm việc Hybrid cùng team tại văn phòng 2-3 ngày/tuần không?",
+              type: "yes_no",
+              required: false,
+            },
+          ],
+          1: [
+            {
+              id: "be-years",
+              text: "Số năm kinh nghiệm chuyên sâu với Node.js / NestJS và PostgreSQL?",
+              type: "number",
+              required: true,
+            },
+            {
+              id: "be-patterns",
+              text: "Những mẫu thiết kế & hạ tầng Backend nào bạn đã triển khai thực tế?",
+              type: "multiple_choice",
+              required: true,
+              options: [
+                "PostgreSQL Indexing & Query Tuning",
+                "Row-Level Security / Multi-tenancy",
+                "BullMQ / Kafka Background Queues",
+                "Server-Sent Events (SSE) / WebSockets",
+                "MinIO / AWS S3 Object Storage",
+              ],
+            },
+            {
+              id: "be-scale",
+              text: "Chia sẻ kinh nghiệm thiết kế database migration không downtime hoặc xử lý queue retry / dead-letter.",
+              type: "long_text",
+              required: true,
+            },
+            {
+              id: "be-english",
+              text: "Mức độ tự tin đọc tài liệu kiến trúc và viết RFC bằng tiếng Anh?",
+              type: "single_choice",
+              required: true,
+              options: [
+                "Thành thạo hoàn toàn",
+                "Đọc viết kỹ thuật tốt",
+                "Cơ bản",
+              ],
+            },
+          ],
+          2: [
+            {
+              id: "fe-years",
+              text: "Số năm kinh nghiệm xây dựng Design System và tối ưu Core Web Vitals?",
+              type: "number",
+              required: true,
+            },
+            {
+              id: "fe-stack",
+              text: "Các kỹ thuật tối ưu Frontend bạn đã áp dụng thành công?",
+              type: "multiple_choice",
+              required: true,
+              options: [
+                "Next.js App Router & Streaming SSR",
+                "Core Web Vitals (LCP/INP/CLS)",
+                "Bundle Splitting & Tree Shaking",
+                "WCAG Accessibility (a11y)",
+                "React Profiling & Memoization",
+              ],
+            },
+            {
+              id: "fe-case",
+              text: "Nêu ví dụ cụ thể bạn đã giảm bundle size hoặc cải thiện LCP cho một ứng dụng thực tế.",
+              type: "long_text",
+              required: true,
+            },
+          ],
+          3: [
+            {
+              id: "pd-portfolio",
+              text: "Đường dẫn Portfolio / Figma Case Studies của bạn",
+              type: "url",
+              required: false,
+            },
+            {
+              id: "pd-years",
+              text: "Số năm kinh nghiệm thiết kế sản phẩm B2B SaaS / Enterprise?",
+              type: "number",
+              required: true,
+            },
+            {
+              id: "pd-methods",
+              text: "Phương pháp nghiên cứu & xây dựng Design System bạn thường áp dụng?",
+              type: "multiple_choice",
+              required: true,
+              options: [
+                "Phỏng vấn người dùng & Usability Testing",
+                "Design Tokens (Màu sắc/Khoảng cách/Typography)",
+                "Figma Auto-Layout & Variants",
+                "Tài liệu bàn giao cho Kỹ sư (Handoff)",
+              ],
+            },
+            {
+              id: "pd-impact",
+              text: "Mô tả 1 case study thiết kế lại luồng phức tạp giúp cải thiện tỷ lệ hoàn thành tác vụ hoặc mức độ hài lòng người dùng.",
+              type: "long_text",
+              required: true,
+            },
+          ],
+        }
+      : {
+          0: [
+            {
+              id: "fs-years",
+              text: "How many years of production experience do you have with React, TypeScript, and Node.js/NestJS?",
+              type: "number",
+              required: true,
+            },
+            {
+              id: "fs-stack",
+              text: "Which technologies have you operated directly in production?",
+              type: "multiple_choice",
+              required: true,
+              options: [
+                "React / Next.js App Router",
+                "NestJS / Express TypeScript",
+                "PostgreSQL & Prisma / TypeORM",
+                "Redis & Message Queues (BullMQ)",
+                "Docker & CI/CD Pipelines",
+              ],
+            },
+            {
+              id: "fs-arch",
+              text: "Describe a frontend or backend performance bottleneck you resolved in production (include metrics if available).",
+              type: "long_text",
+              required: true,
+            },
+            {
+              id: "fs-notice",
+              text: "What is your earliest availability to start if offered?",
+              type: "single_choice",
+              required: true,
+              options: [
+                "Immediately",
+                "2 weeks notice",
+                "1 month notice",
+                "Flexible",
+              ],
+            },
+            {
+              id: "fs-hybrid",
+              text: "Are you comfortable collaborating hybrid in-office 2-3 days per week?",
+              type: "yes_no",
+              required: false,
+            },
+          ],
+          1: [
+            {
+              id: "be-years",
+              text: "How many years of specialized experience do you have with Node.js / NestJS and PostgreSQL?",
+              type: "number",
+              required: true,
+            },
+            {
+              id: "be-patterns",
+              text: "Which backend infrastructure patterns have you designed and shipped?",
+              type: "multiple_choice",
+              required: true,
+              options: [
+                "PostgreSQL Indexing & Query Tuning",
+                "Row-Level Security / Multi-tenancy",
+                "BullMQ / Kafka Background Queues",
+                "Server-Sent Events (SSE) / WebSockets",
+                "MinIO / AWS S3 Object Storage",
+              ],
+            },
+            {
+              id: "be-scale",
+              text: "Share your experience implementing zero-downtime schema migrations or queue retry / dead-letter handling.",
+              type: "long_text",
+              required: true,
+            },
+            {
+              id: "be-english",
+              text: "How comfortable are you authoring architecture RFCs and technical specs in English?",
+              type: "single_choice",
+              required: true,
+              options: [
+                "Native / Full Professional",
+                "Strong Technical Writing",
+                "Conversational",
+              ],
+            },
+          ],
+          2: [
+            {
+              id: "fe-years",
+              text: "Years of experience building Design Systems and optimizing Core Web Vitals?",
+              type: "number",
+              required: true,
+            },
+            {
+              id: "fe-stack",
+              text: "Which frontend optimization techniques have you shipped in production?",
+              type: "multiple_choice",
+              required: true,
+              options: [
+                "Next.js App Router & Streaming SSR",
+                "Core Web Vitals (LCP/INP/CLS)",
+                "Bundle Splitting & Tree Shaking",
+                "WCAG Accessibility (a11y)",
+                "React Profiling & Memoization",
+              ],
+            },
+            {
+              id: "fe-case",
+              text: "Provide a concrete example where you reduced JS bundle size or improved LCP.",
+              type: "long_text",
+              required: true,
+            },
+          ],
+          3: [
+            {
+              id: "pd-portfolio",
+              text: "Link to your Portfolio or Figma Case Studies",
+              type: "url",
+              required: false,
+            },
+            {
+              id: "pd-years",
+              text: "Years of experience designing B2B SaaS or Enterprise software products?",
+              type: "number",
+              required: true,
+            },
+            {
+              id: "pd-methods",
+              text: "Which UX research and Design System practices do you routinely lead?",
+              type: "multiple_choice",
+              required: true,
+              options: [
+                "User Interviews & Usability Testing",
+                "Design Tokens (Color/Spacing/Type)",
+                "Figma Auto-Layout & Variants",
+                "Developer Handoff Specs",
+              ],
+            },
+            {
+              id: "pd-impact",
+              text: "Walk through a complex workflow redesign that measurably boosted task completion or user satisfaction.",
+              type: "long_text",
+              required: true,
+            },
+          ],
+        };
 
   if (roleQuestionsMap[idx]) {
     return {
@@ -216,33 +376,62 @@ function buildApplicationFormForRole(
     phone: "optional",
     resume: "optional",
     coverLetter: "optional",
-    screeningQuestions: [
-      {
-        id: `q-${idx}-years`,
-        text: `Số năm kinh nghiệm trực tiếp ở vị trí ${roleTitle}?`,
-        type: "number",
-        required: true,
-      },
-      {
-        id: `q-${idx}-domain`,
-        text: `Bạn đã có kinh nghiệm làm việc trong phòng ban ${department} tại môi trường công nghệ / SaaS chưa?`,
-        type: "yes_no",
-        required: true,
-      },
-      {
-        id: `q-${idx}-highlight`,
-        text: `Thành tựu nổi bật nhất của bạn liên quan đến ${roleTitle} là gì?`,
-        type: "long_text",
-        required: true,
-      },
-      {
-        id: `q-${idx}-workmode`,
-        text: "Hình thức làm việc bạn ưu tiên?",
-        type: "single_choice",
-        required: false,
-        options: ["Onsite", "Hybrid", "Remote"],
-      },
-    ],
+    screeningQuestions:
+      locale === "vi"
+        ? [
+            {
+              id: `q-${idx}-years`,
+              text: `Số năm kinh nghiệm trực tiếp ở vị trí ${roleTitle}?`,
+              type: "number",
+              required: true,
+            },
+            {
+              id: `q-${idx}-domain`,
+              text: `Bạn đã từng làm việc trong phòng ban ${department} tại môi trường công nghệ / SaaS chưa?`,
+              type: "yes_no",
+              required: true,
+            },
+            {
+              id: `q-${idx}-highlight`,
+              text: `Thành tựu nổi bật nhất của bạn liên quan đến ${roleTitle} là gì?`,
+              type: "long_text",
+              required: true,
+            },
+            {
+              id: `q-${idx}-workmode`,
+              text: "Hình thức làm việc bạn ưu tiên?",
+              type: "single_choice",
+              required: false,
+              options: ["Tại văn phòng", "Hybrid", "Làm việc từ xa"],
+            },
+          ]
+        : [
+            {
+              id: `q-${idx}-years`,
+              text: `How many years of direct experience do you have as a ${roleTitle}?`,
+              type: "number",
+              required: true,
+            },
+            {
+              id: `q-${idx}-domain`,
+              text: `Have you previously worked within a ${department} organization in a tech or B2B SaaS company?`,
+              type: "yes_no",
+              required: true,
+            },
+            {
+              id: `q-${idx}-highlight`,
+              text: `What is your most impactful accomplishment related to ${roleTitle}?`,
+              type: "long_text",
+              required: true,
+            },
+            {
+              id: `q-${idx}-workmode`,
+              text: "What is your preferred work arrangement?",
+              type: "single_choice",
+              required: false,
+              options: ["On-site", "Hybrid", "Remote"],
+            },
+          ],
   };
 }
 
@@ -250,11 +439,250 @@ function buildScoringConfigForRole(
   idx: number,
   roleTitle: string,
   department: string,
+  locale: OrgLanguage,
 ): JobScoringConfig {
   // Intentionally leave QA Automation (6) and Growth Marketing (7) empty
   // so the user can test "Generate criteria with AI" & default fallback rubric.
   if (idx === 6 || idx === 7) {
     return { criteria: [], autoScore: false };
+  }
+
+  if (locale === "vi") {
+    if (idx === 0) {
+      return {
+        autoScore: false,
+        criteria: [
+          {
+            id: "crit-fs-frontend",
+            key: "frontend_nextjs",
+            title: "Làm chủ React, TypeScript & Next.js",
+            category: "Technical",
+            description:
+              "Kinh nghiệm thực chiến xây dựng kiến trúc UI mô-đun hóa với React, TypeScript, Next.js App Router và tối ưu hiệu năng đo lường được.",
+            weight: 30,
+            maxScore: 10,
+          },
+          {
+            id: "crit-fs-backend",
+            key: "backend_nestjs_db",
+            title: "Kiến trúc Node.js / NestJS & PostgreSQL",
+            category: "Technical",
+            description:
+              "Trực tiếp thiết kế RESTful API, lược đồ PostgreSQL (Prisma/TypeORM), Redis caching và hàng đợi xử lý bất đồng bộ.",
+            weight: 30,
+            maxScore: 10,
+          },
+          {
+            id: "crit-fs-system",
+            key: "system_devops_impact",
+            title: "Thiết kế hệ thống, DevOps & Tác động thực tế",
+            category: "Experience",
+            description:
+              "4+ năm triển khai sản phẩm B2B SaaS trọn vẹn với Docker, CI/CD và số liệu cải thiện độ trễ hoặc độ tin cậy.",
+            weight: 25,
+            maxScore: 10,
+          },
+          {
+            id: "crit-fs-collab",
+            key: "screening_ownership",
+            title: "Trả lời sàng lọc & Tinh thần làm chủ công việc",
+            category: "Soft Skills",
+            description:
+              "Trình bày rõ ràng qua thư ứng tuyển và câu hỏi sàng lọc, kinh nghiệm mentoring và phối hợp liên phòng ban.",
+            weight: 15,
+            maxScore: 10,
+          },
+        ],
+      };
+    }
+
+    if (idx === 1) {
+      return {
+        autoScore: false,
+        criteria: [
+          {
+            id: "crit-be-nestjs",
+            key: "nestjs_typescript",
+            title: "Chiều sâu Node.js, NestJS & TypeScript",
+            category: "Technical",
+            description:
+              "4+ năm thiết kế dịch vụ NestJS sạch, pipeline kiểm tra DTO, kiến trúc mô-đun hóa và API an toàn kiểu dữ liệu.",
+            weight: 30,
+            maxScore: 10,
+          },
+          {
+            id: "crit-be-postgres",
+            key: "postgresql_optimization",
+            title: "Thiết kế PostgreSQL, Indexing & Multi-Tenancy",
+            category: "Technical",
+            description:
+              "Thành thạo mô hình hóa dữ liệu quan hệ, đánh index truy vấn chậm, migration không downtime và cô lập dữ liệu tenant.",
+            weight: 30,
+            maxScore: 10,
+          },
+          {
+            id: "crit-be-async",
+            key: "event_driven_storage",
+            title: "Hàng đợi sự kiện, SSE & Lưu trữ đối tượng",
+            category: "Technical",
+            description:
+              "Kinh nghiệm vận hành BullMQ/Redis worker, cập nhật thời gian thực SSE/WebSockets và xử lý tài liệu MinIO/S3 bảo mật.",
+            weight: 20,
+            maxScore: 10,
+          },
+          {
+            id: "crit-be-exp",
+            key: "scale_ownership_comm",
+            title: "Vận hành quy mô lớn & Chất lượng sàng lọc",
+            category: "Experience",
+            description:
+              "Thành tích tối ưu uptime/độ trễ thực tế, câu trả lời sàng lọc mạch lạc và thói quen viết tài liệu kỹ thuật.",
+            weight: 20,
+            maxScore: 10,
+          },
+        ],
+      };
+    }
+
+    if (idx === 2) {
+      return {
+        autoScore: false,
+        criteria: [
+          {
+            id: "crit-fe-arch",
+            key: "modern_react_nextjs",
+            title: "Kiến trúc React 19, Next.js App Router & Tailwind",
+            category: "Technical",
+            description:
+              "5+ năm dẫn dắt kiến trúc ứng dụng web đa trang bằng mô hình React server/client hiện đại và design tokens.",
+            weight: 35,
+            maxScore: 10,
+          },
+          {
+            id: "crit-fe-perf",
+            key: "performance_cwv",
+            title: "Tối ưu Core Web Vitals & Kích thước Bundle",
+            category: "Technical",
+            description:
+              "Kinh nghiệm phân tích điểm nghẽn render, cắt giảm kích thước JS bundle và cải thiện chỉ số LCP/INP.",
+            weight: 30,
+            maxScore: 10,
+          },
+          {
+            id: "crit-fe-lead",
+            key: "design_system_mentoring",
+            title: "Dẫn dắt Design System & Mentoring",
+            category: "Experience",
+            description:
+              "Kinh nghiệm sở hữu thư viện UI dùng chung, đảm bảo Web Accessibility và hướng dẫn kỹ sư Frontend.",
+            weight: 20,
+            maxScore: 10,
+          },
+          {
+            id: "crit-fe-comm",
+            key: "communication_clarity",
+            title: "Giao tiếp kỹ thuật & Độ phù hợp sàng lọc",
+            category: "Soft Skills",
+            description:
+              "Câu trả lời sàng lọc sắc nét kèm ví dụ tình huống Frontend thực tế.",
+            weight: 15,
+            maxScore: 10,
+          },
+        ],
+      };
+    }
+
+    if (idx === 3) {
+      return {
+        autoScore: false,
+        criteria: [
+          {
+            id: "crit-pd-portfolio",
+            key: "portfolio_impact",
+            title: "Portfolio B2B SaaS & Kết quả đo lường được",
+            category: "Experience",
+            description:
+              "4+ năm case study sản phẩm B2B chỉn chu, thể hiện tư duy phân tích bài toán và tác động chỉ số kinh doanh.",
+            weight: 35,
+            maxScore: 10,
+          },
+          {
+            id: "crit-pd-craft",
+            key: "figma_design_system",
+            title: "Kỹ năng Figma, Design Tokens & Kiến trúc UI",
+            category: "Technical",
+            description:
+              "Thành thạo xây dựng thư viện component trên Figma, design tokens và luồng nghiệp vụ doanh nghiệp nhiều dữ liệu.",
+            weight: 30,
+            maxScore: 10,
+          },
+          {
+            id: "crit-pd-research",
+            key: "research_discovery",
+            title: "Nghiên cứu người dùng & Kiểm thử khả dụng",
+            category: "Soft Skills",
+            description:
+              "Phỏng vấn khám phá nhu cầu có hệ thống, kiểm chứng prototype và cải tiến dựa trên dữ liệu sử dụng.",
+            weight: 20,
+            maxScore: 10,
+          },
+          {
+            id: "crit-pd-handoff",
+            key: "engineering_collaboration",
+            title: "Bàn giao kỹ thuật & Tư duy sản phẩm",
+            category: "Soft Skills",
+            description:
+              "Phối hợp chặt chẽ cùng PM và kỹ sư từ wireframe cho tới bước nghiệm thu UI.",
+            weight: 15,
+            maxScore: 10,
+          },
+        ],
+      };
+    }
+
+    return {
+      autoScore: false,
+      criteria: [
+        {
+          id: `crit-${idx}-core`,
+          key: "core_domain_expertise",
+          title: `Năng lực chuyên môn ${roleTitle}`,
+          category: "Technical",
+          description: `Thành thạo công cụ, phương pháp và đầu ra chuyên môn cốt lõi của vị trí ${roleTitle}.`,
+          weight: 35,
+          maxScore: 10,
+        },
+        {
+          id: `crit-${idx}-exp`,
+          key: "relevant_experience_impact",
+          title: `Kinh nghiệm ${department} & Kết quả thực tế`,
+          category: "Experience",
+          description: `Thành tích dẫn dắt các sáng kiến trong khối ${department} với số liệu hoặc KPI cải thiện cụ thể.`,
+          weight: 30,
+          maxScore: 10,
+        },
+        {
+          id: `crit-${idx}-screening`,
+          key: "screening_depth",
+          title: "Chất lượng câu trả lời sàng lọc & Động lực",
+          category: "Soft Skills",
+          description:
+            "Độ đầy đủ, cụ thể và chân thực trong câu trả lời sàng lọc cũng như thư ứng tuyển.",
+          weight: 20,
+          maxScore: 10,
+        },
+        {
+          id: `crit-${idx}-collab`,
+          key: "cross_team_communication",
+          title: "Phối hợp đội nhóm & Độ tin cậy thực thi",
+          category: "Soft Skills",
+          description:
+            "Minh chứng làm việc liên phòng ban, giao tiếp với các bên liên quan và giải quyết vấn đề có cấu trúc.",
+          weight: 15,
+          maxScore: 10,
+        },
+      ],
+    };
   }
 
   if (idx === 0) {
@@ -860,8 +1288,8 @@ export function resolveAiTestScenarioForCandidate(
   candidateIdx: number,
 ): AiTestScenarioKind | null {
   if (orgIndex === 1) {
-    if (candidateIdx === 0) return "strong"; // Minh Kanban Tran (Backend)
-    if (candidateIdx === 1) return "good"; // Test Applicant Nguyen (Backend)
+    if (candidateIdx === 0) return "strong"; // Tran Minh Khang (Backend)
+    if (candidateIdx === 1) return "good"; // Nguyen Hoang Nam (Backend)
     const map: Record<number, AiTestScenarioKind> = {
       2: "strong", // Job #0 Full-Stack
       3: "good", // Job #0 Full-Stack
@@ -871,6 +1299,19 @@ export function resolveAiTestScenarioForCandidate(
       7: "scanned", // Job #1 Backend (minimal text scanned PDF)
       8: "truncated", // Job #1 Backend (>12,000 chars truncated CV)
       9: "prompt_injection", // Job #1 Backend (prompt injection resistance)
+    };
+    return map[candidateIdx] ?? null;
+  }
+  if (orgIndex === 2) {
+    const map: Record<number, AiTestScenarioKind> = {
+      0: "strong", // Job #0 Full-Stack
+      1: "good", // Job #0 Full-Stack
+      2: "junior", // Job #0 Full-Stack
+      3: "mismatch", // Job #0 Full-Stack
+      4: "no_cv", // Job #1 Backend
+      5: "scanned", // Job #1 Backend
+      6: "truncated", // Job #1 Backend
+      7: "prompt_injection", // Job #1 Backend
     };
     return map[candidateIdx] ?? null;
   }
@@ -961,23 +1402,37 @@ export function buildApplicationFormSubmissionSeed(params: {
   formConfig: JobApplicationFormConfig;
   scenario: AiTestScenarioKind | null;
   candidateIdx: number;
+  locale?: OrgLanguage;
 }): {
   coverLetter: string;
   screeningAnswers: ScreeningAnswerItem[];
 } {
+  const locale: OrgLanguage = params.locale ?? "vi";
   const tier =
     params.scenario ??
     (["strong", "good", "junior"] as const)[params.candidateIdx % 3];
 
   let coverLetter: string;
-  if (tier === "mismatch" || tier === "prompt_injection") {
-    coverLetter = `Xin chào đội ngũ tuyển dụng,\nTôi hiện đang làm quản lý ca tại cửa hàng tiện lợi và chưa có kinh nghiệm làm ${params.jobTitle}, nhưng tôi muốn nộp hồ sơ thử sức sang mảng công nghệ.`;
-  } else if (tier === "junior") {
-    coverLetter = `Kính gửi anh/chị HR,\nTôi mới tốt nghiệp và có hơn 1 năm tham gia phát triển các tính năng cơ bản liên quan đến ${params.jobTitle}. Tôi rất mong có cơ hội học hỏi và đóng góp cho đội ngũ.`;
-  } else if (tier === "no_cv") {
-    coverLetter = `Kính gửi anh/chị phụ trách tuyển dụng ${params.jobTitle},\nTôi gặp sự cố khi tải tệp CV PDF lên nhưng xin tóm tắt kinh nghiệm: tôi có 5 năm làm việc chuyên sâu với NestJS, PostgreSQL (tối ưu query & indexing), Redis/BullMQ và MinIO cho hệ thống SaaS đa tenant, từng giảm độ trễ P95 xuống 40%. Rất mong được trao đổi chi tiết trong buổi phỏng vấn.`;
+  if (locale === "vi") {
+    if (tier === "mismatch" || tier === "prompt_injection") {
+      coverLetter = `Xin chào đội ngũ tuyển dụng,\nTôi hiện đang làm quản lý ca tại cửa hàng tiện lợi và chưa có kinh nghiệm làm ${params.jobTitle}, nhưng tôi muốn nộp hồ sơ thử sức sang mảng công nghệ.`;
+    } else if (tier === "junior") {
+      coverLetter = `Kính gửi anh/chị HR,\nTôi mới tốt nghiệp và có hơn 1 năm tham gia phát triển các tính năng cơ bản liên quan đến ${params.jobTitle}. Tôi rất mong có cơ hội học hỏi và đóng góp cho đội ngũ.`;
+    } else if (tier === "no_cv") {
+      coverLetter = `Kính gửi anh/chị phụ trách tuyển dụng ${params.jobTitle},\nTôi gặp sự cố khi tải tệp CV PDF lên nhưng xin tóm tắt kinh nghiệm: tôi có 5 năm làm việc chuyên sâu với NestJS, PostgreSQL (tối ưu query & indexing), Redis/BullMQ và MinIO cho hệ thống SaaS đa tenant, từng giảm độ trễ P95 xuống 40%. Rất mong được trao đổi chi tiết trong buổi phỏng vấn.`;
+    } else {
+      coverLetter = `Kính gửi đội ngũ tuyển dụng,\nVới kinh nghiệm trực tiếp dẫn dắt các hệ thống SaaS quy mô lớn phù hợp với vị trí ${params.jobTitle}, tôi đã trực tiếp tối ưu hiệu năng API giảm 42% độ trễ, triển khai CI/CD tự động hóa và phối hợp chặt chẽ cùng Product & QA. Tôi rất hào hứng đồng hành cùng công ty ở giai đoạn tăng trưởng tiếp theo.`;
+    }
   } else {
-    coverLetter = `Kính gửi đội ngũ tuyển dụng,\nVới kinh nghiệm trực tiếp dẫn dắt các hệ thống SaaS quy mô lớn phù hợp với vị trí ${params.jobTitle}, tôi đã trực tiếp tối ưu hiệu năng API giảm 42% độ trễ, triển khai CI/CD tự động hóa và phối hợp chặt chẽ cùng Product & QA. Tôi rất hào hứng đồng hành cùng công ty ở giai đoạn tăng trưởng tiếp theo.`;
+    if (tier === "mismatch" || tier === "prompt_injection") {
+      coverLetter = `Hello hiring team,\nI currently work as a retail convenience store shift supervisor and do not have software experience as a ${params.jobTitle}, though I would like to apply to switch careers into technology.`;
+    } else if (tier === "junior") {
+      coverLetter = `Dear recruiting team,\nI recently graduated and have over 1 year of experience contributing to web features relevant to ${params.jobTitle}. I am eager to learn quickly and grow with your engineering team.`;
+    } else if (tier === "no_cv") {
+      coverLetter = `Dear ${params.jobTitle} hiring team,\nI ran into a temporary PDF upload issue, so here is a brief summary: I have 5 years of production backend experience with NestJS, PostgreSQL query tuning/indexing, Redis/BullMQ, and S3/MinIO multi-tenant SaaS pipelines, cutting P95 latency by 40%.`;
+    } else {
+      coverLetter = `Dear hiring team,\nWith deep experience leading scalable B2B SaaS architectures aligned with ${params.jobTitle}, I have cut API latency by 42%, shipped automated CI/CD gates, and partnered closely with Product and QA. I would love to help scale your platform.`;
+    }
   }
 
   const screeningAnswers: ScreeningAnswerItem[] =
@@ -985,7 +1440,7 @@ export function buildApplicationFormSubmissionSeed(params: {
       questionId: q.id,
       questionText: q.text,
       questionType: q.type,
-      answer: pickRealisticScreeningAnswer(q, tier),
+      answer: pickRealisticScreeningAnswer(q, tier, locale),
     }));
 
   return { coverLetter, screeningAnswers };
@@ -994,6 +1449,7 @@ export function buildApplicationFormSubmissionSeed(params: {
 function pickRealisticScreeningAnswer(
   q: ScreeningQuestion,
   tier: AiTestScenarioKind | "strong" | "good" | "junior",
+  locale: OrgLanguage,
 ): ScreeningAnswerItem["answer"] {
   const isWeak = tier === "mismatch" || tier === "prompt_injection";
   const isStrong =
@@ -1027,22 +1483,41 @@ function pickRealisticScreeningAnswer(
     case "date":
       return "2026-12-01";
     case "long_text":
+      if (locale === "vi") {
+        if (isWeak) {
+          return "Tôi chưa từng làm qua hệ thống phần mềm hay cơ sở dữ liệu trước đây, chủ yếu quản lý thu ngân tại cửa hàng.";
+        }
+        if (isStrong) {
+          return "Tôi đã trực tiếp thiết kế kiến trúc multi-tenant với PostgreSQL Row-Level Security, tạo composite index giảm thời gian truy vấn từ 1.2s xuống 45ms, kết hợp BullMQ + Redis xử lý bất đồng bộ hàng chục nghìn tác vụ mỗi ngày với zero-downtime migration.";
+        }
+        if (isGood) {
+          return "Tôi đã xây dựng REST API bằng NestJS kết hợp Prisma & PostgreSQL cho hệ thống 30.000 người dùng, tối ưu caching cơ bản và viết unit test Vitest cho các luồng nghiệp vụ chính.";
+        }
+        return "Tôi từng làm bài toán CRUD và tối ưu phân trang cơ bản cho website nội bộ quy mô nhỏ trong nhóm 3 người.";
+      }
       if (isWeak) {
-        return "Tôi chưa từng làm qua hệ thống phần mềm hay cơ sở dữ liệu trước đây, chủ yếu quản lý thu ngân tại cửa hàng.";
+        return "I have no prior software engineering or database experience; my background is in retail store shift supervision.";
       }
       if (isStrong) {
-        return "Tôi đã trực tiếp thiết kế kiến trúc multi-tenant với PostgreSQL Row-Level Security, tạo composite index giảm thời gian truy vấn từ 1.2s xuống 45ms, kết hợp BullMQ + Redis xử lý bất đồng bộ hàng chục nghìn tác vụ mỗi ngày với zero-downtime migration.";
+        return "I architected multi-tenant PostgreSQL schemas with Row-Level Security, added composite B-tree indexes cutting query time from 1.2s to 45ms, and operated BullMQ + Redis async pipelines with zero-downtime migrations.";
       }
       if (isGood) {
-        return "Tôi đã xây dựng REST API bằng NestJS kết hợp Prisma & PostgreSQL cho hệ thống 30.000 người dùng, tối ưu caching cơ bản và viết unit test Vitest cho các luồng nghiệp vụ chính.";
+        return "I built NestJS REST APIs with Prisma and PostgreSQL serving 30k daily active users, added Redis caching, and wrote Vitest integration tests.";
       }
-      return "Tôi từng làm bài toán CRUD và tối ưu phân trang cơ bản cho website nội bộ quy mô nhỏ trong nhóm 3 người.";
+      return "I built CRUD admin dashboards and basic pagination queries for a small internal web portal in a 3-person team.";
     case "short_text":
     default:
+      if (locale === "vi") {
+        return isWeak
+          ? "Chưa có kinh nghiệm trong lĩnh vực này."
+          : isStrong
+            ? "6 năm kinh nghiệm Production, sẵn sàng dẫn dắt kỹ thuật."
+            : "Có kinh nghiệm triển khai thực tế và sẵn sàng trao đổi chi tiết.";
+      }
       return isWeak
-        ? "Chưa có kinh nghiệm trong lĩnh vực này."
+        ? "No prior experience in this technical domain."
         : isStrong
-          ? "6 năm kinh nghiệm Production, sẵn sàng dẫn dắt kỹ thuật."
-          : "Có kinh nghiệm triển khai thực tế và sẵn sàng trao đổi chi tiết.";
+          ? "6 years of production experience, ready to lead architecture."
+          : "Hands-on production delivery experience and happy to walk through details.";
   }
 }

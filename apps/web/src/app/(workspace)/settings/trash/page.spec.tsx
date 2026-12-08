@@ -34,6 +34,7 @@ vi.mock("@/hooks/use-trash-queries", () => ({
 
 vi.mock("@/components/providers/localization-provider", () => ({
   useLocalization: () => ({
+    isConfigured: true,
     localization: {
       defaultLanguage: "en",
       timezone: "UTC",
@@ -235,5 +236,65 @@ describe("TrashSettingsPage", () => {
 
     const { container } = renderWithProviders(<TrashSettingsPage />);
     expect(container.querySelector(".animate-spin")).toBeInTheDocument();
+  });
+
+  it("renders structured interview badges and localized application StageBadge instead of raw enums", () => {
+    mockTrashData.current = {
+      allowedTypes: ["application", "interview"],
+      counts: {
+        job: 0,
+        candidate: 0,
+        application: 1,
+        interview: 1,
+        tracking_link: 0,
+      },
+      items: [
+        {
+          id: "app-1",
+          entityType: "application",
+          title: "Minh Le — Backend Engineer",
+          subtitle: "APPLIED",
+          deletedAt: "2026-11-26T10:00:00.000Z",
+          expiresAt: "2026-12-26T10:00:00.000Z",
+          daysRemaining: 28,
+          deletedById: "user-1",
+          deletedByName: "Alice Nguyen",
+          blockedByParent: null,
+        },
+        {
+          id: "intv-1",
+          entityType: "interview",
+          title: "Nguyen Van A — Senior Backend Engineer",
+          subtitle: "TECHNICAL • 2",
+          interviewMeta: {
+            type: "TECHNICAL",
+            round: 2,
+            format: "MEET",
+            scheduledAt: "2026-12-09T03:15:00.000Z",
+            interviewer: "Demo Admin 1",
+          },
+          deletedAt: "2026-11-27T10:00:00.000Z",
+          expiresAt: "2026-12-27T10:00:00.000Z",
+          daysRemaining: 29,
+          deletedById: "user-1",
+          deletedByName: "Alice Nguyen",
+          blockedByParent: null,
+        },
+      ],
+    };
+
+    renderWithProviders(<TrashSettingsPage />);
+
+    expect(screen.getByText("Ứng tuyển")).toBeInTheDocument();
+    expect(screen.queryByText("APPLIED")).not.toBeInTheDocument();
+
+    expect(screen.getByText("Vòng 2 - Vòng Kỹ thuật")).toBeInTheDocument();
+    expect(screen.getByText("Trực tuyến (MEET)")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /Trực tuyến/ }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText("2026-12-09 • 03:15")).toBeInTheDocument();
+    expect(screen.getByText("Demo Admin 1")).toBeInTheDocument();
+    expect(screen.queryByText("TECHNICAL • 2")).not.toBeInTheDocument();
   });
 });

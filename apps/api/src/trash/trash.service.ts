@@ -19,6 +19,7 @@ import {
   type Role,
   type TrashEntityType,
   type TrashItem,
+  type TrashItemInterviewMeta,
   type TrashListResponse,
   type TrashParentBlocker,
 } from "@haihire/shared";
@@ -127,6 +128,7 @@ export class TrashService {
     entityType: TrashEntityType;
     title: string;
     subtitle?: string | null;
+    interviewMeta?: TrashItemInterviewMeta | null;
     deletedAt: Date | string;
     deletedById?: string | null;
     actorMap: Map<string, string>;
@@ -138,6 +140,7 @@ export class TrashService {
       entityType: params.entityType,
       title: params.title,
       subtitle: params.subtitle ?? null,
+      ...(params.interviewMeta ? { interviewMeta: params.interviewMeta } : {}),
       deletedAt: this.toIsoString(params.deletedAt),
       expiresAt: getSoftDeleteExpiresAt(params.deletedAt).toISOString(),
       daysRemaining: getSoftDeleteDaysRemaining(params.deletedAt, params.now),
@@ -457,7 +460,9 @@ export class TrashService {
               id: true,
               type: true,
               round: true,
+              format: true,
               scheduledAt: true,
+              interviewer: true,
               applicationId: true,
               deletedAt: true,
               deletedById: true,
@@ -722,6 +727,15 @@ export class TrashService {
           entityType: "interview",
           title: `${candLabel} — ${jobTitle}`,
           subtitle: subtitleParts.join(" • "),
+          interviewMeta: {
+            type: intv.type ? String(intv.type) : null,
+            round: intv.round ?? null,
+            format: intv.format ? String(intv.format) : null,
+            scheduledAt: intv.scheduledAt
+              ? this.toIsoString(intv.scheduledAt)
+              : null,
+            interviewer: intv.interviewer ?? null,
+          },
           deletedAt: intv.deletedAt,
           deletedById: intv.deletedById,
           actorMap,

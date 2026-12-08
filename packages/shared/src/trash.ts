@@ -42,11 +42,20 @@ export interface TrashParentBlocker {
   label: string;
 }
 
+export interface TrashItemInterviewMeta {
+  type?: string | null;
+  round?: number | null;
+  format?: string | null;
+  scheduledAt?: string | null;
+  interviewer?: string | null;
+}
+
 export interface TrashItem {
   id: string;
   entityType: TrashEntityType;
   title: string;
   subtitle?: string | null;
+  interviewMeta?: TrashItemInterviewMeta | null;
   deletedAt: string;
   expiresAt: string;
   daysRemaining: number;

@@ -173,6 +173,8 @@ describe("TrashService", () => {
         applicationId: "app-parent-deleted",
         type: "TECHNICAL",
         round: 2,
+        format: "MEET",
+        interviewer: "Tech Lead",
         scheduledAt: new Date(),
         deletedAt: daysAgo(3),
         deletedById: "user-admin",
@@ -267,6 +269,13 @@ describe("TrashService", () => {
 
     const blockedIntv = res.items.find((i) => i.id === "intv-parent-deleted");
     expect(blockedIntv?.blockedByParent?.type).toBe("application");
+    expect(blockedIntv?.interviewMeta).toEqual({
+      type: "TECHNICAL",
+      round: 2,
+      format: "MEET",
+      interviewer: "Tech Lead",
+      scheduledAt: expect.any(String),
+    });
 
     expect(res.counts.job).toBe(1);
     expect(res.counts.candidate).toBe(2);

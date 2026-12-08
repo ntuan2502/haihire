@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AlertCircle, Info, RotateCcw, Trash2 } from "lucide-react";
+import { AlertCircle, Info, RotateCcw, Trash2, User } from "lucide-react";
 import {
   SOFT_DELETE_RECOVERY_DAYS,
   TRASH_ENTITY_TYPES,
@@ -17,8 +17,14 @@ import {
   LoadingSpinner,
   PageHeader,
   Pagination,
+  StageBadge,
   StatusState,
 } from "@/components/shared";
+import {
+  InterviewDateTime,
+  InterviewFormatBadge,
+  InterviewRoundBadge,
+} from "@/components/interviews/shared";
 import { Badge } from "@/components/ui/badge";
 import {
   useRestoreTrashItemMutation,
@@ -247,10 +253,40 @@ export default function TrashSettingsPage() {
                       {item.title}
                     </p>
 
-                    {item.subtitle && (
-                      <p className="truncate text-xs text-muted-foreground">
-                        {item.subtitle}
-                      </p>
+                    {item.entityType === "interview" && item.interviewMeta ? (
+                      <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                        <InterviewRoundBadge interview={item.interviewMeta} />
+                        {item.interviewMeta.scheduledAt && (
+                          <InterviewDateTime
+                            scheduledAt={item.interviewMeta.scheduledAt}
+                          />
+                        )}
+                        <InterviewFormatBadge
+                          interview={item.interviewMeta}
+                          interactive={false}
+                        />
+                        {item.interviewMeta.interviewer && (
+                          <span className="inline-flex items-center gap-1 text-xs text-muted-foreground min-w-0">
+                            <User
+                              className="h-3 w-3 shrink-0"
+                              aria-hidden="true"
+                            />
+                            <span className="truncate">
+                              {item.interviewMeta.interviewer}
+                            </span>
+                          </span>
+                        )}
+                      </div>
+                    ) : item.entityType === "application" && item.subtitle ? (
+                      <div className="pt-0.5">
+                        <StageBadge stage={item.subtitle} />
+                      </div>
+                    ) : (
+                      item.subtitle && (
+                        <p className="truncate text-xs text-muted-foreground">
+                          {item.subtitle}
+                        </p>
+                      )
                     )}
 
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">

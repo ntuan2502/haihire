@@ -89,6 +89,7 @@ export function createOverlayDismissGuard(
 
 export interface OverlayCloseButtonProps {
   primitive: "dialog" | "sheet";
+  placement?: "floating" | "inline";
   disabled?: boolean;
   className?: string;
 }
@@ -98,6 +99,7 @@ export interface OverlayCloseButtonProps {
  */
 export function OverlayCloseButton({
   primitive,
+  placement = "floating",
   disabled = false,
   className,
 }: OverlayCloseButtonProps) {
@@ -114,7 +116,10 @@ export function OverlayCloseButton({
         disabled={disabled}
         aria-label={t("common.close")}
         className={cn(
-          "absolute top-3.5 right-3.5 z-10 text-muted-foreground hover:text-foreground hover:bg-accent disabled:pointer-events-none",
+          "text-muted-foreground hover:text-foreground hover:bg-accent disabled:pointer-events-none shrink-0",
+          placement === "floating"
+            ? "absolute top-3.5 right-3.5 z-10"
+            : "-mr-2",
           className,
         )}
       >

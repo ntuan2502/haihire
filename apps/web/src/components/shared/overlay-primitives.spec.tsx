@@ -98,6 +98,7 @@ describe("overlay-primitives", () => {
 
     const closeBtn = screen.getByRole("button", { name: "common.close" });
     expect(closeBtn).toHaveAttribute("data-size", "icon-sm");
+    expect(closeBtn.className).toContain("absolute");
     expect(closeBtn).not.toBeDisabled();
 
     rerender(
@@ -107,12 +108,18 @@ describe("overlay-primitives", () => {
             <DialogTitle>Overlay Title</DialogTitle>
             <DialogDescription>Overlay Desc</DialogDescription>
           </DialogHeader>
-          <OverlayCloseButton primitive="dialog" disabled={true} />
+          <OverlayCloseButton
+            primitive="dialog"
+            placement="inline"
+            disabled={true}
+          />
         </DialogContent>
       </Dialog>,
     );
 
     const lockedBtn = screen.getByRole("button", { name: "common.close" });
+    expect(lockedBtn.className).not.toContain("absolute");
+    expect(lockedBtn.className).toContain("-mr-2");
     expect(lockedBtn).toBeDisabled();
     fireEvent.click(lockedBtn);
     expect(onOpenChange).not.toHaveBeenCalled();

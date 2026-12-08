@@ -110,24 +110,44 @@ export function DetailModal({
           panelClassName,
         )}
       >
-        <DialogHeader className="pl-4 sm:pl-6 pr-12 sm:pr-14 py-4 border-b border-border bg-card flex-row items-center justify-between gap-3 flex-wrap shrink-0">
-          <div className="space-y-0.5 min-w-0 flex-1">
+        <DialogHeader
+          className={cn(
+            "text-left px-4 sm:px-6 py-3.5 sm:py-4 border-b border-border bg-card flex-row flex-wrap sm:flex-nowrap justify-between gap-x-3 gap-y-2.5 shrink-0",
+            headerActions ? "items-start sm:items-center" : "items-start",
+          )}
+        >
+          <div className="space-y-1 min-w-0 flex-1">
             <div className="flex items-center gap-2 flex-wrap">
-              <DialogTitle className="text-base font-semibold text-foreground leading-snug">
+              <DialogTitle className="text-base font-semibold text-foreground leading-snug break-words">
                 {title}
               </DialogTitle>
               {badge && (
-                <div className="inline-flex items-center shrink-0">{badge}</div>
+                <div className="inline-flex items-center shrink-0 max-w-full">
+                  {badge}
+                </div>
               )}
             </div>
             {description && (
-              <DialogDescription className="text-xs leading-relaxed text-muted-foreground">
+              <DialogDescription className="text-xs leading-relaxed text-muted-foreground break-words [overflow-wrap:anywhere]">
                 {description}
               </DialogDescription>
             )}
           </div>
+
+          {showCloseButton && (
+            <OverlayCloseButton
+              primitive="dialog"
+              placement="inline"
+              disabled={disableClose}
+              className={cn(
+                "sm:order-last",
+                headerActions ? "-my-1.5 sm:my-0" : "-my-1.5",
+              )}
+            />
+          )}
+
           {headerActions && (
-            <div className="flex flex-wrap items-center gap-2 max-w-full shrink-0">
+            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto shrink-0">
               {headerActions}
             </div>
           )}
@@ -151,10 +171,6 @@ export function DetailModal({
           >
             {footer}
           </DialogFooter>
-        )}
-
-        {showCloseButton && (
-          <OverlayCloseButton primitive="dialog" disabled={disableClose} />
         )}
       </DialogContent>
     </Dialog>

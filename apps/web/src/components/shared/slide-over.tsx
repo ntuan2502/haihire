@@ -98,15 +98,23 @@ export function SlideOver({
         )}
       >
         {title ? (
-          <SheetHeader className="px-4 sm:px-6 py-4 pr-12 border-b border-border shrink-0 text-left">
-            <SheetTitle className="text-sm font-semibold text-foreground">
-              {title}
-            </SheetTitle>
-            {description && (
-              <SheetDescription className="text-xs text-muted-foreground mt-0.5">
-                {description}
-              </SheetDescription>
-            )}
+          <SheetHeader className="px-4 sm:px-6 py-4 border-b border-border shrink-0 text-left flex-row items-start justify-between gap-3 space-y-0">
+            <div className="min-w-0 flex-1 space-y-0.5">
+              <SheetTitle className="text-sm font-semibold text-foreground leading-snug">
+                {title}
+              </SheetTitle>
+              {description && (
+                <SheetDescription className="text-xs text-muted-foreground">
+                  {description}
+                </SheetDescription>
+              )}
+            </div>
+            <OverlayCloseButton
+              primitive="sheet"
+              placement="inline"
+              disabled={disableClose}
+              className="-my-1.5"
+            />
           </SheetHeader>
         ) : (
           <SheetTitle className="sr-only">
@@ -116,9 +124,6 @@ export function SlideOver({
         <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
           {children}
         </div>
-        {Boolean(title) && (
-          <OverlayCloseButton primitive="sheet" disabled={disableClose} />
-        )}
       </SheetContent>
     </Sheet>
   );

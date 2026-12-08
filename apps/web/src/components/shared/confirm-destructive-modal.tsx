@@ -127,24 +127,31 @@ export function ConfirmDestructiveModal({
         className="flex flex-col gap-5 max-h-[90dvh] overflow-y-auto rounded-xl bg-card text-card-foreground shadow-xl sm:max-w-md p-4 sm:p-6"
       >
         <form onSubmit={handleSubmit} className="space-y-4">
-          <DialogHeader className="gap-3 pr-8 text-left">
-            <div className="flex items-center gap-3">
-              <div
-                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border ${
-                  isDanger
-                    ? "bg-destructive/10 text-destructive border-destructive/20"
-                    : "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20"
-                }`}
-              >
-                {isDanger ? (
-                  <Trash2 className="h-5 w-5" aria-hidden="true" />
-                ) : (
-                  <AlertTriangle className="h-5 w-5" aria-hidden="true" />
-                )}
+          <DialogHeader className="gap-3 text-left">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0 flex-1">
+                <div
+                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border ${
+                    isDanger
+                      ? "bg-destructive/10 text-destructive border-destructive/20"
+                      : "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20"
+                  }`}
+                >
+                  {isDanger ? (
+                    <Trash2 className="h-5 w-5" aria-hidden="true" />
+                  ) : (
+                    <AlertTriangle className="h-5 w-5" aria-hidden="true" />
+                  )}
+                </div>
+                <DialogTitle className="text-base font-semibold text-foreground leading-snug min-w-0 break-words">
+                  {title}
+                </DialogTitle>
               </div>
-              <DialogTitle className="text-base font-semibold text-foreground leading-snug">
-                {title}
-              </DialogTitle>
+              <OverlayCloseButton
+                primitive="dialog"
+                placement="inline"
+                disabled={isLoading}
+              />
             </div>
             <DialogDescription className="text-xs leading-relaxed text-muted-foreground">
               {description}
@@ -243,7 +250,6 @@ export function ConfirmDestructiveModal({
             </AppButton>
           </DialogFooter>
         </form>
-        <OverlayCloseButton primitive="dialog" disabled={isLoading} />
       </DialogContent>
     </Dialog>
   );

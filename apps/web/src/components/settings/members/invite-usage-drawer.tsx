@@ -56,15 +56,22 @@ export function InviteUsageDrawer({
         {...createOverlayDismissGuard()}
         className="w-full sm:max-w-md flex flex-col"
       >
-        <SheetHeader className="border-b border-border pb-4 pr-12">
-          <div className="flex items-center gap-2 text-foreground">
-            <Link2
-              className="h-4 w-4 shrink-0 text-primary"
-              aria-hidden="true"
+        <SheetHeader className="border-b border-border pb-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-2 text-foreground min-w-0 flex-1">
+              <Link2
+                className="h-4 w-4 shrink-0 text-primary"
+                aria-hidden="true"
+              />
+              <SheetTitle className="text-sm font-semibold">
+                {t("members.usageHistoryTitle")}
+              </SheetTitle>
+            </div>
+            <OverlayCloseButton
+              primitive="sheet"
+              placement="inline"
+              className="-my-1.5"
             />
-            <SheetTitle className="text-sm font-semibold">
-              {t("members.usageHistoryTitle")}
-            </SheetTitle>
           </div>
           <SheetDescription className="text-xs">
             {t("members.usageHistorySubtitle")}
@@ -133,7 +140,6 @@ export function InviteUsageDrawer({
             </div>
           )}
         </div>
-        <OverlayCloseButton primitive="sheet" />
       </SheetContent>
     </Sheet>
   );

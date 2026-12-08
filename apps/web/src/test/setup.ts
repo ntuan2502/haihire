@@ -10,6 +10,15 @@ import { BRAND_CONFIG } from "@haihire/shared";
 setLocaleDictionary("vi", viLocale);
 setLocaleDictionary("en", enLocale);
 
+// Polyfill ResizeObserver for jsdom (required by Radix UI primitives such as Switch)
+if (typeof globalThis.ResizeObserver === "undefined") {
+  globalThis.ResizeObserver = class ResizeObserver {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+}
+
 /**
  * Standard test translation helper that resolves against the actual Vietnamese locale dictionary
  * and handles parameter interpolation including brand tokens.

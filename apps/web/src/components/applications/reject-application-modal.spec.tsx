@@ -60,8 +60,8 @@ describe("RejectApplicationModal", () => {
       />,
     );
 
-    const checkbox = screen.getByRole("checkbox") as HTMLInputElement;
-    expect(checkbox.checked).toBe(false);
+    const emailSwitch = screen.getByRole("switch");
+    expect(emailSwitch).not.toBeChecked();
     expect(
       screen.getByText(/Gửi email thông báo từ chối tới vana@example.com/),
     ).toBeInTheDocument();
@@ -85,8 +85,8 @@ describe("RejectApplicationModal", () => {
       target: { value: "  Thiếu kinh nghiệm Kubernetes  " },
     });
 
-    const checkbox = screen.getByRole("checkbox");
-    fireEvent.click(checkbox);
+    const emailSwitch = screen.getByRole("switch");
+    fireEvent.click(emailSwitch);
 
     fireEvent.click(screen.getByRole("button", { name: "Xác nhận từ chối" }));
 
@@ -111,7 +111,7 @@ describe("RejectApplicationModal", () => {
       />,
     );
 
-    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("switch")).not.toBeInTheDocument();
     expect(
       screen.getByText(
         "Ứng viên chưa có địa chỉ email nên không thể gửi email tự động.",
@@ -190,8 +190,8 @@ describe("RejectApplicationModal", () => {
       />,
     );
 
-    const checkbox = screen.getByRole("checkbox");
-    fireEvent.click(checkbox);
+    const emailSwitch = screen.getByRole("switch");
+    fireEvent.click(emailSwitch);
 
     expect(
       screen.getByText(/Từ chối tiêu chuẩn \(Từ chối\)/),

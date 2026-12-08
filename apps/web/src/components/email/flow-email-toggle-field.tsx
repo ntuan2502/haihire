@@ -3,6 +3,7 @@
 import { useId } from "react";
 import { Mail } from "lucide-react";
 import { cn } from "cn";
+import { Switch } from "@/components/ui/switch";
 import type { EmailTemplate } from "@/lib/email-templates";
 import { FlowTemplateSelect } from "./flow-template-selector";
 
@@ -45,61 +46,73 @@ export function FlowEmailToggleField({
   const generatedCheckboxId = useId();
   const checkboxId = explicitCheckboxId ?? generatedCheckboxId;
 
-  const accentClass =
+  const switchAccentClass =
     accent === "emerald"
-      ? "accent-emerald-600 focus-visible:ring-emerald-500"
+      ? "data-[state=checked]:bg-emerald-600 focus-visible:ring-emerald-500/50"
       : accent === "destructive"
-        ? "accent-rose-600 focus-visible:ring-rose-500"
-        : "accent-primary focus-visible:ring-ring";
+        ? "data-[state=checked]:bg-rose-600 focus-visible:ring-rose-500/50"
+        : "";
 
   return (
-    <div className="rounded-lg border border-border bg-muted/40 p-3">
+    <div className="rounded-xl border border-border bg-muted/30 p-3.5 transition-colors">
       {hasEmail ? (
         <>
-          <label
-            htmlFor={checkboxId}
-            className="flex items-start gap-2.5 cursor-pointer select-none"
-          >
-            <input
-              id={checkboxId}
-              type="checkbox"
-              checked={checked}
-              onChange={(e) => onCheckedChange(e.target.checked)}
-              disabled={disabled}
+          <div className="flex items-center justify-between gap-3">
+            <label
+              htmlFor={checkboxId}
               className={cn(
-                "mt-0.5 h-4 w-4 rounded border-input shrink-0",
-                accentClass,
+                "flex items-center gap-2.5 min-w-0 flex-1 select-none",
+                disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer",
               )}
+            >
+              <span
+                className={cn(
+                  "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors",
+                  checked
+                    ? "bg-background border-border text-foreground shadow-xs"
+                    : "bg-background/60 border-border/70 text-muted-foreground",
+                )}
+              >
+                <Mail className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <span className="min-w-0 text-xs font-medium text-foreground leading-snug break-words [overflow-wrap:anywhere]">
+                {sendLabel}
+              </span>
+            </label>
+
+            <Switch
+              id={checkboxId}
+              checked={checked}
+              onCheckedChange={onCheckedChange}
+              disabled={disabled}
+              className={cn("shrink-0 cursor-pointer", switchAccentClass)}
             />
-            <span className="text-xs text-foreground leading-relaxed flex items-start gap-1.5 min-w-0 break-all">
-              <Mail
-                className="h-3.5 w-3.5 text-muted-foreground shrink-0 mt-0.5"
-                aria-hidden="true"
-              />
-              <span>{sendLabel}</span>
-            </span>
-          </label>
+          </div>
 
           {checked && canSelectTemplate && (
-            <FlowTemplateSelect
-              selectId={templateSelectId}
-              label={templateLabel}
-              value={templateValue}
-              onChange={onTemplateChange}
-              activeTemplates={activeTemplates}
-              disabled={disabled}
-            />
+            <div className="mt-3 pt-3 border-t border-border/60">
+              <FlowTemplateSelect
+                selectId={templateSelectId}
+                label={templateLabel}
+                value={templateValue}
+                onChange={onTemplateChange}
+                activeTemplates={activeTemplates}
+                disabled={disabled}
+                className="mt-0"
+              />
+            </div>
           )}
 
           {extraContent}
         </>
       ) : (
-        <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-          <Mail
-            className="h-3.5 w-3.5 text-muted-foreground shrink-0"
-            aria-hidden="true"
-          />
-          <span>{noEmailHint}</span>
+        <p className="text-xs text-muted-foreground flex items-center gap-2.5">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-background/60 text-muted-foreground">
+            <Mail className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <span className="min-w-0 leading-snug break-words [overflow-wrap:anywhere]">
+            {noEmailHint}
+          </span>
         </p>
       )}
     </div>

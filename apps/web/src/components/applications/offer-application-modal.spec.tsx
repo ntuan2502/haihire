@@ -108,8 +108,8 @@ describe("OfferApplicationModal", () => {
       />,
     );
 
-    const checkbox = screen.getByRole("checkbox") as HTMLInputElement;
-    expect(checkbox.checked).toBe(true);
+    const emailSwitch = screen.getByRole("switch");
+    expect(emailSwitch).toBeChecked();
     expect(
       screen.getByText(/Offer Chuẩn \(Đề nghị nhận việc\)/),
     ).toBeInTheDocument();
@@ -192,8 +192,8 @@ describe("OfferApplicationModal", () => {
       />,
     );
 
-    const checkbox = screen.getByRole("checkbox") as HTMLInputElement;
-    expect(checkbox.checked).toBe(false);
+    const emailSwitch = screen.getByRole("switch");
+    expect(emailSwitch).not.toBeChecked();
 
     fireEvent.click(
       screen.getByRole("button", { name: "Xác nhận chuyển giai đoạn" }),
@@ -251,8 +251,8 @@ describe("OfferApplicationModal", () => {
       />,
     );
 
-    const checkbox = screen.getByRole("checkbox") as HTMLInputElement;
-    expect(checkbox.checked).toBe(false);
+    const emailSwitch = screen.getByRole("switch");
+    expect(emailSwitch).not.toBeChecked();
 
     fireEvent.click(
       screen.getByRole("button", { name: "Xác nhận chuyển giai đoạn" }),

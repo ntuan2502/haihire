@@ -499,10 +499,8 @@ describe("ScheduleInterviewModal Component", () => {
       await screen.findByRole("option", { name: /Tran Tech Lead/ }),
     );
 
-    const inviteCheckbox = document.getElementById(
-      "sendEmailInviteCheckbox",
-    ) as HTMLInputElement;
-    expect(inviteCheckbox.checked).toBe(true);
+    const inviteSwitch = document.getElementById("sendEmailInviteCheckbox")!;
+    expect(inviteSwitch).toBeChecked();
 
     const templateTrigger = document.getElementById(
       "interview-email-template-select-trigger",
@@ -559,10 +557,8 @@ describe("ScheduleInterviewModal Component", () => {
       />,
     );
 
-    const inviteCheckbox = document.getElementById(
-      "sendEmailInviteCheckbox",
-    ) as HTMLInputElement;
-    expect(inviteCheckbox.checked).toBe(false);
+    const inviteSwitch = document.getElementById("sendEmailInviteCheckbox")!;
+    expect(inviteSwitch).not.toBeChecked();
 
     const dateInput = document.querySelector(
       'input[type="date"]',
@@ -756,11 +752,9 @@ describe("ScheduleInterviewModal Component", () => {
       />,
     );
 
-    const resendCheckbox = document.getElementById(
-      "sendEmailInviteCheckbox",
-    ) as HTMLInputElement;
-    expect(resendCheckbox).toBeInTheDocument();
-    expect(resendCheckbox.checked).toBe(false);
+    const resendSwitch = document.getElementById("sendEmailInviteCheckbox")!;
+    expect(resendSwitch).toBeInTheDocument();
+    expect(resendSwitch).not.toBeChecked();
     expect(
       screen.getByText("email.resendInterviewScheduleCheckbox"),
     ).toBeInTheDocument();
@@ -770,9 +764,9 @@ describe("ScheduleInterviewModal Component", () => {
     }) as HTMLButtonElement;
     expect(submitBtn.disabled).toBe(true);
 
-    // Toggling resend checkbox ON enables Update without requiring other field edits
-    fireEvent.click(resendCheckbox);
-    expect(resendCheckbox.checked).toBe(true);
+    // Toggling resend switch ON enables Update without requiring other field edits
+    fireEvent.click(resendSwitch);
+    expect(resendSwitch).toBeChecked();
     expect(submitBtn.disabled).toBe(false);
 
     const templateTrigger = document.getElementById(

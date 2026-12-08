@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { cn } from "cn";
 import { AlertCircle } from "lucide-react";
 import { CustomSelect } from "@/components/shared";
 import { useHasPermission } from "@/hooks/use-has-permission";
@@ -106,6 +107,7 @@ export interface FlowTemplateSelectProps {
   activeTemplates: EmailTemplate[];
   disabled?: boolean;
   selectId?: string;
+  className?: string;
 }
 
 export function FlowTemplateSelect({
@@ -115,12 +117,18 @@ export function FlowTemplateSelect({
   activeTemplates,
   disabled = false,
   selectId,
+  className,
 }: FlowTemplateSelectProps) {
   const { t } = useI18n();
 
   if (activeTemplates.length === 0) {
     return (
-      <div className="mt-2.5 flex items-center gap-1.5 rounded-lg border border-amber-200/80 bg-amber-50/70 px-2.5 py-2 text-[11px] text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
+      <div
+        className={cn(
+          "mt-2.5 flex items-center gap-1.5 rounded-lg border border-amber-200/80 bg-amber-50/70 px-2.5 py-2 text-[11px] text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300",
+          className,
+        )}
+      >
         <AlertCircle className="h-3.5 w-3.5 shrink-0" />
         <span>{t("email.noActiveTemplates")}</span>
       </div>
@@ -128,7 +136,7 @@ export function FlowTemplateSelect({
   }
 
   return (
-    <div className="mt-2.5 space-y-1.5">
+    <div className={cn("mt-2.5 space-y-1.5", className)}>
       <label
         htmlFor={selectId ? `${selectId}-trigger` : undefined}
         className="block text-[11px] font-medium text-foreground"
@@ -147,7 +155,7 @@ export function FlowTemplateSelect({
           label: `${tpl.name} (${getEmailTemplateTypeLabel(tpl.type, t)})`,
         }))}
         className="w-full"
-        triggerClassName="h-8 text-xs"
+        triggerClassName="h-9 text-xs bg-background"
       />
     </div>
   );

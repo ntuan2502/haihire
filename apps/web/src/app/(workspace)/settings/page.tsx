@@ -268,9 +268,9 @@ export default function GeneralSettingsPage() {
               >
                 <span
                   suppressHydrationWarning
-                  className="px-3 py-2 sm:py-0 sm:h-9 inline-flex items-center bg-muted text-muted-foreground text-xs font-medium select-none border-b sm:border-b-0 sm:border-r border-input sm:shrink-0 sm:max-w-[55%] truncate"
+                  className="px-3 py-2 sm:py-0 sm:h-9 inline-flex items-center bg-muted text-muted-foreground text-xs font-medium select-none border-b sm:border-b-0 sm:border-r border-input sm:shrink-0 sm:max-w-[55%]"
                 >
-                  {displayHost}/
+                  <span className="truncate">{displayHost}/</span>
                 </span>
                 <input
                   id="org-slug-input"
@@ -336,8 +336,11 @@ export default function GeneralSettingsPage() {
         </SettingsCard>
 
         {/* Right Column: Workspace Careers Portal + Danger zone (Owner / Member) */}
-        <div className="xl:col-span-5 space-y-6">
-          <OrgCareersPortalCard displayHost={displayHost} orgSlug={orgSlug} />
+        <div className="xl:col-span-5 min-w-0 space-y-6">
+          <OrgCareersPortalCard
+            displayHost={displayHost}
+            orgSlug={persistedOrgSlug}
+          />
 
           <OrgDangerZoneCard
             isOwner={isOwner}

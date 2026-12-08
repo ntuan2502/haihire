@@ -49,7 +49,7 @@ export function OrgLogoCard({
     uploadLogoMutation.isPending || deleteLogoMutation.isPending;
 
   const processLogoFile = async (file?: File | null) => {
-    if (!file || !canEdit || isLogoMutating) return;
+    if (!file || !canEdit || isOrgLoading || isLogoMutating) return;
 
     const normalizedType = file.type.trim().toLowerCase();
     const lowerName = file.name.toLowerCase();
@@ -126,7 +126,11 @@ export function OrgLogoCard({
           e.preventDefault();
           setIsDraggingLogo(true);
         }}
-        onDragLeave={() => setIsDraggingLogo(false)}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+            setIsDraggingLogo(false);
+          }
+        }}
         onDrop={handleLogoDrop}
         className={cn(
           "rounded-xl border p-4 transition-colors",

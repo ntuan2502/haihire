@@ -74,6 +74,7 @@ export const en: TranslationSchema = {
     current: "Current",
     sortBy: "Sort by",
     sortDirection: "Sort order",
+    retry: "Retry",
     docTypes: {
       resume: "Resume",
       coverLetter: "Cover Letter",
@@ -1953,7 +1954,7 @@ export const en: TranslationSchema = {
     localization: {
       title: "Language & Region",
       description:
-        "Configure organization-wide regional formats, timezone, currency defaults, and your personal interface language.",
+        "Configure organization-wide regional formats, timezone, and default currency settings.",
       orgCardTitle: "Organization Regional Standards",
       orgCardSub:
         "Workspace-wide defaults applied across candidate profiles, interviews, timestamps, and new jobs.",
@@ -1989,7 +1990,7 @@ export const en: TranslationSchema = {
       resetButton: "Reset",
       saveSuccess: "Localization & regional settings saved successfully.",
       saveError: "Failed to save localization settings. Please try again.",
-      unsavedChanges: "Unsaved regional changes",
+      unsavedChanges: "Unsaved changes",
       currencies: {
         VND: "VND (₫) — Vietnamese Dong",
         USD: "USD ($) — US Dollar",
@@ -2218,6 +2219,7 @@ export const en: TranslationSchema = {
       resetButton: "Reset Changes",
       saveSuccess: "Role permissions saved successfully",
       saveError: "Failed to save role permissions",
+      loadError: "Failed to load role permissions",
       unsavedChanges: "You have unsaved changes",
       permissionColumn: "Permission",
       categoryOrg: "Organization",

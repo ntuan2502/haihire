@@ -6,7 +6,7 @@ import { Bell, Shield, User as UserIcon } from "lucide-react";
 import { PageHeader } from "@/components/shared";
 import {
   SettingsSubTabs,
-  type SettingsSubTabItem,
+  type SettingsSubTabLinkItem,
 } from "@/components/settings/settings-sub-tabs";
 import { useUserSessionsQuery } from "@/hooks/use-account-security";
 import { useI18n } from "@/i18n";
@@ -16,7 +16,7 @@ export default function AccountLayout({ children }: { children: ReactNode }) {
   const { t } = useI18n();
   const { data: sessions } = useUserSessionsQuery();
 
-  const tabs: SettingsSubTabItem[] = [
+  const tabs: SettingsSubTabLinkItem[] = [
     {
       href: "/account",
       label: t("settings.tabs.accountProfile"),

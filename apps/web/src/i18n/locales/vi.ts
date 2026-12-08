@@ -74,6 +74,7 @@ export const vi: TranslationSchema = {
     current: "Hiện tại",
     sortBy: "Sắp xếp theo",
     sortDirection: "Thứ tự sắp xếp",
+    retry: "Thử lại",
     docTypes: {
       resume: "CV / Sơ yếu lý lịch",
       coverLetter: "Thư xin việc",
@@ -1959,7 +1960,7 @@ export const vi: TranslationSchema = {
     localization: {
       title: "Ngôn ngữ & Khu vực",
       description:
-        "Thiết lập chuẩn hiển thị theo khu vực cho toàn tổ chức, múi giờ, tiền tệ mặc định và ngôn ngữ giao diện cá nhân của bạn.",
+        "Thiết lập chuẩn hiển thị theo khu vực cho toàn tổ chức, múi giờ và đơn vị tiền tệ mặc định.",
       orgCardTitle: "Chuẩn khu vực của tổ chức",
       orgCardSub:
         "Cấu hình mặc định toàn không gian làm việc cho hồ sơ ứng viên, lịch phỏng vấn, mốc thời gian và tin tuyển dụng mới.",
@@ -2225,6 +2226,7 @@ export const vi: TranslationSchema = {
       resetButton: "Đặt lại",
       saveSuccess: "Cập nhật phân quyền vai trò thành công",
       saveError: "Không thể lưu phân quyền vai trò",
+      loadError: "Không thể tải danh sách phân quyền vai trò",
       unsavedChanges: "Bạn có thay đổi chưa lưu",
       permissionColumn: "Quyền hạn",
       categoryOrg: "Tổ chức",

@@ -309,4 +309,21 @@ describe("GeneralSettingsPage - Ownership Controls", () => {
       queryClient.getQueryData(["email", "templates", { orgId: "org-1" }]),
     ).toBeUndefined();
   });
+
+  it("keeps Careers Portal link pointing to persistedOrgSlug when slug input has unsaved edits", () => {
+    setupAuthMock(true);
+
+    render(<GeneralSettingsPage />);
+
+    const portalLink = screen.getByRole("link", {
+      name: "settings.openPublicCareers",
+    });
+    expect(portalLink).toHaveAttribute("href", "/careers/acme-corp");
+
+    fireEvent.change(screen.getByLabelText("settings.urlSlug"), {
+      target: { value: "unsaved-slug-draft" },
+    });
+
+    expect(portalLink).toHaveAttribute("href", "/careers/acme-corp");
+  });
 });

@@ -72,6 +72,7 @@ export interface TranslationSchema {
     current: string;
     sortBy: string;
     sortDirection: string;
+    retry: string;
     docTypes: {
       resume: string;
       coverLetter: string;
@@ -1954,6 +1955,7 @@ export interface TranslationSchema {
       resetButton: string;
       saveSuccess: string;
       saveError: string;
+      loadError: string;
       unsavedChanges: string;
       permissionColumn: string;
       categoryOrg: string;

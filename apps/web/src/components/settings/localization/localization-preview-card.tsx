@@ -50,12 +50,12 @@ export function LocalizationPreviewCard({
   const { t } = useI18n();
 
   return (
-    <aside className="xl:col-span-5 xl:sticky xl:top-6 rounded-xl border border-border bg-card text-card-foreground p-5 sm:p-6 shadow-xs space-y-5">
+    <aside className="xl:col-span-5 xl:sticky xl:top-20 min-w-0 rounded-xl border border-border bg-card text-card-foreground p-5 sm:p-6 shadow-xs space-y-5">
       <div className="flex items-start gap-3">
         <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-muted/60 text-foreground shrink-0">
           <Eye className="h-5 w-5" aria-hidden="true" />
         </div>
-        <div>
+        <div className="min-w-0 flex-1">
           <h3 className="text-sm font-semibold text-foreground">
             {t("settings.localization.previewTitle")}
           </h3>
@@ -95,7 +95,7 @@ export function LocalizationPreviewCard({
           </div>
           <span
             data-testid="preview-date"
-            className="text-xs font-semibold font-mono text-foreground text-right shrink-0"
+            className="text-xs font-semibold font-mono tabular-nums text-foreground text-right shrink-0"
           >
             {formatDate(previewDateIso, "numeric", draft)}
           </span>
@@ -111,7 +111,7 @@ export function LocalizationPreviewCard({
           </div>
           <span
             data-testid="preview-time"
-            className="text-xs font-semibold font-mono text-foreground text-right shrink-0"
+            className="text-xs font-semibold font-mono tabular-nums text-foreground text-right shrink-0"
           >
             {formatTime(PREVIEW_TIME, draft)}
           </span>
@@ -127,7 +127,7 @@ export function LocalizationPreviewCard({
           </div>
           <span
             data-testid="preview-relative-time"
-            className="text-xs font-semibold text-foreground text-right shrink-0"
+            className="text-xs font-semibold tabular-nums text-foreground text-right shrink-0"
           >
             {formatRelativeTime(previewRelativeDate, draft)}
           </span>
@@ -143,7 +143,7 @@ export function LocalizationPreviewCard({
           </div>
           <span
             data-testid="preview-salary"
-            className="text-xs font-semibold text-foreground text-right shrink-0"
+            className="text-xs font-semibold tabular-nums text-foreground text-right shrink-0"
           >
             {formatCurrency(
               PREVIEW_SALARY_AMOUNTS[draft.defaultCurrency],
@@ -154,7 +154,7 @@ export function LocalizationPreviewCard({
         </div>
 
         {/* Preview: Timezone */}
-        <div className="p-3.5 flex items-center justify-between gap-3">
+        <div className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-3">
           <div className="flex items-center gap-2 text-xs text-muted-foreground min-w-0">
             <Globe className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span className="truncate">
@@ -163,7 +163,8 @@ export function LocalizationPreviewCard({
           </div>
           <span
             data-testid="preview-timezone"
-            className="text-[11px] font-mono font-semibold text-foreground truncate text-right shrink-0 max-w-[55%] sm:max-w-[180px]"
+            title={draft.timezone}
+            className="text-[11px] font-mono font-semibold text-foreground break-all sm:truncate sm:text-right sm:max-w-[65%]"
           >
             {draft.timezone}
           </span>

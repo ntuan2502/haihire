@@ -1,6 +1,6 @@
 "use client";
 
-import { Globe, RotateCcw, Save } from "lucide-react";
+import { Globe } from "lucide-react";
 import { SettingsReadOnlyBanner } from "@/components/settings/settings-read-only-banner";
 import type { FormEvent } from "react";
 import {
@@ -15,7 +15,7 @@ import {
   type OrgLanguage,
   type TimeFormat,
 } from "@haihire/shared";
-import { AppButton, CustomSelect } from "@/components/shared";
+import { CustomSelect, FormActionBar } from "@/components/shared";
 import { useI18n } from "@/i18n";
 import { cn, formatDate } from "@/lib/utils";
 
@@ -56,13 +56,13 @@ export function OrgRegionalSettingsForm({
   return (
     <form
       onSubmit={onSave}
-      className="rounded-xl border border-border bg-card text-card-foreground p-5 sm:p-6 shadow-xs space-y-6"
+      className="w-full min-w-0 rounded-xl border border-border bg-card text-card-foreground p-5 sm:p-6 shadow-xs space-y-6"
     >
       <div className="flex items-start gap-3">
         <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-muted/60 text-foreground shrink-0">
           <Globe className="h-5 w-5" aria-hidden="true" />
         </div>
-        <div>
+        <div className="min-w-0 flex-1">
           <h3 className="text-sm font-semibold text-foreground">
             {t("settings.localization.orgCardTitle")}
           </h3>
@@ -176,7 +176,7 @@ export function OrgRegionalSettingsForm({
                     )}
                   </span>
                 </div>
-                <div className="text-[11px] text-muted-foreground mt-1">
+                <div className="text-[11px] text-muted-foreground tabular-nums mt-1">
                   {sample}
                 </div>
               </button>
@@ -284,6 +284,7 @@ export function OrgRegionalSettingsForm({
         </label>
         <CustomSelect
           id="org-default-currency"
+          aria-label={t("settings.localization.currencyLabel")}
           value={draft.defaultCurrency}
           onChange={(val) =>
             updateDraft(
@@ -301,32 +302,18 @@ export function OrgRegionalSettingsForm({
         </p>
       </div>
 
-      {/* Action Row */}
       {canEdit && (
-        <div className="pt-2 border-t border-border flex flex-wrap items-center justify-between gap-3">
-          <div className="text-[11px] font-medium text-amber-600 dark:text-amber-400">
-            {isDirty ? t("settings.localization.unsavedChanges") : ""}
-          </div>
-          <div className="flex items-center gap-2.5">
-            <AppButton
-              type="button"
-              variant="outline"
-              icon={RotateCcw}
-              onClick={onReset}
-              disabled={!isDirty || isSaving}
-            >
-              {t("settings.localization.resetButton")}
-            </AppButton>
-            <AppButton
-              type="submit"
-              icon={Save}
-              pending={isSaving}
-              disabled={!isDirty}
-            >
-              {isSaving ? t("common.saving") : t("common.saveChanges")}
-            </AppButton>
-          </div>
-        </div>
+        <FormActionBar
+          onCancel={onReset}
+          cancelLabel={t("settings.localization.resetButton")}
+          cancelDisabled={!isDirty || isDisabled}
+          submitDisabled={!isDirty || isDisabled}
+          isSubmitting={isSaving}
+          isDirty={isDirty}
+          showDirtyHint
+          submitLabel={t("common.saveChanges")}
+          className="pt-3"
+        />
       )}
     </form>
   );

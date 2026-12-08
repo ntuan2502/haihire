@@ -28,7 +28,7 @@ export function PageHeader({
       className={cn(
         isCompact
           ? "flex flex-row items-center justify-between gap-2 sm:gap-3 min-h-9"
-          : "flex flex-row items-start sm:items-center justify-between gap-2.5 sm:gap-4",
+          : "flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4",
         bordered && "pb-5 border-b border-border",
         className,
       )}
@@ -68,7 +68,7 @@ export function PageHeader({
       </div>
 
       {actions && (
-        <div className="flex items-center gap-2 shrink-0 max-w-full">
+        <div className="flex flex-wrap items-center gap-2 shrink-0 max-w-full">
           {actions}
         </div>
       )}

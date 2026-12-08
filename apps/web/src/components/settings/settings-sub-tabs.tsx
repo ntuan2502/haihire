@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef, type KeyboardEvent } from "react";
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -26,7 +27,7 @@ export type SettingsSubTabItem =
   SettingsSubTabLinkItem | SettingsSubTabButtonItem;
 
 interface SettingsSubTabsProps {
-  items: SettingsSubTabItem[];
+  items: SettingsSubTabLinkItem[] | SettingsSubTabButtonItem[];
   ariaLabel: string;
   className?: string;
 }
@@ -55,7 +56,7 @@ function SettingsSubTabContent({ item }: { item: SettingsSubTabItem }) {
 
 function getTabItemClassName(isActive: boolean): string {
   return cn(
-    "inline-flex items-center gap-2 border-b-2 px-3.5 py-2.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0",
+    "-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
     isActive
       ? "border-primary text-foreground font-semibold"
       : "border-transparent text-muted-foreground hover:text-foreground hover:border-border",
@@ -71,6 +72,7 @@ export function SettingsSubTabs({
   ariaLabel,
   className,
 }: SettingsSubTabsProps) {
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const containerClassName = cn(
     "flex flex-nowrap items-center gap-1 border-b border-border overflow-x-auto max-w-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
     className,
@@ -99,23 +101,48 @@ export function SettingsSubTabs({
     );
   }
 
+  const buttonItems = items.filter(
+    (item): item is SettingsSubTabButtonItem =>
+      !("href" in item && typeof item.href === "string"),
+  );
+
+  const handleTabKeyDown = (
+    e: KeyboardEvent<HTMLButtonElement>,
+    index: number,
+  ) => {
+    const count = buttonItems.length;
+    if (count === 0) return;
+
+    let nextIndex: number | null = null;
+    if (e.key === "ArrowRight") nextIndex = (index + 1) % count;
+    else if (e.key === "ArrowLeft") nextIndex = (index - 1 + count) % count;
+    else if (e.key === "Home") nextIndex = 0;
+    else if (e.key === "End") nextIndex = count - 1;
+
+    if (nextIndex === null) return;
+    e.preventDefault();
+    tabRefs.current[nextIndex]?.focus();
+    buttonItems[nextIndex]?.onClick();
+  };
+
   return (
     <div role="tablist" aria-label={ariaLabel} className={containerClassName}>
-      {items.map((item) => {
-        if ("href" in item && typeof item.href === "string") return null;
-        return (
-          <button
-            key={item.id ?? item.label}
-            type="button"
-            role="tab"
-            aria-selected={item.isActive}
-            onClick={item.onClick}
-            className={getTabItemClassName(item.isActive)}
-          >
-            <SettingsSubTabContent item={item} />
-          </button>
-        );
-      })}
+      {buttonItems.map((item, index) => (
+        <button
+          key={item.id ?? item.label}
+          ref={(el) => {
+            tabRefs.current[index] = el;
+          }}
+          type="button"
+          role="tab"
+          aria-selected={item.isActive}
+          onClick={item.onClick}
+          onKeyDown={(e) => handleTabKeyDown(e, index)}
+          className={getTabItemClassName(item.isActive)}
+        >
+          <SettingsSubTabContent item={item} />
+        </button>
+      ))}
     </div>
   );
 }

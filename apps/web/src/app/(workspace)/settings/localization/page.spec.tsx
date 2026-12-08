@@ -209,8 +209,30 @@ describe("LocalizationSettingsPage", () => {
       "You do not have permission to access this section. Please contact your administrator if you need access.",
     );
     expect(
+      screen.getByRole("link", { name: "common.dashboard" }),
+    ).toHaveAttribute("href", "/dashboard");
+    expect(
       screen.queryByTestId("preview-candidate-name"),
     ).not.toBeInTheDocument();
+  });
+
+  it("exposes accessible currency combobox and clears dirty state when reverted", () => {
+    render(<LocalizationSettingsPage />);
+
+    expect(
+      screen.getByRole("combobox", {
+        name: "settings.localization.currencyLabel",
+      }),
+    ).toBeInTheDocument();
+
+    const saveBtn = screen.getByRole("button", { name: "common.saveChanges" });
+    expect(saveBtn).toBeDisabled();
+
+    fireEvent.click(screen.getByRole("radio", { name: /YYYY-MM-DD/i }));
+    expect(saveBtn).toBeEnabled();
+
+    fireEvent.click(screen.getByRole("radio", { name: /DD\/MM\/YYYY/i }));
+    expect(saveBtn).toBeDisabled();
   });
 
   it("searches across full sorted timezone catalog in org settings", () => {

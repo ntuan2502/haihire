@@ -9,7 +9,13 @@ import {
 import { useHasPermission } from "@/hooks/use-has-permission";
 import { useI18n } from "@/i18n";
 import { Role, type Permission } from "@haihire/shared";
-import { ShieldCheck, RotateCcw, RefreshCw, Save } from "lucide-react";
+import {
+  ShieldCheck,
+  RotateCcw,
+  RefreshCw,
+  Save,
+  AlertTriangle,
+} from "lucide-react";
 import {
   AppButton,
   ConfirmDestructiveModal,
@@ -30,6 +36,7 @@ export default function RolesPermissionsPage() {
     isLoading,
     isError,
     error,
+    refetch,
   } = useRolePermissionsMatrix({ enabled: canManageRoles });
   const updateMutation = useUpdateRolePermissionsMutation();
   const resetDefaultMutation = useResetRolePermissionsMutation();
@@ -38,9 +45,22 @@ export default function RolesPermissionsPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
 
+  const isMutating = isSaving || resetDefaultMutation.isPending;
+
   const dirtyCount = useMemo(() => {
-    return Object.keys(overrides).length;
-  }, [overrides]);
+    let count = 0;
+    for (const [key, granted] of Object.entries(overrides)) {
+      const colonIdx = key.indexOf(":");
+      const roleStr = key.slice(0, colonIdx) as Role;
+      if (roleStr === Role.ADMIN) continue;
+      const permStr = key.slice(colonIdx + 1) as Permission;
+      const serverValue = Boolean(serverMatrix?.[roleStr]?.[permStr]);
+      if (granted !== serverValue) {
+        count += 1;
+      }
+    }
+    return count;
+  }, [overrides, serverMatrix]);
 
   const isCellChecked = (role: Role, permission: Permission): boolean => {
     if (role === Role.ADMIN) {
@@ -54,7 +74,7 @@ export default function RolesPermissionsPage() {
   };
 
   const isCellDisabled = (role: Role, _permission: Permission): boolean => {
-    if (!canManageRoles) {
+    if (!canManageRoles || isMutating) {
       return true;
     }
     if (role === Role.ADMIN) {
@@ -88,13 +108,12 @@ export default function RolesPermissionsPage() {
   };
 
   const handleSave = async () => {
-    if (dirtyCount === 0 || !canManageRoles) {
+    if (dirtyCount === 0 || !canManageRoles || isMutating) {
       return;
     }
     setIsSaving(true);
 
     try {
-      // Group overrides by role
       const roleUpdates = new Map<
         Role,
         Array<{ permission: Permission; granted: boolean }>
@@ -107,6 +126,10 @@ export default function RolesPermissionsPage() {
           continue;
         }
         const permStr = key.slice(colonIdx + 1) as Permission;
+        const serverValue = Boolean(serverMatrix?.[roleStr]?.[permStr]);
+        if (granted === serverValue) {
+          continue;
+        }
         const list = roleUpdates.get(roleStr) || [];
         list.push({ permission: permStr, granted });
         roleUpdates.set(roleStr, list);
@@ -114,9 +137,18 @@ export default function RolesPermissionsPage() {
 
       for (const [role, permissions] of roleUpdates.entries()) {
         await updateMutation.mutateAsync({ role, permissions });
+        const rolePrefix = `${role}:`;
+        setOverrides((prev) => {
+          const next = { ...prev };
+          for (const key of Object.keys(next)) {
+            if (key.startsWith(rolePrefix)) {
+              delete next[key];
+            }
+          }
+          return next;
+        });
       }
 
-      setOverrides({});
       toast.success(t("settings.rolesMatrix.saveSuccess"));
     } catch (err: unknown) {
       toast.error(
@@ -147,7 +179,7 @@ export default function RolesPermissionsPage() {
         variant="outline"
         size="sm"
         onClick={() => setIsResetConfirmOpen(true)}
-        disabled={isSaving || resetDefaultMutation.isPending}
+        disabled={isMutating}
         icon={RefreshCw}
         pending={resetDefaultMutation.isPending}
       >
@@ -160,7 +192,7 @@ export default function RolesPermissionsPage() {
           size="sm"
           onClick={handleReset}
           icon={RotateCcw}
-          disabled={isSaving || resetDefaultMutation.isPending}
+          disabled={isMutating}
         >
           {t("settings.rolesMatrix.resetButton")}
         </AppButton>
@@ -170,9 +202,7 @@ export default function RolesPermissionsPage() {
         onClick={handleSave}
         icon={Save}
         pending={isSaving}
-        disabled={
-          dirtyCount === 0 || isSaving || resetDefaultMutation.isPending
-        }
+        disabled={dirtyCount === 0 || isMutating}
       >
         {t(isSaving ? "common.saving" : "common.saveChanges")}
       </AppButton>
@@ -181,7 +211,7 @@ export default function RolesPermissionsPage() {
 
   if (!canManageRoles) {
     return (
-      <div className="flex-1 w-full space-y-6 animate-in fade-in duration-200">
+      <div className="flex-1 w-full min-w-0 space-y-6 animate-in fade-in duration-200">
         <PageHeader
           title={t("settings.rolesMatrix.title")}
           subtitle={t("settings.rolesMatrix.description")}
@@ -203,17 +233,16 @@ export default function RolesPermissionsPage() {
   }
 
   return (
-    <div className="flex-1 w-full space-y-6 animate-in fade-in duration-200">
+    <div className="flex-1 w-full min-w-0 space-y-6 animate-in fade-in duration-200">
       <PageHeader
         title={t("settings.rolesMatrix.title")}
         subtitle={t("settings.rolesMatrix.description")}
         icon={ShieldCheck}
         bordered
-        actions={headerActions}
+        actions={isError ? undefined : headerActions}
       />
 
-      {/* Unsaved Changes Banner */}
-      {dirtyCount > 0 && (
+      {dirtyCount > 0 && !isError && (
         <div
           role="status"
           className="p-3.5 rounded-lg border border-border bg-muted/60 text-foreground text-sm flex items-center justify-between gap-3 shadow-xs animate-in fade-in"
@@ -227,26 +256,44 @@ export default function RolesPermissionsPage() {
               {t("settings.rolesMatrix.unsavedChanges")}
             </span>
           </div>
-          <span className="text-xs bg-primary text-primary-foreground px-2 py-0.5 rounded-md font-semibold shrink-0">
+          <span className="text-xs bg-primary text-primary-foreground px-2 py-0.5 rounded-md font-semibold tabular-nums shrink-0">
             {dirtyCount}
           </span>
         </div>
       )}
 
-      {/* Error state */}
       {isError && (
         <div
           role="alert"
-          className="p-6 rounded-xl border border-destructive/30 bg-destructive/10 text-destructive text-center"
+          className="p-6 rounded-xl border border-destructive/30 bg-destructive/10 text-destructive text-center space-y-3"
         >
-          <p className="font-semibold">{t("settings.rolesMatrix.saveError")}</p>
-          <p className="text-xs text-destructive/80 mt-1">
-            {getApiErrorMessage(error, t)}
-          </p>
+          <div className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-destructive/15 mx-auto">
+            <AlertTriangle className="h-5 w-5" aria-hidden="true" />
+          </div>
+          <div>
+            <p className="font-semibold">
+              {t("settings.rolesMatrix.loadError")}
+            </p>
+            <p className="text-xs text-destructive/80 mt-1">
+              {getApiErrorMessage(error, t)}
+            </p>
+          </div>
+          <div>
+            <AppButton
+              type="button"
+              variant="outline"
+              size="sm"
+              icon={RefreshCw}
+              onClick={() => {
+                void refetch();
+              }}
+            >
+              {t("common.retry")}
+            </AppButton>
+          </div>
         </div>
       )}
 
-      {/* Permissions Matrix Table */}
       {!isLoading && !isError && (
         <RolesMatrixTable
           isCellChecked={isCellChecked}
@@ -255,7 +302,6 @@ export default function RolesPermissionsPage() {
         />
       )}
 
-      {/* Reset to Default Confirmation Modal */}
       <ConfirmDestructiveModal
         isOpen={isResetConfirmOpen}
         onClose={() => setIsResetConfirmOpen(false)}

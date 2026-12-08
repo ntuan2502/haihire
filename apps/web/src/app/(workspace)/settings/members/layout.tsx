@@ -11,7 +11,7 @@ import { useOrgMembers, useInviteLinks } from "@/hooks/use-queries";
 import { PageHeader, StatusState } from "@/components/shared";
 import {
   SettingsSubTabs,
-  type SettingsSubTabItem,
+  type SettingsSubTabLinkItem,
 } from "@/components/settings/settings-sub-tabs";
 import { partitionOrgInvites } from "@/components/settings/members/invite-format";
 
@@ -51,7 +51,7 @@ export default function MembersSettingsLayout({
     : undefined;
   const shareableLinksCount = !linksLoading ? shareableLinks.length : undefined;
 
-  const tabs: SettingsSubTabItem[] = [
+  const tabs: SettingsSubTabLinkItem[] = [
     {
       href: "/settings/members",
       label: t("members.tabMembers"),

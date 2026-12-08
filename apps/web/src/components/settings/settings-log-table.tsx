@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { DataTableCard } from "@/components/shared";
 
 export function SettingsLogTable({
   children,
@@ -8,9 +9,9 @@ export function SettingsLogTable({
   footer?: ReactNode;
 }) {
   return (
-    <div className="w-full min-w-0 overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-xs">
-      <div className="w-full overflow-x-auto">{children}</div>
+    <DataTableCard className="w-full min-w-0">
+      {children}
       {footer}
-    </div>
+    </DataTableCard>
   );
 }

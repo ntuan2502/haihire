@@ -22,7 +22,7 @@ export function OrgCareersPortalCard({
         <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-muted/60 text-foreground shrink-0">
           <Globe className="h-5 w-5" aria-hidden="true" />
         </div>
-        <div>
+        <div className="min-w-0 flex-1">
           <h2 className="text-sm font-semibold text-foreground">
             {t("settings.publicJobBoardLink")}
           </h2>

@@ -67,36 +67,21 @@ export function EventDetailsModal({
     Date.parse(selectedEvent.interview.scheduledAt) > nowMs,
   );
 
+  const secondaryActionCount =
+    Number(Boolean(onCancelInterview)) +
+    Number(
+      canResendEvent && Boolean(selectedEvent) && Boolean(onResendInvitation),
+    ) +
+    Number(canEdit);
+
   return (
     <DetailModal
       isOpen={isOpen}
       onClose={onClose}
       title={title}
-      description={selectedEvent?.application.candidateEmail || undefined}
-      badge={
-        selectedEvent?.interview.round ? (
-          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/20">
-            {t("interviews.round")} {selectedEvent.interview.round}
-          </span>
-        ) : undefined
-      }
-      headerActions={
-        selectedEvent ? (
-          <AppButton
-            href={`/applications/${selectedEvent.application.id}`}
-            variant="outline"
-            size="sm"
-            icon={FileText}
-            onClick={onClose}
-            className="whitespace-nowrap shrink-0"
-          >
-            {t("applications.viewApplication")}
-          </AppButton>
-        ) : undefined
-      }
       footer={
         selectedEvent ? (
-          <div className="w-full flex flex-col-reverse sm:flex-row sm:flex-nowrap sm:items-center sm:justify-between gap-2">
+          <div className="w-full flex flex-col-reverse sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2">
             <AppButton
               type="button"
               variant="outline"
@@ -107,24 +92,18 @@ export function EventDetailsModal({
               {t("common.close")}
             </AppButton>
 
-            <div className="flex flex-col sm:flex-row sm:flex-nowrap items-stretch sm:items-center sm:justify-end gap-2 w-full sm:w-auto sm:ml-auto">
-              <div className="flex flex-wrap sm:flex-nowrap items-center justify-end gap-1.5">
-                {onCancelInterview && (
-                  <AppButton
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    icon={Trash2}
-                    onClick={() => {
-                      const evt = selectedEvent;
-                      onClose();
-                      onCancelInterview(evt.application, evt.interview);
-                    }}
-                    className="flex-1 sm:flex-initial text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive whitespace-nowrap shrink-0"
-                  >
-                    {t("interviews.cancelThisSchedule")}
-                  </AppButton>
-                )}
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center sm:justify-end gap-2 w-full sm:w-auto sm:ml-auto">
+              <div className="grid grid-cols-2 gap-2 w-full sm:w-auto sm:flex sm:flex-wrap sm:items-center sm:justify-end sm:gap-1.5">
+                <AppButton
+                  href={`/applications/${selectedEvent.application.id}`}
+                  variant="outline"
+                  size="sm"
+                  icon={FileText}
+                  onClick={onClose}
+                  className="col-span-2 sm:col-span-1 w-full sm:w-auto justify-center whitespace-nowrap shrink-0"
+                >
+                  {t("applications.viewApplication")}
+                </AppButton>
 
                 {canResendEvent && selectedEvent && onResendInvitation && (
                   <AppButton
@@ -137,7 +116,11 @@ export function EventDetailsModal({
                       onClose();
                       onResendInvitation(evt.application, evt.interview);
                     }}
-                    className="flex-1 sm:flex-initial whitespace-nowrap shrink-0"
+                    className={`w-full sm:w-auto justify-center whitespace-nowrap shrink-0 ${
+                      secondaryActionCount === 1
+                        ? "col-span-2 sm:col-span-1"
+                        : ""
+                    }`}
                   >
                     {t("interviews.resendInvitation")}
                   </AppButton>
@@ -154,9 +137,34 @@ export function EventDetailsModal({
                       onClose();
                       onEditSchedule(evt.application, evt.interview);
                     }}
-                    className="flex-1 sm:flex-initial whitespace-nowrap shrink-0"
+                    className={`w-full sm:w-auto justify-center whitespace-nowrap shrink-0 ${
+                      secondaryActionCount === 1
+                        ? "col-span-2 sm:col-span-1"
+                        : ""
+                    }`}
                   >
                     {t("interviews.editSchedule")}
+                  </AppButton>
+                )}
+
+                {onCancelInterview && (
+                  <AppButton
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    icon={Trash2}
+                    onClick={() => {
+                      const evt = selectedEvent;
+                      onClose();
+                      onCancelInterview(evt.application, evt.interview);
+                    }}
+                    className={`w-full sm:w-auto justify-center sm:order-first text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive whitespace-nowrap shrink-0 ${
+                      secondaryActionCount === 1 || secondaryActionCount === 3
+                        ? "col-span-2 sm:col-span-1"
+                        : ""
+                    }`}
+                  >
+                    {t("interviews.cancelThisSchedule")}
                   </AppButton>
                 )}
               </div>
@@ -172,7 +180,7 @@ export function EventDetailsModal({
                     onClose();
                     onOpenScorecard(evt.application, evt.interview);
                   }}
-                  className="order-first sm:order-last w-full sm:w-auto shadow-xs whitespace-nowrap shrink-0"
+                  className="order-first sm:order-last w-full sm:w-auto justify-center shadow-xs whitespace-nowrap shrink-0"
                 >
                   {selectedEvent.interview.scorecard
                     ? t("interviews.viewEvaluation")
@@ -184,7 +192,7 @@ export function EventDetailsModal({
         ) : undefined
       }
       size="lg"
-      panelClassName="sm:max-w-[720px]"
+      panelClassName="sm:max-w-[760px]"
       footerClassName="px-4 sm:px-5 py-3.5"
       bodyClassName="p-4 sm:p-5 bg-background space-y-4"
     >

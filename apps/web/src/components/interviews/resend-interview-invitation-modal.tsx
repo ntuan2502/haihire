@@ -1,22 +1,19 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Mail, Calendar, Clock } from "lucide-react";
+import { Mail } from "lucide-react";
 import { FormModal } from "@/components/shared";
+import { InterviewSummaryBanner } from "@/components/interviews/shared";
 import {
   FlowTemplateSelect,
   useFlowTemplateSelection,
 } from "@/components/email/flow-template-selector";
 import { useResendInterviewInvitationMutation } from "@/hooks/use-queries";
-import { useLocalization } from "@/components/providers";
 import { useI18n } from "@/i18n";
 import { getApiErrorMessage } from "@/lib/api-error";
-import {
-  getInterviewTypeLabel,
-  type ScheduledInterviewInfo,
-} from "@/lib/interviews";
+import type { ScheduledInterviewInfo } from "@/lib/interviews";
 import { toast } from "@/lib/toast";
-import { formatDate, formatTime, normalizeEmailAddress } from "@/lib/utils";
+import { normalizeEmailAddress } from "@/lib/utils";
 
 export interface ResendInterviewInvitationModalProps {
   isOpen: boolean;
@@ -40,8 +37,6 @@ export function ResendInterviewInvitationModal({
   jobTitle,
 }: ResendInterviewInvitationModalProps) {
   const { t } = useI18n();
-  const { localization, isConfigured } = useLocalization();
-  const locOverrides = isConfigured ? localization : undefined;
   const resendMutation = useResendInterviewInvitationMutation();
   const { canViewEmail, activeTemplates, defaultTemplateId } =
     useFlowTemplateSelection("INTERVIEW_SCHEDULED", isOpen);
@@ -103,29 +98,7 @@ export function ResendInterviewInvitationModal({
       bodyClassName="py-4 space-y-3"
     >
       {interview && (
-        <div className="rounded-lg border border-border bg-muted/40 p-3 text-xs space-y-1.5">
-          {jobTitle && (
-            <div className="font-semibold text-foreground truncate">
-              {jobTitle}
-            </div>
-          )}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">
-            <span className="inline-flex items-center gap-1">
-              <Calendar
-                className="h-3.5 w-3.5 text-primary"
-                aria-hidden="true"
-              />
-              <span>{getInterviewTypeLabel(interview.type, t)}</span>
-            </span>
-            <span className="inline-flex items-center gap-1 font-medium text-foreground">
-              <Clock className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-              <span>
-                {formatDate(interview.scheduledAt, "numeric", locOverrides)} •{" "}
-                {formatTime(interview.scheduledAt, locOverrides)}
-              </span>
-            </span>
-          </div>
-        </div>
+        <InterviewSummaryBanner interview={interview} jobTitle={jobTitle} />
       )}
 
       {!hasEmail ? (

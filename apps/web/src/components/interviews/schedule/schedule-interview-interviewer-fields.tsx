@@ -48,7 +48,7 @@ export function ScheduleInterviewInterviewerFields({
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-      <div className="space-y-1.5">
+      <div className="space-y-1.5 sm:col-span-2">
         <label
           htmlFor="primary-interviewer-trigger"
           className="text-xs font-bold text-foreground flex items-center justify-between"

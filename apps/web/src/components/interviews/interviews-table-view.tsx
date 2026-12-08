@@ -1,13 +1,10 @@
 "use client";
 
 import { Fragment, useState, type ReactNode } from "react";
-import { extractDateTimeInTimezone } from "@haihire/shared";
-import { addDaysToYmd, resolveEffectiveTimezone } from "@/lib/utils";
 import {
   getInterviewsFromApplication,
   type ScheduledInterviewInfo,
 } from "@/lib/interviews";
-import { useLocalization } from "@/components/providers";
 import { DataTableCard } from "@/components/shared";
 import { useIsMobile } from "@/hooks/use-mobile";
 import {
@@ -76,11 +73,6 @@ export function InterviewsTableView({
 }: InterviewsTableViewProps) {
   const { t } = useI18n();
   const isMobile = useIsMobile();
-  const { localization, isConfigured } = useLocalization();
-  const effectiveTimezone = resolveEffectiveTimezone(
-    localization.timezone,
-    isConfigured,
-  );
   const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
 
   const visibleColumnCount =
@@ -97,35 +89,6 @@ export function InterviewsTableView({
       ...prev,
       [appId]: !prev[appId],
     }));
-  };
-
-  const getRelativeDateBadge = (isoString?: string) => {
-    if (!isoString) return null;
-    const dateYmd = extractDateTimeInTimezone(
-      isoString,
-      effectiveTimezone,
-    ).date;
-    const todayYmd = extractDateTimeInTimezone(
-      new Date().toISOString(),
-      effectiveTimezone,
-    ).date;
-    const tomorrowYmd = addDaysToYmd(todayYmd, 1);
-
-    if (dateYmd === todayYmd) {
-      return (
-        <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 border border-emerald-300/80 dark:border-emerald-800">
-          {t("dashboard.today")}
-        </span>
-      );
-    }
-    if (dateYmd === tomorrowYmd) {
-      return (
-        <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-primary/10 text-primary border border-primary/20">
-          {t("dashboard.tomorrow")}
-        </span>
-      );
-    }
-    return null;
   };
 
   if (isMobile) {
@@ -159,7 +122,6 @@ export function InterviewsTableView({
                 onResendInvitation={onResendInvitation}
                 canEdit={canEdit}
                 canResend={canResend}
-                getRelativeDateBadge={getRelativeDateBadge}
               />
             );
           })}
@@ -220,7 +182,6 @@ export function InterviewsTableView({
                   onResendInvitation={onResendInvitation}
                   canEdit={canEdit}
                   canResend={canResend}
-                  getRelativeDateBadge={getRelativeDateBadge}
                 />
 
                 {isExpanded && previousInterviews.length > 0 && (

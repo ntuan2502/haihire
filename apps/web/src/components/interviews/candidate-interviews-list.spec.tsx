@@ -17,12 +17,16 @@ vi.mock("@/i18n", () => ({
         "applications.aiEvaluation.expandAll": "Mở rộng tất cả",
         "applications.aiEvaluation.collapseAll": "Thu gọn tất cả",
         "interviews.roundsCount": `${params?.count ?? 0} vòng`,
+        "interviews.roundBadge": `Vòng ${params?.round ?? 1}`,
         "interviews.types.hrScreening": "HR Sơ loại",
         "interviews.types.technical": "Kỹ thuật",
-        "interviews.latestUpcomingSchedule":
-          "Lịch phỏng vấn gần nhất / sắp tới",
-        "interviews.currentScheduleBadge": "Lịch hiện tại",
-        "interviews.completedScheduleBadge": "Đã qua",
+        "interviews.kpiScheduled": "Sắp diễn ra",
+        "interviews.completedScheduleBadge": "Đã hoàn thành",
+        "interviews.scorecardAction": "Chấm điểm phỏng vấn",
+        "interviews.scorecardTitle": "Đánh giá phỏng vấn",
+        "interviews.viewEvaluation": "Xem đánh giá",
+        "interviews.viewOnMap": "Xem bản đồ",
+        "interviews.recommendations.no": "Từ chối (No)",
         "interviews.cancelThisSchedule": "Xóa lịch này",
         "interviews.cancelInterviewTitle": "Xóa lịch phỏng vấn",
         "interviews.cancelInterviewWarning":
@@ -80,9 +84,46 @@ describe("CandidateInterviewsList Regression & Component Tests", () => {
       />,
     );
 
-    expect(screen.getByText("HR Sơ loại")).toBeInTheDocument();
+    expect(screen.getByText("Vòng 1 - HR Sơ loại")).toBeInTheDocument();
     expect(screen.getByText("Admin HR")).toBeInTheDocument();
-    expect(screen.getByText("Lịch hiện tại")).toBeInTheDocument();
+    expect(screen.getByText("Đã hoàn thành")).toBeInTheDocument();
+  });
+
+  it("renders recommendation badge with negative rose tone for NO and opens scorecard modal", () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <CandidateInterviewsList
+          application={{
+            id: "app-uuid-67890",
+            stage: "INTERVIEW",
+            candidateName: "Nguyen Van A",
+            candidateEmail: "vana@example.com",
+            interviews: [
+              {
+                ...mockInterview,
+                scheduledAt: "2027-10-25T09:00:00.000Z",
+                scorecard: {
+                  overallRating: 2,
+                  recommendation: "NO",
+                },
+              },
+            ],
+          }}
+        />
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByText("Sắp diễn ra")).toBeInTheDocument();
+    const recBadge = screen.getByText("Từ chối (No)");
+    expect(recBadge.className).toContain("bg-rose-50");
+    expect(recBadge.className).not.toContain("bg-emerald-50");
+
+    fireEvent.click(screen.getByRole("button", { name: "Xem đánh giá" }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByText("Đánh giá phỏng vấn")).toBeInTheDocument();
   });
 
   it("REGRESSION TEST: clicking cancel button passes ScheduledInterviewInfo and NEVER a MouseEvent", () => {

@@ -1,5 +1,9 @@
 import { useLocalization } from "@/components/providers";
 import { useI18n } from "@/i18n";
+import {
+  formatInterviewFormatLabel,
+  formatInterviewRoundLabel,
+} from "@/lib/interviews";
 import { formatTime, getCandidateDisplayName } from "@/lib/utils";
 import type { CalendarEventItem } from "../types";
 
@@ -19,6 +23,16 @@ export function CalendarEventChip({ event, onClick }: CalendarEventChipProps) {
   );
   const hasScorecard = Boolean(event.interview.scorecard);
   const timeStr = formatTime(event.interview.scheduledAt, locOverrides);
+  const roundLabel = formatInterviewRoundLabel(event.interview, t);
+  const formatLabel = formatInterviewFormatLabel(event.interview.format, t);
+  const tooltipText = [
+    `${timeStr} ${candidateName}`,
+    roundLabel,
+    formatLabel,
+    event.job?.title,
+  ]
+    .filter(Boolean)
+    .join(" • ");
 
   return (
     <button
@@ -33,7 +47,7 @@ export function CalendarEventChip({ event, onClick }: CalendarEventChipProps) {
           ? "bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-emerald-950 dark:text-emerald-200"
           : "bg-primary/10 border-primary text-foreground"
       }`}
-      title={`${timeStr} ${candidateName} • ${event.job?.title || ""}`}
+      title={tooltipText}
     >
       <span className="font-bold shrink-0 text-[10px] opacity-75 font-mono">
         {timeStr}

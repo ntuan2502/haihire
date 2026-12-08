@@ -2,6 +2,8 @@
 
 import { SOFT_DELETE_RECOVERY_DAYS } from "@haihire/shared";
 import { ConfirmDestructiveModal } from "@/components/shared";
+import { InterviewSummaryBanner } from "@/components/interviews/shared";
+import { type ScheduledInterviewInfo } from "@/lib/interviews";
 import { useI18n } from "@/i18n";
 
 export interface CancelInterviewModalProps {
@@ -9,6 +11,8 @@ export interface CancelInterviewModalProps {
   onClose: () => void;
   onConfirm: () => Promise<void> | void;
   candidateName?: string;
+  interview?: ScheduledInterviewInfo | null;
+  jobTitle?: string | null;
   isCancelling?: boolean;
 }
 
@@ -17,6 +21,8 @@ export function CancelInterviewModal({
   onClose,
   onConfirm,
   candidateName,
+  interview,
+  jobTitle,
   isCancelling = false,
 }: CancelInterviewModalProps) {
   const { t } = useI18n();
@@ -43,6 +49,15 @@ export function CancelInterviewModal({
             days: SOFT_DELETE_RECOVERY_DAYS,
           })
         )
+      }
+      notice={
+        interview ? (
+          <InterviewSummaryBanner
+            interview={interview}
+            jobTitle={jobTitle}
+            variant="embedded"
+          />
+        ) : undefined
       }
       confirmMatchText={t("common.deleteConfirmWord")}
       confirmButtonLabel={t("interviews.cancelThisSchedule")}

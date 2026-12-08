@@ -516,9 +516,11 @@ describe("InterviewsCalendarView Component Tests", () => {
       fireEvent.click(eventChip);
 
       expect(screen.getByText("Jane Doe")).toBeInTheDocument();
-      expect(screen.getByText("interviews.round 1")).toBeInTheDocument();
       expect(
-        screen.getByRole("link", { name: /interviews\.openMeetingShort/i }),
+        screen.getByText("interviews.roundBadge - interviews.types.technical"),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: "interviews.onlineFormat" }),
       ).toHaveAttribute("href", "https://meet.google.com/xyz");
     });
 
@@ -749,7 +751,7 @@ describe("InterviewsCalendarView Component Tests", () => {
       );
     });
 
-    it("omits initials badge in EventDetailsModal header and provides application link and cancel callback", () => {
+    it("omits candidate email and round badge from EventDetailsModal header, moves viewApplication link to footer, and aligns close button inline in header", () => {
       const handleCancel = vi.fn();
       render(
         <InterviewsCalendarView
@@ -769,14 +771,26 @@ describe("InterviewsCalendarView Component Tests", () => {
       );
 
       expect(screen.queryByText("NA")).not.toBeInTheDocument();
-      expect(
-        screen.getByRole("link", { name: "applications.viewApplication" }),
-      ).toHaveAttribute("href", "/applications/app-1");
+      expect(screen.queryByText("a@example.com")).not.toBeInTheDocument();
+
       const dialog = screen.getByRole("dialog");
-      const header = dialog.querySelector('[data-slot="dialog-header"]');
-      expect(header?.className).toContain("pr-12");
-      expect(header?.className).toContain("sm:pr-14");
-      expect(header?.className).not.toContain("sm:px-6");
+      const header = dialog.querySelector('[data-slot="dialog-header"]')!;
+      const footer = dialog.querySelector('[data-slot="dialog-footer"]')!;
+      const closeBtn = within(header as HTMLElement).getByRole("button", {
+        name: "Close",
+      });
+      expect(closeBtn).toBeInTheDocument();
+      expect(closeBtn.className).not.toContain("absolute");
+
+      const appLink = within(footer as HTMLElement).getByRole("link", {
+        name: "applications.viewApplication",
+      });
+      expect(appLink).toHaveAttribute("href", "/applications/app-1");
+      expect(
+        within(header as HTMLElement).queryByRole("link", {
+          name: "applications.viewApplication",
+        }),
+      ).not.toBeInTheDocument();
 
       const cancelBtn = screen.getByRole("button", {
         name: "interviews.cancelThisSchedule",
@@ -883,8 +897,11 @@ describe("InterviewsCalendarView Component Tests", () => {
       expect(screen.getByText("Le Van Cuong")).toBeInTheDocument();
       expect(screen.getByText(longAddress)).toBeInTheDocument();
       expect(
+        screen.queryByText("interviews.meetingUrlLabel:"),
+      ).not.toBeInTheDocument();
+      expect(
         screen.getByRole("link", {
-          name: "https://meet.google.com/long-room-abc",
+          name: "interviews.onlineFormat",
         }),
       ).toHaveAttribute("href", "https://meet.google.com/long-room-abc");
     });

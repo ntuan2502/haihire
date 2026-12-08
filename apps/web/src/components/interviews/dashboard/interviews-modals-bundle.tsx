@@ -144,6 +144,14 @@ export function InterviewsModalsBundle({
             ? getCandidateDisplayName(cancelInterviewState.app)
             : ""
         }
+        interview={cancelInterviewState?.interview}
+        jobTitle={
+          cancelInterviewState
+            ? jobs.find(
+                (j) => String(j.id) === String(cancelInterviewState.app.jobId),
+              )?.title
+            : undefined
+        }
         isCancelling={isCancellingInterview}
       />
 

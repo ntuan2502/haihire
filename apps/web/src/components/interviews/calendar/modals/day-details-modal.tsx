@@ -2,19 +2,15 @@
 
 import { useMemo } from "react";
 import { extractDateTimeInTimezone } from "@haihire/shared";
-import {
-  Briefcase,
-  CalendarPlus,
-  Clock,
-  ExternalLink,
-  MapPin,
-  Star,
-  User,
-  Video,
-} from "lucide-react";
+import { Briefcase, CalendarPlus, Clock, User } from "lucide-react";
 import { AppButton, DetailModal } from "@/components/shared";
+import {
+  InterviewFormatBadge,
+  InterviewLocationLine,
+  InterviewRatingBadge,
+  InterviewRoundBadge,
+} from "@/components/interviews/shared";
 import { useLocalization } from "@/components/providers";
-import { getInterviewTypeLabel } from "@/lib/interviews";
 import {
   formatDate,
   formatTime,
@@ -98,6 +94,7 @@ export function DayDetailsModal({
               onClose();
               onScheduleDate(d);
             }}
+            className="w-full sm:w-auto justify-center whitespace-nowrap"
           >
             {t("interviews.scheduleNew")}
           </AppButton>
@@ -109,13 +106,13 @@ export function DayDetailsModal({
           variant="outline"
           size="sm"
           onClick={onClose}
-          className="px-4"
+          className="w-full sm:w-auto px-4"
         >
           {t("common.close")}
         </AppButton>
       }
       size="lg"
-      bodyClassName="p-4 sm:p-5 bg-background space-y-3"
+      bodyClassName="p-3 sm:p-5 bg-background space-y-2.5 sm:space-y-3"
     >
       {/* Detailed Event list */}
       <div className="space-y-3">
@@ -140,14 +137,6 @@ export function DayDetailsModal({
               evt.interview.scheduledAt,
               locOverrides,
             );
-            const isOffice = evt.interview.format === "OFFICE";
-            const rawLocation = evt.interview.linkOrLocation?.trim();
-            const isHttpUrl = Boolean(
-              rawLocation && rawLocation.startsWith("http"),
-            );
-            const roundTypeLabel = evt.interview.type
-              ? getInterviewTypeLabel(evt.interview.type, t)
-              : null;
 
             const handleOpenDetail = () => {
               onClose();
@@ -157,147 +146,81 @@ export function DayDetailsModal({
             return (
               <div
                 key={evt.interview.id || `${evt.application.id}-${idx}`}
-                className={`w-full text-left p-3.5 sm:p-4 rounded-xl border transition-colors hover:border-primary/50 space-y-2.5 shadow-2xs ${
+                className={`w-full text-left p-3 sm:p-4 rounded-xl border transition-colors hover:border-primary/50 space-y-2.5 shadow-2xs ${
                   hasScorecard
                     ? "bg-emerald-50/70 hover:bg-emerald-100/70 dark:bg-emerald-950/30 dark:hover:bg-emerald-950/50 border-emerald-200/80 dark:border-emerald-800/60"
                     : "bg-card hover:bg-muted/40 border-border text-card-foreground"
                 }`}
               >
-                <button
-                  type="button"
-                  onClick={handleOpenDetail}
-                  aria-label={t("interviews.interviewEventAria", {
-                    candidate: candidateName,
-                    time: formattedTime,
-                  })}
-                  className="w-full text-left space-y-2.5 cursor-pointer rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  {/* Row 1: Time + Candidate + Round/Type + Status/Format Badge */}
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2 min-w-0">
-                      <span className="font-bold text-primary shrink-0 font-mono text-xs px-2.5 py-0.5 rounded-md bg-primary/10 border border-primary/20">
+                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5">
+                  {/* Clickable summary button kept separate from external links (valid interactive nesting) */}
+                  <button
+                    type="button"
+                    onClick={handleOpenDetail}
+                    aria-label={t("interviews.interviewEventAria", {
+                      candidate: candidateName,
+                      time: formattedTime,
+                    })}
+                    className="w-full sm:flex-1 min-w-0 text-left space-y-2 cursor-pointer rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <div className="flex items-start gap-2 min-w-0">
+                      <span className="font-bold text-primary shrink-0 font-mono text-xs px-2 py-0.5 rounded-md bg-primary/10 border border-primary/20">
                         {formattedTime}
                       </span>
-                      <span className="font-semibold text-sm text-foreground truncate">
+                      <span className="font-semibold text-sm text-foreground leading-snug break-words min-w-0">
                         {candidateName}
                       </span>
-                      {(evt.interview.round || roundTypeLabel) && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-secondary text-secondary-foreground border border-border text-[11px] font-medium">
-                          {evt.interview.round
-                            ? `${t("interviews.roundInterview", { round: evt.interview.round })}${roundTypeLabel ? ` • ${roundTypeLabel}` : ""}`
-                            : roundTypeLabel}
-                        </span>
-                      )}
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
-                      {hasScorecard && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 text-amber-600 dark:text-amber-400 font-bold text-xs">
-                          <Star
-                            className="h-3 w-3 fill-amber-400"
+                    <div>
+                      <InterviewRoundBadge
+                        interview={evt.interview}
+                        className="whitespace-normal break-words"
+                      />
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-y-1 sm:gap-x-4 text-xs text-muted-foreground">
+                      <span className="inline-flex items-start gap-1.5 min-w-0">
+                        <Briefcase
+                          className="h-3.5 w-3.5 text-muted-foreground/80 shrink-0 mt-0.5"
+                          aria-hidden="true"
+                        />
+                        <span className="font-medium text-foreground/90 break-words leading-snug">
+                          {evt.job?.title || t("interviews.defaultJob")}
+                        </span>
+                      </span>
+
+                      {evt.interview.interviewer && (
+                        <span className="inline-flex items-start gap-1.5 min-w-0">
+                          <User
+                            className="h-3.5 w-3.5 text-muted-foreground/80 shrink-0 mt-0.5"
                             aria-hidden="true"
                           />
-                          <span>{evt.interview.scorecard?.overallRating}</span>
+                          <span className="break-words leading-snug">
+                            {t("interviews.tableHeaders.interviewer")}:{" "}
+                            <strong className="font-semibold text-foreground">
+                              {evt.interview.interviewer}
+                            </strong>
+                          </span>
                         </span>
                       )}
-
-                      <span
-                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border ${
-                          isOffice
-                            ? "bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800"
-                            : "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"
-                        }`}
-                      >
-                        {isOffice ? (
-                          <MapPin className="h-3 w-3" aria-hidden="true" />
-                        ) : (
-                          <Video className="h-3 w-3" aria-hidden="true" />
-                        )}
-                        <span>
-                          {isOffice
-                            ? t("interviews.atOffice")
-                            : t("interviews.onlineFormat", {
-                                format: evt.interview.format || "ONLINE",
-                              })}
-                        </span>
-                      </span>
                     </div>
-                  </div>
+                  </button>
 
-                  {/* Row 2: Job + Interviewer */}
-                  <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-muted-foreground">
-                    <span className="inline-flex items-center gap-1.5 min-w-0">
-                      <Briefcase
-                        className="h-3.5 w-3.5 text-muted-foreground/80 shrink-0"
-                        aria-hidden="true"
+                  <div className="flex flex-wrap items-center justify-between sm:justify-end gap-1.5 shrink-0 pt-2 sm:pt-0 border-t border-border/60 sm:border-t-0">
+                    <InterviewFormatBadge interview={evt.interview} size="sm" />
+                    {evt.interview.scorecard && (
+                      <InterviewRatingBadge
+                        rating={evt.interview.scorecard.overallRating}
                       />
-                      <span className="font-medium text-foreground/90 truncate">
-                        {evt.job?.title || t("interviews.defaultJob")}
-                      </span>
-                    </span>
-
-                    {evt.interview.interviewer && (
-                      <span className="inline-flex items-center gap-1.5 min-w-0">
-                        <User
-                          className="h-3.5 w-3.5 text-muted-foreground/80 shrink-0"
-                          aria-hidden="true"
-                        />
-                        <span>
-                          {t("interviews.tableHeaders.interviewer")}:{" "}
-                          <strong className="font-semibold text-foreground">
-                            {evt.interview.interviewer}
-                          </strong>
-                        </span>
-                      </span>
                     )}
                   </div>
-                </button>
+                </div>
 
-                {/* Row 3: Full Address or Online Meeting URL */}
-                {rawLocation && (
-                  <div className="pt-2 border-t border-border/70 flex items-start gap-2 text-xs">
-                    {isOffice || !isHttpUrl ? (
-                      <>
-                        <MapPin
-                          className="h-3.5 w-3.5 text-rose-500 shrink-0 mt-0.5"
-                          aria-hidden="true"
-                        />
-                        <div className="min-w-0 flex-1 text-foreground">
-                          <span className="text-muted-foreground font-medium mr-1">
-                            {t("interviews.addressLabel")}:
-                          </span>
-                          <span className="whitespace-normal break-words leading-relaxed font-medium">
-                            {rawLocation}
-                          </span>
-                        </div>
-                      </>
-                    ) : (
-                      <>
-                        <Video
-                          className="h-3.5 w-3.5 text-emerald-500 shrink-0 mt-0.5"
-                          aria-hidden="true"
-                        />
-                        <div className="min-w-0 flex-1">
-                          <span className="text-muted-foreground font-medium mr-1">
-                            {t("interviews.meetingUrlLabel")}:
-                          </span>
-                          <a
-                            href={rawLocation}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-primary font-medium hover:underline break-all inline-flex items-center gap-1"
-                          >
-                            <ExternalLink
-                              className="h-3 w-3 shrink-0"
-                              aria-hidden="true"
-                            />
-                            <span>{rawLocation}</span>
-                          </a>
-                        </div>
-                      </>
-                    )}
-                  </div>
-                )}
+                <InterviewLocationLine
+                  interview={evt.interview}
+                  className="pt-2 border-t border-border/70"
+                />
               </div>
             );
           })

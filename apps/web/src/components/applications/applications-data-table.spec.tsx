@@ -675,7 +675,7 @@ describe("ApplicationsDataTable Component", () => {
 
       const drawer = screen.getByRole("dialog");
       expect(
-        within(drawer).getByText("Technical Interview"),
+        within(drawer).getByText(/Technical Interview/),
       ).toBeInTheDocument();
       expect(within(drawer).getByText("Alice Recruiter")).toBeInTheDocument();
 

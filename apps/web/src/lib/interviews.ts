@@ -10,6 +10,7 @@ export interface InterviewScorecard {
   evaluatedAt?: string;
 }
 
+import { extractDateTimeInTimezone } from "@haihire/shared";
 import {
   type InterviewType,
   INTERVIEW_TYPES,
@@ -19,6 +20,7 @@ import {
 import type { TranslationKey } from "@/i18n";
 import { DEFAULT_LOCALE } from "@/i18n/config";
 import { getLocaleDictionary, translateFromDictionary } from "@/i18n/optional";
+import { addDaysToYmd } from "@/lib/date-time-formatters";
 import { getActiveUiLocale } from "@/lib/localization-runtime";
 
 export {
@@ -123,6 +125,113 @@ export function getRecommendationLabel(
     }
   }
   return entry.fallback;
+}
+
+export interface InterviewRoundLabelInput {
+  round?: number | null;
+  type?: string | null;
+}
+
+export function formatInterviewRoundLabel(
+  interview: InterviewRoundLabelInput,
+  t: (key: TranslationKey, params?: Record<string, string | number>) => string,
+  options?: { compact?: boolean },
+): string {
+  const typeLabel = getInterviewTypeLabel(interview.type, t);
+  const roundLabel = interview.round
+    ? t(options?.compact ? "interviews.roundShort" : "interviews.roundBadge", {
+        round: interview.round,
+      })
+    : null;
+
+  if (options?.compact) {
+    return roundLabel || typeLabel;
+  }
+
+  if (roundLabel && typeLabel) {
+    return `${roundLabel} - ${typeLabel}`;
+  }
+  return roundLabel || typeLabel || t("interviews.roundsCount", { count: 1 });
+}
+
+export function formatInterviewFormatLabel(
+  format: string | null | undefined,
+  t: (key: TranslationKey, params?: Record<string, string | number>) => string,
+): string {
+  if (format === "OFFICE") {
+    return t("interviews.atOffice");
+  }
+  if (format) {
+    return t("interviews.onlineFormat", { format });
+  }
+  return t("interviews.onlineMeeting");
+}
+
+export function getInterviewOnlineMeetingUrl(
+  interview?: {
+    format?: string | null;
+    linkOrLocation?: string | null;
+  } | null,
+): string | null {
+  if (!interview || interview.format === "OFFICE") return null;
+  const trimmed = interview.linkOrLocation?.trim();
+  return trimmed && trimmed.startsWith("http") ? trimmed : null;
+}
+
+export function getInterviewMapUrl(
+  interview?: {
+    format?: string | null;
+    locationMapUrl?: string | null;
+  } | null,
+): string | null {
+  if (!interview || interview.format !== "OFFICE") return null;
+  const trimmed = interview.locationMapUrl?.trim();
+  return trimmed && trimmed.startsWith("http") ? trimmed : null;
+}
+
+export type RelativeInterviewDay = "today" | "tomorrow" | null;
+
+export function getInterviewRelativeDay(
+  scheduledAt?: string | null,
+  timezone?: string,
+  nowMs: number = Date.now(),
+): RelativeInterviewDay {
+  if (!scheduledAt) return null;
+  const eventYmd = extractDateTimeInTimezone(scheduledAt, timezone).date;
+  if (!eventYmd) return null;
+  const todayYmd = extractDateTimeInTimezone(new Date(nowMs), timezone).date;
+  if (!todayYmd) return null;
+  if (eventYmd === todayYmd) return "today";
+  const tomorrowYmd = addDaysToYmd(todayYmd, 1);
+  if (tomorrowYmd && eventYmd === tomorrowYmd) return "tomorrow";
+  return null;
+}
+
+export function isInterviewUpcoming(
+  scheduledAt?: string | null,
+  nowMs: number = Date.now(),
+): boolean {
+  if (!scheduledAt) return false;
+  const ms = Date.parse(scheduledAt);
+  return Number.isFinite(ms) && ms > nowMs;
+}
+
+export type RecommendationTone = "positive" | "neutral" | "negative";
+
+export function getRecommendationTone(
+  recommendation?: string | null,
+): RecommendationTone {
+  switch (recommendation?.toUpperCase()) {
+    case "STRONG_YES":
+    case "YES":
+      return "positive";
+    case "NO":
+    case "STRONG_NO":
+      return "negative";
+    case "NEUTRAL":
+    default:
+      return "neutral";
+  }
 }
 
 export interface ScheduledInterviewInfo {

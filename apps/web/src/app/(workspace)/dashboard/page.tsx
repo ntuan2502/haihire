@@ -104,6 +104,7 @@ function DashboardContent() {
         type: intv.type,
         format: intv.format,
         linkOrLocation: intv.linkOrLocation,
+        locationMapUrl: intv.locationMapUrl ?? undefined,
         interviewer: intv.interviewer,
         notes: intv.notes ?? undefined,
         round: intv.round,

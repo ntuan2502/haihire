@@ -3,7 +3,8 @@
 import { useState, useEffect, useId, useRef, type FormEvent } from "react";
 import { Textarea } from "@/components/ui/textarea";
 import { FieldFooter, FormModal } from "@/components/shared";
-import { Star, AlertCircle, Briefcase, Calendar } from "lucide-react";
+import { InterviewSummaryBanner } from "@/components/interviews/shared";
+import { Star, AlertCircle } from "lucide-react";
 import {
   INTERVIEW_FEEDBACK_MAX_LENGTH,
   formatNumberWithSeparators,
@@ -19,19 +20,32 @@ import { getApiErrorMessage } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
 import { useSubmitScorecardMutation } from "@/hooks/use-queries";
 import { useHasPermission } from "@/hooks/use-has-permission";
-import { formatDate, formatTime, getCandidateDisplayName } from "@/lib/utils";
+import { getCandidateDisplayName } from "@/lib/utils";
 import {
   type ScheduledInterviewInfo,
   type InterviewScorecard,
 } from "@/lib/interviews";
-import type { Application, Job } from "@/types";
+
+export interface ScorecardApplicationInput {
+  id?: string | null;
+  candidateName?: string | null;
+  candidateEmail?: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
+  candidate?: {
+    name?: string | null;
+    email?: string | null;
+    firstName?: string | null;
+    lastName?: string | null;
+  } | null;
+}
 
 export interface InterviewScorecardModalProps {
   isOpen: boolean;
   onClose: () => void;
-  application?: Application;
-  interview?: ScheduledInterviewInfo;
-  job?: Job;
+  application?: ScorecardApplicationInput | null;
+  interview?: ScheduledInterviewInfo | null;
+  job?: { title?: string | null } | null;
   onSaved?: () => void;
 }
 
@@ -212,11 +226,6 @@ export function InterviewScorecardModal({
       onClose={onClose}
       onSubmit={handleSave}
       title={t("interviews.scorecardTitle")}
-      badge={
-        <span className="text-[11px] font-semibold text-foreground">
-          {candidateName}
-        </span>
-      }
       size="xl"
       isSubmitting={isSaving}
       submitDisabled={!canSubmitScorecard || !interview.id || !isDirty}
@@ -227,49 +236,15 @@ export function InterviewScorecardModal({
       bodyClassName="p-0 space-y-0 bg-background"
     >
       {/* Candidate & Interview Summary Strip */}
-      <div className="p-4 sm:px-6 border-b border-border bg-card text-card-foreground flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="h-7 w-7 rounded-lg bg-primary text-primary-foreground font-bold text-[11px] flex items-center justify-center shrink-0">
-            {candidateName.charAt(0)}
-          </div>
-          <div className="min-w-0">
-            <span className="font-bold text-foreground block truncate">
-              {candidateName}
-            </span>
-            <span className="text-[11px] text-muted-foreground block truncate max-w-[200px]">
-              {application.candidateEmail}
-            </span>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3 text-muted-foreground">
-          <div className="flex items-center gap-1 font-medium">
-            <Briefcase
-              className="h-3.5 w-3.5 text-primary"
-              aria-hidden="true"
-            />
-            <span className="truncate max-w-[140px]">
-              {job?.title || t("interviews.defaultJob")}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-1 font-medium">
-            <Calendar
-              className="h-3.5 w-3.5 text-emerald-500"
-              aria-hidden="true"
-            />
-            <span>
-              {formatDate(interview.scheduledAt, "numeric", locOverrides)} (
-              {formatTime(interview.scheduledAt, locOverrides)})
-            </span>
-          </div>
-
-          {interview.round && (
-            <span className="px-2 py-0.5 rounded-md bg-primary/10 text-primary font-bold text-[10px]">
-              {t("interviews.round")} {interview.round}
-            </span>
-          )}
-        </div>
+      <div className="p-4 sm:px-6 border-b border-border bg-card">
+        <InterviewSummaryBanner
+          interview={interview}
+          candidateName={candidateName}
+          candidateEmail={
+            application.candidateEmail ?? application.candidate?.email
+          }
+          jobTitle={job?.title || t("interviews.defaultJob")}
+        />
       </div>
 
       {/* Modal Body */}

@@ -4,29 +4,26 @@ import { useState } from "react";
 import {
   Briefcase,
   CalendarPlus,
-  ChevronDown,
   Clock,
-  ExternalLink,
   Mail,
-  MapPin,
   Pencil,
   Star,
   Trash2,
   User,
-  Video,
 } from "lucide-react";
 import { isStageEligibleForInterview } from "@haihire/shared";
+import { getCandidateDisplayName, normalizeEmailAddress } from "@/lib/utils";
 import {
-  formatDate,
-  formatTime,
-  getCandidateDisplayName,
-  normalizeEmailAddress,
-} from "@/lib/utils";
-import {
-  getInterviewTypeLabel,
-  getRecommendationLabel,
+  isInterviewUpcoming,
   type ScheduledInterviewInfo,
 } from "@/lib/interviews";
+import {
+  InterviewDateTime,
+  InterviewFormatBadge,
+  InterviewRatingBadge,
+  InterviewRecommendationBadge,
+  InterviewRoundBadge,
+} from "@/components/interviews/shared";
 import { useLocalization } from "@/components/providers";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import { useI18n } from "@/i18n";
@@ -71,7 +68,6 @@ interface InterviewsTableRowProps {
   ) => void;
   canEdit?: boolean;
   canResend?: boolean;
-  getRelativeDateBadge: (isoString?: string) => React.ReactNode;
 }
 
 export function InterviewsTableRow({
@@ -89,7 +85,6 @@ export function InterviewsTableRow({
   onResendInvitation,
   canEdit = true,
   canResend = Boolean(onResendInvitation),
-  getRelativeDateBadge,
 }: InterviewsTableRowProps) {
   const { t } = useI18n();
   const { localization, isConfigured } = useLocalization();
@@ -101,27 +96,11 @@ export function InterviewsTableRow({
   );
   const [nowMs] = useState(() => Date.now());
   const isCurrentInterviewUpcoming = Boolean(
-    currentInterview?.id && Date.parse(currentInterview.scheduledAt) > nowMs,
+    currentInterview?.id &&
+    isInterviewUpcoming(currentInterview.scheduledAt, nowMs),
   );
   const canScheduleStage =
     allInterviews.length > 0 || isStageEligibleForInterview(app.stage);
-
-  const getRecommendationBadge = (rec?: string) => {
-    if (!rec) return null;
-    const isYes = rec === "YES" || rec === "STRONG_YES";
-    const label = getRecommendationLabel(rec, t);
-    return (
-      <span
-        className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${
-          isYes
-            ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400"
-            : "bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400"
-        }`}
-      >
-        {label}
-      </span>
-    );
-  };
 
   return (
     <tr className="hover:bg-muted/50 transition-colors">
@@ -172,62 +151,17 @@ export function InterviewsTableRow({
           <div className="pr-2 min-w-0">
             {currentInterview ? (
               <div className="space-y-1">
-                <div className="flex items-center gap-1.5 font-bold text-foreground text-xs whitespace-nowrap">
-                  <Clock className="h-3.5 w-3.5 text-primary shrink-0" />
-                  <span>
-                    {formatDate(
-                      currentInterview.scheduledAt,
-                      "numeric",
-                      locOverrides,
-                    )}{" "}
-                    • {formatTime(currentInterview.scheduledAt, locOverrides)}
-                  </span>
-                  {getRelativeDateBadge(currentInterview.scheduledAt)}
-                </div>
+                <InterviewDateTime
+                  scheduledAt={currentInterview.scheduledAt}
+                  showRelativeBadge
+                />
                 <div className="flex items-center flex-wrap gap-1.5 pt-0.5">
-                  {currentInterview.format === "OFFICE" ? (
-                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50">
-                      <MapPin className="h-2.5 w-2.5" aria-hidden="true" />
-                      <span>{t("interviews.atOffice")}</span>
-                    </span>
-                  ) : (
-                    (() => {
-                      const onlineLabel = currentInterview.format
-                        ? t("interviews.onlineFormat", {
-                            format: currentInterview.format,
-                          })
-                        : t("interviews.onlineMeeting");
-
-                      return currentInterview.linkOrLocation?.startsWith(
-                        "http",
-                      ) ? (
-                        <a
-                          href={currentInterview.linkOrLocation}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          title={t("interviews.joinOnlineMeeting")}
-                          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/70 dark:border-emerald-800/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 hover:underline transition-colors"
-                        >
-                          <Video className="h-2.5 w-2.5" aria-hidden="true" />
-                          <span>{onlineLabel}</span>
-                          <ExternalLink
-                            className="h-2.5 w-2.5"
-                            aria-hidden="true"
-                          />
-                        </a>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50">
-                          <Video className="h-2.5 w-2.5" aria-hidden="true" />
-                          <span>{onlineLabel}</span>
-                        </span>
-                      );
-                    })()
-                  )}
+                  <InterviewFormatBadge interview={currentInterview} />
                 </div>
               </div>
             ) : (
               <div className="inline-flex items-center gap-1.5 text-amber-600 dark:text-amber-400 font-medium text-[11px] bg-amber-50/80 dark:bg-amber-950/30 px-2 py-1 rounded-lg border border-amber-200/60 dark:border-amber-900/40">
-                <Clock className="h-3 w-3 shrink-0" />
+                <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
                 <span>{t("interviews.notScheduledYet")}</span>
               </div>
             )}
@@ -241,7 +175,10 @@ export function InterviewsTableRow({
           <div className="pr-2 min-w-0">
             {currentInterview ? (
               <div className="flex items-center gap-1.5 text-foreground font-medium truncate">
-                <User className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                <User
+                  className="h-3.5 w-3.5 text-muted-foreground shrink-0"
+                  aria-hidden="true"
+                />
                 <span className="truncate">{currentInterview.interviewer}</span>
               </div>
             ) : (
@@ -256,45 +193,18 @@ export function InterviewsTableRow({
         <td className="py-3.5 px-4 text-left align-middle">
           <div className="flex flex-col items-start justify-center gap-1.5">
             {currentInterview ? (
-              (() => {
-                const roundTypeLabel = getInterviewTypeLabel(
-                  currentInterview.type,
-                  t,
-                );
-                const roundNumberLabel = currentInterview.round
-                  ? t("interviews.roundBadge", {
-                      round: currentInterview.round,
-                    })
-                  : null;
-                const combinedRoundLabel =
-                  roundNumberLabel && roundTypeLabel
-                    ? `${roundNumberLabel} - ${roundTypeLabel}`
-                    : roundNumberLabel ||
-                      roundTypeLabel ||
-                      t("interviews.roundsCount", { count: 1 });
-
-                return allInterviews.length > 1 ? (
-                  <button
-                    type="button"
-                    onClick={onToggleExpand}
-                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-primary/10 hover:bg-primary/20 text-primary text-[10px] font-bold border border-primary/20 transition-colors cursor-pointer whitespace-nowrap"
-                    title={t("interviews.candidateInterviewsMultiple", {
-                      count: allInterviews.length,
-                    })}
-                  >
-                    <span>{combinedRoundLabel}</span>
-                    <ChevronDown
-                      className={`h-3 w-3 transition-transform duration-200 ${
-                        isExpanded ? "rotate-180" : ""
-                      }`}
-                    />
-                  </button>
-                ) : (
-                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-primary/10 text-primary text-[10px] font-bold border border-primary/20 whitespace-nowrap">
-                    {combinedRoundLabel}
-                  </span>
-                );
-              })()
+              <InterviewRoundBadge
+                interview={currentInterview}
+                expandable={
+                  allInterviews.length > 1
+                    ? {
+                        count: allInterviews.length,
+                        isExpanded,
+                        onToggle: onToggleExpand,
+                      }
+                    : undefined
+                }
+              />
             ) : (
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 text-[10px] font-bold border border-amber-200/80 dark:border-amber-900/60 whitespace-nowrap">
                 <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
@@ -310,22 +220,15 @@ export function InterviewsTableRow({
         <td className="py-3.5 px-4 text-left align-middle">
           {currentInterview?.scorecard ? (
             <div className="flex flex-col items-start justify-center gap-1">
-              <button
-                type="button"
+              <InterviewRatingBadge
+                rating={currentInterview.scorecard.overallRating}
                 onClick={() => onOpenScorecard(app, currentInterview)}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 text-[10px] font-bold border border-amber-200/80 dark:border-amber-800/80 hover:bg-amber-100 dark:hover:bg-amber-900/50 cursor-pointer transition-colors shadow-2xs"
                 title={t("interviews.scorecardTooltip")}
-                aria-label={`${t("interviews.scorecardTooltip")} - ${displayName}`}
-              >
-                <Star
-                  className="h-3 w-3 fill-amber-400 text-amber-400"
-                  aria-hidden="true"
-                />
-                <span>{currentInterview.scorecard.overallRating}</span>
-              </button>
-              {getRecommendationBadge(
-                currentInterview.scorecard.recommendation,
-              )}
+                ariaLabel={`${t("interviews.scorecardTooltip")} - ${displayName}`}
+              />
+              <InterviewRecommendationBadge
+                recommendation={currentInterview.scorecard.recommendation}
+              />
             </div>
           ) : currentInterview && canSubmitScorecard ? (
             <button

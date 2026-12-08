@@ -1,5 +1,13 @@
-import { Clock, MapPin, Star, User, Video } from "lucide-react";
+import { Clock, MapPin, User, Video } from "lucide-react";
 import { useLocalization } from "@/components/providers";
+import {
+  formatInterviewFormatLabel,
+  getInterviewTypeLabel,
+} from "@/lib/interviews";
+import {
+  InterviewRatingBadge,
+  InterviewRoundBadge,
+} from "@/components/interviews/shared";
 import { formatTime, getCandidateDisplayName } from "@/lib/utils";
 import { useI18n } from "@/i18n";
 import type { CalendarEventItem } from "../types";
@@ -24,6 +32,8 @@ export function CalendarWeekCard({
   const formattedTime = formatTime(event.interview.scheduledAt, locOverrides);
   const hasScorecard = Boolean(event.interview.scorecard);
   const isOffice = event.interview.format === "OFFICE";
+  const formatLabel = formatInterviewFormatLabel(event.interview.format, t);
+  const typeLabel = getInterviewTypeLabel(event.interview.type, t);
 
   return (
     <button
@@ -47,34 +57,27 @@ export function CalendarWeekCard({
         </span>
 
         <div className="flex items-center gap-1 shrink-0">
-          {isOffice ? (
-            <MapPin
-              className="h-3 w-3 text-rose-500"
-              aria-label={t("interviews.atOffice")}
-            />
-          ) : (
-            <Video
-              className="h-3 w-3 text-emerald-500"
-              aria-label={t("interviews.onlineMeeting")}
-            />
-          )}
-
-          {event.interview.round ? (
-            <span className="px-1.5 py-0.5 rounded bg-primary/10 text-primary text-[10px] font-bold">
-              {t("interviews.roundShort", {
-                round: event.interview.round,
-              })}
-            </span>
-          ) : null}
-
-          {hasScorecard && (
-            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">
-              <Star
-                className="h-2.5 w-2.5 fill-emerald-500 text-emerald-500"
-                aria-hidden="true"
+          <span title={formatLabel} className="inline-flex items-center">
+            {isOffice ? (
+              <MapPin
+                className="h-3 w-3 text-rose-500"
+                aria-label={formatLabel}
               />
-              <span>{event.interview.scorecard?.overallRating}</span>
-            </span>
+            ) : (
+              <Video
+                className="h-3 w-3 text-emerald-500"
+                aria-label={formatLabel}
+              />
+            )}
+          </span>
+
+          <InterviewRoundBadge interview={event.interview} compact />
+
+          {event.interview.scorecard && (
+            <InterviewRatingBadge
+              rating={event.interview.scorecard.overallRating}
+              className="px-1.5 py-0.5 shadow-none"
+            />
           )}
         </div>
       </div>
@@ -84,10 +87,10 @@ export function CalendarWeekCard({
         {candidateName}
       </h4>
 
-      {/* Line 3: Job Title (full text, no truncation) */}
-      {event.job?.title && (
+      {/* Line 3: Round Type + Job Title */}
+      {(typeLabel || event.job?.title) && (
         <p className="text-[11px] text-muted-foreground whitespace-normal break-words leading-snug">
-          {event.job.title}
+          {event.job?.title || typeLabel}
         </p>
       )}
 

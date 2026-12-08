@@ -389,9 +389,7 @@ export interface TranslationSchema {
     createNewJobDesc: string;
     today: string;
     tomorrow: string;
-    joinMeeting: string;
     scheduleNew: string;
-    officeMeeting: string;
   };
   pipeline: {
     stages: {
@@ -1208,7 +1206,6 @@ export interface TranslationSchema {
     noInterviewsFoundDesc: string;
     awaitingScheduleBadge: string;
     roundBadge: string;
-    round: string;
     interviewer: string;
     role: string;
     atOffice: string;
@@ -1234,7 +1231,6 @@ export interface TranslationSchema {
       interviewer: string;
       rating: string;
     };
-    atTime: string;
     notScheduledYet: string;
     roundsCount: string;
     modalTitle: string;
@@ -1282,7 +1278,6 @@ export interface TranslationSchema {
     defaultDepartment: string;
     scorecardTooltip: string;
     viewCandidateInPipeline: string;
-    roundInterview: string;
     roundShort: string;
     prevPeriod: string;
     nextPeriod: string;
@@ -1290,26 +1285,20 @@ export interface TranslationSchema {
     selectYear: string;
     noScheduleForDay: string;
     candidateInterviewsMultiple: string;
-    latestUpcomingSchedule: string;
-    previousRoundSchedule: string;
-    currentScheduleBadge: string;
     completedScheduleBadge: string;
     timeLabel: string;
-    formatLabelShort: string;
     notesAttached: string;
     cancelThisSchedule: string;
     editScheduleBtn: string;
     updateBtn: string;
     ratingResult: string;
-    recommendationLabel: string;
     modalSubtitle: string;
-    targetJobAndCandidate: string;
     officeAddressLabel: string;
     officeMapUrlLabel: string;
+    viewOnMap: string;
     addressLabel: string;
     meetingUrlLabel: string;
     overallRatingTitle: string;
-    openMeetingShort: string;
     viewEvaluation: string;
     cancelInterviewTitle: string;
     cancelInterviewWarning: string;

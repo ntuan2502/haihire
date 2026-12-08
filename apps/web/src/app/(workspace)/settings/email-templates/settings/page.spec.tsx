@@ -102,4 +102,26 @@ describe("EmailSettingsPage (/settings/email-templates/settings)", () => {
     rerender(<EmailSettingsPage />);
     expect(screen.getByRole("alert")).toBeInTheDocument();
   });
+
+  it("allows clearing SMTP port without snapping back to 587 and validates invalid sender email inline", async () => {
+    render(<EmailSettingsPage />);
+
+    fireEvent.click(screen.getByRole("button", { name: /Máy chủ SMTP/i }));
+    const portInput = screen.getByRole("spinbutton") as HTMLInputElement;
+    expect(portInput.value).toBe("587");
+    fireEvent.change(portInput, { target: { value: "" } });
+    expect(portInput.value).toBe("");
+
+    const emailInput = document.getElementById(
+      "email-from-email",
+    ) as HTMLInputElement;
+    fireEvent.change(emailInput, { target: { value: "invalid-email" } });
+
+    const saveBtn = screen.getByRole("button", { name: /Lưu cấu hình|Save/i });
+    fireEvent.click(saveBtn);
+
+    expect(mockUpdateMutate).not.toHaveBeenCalled();
+    expect(emailInput).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+  });
 });

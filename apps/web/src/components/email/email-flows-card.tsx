@@ -68,7 +68,7 @@ export function EmailFlowsCard({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
         {EMAIL_FLOW_KEYS.map((flowKey) => {
           const flow = flowMap.get(flowKey);
           const IconComp = FLOW_ICONS[flowKey] || GitBranch;
@@ -152,7 +152,7 @@ export function EmailFlowsCard({
               <div className="space-y-2">
                 <CustomSelect
                   size="sm"
-                  aria-label={getEmailFlowTitle(flowKey, t)}
+                  aria-label={`${getEmailFlowTitle(flowKey, t)} — ${t("email.selectTemplate")}`}
                   value={selectedTemplateId}
                   disabled={!canManage || isUpdating}
                   placeholder={t("email.selectTemplateOption")}
@@ -165,7 +165,7 @@ export function EmailFlowsCard({
                     });
                   }}
                   className="w-full"
-                  triggerClassName="h-9 text-xs bg-background"
+                  triggerClassName="h-9 text-xs"
                 />
 
                 {isTemplateMissing && (

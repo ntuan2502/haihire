@@ -5,6 +5,13 @@ import type { EmailLog } from "@/lib/email-templates";
 
 let mockSearchParamString = "";
 let capturedEmailLogsParams: Record<string, unknown> | undefined;
+let mockLogsError = false;
+const mockRefetchLogs = vi.fn();
+let mockIsMobile = false;
+
+vi.mock("@/hooks/use-mobile", () => ({
+  useIsMobile: () => mockIsMobile,
+}));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -26,6 +33,8 @@ vi.mock("@/hooks/use-queries", () => ({
         totalPages: 1,
       },
       isLoading: false,
+      isError: mockLogsError,
+      refetch: mockRefetchLogs,
     };
   },
 }));
@@ -50,6 +59,8 @@ vi.mock("@/i18n", () => ({
         "email.thAction": "Thao tác",
         "email.viewDetails": "Chi tiết",
         "email.optOffer": "Đề nghị nhận việc",
+        "email.logsLoadError": "Không thể tải nhật ký gửi thư lúc này.",
+        "common.retry": "Thử lại",
       };
       return map[key] ?? key;
     },
@@ -61,6 +72,8 @@ describe("EmailLogsPage", () => {
     vi.clearAllMocks();
     mockSearchParamString = "";
     capturedEmailLogsParams = undefined;
+    mockLogsError = false;
+    mockIsMobile = false;
     window.history.replaceState(null, "", "/settings/email-templates/logs");
     mockLogs = [
       {
@@ -129,5 +142,22 @@ describe("EmailLogsPage", () => {
 
     expect(window.location.search).toContain("status=FAILED");
     expect(window.location.search).not.toContain("page=");
+  });
+
+  it("renders retry UI on load error and renders mobile card layout on small viewports", () => {
+    mockLogsError = true;
+    const { rerender } = render(<EmailLogsPage />);
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Không thể tải nhật ký gửi thư lúc này.",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Thử lại" }));
+    expect(mockRefetchLogs).toHaveBeenCalledTimes(1);
+
+    mockLogsError = false;
+    mockIsMobile = true;
+    rerender(<EmailLogsPage />);
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(screen.getByText("Subject Snapshot")).toBeInTheDocument();
   });
 });

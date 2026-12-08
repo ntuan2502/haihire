@@ -1,18 +1,19 @@
 "use client";
 
 import { SettingsLogTable } from "@/components/settings/settings-log-table";
+import { SettingsCard } from "@/components/settings/settings-card";
 import { Suspense, useState } from "react";
-import { CheckCircle2, AlertCircle, Search } from "lucide-react";
 import {
   getEmailTemplateTypeLabel,
   type EmailLog,
 } from "@/lib/email-templates";
 import { useI18n } from "@/i18n";
 import { formatDateTime } from "@/lib/utils";
-import { Input } from "@/components/ui/input";
+import { useIsMobile } from "@/hooks/use-mobile";
 import {
   Table,
   TableBody,
+  TableCell,
   TableHead,
   TableHeader,
   TableRow,
@@ -22,13 +23,16 @@ import {
   LoadingSpinner,
   CustomSelect,
   Pagination,
+  SearchInput,
 } from "@/components/shared";
+import { EmailDeliveryStatusBadge } from "@/components/email/email-delivery-status-badge";
 import { EmailPreviewModal } from "@/components/email/email-preview-modal";
 import { useEmailLogs } from "@/hooks/use-queries";
 import { useTableParams } from "@/hooks/use-table-params";
 
 function EmailLogsPageContent() {
   const { t } = useI18n();
+  const isMobile = useIsMobile();
 
   // Synchronized URL Query State for Outbox / Logs pagination & filtering
   const {
@@ -45,7 +49,12 @@ function EmailLogsPageContent() {
   const logStatusFilter = getParam("status", "ALL") || "ALL";
   const [viewingLog, setViewingLog] = useState<EmailLog | null>(null);
 
-  const { data: remoteLogsResponse, isLoading: logsLoading } = useEmailLogs({
+  const {
+    data: remoteLogsResponse,
+    isLoading: logsLoading,
+    isError: logsError,
+    refetch: refetchLogs,
+  } = useEmailLogs({
     page: logPage,
     limit: logLimit,
     search: logSearch.trim() || undefined,
@@ -55,10 +64,6 @@ function EmailLogsPageContent() {
   const logs = remoteLogsResponse?.data || [];
   const totalLogs = remoteLogsResponse?.total || 0;
   const totalPages = remoteLogsResponse?.totalPages || 1;
-
-  if (logsLoading && logs.length === 0) {
-    return <LoadingSpinner />;
-  }
 
   return (
     <div className="space-y-4 w-full min-w-0">
@@ -74,20 +79,15 @@ function EmailLogsPageContent() {
 
         {/* Filters */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
-          <div className="relative w-full sm:w-64">
-            <Search
-              className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <Input
-              name="email-logs-search"
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder={t("email.searchRecipient")}
-              aria-label={t("email.searchRecipient")}
-              className="h-8 pl-8 text-xs w-full"
-            />
-          </div>
+          <SearchInput
+            value={searchInput}
+            onChange={setSearchInput}
+            debounceMs={0}
+            placeholder={t("email.searchRecipient")}
+            aria-label={t("email.searchRecipient")}
+            className="w-full sm:w-64"
+            inputClassName="h-8 text-xs"
+          />
 
           <CustomSelect
             id="email-logs-status-filter"
@@ -116,12 +116,95 @@ function EmailLogsPageContent() {
         </div>
       </div>
 
-      {/* Outbox Table */}
-      <SettingsLogTable
-        footer={
-          <>
-            {/* Outbox Pagination Bar */}
-            {totalLogs > 0 && (
+      {/* Outbox List / Table */}
+      {logsError ? (
+        <SettingsCard>
+          <div
+            role="alert"
+            className="flex flex-col items-start gap-3 py-2 text-sm text-destructive"
+          >
+            <p>{t("email.logsLoadError")}</p>
+            <AppButton
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void refetchLogs?.()}
+            >
+              {t("common.retry")}
+            </AppButton>
+          </div>
+        </SettingsCard>
+      ) : isMobile ? (
+        <div className="space-y-3">
+          {logsLoading && logs.length === 0 ? (
+            <LoadingSpinner />
+          ) : logs.length === 0 ? (
+            <SettingsCard className="py-8 text-center text-sm text-muted-foreground">
+              {t("email.noLogsFound")}
+            </SettingsCard>
+          ) : (
+            <div className="space-y-2.5">
+              {logs.map((log) => (
+                <article
+                  key={log.id}
+                  className="rounded-xl border border-border bg-card p-3.5 shadow-xs space-y-2.5"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-foreground break-words">
+                        {log.subject}
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-0.5 break-words">
+                        {log.candidateName || log.recipientName || "—"} ·{" "}
+                        {log.candidateEmail || log.recipientEmail || "—"}
+                      </p>
+                    </div>
+                    <EmailDeliveryStatusBadge status={log.status} />
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-border/60">
+                    <div className="flex flex-wrap items-center gap-2 min-w-0">
+                      <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-secondary text-secondary-foreground border border-border">
+                        {log.templateName ||
+                          getEmailTemplateTypeLabel(log.templateType, t)}
+                      </span>
+                      <span className="text-[11px] text-muted-foreground font-mono tabular-nums">
+                        {formatDateTime(log.sentAt)}
+                      </span>
+                    </div>
+                    <AppButton
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setViewingLog(log)}
+                      className="h-7 px-2.5 text-[11px] font-medium"
+                    >
+                      {t("email.viewDetails")}
+                    </AppButton>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+
+          {totalLogs > 0 && (
+            <div className="rounded-xl border border-border bg-card px-4 py-3 shadow-xs">
+              <Pagination
+                currentPage={logPage}
+                totalPages={totalPages}
+                totalItems={totalLogs}
+                pageSize={logLimit}
+                pageSizeOptions={[10, 20, 50, 100]}
+                onPageChange={(p) => setLogPage(p)}
+                onPageSizeChange={(size) => setLogLimit(size)}
+                itemLabel={t("email.logItemLabel")}
+              />
+            </div>
+          )}
+        </div>
+      ) : (
+        <SettingsLogTable
+          footer={
+            totalLogs > 0 ? (
               <div className="px-4 py-3 border-t border-border bg-muted/30">
                 <Pagination
                   currentPage={logPage}
@@ -131,107 +214,88 @@ function EmailLogsPageContent() {
                   pageSizeOptions={[10, 20, 50, 100]}
                   onPageChange={(p) => setLogPage(p)}
                   onPageSizeChange={(size) => setLogLimit(size)}
-                  itemLabel={t("email.tabLogs").toLowerCase()}
+                  itemLabel={t("email.logItemLabel")}
                 />
               </div>
-            )}
-          </>
-        }
-      >
-        <Table containerClassName="w-full" className="min-w-[640px]">
-          <TableHeader>
-            <TableRow>
-              <TableHead className="py-3">{t("email.thSentAt")}</TableHead>
-              <TableHead className="py-3">{t("email.thRecipient")}</TableHead>
-              <TableHead className="py-3">{t("email.thTemplate")}</TableHead>
-              <TableHead className="py-3">{t("email.thSubject")}</TableHead>
-              <TableHead className="py-3">{t("common.status")}</TableHead>
-              <TableHead className="py-3 text-right">
-                {t("common.actions")}
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {logsLoading ? (
-              <tr>
-                <td colSpan={6}>
-                  <LoadingSpinner />
-                </td>
-              </tr>
-            ) : logs.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={6}
-                  className="px-4 py-8 text-center text-muted-foreground"
-                >
-                  {t("email.noLogsFound")}
-                </td>
-              </tr>
-            ) : (
-              logs.map((log) => {
-                const dateStr = formatDateTime(log.sentAt);
-
-                return (
-                  <tr
-                    key={log.id}
-                    className="hover:bg-muted/40 transition-colors"
+            ) : undefined
+          }
+        >
+          <Table containerClassName="w-full" className="min-w-[640px]">
+            <TableHeader>
+              <TableRow>
+                <TableHead className="py-3">{t("email.thSentAt")}</TableHead>
+                <TableHead className="py-3">{t("email.thRecipient")}</TableHead>
+                <TableHead className="py-3">{t("email.thTemplate")}</TableHead>
+                <TableHead className="py-3">{t("email.thSubject")}</TableHead>
+                <TableHead className="py-3">{t("common.status")}</TableHead>
+                <TableHead className="py-3 text-right">
+                  {t("common.actions")}
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {logsLoading && logs.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={6}>
+                    <LoadingSpinner />
+                  </TableCell>
+                </TableRow>
+              ) : logs.length === 0 ? (
+                <TableRow>
+                  <TableCell
+                    colSpan={6}
+                    className="px-4 py-8 text-center text-muted-foreground"
                   >
-                    <td className="px-4 py-3 text-muted-foreground font-mono text-[11px] whitespace-nowrap">
-                      {dateStr}
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="font-semibold text-foreground">
-                        {log.candidateName || log.recipientName || "—"}
-                      </div>
-                      <div className="text-[11px] text-muted-foreground">
-                        {log.candidateEmail || log.recipientEmail || "—"}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-secondary text-secondary-foreground border border-border">
-                        {log.templateName ||
-                          getEmailTemplateTypeLabel(log.templateType, t)}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 max-w-xs min-w-40 wrap-anywhere text-foreground font-medium">
-                      {log.subject}
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      {log.status === "SENT" && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/50 dark:border-emerald-800 dark:text-emerald-300">
-                          <CheckCircle2 className="h-3 w-3" />
-                          <span>{t("email.statusSent")}</span>
+                    {t("email.noLogsFound")}
+                  </TableCell>
+                </TableRow>
+              ) : (
+                logs.map((log) => {
+                  const dateStr = formatDateTime(log.sentAt);
+
+                  return (
+                    <TableRow key={log.id} className="hover:bg-muted/40">
+                      <TableCell className="px-4 py-3 text-muted-foreground font-mono text-[11px] whitespace-nowrap tabular-nums">
+                        {dateStr}
+                      </TableCell>
+                      <TableCell className="px-4 py-3">
+                        <div className="font-semibold text-foreground">
+                          {log.candidateName || log.recipientName || "—"}
+                        </div>
+                        <div className="text-[11px] text-muted-foreground">
+                          {log.candidateEmail || log.recipientEmail || "—"}
+                        </div>
+                      </TableCell>
+                      <TableCell className="px-4 py-3">
+                        <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-secondary text-secondary-foreground border border-border">
+                          {log.templateName ||
+                            getEmailTemplateTypeLabel(log.templateType, t)}
                         </span>
-                      )}
-                      {log.status === "SIMULATED" && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-secondary text-secondary-foreground border border-border">
-                          <span>{t("email.statusSimulated")}</span>
-                        </span>
-                      )}
-                      {log.status === "FAILED" && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/50 dark:border-rose-800 dark:text-rose-300">
-                          <AlertCircle className="h-3 w-3" />
-                          <span>{t("email.statusFailed")}</span>
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <AppButton
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setViewingLog(log)}
-                        className="h-7 px-2 text-[11px] font-medium text-foreground cursor-pointer"
-                      >
-                        {t("email.viewDetails")}
-                      </AppButton>
-                    </td>
-                  </tr>
-                );
-              })
-            )}
-          </TableBody>
-        </Table>
-      </SettingsLogTable>
+                      </TableCell>
+                      <TableCell className="px-4 py-3 max-w-xs min-w-40 wrap-anywhere text-foreground font-medium">
+                        {log.subject}
+                      </TableCell>
+                      <TableCell className="px-4 py-3 whitespace-nowrap">
+                        <EmailDeliveryStatusBadge status={log.status} />
+                      </TableCell>
+                      <TableCell className="px-4 py-3 text-right">
+                        <AppButton
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setViewingLog(log)}
+                          className="h-7 px-2 text-[11px] font-medium text-foreground cursor-pointer"
+                        >
+                          {t("email.viewDetails")}
+                        </AppButton>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
+              )}
+            </TableBody>
+          </Table>
+        </SettingsLogTable>
+      )}
 
       {/* Log Detail Modal using shared EmailPreviewModal */}
       {viewingLog && (

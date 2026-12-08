@@ -8,7 +8,7 @@ import {
 } from "@haihire/shared";
 import {
   DEFAULT_EMAIL_TEMPLATES,
-  getEmailFlowTitle,
+  buildSampleEmailVariables,
   interpolateTemplate,
   type EmailFlowKey,
   type EmailTemplate,
@@ -30,15 +30,13 @@ import {
   useUpdateEmailFlowMutation,
   useUpdateEmailTemplateMutation,
 } from "@/hooks/use-queries";
-import { ConfirmDestructiveModal, LoadingSpinner } from "@/components/shared";
+import { AppButton, LoadingSpinner } from "@/components/shared";
+import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsReadOnlyBanner } from "@/components/settings/settings-read-only-banner";
 import { EmailFlowsCard } from "@/components/email/email-flows-card";
-import { EmailPreviewModal } from "@/components/email/email-preview-modal";
 import { SystemEmailPreviewCard } from "@/components/email/system-email-preview-card";
-import {
-  EmailTemplateCreateModal,
-  type EmailTemplateCreatePayload,
-} from "@/components/email/email-template-create-modal";
+import { EmailTemplatesModals } from "@/components/email/email-templates-modals";
+import type { EmailTemplateCreatePayload } from "@/components/email/email-template-create-modal";
 import { EmailTemplateLibrarySidebar } from "@/components/email/email-template-library-sidebar";
 import { EmailTemplateEditorPanel } from "@/components/email/email-template-editor-panel";
 
@@ -48,11 +46,21 @@ export default function EmailTemplatesSettingsPage() {
   const canManageTemplates = useHasPermission("email:manage_templates");
   const workspaceName = user?.organization?.name || BRAND_CONFIG.name;
 
-  const { data: remoteTemplates = [], isLoading: templatesLoading } =
-    useEmailTemplates();
-  const { data: remoteFlows = [], isLoading: flowsLoading } = useEmailFlows();
+  const {
+    data: remoteTemplates = [],
+    isLoading: templatesLoading,
+    isError: templatesError,
+    refetch: refetchTemplates,
+  } = useEmailTemplates();
+  const {
+    data: remoteFlows = [],
+    isLoading: flowsLoading,
+    isError: flowsError,
+    refetch: refetchFlows,
+  } = useEmailFlows();
   const { data: remoteSettings } = useEmailSettings();
   const isInitialLoading = Boolean(templatesLoading || flowsLoading);
+  const hasLoadError = Boolean(templatesError || flowsError);
 
   const createTemplateMutation = useCreateEmailTemplateMutation();
   const updateTemplateMutation = useUpdateEmailTemplateMutation();
@@ -67,6 +75,9 @@ export default function EmailTemplatesSettingsPage() {
 
   const [selectedId, setSelectedId] = useState<string>("");
   const [draft, setDraft] = useState<EmailTemplate | null>(null);
+  const lastSyncedRef = useRef<EmailTemplate | null>(null);
+  const [pendingSwitchTemplate, setPendingSwitchTemplate] =
+    useState<EmailTemplate | null>(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<EmailTemplate | null>(null);
@@ -74,6 +85,15 @@ export default function EmailTemplatesSettingsPage() {
   const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
 
   const bodyTextareaRef = useRef<HTMLTextAreaElement>(null);
+  const focusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (focusTimerRef.current) {
+        clearTimeout(focusTimerRef.current);
+      }
+    };
+  }, []);
 
   const showFeedback = (type: "success" | "error" | "info", text: string) => {
     if (type === "success") {
@@ -85,7 +105,21 @@ export default function EmailTemplatesSettingsPage() {
     }
   };
 
-  // Select initial template and keep selection valid across list updates
+  const templatesChanged = (a: EmailTemplate, b: EmailTemplate) =>
+    a.id !== b.id ||
+    a.name !== b.name ||
+    a.type !== b.type ||
+    a.subject !== b.subject ||
+    a.body !== b.body ||
+    Boolean(a.enabled) !== Boolean(b.enabled);
+
+  const applySelectTemplate = (tpl: EmailTemplate) => {
+    setSelectedId(tpl.id);
+    setDraft({ ...tpl });
+    lastSyncedRef.current = tpl;
+  };
+
+  // Select initial template, keep selection valid, and sync clean drafts on refetch
   useEffect(() => {
     if (templates.length === 0) return;
     const current = templates.find((tpl) => tpl.id === selectedId);
@@ -93,17 +127,23 @@ export default function EmailTemplatesSettingsPage() {
       const first = templates[0];
       setSelectedId(first.id);
       setDraft({ ...first });
+      lastSyncedRef.current = first;
       return;
     }
     if (!draft || draft.id !== current.id) {
       setDraft({ ...current });
+      lastSyncedRef.current = current;
+      return;
+    }
+    const lastSynced = lastSyncedRef.current;
+    const isDraftCleanSinceSync =
+      !lastSynced ||
+      (lastSynced.id === draft.id && !templatesChanged(draft, lastSynced));
+    if (isDraftCleanSinceSync && templatesChanged(current, draft)) {
+      setDraft({ ...current });
+      lastSyncedRef.current = current;
     }
   }, [templates, selectedId, draft]);
-
-  const handleSelectTemplate = (tpl: EmailTemplate) => {
-    setSelectedId(tpl.id);
-    setDraft({ ...tpl });
-  };
 
   const activeTemplate = draft ?? templates[0];
   const savedTemplate = activeTemplate
@@ -119,6 +159,15 @@ export default function EmailTemplatesSettingsPage() {
       Boolean(activeTemplate.enabled) !== Boolean(savedTemplate.enabled)),
   );
   useUnsavedChangesWarning(isEditorDirty && !updateTemplateMutation.isPending);
+
+  const handleSelectTemplate = (tpl: EmailTemplate) => {
+    if (tpl.id === activeTemplate?.id) return;
+    if (isEditorDirty) {
+      setPendingSwitchTemplate(tpl);
+      return;
+    }
+    applySelectTemplate(tpl);
+  };
 
   const flowAssignmentsByTemplateId = useMemo(() => {
     const map = new Map<string, EmailFlowKey[]>();
@@ -136,25 +185,13 @@ export default function EmailTemplatesSettingsPage() {
     remoteSettings?.fromEmail || `careers@${BRAND_CONFIG.domain}`;
 
   const sampleVariables = useMemo(
-    () => ({
-      candidate_name: t("email.sampleCandidateName"),
-      candidate_email: "an.nguyen@example.com",
-      candidate_phone: "0912 345 678",
-      job_title: "Senior Frontend Engineer",
-      job_department: "Engineering",
-      job_location: "Hanoi / Remote",
-      job_salary: "$2,500 - $3,500 / month",
-      company_name: workspaceName,
-      interview_date: "22/09/2026",
-      interview_time: "14:30",
-      interview_format: "Google Meet",
-      interview_link: "https://meet.google.com/xyz-abcd-efg",
-      interview_link_href: "https://meet.google.com/xyz-abcd-efg",
-      interviewer_name: t("email.sampleInterviewerName"),
-      sender_name: senderName,
-      start_date: "01/10/2026",
-      salary: "$3,200 / month",
-    }),
+    () =>
+      buildSampleEmailVariables({
+        workspaceName,
+        senderName,
+        candidateName: t("email.sampleCandidateName"),
+        interviewerName: t("email.sampleInterviewerName"),
+      }),
     [senderName, t, workspaceName],
   );
 
@@ -199,7 +236,11 @@ export default function EmailTemplatesSettingsPage() {
       varKey +
       activeTemplate.body.substring(end);
     setDraft((prev) => (prev ? { ...prev, body: nextBody } : prev));
-    setTimeout(() => {
+    if (focusTimerRef.current) {
+      clearTimeout(focusTimerRef.current);
+    }
+    focusTimerRef.current = setTimeout(() => {
+      focusTimerRef.current = null;
       textarea.focus();
       textarea.setSelectionRange(start + varKey.length, start + varKey.length);
     }, 0);
@@ -209,6 +250,7 @@ export default function EmailTemplatesSettingsPage() {
     flowKey: EmailFlowKey,
     data: { templateId?: string | null; enabled?: boolean },
   ) => {
+    if (!canManageTemplates) return;
     try {
       await updateFlowMutation.mutateAsync({ flowKey, data });
       showFeedback("success", t("email.flowSavedSuccess"));
@@ -218,15 +260,11 @@ export default function EmailTemplatesSettingsPage() {
   };
 
   const handleCreateTemplate = async (payload: EmailTemplateCreatePayload) => {
-    try {
-      const created = await createTemplateMutation.mutateAsync(payload);
-      setSelectedId(created.id);
-      setDraft({ ...created });
-      setIsCreateModalOpen(false);
-      showFeedback("success", t("email.createSuccess"));
-    } catch (err: unknown) {
-      showFeedback("error", getApiErrorMessage(err, t));
-    }
+    if (!canManageTemplates) return;
+    const created = await createTemplateMutation.mutateAsync(payload);
+    applySelectTemplate(created);
+    setIsCreateModalOpen(false);
+    showFeedback("success", t("email.createSuccess"));
   };
 
   const handleSaveTemplate = async () => {
@@ -244,6 +282,7 @@ export default function EmailTemplatesSettingsPage() {
           enabled: Boolean(activeTemplate.enabled),
         },
       });
+      lastSyncedRef.current = updated;
       setDraft({ ...updated });
       showFeedback("success", t("email.templateSavedSuccess"));
     } catch (err: unknown) {
@@ -261,8 +300,7 @@ export default function EmailTemplatesSettingsPage() {
         id: tpl.id,
         name: `${tpl.name} (${t("email.copySuffix")})`,
       });
-      setSelectedId(created.id);
-      setDraft({ ...created });
+      applySelectTemplate(created);
       showFeedback("success", t("email.duplicateSuccess"));
     } catch (err: unknown) {
       showFeedback("error", getApiErrorMessage(err, t));
@@ -278,8 +316,7 @@ export default function EmailTemplatesSettingsPage() {
       if (selectedId === deletedId) {
         const remaining = templates.filter((tpl) => tpl.id !== deletedId);
         if (remaining[0]) {
-          setSelectedId(remaining[0].id);
-          setDraft({ ...remaining[0] });
+          applySelectTemplate(remaining[0]);
         }
       }
       showFeedback("success", t("email.deleteSuccess"));
@@ -289,7 +326,7 @@ export default function EmailTemplatesSettingsPage() {
   };
 
   const applyResetDefault = () => {
-    if (!activeTemplate) return;
+    if (!activeTemplate || !canManageTemplates) return;
     const def = DEFAULT_EMAIL_TEMPLATES[activeTemplate.type];
     setDraft((prev) =>
       prev
@@ -305,7 +342,7 @@ export default function EmailTemplatesSettingsPage() {
   };
 
   const handleResetDefault = () => {
-    if (!activeTemplate) return;
+    if (!activeTemplate || !canManageTemplates) return;
     const def = DEFAULT_EMAIL_TEMPLATES[activeTemplate.type];
     const saved = templates.find((tpl) => tpl.id === activeTemplate.id);
     const isDirty = saved
@@ -332,6 +369,30 @@ export default function EmailTemplatesSettingsPage() {
     return <LoadingSpinner />;
   }
 
+  if (hasLoadError) {
+    return (
+      <SettingsCard>
+        <div
+          role="alert"
+          className="flex flex-col items-start gap-3 py-2 text-sm text-destructive"
+        >
+          <p>{t("email.templatesLoadError")}</p>
+          <AppButton
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              void refetchTemplates?.();
+              void refetchFlows?.();
+            }}
+          >
+            {t("common.retry")}
+          </AppButton>
+        </div>
+      </SettingsCard>
+    );
+  }
+
   return (
     <div className="space-y-6 w-full min-w-0">
       {!canManageTemplates && <SettingsReadOnlyBanner />}
@@ -346,7 +407,7 @@ export default function EmailTemplatesSettingsPage() {
       />
 
       {/* Section 2: Template Library + Editor */}
-      <section className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+      <section className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start min-w-0">
         <EmailTemplateLibrarySidebar
           templates={templates}
           activeTemplate={activeTemplate}
@@ -375,6 +436,7 @@ export default function EmailTemplatesSettingsPage() {
             isDirty={isEditorDirty}
             onCancelDraft={() => {
               if (savedTemplate) {
+                lastSyncedRef.current = savedTemplate;
                 setDraft({ ...savedTemplate });
               }
             }}
@@ -393,58 +455,36 @@ export default function EmailTemplatesSettingsPage() {
         provider={remoteSettings?.provider || "SIMULATED"}
       />
 
-      <EmailTemplateCreateModal
-        isOpen={isCreateModalOpen}
-        onClose={() => setIsCreateModalOpen(false)}
-        onSubmit={handleCreateTemplate}
-        isSubmitting={createTemplateMutation.isPending}
-      />
-
-      {activeTemplate && (
-        <EmailPreviewModal
-          isOpen={isPreviewModalOpen}
-          onClose={() => setIsPreviewModalOpen(false)}
-          subject={previewSubject}
-          body={previewBody}
-          senderName={senderName}
-          senderEmail={senderEmail}
-          templateName={activeTemplate.name}
-        />
-      )}
-
-      <ConfirmDestructiveModal
-        isOpen={isDeleteModalOpen}
-        onClose={() => setIsDeleteModalOpen(false)}
-        onConfirm={handleConfirmDelete}
-        title={t("email.deleteConfirmTitle")}
-        description={t("email.deleteConfirmDesc", {
-          name: deleteTarget?.name ?? "",
-        })}
-        notice={
-          deleteTargetFlows.length > 0
-            ? t("email.deleteConfirmAssignedWarning", {
-                flows: deleteTargetFlows
-                  .map((fk) => getEmailFlowTitle(fk, t))
-                  .join(", "),
-              })
-            : undefined
-        }
-        confirmButtonLabel={t("email.deleteBtn")}
-        isLoading={deleteTemplateMutation.isPending}
-      />
-
-      <ConfirmDestructiveModal
-        isOpen={isResetConfirmOpen}
-        onClose={() => setIsResetConfirmOpen(false)}
-        onConfirm={() => {
+      <EmailTemplatesModals
+        activeTemplate={activeTemplate}
+        previewSubject={previewSubject}
+        previewBody={previewBody}
+        senderName={senderName}
+        senderEmail={senderEmail}
+        isCreateModalOpen={isCreateModalOpen}
+        onCloseCreateModal={() => setIsCreateModalOpen(false)}
+        onCreateTemplate={handleCreateTemplate}
+        isCreating={createTemplateMutation.isPending}
+        isPreviewModalOpen={isPreviewModalOpen}
+        onClosePreviewModal={() => setIsPreviewModalOpen(false)}
+        deleteTarget={deleteTarget}
+        deleteTargetFlows={deleteTargetFlows}
+        isDeleteModalOpen={isDeleteModalOpen}
+        onCloseDeleteModal={() => setIsDeleteModalOpen(false)}
+        onConfirmDelete={handleConfirmDelete}
+        isDeleting={deleteTemplateMutation.isPending}
+        isResetConfirmOpen={isResetConfirmOpen}
+        onCloseResetConfirm={() => setIsResetConfirmOpen(false)}
+        onConfirmReset={() => {
           applyResetDefault();
           setIsResetConfirmOpen(false);
         }}
-        title={t("email.resetConfirmTitle")}
-        description={t("email.resetConfirmDesc")}
-        confirmButtonLabel={t("email.resetConfirmAction")}
-        cancelButtonLabel={t("common.cancel")}
-        variant="warning"
+        pendingSwitchTemplate={pendingSwitchTemplate}
+        onClosePendingSwitch={() => setPendingSwitchTemplate(null)}
+        onConfirmPendingSwitch={(tpl) => {
+          applySelectTemplate(tpl);
+          setPendingSwitchTemplate(null);
+        }}
       />
     </div>
   );

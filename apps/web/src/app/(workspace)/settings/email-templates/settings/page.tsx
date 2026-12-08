@@ -2,18 +2,25 @@
 
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsReadOnlyBanner } from "@/components/settings/settings-read-only-banner";
+import { EmailProviderCredentialsFields } from "@/components/email/email-provider-credentials-fields";
+import { EmailTestCard } from "@/components/email/email-test-card";
 import { useState } from "react";
 import { useHasPermission } from "@/hooks/use-has-permission";
-import { Send, Sliders } from "lucide-react";
-import { FormActionBar, AppButton, LoadingSpinner } from "@/components/shared";
+import { useFormErrors } from "@/hooks/use-form-errors";
+import { useUnsavedChangesWarning } from "@/hooks/use-unsaved-changes-warning";
+import { Sliders } from "lucide-react";
+import {
+  AppButton,
+  FieldError,
+  FormActionBar,
+  LoadingSpinner,
+} from "@/components/shared";
 import {
   EMAIL_FROM_NAME_MAX_LENGTH,
   EMAIL_MAX_LENGTH,
-  EMAIL_SECRET_MAX_LENGTH,
   EMAIL_SMTP_HOST_MAX_LENGTH,
   EMAIL_SMTP_PORT_MAX,
   EMAIL_SMTP_PORT_MIN,
-  EMAIL_SMTP_USER_MAX_LENGTH,
   formatNumberWithSeparators,
   updateEmailSettingSchema,
 } from "@haihire/shared";
@@ -23,14 +30,55 @@ import {
   DEFAULT_EMAIL_SETTINGS,
 } from "@/lib/email-templates";
 import { useI18n } from "@/i18n";
-import { getApiErrorMessage } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
 import { Input } from "@/components/ui/input";
 import {
   useEmailSettings,
   useUpdateEmailSettingsMutation,
-  useSendTestEmailMutation,
 } from "@/hooks/use-queries";
+
+type EmailSettingField =
+  | "fromName"
+  | "fromEmail"
+  | "smtpHost"
+  | "smtpPort"
+  | "smtpUser"
+  | "smtpPass"
+  | "resendApiKey"
+  | "sendgridApiKey";
+
+const EMAIL_SETTING_FIELD_ORDER: readonly EmailSettingField[] = [
+  "fromName",
+  "fromEmail",
+  "smtpHost",
+  "smtpPort",
+  "smtpUser",
+  "smtpPass",
+  "resendApiKey",
+  "sendgridApiKey",
+];
+
+const EMAIL_SETTING_FIELD_IDS: Record<EmailSettingField, string> = {
+  fromName: "email-from-name",
+  fromEmail: "email-from-email",
+  smtpHost: "email-smtp-host",
+  smtpPort: "email-smtp-port",
+  smtpUser: "email-smtp-user",
+  smtpPass: "email-smtp-pass",
+  resendApiKey: "email-resend-api-key",
+  sendgridApiKey: "email-sendgrid-api-key",
+};
+
+const EMAIL_SETTING_FIELD_MAP: Record<EmailSettingField, EmailSettingField> = {
+  fromName: "fromName",
+  fromEmail: "fromEmail",
+  smtpHost: "smtpHost",
+  smtpPort: "smtpPort",
+  smtpUser: "smtpUser",
+  smtpPass: "smtpPass",
+  resendApiKey: "resendApiKey",
+  sendgridApiKey: "sendgridApiKey",
+};
 
 export default function EmailSettingsPage() {
   const { t, locale } = useI18n();
@@ -41,12 +89,21 @@ export default function EmailSettingsPage() {
     data: remoteSettings,
     isPending: isLoadingSettings,
     isError: settingsLoadFailed,
+    refetch: refetchSettings,
   } = useEmailSettings();
   const updateSettingsMutation = useUpdateEmailSettingsMutation();
-  const sendTestMutation = useSendTestEmailMutation();
+  const {
+    fieldErrors,
+    clearFieldError,
+    clearAllErrors,
+    applyValidationErrors,
+    applyApiError,
+  } = useFormErrors<EmailSettingField>({
+    order: EMAIL_SETTING_FIELD_ORDER,
+    idMap: EMAIL_SETTING_FIELD_IDS,
+  });
 
   const [draft, setDraft] = useState<EmailSettings | null>(null);
-  const [testEmailAddress, setTestEmailAddress] = useState("");
   const savedSettings = {
     ...DEFAULT_EMAIL_SETTINGS,
     ...Object.fromEntries(
@@ -61,6 +118,7 @@ export default function EmailSettingsPage() {
     const field = key as keyof EmailSettings;
     return emailSettings[field] !== savedSettings[field];
   });
+  useUnsavedChangesWarning(hasChanges && !updateSettingsMutation.isPending);
   const canEdit =
     canManageSettings &&
     !isLoadingSettings &&
@@ -73,68 +131,78 @@ export default function EmailSettingsPage() {
       provider: emailSettings.provider,
       fromName: (emailSettings.fromName || "").trim(),
       fromEmail: (emailSettings.fromEmail || "").trim(),
-      smtpHost: (emailSettings.smtpHost ?? "").trim(),
-      smtpPort: emailSettings.smtpPort
-        ? Number(emailSettings.smtpPort)
-        : undefined,
-      smtpUser: (emailSettings.smtpUser ?? "").trim(),
-      smtpPass: emailSettings.smtpPass ?? "",
-      resendApiKey: (emailSettings.resendApiKey ?? "").trim(),
-      sendgridApiKey: (emailSettings.sendgridApiKey ?? "").trim(),
+      ...(emailSettings.provider === "SMTP"
+        ? {
+            smtpHost: (emailSettings.smtpHost ?? "").trim(),
+            smtpPort:
+              emailSettings.smtpPort !== undefined &&
+              Number.isFinite(emailSettings.smtpPort)
+                ? Number(emailSettings.smtpPort)
+                : undefined,
+            smtpUser: (emailSettings.smtpUser ?? "").trim(),
+            smtpPass: emailSettings.smtpPass ?? "",
+          }
+        : {}),
+      ...(emailSettings.provider === "RESEND"
+        ? { resendApiKey: (emailSettings.resendApiKey ?? "").trim() }
+        : {}),
+      ...(emailSettings.provider === "SENDGRID"
+        ? { sendgridApiKey: (emailSettings.sendgridApiKey ?? "").trim() }
+        : {}),
     };
 
     const parsed = updateEmailSettingSchema.safeParse(payload);
     if (!parsed.success) {
-      const firstIssue = parsed.error.issues[0];
-      const field = String(firstIssue?.path[0] ?? "");
-      if (field === "fromEmail") {
-        toast.error(t("validation.emailInvalid"));
-      } else if (field === "smtpPort") {
-        toast.error(
-          t("validation.portRange", {
+      const nextErrors: Partial<Record<EmailSettingField, string>> = {};
+      for (const issue of parsed.error.issues) {
+        const field = String(issue.path[0] ?? "") as EmailSettingField;
+        if (!(field in EMAIL_SETTING_FIELD_IDS) || nextErrors[field]) continue;
+        if (field === "fromEmail") {
+          nextErrors[field] = t("validation.emailInvalid");
+        } else if (field === "smtpPort") {
+          nextErrors[field] = t("validation.portRange", {
             min: EMAIL_SMTP_PORT_MIN,
             max: formatNumberWithSeparators(EMAIL_SMTP_PORT_MAX, { locale }),
-          }),
-        );
-      } else if (firstIssue?.code === "too_big") {
-        const maxVal =
-          "maximum" in firstIssue && typeof firstIssue.maximum === "number"
-            ? firstIssue.maximum
-            : EMAIL_SMTP_HOST_MAX_LENGTH;
-        toast.error(
-          t("validation.maxLength", {
+          });
+        } else if (issue.code === "too_big") {
+          const maxVal =
+            "maximum" in issue && typeof issue.maximum === "number"
+              ? issue.maximum
+              : EMAIL_SMTP_HOST_MAX_LENGTH;
+          nextErrors[field] = t("validation.maxLength", {
             max: formatNumberWithSeparators(maxVal, { locale }),
-          }),
-        );
+          });
+        } else {
+          nextErrors[field] = issue.message || t("email.settingsSaveError");
+        }
+      }
+      if (Object.keys(nextErrors).length > 0) {
+        applyValidationErrors(nextErrors);
       } else {
-        toast.error(firstIssue?.message || t("email.settingsSaveError"));
+        toast.error(
+          parsed.error.issues[0]?.message || t("email.settingsSaveError"),
+        );
       }
       return;
     }
 
+    clearAllErrors();
     try {
       await updateSettingsMutation.mutateAsync(payload);
       setDraft(null);
       toast.success(t("email.settingsSavedSuccess"));
     } catch (err: unknown) {
-      const msg = getApiErrorMessage(err, t, "email.settingsSaveError");
-      toast.error(msg);
+      const result = applyApiError(err, {
+        fieldMap: EMAIL_SETTING_FIELD_MAP,
+        fallbackKey: "email.settingsSaveError",
+        setFormErrorOnUnmapped: false,
+        t,
+      });
+      if (result.message) {
+        toast.error(result.message);
+      }
     }
   };
-
-  const handleSendTest = async () => {
-    const to = testEmailAddress.trim();
-    if (!to || !canSendTest || sendTestMutation.isPending) return;
-    try {
-      await sendTestMutation.mutateAsync(to);
-      toast.success(t("email.testSentSuccess"));
-    } catch (err: unknown) {
-      const msg = getApiErrorMessage(err, t, "email.testSentError");
-      toast.error(msg);
-    }
-  };
-
-  const isSendingTest = sendTestMutation.isPending;
 
   if (isLoadingSettings && !remoteSettings) {
     return <LoadingSpinner />;
@@ -164,9 +232,22 @@ export default function EmailSettingsPage() {
 
           {!canManageSettings && <SettingsReadOnlyBanner />}
           {settingsLoadFailed && (
-            <p role="alert" className="text-sm text-destructive">
-              {t("errors.generic")}
-            </p>
+            <div
+              role="alert"
+              className="flex flex-wrap items-center justify-between gap-2 text-sm text-destructive"
+            >
+              <span>{t("errors.generic")}</span>
+              {refetchSettings && (
+                <AppButton
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void refetchSettings()}
+                >
+                  {t("common.retry")}
+                </AppButton>
+              )}
+            </div>
           )}
           <fieldset
             aria-labelledby="email-provider-title"
@@ -202,19 +283,20 @@ export default function EmailSettingsPage() {
                   key={prov.id}
                   aria-pressed={emailSettings.provider === prov.id}
                   type="button"
-                  onClick={() =>
+                  onClick={() => {
+                    clearAllErrors();
                     setEmailSettings((prev) => ({
                       ...prev,
                       provider: prov.id as EmailProviderType,
-                    }))
-                  }
+                    }));
+                  }}
                   className={`p-4 rounded-lg border text-left transition-colors cursor-pointer flex flex-col justify-between gap-2 ${
                     emailSettings.provider === prov.id
                       ? "border-primary bg-accent/60 ring-1 ring-ring/30"
                       : "border-border bg-background hover:bg-accent/40"
                   }`}
                 >
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between flex-wrap gap-2">
                     <span className="text-xs font-semibold text-foreground">
                       {prov.title}
                     </span>
@@ -248,14 +330,23 @@ export default function EmailSettingsPage() {
                   id="email-from-name"
                   maxLength={EMAIL_FROM_NAME_MAX_LENGTH}
                   value={emailSettings.fromName ?? ""}
-                  onChange={(e) =>
+                  aria-invalid={Boolean(fieldErrors.fromName)}
+                  aria-describedby={
+                    fieldErrors.fromName ? "email-from-name-error" : undefined
+                  }
+                  onChange={(e) => {
+                    clearFieldError("fromName");
                     setEmailSettings((prev) => ({
                       ...prev,
                       fromName: e.target.value,
-                    }))
-                  }
+                    }));
+                  }}
                   placeholder={t("email.senderNamePlaceholder")}
                   className="h-9 text-xs"
+                />
+                <FieldError
+                  id="email-from-name-error"
+                  message={fieldErrors.fromName}
                 />
               </div>
 
@@ -270,173 +361,40 @@ export default function EmailSettingsPage() {
                   id="email-from-email"
                   maxLength={EMAIL_MAX_LENGTH}
                   value={emailSettings.fromEmail ?? ""}
-                  onChange={(e) =>
+                  aria-invalid={Boolean(fieldErrors.fromEmail)}
+                  aria-describedby={
+                    fieldErrors.fromEmail ? "email-from-email-error" : undefined
+                  }
+                  onChange={(e) => {
+                    clearFieldError("fromEmail");
                     setEmailSettings((prev) => ({
                       ...prev,
                       fromEmail: e.target.value,
-                    }))
-                  }
+                    }));
+                  }}
                   placeholder="careers@example.com"
                   className="h-9 text-xs"
+                />
+                <FieldError
+                  id="email-from-email-error"
+                  message={fieldErrors.fromEmail}
                 />
               </div>
             </div>
 
-            {/* Specific fields for SMTP */}
-            {emailSettings.provider === "SMTP" && (
-              <div className="pt-2 border-t border-border space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div className="sm:col-span-2">
-                    <label
-                      htmlFor="email-smtp-host"
-                      className="block text-xs font-medium text-foreground mb-1.5"
-                    >
-                      {t("email.smtpHost")}
-                    </label>
-                    <Input
-                      id="email-smtp-host"
-                      maxLength={EMAIL_SMTP_HOST_MAX_LENGTH}
-                      value={emailSettings.smtpHost ?? ""}
-                      onChange={(e) =>
-                        setEmailSettings((prev) => ({
-                          ...prev,
-                          smtpHost: e.target.value,
-                        }))
-                      }
-                      placeholder={t("email.smtpHostPlaceholder")}
-                      className="h-9 text-xs"
-                    />
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="email-smtp-port"
-                      className="block text-xs font-medium text-foreground mb-1.5"
-                    >
-                      {t("email.smtpPort")}
-                    </label>
-                    <Input
-                      id="email-smtp-port"
-                      type="number"
-                      min={EMAIL_SMTP_PORT_MIN}
-                      max={EMAIL_SMTP_PORT_MAX}
-                      value={emailSettings.smtpPort ?? 587}
-                      onChange={(e) =>
-                        setEmailSettings((prev) => ({
-                          ...prev,
-                          smtpPort: parseInt(e.target.value, 10) || 587,
-                        }))
-                      }
-                      placeholder="587"
-                      className="h-9 text-xs"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label
-                      htmlFor="email-smtp-user"
-                      className="block text-xs font-medium text-foreground mb-1.5"
-                    >
-                      {t("email.smtpUsername")}
-                    </label>
-                    <Input
-                      id="email-smtp-user"
-                      maxLength={EMAIL_SMTP_USER_MAX_LENGTH}
-                      value={emailSettings.smtpUser ?? ""}
-                      onChange={(e) =>
-                        setEmailSettings((prev) => ({
-                          ...prev,
-                          smtpUser: e.target.value,
-                        }))
-                      }
-                      placeholder="user@example.com"
-                      className="h-9 text-xs"
-                    />
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="email-smtp-pass"
-                      className="block text-xs font-medium text-foreground mb-1.5"
-                    >
-                      {t("email.smtpPassword")}
-                    </label>
-                    <Input
-                      id="email-smtp-pass"
-                      type="password"
-                      maxLength={EMAIL_SECRET_MAX_LENGTH}
-                      value={emailSettings.smtpPass ?? ""}
-                      onChange={(e) =>
-                        setEmailSettings((prev) => ({
-                          ...prev,
-                          smtpPass: e.target.value,
-                        }))
-                      }
-                      placeholder="••••••••••••"
-                      className="h-9 text-xs"
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Specific fields for Resend */}
-            {emailSettings.provider === "RESEND" && (
-              <div className="pt-2 border-t border-border">
-                <label
-                  htmlFor="email-resend-api-key"
-                  className="block text-xs font-medium text-foreground mb-1.5"
-                >
-                  {t("email.resendApiKeyLabel")}
-                </label>
-                <Input
-                  id="email-resend-api-key"
-                  type="password"
-                  maxLength={EMAIL_SECRET_MAX_LENGTH}
-                  value={emailSettings.resendApiKey ?? ""}
-                  onChange={(e) =>
-                    setEmailSettings((prev) => ({
-                      ...prev,
-                      resendApiKey: e.target.value,
-                    }))
-                  }
-                  placeholder="re_••••••••••••••••••••••••"
-                  className="h-9 text-xs font-mono"
-                />
-              </div>
-            )}
-
-            {/* Specific fields for SendGrid */}
-            {emailSettings.provider === "SENDGRID" && (
-              <div className="pt-2 border-t border-border">
-                <label
-                  htmlFor="email-sendgrid-api-key"
-                  className="block text-xs font-medium text-foreground mb-1.5"
-                >
-                  {t("email.sendgridApiKeyLabel")}
-                </label>
-                <Input
-                  id="email-sendgrid-api-key"
-                  type="password"
-                  maxLength={EMAIL_SECRET_MAX_LENGTH}
-                  value={emailSettings.sendgridApiKey ?? ""}
-                  onChange={(e) =>
-                    setEmailSettings((prev) => ({
-                      ...prev,
-                      sendgridApiKey: e.target.value,
-                    }))
-                  }
-                  placeholder="SG.••••••••••••••••••••••••"
-                  className="h-9 text-xs font-mono"
-                />
-              </div>
-            )}
+            <EmailProviderCredentialsFields
+              emailSettings={emailSettings}
+              fieldErrors={fieldErrors}
+              clearFieldError={clearFieldError}
+              onChange={setEmailSettings}
+            />
 
             {canManageSettings && (
               <FormActionBar
-                onCancel={() => setDraft(null)}
+                onCancel={() => {
+                  clearAllErrors();
+                  setDraft(null);
+                }}
                 cancelDisabled={!hasChanges}
                 submitType="button"
                 onSubmitClick={handleSaveSettings}
@@ -451,51 +409,7 @@ export default function EmailSettingsPage() {
           </fieldset>
         </SettingsCard>
 
-        {/* Test Email Box */}
-        <SettingsCard className="xl:col-span-5 space-y-4 xl:sticky xl:top-6">
-          <div className="flex items-start gap-3 pb-4 border-b border-border">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-muted/60 text-foreground shrink-0">
-              <Send className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <div>
-              <h2 className="text-sm font-semibold text-foreground">
-                {t("email.testEmailSection")}
-              </h2>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                {t("email.testEmailDesc")}
-              </p>
-            </div>
-          </div>
-
-          {!canSendTest && <SettingsReadOnlyBanner />}
-
-          <div className="flex flex-col sm:flex-row xl:flex-col items-stretch sm:items-center xl:items-stretch gap-3">
-            <Input
-              type="email"
-              maxLength={EMAIL_MAX_LENGTH}
-              aria-label={t("email.testEmailPlaceholder")}
-              disabled={!canSendTest || isSendingTest}
-              value={testEmailAddress}
-              onChange={(e) => setTestEmailAddress(e.target.value)}
-              placeholder={t("email.testEmailPlaceholder")}
-              className="text-xs flex-1"
-            />
-            {canSendTest && (
-              <AppButton
-                type="button"
-                icon={Send}
-                pending={isSendingTest}
-                onClick={handleSendTest}
-                disabled={
-                  !canSendTest || isSendingTest || !testEmailAddress.trim()
-                }
-                className="w-full sm:w-auto xl:w-full shrink-0"
-              >
-                {isSendingTest ? t("email.sendingBtn") : t("email.sendTestBtn")}
-              </AppButton>
-            )}
-          </div>
-        </SettingsCard>
+        <EmailTestCard canSendTest={canSendTest} />
       </div>
     </div>
   );

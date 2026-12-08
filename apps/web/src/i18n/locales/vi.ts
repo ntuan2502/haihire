@@ -2925,6 +2925,15 @@ export const vi: TranslationSchema = {
     systemPreviewSystemTestTitle: "Kiểm tra thư hệ thống",
     systemPreviewSystemTestDesc:
       "Bản xem trước mẫu email kiểm tra kết nối cấp nền tảng (dùng dữ liệu minh họa, không hiển thị cấu hình máy chủ).",
+    templatesLoadError:
+      "Không thể tải danh sách mẫu email lúc này. Vui lòng thử lại.",
+    logsLoadError: "Không thể tải nhật ký gửi thư lúc này. Vui lòng thử lại.",
+    discardDraftTitle: "Bỏ qua các thay đổi chưa lưu?",
+    discardDraftMessage:
+      'Bạn đang có chỉnh sửa chưa lưu trong "{name}". Chuyển sang mẫu khác sẽ làm mất các thay đổi này.',
+    discardDraftConfirm: "Bỏ thay đổi",
+    readOnlySendTest: "Bạn chỉ có quyền xem và không thể gửi email kiểm tra.",
+    logItemLabel: "bản ghi email",
   },
   timeline: {
     title: "Dòng thời gian hoạt động",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useId, useMemo } from "react";
 import { cn } from "cn";
 import { AlertCircle } from "lucide-react";
 import { CustomSelect } from "@/components/shared";
@@ -120,6 +120,8 @@ export function FlowTemplateSelect({
   className,
 }: FlowTemplateSelectProps) {
   const { t } = useI18n();
+  const generatedId = useId();
+  const effectiveSelectId = selectId || generatedId;
 
   if (activeTemplates.length === 0) {
     return (
@@ -138,13 +140,13 @@ export function FlowTemplateSelect({
   return (
     <div className={cn("mt-2.5 space-y-1.5", className)}>
       <label
-        htmlFor={selectId ? `${selectId}-trigger` : undefined}
+        htmlFor={`${effectiveSelectId}-trigger`}
         className="block text-[11px] font-medium text-foreground"
       >
         {label}
       </label>
       <CustomSelect
-        id={selectId}
+        id={effectiveSelectId}
         size="sm"
         value={value}
         onChange={onChange}
@@ -155,7 +157,7 @@ export function FlowTemplateSelect({
           label: `${tpl.name} (${getEmailTemplateTypeLabel(tpl.type, t)})`,
         }))}
         className="w-full"
-        triggerClassName="h-9 text-xs bg-background"
+        triggerClassName="h-9 text-xs"
       />
     </div>
   );

@@ -9,7 +9,6 @@ import { FlowTemplateSelect } from "./flow-template-selector";
 
 export interface FlowEmailToggleFieldProps {
   hasEmail: boolean;
-  email?: string;
   checkboxId?: string;
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;

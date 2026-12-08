@@ -51,7 +51,7 @@ export function EmailTemplateLibrarySidebar({
   const { t } = useI18n();
 
   return (
-    <div className="xl:col-span-4 rounded-xl border border-border bg-card text-card-foreground p-4 shadow-xs space-y-3.5">
+    <div className="xl:col-span-4 min-w-0 rounded-xl border border-border bg-card text-card-foreground p-4 shadow-xs space-y-3.5">
       <div className="flex items-start justify-between gap-2 pb-3 border-b border-border">
         <div className="min-w-0">
           <h2 className="text-sm font-semibold text-foreground">
@@ -132,8 +132,8 @@ export function EmailTemplateLibrarySidebar({
                 </p>
               </button>
 
-              <div className="flex items-center justify-between gap-2 pt-0.5">
-                <div className="flex items-center gap-1.5 flex-wrap">
+              <div className="flex items-center justify-between gap-2 pt-0.5 min-w-0">
+                <div className="flex items-center gap-1.5 flex-wrap min-w-0">
                   <span
                     className={cn(
                       "text-[10px] font-medium px-1.5 py-0.5 rounded border",

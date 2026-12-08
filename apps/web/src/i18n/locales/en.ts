@@ -2737,7 +2737,7 @@ export const en: TranslationSchema = {
     templatesSubtitle:
       "Configure automated emails sent to candidates across hiring stages.",
     tabTemplates: "Email Templates",
-    tabSettings: "Email delivery",
+    tabSettings: "Email Delivery",
     tabLogs: "Sent Outbox & Logs",
     subject: "Email Subject",
     body: "Email Body (HTML & Variables Supported)",
@@ -2921,6 +2921,15 @@ export const en: TranslationSchema = {
     systemPreviewSystemTestTitle: "Platform System Test",
     systemPreviewSystemTestDesc:
       "Sample preview of the platform-level connectivity check email (uses placeholder values, never exposes server credentials).",
+    templatesLoadError:
+      "Unable to load email templates right now. Please try again.",
+    logsLoadError: "Unable to load email logs right now. Please try again.",
+    discardDraftTitle: "Discard unsaved changes?",
+    discardDraftMessage:
+      'You have unsaved edits in "{name}". Switching templates will discard them.',
+    discardDraftConfirm: "Discard changes",
+    readOnlySendTest: "You have view-only access and cannot send test emails.",
+    logItemLabel: "email log entries",
   },
   timeline: {
     title: "Activity Timeline",

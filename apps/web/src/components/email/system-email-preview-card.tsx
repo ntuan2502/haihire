@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ElementType } from "react";
+import { useMemo, useState, type ElementType } from "react";
 import { getSystemEmailPreview, type SystemEmailKey } from "@haihire/shared";
 import { Eye, MailCheck, ShieldCheck, UserPlus, Wrench } from "lucide-react";
 import { useI18n } from "@/i18n";
@@ -55,18 +55,27 @@ export function SystemEmailPreviewCard({
   const { t } = useI18n();
   const [activeKey, setActiveKey] = useState<SystemEmailKey | null>(null);
 
-  const activePreview = activeKey
-    ? getSystemEmailPreview(activeKey, {
-        organizationName,
-        fromName: senderName,
-        fromEmail: senderEmail,
-        provider,
-      })
-    : null;
-
   const activeMeta = activeKey
     ? SYSTEM_EMAIL_CARDS.find((card) => card.key === activeKey)
     : undefined;
+
+  const cardPreviews = useMemo(
+    () =>
+      Object.fromEntries(
+        SYSTEM_EMAIL_CARDS.map((card) => [
+          card.key,
+          getSystemEmailPreview(card.key, {
+            organizationName,
+            fromName: senderName,
+            fromEmail: senderEmail,
+            provider,
+          }),
+        ]),
+      ) as Record<SystemEmailKey, ReturnType<typeof getSystemEmailPreview>>,
+    [organizationName, senderName, senderEmail, provider],
+  );
+
+  const activePreview = activeKey ? cardPreviews[activeKey] : null;
 
   return (
     <section
@@ -93,15 +102,10 @@ export function SystemEmailPreviewCard({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {SYSTEM_EMAIL_CARDS.map((card) => {
           const IconComp = card.icon;
-          const preview = getSystemEmailPreview(card.key, {
-            organizationName,
-            fromName: senderName,
-            fromEmail: senderEmail,
-            provider,
-          });
+          const preview = cardPreviews[card.key];
 
           return (
             <div

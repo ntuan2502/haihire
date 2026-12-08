@@ -2592,6 +2592,13 @@ export interface TranslationSchema {
     systemPreviewOrgTestDesc: string;
     systemPreviewSystemTestTitle: string;
     systemPreviewSystemTestDesc: string;
+    templatesLoadError: string;
+    logsLoadError: string;
+    discardDraftTitle: string;
+    discardDraftMessage: string;
+    discardDraftConfirm: string;
+    readOnlySendTest: string;
+    logItemLabel: string;
   };
   timeline: {
     title: string;

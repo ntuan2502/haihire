@@ -110,6 +110,12 @@ vi.mock("@/i18n", () => ({
         "email.optCustom": "Tùy chỉnh",
         "email.saveTemplate": "Lưu mẫu",
         "email.livePreview": "Xem trước",
+        "email.selectTemplate": "Chọn mẫu email",
+        "email.discardDraftTitle": "Bỏ qua các thay đổi chưa lưu?",
+        "email.discardDraftMessage": `Bạn đang có chỉnh sửa chưa lưu trong "${params?.name ?? ""}".`,
+        "email.discardDraftConfirm": "Bỏ thay đổi",
+        "email.templatesLoadError": "Không thể tải danh sách mẫu email.",
+        "common.retry": "Thử lại",
         "common.cancel": "Hủy",
       };
       return map[key] ?? key;
@@ -301,7 +307,7 @@ describe("EmailTemplatesSettingsPage", () => {
     render(<EmailTemplatesSettingsPage />);
 
     const selectTrigger = screen.getByRole("combobox", {
-      name: "Mời phỏng vấn",
+      name: /Mời phỏng vấn/,
     });
     fireEvent.click(selectTrigger);
 
@@ -325,5 +331,36 @@ describe("EmailTemplatesSettingsPage", () => {
         },
       });
     });
+  });
+
+  it("prompts before discarding unsaved editor changes when switching templates", async () => {
+    render(<EmailTemplatesSettingsPage />);
+
+    const subjectInput = screen.getByDisplayValue(
+      "Đã nhận hồ sơ {{job_title}}",
+    );
+    fireEvent.change(subjectInput, {
+      target: { value: "Edited unsaved subject" },
+    });
+
+    fireEvent.click(screen.getByText("Thư mời Tech Lead"));
+
+    expect(
+      await screen.findByText("Bỏ qua các thay đổi chưa lưu?"),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Hủy" }));
+    expect(
+      screen.queryByText("Bỏ qua các thay đổi chưa lưu?"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByDisplayValue("Edited unsaved subject"),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("Thư mời Tech Lead"));
+    fireEvent.click(await screen.findByRole("button", { name: "Bỏ thay đổi" }));
+    expect(
+      await screen.findByDisplayValue("Offer {{job_title}}"),
+    ).toBeInTheDocument();
   });
 });

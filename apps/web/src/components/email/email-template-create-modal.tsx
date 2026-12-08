@@ -11,10 +11,10 @@ import {
 import { CustomSelect, FieldError, FormModal } from "@/components/shared";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { useI18n, type TranslationKey } from "@/i18n";
+import { useI18n } from "@/i18n";
 import { useFormErrors } from "@/hooks/use-form-errors";
+import { EmailVariableChips } from "./email-variable-chips";
 import {
-  TEMPLATE_VARIABLES,
   getEmailTemplateTypeOptions,
   type EmailTemplateType,
 } from "@/lib/email-templates";
@@ -315,20 +315,10 @@ export function EmailTemplateCreateModal({
         <div className="text-[11px] font-medium text-foreground">
           {t("email.insertVariableHint")}
         </div>
-        <div className="flex items-center gap-1.5 flex-wrap">
-          {TEMPLATE_VARIABLES.map((v) => (
-            <button
-              key={v.key}
-              type="button"
-              disabled={isSubmitting}
-              onClick={() => handleInsertVariable(v.key)}
-              className="px-2 py-1 rounded-md bg-background border border-border text-[11px] font-medium text-foreground hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-              title={t(v.labelKey as TranslationKey) || v.label}
-            >
-              {v.key}
-            </button>
-          ))}
-        </div>
+        <EmailVariableChips
+          disabled={isSubmitting}
+          onInsert={handleInsertVariable}
+        />
       </div>
     </FormModal>
   );

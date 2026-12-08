@@ -10,10 +10,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { AppButton, CustomSelect } from "@/components/shared";
-import { useI18n, type TranslationKey } from "@/i18n";
+import { useI18n } from "@/i18n";
+import { EmailVariableChips } from "./email-variable-chips";
 import {
   getEmailTemplateTypeOptions,
-  TEMPLATE_VARIABLES,
   type EmailTemplate,
   type EmailTemplateType,
 } from "@/lib/email-templates";
@@ -145,7 +145,7 @@ export function EmailTemplateEditorPanel({
             id="template-category-select"
             size="sm"
             value={activeTemplate.type}
-            disabled={!canManageTemplates}
+            disabled={!canManageTemplates || activeTemplate.isSystem}
             onChange={(val) =>
               onDraftChange((prev) =>
                 prev ? { ...prev, type: val as EmailTemplateType } : prev,
@@ -219,34 +219,22 @@ export function EmailTemplateEditorPanel({
         <div className="text-[11px] font-medium text-foreground">
           {t("email.insertVariableHint")}
         </div>
-        <div className="flex items-center gap-1.5 flex-wrap">
-          {TEMPLATE_VARIABLES.map((v) => (
-            <button
-              key={v.key}
-              type="button"
-              disabled={!canManageTemplates}
-              onClick={() => onInsertVariable(v.key)}
-              className="px-2.5 py-1 rounded-md bg-background border border-border text-[11px] font-medium text-foreground hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer shadow-xs disabled:opacity-50"
-              title={
-                (v.labelKey ? t(v.labelKey as TranslationKey) : "") || v.label
-              }
-            >
-              {v.key}
-            </button>
-          ))}
-        </div>
+        <EmailVariableChips
+          disabled={!canManageTemplates}
+          onInsert={onInsertVariable}
+        />
       </div>
 
-      <div className="pt-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 border-t border-border">
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-          {activeTemplate.isSystem && (
+      <div className="pt-3 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-between gap-3 border-t border-border">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2">
+          {canManageTemplates && activeTemplate.isSystem && (
             <AppButton
               type="button"
               variant="outline"
               size="sm"
               icon={RotateCcw}
               onClick={onResetDefault}
-              disabled={!canManageTemplates || isSaving}
+              disabled={isSaving}
             >
               {t("email.resetDefault")}
             </AppButton>
@@ -266,7 +254,7 @@ export function EmailTemplateEditorPanel({
           )}
         </div>
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5">
           {canManageTemplates && !activeTemplate.id.startsWith("tpl-") && (
             <AppButton
               type="button"
@@ -279,16 +267,6 @@ export function EmailTemplateEditorPanel({
               {t("email.duplicateBtn")}
             </AppButton>
           )}
-
-          <AppButton
-            type="button"
-            variant="outline"
-            size="sm"
-            icon={Eye}
-            onClick={onOpenPreview}
-          >
-            {t("email.livePreview")}
-          </AppButton>
 
           {canManageTemplates && onCancelDraft && (
             <AppButton

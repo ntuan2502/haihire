@@ -46,6 +46,8 @@ describe("EmailHtmlPreview", () => {
     const srcDoc = frame.getAttribute("srcdoc") ?? "";
 
     expect(srcDoc).toContain("default-src 'none'");
+    expect(srcDoc).toContain("overflow-wrap:anywhere");
+    expect(srcDoc).toContain("max-width:100%");
     expect(srcDoc).toContain("<p>Full layout document</p>");
     expect((srcDoc.match(/<html\b/gi) ?? []).length).toBe(1);
     expect((srcDoc.match(/<!doctype\s+html>/gi) ?? []).length).toBe(1);

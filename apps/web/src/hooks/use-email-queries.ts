@@ -10,7 +10,7 @@ import type {
   EmailSettings,
   EmailLog,
 } from "@/lib/email-templates";
-import { queryKeys } from "./query-keys";
+import { queryKeys, keepPreviousDataForSameOrg } from "./query-keys";
 
 export function useEmailTemplates(
   organizationId?: string | null,
@@ -261,6 +261,7 @@ export function useEmailLogs(params?: {
       });
     },
     enabled: Boolean(effectiveOrgId),
+    placeholderData: keepPreviousDataForSameOrg(effectiveOrgId),
   });
 }
 

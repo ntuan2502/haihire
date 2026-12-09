@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { buildVerificationSteps, resolveStepOutcome } from "../check-all.ts";
 
 describe("check-all pipeline builder", () => {
-  it("schedules 16 architecture gates plus test:coverage and build by default (18 steps)", () => {
+  it("schedules 17 architecture gates plus test:coverage and build by default (19 steps)", () => {
     const steps = buildVerificationSteps();
-    expect(steps).toHaveLength(18);
+    expect(steps).toHaveLength(19);
     expect(steps.find((s) => s.id === "test")?.command).toBe(
       "pnpm test:coverage",
     );
@@ -14,7 +14,7 @@ describe("check-all pipeline builder", () => {
 
   it("omits test and build in fastOnly mode and appends test:e2e when withE2e is enabled", () => {
     const fastSteps = buildVerificationSteps({ fastOnly: true });
-    expect(fastSteps).toHaveLength(16);
+    expect(fastSteps).toHaveLength(17);
     expect(fastSteps.some((s) => s.category === "test")).toBe(false);
     expect(fastSteps.some((s) => s.category === "build")).toBe(false);
 
@@ -23,7 +23,7 @@ describe("check-all pipeline builder", () => {
       withBuild: true,
       withE2e: true,
     });
-    expect(fullE2eSteps).toHaveLength(19);
+    expect(fullE2eSteps).toHaveLength(20);
     expect(fullE2eSteps[fullE2eSteps.length - 1]?.id).toBe("test:e2e");
   });
 

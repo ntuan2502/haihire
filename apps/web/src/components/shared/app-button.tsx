@@ -16,7 +16,7 @@ export type AppButtonSize = NonNullable<
 export type AppButtonTone = "emerald" | "amber";
 
 const SIZE_CLASSES: Record<AppButtonSize, string> = {
-  default: "h-9 px-4 gap-1.5 text-xs [&_svg]:size-3.5",
+  default: "h-9 px-4 gap-1.5 text-sm [&_svg]:size-3.5",
   sm: "h-8 px-3 gap-1.5 text-xs font-medium [&_svg]:size-3.5",
   xs: "h-7 px-2.5 gap-1 text-xs font-medium [&_svg]:size-3",
   lg: "h-10 px-5 gap-2 text-sm font-semibold [&_svg]:size-4",

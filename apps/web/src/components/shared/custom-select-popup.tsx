@@ -136,7 +136,7 @@ export function CustomSelectPopup<T extends string = string>({
               onClick={(e) => e.stopPropagation()}
               placeholder={searchPlaceholder}
               aria-label={searchPlaceholder || ariaLabel}
-              className="w-full h-8 pl-8 pr-2.5 border text-xs rounded-md border-input bg-transparent dark:bg-input/30 text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              className="w-full h-9 pl-8 pr-2.5 border text-base md:text-sm rounded-md border-input bg-transparent dark:bg-input/30 text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
             />
           </div>
         </div>
@@ -162,7 +162,7 @@ export function CustomSelectPopup<T extends string = string>({
                   <div
                     role="presentation"
                     className={cn(
-                      "px-2.5 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground select-none",
+                      "px-2.5 pt-2 pb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground select-none",
                       index > 0 && "mt-1 border-t border-border",
                     )}
                   >
@@ -188,7 +188,7 @@ export function CustomSelectPopup<T extends string = string>({
                     if (!option.disabled) setFocusedIndex(index);
                   }}
                   className={cn(
-                    "w-full flex items-center justify-between gap-2 text-xs transition-colors text-left cursor-pointer min-w-0 max-w-full focus:outline-none px-2.5 py-1.5 rounded-md font-normal",
+                    "w-full flex items-center justify-between gap-2 text-sm transition-colors text-left cursor-pointer min-w-0 max-w-full focus:outline-none px-2.5 py-1.5 rounded-md font-normal",
                     option.disabled
                       ? "opacity-40 cursor-not-allowed pointer-events-none"
                       : "",

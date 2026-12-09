@@ -60,9 +60,7 @@ export function PageHeader({
               ))}
           </div>
           {subtitle && (
-            <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-              {subtitle}
-            </p>
+            <p className="text-sm text-muted-foreground mt-1">{subtitle}</p>
           )}
         </div>
       </div>

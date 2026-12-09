@@ -191,6 +191,7 @@ export function ApplicationFormCard({
             variant="ghost"
             size="sm"
             icon={ChevronsUpDown}
+            responsiveIconOnly
             onClick={toggleExpandAll}
             className="text-muted-foreground hover:text-foreground"
           >
@@ -267,7 +268,7 @@ export function ApplicationFormCard({
                   </div>
 
                   {isScreeningFileAnswer(entry.rawAnswer) ? (
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-lg border border-border bg-card px-2.5 py-2">
+                    <div className="flex items-center justify-between gap-2.5 rounded-lg border border-border bg-card px-2.5 py-2">
                       <div className="flex items-center gap-2 min-w-0">
                         <FileText
                           className="h-3.5 w-3.5 text-primary shrink-0"
@@ -293,6 +294,7 @@ export function ApplicationFormCard({
                             variant="outline"
                             size="sm"
                             icon={Eye}
+                            responsiveIconOnly
                             onClick={() => {
                               if (!isScreeningFileAnswer(entry.rawAnswer)) {
                                 return;
@@ -319,6 +321,7 @@ export function ApplicationFormCard({
                             variant="outline"
                             size="sm"
                             icon={Download}
+                            responsiveIconOnly
                             onClick={() => {
                               if (!isScreeningFileAnswer(entry.rawAnswer)) {
                                 return;

@@ -41,7 +41,11 @@ export function ApplicationsTableRow({
   const canDeleteApplication = useHasPermission("application:delete");
   const stageInfo = getStageInfo(application.stage);
   const displayName = getCandidateDisplayName(application);
-  const jobTitleText = `${job?.title || t("candidates.role")} (${getJobTypeLabel(job?.type, t)})`;
+  const jobName = job?.title || t("candidates.role");
+  const jobTypeLabel = getJobTypeLabel(job?.type, t);
+  const jobTitleTooltip = jobTypeLabel
+    ? `${jobName} (${jobTypeLabel})`
+    : jobName;
 
   return (
     <TableRow
@@ -83,21 +87,23 @@ export function ApplicationsTableRow({
       {/* Job */}
       {visibleColumns.job && (
         <TableCell className="px-4 sm:px-5 whitespace-nowrap">
-          <span
-            title={jobTitleText}
-            className="inline-flex items-center gap-1.5 text-foreground font-medium max-w-[240px]"
+          <div
+            title={jobTitleTooltip}
+            className="flex items-start gap-2 max-w-[240px]"
           >
             <Building2
-              className="h-3.5 w-3.5 text-muted-foreground shrink-0"
+              className="h-3.5 w-3.5 mt-0.5 text-muted-foreground shrink-0"
               aria-hidden="true"
             />
-            <span className="truncate">
-              {job?.title || t("candidates.role")}{" "}
-              <span className="text-muted-foreground font-normal">
-                ({getJobTypeLabel(job?.type, t)})
-              </span>
-            </span>
-          </span>
+            <div className="min-w-0 leading-snug">
+              <p className="font-medium text-foreground truncate">{jobName}</p>
+              {jobTypeLabel && (
+                <p className="text-xs text-muted-foreground font-normal truncate">
+                  {jobTypeLabel}
+                </p>
+              )}
+            </div>
+          </div>
         </TableCell>
       )}
 

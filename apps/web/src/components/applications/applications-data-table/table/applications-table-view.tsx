@@ -141,6 +141,7 @@ export function ApplicationsTableView({
               ? jobMap.get(application.jobId) || null
               : null;
             const displayName = getCandidateDisplayName(application);
+            const jobTypeLabel = getJobTypeLabel(job?.type, t);
             const isScoring =
               application.aiScoreStatus === "PENDING" ||
               application.aiScoreStatus === "PROCESSING";
@@ -167,17 +168,21 @@ export function ApplicationsTableView({
 
                 <div className="space-y-1 text-xs text-muted-foreground">
                   {job && (
-                    <div className="flex items-start gap-1.5 text-foreground font-medium">
+                    <div className="flex items-start gap-1.5">
                       <Building2
                         className="h-3.5 w-3.5 mt-0.5 text-muted-foreground shrink-0"
                         aria-hidden="true"
                       />
-                      <span className="min-w-0 break-words">
-                        {job.title || t("candidates.role")}{" "}
-                        <span className="text-muted-foreground font-normal">
-                          ({getJobTypeLabel(job.type, t)})
-                        </span>
-                      </span>
+                      <div className="min-w-0 leading-snug">
+                        <p className="font-medium text-foreground break-words">
+                          {job.title || t("candidates.role")}
+                        </p>
+                        {jobTypeLabel && (
+                          <p className="text-xs text-muted-foreground font-normal">
+                            {jobTypeLabel}
+                          </p>
+                        )}
+                      </div>
                     </div>
                   )}
 

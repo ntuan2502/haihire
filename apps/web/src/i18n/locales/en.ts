@@ -1139,7 +1139,6 @@ export const en: TranslationSchema = {
       questionsLabel: "Suggested Interview Questions",
       toggleQuestions: "Show interview questions ({count})",
       scoredWith: "Evaluated by {model}",
-      criteriaCount: "{count} criteria",
       expandAll: "Expand all",
       collapseAll: "Collapse all",
       confidenceLabel: "Confidence:",

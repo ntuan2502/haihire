@@ -56,6 +56,7 @@ vi.mock("@/i18n", () => ({
 const mockJob = {
   id: "job-1",
   title: "Frontend Engineer",
+  type: "FULL_TIME",
   status: "PUBLISHED",
   department: "Engineering",
 };
@@ -253,6 +254,9 @@ describe("JobPipelinePage - handleDownloadDoc (Caller #4)", () => {
     });
 
     render(<JobPipelinePage />);
+
+    expect(screen.getByText("Frontend Engineer")).toBeInTheDocument();
+    expect(screen.getByText("jobs.fullTime")).toBeInTheDocument();
 
     const overviewTab = screen.getByRole("tab", {
       name: "applications.tabs.overview",

@@ -268,10 +268,13 @@ export function useCandidateDrawer({
 
   const selectedJob = currentApp?.jobId ? jobMap.get(currentApp.jobId) : null;
   const selectedJobTitle = selectedJob
-    ? `${selectedJob.title} (${getJobTypeLabel(selectedJob.type, t)})`
+    ? selectedJob.title
     : currentApp?.jobId
       ? `${t("jobs.jobTitle")} #${currentApp.jobId}`
       : t("candidates.role");
+  const selectedJobTypeLabel = selectedJob?.type
+    ? getJobTypeLabel(selectedJob.type, t)
+    : "";
 
   return {
     currentApp,
@@ -293,6 +296,7 @@ export function useCandidateDrawer({
     drawerCandidateDocuments,
     notesCount: applicationNotes.length,
     selectedJobTitle,
+    selectedJobTypeLabel,
     isStageUpdatePending: updateStageMutation.isPending,
   };
 }

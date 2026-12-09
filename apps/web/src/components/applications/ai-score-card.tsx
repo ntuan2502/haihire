@@ -204,8 +204,6 @@ function AiScoreCardInner({
         isInFlight={isInFlight}
         isFailed={isFailed}
         isUnscored={isUnscored}
-        hasScore={hasScore}
-        effectiveScore={effectiveScore}
         evaluation={evaluation}
         criteriaResults={criteriaResults}
         expandedKeys={expandedKeys}

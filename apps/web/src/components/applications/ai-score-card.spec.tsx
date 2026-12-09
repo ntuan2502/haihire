@@ -242,7 +242,7 @@ describe("AiScoreCard", () => {
 
     expect(screen.getByText("93")).toBeInTheDocument();
     expect(screen.getByText("/100")).toBeInTheDocument();
-    expect(screen.getByText("2 criteria")).toBeInTheDocument();
+    expect(screen.queryByText("2 criteria")).not.toBeInTheDocument();
     expect(screen.getByText("Outdated")).toBeInTheDocument();
 
     // All criteria collapsed by default

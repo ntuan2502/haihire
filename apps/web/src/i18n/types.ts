@@ -989,7 +989,6 @@ export interface TranslationSchema {
       questionsLabel: string;
       toggleQuestions: string;
       scoredWith: string;
-      criteriaCount: string;
       expandAll: string;
       collapseAll: string;
       confidenceLabel: string;

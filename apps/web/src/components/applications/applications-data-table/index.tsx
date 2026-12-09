@@ -4,7 +4,6 @@ import { LoadingSpinner } from "@/components/shared";
 import { useAuth } from "@/context/auth-context";
 import { resolveLatestInterviewDetails } from "@/lib/interviews";
 import { getCandidateDisplayName, normalizeEmailAddress } from "@/lib/utils";
-import { getJobTypeLabel } from "@/lib/jobs";
 import { DocumentPreviewModal } from "@/components/applications/document-preview-modal";
 import { DeleteApplicationModal } from "@/components/applications/delete-application-modal";
 import { RejectApplicationModal } from "@/components/applications/reject-application-modal";
@@ -100,6 +99,7 @@ export function ApplicationsDataTable(props: ApplicationsDataTableProps) {
         onClose={() => table.setSelectedApp(null)}
         onViewInPipeline={onViewInPipeline}
         selectedJobTitle={drawer.selectedJobTitle}
+        selectedJobTypeLabel={drawer.selectedJobTypeLabel}
         drawerTab={drawer.drawerTab}
         onTabChange={drawer.setDrawerTab}
         allScheduledInterviews={drawer.allScheduledInterviews}
@@ -139,10 +139,7 @@ export function ApplicationsDataTable(props: ApplicationsDataTableProps) {
           jobTitle={
             table.deleteModalApp.jobId &&
             table.jobMap.get(table.deleteModalApp.jobId)
-              ? `${table.jobMap.get(table.deleteModalApp.jobId)!.title} (${getJobTypeLabel(
-                  table.jobMap.get(table.deleteModalApp.jobId)!.type,
-                  t,
-                )})`
+              ? table.jobMap.get(table.deleteModalApp.jobId)!.title
               : t("applications.applyingForPosition")
           }
           isDeleting={table.isDeleting}

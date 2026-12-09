@@ -20,6 +20,7 @@ interface CandidateQuickDrawerProps {
   onClose: () => void;
   onViewInPipeline?: (appId: string, stage: ApplicationStage) => void;
   selectedJobTitle: string;
+  selectedJobTypeLabel?: string;
   drawerTab: string;
   onTabChange: (tab: string) => void;
   allScheduledInterviews: ScheduledInterviewInfo[];
@@ -47,6 +48,7 @@ export function CandidateQuickDrawer({
   onClose,
   onViewInPipeline,
   selectedJobTitle,
+  selectedJobTypeLabel,
   drawerTab,
   onTabChange,
   allScheduledInterviews,
@@ -100,6 +102,7 @@ export function CandidateQuickDrawer({
           isUpdatingStage={isStageUpdatePending}
           isDeleting={isDeleting}
           onSelectStage={onStageChange}
+          onOpenSendEmail={onOpenSendEmail}
           onOpenDeleteModal={() => onOpenDeleteModal(currentApp)}
         />
 
@@ -110,6 +113,7 @@ export function CandidateQuickDrawer({
           candidateEmail={candidateEmail}
           candidatePhone={candidatePhone}
           jobTitle={selectedJobTitle}
+          jobTypeLabel={selectedJobTypeLabel}
           appliedDate={appliedDate}
           onOpenSendEmail={onOpenSendEmail}
           headingLevel="h2"

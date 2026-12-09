@@ -1,11 +1,11 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Mail, Phone, ArrowRight, Clock } from "lucide-react";
+import { Mail, Phone, Building2, Clock } from "lucide-react";
 import { AppButton, StageBadge } from "@/components/shared";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import { useI18n } from "@/i18n";
-import { normalizeEmailAddress } from "@/lib/utils";
+import { cn, normalizeEmailAddress } from "@/lib/utils";
 import type { ApplicationStage } from "@/types";
 
 export interface ApplicationDetailHeaderProps {
@@ -15,6 +15,7 @@ export interface ApplicationDetailHeaderProps {
   candidateEmail: string;
   candidatePhone?: string;
   jobTitle?: string;
+  jobTypeLabel?: string;
   appliedDate: string;
   onOpenSendEmail?: () => void;
   extraActions?: ReactNode;
@@ -32,6 +33,7 @@ export function ApplicationDetailHeader({
   candidateEmail,
   candidatePhone,
   jobTitle,
+  jobTypeLabel,
   appliedDate,
   onOpenSendEmail,
   extraActions,
@@ -82,16 +84,26 @@ export function ApplicationDetailHeader({
               <span className="tabular-nums">{candidatePhone}</span>
             </a>
           )}
-          {jobTitle && (
-            <span className="flex items-center gap-1 text-foreground font-semibold min-w-0">
-              <ArrowRight
-                className="h-3 w-3 text-muted-foreground shrink-0"
-                aria-hidden="true"
-              />
-              <span className="break-words">{jobTitle}</span>
-            </span>
-          )}
         </div>
+
+        {jobTitle && (
+          <div className="flex items-start gap-1.5 text-xs pt-0.5 min-w-0">
+            <Building2
+              className="h-3.5 w-3.5 mt-0.5 text-muted-foreground shrink-0"
+              aria-hidden="true"
+            />
+            <div className="min-w-0 leading-snug">
+              <p className="text-foreground font-semibold break-words">
+                {jobTitle}
+              </p>
+              {jobTypeLabel && (
+                <p className="text-muted-foreground font-normal">
+                  {jobTypeLabel}
+                </p>
+              )}
+            </div>
+          </div>
+        )}
 
         <p className="text-xs text-muted-foreground flex items-center gap-1 pt-0.5 tabular-nums">
           <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
@@ -111,10 +123,20 @@ export function ApplicationDetailHeader({
       </div>
 
       {(extraActions || (canSendEmail && onOpenSendEmail)) && (
-        <div className="flex items-center justify-end gap-2 shrink-0 flex-wrap w-full sm:w-auto sm:ml-auto">
+        <div
+          className={cn(
+            "items-center justify-end gap-2 shrink-0 flex-wrap w-full sm:w-auto sm:ml-auto",
+            extraActions ? "flex" : "hidden sm:flex",
+          )}
+        >
           {extraActions}
           {canSendEmail && onOpenSendEmail && (
-            <AppButton type="button" icon={Mail} onClick={onOpenSendEmail}>
+            <AppButton
+              type="button"
+              icon={Mail}
+              onClick={onOpenSendEmail}
+              className="hidden sm:inline-flex"
+            >
               {t("email.sendEmailAction")}
             </AppButton>
           )}

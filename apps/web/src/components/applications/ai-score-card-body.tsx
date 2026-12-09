@@ -18,7 +18,6 @@ import {
 import { AiScoreTriggerButton } from "./ai-score-card-header";
 import {
   formatScoredTimestamp,
-  getScoreBarColorClass,
   getScoreTextColorClass,
   getUnscoredBodyClassName,
 } from "./ai-score-helpers";
@@ -29,8 +28,6 @@ interface AiScoreCardBodyProps {
   isInFlight: boolean;
   isFailed: boolean;
   isUnscored: boolean;
-  hasScore: boolean;
-  effectiveScore: number | null;
   evaluation: ApplicationAiEvaluation | null;
   criteriaResults: AiCriterionEvaluation[] | null;
   expandedKeys: string[];
@@ -52,8 +49,6 @@ export function AiScoreCardBody({
   isInFlight,
   isFailed,
   isUnscored,
-  hasScore,
-  effectiveScore,
   evaluation,
   criteriaResults,
   expandedKeys,
@@ -98,26 +93,6 @@ export function AiScoreCardBody({
 
   return (
     <>
-      {isCompact && hasScore && typeof effectiveScore === "number" && (
-        <div
-          role="progressbar"
-          aria-valuenow={Math.max(0, Math.min(100, effectiveScore))}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          className="h-2 w-full bg-muted rounded-full overflow-hidden"
-        >
-          <div
-            className={cn(
-              "h-full rounded-full transition-[width] duration-500",
-              getScoreBarColorClass(effectiveScore),
-            )}
-            style={{
-              width: `${Math.max(0, Math.min(100, effectiveScore))}%`,
-            }}
-          />
-        </div>
-      )}
-
       {isInFlight && (
         <div className="flex items-center gap-2 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2.5 text-xs text-primary">
           <Loader2
@@ -129,21 +104,20 @@ export function AiScoreCardBody({
       )}
 
       {isFailed && !isInFlight && (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">
+        <div className="flex items-center justify-between gap-2.5 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">
           <span className="min-w-0 flex-1 break-words">
             {evaluation?.errorMessage || t("errors.GENERIC_ERROR")}
           </span>
-          <div className="self-end sm:self-auto shrink-0">
-            <AiScoreTriggerButton
-              label={t("applications.aiEvaluation.retryButton")}
-              icon="rescore"
-              canScore={canScore}
-              isAiEnabled={isAiEnabled}
-              isPending={isTriggerPending}
-              isInFlight={isInFlight}
-              onRunScore={onRunScore}
-            />
-          </div>
+          <AiScoreTriggerButton
+            label={t("applications.aiEvaluation.retryButton")}
+            icon="rescore"
+            responsiveIconOnly
+            canScore={canScore}
+            isAiEnabled={isAiEnabled}
+            isPending={isTriggerPending}
+            isInFlight={isInFlight}
+            onRunScore={onRunScore}
+          />
         </div>
       )}
 

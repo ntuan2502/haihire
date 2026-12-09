@@ -143,9 +143,7 @@ export function useApplicationDetailState() {
   const candidatePhone = app?.candidatePhone || "";
   const jobTypeLabel = job?.type ? getJobTypeLabel(job.type, t) : "";
   const jobTitle = job
-    ? jobTypeLabel
-      ? `${job.title} (${jobTypeLabel})`
-      : job.title
+    ? job.title
     : app?.jobId
       ? `${t("jobs.jobTitle")} #${app.jobId}`
       : t("candidates.role");
@@ -167,6 +165,7 @@ export function useApplicationDetailState() {
     candidateEmail,
     candidatePhone,
     jobTitle,
+    jobTypeLabel,
     appliedDate,
     previewDoc,
     setPreviewDoc,

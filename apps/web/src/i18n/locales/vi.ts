@@ -1141,7 +1141,6 @@ export const vi: TranslationSchema = {
       questionsLabel: "Gợi ý câu hỏi phỏng vấn",
       toggleQuestions: "Xem gợi ý câu hỏi ({count})",
       scoredWith: "Đánh giá bởi {model}",
-      criteriaCount: "{count} tiêu chí",
       expandAll: "Mở rộng tất cả",
       collapseAll: "Thu gọn tất cả",
       confidenceLabel: "Độ tin cậy:",

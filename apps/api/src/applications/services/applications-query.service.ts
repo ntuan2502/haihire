@@ -521,6 +521,7 @@ export class ApplicationsQueryService {
               select: {
                 id: true,
                 title: true,
+                type: true,
                 department: true,
                 location: true,
               },
@@ -739,6 +740,7 @@ export class ApplicationsQueryService {
         select: {
           id: true,
           title: true,
+          type: true,
           department: true,
           location: true,
           organizationId: true,

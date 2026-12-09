@@ -362,6 +362,7 @@ export function CandidateInterviewsList({
                     size="sm"
                     variant="ghost"
                     icon={Trash2}
+                    responsiveIconOnly
                     onClick={() => setInterviewToCancel(scheduled)}
                     className="text-destructive hover:text-destructive hover:bg-destructive/10"
                   >
@@ -377,6 +378,7 @@ export function CandidateInterviewsList({
                       size="sm"
                       variant="outline"
                       icon={Mail}
+                      responsiveIconOnly
                       onClick={() => setInterviewToResend(scheduled)}
                     >
                       {t("interviews.resendInvitation")}
@@ -388,6 +390,7 @@ export function CandidateInterviewsList({
                     size="sm"
                     variant="outline"
                     icon={Pencil}
+                    responsiveIconOnly
                     onClick={() => onSchedule(scheduled)}
                   >
                     {idx === 0
@@ -401,6 +404,7 @@ export function CandidateInterviewsList({
                     size="sm"
                     variant={scheduled.scorecard ? "outline" : "default"}
                     icon={Star}
+                    responsiveIconOnly
                     onClick={() => setInterviewToScore(scheduled)}
                   >
                     {scheduled.scorecard

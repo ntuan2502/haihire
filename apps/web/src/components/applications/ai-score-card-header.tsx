@@ -12,11 +12,7 @@ import {
 import type { AiCriterionEvaluation, ApplicationAiEvaluation } from "@/types";
 import { AppButton } from "@/components/shared";
 import { useI18n } from "@/i18n";
-import { cn } from "@/lib/utils";
-import {
-  getScoreBarColorClass,
-  getScoreTextColorClass,
-} from "./ai-score-helpers";
+import { getScoreTextColorClass } from "./ai-score-helpers";
 
 interface AiScoreTriggerButtonProps {
   label: string;
@@ -25,6 +21,7 @@ interface AiScoreTriggerButtonProps {
   isAiEnabled: boolean;
   isPending: boolean;
   isInFlight: boolean;
+  responsiveIconOnly?: boolean;
   onRunScore: () => void;
 }
 
@@ -35,6 +32,7 @@ export function AiScoreTriggerButton({
   isAiEnabled,
   isPending,
   isInFlight,
+  responsiveIconOnly = false,
   onRunScore,
 }: AiScoreTriggerButtonProps) {
   const { t } = useI18n();
@@ -45,6 +43,7 @@ export function AiScoreTriggerButton({
       type="button"
       variant="default"
       icon={icon === "rescore" ? RefreshCw : Sparkles}
+      responsiveIconOnly={responsiveIconOnly}
       pending={isPending}
       disabled={isInFlight}
       onClick={onRunScore}
@@ -113,44 +112,14 @@ export function AiScoreCardHeader({
         )}
 
         {hasScore && typeof effectiveScore === "number" && (
-          <>
-            <span className="font-mono tabular-nums text-sm font-bold">
-              <span className={getScoreTextColorClass(effectiveScore)}>
-                {effectiveScore}
-              </span>
-              <span className="text-muted-foreground font-normal text-xs">
-                /100
-              </span>
+          <span className="font-mono tabular-nums text-sm font-bold">
+            <span className={getScoreTextColorClass(effectiveScore)}>
+              {effectiveScore}
             </span>
-
-            {!isCompact && (
-              <div
-                role="progressbar"
-                aria-valuenow={Math.max(0, Math.min(100, effectiveScore))}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                className="h-2 w-24 sm:w-32 bg-muted rounded-full overflow-hidden shrink-0"
-              >
-                <div
-                  className={cn(
-                    "h-full rounded-full transition-[width] duration-500",
-                    getScoreBarColorClass(effectiveScore),
-                  )}
-                  style={{
-                    width: `${Math.max(0, Math.min(100, effectiveScore))}%`,
-                  }}
-                />
-              </div>
-            )}
-
-            {criteriaResults && criteriaResults.length > 0 && (
-              <span className="text-xs text-muted-foreground">
-                {t("applications.aiEvaluation.criteriaCount", {
-                  count: criteriaResults.length,
-                })}
-              </span>
-            )}
-          </>
+            <span className="text-muted-foreground font-normal text-xs">
+              /100
+            </span>
+          </span>
         )}
 
         {evaluation?.isStale && (
@@ -173,6 +142,7 @@ export function AiScoreCardHeader({
               variant="ghost"
               size="sm"
               icon={ChevronsUpDown}
+              responsiveIconOnly
               onClick={onToggleExpandAll}
               className="text-muted-foreground hover:text-foreground"
             >
@@ -186,6 +156,7 @@ export function AiScoreCardHeader({
           <AiScoreTriggerButton
             label={t("applications.aiEvaluation.rescoreButton")}
             icon="rescore"
+            responsiveIconOnly
             canScore={canScore}
             isAiEnabled={isAiEnabled}
             isPending={isTriggerPending}
@@ -202,6 +173,7 @@ export function AiScoreCardHeader({
                 variant="outline"
                 size="sm"
                 icon={Settings}
+                responsiveIconOnly
                 className="shrink-0"
               >
                 {t("applications.aiEvaluation.configureAiLink")}
@@ -211,6 +183,7 @@ export function AiScoreCardHeader({
             <AiScoreTriggerButton
               label={t("applications.aiEvaluation.scoreButton")}
               icon="run"
+              responsiveIconOnly
               canScore={canScore}
               isAiEnabled={isAiEnabled}
               isPending={isTriggerPending}

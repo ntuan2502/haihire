@@ -189,7 +189,12 @@ export function ApplyToJobModal({
             const isSuccess = successJobId === job.id;
 
             const jobTypeLabel = getJobTypeLabel(job.type, t);
-            const jobTitle = `${job.title} (${jobTypeLabel})`;
+            const jobSubtitle = [
+              jobTypeLabel,
+              job.location || job.department || t("jobs.defaultLocation"),
+            ]
+              .filter(Boolean)
+              .join(" • ");
 
             return (
               <div
@@ -201,14 +206,15 @@ export function ApplyToJobModal({
                     <div className="h-6 w-6 rounded-md bg-muted text-foreground flex items-center justify-center shrink-0">
                       <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
                     </div>
-                    <h4 className="text-xs sm:text-sm font-semibold text-foreground truncate">
-                      {jobTitle}
+                    <h4
+                      title={job.title}
+                      className="text-xs sm:text-sm font-semibold text-foreground truncate"
+                    >
+                      {job.title}
                     </h4>
                   </div>
                   <p className="text-xs text-muted-foreground truncate pl-8">
-                    {job.location ||
-                      job.department ||
-                      t("jobs.defaultLocation")}
+                    {jobSubtitle}
                   </p>
                 </div>
 

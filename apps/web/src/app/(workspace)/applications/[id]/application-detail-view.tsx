@@ -69,6 +69,7 @@ export function ApplicationDetailView() {
         isUpdatingStage={actions.isUpdatingStage}
         isDeleting={actions.isDeleting}
         onSelectStage={actions.handleStageChange}
+        onOpenSendEmail={() => state.setIsSendEmailOpen(true)}
         onOpenDeleteModal={() => state.setIsDeleteModalOpen(true)}
       />
 
@@ -80,6 +81,7 @@ export function ApplicationDetailView() {
         candidateEmail={state.candidateEmail}
         candidatePhone={state.candidatePhone}
         jobTitle={state.jobTitle}
+        jobTypeLabel={state.jobTypeLabel}
         appliedDate={state.appliedDate}
         onOpenSendEmail={() => state.setIsSendEmailOpen(true)}
       />

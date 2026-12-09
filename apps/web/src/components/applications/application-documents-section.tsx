@@ -4,6 +4,7 @@ import { FileText, Eye, Download } from "lucide-react";
 import { AppButton } from "@/components/shared";
 import type { CandidateDocument } from "@/types";
 import { formatDate } from "@/lib/utils";
+import { getDocumentTypeLabel } from "@/lib/roles";
 import { useI18n } from "@/i18n";
 import { useLocalization } from "@/components/providers";
 import { ApplicationSectionCard } from "@/components/applications/detail/application-section-card";
@@ -39,11 +40,14 @@ export function ApplicationDocumentsSection({
                 <FileText className="h-4 w-4" aria-hidden="true" />
               </div>
               <div className="min-w-0 space-y-0.5">
-                <h4 className="text-xs sm:text-sm font-semibold text-foreground truncate">
+                <h4
+                  className="text-xs sm:text-sm font-semibold text-foreground truncate"
+                  title={doc.name}
+                >
                   {doc.name}
                 </h4>
-                <p className="text-xs text-muted-foreground">
-                  {doc.type || t("candidates.resume")} •{" "}
+                <p className="text-xs text-muted-foreground tabular-nums">
+                  {getDocumentTypeLabel(doc.type, t)} •{" "}
                   {formatDate(doc.createdAt, "short", {
                     ...localization,
                     defaultLanguage: locale,
@@ -52,22 +56,21 @@ export function ApplicationDocumentsSection({
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2 shrink-0">
+            <div className="flex flex-wrap items-center justify-end gap-2 shrink-0">
               <AppButton
                 type="button"
                 variant="outline"
-                size="xs"
+                size="sm"
                 icon={Eye}
                 onClick={() => onPreview(doc)}
-                className="shadow-xs"
               >
-                <span>{t("common.preview")}</span>
+                {t("common.preview")}
               </AppButton>
 
               <AppButton
                 type="button"
                 variant="outline"
-                size="xs"
+                size="sm"
                 icon={Download}
                 onClick={() =>
                   onDownload(
@@ -76,9 +79,8 @@ export function ApplicationDocumentsSection({
                     doc.sourceApplicationId || appId,
                   )
                 }
-                className="shadow-xs"
               >
-                <span>{t("common.download")}</span>
+                {t("common.download")}
               </AppButton>
             </div>
           </div>
@@ -92,7 +94,7 @@ export function ApplicationDocumentsSection({
 
   if (!showHeader) {
     return (
-      <div className="rounded-xl border border-border bg-card text-card-foreground p-5 shadow-xs space-y-3">
+      <div className="rounded-xl border border-border bg-card text-card-foreground p-5 sm:p-6 shadow-xs space-y-3">
         {content}
       </div>
     );

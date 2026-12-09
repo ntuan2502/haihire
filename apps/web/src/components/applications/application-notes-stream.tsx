@@ -74,11 +74,15 @@ export function ApplicationNotesStream({
       icon={MessageSquare}
       title={t("applications.notesStream.title")}
       statusMeta={
-        <span className="text-xs text-muted-foreground">
-          {notes.length > 0
-            ? t("applications.notesStream.notesCount", { count: notes.length })
-            : t("applications.notesStream.emptyCompact")}
-        </span>
+        isLoading ? undefined : (
+          <span className="text-xs text-muted-foreground">
+            {notes.length > 0
+              ? t("applications.notesStream.notesCount", {
+                  count: notes.length,
+                })
+              : t("applications.notesStream.emptyCompact")}
+          </span>
+        )
       }
       collapsible
       keepMounted

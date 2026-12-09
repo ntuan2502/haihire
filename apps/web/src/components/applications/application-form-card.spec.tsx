@@ -28,6 +28,8 @@ vi.mock("@/i18n", () => ({
         "applications.sections.noAnswerProvided": "Not answered",
         "applications.aiEvaluation.expandAll": "Expand all",
         "applications.aiEvaluation.collapseAll": "Collapse all",
+        "common.expand": "Expand",
+        "common.collapse": "Collapse",
         "common.yes": "Yes",
         "common.no": "No",
         "common.preview": "Preview",
@@ -102,7 +104,7 @@ describe("ApplicationFormCard", () => {
       ),
     ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Collapse all" }));
+    fireEvent.click(screen.getByRole("button", { name: "Collapse" }));
     expect(
       screen.queryByText(
         "No cover letter or screening answers were submitted for this application.",

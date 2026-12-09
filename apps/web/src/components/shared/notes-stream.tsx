@@ -247,7 +247,7 @@ export function NotesStream({
                 placeholder={
                   placeholder || t("applications.notesStream.placeholder")
                 }
-                className="w-full text-xs text-foreground placeholder:text-muted-foreground bg-transparent resize-none border-0 focus:outline-none focus:ring-0 leading-relaxed"
+                className="w-full text-sm text-foreground placeholder:text-muted-foreground bg-transparent resize-none border-0 focus:outline-none focus:ring-0 leading-relaxed"
               />
 
               {(isFocused || composerContent.length > 0) && (
@@ -342,7 +342,7 @@ export function NotesStream({
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-border">
                   <div className="flex items-center gap-2 min-w-0">
                     <div
-                      className={`h-7 w-7 rounded-lg flex items-center justify-center text-xs font-semibold shrink-0 shadow-2xs ${getAvatarBg(
+                      className={`h-7 w-7 rounded-full flex items-center justify-center text-xs font-semibold shrink-0 shadow-2xs ${getAvatarBg(
                         note.authorName,
                       )}`}
                       title={note.authorName}
@@ -354,14 +354,14 @@ export function NotesStream({
                         {note.authorName}
                       </span>
                       <span
-                        className={`text-xs font-bold px-1.5 py-0.2 rounded-md border ${roleBadgeClass}`}
+                        className={`text-xs font-bold px-1.5 py-0.5 rounded-md border ${roleBadgeClass}`}
                       >
                         {roleLabel}
                       </span>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1.5 shrink-0 text-xs text-muted-foreground">
+                  <div className="flex items-center gap-1.5 shrink-0 ml-auto text-xs text-muted-foreground">
                     {note.isEdited && (
                       <span
                         className="text-muted-foreground"
@@ -419,7 +419,7 @@ export function NotesStream({
                     <p className="text-xs font-medium text-rose-800 dark:text-rose-200">
                       {t("applications.notesStream.deleteConfirm")}
                     </p>
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="flex items-center justify-end self-end sm:self-auto gap-1.5 shrink-0">
                       <AppButton
                         type="button"
                         variant="ghost"
@@ -453,9 +453,9 @@ export function NotesStream({
                       value={editContent}
                       onChange={(e) => setEditContent(e.target.value)}
                       onKeyDown={(e) => handleEditKeyDown(e, note.id)}
-                      className="w-full text-xs text-foreground bg-muted/40 border border-input rounded-lg p-2.5 focus:outline-none focus:ring-2 focus:ring-ring/20 leading-relaxed resize-none"
+                      className="w-full text-sm text-foreground bg-muted/40 border border-input rounded-lg p-2.5 focus:outline-none focus:ring-2 focus:ring-ring/20 leading-relaxed resize-none"
                     />
-                    <div className="flex flex-wrap items-center justify-end sm:justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <CharacterCount
                           count={editContent.length}
@@ -465,7 +465,7 @@ export function NotesStream({
                           · {t("applications.notesStream.keyboardHint")}
                         </span>
                       </div>
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1.5 ml-auto">
                         <AppButton
                           type="button"
                           variant="outline"

@@ -99,7 +99,13 @@ export function AiScoreCardBody({
   return (
     <>
       {isCompact && hasScore && typeof effectiveScore === "number" && (
-        <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
+        <div
+          role="progressbar"
+          aria-valuenow={Math.max(0, Math.min(100, effectiveScore))}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          className="h-2 w-full bg-muted rounded-full overflow-hidden"
+        >
           <div
             className={cn(
               "h-full rounded-full transition-[width] duration-500",
@@ -123,19 +129,21 @@ export function AiScoreCardBody({
       )}
 
       {isFailed && !isInFlight && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">
-          <span className="min-w-0 break-words sm:truncate">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">
+          <span className="min-w-0 flex-1 break-words">
             {evaluation?.errorMessage || t("errors.GENERIC_ERROR")}
           </span>
-          <AiScoreTriggerButton
-            label={t("applications.aiEvaluation.retryButton")}
-            icon="rescore"
-            canScore={canScore}
-            isAiEnabled={isAiEnabled}
-            isPending={isTriggerPending}
-            isInFlight={isInFlight}
-            onRunScore={onRunScore}
-          />
+          <div className="self-end sm:self-auto shrink-0">
+            <AiScoreTriggerButton
+              label={t("applications.aiEvaluation.retryButton")}
+              icon="rescore"
+              canScore={canScore}
+              isAiEnabled={isAiEnabled}
+              isPending={isTriggerPending}
+              isInFlight={isInFlight}
+              onRunScore={onRunScore}
+            />
+          </div>
         </div>
       )}
 
@@ -168,7 +176,7 @@ export function AiScoreCardBody({
           )}
 
           {isCompact && evaluation?.summary && (
-            <p className="text-xs text-foreground/90 leading-relaxed">
+            <p className="text-xs text-foreground/90 leading-relaxed break-words">
               {evaluation.summary}
             </p>
           )}
@@ -219,7 +227,7 @@ export function AiScoreCardBody({
               <div className="text-xs font-semibold text-muted-foreground">
                 {t("applications.aiEvaluation.summaryLabel")}
               </div>
-              <p className="text-xs text-foreground/90 leading-relaxed">
+              <p className="text-xs text-foreground/90 leading-relaxed break-words">
                 {evaluation.summary}
               </p>
             </div>
@@ -241,7 +249,7 @@ export function AiScoreCardBody({
           )}
 
           {evaluation?.modelId && (
-            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground pt-0.5">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground pt-0.5 break-words">
               <span>
                 {evaluation.provider
                   ? `${evaluation.provider.toLowerCase()} · ${evaluation.modelId}`
@@ -250,7 +258,7 @@ export function AiScoreCardBody({
                     })}
               </span>
               {evaluation.scoredAt && (
-                <span>
+                <span className="tabular-nums">
                   {formatScoredTimestamp(
                     evaluation.scoredAt,
                     isLocalizationConfigured ? localization : undefined,

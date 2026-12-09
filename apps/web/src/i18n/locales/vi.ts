@@ -872,7 +872,6 @@ export const vi: TranslationSchema = {
     role: "Vị trí ứng tuyển",
     stage: "Giai đoạn",
     appliedDate: "Ngày ứng tuyển",
-    resume: "CV / Sơ yếu lý lịch",
     noCandidatesFound: "Không tìm thấy ứng viên nào",
     searchCandidates: "Tìm theo tên, email, vị trí ứng tuyển...",
     addCandidate: "Thêm ứng viên",

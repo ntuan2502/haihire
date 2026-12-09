@@ -869,7 +869,6 @@ export const en: TranslationSchema = {
     role: "Target Role",
     stage: "Stage",
     appliedDate: "Applied Date",
-    resume: "Resume / CV",
     noCandidatesFound: "No candidates found",
     searchCandidates: "Search candidates by name, email, role...",
     addCandidate: "Add Candidate",

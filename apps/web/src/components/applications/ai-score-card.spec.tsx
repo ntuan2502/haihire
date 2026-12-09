@@ -87,6 +87,8 @@ vi.mock("@/i18n", () => ({
         "applications.aiEvaluation.criteriaCount": `${params?.count ?? 0} criteria`,
         "applications.aiEvaluation.expandAll": "Expand all",
         "applications.aiEvaluation.collapseAll": "Collapse all",
+        "common.expand": "Expand",
+        "common.collapse": "Collapse",
         "applications.aiEvaluation.confidenceLabel": "Confidence:",
         "applications.aiEvaluation.weightLabel": `Weight: ${params?.weight ?? 0}%`,
         "applications.aiEvaluation.evidenceLabel": "Evidence",
@@ -142,12 +144,12 @@ describe("AiScoreCard", () => {
       screen.getByText("Analyze CV and screening answers."),
     ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Collapse all" }));
+    fireEvent.click(screen.getByRole("button", { name: "Collapse" }));
     expect(
       screen.queryByText("Analyze CV and screening answers."),
     ).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Expand all" }));
+    fireEvent.click(screen.getByRole("button", { name: "Expand" }));
     expect(
       screen.getByText("Analyze CV and screening answers."),
     ).toBeInTheDocument();
@@ -397,12 +399,12 @@ describe("AiScoreCard", () => {
     );
 
     const collapseToggle = screen.getByRole("button", {
-      name: "Collapse all",
+      name: "Collapse",
     });
     expect(collapseToggle).toHaveAttribute("aria-expanded", "true");
 
     fireEvent.click(collapseToggle);
-    expect(screen.getByRole("button", { name: "Expand all" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "Expand" })).toHaveAttribute(
       "aria-expanded",
       "false",
     );
@@ -413,9 +415,10 @@ describe("AiScoreCard", () => {
         application={{ ...baseApplication, id: "app-2" }}
       />,
     );
-    expect(
-      screen.getByRole("button", { name: "Collapse all" }),
-    ).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: "Collapse" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
   });
 
   it("stops refetchInterval polling once detail evaluation resolves to a terminal status even when parent prop remains PROCESSING", () => {

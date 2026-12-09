@@ -45,6 +45,6 @@ export function formatCategoryBadge(
 export function getUnscoredBodyClassName(isCompact: boolean): string {
   return cn(
     "border-t border-border",
-    isCompact ? "-mx-4 px-4 pt-3" : "-mx-5 px-5 pt-3.5",
+    isCompact ? "-mx-4 px-4 pt-3" : "-mx-5 sm:-mx-6 px-5 sm:px-6 pt-3.5",
   );
 }

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import {
   Brain,
   ChevronDown,
@@ -103,9 +102,9 @@ export function AiScoreCardHeader({
         <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
           <Brain className="h-4 w-4" aria-hidden="true" />
         </div>
-        <span className="text-sm font-semibold text-foreground">
+        <h3 className="text-sm font-semibold text-foreground">
           {t("applications.aiEvaluation.title")}
-        </span>
+        </h3>
 
         {isUnscored && (
           <span className="text-xs text-muted-foreground">
@@ -125,7 +124,13 @@ export function AiScoreCardHeader({
             </span>
 
             {!isCompact && (
-              <div className="h-2 w-24 sm:w-32 bg-muted rounded-full overflow-hidden shrink-0">
+              <div
+                role="progressbar"
+                aria-valuenow={Math.max(0, Math.min(100, effectiveScore))}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                className="h-2 w-24 sm:w-32 bg-muted rounded-full overflow-hidden shrink-0"
+              >
                 <div
                   className={cn(
                     "h-full rounded-full transition-[width] duration-500",
@@ -158,7 +163,7 @@ export function AiScoreCardHeader({
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5 max-w-full">
+      <div className="flex flex-wrap items-center justify-end gap-1.5 ml-auto max-w-full">
         {!isCompact &&
           criteriaResults &&
           criteriaResults.length > 0 &&
@@ -166,10 +171,10 @@ export function AiScoreCardHeader({
             <AppButton
               type="button"
               variant="ghost"
-              size="xs"
+              size="sm"
               icon={ChevronsUpDown}
               onClick={onToggleExpandAll}
-              className="px-2 text-muted-foreground hover:text-foreground"
+              className="text-muted-foreground hover:text-foreground"
             >
               {allExpanded
                 ? t("applications.aiEvaluation.collapseAll")
@@ -192,13 +197,15 @@ export function AiScoreCardHeader({
         {isUnscored &&
           (aiStatusLoaded && !isAiEnabled ? (
             canManageIntegrations && (
-              <Link
+              <AppButton
                 href="/settings/integrations/ai"
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline shrink-0"
+                variant="outline"
+                size="sm"
+                icon={Settings}
+                className="shrink-0"
               >
-                <Settings className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{t("applications.aiEvaluation.configureAiLink")}</span>
-              </Link>
+                {t("applications.aiEvaluation.configureAiLink")}
+              </AppButton>
             )
           ) : (
             <AiScoreTriggerButton
@@ -213,23 +220,18 @@ export function AiScoreCardHeader({
           ))}
 
         {!isCompact && (hasScore || isUnscored) && (
-          <button
+          <AppButton
             type="button"
+            variant="ghost"
+            size="icon-sm"
+            icon={isCardCollapsed ? ChevronDown : ChevronUp}
             onClick={onToggleCardCollapse}
             aria-expanded={!isCardCollapsed}
             aria-label={
-              isCardCollapsed
-                ? t("applications.aiEvaluation.expandAll")
-                : t("applications.aiEvaluation.collapseAll")
+              isCardCollapsed ? t("common.expand") : t("common.collapse")
             }
-            className="h-7 w-7 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-accent cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            {isCardCollapsed ? (
-              <ChevronDown className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <ChevronUp className="h-4 w-4" aria-hidden="true" />
-            )}
-          </button>
+            className="text-muted-foreground hover:text-foreground"
+          />
         )}
       </div>
     </div>

@@ -175,7 +175,7 @@ function AiScoreCardInner({
       data-testid="ai-score-card"
       className={cn(
         "rounded-xl border border-border bg-card text-card-foreground shadow-xs",
-        isCompact ? "p-4 space-y-3" : "p-4 sm:p-5 space-y-4",
+        isCompact ? "p-4 space-y-3" : "p-5 sm:p-6 space-y-4",
       )}
     >
       <AiScoreCardHeader

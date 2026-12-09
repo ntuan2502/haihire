@@ -19,7 +19,7 @@ import {
 import { AppButton } from "@/components/shared";
 import { ApplicationSectionCard } from "@/components/applications/detail/application-section-card";
 import { useI18n } from "@/i18n";
-import { formatFileSize } from "@/lib/utils";
+import { cn, formatFileSize } from "@/lib/utils";
 import type { Application, CandidateDocument } from "@/types";
 
 export interface ApplicationFormCardProps {
@@ -189,10 +189,10 @@ export function ApplicationFormCard({
           <AppButton
             type="button"
             variant="ghost"
-            size="xs"
+            size="sm"
             icon={ChevronsUpDown}
             onClick={toggleExpandAll}
-            className="px-2 text-muted-foreground hover:text-foreground"
+            className="text-muted-foreground hover:text-foreground"
           >
             {allExpanded
               ? t("applications.aiEvaluation.collapseAll")
@@ -219,10 +219,15 @@ export function ApplicationFormCard({
                 type="button"
                 onClick={() => toggleEntry(entry.key)}
                 aria-expanded={isOpen}
-                className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left hover:bg-accent/40 transition-colors cursor-pointer"
+                className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left hover:bg-accent/40 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
               >
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs sm:text-sm font-semibold text-foreground truncate">
+                  <p
+                    className={cn(
+                      "text-xs sm:text-sm font-semibold text-foreground",
+                      !isOpen ? "truncate" : "break-words",
+                    )}
+                  >
                     {entry.questionText}
                   </p>
                   {!isOpen && (
@@ -233,7 +238,7 @@ export function ApplicationFormCard({
                 </div>
 
                 <div className="flex items-center gap-2.5 shrink-0">
-                  <span className="hidden sm:inline-flex items-center rounded-full border border-border bg-muted/60 px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                  <span className="hidden sm:inline-flex items-center rounded-full border border-border bg-card px-2 py-0.5 text-xs font-medium text-muted-foreground">
                     {getTypeLabel(entry.typeKey, t)}
                   </span>
                   {isOpen ? (
@@ -251,23 +256,31 @@ export function ApplicationFormCard({
               </button>
 
               {isOpen && (
-                <div className="px-4 pb-4 pt-1 border-t border-border/60 bg-card/30 space-y-2.5 text-xs">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    {t("applications.formCard.answerLabel")}
-                  </p>
+                <div className="px-4 pb-4 pt-2 border-t border-border/60 bg-card/50 space-y-2.5 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-semibold text-muted-foreground">
+                      {t("applications.formCard.answerLabel")}
+                    </p>
+                    <span className="sm:hidden inline-flex items-center rounded-full border border-border bg-card px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                      {getTypeLabel(entry.typeKey, t)}
+                    </span>
+                  </div>
 
                   {isScreeningFileAnswer(entry.rawAnswer) ? (
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-md border border-border bg-card px-2.5 py-2">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-lg border border-border bg-card px-2.5 py-2">
                       <div className="flex items-center gap-2 min-w-0">
                         <FileText
                           className="h-3.5 w-3.5 text-primary shrink-0"
                           aria-hidden="true"
                         />
                         <div className="min-w-0">
-                          <p className="text-xs font-semibold text-foreground truncate">
+                          <p
+                            className="text-xs font-semibold text-foreground truncate"
+                            title={entry.rawAnswer.fileName}
+                          >
                             {entry.rawAnswer.fileName}
                           </p>
-                          <p className="text-xs text-muted-foreground">
+                          <p className="text-xs text-muted-foreground tabular-nums">
                             {formatFileSize(entry.rawAnswer.size)}
                           </p>
                         </div>
@@ -278,7 +291,7 @@ export function ApplicationFormCard({
                           <AppButton
                             type="button"
                             variant="outline"
-                            size="xs"
+                            size="sm"
                             icon={Eye}
                             onClick={() => {
                               if (!isScreeningFileAnswer(entry.rawAnswer)) {
@@ -304,7 +317,7 @@ export function ApplicationFormCard({
                           <AppButton
                             type="button"
                             variant="outline"
-                            size="xs"
+                            size="sm"
                             icon={Download}
                             onClick={() => {
                               if (!isScreeningFileAnswer(entry.rawAnswer)) {

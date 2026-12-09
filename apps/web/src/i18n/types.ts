@@ -748,7 +748,6 @@ export interface TranslationSchema {
     role: string;
     stage: string;
     appliedDate: string;
-    resume: string;
     noCandidatesFound: string;
     searchCandidates: string;
     addCandidate: string;

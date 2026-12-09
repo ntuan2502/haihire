@@ -49,9 +49,14 @@ export function AiScoreCriteriaAccordion({
               type="button"
               onClick={() => onToggleCriterion(item.key)}
               aria-expanded={isOpen}
-              className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left hover:bg-accent/40 transition-colors cursor-pointer"
+              className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left hover:bg-accent/40 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
             >
-              <span className="text-xs sm:text-sm font-semibold text-foreground truncate min-w-0">
+              <span
+                className={cn(
+                  "text-xs sm:text-sm font-semibold text-foreground min-w-0 text-left",
+                  !isOpen ? "truncate" : "break-words",
+                )}
+              >
                 {item.title}
               </span>
 
@@ -59,7 +64,13 @@ export function AiScoreCriteriaAccordion({
                 <span className="hidden sm:inline-flex px-2 py-0.5 rounded-full border border-border bg-card text-xs font-medium text-muted-foreground">
                   {formatCategoryBadge(item.category, t)}
                 </span>
-                <div className="h-2 w-14 sm:w-24 bg-muted rounded-full overflow-hidden">
+                <div
+                  role="progressbar"
+                  aria-valuenow={Math.max(0, Math.min(100, pct))}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  className="h-2 w-14 sm:w-24 bg-muted rounded-full overflow-hidden"
+                >
                   <div
                     className={cn(
                       "h-full rounded-full",
@@ -93,18 +104,26 @@ export function AiScoreCriteriaAccordion({
             </button>
 
             {isOpen && (
-              <div className="px-4 pb-4 pt-1 space-y-3 bg-card/50 border-t border-border/60">
-                <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+              <div className="px-4 pb-4 pt-2 space-y-3 bg-card/50 border-t border-border/60">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
+                  <span className="sm:hidden inline-flex px-2 py-0.5 rounded-full border border-border bg-card text-xs font-medium text-muted-foreground">
+                    {formatCategoryBadge(item.category, t)}
+                  </span>
                   <span>
                     {t("applications.aiEvaluation.confidenceLabel")}{" "}
-                    <span className={cn("font-semibold", confidenceColor)}>
+                    <span
+                      className={cn(
+                        "font-semibold tabular-nums",
+                        confidenceColor,
+                      )}
+                    >
                       {t(
                         `applications.aiEvaluation.confidenceLevels.${item.confidenceLevel}`,
                       )}{" "}
                       ({item.confidence}%)
                     </span>
                   </span>
-                  <span>
+                  <span className="tabular-nums">
                     {t("applications.aiEvaluation.weightLabel", {
                       weight: item.normalizedWeight,
                     })}
@@ -112,17 +131,17 @@ export function AiScoreCriteriaAccordion({
                 </div>
 
                 <div className="space-y-1">
-                  <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <div className="text-xs font-semibold text-muted-foreground">
                     {t("applications.aiEvaluation.evidenceLabel")}
                   </div>
-                  <p className="text-xs text-foreground/90 leading-relaxed">
+                  <p className="text-xs text-foreground/90 leading-relaxed min-w-0 break-words">
                     {item.evidence}
                   </p>
                 </div>
 
                 {item.strengths.length > 0 && (
                   <div className="space-y-1">
-                    <div className="text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                    <div className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
                       {t("applications.aiEvaluation.strengthsLabel")}
                     </div>
                     <ul className="space-y-1">
@@ -135,7 +154,7 @@ export function AiScoreCriteriaAccordion({
                             className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5"
                             aria-hidden="true"
                           />
-                          <span>{str}</span>
+                          <span className="min-w-0 break-words">{str}</span>
                         </li>
                       ))}
                     </ul>
@@ -144,7 +163,7 @@ export function AiScoreCriteriaAccordion({
 
                 {item.gaps.length > 0 && (
                   <div className="space-y-1">
-                    <div className="text-xs font-semibold uppercase tracking-wider text-rose-700 dark:text-rose-400">
+                    <div className="text-xs font-semibold text-rose-700 dark:text-rose-400">
                       {t("applications.aiEvaluation.gapsLabel")}
                     </div>
                     <ul className="space-y-1">
@@ -157,7 +176,7 @@ export function AiScoreCriteriaAccordion({
                             className="h-3.5 w-3.5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5"
                             aria-hidden="true"
                           />
-                          <span>{gap}</span>
+                          <span className="min-w-0 break-words">{gap}</span>
                         </li>
                       ))}
                     </ul>
@@ -201,7 +220,13 @@ export function AiScoreLegacyBreakdown({
               {item.score}%
             </span>
           </div>
-          <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
+          <div
+            role="progressbar"
+            aria-valuenow={Math.max(0, Math.min(100, item.score))}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            className="h-1.5 w-full bg-muted rounded-full overflow-hidden"
+          >
             <div
               className={cn(
                 "h-full rounded-full",
@@ -212,7 +237,7 @@ export function AiScoreLegacyBreakdown({
               }}
             />
           </div>
-          <p className="text-xs text-muted-foreground leading-snug">
+          <p className="text-xs text-muted-foreground leading-snug break-words">
             {item.note}
           </p>
         </div>
@@ -238,7 +263,9 @@ export function AiScoreLegacyStrengthsGaps({
           </div>
           <ul className="space-y-1 text-xs text-foreground/90 list-disc pl-4">
             {evaluation?.strengths?.map((s, idx) => (
-              <li key={idx}>{s}</li>
+              <li key={idx} className="min-w-0 break-words">
+                {s}
+              </li>
             ))}
           </ul>
         </div>
@@ -252,7 +279,9 @@ export function AiScoreLegacyStrengthsGaps({
           </div>
           <ul className="space-y-1 text-xs text-foreground/90 list-disc pl-4">
             {evaluation?.gaps?.map((g, idx) => (
-              <li key={idx}>{g}</li>
+              <li key={idx} className="min-w-0 break-words">
+                {g}
+              </li>
             ))}
           </ul>
         </div>
@@ -278,33 +307,39 @@ export function AiScoreQuestionsToggle({
         type="button"
         onClick={onToggle}
         aria-expanded={showQuestions}
-        className="w-full flex items-center justify-between px-3 py-2 text-xs font-medium text-foreground hover:bg-accent/50 transition-colors cursor-pointer rounded-lg"
+        className={cn(
+          "w-full flex items-center justify-between gap-2 px-3 py-2 text-xs font-medium text-foreground hover:bg-accent/50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+          showQuestions ? "rounded-t-lg" : "rounded-lg",
+        )}
       >
-        <span className="flex items-center gap-1.5">
-          <HelpCircle className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-          <span>
+        <span className="flex items-center gap-1.5 min-w-0 text-left">
+          <HelpCircle
+            className="h-3.5 w-3.5 text-primary shrink-0"
+            aria-hidden="true"
+          />
+          <span className="min-w-0 break-words">
             {t("applications.aiEvaluation.toggleQuestions", {
               count: questions.length,
             })}
           </span>
         </span>
         {showQuestions ? (
-          <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+          <ChevronUp className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         ) : (
-          <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+          <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         )}
       </button>
       {showQuestions && (
-        <ul
+        <ol
           aria-label={t("applications.aiEvaluation.questionsLabel")}
-          className="px-4 pb-3 pt-1 space-y-1.5 text-xs text-foreground/90 list-decimal list-inside border-t border-border"
+          className="pl-8 pr-4 pb-3 pt-2 space-y-1.5 text-xs text-foreground/90 list-decimal border-t border-border"
         >
           {questions.map((q, idx) => (
-            <li key={idx} className="leading-relaxed">
+            <li key={idx} className="leading-relaxed break-words">
               {q}
             </li>
           ))}
-        </ul>
+        </ol>
       )}
     </div>
   );

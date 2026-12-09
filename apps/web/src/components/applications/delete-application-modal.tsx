@@ -30,7 +30,7 @@ export function DeleteApplicationModal({
       onConfirm={onConfirm}
       title={t("applications.deleteApplicationHeading")}
       description={
-        <span>
+        <span className="break-words">
           <strong className="font-semibold text-foreground">
             {candidateName}
           </strong>{" "}

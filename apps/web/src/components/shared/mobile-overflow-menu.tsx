@@ -82,7 +82,7 @@ export function MobileOverflowMenu({
                 key={action.id}
                 asChild
                 variant={action.destructive ? "destructive" : "default"}
-                className="text-xs font-medium cursor-pointer"
+                className="font-medium cursor-pointer"
               >
                 <Link href={action.href} onClick={action.onSelect}>
                   {itemBody}
@@ -97,7 +97,7 @@ export function MobileOverflowMenu({
               disabled={action.disabled}
               variant={action.destructive ? "destructive" : "default"}
               onSelect={() => action.onSelect?.()}
-              className="text-xs font-medium cursor-pointer"
+              className="font-medium cursor-pointer"
             >
               {itemBody}
             </DropdownMenuItem>

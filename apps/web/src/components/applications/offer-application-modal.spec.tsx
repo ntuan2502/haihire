@@ -140,11 +140,8 @@ describe("OfferApplicationModal", () => {
       />,
     );
 
-    const trigger = document.getElementById(
-      "offer-email-template-select-trigger",
-    );
-    expect(trigger).toBeTruthy();
-    fireEvent.click(trigger!);
+    const trigger = screen.getByLabelText("Chọn mẫu email gửi kèm");
+    fireEvent.click(trigger);
 
     const seniorOption = await screen.findByText(
       /Offer Senior \(Đề nghị nhận việc\)/,

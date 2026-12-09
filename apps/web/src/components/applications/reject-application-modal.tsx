@@ -42,6 +42,7 @@ export function RejectApplicationModal({
 }: RejectApplicationModalProps) {
   const { t } = useI18n();
   const reasonId = useId();
+  const templateSelectId = useId();
   const { canViewEmail, activeTemplates, defaultTemplateId } =
     useFlowTemplateSelection("APPLICATION_REJECTED", isOpen);
 
@@ -93,12 +94,11 @@ export function RejectApplicationModal({
         job: jobTitle,
       })}
       icon={
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400 border border-rose-200/60 dark:border-rose-900/40">
+        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-destructive/10 text-destructive border border-destructive/20">
           <UserX className="h-5 w-5" aria-hidden="true" />
         </div>
       }
       size="sm"
-      showCloseButton={false}
       isSubmitting={isSubmitting}
       submitLabel={t("applications.rejectModal.confirmButton")}
       submitVariant="destructive"
@@ -120,7 +120,7 @@ export function RejectApplicationModal({
           rows={3}
           disabled={isSubmitting}
           placeholder={t("applications.rejectModal.reasonPlaceholder")}
-          className="resize-none focus-visible:ring-rose-500"
+          className="resize-none focus-visible:ring-destructive/40"
         />
         <FieldFooter
           count={rejectionReason.length}
@@ -137,7 +137,7 @@ export function RejectApplicationModal({
         })}
         noEmailHint={t("applications.rejectModal.noEmailHint")}
         canSelectTemplate={canViewEmail}
-        templateSelectId="reject-email-template-select"
+        templateSelectId={templateSelectId}
         templateLabel={t("applications.rejectModal.selectTemplateLabel")}
         templateValue={selectedTemplateId}
         onTemplateChange={(val) => {

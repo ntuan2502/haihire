@@ -752,7 +752,11 @@ describe("ApplicationsDataTable Component", () => {
       });
       fireEvent.click(previewBtn);
 
-      const previewIframe = await screen.findByTitle("Nguyen_Van_An_CV.pdf");
+      const dialogs = screen.getAllByRole("dialog");
+      const previewModal = dialogs[dialogs.length - 1];
+      const previewIframe = await within(previewModal).findByTitle(
+        "Nguyen_Van_An_CV.pdf",
+      );
       expect(previewIframe).toBeInTheDocument();
       expect(previewIframe).toHaveAttribute(
         "src",

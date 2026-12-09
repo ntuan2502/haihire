@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Award } from "lucide-react";
 import { FormModal } from "@/components/shared";
 import { FlowEmailToggleField } from "@/components/email/flow-email-toggle-field";
@@ -37,6 +37,7 @@ export function OfferApplicationModal({
   isSubmitting = false,
 }: OfferApplicationModalProps) {
   const { t } = useI18n();
+  const templateSelectId = useId();
   const {
     canViewEmail,
     activeTemplates,
@@ -102,12 +103,11 @@ export function OfferApplicationModal({
         job: jobTitle,
       })}
       icon={
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-900/40">
+        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-900/40">
           <Award className="h-5 w-5" aria-hidden="true" />
         </div>
       }
       size="sm"
-      showCloseButton={false}
       isSubmitting={isSubmitting}
       submitLabel={t("applications.offerModal.confirmButton")}
       submitVariant="emerald"
@@ -126,7 +126,7 @@ export function OfferApplicationModal({
         })}
         noEmailHint={t("applications.offerModal.noEmailHint")}
         canSelectTemplate={canViewEmail}
-        templateSelectId="offer-email-template-select"
+        templateSelectId={templateSelectId}
         templateLabel={t("applications.offerModal.selectTemplateLabel")}
         templateValue={selectedTemplateId}
         onTemplateChange={(val) => {

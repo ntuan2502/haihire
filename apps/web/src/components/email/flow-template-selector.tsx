@@ -131,7 +131,7 @@ export function FlowTemplateSelect({
           className,
         )}
       >
-        <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+        <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <span>{t("email.noActiveTemplates")}</span>
       </div>
     );
@@ -147,7 +147,6 @@ export function FlowTemplateSelect({
       </label>
       <CustomSelect
         id={effectiveSelectId}
-        size="sm"
         value={value}
         onChange={onChange}
         disabled={disabled}
@@ -157,7 +156,6 @@ export function FlowTemplateSelect({
           label: `${tpl.name} (${getEmailTemplateTypeLabel(tpl.type, t)})`,
         }))}
         className="w-full"
-        triggerClassName="h-9"
       />
     </div>
   );

@@ -110,11 +110,11 @@ export function FormModal({
         >
           <DialogHeader className="text-left px-4 sm:px-6 py-4 border-b border-border bg-card shrink-0">
             <div className="flex items-start justify-between gap-3 min-w-0">
-              <div className="flex items-center gap-3 min-w-0 flex-1">
+              <div className="flex items-start gap-3 min-w-0 flex-1">
                 {icon && <div className="shrink-0">{icon}</div>}
                 <div className="space-y-0.5 min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <DialogTitle className="text-base font-semibold text-foreground leading-snug">
+                    <DialogTitle className="text-base font-semibold text-foreground leading-snug min-w-0 break-words">
                       {title}
                     </DialogTitle>
                     {badge && (
@@ -124,7 +124,7 @@ export function FormModal({
                     )}
                   </div>
                   {description && (
-                    <DialogDescription className="text-xs leading-relaxed text-muted-foreground">
+                    <DialogDescription className="text-xs leading-relaxed text-muted-foreground min-w-0 break-words">
                       {description}
                     </DialogDescription>
                   )}
@@ -193,9 +193,6 @@ export function FormModal({
                     tone={submitVariant === "emerald" ? "emerald" : undefined}
                     pending={isSubmitting}
                     disabled={isSubmitting || submitDisabled}
-                    className={
-                      !footerLeft ? "flex-1 sm:flex-initial" : undefined
-                    }
                   >
                     <span>
                       {isSubmitting

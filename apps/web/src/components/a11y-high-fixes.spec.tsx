@@ -86,9 +86,10 @@ describe("Task #39 Accessibility Fixes: Table & Navigation", () => {
     expect(candidateBtn).toBeInTheDocument();
     expect(candidateBtn).toHaveClass("focus-visible:ring-2");
 
-    // Action buttons have accessible aria-labels
-    const viewBtn = screen.getByRole("button", { name: "View: John Doe" });
-    expect(viewBtn).toBeInTheDocument();
+    // Action controls have accessible aria-labels and semantic roles
+    const viewLink = screen.getByRole("link", { name: "View: John Doe" });
+    expect(viewLink).toBeInTheDocument();
+    expect(viewLink).toHaveAttribute("href", "/applications/app-1");
 
     const deleteBtn = screen.getByRole("button", { name: "Delete: John Doe" });
     expect(deleteBtn).toBeInTheDocument();

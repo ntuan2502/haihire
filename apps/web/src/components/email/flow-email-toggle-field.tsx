@@ -3,7 +3,7 @@
 import { useId } from "react";
 import { Mail } from "lucide-react";
 import { cn } from "cn";
-import { Switch } from "@/components/ui/switch";
+import { ToggleSwitch } from "@/components/shared";
 import type { EmailTemplate } from "@/lib/email-templates";
 import { FlowTemplateSelect } from "./flow-template-selector";
 
@@ -45,13 +45,6 @@ export function FlowEmailToggleField({
   const generatedCheckboxId = useId();
   const checkboxId = explicitCheckboxId ?? generatedCheckboxId;
 
-  const switchAccentClass =
-    accent === "emerald"
-      ? "data-[state=checked]:bg-emerald-600 focus-visible:ring-emerald-500/50"
-      : accent === "destructive"
-        ? "data-[state=checked]:bg-rose-600 focus-visible:ring-rose-500/50"
-        : "";
-
   return (
     <div className="rounded-xl border border-border bg-muted/30 p-3.5 transition-colors">
       {hasEmail ? (
@@ -79,12 +72,20 @@ export function FlowEmailToggleField({
               </span>
             </label>
 
-            <Switch
+            <ToggleSwitch
               id={checkboxId}
               checked={checked}
               onCheckedChange={onCheckedChange}
               disabled={disabled}
-              className={cn("shrink-0 cursor-pointer", switchAccentClass)}
+              className={cn(
+                "shrink-0",
+                checked &&
+                  accent === "emerald" &&
+                  "bg-emerald-600 focus-visible:ring-emerald-500/50",
+                checked &&
+                  accent === "destructive" &&
+                  "bg-destructive focus-visible:ring-destructive/40",
+              )}
             />
           </div>
 

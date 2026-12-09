@@ -197,11 +197,8 @@ describe("RejectApplicationModal", () => {
       screen.getByText(/Từ chối tiêu chuẩn \(Từ chối\)/),
     ).toBeInTheDocument();
 
-    const trigger = document.getElementById(
-      "reject-email-template-select-trigger",
-    );
-    expect(trigger).toBeTruthy();
-    fireEvent.click(trigger!);
+    const trigger = screen.getByLabelText("Chọn mẫu email từ chối");
+    fireEvent.click(trigger);
     const talentPoolOption = await screen.findByText(
       /Giữ hồ sơ Talent Pool \(Từ chối\)/,
     );

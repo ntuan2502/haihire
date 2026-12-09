@@ -11,6 +11,7 @@ import {
 } from "@haihire/shared";
 import { FileText, UploadCloud, X } from "lucide-react";
 import { FieldError, FieldFooter } from "@/components/shared";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/i18n";
@@ -182,12 +183,14 @@ export function JobApplyScreeningFields({
             if (q.type === "multiple_choice") {
               return (
                 <div className="space-y-2">
-                  {(q.options ?? []).map((opt) => {
+                  {(q.options ?? []).map((opt, optIdx) => {
                     const selectedList = Array.isArray(val) ? val : [];
                     const selected = selectedList.includes(opt);
+                    const optionId = `screening-${q.id}-opt-${optIdx}`;
                     return (
                       <label
                         key={opt}
+                        htmlFor={optionId}
                         className={cn(
                           "flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-xs transition-colors",
                           disabled
@@ -198,15 +201,15 @@ export function JobApplyScreeningFields({
                             : "border-border bg-background text-foreground hover:border-border/80",
                         )}
                       >
-                        <input
-                          type="checkbox"
+                        <Checkbox
+                          id={optionId}
                           disabled={disabled}
                           checked={selected}
-                          onChange={() => {
+                          onCheckedChange={() => {
                             onClearFieldError?.(q.id);
                             onToggleMultiOption(q.id, opt);
                           }}
-                          className="h-4 w-4 shrink-0 mt-0.5 accent-primary"
+                          className="mt-0.5 cursor-pointer"
                         />
                         <span>{opt}</span>
                       </label>

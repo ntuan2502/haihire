@@ -11,6 +11,7 @@ import {
 } from "@haihire/shared";
 import { ArrowLeft, Plus, Settings, Sparkles } from "lucide-react";
 import { AppButton, ConfirmDestructiveModal } from "@/components/shared";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   useAiStatusQuery,
   useGenerateScoringCriteriaMutation,
@@ -173,7 +174,6 @@ export function WizardStepScoring({
             <AppButton
               type="button"
               variant="outline"
-              size="sm"
               icon={Sparkles}
               pending={generateMutation.isPending}
               onClick={handleGenerateWithAi}
@@ -188,7 +188,6 @@ export function WizardStepScoring({
               <AppButton
                 href="/settings/integrations/ai"
                 variant="outline"
-                size="sm"
                 icon={Settings}
                 className="text-primary"
               >
@@ -283,7 +282,6 @@ export function WizardStepScoring({
           <AppButton
             type="button"
             variant="outline"
-            size="sm"
             icon={Plus}
             disabled={criteria.length >= MAX_JOB_SCORING_CRITERIA}
             onClick={() => setIsAddingCriterion(true)}
@@ -307,14 +305,15 @@ export function WizardStepScoring({
           htmlFor="auto-score-applicants-checkbox"
           className="flex items-start gap-3 cursor-pointer"
         >
-          <input
+          <Checkbox
             id="auto-score-applicants-checkbox"
             name="autoScoreApplicants"
             aria-label={t("jobs.wizard.autoScoreTitle")}
-            type="checkbox"
             checked={autoScoreApplicants}
-            onChange={(e) => setAutoScoreApplicants(e.target.checked)}
-            className="rounded border-input accent-primary h-4 w-4 mt-0.5"
+            onCheckedChange={(checked) =>
+              setAutoScoreApplicants(checked === true)
+            }
+            className="mt-0.5 cursor-pointer"
           />
           <div className="space-y-1">
             <span className="text-xs font-semibold text-foreground">
@@ -370,7 +369,7 @@ export function WizardStepScoring({
         })}
         confirmButtonLabel={t("jobs.wizard.clearCriteriaConfirmAction")}
         cancelButtonLabel={t("common.cancel")}
-        variant="warning"
+        variant="danger"
       />
     </div>
   );

@@ -10,6 +10,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { FormModal, AppButton } from "@/components/shared";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
@@ -103,7 +104,6 @@ export function WizardAiQuestionsModal({
             <AppButton
               type="button"
               variant="outline"
-              size="sm"
               icon={RefreshCw}
               onClick={onRegenerate}
               disabled={isGenerating}
@@ -111,17 +111,11 @@ export function WizardAiQuestionsModal({
               {t("jobs.wizard.aiRegenerateBtn")}
             </AppButton>
             <div className="flex flex-wrap items-center gap-2 ml-auto">
-              <AppButton
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={onClose}
-              >
+              <AppButton type="button" variant="ghost" onClick={onClose}>
                 {t("common.cancel")}
               </AppButton>
               <AppButton
                 type="submit"
-                size="sm"
                 icon={Plus}
                 disabled={selectedAiIndices.length === 0}
               >
@@ -132,12 +126,7 @@ export function WizardAiQuestionsModal({
             </div>
           </div>
         ) : (
-          <AppButton
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={onClose}
-          >
+          <AppButton type="button" variant="outline" onClick={onClose}>
             {t("common.close")}
           </AppButton>
         )
@@ -157,7 +146,7 @@ export function WizardAiQuestionsModal({
             </p>
           </div>
           {canManageIntegrations && (
-            <AppButton href="/settings/integrations/ai" size="sm">
+            <AppButton href="/settings/integrations/ai">
               {t("jobs.wizard.aiOpenSettingsBtn")}
             </AppButton>
           )}
@@ -184,7 +173,6 @@ export function WizardAiQuestionsModal({
             <AppButton
               type="button"
               variant="outline"
-              size="sm"
               icon={RefreshCw}
               onClick={onRegenerate}
             >
@@ -196,9 +184,11 @@ export function WizardAiQuestionsModal({
         <div className="space-y-2.5">
           {aiSuggestions.map((item, idx) => {
             const isChecked = selectedAiIndices.includes(idx);
+            const optionId = `ai-suggestion-${idx}`;
             return (
               <label
                 key={idx}
+                htmlFor={optionId}
                 className={cn(
                   "flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors",
                   isChecked
@@ -206,11 +196,11 @@ export function WizardAiQuestionsModal({
                     : "border-border bg-background hover:bg-muted/30",
                 )}
               >
-                <input
-                  type="checkbox"
+                <Checkbox
+                  id={optionId}
                   checked={isChecked}
-                  onChange={() => onToggleSuggestion(idx)}
-                  className="mt-0.5 h-4 w-4 rounded border-input accent-primary cursor-pointer shrink-0"
+                  onCheckedChange={() => onToggleSuggestion(idx)}
+                  className="mt-0.5 cursor-pointer"
                 />
                 <div className="min-w-0 space-y-1">
                   <p className="text-xs font-medium text-foreground leading-snug">

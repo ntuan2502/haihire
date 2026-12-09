@@ -16,6 +16,7 @@ import {
 } from "@haihire/shared";
 import { useLocalization } from "@/components/providers";
 import { AppButton } from "@/components/shared";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Table,
   TableBody,
@@ -250,12 +251,18 @@ export function ImportStepReview({
           </div>
 
           {hasSelectedJob && (
-            <label className="inline-flex items-center gap-2 text-xs text-muted-foreground cursor-pointer pt-1">
-              <input
-                type="checkbox"
+            <label
+              htmlFor="import-attach-existing-checkbox"
+              className="inline-flex items-center gap-2 text-xs text-muted-foreground cursor-pointer pt-1"
+            >
+              <Checkbox
+                id="import-attach-existing-checkbox"
                 checked={attachExistingToJob}
                 disabled={isProcessing}
-                onChange={(e) => onChangeAttachExistingToJob(e.target.checked)}
+                onCheckedChange={(checked) =>
+                  onChangeAttachExistingToJob(checked === true)
+                }
+                className="cursor-pointer"
               />
               <span>{t("candidates.import.review.attachExistingToJob")}</span>
             </label>
@@ -287,10 +294,8 @@ export function ImportStepReview({
             <AppButton
               type="button"
               variant="outline"
-              size="sm"
               icon={Download}
               onClick={onDownloadErrorRows}
-              className="px-2.5"
             >
               {t("candidates.import.review.downloadErrorRows")}
             </AppButton>

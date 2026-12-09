@@ -4,6 +4,7 @@ import { Fragment, useState } from "react";
 import { Role, type Permission } from "@haihire/shared";
 import { Lock } from "lucide-react";
 import { CustomSelect, DataTableCard } from "@/components/shared";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Table,
   TableBody,
@@ -89,19 +90,20 @@ export function RolesMatrixTable({
                         {permissionLabel}
                       </span>
                       <span className="inline-flex min-h-11 min-w-11 items-center justify-center shrink-0">
-                        <input
-                          type="checkbox"
+                        <Checkbox
                           id={`perm-${mobileRole}-${permission}`}
                           checked={checked}
                           disabled={disabled}
-                          onChange={() => onToggle(mobileRole, permission)}
+                          onCheckedChange={() =>
+                            onToggle(mobileRole, permission)
+                          }
                           title={
                             isAdminRole
                               ? t("settings.rolesMatrix.adminRoleImmutable")
                               : `${roleLabel} - ${permissionLabel}`
                           }
                           aria-label={`${roleLabel}: ${permissionLabel}`}
-                          className="h-4 w-4 rounded border-input accent-primary focus-visible:ring-ring disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+                          className="cursor-pointer"
                         />
                       </span>
                     </label>
@@ -190,20 +192,22 @@ export function RolesMatrixTable({
                           key={`${role}-${permission}`}
                           className="px-2.5 py-0 text-center align-middle"
                         >
-                          <label className="relative inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center has-disabled:cursor-not-allowed">
-                            <input
-                              type="checkbox"
+                          <label
+                            htmlFor={`perm-${role}-${permission}`}
+                            className="relative inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center has-disabled:cursor-not-allowed"
+                          >
+                            <Checkbox
                               id={`perm-${role}-${permission}`}
                               checked={checked}
                               disabled={disabled}
-                              onChange={() => onToggle(role, permission)}
+                              onCheckedChange={() => onToggle(role, permission)}
                               title={
                                 isAdminRole
                                   ? t("settings.rolesMatrix.adminRoleImmutable")
                                   : `${roleLabel} - ${permissionLabel}`
                               }
                               aria-label={`${roleLabel}: ${permissionLabel}`}
-                              className="h-4 w-4 rounded border-input accent-primary focus-visible:ring-ring disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+                              className="cursor-pointer"
                             />
                           </label>
                         </TableCell>

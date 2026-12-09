@@ -2,6 +2,7 @@
 
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { formatNumericInputWithSeparators } from "@haihire/shared";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { CustomSelect } from "@/components/shared";
 import { useI18n } from "@/i18n";
@@ -87,14 +88,13 @@ export function WizardStepCompensationAccordion({
             htmlFor="pay-negotiable-checkbox"
             className="flex items-center gap-2 cursor-pointer"
           >
-            <input
+            <Checkbox
               id="pay-negotiable-checkbox"
               name="payNegotiable"
               aria-label={t("jobs.wizard.payNegotiableDetail")}
-              type="checkbox"
               checked={payNegotiable}
-              onChange={(e) => setPayNegotiable(e.target.checked)}
-              className="rounded border-input accent-primary h-3.5 w-3.5"
+              onCheckedChange={(checked) => setPayNegotiable(checked === true)}
+              className="cursor-pointer"
             />
             <span className="text-xs text-foreground">
               {t("jobs.wizard.payNegotiableDetail")}

@@ -217,7 +217,12 @@ export default function WebhooksSettingsPage() {
   return (
     <div className="space-y-5">
       <div className="flex justify-end">
-        <AppButton id="add-webhook-btn" icon={Plus} onClick={handleOpenAdd}>
+        <AppButton
+          id="add-webhook-btn"
+          icon={Plus}
+          responsiveIconOnly
+          onClick={handleOpenAdd}
+        >
           {t("settings.integrations.webhooks.addButton")}
         </AppButton>
       </div>

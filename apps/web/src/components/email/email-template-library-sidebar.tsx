@@ -66,6 +66,7 @@ export function EmailTemplateLibrarySidebar({
             type="button"
             size="sm"
             icon={Plus}
+            responsiveIconOnly
             onClick={onOpenCreateModal}
             className="ml-auto shrink-0"
           >

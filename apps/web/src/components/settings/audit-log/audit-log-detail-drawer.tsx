@@ -310,7 +310,7 @@ export function AuditLogDetailDrawer({
                       onViewEntityTimeline(log.targetId!);
                       onClose();
                     }}
-                    className="flex-1 whitespace-normal h-auto min-h-8 py-1.5 text-center"
+                    className="sm:flex-1 whitespace-normal h-auto min-h-8 py-1.5 text-center"
                   >
                     {t("settings.auditLog.viewEntityTimeline")}
                   </AppButton>
@@ -322,7 +322,7 @@ export function AuditLogDetailDrawer({
                     size="sm"
                     icon={ExternalLink}
                     onClick={onClose}
-                    className="flex-1 whitespace-normal h-auto min-h-8 py-1.5 text-center"
+                    className="sm:flex-1 whitespace-normal h-auto min-h-8 py-1.5 text-center"
                   >
                     <span>{t("settings.auditLog.openEntity")}</span>
                   </AppButton>

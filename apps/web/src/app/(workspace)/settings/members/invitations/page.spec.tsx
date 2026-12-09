@@ -334,7 +334,10 @@ describe("MemberInvitationsPage (/settings/members/invitations)", () => {
       );
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Đã thu hồi" }));
+    fireEvent.click(
+      screen.getByRole("combobox", { name: "common.filterStatusTabs" }),
+    );
+    fireEvent.click(screen.getByRole("option", { name: "Đã thu hồi" }));
     expect(screen.getByText("revoked@haihire.vn")).toBeInTheDocument();
     expect(screen.queryByText("pending@haihire.vn")).not.toBeInTheDocument();
   });

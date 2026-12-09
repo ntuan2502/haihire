@@ -177,6 +177,7 @@ export function AiConnectionsSection({
         <AppButton
           type="button"
           icon={Plus}
+          responsiveIconOnly
           disabled={
             disabled || connections.length >= MAX_AI_CONNECTIONS_PER_ORG
           }

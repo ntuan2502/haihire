@@ -151,18 +151,21 @@ describe("TrashSettingsPage", () => {
     expect(mockToastSuccess).toHaveBeenCalled();
   });
 
-  it("switches filter buttons with aria-pressed and passes selected type to useTrashItems", () => {
+  it("switches entity filter dropdown and passes selected type to useTrashItems", () => {
     renderWithProviders(<TrashSettingsPage />);
 
-    const jobFilter = screen.getByRole("button", { name: /Tin tuyển dụng/ });
-    expect(jobFilter).toHaveAttribute("aria-pressed", "false");
+    const typeFilter = screen.getByRole("combobox", {
+      name: viLocale.settings.trash.title,
+    });
+    expect(typeFilter).toHaveTextContent(/Tất cả/);
 
-    fireEvent.click(jobFilter);
+    fireEvent.click(typeFilter);
+    fireEvent.click(screen.getByRole("option", { name: /Tin tuyển dụng/ }));
     expect(mockUseTrashItems).toHaveBeenLastCalledWith("job", {
       page: 1,
       limit: 20,
     });
-    expect(jobFilter).toHaveAttribute("aria-pressed", "true");
+    expect(typeFilter).toHaveTextContent(/Tin tuyển dụng/);
   });
 
   it("renders pagination controls and resets page to 1 when changing filter", () => {
@@ -185,8 +188,10 @@ describe("TrashSettingsPage", () => {
       limit: 20,
     });
 
-    const jobFilter = screen.getByRole("button", { name: /Tin tuyển dụng/ });
-    fireEvent.click(jobFilter);
+    fireEvent.click(
+      screen.getByRole("combobox", { name: viLocale.settings.trash.title }),
+    );
+    fireEvent.click(screen.getByRole("option", { name: /Tin tuyển dụng/ }));
     expect(mockUseTrashItems).toHaveBeenLastCalledWith("job", {
       page: 1,
       limit: 20,

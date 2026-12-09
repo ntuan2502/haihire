@@ -159,17 +159,22 @@ export function FormModal({
             {children}
           </div>
 
-          <DialogFooter className="px-4 sm:px-6 py-3.5 border-t border-border bg-muted/30 shrink-0 flex-row flex-wrap items-center justify-between gap-2.5 sm:justify-between">
+          <DialogFooter className="px-4 sm:px-6 py-3.5 border-t border-border bg-muted/30 shrink-0 flex-row flex-wrap items-center justify-between gap-2 sm:justify-between">
             {footer !== undefined ? (
               footer
             ) : (
               <>
                 {footerLeft && (
-                  <div className="flex items-center gap-2 flex-wrap">
+                  <div className="flex items-center gap-2 shrink-0">
                     {footerLeft}
                   </div>
                 )}
-                <div className="flex flex-wrap items-center justify-end gap-2.5 ml-auto w-full sm:w-auto">
+                <div
+                  className={cn(
+                    "flex flex-wrap items-center justify-end gap-2 sm:gap-2.5 ml-auto",
+                    footerLeft ? "shrink-0" : "w-full sm:w-auto",
+                  )}
+                >
                   <AppButton
                     type="button"
                     variant="outline"

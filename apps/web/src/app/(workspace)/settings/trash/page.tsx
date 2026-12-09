@@ -13,6 +13,7 @@ import { SettingsCard } from "@/components/settings/settings-card";
 import { useLocalization } from "@/components/providers";
 import {
   AppButton,
+  CustomSelect,
   DEFAULT_PAGE_SIZE,
   LoadingSpinner,
   PageHeader,
@@ -33,7 +34,7 @@ import {
 import { useI18n, type TranslationKey } from "@/i18n";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
-import { cn, formatDateTime } from "@/lib/utils";
+import { formatDateTime } from "@/lib/utils";
 
 const ENTITY_TYPE_LABELS: Record<TrashEntityType, TranslationKey> = {
   job: "settings.trash.types.job",
@@ -157,47 +158,24 @@ export default function TrashSettingsPage() {
       </div>
 
       {visibleTabs.length > 0 && (
-        <div
-          role="group"
-          aria-label={t("settings.trash.title")}
-          className="flex flex-wrap items-center gap-2"
-        >
-          <button
-            type="button"
-            aria-pressed={selectedType === "all"}
-            onClick={() => handleTypeChange("all")}
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              selectedType === "all"
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-border bg-card text-foreground hover:bg-muted/60",
-            )}
-          >
-            <span>{t("settings.trash.filterAll")}</span>
-            <span className="opacity-80 tabular-nums">{totalCount}</span>
-          </button>
-
-          {visibleTabs.map((type) => {
-            const count = counts?.[type] ?? 0;
-            const active = selectedType === type;
-            return (
-              <button
-                key={type}
-                type="button"
-                aria-pressed={active}
-                onClick={() => handleTypeChange(type)}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  active
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-card text-foreground hover:bg-muted/60",
-                )}
-              >
-                <span>{t(ENTITY_TYPE_LABELS[type])}</span>
-                <span className="opacity-80 tabular-nums">{count}</span>
-              </button>
-            );
-          })}
+        <div className="flex justify-end sm:justify-start">
+          <CustomSelect<TrashEntityType | "all">
+            id="trash-entity-type-filter"
+            aria-label={t("settings.trash.title")}
+            value={selectedType}
+            onChange={(val) => handleTypeChange(val)}
+            options={[
+              {
+                value: "all",
+                label: `${t("settings.trash.filterAll")} (${totalCount})`,
+              },
+              ...visibleTabs.map((type) => ({
+                value: type,
+                label: `${t(ENTITY_TYPE_LABELS[type])} (${counts?.[type] ?? 0})`,
+              })),
+            ]}
+            className="w-full sm:w-64"
+          />
         </div>
       )}
 

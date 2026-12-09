@@ -318,6 +318,7 @@ export function AiConnectionModal({
           type="button"
           variant="outline"
           icon={PlugZap}
+          responsiveIconOnly
           pending={testMutation.isPending}
           onClick={handleTestConnection}
           disabled={!canTestConnection}

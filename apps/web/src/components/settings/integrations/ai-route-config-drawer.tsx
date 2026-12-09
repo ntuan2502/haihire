@@ -329,6 +329,7 @@ export function AiRouteConfigDrawer({
           type="button"
           variant="outline"
           icon={PlugZap}
+          responsiveIconOnly
           pending={isTesting}
           disabled={!canTest || isSaving}
           onClick={handleTest}
@@ -338,7 +339,7 @@ export function AiRouteConfigDrawer({
             : t("settings.integrations.ai.testRouteButton")}
         </AppButton>
 
-        <div className="flex flex-wrap items-center justify-end gap-2 ml-auto">
+        <div className="flex items-center justify-end gap-2 ml-auto shrink-0">
           <AppButton
             type="button"
             variant="outline"

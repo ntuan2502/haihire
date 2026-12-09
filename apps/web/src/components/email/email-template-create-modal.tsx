@@ -8,7 +8,12 @@ import {
   EMAIL_SUBJECT_MAX_LENGTH,
   EMAIL_TEMPLATE_NAME_MAX_LENGTH,
 } from "@haihire/shared";
-import { CustomSelect, FieldError, FormModal } from "@/components/shared";
+import {
+  CustomSelect,
+  FieldError,
+  FormModal,
+  ToggleSwitch,
+} from "@/components/shared";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/i18n";
@@ -226,22 +231,20 @@ export function EmailTemplateCreateModal({
         </div>
       </div>
 
-      <label
-        htmlFor={enabledId}
-        className="flex items-center gap-2.5 cursor-pointer select-none pt-0.5"
-      >
-        <input
+      <div className="flex items-center justify-between gap-3 pt-0.5">
+        <label
+          htmlFor={enabledId}
+          className="text-xs font-medium text-foreground cursor-pointer select-none"
+        >
+          {t("email.templateEnabledLabel")}
+        </label>
+        <ToggleSwitch
           id={enabledId}
-          type="checkbox"
           checked={enabled}
           disabled={isSubmitting}
-          onChange={(e) => setEnabled(e.target.checked)}
-          className="h-4 w-4 rounded border-input accent-primary focus-visible:ring-ring cursor-pointer disabled:opacity-50"
+          onCheckedChange={setEnabled}
         />
-        <span className="text-xs font-medium text-foreground">
-          {t("email.templateEnabledLabel")}
-        </span>
-      </label>
+      </div>
 
       <div>
         <label

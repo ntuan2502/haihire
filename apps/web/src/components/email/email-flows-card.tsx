@@ -10,7 +10,7 @@ import {
   UserX,
 } from "lucide-react";
 import { SettingsCard } from "@/components/settings/settings-card";
-import { CustomSelect } from "@/components/shared";
+import { CustomSelect, ToggleSwitch } from "@/components/shared";
 import { useI18n } from "@/i18n";
 import {
   EMAIL_FLOW_DEFINITIONS,
@@ -124,17 +124,7 @@ export function EmailFlowsCard({
                   </div>
                 </div>
 
-                <label className="inline-flex items-center gap-1.5 shrink-0 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    aria-label={getEmailFlowTitle(flowKey, t)}
-                    checked={isFlowEnabled}
-                    disabled={!canManage || isUpdating || isTemplateMissing}
-                    onChange={(e) =>
-                      onUpdateFlow(flowKey, { enabled: e.target.checked })
-                    }
-                    className="h-4 w-4 rounded border-input accent-primary focus-visible:ring-ring disabled:opacity-50 cursor-pointer"
-                  />
+                <div className="inline-flex items-center gap-2 shrink-0">
                   <span
                     className={cn(
                       "text-[10px] font-semibold px-2 py-0.5 rounded-full border",
@@ -147,7 +137,16 @@ export function EmailFlowsCard({
                       ? t("email.flowAutoEnabled")
                       : t("email.flowAutoDisabled")}
                   </span>
-                </label>
+                  <ToggleSwitch
+                    size="sm"
+                    checked={isFlowEnabled}
+                    disabled={!canManage || isUpdating || isTemplateMissing}
+                    ariaLabel={getEmailFlowTitle(flowKey, t)}
+                    onCheckedChange={(checked) =>
+                      onUpdateFlow(flowKey, { enabled: checked })
+                    }
+                  />
+                </div>
               </div>
 
               <div className="space-y-2">

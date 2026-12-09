@@ -9,7 +9,7 @@ import {
 } from "@haihire/shared";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { AppButton, CustomSelect } from "@/components/shared";
+import { AppButton, CustomSelect, ToggleSwitch } from "@/components/shared";
 import { useI18n } from "@/i18n";
 import { EmailVariableChips } from "./email-variable-chips";
 import {
@@ -73,17 +73,15 @@ export function EmailTemplateEditorPanel({
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-border gap-3">
         <div className="flex items-center gap-3 min-w-0 flex-1">
-          <input
-            type="checkbox"
+          <ToggleSwitch
             id="enableTemplateCheckbox"
             checked={Boolean(activeTemplate.enabled)}
             disabled={!canManageTemplates}
-            onChange={(e) =>
+            onCheckedChange={(checked) =>
               onDraftChange((prev) =>
-                prev ? { ...prev, enabled: e.target.checked } : prev,
+                prev ? { ...prev, enabled: checked } : prev,
               )
             }
-            className="rounded border-input accent-primary focus-visible:ring-ring h-4 w-4 shrink-0 cursor-pointer"
           />
           <div className="min-w-0">
             <label
@@ -225,13 +223,14 @@ export function EmailTemplateEditorPanel({
       </div>
 
       {canManageTemplates && (
-        <div className="pt-4 flex flex-wrap items-center justify-between gap-2.5 border-t border-border">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="pt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {activeTemplate.isSystem && (
               <AppButton
                 type="button"
                 variant="outline"
                 icon={RotateCcw}
+                responsiveIconOnly
                 onClick={onResetDefault}
                 disabled={isSaving}
               >
@@ -244,27 +243,29 @@ export function EmailTemplateEditorPanel({
                 type="button"
                 variant="destructive"
                 icon={Trash2}
+                responsiveIconOnly
                 onClick={onDelete}
                 disabled={isDeleting}
               >
                 {t("email.deleteBtn")}
               </AppButton>
             )}
-          </div>
 
-          <div className="flex flex-wrap items-center justify-end gap-2.5 ml-auto">
             {!activeTemplate.id.startsWith("tpl-") && (
               <AppButton
                 type="button"
                 variant="outline"
                 icon={Copy}
+                responsiveIconOnly
                 onClick={onDuplicate}
                 disabled={isDuplicating}
               >
                 {t("email.duplicateBtn")}
               </AppButton>
             )}
+          </div>
 
+          <div className="flex items-center justify-end gap-2 ml-auto shrink-0">
             {onCancelDraft && (
               <AppButton
                 type="button"
@@ -282,6 +283,7 @@ export function EmailTemplateEditorPanel({
               pending={isSaving}
               onClick={onSave}
               disabled={isSaving || !isDirty || !hasRequiredFields}
+              mobileLabel={isSaving ? t("common.saving") : t("common.save")}
             >
               {isSaving ? t("common.saving") : t("email.saveTemplate")}
             </AppButton>

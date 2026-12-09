@@ -155,7 +155,7 @@ export function LocalizationPreviewCard({
         </div>
 
         {/* Preview: Timezone */}
-        <div className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-3">
+        <div className="p-3.5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-xs text-muted-foreground min-w-0">
             <Globe className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span className="truncate">
@@ -165,7 +165,7 @@ export function LocalizationPreviewCard({
           <span
             data-testid="preview-timezone"
             title={draft.timezone}
-            className="text-xs font-mono font-semibold text-foreground break-all sm:truncate sm:text-right sm:max-w-[65%]"
+            className="text-xs font-mono font-semibold text-foreground text-right break-words min-w-0 max-w-[60%]"
           >
             {draft.timezone}
           </span>

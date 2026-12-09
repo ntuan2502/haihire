@@ -274,6 +274,7 @@ export function WebhookModal({
           type="button"
           variant="outline"
           icon={Send}
+          responsiveIconOnly
           pending={isTesting}
           onClick={handleTest}
           disabled={isBusy || !hasRequiredFields}

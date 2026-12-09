@@ -130,6 +130,7 @@ export function InviteLinksCard({
             type="button"
             onClick={() => setIsCreateLinkOpen(true)}
             icon={Plus}
+            responsiveIconOnly
             className="ml-auto shrink-0"
           >
             {t("members.createLinkButton")}

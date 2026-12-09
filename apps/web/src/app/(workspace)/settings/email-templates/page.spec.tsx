@@ -213,11 +213,11 @@ describe("EmailTemplatesSettingsPage", () => {
       screen.queryByRole("button", { name: "Xóa mẫu" }),
     ).not.toBeInTheDocument();
 
-    // Toggle APPLICATION_RECEIVED flow checkbox
-    const flowCheckbox = screen.getByRole("checkbox", {
+    // Toggle APPLICATION_RECEIVED flow switch
+    const flowSwitch = screen.getByRole("switch", {
       name: "Xác nhận nộp hồ sơ",
     });
-    fireEvent.click(flowCheckbox);
+    fireEvent.click(flowSwitch);
 
     await waitFor(() => {
       expect(mockUpdateFlow).toHaveBeenCalledWith({

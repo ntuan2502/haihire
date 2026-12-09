@@ -2,7 +2,12 @@
 
 import { useMemo, useState } from "react";
 import { SettingsCard } from "@/components/settings/settings-card";
-import { AppButton, LoadingSpinner, UserAvatar } from "@/components/shared";
+import {
+  AppButton,
+  CustomSelect,
+  LoadingSpinner,
+  UserAvatar,
+} from "@/components/shared";
 import { Badge } from "@/components/ui/badge";
 import { useI18n } from "@/i18n";
 import { useLocalization } from "@/components/providers";
@@ -165,6 +170,7 @@ export function EmailInvitesCard({
           <AppButton
             type="button"
             icon={UserPlus}
+            responsiveIconOnly
             onClick={onOpenInviteForm}
             className="ml-auto shrink-0"
           >
@@ -173,31 +179,17 @@ export function EmailInvitesCard({
         )}
       </div>
 
-      {/* Status Filter Pills */}
+      {/* Status Filter Dropdown */}
       {!isLoading && emailInvites.length > 0 && (
-        <div
-          role="group"
-          aria-label={t("common.filterStatusTabs")}
-          className="flex flex-wrap items-center gap-1.5"
-        >
-          {filterOptions.map((opt) => {
-            const isSelected = statusFilter === opt.value;
-            return (
-              <button
-                key={opt.value}
-                type="button"
-                aria-pressed={isSelected}
-                onClick={() => setStatusFilter(opt.value)}
-                className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                  isSelected
-                    ? "bg-primary text-primary-foreground border-primary"
-                    : "bg-muted/40 text-muted-foreground border-border hover:bg-muted hover:text-foreground"
-                }`}
-              >
-                {opt.label}
-              </button>
-            );
-          })}
+        <div className="flex justify-end sm:justify-start">
+          <CustomSelect<EmailInviteStatusFilter>
+            id="email-invites-status-filter"
+            aria-label={t("common.filterStatusTabs")}
+            value={statusFilter}
+            onChange={(val) => setStatusFilter(val)}
+            options={filterOptions}
+            className="w-full sm:w-56"
+          />
         </div>
       )}
 

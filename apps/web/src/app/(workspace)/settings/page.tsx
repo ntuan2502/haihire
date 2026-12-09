@@ -298,7 +298,7 @@ export default function GeneralSettingsPage() {
                       );
                     }
                   }}
-                  className="w-full min-w-0 sm:flex-1 h-9 px-3 text-base md:text-sm bg-transparent text-foreground placeholder:text-muted-foreground outline-none disabled:cursor-not-allowed"
+                  className="w-full min-w-0 sm:flex-1 h-9 px-3 text-sm bg-transparent text-foreground placeholder:text-muted-foreground outline-none disabled:cursor-not-allowed"
                   required
                   disabled={
                     !canEdit || isOrgLoading || updateOrgMutation.isPending

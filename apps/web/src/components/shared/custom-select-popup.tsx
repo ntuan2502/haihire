@@ -136,7 +136,7 @@ export function CustomSelectPopup<T extends string = string>({
               onClick={(e) => e.stopPropagation()}
               placeholder={searchPlaceholder}
               aria-label={searchPlaceholder || ariaLabel}
-              className="w-full h-9 pl-8 pr-2.5 border text-base md:text-sm rounded-md border-input bg-transparent dark:bg-input/30 text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              className="w-full h-9 pl-8 pr-2.5 border text-sm rounded-md border-input bg-transparent dark:bg-input/30 text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
             />
           </div>
         </div>

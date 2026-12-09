@@ -309,7 +309,7 @@ export default function GeneralSettingsPage() {
                 id="org-slug-input-error"
                 message={fieldErrors.slug}
               />
-              <p className="text-[11px] text-muted-foreground mt-1.5">
+              <p className="text-xs text-muted-foreground mt-1.5">
                 {t("settings.slugHint")}
               </p>
             </div>

@@ -152,13 +152,13 @@ export function AiScoreCardBody({
       {!isCardCollapsed && (
         <>
           {evaluation?.isStale && !isInFlight && (
-            <p className="text-[11px] text-amber-700 dark:text-amber-300">
+            <p className="text-xs text-amber-700 dark:text-amber-300">
               {t("applications.aiEvaluation.staleHint")}
             </p>
           )}
 
           {warningText && (
-            <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-[11px] text-amber-800 dark:text-amber-200">
+            <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-xs text-amber-800 dark:text-amber-200">
               <AlertTriangle
                 className="h-3.5 w-3.5 shrink-0 mt-0.5"
                 aria-hidden="true"
@@ -183,7 +183,7 @@ export function AiScoreCardBody({
                 return (
                   <span
                     key={crit.key}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-2 py-1 text-[11px]"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-2 py-1 text-xs"
                   >
                     <span className="truncate max-w-[140px] text-foreground">
                       {crit.title}
@@ -216,7 +216,7 @@ export function AiScoreCardBody({
 
           {!isCompact && evaluation?.summary && (
             <div className="rounded-lg border border-border bg-background/50 p-3 space-y-1">
-              <div className="text-[11px] font-semibold text-muted-foreground">
+              <div className="text-xs font-semibold text-muted-foreground">
                 {t("applications.aiEvaluation.summaryLabel")}
               </div>
               <p className="text-xs text-foreground/90 leading-relaxed">
@@ -241,7 +241,7 @@ export function AiScoreCardBody({
           )}
 
           {evaluation?.modelId && (
-            <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground pt-0.5">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground pt-0.5">
               <span>
                 {evaluation.provider
                   ? `${evaluation.provider.toLowerCase()} · ${evaluation.modelId}`

@@ -61,7 +61,7 @@ export function RecentAttributedCard({
                   >
                     {displayName}
                   </Link>
-                  <p className="text-[11px] text-muted-foreground line-clamp-2 sm:line-clamp-1 break-words">
+                  <p className="text-xs text-muted-foreground line-clamp-2 sm:line-clamp-1 break-words">
                     {cand.jobTitle}
                   </p>
                 </div>

@@ -157,7 +157,7 @@ export function WizardStepScoring({
             <h1 className="text-xl font-semibold text-foreground">
               {t("jobs.wizard.scoringTitle")}
             </h1>
-            <span className="rounded-md bg-secondary px-2 py-0.5 text-[10px] font-semibold text-secondary-foreground shrink-0">
+            <span className="rounded-md bg-secondary px-2 py-0.5 text-xs font-semibold text-secondary-foreground shrink-0">
               {mode === "create"
                 ? t("jobs.wizard.compensationOptional")
                 : t("jobs.wizard.scoringConfiguredBadge")}
@@ -292,7 +292,7 @@ export function WizardStepScoring({
             {t("jobs.wizard.addCriterionAction")}
           </AppButton>
           {criteria.length >= MAX_JOB_SCORING_CRITERIA && (
-            <span className="text-[11px] text-amber-600 dark:text-amber-400">
+            <span className="text-xs text-amber-600 dark:text-amber-400">
               {t("validation.scoringMaxCriteria", {
                 max: MAX_JOB_SCORING_CRITERIA,
               })}
@@ -320,7 +320,7 @@ export function WizardStepScoring({
             <span className="text-xs font-semibold text-foreground">
               {t("jobs.wizard.autoScoreTitle")}
             </span>
-            <p className="text-[11px] text-muted-foreground leading-relaxed">
+            <p className="text-xs text-muted-foreground leading-relaxed">
               {t("jobs.wizard.autoScoreDesc")}
             </p>
           </div>

@@ -97,7 +97,7 @@ export function SegmentedTabs<T extends string = string>({
               {tab.count !== undefined && (
                 <span
                   className={cn(
-                    "px-1.5 py-0.5 rounded-sm text-[10px] font-semibold transition-colors leading-none",
+                    "px-1.5 py-0.5 rounded-sm text-xs font-semibold transition-colors leading-none",
                     isActive
                       ? "bg-secondary text-secondary-foreground"
                       : "bg-background/70 text-muted-foreground",
@@ -147,7 +147,7 @@ export function SegmentedTabs<T extends string = string>({
             {tab.count !== undefined && (
               <span
                 className={cn(
-                  "px-1.5 py-0.5 rounded-sm text-[10px] font-semibold transition-colors leading-none",
+                  "px-1.5 py-0.5 rounded-sm text-xs font-semibold transition-colors leading-none",
                   isActive
                     ? "bg-secondary text-secondary-foreground"
                     : "bg-background/70 text-muted-foreground",

@@ -112,7 +112,7 @@ export function CalendarHeader({
             }
             options={monthOptions}
             className="flex-1 min-w-0 lg:flex-initial lg:w-32"
-            triggerClassName="text-xs font-semibold h-9 sm:h-8"
+            triggerClassName="font-semibold h-9 sm:h-8"
           />
           <CustomSelect
             size="sm"
@@ -123,7 +123,7 @@ export function CalendarHeader({
             }
             options={yearOptions}
             className="w-24 lg:w-22 shrink-0"
-            triggerClassName="text-xs font-semibold h-9 sm:h-8 tabular-nums"
+            triggerClassName="font-semibold h-9 sm:h-8 tabular-nums"
           />
         </div>
       )}

@@ -158,7 +158,7 @@ export function InterviewsMobileCard({
               {displayName}
             </p>
             {candidateEmail && (
-              <p className="text-[11px] text-muted-foreground truncate">
+              <p className="text-xs text-muted-foreground truncate">
                 {candidateEmail}
               </p>
             )}
@@ -204,7 +204,7 @@ export function InterviewsMobileCard({
               showLabel={false}
             />
 
-            <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground pt-1.5 border-t border-border/60">
+            <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground pt-1.5 border-t border-border/60">
               <span className="inline-flex items-center gap-1 min-w-0 truncate">
                 <User className="h-3 w-3 shrink-0" aria-hidden="true" />
                 <span className="truncate">{currentInterview.interviewer}</span>
@@ -241,7 +241,7 @@ export function InterviewsMobileCard({
             <button
               type="button"
               onClick={onToggleExpand}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-secondary text-secondary-foreground text-[11px] font-semibold cursor-pointer shrink-0"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-secondary text-secondary-foreground text-xs font-semibold cursor-pointer shrink-0"
             >
               <span>
                 {t("interviews.previousRoundsCount", {

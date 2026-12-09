@@ -79,11 +79,11 @@ export function InviteUsageDrawer({
 
           {link && (
             <div className="flex flex-wrap items-center gap-2 pt-2">
-              <Badge variant="secondary" className="gap-1 text-[11px]">
+              <Badge variant="secondary" className="gap-1 text-xs">
                 <Shield className="h-3 w-3" aria-hidden="true" />
                 <span>{resolveRoleLabel(link.role)}</span>
               </Badge>
-              <Badge variant="outline" className="text-[11px] tabular-nums">
+              <Badge variant="outline" className="text-xs tabular-nums">
                 {t("members.usesCount", {
                   used: link.usesCount,
                   max: link.maxUses !== null ? link.maxUses : "∞",
@@ -126,10 +126,10 @@ export function InviteUsageDrawer({
                       <p className="text-xs font-semibold text-foreground break-words">
                         {usage.userName}
                       </p>
-                      <p className="text-[11px] text-muted-foreground break-all">
+                      <p className="text-xs text-muted-foreground break-all">
                         {usage.userEmail}
                       </p>
-                      <p className="text-[11px] text-muted-foreground tabular-nums mt-0.5">
+                      <p className="text-xs text-muted-foreground tabular-nums mt-0.5">
                         {t("members.joinedAtLabel", {
                           date: formatDateTime(usage.usedAt, localization),
                         })}

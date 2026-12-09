@@ -60,13 +60,13 @@ export function WizardStepClassificationFields({
           options={getJobTypeOptions(t)}
           className="w-full"
           triggerClassName={cn(
-            "w-full h-10 text-xs font-normal",
+            "w-full h-10 font-normal",
             showEmploymentTypeError &&
               "border-destructive ring-1 ring-destructive/30",
           )}
         />
         {showEmploymentTypeError && (
-          <p className="text-[11px] text-destructive mt-1 font-medium">
+          <p className="text-xs text-destructive mt-1 font-medium">
             {t("jobs.wizard.employmentTypeError")}
           </p>
         )}
@@ -92,13 +92,13 @@ export function WizardStepClassificationFields({
           options={getExperienceLevelOptions(t)}
           className="w-full"
           triggerClassName={cn(
-            "w-full h-10 text-xs font-normal",
+            "w-full h-10 font-normal",
             showExperienceLevelError &&
               "border-destructive ring-1 ring-destructive/30",
           )}
         />
         {showExperienceLevelError && (
-          <p className="text-[11px] text-destructive mt-1 font-medium">
+          <p className="text-xs text-destructive mt-1 font-medium">
             {t("jobs.wizard.experienceLevelError")}
           </p>
         )}
@@ -124,13 +124,13 @@ export function WizardStepClassificationFields({
           options={getWorkplaceOptions(t)}
           className="w-full"
           triggerClassName={cn(
-            "w-full h-10 text-xs font-normal",
+            "w-full h-10 font-normal",
             showWorkplaceError &&
               "border-destructive ring-1 ring-destructive/30",
           )}
         />
         {showWorkplaceError && (
-          <p className="text-[11px] text-destructive mt-1 font-medium">
+          <p className="text-xs text-destructive mt-1 font-medium">
             {t("jobs.wizard.workplaceError")}
           </p>
         )}

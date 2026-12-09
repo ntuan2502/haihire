@@ -46,7 +46,7 @@ export function CalendarMonthView({
   if (isMobile) {
     return (
       <div className="rounded-xl border border-border bg-card text-card-foreground shadow-xs overflow-hidden">
-        <div className="grid grid-cols-7 border-b border-border bg-muted/50 text-center py-2 text-[11px] font-bold text-muted-foreground">
+        <div className="grid grid-cols-7 border-b border-border bg-muted/50 text-center py-2 text-xs font-bold text-muted-foreground">
           {dayHeaders.map((day, idx) => (
             <div
               key={day}
@@ -103,7 +103,7 @@ export function CalendarMonthView({
 
                 {events.length > 0 ? (
                   <span
-                    className={`mt-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none tabular-nums ${
+                    className={`mt-1 px-1.5 py-0.5 rounded-full text-xs font-bold leading-none tabular-nums ${
                       allScored
                         ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
                         : "bg-primary/15 text-primary"
@@ -210,7 +210,7 @@ export function CalendarMonthView({
                           dayNumber: day.dayNumber,
                         });
                       }}
-                      className="mt-1 text-center text-[11px] font-bold text-primary hover:bg-primary/10 py-0.5 rounded transition-colors cursor-pointer w-full"
+                      className="mt-1 text-center text-xs font-bold text-primary hover:bg-primary/10 py-0.5 rounded transition-colors cursor-pointer w-full"
                     >
                       +{remainingCount}
                     </button>

@@ -91,7 +91,7 @@ export function SystemEmailPreviewCard({
             {t("email.systemPreviewSectionDesc")}
           </p>
         </div>
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-secondary text-secondary-foreground border border-border ml-auto shrink-0">
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-secondary text-secondary-foreground border border-border ml-auto shrink-0">
           <ShieldCheck className="h-3 w-3" aria-hidden="true" />
           <span>{t("email.systemPreviewReadOnlyBadge")}</span>
         </span>
@@ -112,7 +112,7 @@ export function SystemEmailPreviewCard({
                   <div className="p-2 rounded-lg bg-muted text-foreground shrink-0">
                     <IconComp className="h-4 w-4" aria-hidden="true" />
                   </div>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-secondary text-secondary-foreground border border-border shrink-0">
+                  <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-secondary text-secondary-foreground border border-border shrink-0">
                     {t(card.scopeKey)}
                   </span>
                 </div>
@@ -126,7 +126,7 @@ export function SystemEmailPreviewCard({
                   </p>
                 </div>
 
-                <p className="text-[11px] text-muted-foreground line-clamp-1 font-mono bg-muted/40 px-2 py-1 rounded border border-border/60">
+                <p className="text-xs text-muted-foreground line-clamp-1 font-mono bg-muted/40 px-2 py-1 rounded border border-border/60">
                   {preview.subject}
                 </p>
               </div>

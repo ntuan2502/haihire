@@ -169,7 +169,7 @@ export function ImportStepReview({
       {/* Summary Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="rounded-xl border border-border bg-card p-3.5 shadow-2xs">
-          <p className="text-[11px] font-medium text-muted-foreground">
+          <p className="text-xs font-medium text-muted-foreground">
             {t("candidates.import.review.totalRows")}
           </p>
           <p className="text-xl font-semibold text-foreground mt-1 tabular-nums">
@@ -177,7 +177,7 @@ export function ImportStepReview({
           </p>
         </div>
         <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 dark:border-emerald-900/50 dark:bg-emerald-950/20 p-3.5 shadow-2xs">
-          <p className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+          <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
             {t("candidates.import.review.readyCount")}
           </p>
           <p className="text-xl font-semibold text-emerald-700 dark:text-emerald-300 mt-1 tabular-nums">
@@ -185,7 +185,7 @@ export function ImportStepReview({
           </p>
         </div>
         <div className="rounded-xl border border-amber-200 bg-amber-50/50 dark:border-amber-900/50 dark:bg-amber-950/20 p-3.5 shadow-2xs">
-          <p className="text-[11px] font-medium text-amber-800 dark:text-amber-300">
+          <p className="text-xs font-medium text-amber-800 dark:text-amber-300">
             {t("candidates.import.review.duplicateCount")}
           </p>
           <p className="text-xl font-semibold text-amber-800 dark:text-amber-300 mt-1 tabular-nums">
@@ -193,7 +193,7 @@ export function ImportStepReview({
           </p>
         </div>
         <div className="rounded-xl border border-rose-200 bg-rose-50/50 dark:border-rose-900/50 dark:bg-rose-950/20 p-3.5 shadow-2xs">
-          <p className="text-[11px] font-medium text-rose-700 dark:text-rose-300">
+          <p className="text-xs font-medium text-rose-700 dark:text-rose-300">
             {t("candidates.import.review.errorCount")}
           </p>
           <p className="text-xl font-semibold text-rose-700 dark:text-rose-300 mt-1 tabular-nums">
@@ -355,7 +355,7 @@ export function ImportStepReview({
                     </TableCell>
                     <TableCell className="px-3 py-2 whitespace-nowrap">
                       {row.status === "READY" && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-medium text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
                           <CheckCircle2
                             className="h-3 w-3"
                             aria-hidden="true"
@@ -366,19 +366,19 @@ export function ImportStepReview({
                         </span>
                       )}
                       {row.status === "DUPLICATE_EXISTING" && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
                           {t(
                             "candidates.import.review.statusDuplicateExisting",
                           )}
                         </span>
                       )}
                       {row.status === "DUPLICATE_IN_FILE" && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
                           {t("candidates.import.review.statusDuplicateInFile")}
                         </span>
                       )}
                       {row.status === "ERROR" && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-medium text-rose-800 dark:bg-rose-950/60 dark:text-rose-300">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-xs font-medium text-rose-800 dark:bg-rose-950/60 dark:text-rose-300">
                           {t("candidates.import.review.statusError")}
                         </span>
                       )}
@@ -393,12 +393,12 @@ export function ImportStepReview({
                           </span>
                         )}
                         {row.alreadyAppliedToJob && (
-                          <span className="rounded bg-muted px-1.5 py-0.5 text-[10px]">
+                          <span className="rounded bg-muted px-1.5 py-0.5 text-xs">
                             {t("candidates.import.review.alreadyInJobBadge")}
                           </span>
                         )}
                         {row.phoneWarning && (
-                          <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                          <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
                             <AlertTriangle
                               className="h-3 w-3"
                               aria-hidden="true"
@@ -421,7 +421,7 @@ export function ImportStepReview({
         </Table>
 
         {filteredRows.length > MAX_RENDERED_ROWS && (
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {t("candidates.import.review.showingSubset", {
               shown: MAX_RENDERED_ROWS,
               total: filteredRows.length,

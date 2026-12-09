@@ -22,7 +22,7 @@ export function BrandLogo({
     sm: {
       icon: "h-7 w-7 rounded-lg text-xs",
       text: "text-sm",
-      tagline: "text-[10px]",
+      tagline: "text-xs",
     },
     md: {
       icon: "h-9 w-9 rounded-xl text-sm",

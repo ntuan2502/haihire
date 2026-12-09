@@ -90,7 +90,7 @@ export function EmailTemplateEditorPanel({
             >
               {t("email.templateEnabledLabel")}
             </label>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {t("email.templateEnabledDesc")}
             </p>
           </div>
@@ -191,7 +191,7 @@ export function EmailTemplateEditorPanel({
               *
             </span>
           </label>
-          <span className="text-[10px] text-muted-foreground font-mono">
+          <span className="text-xs text-muted-foreground font-mono">
             {t("email.htmlAndVariables")}
           </span>
         </div>
@@ -213,7 +213,7 @@ export function EmailTemplateEditorPanel({
       </div>
 
       <div className="p-4 rounded-lg bg-muted/40 border border-border space-y-2">
-        <div className="text-[11px] font-medium text-foreground">
+        <div className="text-xs font-medium text-foreground">
           {t("email.insertVariableHint")}
         </div>
         <EmailVariableChips

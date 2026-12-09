@@ -63,7 +63,7 @@ export function LinkAttributedTable({ items }: LinkAttributedTableProps) {
                   >
                     {displayName}
                   </Link>
-                  <p className="text-[11px] text-muted-foreground break-all">
+                  <p className="text-xs text-muted-foreground break-all">
                     {item.candidateEmail}
                   </p>
                 </div>
@@ -74,13 +74,13 @@ export function LinkAttributedTable({ items }: LinkAttributedTableProps) {
 
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
                   <StageBadge stage={item.stage} />
-                  <span className="text-[11px] font-mono text-muted-foreground whitespace-nowrap tabular-nums shrink-0">
+                  <span className="text-xs font-mono text-muted-foreground whitespace-nowrap tabular-nums shrink-0">
                     {appliedTime}
                   </span>
                 </div>
 
                 {(item.referrer || item.campaign) && (
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground font-mono">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground font-mono">
                     {item.referrer && (
                       <span className="break-all">{item.referrer}</span>
                     )}
@@ -136,7 +136,7 @@ export function LinkAttributedTable({ items }: LinkAttributedTableProps) {
                         {displayName}
                       </Link>
                       <p
-                        className="text-[11px] text-muted-foreground truncate"
+                        className="text-xs text-muted-foreground truncate"
                         title={item.candidateEmail}
                       >
                         {item.candidateEmail}
@@ -150,7 +150,7 @@ export function LinkAttributedTable({ items }: LinkAttributedTableProps) {
                     </span>
                   </TableCell>
 
-                  <TableCell className="py-3.5 px-4 max-w-[160px] text-muted-foreground font-mono text-[11px]">
+                  <TableCell className="py-3.5 px-4 max-w-[160px] text-muted-foreground font-mono text-xs">
                     <span
                       className="block truncate"
                       title={item.referrer || undefined}
@@ -162,7 +162,7 @@ export function LinkAttributedTable({ items }: LinkAttributedTableProps) {
                   <TableCell className="py-3.5 px-4 max-w-[140px]">
                     {item.campaign ? (
                       <span
-                        className="font-mono text-[11px] text-muted-foreground block truncate"
+                        className="font-mono text-xs text-muted-foreground block truncate"
                         title={item.campaign}
                       >
                         {item.campaign}

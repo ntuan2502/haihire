@@ -223,12 +223,12 @@ export function MembersListCard({
                         {displayName}
                       </span>
                       {m.isCurrent && (
-                        <span className="text-[11px] text-muted-foreground font-medium shrink-0 whitespace-nowrap">
+                        <span className="text-xs text-muted-foreground font-medium shrink-0 whitespace-nowrap">
                           ({t("common.you")})
                         </span>
                       )}
                     </div>
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
                       <span className="break-all sm:truncate">{m.email}</span>
                       {m.createdAt && (
                         <>

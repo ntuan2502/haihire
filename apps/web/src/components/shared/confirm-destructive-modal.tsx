@@ -181,7 +181,7 @@ export function ConfirmDestructiveModal({
                 <button
                   type="button"
                   onClick={handleCopyTarget}
-                  className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground cursor-pointer transition-colors shrink-0"
+                  className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground cursor-pointer transition-colors shrink-0"
                   title={t("common.copyKeyword")}
                 >
                   {hasCopied ? (
@@ -213,13 +213,7 @@ export function ConfirmDestructiveModal({
                 }
                 disabled={isLoading}
                 autoComplete="off"
-                className={`h-9 text-xs transition-colors ${
-                  inputText.length > 0 && !isMatchValid
-                    ? "border-destructive focus-visible:ring-destructive/30"
-                    : isMatchValid && inputText.length > 0
-                      ? "border-emerald-500 focus-visible:ring-emerald-500/30 bg-emerald-50/20 dark:bg-emerald-950/20"
-                      : ""
-                }`}
+                className={`h-9 transition-colors ${inputText.length > 0 && !isMatchValid ? "border-destructive focus-visible:ring-destructive/30" : isMatchValid && inputText.length > 0 ? "border-emerald-500 focus-visible:ring-emerald-500/30 bg-emerald-50/20 dark:bg-emerald-950/20" : ""}`}
               />
             </div>
           )}

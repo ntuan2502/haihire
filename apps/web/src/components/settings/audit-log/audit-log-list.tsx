@@ -72,13 +72,13 @@ export function AuditLogList({
                     >
                       {badge.label}
                     </span>
-                    <span className="text-[11px] text-muted-foreground">
+                    <span className="text-xs text-muted-foreground">
                       {getAuditResourceLabel(log.resource, t)}
                     </span>
                   </div>
                   <time
                     dateTime={log.createdAt}
-                    className="text-[11px] font-mono tabular-nums text-muted-foreground"
+                    className="text-xs font-mono tabular-nums text-muted-foreground"
                   >
                     {formatDateTime(log.createdAt, localization)}
                   </time>
@@ -105,7 +105,7 @@ export function AuditLogList({
                           {actor.name}
                         </div>
                         {actor.email && (
-                          <div className="text-[11px] text-muted-foreground truncate">
+                          <div className="text-xs text-muted-foreground truncate">
                             {actor.email}
                           </div>
                         )}
@@ -217,7 +217,7 @@ export function AuditLogList({
                           {actor.name}
                         </div>
                         {actor.email && (
-                          <div className="text-[11px] text-muted-foreground">
+                          <div className="text-xs text-muted-foreground">
                             {actor.email}
                           </div>
                         )}
@@ -236,7 +236,7 @@ export function AuditLogList({
                     >
                       {badge.label}
                     </span>
-                    <div className="text-[11px] text-muted-foreground">
+                    <div className="text-xs text-muted-foreground">
                       {getAuditResourceLabel(log.resource, t)}
                     </div>
                   </div>

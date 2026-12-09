@@ -54,7 +54,7 @@ export function CandidateEditSummaryCard({
       {/* Quick Metadata Grid */}
       <div className="grid grid-cols-2 gap-3 border-t border-border pt-4 text-xs">
         <div className="space-y-0.5">
-          <span className="text-[11px] text-muted-foreground flex items-center gap-1">
+          <span className="text-xs text-muted-foreground flex items-center gap-1">
             <Briefcase className="h-3 w-3 shrink-0" aria-hidden="true" />
             <span>{t("candidates.applicationsTab")}</span>
           </span>
@@ -64,7 +64,7 @@ export function CandidateEditSummaryCard({
         </div>
 
         <div className="space-y-0.5">
-          <span className="text-[11px] text-muted-foreground flex items-center gap-1">
+          <span className="text-xs text-muted-foreground flex items-center gap-1">
             <FileText className="h-3 w-3 shrink-0" aria-hidden="true" />
             <span>{t("candidates.documentsTab")}</span>
           </span>
@@ -74,7 +74,7 @@ export function CandidateEditSummaryCard({
         </div>
 
         <div className="space-y-0.5">
-          <span className="text-[11px] text-muted-foreground flex items-center gap-1">
+          <span className="text-xs text-muted-foreground flex items-center gap-1">
             <Calendar className="h-3 w-3 shrink-0" aria-hidden="true" />
             <span>{t("candidates.columns.added")}</span>
           </span>
@@ -84,7 +84,7 @@ export function CandidateEditSummaryCard({
         </div>
 
         <div className="space-y-0.5">
-          <span className="text-[11px] text-muted-foreground flex items-center gap-1">
+          <span className="text-xs text-muted-foreground flex items-center gap-1">
             <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
             <span>{t("common.updated")}</span>
           </span>
@@ -100,7 +100,7 @@ export function CandidateEditSummaryCard({
 
       {/* Footer Hint + Profile Link */}
       <div className="border-t border-border pt-3.5 space-y-2">
-        <p className="text-[11px] text-muted-foreground leading-relaxed">
+        <p className="text-xs text-muted-foreground leading-relaxed">
           {t("candidates.editDocumentsHint")}
         </p>
         <Link

@@ -93,7 +93,7 @@ export function WizardHeader({
                   }`}
                 >
                   <span
-                    className={`flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-semibold ${
+                    className={`flex h-5 w-5 items-center justify-center rounded-full text-xs font-semibold ${
                       isActive
                         ? "bg-primary text-primary-foreground"
                         : isPassed
@@ -144,7 +144,7 @@ export function WizardHeader({
         {/* Right: Preview & Save Controls */}
         <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 sm:gap-2.5">
           {mode === "create" && draftSavedAt && (
-            <span className="text-[11px] text-muted-foreground hidden lg:flex items-center gap-1">
+            <span className="text-xs text-muted-foreground hidden lg:flex items-center gap-1">
               <Check className="h-3 w-3 text-emerald-500" />
               <span>{t("jobs.wizard.autoSaved")}</span>
             </span>

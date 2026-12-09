@@ -115,7 +115,7 @@ export function WizardPreviewModal({
       onClose={onClose}
       title={t("jobs.wizard.previewModalTitle")}
       badge={
-        <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-secondary text-secondary-foreground border border-border">
+        <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-secondary text-secondary-foreground border border-border">
           {t("jobs.wizard.previewLiveBadge")}
         </span>
       }

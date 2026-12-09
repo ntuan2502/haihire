@@ -98,7 +98,7 @@ export function NotificationBell({
       >
         <Bell className="size-4" aria-hidden />
         {unread > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold leading-none text-white ring-2 ring-background tabular-nums">
+          <span className="absolute -right-0.5 -top-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-destructive px-1 text-xs font-bold leading-none text-white ring-2 ring-background tabular-nums">
             {unread > 99 ? "99+" : unread}
           </span>
         )}
@@ -114,7 +114,7 @@ export function NotificationBell({
           <DropdownMenuLabel className="p-0 flex items-center gap-2 text-sm font-semibold text-foreground min-w-0">
             <span className="truncate">{t("settings.tabs.notifications")}</span>
             {unread > 0 && (
-              <span className="inline-flex items-center justify-center rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary tabular-nums">
+              <span className="inline-flex items-center justify-center rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary tabular-nums">
                 {unread > 99 ? "99+" : unread}
               </span>
             )}
@@ -126,7 +126,7 @@ export function NotificationBell({
                 type="button"
                 disabled={isMarking}
                 onClick={() => markAllRead.mutate()}
-                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-primary hover:bg-primary/10 transition-colors cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-primary hover:bg-primary/10 transition-colors cursor-pointer disabled:opacity-50"
               >
                 <CheckCheck className="size-3.5" aria-hidden="true" />
                 <span>{t("notificationInbox.readAll")}</span>
@@ -162,7 +162,7 @@ export function NotificationBell({
               )}
             >
               <span>{t("notificationInbox.all")}</span>
-              <span className="text-[11px] opacity-80 tabular-nums">
+              <span className="text-xs opacity-80 tabular-nums">
                 {items.length}
               </span>
             </button>
@@ -179,7 +179,7 @@ export function NotificationBell({
             >
               <span>{t("notificationInbox.unread")}</span>
               {unread > 0 && (
-                <span className="text-[11px] opacity-80 tabular-nums">
+                <span className="text-xs opacity-80 tabular-nums">
                   {unread}
                 </span>
               )}
@@ -312,7 +312,7 @@ export function NotificationBell({
                       )}
 
                       {item.scheduledAt && (
-                        <div className="inline-flex max-w-full items-center gap-1 rounded-md border border-border/70 bg-muted/50 px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+                        <div className="inline-flex max-w-full items-center gap-1 rounded-md border border-border/70 bg-muted/50 px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
                           <Calendar
                             className="size-3 shrink-0 text-muted-foreground"
                             aria-hidden="true"
@@ -333,7 +333,7 @@ export function NotificationBell({
                         </div>
                       )}
 
-                      <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                      <div className="flex items-center gap-1 text-xs text-muted-foreground">
                         <Clock
                           className="size-3 shrink-0 text-muted-foreground"
                           aria-hidden="true"

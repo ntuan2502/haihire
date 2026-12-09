@@ -226,14 +226,14 @@ export function ApplicationFormCard({
                     {entry.questionText}
                   </p>
                   {!isOpen && (
-                    <p className="text-[11px] text-muted-foreground truncate mt-0.5">
+                    <p className="text-xs text-muted-foreground truncate mt-0.5">
                       {previewText}
                     </p>
                   )}
                 </div>
 
                 <div className="flex items-center gap-2.5 shrink-0">
-                  <span className="hidden sm:inline-flex items-center rounded-full border border-border bg-muted/60 px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                  <span className="hidden sm:inline-flex items-center rounded-full border border-border bg-muted/60 px-2 py-0.5 text-xs font-medium text-muted-foreground">
                     {getTypeLabel(entry.typeKey, t)}
                   </span>
                   {isOpen ? (
@@ -252,7 +252,7 @@ export function ApplicationFormCard({
 
               {isOpen && (
                 <div className="px-4 pb-4 pt-1 border-t border-border/60 bg-card/30 space-y-2.5 text-xs">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     {t("applications.formCard.answerLabel")}
                   </p>
 
@@ -267,7 +267,7 @@ export function ApplicationFormCard({
                           <p className="text-xs font-semibold text-foreground truncate">
                             {entry.rawAnswer.fileName}
                           </p>
-                          <p className="text-[10px] text-muted-foreground">
+                          <p className="text-xs text-muted-foreground">
                             {formatFileSize(entry.rawAnswer.size)}
                           </p>
                         </div>

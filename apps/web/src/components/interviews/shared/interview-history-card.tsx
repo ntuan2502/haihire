@@ -40,7 +40,7 @@ export function InterviewHistoryCard({
         <InterviewFormatBadge interview={interview} />
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         {interview.interviewer ? (
           <div className="flex items-center gap-1 min-w-0">
             <User
@@ -55,7 +55,7 @@ export function InterviewHistoryCard({
         <InterviewDateTime
           scheduledAt={interview.scheduledAt}
           showIcon={false}
-          className="text-[11px] font-normal text-muted-foreground shrink-0"
+          className="text-xs font-normal text-muted-foreground shrink-0"
         />
       </div>
 

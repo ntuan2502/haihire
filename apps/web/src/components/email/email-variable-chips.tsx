@@ -31,7 +31,7 @@ export function EmailVariableChips({
             (variable.labelKey ? t(variable.labelKey as TranslationKey) : "") ||
             (locale === "vi" ? variable.viLabel : variable.label)
           }
-          className="px-2 py-1 text-[11px] font-mono bg-muted hover:bg-muted/80 text-foreground rounded-md border border-border transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          className="px-2 py-1 text-xs font-mono bg-muted hover:bg-muted/80 text-foreground rounded-md border border-border transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {variable.key}
         </button>

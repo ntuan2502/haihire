@@ -46,7 +46,7 @@ export function DashboardUpcomingInterviews({
             {t("dashboard.upcomingInterviews")}
           </h2>
           {badgeCount > 0 && (
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/10 text-primary border border-primary/20 shrink-0">
+            <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-primary/10 text-primary border border-primary/20 shrink-0">
               {badgeCount}
             </span>
           )}
@@ -69,7 +69,7 @@ export function DashboardUpcomingInterviews({
           <h3 className="text-xs font-bold text-foreground">
             {t("dashboard.noUpcomingInterviews")}
           </h3>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {t("dashboard.next7Days")}
           </p>
           <Link
@@ -99,7 +99,7 @@ export function DashboardUpcomingInterviews({
                     >
                       {candidateDisplay}
                     </Link>
-                    <p className="text-[11px] text-muted-foreground truncate">
+                    <p className="text-xs text-muted-foreground truncate">
                       {job?.title || t("jobs.title")}
                     </p>
                   </div>
@@ -116,7 +116,7 @@ export function DashboardUpcomingInterviews({
                 </div>
 
                 {intv.interviewer && (
-                  <div className="flex items-center gap-1 text-[11px] text-muted-foreground min-w-0">
+                  <div className="flex items-center gap-1 text-xs text-muted-foreground min-w-0">
                     <User className="h-3 w-3 shrink-0" aria-hidden="true" />
                     <span className="truncate">{intv.interviewer}</span>
                   </div>

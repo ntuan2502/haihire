@@ -158,9 +158,9 @@ export function AccountPreferencesCard({
             disabled={isSavingPrefs}
             options={languageOptions}
             className="w-full"
-            triggerClassName="w-full text-xs"
+            triggerClassName="w-full"
           />
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {t("settings.accountPreferences.languageHint")}
           </p>
           <p className="text-xs text-muted-foreground">
@@ -192,9 +192,9 @@ export function AccountPreferencesCard({
             emptyText={t("settings.localization.timezoneNoMatch")}
             options={timezoneOptions}
             className="w-full"
-            triggerClassName="w-full text-xs"
+            triggerClassName="w-full"
           />
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {t("settings.accountPreferences.timezoneHint")}
           </p>
           <p className="text-xs text-muted-foreground">

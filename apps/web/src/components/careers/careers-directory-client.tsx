@@ -259,7 +259,7 @@ export function CareersDirectoryClient({
                 })),
               ]}
               className="flex-1 sm:w-48"
-              triggerClassName="h-9 text-xs font-semibold"
+              triggerClassName="h-9 font-semibold"
             />
           </div>
         </div>

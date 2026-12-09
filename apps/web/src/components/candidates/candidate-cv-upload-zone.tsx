@@ -115,7 +115,7 @@ export function CandidateCvUploadZone({
             </div>
 
             {!isAiEnabled && (
-              <p className="text-[11px] text-muted-foreground flex items-center gap-1.5 flex-wrap justify-center">
+              <p className="text-xs text-muted-foreground flex items-center gap-1.5 flex-wrap justify-center">
                 <span>{t("candidates.aiParse.notConfiguredHint")}</span>
                 {canManageAiSettings && (
                   <Link

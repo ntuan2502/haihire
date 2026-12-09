@@ -301,14 +301,12 @@ export default function EmailSettingsPage() {
                       {prov.title}
                     </span>
                     {prov.badge && (
-                      <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-secondary text-secondary-foreground">
+                      <span className="text-xs font-semibold px-1.5 py-0.5 rounded-md bg-secondary text-secondary-foreground">
                         {prov.badge}
                       </span>
                     )}
                   </div>
-                  <p className="text-[11px] text-muted-foreground">
-                    {prov.desc}
-                  </p>
+                  <p className="text-xs text-muted-foreground">{prov.desc}</p>
                 </button>
               ))}
             </div>

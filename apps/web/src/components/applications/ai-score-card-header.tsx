@@ -152,7 +152,7 @@ export function AiScoreCardHeader({
         {evaluation?.isStale && (
           <span
             title={t("applications.aiEvaluation.staleHint")}
-            className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-500/10 text-amber-700 dark:text-amber-300 shrink-0"
+            className="px-2 py-0.5 rounded-full text-xs font-medium bg-amber-500/10 text-amber-700 dark:text-amber-300 shrink-0"
           >
             {t("applications.aiEvaluation.staleBadge")}
           </span>

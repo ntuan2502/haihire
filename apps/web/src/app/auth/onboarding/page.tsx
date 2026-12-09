@@ -434,7 +434,7 @@ function OnboardingContent() {
                       setInviteCodeOrSlug(e.target.value);
                       clearFieldError("inviteCodeOrSlug");
                     }}
-                    className="h-10 rounded-md border-input bg-background text-sm"
+                    className="h-10 rounded-md border-input bg-background"
                   />
                   <FieldError
                     id="onboarding-invite-code-error"
@@ -451,7 +451,7 @@ function OnboardingContent() {
                   {t("onboarding.joinButton")}
                 </AppButton>
               </form>
-              <p className="text-[11px] text-muted-foreground mt-2">
+              <p className="text-xs text-muted-foreground mt-2">
                 {t("onboarding.inviteLinkHint")}
               </p>
             </div>

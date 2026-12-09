@@ -152,7 +152,7 @@ export function WizardStepForm({
   return (
     <div className="space-y-6">
       <div>
-        <span className="text-[11px] font-semibold text-muted-foreground">
+        <span className="text-xs font-semibold text-muted-foreground">
           {t("jobs.wizard.customizeFormTitle")}
         </span>
         <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
@@ -177,7 +177,7 @@ export function WizardStepForm({
             <h3 className="text-xs font-semibold text-foreground">
               {t("jobs.wizard.screeningQuestionsTitle")}
             </h3>
-            <p className="text-[11px] text-muted-foreground mt-0.5">
+            <p className="text-xs text-muted-foreground mt-0.5">
               {t("jobs.wizard.screeningQuestionsDesc")}
             </p>
           </div>
@@ -292,7 +292,7 @@ export function WizardStepForm({
               {t("jobs.wizard.addQuestionAction")}
             </AppButton>
             {editor.isAtQuestionCap && (
-              <span className="text-[11px] text-amber-600 dark:text-amber-400">
+              <span className="text-xs text-amber-600 dark:text-amber-400">
                 {t("validation.screeningMaxQuestions", {
                   max: MAX_SCREENING_QUESTIONS,
                 })}

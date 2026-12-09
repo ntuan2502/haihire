@@ -174,14 +174,14 @@ export function WizardStepDetails({
               onChange={(e) => setJobTitle(e.target.value)}
               onBlur={() => setTouched((prev) => ({ ...prev, title: true }))}
               className={cn(
-                "h-10 text-xs transition-colors",
+                "h-10 transition-colors",
                 showTitleError &&
                   "border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20",
               )}
               required
             />
             {showTitleError && (
-              <p className="text-[11px] text-destructive font-medium mt-1">
+              <p className="text-xs text-destructive font-medium mt-1">
                 {t("jobs.wizard.errors.titleRequired")}
               </p>
             )}
@@ -201,9 +201,9 @@ export function WizardStepDetails({
               placeholder={t("jobs.wizard.placeholders.department")}
               value={department}
               onChange={(e) => setDepartment(e.target.value)}
-              className="h-10 text-xs"
+              className="h-10"
             />
-            <p className="text-[11px] text-muted-foreground mt-1">
+            <p className="text-xs text-muted-foreground mt-1">
               {t("jobs.wizard.departmentHint")}
             </p>
           </div>
@@ -235,7 +235,7 @@ export function WizardStepDetails({
                   setTouched((prev) => ({ ...prev, location: true }))
                 }
                 className={cn(
-                  "h-10 pl-9 text-xs transition-colors",
+                  "h-10 pl-9 transition-colors",
                   showLocationError &&
                     "border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20",
                 )}
@@ -243,11 +243,11 @@ export function WizardStepDetails({
               />
             </div>
             {showLocationError ? (
-              <p className="text-[11px] text-destructive font-medium mt-1">
+              <p className="text-xs text-destructive font-medium mt-1">
                 {t("jobs.wizard.locationErrorHelp")}
               </p>
             ) : (
-              <p className="text-[11px] text-muted-foreground mt-1">
+              <p className="text-xs text-muted-foreground mt-1">
                 {t("jobs.wizard.locationDesc")}
               </p>
             )}
@@ -270,9 +270,9 @@ export function WizardStepDetails({
               placeholder={t("jobs.wizard.placeholders.postalCode")}
               value={postalCode}
               onChange={(e) => setPostalCode(e.target.value)}
-              className="h-10 text-xs"
+              className="h-10"
             />
-            <p className="text-[11px] text-muted-foreground mt-1">
+            <p className="text-xs text-muted-foreground mt-1">
               {t("jobs.wizard.pickLocationFirst")}
             </p>
           </div>
@@ -345,7 +345,7 @@ export function WizardStepDetails({
             ariaLabel={t("jobs.wizard.descriptionTitle")}
             hasError={showDescriptionError}
           />
-          <div className="flex items-center justify-between text-[11px] mt-1">
+          <div className="flex items-center justify-between text-xs mt-1">
             {showDescriptionError ? (
               <span className="text-destructive font-medium">
                 {t("jobs.wizard.errors.descRequired")}

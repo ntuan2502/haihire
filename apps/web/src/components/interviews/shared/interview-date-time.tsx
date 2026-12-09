@@ -27,7 +27,7 @@ export function InterviewRelativeDayBadge({
     return (
       <span
         className={cn(
-          "px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 border border-emerald-300/80 dark:border-emerald-800 whitespace-nowrap",
+          "px-1.5 py-0.5 rounded text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 border border-emerald-300/80 dark:border-emerald-800 whitespace-nowrap",
           className,
         )}
       >
@@ -39,7 +39,7 @@ export function InterviewRelativeDayBadge({
   return (
     <span
       className={cn(
-        "px-1.5 py-0.5 rounded text-[10px] font-semibold bg-primary/10 text-primary border border-primary/20 whitespace-nowrap",
+        "px-1.5 py-0.5 rounded text-xs font-semibold bg-primary/10 text-primary border border-primary/20 whitespace-nowrap",
         className,
       )}
     >

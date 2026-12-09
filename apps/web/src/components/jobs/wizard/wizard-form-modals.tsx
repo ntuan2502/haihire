@@ -52,7 +52,7 @@ export function WizardPasteQuestionsModal({
         onChange={(e) => setPasteText(e.target.value)}
         aria-label={t("jobs.wizard.pasteModalTitle")}
         placeholder={t("jobs.wizard.pasteModalPlaceholder")}
-        className="text-xs bg-background"
+        className="bg-background"
         autoFocus
       />
     </FormModal>
@@ -217,10 +217,10 @@ export function WizardAiQuestionsModal({
                     {item.text}
                   </p>
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="inline-flex px-2 py-0.5 rounded bg-muted text-[10px] font-medium text-muted-foreground">
+                    <span className="inline-flex px-2 py-0.5 rounded bg-muted text-xs font-medium text-muted-foreground">
                       {t(`jobs.wizard.questionTypes.${item.type}`)}
                     </span>
-                    <span className="inline-flex px-2 py-0.5 rounded bg-muted text-[10px] font-medium text-muted-foreground">
+                    <span className="inline-flex px-2 py-0.5 rounded bg-muted text-xs font-medium text-muted-foreground">
                       {item.required
                         ? t("jobs.wizard.mandatoryBadge")
                         : t("jobs.wizard.optionalBadge")}
@@ -231,7 +231,7 @@ export function WizardAiQuestionsModal({
                       {item.options.map((opt, optIdx) => (
                         <span
                           key={optIdx}
-                          className="px-1.5 py-0.5 rounded border border-border/70 bg-muted/30 text-[10px] text-muted-foreground"
+                          className="px-1.5 py-0.5 rounded border border-border/70 bg-muted/30 text-xs text-muted-foreground"
                         >
                           {opt}
                         </span>

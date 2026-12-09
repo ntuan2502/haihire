@@ -119,7 +119,7 @@ export function ErrorFallback({
               {description}
             </p>
             {error.digest && (
-              <p className="text-[11px] font-mono text-muted-foreground select-all">
+              <p className="text-xs font-mono text-muted-foreground select-all">
                 Digest: {error.digest}
               </p>
             )}
@@ -171,7 +171,7 @@ export function ErrorFallback({
         </div>
 
         {error.digest && (
-          <div className="px-3 py-1.5 rounded-md bg-muted text-[11px] font-mono text-muted-foreground select-all">
+          <div className="px-3 py-1.5 rounded-md bg-muted text-xs font-mono text-muted-foreground select-all">
             Digest: {error.digest}
           </div>
         )}

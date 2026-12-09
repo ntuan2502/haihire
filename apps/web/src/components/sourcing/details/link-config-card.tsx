@@ -93,7 +93,7 @@ export function LinkConfigCard({ link }: LinkConfigCardProps) {
       </div>
 
       <div className="pt-3 border-t border-border space-y-3">
-        <p className="text-[10px] font-bold text-muted-foreground">
+        <p className="text-xs font-bold text-muted-foreground">
           {t("sourcing.details.configUtmParameters")}
         </p>
 

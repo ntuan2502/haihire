@@ -65,7 +65,7 @@ export function CalendarWeekView({
                         {day.displayDate}
                       </span>
                       {events.length > 0 && (
-                        <span className="inline-flex items-center justify-center rounded-full bg-secondary px-1.5 py-0.5 text-[10px] font-semibold text-secondary-foreground tabular-nums">
+                        <span className="inline-flex items-center justify-center rounded-full bg-secondary px-1.5 py-0.5 text-xs font-semibold text-secondary-foreground tabular-nums">
                           {events.length}
                         </span>
                       )}

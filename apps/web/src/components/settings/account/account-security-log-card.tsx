@@ -148,7 +148,7 @@ export function AccountSecurityLogCard() {
                         </span>
                         <span
                           className={cn(
-                            "inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border",
+                            "inline-flex items-center px-1.5 py-0.5 rounded text-xs font-semibold border",
                             isFailed
                               ? "bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/20"
                               : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20",
@@ -159,7 +159,7 @@ export function AccountSecurityLogCard() {
                             : t("settings.accountSecurity.statusSuccess")}
                         </span>
                       </div>
-                      <p className="text-[11px] text-muted-foreground truncate">
+                      <p className="text-xs text-muted-foreground truncate">
                         {clientLabel} · {ipLabel}
                       </p>
                     </div>
@@ -167,7 +167,7 @@ export function AccountSecurityLogCard() {
 
                   <time
                     dateTime={entry.createdAt}
-                    className="text-[11px] text-muted-foreground font-mono tabular-nums shrink-0 sm:text-right pl-5 sm:pl-0"
+                    className="text-xs text-muted-foreground font-mono tabular-nums shrink-0 sm:text-right pl-5 sm:pl-0"
                   >
                     {formatDateTime(entry.createdAt, localization)}
                   </time>

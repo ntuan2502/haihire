@@ -282,7 +282,7 @@ export function JobApplyScreeningFields({
                         [q.id]: e.target.value,
                       }));
                     }}
-                    className="w-full p-3 text-xs rounded-md bg-background resize-y disabled:cursor-not-allowed disabled:opacity-80"
+                    className="w-full p-3 rounded-md bg-background resize-y disabled:cursor-not-allowed disabled:opacity-80"
                   />
                   <FieldFooter
                     errorId={errorId}
@@ -326,7 +326,7 @@ export function JobApplyScreeningFields({
                       [q.id]: formatted,
                     }));
                   }}
-                  className="h-10 @sm:max-w-xs text-xs rounded-md bg-background font-mono tabular-nums disabled:cursor-not-allowed disabled:opacity-80"
+                  className="h-10 @sm:max-w-xs rounded-md bg-background font-mono tabular-nums disabled:cursor-not-allowed disabled:opacity-80"
                 />
               ) : q.type === "date" ? (
                 <Input
@@ -345,7 +345,7 @@ export function JobApplyScreeningFields({
                       [q.id]: e.target.value,
                     }));
                   }}
-                  className="h-10 @sm:max-w-xs text-xs rounded-md bg-background disabled:cursor-not-allowed disabled:opacity-80"
+                  className="h-10 @sm:max-w-xs rounded-md bg-background disabled:cursor-not-allowed disabled:opacity-80"
                 />
               ) : q.type === "url" ? (
                 <Input
@@ -366,7 +366,7 @@ export function JobApplyScreeningFields({
                       [q.id]: e.target.value,
                     }));
                   }}
-                  className="h-10 text-xs rounded-md bg-background disabled:cursor-not-allowed disabled:opacity-80"
+                  className="h-10 rounded-md bg-background disabled:cursor-not-allowed disabled:opacity-80"
                 />
               ) : q.type === "file_upload" ? (
                 <div className="space-y-1.5">
@@ -397,7 +397,7 @@ export function JobApplyScreeningFields({
                           <p className="text-xs font-semibold text-foreground truncate">
                             {screeningFiles[q.id]?.name}
                           </p>
-                          <p className="text-[10px] text-muted-foreground">
+                          <p className="text-xs text-muted-foreground">
                             {formatFileSize(screeningFiles[q.id]?.size)}
                           </p>
                         </div>
@@ -457,7 +457,7 @@ export function JobApplyScreeningFields({
                       [q.id]: e.target.value,
                     }));
                   }}
-                  className="h-10 text-xs rounded-md bg-background disabled:cursor-not-allowed disabled:opacity-80"
+                  className="h-10 rounded-md bg-background disabled:cursor-not-allowed disabled:opacity-80"
                 />
               )}
               {q.type !== "file_upload" && q.type !== "long_text" && (

@@ -61,7 +61,7 @@ export function InterviewLocationLine({
             target="_blank"
             rel="noopener noreferrer"
             onClick={(e) => e.stopPropagation()}
-            className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
           >
             <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
             <span>{t("interviews.viewOnMap")}</span>

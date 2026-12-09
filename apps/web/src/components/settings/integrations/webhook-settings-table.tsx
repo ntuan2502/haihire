@@ -132,7 +132,7 @@ export function WebhookSettingsTable({
                     `settings.integrations.webhooks.providers.${item.provider}`,
                   )}
                 </span>
-                <span className="text-[11px] text-muted-foreground font-mono tabular-nums">
+                <span className="text-xs text-muted-foreground font-mono tabular-nums">
                   {formatDateTime(
                     item.updatedAt,
                     isConfigured ? localization : undefined,

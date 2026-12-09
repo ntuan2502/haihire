@@ -36,7 +36,7 @@ export function InterviewRatingBadge({
   className,
 }: InterviewRatingBadgeProps) {
   const classes = cn(
-    "inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 text-[10px] font-bold border border-amber-200/80 dark:border-amber-800/80 whitespace-nowrap shadow-2xs",
+    "inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 text-xs font-bold border border-amber-200/80 dark:border-amber-800/80 whitespace-nowrap shadow-2xs",
     onClick &&
       "hover:bg-amber-100 dark:hover:bg-amber-900/50 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
     className,
@@ -92,7 +92,7 @@ export function InterviewRecommendationBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold border whitespace-nowrap",
+        "inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold border whitespace-nowrap",
         RECOMMENDATION_TONE_CLASSES[tone],
         className,
       )}
@@ -127,7 +127,7 @@ export function InterviewRateButton({
       }}
       aria-label={ariaLabel}
       className={cn(
-        "inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-bold border cursor-pointer transition-colors shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-bold border cursor-pointer transition-colors shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         "text-amber-700 bg-amber-50/80 hover:bg-amber-100/70 border-amber-200/70 dark:text-amber-400 dark:bg-amber-950/40 dark:hover:bg-amber-950/60 dark:border-amber-900/60",
         className,
       )}

@@ -176,9 +176,9 @@ export function ImportStepUpload({
             onChange={(val) => onSelectSheetIndex(Number(val))}
             options={sheetOptions}
             className="w-full"
-            triggerClassName="h-9 text-xs font-normal bg-card"
+            triggerClassName="h-9 font-normal bg-card"
           />
-          <p className="text-[11px] text-muted-foreground leading-relaxed">
+          <p className="text-xs text-muted-foreground leading-relaxed">
             {t("candidates.import.upload.sheetHelper")}
           </p>
         </div>
@@ -227,9 +227,9 @@ export function ImportStepUpload({
             onChange={onSelectJobId}
             options={jobOptions}
             className="w-full"
-            triggerClassName="h-9 text-xs font-normal bg-card"
+            triggerClassName="h-9 font-normal bg-card"
           />
-          <p className="text-[11px] text-muted-foreground leading-relaxed">
+          <p className="text-xs text-muted-foreground leading-relaxed">
             {t("candidates.import.upload.jobHelper")}
           </p>
         </div>

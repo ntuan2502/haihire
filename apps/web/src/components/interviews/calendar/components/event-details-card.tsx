@@ -109,7 +109,7 @@ export function EventDetailsCard({ event }: EventDetailsCardProps) {
             />
           </div>
           {event.interview.scorecard.feedback && (
-            <p className="text-[11px] text-muted-foreground pt-1 line-clamp-2">
+            <p className="text-xs text-muted-foreground pt-1 line-clamp-2">
               &ldquo;{event.interview.scorecard.feedback}&rdquo;
             </p>
           )}

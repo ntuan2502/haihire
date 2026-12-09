@@ -94,7 +94,7 @@ export function OrgRegionalSettingsForm({
             options={languageOptions}
             className="w-full"
           />
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {t("settings.localization.defaultLanguageHint")}
           </p>
         </div>
@@ -121,7 +121,7 @@ export function OrgRegionalSettingsForm({
             options={timezoneOptions}
             className="w-full"
           />
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {t("settings.localization.timezoneHint")}
           </p>
         </div>
@@ -175,7 +175,7 @@ export function OrgRegionalSettingsForm({
                       )}
                     </span>
                   </div>
-                  <div className="text-[11px] text-muted-foreground tabular-nums mt-1">
+                  <div className="text-xs text-muted-foreground tabular-nums mt-1">
                     {sample}
                   </div>
                 </button>
@@ -286,7 +286,7 @@ export function OrgRegionalSettingsForm({
                       )}
                     </span>
                   </div>
-                  <div className="text-[11px] text-muted-foreground mt-0.5">
+                  <div className="text-xs text-muted-foreground mt-0.5">
                     {order === "FIRST_LAST"
                       ? t("settings.localization.nameOrderFirstLastExample")
                       : t("settings.localization.nameOrderLastFirstExample")}
@@ -320,7 +320,7 @@ export function OrgRegionalSettingsForm({
             options={currencyOptions}
             className="w-full"
           />
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {t("settings.localization.currencyHint")}
           </p>
         </div>

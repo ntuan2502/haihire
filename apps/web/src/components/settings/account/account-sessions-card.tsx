@@ -147,18 +147,18 @@ export function AccountSessionsCard() {
                           {deviceLabel}
                         </span>
                         {session.isCurrent && (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
                             {t("settings.accountSecurity.currentSessionBadge")}
                           </span>
                         )}
                       </div>
-                      <p className="text-[11px] text-muted-foreground">
+                      <p className="text-xs text-muted-foreground">
                         {ipLabel} ·{" "}
                         {t("settings.accountSecurity.lastActive", {
                           time: lastActiveLabel,
                         })}
                       </p>
-                      <p className="text-[11px] text-muted-foreground/80">
+                      <p className="text-xs text-muted-foreground/80">
                         {t("settings.accountSecurity.signedInAt", {
                           time: formatDateTime(session.createdAt, localization),
                         })}

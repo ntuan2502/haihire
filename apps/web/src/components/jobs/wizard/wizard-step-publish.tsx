@@ -209,7 +209,7 @@ export function WizardStepPublish({
               <Briefcase className="h-3.5 w-3.5" />
             </span>
             <div className="min-w-0">
-              <span className="text-muted-foreground block text-[10px]">
+              <span className="text-muted-foreground block text-xs">
                 {t("jobs.wizard.titleSub")}
               </span>
               <span className="font-semibold text-foreground break-words">
@@ -223,7 +223,7 @@ export function WizardStepPublish({
               <MapPin className="h-3.5 w-3.5" />
             </span>
             <div className="min-w-0">
-              <span className="text-muted-foreground block text-[10px]">
+              <span className="text-muted-foreground block text-xs">
                 {t("jobs.wizard.locationSub")}
               </span>
               <span className="font-semibold text-foreground break-words">
@@ -237,7 +237,7 @@ export function WizardStepPublish({
               <FileUp className="h-3.5 w-3.5" />
             </span>
             <div className="min-w-0">
-              <span className="text-muted-foreground block text-[10px]">
+              <span className="text-muted-foreground block text-xs">
                 {t("jobs.wizard.resumeSub")}
               </span>
               <span className="font-semibold text-foreground">
@@ -255,7 +255,7 @@ export function WizardStepPublish({
               <Target className="h-3.5 w-3.5" />
             </span>
             <div className="min-w-0">
-              <span className="text-muted-foreground block text-[10px]">
+              <span className="text-muted-foreground block text-xs">
                 {t("jobs.wizard.questionsSub")}
               </span>
               <span className="font-semibold text-foreground">
@@ -286,7 +286,7 @@ export function WizardStepPublish({
               <h4 className="text-xs font-semibold text-foreground">
                 {t("jobs.wizard.deletePermanentTitle")}
               </h4>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {t("jobs.wizard.deletePermanentDesc", {
                   days: SOFT_DELETE_RECOVERY_DAYS,
                 })}

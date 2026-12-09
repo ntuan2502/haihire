@@ -51,7 +51,7 @@ export function ImportStepDone({
 
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
         <div className="rounded-lg border border-emerald-200 bg-emerald-50/50 dark:border-emerald-900/50 dark:bg-emerald-950/20 p-3">
-          <p className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+          <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
             {t("candidates.import.done.createdCount")}
           </p>
           <p className="text-xl font-semibold text-emerald-700 dark:text-emerald-300 mt-1 tabular-nums">
@@ -59,7 +59,7 @@ export function ImportStepDone({
           </p>
         </div>
         <div className="rounded-lg border border-sky-200 bg-sky-50/50 dark:border-sky-900/50 dark:bg-sky-950/20 p-3">
-          <p className="text-[11px] font-medium text-sky-700 dark:text-sky-300">
+          <p className="text-xs font-medium text-sky-700 dark:text-sky-300">
             {t("candidates.import.done.updatedCount")}
           </p>
           <p className="text-xl font-semibold text-sky-700 dark:text-sky-300 mt-1 tabular-nums">
@@ -67,7 +67,7 @@ export function ImportStepDone({
           </p>
         </div>
         <div className="rounded-lg border border-border bg-muted/40 p-3">
-          <p className="text-[11px] font-medium text-muted-foreground">
+          <p className="text-xs font-medium text-muted-foreground">
             {t("candidates.import.done.skippedCount")}
           </p>
           <p className="text-xl font-semibold text-foreground mt-1 tabular-nums">
@@ -75,7 +75,7 @@ export function ImportStepDone({
           </p>
         </div>
         <div className="rounded-lg border border-rose-200 bg-rose-50/50 dark:border-rose-900/50 dark:bg-rose-950/20 p-3">
-          <p className="text-[11px] font-medium text-rose-700 dark:text-rose-300">
+          <p className="text-xs font-medium text-rose-700 dark:text-rose-300">
             {t("candidates.import.done.failedCount")}
           </p>
           <p className="text-xl font-semibold text-rose-700 dark:text-rose-300 mt-1 tabular-nums">
@@ -84,7 +84,7 @@ export function ImportStepDone({
         </div>
         {selectedJobId && (
           <div className="rounded-lg border border-primary/30 bg-primary/5 p-3">
-            <p className="text-[11px] font-medium text-primary">
+            <p className="text-xs font-medium text-primary">
               {t("candidates.import.done.applicationsCount")}
             </p>
             <p className="text-xl font-semibold text-primary mt-1 tabular-nums">

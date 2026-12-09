@@ -53,14 +53,14 @@ export function WizardStepScheduleHeadcountAccordion({
           <span className="text-xs font-semibold text-foreground">
             {t("jobs.wizard.scheduleHeadcountTitle")}
           </span>
-          <span className="rounded-md bg-secondary px-1.5 py-0.5 text-[10px] font-semibold text-secondary-foreground">
+          <span className="rounded-md bg-secondary px-1.5 py-0.5 text-xs font-semibold text-secondary-foreground">
             {t("jobs.wizard.compensationOptional")}
           </span>
         </div>
       </button>
 
       {!scheduleOpen ? (
-        <div className="px-4 pb-4 pt-0 text-[11px] text-muted-foreground">
+        <div className="px-4 pb-4 pt-0 text-xs text-muted-foreground">
           {t("jobs.wizard.scheduleHeadcountHintClosed")}
         </div>
       ) : (
@@ -69,7 +69,7 @@ export function WizardStepScheduleHeadcountAccordion({
             <div>
               <label
                 htmlFor="job-application-deadline"
-                className="block text-[11px] font-medium text-foreground mb-1"
+                className="block text-xs font-medium text-foreground mb-1"
               >
                 {t("jobs.wizard.applicationDeadlineLabel")}
               </label>
@@ -78,9 +78,9 @@ export function WizardStepScheduleHeadcountAccordion({
                 type="date"
                 value={applicationDeadline}
                 onChange={(e) => setApplicationDeadline(e.target.value)}
-                className="h-9 text-xs"
+                className="h-9"
               />
-              <p className="text-[11px] text-muted-foreground mt-1">
+              <p className="text-xs text-muted-foreground mt-1">
                 {t("jobs.wizard.applicationDeadlineHint")}
               </p>
             </div>
@@ -88,7 +88,7 @@ export function WizardStepScheduleHeadcountAccordion({
             <div>
               <label
                 htmlFor="job-start-date"
-                className="block text-[11px] font-medium text-foreground mb-1"
+                className="block text-xs font-medium text-foreground mb-1"
               >
                 {t("jobs.wizard.startDateLabel")}
               </label>
@@ -97,9 +97,9 @@ export function WizardStepScheduleHeadcountAccordion({
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="h-9 text-xs"
+                className="h-9"
               />
-              <p className="text-[11px] text-muted-foreground mt-1">
+              <p className="text-xs text-muted-foreground mt-1">
                 {t("jobs.wizard.startDateHint")}
               </p>
             </div>
@@ -108,7 +108,7 @@ export function WizardStepScheduleHeadcountAccordion({
           <div className="sm:max-w-xs">
             <label
               htmlFor="job-openings"
-              className="block text-[11px] font-medium text-foreground mb-1"
+              className="block text-xs font-medium text-foreground mb-1"
             >
               {t("jobs.wizard.openingsLabel")}
             </label>
@@ -122,17 +122,17 @@ export function WizardStepScheduleHeadcountAccordion({
               onChange={(e) => setOpenings(e.target.value)}
               onBlur={() => setTouched((prev) => ({ ...prev, openings: true }))}
               className={cn(
-                "h-9 text-xs",
+                "h-9",
                 showOpeningsError &&
                   "border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20",
               )}
             />
             {showOpeningsError ? (
-              <p className="text-[11px] text-destructive font-medium mt-1">
+              <p className="text-xs text-destructive font-medium mt-1">
                 {t("jobs.wizard.openingsError", { min: JOB_OPENINGS_MIN })}
               </p>
             ) : (
-              <p className="text-[11px] text-muted-foreground mt-1">
+              <p className="text-xs text-muted-foreground mt-1">
                 {t("jobs.wizard.openingsHint")}
               </p>
             )}

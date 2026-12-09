@@ -61,7 +61,7 @@ export function AuditLogEntityTimeline({
             <h2 className="text-xs font-semibold text-foreground truncate">
               {t("settings.auditLog.timelineHeaderTitle")}: {targetLabel}
             </h2>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {t("settings.auditLog.timelineHeaderSubtitle", { count: total })}
             </p>
           </div>
@@ -111,7 +111,7 @@ export function AuditLogEntityTimeline({
                       </span>
                       <time
                         dateTime={log.createdAt}
-                        className="text-[11px] font-mono tabular-nums text-muted-foreground"
+                        className="text-xs font-mono tabular-nums text-muted-foreground"
                       >
                         {formatDateTime(log.createdAt, localization)}
                       </time>
@@ -148,7 +148,7 @@ export function AuditLogEntityTimeline({
                       {visibleChanges.map((change, idx) => (
                         <span
                           key={`${change.field}-${idx}`}
-                          className="inline-flex flex-wrap items-center gap-1 px-2 py-0.5 rounded-md bg-muted/60 border border-border text-[11px] text-foreground max-w-full overflow-hidden"
+                          className="inline-flex flex-wrap items-center gap-1 px-2 py-0.5 rounded-md bg-muted/60 border border-border text-xs text-foreground max-w-full overflow-hidden"
                         >
                           <span className="font-medium text-muted-foreground">
                             {formatAuditFieldLabel(change.field, t)}:
@@ -166,7 +166,7 @@ export function AuditLogEntityTimeline({
                         </span>
                       ))}
                       {hiddenCount > 0 && (
-                        <span className="text-[11px] text-muted-foreground">
+                        <span className="text-xs text-muted-foreground">
                           +
                           {t("settings.auditLog.timelineChangesCount", {
                             count: hiddenCount,
@@ -184,7 +184,7 @@ export function AuditLogEntityTimeline({
                         size="xs"
                       />
                     ) : null}
-                    <span className="text-[11px] text-muted-foreground">
+                    <span className="text-xs text-muted-foreground">
                       {actorName}
                     </span>
                   </div>

@@ -152,7 +152,7 @@ export function OrgLogoCard({
               <h3 className="text-xs font-semibold text-foreground">
                 {t("settings.logo.title")}
               </h3>
-              <p className="text-[11px] text-muted-foreground mt-0.5">
+              <p className="text-xs text-muted-foreground mt-0.5">
                 {t("settings.logo.description")}
               </p>
             </div>
@@ -206,7 +206,7 @@ export function OrgLogoCard({
               </div>
             )}
 
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {t("settings.logo.hint", { size: MAX_IMAGE_FILE_SIZE_MB })}
             </p>
           </div>

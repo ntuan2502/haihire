@@ -94,7 +94,7 @@ export function AttributionLogTab({
                     >
                       {displayName}
                     </Link>
-                    <p className="text-[11px] text-muted-foreground break-all">
+                    <p className="text-xs text-muted-foreground break-all">
                       {log.candidateEmail}
                     </p>
                   </div>
@@ -106,13 +106,13 @@ export function AttributionLogTab({
                   <div className="flex flex-wrap items-center gap-2 pt-0.5">
                     <StageBadge stage={log.stage as ApplicationStage} />
                     <ChannelBadge channel={log.source} size="sm" />
-                    <span className="ml-auto text-[11px] font-mono text-muted-foreground whitespace-nowrap tabular-nums shrink-0">
+                    <span className="ml-auto text-xs font-mono text-muted-foreground whitespace-nowrap tabular-nums shrink-0">
                       {appliedTime}
                     </span>
                   </div>
 
                   {(log.sourceDetails || log.campaign) && (
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                       {log.sourceDetails && (
                         <span className="break-words">
                           {t("sourcing.attribution.via")} {log.sourceDetails}
@@ -166,7 +166,7 @@ export function AttributionLogTab({
                           {displayName}
                         </Link>
                         <p
-                          className="text-[11px] text-muted-foreground truncate"
+                          className="text-xs text-muted-foreground truncate"
                           title={log.candidateEmail}
                         >
                           {log.candidateEmail}
@@ -185,7 +185,7 @@ export function AttributionLogTab({
                         <ChannelBadge channel={log.source} size="sm" />
                         {log.sourceDetails && (
                           <p
-                            className="text-[10px] text-muted-foreground truncate"
+                            className="text-xs text-muted-foreground truncate"
                             title={log.sourceDetails}
                           >
                             {t("sourcing.attribution.via")} {log.sourceDetails}
@@ -207,7 +207,7 @@ export function AttributionLogTab({
                       <StageBadge stage={log.stage as ApplicationStage} />
                     </TableCell>
 
-                    <TableCell className="py-3.5 px-5 text-right text-muted-foreground font-mono text-[11px] whitespace-nowrap tabular-nums">
+                    <TableCell className="py-3.5 px-5 text-right text-muted-foreground font-mono text-xs whitespace-nowrap tabular-nums">
                       {appliedTime}
                     </TableCell>
                   </TableRow>

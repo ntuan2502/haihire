@@ -52,7 +52,7 @@ export function WizardScoringCriterionCard({
             {criterion.title}
           </h3>
           <span
-            className={`px-2 py-0.5 rounded-md text-[10px] font-semibold ${badgeClass}`}
+            className={`px-2 py-0.5 rounded-md text-xs font-semibold ${badgeClass}`}
           >
             {categoryLabel}
           </span>
@@ -99,11 +99,11 @@ export function WizardScoringCriterionCard({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-muted-foreground pt-1 border-t border-border">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground pt-1 border-t border-border">
         <span>
           {t("jobs.wizard.maxScoreLabel")}: {criterion.maxScore}
         </span>
-        <span className="font-mono bg-muted px-1.5 py-0.5 rounded text-[10px] text-foreground max-w-full break-all">
+        <span className="font-mono bg-muted px-1.5 py-0.5 rounded text-xs text-foreground max-w-full break-all">
           {t("jobs.wizard.keyLabel")}: {criterion.key}
         </span>
       </div>
@@ -144,7 +144,7 @@ export function WizardAddCriterionForm({
         <div className="sm:col-span-2">
           <label
             htmlFor="wizard-criterion-title"
-            className="block text-[11px] font-medium text-foreground mb-1"
+            className="block text-xs font-medium text-foreground mb-1"
           >
             {t("jobs.wizard.criterionTitleLabel")}
           </label>
@@ -155,14 +155,14 @@ export function WizardAddCriterionForm({
             placeholder={t("jobs.wizard.placeholders.criterionTitle")}
             value={newCriterionTitle}
             onChange={(e) => setNewCriterionTitle(e.target.value)}
-            className="h-9 text-xs bg-background"
+            className="h-9 bg-background"
             autoFocus
           />
         </div>
         <div>
           <label
             htmlFor="wizard-criterion-category-trigger"
-            className="block text-[11px] font-medium text-foreground mb-1"
+            className="block text-xs font-medium text-foreground mb-1"
           >
             {t("jobs.wizard.categoryLabel")}
           </label>
@@ -194,7 +194,7 @@ export function WizardAddCriterionForm({
               },
             ]}
             className="w-full"
-            triggerClassName="w-full h-9 text-xs font-normal bg-background"
+            triggerClassName="w-full h-9 font-normal bg-background"
           />
         </div>
       </div>
@@ -202,7 +202,7 @@ export function WizardAddCriterionForm({
       <div>
         <label
           htmlFor="wizard-criterion-desc"
-          className="block text-[11px] font-medium text-foreground mb-1"
+          className="block text-xs font-medium text-foreground mb-1"
         >
           {t("jobs.wizard.evaluationDescLabel")}
         </label>
@@ -213,7 +213,7 @@ export function WizardAddCriterionForm({
           value={newCriterionDesc}
           onChange={(e) => setNewCriterionDesc(e.target.value)}
           rows={2}
-          className="text-xs bg-background"
+          className="bg-background"
         />
         <FieldFooter
           count={newCriterionDesc.length}

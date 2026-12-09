@@ -75,7 +75,7 @@ export function ApplicationsFilterDrawer({
               ...jobs.map((j) => ({ value: j.id, label: j.title })),
             ]}
             className="w-full"
-            triggerClassName="h-9 text-xs font-normal"
+            triggerClassName="h-9 font-normal"
           />
         </div>
       )}
@@ -120,7 +120,7 @@ export function ApplicationsFilterDrawer({
               { value: "score", label: t("applications.columns.score") },
             ]}
             className="w-full"
-            triggerClassName="h-9 text-xs font-normal"
+            triggerClassName="h-9 font-normal"
           />
 
           <CustomSelect
@@ -133,7 +133,7 @@ export function ApplicationsFilterDrawer({
               { value: "asc", label: t("jobs.ascending") },
             ]}
             className="w-full"
-            triggerClassName="h-9 text-xs font-normal"
+            triggerClassName="h-9 font-normal"
           />
         </div>
       </div>

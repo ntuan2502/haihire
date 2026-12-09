@@ -86,7 +86,7 @@ export function SendEmailModal({
         <Send className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
       }
       badge={
-        <span className="text-[11px] font-semibold text-foreground">
+        <span className="text-xs font-semibold text-foreground">
           {state.candidateDisplayName}
         </span>
       }
@@ -117,7 +117,7 @@ export function SendEmailModal({
           options={state.templateOptions}
           disabled={state.isSending}
           className="w-full"
-          triggerClassName="h-9 text-xs"
+          triggerClassName="h-9"
         />
       </div>
 
@@ -148,7 +148,7 @@ export function SendEmailModal({
           disabled={state.isSending}
           onChange={(e) => state.handleSubjectChange(e.target.value)}
           placeholder={t("email.subjectPlaceholder")}
-          className="h-9 text-xs"
+          className="h-9"
         />
         <FieldError
           id={`${subjectInputId}-error`}
@@ -188,7 +188,7 @@ export function SendEmailModal({
         </div>
 
         {!state.isPreviewMode && (
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             {t("email.htmlAndVariables")}
           </span>
         )}
@@ -229,7 +229,7 @@ export function SendEmailModal({
             disabled={state.isSending}
             onChange={(e) => state.handleBodyChange(e.target.value)}
             rows={10}
-            className="p-3.5 text-xs font-mono leading-relaxed shadow-2xs"
+            className="p-3.5 font-mono leading-relaxed shadow-2xs"
             placeholder={t("email.bodyPlaceholder")}
           />
           <FieldError

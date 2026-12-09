@@ -42,7 +42,7 @@ export function ApplicationDocumentsSection({
                 <h4 className="text-xs sm:text-sm font-semibold text-foreground truncate">
                   {doc.name}
                 </h4>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   {doc.type || t("candidates.resume")} •{" "}
                   {formatDate(doc.createdAt, "short", {
                     ...localization,

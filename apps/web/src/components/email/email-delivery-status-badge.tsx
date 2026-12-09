@@ -28,8 +28,8 @@ export function EmailDeliveryStatusBadge({
       className={cn(
         "inline-flex items-center rounded-full shrink-0 border",
         isMd
-          ? "gap-1.5 px-2.5 py-0.5 text-[11px] font-bold shadow-2xs"
-          : "gap-1 px-2 py-0.5 text-[10px]",
+          ? "gap-1.5 px-2.5 py-0.5 text-xs font-bold shadow-2xs"
+          : "gap-1 px-2 py-0.5 text-xs",
         status === "SENT" &&
           "font-bold bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/70 dark:border-emerald-800 dark:text-emerald-300",
         status === "SIMULATED" &&

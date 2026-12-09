@@ -328,9 +328,7 @@ export function InterviewScorecardModal({
                   <p className="text-xs font-bold text-foreground">
                     {item.title}
                   </p>
-                  <p className="text-[10px] text-muted-foreground">
-                    {item.desc}
-                  </p>
+                  <p className="text-xs text-muted-foreground">{item.desc}</p>
                 </div>
                 {renderStarRating(item.score, item.onChange)}
               </div>
@@ -354,7 +352,7 @@ export function InterviewScorecardModal({
             placeholder={t("interviews.feedbackPlaceholder")}
             value={feedback}
             onChange={(e) => setFeedback(e.target.value)}
-            className="rounded-lg text-xs resize-none disabled:opacity-70 disabled:cursor-not-allowed"
+            className="rounded-lg resize-none disabled:opacity-70 disabled:cursor-not-allowed"
           />
           <FieldFooter
             count={feedback.length}

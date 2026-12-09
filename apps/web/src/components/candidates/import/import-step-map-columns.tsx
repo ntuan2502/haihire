@@ -144,6 +144,7 @@ export function ImportStepMapColumns({
                   <TableCell className="px-3.5 py-2">
                     <CustomSelect
                       id={`csv-map-col-${colIndex}`}
+                      size="sm"
                       aria-label={`${header} ${t("candidates.import.map.mapToField")}`}
                       value={selectedTarget}
                       disabled={isPreviewLoading}
@@ -155,7 +156,6 @@ export function ImportStepMapColumns({
                       }
                       options={fieldOptions}
                       className="w-full"
-                      triggerClassName="h-8 text-xs font-normal"
                     />
                   </TableCell>
                 </TableRow>

@@ -55,7 +55,7 @@ export function RolesMatrixTable({
           />
 
           {isAdminRole && (
-            <div className="flex items-start gap-2 rounded-lg border border-border bg-background/80 px-3 py-2 text-[11px] text-muted-foreground">
+            <div className="flex items-start gap-2 rounded-lg border border-border bg-background/80 px-3 py-2 text-xs text-muted-foreground">
               <Lock
                 className="w-3.5 h-3.5 shrink-0 mt-0.5"
                 aria-hidden="true"

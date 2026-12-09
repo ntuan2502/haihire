@@ -36,7 +36,7 @@ export function TimeRangeSelect({
         { value: "all", label: t("sourcing.timeAll") },
       ]}
       className={className}
-      triggerClassName="w-full h-9 text-xs font-medium bg-background border border-input rounded-md px-3"
+      triggerClassName="w-full h-9 font-medium bg-background border border-input rounded-md px-3"
     />
   );
 }

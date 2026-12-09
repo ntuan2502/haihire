@@ -32,7 +32,7 @@ export function FilterTriggerButton({
     >
       <span className="sr-only sm:not-sr-only">{resolvedLabel}</span>
       {activeCount > 0 && (
-        <span className="h-4 min-w-4 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center">
+        <span className="h-4 min-w-4 px-1 rounded-full bg-primary text-primary-foreground text-xs font-bold flex items-center justify-center">
           {activeCount}
         </span>
       )}
@@ -66,7 +66,7 @@ export function ActiveFilterChipsBar({
 
   return (
     <div className="flex flex-wrap items-center gap-2 pt-0.5 text-xs">
-      <span className="text-muted-foreground font-medium text-[11px]">
+      <span className="text-muted-foreground font-medium text-xs">
         {filterPrefixLabel ?? `${t("common.filter")}:`}
       </span>
       {chips.map((chip) => (

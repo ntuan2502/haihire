@@ -112,7 +112,7 @@ export function JobApplyDocumentsFields({
             <p
               role="alert"
               aria-live="assertive"
-              className="text-[11px] font-semibold text-rose-600 dark:text-rose-400 mt-1"
+              className="text-xs font-semibold text-rose-600 dark:text-rose-400 mt-1"
             >
               {fileError}
             </p>
@@ -151,7 +151,7 @@ export function JobApplyDocumentsFields({
             placeholder={t("careers.coverLetterPlaceholder")}
             value={coverLetter}
             onChange={(e) => onCoverLetterChange(e.target.value)}
-            className="w-full p-3 text-xs rounded-md bg-background resize-y disabled:cursor-not-allowed disabled:opacity-80"
+            className="w-full p-3 rounded-md bg-background resize-y disabled:cursor-not-allowed disabled:opacity-80"
           />
           <FieldFooter
             errorId={`${coverLetterId}-error`}

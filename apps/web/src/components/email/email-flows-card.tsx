@@ -118,7 +118,7 @@ export function EmailFlowsCard({
                     <h3 className="text-xs font-semibold text-foreground">
                       {getEmailFlowTitle(flowKey, t)}
                     </h3>
-                    <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
+                    <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
                       {getEmailFlowDescription(flowKey, t)}
                     </p>
                   </div>
@@ -127,7 +127,7 @@ export function EmailFlowsCard({
                 <div className="inline-flex items-center gap-2 shrink-0">
                   <span
                     className={cn(
-                      "text-[10px] font-semibold px-2 py-0.5 rounded-full border",
+                      "text-xs font-semibold px-2 py-0.5 rounded-full border",
                       isFlowEnabled && !isTemplateDisabled
                         ? "bg-emerald-50 border-emerald-200 text-emerald-700 dark:bg-emerald-950/50 dark:border-emerald-800 dark:text-emerald-300"
                         : "bg-secondary border-border text-muted-foreground",
@@ -167,14 +167,14 @@ export function EmailFlowsCard({
                 />
 
                 {isTemplateMissing && (
-                  <p className="flex items-center gap-1.5 text-[11px] text-amber-700 dark:text-amber-300">
+                  <p className="flex items-center gap-1.5 text-xs text-amber-700 dark:text-amber-300">
                     <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                     <span>{t("email.flowWarningUnassigned")}</span>
                   </p>
                 )}
 
                 {!isTemplateMissing && isTemplateDisabled && (
-                  <p className="flex items-center gap-1.5 text-[11px] text-amber-700 dark:text-amber-300">
+                  <p className="flex items-center gap-1.5 text-xs text-amber-700 dark:text-amber-300">
                     <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                     <span>{t("email.flowWarningTemplateDisabled")}</span>
                   </p>

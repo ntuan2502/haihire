@@ -117,7 +117,7 @@ export function AiConnectionProviderFields({
                     />
                   )}
                 </div>
-                <p className="text-[11px] text-muted-foreground leading-snug">
+                <p className="text-xs text-muted-foreground leading-snug">
                   {t(`settings.integrations.ai.providers.${provId}_DESC`)}
                 </p>
               </button>
@@ -194,7 +194,7 @@ export function AiConnectionProviderFields({
               </>
             )}
             {hasStoredKeyForProvider ? (
-              <span className="ml-1.5 text-[11px] font-normal text-muted-foreground">
+              <span className="ml-1.5 text-xs font-normal text-muted-foreground">
                 ({t("settings.integrations.ai.apiKeyKeepHint")}
                 {editingConnection?.apiKeyLast4
                   ? ` ••••${editingConnection.apiKeyLast4}`
@@ -202,7 +202,7 @@ export function AiConnectionProviderFields({
                 )
               </span>
             ) : isCustomProvider ? (
-              <span className="ml-1.5 text-[11px] font-normal text-muted-foreground">
+              <span className="ml-1.5 text-xs font-normal text-muted-foreground">
                 ({t("settings.integrations.ai.apiKeyOptionalHint")})
               </span>
             ) : null}
@@ -312,7 +312,7 @@ export function AiConnectionProviderFields({
                 className="block text-xs font-medium text-foreground"
               >
                 {t("settings.integrations.ai.baseUrlLabel")}
-                <span className="ml-1.5 text-[11px] font-normal text-muted-foreground">
+                <span className="ml-1.5 text-xs font-normal text-muted-foreground">
                   ({t("settings.integrations.ai.baseUrlOptionalHint")})
                 </span>
               </label>

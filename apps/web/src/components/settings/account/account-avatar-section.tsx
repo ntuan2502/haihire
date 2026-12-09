@@ -191,12 +191,12 @@ export function AccountAvatarSection({
             <h3 className="text-xs font-semibold text-foreground">
               {t("settings.accountAvatar.title")}
             </h3>
-            <span className="inline-flex items-center rounded-md bg-secondary px-2 py-0.5 text-[10px] font-medium text-secondary-foreground">
+            <span className="inline-flex items-center rounded-md bg-secondary px-2 py-0.5 text-xs font-medium text-secondary-foreground">
               {sourceLabel}
             </span>
           </div>
 
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {t("settings.accountAvatar.description")}
           </p>
 
@@ -261,7 +261,7 @@ export function AccountAvatarSection({
             )}
           </div>
 
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {t("settings.accountAvatar.hint", {
               size: MAX_IMAGE_FILE_SIZE_MB,
               pixels: AVATAR_CROP_SIZE_PX,
@@ -269,7 +269,7 @@ export function AccountAvatarSection({
           </p>
 
           {isGravatarMissing && user?.email && (
-            <p className="text-[11px] text-amber-700 dark:text-amber-300">
+            <p className="text-xs text-amber-700 dark:text-amber-300">
               {t("settings.accountAvatar.gravatarNotFoundHint", {
                 email: user.email,
               })}{" "}

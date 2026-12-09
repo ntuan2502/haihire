@@ -82,7 +82,7 @@ export function ScheduleInterviewInterviewerFields({
           }))}
           disabled={isSaving}
           className="w-full"
-          triggerClassName="h-10 text-xs font-medium"
+          triggerClassName="h-10 font-medium"
         />
         <FieldError
           id="primary-interviewer-error"
@@ -113,7 +113,7 @@ export function ScheduleInterviewInterviewerFields({
           value={interviewNotes}
           onChange={(e) => onNotesChange(e.target.value)}
           disabled={isSaving}
-          className="rounded-md text-xs bg-background border-input resize-y"
+          className="rounded-md bg-background border-input resize-y"
         />
         <FieldFooter
           errorId="schedule-interview-notes-error"

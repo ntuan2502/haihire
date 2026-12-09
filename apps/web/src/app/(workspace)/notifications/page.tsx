@@ -316,7 +316,7 @@ function NotificationsPageContent() {
                 >
                   <span>{t(`notificationInbox.${filterValue}`)}</span>
                   {filterValue === "unread" && unreadCount > 0 && (
-                    <span className="text-[11px] opacity-85 tabular-nums">
+                    <span className="text-xs opacity-85 tabular-nums">
                       {unreadCount}
                     </span>
                   )}
@@ -340,7 +340,7 @@ function NotificationsPageContent() {
                 }
                 options={kindOptions}
                 className="w-full sm:w-60"
-                triggerClassName="h-9 text-xs w-full"
+                triggerClassName="h-9 w-full"
               />
             )}
 
@@ -439,7 +439,7 @@ function NotificationsPageContent() {
                   key={group.key}
                   aria-label={t(GROUP_TITLE_KEYS[group.key])}
                 >
-                  <div className="border-b border-border/70 bg-muted/40 px-4 py-2 text-[11px] font-semibold text-muted-foreground">
+                  <div className="border-b border-border/70 bg-muted/40 px-4 py-2 text-xs font-semibold text-muted-foreground">
                     {t(GROUP_TITLE_KEYS[group.key])}
                   </div>
                   <div className="divide-y divide-border/60">

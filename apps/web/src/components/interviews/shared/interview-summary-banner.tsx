@@ -52,7 +52,7 @@ export function InterviewSummaryBanner({
               </div>
             )}
             {candidateEmail && (
-              <div className="text-[11px] text-muted-foreground truncate">
+              <div className="text-xs text-muted-foreground truncate">
                 {candidateEmail}
               </div>
             )}

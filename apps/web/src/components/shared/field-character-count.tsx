@@ -31,7 +31,7 @@ export function CharacterCount({ count, max, className }: CharacterCountProps) {
   return (
     <span
       className={cn(
-        "text-[10px] tabular-nums transition-colors select-none",
+        "text-xs tabular-nums transition-colors select-none",
         toneClass,
         className,
       )}

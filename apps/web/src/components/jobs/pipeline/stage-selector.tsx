@@ -113,7 +113,7 @@ export function StageSelector({
             >
               <span>{stage.actionLabel}</span>
               <span
-                className={`h-4 w-4 rounded-full text-[10px] flex items-center justify-center ${
+                className={`h-4 w-4 rounded-full text-xs flex items-center justify-center ${
                   stage.allowed
                     ? "bg-white/20"
                     : "bg-background/80 text-muted-foreground"

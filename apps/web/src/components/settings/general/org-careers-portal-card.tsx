@@ -33,7 +33,7 @@ export function OrgCareersPortalCard({
       </div>
 
       <div className="rounded-lg border border-border bg-muted/40 p-3.5 space-y-1.5">
-        <p className="text-[11px] font-semibold text-muted-foreground">
+        <p className="text-xs font-semibold text-muted-foreground">
           {t("settings.urlSlug")}
         </p>
         <p className="text-xs font-mono text-foreground break-all">

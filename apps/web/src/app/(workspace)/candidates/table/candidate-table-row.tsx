@@ -104,7 +104,7 @@ export function CandidateTableRow({
                 {candidate.latestNote.content}
               </span>
               {(candidate.notesCount ?? 0) > 1 && (
-                <span className="inline-flex items-center rounded-full bg-secondary px-1.5 py-0.5 text-[10px] font-semibold text-secondary-foreground shrink-0">
+                <span className="inline-flex items-center rounded-full bg-secondary px-1.5 py-0.5 text-xs font-semibold text-secondary-foreground shrink-0">
                   +{candidate.notesCount! - 1}
                 </span>
               )}

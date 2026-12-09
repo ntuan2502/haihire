@@ -87,7 +87,7 @@ export function ScheduleInterviewTargetFields({
                 }))
           }
           className="w-full"
-          triggerClassName="h-10 text-xs font-medium"
+          triggerClassName="h-10 font-medium"
         />
       </div>
 
@@ -109,7 +109,7 @@ export function ScheduleInterviewTargetFields({
             </span>
           </span>
           {currentCandidate && (
-            <span className="text-[10px] font-normal text-muted-foreground">
+            <span className="text-xs font-normal text-muted-foreground">
               {t("interviews.stageLabel")}{" "}
               <strong className="font-semibold text-primary">
                 {getStageLabel(currentCandidate.stage, t)}
@@ -151,7 +151,7 @@ export function ScheduleInterviewTargetFields({
                 }))
           }
           className="w-full"
-          triggerClassName="h-10 text-xs font-medium"
+          triggerClassName="h-10 font-medium"
         />
         <FieldError
           id="schedule-interview-candidate-error"

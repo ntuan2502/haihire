@@ -80,7 +80,7 @@ export function OrgDangerZoneCard({
                 <h3 className="text-xs font-semibold text-foreground">
                   {t("settings.deleteOrg")}
                 </h3>
-                <p className="text-[11px] text-muted-foreground mt-0.5">
+                <p className="text-xs text-muted-foreground mt-0.5">
                   {t("settings.deleteOrgDesc", {
                     days: SOFT_DELETE_RECOVERY_DAYS,
                   })}
@@ -99,7 +99,7 @@ export function OrgDangerZoneCard({
             </div>
 
             <div className="border-t border-destructive/20 pt-4 flex flex-col @md:flex-row @md:items-center justify-between gap-4">
-              <p className="text-[11px] text-muted-foreground min-w-0">
+              <p className="text-xs text-muted-foreground min-w-0">
                 {t("settings.ownerLeaveHint")}
               </p>
               <AppButton
@@ -117,7 +117,7 @@ export function OrgDangerZoneCard({
               <h3 className="text-xs font-semibold text-foreground">
                 {t("settings.leaveOrg")}
               </h3>
-              <p className="text-[11px] text-muted-foreground mt-0.5">
+              <p className="text-xs text-muted-foreground mt-0.5">
                 {t("settings.leaveOrgDesc")}
               </p>
             </div>

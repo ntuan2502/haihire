@@ -38,7 +38,7 @@ export function DashboardRecentApplications({
             {t("dashboard.recentApplications")}
           </h2>
           {badgeCount > 0 && (
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/10 text-primary border border-primary/20 shrink-0">
+            <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-primary/10 text-primary border border-primary/20 shrink-0">
               {badgeCount}
             </span>
           )}
@@ -88,14 +88,14 @@ export function DashboardRecentApplications({
                       </span>
                       <StageBadge stage={app.stage} />
                     </div>
-                    <p className="text-[11px] text-muted-foreground truncate mt-0.5">
+                    <p className="text-xs text-muted-foreground truncate mt-0.5">
                       {candidateJob?.title || t("common.openRoleFallback")}
                     </p>
                   </div>
                 </div>
 
                 {/* Timestamp */}
-                <span className="text-[10px] text-muted-foreground shrink-0">
+                <span className="text-xs text-muted-foreground shrink-0">
                   {formatRelativeTime(app.createdAt, {
                     defaultLanguage: locale,
                   })}

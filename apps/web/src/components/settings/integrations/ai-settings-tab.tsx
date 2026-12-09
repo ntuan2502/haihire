@@ -122,7 +122,7 @@ export function AiSettingsTab() {
               <h2 className="text-sm font-semibold text-foreground">
                 {t("settings.integrations.ai.title")}
               </h2>
-              <Badge variant="secondary" className="text-[11px] font-medium">
+              <Badge variant="secondary" className="text-xs font-medium">
                 {t("settings.integrations.ai.activeConnectionsBadge", {
                   active: activeCount,
                   total: totalCount,

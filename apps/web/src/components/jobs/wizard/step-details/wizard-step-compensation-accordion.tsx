@@ -67,19 +67,19 @@ export function WizardStepCompensationAccordion({
           <span className="text-xs font-semibold text-foreground">
             {t("jobs.wizard.compensationTitle")}
           </span>
-          <span className="rounded-md bg-secondary px-1.5 py-0.5 text-[10px] font-semibold text-secondary-foreground">
+          <span className="rounded-md bg-secondary px-1.5 py-0.5 text-xs font-semibold text-secondary-foreground">
             {t("jobs.wizard.compensationOptional")}
           </span>
         </div>
       </button>
 
       {!compensationOpen ? (
-        <div className="px-4 pb-4 pt-0 text-[11px] text-muted-foreground">
+        <div className="px-4 pb-4 pt-0 text-xs text-muted-foreground">
           {t("jobs.wizard.compensationHintClosed")}
         </div>
       ) : (
         <div className="px-4 pb-5 pt-0 space-y-4 border-t border-border">
-          <p className="text-[11px] text-muted-foreground pt-3">
+          <p className="text-xs text-muted-foreground pt-3">
             {t("jobs.wizard.compensationHintOpen")}
           </p>
 
@@ -106,7 +106,7 @@ export function WizardStepCompensationAccordion({
               <div>
                 <label
                   htmlFor="wizard-min-salary"
-                  className="block text-[11px] font-medium text-muted-foreground mb-1"
+                  className="block text-xs font-medium text-muted-foreground mb-1"
                 >
                   {t("jobs.wizard.minSalary")}
                 </label>
@@ -129,14 +129,14 @@ export function WizardStepCompensationAccordion({
                       }));
                     }
                   }}
-                  className="h-9 text-xs bg-background font-mono tabular-nums"
+                  className="h-9 bg-background font-mono tabular-nums"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="wizard-max-salary"
-                  className="block text-[11px] font-medium text-muted-foreground mb-1"
+                  className="block text-xs font-medium text-muted-foreground mb-1"
                 >
                   {t("jobs.wizard.maxSalary")}
                 </label>
@@ -159,14 +159,14 @@ export function WizardStepCompensationAccordion({
                       }));
                     }
                   }}
-                  className="h-9 text-xs bg-background font-mono tabular-nums"
+                  className="h-9 bg-background font-mono tabular-nums"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="wizard-currency-trigger"
-                  className="block text-[11px] font-medium text-muted-foreground mb-1"
+                  className="block text-xs font-medium text-muted-foreground mb-1"
                 >
                   {t("jobs.wizard.currency")}
                   {hasSalaryData && (
@@ -193,13 +193,13 @@ export function WizardStepCompensationAccordion({
                   ]}
                   className="w-full"
                   triggerClassName={cn(
-                    "w-full h-9 text-xs font-normal bg-background",
+                    "w-full h-9 font-normal bg-background",
                     showCurrencyError &&
                       "border-destructive ring-1 ring-destructive/30",
                   )}
                 />
                 {showCurrencyError && (
-                  <p className="text-[11px] text-destructive mt-1 font-medium">
+                  <p className="text-xs text-destructive mt-1 font-medium">
                     {t("jobs.wizard.currencyError")}
                   </p>
                 )}
@@ -208,7 +208,7 @@ export function WizardStepCompensationAccordion({
               <div>
                 <label
                   htmlFor="wizard-salary-per-trigger"
-                  className="block text-[11px] font-medium text-muted-foreground mb-1"
+                  className="block text-xs font-medium text-muted-foreground mb-1"
                 >
                   {t("jobs.wizard.perPeriod")}
                   {hasSalaryData && (
@@ -227,13 +227,13 @@ export function WizardStepCompensationAccordion({
                   options={getSalaryPeriodOptions(t)}
                   className="w-full"
                   triggerClassName={cn(
-                    "w-full h-9 text-xs font-normal bg-background",
+                    "w-full h-9 font-normal bg-background",
                     showSalaryPerError &&
                       "border-destructive ring-1 ring-destructive/30",
                   )}
                 />
                 {showSalaryPerError && (
-                  <p className="text-[11px] text-destructive mt-1 font-medium">
+                  <p className="text-xs text-destructive mt-1 font-medium">
                     {t("jobs.wizard.salaryPerError")}
                   </p>
                 )}

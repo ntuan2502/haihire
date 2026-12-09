@@ -60,7 +60,7 @@ function LinkStatusPill({
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border shrink-0 ${
+      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border shrink-0 ${
         isActive
           ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-800/80"
           : "bg-secondary text-muted-foreground border-border"
@@ -153,7 +153,7 @@ export function TrackingLinksTab({
             <>
               <Check className="h-3.5 w-3.5" aria-hidden="true" />
               {!compactCopy && (
-                <span className="text-[11px] font-semibold">
+                <span className="text-xs font-semibold">
                   {t("common.copied")}
                 </span>
               )}
@@ -162,7 +162,7 @@ export function TrackingLinksTab({
             <>
               <Copy className="h-3.5 w-3.5" aria-hidden="true" />
               {!compactCopy && (
-                <span className="text-[11px] font-semibold">
+                <span className="text-xs font-semibold">
                   {t("common.copy")}
                 </span>
               )}
@@ -263,7 +263,7 @@ export function TrackingLinksTab({
                     >
                       {link.name}
                     </Link>
-                    <p className="text-[11px] font-mono text-muted-foreground break-all">
+                    <p className="text-xs font-mono text-muted-foreground break-all">
                       ?ref={link.token}
                     </p>
                   </div>
@@ -292,7 +292,7 @@ export function TrackingLinksTab({
 
                   <div className="grid grid-cols-3 gap-2 rounded-lg bg-muted/40 px-3 py-2 text-xs">
                     <div>
-                      <p className="text-[10px] text-muted-foreground">
+                      <p className="text-xs text-muted-foreground">
                         {t("sourcing.links.clicks")}
                       </p>
                       <p className="font-bold text-foreground tabular-nums">
@@ -300,7 +300,7 @@ export function TrackingLinksTab({
                       </p>
                     </div>
                     <div>
-                      <p className="text-[10px] text-muted-foreground">
+                      <p className="text-xs text-muted-foreground">
                         {t("sourcing.links.apps")}
                       </p>
                       <p className="font-bold text-foreground tabular-nums">
@@ -308,7 +308,7 @@ export function TrackingLinksTab({
                       </p>
                     </div>
                     <div>
-                      <p className="text-[10px] text-muted-foreground">
+                      <p className="text-xs text-muted-foreground">
                         {t("sourcing.links.cvr")}
                       </p>
                       <p className="font-bold text-primary tabular-nums">
@@ -370,7 +370,7 @@ export function TrackingLinksTab({
                           {link.name}
                         </Link>
                         <p
-                          className="text-[11px] font-mono text-muted-foreground truncate"
+                          className="text-xs font-mono text-muted-foreground truncate"
                           title={link.token}
                         >
                           ?ref={link.token}
@@ -445,7 +445,7 @@ export function TrackingLinksTab({
               <span className="font-semibold text-foreground break-words">
                 {linkToDelete.name}
               </span>
-              <span className="font-mono text-[11px] text-muted-foreground break-all">
+              <span className="font-mono text-xs text-muted-foreground break-all">
                 {linkToDelete.token}
               </span>
             </div>

@@ -94,7 +94,7 @@ export function ScheduleInterviewTimingFields({
             value={interviewDate}
             onChange={(e) => onDateChange(e.target.value)}
             disabled={disabled}
-            className="h-10 min-w-0 rounded-md text-xs bg-background border-input"
+            className="h-10 min-w-0 rounded-md bg-background border-input"
           />
           <FieldError
             id="schedule-interview-date-error"
@@ -132,7 +132,7 @@ export function ScheduleInterviewTimingFields({
             value={interviewTime}
             onChange={(e) => onTimeChange(e.target.value)}
             disabled={disabled}
-            className="h-10 min-w-0 rounded-md text-xs bg-background border-input"
+            className="h-10 min-w-0 rounded-md bg-background border-input"
           />
           <FieldError
             id="schedule-interview-time-error"
@@ -175,7 +175,7 @@ export function ScheduleInterviewTimingFields({
               label: t(opt.labelKey),
             }))}
             className="w-full"
-            triggerClassName="h-10 text-xs font-medium"
+            triggerClassName="h-10 font-medium"
           />
           <FieldError
             id="schedule-interview-type-error"
@@ -224,7 +224,7 @@ export function ScheduleInterviewTimingFields({
               { value: "OFFICE", label: t("interviews.formats.office") },
             ]}
             className="w-full"
-            triggerClassName="h-10 text-xs font-medium"
+            triggerClassName="h-10 font-medium"
           />
           <FieldError
             id="schedule-interview-format-error"
@@ -267,7 +267,7 @@ export function ScheduleInterviewTimingFields({
           value={linkOrLocation}
           onChange={(e) => onLinkOrLocationChange(e.target.value)}
           disabled={disabled}
-          className="h-10 rounded-md text-xs bg-background border-input"
+          className="h-10 rounded-md bg-background border-input"
         />
         <FieldError
           id="schedule-interview-location-error"
@@ -302,7 +302,7 @@ export function ScheduleInterviewTimingFields({
             value={locationMapUrl}
             onChange={(e) => onLocationMapUrlChange(e.target.value)}
             disabled={disabled}
-            className="h-10 rounded-md text-xs bg-background border-input"
+            className="h-10 rounded-md bg-background border-input"
           />
           <FieldError
             id="schedule-interview-map-url-error"

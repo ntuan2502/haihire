@@ -160,7 +160,7 @@ export function InviteLinksCard({
             <div>
               <label
                 htmlFor="invite-link-role-trigger"
-                className="block text-[11px] font-medium text-muted-foreground mb-1"
+                className="block text-xs font-medium text-muted-foreground mb-1"
               >
                 {t("members.roleLabel")}
               </label>
@@ -178,7 +178,7 @@ export function InviteLinksCard({
             <div>
               <label
                 htmlFor="invite-link-expires-trigger"
-                className="block text-[11px] font-medium text-muted-foreground mb-1"
+                className="block text-xs font-medium text-muted-foreground mb-1"
               >
                 {t("members.expiresInLabel")}
               </label>
@@ -201,7 +201,7 @@ export function InviteLinksCard({
             <div>
               <label
                 htmlFor="invite-link-max-uses-trigger"
-                className="block text-[11px] font-medium text-muted-foreground mb-1"
+                className="block text-xs font-medium text-muted-foreground mb-1"
               >
                 {t("members.maxUsesLabel")} ({t("common.optional")})
               </label>
@@ -258,7 +258,7 @@ export function InviteLinksCard({
             <p className="text-xs font-semibold text-foreground">
               {t("members.noActiveInviteLinks")}
             </p>
-            <p className="text-[11px] text-muted-foreground max-w-sm mx-auto">
+            <p className="text-xs text-muted-foreground max-w-sm mx-auto">
               {t("members.noActiveInviteLinksDesc")}
             </p>
           </div>
@@ -335,14 +335,14 @@ export function InviteLinksCard({
                       {!isInactive ? (
                         <Badge
                           variant="outline"
-                          className="border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-[10px] px-1.5 py-0 h-4"
+                          className="border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-xs px-1.5 py-0 h-4"
                         >
                           {t("common.active")}
                         </Badge>
                       ) : (
                         <Badge
                           variant="secondary"
-                          className="text-[10px] px-1.5 py-0 h-4 text-muted-foreground"
+                          className="text-xs px-1.5 py-0 h-4 text-muted-foreground"
                         >
                           {isLimitReached
                             ? t("members.linkLimitReached")
@@ -354,7 +354,7 @@ export function InviteLinksCard({
                         <button
                           type="button"
                           onClick={() => onViewUsagesClick(link)}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/50 hover:bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/50 hover:bg-muted px-2 py-0.5 text-xs font-medium text-foreground transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           {recentUsages.length > 0 && (
                             <span className="flex -space-x-1.5">
@@ -379,7 +379,7 @@ export function InviteLinksCard({
                       )}
                     </div>
 
-                    <p className="text-[11px] text-muted-foreground tabular-nums">
+                    <p className="text-xs text-muted-foreground tabular-nums">
                       {metaLine}
                     </p>
                   </div>

@@ -84,7 +84,7 @@ export function OnboardingCreateView({
             placeholder={t("onboarding.orgNamePlaceholder")}
             value={orgName}
             onChange={onNameChange}
-            className="h-10 rounded-md border-input bg-background text-sm"
+            className="h-10 rounded-md border-input bg-background"
           />
           <FieldError
             id="onboarding-org-name-error"
@@ -133,7 +133,7 @@ export function OnboardingCreateView({
             id="onboarding-org-slug-error"
             message={fieldErrors.slug}
           />
-          <p className="text-[11px] text-muted-foreground mt-1">
+          <p className="text-xs text-muted-foreground mt-1">
             {t("onboarding.slugHint")}
           </p>
         </div>

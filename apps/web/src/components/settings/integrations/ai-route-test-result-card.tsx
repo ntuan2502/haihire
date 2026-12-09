@@ -47,7 +47,7 @@ export function AiRouteTestResultCard({ result }: AiRouteTestResultCardProps) {
         {result.attempts.map((attempt) => (
           <div
             key={attempt.connectionId}
-            className="flex flex-wrap items-center justify-between gap-2 text-[11px]"
+            className="flex flex-wrap items-center justify-between gap-2 text-xs"
           >
             <span className="text-foreground font-medium truncate">
               {attempt.connectionName} ({attempt.modelId})

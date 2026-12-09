@@ -294,13 +294,13 @@ export function CandidateTimeline({
                       <div className="space-y-1 min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span
-                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border ${getBadgeClass(
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold border ${getBadgeClass(
                               event.type,
                             )}`}
                           >
                             {title}
                           </span>
-                          <span className="text-[11px] text-muted-foreground">
+                          <span className="text-xs text-muted-foreground">
                             {event.timestamp ||
                               ((event as { createdAt?: string }).createdAt
                                 ? formatDate(
@@ -323,7 +323,7 @@ export function CandidateTimeline({
                           size="xs"
                           icon={isExpanded ? ChevronUp : ChevronDown}
                           onClick={() => toggleExpand(event.id)}
-                          className="px-2 text-[11px] text-muted-foreground hover:text-foreground self-start sm:self-auto shrink-0"
+                          className="px-2 text-xs text-muted-foreground hover:text-foreground self-start sm:self-auto shrink-0"
                         >
                           {isExpanded
                             ? t("timeline.hideEmailBody")
@@ -336,7 +336,7 @@ export function CandidateTimeline({
                     {isExpanded && event.type === "EMAIL_SENT" && (
                       <div className="mt-3 pt-3 border-t border-border animate-in fade-in duration-150">
                         <div className="rounded-lg bg-muted/40 p-3 border border-border text-xs text-foreground/90 space-y-2 font-mono">
-                          <div className="flex items-center gap-2 text-[11px] font-sans text-muted-foreground">
+                          <div className="flex items-center gap-2 text-xs font-sans text-muted-foreground">
                             <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
                             <span>{t("timeline.deliveredViaProvider")}</span>
                           </div>
@@ -351,7 +351,7 @@ export function CandidateTimeline({
                     )}
 
                     {/* Actor Footer */}
-                    <div className="mt-2.5 pt-2 border-t border-border/60 flex items-center justify-between text-[11px] text-muted-foreground">
+                    <div className="mt-2.5 pt-2 border-t border-border/60 flex items-center justify-between text-xs text-muted-foreground">
                       <span className="inline-flex flex-wrap items-center gap-x-1 gap-y-0.5">
                         <User className="h-3 w-3 text-muted-foreground" />
                         <span>{t("timeline.performedBy")}:</span>
@@ -359,7 +359,7 @@ export function CandidateTimeline({
                           {event.actorName}
                         </strong>
                         {event.actorRole && (
-                          <span className="text-[10px] text-muted-foreground">
+                          <span className="text-xs text-muted-foreground">
                             ({getOrgRoleLabel(event.actorRole, t)})
                           </span>
                         )}

@@ -32,7 +32,7 @@ export function InterviewFormatBadge({
     : null;
 
   const sizeClass =
-    size === "sm" ? "px-2 py-0.5 text-[11px]" : "px-1.5 py-0.5 text-[10px]";
+    size === "sm" ? "px-2 py-0.5 text-xs" : "px-1.5 py-0.5 text-xs";
   const iconClass = size === "sm" ? "h-3 w-3" : "h-2.5 w-2.5";
 
   if (isOffice) {

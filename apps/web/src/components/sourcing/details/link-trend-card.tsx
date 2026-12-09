@@ -81,7 +81,7 @@ export function LinkTrendCard({ data }: LinkTrendCardProps) {
         </div>
 
         {activePoint && (
-          <span className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground tabular-nums">
+          <span className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-foreground tabular-nums">
             <span className="text-muted-foreground">
               {formatDayMonth(activePoint.date)}:
             </span>
@@ -136,7 +136,7 @@ export function LinkTrendCard({ data }: LinkTrendCardProps) {
                   x={paddingLeft - 8}
                   y={tick.y + 3}
                   textAnchor="end"
-                  className="fill-muted-foreground text-[10px] font-mono tabular-nums"
+                  className="fill-muted-foreground text-xs font-mono tabular-nums"
                 >
                   {tick.value}
                 </text>
@@ -189,7 +189,7 @@ export function LinkTrendCard({ data }: LinkTrendCardProps) {
           </svg>
 
           {points.length > 1 && (
-            <div className="flex justify-between pl-9 pr-3 text-[10px] font-medium text-muted-foreground tabular-nums">
+            <div className="flex justify-between pl-9 pr-3 text-xs font-medium text-muted-foreground tabular-nums">
               <span>{formatDayMonth(points[0].date)}</span>
               {points.length > 2 && (
                 <span>

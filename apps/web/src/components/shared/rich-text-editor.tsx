@@ -316,10 +316,10 @@ export function RichTextEditor({
               }}
               placeholder={t("jobs.wizard.editor.linkPlaceholder")}
               aria-invalid={Boolean(linkError)}
-              className="h-8 text-xs"
+              className="h-8"
             />
             {linkError && (
-              <p className="text-[11px] text-destructive">{linkError}</p>
+              <p className="text-xs text-destructive">{linkError}</p>
             )}
             <div className="flex items-center justify-end gap-2">
               {editor?.isActive("link") && (

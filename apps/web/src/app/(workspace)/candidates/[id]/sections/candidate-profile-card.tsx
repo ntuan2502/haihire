@@ -34,7 +34,7 @@ export function CandidateProfileCard({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-4 gap-x-8 text-xs">
         {/* First Name */}
         <div>
-          <span className="text-muted-foreground text-[11px] block">
+          <span className="text-muted-foreground text-xs block">
             {t("candidates.firstName")}
           </span>
           <span className="font-semibold text-foreground mt-0.5 block">
@@ -44,7 +44,7 @@ export function CandidateProfileCard({
 
         {/* Last Name */}
         <div>
-          <span className="text-muted-foreground text-[11px] block">
+          <span className="text-muted-foreground text-xs block">
             {t("candidates.lastName")}
           </span>
           <span className="font-semibold text-foreground mt-0.5 block">
@@ -54,7 +54,7 @@ export function CandidateProfileCard({
 
         {/* Display Name */}
         <div>
-          <span className="text-muted-foreground text-[11px] block">
+          <span className="text-muted-foreground text-xs block">
             {t("candidates.displayName")}
           </span>
           <span className="font-semibold text-foreground mt-0.5 block">
@@ -64,7 +64,7 @@ export function CandidateProfileCard({
 
         {/* Email */}
         <div>
-          <span className="text-muted-foreground text-[11px] block">
+          <span className="text-muted-foreground text-xs block">
             {t("candidates.email")}
           </span>
           <span className="font-semibold text-foreground mt-0.5 block break-all">
@@ -74,7 +74,7 @@ export function CandidateProfileCard({
 
         {/* Phone */}
         <div>
-          <span className="text-muted-foreground text-[11px] block">
+          <span className="text-muted-foreground text-xs block">
             {t("candidates.phone")}
           </span>
           <span className="font-semibold text-foreground mt-0.5 block">
@@ -84,7 +84,7 @@ export function CandidateProfileCard({
 
         {/* Gender */}
         <div>
-          <span className="text-muted-foreground text-[11px] block">
+          <span className="text-muted-foreground text-xs block">
             {t("candidates.gender")}
           </span>
           <span className="font-semibold text-foreground mt-0.5 block">
@@ -94,7 +94,7 @@ export function CandidateProfileCard({
 
         {/* Date of Birth */}
         <div>
-          <span className="text-muted-foreground text-[11px] block">
+          <span className="text-muted-foreground text-xs block">
             {t("candidates.dateOfBirth")}
           </span>
           <span className="font-semibold text-foreground mt-0.5 block">
@@ -104,7 +104,7 @@ export function CandidateProfileCard({
 
         {/* Created */}
         <div>
-          <span className="text-muted-foreground text-[11px] flex items-center gap-1">
+          <span className="text-muted-foreground text-xs flex items-center gap-1">
             <Calendar className="h-3 w-3" />
             {t("candidates.columns.added")}
           </span>
@@ -115,7 +115,7 @@ export function CandidateProfileCard({
 
         {/* Updated */}
         <div>
-          <span className="text-muted-foreground text-[11px] flex items-center gap-1">
+          <span className="text-muted-foreground text-xs flex items-center gap-1">
             <Clock className="h-3 w-3" />
             {t("common.updated")}
           </span>

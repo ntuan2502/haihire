@@ -208,7 +208,7 @@ export function CandidateInterviewsList({
               <InterviewRoundBadge interview={scheduled} />
 
               <span
-                className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${
+                className={`px-2.5 py-0.5 rounded-full text-xs font-bold border shrink-0 ${
                   upcoming
                     ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-900/60"
                     : "bg-secondary text-secondary-foreground border-border"
@@ -285,7 +285,7 @@ export function CandidateInterviewsList({
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-amber-200/60 dark:border-amber-800/60">
                     {scheduled.scorecard.technicalScore && (
                       <div className="p-2 rounded-lg bg-card/80 border border-amber-200/50 dark:border-amber-900/40">
-                        <span className="text-[10px] text-muted-foreground block">
+                        <span className="text-xs text-muted-foreground block">
                           {t("interviews.technicalCriteria")}
                         </span>
                         <span className="font-bold text-foreground flex items-center gap-1 mt-0.5">
@@ -299,7 +299,7 @@ export function CandidateInterviewsList({
                     )}
                     {scheduled.scorecard.communicationScore && (
                       <div className="p-2 rounded-lg bg-card/80 border border-amber-200/50 dark:border-amber-900/40">
-                        <span className="text-[10px] text-muted-foreground block">
+                        <span className="text-xs text-muted-foreground block">
                           {t("interviews.communicationCriteria")}
                         </span>
                         <span className="font-bold text-foreground flex items-center gap-1 mt-0.5">
@@ -313,7 +313,7 @@ export function CandidateInterviewsList({
                     )}
                     {scheduled.scorecard.cultureScore && (
                       <div className="p-2 rounded-lg bg-card/80 border border-amber-200/50 dark:border-amber-900/40">
-                        <span className="text-[10px] text-muted-foreground block">
+                        <span className="text-xs text-muted-foreground block">
                           {t("interviews.cultureFitCriteria")}
                         </span>
                         <span className="font-bold text-foreground flex items-center gap-1 mt-0.5">
@@ -327,7 +327,7 @@ export function CandidateInterviewsList({
                     )}
                     {scheduled.scorecard.problemSolvingScore && (
                       <div className="p-2 rounded-lg bg-card/80 border border-amber-200/50 dark:border-amber-900/40">
-                        <span className="text-[10px] text-muted-foreground block">
+                        <span className="text-xs text-muted-foreground block">
                           {t("interviews.problemSolvingCriteria")}
                         </span>
                         <span className="font-bold text-foreground flex items-center gap-1 mt-0.5">
@@ -344,7 +344,7 @@ export function CandidateInterviewsList({
 
                 {scheduled.scorecard.feedback && (
                   <div className="pt-2 border-t border-amber-200/60 dark:border-amber-800/60">
-                    <span className="text-[10px] font-semibold text-muted-foreground block mb-0.5">
+                    <span className="text-xs font-semibold text-muted-foreground block mb-0.5">
                       {t("interviews.detailedFeedback")}:
                     </span>
                     <p className="text-foreground/90 bg-card/60 p-2.5 rounded-lg border border-amber-100 dark:border-amber-900/30">

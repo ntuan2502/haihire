@@ -227,7 +227,7 @@ export function NotesStream({
           <div className={showComposerAvatar ? "flex gap-2.5" : ""}>
             {showComposerAvatar && (
               <div
-                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-bold shadow-2xs ${getAvatarBg(
+                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold shadow-2xs ${getAvatarBg(
                   currentAuthorName,
                 )}`}
               >
@@ -257,7 +257,7 @@ export function NotesStream({
                       count={composerContent.length}
                       max={NOTE_CONTENT_MAX_LENGTH}
                     />
-                    <span className="text-[10px] text-muted-foreground hidden sm:inline">
+                    <span className="text-xs text-muted-foreground hidden sm:inline">
                       · {t("applications.notesStream.keyboardHint")}
                     </span>
                   </div>
@@ -342,7 +342,7 @@ export function NotesStream({
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-border">
                   <div className="flex items-center gap-2 min-w-0">
                     <div
-                      className={`h-7 w-7 rounded-lg flex items-center justify-center text-[10px] font-semibold shrink-0 shadow-2xs ${getAvatarBg(
+                      className={`h-7 w-7 rounded-lg flex items-center justify-center text-xs font-semibold shrink-0 shadow-2xs ${getAvatarBg(
                         note.authorName,
                       )}`}
                       title={note.authorName}
@@ -354,14 +354,14 @@ export function NotesStream({
                         {note.authorName}
                       </span>
                       <span
-                        className={`text-[9px] font-bold px-1.5 py-0.2 rounded-md border ${roleBadgeClass}`}
+                        className={`text-xs font-bold px-1.5 py-0.2 rounded-md border ${roleBadgeClass}`}
                       >
                         {roleLabel}
                       </span>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1.5 shrink-0 text-[10px] text-muted-foreground">
+                  <div className="flex items-center gap-1.5 shrink-0 text-xs text-muted-foreground">
                     {note.isEdited && (
                       <span
                         className="text-muted-foreground"
@@ -416,7 +416,7 @@ export function NotesStream({
 
                 {isConfirmingDelete && (
                   <div className="my-2.5 p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200/80 dark:border-rose-900/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <p className="text-[11px] font-medium text-rose-800 dark:text-rose-200">
+                    <p className="text-xs font-medium text-rose-800 dark:text-rose-200">
                       {t("applications.notesStream.deleteConfirm")}
                     </p>
                     <div className="flex items-center gap-1.5 shrink-0">
@@ -426,7 +426,7 @@ export function NotesStream({
                         size="xs"
                         onClick={() => setDeleteConfirmId(null)}
                         disabled={isDeleting}
-                        className="px-2 text-[11px] text-muted-foreground hover:bg-background"
+                        className="px-2 text-xs text-muted-foreground hover:bg-background"
                       >
                         {t("common.cancel")}
                       </AppButton>
@@ -437,7 +437,7 @@ export function NotesStream({
                         icon={Trash2}
                         pending={isDeleting}
                         onClick={() => handleDeleteNote(note.id)}
-                        className="text-[11px] font-bold shadow-2xs"
+                        className="text-xs font-bold shadow-2xs"
                       >
                         {t("common.delete")}
                       </AppButton>
@@ -461,7 +461,7 @@ export function NotesStream({
                           count={editContent.length}
                           max={NOTE_CONTENT_MAX_LENGTH}
                         />
-                        <span className="hidden sm:inline text-[10px] text-muted-foreground">
+                        <span className="hidden sm:inline text-xs text-muted-foreground">
                           · {t("applications.notesStream.keyboardHint")}
                         </span>
                       </div>

@@ -69,7 +69,7 @@ function FailedDeliveryBanner({
         <div
           className={cn(
             "text-rose-600/90 dark:text-rose-300/90 leading-relaxed font-mono break-words [overflow-wrap:anywhere] bg-rose-100/50 dark:bg-rose-900/30 rounded-lg border border-rose-200/60 dark:border-rose-800/60 overflow-y-auto",
-            compact ? "text-[11px] p-2 max-h-32" : "text-xs p-2.5 max-h-40",
+            compact ? "text-xs p-2 max-h-32" : "text-xs p-2.5 max-h-40",
           )}
         >
           {message}
@@ -127,7 +127,7 @@ export function EmailPreviewModal({
     <EmailDeliveryStatusBadge status={status} size="md" />
   ) : (
     badge || (
-      <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-secondary text-secondary-foreground border border-border">
+      <span className="px-2 py-0.5 rounded-md text-xs font-semibold bg-secondary text-secondary-foreground border border-border">
         {t("email.livePreview")}
       </span>
     )
@@ -169,7 +169,7 @@ export function EmailPreviewModal({
                 <span className="text-xs font-semibold text-foreground shrink-0">
                   {t("email.mobileBackToInbox")}
                 </span>
-                <span className="text-[10px] text-muted-foreground tabular-nums truncate">
+                <span className="text-xs text-muted-foreground tabular-nums truncate">
                   {displayDate}
                 </span>
               </div>
@@ -178,11 +178,11 @@ export function EmailPreviewModal({
                 <h2 className="text-sm font-semibold text-foreground leading-tight">
                   {subject}
                 </h2>
-                <div className="text-[11px] text-muted-foreground break-words">
+                <div className="text-xs text-muted-foreground break-words">
                   <strong>{displaySenderName}</strong>
                   {` <${displaySenderEmail}>`}
                 </div>
-                <div className="text-[10px] text-muted-foreground">
+                <div className="text-xs text-muted-foreground">
                   {t("email.toLabel")}: {displayCandidateName}
                 </div>
               </div>
@@ -237,7 +237,7 @@ export function EmailPreviewModal({
                         <span className="font-medium text-foreground">
                           {displayCandidateName}
                         </span>{" "}
-                        <span className="text-muted-foreground text-[11px]">
+                        <span className="text-muted-foreground text-xs">
                           {`<${displayCandidateEmail}>`}
                         </span>
                       </div>
@@ -246,7 +246,7 @@ export function EmailPreviewModal({
 
                   {/* Top-Right Meta: Timestamp */}
                   <div className="flex flex-col sm:items-end shrink-0 whitespace-nowrap">
-                    <div className="text-[11px] text-muted-foreground tabular-nums">
+                    <div className="text-xs text-muted-foreground tabular-nums">
                       {displayDate}
                     </div>
                   </div>
@@ -269,7 +269,7 @@ export function EmailPreviewModal({
                 <EmailHtmlPreview
                   title={subject}
                   body={body}
-                  className="text-[13px] leading-relaxed font-sans"
+                  className="text-sm leading-relaxed font-sans"
                 />
               </div>
             </div>

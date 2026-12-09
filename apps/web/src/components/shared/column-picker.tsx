@@ -49,7 +49,7 @@ export function ColumnPicker({
         </AppButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent align={align} className="w-48">
-        <DropdownMenuLabel className="text-[10px] font-bold text-muted-foreground">
+        <DropdownMenuLabel className="text-xs font-bold text-muted-foreground">
           {menuTitle}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />

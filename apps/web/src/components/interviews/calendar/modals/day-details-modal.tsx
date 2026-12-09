@@ -77,7 +77,7 @@ export function DayDetailsModal({
       title={dayDetailsTitle || t("common.details")}
       badge={
         events.length > 0 ? (
-          <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-secondary text-secondary-foreground">
+          <span className="text-xs font-semibold px-1.5 py-0.5 rounded-full bg-secondary text-secondary-foreground">
             {events.length}
           </span>
         ) : undefined

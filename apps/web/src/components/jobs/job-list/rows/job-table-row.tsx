@@ -42,7 +42,7 @@ export function JobTableRow({
           >
             {job.title}
           </Link>
-          <div className="flex items-center gap-2 text-[11px] text-muted-foreground flex-wrap">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">
             <span className="font-medium text-foreground/80">
               {job.department || t("jobs.wizard.generalDepartment")}
             </span>

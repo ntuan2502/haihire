@@ -46,13 +46,13 @@ export function CandidateNotesStream({
               <h3 className="text-xs font-bold text-foreground">
                 {t("candidates.notesTitle")}
               </h3>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {t("applications.notesStream.subtitle")}
               </p>
             </div>
           </div>
           {notes.length > 0 && (
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-secondary text-secondary-foreground">
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-secondary text-secondary-foreground">
               {notes.length}
             </span>
           )}

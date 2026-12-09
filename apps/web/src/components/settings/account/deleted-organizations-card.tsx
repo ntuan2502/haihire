@@ -156,7 +156,7 @@ export function DeletedOrganizationsCard({
                             ? "destructive"
                             : "secondary"
                         }
-                        className="text-[11px]"
+                        className="text-xs"
                       >
                         {t("settings.trash.daysRemaining", {
                           days: org.daysRemaining,
@@ -214,7 +214,7 @@ export function DeletedOrganizationsCard({
                           ),
                         }))
                       }
-                      className="h-9 text-xs"
+                      className="h-9"
                     />
                     <AppButton
                       type="submit"

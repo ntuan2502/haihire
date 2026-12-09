@@ -261,7 +261,7 @@ export function AiRouteConfigDrawer({
               );
             })}
           </div>
-          <p className="text-[11px] text-muted-foreground leading-relaxed">
+          <p className="text-xs text-muted-foreground leading-relaxed">
             {t(`settings.integrations.ai.modes.${mode}_DESC`)}
           </p>
         </div>
@@ -295,7 +295,7 @@ export function AiRouteConfigDrawer({
                       <Badge
                         key={tgt.connectionId}
                         variant="secondary"
-                        className="text-[11px] font-normal"
+                        className="text-xs font-normal"
                       >
                         {policy.defaultRouteMode === "FAILOVER"
                           ? `#${idx + 1} `

@@ -56,7 +56,7 @@ export function AiScoreCriteriaAccordion({
               </span>
 
               <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
-                <span className="hidden sm:inline-flex px-2 py-0.5 rounded-full border border-border bg-card text-[10px] font-medium text-muted-foreground">
+                <span className="hidden sm:inline-flex px-2 py-0.5 rounded-full border border-border bg-card text-xs font-medium text-muted-foreground">
                   {formatCategoryBadge(item.category, t)}
                 </span>
                 <div className="h-2 w-14 sm:w-24 bg-muted rounded-full overflow-hidden">
@@ -112,7 +112,7 @@ export function AiScoreCriteriaAccordion({
                 </div>
 
                 <div className="space-y-1">
-                  <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     {t("applications.aiEvaluation.evidenceLabel")}
                   </div>
                   <p className="text-xs text-foreground/90 leading-relaxed">
@@ -122,7 +122,7 @@ export function AiScoreCriteriaAccordion({
 
                 {item.strengths.length > 0 && (
                   <div className="space-y-1">
-                    <div className="text-[10px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                    <div className="text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
                       {t("applications.aiEvaluation.strengthsLabel")}
                     </div>
                     <ul className="space-y-1">
@@ -144,7 +144,7 @@ export function AiScoreCriteriaAccordion({
 
                 {item.gaps.length > 0 && (
                   <div className="space-y-1">
-                    <div className="text-[10px] font-semibold uppercase tracking-wider text-rose-700 dark:text-rose-400">
+                    <div className="text-xs font-semibold uppercase tracking-wider text-rose-700 dark:text-rose-400">
                       {t("applications.aiEvaluation.gapsLabel")}
                     </div>
                     <ul className="space-y-1">
@@ -212,7 +212,7 @@ export function AiScoreLegacyBreakdown({
               }}
             />
           </div>
-          <p className="text-[11px] text-muted-foreground leading-snug">
+          <p className="text-xs text-muted-foreground leading-snug">
             {item.note}
           </p>
         </div>
@@ -236,7 +236,7 @@ export function AiScoreLegacyStrengthsGaps({
             <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{t("applications.aiEvaluation.strengthsLabel")}</span>
           </div>
-          <ul className="space-y-1 text-[11px] text-foreground/90 list-disc pl-4">
+          <ul className="space-y-1 text-xs text-foreground/90 list-disc pl-4">
             {evaluation?.strengths?.map((s, idx) => (
               <li key={idx}>{s}</li>
             ))}
@@ -250,7 +250,7 @@ export function AiScoreLegacyStrengthsGaps({
             <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{t("applications.aiEvaluation.gapsLabel")}</span>
           </div>
-          <ul className="space-y-1 text-[11px] text-foreground/90 list-disc pl-4">
+          <ul className="space-y-1 text-xs text-foreground/90 list-disc pl-4">
             {evaluation?.gaps?.map((g, idx) => (
               <li key={idx}>{g}</li>
             ))}

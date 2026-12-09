@@ -91,9 +91,7 @@ export function CandidateApplicationsList({
           ]}
           size="sm"
           triggerClassName={
-            isCompact
-              ? "h-7 w-28 text-[11px] font-normal"
-              : "h-8 w-36 text-xs font-normal"
+            isCompact ? "h-7 w-28 font-normal" : "h-8 w-36 font-normal"
           }
         />
 
@@ -107,7 +105,7 @@ export function CandidateApplicationsList({
             onClick={onApplyToJob}
             className={
               isCompact
-                ? "text-[11px] shadow-xs whitespace-nowrap"
+                ? "text-xs shadow-xs whitespace-nowrap"
                 : "h-8 sm:px-3 shadow-xs whitespace-nowrap"
             }
           >
@@ -127,7 +125,7 @@ export function CandidateApplicationsList({
                 ? t("candidates.noApplicationsYet")
                 : t("candidates.noApplicationsMatchingStage")}
             </h4>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {(totalApplicationsCount ?? 0) === 0
                 ? t("candidates.applyCandidateHint")
                 : t("candidates.trySelectingDifferentStage")}
@@ -165,7 +163,7 @@ export function CandidateApplicationsList({
                       {job?.title || t("common.positionFallback")}
                     </h4>
                     <p
-                      className={`text-[11px] text-muted-foreground flex flex-wrap items-center gap-y-0.5 ${
+                      className={`text-xs text-muted-foreground flex flex-wrap items-center gap-y-0.5 ${
                         isCompact ? "gap-x-1.5" : "gap-x-2"
                       }`}
                     >
@@ -230,7 +228,7 @@ export function CandidateApplicationsList({
                 />
 
                 {app.applicationNotes && app.applicationNotes.length > 0 && (
-                  <div className="text-[11px] text-foreground/90 bg-muted/50 border border-border p-2.5 rounded-lg flex items-start gap-2">
+                  <div className="text-xs text-foreground/90 bg-muted/50 border border-border p-2.5 rounded-lg flex items-start gap-2">
                     <MessageSquare className="h-3 w-3 text-muted-foreground shrink-0 mt-0.5" />
                     <span className="line-clamp-2">
                       {app.applicationNotes[0]?.content}

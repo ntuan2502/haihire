@@ -207,7 +207,7 @@ export function ApplyToJobModal({
                       {jobTitle}
                     </h4>
                   </div>
-                  <p className="text-[11px] text-muted-foreground truncate pl-8">
+                  <p className="text-xs text-muted-foreground truncate pl-8">
                     {job.location ||
                       job.department ||
                       t("jobs.defaultLocation")}

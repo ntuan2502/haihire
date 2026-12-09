@@ -157,7 +157,7 @@ export function AuditLogStatsBar() {
             <p className="text-xs font-semibold text-foreground">
               {t("settings.auditLog.retentionOptionLabel")}
             </p>
-            <p className="text-[11px] text-muted-foreground mt-0.5">
+            <p className="text-xs text-muted-foreground mt-0.5">
               {t("settings.auditLog.retentionOptionDesc")}
             </p>
           </div>

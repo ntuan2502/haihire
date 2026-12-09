@@ -134,10 +134,10 @@ export function AuditLogDetailDrawer({
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2.5">
                     <div className="min-w-0">
-                      <div className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground mb-1">
+                      <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-1">
                         {t("settings.auditLog.colBefore")}
                       </div>
-                      <span className="inline-block max-w-full px-2.5 py-1 rounded-md bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/20 font-mono text-[11px] leading-relaxed break-all">
+                      <span className="inline-block max-w-full px-2.5 py-1 rounded-md bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/20 font-mono text-xs leading-relaxed break-all">
                         {formatAuditValue(entry.field, entry.before, t)}
                       </span>
                     </div>
@@ -146,10 +146,10 @@ export function AuditLogDetailDrawer({
                       aria-hidden="true"
                     />
                     <div className="min-w-0">
-                      <div className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground mb-1">
+                      <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-1">
                         {t("settings.auditLog.colAfter")}
                       </div>
-                      <span className="inline-block max-w-full px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 font-mono text-[11px] leading-relaxed break-all">
+                      <span className="inline-block max-w-full px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 font-mono text-xs leading-relaxed break-all">
                         {formatAuditValue(entry.field, entry.after, t)}
                       </span>
                     </div>
@@ -195,7 +195,7 @@ export function AuditLogDetailDrawer({
                       {actorName}
                     </div>
                     {actorEmail && (
-                      <div className="text-[11px] text-muted-foreground truncate">
+                      <div className="text-xs text-muted-foreground truncate">
                         {actorEmail}
                       </div>
                     )}
@@ -224,7 +224,7 @@ export function AuditLogDetailDrawer({
                 </span>
                 <div className="flex items-center gap-1.5 min-w-0">
                   <code
-                    className="font-mono text-[11px] text-foreground truncate max-w-[200px]"
+                    className="font-mono text-xs text-foreground truncate max-w-[200px]"
                     title={log.targetId}
                   >
                     {log.targetId}
@@ -251,7 +251,7 @@ export function AuditLogDetailDrawer({
               <span className="text-muted-foreground shrink-0">
                 {t("settings.auditLog.labelIpAddress")}
               </span>
-              <span className="font-mono tabular-nums text-[11px] text-foreground min-w-0 break-all text-left sm:text-right">
+              <span className="font-mono tabular-nums text-xs text-foreground min-w-0 break-all text-left sm:text-right">
                 {log.ipAddress || t("settings.auditLog.valueEmpty")}
               </span>
             </div>
@@ -275,7 +275,7 @@ export function AuditLogDetailDrawer({
                 </span>
                 <div className="flex items-center gap-1.5 min-w-0">
                   <code
-                    className="font-mono text-[11px] text-foreground truncate max-w-[200px]"
+                    className="font-mono text-xs text-foreground truncate max-w-[200px]"
                     title={log.requestId}
                   >
                     {log.requestId}
@@ -367,7 +367,7 @@ export function AuditLogDetailDrawer({
           {showRawJson && (
             <pre
               aria-label={t("settings.auditLog.rawPayload")}
-              className="rounded-xl border border-border bg-muted/50 p-3.5 text-[11px] font-mono text-foreground whitespace-pre-wrap break-all overflow-y-auto max-h-64"
+              className="rounded-xl border border-border bg-muted/50 p-3.5 text-xs font-mono text-foreground whitespace-pre-wrap break-all overflow-y-auto max-h-64"
             >
               {rawPayload}
             </pre>

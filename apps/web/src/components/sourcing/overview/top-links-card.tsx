@@ -59,7 +59,7 @@ export function TopLinksCard({ links, onViewAll }: TopLinksCardProps) {
                   </Link>
                   {link.jobTitle && (
                     <p
-                      className="text-[11px] text-muted-foreground line-clamp-2 sm:line-clamp-1 break-words mt-0.5"
+                      className="text-xs text-muted-foreground line-clamp-2 sm:line-clamp-1 break-words mt-0.5"
                       title={link.jobTitle}
                     >
                       {link.jobTitle}
@@ -71,7 +71,7 @@ export function TopLinksCard({ links, onViewAll }: TopLinksCardProps) {
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground tabular-nums">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground tabular-nums">
                 <span className="inline-flex items-center gap-1">
                   <MousePointerClick className="h-3 w-3 text-muted-foreground" />
                   <span>

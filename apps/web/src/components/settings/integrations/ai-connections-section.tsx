@@ -169,7 +169,7 @@ export function AiConnectionsSection({
           <h3 className="text-sm font-semibold text-foreground">
             {t("settings.integrations.ai.connectionsTitle")}
           </h3>
-          <Badge variant="secondary" className="text-[11px] font-medium">
+          <Badge variant="secondary" className="text-xs font-medium">
             {connections.length}/{MAX_AI_CONNECTIONS_PER_ORG}
           </Badge>
         </div>
@@ -226,15 +226,15 @@ export function AiConnectionsSection({
                   </span>
                   <Badge
                     variant="outline"
-                    className="text-[10px] font-medium h-5 shrink-0"
+                    className="text-xs font-medium h-5 shrink-0"
                   >
                     {getAiProviderShortLabel(conn.provider, t)}
                   </Badge>
-                  <span className="text-[11px] font-mono text-muted-foreground truncate">
+                  <span className="text-xs font-mono text-muted-foreground truncate">
                     {conn.defaultModelId}
                   </span>
                   {conn.apiKeyLast4 && (
-                    <span className="text-[11px] font-mono text-muted-foreground/80 shrink-0">
+                    <span className="text-xs font-mono text-muted-foreground/80 shrink-0">
                       ••••{conn.apiKeyLast4}
                     </span>
                   )}
@@ -242,25 +242,25 @@ export function AiConnectionsSection({
                   {!conn.isEnabled ? (
                     <Badge
                       variant="secondary"
-                      className="text-[10px] font-medium h-5 shrink-0"
+                      className="text-xs font-medium h-5 shrink-0"
                     >
                       {t("settings.integrations.ai.disabledBadge")}
                     </Badge>
                   ) : conn.cooldownRemainingSec > 0 ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300 shrink-0">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-300 shrink-0">
                       <Clock className="h-3 w-3" aria-hidden="true" />
                       {t("settings.integrations.ai.cooldownBadge", {
                         sec: conn.cooldownRemainingSec,
                       })}
                     </span>
                   ) : conn.lastStatus === "HEALTHY" ? (
-                    <span className="inline-flex items-center gap-1 text-[11px] text-emerald-700 dark:text-emerald-400 font-medium shrink-0">
+                    <span className="inline-flex items-center gap-1 text-xs text-emerald-700 dark:text-emerald-400 font-medium shrink-0">
                       <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
                       {t("settings.integrations.ai.statusHealthy")}
                     </span>
                   ) : conn.lastStatus === "ERROR" ? (
                     <span
-                      className="inline-flex items-center gap-1 text-[11px] text-destructive font-medium shrink-0"
+                      className="inline-flex items-center gap-1 text-xs text-destructive font-medium shrink-0"
                       title={conn.lastError || undefined}
                     >
                       <AlertTriangle
@@ -270,7 +270,7 @@ export function AiConnectionsSection({
                       {t("settings.integrations.ai.statusError")}
                     </span>
                   ) : (
-                    <span className="text-[11px] text-muted-foreground shrink-0">
+                    <span className="text-xs text-muted-foreground shrink-0">
                       {t("settings.integrations.ai.statusUntested")}
                     </span>
                   )}

@@ -116,7 +116,7 @@ export function EmailTemplateLibrarySidebar({
 
                   <span
                     className={cn(
-                      "text-[10px] font-semibold px-2 py-0.5 rounded-full border shrink-0",
+                      "text-xs font-semibold px-2 py-0.5 rounded-full border shrink-0",
                       tpl.enabled
                         ? "bg-emerald-50 border-emerald-200 text-emerald-700 dark:bg-emerald-950/50 dark:border-emerald-800 dark:text-emerald-300"
                         : "bg-secondary border-border text-muted-foreground",
@@ -128,7 +128,7 @@ export function EmailTemplateLibrarySidebar({
                   </span>
                 </div>
 
-                <p className="text-[11px] text-muted-foreground line-clamp-1">
+                <p className="text-xs text-muted-foreground line-clamp-1">
                   {tpl.subject}
                 </p>
               </button>
@@ -137,7 +137,7 @@ export function EmailTemplateLibrarySidebar({
                 <div className="flex items-center gap-1.5 flex-wrap min-w-0">
                   <span
                     className={cn(
-                      "text-[10px] font-medium px-1.5 py-0.5 rounded border",
+                      "text-xs font-medium px-1.5 py-0.5 rounded border",
                       tpl.isSystem
                         ? "bg-primary/10 border-primary/20 text-foreground"
                         : "bg-secondary border-border text-secondary-foreground",
@@ -147,7 +147,7 @@ export function EmailTemplateLibrarySidebar({
                       ? t("email.systemBadge")
                       : t("email.customBadge")}
                   </span>
-                  <span className="text-[10px] text-muted-foreground">
+                  <span className="text-xs text-muted-foreground">
                     {getEmailTemplateTypeLabel(tpl.type, t)}
                   </span>
                 </div>
@@ -168,13 +168,13 @@ export function EmailTemplateLibrarySidebar({
 
               {assignedFlows.length > 0 && (
                 <div className="flex items-center gap-1 flex-wrap pt-1 border-t border-border">
-                  <span className="text-[10px] text-muted-foreground">
+                  <span className="text-xs text-muted-foreground">
                     {t("email.assignedFlowsLabel")}
                   </span>
                   {assignedFlows.map((flowKey) => (
                     <span
                       key={flowKey}
-                      className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-secondary text-secondary-foreground"
+                      className="text-xs font-medium px-1.5 py-0.5 rounded bg-secondary text-secondary-foreground"
                     >
                       {getEmailFlowTitle(flowKey, t)}
                     </span>

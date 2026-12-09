@@ -38,7 +38,7 @@ function NavUserUnreadBadge({
   if (unread <= 0) return null;
 
   return (
-    <span className="ml-auto inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary/10 px-1.5 text-[10px] font-semibold text-primary tabular-nums">
+    <span className="ml-auto inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary/10 px-1.5 text-xs font-semibold text-primary tabular-nums">
       {unread > 99 ? "99+" : unread}
     </span>
   );

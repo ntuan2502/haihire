@@ -120,7 +120,7 @@ export function RejectApplicationModal({
           rows={3}
           disabled={isSubmitting}
           placeholder={t("applications.rejectModal.reasonPlaceholder")}
-          className="text-xs resize-none focus-visible:ring-rose-500"
+          className="resize-none focus-visible:ring-rose-500"
         />
         <FieldFooter
           count={rejectionReason.length}

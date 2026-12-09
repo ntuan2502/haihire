@@ -107,7 +107,7 @@ export function RoadmapCard({ item }: RoadmapCardProps) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-mono text-muted-foreground">
+            <span className="text-xs font-mono text-muted-foreground">
               {t(item.tagKey)}
             </span>
             <span

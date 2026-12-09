@@ -37,7 +37,7 @@ export function DashboardPipeline({
           <h2 className="text-sm font-bold text-foreground truncate">
             {t("dashboard.hiringPipeline")}
           </h2>
-          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-900/60 shrink-0">
+          <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-900/60 shrink-0">
             {pipelineJobs.length}
           </span>
         </div>
@@ -104,7 +104,7 @@ export function DashboardPipeline({
                   >
                     {job.title}
                   </Link>
-                  <span className="text-[10px] font-semibold text-muted-foreground shrink-0 bg-background px-2 py-0.5 rounded-full border border-border">
+                  <span className="text-xs font-semibold text-muted-foreground shrink-0 bg-background px-2 py-0.5 rounded-full border border-border">
                     {totalPipeline} {t("pipeline.stageCounts")}
                   </span>
                 </div>
@@ -147,12 +147,12 @@ export function DashboardPipeline({
                         aria-label={`${stage.label}: ${count}`}
                       >
                         <span
-                          className={`text-[11px] sm:text-[9px] font-semibold ${stage.textColor} opacity-85 truncate mr-0.5`}
+                          className={`text-xs font-semibold ${stage.textColor} opacity-85 truncate mr-0.5`}
                         >
                           {displayLabel}
                         </span>
                         <span
-                          className={`text-[11px] font-semibold font-mono tabular-nums ${stage.textColor} shrink-0`}
+                          className={`text-xs font-semibold font-mono tabular-nums ${stage.textColor} shrink-0`}
                         >
                           {count}
                         </span>

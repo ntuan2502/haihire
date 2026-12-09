@@ -35,7 +35,7 @@ export function ConnectionIssueBadge({ conn }: { conn: AiConnectionResponse }) {
 
   if (issue === "disabled") {
     return (
-      <Badge variant="secondary" className="text-[10px] h-5 shrink-0">
+      <Badge variant="secondary" className="text-xs h-5 shrink-0">
         {t("settings.integrations.ai.disabledBadge")}
       </Badge>
     );
@@ -43,7 +43,7 @@ export function ConnectionIssueBadge({ conn }: { conn: AiConnectionResponse }) {
 
   if (issue === "cooldown") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300 shrink-0 tabular-nums">
+      <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-1.5 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-300 shrink-0 tabular-nums">
         <Clock className="h-3 w-3" aria-hidden="true" />
         {t("settings.integrations.ai.cooldownBadge", {
           sec: conn.cooldownRemainingSec,
@@ -55,7 +55,7 @@ export function ConnectionIssueBadge({ conn }: { conn: AiConnectionResponse }) {
   return (
     <span
       title={conn.lastError || undefined}
-      className="inline-flex items-center gap-1 text-[10px] font-medium text-destructive shrink-0"
+      className="inline-flex items-center gap-1 text-xs font-medium text-destructive shrink-0"
     >
       <AlertTriangle className="h-3 w-3" aria-hidden="true" />
       {t("settings.integrations.ai.statusError")}
@@ -150,7 +150,7 @@ export function SortableTargetRow({
           {mode === "FAILOVER" && (
             <Badge
               variant="outline"
-              className="text-[10px] font-mono tabular-nums h-5 shrink-0"
+              className="text-xs font-mono tabular-nums h-5 shrink-0"
             >
               #{index + 1}
             </Badge>
@@ -163,7 +163,7 @@ export function SortableTargetRow({
           {conn && (
             <Badge
               variant="outline"
-              className="text-[10px] font-medium h-5 shrink-0"
+              className="text-xs font-medium h-5 shrink-0"
             >
               {getAiProviderShortLabel(conn.provider, t)}
             </Badge>
@@ -249,7 +249,7 @@ export function SortableTargetRow({
             <div className="flex items-center gap-1.5 shrink-0">
               <label
                 htmlFor={`${rowKey}-weight`}
-                className="text-[11px] text-muted-foreground whitespace-nowrap"
+                className="text-xs text-muted-foreground whitespace-nowrap"
               >
                 {t("settings.integrations.ai.weightLabel")}
               </label>

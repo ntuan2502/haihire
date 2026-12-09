@@ -133,7 +133,7 @@ export function InterviewsTableRow({
             <p className="font-bold text-foreground truncate group-hover/cand:text-primary group-hover/cand:underline transition-colors">
               {displayName}
             </p>
-            <p className="text-[11px] text-muted-foreground truncate">
+            <p className="text-xs text-muted-foreground truncate">
               {app.candidateEmail}
             </p>
           </div>
@@ -153,7 +153,7 @@ export function InterviewsTableRow({
                 {job?.title || t("interviews.defaultJob")}
               </span>
             </div>
-            <p className="text-[11px] text-muted-foreground truncate pl-5">
+            <p className="text-xs text-muted-foreground truncate pl-5">
               {job?.department || t("interviews.defaultDepartment")}
             </p>
           </div>
@@ -176,11 +176,11 @@ export function InterviewsTableRow({
                 <InterviewLocationLine
                   interview={currentInterview}
                   showLabel={false}
-                  className="pt-0.5 text-[11px]"
+                  className="pt-0.5 text-xs"
                 />
               </div>
             ) : (
-              <div className="inline-flex items-center gap-1.5 text-amber-600 dark:text-amber-400 font-medium text-[11px] bg-amber-50/80 dark:bg-amber-950/30 px-2 py-1 rounded-lg border border-amber-200/60 dark:border-amber-900/40">
+              <div className="inline-flex items-center gap-1.5 text-amber-600 dark:text-amber-400 font-medium text-xs bg-amber-50/80 dark:bg-amber-950/30 px-2 py-1 rounded-lg border border-amber-200/60 dark:border-amber-900/40">
                 <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
                 <span>{t("interviews.notScheduledYet")}</span>
               </div>

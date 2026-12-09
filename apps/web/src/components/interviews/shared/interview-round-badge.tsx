@@ -32,7 +32,7 @@ export function InterviewRoundBadge({
 
   const baseClassName = cn(
     "inline-flex items-center gap-1 rounded-md bg-primary/10 text-primary border border-primary/20 font-bold whitespace-nowrap",
-    compact ? "px-1.5 py-0.5 text-[10px]" : "px-2 py-0.5 text-[10px]",
+    compact ? "px-1.5 py-0.5 text-xs" : "px-2 py-0.5 text-xs",
     className,
   );
 
@@ -82,7 +82,7 @@ export function InterviewAwaitingBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 text-[10px] font-bold border border-amber-200/80 dark:border-amber-900/60 whitespace-nowrap",
+        "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 text-xs font-bold border border-amber-200/80 dark:border-amber-900/60 whitespace-nowrap",
         className,
       )}
     >

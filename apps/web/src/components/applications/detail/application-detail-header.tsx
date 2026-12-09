@@ -89,7 +89,7 @@ export function ApplicationDetailHeader({
             )}
           </div>
 
-          <p className="text-[11px] text-muted-foreground flex items-center gap-1 pt-0.5">
+          <p className="text-xs text-muted-foreground flex items-center gap-1 pt-0.5">
             <Clock className="h-3 w-3 shrink-0" />
             <span>
               {t("applications.applied")} {appliedDate}

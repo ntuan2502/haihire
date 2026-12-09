@@ -111,7 +111,7 @@ export function EmailInvitesCard({
       return (
         <Badge
           variant="outline"
-          className="border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-[10px] px-1.5 py-0 h-4 gap-1"
+          className="border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-xs px-1.5 py-0 h-4 gap-1"
         >
           <CheckCircle2 className="h-2.5 w-2.5" aria-hidden="true" />
           <span>{t("members.statusAccepted")}</span>
@@ -122,7 +122,7 @@ export function EmailInvitesCard({
       return (
         <Badge
           variant="outline"
-          className="border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300 text-[10px] px-1.5 py-0 h-4 gap-1"
+          className="border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300 text-xs px-1.5 py-0 h-4 gap-1"
         >
           <Clock className="h-2.5 w-2.5" aria-hidden="true" />
           <span>{t("members.statusPending")}</span>
@@ -133,7 +133,7 @@ export function EmailInvitesCard({
       return (
         <Badge
           variant="secondary"
-          className="text-[10px] px-1.5 py-0 h-4 text-muted-foreground"
+          className="text-xs px-1.5 py-0 h-4 text-muted-foreground"
         >
           {t("members.statusRevoked")}
         </Badge>
@@ -142,7 +142,7 @@ export function EmailInvitesCard({
     return (
       <Badge
         variant="secondary"
-        className="text-[10px] px-1.5 py-0 h-4 text-muted-foreground"
+        className="text-xs px-1.5 py-0 h-4 text-muted-foreground"
       >
         {t("members.linkExpired")}
       </Badge>
@@ -203,7 +203,7 @@ export function EmailInvitesCard({
           <p className="text-xs font-semibold text-foreground">
             {t("members.noEmailInvites")}
           </p>
-          <p className="text-[11px] text-muted-foreground max-w-sm mx-auto">
+          <p className="text-xs text-muted-foreground max-w-sm mx-auto">
             {t("members.noEmailInvitesDesc")}
           </p>
         </div>
@@ -263,7 +263,7 @@ export function EmailInvitesCard({
                       </span>
                       <Badge
                         variant="secondary"
-                        className="text-[10px] px-1.5 py-0 h-4 gap-1"
+                        className="text-xs px-1.5 py-0 h-4 gap-1"
                       >
                         <Shield className="h-2.5 w-2.5" aria-hidden="true" />
                         <span>{resolveRoleLabel(invite.role)}</span>
@@ -271,12 +271,12 @@ export function EmailInvitesCard({
                       {renderStatusBadge(derived)}
                     </div>
 
-                    <p className="text-[11px] text-muted-foreground tabular-nums">
+                    <p className="text-xs text-muted-foreground tabular-nums">
                       {metaLine}
                     </p>
 
                     {derived === "ACCEPTED" && acceptor && (
-                      <div className="inline-flex max-w-full items-start sm:items-center gap-1.5 rounded-md bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 text-[11px] text-emerald-700 dark:text-emerald-300">
+                      <div className="inline-flex max-w-full items-start sm:items-center gap-1.5 rounded-md bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 text-xs text-emerald-700 dark:text-emerald-300">
                         <UserAvatar
                           name={acceptor.userName}
                           avatarUrl={acceptor.userAvatarUrl}

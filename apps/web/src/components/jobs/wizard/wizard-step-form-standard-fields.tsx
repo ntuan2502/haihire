@@ -68,7 +68,7 @@ export function WizardStepFormStandardFields({
                   aria-hidden="true"
                 />
               </div>
-              <span className="px-2.5 py-0.5 rounded-full bg-secondary text-secondary-foreground text-[10px] font-semibold">
+              <span className="px-2.5 py-0.5 rounded-full bg-secondary text-secondary-foreground text-xs font-semibold">
                 {t("jobs.wizard.mandatoryBadge")}
               </span>
             </div>
@@ -82,7 +82,7 @@ export function WizardStepFormStandardFields({
                 aria-hidden="true"
               />
             </div>
-            <span className="px-2.5 py-0.5 rounded-full bg-secondary text-secondary-foreground text-[10px] font-semibold">
+            <span className="px-2.5 py-0.5 rounded-full bg-secondary text-secondary-foreground text-xs font-semibold">
               {t("jobs.wizard.mandatoryBadge")}
             </span>
           </div>
@@ -92,7 +92,7 @@ export function WizardStepFormStandardFields({
               <span className="text-xs font-semibold text-foreground">
                 {t("jobs.wizard.phoneLabel")}
               </span>
-              <p className="text-[11px] text-muted-foreground mt-0.5">
+              <p className="text-xs text-muted-foreground mt-0.5">
                 {t("jobs.wizard.phoneChooseHint")}
               </p>
             </div>
@@ -123,7 +123,7 @@ export function WizardStepFormStandardFields({
                 <span className="text-xs font-semibold text-foreground">
                   {t("jobs.wizard.resumeCvTitle")}
                 </span>
-                <p className="text-[11px] text-muted-foreground mt-0.5">
+                <p className="text-xs text-muted-foreground mt-0.5">
                   {t("jobs.wizard.resumeCvDesc", {
                     size: MAX_RESUME_FILE_SIZE_MB,
                   })}
@@ -148,7 +148,7 @@ export function WizardStepFormStandardFields({
                 <span className="text-xs font-semibold text-foreground">
                   {t("jobs.wizard.coverLetterTitle")}
                 </span>
-                <p className="text-[11px] text-muted-foreground mt-0.5">
+                <p className="text-xs text-muted-foreground mt-0.5">
                   {t("jobs.wizard.coverLetterDesc", {
                     max: formatNumberWithSeparators(COVER_LETTER_MAX_LENGTH, {
                       locale,

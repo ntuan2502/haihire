@@ -50,7 +50,7 @@ export function CalendarWeekCard({
       }`}
     >
       {/* Line 1: Time + Format Icon + Round Badge + Optional Rating Pill */}
-      <div className="flex flex-wrap items-center justify-between gap-x-1.5 gap-y-1 text-[11px]">
+      <div className="flex flex-wrap items-center justify-between gap-x-1.5 gap-y-1 text-xs">
         <span className="font-bold text-foreground inline-flex items-center gap-1 font-mono shrink-0">
           <Clock className="h-3 w-3 text-primary" aria-hidden="true" />
           <span>{formattedTime}</span>
@@ -89,14 +89,14 @@ export function CalendarWeekCard({
 
       {/* Line 3: Round Type + Job Title */}
       {(typeLabel || event.job?.title) && (
-        <p className="text-[11px] text-muted-foreground whitespace-normal break-words leading-snug">
+        <p className="text-xs text-muted-foreground whitespace-normal break-words leading-snug">
           {event.job?.title || typeLabel}
         </p>
       )}
 
       {/* Line 4: Interviewer */}
       {event.interview.interviewer && (
-        <div className="flex items-center gap-1 text-[10px] text-muted-foreground pt-0.5">
+        <div className="flex items-center gap-1 text-xs text-muted-foreground pt-0.5">
           <User className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
           <span className="truncate">{event.interview.interviewer}</span>
         </div>

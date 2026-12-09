@@ -164,11 +164,11 @@ function EmailLogsPageContent() {
 
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-border/60">
                     <div className="flex flex-wrap items-center gap-2 min-w-0">
-                      <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-secondary text-secondary-foreground border border-border">
+                      <span className="px-2 py-0.5 rounded-md text-xs font-semibold bg-secondary text-secondary-foreground border border-border">
                         {log.templateName ||
                           getEmailTemplateTypeLabel(log.templateType, t)}
                       </span>
-                      <span className="text-[11px] text-muted-foreground font-mono tabular-nums">
+                      <span className="text-xs text-muted-foreground font-mono tabular-nums">
                         {formatDateTime(log.sentAt)}
                       </span>
                     </div>
@@ -257,19 +257,19 @@ function EmailLogsPageContent() {
 
                   return (
                     <TableRow key={log.id} className="hover:bg-muted/40">
-                      <TableCell className="px-4 py-3 text-muted-foreground font-mono text-[11px] whitespace-nowrap tabular-nums">
+                      <TableCell className="px-4 py-3 text-muted-foreground font-mono text-xs whitespace-nowrap tabular-nums">
                         {dateStr}
                       </TableCell>
                       <TableCell className="px-4 py-3">
                         <div className="font-semibold text-foreground">
                           {log.candidateName || log.recipientName || "—"}
                         </div>
-                        <div className="text-[11px] text-muted-foreground">
+                        <div className="text-xs text-muted-foreground">
                           {log.candidateEmail || log.recipientEmail || "—"}
                         </div>
                       </TableCell>
                       <TableCell className="px-4 py-3">
-                        <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-secondary text-secondary-foreground border border-border">
+                        <span className="px-2 py-0.5 rounded-md text-xs font-semibold bg-secondary text-secondary-foreground border border-border">
                           {log.templateName ||
                             getEmailTemplateTypeLabel(log.templateType, t)}
                         </span>

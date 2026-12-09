@@ -77,7 +77,7 @@ export function UserMenu({ className, showOrgSwitcher = true }: UserMenuProps) {
             {user.organizationId && (
               <span
                 className={cn(
-                  "px-1.5 py-0.5 text-[10px] font-semibold rounded-md border shrink-0",
+                  "px-1.5 py-0.5 text-xs font-semibold rounded-md border shrink-0",
                   getOrgRoleBadgeClass(displayRole),
                 )}
               >
@@ -85,7 +85,7 @@ export function UserMenu({ className, showOrgSwitcher = true }: UserMenuProps) {
               </span>
             )}
           </div>
-          <span className="text-[11px] text-muted-foreground block truncate mt-0.5">
+          <span className="text-xs text-muted-foreground block truncate mt-0.5">
             {user.email}
           </span>
         </div>

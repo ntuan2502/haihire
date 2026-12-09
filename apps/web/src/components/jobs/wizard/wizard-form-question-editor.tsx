@@ -84,7 +84,7 @@ export function WizardQuestionEditorCard({
 
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2">
-            <span className="text-[11px] font-medium text-muted-foreground">
+            <span className="text-xs font-medium text-muted-foreground">
               {t("jobs.wizard.questionRequiredToggle")}
             </span>
             <ToggleSwitch
@@ -122,7 +122,7 @@ export function WizardQuestionEditorCard({
             placeholder={t("jobs.wizard.placeholders.screeningQuestion")}
             value={draftText}
             onChange={(e) => setDraftText(e.target.value)}
-            className="h-9 text-sm bg-background"
+            className="h-9 bg-background"
             autoFocus
           />
         </div>
@@ -138,7 +138,7 @@ export function WizardQuestionEditorCard({
             aria-label={t("jobs.wizard.questionTypeLabel")}
           />
           {draftType === "file_upload" && (
-            <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+            <p className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
               <FileUp className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>
                 {t("jobs.wizard.resumeCvDesc", {
@@ -148,7 +148,7 @@ export function WizardQuestionEditorCard({
             </p>
           )}
           {!canUseFileUploadType && (
-            <p className="mt-1.5 text-[11px] text-amber-600 dark:text-amber-400">
+            <p className="mt-1.5 text-xs text-amber-600 dark:text-amber-400">
               {t("validation.screeningMaxFileQuestions", {
                 max: MAX_SCREENING_FILE_QUESTIONS,
               })}
@@ -162,7 +162,7 @@ export function WizardQuestionEditorCard({
               <span className="text-xs font-medium text-foreground">
                 {t("jobs.wizard.questionOptionsLabel")}
               </span>
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 {t("jobs.wizard.questionOptionsHint", {
                   min: SCREENING_QUESTION_MIN_OPTIONS,
                 })}
@@ -191,7 +191,7 @@ export function WizardQuestionEditorCard({
                       placeholder={t("jobs.wizard.optionPlaceholder", {
                         index: idx + 1,
                       })}
-                      className="h-8 text-xs bg-background"
+                      className="h-8 bg-background"
                     />
                     {draftOptions.length > SCREENING_QUESTION_MIN_OPTIONS && (
                       <button

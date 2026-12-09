@@ -58,7 +58,7 @@ export function CandidateDrawerDetails({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-3.5 gap-x-4 text-xs">
           <div>
-            <span className="text-muted-foreground text-[11px] block">
+            <span className="text-muted-foreground text-xs block">
               {t("candidates.firstName")}
             </span>
             <span className="font-semibold text-foreground truncate block mt-0.5">
@@ -67,7 +67,7 @@ export function CandidateDrawerDetails({
           </div>
 
           <div>
-            <span className="text-muted-foreground text-[11px] block">
+            <span className="text-muted-foreground text-xs block">
               {t("candidates.lastName")}
             </span>
             <span className="font-semibold text-foreground truncate block mt-0.5">
@@ -76,7 +76,7 @@ export function CandidateDrawerDetails({
           </div>
 
           <div className="sm:col-span-2">
-            <span className="text-muted-foreground text-[11px] block">
+            <span className="text-muted-foreground text-xs block">
               {t("candidates.displayName")}
             </span>
             <span className="font-semibold text-foreground truncate block mt-0.5">
@@ -85,7 +85,7 @@ export function CandidateDrawerDetails({
           </div>
 
           <div>
-            <span className="text-muted-foreground text-[11px] block">
+            <span className="text-muted-foreground text-xs block">
               {t("candidates.email")}
             </span>
             <span className="font-semibold text-foreground truncate block mt-0.5">
@@ -94,7 +94,7 @@ export function CandidateDrawerDetails({
           </div>
 
           <div>
-            <span className="text-muted-foreground text-[11px] block">
+            <span className="text-muted-foreground text-xs block">
               {t("candidates.phone")}
             </span>
             <span className="font-semibold text-foreground truncate block mt-0.5">
@@ -103,7 +103,7 @@ export function CandidateDrawerDetails({
           </div>
 
           <div>
-            <span className="text-muted-foreground text-[11px] block">
+            <span className="text-muted-foreground text-xs block">
               {t("candidates.gender")}
             </span>
             <span className="font-semibold text-foreground block mt-0.5">
@@ -112,7 +112,7 @@ export function CandidateDrawerDetails({
           </div>
 
           <div>
-            <span className="text-muted-foreground text-[11px] block">
+            <span className="text-muted-foreground text-xs block">
               {t("candidates.dateOfBirth")}
             </span>
             <span className="font-semibold text-foreground block mt-0.5">
@@ -121,7 +121,7 @@ export function CandidateDrawerDetails({
           </div>
 
           <div>
-            <span className="text-muted-foreground text-[11px] flex items-center gap-1">
+            <span className="text-muted-foreground text-xs flex items-center gap-1">
               <Calendar className="h-3 w-3" />
               {t("common.created")}
             </span>
@@ -131,7 +131,7 @@ export function CandidateDrawerDetails({
           </div>
 
           <div>
-            <span className="text-muted-foreground text-[11px] flex items-center gap-1">
+            <span className="text-muted-foreground text-xs flex items-center gap-1">
               <Clock className="h-3 w-3" />
               {t("common.updated")}
             </span>

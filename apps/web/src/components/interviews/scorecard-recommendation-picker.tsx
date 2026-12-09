@@ -135,7 +135,7 @@ export function ScorecardRecommendationPicker({
                   />
                 )}
               </div>
-              <p className="text-[10px] text-muted-foreground leading-tight">
+              <p className="text-xs text-muted-foreground leading-tight">
                 {t(option.descKey)}
               </p>
             </button>

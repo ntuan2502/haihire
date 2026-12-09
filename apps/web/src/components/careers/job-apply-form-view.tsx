@@ -230,7 +230,7 @@ export function JobApplyFormView({
             placeholder={t("careers.placeholders.notes")}
             value={notes}
             onChange={(e) => onNotesChange(e.target.value)}
-            className="w-full p-3 text-xs rounded-md bg-background resize-none disabled:cursor-not-allowed disabled:opacity-80"
+            className="w-full p-3 rounded-md bg-background resize-none disabled:cursor-not-allowed disabled:opacity-80"
           />
           <FieldFooter
             count={notes.length}

@@ -135,7 +135,7 @@ export function CandidateDocumentsList({
                   </h4>
                   <div
                     className={`flex items-center gap-1.5 text-muted-foreground flex-wrap ${
-                      isCompact ? "text-[10px]" : "text-[11px]"
+                      isCompact ? "text-xs" : "text-xs"
                     }`}
                   >
                     <span>{getDocumentTypeLabel(doc.type, t)}</span>
@@ -202,7 +202,7 @@ export function CandidateDocumentsList({
           <h4 className="text-xs font-semibold text-foreground">
             {t("candidates.noDocuments")}
           </h4>
-          <p className="text-[10px] text-muted-foreground max-w-xs">
+          <p className="text-xs text-muted-foreground max-w-xs">
             {canUploadDoc
               ? t("candidates.uploadDocHint", {
                   size: MAX_RESUME_FILE_SIZE_MB,
@@ -224,7 +224,7 @@ export function CandidateDocumentsList({
             {t("candidates.noDocuments")}
           </h4>
           {canUploadDoc && (
-            <p className="text-[11px] text-muted-foreground max-w-sm">
+            <p className="text-xs text-muted-foreground max-w-sm">
               {t("candidates.uploadDocHint", {
                 size: MAX_RESUME_FILE_SIZE_MB,
               })}

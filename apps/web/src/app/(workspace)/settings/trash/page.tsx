@@ -224,7 +224,7 @@ export default function TrashSettingsPage() {
                 >
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant="secondary" className="text-[11px]">
+                      <Badge variant="secondary" className="text-xs">
                         {t(ENTITY_TYPE_LABELS[item.entityType])}
                       </Badge>
                       <Badge
@@ -233,7 +233,7 @@ export default function TrashSettingsPage() {
                             ? "destructive"
                             : "outline"
                         }
-                        className="text-[11px] tabular-nums"
+                        className="text-xs tabular-nums"
                       >
                         {t("settings.trash.daysRemaining", {
                           days: item.daysRemaining,
@@ -281,7 +281,7 @@ export default function TrashSettingsPage() {
                       )
                     )}
 
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                       <span className="tabular-nums">
                         {t("settings.trash.deletedAt", {
                           date: formatDateTime(item.deletedAt, localization),
@@ -297,7 +297,7 @@ export default function TrashSettingsPage() {
                     </div>
 
                     {blockedMessage && (
-                      <div className="mt-1 inline-flex max-w-full items-start sm:items-center gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
+                      <div className="mt-1 inline-flex max-w-full items-start sm:items-center gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
                         <AlertCircle
                           className="mt-0.5 sm:mt-0 h-3.5 w-3.5 shrink-0"
                           aria-hidden="true"

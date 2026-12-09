@@ -313,7 +313,7 @@ export function EmailTemplateCreateModal({
       </div>
 
       <div className="p-3 rounded-lg bg-muted/40 border border-border space-y-2">
-        <div className="text-[11px] font-medium text-foreground">
+        <div className="text-xs font-medium text-foreground">
           {t("email.insertVariableHint")}
         </div>
         <EmailVariableChips

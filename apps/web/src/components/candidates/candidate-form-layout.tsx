@@ -361,7 +361,7 @@ export function CandidateFormLayout({
                     placeholder={field.placeholder}
                     value={field.value}
                     onChange={(e) => field.onChange(e.target.value)}
-                    className="h-9 text-xs"
+                    className="h-9"
                   />
                   <FieldError id={errId} message={errText} />
                 </div>
@@ -388,13 +388,13 @@ export function CandidateFormLayout({
                 placeholder={t("candidates.placeholders.displayName")}
                 value={displayName}
                 onChange={(e) => onDisplayNameChange(e.target.value)}
-                className="h-9 text-xs"
+                className="h-9"
               />
               <FieldError
                 id={`${idPrefix}-displayName-error`}
                 message={fieldErrors.displayName}
               />
-              <p className="text-[11px] text-muted-foreground leading-snug">
+              <p className="text-xs text-muted-foreground leading-snug">
                 {t("candidates.displayNameHint")}
               </p>
             </div>
@@ -425,7 +425,7 @@ export function CandidateFormLayout({
                 value={email}
                 onChange={(e) => onEmailChange(e.target.value)}
                 onBlur={onEmailBlur}
-                className="h-9 text-xs"
+                className="h-9"
               />
               <FieldError
                 id={`${idPrefix}-email-error`}
@@ -460,7 +460,7 @@ export function CandidateFormLayout({
                   if (canonical) onPhoneChange(canonical);
                   onPhoneBlur?.();
                 }}
-                className="h-9 text-xs"
+                className="h-9"
               />
               <FieldError
                 id={`${idPrefix}-phone-error`}
@@ -499,7 +499,7 @@ export function CandidateFormLayout({
                   { value: "OTHER", label: t("candidates.otherGender") },
                 ]}
                 className="w-full"
-                triggerClassName="h-9 text-xs font-normal"
+                triggerClassName="h-9 font-normal"
               />
               <FieldError
                 id={`${idPrefix}-gender-error`}
@@ -524,7 +524,7 @@ export function CandidateFormLayout({
                 placeholder={t("candidates.placeholders.dob")}
                 value={dateOfBirth}
                 onChange={(e) => onDateOfBirthChange(e.target.value)}
-                className="h-9 text-xs"
+                className="h-9"
               />
               <FieldError
                 id={`${idPrefix}-dob-error`}

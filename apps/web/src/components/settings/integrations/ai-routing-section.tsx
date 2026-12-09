@@ -155,7 +155,7 @@ export function AiRoutingSection({
               <h4 className="text-xs font-semibold text-foreground">
                 {t("settings.integrations.ai.globalDefaultTitle")}
               </h4>
-              <Badge variant="secondary" className="text-[10px] font-medium">
+              <Badge variant="secondary" className="text-xs font-medium">
                 {t(
                   `settings.integrations.ai.modesShort.${policy.defaultRouteMode}`,
                 )}
@@ -174,10 +174,10 @@ export function AiRoutingSection({
                   return (
                     <span
                       key={tgt.connectionId}
-                      className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-0.5 text-[11px] text-foreground"
+                      className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-0.5 text-xs text-foreground"
                     >
                       {policy.defaultRouteMode === "FAILOVER" && (
-                        <span className="font-mono text-[10px] text-muted-foreground">
+                        <span className="font-mono text-xs text-muted-foreground">
                           #{idx + 1}
                         </span>
                       )}
@@ -186,7 +186,7 @@ export function AiRoutingSection({
                       </span>
                       {policy.defaultRouteMode === "LOAD_BALANCE" &&
                         tgt.weight > 1 && (
-                          <span className="font-mono text-[10px] text-muted-foreground">
+                          <span className="font-mono text-xs text-muted-foreground">
                             ×{tgt.weight}
                           </span>
                         )}
@@ -283,7 +283,7 @@ export function AiRoutingSection({
                     />
                     <span
                       className={cn(
-                        "text-[11px] text-muted-foreground",
+                        "text-xs text-muted-foreground",
                         (!route.isEnabled || disabled) && "opacity-60",
                       )}
                     >
@@ -295,16 +295,13 @@ export function AiRoutingSection({
 
               <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 shrink-0">
                 {route.mode === "INHERIT_DEFAULT" ? (
-                  <Badge
-                    variant="secondary"
-                    className="text-[11px] font-normal"
-                  >
+                  <Badge variant="secondary" className="text-xs font-normal">
                     {t("settings.integrations.ai.inheritBadge")}
                   </Badge>
                 ) : route.mode === "SINGLE" ? (
                   <Badge
                     variant="outline"
-                    className="text-[11px] font-normal max-w-[200px] inline-flex items-center gap-1"
+                    className="text-xs font-normal max-w-[200px] inline-flex items-center gap-1"
                   >
                     <span className="truncate">
                       {singleConn
@@ -321,7 +318,7 @@ export function AiRoutingSection({
                 ) : (
                   <Badge
                     variant="outline"
-                    className="text-[11px] font-normal inline-flex items-center gap-1"
+                    className="text-xs font-normal inline-flex items-center gap-1"
                   >
                     <span>
                       {t("settings.integrations.ai.routeTargetCount", {

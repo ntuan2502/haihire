@@ -109,11 +109,11 @@ export function CustomSelectPopup<T extends string = string>({
       }}
       onKeyDown={handleKeyDown}
       style={{
-        minWidth: "max(var(--radix-popover-trigger-width, 0px), 140px)",
+        width: "max(var(--radix-popover-trigger-width, 0px), 180px)",
         maxWidth: "calc(100vw - 16px)",
       }}
       className={cn(
-        "pointer-events-auto w-auto flex flex-col overflow-hidden rounded-lg p-1 shadow-md",
+        "pointer-events-auto flex flex-col overflow-hidden rounded-lg p-1 shadow-md",
         popupClassName,
       )}
     >
@@ -199,7 +199,7 @@ export function CustomSelectPopup<T extends string = string>({
                         : "text-popover-foreground hover:bg-accent/60 hover:text-accent-foreground",
                   )}
                 >
-                  <div className="flex items-center gap-2 truncate min-w-0 flex-1">
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
                     {OptionIcon && (
                       <OptionIcon
                         className={cn(
@@ -211,7 +211,7 @@ export function CustomSelectPopup<T extends string = string>({
                         aria-hidden="true"
                       />
                     )}
-                    <span className="truncate block flex-1 min-w-0">
+                    <span className="block flex-1 min-w-0 whitespace-normal break-words leading-snug">
                       {option.label}
                     </span>
                   </div>

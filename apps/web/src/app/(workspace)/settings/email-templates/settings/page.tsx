@@ -209,7 +209,7 @@ export default function EmailSettingsPage() {
   }
 
   return (
-    <div className="space-y-6 w-full min-w-0">
+    <div className="space-y-4 w-full min-w-0">
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         {/* Provider Selection */}
         <SettingsCard className="xl:col-span-7 space-y-5">

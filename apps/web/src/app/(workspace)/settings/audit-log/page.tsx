@@ -144,7 +144,7 @@ function AuditLogPageContent() {
 
   if (!canViewAuditLog) {
     return (
-      <div className="w-full space-y-6 animate-in fade-in duration-200">
+      <div className="w-full space-y-4 animate-in fade-in duration-200">
         <PageHeader title={t("settings.auditLog.title")} />
         <StatusState
           status="403"
@@ -157,7 +157,7 @@ function AuditLogPageContent() {
   }
 
   return (
-    <div className="w-full space-y-6 animate-in fade-in duration-200">
+    <div className="w-full space-y-4 animate-in fade-in duration-200">
       <PageHeader
         title={t("settings.auditLog.title")}
         actions={

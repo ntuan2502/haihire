@@ -100,7 +100,7 @@ export default function TrashSettingsPage() {
   const allowedTypes = data?.allowedTypes ?? [];
   if (data && allowedTypes.length === 0) {
     return (
-      <div className="w-full min-w-0 space-y-6 animate-in fade-in duration-200">
+      <div className="w-full min-w-0 space-y-4 animate-in fade-in duration-200">
         <PageHeader title={t("settings.trash.title")} />
         <StatusState
           status="403"
@@ -126,7 +126,7 @@ export default function TrashSettingsPage() {
   return (
     <div
       data-testid="trash-page"
-      className="w-full min-w-0 space-y-6 animate-in fade-in duration-200"
+      className="w-full min-w-0 space-y-4 animate-in fade-in duration-200"
     >
       <PageHeader title={t("settings.trash.title")} badge={totalCount} />
 

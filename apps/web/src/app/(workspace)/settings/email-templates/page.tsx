@@ -394,7 +394,7 @@ export default function EmailTemplatesSettingsPage() {
   }
 
   return (
-    <div className="space-y-6 w-full min-w-0">
+    <div className="space-y-4 w-full min-w-0">
       {!canManageTemplates && <SettingsReadOnlyBanner />}
 
       {/* Section 1: 4 Workflow Auto-Send Bindings */}

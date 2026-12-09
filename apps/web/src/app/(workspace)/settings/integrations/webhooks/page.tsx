@@ -215,7 +215,7 @@ export default function WebhooksSettingsPage() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div className="flex justify-end">
         <AppButton
           id="add-webhook-btn"

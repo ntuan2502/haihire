@@ -228,7 +228,7 @@ function NotificationsPageContent() {
     >
       <section
         data-testid="notifications-content"
-        className="w-full flex-1 min-w-0 p-4 sm:p-6 space-y-6 animate-in fade-in duration-200"
+        className="w-full flex-1 min-w-0 p-4 sm:p-6 space-y-4 animate-in fade-in duration-200"
       >
         <PageHeader
           title={t("settings.notifications")}

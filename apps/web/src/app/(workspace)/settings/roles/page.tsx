@@ -183,7 +183,7 @@ export default function RolesPermissionsPage() {
 
   if (!canManageRoles) {
     return (
-      <div className="flex-1 w-full min-w-0 space-y-6 animate-in fade-in duration-200">
+      <div className="flex-1 w-full min-w-0 space-y-4 animate-in fade-in duration-200">
         <PageHeader title={t("settings.rolesMatrix.title")} />
         <StatusState
           status="403"
@@ -200,7 +200,7 @@ export default function RolesPermissionsPage() {
   }
 
   return (
-    <div className="flex-1 w-full min-w-0 space-y-6 animate-in fade-in duration-200">
+    <div className="flex-1 w-full min-w-0 space-y-4 animate-in fade-in duration-200">
       <PageHeader
         title={t("settings.rolesMatrix.title")}
         actions={isError ? undefined : headerActions}

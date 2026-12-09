@@ -1622,8 +1622,6 @@ export interface TranslationSchema {
       saveError: string;
     };
     accountSecurity: {
-      title: string;
-      subtitle: string;
       sessionsTitle: string;
       sessionsSubtitle: string;
       currentSessionBadge: string;

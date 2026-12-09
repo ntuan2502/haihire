@@ -104,7 +104,7 @@ export default function MemberInviteLinksPage() {
   }
 
   return (
-    <div className="min-w-0 space-y-6 animate-in fade-in duration-200">
+    <div className="min-w-0 space-y-4 animate-in fade-in duration-200">
       <InviteLinksCard
         canEdit={canManageMembers}
         roleOptions={inviteRoleOptions}

@@ -1839,9 +1839,6 @@ export const en: TranslationSchema = {
       saveError: "Failed to save personal preferences. Please try again.",
     },
     accountSecurity: {
-      title: "Security & Active Sessions",
-      subtitle:
-        "Manage your password, active devices, and recent security activity across all workspaces.",
       sessionsTitle: "Active Sessions & Devices",
       sessionsSubtitle: "Devices currently signed into your HaiHire account.",
       currentSessionBadge: "Current device",

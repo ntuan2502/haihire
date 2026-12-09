@@ -1843,9 +1843,6 @@ export const vi: TranslationSchema = {
       saveError: "Không thể lưu tùy chọn cá nhân. Vui lòng thử lại.",
     },
     accountSecurity: {
-      title: "Bảo mật & Phiên đăng nhập",
-      subtitle:
-        "Quản lý mật khẩu, các thiết bị đang hoạt động và lịch sử bảo mật cá nhân của bạn.",
       sessionsTitle: "Phiên đăng nhập đang hoạt động",
       sessionsSubtitle:
         "Các thiết bị hiện đang đăng nhập vào tài khoản HaiHire của bạn.",

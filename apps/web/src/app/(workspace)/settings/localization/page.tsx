@@ -133,7 +133,7 @@ export default function LocalizationSettingsPage() {
 
   if (!canView) {
     return (
-      <div className="w-full space-y-6 animate-in fade-in duration-200">
+      <div className="w-full space-y-4 animate-in fade-in duration-200">
         <PageHeader title={t("settings.localization.title")} />
         <StatusState
           status="403"
@@ -150,7 +150,7 @@ export default function LocalizationSettingsPage() {
   }
 
   return (
-    <div className="w-full min-w-0 space-y-6 animate-in fade-in duration-200">
+    <div className="w-full min-w-0 space-y-4 animate-in fade-in duration-200">
       <PageHeader title={t("settings.localization.title")} />
 
       {/* Main Responsive 2-Column Grid */}

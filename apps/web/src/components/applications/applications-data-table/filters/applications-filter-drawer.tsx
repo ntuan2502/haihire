@@ -1,10 +1,6 @@
 "use client";
 
-import {
-  FilterDrawer,
-  FilterPillGroup,
-  CustomSelect,
-} from "@/components/shared";
+import { FilterDrawer, CustomSelect } from "@/components/shared";
 import type { Job } from "@/types";
 import type { SortField, SortDirection } from "../types";
 import { useI18n } from "@/i18n";
@@ -48,6 +44,21 @@ export function ApplicationsFilterDrawer({
     sortField !== "applied" ||
     sortDirection !== "desc";
 
+  const sortFieldOptions = [
+    {
+      value: "applied",
+      label: t("applications.columns.applied"),
+    },
+    {
+      value: "candidate",
+      label: t("applications.columns.candidate"),
+    },
+    ...(fixedJobId
+      ? []
+      : [{ value: "job", label: t("applications.columns.job") }]),
+    { value: "score", label: t("applications.columns.score") },
+  ];
+
   return (
     <FilterDrawer
       isOpen={isOpen}
@@ -62,12 +73,16 @@ export function ApplicationsFilterDrawer({
       {/* 1. FILTER BY JOB */}
       {!fixedJobId && (
         <div className="space-y-2.5">
-          <h4 className="text-xs font-semibold text-foreground">
+          <label
+            htmlFor="applications-filter-job-trigger"
+            className="block text-xs font-semibold text-foreground"
+          >
             {t("applications.filterByJob")}
-          </h4>
+          </label>
           <CustomSelect
             id="applications-filter-job"
             aria-label={t("applications.filterByJob")}
+            searchable
             value={currentJobFilter}
             onChange={onJobFilterChange}
             options={[
@@ -75,52 +90,52 @@ export function ApplicationsFilterDrawer({
               ...jobs.map((j) => ({ value: j.id, label: j.title })),
             ]}
             className="w-full"
-            triggerClassName="h-9 font-normal"
           />
         </div>
       )}
 
       {/* 2. MATCH SCORE RANGE */}
-      <FilterPillGroup
-        label={t("applications.score")}
-        options={[
-          { value: "ALL", label: t("applications.scoreFilters.all") },
-          { value: "80", label: t("applications.scoreFilters.excellent") },
-          { value: "60", label: t("applications.scoreFilters.good") },
-          {
-            value: "BELOW_60",
-            label: t("applications.scoreFilters.review"),
-          },
-        ]}
-        selected={scoreFilter}
-        onToggle={onScoreFilterChange}
-      />
+      <div className="space-y-2.5">
+        <label
+          htmlFor="applications-filter-score-trigger"
+          className="block text-xs font-semibold text-foreground"
+        >
+          {t("applications.score")}
+        </label>
+        <CustomSelect
+          id="applications-filter-score"
+          aria-label={t("applications.score")}
+          value={scoreFilter}
+          onChange={onScoreFilterChange}
+          options={[
+            { value: "ALL", label: t("applications.scoreFilters.all") },
+            { value: "80", label: t("applications.scoreFilters.excellent") },
+            { value: "60", label: t("applications.scoreFilters.good") },
+            {
+              value: "BELOW_60",
+              label: t("applications.scoreFilters.review"),
+            },
+          ]}
+          className="w-full"
+        />
+      </div>
 
       {/* 3. SORT BY */}
       <div className="space-y-2.5">
-        <h4 className="text-xs font-semibold text-foreground">
-          {t("jobs.sortByUpper")}
-        </h4>
+        <label
+          htmlFor="applications-sort-field-trigger"
+          className="block text-xs font-semibold text-foreground"
+        >
+          {t("common.sortBy")}
+        </label>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <CustomSelect
             id="applications-sort-field"
             aria-label={t("common.sortBy")}
             value={sortField}
             onChange={(val) => onSortFieldChange(val as SortField)}
-            options={[
-              {
-                value: "applied",
-                label: t("applications.columns.applied"),
-              },
-              {
-                value: "candidate",
-                label: t("applications.columns.candidate"),
-              },
-              { value: "job", label: t("applications.columns.job") },
-              { value: "score", label: t("applications.columns.score") },
-            ]}
+            options={sortFieldOptions}
             className="w-full"
-            triggerClassName="h-9 font-normal"
           />
 
           <CustomSelect
@@ -133,7 +148,6 @@ export function ApplicationsFilterDrawer({
               { value: "asc", label: t("jobs.ascending") },
             ]}
             className="w-full"
-            triggerClassName="h-9 font-normal"
           />
         </div>
       </div>

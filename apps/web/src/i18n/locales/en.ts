@@ -1239,6 +1239,8 @@ export const en: TranslationSchema = {
     noApplicationsYet: "No applications yet",
     noApplicationsYetDesc:
       "Applications will appear here when candidates apply to this job.",
+    noMatchingApplications: "No matching applications",
+    noMatchingApplicationsDesc: "Try adjusting your search or filter criteria.",
     viewActiveJobs: "View Active Jobs",
     backToTable: "Back to table",
     backToApplications: "Back to Applications",

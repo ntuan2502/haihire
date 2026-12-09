@@ -1080,6 +1080,8 @@ export interface TranslationSchema {
     };
     noApplicationsYet: string;
     noApplicationsYetDesc: string;
+    noMatchingApplications: string;
+    noMatchingApplicationsDesc: string;
     viewActiveJobs: string;
     backToTable: string;
     backToApplications: string;

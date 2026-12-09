@@ -72,6 +72,15 @@ export function ApplicationsDataTable(props: ApplicationsDataTableProps) {
           sortField={table.sortField}
           sortDirection={table.sortDirection}
           handleSort={table.handleSort}
+          hasActiveFilters={Boolean(
+            table.search.trim() ||
+            table.stageFilters.length > 0 ||
+            table.hasSecondaryFilters,
+          )}
+          onResetFilters={() => {
+            table.onSearchChangeHandler("");
+            table.handleResetFilters();
+          }}
           onSelectApp={(app) => table.setSelectedApp(app)}
           onDeleteApp={(app) => table.setDeleteModalApp(app)}
           canEdit={canEdit}

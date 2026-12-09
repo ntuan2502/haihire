@@ -1243,6 +1243,9 @@ export const vi: TranslationSchema = {
     noApplicationsYet: "Chưa có hồ sơ ứng tuyển nào",
     noApplicationsYetDesc:
       "Hồ sơ ứng tuyển sẽ xuất hiện tại đây khi các ứng viên ứng tuyển vào vị trí này.",
+    noMatchingApplications: "Không có hồ sơ ứng tuyển phù hợp",
+    noMatchingApplicationsDesc:
+      "Hãy thử điều chỉnh từ khóa tìm kiếm hoặc tiêu chí bộ lọc.",
     viewActiveJobs: "Xem tin tuyển dụng đang mở",
     backToTable: "Quay lại bảng",
     backToApplications: "Quay lại Hồ sơ ứng tuyển",

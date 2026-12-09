@@ -481,16 +481,18 @@ describe("ApplicationsDataTable Component", () => {
       expect(screen.getByText("Filter by job")).toBeInTheDocument();
     });
 
-    it("filters by match score in filter drawer and resets secondary filters", () => {
+    it("filters by match score in filter drawer and resets secondary filters", async () => {
       renderTable();
       const filterBtn = screen.getByRole("button", { name: /filter/i });
       fireEvent.click(filterBtn);
 
-      // Click score filter: ≥ 80% (Excellent)
-      const score80Btn = screen.getByRole("button", {
+      // Select score filter: ≥ 80% (Excellent)
+      const scoreTrigger = screen.getByRole("combobox", { name: "Score" });
+      fireEvent.click(scoreTrigger);
+      const score80Opt = await screen.findByRole("option", {
         name: /≥ 80% \(Excellent\)/i,
       });
-      fireEvent.click(score80Btn);
+      fireEvent.click(score80Opt);
 
       // Close drawer with Done
       const doneBtn = screen.getByRole("button", { name: "Done" });
@@ -509,7 +511,7 @@ describe("ApplicationsDataTable Component", () => {
       expect(screen.getByText("Tran Thi Binh")).toBeInTheDocument();
     });
 
-    it("distinguishes unscored applications from 0 and does not match BELOW_60 when unscored (M-06)", () => {
+    it("distinguishes unscored applications from 0 and does not match BELOW_60 when unscored (M-06)", async () => {
       const appsWithUnscored = [
         ...mockApplications,
         {
@@ -542,10 +544,12 @@ describe("ApplicationsDataTable Component", () => {
       const filterBtn = screen.getByRole("button", { name: /filter/i });
       fireEvent.click(filterBtn);
 
-      const below60Btn = screen.getByRole("button", {
+      const scoreTrigger = screen.getByRole("combobox", { name: "Score" });
+      fireEvent.click(scoreTrigger);
+      const below60Opt = await screen.findByRole("option", {
         name: /< 60% \(Needs Review\)/i,
       });
-      fireEvent.click(below60Btn);
+      fireEvent.click(below60Opt);
 
       const doneBtn = screen.getByRole("button", { name: "Done" });
       fireEvent.click(doneBtn);
@@ -847,13 +851,11 @@ describe("ApplicationsDataTable Component", () => {
       expect(mockOnViewInPipeline).toHaveBeenCalledWith("app-1", "APPLIED");
     });
 
-    it("navigates to application detail page when clicking quick view eye button", () => {
+    it("links quick view eye button to application detail page", () => {
       renderTable();
       // First row is Le Van Cuong (app-3)
-      const viewButtons = screen.getAllByTitle("View");
-      fireEvent.click(viewButtons[0]);
-
-      expect(mockPush).toHaveBeenCalledWith("/applications/app-3");
+      const viewLinks = screen.getAllByTitle("View");
+      expect(viewLinks[0]).toHaveAttribute("href", "/applications/app-3");
     });
   });
 });

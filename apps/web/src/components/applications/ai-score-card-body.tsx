@@ -26,6 +26,8 @@ interface AiScoreCardBodyProps {
   isCompact: boolean;
   isCardCollapsed: boolean;
   isInFlight: boolean;
+  isTakingLong: boolean;
+  hasPollingTimedOut: boolean;
   isFailed: boolean;
   isUnscored: boolean;
   evaluation: ApplicationAiEvaluation | null;
@@ -47,6 +49,8 @@ export function AiScoreCardBody({
   isCompact,
   isCardCollapsed,
   isInFlight,
+  isTakingLong,
+  hasPollingTimedOut,
   isFailed,
   isUnscored,
   evaluation,
@@ -93,15 +97,47 @@ export function AiScoreCardBody({
 
   return (
     <>
-      {isInFlight && (
-        <div className="flex items-center gap-2 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2.5 text-xs text-primary">
-          <Loader2
-            className="h-3.5 w-3.5 animate-spin shrink-0"
-            aria-hidden="true"
-          />
-          <span>{t("applications.aiEvaluation.scoringInProgress")}</span>
-        </div>
-      )}
+      {isInFlight &&
+        (isTakingLong || hasPollingTimedOut ? (
+          <div className="flex items-center justify-between gap-2.5 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-xs text-amber-800 dark:text-amber-200">
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              {hasPollingTimedOut ? (
+                <AlertTriangle
+                  className="h-3.5 w-3.5 shrink-0"
+                  aria-hidden="true"
+                />
+              ) : (
+                <Loader2
+                  className="h-3.5 w-3.5 animate-spin shrink-0"
+                  aria-hidden="true"
+                />
+              )}
+              <span className="min-w-0 break-words">
+                {hasPollingTimedOut
+                  ? t("applications.aiEvaluation.scoringTimedOut")
+                  : t("applications.aiEvaluation.scoringTakingLong")}
+              </span>
+            </div>
+            <AiScoreTriggerButton
+              label={t("applications.aiEvaluation.retryButton")}
+              icon="rescore"
+              responsiveIconOnly
+              canScore={canScore}
+              isAiEnabled={isAiEnabled}
+              isPending={isTriggerPending}
+              isInFlight={false}
+              onRunScore={onRunScore}
+            />
+          </div>
+        ) : (
+          <div className="flex items-center gap-2 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2.5 text-xs text-primary">
+            <Loader2
+              className="h-3.5 w-3.5 animate-spin shrink-0"
+              aria-hidden="true"
+            />
+            <span>{t("applications.aiEvaluation.scoringInProgress")}</span>
+          </div>
+        ))}
 
       {isFailed && !isInFlight && (
         <div className="flex items-center justify-between gap-2.5 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">

@@ -5,7 +5,11 @@ import type {
   OrganizationAiStatusResponse,
 } from "@haihire/shared";
 import { resetActiveLocalization, setActiveLocalization } from "@/lib/utils";
-import { AiScoreCard } from "./ai-score-card";
+import {
+  AI_SCORE_MAX_POLL_MS,
+  AI_SCORE_SLOW_THRESHOLD_MS,
+  AiScoreCard,
+} from "./ai-score-card";
 
 let mockAiStatus: OrganizationAiStatusResponse = {
   configured: true,
@@ -75,6 +79,10 @@ vi.mock("@/i18n", () => ({
           "Configure AI provider first.",
         "applications.aiEvaluation.configureAiLink": "Configure AI",
         "applications.aiEvaluation.scoringInProgress": "AI is analyzing CV...",
+        "applications.aiEvaluation.scoringTakingLong":
+          "AI analysis is taking longer than usual. You can wait or retry.",
+        "applications.aiEvaluation.scoringTimedOut":
+          "AI analysis did not finish in time. Please retry.",
         "applications.aiEvaluation.staleBadge": "Outdated",
         "applications.aiEvaluation.staleHint": "Inputs changed.",
         "applications.aiEvaluation.summaryLabel": "Executive Summary",
@@ -460,6 +468,86 @@ describe("AiScoreCard", () => {
           },
         }),
       ).toBe(false);
+    }
+  });
+
+  it("shows Retry button when PROCESSING exceeds slow threshold and stops polling after max poll timeout", async () => {
+    mockDetailedApplication = undefined;
+    const slowUpdatedAt = new Date(
+      Date.now() - (AI_SCORE_SLOW_THRESHOLD_MS + 5_000),
+    ).toISOString();
+
+    const { rerender } = render(
+      <AiScoreCard
+        canScore={true}
+        application={{
+          ...baseApplication,
+          aiScoreStatus: "PROCESSING",
+          aiEvaluation: {
+            id: "eval-slow",
+            applicationId: "app-1",
+            status: "PROCESSING",
+            summary: null,
+            strengths: null,
+            gaps: null,
+            suggestedQuestions: null,
+            createdAt: slowUpdatedAt,
+            updatedAt: slowUpdatedAt,
+          } as never,
+        }}
+      />,
+    );
+
+    expect(
+      screen.getByText(
+        "AI analysis is taking longer than usual. You can wait or retry.",
+      ),
+    ).toBeInTheDocument();
+
+    const retryBtn = screen.getByRole("button", { name: "Retry scoring" });
+    expect(retryBtn).toBeEnabled();
+    const slowInterval = lastUseApplicationOptions?.refetchInterval;
+    expect(typeof slowInterval).toBe("function");
+    if (typeof slowInterval === "function") {
+      expect(slowInterval({ state: { data: undefined } })).toBe(5000);
+    }
+
+    fireEvent.click(retryBtn);
+    await waitFor(() => {
+      expect(mockTriggerMutateAsync).toHaveBeenCalledWith("app-1");
+    });
+
+    const timedOutUpdatedAt = new Date(
+      Date.now() - (AI_SCORE_MAX_POLL_MS + 5_000),
+    ).toISOString();
+    rerender(
+      <AiScoreCard
+        canScore={true}
+        application={{
+          ...baseApplication,
+          id: "app-timed-out",
+          aiScoreStatus: "PROCESSING",
+          aiEvaluation: {
+            id: "eval-timeout",
+            applicationId: "app-timed-out",
+            status: "PROCESSING",
+            summary: null,
+            strengths: null,
+            gaps: null,
+            suggestedQuestions: null,
+            createdAt: timedOutUpdatedAt,
+            updatedAt: timedOutUpdatedAt,
+          } as never,
+        }}
+      />,
+    );
+
+    expect(
+      screen.getByText("AI analysis did not finish in time. Please retry."),
+    ).toBeInTheDocument();
+    const timedOutInterval = lastUseApplicationOptions?.refetchInterval;
+    if (typeof timedOutInterval === "function") {
+      expect(timedOutInterval({ state: { data: undefined } })).toBe(false);
     }
   });
 });

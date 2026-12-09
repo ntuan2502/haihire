@@ -981,6 +981,8 @@ export interface TranslationSchema {
       notConfiguredHint: string;
       configureAiLink: string;
       scoringInProgress: string;
+      scoringTakingLong: string;
+      scoringTimedOut: string;
       staleBadge: string;
       staleHint: string;
       summaryLabel: string;

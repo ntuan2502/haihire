@@ -13,6 +13,8 @@ import {
 } from "../test/helpers/prisma-composer-mock";
 import { AiGatewayService } from "./ai-gateway.service";
 import {
+  AI_SCORING_STALE_ERROR_MESSAGE,
+  AI_SCORING_STALE_MS,
   AiScoringService,
   computeScoringInputHash,
   computeWeightedCriteriaScore,
@@ -658,5 +660,108 @@ describe("AiScoringService", () => {
     const result = await service.scoreApplicationNow("org-1", "app-1");
     expect(result.status).toBe("COMPLETED");
     expect(result.overallScore).toBeGreaterThan(0);
+  });
+
+  it("removes existing failed BullMQ job before re-enqueueing with removeOnFail:true and rolls back DB to FAILED if add throws", async () => {
+    const removeFn = vi.fn().mockResolvedValue(undefined);
+    const getJobFn = vi.fn().mockResolvedValue({
+      id: "ai-score-app-1",
+      getState: vi.fn().mockResolvedValue("failed"),
+      remove: removeFn,
+    });
+    (mockQueue as unknown as { getJob?: ReturnType<typeof vi.fn> }).getJob =
+      getJobFn;
+
+    const queued = await service.enqueueApplicationScore("org-1", "app-1");
+    expect(queued.status).toBe("PENDING");
+    expect(getJobFn).toHaveBeenCalledWith("ai-score-app-1");
+    expect(removeFn).toHaveBeenCalledTimes(1);
+    expect(mockQueue.add).toHaveBeenCalledWith(
+      "score-application",
+      { organizationId: "org-1", applicationId: "app-1" },
+      expect.objectContaining({
+        jobId: "ai-score-app-1",
+        removeOnFail: true,
+      }),
+    );
+
+    mockQueue.add.mockRejectedValueOnce(new Error("Redis unavailable"));
+    await expect(
+      service.enqueueApplicationScore("org-1", "app-1"),
+    ).rejects.toThrow("Redis unavailable");
+
+    const evalRow = (await evalTable.findFirst({
+      where: { organizationId: "org-1", applicationId: "app-1" },
+    })) as Record<string, unknown> | null;
+    expect(evalRow?.status).toBe("FAILED");
+    expect(evalRow?.errorMessage).toContain("Redis unavailable");
+  });
+
+  it("recovers stale PENDING/PROCESSING evaluations without touching fresh or COMPLETED rows, and re-enqueues stale rows in batch", async () => {
+    const now = Date.now();
+    const staleDate = new Date(now - AI_SCORING_STALE_MS - 10_000);
+    const freshDate = new Date(now - 5_000);
+    const orgStore = orgTable.store as Array<Record<string, unknown>>;
+    const evalStore = evalTable.store as Array<Record<string, unknown>>;
+
+    orgStore[0].deletedAt = null;
+    evalStore.push(
+      {
+        id: "eval-stale",
+        organizationId: "org-1",
+        applicationId: "app-1",
+        status: "PROCESSING",
+        errorMessage: null,
+        createdAt: staleDate,
+        updatedAt: staleDate,
+      },
+      {
+        id: "eval-fresh",
+        organizationId: "org-1",
+        applicationId: "app-2",
+        status: "PENDING",
+        errorMessage: null,
+        createdAt: freshDate,
+        updatedAt: freshDate,
+      },
+      {
+        id: "eval-done",
+        organizationId: "org-1",
+        applicationId: "app-3",
+        status: "COMPLETED",
+        overallScore: 88,
+        errorMessage: null,
+        createdAt: staleDate,
+        updatedAt: staleDate,
+      },
+    );
+
+    // Batch should include stale app-1 while skipping fresh pending app-2
+    (appTable.store as Array<Record<string, unknown>>).push({
+      id: "app-3",
+      organizationId: "org-1",
+      jobId: "job-1",
+      candidateId: "cand-1",
+      matchScore: 88,
+      createdAt: staleDate.toISOString(),
+    });
+    mockQueue.add.mockClear();
+    const batch = await service.enqueueJobPendingScores("org-1", "job-1", 20);
+    expect(batch.enqueued).toBe(1);
+    expect(batch.applicationIds).toEqual(["app-1"]);
+
+    // Restore stale state on app-1 and run periodic sweeper
+    evalStore[0].status = "PROCESSING";
+    evalStore[0].updatedAt = staleDate;
+    const sweep = await service.recoverStaleEvaluations();
+    expect(sweep).toEqual({ scannedOrgs: 1, recoveredCount: 1 });
+    expect(evalStore[0].status).toBe("FAILED");
+    expect(evalStore[0].errorMessage).toBe(AI_SCORING_STALE_ERROR_MESSAGE);
+    expect(evalStore[1].status).toBe("PENDING");
+    expect(evalStore[2].status).toBe("COMPLETED");
+
+    // Safety-net markEvaluationFailed never overwrites COMPLETED
+    await service.markEvaluationFailed("org-1", "app-3", "should ignore");
+    expect(evalStore[2].status).toBe("COMPLETED");
   });
 });

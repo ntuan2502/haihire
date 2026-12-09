@@ -1133,6 +1133,9 @@ export const vi: TranslationSchema = {
       notConfiguredHint: "Chưa kết nối nhà cung cấp AI cho tổ chức.",
       configureAiLink: "Cấu hình AI",
       scoringInProgress: "AI đang phân tích CV và câu trả lời...",
+      scoringTakingLong:
+        "AI đang xử lý lâu hơn dự kiến. Bạn có thể đợi thêm hoặc bấm thử lại.",
+      scoringTimedOut: "Quá thời gian xử lý AI. Vui lòng bấm thử lại.",
       staleBadge: "Cần cập nhật",
       staleHint: "JD hoặc hồ sơ ứng viên đã thay đổi so với lần chấm gần nhất.",
       summaryLabel: "Tóm tắt đánh giá",

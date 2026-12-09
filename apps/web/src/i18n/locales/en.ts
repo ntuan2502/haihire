@@ -1130,6 +1130,9 @@ export const en: TranslationSchema = {
         "Configure an organization AI provider to enable candidate scoring.",
       configureAiLink: "Configure AI",
       scoringInProgress: "AI is analyzing CV and screening answers...",
+      scoringTakingLong:
+        "AI analysis is taking longer than usual. You can wait or retry.",
+      scoringTimedOut: "AI analysis did not finish in time. Please retry.",
       staleBadge: "Outdated",
       staleHint:
         "Job requirements or candidate materials changed since this score was generated.",

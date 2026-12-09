@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocalization } from "@/components/providers";
 import {
   useAiStatusQuery,
@@ -16,6 +16,9 @@ import type { Application } from "@/types";
 import { AiScoreCardBody } from "./ai-score-card-body";
 import { AiScoreCardHeader } from "./ai-score-card-header";
 
+export const AI_SCORE_SLOW_THRESHOLD_MS = 90_000;
+export const AI_SCORE_MAX_POLL_MS = 210_000;
+
 export interface AiScoreCardProps {
   application: Application;
   canScore: boolean;
@@ -24,6 +27,13 @@ export interface AiScoreCardProps {
 
 interface ScoreRunTrigger {
   prevUpdatedAt: string | null;
+  startedAt: number;
+}
+
+function parseTimestampMs(value?: string | null): number | null {
+  if (!value) return null;
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) ? parsed : null;
 }
 
 export function AiScoreCard(props: AiScoreCardProps) {
@@ -45,6 +55,8 @@ function AiScoreCardInner({
     keys: string[];
   }>({ evalKey: "", keys: [] });
   const [runTrigger, setRunTrigger] = useState<ScoreRunTrigger | null>(null);
+  const [mountNowMs] = useState(() => Date.now());
+  const [nowMs, setNowMs] = useState(() => mountNowMs);
 
   const { data: aiStatus } = useAiStatusQuery();
   const canManageIntegrations = useHasPermission(
@@ -78,18 +90,35 @@ function AiScoreCardInner({
         const latestStatus =
           latestEval?.status ?? query.state.data?.aiScoreStatus ?? propStatus;
 
+        let finished = false;
+        let stillInFlight =
+          latestStatus === "PENDING" || latestStatus === "PROCESSING";
+
         if (runTrigger) {
-          const finishedTriggeredRun =
+          finished =
             Boolean(latestEval) &&
             (latestEval?.status === "COMPLETED" ||
               latestEval?.status === "FAILED") &&
             latestEval?.updatedAt !== runTrigger.prevUpdatedAt;
-          return finishedTriggeredRun ? false : 2500;
+          stillInFlight = !finished;
         }
 
-        return latestStatus === "PENDING" || latestStatus === "PROCESSING"
-          ? 2500
-          : false;
+        if (!stillInFlight) {
+          return false;
+        }
+
+        const startedMs =
+          runTrigger && !finished
+            ? runTrigger.startedAt
+            : (parseTimestampMs(
+                latestEval?.updatedAt ?? propEvaluation?.updatedAt,
+              ) ?? mountNowMs);
+        const elapsedMs = Math.max(0, Date.now() - startedMs);
+
+        if (elapsedMs >= AI_SCORE_MAX_POLL_MS) {
+          return false;
+        }
+        return elapsedMs >= AI_SCORE_SLOW_THRESHOLD_MS ? 5000 : 2500;
       },
     },
   );
@@ -134,12 +163,39 @@ function AiScoreCardInner({
   const expandedKeys =
     expandedState.evalKey === currentEvalKey ? expandedState.keys : [];
 
+  const inFlightStartedAtMs =
+    runTrigger && !hasServerFinishedTriggeredRun
+      ? runTrigger.startedAt
+      : isInFlight
+        ? (parseTimestampMs(evaluation?.updatedAt) ?? mountNowMs)
+        : null;
+  const elapsedInFlightMs =
+    isInFlight && inFlightStartedAtMs !== null
+      ? Math.max(0, nowMs - inFlightStartedAtMs)
+      : 0;
+  const isTakingLong =
+    isInFlight && elapsedInFlightMs >= AI_SCORE_SLOW_THRESHOLD_MS;
+  const hasPollingTimedOut =
+    isInFlight && elapsedInFlightMs >= AI_SCORE_MAX_POLL_MS;
+
+  useEffect(() => {
+    if (!isInFlight || hasPollingTimedOut) {
+      return;
+    }
+    const timer = setInterval(() => {
+      setNowMs(Date.now());
+    }, 5_000);
+    return () => clearInterval(timer);
+  }, [isInFlight, hasPollingTimedOut]);
+
   const handleRunScore = async () => {
     const prevUpdatedAt = evaluation?.updatedAt ?? null;
     try {
       await scoreMutation.mutateAsync(application.id);
+      const startedAt = Date.now();
       toast.info(t("applications.aiEvaluation.queuedToast"));
-      setRunTrigger({ prevUpdatedAt });
+      setNowMs(startedAt);
+      setRunTrigger({ prevUpdatedAt, startedAt });
     } catch (err: unknown) {
       toast.error(getApiErrorMessage(err, t, "errors.GENERIC_ERROR"));
     }
@@ -202,6 +258,8 @@ function AiScoreCardInner({
         isCompact={isCompact}
         isCardCollapsed={isCardCollapsed}
         isInFlight={isInFlight}
+        isTakingLong={isTakingLong}
+        hasPollingTimedOut={hasPollingTimedOut}
         isFailed={isFailed}
         isUnscored={isUnscored}
         evaluation={evaluation}

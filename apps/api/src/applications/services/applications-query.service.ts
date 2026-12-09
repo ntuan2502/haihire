@@ -39,7 +39,9 @@ import { formatInterviewRecord } from "../../interviews/constants";
 import { EventsService } from "../../events/events.service";
 import { OrganizationsAuditLogService } from "../../organizations/services/organizations-audit-log.service";
 import {
+  AI_SCORING_STALE_ERROR_MESSAGE,
   computeScoringInputHash,
+  isAiEvaluationStale,
   mapAiEvaluationRecord,
 } from "../../ai/ai-scoring.service";
 
@@ -540,7 +542,7 @@ export class ApplicationsQueryService {
                 organizationId: targetOrgId,
                 applicationId: { in: appIds },
               },
-              select: { applicationId: true, status: true },
+              select: { applicationId: true, status: true, updatedAt: true },
             })
           : Promise.resolve([]),
       ]);
@@ -548,7 +550,10 @@ export class ApplicationsQueryService {
     const candidateMap = new Map(candidates.map((c) => [c.id, c]));
     const jobMap = new Map(pagedJobs.map((j) => [j.id, j]));
     const evalStatusMap = new Map(
-      evalStatusRows.map((row) => [row.applicationId, row.status]),
+      evalStatusRows.map((row) => [
+        row.applicationId,
+        isAiEvaluationStale(row) ? "FAILED" : row.status,
+      ]),
     );
     const interviewsByApp = new Map<string, Array<Record<string, unknown>>>();
     for (const intv of allInterviews) {
@@ -838,6 +843,35 @@ export class ApplicationsQueryService {
       ...publicJobFields
     } = job;
 
+    const isStaleEval = Boolean(aiEvalRow && isAiEvaluationStale(aiEvalRow));
+    if (isStaleEval && aiEvalRow && resolvedOrgId) {
+      if (
+        typeof this.prisma.applicationAiEvaluation?.updateMany === "function"
+      ) {
+        await this.prisma.applicationAiEvaluation
+          .updateMany({
+            where: {
+              id: aiEvalRow.id,
+              organizationId: resolvedOrgId,
+              status: { in: ["PENDING", "PROCESSING"] },
+            },
+            data: {
+              status: "FAILED",
+              errorMessage: AI_SCORING_STALE_ERROR_MESSAGE,
+            },
+          })
+          .catch(() => {});
+      }
+    }
+    const effectiveAiEvalRow =
+      isStaleEval && aiEvalRow
+        ? {
+            ...aiEvalRow,
+            status: "FAILED",
+            errorMessage: AI_SCORING_STALE_ERROR_MESSAGE,
+          }
+        : aiEvalRow;
+
     return {
       ...app,
       job: publicJobFields || null,
@@ -862,9 +896,9 @@ export class ApplicationsQueryService {
           : (app.resumeMimeType ??
             candidate?.resumeMimeType ??
             "application/pdf"),
-      aiScoreStatus: aiEvalRow?.status ?? null,
-      aiEvaluation: aiEvalRow
-        ? mapAiEvaluationRecord(aiEvalRow, currentInputHash)
+      aiScoreStatus: effectiveAiEvalRow?.status ?? null,
+      aiEvaluation: effectiveAiEvalRow
+        ? mapAiEvaluationRecord(effectiveAiEvalRow, currentInputHash)
         : null,
       interviews: appInterviews,
     };

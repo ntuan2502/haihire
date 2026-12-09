@@ -363,4 +363,45 @@ describe("EmailTemplatesSettingsPage", () => {
       await screen.findByDisplayValue("Offer {{job_title}}"),
     ).toBeInTheDocument();
   });
+
+  it("saves active status toggle immediately without discarding unsaved editor changes and keeps Live Preview visible for read-only users", async () => {
+    mockUpdateTemplate.mockResolvedValue({
+      ...mockTemplates[0],
+      enabled: false,
+    });
+
+    const { rerender } = render(<EmailTemplatesSettingsPage />);
+
+    const subjectInput = screen.getByDisplayValue(
+      "Đã nhận hồ sơ {{job_title}}",
+    );
+    fireEvent.change(subjectInput, {
+      target: { value: "Unsaved draft subject" },
+    });
+
+    const enableSwitch = screen.getByRole("switch", {
+      name: "Kích hoạt mẫu",
+    });
+    fireEvent.click(enableSwitch);
+
+    await waitFor(() => {
+      expect(mockUpdateTemplate).toHaveBeenCalledWith({
+        type: "APPLICATION_CONFIRMATION",
+        data: { enabled: false },
+      });
+    });
+
+    expect(
+      screen.getByDisplayValue("Unsaved draft subject"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Xem trước" }),
+    ).toBeInTheDocument();
+
+    mockCanManageTemplates = false;
+    rerender(<EmailTemplatesSettingsPage />);
+    expect(
+      screen.getByRole("button", { name: "Xem trước" }),
+    ).toBeInTheDocument();
+  });
 });

@@ -83,6 +83,7 @@ export default function EmailTemplatesSettingsPage() {
   const [deleteTarget, setDeleteTarget] = useState<EmailTemplate | null>(null);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
+  const [isTogglingEnabled, setIsTogglingEnabled] = useState(false);
 
   const bodyTextareaRef = useRef<HTMLTextAreaElement>(null);
   const focusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -155,8 +156,7 @@ export default function EmailTemplatesSettingsPage() {
     (activeTemplate.name.trim() !== savedTemplate.name.trim() ||
       activeTemplate.type !== savedTemplate.type ||
       activeTemplate.subject.trim() !== savedTemplate.subject.trim() ||
-      activeTemplate.body !== savedTemplate.body ||
-      Boolean(activeTemplate.enabled) !== Boolean(savedTemplate.enabled)),
+      activeTemplate.body !== savedTemplate.body),
   );
   useUnsavedChangesWarning(isEditorDirty && !updateTemplateMutation.isPending);
 
@@ -279,7 +279,6 @@ export default function EmailTemplatesSettingsPage() {
           type: activeTemplate.type,
           subject: activeTemplate.subject.trim(),
           body: activeTemplate.body,
-          enabled: Boolean(activeTemplate.enabled),
         },
       });
       lastSyncedRef.current = updated;
@@ -290,6 +289,49 @@ export default function EmailTemplatesSettingsPage() {
         "error",
         getApiErrorMessage(err, t, "email.templateSaveError"),
       );
+    }
+  };
+
+  const handleToggleTemplateEnabled = async (checked: boolean) => {
+    if (!activeTemplate || !canManageTemplates || isTogglingEnabled) return;
+    const targetId = activeTemplate.id;
+    const targetType = activeTemplate.type;
+    const previousEnabled = Boolean(activeTemplate.enabled);
+
+    setIsTogglingEnabled(true);
+    setDraft((prev) =>
+      prev && prev.id === targetId ? { ...prev, enabled: checked } : prev,
+    );
+
+    try {
+      const updated = await updateTemplateMutation.mutateAsync({
+        type: isValidUuid(targetId) ? targetId : targetType,
+        data: { enabled: checked },
+      });
+      if (lastSyncedRef.current?.id === updated.id) {
+        lastSyncedRef.current = {
+          ...lastSyncedRef.current,
+          enabled: updated.enabled,
+        };
+      }
+      setDraft((prev) =>
+        prev && prev.id === updated.id
+          ? { ...prev, enabled: updated.enabled }
+          : prev,
+      );
+      showFeedback("success", t("email.templateSavedSuccess"));
+    } catch (err: unknown) {
+      setDraft((prev) =>
+        prev && prev.id === targetId
+          ? { ...prev, enabled: previousEnabled }
+          : prev,
+      );
+      showFeedback(
+        "error",
+        getApiErrorMessage(err, t, "email.templateSaveError"),
+      );
+    } finally {
+      setIsTogglingEnabled(false);
     }
   };
 
@@ -380,7 +422,6 @@ export default function EmailTemplatesSettingsPage() {
           <AppButton
             type="button"
             variant="outline"
-            size="sm"
             onClick={() => {
               void refetchTemplates?.();
               void refetchFlows?.();
@@ -441,6 +482,8 @@ export default function EmailTemplatesSettingsPage() {
               }
             }}
             isSaving={updateTemplateMutation.isPending}
+            isTogglingEnabled={isTogglingEnabled}
+            onToggleEnabled={handleToggleTemplateEnabled}
             isDeleting={deleteTemplateMutation.isPending}
             isDuplicating={duplicateTemplateMutation.isPending}
           />

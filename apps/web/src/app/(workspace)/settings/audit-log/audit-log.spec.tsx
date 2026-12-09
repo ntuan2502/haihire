@@ -220,6 +220,7 @@ vi.mock("@/i18n", () => ({
         "settings.backToSettings": "Back to Settings",
         "errors.forbidden.title": "Access Denied",
         "common.copy": "Copy",
+        "common.actions": "Actions",
         "common.copied": "Copied",
         "common.clearSearch": "Clear search",
         "common.pagination": "Pagination",
@@ -528,6 +529,11 @@ describe("AuditLogPage", () => {
       "90 days",
     );
 
+    expect(
+      screen.getByRole("button", { name: "Configure" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Export" })).toBeInTheDocument();
+
     fireEvent.click(screen.getByRole("button", { name: "Configure" }));
 
     const dialog = screen.getByRole("dialog");
@@ -572,6 +578,11 @@ describe("AuditLogPage", () => {
 
   it("opens secondary confirmation modal when shortening audit log retention", async () => {
     render(<AuditLogPage />);
+
+    expect(
+      screen.getByRole("button", { name: "Configure" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Export" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Configure" }));
 

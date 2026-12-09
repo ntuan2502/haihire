@@ -1,18 +1,16 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Activity, Clock, Settings2, ShieldAlert } from "lucide-react";
+import { Activity, Clock, ShieldAlert } from "lucide-react";
 import {
   AUDIT_CLEANUP_HOUR_LABEL,
   AUDIT_RETENTION_PRESETS,
 } from "@haihire/shared";
 import {
-  AppButton,
   ConfirmDestructiveModal,
   FormModal,
   MetricCard,
 } from "@/components/shared";
-import { useHasPermission } from "@/hooks/use-has-permission";
 import {
   useAuditLogStatsQuery,
   useUpdateAuditLogRetentionMutation,
@@ -22,27 +20,38 @@ import { getApiErrorMessage } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 
-export function AuditLogStatsBar() {
+export interface AuditLogStatsBarProps {
+  isConfigOpen?: boolean;
+  onConfigOpenChange?: (open: boolean) => void;
+}
+
+export function AuditLogStatsBar({
+  isConfigOpen = false,
+  onConfigOpenChange,
+}: AuditLogStatsBarProps) {
   const { t } = useI18n();
-  const canUpdateOrg = useHasPermission("org:update");
   const { data: stats, isLoading } = useAuditLogStatsQuery();
   const updateRetentionMutation = useUpdateAuditLogRetentionMutation();
 
-  const [isModalOpen, setIsModalOpen] = useState(false);
   const [isShortenConfirmOpen, setIsShortenConfirmOpen] = useState(false);
-  const [selectedDays, setSelectedDays] = useState<number | null>(null);
+  const [draftDays, setDraftDays] = useState<number | null | undefined>(
+    undefined,
+  );
   const [modalError, setModalError] = useState<string | null>(null);
 
   const retentionDays = stats?.retentionDays ?? null;
+  const selectedDays = draftDays !== undefined ? draftDays : retentionDays;
   const retentionDisplay =
     typeof retentionDays === "number"
       ? t("settings.auditLog.retentionDaysValue", { days: retentionDays })
       : t("settings.auditLog.retentionUnlimitedValue");
 
-  const openModal = () => {
-    setSelectedDays(retentionDays);
-    setModalError(null);
-    setIsModalOpen(true);
+  const handleCloseModal = () => {
+    if (!updateRetentionMutation.isPending) {
+      setDraftDays(undefined);
+      setModalError(null);
+      onConfigOpenChange?.(false);
+    }
   };
 
   const isShorteningRetention =
@@ -56,7 +65,8 @@ export function AuditLogStatsBar() {
       await updateRetentionMutation.mutateAsync(selectedDays);
       toast.success(t("settings.auditLog.retentionSaveSuccess"));
       setIsShortenConfirmOpen(false);
-      setIsModalOpen(false);
+      setDraftDays(undefined);
+      onConfigOpenChange?.(false);
     } catch (err) {
       const message = getApiErrorMessage(err, t);
       setModalError(message);
@@ -103,16 +113,6 @@ export function AuditLogStatsBar() {
               <p className="text-xs font-medium text-muted-foreground truncate">
                 {t("settings.auditLog.statsRetentionLabel")}
               </p>
-              {canUpdateOrg && (
-                <AppButton
-                  variant="ghost"
-                  size="xs"
-                  icon={Settings2}
-                  onClick={openModal}
-                >
-                  {t("settings.auditLog.retentionConfigureBtn")}
-                </AppButton>
-              )}
             </div>
             <div className="flex items-baseline gap-2 mt-1">
               <span
@@ -136,12 +136,8 @@ export function AuditLogStatsBar() {
       </div>
 
       <FormModal
-        isOpen={isModalOpen}
-        onClose={() => {
-          if (!updateRetentionMutation.isPending) {
-            setIsModalOpen(false);
-          }
-        }}
+        isOpen={isConfigOpen}
+        onClose={handleCloseModal}
         onSubmit={handleSave}
         title={t("settings.auditLog.retentionModalTitle")}
         description={t("settings.auditLog.retentionModalDesc")}
@@ -174,7 +170,7 @@ export function AuditLogStatsBar() {
                   key={preset === null ? "unlimited" : String(preset)}
                   type="button"
                   aria-pressed={isSelected}
-                  onClick={() => setSelectedDays(preset)}
+                  onClick={() => setDraftDays(preset)}
                   className={cn(
                     "flex items-center justify-between px-3 py-2.5 rounded-lg border text-xs font-medium transition-colors cursor-pointer",
                     isSelected
@@ -211,7 +207,7 @@ export function AuditLogStatsBar() {
         )}
         cancelButtonLabel={t("common.cancel")}
         isLoading={updateRetentionMutation.isPending}
-        variant="warning"
+        variant="danger"
       />
     </>
   );

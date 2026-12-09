@@ -24,6 +24,8 @@ interface EmailTemplateEditorPanelProps {
   onDraftChange: (
     updater: (prev: EmailTemplate | null) => EmailTemplate | null,
   ) => void;
+  onToggleEnabled: (checked: boolean) => void;
+  isTogglingEnabled?: boolean;
   onOpenPreview: () => void;
   onResetDefault: () => void;
   onDelete: () => void;
@@ -42,6 +44,8 @@ export function EmailTemplateEditorPanel({
   activeTemplate,
   canManageTemplates,
   onDraftChange,
+  onToggleEnabled,
+  isTogglingEnabled = false,
   onOpenPreview,
   onResetDefault,
   onDelete,
@@ -71,40 +75,25 @@ export function EmailTemplateEditorPanel({
         </div>
       )}
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-border gap-3">
-        <div className="flex items-center gap-3 min-w-0 flex-1">
-          <ToggleSwitch
-            id="enableTemplateCheckbox"
-            checked={Boolean(activeTemplate.enabled)}
-            disabled={!canManageTemplates}
-            onCheckedChange={(checked) =>
-              onDraftChange((prev) =>
-                prev ? { ...prev, enabled: checked } : prev,
-              )
-            }
-          />
-          <div className="min-w-0">
-            <label
-              htmlFor="enableTemplateCheckbox"
-              className="text-xs font-semibold text-foreground cursor-pointer"
-            >
-              {t("email.templateEnabledLabel")}
-            </label>
-            <p className="text-xs text-muted-foreground">
-              {t("email.templateEnabledDesc")}
-            </p>
-          </div>
+      <div className="flex items-center justify-between pb-4 border-b border-border gap-3">
+        <div className="min-w-0 flex-1">
+          <label
+            htmlFor="enableTemplateCheckbox"
+            className="text-xs font-semibold text-foreground cursor-pointer"
+          >
+            {t("email.templateEnabledLabel")}
+          </label>
+          <p className="text-xs text-muted-foreground">
+            {t("email.templateEnabledDesc")}
+          </p>
         </div>
 
-        <AppButton
-          variant="outline"
-          type="button"
-          icon={Eye}
-          onClick={onOpenPreview}
-          className="self-end sm:self-auto shrink-0"
-        >
-          {t("email.livePreview")}
-        </AppButton>
+        <ToggleSwitch
+          id="enableTemplateCheckbox"
+          checked={Boolean(activeTemplate.enabled)}
+          disabled={!canManageTemplates || isTogglingEnabled}
+          onCheckedChange={onToggleEnabled}
+        />
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -222,49 +211,59 @@ export function EmailTemplateEditorPanel({
         />
       </div>
 
-      {canManageTemplates && (
-        <div className="pt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border">
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {activeTemplate.isSystem && (
-              <AppButton
-                type="button"
-                variant="outline"
-                icon={RotateCcw}
-                responsiveIconOnly
-                onClick={onResetDefault}
-                disabled={isSaving}
-              >
-                {t("email.resetDefault")}
-              </AppButton>
-            )}
+      <div className="pt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {canManageTemplates && activeTemplate.isSystem && (
+            <AppButton
+              type="button"
+              variant="outline"
+              icon={RotateCcw}
+              responsiveIconOnly
+              onClick={onResetDefault}
+              disabled={isSaving}
+            >
+              {t("email.resetDefault")}
+            </AppButton>
+          )}
 
-            {!activeTemplate.isSystem && (
-              <AppButton
-                type="button"
-                variant="destructive"
-                icon={Trash2}
-                responsiveIconOnly
-                onClick={onDelete}
-                disabled={isDeleting}
-              >
-                {t("email.deleteBtn")}
-              </AppButton>
-            )}
+          {canManageTemplates && !activeTemplate.isSystem && (
+            <AppButton
+              type="button"
+              variant="destructive"
+              icon={Trash2}
+              responsiveIconOnly
+              onClick={onDelete}
+              disabled={isDeleting}
+            >
+              {t("email.deleteBtn")}
+            </AppButton>
+          )}
 
-            {!activeTemplate.id.startsWith("tpl-") && (
-              <AppButton
-                type="button"
-                variant="outline"
-                icon={Copy}
-                responsiveIconOnly
-                onClick={onDuplicate}
-                disabled={isDuplicating}
-              >
-                {t("email.duplicateBtn")}
-              </AppButton>
-            )}
-          </div>
+          {canManageTemplates && !activeTemplate.id.startsWith("tpl-") && (
+            <AppButton
+              type="button"
+              variant="outline"
+              icon={Copy}
+              responsiveIconOnly
+              onClick={onDuplicate}
+              disabled={isDuplicating}
+            >
+              {t("email.duplicateBtn")}
+            </AppButton>
+          )}
 
+          <AppButton
+            variant="outline"
+            type="button"
+            icon={Eye}
+            responsiveIconOnly
+            onClick={onOpenPreview}
+          >
+            {t("email.livePreview")}
+          </AppButton>
+        </div>
+
+        {canManageTemplates && (
           <div className="flex items-center justify-end gap-2 ml-auto shrink-0">
             {onCancelDraft && (
               <AppButton
@@ -288,8 +287,8 @@ export function EmailTemplateEditorPanel({
               {isSaving ? t("common.saving") : t("email.saveTemplate")}
             </AppButton>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

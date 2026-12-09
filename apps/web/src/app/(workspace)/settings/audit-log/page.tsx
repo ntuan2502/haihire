@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useMemo, useState } from "react";
-import { Download, History } from "lucide-react";
+import { Download, History, Settings2 } from "lucide-react";
 import { useTableParams } from "@/hooks/use-table-params";
 import { useI18n } from "@/i18n";
 import { useHasPermission } from "@/hooks/use-has-permission";
@@ -18,6 +18,7 @@ import {
 import {
   AppButton,
   LoadingSpinner,
+  MobileOverflowMenu,
   PageHeader,
   StatusState,
 } from "@/components/shared";
@@ -42,6 +43,7 @@ function AuditLogPageContent() {
   const { t } = useI18n();
   const canViewAuditLog = useHasPermission("org:view_audit_log");
   const canManageMembers = useHasPermission("org:manage_members");
+  const canUpdateOrg = useHasPermission("org:update");
   const {
     page,
     limit: pageSize,
@@ -76,6 +78,7 @@ function AuditLogPageContent() {
   const [inspectingLog, setInspectingLog] =
     useState<OrganizationAuditLogRecord | null>(null);
   const [isExporting, setIsExporting] = useState(false);
+  const [isRetentionModalOpen, setIsRetentionModalOpen] = useState(false);
 
   const filterParams = useMemo(
     () => ({
@@ -161,32 +164,76 @@ function AuditLogPageContent() {
       <PageHeader
         title={t("settings.auditLog.title")}
         actions={
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <AppButton
-                type="button"
-                variant="outline"
-                icon={Download}
-                responsiveIconOnly
-                pending={isExporting}
-                disabled={isExporting}
-              >
-                {t("settings.auditLog.exportButton")}
-              </AppButton>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => void handleExport("csv")}>
-                {t("settings.auditLog.exportCsv")}
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => void handleExport("json")}>
-                {t("settings.auditLog.exportJson")}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <>
+            <div className="hidden sm:flex items-center gap-2">
+              {canUpdateOrg && (
+                <AppButton
+                  type="button"
+                  variant="outline"
+                  icon={Settings2}
+                  onClick={() => setIsRetentionModalOpen(true)}
+                >
+                  {t("settings.auditLog.retentionConfigureBtn")}
+                </AppButton>
+              )}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <AppButton
+                    type="button"
+                    variant="outline"
+                    icon={Download}
+                    pending={isExporting}
+                    disabled={isExporting}
+                  >
+                    {t("settings.auditLog.exportButton")}
+                  </AppButton>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onClick={() => void handleExport("csv")}>
+                    {t("settings.auditLog.exportCsv")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => void handleExport("json")}>
+                    {t("settings.auditLog.exportJson")}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+            <MobileOverflowMenu
+              actions={[
+                ...(canUpdateOrg
+                  ? [
+                      {
+                        id: "configure-retention",
+                        label: t("settings.auditLog.retentionConfigureBtn"),
+                        icon: Settings2,
+                        onSelect: () => setIsRetentionModalOpen(true),
+                      },
+                    ]
+                  : []),
+                {
+                  id: "export-csv",
+                  label: t("settings.auditLog.exportCsv"),
+                  icon: Download,
+                  disabled: isExporting,
+                  onSelect: () => void handleExport("csv"),
+                },
+                {
+                  id: "export-json",
+                  label: t("settings.auditLog.exportJson"),
+                  icon: Download,
+                  disabled: isExporting,
+                  onSelect: () => void handleExport("json"),
+                },
+              ]}
+            />
+          </>
         }
       />
 
-      <AuditLogStatsBar />
+      <AuditLogStatsBar
+        isConfigOpen={isRetentionModalOpen}
+        onConfigOpenChange={setIsRetentionModalOpen}
+      />
 
       <AuditLogFilters
         searchInput={search}
@@ -245,7 +292,6 @@ function AuditLogPageContent() {
             <AppButton
               type="button"
               variant="outline"
-              size="sm"
               onClick={() => void refetch()}
             >
               {t("common.retry")}

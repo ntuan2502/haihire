@@ -14,6 +14,7 @@ const mockNotes = [
     authorId: "user-1",
     authorName: "Jane Recruiter",
     authorRole: "RECRUITER",
+    authorAvatarUrl: "https://gravatar.com/avatar/jane.png",
     content: "Strong candidate for fullstack positions",
     isEdited: false,
     createdAt: "2026-11-01T10:00:00Z",
@@ -26,24 +27,33 @@ const mockNotes = [
     authorId: "user-2",
     authorName: "Bob Interviewer",
     authorRole: "INTERVIEWER",
+    authorAvatarUrl: null,
     content: "Needs salary alignment check",
     isEdited: true,
+    editHistory: [
+      {
+        content: "Initial salary expectation looks high",
+        editedAt: "2026-11-02T10:30:00Z",
+      },
+    ],
     createdAt: "2026-11-02T10:00:00Z",
     updatedAt: "2026-11-02T11:00:00Z",
   },
 ];
 
 let currentNotes = mockNotes;
+const defaultMockUser = {
+  id: "user-1",
+  name: "Jane Recruiter",
+  role: "RECRUITER",
+  organizationId: "org-1",
+  isOwner: false,
+};
+let mockAuthUser = defaultMockUser;
 
 vi.mock("@/context/auth-context", () => ({
   useAuth: () => ({
-    user: {
-      id: "user-1",
-      name: "Jane Recruiter",
-      role: "RECRUITER",
-      organizationId: "org-1",
-      isOwner: false,
-    },
+    user: mockAuthUser,
   }),
 }));
 
@@ -68,7 +78,7 @@ vi.mock("@/hooks/use-queries", () => ({
 
 vi.mock("@/i18n", () => ({
   useI18n: () => ({
-    t: (key: string) => {
+    t: (key: string, params?: Record<string, string | number>) => {
       const dict: Record<string, string> = {
         "candidates.notes": "Ghi chú ứng viên",
         "applications.notesStream.subtitle": "Dòng thời gian ghi chú",
@@ -80,6 +90,14 @@ vi.mock("@/i18n", () => ({
         "applications.notesStream.empty": "Chưa có ghi chú nào",
         "applications.notesStream.emptyCompact": "Chưa có ghi chú",
         "applications.notesStream.edited": "(đã chỉnh sửa)",
+        "applications.notesStream.viewEditHistory": "Xem lịch sử chỉnh sửa",
+        "applications.notesStream.editHistoryTitle":
+          "Lịch sử chỉnh sửa ghi chú",
+        "applications.notesStream.editHistoryCount": `${params?.count ?? 0} lần chỉnh sửa`,
+        "applications.notesStream.currentVersion": "Hiện tại",
+        "applications.notesStream.originalVersion": "Bản gốc",
+        "applications.notesStream.previousVersion": `Phiên bản #${params?.version ?? 1}`,
+        "common.close": "Đóng",
         "common.edit": "Sửa ghi chú",
         "common.delete": "Xóa ghi chú",
         "applications.notesStream.deleteConfirm": "Bạn có chắc chắn muốn xóa?",
@@ -97,10 +115,28 @@ vi.mock("@/lib/toast", () => ({
   },
 }));
 
+vi.mock("@/i18n/optional", () => ({
+  useOptionalI18n: () => ({
+    t: (key: string, params?: Record<string, string | number>) => {
+      const dict: Record<string, string> = {
+        "applications.notesStream.editHistoryTitle":
+          "Lịch sử chỉnh sửa ghi chú",
+        "applications.notesStream.editHistoryCount": `${params?.count ?? 0} lần chỉnh sửa`,
+        "applications.notesStream.currentVersion": "Hiện tại",
+        "applications.notesStream.originalVersion": "Bản gốc",
+        "applications.notesStream.previousVersion": `Phiên bản #${params?.version ?? 1}`,
+        "common.close": "Đóng",
+      };
+      return dict[key] || key;
+    },
+  }),
+}));
+
 describe("CandidateNotesStream Component", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     currentNotes = mockNotes;
+    mockAuthUser = defaultMockUser;
   });
 
   it("renders stream notes with author names, badges and contents", () => {
@@ -112,6 +148,12 @@ describe("CandidateNotesStream Component", () => {
     ).toBeDefined();
     expect(screen.getByText("Bob Interviewer")).toBeDefined();
     expect(screen.getByText("Needs salary alignment check")).toBeDefined();
+
+    const avatarImg = document.querySelector(
+      'img[src="https://gravatar.com/avatar/jane.png"]',
+    );
+    expect(avatarImg).not.toBeNull();
+    expect(screen.getByText("BI")).toBeInTheDocument();
   });
 
   it("submits a new candidate note via composer", async () => {
@@ -175,5 +217,32 @@ describe("CandidateNotesStream Component", () => {
         noteId: "note-1",
       });
     });
+  });
+
+  it("allows org ADMIN/Owner to delete other users' notes while hiding Edit, and opens edit history modal", () => {
+    mockAuthUser = {
+      id: "admin-1",
+      name: "Alex Admin",
+      role: "ADMIN",
+      organizationId: "org-1",
+      isOwner: true,
+    };
+
+    render(<CandidateNotesStream candidateId="cand-1" />);
+
+    expect(screen.queryAllByTitle("Sửa ghi chú")).toHaveLength(0);
+    expect(screen.getAllByTitle("Xóa ghi chú")).toHaveLength(2);
+
+    const historyTrigger = screen.getByRole("button", {
+      name: "Xem lịch sử chỉnh sửa",
+    });
+    fireEvent.click(historyTrigger);
+
+    expect(screen.getByText("Lịch sử chỉnh sửa ghi chú")).toBeInTheDocument();
+    expect(
+      screen.getByText("Initial salary expectation looks high"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Bản gốc")).toBeInTheDocument();
+    expect(screen.getByText("Hiện tại")).toBeInTheDocument();
   });
 });

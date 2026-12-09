@@ -1213,6 +1213,12 @@ export const en: TranslationSchema = {
       addNote: "Add note",
       deleteConfirm: "Are you sure you want to delete this note?",
       edited: "(edited)",
+      viewEditHistory: "View edit history",
+      editHistoryTitle: "Note Edit History",
+      editHistoryCount: "{count} edits",
+      currentVersion: "Current",
+      originalVersion: "Original",
+      previousVersion: "Version #{version}",
       empty:
         "No notes yet. Add the first note to start collaborating with your team.",
       emptyCompact: "No notes yet",

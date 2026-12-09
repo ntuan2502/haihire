@@ -1055,6 +1055,12 @@ export interface TranslationSchema {
       addNote: string;
       deleteConfirm: string;
       edited: string;
+      viewEditHistory: string;
+      editHistoryTitle: string;
+      editHistoryCount: string;
+      currentVersion: string;
+      originalVersion: string;
+      previousVersion: string;
       empty: string;
       emptyCompact: string;
       notesCount: string;

@@ -1,4 +1,4 @@
-import type { Application } from "./applications";
+import type { Application, NoteEditHistoryEntry } from "./applications";
 import type { NameDisplayOrder } from "./organizations";
 import { formatPersonDisplayName } from "./person-name";
 
@@ -88,8 +88,10 @@ export interface CandidateNote {
   authorId: string;
   authorName: string;
   authorRole: string;
+  authorAvatarUrl?: string | null;
   content: string;
   isEdited: boolean;
+  editHistory?: NoteEditHistoryEntry[] | null;
   createdAt: string;
   updatedAt: string;
 }

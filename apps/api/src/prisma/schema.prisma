@@ -803,6 +803,7 @@ model ApplicationNote {
   authorRole     String
   content        String       @db.Text
   isEdited       Boolean      @default(false)
+  editHistory    Json?
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
 
@@ -822,6 +823,7 @@ model CandidateNote {
   authorRole     String
   content        String       @db.Text
   isEdited       Boolean      @default(false)
+  editHistory    Json?
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
 

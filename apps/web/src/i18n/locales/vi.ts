@@ -1217,6 +1217,12 @@ export const vi: TranslationSchema = {
       addNote: "Thêm ghi chú",
       deleteConfirm: "Bạn có chắc chắn muốn xóa ghi chú này không?",
       edited: "(đã chỉnh sửa)",
+      viewEditHistory: "Xem lịch sử chỉnh sửa",
+      editHistoryTitle: "Lịch sử chỉnh sửa ghi chú",
+      editHistoryCount: "{count} lần chỉnh sửa",
+      currentVersion: "Hiện tại",
+      originalVersion: "Bản gốc",
+      previousVersion: "Phiên bản #{version}",
       empty:
         "Chưa có ghi chú nào. Hãy thêm ghi chú đầu tiên để bắt đầu trao đổi nội bộ.",
       emptyCompact: "Chưa có ghi chú nào",

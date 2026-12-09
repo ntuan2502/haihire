@@ -1,4 +1,5 @@
 import { Injectable, Inject, Optional } from "@nestjs/common";
+import type { Prisma } from "@prisma/client";
 import {
   PrismaService,
   runWithSystemRlsBypass,
@@ -10,9 +11,16 @@ import {
 } from "../../common/app-exception";
 import {
   assertCanManageNote,
+  attachNoteAuthorAvatars,
   type AuthenticatedUser,
 } from "../../common/authenticated-user.type";
-import { APP_ERROR_CODES, type NoteContentSchema } from "@haihire/shared";
+import {
+  APP_ERROR_CODES,
+  NOTE_EDIT_HISTORY_MAX_ENTRIES,
+  parseNoteEditHistory,
+  type NoteContentSchema,
+  type NoteEditHistoryEntry,
+} from "@haihire/shared";
 import { EventsService } from "../../events/events.service";
 
 export type { AuthenticatedUser };
@@ -66,13 +74,15 @@ export class CandidatesNotesService {
 
     const targetOrgId = tenantOrgId || candidate.organizationId || "";
 
-    return this.prisma.candidateNote.findMany({
+    const notes = await this.prisma.candidateNote.findMany({
       where: {
         candidateId,
         ...(targetOrgId ? { organizationId: targetOrgId } : {}),
       },
       orderBy: { createdAt: "desc" },
     });
+
+    return attachNoteAuthorAvatars(this.prisma, notes);
   }
 
   async createNote(
@@ -82,6 +92,7 @@ export class CandidatesNotesService {
       id: string;
       name?: string;
       role?: string;
+      avatarUrl?: string | null;
       organizationId?: string | null;
     },
   ) {
@@ -154,7 +165,11 @@ export class CandidatesNotesService {
       });
     }
 
-    return note;
+    if (user.avatarUrl !== undefined) {
+      return { ...note, authorAvatarUrl: user.avatarUrl };
+    }
+    const [enriched] = await attachNoteAuthorAvatars(this.prisma, [note]);
+    return enriched ?? { ...note, authorAvatarUrl: null };
   }
 
   private async findScopedNoteOrThrow(
@@ -215,6 +230,23 @@ export class CandidatesNotesService {
     );
     assertCanManageNote(note, user, "edit");
 
+    const trimmedContent = dto.content.trim();
+    if (trimmedContent === note.content.trim()) {
+      const [enrichedNoop] = await attachNoteAuthorAvatars(this.prisma, [note]);
+      return enrichedNoop ?? { ...note, authorAvatarUrl: null };
+    }
+
+    const previousHistory = parseNoteEditHistory(
+      (note as { editHistory?: unknown }).editHistory,
+    );
+    const nextEditHistory: NoteEditHistoryEntry[] = [
+      ...previousHistory,
+      {
+        content: note.content,
+        editedAt: new Date().toISOString(),
+      },
+    ].slice(-NOTE_EDIT_HISTORY_MAX_ENTRIES);
+
     const noteOrgId = note.organizationId || user.organizationId;
     const updatedRes = await this.prisma.candidateNote.updateMany({
       where: {
@@ -224,8 +256,9 @@ export class CandidatesNotesService {
         candidate: { deletedAt: null },
       },
       data: {
-        content: dto.content.trim(),
+        content: trimmedContent,
         isEdited: true,
+        editHistory: nextEditHistory as unknown as Prisma.InputJsonValue,
       },
     });
     if (updatedRes.count !== 1) {
@@ -258,7 +291,10 @@ export class CandidatesNotesService {
       });
     }
 
-    return updatedNote;
+    const [enrichedUpdated] = await attachNoteAuthorAvatars(this.prisma, [
+      updatedNote,
+    ]);
+    return enrichedUpdated ?? { ...updatedNote, authorAvatarUrl: null };
   }
 
   async deleteNote(

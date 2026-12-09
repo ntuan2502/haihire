@@ -32,7 +32,7 @@ export function FilterTriggerButton({
     >
       <span className="sr-only sm:not-sr-only">{resolvedLabel}</span>
       {activeCount > 0 && (
-        <span className="h-4 min-w-4 px-1 rounded-full bg-primary text-primary-foreground text-xs font-bold flex items-center justify-center">
+        <span className="h-4 min-w-4 px-1 rounded-full bg-primary text-primary-foreground text-xs leading-none font-bold tabular-nums inline-flex items-center justify-center">
           {activeCount}
         </span>
       )}

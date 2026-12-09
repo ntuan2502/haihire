@@ -52,7 +52,7 @@ export function PageHeader({
             {badge !== undefined &&
               badge !== null &&
               (typeof badge === "string" || typeof badge === "number" ? (
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-secondary text-secondary-foreground border border-border shrink-0">
+                <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs leading-none font-semibold tabular-nums bg-secondary text-secondary-foreground border border-border shrink-0">
                   {badge}
                 </span>
               ) : (

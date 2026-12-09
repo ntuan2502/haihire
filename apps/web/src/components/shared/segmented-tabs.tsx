@@ -58,7 +58,7 @@ export function SegmentedTabs<T extends string = string>({
         role="group"
         aria-label={t("common.filterStatusTabs")}
         className={cn(
-          "inline-flex items-center p-1 bg-muted rounded-lg border border-border max-w-full overflow-x-auto scrollbar-none shrink-0 gap-1",
+          "inline-flex items-stretch p-1 bg-muted rounded-lg border border-border max-w-full overflow-x-auto scrollbar-none shrink-0 gap-1",
           className,
         )}
       >
@@ -97,7 +97,7 @@ export function SegmentedTabs<T extends string = string>({
               {tab.count !== undefined && (
                 <span
                   className={cn(
-                    "px-1.5 py-0.5 rounded-sm text-xs font-semibold transition-colors leading-none",
+                    "inline-flex h-4 min-w-4 items-center justify-center px-1.5 rounded-sm text-xs font-semibold transition-colors leading-none tabular-nums",
                     isActive
                       ? "bg-secondary text-secondary-foreground"
                       : "bg-background/70 text-muted-foreground",
@@ -118,7 +118,7 @@ export function SegmentedTabs<T extends string = string>({
     <div
       role="tablist"
       className={cn(
-        "inline-flex items-center p-1 bg-muted rounded-lg border border-border max-w-full overflow-x-auto scrollbar-none shrink-0 gap-1",
+        "inline-flex items-stretch p-1 bg-muted rounded-lg border border-border max-w-full overflow-x-auto scrollbar-none shrink-0 gap-1",
         className,
       )}
     >
@@ -147,7 +147,7 @@ export function SegmentedTabs<T extends string = string>({
             {tab.count !== undefined && (
               <span
                 className={cn(
-                  "px-1.5 py-0.5 rounded-sm text-xs font-semibold transition-colors leading-none",
+                  "inline-flex h-4 min-w-4 items-center justify-center px-1.5 rounded-sm text-xs font-semibold transition-colors leading-none tabular-nums",
                   isActive
                     ? "bg-secondary text-secondary-foreground"
                     : "bg-background/70 text-muted-foreground",

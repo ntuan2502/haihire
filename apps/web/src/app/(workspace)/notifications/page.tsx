@@ -290,10 +290,10 @@ function NotificationsPageContent() {
                   type="button"
                   onClick={() => updateQuery({ status: filterValue, page: 1 })}
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer",
+                    "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer",
                     isSelected
-                      ? "bg-primary text-primary-foreground shadow-xs"
-                      : "border border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground",
+                      ? "border-primary bg-primary text-primary-foreground shadow-xs"
+                      : "border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground",
                   )}
                 >
                   <span>{t(`notificationInbox.${filterValue}`)}</span>
@@ -310,7 +310,6 @@ function NotificationsPageContent() {
           <div className="flex items-center gap-2 flex-wrap">
             {allowedKindList.length > 0 && (
               <CustomSelect
-                size="sm"
                 icon={Filter}
                 aria-label={t("notificationInbox.filterKindAll")}
                 value={kind}
@@ -322,7 +321,6 @@ function NotificationsPageContent() {
                 }
                 options={kindOptions}
                 className="w-full sm:w-60"
-                triggerClassName="h-9 w-full"
               />
             )}
 

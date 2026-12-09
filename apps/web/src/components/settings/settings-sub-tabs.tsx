@@ -41,7 +41,7 @@ function SettingsSubTabContent({ item }: { item: SettingsSubTabItem }) {
       {typeof item.count === "number" && (
         <span
           className={cn(
-            "rounded-full px-1.5 py-0.5 text-xs font-semibold tabular-nums",
+            "inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1.5 text-xs leading-none font-semibold tabular-nums",
             item.isActive
               ? "bg-primary/10 text-primary"
               : "bg-muted text-muted-foreground",
@@ -74,7 +74,7 @@ export function SettingsSubTabs({
 }: SettingsSubTabsProps) {
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const containerClassName = cn(
-    "flex flex-nowrap items-center gap-1 border-b border-border overflow-x-auto max-w-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+    "flex flex-nowrap items-stretch gap-1 border-b border-border overflow-x-auto max-w-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
     className,
   );
   const isLinkMode =

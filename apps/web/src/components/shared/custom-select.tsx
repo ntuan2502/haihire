@@ -260,9 +260,7 @@ export function CustomSelect<T extends string = string>({
               "w-full flex items-center justify-between gap-2 rounded-md text-left font-normal transition-colors cursor-pointer select-none min-w-0 max-w-full focus-visible:outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 border border-input bg-transparent dark:bg-input/30 hover:bg-accent/40 text-foreground shadow-xs",
               invalid &&
                 "border-destructive ring-[3px] ring-destructive/20 dark:ring-destructive/40",
-              size === "sm"
-                ? "h-8 px-2.5 text-xs"
-                : "h-9 px-3 text-xs sm:text-sm",
+              size === "sm" ? "h-8 px-2.5 text-xs" : "h-9 px-3 text-sm",
               disabled && "opacity-50 cursor-not-allowed pointer-events-none",
               triggerClassName,
             )}

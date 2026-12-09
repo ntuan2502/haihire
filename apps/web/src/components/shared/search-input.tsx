@@ -141,7 +141,7 @@ export function SearchInput({
         autoFocus={autoFocus}
         aria-label={resolvedAriaLabel}
         className={cn(
-          "h-9 pl-9 pr-9 text-xs bg-background border-input rounded-md shadow-xs w-full transition-colors",
+          "h-9 pl-9 pr-9 bg-background border-input rounded-md shadow-xs w-full transition-colors",
           inputClassName,
         )}
       />

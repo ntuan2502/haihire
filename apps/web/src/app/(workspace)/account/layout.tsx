@@ -47,12 +47,7 @@ export default function AccountLayout({ children }: { children: ReactNode }) {
         data-testid="account-content"
         className="w-full flex-1 min-w-0 p-4 sm:p-6 space-y-6 animate-in fade-in duration-200"
       >
-        <PageHeader
-          title={t("settings.tabs.account")}
-          subtitle={t("settings.accountProfileDesc")}
-          icon={UserIcon}
-          bordered
-        />
+        <PageHeader title={t("settings.tabs.account")} />
 
         <SettingsSubTabs ariaLabel={t("settings.tabs.account")} items={tabs} />
 

@@ -174,6 +174,7 @@ export default function RolesPermissionsPage() {
       onClick={() => setIsResetConfirmOpen(true)}
       disabled={isMutating}
       icon={RefreshCw}
+      responsiveIconOnly
       pending={resetDefaultMutation.isPending}
     >
       {t("settings.rolesMatrix.resetDefaultButton")}
@@ -183,12 +184,7 @@ export default function RolesPermissionsPage() {
   if (!canManageRoles) {
     return (
       <div className="flex-1 w-full min-w-0 space-y-6 animate-in fade-in duration-200">
-        <PageHeader
-          title={t("settings.rolesMatrix.title")}
-          subtitle={t("settings.rolesMatrix.description")}
-          icon={ShieldCheck}
-          bordered
-        />
+        <PageHeader title={t("settings.rolesMatrix.title")} />
         <StatusState
           status="403"
           variant="card"
@@ -207,9 +203,6 @@ export default function RolesPermissionsPage() {
     <div className="flex-1 w-full min-w-0 space-y-6 animate-in fade-in duration-200">
       <PageHeader
         title={t("settings.rolesMatrix.title")}
-        subtitle={t("settings.rolesMatrix.description")}
-        icon={ShieldCheck}
-        bordered
         actions={isError ? undefined : headerActions}
       />
 

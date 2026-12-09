@@ -101,14 +101,7 @@ export default function TrashSettingsPage() {
   if (data && allowedTypes.length === 0) {
     return (
       <div className="w-full min-w-0 space-y-6 animate-in fade-in duration-200">
-        <PageHeader
-          icon={Trash2}
-          title={t("settings.trash.title")}
-          subtitle={t("settings.trash.description", {
-            days: SOFT_DELETE_RECOVERY_DAYS,
-          })}
-          bordered
-        />
+        <PageHeader title={t("settings.trash.title")} />
         <StatusState
           status="403"
           variant="card"
@@ -135,15 +128,7 @@ export default function TrashSettingsPage() {
       data-testid="trash-page"
       className="w-full min-w-0 space-y-6 animate-in fade-in duration-200"
     >
-      <PageHeader
-        icon={Trash2}
-        title={t("settings.trash.title")}
-        subtitle={t("settings.trash.description", {
-          days: SOFT_DELETE_RECOVERY_DAYS,
-        })}
-        badge={totalCount}
-        bordered
-      />
+      <PageHeader title={t("settings.trash.title")} badge={totalCount} />
 
       <div className="flex items-start gap-2.5 rounded-xl border border-border bg-muted/40 px-4 py-3 text-xs text-muted-foreground">
         <Info

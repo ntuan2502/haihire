@@ -1514,7 +1514,6 @@ export const vi: TranslationSchema = {
   },
   members: {
     title: "Thành viên nhóm",
-    subtitle: "Quản lý thành viên trong tổ chức và các liên kết mời tham gia.",
     inviteMemberTitle: "Mời thành viên mới",
     inviteEmailPlaceholder: "name@example.com",
     sendInvite: "Gửi lời mời",
@@ -1677,10 +1676,6 @@ export const vi: TranslationSchema = {
     read: "Đã đọc",
     readAll: "Đánh dấu tất cả đã đọc",
     viewAll: "Xem tất cả thông báo",
-    pageSubtitle:
-      "Theo dõi toàn bộ cập nhật hồ sơ ứng tuyển và lịch phỏng vấn của bạn.",
-    pageSubtitleWorkspace:
-      "Thông báo dành cho bạn trong không gian làm việc {workspace}.",
     filterKindAll: "Tất cả loại thông báo",
     clearFilters: "Xóa bộ lọc",
     empty: "Chưa có thông báo",
@@ -1789,8 +1784,6 @@ export const vi: TranslationSchema = {
     orgSavedSuccess: "Đã lưu thông tin tổ chức.",
     deleteOrgSuccess:
       "Đã chuyển tổ chức vào danh sách Tổ chức đã xóa (khôi phục được trong {days} ngày).",
-    accountProfileDesc:
-      "Quản lý thông tin tài khoản, bảo mật mật khẩu và tùy chọn cá nhân.",
     accountInfoSub:
       "Thông tin nhận diện cơ bản trên tài khoản đăng nhập của bạn.",
     accountProfile: {
@@ -1910,16 +1903,12 @@ export const vi: TranslationSchema = {
       accountSecurity: "Bảo mật & Phiên đăng nhập",
       accountNotifications: "Thông báo",
       emailTemplates: "Email tuyển dụng",
-      emailTemplatesScope:
-        "Cấu hình gửi và tự động hóa email dùng chung cho {workspace}.",
       roles: "Vai trò & Phân quyền",
       auditLog: "Nhật ký kiểm toán",
       trash: "Thùng rác",
     },
     trash: {
       title: "Thùng rác & Khôi phục",
-      description:
-        "Khôi phục các mục đã xóa mềm trong vòng {days} ngày kể từ lúc xóa.",
       retentionNotice:
         "Dữ liệu đã xóa được giữ lại tối đa {days} ngày để bạn tự khôi phục. Sau {days} ngày, mục sẽ bị khóa tự khôi phục và cần liên hệ đội ngũ Hỗ trợ để xử lý.",
       filterAll: "Tất cả",
@@ -1964,8 +1953,6 @@ export const vi: TranslationSchema = {
     },
     localization: {
       title: "Ngôn ngữ & Khu vực",
-      description:
-        "Thiết lập chuẩn hiển thị theo khu vực cho toàn tổ chức, múi giờ và đơn vị tiền tệ mặc định.",
       orgCardTitle: "Chuẩn khu vực của tổ chức",
       orgCardSub:
         "Cấu hình mặc định toàn không gian làm việc cho hồ sơ ứng viên, lịch phỏng vấn, mốc thời gian và tin tuyển dụng mới.",
@@ -2016,10 +2003,6 @@ export const vi: TranslationSchema = {
     },
     integrations: {
       title: "Tích hợp & Webhook",
-      description:
-        "Quản lý các kết nối webhook tùy chỉnh để nhận thông báo thời gian thực về sự kiện tuyển dụng và cảnh báo hệ thống.",
-      aiDescription:
-        "Quản lý khóa API AI, điều phối proxy và bật tắt từng tính năng thông minh.",
       tabs: {
         webhooks: "Webhooks",
         ai: "Nhà cung cấp AI",
@@ -2231,8 +2214,6 @@ export const vi: TranslationSchema = {
     },
     rolesMatrix: {
       title: "Vai trò & Phân quyền",
-      description:
-        "Quản lý và tùy chỉnh phân quyền chi tiết cho từng vai trò trong tổ chức.",
       readOnlyBadge: "Chế độ xem",
       resetButton: "Đặt lại",
       saveSuccess: "Cập nhật phân quyền vai trò thành công",
@@ -2311,8 +2292,6 @@ export const vi: TranslationSchema = {
     },
     auditLog: {
       title: "Nhật ký kiểm toán",
-      description:
-        "Theo dõi các thay đổi quản trị, cập nhật phân quyền vai trò và sự kiện vòng đời thành viên trong tổ chức.",
       filterAllActions: "Tất cả thao tác",
       filterAction: "Lọc theo thao tác",
       searchPlaceholder: "Tìm người thực hiện, đối tượng, thao tác, mã...",
@@ -2745,8 +2724,6 @@ export const vi: TranslationSchema = {
   },
   email: {
     templatesTitle: "Email tuyển dụng",
-    templatesSubtitle:
-      "Cấu hình các mẫu email tự động gửi cho ứng viên theo từng giai đoạn trong quy trình tuyển dụng.",
     tabTemplates: "Mẫu Email",
     tabSettings: "Cấu hình gửi email",
     tabLogs: "Nhật ký gửi thư",

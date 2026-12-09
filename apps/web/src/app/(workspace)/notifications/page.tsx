@@ -2,14 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useMemo } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import {
-  Bell,
-  BellOff,
-  CheckCheck,
-  Filter,
-  RotateCcw,
-  Settings,
-} from "lucide-react";
+import { BellOff, CheckCheck, Filter, RotateCcw, Settings } from "lucide-react";
 import { cn } from "cn";
 import {
   DEFAULT_PAGE,
@@ -224,8 +217,6 @@ function NotificationsPageContent() {
     }
   };
 
-  const organizationName = user?.organization?.name;
-
   if (inbox.isLoading && !inbox.data) {
     return <LoadingSpinner />;
   }
@@ -241,16 +232,7 @@ function NotificationsPageContent() {
       >
         <PageHeader
           title={t("settings.notifications")}
-          subtitle={
-            organizationName
-              ? t("notificationInbox.pageSubtitleWorkspace", {
-                  workspace: organizationName,
-                })
-              : t("notificationInbox.pageSubtitle")
-          }
-          icon={Bell}
           badge={unreadCount > 0 ? unreadCount : undefined}
-          bordered
           actions={
             <>
               <div className="hidden sm:flex items-center gap-2">

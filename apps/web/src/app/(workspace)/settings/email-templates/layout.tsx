@@ -3,7 +3,6 @@
 import type { ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { Mail, Sliders, History } from "lucide-react";
-import { useAuth } from "@/context/auth-context";
 import { useI18n } from "@/i18n";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import { PageHeader, StatusState } from "@/components/shared";
@@ -16,7 +15,6 @@ export default function EmailTemplatesLayout({
 }) {
   const pathname = usePathname();
   const { t } = useI18n();
-  const { user } = useAuth();
   const canViewEmail = useHasPermission("email:view");
 
   const isTemplates = pathname === "/settings/email-templates";
@@ -46,18 +44,7 @@ export default function EmailTemplatesLayout({
 
   return (
     <div className="flex flex-1 flex-col w-full space-y-6 animate-in fade-in duration-200 min-w-0">
-      <PageHeader
-        title={t("email.templatesTitle")}
-        subtitle={
-          user?.organization?.name
-            ? t("settings.tabs.emailTemplatesScope", {
-                workspace: user.organization.name,
-              })
-            : t("email.templatesSubtitle")
-        }
-        icon={Mail}
-        bordered
-      />
+      <PageHeader title={t("email.templatesTitle")} />
 
       {!canViewEmail ? (
         <StatusState

@@ -1512,7 +1512,6 @@ export const en: TranslationSchema = {
   },
   members: {
     title: "Team Members",
-    subtitle: "Manage your team members and invitation links.",
     inviteMemberTitle: "Invite a team member",
     inviteEmailPlaceholder: "name@example.com",
     sendInvite: "Send Invitation",
@@ -1676,9 +1675,6 @@ export const en: TranslationSchema = {
     read: "Read",
     readAll: "Mark all as read",
     viewAll: "View all notifications",
-    pageSubtitle:
-      "Track all updates on your applications and interview schedules.",
-    pageSubtitleWorkspace: "Your notifications in the {workspace} workspace.",
     filterKindAll: "All notification types",
     clearFilters: "Clear filters",
     empty: "No notifications",
@@ -1784,8 +1780,6 @@ export const en: TranslationSchema = {
     orgSavedSuccess: "Organization settings saved.",
     deleteOrgSuccess:
       "Organization moved to Deleted Organizations (recoverable for {days} days).",
-    accountProfileDesc:
-      "Manage your account identity, password security, and personal workspace preferences.",
     accountInfoSub:
       "Basic account identity details associated with your login.",
     accountProfile: {
@@ -1904,16 +1898,12 @@ export const en: TranslationSchema = {
       accountSecurity: "Security & Sessions",
       accountNotifications: "Notifications",
       emailTemplates: "Recruitment Email",
-      emailTemplatesScope:
-        "Shared email delivery and automation for {workspace}.",
       roles: "Roles & Permissions",
       auditLog: "Audit Log",
       trash: "Trash",
     },
     trash: {
       title: "Trash & Recovery",
-      description:
-        "Restore soft-deleted workspace items within {days} days of deletion.",
       retentionNotice:
         "Deleted items remain available for self-service recovery for {days} days. After {days} days, self-service restore is locked and requires Support assistance.",
       filterAll: "All",
@@ -1958,8 +1948,6 @@ export const en: TranslationSchema = {
     },
     localization: {
       title: "Language & Region",
-      description:
-        "Configure organization-wide regional formats, timezone, and default currency settings.",
       orgCardTitle: "Organization Regional Standards",
       orgCardSub:
         "Workspace-wide defaults applied across candidate profiles, interviews, timestamps, and new jobs.",
@@ -2010,10 +1998,6 @@ export const en: TranslationSchema = {
     },
     integrations: {
       title: "Integrations & Webhooks",
-      description:
-        "Manage custom webhook integrations to receive real-time notifications for hiring events and system alerts.",
-      aiDescription:
-        "Manage AI API keys, failover proxies, and per-feature automation.",
       tabs: {
         webhooks: "Webhooks",
         ai: "AI Provider",
@@ -2225,8 +2209,6 @@ export const en: TranslationSchema = {
     },
     rolesMatrix: {
       title: "Roles & Permissions Matrix",
-      description:
-        "Manage and customize granular role permissions for your organization.",
       readOnlyBadge: "Read-only View",
       resetButton: "Reset Changes",
       saveSuccess: "Role permissions saved successfully",
@@ -2307,8 +2289,6 @@ export const en: TranslationSchema = {
     },
     auditLog: {
       title: "Audit Log",
-      description:
-        "Track administrative changes, role permission updates, and member lifecycle events across your organization.",
       filterAllActions: "All Actions",
       filterAction: "Filter by action",
       searchPlaceholder: "Search actor, target, action, or request ID...",
@@ -2742,8 +2722,6 @@ export const en: TranslationSchema = {
   },
   email: {
     templatesTitle: "Recruitment Email",
-    templatesSubtitle:
-      "Configure automated emails sent to candidates across hiring stages.",
     tabTemplates: "Email Templates",
     tabSettings: "Email Delivery",
     tabLogs: "Sent Outbox & Logs",

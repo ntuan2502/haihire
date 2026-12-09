@@ -145,12 +145,7 @@ function AuditLogPageContent() {
   if (!canViewAuditLog) {
     return (
       <div className="w-full space-y-6 animate-in fade-in duration-200">
-        <PageHeader
-          title={t("settings.auditLog.title")}
-          subtitle={t("settings.auditLog.description")}
-          icon={History}
-          bordered
-        />
+        <PageHeader title={t("settings.auditLog.title")} />
         <StatusState
           status="403"
           variant="card"
@@ -165,17 +160,14 @@ function AuditLogPageContent() {
     <div className="w-full space-y-6 animate-in fade-in duration-200">
       <PageHeader
         title={t("settings.auditLog.title")}
-        subtitle={t("settings.auditLog.description")}
-        icon={History}
-        bordered
         actions={
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <AppButton
                 type="button"
                 variant="outline"
-                size="sm"
                 icon={Download}
+                responsiveIconOnly
                 pending={isExporting}
                 disabled={isExporting}
               >

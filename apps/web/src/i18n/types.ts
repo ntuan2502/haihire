@@ -1330,7 +1330,6 @@ export interface TranslationSchema {
   };
   members: {
     title: string;
-    subtitle: string;
     inviteMemberTitle: string;
     inviteEmailPlaceholder: string;
     sendInvite: string;
@@ -1479,8 +1478,6 @@ export interface TranslationSchema {
     read: string;
     readAll: string;
     viewAll: string;
-    pageSubtitle: string;
-    pageSubtitleWorkspace: string;
     filterKindAll: string;
     clearFilters: string;
     empty: string;
@@ -1574,7 +1571,6 @@ export interface TranslationSchema {
     orgSlugRequiredError: string;
     orgSavedSuccess: string;
     deleteOrgSuccess: string;
-    accountProfileDesc: string;
     accountInfoSub: string;
     accountProfile: {
       firstNameLabel: string;
@@ -1680,14 +1676,12 @@ export interface TranslationSchema {
       accountSecurity: string;
       accountNotifications: string;
       emailTemplates: string;
-      emailTemplatesScope: string;
       roles: string;
       auditLog: string;
       trash: string;
     };
     trash: {
       title: string;
-      description: string;
       retentionNotice: string;
       filterAll: string;
       types: {
@@ -1727,7 +1721,6 @@ export interface TranslationSchema {
     };
     localization: {
       title: string;
-      description: string;
       orgCardTitle: string;
       orgCardSub: string;
       defaultLanguageLabel: string;
@@ -1773,8 +1766,6 @@ export interface TranslationSchema {
     };
     integrations: {
       title: string;
-      description: string;
-      aiDescription: string;
       tabs: {
         webhooks: string;
         ai: string;
@@ -1960,7 +1951,6 @@ export interface TranslationSchema {
     };
     rolesMatrix: {
       title: string;
-      description: string;
       readOnlyBadge: string;
       resetButton: string;
       saveSuccess: string;
@@ -2036,7 +2026,6 @@ export interface TranslationSchema {
     };
     auditLog: {
       title: string;
-      description: string;
       filterAllActions: string;
       filterAction: string;
       searchPlaceholder: string;
@@ -2439,7 +2428,6 @@ export interface TranslationSchema {
   };
   email: {
     templatesTitle: string;
-    templatesSubtitle: string;
     tabTemplates: string;
     tabSettings: string;
     tabLogs: string;

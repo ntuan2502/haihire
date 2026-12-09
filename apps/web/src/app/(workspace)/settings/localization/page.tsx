@@ -1,7 +1,6 @@
 "use client";
 
 import { type FormEvent, useMemo, useState } from "react";
-import { Globe } from "lucide-react";
 import {
   getTimezoneSelectOptions,
   normalizeOrgLocalization,
@@ -135,12 +134,7 @@ export default function LocalizationSettingsPage() {
   if (!canView) {
     return (
       <div className="w-full space-y-6 animate-in fade-in duration-200">
-        <PageHeader
-          title={t("settings.localization.title")}
-          subtitle={t("settings.localization.description")}
-          icon={Globe}
-          bordered
-        />
+        <PageHeader title={t("settings.localization.title")} />
         <StatusState
           status="403"
           variant="card"
@@ -157,12 +151,7 @@ export default function LocalizationSettingsPage() {
 
   return (
     <div className="w-full min-w-0 space-y-6 animate-in fade-in duration-200">
-      <PageHeader
-        title={t("settings.localization.title")}
-        subtitle={t("settings.localization.description")}
-        icon={Globe}
-        bordered
-      />
+      <PageHeader title={t("settings.localization.title")} />
 
       {/* Main Responsive 2-Column Grid */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">

@@ -85,12 +85,7 @@ export default function MembersSettingsLayout({
 
   return (
     <div className="flex flex-1 flex-col w-full space-y-6 animate-in fade-in duration-200 min-w-0">
-      <PageHeader
-        title={t("members.title")}
-        subtitle={t("members.subtitle")}
-        icon={Users}
-        bordered
-      />
+      <PageHeader title={t("members.title")} />
 
       {!canManageMembers ? (
         <StatusState

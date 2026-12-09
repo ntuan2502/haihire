@@ -12,16 +12,11 @@ vi.mock("@/hooks/use-has-permission", () => ({
   useHasPermission: () => mockCanViewEmail,
 }));
 
-vi.mock("@/context/auth-context", () => ({
-  useAuth: () => ({ user: { organization: { name: "Acme" } } }),
-}));
-
 vi.mock("@/i18n", () => ({
   useI18n: () => ({
     t: (key: string) => {
       const dict: Record<string, string> = {
         "email.templatesTitle": "Email Templates",
-        "settings.tabs.emailTemplatesScope": "Shared email delivery for Acme",
         "email.tabTemplates": "Templates",
         "email.tabSettings": "SMTP Settings",
         "email.tabLogs": "Logs",
@@ -69,7 +64,7 @@ describe("EmailTemplatesLayout RBAC Guard", () => {
       "page",
     );
     expect(
-      screen.getByText("Shared email delivery for Acme"),
+      screen.getByRole("heading", { name: "Email Templates" }),
     ).toBeInTheDocument();
   });
 });

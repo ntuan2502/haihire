@@ -1,6 +1,5 @@
 "use client";
 
-import { Building2 } from "lucide-react";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsReadOnlyBanner } from "@/components/settings/settings-read-only-banner";
 import { OrgLogoCard } from "@/components/settings/general/org-logo-card";
@@ -145,12 +144,7 @@ export default function GeneralSettingsPage() {
   if (!canView) {
     return (
       <div className="w-full space-y-6 animate-in fade-in duration-200">
-        <PageHeader
-          title={t("settings.tabs.general")}
-          subtitle={t("settings.tabs.generalSub")}
-          icon={Building2}
-          bordered
-        />
+        <PageHeader title={t("settings.tabs.general")} />
         <StatusState
           status="403"
           variant="card"
@@ -167,12 +161,7 @@ export default function GeneralSettingsPage() {
 
   return (
     <div className="w-full min-w-0 space-y-6 animate-in fade-in duration-200">
-      <PageHeader
-        title={t("settings.tabs.general")}
-        subtitle={t("settings.tabs.generalSub")}
-        icon={Building2}
-        bordered
-      />
+      <PageHeader title={t("settings.tabs.general")} />
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         {/* CARD 1: Organization profile */}

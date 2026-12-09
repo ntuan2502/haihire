@@ -204,7 +204,6 @@ export default function WebhooksSettingsPage() {
           <AppButton
             type="button"
             variant="outline"
-            size="sm"
             onClick={() => void refetch?.()}
           >
             {t("common.retry")}

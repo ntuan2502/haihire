@@ -137,7 +137,6 @@ export function LinkHeader({
                 <AppButton
                   type="button"
                   variant="outline"
-                  size="sm"
                   icon={Pencil}
                   onClick={onOpenEdit}
                 >
@@ -146,12 +145,7 @@ export function LinkHeader({
               )}
 
               {onCopyUrl && (
-                <AppButton
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={onCopyUrl}
-                >
+                <AppButton type="button" variant="outline" onClick={onCopyUrl}>
                   {isCopied ? (
                     <>
                       <Check
@@ -177,7 +171,7 @@ export function LinkHeader({
           )}
 
           {overflowActions.length > 0 && (
-            <MobileOverflowMenu size="sm" actions={overflowActions} />
+            <MobileOverflowMenu actions={overflowActions} />
           )}
         </div>
       </div>

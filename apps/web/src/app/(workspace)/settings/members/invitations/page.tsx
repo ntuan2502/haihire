@@ -114,7 +114,6 @@ export default function MemberInvitationsPage() {
           <AppButton
             type="button"
             variant="outline"
-            size="sm"
             icon={RefreshCw}
             onClick={() => {
               void refetchLinks?.();

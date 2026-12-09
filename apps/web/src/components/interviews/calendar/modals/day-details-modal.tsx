@@ -87,7 +87,6 @@ export function DayDetailsModal({
           <AppButton
             type="button"
             variant="default"
-            size="sm"
             icon={CalendarPlus}
             responsiveIconOnly
             onClick={() => {
@@ -105,9 +104,8 @@ export function DayDetailsModal({
         <AppButton
           type="button"
           variant="outline"
-          size="sm"
           onClick={onClose}
-          className="w-full sm:w-auto px-4"
+          className="w-full sm:w-auto"
         >
           {t("common.close")}
         </AppButton>

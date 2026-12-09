@@ -304,7 +304,6 @@ export function AuditLogDetailDrawer({
                   <AppButton
                     type="button"
                     variant="outline"
-                    size="sm"
                     icon={History}
                     onClick={() => {
                       onViewEntityTimeline(log.targetId!);
@@ -319,10 +318,9 @@ export function AuditLogDetailDrawer({
                   <AppButton
                     href={entityHref}
                     variant="outline"
-                    size="sm"
                     icon={ExternalLink}
                     onClick={onClose}
-                    className="sm:flex-1 whitespace-normal h-auto min-h-8 py-1.5 text-center"
+                    className="sm:flex-1 whitespace-normal h-auto min-h-9 py-1.5 text-center"
                   >
                     <span>{t("settings.auditLog.openEntity")}</span>
                   </AppButton>

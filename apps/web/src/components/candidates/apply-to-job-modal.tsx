@@ -152,10 +152,8 @@ export function ApplyToJobModal({
         <AppButton
           type="button"
           variant="outline"
-          size="sm"
           disabled={isAnySubmitting}
           onClick={handleClose}
-          className="px-4"
         >
           {t("common.close")}
         </AppButton>

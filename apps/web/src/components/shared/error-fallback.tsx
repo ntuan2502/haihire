@@ -125,21 +125,11 @@ export function ErrorFallback({
             )}
 
             <div className="flex flex-wrap items-center gap-2 pt-2 justify-center sm:justify-start">
-              <AppButton
-                size="sm"
-                icon={RefreshCw}
-                onClick={() => reset()}
-                className="font-semibold"
-              >
+              <AppButton icon={RefreshCw} onClick={() => reset()}>
                 <span>{tryAgainText}</span>
               </AppButton>
 
-              <AppButton
-                href={homeHref}
-                variant="outline"
-                size="sm"
-                icon={Home}
-              >
+              <AppButton href={homeHref} variant="outline" icon={Home}>
                 <span>{goHomeText}</span>
               </AppButton>
             </div>

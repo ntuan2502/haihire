@@ -209,7 +209,6 @@ export default function MembersSettingsPage() {
           <AppButton
             type="button"
             variant="outline"
-            size="sm"
             icon={RefreshCw}
             onClick={() => {
               void refetchMembers?.();

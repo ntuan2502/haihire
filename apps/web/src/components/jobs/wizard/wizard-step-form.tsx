@@ -186,7 +186,6 @@ export function WizardStepForm({
             <AppButton
               type="button"
               variant="outline"
-              size="sm"
               icon={Sparkles}
               disabled={editor.isAtQuestionCap || editor.isEditorOpen}
               onClick={editor.handleOpenAiModal}
@@ -196,7 +195,6 @@ export function WizardStepForm({
             <AppButton
               type="button"
               variant="outline"
-              size="sm"
               icon={ClipboardPaste}
               disabled={editor.isAtQuestionCap || editor.isEditorOpen}
               onClick={() => editor.setIsPasteModalOpen(true)}
@@ -222,7 +220,6 @@ export function WizardStepForm({
             <AppButton
               type="button"
               variant="outline"
-              size="sm"
               icon={Plus}
               onClick={editor.openAddEditor}
             >
@@ -283,7 +280,6 @@ export function WizardStepForm({
             <AppButton
               type="button"
               variant="outline"
-              size="sm"
               icon={Plus}
               disabled={editor.isAtQuestionCap}
               onClick={editor.openAddEditor}

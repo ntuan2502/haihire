@@ -38,7 +38,6 @@ export function CandidateDrawerHeader({
         <AppButton
           type="button"
           variant="ghost"
-          size="sm"
           icon={ArrowLeft}
           onClick={onClose}
           className="-ml-2 text-muted-foreground hover:text-foreground font-semibold"
@@ -53,7 +52,6 @@ export function CandidateDrawerHeader({
               <AppButton
                 type="button"
                 variant="outline"
-                size="sm"
                 icon={Columns3}
                 onClick={() => {
                   onViewInPipeline(currentApp.id, currentApp.stage);
@@ -68,7 +66,6 @@ export function CandidateDrawerHeader({
             <AppButton
               type="button"
               variant="outline"
-              size="sm"
               icon={ExternalLink}
               onClick={() => router.push(fullPageHref)}
               className="shadow-xs"
@@ -78,7 +75,6 @@ export function CandidateDrawerHeader({
             </AppButton>
           </div>
           <MobileOverflowMenu
-            size="sm"
             actions={[
               ...(onViewInPipeline
                 ? [

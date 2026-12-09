@@ -222,17 +222,11 @@ export function WizardAddCriterionForm({
       </div>
 
       <div className="flex items-center justify-end gap-2 pt-1">
-        <AppButton
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={onCancelAdd}
-        >
+        <AppButton type="button" variant="ghost" onClick={onCancelAdd}>
           {t("common.cancel")}
         </AppButton>
         <AppButton
           type="button"
-          size="sm"
           icon={Plus}
           onClick={onAddCriterion}
           disabled={!newCriterionTitle.trim()}

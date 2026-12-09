@@ -113,7 +113,6 @@ export function ApplicationDetailHeader({
           {canSendEmail && onOpenSendEmail && (
             <AppButton
               type="button"
-              size="sm"
               icon={Mail}
               onClick={onOpenSendEmail}
               className="shadow-xs"

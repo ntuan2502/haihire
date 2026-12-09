@@ -59,20 +59,20 @@ export function CalendarHeader({
           <AppButton
             type="button"
             variant="outline"
-            size="icon-sm"
+            size="icon"
             icon={ChevronLeft}
             onClick={handlePrevMonth}
-            className="h-9 w-9 sm:h-8 sm:w-8 text-muted-foreground hover:text-accent-foreground"
+            className="text-muted-foreground hover:text-accent-foreground"
             aria-label={t("interviews.prevPeriod")}
             title={t("interviews.prevPeriod")}
           />
           <AppButton
             type="button"
             variant="outline"
-            size="icon-sm"
+            size="icon"
             icon={ChevronRight}
             onClick={handleNextMonth}
-            className="h-9 w-9 sm:h-8 sm:w-8 text-muted-foreground hover:text-accent-foreground"
+            className="text-muted-foreground hover:text-accent-foreground"
             aria-label={t("interviews.nextPeriod")}
             title={t("interviews.nextPeriod")}
           />
@@ -80,10 +80,9 @@ export function CalendarHeader({
 
         <AppButton
           type="button"
-          size="sm"
           variant="outline"
           onClick={handleToday}
-          className="font-bold h-9 sm:h-8"
+          className="font-bold"
         >
           {t("interviews.today")}
         </AppButton>

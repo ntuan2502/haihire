@@ -48,7 +48,6 @@ export function ApplicationStageBar({
           <AppButton
             type="button"
             variant="outline"
-            size="sm"
             icon={Trash2}
             disabled={isDeleting}
             onClick={onOpenDeleteModal}
@@ -57,7 +56,6 @@ export function ApplicationStageBar({
             <span>{t("applications.deleteApplication")}</span>
           </AppButton>
           <MobileOverflowMenu
-            size="sm"
             actions={[
               {
                 id: "delete",

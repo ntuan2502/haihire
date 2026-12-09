@@ -127,7 +127,6 @@ function EmailLogsPageContent() {
             <AppButton
               type="button"
               variant="outline"
-              size="sm"
               onClick={() => void refetchLogs?.()}
             >
               {t("common.retry")}

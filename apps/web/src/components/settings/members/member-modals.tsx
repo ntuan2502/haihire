@@ -121,7 +121,7 @@ export function RevokeLinkModal({
       confirmButtonLabel={t("members.revokeLink")}
       cancelButtonLabel={t("common.cancel")}
       isLoading={isLoading}
-      variant="warning"
+      variant="danger"
     />
   );
 }

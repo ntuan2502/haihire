@@ -266,7 +266,7 @@ export function InterviewsMobileCard({
                 onClick={() =>
                   onOpenScheduleModal(app, undefined, currentInterview)
                 }
-                className="h-8 px-2.5 text-xs shadow-xs whitespace-nowrap"
+                className="px-2.5 shadow-xs whitespace-nowrap"
               >
                 {allInterviews.length > 0
                   ? t("interviews.editSchedule")

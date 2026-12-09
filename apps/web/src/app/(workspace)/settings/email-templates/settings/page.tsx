@@ -241,7 +241,6 @@ export default function EmailSettingsPage() {
                 <AppButton
                   type="button"
                   variant="outline"
-                  size="sm"
                   onClick={() => void refetchSettings()}
                 >
                   {t("common.retry")}

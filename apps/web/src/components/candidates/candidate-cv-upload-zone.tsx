@@ -88,7 +88,6 @@ export function CandidateCvUploadZone({
               <AppButton
                 type="button"
                 variant="outline"
-                size="sm"
                 icon={Sparkles}
                 pending={isParsing}
                 data-testid="parse-cv-ai-btn"
@@ -104,7 +103,6 @@ export function CandidateCvUploadZone({
                 <AppButton
                   type="button"
                   variant="outline"
-                  size="sm"
                   icon={Eye}
                   data-testid="preview-cv-btn"
                   onClick={onPreviewFile}

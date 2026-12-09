@@ -96,7 +96,6 @@ export function DocumentPreviewModal({
               <AppButton
                 type="button"
                 variant="outline"
-                size="sm"
                 icon={Download}
                 pending={isDownloading}
                 onClick={handleDownloadClick}

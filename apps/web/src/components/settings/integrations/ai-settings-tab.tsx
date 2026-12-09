@@ -50,7 +50,6 @@ export function AiSettingsTab() {
           <AppButton
             type="button"
             variant="outline"
-            size="sm"
             onClick={() => void refetch?.()}
           >
             {t("common.retry")}

@@ -175,7 +175,6 @@ export function OrgLogoCard({
                 <AppButton
                   type="button"
                   variant="outline"
-                  size="sm"
                   icon={Upload}
                   pending={uploadLogoMutation.isPending}
                   disabled={isOrgLoading || isLogoMutating}
@@ -192,7 +191,6 @@ export function OrgLogoCard({
                   <AppButton
                     type="button"
                     variant="destructive"
-                    size="sm"
                     icon={Trash2}
                     pending={deleteLogoMutation.isPending}
                     disabled={isOrgLoading || isLogoMutating}
@@ -222,7 +220,7 @@ export function OrgLogoCard({
         confirmButtonLabel={t("settings.logo.removeConfirmAction")}
         cancelButtonLabel={t("common.cancel")}
         isLoading={deleteLogoMutation.isPending}
-        variant="warning"
+        variant="danger"
       />
     </>
   );

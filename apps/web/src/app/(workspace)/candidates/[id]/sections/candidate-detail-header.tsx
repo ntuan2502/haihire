@@ -79,7 +79,6 @@ export function CandidateDetailHeader({
                 <AppButton
                   type="button"
                   variant="outline"
-                  size="sm"
                   icon={Pencil}
                   onClick={() => router.push(`/candidates/${candidateId}/edit`)}
                   className="shadow-xs"
@@ -91,7 +90,6 @@ export function CandidateDetailHeader({
                 <AppButton
                   type="button"
                   variant="outline"
-                  size="sm"
                   icon={Trash2}
                   pending={isDeleting}
                   onClick={onOpenDeleteModal}
@@ -102,7 +100,6 @@ export function CandidateDetailHeader({
               )}
             </div>
             <MobileOverflowMenu
-              size="sm"
               actions={[
                 ...(canUpdateCandidate
                   ? [

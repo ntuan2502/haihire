@@ -39,7 +39,6 @@ export function CandidateDrawerHeader({
               <AppButton
                 type="button"
                 variant="outline"
-                size="sm"
                 icon={Pencil}
                 onClick={() => router.push(`/candidates/${candidateId}/edit`)}
                 className="shadow-xs"
@@ -52,7 +51,6 @@ export function CandidateDrawerHeader({
             <AppButton
               type="button"
               variant="outline"
-              size="sm"
               icon={ExternalLink}
               onClick={() => router.push(`/candidates/${candidateId}`)}
               className="shadow-xs"
@@ -63,7 +61,6 @@ export function CandidateDrawerHeader({
             </AppButton>
           </div>
           <MobileOverflowMenu
-            size="sm"
             actions={[
               ...(canUpdateCandidate
                 ? [

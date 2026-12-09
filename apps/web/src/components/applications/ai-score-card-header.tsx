@@ -45,7 +45,6 @@ export function AiScoreTriggerButton({
     <AppButton
       type="button"
       variant="default"
-      size="sm"
       icon={icon === "rescore" ? RefreshCw : Sparkles}
       pending={isPending}
       disabled={isInFlight}

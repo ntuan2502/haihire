@@ -278,7 +278,6 @@ export function OrgCareersClient({
               <AppButton
                 type="button"
                 variant="outline"
-                size="sm"
                 onClick={() => {
                   setSearch("");
                   setSelectedDept("all");

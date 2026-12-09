@@ -99,15 +99,11 @@ export function CandidateApplicationsList({
           <AppButton
             type="button"
             variant="outline"
-            size="xs"
+            size={isCompact ? "xs" : "sm"}
             icon={Plus}
             responsiveIconOnly
             onClick={onApplyToJob}
-            className={
-              isCompact
-                ? "text-xs shadow-xs whitespace-nowrap"
-                : "h-8 sm:px-3 shadow-xs whitespace-nowrap"
-            }
+            className="shadow-xs whitespace-nowrap"
           >
             {t("candidates.applyToJob")}
           </AppButton>

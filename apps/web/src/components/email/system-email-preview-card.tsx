@@ -135,7 +135,6 @@ export function SystemEmailPreviewCard({
                 <AppButton
                   type="button"
                   variant="outline"
-                  size="sm"
                   icon={Eye}
                   onClick={() => setActiveKey(card.key)}
                 >

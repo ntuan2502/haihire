@@ -276,7 +276,6 @@ export function AuthenticatedDocumentViewer({
           <AppButton
             type="button"
             variant="outline"
-            size="sm"
             icon={RefreshCw}
             onClick={() => setReloadToken((n) => n + 1)}
           >
@@ -285,7 +284,6 @@ export function AuthenticatedDocumentViewer({
           {document && onDownload && (
             <AppButton
               type="button"
-              size="sm"
               icon={Download}
               onClick={() =>
                 onDownload(document.url, document.name, effectiveAppId)
@@ -318,7 +316,6 @@ export function AuthenticatedDocumentViewer({
         {document && onDownload && (
           <AppButton
             type="button"
-            size="sm"
             icon={Download}
             onClick={() =>
               onDownload(document.url, document.name, effectiveAppId)

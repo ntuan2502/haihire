@@ -207,7 +207,6 @@ export function AiRoutingSection({
             <AppButton
               type="button"
               variant="outline"
-              size="sm"
               icon={PlugZap}
               pending={testingDefault}
               disabled={disabled || policy.defaultRouteTargets.length === 0}
@@ -221,7 +220,6 @@ export function AiRoutingSection({
             <AppButton
               type="button"
               variant="outline"
-              size="sm"
               icon={SlidersHorizontal}
               disabled={disabled}
               onClick={() => {

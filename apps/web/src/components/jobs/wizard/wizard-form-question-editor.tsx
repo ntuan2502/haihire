@@ -227,12 +227,11 @@ export function WizardQuestionEditorCard({
 
       {/* Editor Footer */}
       <div className="flex items-center justify-end gap-2 px-4 py-3 bg-muted/20 border-t border-border/70">
-        <AppButton type="button" variant="outline" size="sm" onClick={onCancel}>
+        <AppButton type="button" variant="outline" onClick={onCancel}>
           {t("common.cancel")}
         </AppButton>
         <AppButton
           type="button"
-          size="sm"
           icon={editingId ? Check : Plus}
           onClick={onSave}
           disabled={!isDraftValid}

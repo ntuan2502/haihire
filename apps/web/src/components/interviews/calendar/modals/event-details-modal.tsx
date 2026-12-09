@@ -85,9 +85,8 @@ export function EventDetailsModal({
             <AppButton
               type="button"
               variant="outline"
-              size="sm"
               onClick={onClose}
-              className="w-full sm:w-auto px-3 whitespace-nowrap shrink-0"
+              className="w-full sm:w-auto whitespace-nowrap shrink-0"
             >
               {t("common.close")}
             </AppButton>
@@ -97,7 +96,6 @@ export function EventDetailsModal({
                 <AppButton
                   href={`/applications/${selectedEvent.application.id}`}
                   variant="outline"
-                  size="sm"
                   icon={FileText}
                   onClick={onClose}
                   className="col-span-2 sm:col-span-1 w-full sm:w-auto justify-center whitespace-nowrap shrink-0"
@@ -109,7 +107,6 @@ export function EventDetailsModal({
                   <AppButton
                     type="button"
                     variant="outline"
-                    size="sm"
                     icon={Mail}
                     onClick={() => {
                       const evt = selectedEvent;
@@ -130,7 +127,6 @@ export function EventDetailsModal({
                   <AppButton
                     type="button"
                     variant="outline"
-                    size="sm"
                     icon={Pencil}
                     onClick={() => {
                       const evt = selectedEvent;
@@ -151,7 +147,6 @@ export function EventDetailsModal({
                   <AppButton
                     type="button"
                     variant="outline"
-                    size="sm"
                     icon={Trash2}
                     onClick={() => {
                       const evt = selectedEvent;
@@ -173,7 +168,6 @@ export function EventDetailsModal({
                 canSubmitScorecard) && (
                 <AppButton
                   type="button"
-                  size="sm"
                   icon={Star}
                   onClick={() => {
                     const evt = selectedEvent;

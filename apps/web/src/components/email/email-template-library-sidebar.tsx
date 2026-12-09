@@ -64,7 +64,6 @@ export function EmailTemplateLibrarySidebar({
         {canManageTemplates && (
           <AppButton
             type="button"
-            size="sm"
             icon={Plus}
             responsiveIconOnly
             onClick={onOpenCreateModal}

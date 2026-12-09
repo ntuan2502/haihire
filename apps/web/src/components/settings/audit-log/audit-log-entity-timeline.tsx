@@ -69,7 +69,6 @@ export function AuditLogEntityTimeline({
 
         <AppButton
           variant="outline"
-          size="sm"
           icon={TableProperties}
           onClick={onClearTargetId}
           className="self-end sm:self-auto shrink-0"

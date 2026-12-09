@@ -152,12 +152,11 @@ export function WizardHeader({
           <AppButton
             type="button"
             variant="ghost"
-            size="sm"
             icon={Eye}
             onClick={onOpenPreview}
             aria-label={t("jobs.wizard.candidatePreview")}
             title={t("jobs.wizard.candidatePreview")}
-            className="text-muted-foreground hover:text-foreground px-2.5"
+            className="text-muted-foreground hover:text-foreground"
           >
             <span className="hidden sm:inline whitespace-nowrap">
               {t("jobs.wizard.candidatePreview")}
@@ -166,12 +165,10 @@ export function WizardHeader({
           {mode === "edit" && (
             <AppButton
               type="button"
-              size="sm"
               icon={Save}
               pending={isSaving}
               onClick={onSaveJob}
               disabled={!isDirty || !isStep1Valid}
-              className="px-3.5 font-semibold"
             >
               {isSaving ? t("common.saving") : t("common.saveChanges")}
             </AppButton>

@@ -102,7 +102,6 @@ export function CareersHeader({
                   onClick={onShare}
                   type="button"
                   variant="outline"
-                  size="sm"
                   icon={copiedLink ? Check : Share2}
                   className={
                     copiedLink

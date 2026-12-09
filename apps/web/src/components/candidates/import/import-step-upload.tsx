@@ -141,7 +141,6 @@ export function ImportStepUpload({
         <AppButton
           type="button"
           variant="outline"
-          size="sm"
           icon={Download}
           data-testid="download-xlsx-template-btn"
           onClick={onDownloadXlsxTemplate}
@@ -151,7 +150,6 @@ export function ImportStepUpload({
         <AppButton
           type="button"
           variant="outline"
-          size="sm"
           icon={Download}
           data-testid="download-csv-template-btn"
           onClick={onDownloadTemplate}

@@ -2,6 +2,7 @@
 
 import { useRef, type KeyboardEvent } from "react";
 import { useI18n } from "@/i18n";
+import { cn } from "@/lib/utils";
 
 export const APPLICATION_DETAIL_TABS = [
   "overview",
@@ -39,27 +40,25 @@ export function ApplicationDetailTabs({
   const { t } = useI18n();
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
-  const tabs = [
+  const tabs: Array<{ id: string; label: string; count?: number }> = [
     { id: "overview", label: t("applications.tabs.overview") },
     { id: "ai-evaluation", label: t("applications.tabs.aiEvaluation") },
     { id: "application-form", label: t("applications.tabs.applicationForm") },
     {
       id: "interviews",
-      label:
-        interviewsCount > 0
-          ? `${t("applications.tabs.interviews")} (${interviewsCount})`
-          : t("applications.tabs.interviews"),
+      label: t("applications.tabs.interviews"),
+      count: interviewsCount > 0 ? interviewsCount : undefined,
     },
     {
       id: "documents",
-      label: `${t("applications.tabs.documents")} (${documentsCount})`,
+      label: t("applications.tabs.documents"),
+      count: documentsCount > 0 ? documentsCount : undefined,
     },
     {
       id: "notes",
-      label:
-        notesCount !== undefined && notesCount > 0
-          ? `${t("applications.tabs.notes")} (${notesCount})`
-          : t("applications.tabs.notes"),
+      label: t("applications.tabs.notes"),
+      count:
+        notesCount !== undefined && notesCount > 0 ? notesCount : undefined,
     },
     { id: "timeline", label: t("applications.tabs.timeline") },
   ];
@@ -89,8 +88,8 @@ export function ApplicationDetailTabs({
   return (
     <div
       role="tablist"
-      aria-label={t("applications.tabs.overview")}
-      className="flex items-center gap-1 border-b border-border overflow-x-auto text-xs font-semibold scrollbar-none"
+      aria-label={t("applications.applicationDetail")}
+      className="flex flex-nowrap items-stretch gap-1 border-b border-border overflow-x-auto max-w-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       {tabs.map((tab, index) => {
         const selected = activeTab === tab.id;
@@ -108,13 +107,26 @@ export function ApplicationDetailTabs({
             tabIndex={selected ? 0 : -1}
             onClick={() => onSelectTab(tab.id)}
             onKeyDown={(e) => handleTabKeyDown(e, index)}
-            className={`px-3.5 py-2.5 flex items-center gap-1.5 whitespace-nowrap transition-colors border-b-2 -mb-[1px] cursor-pointer ${
+            className={cn(
+              "-mb-px inline-flex items-center gap-1.5 border-b-2 px-3.5 py-2.5 text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
               selected
-                ? "border-primary text-primary font-bold"
-                : "border-transparent text-muted-foreground hover:text-foreground"
-            }`}
+                ? "border-primary text-foreground font-semibold"
+                : "border-transparent text-muted-foreground font-medium hover:text-foreground hover:border-border",
+            )}
           >
             <span>{tab.label}</span>
+            {tab.count !== undefined && (
+              <span
+                className={cn(
+                  "inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1.5 text-xs leading-none font-semibold tabular-nums",
+                  selected
+                    ? "bg-primary/10 text-primary"
+                    : "bg-muted text-muted-foreground",
+                )}
+              >
+                {tab.count}
+              </span>
+            )}
           </button>
         );
       })}

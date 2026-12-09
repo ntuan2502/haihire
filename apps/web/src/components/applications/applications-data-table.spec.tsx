@@ -576,7 +576,9 @@ describe("ApplicationsDataTable Component", () => {
       expect(
         within(drawer).getAllByText("+84901234567").length,
       ).toBeGreaterThan(0);
-      expect(within(drawer).getByText("Back to table")).toBeInTheDocument();
+      expect(
+        within(drawer).getByText("Application Details"),
+      ).toBeInTheDocument();
     });
 
     it("switches drawer tabs across overview, ai-evaluation, application-form, notes, and documents", () => {
@@ -592,11 +594,11 @@ describe("ApplicationsDataTable Component", () => {
         name: "Application Form",
       });
       const notesTab = within(drawer).getByRole("tab", {
-        name: /^Notes(\s*\(\d+\))?$/i,
+        name: /^Notes(\s*\d+|\s*\(\d+\))?$/i,
       });
       expect(aiEvalTab).toBeInTheDocument();
       expect(appFormTab).toBeInTheDocument();
-      expect(notesTab).toHaveTextContent("Notes (2)");
+      expect(notesTab).toHaveTextContent("Notes2");
       expect(
         within(drawer).getByRole("button", { name: "Send Email" }),
       ).toBeInTheDocument();
@@ -622,13 +624,26 @@ describe("ApplicationsDataTable Component", () => {
       expect(screen.getByPlaceholderText("Type a note...")).toBeInTheDocument();
     });
 
-    it("closes drawer when clicking Back to table button", () => {
+    it("closes drawer when clicking Close button", () => {
       renderTable();
       fireEvent.click(screen.getByText("Nguyen Van An"));
-      expect(screen.getByText("Back to table")).toBeInTheDocument();
+      const drawer = screen.getByRole("dialog");
+      expect(
+        within(drawer).getByText("Application Details"),
+      ).toBeInTheDocument();
 
-      fireEvent.click(screen.getByText("Back to table"));
-      expect(screen.queryByText("Back to table")).not.toBeInTheDocument();
+      fireEvent.click(within(drawer).getByRole("button", { name: "Close" }));
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it("links open full page action directly on desktop", () => {
+      renderTable();
+      fireEvent.click(screen.getByText("Nguyen Van An"));
+      const drawer = screen.getByRole("dialog");
+      const links = within(drawer).getAllByRole("link", {
+        name: /Open full page/i,
+      });
+      expect(links[0]).toHaveAttribute("href", "/applications/app-1");
     });
   });
 
@@ -650,7 +665,7 @@ describe("ApplicationsDataTable Component", () => {
       fireEvent.click(screen.getByText("Nguyen Van An"));
 
       const notesTab = screen.getByRole("tab", {
-        name: /^notes(\s*\(\d+\))?$/i,
+        name: /^notes(\s*\d+|\s*\(\d+\))?$/i,
       });
       fireEvent.click(notesTab);
 

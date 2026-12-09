@@ -51,14 +51,14 @@ export function ApplicationDetailView() {
   }
 
   return (
-    <div className="flex-1 w-full p-4 sm:p-6 space-y-5">
+    <div className="flex-1 w-full p-4 sm:p-6 space-y-4">
       {/* Back Link */}
       <div>
         <Link
           href="/applications"
-          className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
+          className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
         >
-          <ArrowLeft className="h-3.5 w-3.5" />
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           <span>{t("applications.backToApplications")}</span>
         </Link>
       </div>
@@ -74,7 +74,6 @@ export function ApplicationDetailView() {
 
       {/* Candidate Header Card */}
       <ApplicationDetailHeader
-        initials={state.initials}
         candidateName={state.candidateName}
         stage={state.app?.stage}
         rejectionReason={state.app?.rejectionReason}
@@ -115,7 +114,6 @@ export function ApplicationDetailView() {
       <ApplicationDetailModals
         app={state.app}
         jobs={state.jobs}
-        job={state.job}
         candidateName={state.candidateName}
         candidateEmail={state.candidateEmail}
         candidatePhone={state.candidatePhone}

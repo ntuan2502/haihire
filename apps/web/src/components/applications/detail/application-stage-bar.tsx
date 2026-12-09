@@ -31,15 +31,25 @@ export function ApplicationStageBar({
   const canDeleteApplication = useHasPermission("application:delete");
 
   return (
-    <div className="flex items-start sm:items-center justify-between gap-2 sm:gap-3 bg-card text-card-foreground p-3 rounded-xl border border-border shadow-xs">
+    <div className="flex items-center justify-between gap-2 sm:gap-3 bg-card text-card-foreground p-3 rounded-xl border border-border shadow-xs">
       <div className="flex items-center gap-2 flex-wrap min-w-0 flex-1">
         {app && (
-          <StageSelector
-            currentStage={app.stage}
-            onSelectStage={onSelectStage}
-            disabled={!canUpdateStage || isUpdatingStage}
-            variant="buttons"
-          />
+          <>
+            <StageSelector
+              currentStage={app.stage}
+              onSelectStage={onSelectStage}
+              disabled={!canUpdateStage || isUpdatingStage}
+              variant="dropdown"
+              className="sm:hidden"
+            />
+            <StageSelector
+              currentStage={app.stage}
+              onSelectStage={onSelectStage}
+              disabled={!canUpdateStage || isUpdatingStage}
+              variant="buttons"
+              className="hidden sm:flex"
+            />
+          </>
         )}
       </div>
 
@@ -51,9 +61,9 @@ export function ApplicationStageBar({
             icon={Trash2}
             disabled={isDeleting}
             onClick={onOpenDeleteModal}
-            className="hidden sm:inline-flex border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive shadow-xs"
+            className="hidden sm:inline-flex border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
           >
-            <span>{t("applications.deleteApplication")}</span>
+            {t("applications.deleteApplication")}
           </AppButton>
           <MobileOverflowMenu
             actions={[

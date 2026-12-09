@@ -1083,7 +1083,7 @@ export interface TranslationSchema {
     noMatchingApplications: string;
     noMatchingApplicationsDesc: string;
     viewActiveJobs: string;
-    backToTable: string;
+    applicationDetail: string;
     backToApplications: string;
     openFullPage: string;
     viewApplication: string;

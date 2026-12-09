@@ -23,7 +23,7 @@ import type {
 } from "@/types";
 import type { StageConfig } from "@/lib/stages";
 import type { ScheduledInterviewInfo } from "@/lib/interviews";
-import { formatDate, getCandidateDisplayName, getInitials } from "@/lib/utils";
+import { formatDate, getCandidateDisplayName } from "@/lib/utils";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import { useApplicationNotes } from "@/hooks/use-queries";
 import { useI18n } from "@/i18n";
@@ -205,17 +205,17 @@ export function PipelineCandidateDetail({
         mobileDetailOpen ? "block" : "hidden md:block"
       }`}
     >
-      <div className="w-full space-y-5 pb-12">
+      <div className="w-full space-y-4 pb-12">
         {/* Mobile Back Button to return to list */}
         <div className="md:hidden pb-1">
-          <button
+          <AppButton
             type="button"
+            variant="outline"
+            icon={ArrowLeft}
             onClick={onCloseMobileDetail}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-card border border-border text-xs font-medium text-foreground shadow-2xs cursor-pointer hover:bg-accent transition-colors"
           >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span>{t("applications.backToApplications")}</span>
-          </button>
+            {t("applications.backToApplications")}
+          </AppButton>
         </div>
 
         {/* Stage Action Pipeline Bar */}
@@ -229,7 +229,6 @@ export function PipelineCandidateDetail({
 
         {/* Candidate Info Header Card */}
         <ApplicationDetailHeader
-          initials={getInitials(displayName)}
           candidateName={displayName}
           stage={selectedCandidate.stage}
           rejectionReason={selectedCandidate.rejectionReason}
@@ -239,31 +238,33 @@ export function PipelineCandidateDetail({
           onOpenSendEmail={onOpenSendEmail}
           extraActions={
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <button
+              <AppButton
                 type="button"
+                variant="outline"
+                size="icon"
+                icon={ChevronLeft}
                 onClick={onPrevCandidate}
                 disabled={currentIndex <= 0}
-                className="h-8 w-8 rounded-md border border-input bg-background flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-accent disabled:opacity-40 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="text-muted-foreground hover:text-foreground"
                 aria-label={t("common.back")}
                 title={t("common.back")}
-              >
-                <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
+              />
 
               <span className="px-1 text-xs font-semibold text-foreground tabular-nums whitespace-nowrap shrink-0">
                 {currentIndex + 1} / {totalCandidates}
               </span>
 
-              <button
+              <AppButton
                 type="button"
+                variant="outline"
+                size="icon"
+                icon={ChevronRight}
                 onClick={onNextCandidate}
                 disabled={currentIndex >= totalCandidates - 1}
-                className="h-8 w-8 rounded-md border border-input bg-background flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-accent disabled:opacity-40 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="text-muted-foreground hover:text-foreground"
                 aria-label={t("common.next")}
                 title={t("common.next")}
-              >
-                <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
+              />
 
               <AppButton
                 href={
@@ -272,7 +273,7 @@ export function PipelineCandidateDetail({
                     : `/applications/${selectedCandidate.id}`
                 }
                 variant="outline"
-                size="icon-sm"
+                size="icon"
                 icon={ExternalLink}
                 className="text-muted-foreground hover:text-foreground"
                 aria-label={t("applications.openFullPage")}

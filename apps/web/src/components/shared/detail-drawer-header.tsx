@@ -36,7 +36,7 @@ export function DetailDrawerHeader({
         <AppButton
           type="button"
           variant="ghost"
-          size="icon-sm"
+          size="icon"
           icon={X}
           onClick={onClose}
           aria-label={closeLabel ?? t("common.close")}

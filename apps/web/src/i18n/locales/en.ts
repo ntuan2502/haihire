@@ -1242,7 +1242,7 @@ export const en: TranslationSchema = {
     noMatchingApplications: "No matching applications",
     noMatchingApplicationsDesc: "Try adjusting your search or filter criteria.",
     viewActiveJobs: "View Active Jobs",
-    backToTable: "Back to table",
+    applicationDetail: "Application Details",
     backToApplications: "Back to Applications",
     openFullPage: "Open full page",
     viewApplication: "View application",

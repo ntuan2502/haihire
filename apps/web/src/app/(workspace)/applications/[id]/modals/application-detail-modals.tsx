@@ -22,7 +22,6 @@ import {
 interface ApplicationDetailModalsProps {
   app: Application | null | undefined;
   jobs: Job[];
-  job?: Job;
   candidateName: string;
   candidateEmail: string;
   candidatePhone?: string;
@@ -79,7 +78,6 @@ export function ApplicationDetailModals({
 
   return (
     <>
-      {/* Document Preview Modal matching Screenshot 2 */}
       <DocumentPreviewModal
         isOpen={!!previewDoc}
         onClose={onClosePreviewDoc}
@@ -132,7 +130,7 @@ export function ApplicationDetailModals({
           isOpen={scheduleModalOpen}
           onClose={onCloseScheduleModal}
           jobs={jobs}
-          applications={app ? [app] : []}
+          applications={[app]}
           selectedJobId={app.jobId || undefined}
           selectedApplicationId={app.id}
           editingInterview={editingInterview}

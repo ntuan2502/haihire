@@ -18,6 +18,7 @@ export interface StageSelectorProps {
   isLoading?: boolean;
   className?: string;
   variant?: "dropdown" | "buttons";
+  dropdownSize?: "sm" | "default";
 }
 
 /**
@@ -34,6 +35,7 @@ export function StageSelector({
   isLoading = false,
   className = "",
   variant = "dropdown",
+  dropdownSize = "default",
 }: StageSelectorProps) {
   const { t } = useI18n();
   const pipelineStages = usePipelineStages();
@@ -85,7 +87,7 @@ export function StageSelector({
           value: stage.id,
           label: stage.actionLabel,
         }))}
-        size="sm"
+        size={dropdownSize}
         className={cn("w-full max-w-full", className)}
       />
     );
@@ -93,7 +95,7 @@ export function StageSelector({
 
   // variant === "buttons"
   return (
-    <div className={`flex items-center gap-2 flex-wrap ${className}`}>
+    <div className={cn("flex items-center gap-2 flex-wrap", className)}>
       {stageOptions
         .filter((stage) => !stage.isCurrent)
         .map((stage) => {
@@ -105,19 +107,21 @@ export function StageSelector({
               disabled={isButtonDisabled}
               title={stage.reason || stage.actionLabel}
               onClick={() => handleStageClick(stage.id)}
-              className={`h-8 px-3.5 rounded-md text-xs font-semibold shadow-xs flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${
+              className={cn(
+                "h-9 px-3.5 rounded-md text-sm font-semibold shadow-xs inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
                 stage.allowed
                   ? `${stage.btnBg} ${stage.btnHover} text-white cursor-pointer disabled:opacity-50`
-                  : "bg-muted text-muted-foreground cursor-not-allowed opacity-50 shadow-none border border-border"
-              }`}
+                  : "bg-muted text-muted-foreground cursor-not-allowed opacity-50 shadow-none border border-border",
+              )}
             >
               <span>{stage.actionLabel}</span>
               <span
-                className={`h-4 w-4 rounded-full text-xs flex items-center justify-center ${
+                className={cn(
+                  "inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full px-1 text-xs leading-none tabular-nums",
                   stage.allowed
                     ? "bg-white/20"
-                    : "bg-background/80 text-muted-foreground"
-                }`}
+                    : "bg-background/80 text-muted-foreground",
+                )}
               >
                 {stage.stepNumber}
               </span>

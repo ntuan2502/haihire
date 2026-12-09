@@ -9,7 +9,7 @@ import {
 } from "@/components/applications/detail";
 import { useLocalization } from "@/components/providers";
 import { useI18n } from "@/i18n";
-import { formatDate, getCandidateDisplayName, getInitials } from "@/lib/utils";
+import { formatDate, getCandidateDisplayName } from "@/lib/utils";
 import { CandidateDrawerHeader } from "./candidate-drawer-header";
 import type { ScheduledInterviewInfo } from "@/lib/interviews";
 import type { Application, ApplicationStage, CandidateDocument } from "@/types";
@@ -94,7 +94,7 @@ export function CandidateQuickDrawer({
       />
 
       {/* Drawer Content (Summary + Tabs Scroll Naturally) */}
-      <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-5">
+      <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-4">
         <ApplicationStageBar
           app={currentApp}
           isUpdatingStage={isStageUpdatePending}
@@ -104,7 +104,6 @@ export function CandidateQuickDrawer({
         />
 
         <ApplicationDetailHeader
-          initials={getInitials(displayName)}
           candidateName={displayName}
           stage={currentApp.stage}
           rejectionReason={currentApp.rejectionReason}

@@ -1,7 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { ArrowLeft, Columns3, ExternalLink } from "lucide-react";
+import { Columns3, ExternalLink } from "lucide-react";
 import {
   AppButton,
   DetailDrawerHeader,
@@ -23,7 +22,6 @@ export function CandidateDrawerHeader({
   onClose,
   onViewInPipeline,
 }: CandidateDrawerHeaderProps) {
-  const router = useRouter();
   const { t } = useI18n();
 
   const fullPageHref =
@@ -35,15 +33,9 @@ export function CandidateDrawerHeader({
     <DetailDrawerHeader
       onClose={onClose}
       leading={
-        <AppButton
-          type="button"
-          variant="ghost"
-          icon={ArrowLeft}
-          onClick={onClose}
-          className="-ml-2 text-muted-foreground hover:text-foreground font-semibold"
-        >
-          <span>{t("applications.backToTable")}</span>
-        </AppButton>
+        <span className="text-xs font-semibold text-muted-foreground truncate">
+          {t("applications.applicationDetail")}
+        </span>
       }
       actions={
         <>
@@ -60,43 +52,50 @@ export function CandidateDrawerHeader({
                 className="bg-primary/10 text-primary hover:bg-primary/20 hover:text-primary border-primary/20"
                 title={t("pipeline.focusCandidate")}
               >
-                <span>{t("applications.viewInPipeline")}</span>
+                {t("applications.viewInPipeline")}
               </AppButton>
             )}
             <AppButton
-              type="button"
+              href={fullPageHref}
               variant="outline"
               icon={ExternalLink}
-              onClick={() => router.push(fullPageHref)}
-              className="shadow-xs"
               title={t("applications.openFullPage")}
             >
-              <span>{t("applications.openFullPage")}</span>
+              {t("applications.openFullPage")}
             </AppButton>
           </div>
-          <MobileOverflowMenu
-            actions={[
-              ...(onViewInPipeline
-                ? [
-                    {
-                      id: "view-in-pipeline",
-                      label: t("applications.viewInPipeline"),
-                      icon: Columns3,
-                      onSelect: () => {
-                        onViewInPipeline(currentApp.id, currentApp.stage);
-                        onClose();
-                      },
-                    },
-                  ]
-                : []),
-              {
-                id: "open-full",
-                label: t("applications.openFullPage"),
-                icon: ExternalLink,
-                onSelect: () => router.push(fullPageHref),
-              },
-            ]}
-          />
+          {onViewInPipeline ? (
+            <MobileOverflowMenu
+              actions={[
+                {
+                  id: "view-in-pipeline",
+                  label: t("applications.viewInPipeline"),
+                  icon: Columns3,
+                  onSelect: () => {
+                    onViewInPipeline(currentApp.id, currentApp.stage);
+                    onClose();
+                  },
+                },
+                {
+                  id: "open-full",
+                  label: t("applications.openFullPage"),
+                  icon: ExternalLink,
+                  href: fullPageHref,
+                },
+              ]}
+            />
+          ) : (
+            <AppButton
+              href={fullPageHref}
+              variant="outline"
+              icon={ExternalLink}
+              responsiveIconOnly
+              title={t("applications.openFullPage")}
+              className="sm:hidden"
+            >
+              {t("applications.openFullPage")}
+            </AppButton>
+          )}
         </>
       }
     />

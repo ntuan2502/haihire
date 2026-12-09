@@ -1247,7 +1247,7 @@ export const vi: TranslationSchema = {
     noMatchingApplicationsDesc:
       "Hãy thử điều chỉnh từ khóa tìm kiếm hoặc tiêu chí bộ lọc.",
     viewActiveJobs: "Xem tin tuyển dụng đang mở",
-    backToTable: "Quay lại bảng",
+    applicationDetail: "Chi tiết hồ sơ ứng tuyển",
     backToApplications: "Quay lại Hồ sơ ứng tuyển",
     openFullPage: "Mở toàn trang",
     viewApplication: "Xem đơn ứng tuyển",

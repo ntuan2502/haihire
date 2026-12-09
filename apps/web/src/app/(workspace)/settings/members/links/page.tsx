@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from "react";
 import { useInviteLinks } from "@/hooks/use-queries";
+import { useClientHost } from "@/hooks/use-client-host";
 import { useI18n } from "@/i18n";
 import { toast } from "@/lib/toast";
 import { getApiErrorMessage } from "@/lib/api-error";
@@ -42,9 +43,7 @@ export default function MemberInviteLinksPage() {
   const [usageDrawerLinkId, setUsageDrawerLinkId] = useState<string | null>(
     null,
   );
-  const [appHost] = useState(() =>
-    typeof window !== "undefined" ? window.location.host : "",
-  );
+  const displayHost = useClientHost("localhost:3000");
 
   const { shareableLinks } = useMemo(
     () => partitionOrgInvites(serverInviteLinks),
@@ -117,7 +116,7 @@ export default function MemberInviteLinksPage() {
         onViewUsagesClick={(link) => setUsageDrawerLinkId(link.id)}
         revokingId={revokingId}
         onError={(msg) => toast.error(msg)}
-        displayHost={appHost || "localhost:3000"}
+        displayHost={displayHost}
         mountedTime={mountedTime}
       />
 

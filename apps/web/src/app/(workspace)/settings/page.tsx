@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { useState, type FormEvent } from "react";
 import { useAuth } from "@/context/auth-context";
 import { useHasPermission } from "@/hooks/use-has-permission";
+import { useClientHost } from "@/hooks/use-client-host";
 import { useMyOrg, useUpdateMyOrgMutation } from "@/hooks/use-queries";
 import { Input } from "@/components/ui/input";
 import {
@@ -64,11 +65,7 @@ export default function GeneralSettingsPage() {
       slug: "org-slug-input",
     },
   });
-  const [appHost] = useState(() =>
-    typeof window !== "undefined" ? window.location.host : "",
-  );
-
-  const displayHost = appHost || "localhost:3000";
+  const displayHost = useClientHost("localhost:3000");
   const persistedOrgSlug = savedOrg?.slug || "";
 
   const hasProfileChanges =
@@ -266,10 +263,7 @@ export default function GeneralSettingsPage() {
                     : "border-input focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50",
                 )}
               >
-                <span
-                  suppressHydrationWarning
-                  className="px-3 py-2 sm:py-0 sm:h-9 inline-flex items-center bg-muted text-muted-foreground text-xs font-medium select-none border-b sm:border-b-0 sm:border-r border-input sm:shrink-0 sm:max-w-[55%]"
-                >
+                <span className="px-3 py-2 sm:py-0 sm:h-9 inline-flex items-center bg-muted text-muted-foreground text-xs font-medium select-none border-b sm:border-b-0 sm:border-r border-input sm:shrink-0 sm:max-w-[55%]">
                   <span className="truncate">{displayHost}/</span>
                 </span>
                 <input

@@ -36,10 +36,7 @@ export function OrgCareersPortalCard({
         <p className="text-[11px] font-semibold text-muted-foreground">
           {t("settings.urlSlug")}
         </p>
-        <p
-          suppressHydrationWarning
-          className="text-xs font-mono text-foreground break-all"
-        >
+        <p className="text-xs font-mono text-foreground break-all">
           {displayHost}/careers/{orgSlug || "..."}
         </p>
       </div>

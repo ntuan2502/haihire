@@ -93,7 +93,7 @@ export function AuditLogList({
                   onClick={(e) => e.stopPropagation()}
                 >
                   {actor.name ? (
-                    <div className="flex items-center gap-2 min-w-0">
+                    <div className="flex items-center gap-2 min-w-0 flex-1">
                       <UserAvatar
                         name={actor.name}
                         avatarUrl={actor.avatarUrl}
@@ -112,19 +112,19 @@ export function AuditLogList({
                       </div>
                     </div>
                   ) : (
-                    <span className="text-xs text-muted-foreground">
+                    <span className="text-xs text-muted-foreground min-w-0 flex-1">
                       {t("settings.auditLog.systemActor")}
                     </span>
                   )}
 
                   <AppButton
                     variant="outline"
-                    size="sm"
+                    size="xs"
                     type="button"
                     icon={Eye}
                     onClick={() => onInspect(log)}
                     aria-label={t("settings.auditLog.viewDetails")}
-                    className="h-7 px-2.5 text-xs shrink-0"
+                    className="ml-auto shrink-0"
                   >
                     {t("settings.auditLog.viewDetails")}
                   </AppButton>

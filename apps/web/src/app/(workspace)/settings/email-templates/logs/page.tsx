@@ -1,5 +1,6 @@
 "use client";
 
+import { Eye } from "lucide-react";
 import { SettingsLogTable } from "@/components/settings/settings-log-table";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { Suspense, useState } from "react";
@@ -67,18 +68,18 @@ function EmailLogsPageContent() {
 
   return (
     <div className="space-y-4 w-full min-w-0">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 w-full">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 w-full">
         <div>
-          <h3 className="text-sm font-semibold text-foreground">
+          <h2 className="text-sm font-semibold text-foreground">
             {t("email.outboxTitle")}
-          </h3>
+          </h2>
           <p className="text-xs text-muted-foreground mt-0.5">
             {t("email.outboxDesc")}
           </p>
         </div>
 
         {/* Filters */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full lg:w-auto">
           <SearchInput
             value={searchInput}
             onChange={setSearchInput}
@@ -86,7 +87,6 @@ function EmailLogsPageContent() {
             placeholder={t("email.searchRecipient")}
             aria-label={t("email.searchRecipient")}
             className="w-full sm:w-64"
-            inputClassName="h-8 text-xs"
           />
 
           <CustomSelect
@@ -110,8 +110,8 @@ function EmailLogsPageContent() {
               { value: "SIMULATED", label: t("email.statusSimulated") },
               { value: "FAILED", label: t("email.statusFailed") },
             ]}
-            className="w-full sm:w-36"
-            triggerClassName="h-8 text-xs w-full"
+            className="w-full sm:w-44"
+            triggerClassName="w-full"
           />
         </div>
       </div>
@@ -173,10 +173,12 @@ function EmailLogsPageContent() {
                       </span>
                     </div>
                     <AppButton
+                      type="button"
                       variant="outline"
-                      size="sm"
+                      size="xs"
+                      icon={Eye}
                       onClick={() => setViewingLog(log)}
-                      className="h-7 px-2.5 text-[11px] font-medium"
+                      className="ml-auto shrink-0"
                     >
                       {t("email.viewDetails")}
                     </AppButton>
@@ -278,12 +280,13 @@ function EmailLogsPageContent() {
                       <TableCell className="px-4 py-3 whitespace-nowrap">
                         <EmailDeliveryStatusBadge status={log.status} />
                       </TableCell>
-                      <TableCell className="px-4 py-3 text-right">
+                      <TableCell className="px-4 py-3 text-right whitespace-nowrap">
                         <AppButton
+                          type="button"
                           variant="ghost"
                           size="sm"
+                          icon={Eye}
                           onClick={() => setViewingLog(log)}
-                          className="h-7 px-2 text-[11px] font-medium text-foreground cursor-pointer"
                         >
                           {t("email.viewDetails")}
                         </AppButton>

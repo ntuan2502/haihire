@@ -13,6 +13,7 @@ import {
 } from "@haihire/shared";
 import { AlertTriangle, PlugZap, SlidersHorizontal } from "lucide-react";
 import { AppButton, ToggleSwitch } from "@/components/shared";
+import { SettingsCard } from "@/components/settings/settings-card";
 import { Badge } from "@/components/ui/badge";
 import {
   useTestAiRouteMutation,
@@ -134,13 +135,13 @@ export function AiRoutingSection({
   };
 
   return (
-    <section
+    <SettingsCard
       className={cn(
-        "rounded-xl border border-border bg-card p-4 sm:p-5 shadow-xs space-y-4 transition-opacity",
+        "p-5 sm:p-6 space-y-4 transition-opacity",
         disabled && "opacity-60",
       )}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-border">
         <h3 className="text-sm font-semibold text-foreground">
           {t("settings.integrations.ai.routingTitle")}
         </h3>
@@ -202,7 +203,7 @@ export function AiRoutingSection({
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center justify-end gap-2 ml-auto shrink-0">
             <AppButton
               type="button"
               variant="outline"
@@ -339,28 +340,30 @@ export function AiRoutingSection({
                   </Badge>
                 )}
 
-                <AppButton
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  icon={SlidersHorizontal}
-                  disabled={disabled || !route.isEnabled}
-                  onClick={() => {
-                    if (!disabled && route.isEnabled) {
-                      setActiveDrawerTarget(route.feature);
-                    }
-                  }}
-                  aria-label={`${t("settings.integrations.ai.configureButton")}: ${t(`settings.integrations.ai.features.${route.feature}`)}`}
-                >
-                  {t("settings.integrations.ai.configureButton")}
-                </AppButton>
+                <div className="flex items-center gap-2 ml-auto shrink-0">
+                  <AppButton
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    icon={SlidersHorizontal}
+                    disabled={disabled || !route.isEnabled}
+                    onClick={() => {
+                      if (!disabled && route.isEnabled) {
+                        setActiveDrawerTarget(route.feature);
+                      }
+                    }}
+                    aria-label={`${t("settings.integrations.ai.configureButton")}: ${t(`settings.integrations.ai.features.${route.feature}`)}`}
+                  >
+                    {t("settings.integrations.ai.configureButton")}
+                  </AppButton>
 
-                <ToggleSwitch
-                  checked={route.isEnabled}
-                  disabled={disabled || isToggling}
-                  ariaLabel={`${t("settings.integrations.ai.featureEnableLabel")}: ${t(`settings.integrations.ai.features.${route.feature}`)}`}
-                  onCheckedChange={() => handleToggleFeature(route.feature)}
-                />
+                  <ToggleSwitch
+                    checked={route.isEnabled}
+                    disabled={disabled || isToggling}
+                    ariaLabel={`${t("settings.integrations.ai.featureEnableLabel")}: ${t(`settings.integrations.ai.features.${route.feature}`)}`}
+                    onCheckedChange={() => handleToggleFeature(route.feature)}
+                  />
+                </div>
               </div>
             </div>
           );
@@ -376,6 +379,6 @@ export function AiRoutingSection({
         autoScoreApplications={autoScoreApplications}
         onClose={() => setActiveDrawerTarget(null)}
       />
-    </section>
+    </SettingsCard>
   );
 }

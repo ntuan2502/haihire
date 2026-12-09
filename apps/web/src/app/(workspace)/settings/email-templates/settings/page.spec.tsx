@@ -73,11 +73,9 @@ describe("EmailSettingsPage (/settings/email-templates/settings)", () => {
     const { rerender } = render(<EmailSettingsPage />);
 
     const testEmailInput = screen.getByRole("textbox", {
-      name: /email/i,
+      name: /Email nhận thử nghiệm|Recipient Email/i,
     }) as HTMLInputElement;
-    const inputs = screen.getAllByRole("textbox");
-    const testTargetInput = inputs[inputs.length - 1];
-    fireEvent.change(testTargetInput, {
+    fireEvent.change(testEmailInput, {
       target: { value: "qa-recipient@example.com" },
     });
 

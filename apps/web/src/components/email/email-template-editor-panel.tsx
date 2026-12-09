@@ -63,7 +63,7 @@ export function EmailTemplateEditorPanel({
   );
 
   return (
-    <div className="xl:col-span-8 w-full rounded-xl border border-border bg-card text-card-foreground p-4 sm:p-6 shadow-xs space-y-5 min-w-0">
+    <div className="xl:col-span-8 w-full rounded-xl border border-border bg-card text-card-foreground p-5 sm:p-6 shadow-xs space-y-5 min-w-0">
       {activeTemplate.isSystem && (
         <div className="flex items-center gap-2 rounded-lg bg-muted/60 border border-border px-3.5 py-2.5 text-xs text-muted-foreground">
           <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -72,7 +72,7 @@ export function EmailTemplateEditorPanel({
       )}
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-border gap-3">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 min-w-0 flex-1">
           <input
             type="checkbox"
             id="enableTemplateCheckbox"
@@ -83,9 +83,9 @@ export function EmailTemplateEditorPanel({
                 prev ? { ...prev, enabled: e.target.checked } : prev,
               )
             }
-            className="rounded border-input accent-primary focus-visible:ring-ring h-4 w-4 cursor-pointer"
+            className="rounded border-input accent-primary focus-visible:ring-ring h-4 w-4 shrink-0 cursor-pointer"
           />
-          <div>
+          <div className="min-w-0">
             <label
               htmlFor="enableTemplateCheckbox"
               className="text-xs font-semibold text-foreground cursor-pointer"
@@ -103,6 +103,7 @@ export function EmailTemplateEditorPanel({
           type="button"
           icon={Eye}
           onClick={onOpenPreview}
+          className="self-end sm:self-auto shrink-0"
         >
           {t("email.livePreview")}
         </AppButton>
@@ -130,7 +131,7 @@ export function EmailTemplateEditorPanel({
               )
             }
             placeholder={t("email.templateTitlePlaceholder")}
-            className="h-9 text-xs"
+            className="h-9"
           />
         </div>
 
@@ -143,7 +144,6 @@ export function EmailTemplateEditorPanel({
           </label>
           <CustomSelect
             id="template-category-select"
-            size="sm"
             value={activeTemplate.type}
             disabled={!canManageTemplates || activeTemplate.isSystem}
             onChange={(val) =>
@@ -153,7 +153,6 @@ export function EmailTemplateEditorPanel({
             }
             options={getEmailTemplateTypeOptions(t)}
             className="w-full"
-            triggerClassName="h-9 text-xs"
           />
         </div>
       </div>
@@ -179,7 +178,7 @@ export function EmailTemplateEditorPanel({
             )
           }
           placeholder={t("email.subjectPlaceholder")}
-          className="h-9 text-xs"
+          className="h-9"
         />
       </div>
 
@@ -211,7 +210,7 @@ export function EmailTemplateEditorPanel({
           }
           rows={13}
           placeholder={t("email.bodyPlaceholder")}
-          className="w-full p-3.5 rounded-lg text-xs font-mono leading-relaxed shadow-xs"
+          className="w-full p-3 rounded-lg font-mono leading-relaxed shadow-xs"
         />
       </div>
 
@@ -225,65 +224,60 @@ export function EmailTemplateEditorPanel({
         />
       </div>
 
-      <div className="pt-3 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-between gap-3 border-t border-border">
-        <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2">
-          {canManageTemplates && activeTemplate.isSystem && (
-            <AppButton
-              type="button"
-              variant="outline"
-              size="sm"
-              icon={RotateCcw}
-              onClick={onResetDefault}
-              disabled={isSaving}
-            >
-              {t("email.resetDefault")}
-            </AppButton>
-          )}
+      {canManageTemplates && (
+        <div className="pt-4 flex flex-wrap items-center justify-between gap-2.5 border-t border-border">
+          <div className="flex flex-wrap items-center gap-2">
+            {activeTemplate.isSystem && (
+              <AppButton
+                type="button"
+                variant="outline"
+                icon={RotateCcw}
+                onClick={onResetDefault}
+                disabled={isSaving}
+              >
+                {t("email.resetDefault")}
+              </AppButton>
+            )}
 
-          {canManageTemplates && !activeTemplate.isSystem && (
-            <AppButton
-              type="button"
-              variant="destructive"
-              size="sm"
-              icon={Trash2}
-              onClick={onDelete}
-              disabled={isDeleting}
-            >
-              {t("email.deleteBtn")}
-            </AppButton>
-          )}
-        </div>
+            {!activeTemplate.isSystem && (
+              <AppButton
+                type="button"
+                variant="destructive"
+                icon={Trash2}
+                onClick={onDelete}
+                disabled={isDeleting}
+              >
+                {t("email.deleteBtn")}
+              </AppButton>
+            )}
+          </div>
 
-        <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5">
-          {canManageTemplates && !activeTemplate.id.startsWith("tpl-") && (
-            <AppButton
-              type="button"
-              variant="outline"
-              size="sm"
-              icon={Copy}
-              onClick={onDuplicate}
-              disabled={isDuplicating}
-            >
-              {t("email.duplicateBtn")}
-            </AppButton>
-          )}
+          <div className="flex flex-wrap items-center justify-end gap-2.5 ml-auto">
+            {!activeTemplate.id.startsWith("tpl-") && (
+              <AppButton
+                type="button"
+                variant="outline"
+                icon={Copy}
+                onClick={onDuplicate}
+                disabled={isDuplicating}
+              >
+                {t("email.duplicateBtn")}
+              </AppButton>
+            )}
 
-          {canManageTemplates && onCancelDraft && (
-            <AppButton
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={onCancelDraft}
-              disabled={!isDirty || isSaving}
-            >
-              {t("common.cancel")}
-            </AppButton>
-          )}
+            {onCancelDraft && (
+              <AppButton
+                type="button"
+                variant="outline"
+                onClick={onCancelDraft}
+                disabled={!isDirty || isSaving}
+              >
+                {t("common.cancel")}
+              </AppButton>
+            )}
 
-          {canManageTemplates && (
             <AppButton
               type="button"
-              size="sm"
               icon={Save}
               pending={isSaving}
               onClick={onSave}
@@ -291,9 +285,9 @@ export function EmailTemplateEditorPanel({
             >
               {isSaving ? t("common.saving") : t("email.saveTemplate")}
             </AppButton>
-          )}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

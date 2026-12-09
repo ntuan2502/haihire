@@ -210,9 +210,9 @@ export function EmailPreviewModal({
               className="flex-1 min-h-0 overflow-y-auto flex flex-col bg-card text-card-foreground"
             >
               <div className="px-4 sm:px-8 pt-5 pb-4 border-b border-border">
-                <h1 className="text-xl sm:text-2xl font-semibold text-foreground tracking-tight leading-snug">
+                <h2 className="text-xl sm:text-2xl font-semibold text-foreground tracking-tight leading-snug">
                   {subject}
-                </h1>
+                </h2>
 
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 sm:gap-4 mt-4">
                   <div className="flex items-center gap-3.5 min-w-0">
@@ -230,7 +230,7 @@ export function EmailPreviewModal({
                         </span>
                       </div>
 
-                      <div className="text-xs text-muted-foreground truncate mt-0.5">
+                      <div className="text-xs text-muted-foreground break-words mt-0.5">
                         <span className="text-muted-foreground">
                           {t("email.toLabel")}:
                         </span>{" "}

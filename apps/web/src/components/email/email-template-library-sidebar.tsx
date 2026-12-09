@@ -51,13 +51,13 @@ export function EmailTemplateLibrarySidebar({
   const { t } = useI18n();
 
   return (
-    <div className="xl:col-span-4 min-w-0 rounded-xl border border-border bg-card text-card-foreground p-4 shadow-xs space-y-3.5">
-      <div className="flex items-start justify-between gap-2 pb-3 border-b border-border">
-        <div className="min-w-0">
+    <div className="xl:col-span-4 min-w-0 rounded-xl border border-border bg-card text-card-foreground p-5 sm:p-6 shadow-xs space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-2.5 pb-4 border-b border-border">
+        <div className="min-w-[160px] flex-1">
           <h2 className="text-sm font-semibold text-foreground">
             {t("email.libraryTitle")}
           </h2>
-          <p className="text-[11px] text-muted-foreground mt-0.5">
+          <p className="text-xs text-muted-foreground mt-0.5">
             {t("email.libraryDesc")}
           </p>
         </div>
@@ -67,7 +67,7 @@ export function EmailTemplateLibrarySidebar({
             size="sm"
             icon={Plus}
             onClick={onOpenCreateModal}
-            className="shrink-0"
+            className="ml-auto shrink-0"
           >
             {t("email.newTemplateBtn")}
           </AppButton>

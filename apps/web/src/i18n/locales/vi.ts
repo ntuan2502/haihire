@@ -2790,6 +2790,7 @@ export const vi: TranslationSchema = {
     testEmailSection: "Gửi Email Thử Nghiệm",
     testEmailDesc:
       "Kiểm tra kết nối và tính năng gửi email đến một hòm thư cụ thể trước khi áp dụng thực tế.",
+    testEmailRecipientLabel: "Email nhận thử nghiệm",
     testEmailPlaceholder: "name@example.com",
     sendTestBtn: "Gửi email thử nghiệm",
     testSentSuccess:

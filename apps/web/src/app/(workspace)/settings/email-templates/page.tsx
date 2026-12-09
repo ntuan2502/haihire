@@ -407,7 +407,7 @@ export default function EmailTemplatesSettingsPage() {
       />
 
       {/* Section 2: Template Library + Editor */}
-      <section className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start min-w-0">
+      <section className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start min-w-0">
         <EmailTemplateLibrarySidebar
           templates={templates}
           activeTemplate={activeTemplate}

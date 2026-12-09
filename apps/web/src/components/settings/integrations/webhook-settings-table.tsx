@@ -68,38 +68,38 @@ export function WebhookSettingsTable({
 
   const renderRowActions = (item: WebhookSettingResponse) =>
     isAdmin ? (
-      <div className="inline-flex items-center gap-1 shrink-0">
+      <div className="inline-flex items-center gap-1 ml-auto shrink-0">
         <AppButton
+          type="button"
           variant="ghost"
           size="icon-sm"
+          icon={Send}
           onClick={() => onTest(item)}
           title={t("settings.integrations.webhooks.modal.testButton")}
           aria-label={t("settings.integrations.webhooks.modal.testButton")}
           disabled={isTesting}
-          className="text-muted-foreground hover:text-foreground cursor-pointer"
-        >
-          <Send className="h-3.5 w-3.5" aria-hidden="true" />
-        </AppButton>
+          className="text-muted-foreground hover:text-foreground"
+        />
         <AppButton
+          type="button"
           variant="ghost"
           size="icon-sm"
+          icon={Pencil}
           onClick={() => onOpenEdit(item)}
           title={t("common.edit")}
           aria-label={t("common.edit")}
           className="text-muted-foreground hover:text-foreground"
-        >
-          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-        </AppButton>
+        />
         <AppButton
+          type="button"
           variant="ghost"
           size="icon-sm"
+          icon={Trash2}
           onClick={() => onDelete(item.id)}
           title={t("common.delete")}
           aria-label={t("common.delete")}
           className="text-destructive hover:text-destructive hover:bg-destructive/10"
-        >
-          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-        </AppButton>
+        />
       </div>
     ) : null;
 
@@ -204,7 +204,7 @@ export function WebhookSettingsTable({
                 <TableCell className="py-3.5 px-4 whitespace-nowrap">
                   {renderStatusBadge(item.isEnabled)}
                 </TableCell>
-                <TableCell className="py-3.5 px-4 text-xs text-muted-foreground whitespace-nowrap tabular-nums">
+                <TableCell className="py-3.5 px-4 text-xs text-muted-foreground font-mono whitespace-nowrap tabular-nums">
                   {formatDateTime(
                     item.updatedAt,
                     isConfigured ? localization : undefined,

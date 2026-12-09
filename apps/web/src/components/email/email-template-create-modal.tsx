@@ -169,11 +169,11 @@ export function EmailTemplateCreateModal({
       cancelLabel={t("common.cancel")}
       bodyClassName="space-y-4"
     >
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-        <div className="space-y-1.5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
           <label
             htmlFor="new-template-name"
-            className="block text-xs font-medium text-foreground"
+            className="block text-xs font-medium text-foreground mb-1.5"
           >
             {t("email.templateTitleLabel")}{" "}
             <span className="text-destructive" aria-hidden="true">
@@ -194,22 +194,21 @@ export function EmailTemplateCreateModal({
               clearFieldError("name");
             }}
             placeholder={t("email.templateTitlePlaceholder")}
-            className="h-9 text-xs"
+            className="h-9"
             required
           />
           <FieldError id="new-template-name-error" message={fieldErrors.name} />
         </div>
 
-        <div className="space-y-1.5">
+        <div>
           <label
             htmlFor="new-template-category-trigger"
-            className="block text-xs font-medium text-foreground"
+            className="block text-xs font-medium text-foreground mb-1.5"
           >
             {t("email.templateCategoryLabel")}
           </label>
           <CustomSelect
             id="new-template-category"
-            size="sm"
             value={type}
             disabled={isSubmitting}
             onChange={(val) => {
@@ -223,7 +222,6 @@ export function EmailTemplateCreateModal({
             }}
             options={getEmailTemplateTypeOptions(t)}
             className="w-full"
-            triggerClassName="h-9 text-xs"
           />
         </div>
       </div>
@@ -245,10 +243,10 @@ export function EmailTemplateCreateModal({
         </span>
       </label>
 
-      <div className="space-y-1.5">
+      <div>
         <label
           htmlFor="new-template-subject"
-          className="block text-xs font-medium text-foreground"
+          className="block text-xs font-medium text-foreground mb-1.5"
         >
           {t("email.subject")}{" "}
           <span className="text-destructive" aria-hidden="true">
@@ -270,7 +268,7 @@ export function EmailTemplateCreateModal({
             clearFieldError("subject");
           }}
           placeholder={t("email.subjectPlaceholder")}
-          className="h-9 text-xs"
+          className="h-9"
           required
         />
         <FieldError
@@ -279,10 +277,10 @@ export function EmailTemplateCreateModal({
         />
       </div>
 
-      <div className="space-y-1.5">
+      <div>
         <label
           htmlFor="new-template-body"
-          className="block text-xs font-medium text-foreground"
+          className="block text-xs font-medium text-foreground mb-1.5"
         >
           {t("email.body")}{" "}
           <span className="text-destructive" aria-hidden="true">
@@ -306,7 +304,7 @@ export function EmailTemplateCreateModal({
           }}
           rows={8}
           placeholder={t("email.bodyPlaceholder")}
-          className="p-3 text-xs font-mono leading-relaxed"
+          className="p-3 font-mono leading-relaxed"
         />
         <FieldError id="new-template-body-error" message={fieldErrors.body} />
       </div>

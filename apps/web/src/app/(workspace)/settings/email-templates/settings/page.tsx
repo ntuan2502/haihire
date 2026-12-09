@@ -217,7 +217,7 @@ export default function EmailSettingsPage() {
             <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-muted/60 text-foreground shrink-0">
               <Sliders className="h-5 w-5" aria-hidden="true" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h2
                 id="email-provider-title"
                 className="text-sm font-semibold text-foreground"
@@ -290,7 +290,7 @@ export default function EmailSettingsPage() {
                       provider: prov.id as EmailProviderType,
                     }));
                   }}
-                  className={`p-4 rounded-lg border text-left transition-colors cursor-pointer flex flex-col justify-between gap-2 ${
+                  className={`p-4 rounded-lg border text-left transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-background flex flex-col justify-between gap-2 ${
                     emailSettings.provider === prov.id
                       ? "border-primary bg-accent/60 ring-1 ring-ring/30"
                       : "border-border bg-background hover:bg-accent/40"
@@ -342,7 +342,7 @@ export default function EmailSettingsPage() {
                     }));
                   }}
                   placeholder={t("email.senderNamePlaceholder")}
-                  className="h-9 text-xs"
+                  className="h-9"
                 />
                 <FieldError
                   id="email-from-name-error"
@@ -373,7 +373,7 @@ export default function EmailSettingsPage() {
                     }));
                   }}
                   placeholder="careers@example.com"
-                  className="h-9 text-xs"
+                  className="h-9"
                 />
                 <FieldError
                   id="email-from-email-error"

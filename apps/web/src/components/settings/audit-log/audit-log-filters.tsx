@@ -156,10 +156,9 @@ export function AuditLogFilters({
           <AppButton
             type="button"
             variant="ghost"
-            size="sm"
             icon={RotateCcw}
             onClick={onResetAll}
-            className="shrink-0 self-start xl:self-auto text-muted-foreground hover:text-foreground"
+            className="shrink-0 self-end xl:self-auto text-muted-foreground hover:text-foreground"
           >
             {t("settings.auditLog.resetFilters")}
           </AppButton>
@@ -168,7 +167,7 @@ export function AuditLogFilters({
 
       {targetId && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-xs">
-          <span className="font-medium text-foreground">
+          <span className="font-medium text-foreground min-w-0 break-words">
             {t("settings.auditLog.targetTimelineBanner", {
               target: targetLabel || targetId,
             })}
@@ -176,10 +175,10 @@ export function AuditLogFilters({
           <AppButton
             type="button"
             variant="ghost"
-            size="sm"
+            size="xs"
             icon={X}
             onClick={onClearTargetId}
-            className="h-7 px-2"
+            className="ml-auto shrink-0"
           >
             {t("settings.auditLog.clearTargetTimeline")}
           </AppButton>

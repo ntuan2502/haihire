@@ -146,16 +146,16 @@ export function EmailInvitesCard({
 
   return (
     <SettingsCard className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-muted/60 text-foreground shrink-0">
-            <Mail className="h-4 w-4" aria-hidden="true" />
+      <div className="flex flex-wrap items-start sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0 flex-1">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-muted/60 text-foreground shrink-0">
+            <Mail className="h-5 w-5" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <h3 className="text-xs font-semibold text-foreground">
+            <h2 className="text-sm font-semibold text-foreground">
               {t("members.emailInvitesTitle")}
-            </h3>
-            <p className="text-[11px] text-muted-foreground">
+            </h2>
+            <p className="text-xs text-muted-foreground">
               {t("members.emailInvitesSubtitle")}
             </p>
           </div>
@@ -166,7 +166,7 @@ export function EmailInvitesCard({
             type="button"
             icon={UserPlus}
             onClick={onOpenInviteForm}
-            className="shrink-0 self-start sm:self-auto"
+            className="ml-auto shrink-0"
           >
             {t("members.inviteMemberTitle")}
           </AppButton>
@@ -253,7 +253,7 @@ export function EmailInvitesCard({
                   isMutedRow ? "opacity-65" : ""
                 }`}
               >
-                <div className="flex items-start gap-3 min-w-0">
+                <div className="flex items-start gap-3 min-w-0 flex-1">
                   <div
                     className={`flex h-7 w-7 items-center justify-center rounded-full shrink-0 mt-0.5 ${
                       isMutedRow
@@ -309,26 +309,29 @@ export function EmailInvitesCard({
                   const canResendRow =
                     canManageAdminTargets ||
                     invite.role?.toUpperCase() !== Role.ADMIN;
+                  const showResend =
+                    (derived === "PENDING" || derived === "EXPIRED") &&
+                    canResendRow;
+                  const showRevoke = derived === "PENDING";
+                  if (!showResend && !showRevoke) return null;
 
                   return (
-                    <div className="flex flex-wrap items-center gap-2 shrink-0">
-                      {(derived === "PENDING" || derived === "EXPIRED") &&
-                        canResendRow && (
-                          <AppButton
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            icon={Send}
-                            pending={resendingId === invite.id}
-                            disabled={isRowBusy}
-                            onClick={() => onResendClick(invite.id)}
-                            className="text-xs font-medium cursor-pointer"
-                          >
-                            <span>{t("members.resendInvite")}</span>
-                          </AppButton>
-                        )}
+                    <div className="flex flex-wrap items-center justify-end gap-2 w-full sm:w-auto shrink-0 pt-2 border-t border-border/60 sm:pt-0 sm:border-t-0">
+                      {showResend && (
+                        <AppButton
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          icon={Send}
+                          pending={resendingId === invite.id}
+                          disabled={isRowBusy}
+                          onClick={() => onResendClick(invite.id)}
+                        >
+                          {t("members.resendInvite")}
+                        </AppButton>
+                      )}
 
-                      {derived === "PENDING" && (
+                      {showRevoke && (
                         <AppButton
                           type="button"
                           variant="outline"
@@ -337,9 +340,9 @@ export function EmailInvitesCard({
                           pending={revokingId === invite.id}
                           disabled={isRowBusy}
                           onClick={() => onRevokeClick(invite.id)}
-                          className="text-xs font-medium border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive cursor-pointer"
+                          className="border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
                         >
-                          <span>{t("members.revokeLink")}</span>
+                          {t("members.revokeLink")}
                         </AppButton>
                       )}
                     </div>

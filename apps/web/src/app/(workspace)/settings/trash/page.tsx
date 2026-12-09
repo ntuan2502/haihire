@@ -99,7 +99,7 @@ export default function TrashSettingsPage() {
   const allowedTypes = data?.allowedTypes ?? [];
   if (data && allowedTypes.length === 0) {
     return (
-      <div className="w-full max-w-5xl min-w-0 space-y-6">
+      <div className="w-full min-w-0 space-y-6 animate-in fade-in duration-200">
         <PageHeader
           icon={Trash2}
           title={t("settings.trash.title")}
@@ -132,7 +132,7 @@ export default function TrashSettingsPage() {
   return (
     <div
       data-testid="trash-page"
-      className="w-full max-w-5xl min-w-0 space-y-6"
+      className="w-full min-w-0 space-y-6 animate-in fade-in duration-200"
     >
       <PageHeader
         icon={Trash2}
@@ -167,7 +167,7 @@ export default function TrashSettingsPage() {
             aria-pressed={selectedType === "all"}
             onClick={() => handleTypeChange("all")}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               selectedType === "all"
                 ? "border-primary bg-primary text-primary-foreground"
                 : "border-border bg-card text-foreground hover:bg-muted/60",
@@ -187,7 +187,7 @@ export default function TrashSettingsPage() {
                 aria-pressed={active}
                 onClick={() => handleTypeChange(type)}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   active
                     ? "border-primary bg-primary text-primary-foreground"
                     : "border-border bg-card text-foreground hover:bg-muted/60",
@@ -242,7 +242,7 @@ export default function TrashSettingsPage() {
                 <div
                   key={itemKey}
                   data-testid={`trash-item-${item.id}`}
-                  className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6"
+                  className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6"
                 >
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -331,7 +331,7 @@ export default function TrashSettingsPage() {
                     )}
                   </div>
 
-                  <div className="shrink-0">
+                  <div className="flex justify-end pt-2 border-t border-border/60 sm:border-t-0 sm:pt-0 shrink-0">
                     <AppButton
                       type="button"
                       variant="outline"

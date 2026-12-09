@@ -9,6 +9,7 @@ import {
   GitBranch,
   UserX,
 } from "lucide-react";
+import { SettingsCard } from "@/components/settings/settings-card";
 import { CustomSelect } from "@/components/shared";
 import { useI18n } from "@/i18n";
 import {
@@ -53,12 +54,12 @@ export function EmailFlowsCard({
   const flowMap = new Map(flows.map((flow) => [flow.flowKey, flow]));
 
   return (
-    <section className="w-full rounded-xl border border-border bg-card text-card-foreground p-4 sm:p-6 shadow-xs space-y-4">
-      <div className="flex items-start gap-3 pb-3 border-b border-border">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/60 text-foreground">
-          <GitBranch className="h-4.5 w-4.5" aria-hidden="true" />
+    <SettingsCard className="space-y-4">
+      <div className="flex items-start gap-3 pb-4 border-b border-border">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/60 text-foreground">
+          <GitBranch className="h-5 w-5" aria-hidden="true" />
         </div>
-        <div>
+        <div className="min-w-0">
           <h2 className="text-sm font-semibold text-foreground">
             {t("email.flowsSectionTitle")}
           </h2>
@@ -108,7 +109,7 @@ export function EmailFlowsCard({
               key={flowKey}
               className="rounded-lg border border-border bg-muted/40 p-4 flex flex-col justify-between gap-3"
             >
-              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-3">
+              <div className="flex items-start justify-between gap-2.5 sm:gap-3">
                 <div className="flex items-start gap-2.5 min-w-0">
                   <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-card border border-border text-foreground">
                     <IconComp className="h-4 w-4" aria-hidden="true" />
@@ -151,7 +152,6 @@ export function EmailFlowsCard({
 
               <div className="space-y-2">
                 <CustomSelect
-                  size="sm"
                   aria-label={`${getEmailFlowTitle(flowKey, t)} — ${t("email.selectTemplate")}`}
                   value={selectedTemplateId}
                   disabled={!canManage || isUpdating}
@@ -165,7 +165,6 @@ export function EmailFlowsCard({
                     });
                   }}
                   className="w-full"
-                  triggerClassName="h-9 text-xs"
                 />
 
                 {isTemplateMissing && (
@@ -186,6 +185,6 @@ export function EmailFlowsCard({
           );
         })}
       </div>
-    </section>
+    </SettingsCard>
   );
 }

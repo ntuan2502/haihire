@@ -172,7 +172,7 @@ export function SortableTargetRow({
           {conn && <ConnectionIssueBadge conn={conn} />}
         </div>
 
-        <div className="flex items-center gap-0.5 shrink-0">
+        <div className="flex items-center gap-0.5 ml-auto shrink-0">
           {canDrag && (
             <>
               <AppButton
@@ -184,7 +184,7 @@ export function SortableTargetRow({
                 onClick={() => onMove(-1)}
                 aria-label={t("settings.integrations.ai.moveTargetUp")}
                 title={t("settings.integrations.ai.moveTargetUp")}
-                className="size-7 text-muted-foreground hover:text-foreground"
+                className="text-muted-foreground hover:text-foreground"
               />
               <AppButton
                 type="button"
@@ -195,7 +195,7 @@ export function SortableTargetRow({
                 onClick={() => onMove(1)}
                 aria-label={t("settings.integrations.ai.moveTargetDown")}
                 title={t("settings.integrations.ai.moveTargetDown")}
-                className="size-7 text-muted-foreground hover:text-foreground"
+                className="text-muted-foreground hover:text-foreground"
               />
             </>
           )}
@@ -210,7 +210,8 @@ export function SortableTargetRow({
               if (!disabled) onRemove();
             }}
             aria-label={t("settings.integrations.ai.removeTargetLabel")}
-            className="size-7 shrink-0 text-destructive hover:text-destructive"
+            title={t("settings.integrations.ai.removeTargetLabel")}
+            className="text-destructive hover:text-destructive hover:bg-destructive/10"
           />
         </div>
       </div>
@@ -272,7 +273,7 @@ export function SortableTargetRow({
                       : AI_ROUTE_WEIGHT_MIN,
                   });
                 }}
-                className="h-9 w-16 text-xs text-center tabular-nums bg-background"
+                className="h-9 w-16 text-center tabular-nums"
               />
             </div>
           )}

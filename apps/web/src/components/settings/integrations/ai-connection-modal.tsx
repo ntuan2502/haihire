@@ -354,7 +354,7 @@ export function AiConnectionModal({
           }}
           placeholder={t("settings.integrations.ai.connectionNamePlaceholder")}
           maxLength={AI_CONNECTION_NAME_MAX_LENGTH}
-          className="h-9 text-xs bg-background"
+          className="h-9"
         />
         <FieldError id={`${nameInputId}-error`} message={fieldErrors.name} />
       </div>

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import {
   ArrowRight,
   ExternalLink,
@@ -73,6 +72,7 @@ export function AuditLogEntityTimeline({
           size="sm"
           icon={TableProperties}
           onClick={onClearTargetId}
+          className="self-end sm:self-auto shrink-0"
         >
           {t("settings.auditLog.timelineBackToTable")}
         </AppButton>
@@ -105,7 +105,7 @@ export function AuditLogEntityTimeline({
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold border ${badge.className}`}
+                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border ${badge.className}`}
                       >
                         {badge.label}
                       </span>
@@ -117,22 +117,20 @@ export function AuditLogEntityTimeline({
                       </time>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="flex flex-wrap items-center justify-end gap-1.5 ml-auto shrink-0">
                       {entityHref && (
-                        <Link
+                        <AppButton
                           href={entityHref}
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium text-primary hover:bg-primary/10 transition-colors"
+                          variant="ghost"
+                          size="xs"
+                          icon={ExternalLink}
                         >
-                          <ExternalLink
-                            className="h-3 w-3"
-                            aria-hidden="true"
-                          />
-                          <span>{t("settings.auditLog.openEntity")}</span>
-                        </Link>
+                          {t("settings.auditLog.openEntity")}
+                        </AppButton>
                       )}
                       <AppButton
                         variant="ghost"
-                        size="sm"
+                        size="xs"
                         icon={Eye}
                         onClick={() => onInspect(log)}
                       >
@@ -183,7 +181,7 @@ export function AuditLogEntityTimeline({
                       <UserAvatar
                         name={actorName}
                         avatarUrl={log.actor.avatarUrl}
-                        size="sm"
+                        size="xs"
                       />
                     ) : null}
                     <span className="text-[11px] text-muted-foreground">

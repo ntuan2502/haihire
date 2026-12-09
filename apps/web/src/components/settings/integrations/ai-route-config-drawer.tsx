@@ -220,7 +220,7 @@ export function AiRouteConfigDrawer({
       size="lg"
       disableClose={isSaving || isTesting}
     >
-      <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 space-y-5">
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-4 sm:py-5 space-y-5">
         {/* Routing Mode */}
         <div className="space-y-2">
           <div className="text-xs font-medium text-foreground">
@@ -324,11 +324,10 @@ export function AiRouteConfigDrawer({
       </div>
 
       {/* Footer */}
-      <div className="border-t border-border px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-2 shrink-0 bg-muted/20">
+      <div className="border-t border-border px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-2 shrink-0 bg-muted/30">
         <AppButton
           type="button"
           variant="outline"
-          size="sm"
           icon={PlugZap}
           pending={isTesting}
           disabled={!canTest || isSaving}
@@ -339,11 +338,10 @@ export function AiRouteConfigDrawer({
             : t("settings.integrations.ai.testRouteButton")}
         </AppButton>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2 ml-auto">
           <AppButton
             type="button"
             variant="outline"
-            size="sm"
             disabled={isSaving || isTesting}
             onClick={onClose}
           >
@@ -351,7 +349,6 @@ export function AiRouteConfigDrawer({
           </AppButton>
           <AppButton
             type="button"
-            size="sm"
             icon={Save}
             disabled={!isDirty || isSaving || isTesting}
             pending={isSaving}

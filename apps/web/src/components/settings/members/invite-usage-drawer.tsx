@@ -54,7 +54,7 @@ export function InviteUsageDrawer({
         side="right"
         showCloseButton={false}
         {...createOverlayDismissGuard()}
-        className="w-full sm:max-w-md flex flex-col"
+        className="w-full sm:max-w-md flex flex-col gap-0"
       >
         <SheetHeader className="border-b border-border pb-4">
           <div className="flex items-start justify-between gap-3">
@@ -63,7 +63,7 @@ export function InviteUsageDrawer({
                 className="h-4 w-4 shrink-0 text-primary"
                 aria-hidden="true"
               />
-              <SheetTitle className="text-sm font-semibold">
+              <SheetTitle className="text-sm font-semibold min-w-0 break-words">
                 {t("members.usageHistoryTitle")}
               </SheetTitle>
             </div>
@@ -93,7 +93,7 @@ export function InviteUsageDrawer({
           )}
         </SheetHeader>
 
-        <div className="flex-1 overflow-y-auto px-4 pb-6">
+        <div className="flex-1 overflow-y-auto px-4 pt-2 pb-6">
           {isLoading && resolvedUsages.length === 0 ? (
             <div className="py-8">
               <LoadingSpinner />

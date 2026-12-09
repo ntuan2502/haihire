@@ -2788,6 +2788,7 @@ export const en: TranslationSchema = {
     testEmailSection: "Send Test Email",
     testEmailDesc:
       "Verify server connection and delivery to a specific inbox before going live.",
+    testEmailRecipientLabel: "Recipient Email",
     testEmailPlaceholder: "name@example.com",
     sendTestBtn: "Send Test Email",
     testSentSuccess:

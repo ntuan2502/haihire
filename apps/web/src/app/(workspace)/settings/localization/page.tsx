@@ -156,7 +156,7 @@ export default function LocalizationSettingsPage() {
   }
 
   return (
-    <div className="w-full space-y-6 animate-in fade-in duration-200">
+    <div className="w-full min-w-0 space-y-6 animate-in fade-in duration-200">
       <PageHeader
         title={t("settings.localization.title")}
         subtitle={t("settings.localization.description")}
@@ -183,11 +183,13 @@ export default function LocalizationSettingsPage() {
           />
         </div>
 
-        <LocalizationPreviewCard
-          draft={draft}
-          previewDateIso={PREVIEW_DATE_ISO}
-          previewRelativeDate={previewRelativeDate}
-        />
+        <aside className="xl:col-span-5 xl:sticky xl:top-20 min-w-0">
+          <LocalizationPreviewCard
+            draft={draft}
+            previewDateIso={PREVIEW_DATE_ISO}
+            previewRelativeDate={previewRelativeDate}
+          />
+        </aside>
       </div>
     </div>
   );

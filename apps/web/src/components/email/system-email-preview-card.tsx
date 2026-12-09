@@ -82,27 +82,22 @@ export function SystemEmailPreviewCard({
       aria-labelledby="system-email-previews-heading"
       className="rounded-xl border border-border bg-card text-card-foreground p-5 sm:p-6 shadow-xs space-y-4"
     >
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-border">
-        <div className="space-y-1 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <h2
-              id="system-email-previews-heading"
-              className="text-base font-semibold text-foreground tracking-tight"
-            >
-              {t("email.systemPreviewSectionTitle")}
-            </h2>
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-secondary text-secondary-foreground border border-border">
-              <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-              <span>{t("email.systemPreviewReadOnlyBadge")}</span>
-            </span>
-          </div>
-          <p className="text-xs text-muted-foreground">
+      <div className="flex items-start gap-3 pb-4 border-b border-border">
+        <div className="min-w-0">
+          <h2 className="text-sm font-semibold text-foreground">
+            {t("email.systemPreviewSectionTitle")}
+          </h2>
+          <p className="text-xs text-muted-foreground mt-0.5">
             {t("email.systemPreviewSectionDesc")}
           </p>
         </div>
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-secondary text-secondary-foreground border border-border ml-auto shrink-0">
+          <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+          <span>{t("email.systemPreviewReadOnlyBadge")}</span>
+        </span>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {SYSTEM_EMAIL_CARDS.map((card) => {
           const IconComp = card.icon;
           const preview = cardPreviews[card.key];
@@ -136,16 +131,17 @@ export function SystemEmailPreviewCard({
                 </p>
               </div>
 
-              <AppButton
-                type="button"
-                variant="outline"
-                size="sm"
-                icon={Eye}
-                onClick={() => setActiveKey(card.key)}
-                className="w-full"
-              >
-                {t("email.systemPreviewBtn")}
-              </AppButton>
+              <div className="flex justify-end pt-1">
+                <AppButton
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  icon={Eye}
+                  onClick={() => setActiveKey(card.key)}
+                >
+                  {t("email.systemPreviewBtn")}
+                </AppButton>
+              </div>
             </div>
           );
         })}

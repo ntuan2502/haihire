@@ -166,7 +166,7 @@ export default function GeneralSettingsPage() {
   }
 
   return (
-    <div className="w-full space-y-6 animate-in fade-in duration-200">
+    <div className="w-full min-w-0 space-y-6 animate-in fade-in duration-200">
       <PageHeader
         title={t("settings.tabs.general")}
         subtitle={t("settings.tabs.generalSub")}
@@ -185,7 +185,7 @@ export default function GeneralSettingsPage() {
               size="lg"
               decorative
             />
-            <div>
+            <div className="min-w-0 flex-1">
               <h2 className="text-sm font-semibold text-foreground">
                 {t("settings.tabs.generalSub")}
               </h2>
@@ -232,7 +232,6 @@ export default function GeneralSettingsPage() {
                   setOrgName(e.target.value);
                   clearFieldError("name");
                 }}
-                className="text-xs"
                 required
                 disabled={
                   !canEdit || isOrgLoading || updateOrgMutation.isPending
@@ -258,12 +257,14 @@ export default function GeneralSettingsPage() {
               <div
                 className={cn(
                   "flex flex-col sm:flex-row sm:items-center rounded-md border bg-transparent dark:bg-input/30 overflow-hidden shadow-xs",
+                  (!canEdit || isOrgLoading || updateOrgMutation.isPending) &&
+                    "opacity-50 cursor-not-allowed",
                   fieldErrors.slug
                     ? "border-destructive ring-[3px] ring-destructive/20 dark:ring-destructive/40"
                     : "border-input focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50",
                 )}
               >
-                <span className="px-3 py-2 sm:py-0 sm:h-9 inline-flex items-center bg-muted text-muted-foreground text-xs font-medium select-none border-b sm:border-b-0 sm:border-r border-input sm:shrink-0 sm:max-w-[55%]">
+                <span className="h-9 px-3 inline-flex items-center bg-muted text-muted-foreground text-xs font-medium select-none border-b sm:border-b-0 sm:border-r border-input sm:shrink-0 sm:max-w-[55%]">
                   <span className="truncate">{displayHost}/</span>
                 </span>
                 <input
@@ -276,7 +277,11 @@ export default function GeneralSettingsPage() {
                   }
                   type="text"
                   maxLength={ORG_SLUG_MAX_LENGTH}
-                  placeholder={t("settings.placeholders.orgSlug")}
+                  placeholder={
+                    t("settings.placeholders.orgName")
+                      ? t("settings.placeholders.orgSlug")
+                      : undefined
+                  }
                   value={orgSlug}
                   onChange={(e) => {
                     setOrgSlug(sanitizeOrganizationSlugInput(e.target.value));
@@ -293,7 +298,7 @@ export default function GeneralSettingsPage() {
                       );
                     }
                   }}
-                  className="w-full min-w-0 flex-1 h-9 px-3 text-xs bg-transparent text-foreground placeholder:text-muted-foreground outline-none"
+                  className="w-full min-w-0 flex-1 h-9 px-3 text-base md:text-sm bg-transparent text-foreground placeholder:text-muted-foreground outline-none disabled:cursor-not-allowed"
                   required
                   disabled={
                     !canEdit || isOrgLoading || updateOrgMutation.isPending
@@ -323,7 +328,6 @@ export default function GeneralSettingsPage() {
                 isDirty={hasProfileChanges}
                 showDirtyHint
                 submitLabel={t("common.saveChanges")}
-                className="pt-2"
               />
             )}
           </form>

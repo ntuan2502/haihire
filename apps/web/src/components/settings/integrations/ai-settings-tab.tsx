@@ -112,11 +112,11 @@ export function AiSettingsTab() {
   return (
     <div className="space-y-5">
       {/* Compact Header Policy Card */}
-      <div className="rounded-xl border border-border bg-card p-4 sm:px-5 shadow-xs space-y-3">
+      <SettingsCard className="p-5 sm:p-6 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
-              <Brain className="h-4.5 w-4.5" aria-hidden="true" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
+              <Brain className="h-5 w-5" aria-hidden="true" />
             </div>
             <div className="flex items-center gap-2 flex-wrap min-w-0">
               <h2 className="text-sm font-semibold text-foreground">
@@ -131,7 +131,7 @@ export function AiSettingsTab() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0 self-end sm:self-center">
+          <div className="flex items-center justify-between sm:justify-end gap-2.5 w-full sm:w-auto shrink-0">
             <span className="text-xs font-medium text-foreground">
               {t("settings.integrations.ai.enabledLabel")}
             </span>
@@ -153,7 +153,7 @@ export function AiSettingsTab() {
             <span>{t("settings.integrations.ai.disabledLockNotice")}</span>
           </div>
         )}
-      </div>
+      </SettingsCard>
 
       {/* Section 1: Multi-API Keys */}
       <AiConnectionsSection

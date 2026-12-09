@@ -23,7 +23,6 @@ import { useMembersAccess } from "@/components/settings/members/use-members-acce
 import {
   AppButton,
   ConfirmDestructiveModal,
-  LoadingSpinner,
   StatusState,
 } from "@/components/shared";
 import { AlertTriangle, RefreshCw } from "lucide-react";
@@ -189,10 +188,6 @@ export default function MembersSettingsPage() {
         actionHref="/settings"
       />
     );
-  }
-
-  if (membersLoading && members.length === 0) {
-    return <LoadingSpinner />;
   }
 
   if (membersError) {

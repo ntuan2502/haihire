@@ -41,16 +41,17 @@ export function OrgCareersPortalCard({
         </p>
       </div>
 
-      <AppButton
-        href={orgSlug ? `/careers/${orgSlug}` : "/careers"}
-        target="_blank"
-        rel="noopener noreferrer"
-        variant="outline"
-        icon={ExternalLink}
-        className="font-semibold"
-      >
-        <span>{t("settings.openPublicCareers")}</span>
-      </AppButton>
+      <div className="pt-3 border-t border-border flex justify-end">
+        <AppButton
+          href={orgSlug ? `/careers/${orgSlug}` : "/careers"}
+          target="_blank"
+          rel="noopener noreferrer"
+          variant="outline"
+          icon={ExternalLink}
+        >
+          {t("settings.openPublicCareers")}
+        </AppButton>
+      </div>
     </SettingsCard>
   );
 }

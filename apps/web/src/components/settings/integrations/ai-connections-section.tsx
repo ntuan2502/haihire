@@ -22,6 +22,7 @@ import {
   ConfirmDestructiveModal,
   ToggleSwitch,
 } from "@/components/shared";
+import { SettingsCard } from "@/components/settings/settings-card";
 import { Badge } from "@/components/ui/badge";
 import {
   useDeleteAiConnectionMutation,
@@ -157,13 +158,13 @@ export function AiConnectionsSection({
     : [];
 
   return (
-    <section
+    <SettingsCard
       className={cn(
-        "rounded-xl border border-border bg-card p-4 sm:p-5 shadow-xs space-y-3.5 transition-opacity",
+        "p-5 sm:p-6 space-y-4 transition-opacity",
         disabled && "opacity-60",
       )}
     >
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 pb-4 border-b border-border">
         <div className="flex items-center gap-2 flex-wrap min-w-0">
           <h3 className="text-sm font-semibold text-foreground">
             {t("settings.integrations.ai.connectionsTitle")}
@@ -184,7 +185,7 @@ export function AiConnectionsSection({
             setEditingConnection(null);
             setIsModalOpen(true);
           }}
-          className="shrink-0 w-full sm:w-auto"
+          className="ml-auto shrink-0"
         >
           {t("settings.integrations.ai.addConnectionButton")}
         </AppButton>
@@ -274,54 +275,55 @@ export function AiConnectionsSection({
                   )}
                 </div>
 
-                <div className="flex items-center justify-between sm:justify-end gap-1.5 shrink-0">
+                <div className="flex items-center justify-end gap-2 ml-auto shrink-0">
+                  <div className="inline-flex items-center gap-1">
+                    <AppButton
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      icon={PlugZap}
+                      pending={isTesting}
+                      disabled={disabled}
+                      onClick={() => handleTestConnection(conn)}
+                      aria-label={`${t("settings.integrations.ai.testButton")}: ${conn.name}`}
+                      title={t("settings.integrations.ai.testButton")}
+                    />
+
+                    <AppButton
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      icon={Pencil}
+                      disabled={disabled}
+                      onClick={() => {
+                        if (disabled) return;
+                        setEditingConnection(conn);
+                        setIsModalOpen(true);
+                      }}
+                      aria-label={`${t("common.edit")}: ${conn.name}`}
+                      title={t("common.edit")}
+                    />
+
+                    <AppButton
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      icon={Trash2}
+                      disabled={disabled}
+                      onClick={() => {
+                        if (!disabled) setDeleteTarget(conn);
+                      }}
+                      aria-label={`${t("common.delete")}: ${conn.name}`}
+                      title={t("common.delete")}
+                      className="text-destructive hover:text-destructive"
+                    />
+                  </div>
+
                   <ToggleSwitch
                     checked={conn.isEnabled}
                     disabled={disabled || isToggling}
                     ariaLabel={`${t("settings.integrations.ai.toggleConnectionLabel")}: ${conn.name}`}
                     onCheckedChange={() => handleToggleConnection(conn)}
-                    className="mr-1"
-                  />
-
-                  <AppButton
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    icon={PlugZap}
-                    pending={isTesting}
-                    disabled={disabled}
-                    onClick={() => handleTestConnection(conn)}
-                    aria-label={`${t("settings.integrations.ai.testButton")}: ${conn.name}`}
-                    title={t("settings.integrations.ai.testButton")}
-                  />
-
-                  <AppButton
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    icon={Pencil}
-                    disabled={disabled}
-                    onClick={() => {
-                      if (disabled) return;
-                      setEditingConnection(conn);
-                      setIsModalOpen(true);
-                    }}
-                    aria-label={`${t("common.edit")}: ${conn.name}`}
-                    title={t("common.edit")}
-                  />
-
-                  <AppButton
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    icon={Trash2}
-                    disabled={disabled}
-                    onClick={() => {
-                      if (!disabled) setDeleteTarget(conn);
-                    }}
-                    aria-label={`${t("common.delete")}: ${conn.name}`}
-                    title={t("common.delete")}
-                    className="text-destructive hover:text-destructive"
                   />
                 </div>
               </div>
@@ -381,6 +383,6 @@ export function AiConnectionsSection({
         isLoading={Boolean(disableTarget) && togglingId === disableTarget?.id}
         variant="warning"
       />
-    </section>
+    </SettingsCard>
   );
 }

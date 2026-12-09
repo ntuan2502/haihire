@@ -131,7 +131,7 @@ export function InviteMemberCard({
       return null;
     }
     return (
-      <div>
+      <div className="flex justify-end">
         <AppButton
           type="button"
           onClick={() => setInviteOpen(true)}
@@ -145,23 +145,24 @@ export function InviteMemberCard({
 
   return (
     <SettingsCard className="space-y-4 animate-in fade-in zoom-in-95 duration-150">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <UserPlus className="h-4 w-4 text-foreground" aria-hidden="true" />
-          <h3 className="text-xs font-semibold text-foreground">
+      <div className="flex items-center justify-between gap-2 pb-4 border-b border-border">
+        <div className="flex items-center gap-3 min-w-0 flex-1">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-muted/60 text-foreground shrink-0">
+            <UserPlus className="h-5 w-5" aria-hidden="true" />
+          </div>
+          <h2 className="text-sm font-semibold text-foreground truncate">
             {t("members.inviteMemberTitle")}
-          </h3>
+          </h2>
         </div>
         <AppButton
           variant="ghost"
           size="icon-sm"
           type="button"
+          icon={X}
           disabled={isInviting}
           onClick={handleClose}
           aria-label={t("common.close")}
-        >
-          <X className="h-4 w-4" aria-hidden="true" />
-        </AppButton>
+        />
       </div>
 
       <form
@@ -191,7 +192,6 @@ export function InviteMemberCard({
                 setEmailError(t("validation.emailInvalid"));
               }
             }}
-            className="text-xs"
             required
           />
           <FieldError id="invite-member-email-error" message={emailError} />
@@ -205,11 +205,11 @@ export function InviteMemberCard({
             onChange={(val) => setInviteRole(val)}
             options={resolvedRoleOptions}
             className="w-full lg:w-48"
-            triggerClassName="text-xs font-medium"
+            triggerClassName="font-medium"
           />
         </div>
 
-        <div className="flex items-center justify-end gap-2 shrink-0">
+        <div className="flex flex-wrap items-center justify-end gap-2 shrink-0">
           <AppButton
             type="button"
             variant="outline"

@@ -51,7 +51,7 @@ export function RolesMatrixTable({
               label: t(`settings.rolesMatrix.${labelKey}`),
             }))}
             className="w-full"
-            triggerClassName="w-full h-9 text-xs font-semibold bg-background border border-input rounded-md px-3"
+            triggerClassName="bg-background font-semibold"
           />
 
           {isAdminRole && (
@@ -88,7 +88,7 @@ export function RolesMatrixTable({
                       <span className="text-xs font-medium text-foreground min-w-0 flex-1 break-words leading-snug">
                         {permissionLabel}
                       </span>
-                      <span className="inline-flex min-h-10 min-w-10 items-center justify-center shrink-0">
+                      <span className="inline-flex min-h-11 min-w-11 items-center justify-center shrink-0">
                         <input
                           type="checkbox"
                           id={`perm-${mobileRole}-${permission}`}

@@ -9,16 +9,11 @@ import {
 import { useHasPermission } from "@/hooks/use-has-permission";
 import { useI18n } from "@/i18n";
 import { Role, type Permission } from "@haihire/shared";
-import {
-  ShieldCheck,
-  RotateCcw,
-  RefreshCw,
-  Save,
-  AlertTriangle,
-} from "lucide-react";
+import { ShieldCheck, RefreshCw, AlertTriangle } from "lucide-react";
 import {
   AppButton,
   ConfirmDestructiveModal,
+  FormActionBar,
   LoadingSpinner,
   PageHeader,
   StatusState,
@@ -174,39 +169,15 @@ export default function RolesPermissionsPage() {
   };
 
   const headerActions = (
-    <>
-      <AppButton
-        variant="outline"
-        size="sm"
-        onClick={() => setIsResetConfirmOpen(true)}
-        disabled={isMutating}
-        icon={RefreshCw}
-        pending={resetDefaultMutation.isPending}
-      >
-        {t("settings.rolesMatrix.resetDefaultButton")}
-      </AppButton>
-
-      {dirtyCount > 0 && (
-        <AppButton
-          variant="outline"
-          size="sm"
-          onClick={handleReset}
-          icon={RotateCcw}
-          disabled={isMutating}
-        >
-          {t("settings.rolesMatrix.resetButton")}
-        </AppButton>
-      )}
-      <AppButton
-        size="sm"
-        onClick={handleSave}
-        icon={Save}
-        pending={isSaving}
-        disabled={dirtyCount === 0 || isMutating}
-      >
-        {t(isSaving ? "common.saving" : "common.saveChanges")}
-      </AppButton>
-    </>
+    <AppButton
+      variant="outline"
+      onClick={() => setIsResetConfirmOpen(true)}
+      disabled={isMutating}
+      icon={RefreshCw}
+      pending={resetDefaultMutation.isPending}
+    >
+      {t("settings.rolesMatrix.resetDefaultButton")}
+    </AppButton>
   );
 
   if (!canManageRoles) {
@@ -282,7 +253,6 @@ export default function RolesPermissionsPage() {
             <AppButton
               type="button"
               variant="outline"
-              size="sm"
               icon={RefreshCw}
               onClick={() => {
                 void refetch();
@@ -295,11 +265,24 @@ export default function RolesPermissionsPage() {
       )}
 
       {!isLoading && !isError && (
-        <RolesMatrixTable
-          isCellChecked={isCellChecked}
-          isCellDisabled={isCellDisabled}
-          onToggle={handleToggle}
-        />
+        <div className="space-y-4">
+          <RolesMatrixTable
+            isCellChecked={isCellChecked}
+            isCellDisabled={isCellDisabled}
+            onToggle={handleToggle}
+          />
+          <FormActionBar
+            onCancel={handleReset}
+            cancelLabel={t("settings.rolesMatrix.resetButton")}
+            cancelDisabled={dirtyCount === 0 || isMutating}
+            submitType="button"
+            onSubmitClick={handleSave}
+            submitDisabled={dirtyCount === 0 || isMutating}
+            isSubmitting={isSaving}
+            isDirty={dirtyCount > 0}
+            submitLabel={t("common.saveChanges")}
+          />
+        </div>
       )}
 
       <ConfirmDestructiveModal

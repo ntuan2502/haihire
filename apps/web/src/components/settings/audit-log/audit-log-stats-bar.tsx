@@ -98,7 +98,7 @@ export function AuditLogStatsBar() {
         />
 
         <div className="p-4 sm:p-5 rounded-xl bg-card text-card-foreground border border-border flex items-center justify-between gap-3">
-          <div className="min-w-0 pr-2">
+          <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <p className="text-xs font-medium text-muted-foreground truncate">
                 {t("settings.auditLog.statsRetentionLabel")}
@@ -106,10 +106,9 @@ export function AuditLogStatsBar() {
               {canUpdateOrg && (
                 <AppButton
                   variant="ghost"
-                  size="sm"
+                  size="xs"
                   icon={Settings2}
                   onClick={openModal}
-                  className="h-8 sm:h-6 px-2 text-[11px]"
                 >
                   {t("settings.auditLog.retentionConfigureBtn")}
                 </AppButton>

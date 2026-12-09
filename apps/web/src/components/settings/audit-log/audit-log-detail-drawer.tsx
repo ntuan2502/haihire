@@ -233,20 +233,16 @@ export function AuditLogDetailDrawer({
                     type="button"
                     variant="ghost"
                     size="icon-sm"
+                    icon={copiedKey === "targetId" ? Check : Copy}
                     onClick={() => handleCopy("targetId", log.targetId!)}
                     aria-label={targetIdCopyLabel}
                     title={targetIdCopyLabel}
-                    className="size-7 shrink-0"
-                  >
-                    {copiedKey === "targetId" ? (
-                      <Check
-                        className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400"
-                        aria-hidden="true"
-                      />
-                    ) : (
-                      <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                    )}
-                  </AppButton>
+                    className={
+                      copiedKey === "targetId"
+                        ? "text-emerald-600 dark:text-emerald-400 shrink-0"
+                        : "shrink-0"
+                    }
+                  />
                 </div>
               </div>
             )}
@@ -288,20 +284,16 @@ export function AuditLogDetailDrawer({
                     type="button"
                     variant="ghost"
                     size="icon-sm"
+                    icon={copiedKey === "requestId" ? Check : Copy}
                     onClick={() => handleCopy("requestId", log.requestId!)}
                     aria-label={requestIdCopyLabel}
                     title={requestIdCopyLabel}
-                    className="size-7 shrink-0"
-                  >
-                    {copiedKey === "requestId" ? (
-                      <Check
-                        className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400"
-                        aria-hidden="true"
-                      />
-                    ) : (
-                      <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                    )}
-                  </AppButton>
+                    className={
+                      copiedKey === "requestId"
+                        ? "text-emerald-600 dark:text-emerald-400 shrink-0"
+                        : "shrink-0"
+                    }
+                  />
                 </div>
               </div>
             )}
@@ -318,7 +310,7 @@ export function AuditLogDetailDrawer({
                       onViewEntityTimeline(log.targetId!);
                       onClose();
                     }}
-                    className="flex-1"
+                    className="flex-1 whitespace-normal h-auto min-h-8 py-1.5 text-center"
                   >
                     {t("settings.auditLog.viewEntityTimeline")}
                   </AppButton>
@@ -330,7 +322,7 @@ export function AuditLogDetailDrawer({
                     size="sm"
                     icon={ExternalLink}
                     onClick={onClose}
-                    className="flex-1"
+                    className="flex-1 whitespace-normal h-auto min-h-8 py-1.5 text-center"
                   >
                     <span>{t("settings.auditLog.openEntity")}</span>
                   </AppButton>
@@ -342,48 +334,32 @@ export function AuditLogDetailDrawer({
 
         {/* Section 3: Collapsible Raw JSON Payload */}
         <section className="space-y-2">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <AppButton
               type="button"
               variant="ghost"
-              size="sm"
+              size="xs"
+              icon={showRawJson ? ChevronUp : ChevronDown}
               onClick={() => setShowRawJson((prev) => !prev)}
-              className="-ml-2 text-xs px-2"
+              className="-ml-2"
             >
-              {showRawJson ? (
-                <ChevronUp className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
-              ) : (
-                <ChevronDown
-                  className="w-3.5 h-3.5 mr-1.5"
-                  aria-hidden="true"
-                />
-              )}
-              <span>
-                {showRawJson
-                  ? t("settings.auditLog.hideRawJson")
-                  : t("settings.auditLog.showRawJson")}
-              </span>
+              {showRawJson
+                ? t("settings.auditLog.hideRawJson")
+                : t("settings.auditLog.showRawJson")}
             </AppButton>
 
             {showRawJson && (
               <AppButton
                 type="button"
                 variant="outline"
-                size="sm"
+                size="xs"
+                icon={copiedKey === "rawJson" ? Check : Copy}
                 onClick={() => handleCopy("rawJson", rawPayload)}
-                className="h-7 px-2 text-xs"
+                className="ml-auto shrink-0"
               >
-                {copiedKey === "rawJson" ? (
-                  <>
-                    <Check className="w-3 h-3 mr-1" aria-hidden="true" />
-                    <span>{t("common.copied")}</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3 h-3 mr-1" aria-hidden="true" />
-                    <span>{t("common.copy")}</span>
-                  </>
-                )}
+                {copiedKey === "rawJson"
+                  ? t("common.copied")
+                  : t("common.copy")}
               </AppButton>
             )}
           </div>

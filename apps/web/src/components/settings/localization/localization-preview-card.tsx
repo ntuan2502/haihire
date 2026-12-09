@@ -13,6 +13,7 @@ import type {
   CurrencyCode,
   OrganizationLocalizationSettings,
 } from "@haihire/shared";
+import { SettingsCard } from "@/components/settings/settings-card";
 import { useI18n } from "@/i18n";
 import {
   formatCurrency,
@@ -50,15 +51,15 @@ export function LocalizationPreviewCard({
   const { t } = useI18n();
 
   return (
-    <aside className="xl:col-span-5 xl:sticky xl:top-20 min-w-0 rounded-xl border border-border bg-card text-card-foreground p-5 sm:p-6 shadow-xs space-y-5">
-      <div className="flex items-start gap-3">
+    <SettingsCard className="space-y-5">
+      <div className="flex items-start gap-3 pb-4 border-b border-border">
         <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-muted/60 text-foreground shrink-0">
           <Eye className="h-5 w-5" aria-hidden="true" />
         </div>
         <div className="min-w-0 flex-1">
-          <h3 className="text-sm font-semibold text-foreground">
+          <h2 className="text-sm font-semibold text-foreground">
             {t("settings.localization.previewTitle")}
-          </h3>
+          </h2>
           <p className="text-xs text-muted-foreground mt-0.5">
             {t("settings.localization.previewSub")}
           </p>
@@ -164,12 +165,12 @@ export function LocalizationPreviewCard({
           <span
             data-testid="preview-timezone"
             title={draft.timezone}
-            className="text-[11px] font-mono font-semibold text-foreground break-all sm:truncate sm:text-right sm:max-w-[65%]"
+            className="text-xs font-mono font-semibold text-foreground break-all sm:truncate sm:text-right sm:max-w-[65%]"
           >
             {draft.timezone}
           </span>
         </div>
       </div>
-    </aside>
+    </SettingsCard>
   );
 }

@@ -249,7 +249,9 @@ export function WebhookModal({
   return (
     <FormModal
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={() => {
+        if (!isBusy) onClose();
+      }}
       onSubmit={handleSave}
       title={
         editingSetting
@@ -258,52 +260,28 @@ export function WebhookModal({
       }
       size="md"
       noValidate={true}
-      isSubmitting={isBusy}
+      isSubmitting={isSaving}
+      submitDisabled={
+        isBusy || !hasRequiredFields || (Boolean(editingSetting) && !isDirty)
+      }
+      submitLabel={t("settings.integrations.webhooks.modal.save")}
+      savingLabel={t("common.saving")}
+      cancelLabel={t("common.cancel")}
       error={formError}
       bodyClassName="space-y-4"
-      footer={
-        <div className="w-full flex flex-col sm:flex-row items-center justify-between gap-2">
-          <AppButton
-            type="button"
-            variant="outline"
-            size="sm"
-            icon={Send}
-            pending={isTesting}
-            onClick={handleTest}
-            disabled={isBusy || !hasRequiredFields}
-            className="w-full sm:w-auto"
-          >
-            {isTesting
-              ? t("settings.integrations.webhooks.modal.testingButton")
-              : t("settings.integrations.webhooks.modal.testButton")}
-          </AppButton>
-
-          <div className="flex items-center justify-end gap-2 w-full sm:w-auto">
-            <AppButton
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={isBusy}
-              onClick={onClose}
-            >
-              {t("common.cancel")}
-            </AppButton>
-            <AppButton
-              type="submit"
-              size="sm"
-              pending={isSaving}
-              disabled={
-                isBusy ||
-                !hasRequiredFields ||
-                (Boolean(editingSetting) && !isDirty)
-              }
-            >
-              {isSaving
-                ? t("common.saving")
-                : t("settings.integrations.webhooks.modal.save")}
-            </AppButton>
-          </div>
-        </div>
+      footerLeft={
+        <AppButton
+          type="button"
+          variant="outline"
+          icon={Send}
+          pending={isTesting}
+          onClick={handleTest}
+          disabled={isBusy || !hasRequiredFields}
+        >
+          {isTesting
+            ? t("settings.integrations.webhooks.modal.testingButton")
+            : t("settings.integrations.webhooks.modal.testButton")}
+        </AppButton>
       }
     >
       {/* Event Type Select */}
@@ -381,6 +359,7 @@ export function WebhookModal({
             }
           }}
           placeholder={getDynamicPlaceholder(provider)}
+          className="font-mono"
         />
         <FieldError
           id={`${urlInputId}-error`}
@@ -462,6 +441,7 @@ export function WebhookModal({
               clearFieldError("secretToken");
             }}
             placeholder="••••••••••••••••"
+            className="font-mono"
           />
           <FieldError
             id={`${secretInputId}-error`}

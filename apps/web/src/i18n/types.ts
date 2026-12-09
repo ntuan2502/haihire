@@ -2477,6 +2477,7 @@ export interface TranslationSchema {
     deliveryFailedDesc: string;
     testEmailSection: string;
     testEmailDesc: string;
+    testEmailRecipientLabel: string;
     testEmailPlaceholder: string;
     sendTestBtn: string;
     testSentSuccess: string;

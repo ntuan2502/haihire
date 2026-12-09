@@ -242,7 +242,7 @@ export function AiConnectionProviderFields({
               ? `••••••••••••••••${editingConnection?.apiKeyLast4 || ""}`
               : t("settings.integrations.ai.apiKeyPlaceholder")
           }
-          className="h-9 text-xs bg-background font-mono"
+          className="h-9 font-mono"
           autoComplete="off"
         />
         <FieldError
@@ -280,7 +280,7 @@ export function AiConnectionProviderFields({
             }}
             onBlur={handleBaseUrlBlur}
             placeholder={t("settings.integrations.ai.baseUrlPlaceholder")}
-            className="h-9 text-xs bg-background font-mono"
+            className="h-9 font-mono"
           />
           <FieldError
             id={`${baseUrlInputId}-error`}
@@ -306,7 +306,7 @@ export function AiConnectionProviderFields({
           </button>
 
           {showAdvanced && (
-            <div className="space-y-1.5 pl-1">
+            <div className="space-y-1.5">
               <label
                 htmlFor={baseUrlInputId}
                 className="block text-xs font-medium text-foreground"
@@ -331,7 +331,7 @@ export function AiConnectionProviderFields({
                 }}
                 onBlur={handleBaseUrlBlur}
                 placeholder={t("settings.integrations.ai.baseUrlPlaceholder")}
-                className="h-9 text-xs bg-background font-mono"
+                className="h-9 font-mono"
               />
               <FieldError
                 id={`${baseUrlInputId}-error`}

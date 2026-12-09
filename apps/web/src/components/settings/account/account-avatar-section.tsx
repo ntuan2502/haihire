@@ -217,7 +217,6 @@ export function AccountAvatarSection({
             <AppButton
               type="button"
               variant="outline"
-              size="sm"
               icon={Upload}
               pending={isUploading}
               disabled={isMutating}
@@ -233,7 +232,6 @@ export function AccountAvatarSection({
             <AppButton
               type="button"
               variant={currentSource === "GRAVATAR" ? "secondary" : "outline"}
-              size="sm"
               icon={Globe}
               pending={pendingSource === "GRAVATAR"}
               disabled={isMutating || currentSource === "GRAVATAR"}
@@ -248,7 +246,6 @@ export function AccountAvatarSection({
               <AppButton
                 type="button"
                 variant="destructive"
-                size="sm"
                 icon={Trash2}
                 pending={pendingSource === "NONE"}
                 disabled={isMutating}
@@ -299,7 +296,7 @@ export function AccountAvatarSection({
         confirmButtonLabel={t("settings.accountAvatar.removeConfirmAction")}
         cancelButtonLabel={t("common.cancel")}
         isLoading={pendingSource === "NONE"}
-        variant="warning"
+        variant="danger"
       />
     </div>
   );

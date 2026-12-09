@@ -177,7 +177,7 @@ export function DeletedOrganizationsCard({
                     pending={isRestoring}
                     disabled={restoreOrgMutation.isPending}
                     onClick={() => void handleRestore(org)}
-                    className="shrink-0"
+                    className="self-end sm:self-auto shrink-0"
                   >
                     {t("settings.deletedOrgs.restoreButton")}
                   </AppButton>
@@ -225,7 +225,7 @@ export function DeletedOrganizationsCard({
                         restoreOrgMutation.isPending ||
                         !isValidOrganizationSlug(draftSlug.trim())
                       }
-                      className="shrink-0"
+                      className="self-end sm:self-auto shrink-0"
                     >
                       {t("settings.deletedOrgs.confirmRestoreSlug")}
                     </AppButton>

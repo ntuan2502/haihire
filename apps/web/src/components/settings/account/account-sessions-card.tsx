@@ -90,9 +90,9 @@ export function AccountSessionsCard() {
           {otherSessionsCount > 0 && (
             <AppButton
               variant="destructive"
-              size="sm"
               icon={LogOut}
               onClick={() => setConfirmRevokeOthersOpen(true)}
+              className="self-end sm:self-auto shrink-0"
             >
               {t("settings.accountSecurity.revokeOthersBtn")}
             </AppButton>
@@ -167,7 +167,7 @@ export function AccountSessionsCard() {
                   </div>
 
                   {!session.isCurrent && (
-                    <div className="shrink-0">
+                    <div className="flex justify-end sm:block shrink-0">
                       <AppButton
                         variant="outline"
                         size="sm"
@@ -206,7 +206,7 @@ export function AccountSessionsCard() {
         description={t("settings.accountSecurity.signOutDeviceDesc")}
         confirmButtonLabel={t("settings.accountSecurity.signOutDevice")}
         isLoading={revokeSessionMutation.isPending}
-        variant="warning"
+        variant="danger"
       />
 
       <ConfirmDestructiveModal

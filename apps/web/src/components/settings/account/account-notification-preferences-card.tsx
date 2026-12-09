@@ -5,7 +5,11 @@ import { Bell, Mail } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { NotificationPreferences } from "@haihire/shared";
 import { SettingsCard } from "@/components/settings/settings-card";
-import { FormActionBar, LoadingSpinner } from "@/components/shared";
+import {
+  FormActionBar,
+  LoadingSpinner,
+  ToggleSwitch,
+} from "@/components/shared";
 import { useAuth } from "@/context/auth-context";
 import { queryKeys } from "@/hooks/use-queries";
 import { useI18n } from "@/i18n";
@@ -160,24 +164,30 @@ function AccountNotificationPreferencesForm({
                 <div className="divide-y divide-border">
                   {(["application", "interview"] as const).map((event) => {
                     const key = channel[event];
+                    const switchId = `notification-pref-${key}`;
                     return (
-                      <label
+                      <div
                         key={key}
-                        className="flex cursor-pointer items-center justify-between gap-4 py-2.5 text-xs font-medium text-foreground"
+                        className="flex items-center justify-between gap-4 py-2.5"
                       >
-                        {t(`notificationSettings.${event}`)}
-                        <input
-                          type="checkbox"
-                          className="size-4 shrink-0 accent-primary cursor-pointer"
+                        <label
+                          htmlFor={switchId}
+                          className="cursor-pointer text-xs font-medium text-foreground"
+                        >
+                          {t(`notificationSettings.${event}`)}
+                        </label>
+                        <ToggleSwitch
+                          id={switchId}
                           checked={values[key]}
-                          onChange={(change) => {
+                          disabled={save.isPending}
+                          onCheckedChange={(checked) => {
                             setDraft({
                               ...values,
-                              [key]: change.target.checked,
+                              [key]: checked,
                             });
                           }}
                         />
-                      </label>
+                      </div>
                     );
                   })}
                 </div>

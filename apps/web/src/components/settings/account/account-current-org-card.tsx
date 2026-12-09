@@ -63,7 +63,7 @@ export function AccountCurrentOrgCard({
             variant="destructive"
             icon={LogOut}
             onClick={onLeaveClick}
-            className="shrink-0"
+            className="self-end sm:self-auto shrink-0"
           >
             {t("settings.leaveOrgButton")}
           </AppButton>
@@ -71,7 +71,7 @@ export function AccountCurrentOrgCard({
           <AppButton
             href="/settings/members"
             variant="outline"
-            className="shrink-0"
+            className="self-end sm:self-auto shrink-0"
           >
             {t("settings.goToMembersTransfer")}
           </AppButton>

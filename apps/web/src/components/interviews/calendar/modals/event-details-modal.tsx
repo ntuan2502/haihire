@@ -3,13 +3,17 @@
 import { useState } from "react";
 import { FileText, Mail, Pencil, Star, Trash2 } from "lucide-react";
 import { AppButton, DetailModal } from "@/components/shared";
+import { useAuth } from "@/context/auth-context";
 import { useLocalization } from "@/components/providers";
 import { getCandidateDisplayName, normalizeEmailAddress } from "@/lib/utils";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import { useI18n } from "@/i18n";
 import { EventDetailsCard } from "../components/event-details-card";
 import type { Application } from "@/types";
-import type { ScheduledInterviewInfo } from "@/lib/interviews";
+import {
+  canEditInterviewScorecard,
+  type ScheduledInterviewInfo,
+} from "@/lib/interviews";
 import type { CalendarEventItem } from "../types";
 
 export interface EventDetailsModalProps {
@@ -45,6 +49,7 @@ export function EventDetailsModal({
   canResend = false,
 }: EventDetailsModalProps) {
   const { t } = useI18n();
+  const { user } = useAuth();
   const { localization, isConfigured } = useLocalization();
   const locOverrides = isConfigured ? localization : undefined;
   const canSubmitScorecard = useHasPermission("interview:scorecard_submit");
@@ -165,7 +170,12 @@ export function EventDetailsModal({
               </div>
 
               {(Boolean(selectedEvent.interview.scorecard) ||
-                canSubmitScorecard) && (
+                canEditInterviewScorecard({
+                  userId: user?.id,
+                  interviewerId: selectedEvent.interview.interviewerId,
+                  hasSubmitPermission: canSubmitScorecard,
+                  applicationStage: selectedEvent.application.stage,
+                })) && (
                 <AppButton
                   type="button"
                   icon={Star}

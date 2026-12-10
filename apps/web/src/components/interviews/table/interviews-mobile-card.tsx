@@ -30,9 +30,11 @@ import { useLocalization } from "@/components/providers";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import { useI18n } from "@/i18n";
 import {
+  canEditInterviewScorecard,
   isInterviewUpcoming,
   type ScheduledInterviewInfo,
 } from "@/lib/interviews";
+import { useAuth } from "@/context/auth-context";
 import { getCandidateDisplayName, normalizeEmailAddress } from "@/lib/utils";
 import type { Application, Job } from "@/types";
 
@@ -91,6 +93,7 @@ export function InterviewsMobileCard({
   canResend = Boolean(onResendInvitation),
 }: InterviewsMobileCardProps) {
   const { t } = useI18n();
+  const { user } = useAuth();
   const { localization, isConfigured } = useLocalization();
   const locOverrides = isConfigured ? localization : undefined;
   const canSubmitScorecard = useHasPermission("interview:scorecard_submit");
@@ -243,7 +246,12 @@ export function InterviewsMobileCard({
                     recommendation={currentInterview.scorecard.recommendation}
                   />
                 </div>
-              ) : canSubmitScorecard ? (
+              ) : canEditInterviewScorecard({
+                  userId: user?.id,
+                  interviewerId: currentInterview.interviewerId,
+                  hasSubmitPermission: canSubmitScorecard,
+                  applicationStage: app.stage,
+                }) ? (
                 <InterviewRateButton
                   onClick={() => onOpenScorecard(app, currentInterview)}
                   ariaLabel={`${t("interviews.rateNow")} - ${displayName}`}

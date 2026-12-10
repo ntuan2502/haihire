@@ -4,6 +4,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { CandidateInterviewsList } from "./candidate-interviews-list";
 import type { ScheduledInterviewInfo } from "@/lib/interviews";
 
+vi.mock("@/context/auth-context", () => ({
+  useAuth: () => ({
+    user: { id: "user-1", name: "Admin HR", role: "ADMIN" },
+    canEdit: true,
+  }),
+}));
+
 // Mock i18n
 vi.mock("@/i18n", () => ({
   useI18n: () => ({
@@ -55,6 +62,7 @@ describe("CandidateInterviewsList Regression & Component Tests", () => {
     format: "OFFICE",
     linkOrLocation: "Phòng họp A",
     interviewer: "Admin HR",
+    interviewerId: "user-1",
     round: 1,
     notes: "Kiểm tra kỹ năng giao tiếp",
   };
@@ -404,5 +412,29 @@ describe("CandidateInterviewsList Regression & Component Tests", () => {
     );
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.getByText("Đánh giá phỏng vấn")).toBeInTheDocument();
+  });
+
+  it("hides rate action when current user is not assigned interviewer and round has no scorecard", () => {
+    render(
+      <CandidateInterviewsList
+        application={{
+          id: "app-uuid-67890",
+          stage: "INTERVIEW",
+          candidateName: "Nguyen Van A",
+          candidateEmail: "vana@example.com",
+          interviews: [
+            {
+              ...mockInterview,
+              interviewerId: "someone-else",
+              scorecard: null,
+            },
+          ],
+        }}
+      />,
+    );
+
+    expect(
+      screen.queryByRole("button", { name: "Chấm điểm phỏng vấn" }),
+    ).not.toBeInTheDocument();
   });
 });

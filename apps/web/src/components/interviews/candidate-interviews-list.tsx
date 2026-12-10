@@ -11,10 +11,12 @@ import { InterviewScheduleCard } from "./interview-schedule-card";
 import { InterviewScorecardModal } from "./interview-scorecard-modal";
 import { ResendInterviewInvitationModal } from "./resend-interview-invitation-modal";
 import {
+  canEditInterviewScorecard,
   getInterviewsFromApplication,
   isInterviewUpcoming,
   type ScheduledInterviewInfo,
 } from "@/lib/interviews";
+import { useAuth } from "@/context/auth-context";
 import { useLocalization } from "@/components/providers";
 import { useI18n } from "@/i18n";
 import { useHasPermission } from "@/hooks/use-has-permission";
@@ -68,6 +70,7 @@ export function CandidateInterviewsList({
   hideIfEmpty = false,
 }: CandidateInterviewsListProps) {
   const { t } = useI18n();
+  const { user } = useAuth();
   const { localization, isConfigured } = useLocalization();
   const locOverrides = isConfigured ? localization : undefined;
   const hasCreateInterview = useHasPermission("interview:create");
@@ -170,9 +173,15 @@ export function CandidateInterviewsList({
     <div className="space-y-3">
       {allInterviews.map((scheduled, idx) => {
         const upcoming = isInterviewUpcoming(scheduled.scheduledAt, nowMs);
+        const canEditThisScorecard = canEditInterviewScorecard({
+          userId: user?.id,
+          interviewerId: scheduled.interviewerId,
+          hasSubmitPermission: canSubmitScorecard,
+          applicationStage: application?.stage,
+        });
         const canOpenScorecard =
           Boolean(scheduled.id) &&
-          (Boolean(scheduled.scorecard) || canSubmitScorecard);
+          (Boolean(scheduled.scorecard) || canEditThisScorecard);
         const canCancelThis =
           idx === 0 && canCancelSchedule && Boolean(onCancelInterview);
         const canResendThis =

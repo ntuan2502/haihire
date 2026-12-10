@@ -3,6 +3,13 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { InterviewsTableView } from "./interviews-table-view";
 import type { Application, Job } from "@/types";
 
+vi.mock("@/context/auth-context", () => ({
+  useAuth: () => ({
+    user: { id: "user-1", name: "Recruiter A", role: "ADMIN" },
+    canEdit: true,
+  }),
+}));
+
 vi.mock("@/i18n", () => ({
   useI18n: () => ({
     t: (key: string, params?: Record<string, string | number>) => {
@@ -351,5 +358,95 @@ describe("InterviewsTableView", () => {
         name: "interviews.scheduleNow - Bob Awaiting",
       }),
     ).not.toBeInTheDocument();
+  });
+
+  it("shows rate button only to the assigned interviewer on non-terminal stages while preserving read-only access on scored rounds", () => {
+    const governanceApps: Application[] = [
+      {
+        ...mockApplications[0],
+        id: "app-assigned",
+        candidateName: "Assigned Candidate",
+        stage: "INTERVIEW",
+        interviews: [
+          {
+            id: "intv-assigned",
+            applicationId: "app-assigned",
+            scheduledAt: "2027-11-20T03:00:00.000Z",
+            type: "TECHNICAL",
+            format: "MEET",
+            linkOrLocation: "https://meet.google.com/a",
+            interviewer: "Recruiter A",
+            interviewerId: "user-1",
+            round: 1,
+          },
+        ],
+      },
+      {
+        ...mockApplications[0],
+        id: "app-other",
+        candidateName: "Other Interviewer Candidate",
+        stage: "INTERVIEW",
+        interviews: [
+          {
+            id: "intv-other",
+            applicationId: "app-other",
+            scheduledAt: "2027-11-20T03:00:00.000Z",
+            type: "TECHNICAL",
+            format: "MEET",
+            linkOrLocation: "https://meet.google.com/b",
+            interviewer: "Other Lead",
+            interviewerId: "user-2",
+            round: 1,
+          },
+        ],
+      },
+      {
+        ...mockApplications[0],
+        id: "app-hired-scored",
+        candidateName: "Hired Scored Candidate",
+        stage: "HIRED",
+        interviews: [
+          {
+            id: "intv-hired-scored",
+            applicationId: "app-hired-scored",
+            scheduledAt: "2027-11-20T03:00:00.000Z",
+            type: "TECHNICAL",
+            format: "MEET",
+            linkOrLocation: "https://meet.google.com/c",
+            interviewer: "Other Lead",
+            interviewerId: "user-2",
+            round: 1,
+            scorecard: { overallRating: 5, recommendation: "STRONG_YES" },
+          },
+        ],
+      },
+    ];
+
+    render(
+      <InterviewsTableView
+        applications={governanceApps}
+        jobs={mockJobs}
+        onOpenScheduleModal={vi.fn()}
+        onOpenScorecard={vi.fn()}
+        onNavigateToPipeline={vi.fn()}
+        onCancelInterview={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen.getAllByRole("button", {
+        name: "interviews.rateNow - Assigned Candidate",
+      }).length,
+    ).toBeGreaterThanOrEqual(1);
+    expect(
+      screen.queryByRole("button", {
+        name: "interviews.rateNow - Other Interviewer Candidate",
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getAllByRole("button", {
+        name: "interviews.scorecardTooltip - Hired Scored Candidate",
+      }).length,
+    ).toBeGreaterThanOrEqual(1);
   });
 });

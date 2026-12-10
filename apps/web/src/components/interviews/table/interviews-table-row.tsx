@@ -13,9 +13,11 @@ import {
 import { isStageEligibleForInterview } from "@haihire/shared";
 import { getCandidateDisplayName, normalizeEmailAddress } from "@/lib/utils";
 import {
+  canEditInterviewScorecard,
   isInterviewUpcoming,
   type ScheduledInterviewInfo,
 } from "@/lib/interviews";
+import { useAuth } from "@/context/auth-context";
 import {
   InterviewAwaitingBadge,
   InterviewDateTime,
@@ -93,6 +95,7 @@ export function InterviewsTableRow({
   canResend = Boolean(onResendInvitation),
 }: InterviewsTableRowProps) {
   const { t } = useI18n();
+  const { user } = useAuth();
   const { localization, isConfigured } = useLocalization();
   const locOverrides = isConfigured ? localization : undefined;
   const canSubmitScorecard = useHasPermission("interview:scorecard_submit");
@@ -250,7 +253,13 @@ export function InterviewsTableRow({
                 recommendation={currentInterview.scorecard.recommendation}
               />
             </div>
-          ) : currentInterview && canSubmitScorecard ? (
+          ) : currentInterview &&
+            canEditInterviewScorecard({
+              userId: user?.id,
+              interviewerId: currentInterview.interviewerId,
+              hasSubmitPermission: canSubmitScorecard,
+              applicationStage: app.stage,
+            }) ? (
             <InterviewRateButton
               onClick={() => onOpenScorecard(app, currentInterview)}
               ariaLabel={`${t("interviews.rateNow")} - ${displayName}`}

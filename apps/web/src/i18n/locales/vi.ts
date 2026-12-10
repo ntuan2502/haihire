@@ -1340,6 +1340,15 @@ export const vi: TranslationSchema = {
     saveScorecard: "Lưu phiếu đánh giá",
     scorecardNoPermission:
       "Bạn không có quyền nộp hoặc chỉnh sửa đánh giá phỏng vấn.",
+    scorecardAssignedOnly:
+      "Chỉ người phỏng vấn được phân công mới có quyền chấm điểm và chỉnh sửa phiếu đánh giá này.",
+    scorecardStageLocked:
+      "Hồ sơ đã ở giai đoạn kết thúc, phiếu đánh giá đã được khóa chỉ xem.",
+    scorecardEditHistory: "Lịch sử chỉnh sửa ({count})",
+    scorecardEvaluatedBy: "Đánh giá bởi {name}",
+    scorecardUpdatedAt: "Cập nhật lúc {time}",
+    scorecardOriginalVersion: "Bản gốc",
+    scorecardPreviousVersion: "Phiên bản {version}",
     recommendations: {
       strongYes: "Tuyển ngay",
       strongYesDesc: "Rất xuất sắc, đạt trọn vẹn tiêu chí",

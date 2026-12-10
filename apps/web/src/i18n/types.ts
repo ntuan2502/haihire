@@ -1165,6 +1165,13 @@ export interface TranslationSchema {
     feedbackPlaceholder: string;
     saveScorecard: string;
     scorecardNoPermission: string;
+    scorecardAssignedOnly: string;
+    scorecardStageLocked: string;
+    scorecardEditHistory: string;
+    scorecardEvaluatedBy: string;
+    scorecardUpdatedAt: string;
+    scorecardOriginalVersion: string;
+    scorecardPreviousVersion: string;
     recommendations: {
       strongYes: string;
       strongYesDesc: string;

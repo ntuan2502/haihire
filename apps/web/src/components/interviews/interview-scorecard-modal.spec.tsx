@@ -26,7 +26,8 @@ vi.mock("@/hooks/use-has-permission", () => ({
 
 vi.mock("@/i18n", () => ({
   useI18n: () => ({
-    t: (key: string) => {
+    locale: "vi",
+    t: (key: string, params?: Record<string, string | number>) => {
       const dict: Record<string, string> = {
         "interviews.scorecardTitle": "Đánh giá phỏng vấn",
         "interviews.scorecardSubtitle":
@@ -43,9 +44,23 @@ vi.mock("@/i18n", () => ({
         "common.saving": "Đang lưu...",
         "interviews.scorecardNoPermission":
           "Bạn không có quyền nộp hoặc chỉnh sửa đánh giá phỏng vấn.",
+        "interviews.scorecardAssignedOnly":
+          "Chỉ người phỏng vấn được phân công mới có quyền chấm điểm và chỉnh sửa phiếu đánh giá này.",
+        "interviews.scorecardStageLocked":
+          "Hồ sơ đã ở giai đoạn kết thúc, phiếu đánh giá đã được khóa chỉ xem.",
+        "interviews.scorecardEditHistory": "Lịch sử chỉnh sửa ({count})",
+        "interviews.scorecardEvaluatedBy": "Đánh giá bởi {name}",
+        "interviews.scorecardUpdatedAt": "Cập nhật lúc {time}",
+        "interviews.scorecardOriginalVersion": "Bản gốc",
+        "interviews.scorecardPreviousVersion": "Phiên bản {version}",
         "common.close": "Đóng",
       };
-      return dict[key] || key;
+      const base = dict[key] || key;
+      if (!params) return base;
+      return Object.entries(params).reduce(
+        (acc, [paramKey, val]) => acc.replace(`{${paramKey}}`, String(val)),
+        base,
+      );
     },
   }),
 }));
@@ -69,6 +84,7 @@ describe("InterviewScorecardModal Component", () => {
     type: "TECHNICAL",
     format: "MEET",
     interviewer: "Recruiter Alice",
+    interviewerId: "user-1",
   };
 
   const mockJob: Job = {
@@ -197,5 +213,110 @@ describe("InterviewScorecardModal Component", () => {
 
     const saveBtn = screen.getByText("Lưu đánh giá").closest("button");
     expect(saveBtn).toBeDisabled();
+  });
+
+  it("forces read-only mode when logged-in user is not the assigned interviewer", () => {
+    render(
+      <InterviewScorecardModal
+        isOpen={true}
+        onClose={vi.fn()}
+        application={mockApplication}
+        interview={{ ...mockInterview, interviewerId: "other-interviewer" }}
+        job={mockJob}
+      />,
+    );
+
+    expect(
+      screen.getByText(
+        "Chỉ người phỏng vấn được phân công mới có quyền chấm điểm và chỉnh sửa phiếu đánh giá này.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Lưu đánh giá").closest("button")).toBeDisabled();
+  });
+
+  it("forces read-only mode when interview has no assigned interviewerId (no fallback)", () => {
+    render(
+      <InterviewScorecardModal
+        isOpen={true}
+        onClose={vi.fn()}
+        application={mockApplication}
+        interview={{ ...mockInterview, interviewerId: null }}
+        job={mockJob}
+      />,
+    );
+
+    expect(
+      screen.getByText(
+        "Chỉ người phỏng vấn được phân công mới có quyền chấm điểm và chỉnh sửa phiếu đánh giá này.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Lưu đánh giá").closest("button")).toBeDisabled();
+  });
+
+  it.each(["HIRED", "REJECTED"])(
+    "locks scorecard in read-only mode when application stage is %s",
+    (terminalStage) => {
+      render(
+        <InterviewScorecardModal
+          isOpen={true}
+          onClose={vi.fn()}
+          application={{ ...mockApplication, stage: terminalStage }}
+          interview={mockInterview}
+          job={mockJob}
+        />,
+      );
+
+      expect(
+        screen.getByText(
+          "Hồ sơ đã ở giai đoạn kết thúc, phiếu đánh giá đã được khóa chỉ xem.",
+        ),
+      ).toBeInTheDocument();
+      expect(screen.getByText("Lưu đánh giá").closest("button")).toBeDisabled();
+    },
+  );
+
+  it("renders collapsible scorecard edit history when previous revisions exist", () => {
+    render(
+      <InterviewScorecardModal
+        isOpen={true}
+        onClose={vi.fn()}
+        application={mockApplication}
+        interview={{
+          ...mockInterview,
+          scorecard: {
+            overallRating: 5,
+            recommendation: "STRONG_YES",
+            feedback: "Updated assessment",
+            evaluatedBy: "Recruiter Alice",
+            updatedAt: "2026-10-16T08:00:00.000Z",
+            editHistory: [
+              {
+                editedAt: "2026-10-16T08:00:00.000Z",
+                editedById: "user-1",
+                editedByName: "Recruiter Alice",
+                overallRating: 4,
+                recommendation: "YES",
+                feedback: "Initial assessment",
+              },
+            ],
+          },
+        }}
+        job={mockJob}
+      />,
+    );
+
+    expect(
+      screen.getByText("Đánh giá bởi Recruiter Alice"),
+    ).toBeInTheDocument();
+    const toggleBtn = screen.getByRole("button", {
+      name: "Lịch sử chỉnh sửa (1)",
+    });
+    expect(toggleBtn).toHaveAttribute("aria-expanded", "false");
+
+    fireEvent.click(toggleBtn);
+    expect(toggleBtn).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("Bản gốc")).toBeInTheDocument();
+    expect(screen.getByText("4/5")).toBeInTheDocument();
+    expect(screen.getByText("Initial assessment")).toBeInTheDocument();
   });
 });

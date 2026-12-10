@@ -1,3 +1,5 @@
+import type { InterviewScorecardEditHistoryEntry } from "@haihire/shared";
+
 export interface InterviewScorecard {
   overallRating: number; // 1 - 5
   recommendation: "STRONG_YES" | "YES" | "NEUTRAL" | "NO" | "STRONG_NO";
@@ -8,9 +10,18 @@ export interface InterviewScorecard {
   feedback?: string;
   evaluatedBy?: string;
   evaluatedAt?: string;
+  submittedById?: string | null;
+  submittedByName?: string | null;
+  submittedAt?: string;
+  updatedAt?: string;
+  editHistory?: InterviewScorecardEditHistoryEntry[];
 }
 
-import { extractDateTimeInTimezone } from "@haihire/shared";
+import {
+  canEditInterviewScorecard,
+  extractDateTimeInTimezone,
+  isScorecardLockedStage,
+} from "@haihire/shared";
 import {
   type InterviewType,
   INTERVIEW_TYPES,
@@ -28,6 +39,9 @@ export {
   INTERVIEW_TYPES,
   type InterviewFormat,
   INTERVIEW_FORMATS,
+  type InterviewScorecardEditHistoryEntry,
+  canEditInterviewScorecard,
+  isScorecardLockedStage,
 };
 
 export const INTERVIEW_TYPE_OPTIONS: {

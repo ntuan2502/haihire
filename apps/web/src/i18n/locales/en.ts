@@ -1337,6 +1337,15 @@ export const en: TranslationSchema = {
     saveScorecard: "Save Scorecard",
     scorecardNoPermission:
       "You do not have permission to submit or edit interview scorecards.",
+    scorecardAssignedOnly:
+      "Only the assigned interviewer can submit or edit this scorecard.",
+    scorecardStageLocked:
+      "This application has reached a final stage; the scorecard is locked in read-only mode.",
+    scorecardEditHistory: "Edit history ({count})",
+    scorecardEvaluatedBy: "Evaluated by {name}",
+    scorecardUpdatedAt: "Updated {time}",
+    scorecardOriginalVersion: "Original version",
+    scorecardPreviousVersion: "Version {version}",
     recommendations: {
       strongYes: "Strong Yes",
       strongYesDesc: "Outstanding, meets all criteria fully",

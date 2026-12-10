@@ -4,7 +4,7 @@ import { useState, useEffect, useId, useRef, type FormEvent } from "react";
 import { Textarea } from "@/components/ui/textarea";
 import { FieldFooter, FormModal } from "@/components/shared";
 import { InterviewSummaryBanner } from "@/components/interviews/shared";
-import { Star, AlertCircle } from "lucide-react";
+import { Star, AlertCircle, Lock } from "lucide-react";
 import {
   INTERVIEW_FEEDBACK_MAX_LENGTH,
   formatNumberWithSeparators,
@@ -13,6 +13,7 @@ import {
   ScorecardRecommendationPicker,
   type ScorecardRecommendation,
 } from "./scorecard-recommendation-picker";
+import { ScorecardEditHistorySection } from "./scorecard-edit-history-section";
 import { useAuth } from "@/context/auth-context";
 import { useLocalization } from "@/components/providers";
 import { useI18n } from "@/i18n";
@@ -20,14 +21,17 @@ import { getApiErrorMessage } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
 import { useSubmitScorecardMutation } from "@/hooks/use-queries";
 import { useHasPermission } from "@/hooks/use-has-permission";
-import { getCandidateDisplayName } from "@/lib/utils";
+import { formatDate, getCandidateDisplayName } from "@/lib/utils";
 import {
+  canEditInterviewScorecard,
+  isScorecardLockedStage,
   type ScheduledInterviewInfo,
   type InterviewScorecard,
 } from "@/lib/interviews";
 
 export interface ScorecardApplicationInput {
   id?: string | null;
+  stage?: string | null;
   candidateName?: string | null;
   candidateEmail?: string | null;
   firstName?: string | null;
@@ -111,7 +115,15 @@ export function InterviewScorecardModal({
   if (!application || !interview) return null;
 
   const isSaving = submitScorecardMutation.isPending;
-  const isDisabled = !canSubmitScorecard || isSaving;
+  const isStageLocked = isScorecardLockedStage(application.stage);
+  const canEdit = canEditInterviewScorecard({
+    userId: user?.id,
+    interviewerId: interview.interviewerId,
+    hasSubmitPermission: canSubmitScorecard,
+    applicationStage: application.stage,
+  });
+  const isReadOnly = !canEdit;
+  const isDisabled = isReadOnly || isSaving;
   const existingScorecard = interview.scorecard;
   const isDirty = !existingScorecard
     ? true
@@ -123,10 +135,15 @@ export function InterviewScorecardModal({
       problemSolvingScore !== (existingScorecard.problemSolvingScore || 4) ||
       feedback.trim() !== (existingScorecard.feedback || "").trim();
   const candidateName = getCandidateDisplayName(application, locOverrides);
+  const readOnlyNoticeMessage = !canSubmitScorecard
+    ? t("interviews.scorecardNoPermission")
+    : isStageLocked
+      ? t("interviews.scorecardStageLocked")
+      : t("interviews.scorecardAssignedOnly");
 
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
-    if (!canSubmitScorecard || isSaving || !interview.id) return;
+    if (isReadOnly || isSaving || !interview.id) return;
     if (feedback.trim().length > INTERVIEW_FEEDBACK_MAX_LENGTH) {
       setErrorMsg(
         t("validation.maxLength", {
@@ -228,15 +245,15 @@ export function InterviewScorecardModal({
       title={t("interviews.scorecardTitle")}
       size="xl"
       isSubmitting={isSaving}
-      submitDisabled={!canSubmitScorecard || !interview.id || !isDirty}
+      submitDisabled={isReadOnly || !interview.id || !isDirty}
       submitLabel={t("interviews.saveScorecard")}
       savingLabel={t("common.saving")}
       cancelLabel={t("common.close")}
       error={errorMsg}
-      bodyClassName="p-0 space-y-0 bg-background"
+      bodyClassName="p-0 sm:p-0 space-y-0 bg-background"
     >
       {/* Candidate & Interview Summary Strip */}
-      <div className="p-4 sm:px-6 border-b border-border bg-card">
+      <div className="px-4 py-3.5 sm:px-6 border-b border-border bg-card">
         <InterviewSummaryBanner
           interview={interview}
           candidateName={candidateName}
@@ -248,16 +265,57 @@ export function InterviewScorecardModal({
       </div>
 
       {/* Modal Body */}
-      <div className="p-4 sm:p-6 space-y-5 sm:space-y-6">
-        {!canSubmitScorecard && (
+      <div className="p-4 sm:px-6 sm:py-5 space-y-5">
+        {isReadOnly && (
           <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 text-xs text-amber-800 dark:text-amber-300 flex items-center gap-2">
-            <AlertCircle
-              className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400"
-              aria-hidden="true"
-            />
-            <span>{t("interviews.scorecardNoPermission")}</span>
+            {isStageLocked && canSubmitScorecard ? (
+              <Lock
+                className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400"
+                aria-hidden="true"
+              />
+            ) : (
+              <AlertCircle
+                className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400"
+                aria-hidden="true"
+              />
+            )}
+            <span>{readOnlyNoticeMessage}</span>
           </div>
         )}
+
+        {existingScorecard &&
+          (existingScorecard.evaluatedBy ||
+            existingScorecard.submittedByName ||
+            existingScorecard.updatedAt ||
+            existingScorecard.evaluatedAt) && (
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground px-1">
+              {(existingScorecard.evaluatedBy ||
+                existingScorecard.submittedByName) && (
+                <span>
+                  {t("interviews.scorecardEvaluatedBy", {
+                    name:
+                      existingScorecard.evaluatedBy ||
+                      existingScorecard.submittedByName ||
+                      "",
+                  })}
+                </span>
+              )}
+              {(existingScorecard.updatedAt ||
+                existingScorecard.evaluatedAt) && (
+                <span className="tabular-nums">
+                  {t("interviews.scorecardUpdatedAt", {
+                    time: formatDate(
+                      existingScorecard.updatedAt ||
+                        existingScorecard.evaluatedAt ||
+                        "",
+                      "standard",
+                      locOverrides,
+                    ),
+                  })}
+                </span>
+              )}
+            </div>
+          )}
 
         {/* 1. Overall Rating Hero Card */}
         <div className="p-5 rounded-xl bg-card text-card-foreground border border-border shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4">
@@ -359,6 +417,12 @@ export function InterviewScorecardModal({
             max={INTERVIEW_FEEDBACK_MAX_LENGTH}
           />
         </div>
+
+        {(existingScorecard?.editHistory?.length ?? 0) > 0 && (
+          <ScorecardEditHistorySection
+            history={existingScorecard?.editHistory ?? []}
+          />
+        )}
       </div>
     </FormModal>
   );

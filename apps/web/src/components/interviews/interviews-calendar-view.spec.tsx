@@ -3,6 +3,13 @@ import { render, screen, fireEvent, within } from "@testing-library/react";
 import { InterviewsCalendarView } from "./interviews-calendar-view";
 import type { Application, Job } from "@/types";
 
+vi.mock("@/context/auth-context", () => ({
+  useAuth: () => ({
+    user: { id: "user-1", name: "Jane Doe", role: "ADMIN" },
+    canEdit: true,
+  }),
+}));
+
 vi.mock("@/i18n", () => ({
   useI18n: () => ({
     locale: "en",
@@ -54,6 +61,7 @@ describe("InterviewsCalendarView Component Tests", () => {
         format: "ONLINE",
         linkOrLocation: "https://meet.google.com/xyz",
         interviewer: "Jane Doe",
+        interviewerId: "user-1",
         round: 1,
       },
     ],
@@ -606,6 +614,39 @@ describe("InterviewsCalendarView Component Tests", () => {
         mockApp,
         mockApp.interviews![0],
       );
+    });
+
+    it("hides scorecard action button in detail modal when current user is not assigned interviewer on an unscored round", () => {
+      const otherInterviewerApp: Application = {
+        ...mockApp,
+        interviews: [
+          {
+            ...mockApp.interviews![0],
+            interviewerId: "other-user",
+            scorecard: null,
+          },
+        ],
+      };
+
+      render(
+        <InterviewsCalendarView
+          applications={[otherInterviewerApp]}
+          jobs={[mockJob]}
+          onScheduleDate={vi.fn()}
+          onEditSchedule={vi.fn()}
+          onOpenScorecard={vi.fn()}
+        />,
+      );
+
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: "Interview with Nguyen Van A at 14:00",
+        }),
+      );
+
+      expect(
+        screen.queryByRole("button", { name: "interviews.scorecardAction" }),
+      ).not.toBeInTheDocument();
     });
 
     it("invokes onScheduleDate from day details modal when clicking schedule button", () => {

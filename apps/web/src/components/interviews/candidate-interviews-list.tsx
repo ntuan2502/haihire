@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { Calendar, CalendarPlus } from "lucide-react";
 import { isStageEligibleForInterview } from "@haihire/shared";
-import { AppButton } from "@/components/shared";
+import { AppButton, EmptySectionState } from "@/components/shared";
 import { ApplicationSectionCard } from "@/components/applications/detail/application-section-card";
 import { getCandidateDisplayName, normalizeEmailAddress } from "@/lib/utils";
 import { CancelInterviewModal } from "./cancel-interview-modal";
@@ -140,15 +140,10 @@ export function CandidateInterviewsList({
     if (!showSectionHeader) {
       return (
         <div className={`space-y-4 ${className}`}>
-          <div className="rounded-xl border border-border bg-background/40 p-6 text-center space-y-2">
-            <Calendar className="h-7 w-7 text-muted-foreground mx-auto" />
-            <h4 className="text-xs font-semibold text-foreground">
-              {t("applications.noInterviews")}
-            </h4>
-            <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-              {t("applications.noInterviewsDesc")}
-            </p>
-          </div>
+          <EmptySectionState
+            icon={Calendar}
+            title={t("applications.noInterviews")}
+          />
         </div>
       );
     }
@@ -157,20 +152,15 @@ export function CandidateInterviewsList({
       <ApplicationSectionCard
         icon={Calendar}
         title={title || t("applications.sections.interviews")}
-        statusMeta={
-          <span className="text-xs text-muted-foreground">
-            {t("applications.noInterviews")}
-          </span>
-        }
         headerActions={scheduleButton}
         collapsible
-        bodyDivider
         testId="candidate-interviews-section"
         className={className}
       >
-        <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-          {t("applications.noInterviewsDesc")}
-        </p>
+        <EmptySectionState
+          icon={Calendar}
+          title={t("applications.noInterviews")}
+        />
       </ApplicationSectionCard>
     );
   }
@@ -261,11 +251,6 @@ export function CandidateInterviewsList({
     <ApplicationSectionCard
       icon={Calendar}
       title={title || t("applications.sections.interviews")}
-      statusMeta={
-        <span className="text-xs text-muted-foreground">
-          {t("interviews.roundsCount", { count: allInterviews.length })}
-        </span>
-      }
       headerActions={scheduleButton}
       collapsible
       testId="candidate-interviews-section"

@@ -2,7 +2,12 @@
 
 import Link from "next/link";
 import { Briefcase, Calendar, MessageSquare, Plus } from "lucide-react";
-import { AppButton, CustomSelect, StageBadge } from "@/components/shared";
+import {
+  AppButton,
+  CustomSelect,
+  EmptySectionState,
+  StageBadge,
+} from "@/components/shared";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import { useI18n } from "@/i18n";
 import { getInterviewsFromApplication } from "@/lib/interviews";
@@ -17,6 +22,7 @@ export interface CandidateApplicationsListProps {
   applications: Application[];
   totalApplicationsCount?: number;
   onApplyToJob: () => void;
+  hideApplyButton?: boolean;
   density?: "default" | "compact";
 }
 
@@ -31,6 +37,7 @@ export function CandidateApplicationsList({
   applications,
   totalApplicationsCount,
   onApplyToJob,
+  hideApplyButton = false,
   density = "default",
 }: CandidateApplicationsListProps) {
   const { t } = useI18n();
@@ -73,7 +80,7 @@ export function CandidateApplicationsList({
           triggerClassName="w-40 sm:w-44"
         />
 
-        {canCreateApplication && (
+        {!hideApplyButton && canCreateApplication && (
           <AppButton
             type="button"
             variant="outline"
@@ -89,39 +96,19 @@ export function CandidateApplicationsList({
       </div>
 
       {applications.length === 0 ? (
-        isCompact ? (
-          <div className="flex flex-col items-center justify-center py-8 text-center space-y-1.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-muted text-muted-foreground mb-1">
-              <Briefcase className="h-4 w-4" aria-hidden="true" />
-            </div>
-            <h4 className="text-xs font-semibold text-foreground">
-              {totalCount === 0
-                ? t("candidates.noApplicationsYet")
-                : t("candidates.noApplicationsMatchingStage")}
-            </h4>
-            <p className="text-xs text-muted-foreground">
-              {totalCount === 0
-                ? t("candidates.applyCandidateHint")
-                : t("candidates.trySelectingDifferentStage")}
-            </p>
-          </div>
-        ) : (
-          <div className="flex flex-col items-center justify-center py-12 text-center space-y-2">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-muted text-muted-foreground mb-1">
-              <Briefcase className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <h4 className="text-xs font-semibold text-foreground">
-              {isFilteredEmpty
-                ? t("candidates.noApplicationsMatchingStage")
-                : t("candidates.noApplications")}
-            </h4>
-            {isFilteredEmpty && (
-              <p className="text-xs text-muted-foreground">
-                {t("candidates.trySelectingDifferentStage")}
-              </p>
-            )}
-          </div>
-        )
+        <EmptySectionState
+          icon={Briefcase}
+          title={
+            isFilteredEmpty
+              ? t("candidates.noApplicationsMatchingStage")
+              : t("candidates.noApplications")
+          }
+          description={
+            isFilteredEmpty
+              ? t("candidates.trySelectingDifferentStage")
+              : undefined
+          }
+        />
       ) : (
         <div className="divide-y divide-border">
           {applications.map((app) => {

@@ -1059,12 +1059,7 @@ export const vi: TranslationSchema = {
     zoomIn: "Phóng to",
     zoomOut: "Thu nhỏ",
     resetZoom: "Vừa khung",
-    uploadDocHint:
-      "Tải lên CV, thư xin việc hoặc tài liệu khác (Chỉ định dạng PDF — tối đa {size} MB).",
-    noApplicationsYet: "Chưa có hồ sơ ứng tuyển nào.",
     noApplicationsMatchingStage: "Không có hồ sơ nào ở giai đoạn này.",
-    applyCandidateHint:
-      "Gán ứng viên này vào một tin tuyển dụng để bắt đầu quy trình tuyển dụng.",
     trySelectingDifferentStage: "Thử chọn một bộ lọc giai đoạn khác.",
     placeholders: {
       firstName: "VD: An",
@@ -1119,7 +1114,6 @@ export const vi: TranslationSchema = {
     score: "Điểm đánh giá",
     aiEvaluation: {
       title: "Đánh giá AI",
-      notRunYet: "Chưa chạy",
       scoreButton: "Chấm điểm AI",
       rescoreButton: "Chấm lại",
       scoringButton: "Đang xếp hàng...",
@@ -1203,12 +1197,9 @@ export const vi: TranslationSchema = {
     viewInPipeline: "Xem trong quy trình",
     deleteApplication: "Xóa hồ sơ ứng tuyển",
     documents: "Tài liệu",
-    documentsCount: "{count} tài liệu",
-    noDocumentsBadge: "Chưa có tài liệu",
     notePlaceholder: "Nhập ghi chú tại đây...",
     notesStream: {
-      title: "Ghi chú & Trao đổi",
-      subtitle: "Trao đổi nội bộ giữa các thành viên tuyển dụng",
+      title: "Ghi chú",
       placeholder: "Viết ghi chú hoặc trao đổi về ứng viên này...",
       addNote: "Thêm ghi chú",
       deleteConfirm: "Bạn có chắc chắn muốn xóa ghi chú này không?",
@@ -1256,8 +1247,6 @@ export const vi: TranslationSchema = {
     viewApplication: "Xem đơn ứng tuyển",
     scheduleInterview: "Lên lịch phỏng vấn",
     noInterviews: "Chưa có lịch phỏng vấn nào",
-    noInterviewsDesc: "Lên lịch phỏng vấn để bắt đầu tiến trình đánh giá.",
-    noDocumentsUploaded: "Chưa có tài liệu nào được tải lên.",
     applyingForPosition: "Ứng tuyển vào vị trí",
     applyToJobTitle: "Ứng tuyển vào vị trí",
     noActiveJobs: "Hiện chưa có vị trí tuyển dụng nào đang mở.",
@@ -1289,8 +1278,6 @@ export const vi: TranslationSchema = {
     },
     formCard: {
       title: "Biểu mẫu ứng tuyển",
-      itemsCount: "{count} nội dung",
-      emptyBadge: "Chưa có dữ liệu",
       answerLabel: "Nội dung trả lời",
       emptyState:
         "Ứng viên chưa điền thư xin việc hoặc câu hỏi sàng lọc cho hồ sơ này.",
@@ -2922,13 +2909,7 @@ export const vi: TranslationSchema = {
     logItemLabel: "bản ghi email",
   },
   timeline: {
-    title: "Dòng thời gian hoạt động",
-    subtitle:
-      "Toàn bộ lịch sử ứng tuyển, chuyển giai đoạn, các buổi phỏng vấn và trao đổi email của ứng viên.",
-    candidateSubtitle:
-      "Lịch sử tạo, cập nhật thông tin, tài liệu và các lần ứng tuyển của ứng viên.",
-    eventsCount: "{count} sự kiện",
-    allEvents: "Tất cả sự kiện",
+    title: "Dòng thời gian",
     filterEmails: "Email",
     filterInterviews: "Phỏng vấn",
     filterStages: "Giai đoạn",
@@ -2937,8 +2918,6 @@ export const vi: TranslationSchema = {
     filterApplications: "Ứng tuyển",
     showMore: "Xem thêm ({count})",
     noEvents: "Chưa có sự kiện nào",
-    noEventsDesc:
-      "Các hoạt động tương tác với ứng viên sẽ được tự động ghi lại tại đây theo thời gian thực.",
     performedBy: "Thực hiện bởi",
     events: {
       APPLIED_title: "Đã nộp đơn ứng tuyển",

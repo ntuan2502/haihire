@@ -11,6 +11,7 @@ import { useLocalization } from "@/components/providers";
 import { useI18n } from "@/i18n";
 import { formatDate, getCandidateDisplayName } from "@/lib/utils";
 import { CandidateDrawerHeader } from "./candidate-drawer-header";
+import { getApplicationFormEntriesCount } from "@/components/applications/application-form-card";
 import type { ScheduledInterviewInfo } from "@/lib/interviews";
 import type { Application, ApplicationStage, CandidateDocument } from "@/types";
 
@@ -122,6 +123,7 @@ export function CandidateQuickDrawer({
         <ApplicationDetailTabs
           activeTab={drawerTab}
           onSelectTab={onTabChange}
+          formEntriesCount={getApplicationFormEntriesCount(currentApp)}
           interviewsCount={allScheduledInterviews.length}
           documentsCount={drawerCandidateDocuments.length}
           notesCount={notesCount}

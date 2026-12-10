@@ -141,6 +141,6 @@ export function localizeChangedFields(
 
 export function getTimelineFilterChipClass(isActive: boolean): string {
   return isActive
-    ? "px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer bg-primary text-primary-foreground shadow-xs"
-    : "px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground";
+    ? "inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md whitespace-nowrap shrink-0 transition-colors cursor-pointer bg-primary text-primary-foreground shadow-xs"
+    : "inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md whitespace-nowrap shrink-0 transition-colors cursor-pointer bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground";
 }

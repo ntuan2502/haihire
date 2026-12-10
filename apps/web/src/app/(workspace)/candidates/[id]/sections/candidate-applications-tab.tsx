@@ -8,6 +8,7 @@ interface CandidateApplicationsTabProps {
   filteredCandidateApps: Application[];
   totalApplicationsCount?: number;
   onOpenApplyModal: () => void;
+  hideApplyButton?: boolean;
 }
 
 export function CandidateApplicationsTab({
@@ -17,6 +18,7 @@ export function CandidateApplicationsTab({
   filteredCandidateApps,
   totalApplicationsCount,
   onOpenApplyModal,
+  hideApplyButton,
 }: CandidateApplicationsTabProps) {
   return (
     <CandidateApplicationsList
@@ -26,6 +28,7 @@ export function CandidateApplicationsTab({
       applications={filteredCandidateApps}
       totalApplicationsCount={totalApplicationsCount}
       onApplyToJob={onOpenApplyModal}
+      hideApplyButton={hideApplyButton}
       density="default"
     />
   );

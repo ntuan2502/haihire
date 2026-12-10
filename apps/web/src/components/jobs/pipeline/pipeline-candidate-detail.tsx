@@ -8,6 +8,7 @@ import {
   User,
 } from "lucide-react";
 import { AppButton } from "@/components/shared";
+import { getApplicationFormEntriesCount } from "@/components/applications/application-form-card";
 import {
   ApplicationStageBar,
   ApplicationDetailHeader,
@@ -291,6 +292,7 @@ export function PipelineCandidateDetail({
         <ApplicationDetailTabs
           activeTab={candidateTab}
           onSelectTab={onSelectTab}
+          formEntriesCount={getApplicationFormEntriesCount(selectedCandidate)}
           interviewsCount={candidateInterviews.length}
           documentsCount={candidateDocuments.length}
           notesCount={resolvedNotesCount}

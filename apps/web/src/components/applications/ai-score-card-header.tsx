@@ -105,12 +105,6 @@ export function AiScoreCardHeader({
           {t("applications.aiEvaluation.title")}
         </h3>
 
-        {isUnscored && (
-          <span className="text-xs text-muted-foreground">
-            {t("applications.aiEvaluation.notRunYet")}
-          </span>
-        )}
-
         {hasScore && typeof effectiveScore === "number" && (
           <span className="font-mono tabular-nums text-sm font-bold">
             <span className={getScoreTextColorClass(effectiveScore)}>

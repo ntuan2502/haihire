@@ -1,6 +1,10 @@
 "use client";
 
-import { SlideOver } from "@/components/shared";
+import { useRef } from "react";
+import { Briefcase, FileText, MessageSquare, Plus, Upload } from "lucide-react";
+import { AppButton, SlideOver } from "@/components/shared";
+import { useHasPermission } from "@/hooks/use-has-permission";
+import { ApplicationSectionCard } from "@/components/applications/detail";
 import { DeleteDocumentModal } from "@/components/candidates/delete-document-modal";
 import { DocumentPreviewModal } from "@/components/applications/document-preview-modal";
 import {
@@ -40,6 +44,9 @@ export function CandidateDrawer({
   onApplyToJob,
 }: CandidateDrawerProps) {
   const { t } = useI18n();
+  const drawerDocInputRef = useRef<HTMLInputElement | null>(null);
+  const canCreateApplication = useHasPermission("application:create");
+  const canUploadDoc = useHasPermission("candidate:document_upload");
 
   const {
     drawerTab,
@@ -73,7 +80,7 @@ export function CandidateDrawer({
       <SlideOver
         isOpen={!!candidate}
         onClose={onClose}
-        size="2xl"
+        size="3xl"
         ariaLabel={candidate.name || t("candidates.candidateDetail")}
       >
         <CandidateDrawerHeader
@@ -88,23 +95,41 @@ export function CandidateDrawer({
             details={selectedCandidateDetails}
           />
 
-          {/* Card 3: Tabs */}
-          <div className="rounded-xl border border-border bg-card text-card-foreground p-5 sm:p-6 shadow-xs space-y-4">
-            <CandidateDetailTabs
-              activeTab={drawerTab}
-              onSelectTab={setDrawerTab}
-              applicationsCount={selectedCandidateApps.length}
-              documentsCount={drawerCandidateDocuments.length}
-              notesCount={drawerNotesCount}
-              idPrefix="candidate-drawer"
-            />
+          <CandidateDetailTabs
+            activeTab={drawerTab}
+            onSelectTab={setDrawerTab}
+            applicationsCount={selectedCandidateApps.length}
+            documentsCount={drawerCandidateDocuments.length}
+            notesCount={drawerNotesCount}
+            idPrefix="candidate-drawer"
+          />
 
-            {/* Applications Tab */}
-            {drawerTab === "applications" && (
-              <div
-                role="tabpanel"
-                id="candidate-drawer-panel-applications"
-                aria-labelledby="candidate-drawer-tab-applications"
+          {/* Applications Tab */}
+          {drawerTab === "applications" && (
+            <div
+              role="tabpanel"
+              id="candidate-drawer-panel-applications"
+              aria-labelledby="candidate-drawer-tab-applications"
+            >
+              <ApplicationSectionCard
+                icon={Briefcase}
+                title={t("candidates.applicationsTab")}
+                headerActions={
+                  canCreateApplication ? (
+                    <AppButton
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      icon={Plus}
+                      responsiveIconOnly
+                      onClick={() => onApplyToJob(candidate)}
+                      className="shrink-0 whitespace-nowrap"
+                    >
+                      {t("candidates.applyToJob")}
+                    </AppButton>
+                  ) : undefined
+                }
+                collapsible
               >
                 <CandidateDrawerApplicationsTab
                   candidate={candidate}
@@ -114,34 +139,68 @@ export function CandidateDrawer({
                   applications={filteredDrawerApps}
                   totalApplicationsCount={selectedCandidateApps.length}
                   onApplyToJob={onApplyToJob}
+                  hideApplyButton
                 />
-              </div>
-            )}
+              </ApplicationSectionCard>
+            </div>
+          )}
 
-            {/* Documents Tab */}
-            {drawerTab === "documents" && (
-              <div
-                role="tabpanel"
-                id="candidate-drawer-panel-documents"
-                aria-labelledby="candidate-drawer-tab-documents"
+          {/* Documents Tab */}
+          {drawerTab === "documents" && (
+            <div
+              role="tabpanel"
+              id="candidate-drawer-panel-documents"
+              aria-labelledby="candidate-drawer-tab-documents"
+            >
+              <ApplicationSectionCard
+                icon={FileText}
+                title={t("candidates.documentsTab")}
+                headerActions={
+                  canUploadDoc ? (
+                    <AppButton
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      icon={Upload}
+                      responsiveIconOnly
+                      pending={isUploadingDrawerDoc}
+                      onClick={() => drawerDocInputRef.current?.click()}
+                      aria-label={t("candidates.uploadDoc")}
+                      title={t("candidates.uploadDoc")}
+                      className="shrink-0 whitespace-nowrap"
+                    >
+                      {t("candidates.uploadDoc")}
+                    </AppButton>
+                  ) : undefined
+                }
+                collapsible
               >
                 <CandidateDrawerDocumentsTab
                   documents={drawerCandidateDocuments}
+                  docInputRef={drawerDocInputRef}
                   onPreviewDoc={setDrawerPreviewDoc}
                   onDownloadDoc={handleDownloadDoc}
                   onDeleteDoc={setDrawerDocToDelete}
                   onUploadDoc={handleUploadDoc}
                   isUploading={isUploadingDrawerDoc}
+                  hideUploadButton
                 />
-              </div>
-            )}
+              </ApplicationSectionCard>
+            </div>
+          )}
 
-            {/* Notes Tab (kept mounted to preserve in-progress composer draft) */}
-            <div
-              role="tabpanel"
-              id="candidate-drawer-panel-notes"
-              aria-labelledby="candidate-drawer-tab-notes"
-              hidden={drawerTab !== "notes"}
+          {/* Notes Tab (kept mounted to preserve in-progress composer draft) */}
+          <div
+            role="tabpanel"
+            id="candidate-drawer-panel-notes"
+            aria-labelledby="candidate-drawer-tab-notes"
+            hidden={drawerTab !== "notes"}
+          >
+            <ApplicationSectionCard
+              icon={MessageSquare}
+              title={t("candidates.notes")}
+              collapsible
+              keepMounted
             >
               <CandidateNotesStream
                 key={candidate.id}
@@ -149,24 +208,23 @@ export function CandidateDrawer({
                 compact
                 showHeader={false}
               />
-            </div>
-
-            {/* Timeline Tab */}
-            {drawerTab === "timeline" && (
-              <div
-                role="tabpanel"
-                id="candidate-drawer-panel-timeline"
-                aria-labelledby="candidate-drawer-tab-timeline"
-              >
-                <CandidateTimeline
-                  candidateId={candidate.id}
-                  candidateName={selectedCandidateDetails.displayName}
-                  candidateEmail={candidate.email}
-                  embedded
-                />
-              </div>
-            )}
+            </ApplicationSectionCard>
           </div>
+
+          {/* Timeline Tab */}
+          {drawerTab === "timeline" && (
+            <div
+              role="tabpanel"
+              id="candidate-drawer-panel-timeline"
+              aria-labelledby="candidate-drawer-tab-timeline"
+            >
+              <CandidateTimeline
+                candidateId={candidate.id}
+                candidateName={selectedCandidateDetails.displayName}
+                candidateEmail={candidate.email}
+              />
+            </div>
+          )}
         </div>
       </SlideOver>
 

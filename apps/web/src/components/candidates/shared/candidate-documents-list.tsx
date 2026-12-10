@@ -1,10 +1,10 @@
 "use client";
 
 import { useRef, type ChangeEvent, type RefObject } from "react";
-import { MAX_RESUME_FILE_SIZE_MB } from "@haihire/shared";
 import { Download, Eye, FileText, Trash2, Upload } from "lucide-react";
 import {
   AppButton,
+  EmptySectionState,
   MobileOverflowMenu,
   type MobileOverflowAction,
 } from "@/components/shared";
@@ -28,6 +28,7 @@ export interface CandidateDocumentsListProps {
     appId?: string,
   ) => void | Promise<void>;
   onDeleteDoc: (doc: CandidateDocument) => void;
+  hideUploadButton?: boolean;
   density?: "default" | "compact";
 }
 
@@ -45,6 +46,7 @@ export function CandidateDocumentsList({
   onPreviewDoc,
   onDownloadDoc,
   onDeleteDoc,
+  hideUploadButton = false,
   density = "default",
 }: CandidateDocumentsListProps) {
   const { t } = useI18n();
@@ -80,37 +82,49 @@ export function CandidateDocumentsList({
 
   return (
     <div className={isCompact ? "space-y-3" : "space-y-4"}>
-      {canUploadDoc && (
-        <div
-          className={`flex items-center justify-end ${isCompact ? "gap-2" : "gap-3"}`}
-        >
-          <div>
-            <AppButton
-              type="button"
-              variant="outline"
-              size="sm"
-              icon={Upload}
-              responsiveIconOnly
-              pending={isUploading}
-              onClick={() => effectiveInputRef.current?.click()}
-              aria-label={t("candidates.uploadDoc")}
-              title={t("candidates.uploadDoc")}
-            >
-              {t("candidates.uploadDoc")}
-            </AppButton>
-            <input
-              id={inputId}
-              name={inputId}
-              aria-label={t("candidates.uploadDoc")}
-              ref={effectiveInputRef}
-              type="file"
-              accept=".pdf"
-              className="hidden"
-              onChange={handleFileChange}
-            />
+      {canUploadDoc &&
+        (hideUploadButton ? (
+          <input
+            id={inputId}
+            name={inputId}
+            aria-label={t("candidates.uploadDoc")}
+            ref={effectiveInputRef}
+            type="file"
+            accept=".pdf"
+            className="hidden"
+            onChange={handleFileChange}
+          />
+        ) : (
+          <div
+            className={`flex items-center justify-end ${isCompact ? "gap-2" : "gap-3"}`}
+          >
+            <div>
+              <AppButton
+                type="button"
+                variant="outline"
+                size="sm"
+                icon={Upload}
+                responsiveIconOnly
+                pending={isUploading}
+                onClick={() => effectiveInputRef.current?.click()}
+                aria-label={t("candidates.uploadDoc")}
+                title={t("candidates.uploadDoc")}
+              >
+                {t("candidates.uploadDoc")}
+              </AppButton>
+              <input
+                id={inputId}
+                name={inputId}
+                aria-label={t("candidates.uploadDoc")}
+                ref={effectiveInputRef}
+                type="file"
+                accept=".pdf"
+                className="hidden"
+                onChange={handleFileChange}
+              />
+            </div>
           </div>
-        </div>
-      )}
+        ))}
 
       {documents.length > 0 ? (
         <div className={isCompact ? "space-y-2.5" : "space-y-3"}>
@@ -252,38 +266,11 @@ export function CandidateDocumentsList({
             );
           })}
         </div>
-      ) : isCompact ? (
-        <div className="rounded-xl border border-border p-6 flex flex-col items-center justify-center text-center space-y-1.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted text-muted-foreground mb-0.5">
-            <FileText className="h-4 w-4" aria-hidden="true" />
-          </div>
-          <h4 className="text-xs font-semibold text-foreground">
-            {t("candidates.noDocuments")}
-          </h4>
-          {canUploadDoc && (
-            <p className="text-xs text-muted-foreground max-w-xs">
-              {t("candidates.uploadDocHint", {
-                size: MAX_RESUME_FILE_SIZE_MB,
-              })}
-            </p>
-          )}
-        </div>
       ) : (
-        <div className="w-full rounded-xl border border-dashed border-border p-10 flex flex-col items-center justify-center text-center space-y-2">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-            <FileText className="h-5 w-5" aria-hidden="true" />
-          </div>
-          <h4 className="text-xs font-semibold text-foreground">
-            {t("candidates.noDocuments")}
-          </h4>
-          {canUploadDoc && (
-            <p className="text-xs text-muted-foreground max-w-sm">
-              {t("candidates.uploadDocHint", {
-                size: MAX_RESUME_FILE_SIZE_MB,
-              })}
-            </p>
-          )}
-        </div>
+        <EmptySectionState
+          icon={FileText}
+          title={t("candidates.noDocuments")}
+        />
       )}
     </div>
   );

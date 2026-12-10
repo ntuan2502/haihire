@@ -16,6 +16,7 @@ describe("ApplicationDetailTabs", () => {
       <ApplicationDetailTabs
         activeTab="overview"
         onSelectTab={onSelectTab}
+        formEntriesCount={4}
         interviewsCount={2}
         documentsCount={1}
         notesCount={3}
@@ -28,6 +29,7 @@ describe("ApplicationDetailTabs", () => {
 
     const tabs = screen.getAllByRole("tab");
     expect(tabs).toHaveLength(7);
+    expect(tabs[2]).toHaveTextContent("4");
     expect(tabs[0]).toHaveAttribute("aria-selected", "true");
     expect(tabs[0]).toHaveAttribute("tabindex", "0");
     expect(tabs[0]).toHaveAttribute(

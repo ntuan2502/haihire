@@ -68,7 +68,6 @@ vi.mock("@/i18n", () => ({
     t: (key: string, params?: Record<string, string | number>) => {
       const dict: Record<string, string> = {
         "applications.aiEvaluation.title": "AI Evaluation",
-        "applications.aiEvaluation.notRunYet": "Not run yet",
         "applications.aiEvaluation.scoreButton": "Run AI Score",
         "applications.aiEvaluation.rescoreButton": "Re-score",
         "applications.aiEvaluation.scoringButton": "Queuing...",
@@ -146,7 +145,7 @@ describe("AiScoreCard", () => {
   it("triggers manual AI scoring when unscored and AI is enabled", async () => {
     render(<AiScoreCard application={baseApplication} canScore={true} />);
 
-    expect(screen.getByText("Not run yet")).toBeInTheDocument();
+    expect(screen.queryByText("Not run yet")).not.toBeInTheDocument();
     expect(screen.queryByText("gemini-4-hydrogen")).not.toBeInTheDocument();
     expect(
       screen.getByText("Analyze CV and screening answers."),
@@ -177,7 +176,7 @@ describe("AiScoreCard", () => {
 
     render(<AiScoreCard application={baseApplication} canScore={true} />);
 
-    expect(screen.getByText("Not run yet")).toBeInTheDocument();
+    expect(screen.queryByText("Not run yet")).not.toBeInTheDocument();
     expect(
       screen.getByText("Configure AI provider first."),
     ).toBeInTheDocument();

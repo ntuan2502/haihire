@@ -24,6 +24,7 @@ import { toast } from "@/lib/toast";
 import { formatDate, formatRelativeTime } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AppButton } from "./app-button";
+import { EmptySectionState } from "./empty-section-state";
 import { CharacterCount } from "./field-character-count";
 import { NoteEditHistoryDialog } from "./note-edit-history-dialog";
 import { UserAvatar } from "./user-avatar";
@@ -339,14 +340,10 @@ export function NotesStream({
             ))}
           </div>
         ) : notes.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-border p-8 text-center bg-muted/40">
-            <MessageSquare className="h-8 w-8 text-muted-foreground/50 mx-auto mb-2" />
-            <p className="text-xs font-semibold text-muted-foreground">
-              {compact
-                ? t("applications.notesStream.emptyCompact")
-                : t("applications.notesStream.empty")}
-            </p>
-          </div>
+          <EmptySectionState
+            icon={MessageSquare}
+            title={t("applications.notesStream.emptyCompact")}
+          />
         ) : (
           notes.map((note) => {
             const isEditing = editingNoteId === note.id;

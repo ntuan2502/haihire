@@ -916,10 +916,7 @@ export interface TranslationSchema {
     zoomIn: string;
     zoomOut: string;
     resetZoom: string;
-    uploadDocHint: string;
-    noApplicationsYet: string;
     noApplicationsMatchingStage: string;
-    applyCandidateHint: string;
     trySelectingDifferentStage: string;
     placeholders: {
       firstName: string;
@@ -968,7 +965,6 @@ export interface TranslationSchema {
     score: string;
     aiEvaluation: {
       title: string;
-      notRunYet: string;
       scoreButton: string;
       rescoreButton: string;
       scoringButton: string;
@@ -1041,12 +1037,9 @@ export interface TranslationSchema {
     viewInPipeline: string;
     deleteApplication: string;
     documents: string;
-    documentsCount: string;
-    noDocumentsBadge: string;
     notePlaceholder: string;
     notesStream: {
       title: string;
-      subtitle: string;
       placeholder: string;
       addNote: string;
       deleteConfirm: string;
@@ -1091,8 +1084,6 @@ export interface TranslationSchema {
     viewApplication: string;
     scheduleInterview: string;
     noInterviews: string;
-    noInterviewsDesc: string;
-    noDocumentsUploaded: string;
     applyingForPosition: string;
     applyToJobTitle: string;
     noActiveJobs: string;
@@ -1120,8 +1111,6 @@ export interface TranslationSchema {
     };
     formCard: {
       title: string;
-      itemsCount: string;
-      emptyBadge: string;
       answerLabel: string;
       emptyState: string;
       types: {
@@ -2597,10 +2586,6 @@ export interface TranslationSchema {
   };
   timeline: {
     title: string;
-    subtitle: string;
-    candidateSubtitle: string;
-    eventsCount: string;
-    allEvents: string;
     filterEmails: string;
     filterInterviews: string;
     filterStages: string;
@@ -2609,7 +2594,6 @@ export interface TranslationSchema {
     filterApplications: string;
     showMore: string;
     noEvents: string;
-    noEventsDesc: string;
     performedBy: string;
     events: {
       APPLIED_title: string;

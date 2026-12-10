@@ -46,9 +46,6 @@ export function CandidateNotesStream({
               <h3 className="text-sm font-semibold text-foreground">
                 {t("candidates.notesTitle")}
               </h3>
-              <p className="text-xs text-muted-foreground">
-                {t("applications.notesStream.subtitle")}
-              </p>
             </div>
           </div>
           {notes.length > 0 && (

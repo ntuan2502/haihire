@@ -1,7 +1,7 @@
 "use client";
 
 import { FileText, Eye, Download } from "lucide-react";
-import { AppButton } from "@/components/shared";
+import { AppButton, EmptySectionState } from "@/components/shared";
 import type { CandidateDocument } from "@/types";
 import { formatDate } from "@/lib/utils";
 import { getDocumentTypeLabel } from "@/lib/roles";
@@ -89,9 +89,7 @@ export function ApplicationDocumentsSection({
         ))}
       </div>
     ) : (
-      <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-        {t("applications.noDocumentsUploaded")}
-      </p>
+      <EmptySectionState icon={FileText} title={t("candidates.noDocuments")} />
     );
 
   if (!showHeader) {
@@ -106,15 +104,7 @@ export function ApplicationDocumentsSection({
     <ApplicationSectionCard
       icon={FileText}
       title={t("applications.documents")}
-      statusMeta={
-        <span className="text-xs text-muted-foreground">
-          {documents.length > 0
-            ? t("applications.documentsCount", { count: documents.length })
-            : t("applications.noDocumentsBadge")}
-        </span>
-      }
       collapsible
-      bodyDivider={documents.length === 0}
       testId="application-documents-section"
     >
       {content}

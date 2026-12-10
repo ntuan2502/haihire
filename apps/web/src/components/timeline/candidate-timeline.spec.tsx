@@ -162,13 +162,15 @@ describe("CandidateTimeline", () => {
     ];
 
     render(
-      <CandidateTimeline
-        candidateId="cand-1"
-        candidateName="Nguyen Van A"
-        embedded
-      />,
+      <CandidateTimeline candidateId="cand-1" candidateName="Nguyen Van A" />,
     );
 
+    expect(
+      screen.getByRole("heading", { name: "Dòng thời gian" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Tất cả\s*8/ }),
+    ).toBeInTheDocument();
     expect(screen.getByText("Đã tạo hồ sơ ứng viên")).toBeInTheDocument();
     expect(
       screen.getByText("Đã cập nhật thông tin ứng viên"),
@@ -184,7 +186,6 @@ describe("CandidateTimeline", () => {
     expect(
       screen.getByText("Đã khôi phục hồ sơ ứng tuyển"),
     ).toBeInTheDocument();
-    expect(screen.getByText("8 sự kiện")).toBeInTheDocument();
 
     expect(
       screen.queryByText("Chuyển giai đoạn: Phỏng vấn"),
@@ -192,28 +193,24 @@ describe("CandidateTimeline", () => {
     expect(screen.queryByText("Đã gửi email")).not.toBeInTheDocument();
     expect(screen.queryByText("Viewed PII profile")).not.toBeInTheDocument();
 
-    // Candidate scope filter chips
-    expect(screen.getByRole("button", { name: "Hồ sơ" })).toBeInTheDocument();
+    // Candidate scope filter chips carry event counts directly
+    const profileChip = screen.getByRole("button", { name: /Hồ sơ\s*3/ });
+    const docsChip = screen.getByRole("button", { name: /Tài liệu\s*2/ });
+    const appsChip = screen.getByRole("button", { name: /Ứng tuyển\s*3/ });
+    expect(profileChip).toBeInTheDocument();
+    expect(docsChip).toBeInTheDocument();
+    expect(appsChip).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Tài liệu" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Ứng tuyển" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Phỏng vấn" }),
+      screen.queryByRole("button", { name: /Phỏng vấn/ }),
     ).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Hồ sơ" }));
-    expect(screen.getByText("3 sự kiện")).toBeInTheDocument();
+    fireEvent.click(profileChip);
     expect(screen.queryByText("Đã tải lên tài liệu")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Tài liệu" }));
-    expect(screen.getByText("2 sự kiện")).toBeInTheDocument();
+    fireEvent.click(docsChip);
     expect(screen.getByText("Đã tải lên tài liệu")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Ứng tuyển" }));
-    expect(screen.getByText("3 sự kiện")).toBeInTheDocument();
+    fireEvent.click(appsChip);
     expect(screen.getByText("Đã xóa hồ sơ ứng tuyển")).toBeInTheDocument();
     expect(
       screen.getByText("Đã khôi phục hồ sơ ứng tuyển"),
@@ -294,9 +291,11 @@ describe("CandidateTimeline", () => {
       metadata: { jobTitle: "Frontend Engineer" },
     }));
 
-    render(<CandidateTimeline candidateId="cand-1" embedded />);
+    render(<CandidateTimeline candidateId="cand-1" />);
 
-    expect(screen.getByText("18 sự kiện")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Tất cả\s*18/ }),
+    ).toBeInTheDocument();
     expect(screen.getByText("Recruiter #1")).toBeInTheDocument();
     expect(screen.getByText("Recruiter #15")).toBeInTheDocument();
     expect(screen.queryByText("Recruiter #16")).not.toBeInTheDocument();
@@ -307,5 +306,30 @@ describe("CandidateTimeline", () => {
     expect(
       screen.queryByRole("button", { name: /Xem thêm/i }),
     ).not.toBeInTheDocument();
+  });
+
+  it("localizes SYSTEM actor on automated emails as Hệ thống without role suffix", () => {
+    mockRemoteEvents = [
+      {
+        id: "ev-auto-email",
+        type: "EMAIL_SENT",
+        title: "Email Sent: Confirmation",
+        description: "Sent confirmation",
+        createdAt: "2026-12-10T08:00:00.000Z",
+        timestamp: "10/12/2026",
+        actorName: "System",
+        actorRole: "SYSTEM",
+        metadata: {
+          subject: "Confirmation",
+          recipientName: "Nguyen Van A",
+          recipientEmail: "a@example.com",
+        },
+      } as ActivityEvent,
+    ];
+
+    render(<CandidateTimeline applicationId="app-1" />);
+
+    expect(screen.getByText("Hệ thống")).toBeInTheDocument();
+    expect(screen.queryByText("(SYSTEM)")).not.toBeInTheDocument();
   });
 });

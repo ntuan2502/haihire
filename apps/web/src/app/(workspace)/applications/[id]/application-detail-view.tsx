@@ -13,6 +13,7 @@ import {
   ApplicationDetailTabContent,
 } from "@/components/applications/detail";
 import { ApplicationDetailModals } from "./modals/application-detail-modals";
+import { getApplicationFormEntriesCount } from "@/components/applications/application-form-card";
 
 export function ApplicationDetailView() {
   const router = useRouter();
@@ -90,6 +91,7 @@ export function ApplicationDetailView() {
       <ApplicationDetailTabs
         activeTab={state.activeTab}
         onSelectTab={state.setActiveTab}
+        formEntriesCount={getApplicationFormEntriesCount(state.app)}
         interviewsCount={state.app?.interviews?.length ?? 0}
         documentsCount={state.candidateDocuments.length}
         notesCount={state.notesCount}

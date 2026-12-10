@@ -1054,12 +1054,7 @@ export const en: TranslationSchema = {
     zoomIn: "Zoom in",
     zoomOut: "Zoom out",
     resetZoom: "Fit to width",
-    uploadDocHint:
-      "Upload a resume, cover letter, or other document (PDF only — max {size} MB).",
-    noApplicationsYet: "No applications yet.",
     noApplicationsMatchingStage: "No applications matching this stage.",
-    applyCandidateHint:
-      "Apply this candidate to a job to start the hiring pipeline.",
     trySelectingDifferentStage: "Try selecting a different stage filter.",
     placeholders: {
       firstName: "e.g. Jane",
@@ -1115,7 +1110,6 @@ export const en: TranslationSchema = {
     score: "Score",
     aiEvaluation: {
       title: "AI Evaluation",
-      notRunYet: "Not run yet",
       scoreButton: "Run AI Score",
       rescoreButton: "Re-score",
       scoringButton: "Queuing...",
@@ -1199,12 +1193,9 @@ export const en: TranslationSchema = {
     viewInPipeline: "View in pipeline",
     deleteApplication: "Delete Application",
     documents: "Documents",
-    documentsCount: "{count} files",
-    noDocumentsBadge: "No files",
     notePlaceholder: "Type a note...",
     notesStream: {
-      title: "Notes & Comments",
-      subtitle: "Internal notes and comments between hiring team members",
+      title: "Notes",
       placeholder: "Write a note or comment for this candidate...",
       addNote: "Add note",
       deleteConfirm: "Are you sure you want to delete this note?",
@@ -1251,8 +1242,6 @@ export const en: TranslationSchema = {
     viewApplication: "View application",
     scheduleInterview: "Schedule interview",
     noInterviews: "No interviews scheduled",
-    noInterviewsDesc: "Schedule an interview to start the process.",
-    noDocumentsUploaded: "No documents uploaded.",
     applyingForPosition: "Applying For Position",
     applyToJobTitle: "Apply to Job",
     noActiveJobs: "No active jobs available.",
@@ -1286,8 +1275,6 @@ export const en: TranslationSchema = {
     },
     formCard: {
       title: "Application Form",
-      itemsCount: "{count} items",
-      emptyBadge: "No data",
       answerLabel: "Candidate Response",
       emptyState:
         "No cover letter or screening answers were submitted for this application.",
@@ -2919,13 +2906,7 @@ export const en: TranslationSchema = {
     logItemLabel: "email log entries",
   },
   timeline: {
-    title: "Activity Timeline",
-    subtitle:
-      "Complete chronological history of applications, stage transitions, scheduled interviews, and email communications.",
-    candidateSubtitle:
-      "Chronological history of profile updates, documents, and job applications for this candidate.",
-    eventsCount: "{count} events",
-    allEvents: "All Events",
+    title: "Timeline",
     filterEmails: "Emails",
     filterInterviews: "Interviews",
     filterStages: "Stages",
@@ -2934,8 +2915,6 @@ export const en: TranslationSchema = {
     filterApplications: "Applications",
     showMore: "Show more ({count})",
     noEvents: "No activities recorded",
-    noEventsDesc:
-      "Candidate interactions and status changes will be automatically tracked here in real-time.",
     performedBy: "Performed by",
     events: {
       APPLIED_title: "Application Submitted",

@@ -12,6 +12,7 @@ export interface CandidateDrawerApplicationsTabProps {
   applications: Application[];
   totalApplicationsCount: number;
   onApplyToJob: (candidate: CandidateItem) => void;
+  hideApplyButton?: boolean;
 }
 
 export function CandidateDrawerApplicationsTab({
@@ -22,6 +23,7 @@ export function CandidateDrawerApplicationsTab({
   applications,
   totalApplicationsCount,
   onApplyToJob,
+  hideApplyButton,
 }: CandidateDrawerApplicationsTabProps) {
   return (
     <CandidateApplicationsList
@@ -31,6 +33,7 @@ export function CandidateDrawerApplicationsTab({
       applications={applications}
       totalApplicationsCount={totalApplicationsCount}
       onApplyToJob={() => onApplyToJob(candidate)}
+      hideApplyButton={hideApplyButton}
       density="compact"
     />
   );

@@ -16,7 +16,7 @@ import {
   isValidHttpUrl,
   type ScreeningQuestionType,
 } from "@haihire/shared";
-import { AppButton } from "@/components/shared";
+import { AppButton, EmptySectionState } from "@/components/shared";
 import { ApplicationSectionCard } from "@/components/applications/detail/application-section-card";
 import { useI18n } from "@/i18n";
 import { cn, formatFileSize } from "@/lib/utils";
@@ -85,6 +85,19 @@ function buildCompactPreviewText(
   return t("applications.sections.noAnswerProvided");
 }
 
+export function getApplicationFormEntriesCount(
+  application?: Pick<Application, "coverLetter" | "screeningAnswers"> | null,
+): number {
+  if (!application) return 0;
+  const hasCoverLetter =
+    typeof application.coverLetter === "string" &&
+    application.coverLetter.trim().length > 0;
+  const screeningCount = Array.isArray(application.screeningAnswers)
+    ? application.screeningAnswers.length
+    : 0;
+  return (hasCoverLetter ? 1 : 0) + screeningCount;
+}
+
 export function ApplicationFormCard({
   application,
   onPreviewDoc,
@@ -139,20 +152,15 @@ export function ApplicationFormCard({
       <ApplicationSectionCard
         icon={ClipboardList}
         title={t("applications.formCard.title")}
-        statusMeta={
-          <span className="text-xs text-muted-foreground">
-            {t("applications.formCard.emptyBadge")}
-          </span>
-        }
         collapsible
         collapsed={isCardCollapsed}
         onToggleCollapse={() => setIsCardCollapsed((prev) => !prev)}
-        bodyDivider
         testId="application-form-card"
       >
-        <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-          {t("applications.formCard.emptyState")}
-        </p>
+        <EmptySectionState
+          icon={ClipboardList}
+          title={t("applications.formCard.emptyState")}
+        />
       </ApplicationSectionCard>
     );
   }
@@ -179,11 +187,6 @@ export function ApplicationFormCard({
     <ApplicationSectionCard
       icon={ClipboardList}
       title={t("applications.formCard.title")}
-      statusMeta={
-        <span className="text-xs text-muted-foreground">
-          {t("applications.formCard.itemsCount", { count: entries.length })}
-        </span>
-      }
       headerActions={
         !isCardCollapsed ? (
           <AppButton

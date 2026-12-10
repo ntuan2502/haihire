@@ -1,16 +1,17 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import type { Application } from "@haihire/shared";
-import { ApplicationFormCard } from "./application-form-card";
+import {
+  ApplicationFormCard,
+  getApplicationFormEntriesCount,
+} from "./application-form-card";
 
 vi.mock("@/i18n", () => ({
   useI18n: () => ({
     locale: "en",
-    t: (key: string, params?: Record<string, string | number>) => {
+    t: (key: string) => {
       const dict: Record<string, string> = {
         "applications.formCard.title": "Application Form",
-        "applications.formCard.itemsCount": `${params?.count ?? 0} items`,
-        "applications.formCard.emptyBadge": "No data",
         "applications.formCard.answerLabel": "Candidate Response",
         "applications.formCard.emptyState":
           "No cover letter or screening answers were submitted for this application.",
@@ -97,7 +98,7 @@ describe("ApplicationFormCard", () => {
 
     render(<ApplicationFormCard application={emptyApp} showEmptyState />);
     expect(screen.getByText("Application Form")).toBeInTheDocument();
-    expect(screen.getByText("No data")).toBeInTheDocument();
+    expect(screen.queryByText("No data")).not.toBeInTheDocument();
     expect(
       screen.getByText(
         "No cover letter or screening answers were submitted for this application.",
@@ -125,7 +126,8 @@ describe("ApplicationFormCard", () => {
     );
 
     expect(screen.getByText("Application Form")).toBeInTheDocument();
-    expect(screen.getByText("5 items")).toBeInTheDocument();
+    expect(screen.queryByText("5 items")).not.toBeInTheDocument();
+    expect(getApplicationFormEntriesCount(baseApplication)).toBe(5);
 
     // Collapsed by default: expanded "Candidate Response" label is hidden
     expect(screen.queryByText("Candidate Response")).not.toBeInTheDocument();

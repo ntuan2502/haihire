@@ -71,19 +71,19 @@ export function ApplicationSectionCard({
         className,
       )}
     >
-      <div className="flex flex-wrap items-start sm:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2.5 min-w-0 flex-1">
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2.5 min-w-0 flex-1">
           <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
             <Icon className="h-4 w-4" aria-hidden="true" />
           </div>
-          <h3 className="text-sm font-semibold text-foreground min-w-0 break-words">
+          <h3 className="text-sm font-semibold text-foreground min-w-0 truncate">
             {title}
           </h3>
           {statusMeta}
         </div>
 
         {(headerActions || collapsible) && (
-          <div className="flex flex-wrap items-center justify-end gap-1.5 ml-auto shrink-0 max-w-full">
+          <div className="flex items-center justify-end gap-1.5 ml-auto shrink-0 max-w-full">
             {headerActions}
             {collapsible && (
               <AppButton
@@ -96,7 +96,7 @@ export function ApplicationSectionCard({
                 aria-label={
                   isCollapsed ? t("common.expand") : t("common.collapse")
                 }
-                className="text-muted-foreground hover:text-foreground"
+                className="text-muted-foreground hover:text-foreground shrink-0"
               />
             )}
           </div>

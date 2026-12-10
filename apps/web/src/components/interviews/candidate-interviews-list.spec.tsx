@@ -61,6 +61,9 @@ describe("CandidateInterviewsList Regression & Component Tests", () => {
 
   it("renders empty state correctly when there are no interviews", () => {
     render(<CandidateInterviewsList application={{ interviews: [] }} />);
+    expect(
+      screen.getByRole("heading", { name: "Phỏng vấn" }),
+    ).toBeInTheDocument();
     expect(screen.getByText("Chưa có lịch phỏng vấn")).toBeInTheDocument();
   });
 

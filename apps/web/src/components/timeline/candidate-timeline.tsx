@@ -21,7 +21,7 @@ import { getStageInfo } from "@/lib/stages";
 import { cn, formatDate, formatDateTime, formatTime } from "@/lib/utils";
 import { useI18n } from "@/i18n";
 import { useLocalization } from "@/components/providers";
-import { AppButton } from "@/components/shared";
+import { AppButton, EmptySectionState } from "@/components/shared";
 import { ApplicationSectionCard } from "@/components/applications/detail/application-section-card";
 import {
   useApplicationActivities,
@@ -44,7 +44,6 @@ interface CandidateTimelineProps {
   candidateName?: string;
   candidateEmail?: string;
   initialEvents?: ActivityEvent[];
-  embedded?: boolean;
   className?: string;
 }
 
@@ -54,7 +53,6 @@ export function CandidateTimeline({
   candidateName,
   candidateEmail: _candidateEmail,
   initialEvents,
-  embedded = false,
   className = "",
 }: CandidateTimelineProps) {
   const { t, locale } = useI18n();
@@ -304,59 +302,75 @@ export function CandidateTimeline({
   const filterOptions: Array<{ id: TimelineFilter; label: string }> =
     isCandidateScope
       ? [
-          { id: "ALL", label: t("timeline.allEvents") },
+          { id: "ALL", label: t("common.all") },
           { id: "PROFILE", label: t("timeline.filterProfile") },
           { id: "DOCUMENT", label: t("timeline.filterDocuments") },
           { id: "APPLICATION", label: t("timeline.filterApplications") },
         ]
       : [
-          { id: "ALL", label: t("timeline.allEvents") },
+          { id: "ALL", label: t("common.all") },
           { id: "EMAIL", label: t("timeline.filterEmails") },
           { id: "INTERVIEW", label: t("timeline.filterInterviews") },
           { id: "STAGE", label: t("timeline.filterStages") },
         ];
 
+  const filterCounts = useMemo(() => {
+    const counts: Record<TimelineFilter, number> = {
+      ALL: events.length,
+      EMAIL: 0,
+      INTERVIEW: 0,
+      STAGE: 0,
+      PROFILE: 0,
+      DOCUMENT: 0,
+      APPLICATION: 0,
+    };
+    for (const ev of events) {
+      if (matchesTimelineFilter(ev, "EMAIL")) counts.EMAIL += 1;
+      if (matchesTimelineFilter(ev, "INTERVIEW")) counts.INTERVIEW += 1;
+      if (matchesTimelineFilter(ev, "STAGE")) counts.STAGE += 1;
+      if (matchesTimelineFilter(ev, "PROFILE")) counts.PROFILE += 1;
+      if (matchesTimelineFilter(ev, "DOCUMENT")) counts.DOCUMENT += 1;
+      if (matchesTimelineFilter(ev, "APPLICATION")) counts.APPLICATION += 1;
+    }
+    return counts;
+  }, [events]);
+
   const filterChips = (
-    <div className="flex items-center gap-1.5 flex-wrap">
-      {filterOptions.map((option) => (
-        <button
-          key={option.id}
-          type="button"
-          onClick={() => handleFilterChange(option.id)}
-          className={getTimelineFilterChipClass(filter === option.id)}
-        >
-          {option.label}
-        </button>
-      ))}
+    <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto max-w-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      {filterOptions.map((option) => {
+        const isActive = filter === option.id;
+        const count = filterCounts[option.id];
+        return (
+          <button
+            key={option.id}
+            type="button"
+            onClick={() => handleFilterChange(option.id)}
+            className={getTimelineFilterChipClass(isActive)}
+          >
+            <span>{option.label}</span>
+            {count > 0 && (
+              <span
+                className={cn(
+                  "inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-xs leading-none font-semibold tabular-nums",
+                  isActive
+                    ? "bg-primary-foreground/20 text-primary-foreground"
+                    : "bg-background/80 text-muted-foreground",
+                )}
+              >
+                {count}
+              </span>
+            )}
+          </button>
+        );
+      })}
     </div>
   );
 
   const timelineBody =
     filteredEvents.length === 0 ? (
-      embedded ? (
-        <div className="flex flex-col items-center justify-center py-10 text-center space-y-2">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-muted text-muted-foreground mb-1">
-            <Clock className="h-5 w-5" aria-hidden="true" />
-          </div>
-          <h4 className="text-xs font-semibold text-foreground">
-            {t("timeline.noEvents")}
-          </h4>
-          <p className="text-xs text-muted-foreground max-w-sm">
-            {t("timeline.noEventsDesc")}
-          </p>
-        </div>
-      ) : (
-        <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-          {t("timeline.noEventsDesc")}
-        </p>
-      )
+      <EmptySectionState icon={Clock} title={t("timeline.noEvents")} />
     ) : (
       <div className="space-y-4">
-        <p className="text-xs text-muted-foreground">
-          {isCandidateScope
-            ? t("timeline.candidateSubtitle")
-            : t("timeline.subtitle")}
-        </p>
         <div className="relative pl-6 space-y-4 before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-border">
           {visibleEvents.map((event) => {
             const { title, description } = getLocalizedTimelineEvent(event);
@@ -388,20 +402,31 @@ export function CandidateTimeline({
                     </p>
                   </div>
 
-                  <div className="mt-2.5 pt-2 border-t border-border/60 flex items-center justify-between text-xs text-muted-foreground">
-                    <span className="inline-flex flex-wrap items-center gap-x-1 gap-y-0.5">
-                      <User className="h-3 w-3 text-muted-foreground" />
-                      <span>{t("timeline.performedBy")}:</span>
-                      <strong className="font-semibold text-foreground">
-                        {event.actorName}
-                      </strong>
-                      {event.actorRole && (
-                        <span className="text-xs text-muted-foreground">
-                          ({getOrgRoleLabel(event.actorRole, t)})
+                  {(() => {
+                    const isSystemActor =
+                      event.actorRole?.trim().toUpperCase() === "SYSTEM" ||
+                      (!event.actorRole &&
+                        event.actorName?.trim().toLowerCase() === "system");
+                    const displayActorName = isSystemActor
+                      ? t("settings.auditLog.systemActor")
+                      : event.actorName;
+                    return (
+                      <div className="mt-2.5 pt-2 border-t border-border/60 flex items-center justify-between text-xs text-muted-foreground">
+                        <span className="inline-flex flex-wrap items-center gap-x-1 gap-y-0.5">
+                          <User className="h-3 w-3 text-muted-foreground" />
+                          <span>{t("timeline.performedBy")}:</span>
+                          <strong className="font-semibold text-foreground">
+                            {displayActorName}
+                          </strong>
+                          {!isSystemActor && event.actorRole && (
+                            <span className="text-xs text-muted-foreground">
+                              ({getOrgRoleLabel(event.actorRole, t)})
+                            </span>
+                          )}
                         </span>
-                      )}
-                    </span>
-                  </div>
+                      </div>
+                    );
+                  })()}
                 </div>
               </div>
             );
@@ -425,43 +450,18 @@ export function CandidateTimeline({
       </div>
     );
 
-  if (embedded) {
-    return (
-      <div
-        data-testid="candidate-timeline-section"
-        className={cn("space-y-4", className)}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          {filterChips}
-          <span className="text-xs text-muted-foreground tabular-nums">
-            {filteredEvents.length > 0
-              ? t("timeline.eventsCount", { count: filteredEvents.length })
-              : t("timeline.noEvents")}
-          </span>
-        </div>
-        {timelineBody}
-      </div>
-    );
-  }
-
   return (
     <ApplicationSectionCard
       icon={Clock}
       title={t("timeline.title")}
-      statusMeta={
-        <span className="text-xs text-muted-foreground">
-          {filteredEvents.length > 0
-            ? t("timeline.eventsCount", { count: filteredEvents.length })
-            : t("timeline.noEvents")}
-        </span>
-      }
-      headerActions={filterChips}
       collapsible
-      bodyDivider={filteredEvents.length === 0}
       testId="candidate-timeline-section"
       className={className}
     >
-      {timelineBody}
+      <div className="space-y-3">
+        {filterChips}
+        {timelineBody}
+      </div>
     </ApplicationSectionCard>
   );
 }

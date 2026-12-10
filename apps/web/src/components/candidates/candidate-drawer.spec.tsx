@@ -130,6 +130,7 @@ vi.mock("@/i18n", () => ({
         "candidates.notes": "Ghi chú",
         "candidates.columns.added": "Ngày thêm",
         "applications.tabs.timeline": "Dòng thời gian",
+        "timeline.title": "Dòng thời gian",
         "interviews.scheduleInterview": "Lên lịch phỏng vấn",
         "applications.applied": "Đã ứng tuyển",
         "applications.appliedBadge": "Đã ứng tuyển",

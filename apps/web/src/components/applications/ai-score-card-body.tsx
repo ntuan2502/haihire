@@ -1,6 +1,7 @@
 "use client";
 
-import { AlertTriangle, Loader2 } from "lucide-react";
+import { AlertTriangle, Brain, Loader2 } from "lucide-react";
+import { EmptySectionState } from "@/components/shared";
 import {
   AI_CV_MAX_EXTRACTED_CHARS,
   formatNumberWithSeparators,
@@ -19,7 +20,6 @@ import { AiScoreTriggerButton } from "./ai-score-card-header";
 import {
   formatScoredTimestamp,
   getScoreTextColorClass,
-  getUnscoredBodyClassName,
 } from "./ai-score-helpers";
 
 interface AiScoreCardBodyProps {
@@ -158,13 +158,14 @@ export function AiScoreCardBody({
       )}
 
       {isUnscored && !isCardCollapsed && (
-        <div className={getUnscoredBodyClassName(isCompact)}>
-          <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-            {aiStatusLoaded && !isAiEnabled
+        <EmptySectionState
+          icon={Brain}
+          title={
+            aiStatusLoaded && !isAiEnabled
               ? t("applications.aiEvaluation.notConfiguredHint")
-              : t("applications.aiEvaluation.unscoredHint")}
-          </p>
-        </div>
+              : t("applications.aiEvaluation.unscoredHint")
+          }
+        />
       )}
 
       {!isCardCollapsed && (

@@ -10,13 +10,19 @@ import {
   Sparkles,
 } from "lucide-react";
 import type { AiCriterionEvaluation, ApplicationAiEvaluation } from "@/types";
-import { AppButton } from "@/components/shared";
+import {
+  AppButton,
+  type AppButtonSize,
+  type AppButtonVariant,
+} from "@/components/shared";
 import { useI18n } from "@/i18n";
 import { getScoreTextColorClass } from "./ai-score-helpers";
 
 interface AiScoreTriggerButtonProps {
   label: string;
   icon: "run" | "rescore";
+  variant?: AppButtonVariant;
+  size?: AppButtonSize;
   canScore: boolean;
   isAiEnabled: boolean;
   isPending: boolean;
@@ -28,6 +34,8 @@ interface AiScoreTriggerButtonProps {
 export function AiScoreTriggerButton({
   label,
   icon,
+  variant = "outline",
+  size = "sm",
   canScore,
   isAiEnabled,
   isPending,
@@ -41,7 +49,8 @@ export function AiScoreTriggerButton({
   return (
     <AppButton
       type="button"
-      variant="default"
+      variant={variant}
+      size={size}
       icon={icon === "rescore" ? RefreshCw : Sparkles}
       responsiveIconOnly={responsiveIconOnly}
       pending={isPending}
@@ -96,7 +105,7 @@ export function AiScoreCardHeader({
   const { t } = useI18n();
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex flex-wrap items-center justify-between gap-2.5 min-h-8">
       <div className="flex flex-wrap items-center gap-2.5 min-w-0">
         <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
           <Brain className="h-4 w-4" aria-hidden="true" />
@@ -127,6 +136,19 @@ export function AiScoreCardHeader({
       </div>
 
       <div className="flex flex-wrap items-center justify-end gap-1.5 ml-auto max-w-full">
+        {hasScore && !isInFlight && (
+          <AiScoreTriggerButton
+            label={t("applications.aiEvaluation.rescoreButton")}
+            icon="rescore"
+            responsiveIconOnly
+            canScore={canScore}
+            isAiEnabled={isAiEnabled}
+            isPending={isTriggerPending}
+            isInFlight={isInFlight}
+            onRunScore={onRunScore}
+          />
+        )}
+
         {!isCompact &&
           criteriaResults &&
           criteriaResults.length > 0 &&
@@ -145,19 +167,6 @@ export function AiScoreCardHeader({
                 : t("applications.aiEvaluation.expandAll")}
             </AppButton>
           )}
-
-        {hasScore && !isInFlight && (
-          <AiScoreTriggerButton
-            label={t("applications.aiEvaluation.rescoreButton")}
-            icon="rescore"
-            responsiveIconOnly
-            canScore={canScore}
-            isAiEnabled={isAiEnabled}
-            isPending={isTriggerPending}
-            isInFlight={isInFlight}
-            onRunScore={onRunScore}
-          />
-        )}
 
         {isUnscored &&
           (aiStatusLoaded && !isAiEnabled ? (

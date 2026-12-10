@@ -64,7 +64,7 @@ export function ApplicationStageBar({
   ];
 
   return (
-    <div className="flex items-center justify-between gap-2 sm:gap-3 bg-card text-card-foreground p-3 rounded-xl border border-border shadow-xs">
+    <div className="@container flex items-center justify-between gap-2 sm:gap-3 bg-card text-card-foreground p-3 rounded-xl border border-border shadow-xs">
       <div className="flex items-center gap-2 flex-wrap min-w-0 flex-1">
         {app && (
           <>
@@ -73,14 +73,14 @@ export function ApplicationStageBar({
               onSelectStage={onSelectStage}
               disabled={!canUpdateStage || isUpdatingStage}
               variant="dropdown"
-              className="sm:hidden"
+              className="@3xl:hidden w-full sm:max-w-xs"
             />
             <StageSelector
               currentStage={app.stage}
               onSelectStage={onSelectStage}
               disabled={!canUpdateStage || isUpdatingStage}
               variant="buttons"
-              className="hidden sm:flex"
+              className="hidden @3xl:flex"
             />
           </>
         )}

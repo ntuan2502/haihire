@@ -233,11 +233,11 @@ export function InterviewScheduleCard({
               </div>
 
               {criteriaItems.length > 0 && (
-                <div className="grid grid-cols-1 @xl:grid-cols-2 gap-x-6 gap-y-1.5 pt-2 border-t border-amber-200/50 dark:border-amber-800/40">
+                <div className="grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-4 gap-2 @xl:gap-x-6 @xl:gap-y-1.5 @4xl:gap-2.5 pt-2 border-t border-amber-200/50 dark:border-amber-800/40">
                   {criteriaItems.map((item) => (
                     <div
                       key={item.key}
-                      className="flex items-center justify-between gap-2 min-w-0"
+                      className="flex items-center justify-between gap-2 min-w-0 @4xl:flex-col @4xl:items-start @4xl:justify-between @4xl:gap-1 @4xl:rounded-lg @4xl:bg-background/60 @4xl:border @4xl:border-amber-200/50 dark:@4xl:border-amber-800/40 @4xl:px-3 @4xl:py-2"
                     >
                       <span className="text-xs text-muted-foreground min-w-0 break-words">
                         {item.label}

@@ -122,7 +122,8 @@ export function CandidateInterviewsList({
     canScheduleNew && onSchedule ? (
       <AppButton
         type="button"
-        variant="default"
+        variant="outline"
+        size="sm"
         icon={CalendarPlus}
         responsiveIconOnly={showSectionHeader}
         onClick={() => onSchedule?.()}

@@ -25,8 +25,17 @@ vi.mock("@/i18n/optional", () => ({
 }));
 
 vi.mock("@/components/jobs/pipeline/stage-selector", () => ({
-  StageSelector: ({ variant }: { variant?: string }) => (
-    <div data-testid={`stage-selector-${variant ?? "buttons"}`} />
+  StageSelector: ({
+    variant,
+    className,
+  }: {
+    variant?: string;
+    className?: string;
+  }) => (
+    <div
+      data-testid={`stage-selector-${variant ?? "buttons"}`}
+      className={className}
+    />
   ),
 }));
 
@@ -124,5 +133,22 @@ describe("ApplicationStageBar", () => {
     expect(
       screen.queryByRole("button", { name: "applications.deleteApplication" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("uses @3xl container queries so drawers render the dropdown while wide pages keep inline stage buttons", () => {
+    render(
+      <ApplicationStageBar
+        app={sampleApp}
+        isUpdatingStage={false}
+        onSelectStage={vi.fn()}
+        onOpenDeleteModal={vi.fn()}
+      />,
+    );
+
+    const dropdown = screen.getByTestId("stage-selector-dropdown");
+    const buttons = screen.getByTestId("stage-selector-buttons");
+    expect(dropdown.className).toContain("@3xl:hidden");
+    expect(buttons.className).toContain("hidden");
+    expect(buttons.className).toContain("@3xl:flex");
   });
 });

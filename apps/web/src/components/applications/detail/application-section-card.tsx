@@ -71,7 +71,7 @@ export function ApplicationSectionCard({
         className,
       )}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 min-h-8">
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
           <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
             <Icon className="h-4 w-4" aria-hidden="true" />

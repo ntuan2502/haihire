@@ -48,4 +48,48 @@ describe("ApplicationDetailTabs", () => {
     expect(onSelectTab).toHaveBeenCalledWith("timeline");
     expect(tabs[6]).toHaveFocus();
   });
+
+  it("exposes horizontal scroll controls when tablist overflows", () => {
+    render(
+      <ApplicationDetailTabs
+        activeTab="overview"
+        onSelectTab={vi.fn()}
+        interviewsCount={1}
+        documentsCount={1}
+        notesCount={1}
+      />,
+    );
+
+    const tablist = screen.getByRole("tablist") as HTMLDivElement;
+    const scrollByMock = vi.fn();
+    tablist.scrollBy = scrollByMock;
+
+    Object.defineProperty(tablist, "clientWidth", {
+      configurable: true,
+      value: 200,
+    });
+    Object.defineProperty(tablist, "scrollWidth", {
+      configurable: true,
+      value: 600,
+    });
+    Object.defineProperty(tablist, "scrollLeft", {
+      configurable: true,
+      value: 50,
+    });
+
+    fireEvent.scroll(tablist);
+
+    const buttons = document.querySelectorAll('button[aria-hidden="true"]');
+    expect(buttons).toHaveLength(2);
+    fireEvent.click(buttons[0]);
+    fireEvent.click(buttons[1]);
+    expect(scrollByMock).toHaveBeenCalledWith({
+      left: -180,
+      behavior: "smooth",
+    });
+    expect(scrollByMock).toHaveBeenCalledWith({
+      left: 180,
+      behavior: "smooth",
+    });
+  });
 });

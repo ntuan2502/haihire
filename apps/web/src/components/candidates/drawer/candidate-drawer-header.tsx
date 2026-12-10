@@ -8,21 +8,27 @@ import {
 } from "@/components/shared";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import { useI18n } from "@/i18n";
+import type { CandidateDetailTab } from "@/components/candidates/shared/candidate-detail-tabs";
 
 export interface CandidateDrawerHeaderProps {
   candidateId: string;
+  drawerTab?: CandidateDetailTab;
   onClose: () => void;
 }
 
 export function CandidateDrawerHeader({
   candidateId,
+  drawerTab,
   onClose,
 }: CandidateDrawerHeaderProps) {
   const { t } = useI18n();
   const canUpdateCandidate = useHasPermission("candidate:update");
 
   const editHref = `/candidates/${candidateId}/edit`;
-  const fullPageHref = `/candidates/${candidateId}`;
+  const fullPageHref =
+    drawerTab && drawerTab !== "applications"
+      ? `/candidates/${candidateId}?tab=${drawerTab}`
+      : `/candidates/${candidateId}`;
 
   return (
     <DetailDrawerHeader

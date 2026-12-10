@@ -3,7 +3,10 @@
 import { SlideOver } from "@/components/shared";
 import { DeleteDocumentModal } from "@/components/candidates/delete-document-modal";
 import { DocumentPreviewModal } from "@/components/applications/document-preview-modal";
-import { CandidateDetailTabs } from "@/components/candidates/shared/candidate-detail-tabs";
+import {
+  CandidateDetailTabs,
+  type CandidateDetailTab,
+} from "@/components/candidates/shared/candidate-detail-tabs";
 import { CandidateTimeline } from "@/components/timeline/candidate-timeline";
 import { CandidateNotesStream } from "./candidate-notes-stream";
 import {
@@ -14,29 +17,27 @@ import {
   useCandidateDrawerState,
 } from "./drawer";
 import type { CandidateItem } from "@/lib/utils";
-import type { ScheduledInterviewInfo } from "@/lib/interviews";
-import type { Application, Job } from "@/types";
+import type { Job } from "@/types";
 import { useI18n } from "@/i18n";
 
 export interface CandidateDrawerProps {
   candidate: CandidateItem | null;
   onClose: () => void;
+  drawerTab?: CandidateDetailTab;
+  onDrawerTabChange?: (tab: CandidateDetailTab) => void;
   jobs: Job[];
   canEdit: boolean;
   onApplyToJob: (candidate: CandidateItem) => void;
-  onScheduleInterview: (
-    app: Application,
-    interview?: ScheduledInterviewInfo | null,
-  ) => void;
 }
 
 export function CandidateDrawer({
   candidate,
   onClose,
+  drawerTab: propDrawerTab,
+  onDrawerTabChange,
   jobs,
   canEdit: _canEdit,
   onApplyToJob,
-  onScheduleInterview,
 }: CandidateDrawerProps) {
   const { t } = useI18n();
 
@@ -59,8 +60,11 @@ export function CandidateDrawer({
     handleDownloadDoc,
     handleUploadDoc,
     handleConfirmDeleteDrawerDoc,
-    handleCancelInterview,
-  } = useCandidateDrawerState({ candidate });
+  } = useCandidateDrawerState({
+    candidate,
+    drawerTab: propDrawerTab,
+    onDrawerTabChange,
+  });
 
   if (!candidate) return null;
 
@@ -72,7 +76,11 @@ export function CandidateDrawer({
         size="2xl"
         ariaLabel={candidate.name || t("candidates.candidateDetail")}
       >
-        <CandidateDrawerHeader candidateId={candidate.id} onClose={onClose} />
+        <CandidateDrawerHeader
+          candidateId={candidate.id}
+          drawerTab={drawerTab}
+          onClose={onClose}
+        />
 
         <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-4">
           <CandidateDrawerDetails
@@ -106,8 +114,6 @@ export function CandidateDrawer({
                   applications={filteredDrawerApps}
                   totalApplicationsCount={selectedCandidateApps.length}
                   onApplyToJob={onApplyToJob}
-                  onScheduleInterview={onScheduleInterview}
-                  onCancelInterview={handleCancelInterview}
                 />
               </div>
             )}

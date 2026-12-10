@@ -7,6 +7,7 @@ const VALID_CANDIDATE_ID = "550e8400-e29b-41d4-a716-446655440000";
 const mockPush = vi.fn();
 const mockReplace = vi.fn();
 let currentCandidateId: string = VALID_CANDIDATE_ID;
+let currentSearchParamsString = "";
 let mockCanEdit = true;
 let mockUserRole = "ADMIN";
 
@@ -17,6 +18,7 @@ vi.mock("next/navigation", () => ({
   }),
   useParams: () => ({ id: currentCandidateId }),
   usePathname: () => `/candidates/${currentCandidateId}`,
+  useSearchParams: () => new URLSearchParams(currentSearchParamsString),
 }));
 
 const mockFetchAuthenticatedDocumentPreview = vi.fn().mockResolvedValue({
@@ -146,6 +148,10 @@ vi.mock("@/hooks/use-queries", async (importOriginal) => {
       data: { data: [] },
       isLoading: false,
     }),
+    useApplicationActivities: () => ({
+      data: { data: [] },
+      isLoading: false,
+    }),
     useCandidateNotes: () => ({
       data: [
         {
@@ -213,6 +219,8 @@ describe("CandidateDetailPage Component - Characterization Tests", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     currentCandidateId = VALID_CANDIDATE_ID;
+    currentSearchParamsString = "";
+    window.history.replaceState(null, "", `/candidates/${VALID_CANDIDATE_ID}`);
     mockCanEdit = true;
     mockUserRole = "ADMIN";
     currentCandidate = JSON.parse(JSON.stringify(defaultCandidateData));
@@ -308,32 +316,24 @@ describe("CandidateDetailPage Component - Characterization Tests", () => {
 
   // A.1.3: Applications tab
   describe("A.1.3: Applications tab", () => {
-    it("lists candidate applications with job title, stage badge, and view application link", () => {
+    it("lists candidate applications as clickable links to /applications/:id without embedded interview actions", () => {
       renderWithClient(<CandidateDetailPage />);
 
       expect(screen.getByText("Senior Frontend Engineer")).toBeInTheDocument();
       expect(screen.getAllByText(/Phỏng vấn/i).length).toBeGreaterThan(0);
+      expect(screen.getByText("1 vòng")).toBeInTheDocument();
       expect(
-        screen.getByRole("link", { name: "Xem đơn ứng tuyển" }),
+        screen.getByRole("link", {
+          name: "Xem đơn ứng tuyển: Senior Frontend Engineer",
+        }),
       ).toHaveAttribute("href", "/applications/app-1");
-    });
-
-    it("allows opening schedule interview modal for an application", () => {
-      // Clear interviews on app-1 so the top schedule button appears
-      if (currentCandidate?.applications[0]) {
-        currentCandidate.applications[0].interviews = [];
-      }
-
-      renderWithClient(<CandidateDetailPage />);
-
-      const scheduleBtn = screen.getByRole("button", {
-        name: /Lên lịch phỏng vấn/i,
-      });
-      fireEvent.click(scheduleBtn);
 
       expect(
-        screen.getByRole("heading", { name: /Lên lịch phỏng vấn/i }),
-      ).toBeInTheDocument();
+        screen.queryByRole("button", { name: /Lên lịch phỏng vấn/i }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: /Xóa lịch này/i }),
+      ).not.toBeInTheDocument();
     });
 
     it("shows empty state when candidate has no applications", () => {
@@ -478,6 +478,21 @@ describe("CandidateDetailPage Component - Characterization Tests", () => {
 
       const timelineTab = screen.getByRole("tab", { name: "Dòng thời gian" });
       fireEvent.click(timelineTab);
+
+      expect(
+        screen.getByTestId("candidate-timeline-section"),
+      ).toBeInTheDocument();
+      expect(window.location.search).toBe("?tab=timeline");
+
+      const appsTab = screen.getByRole("tab", { name: /Hồ sơ ứng tuyển/i });
+      fireEvent.click(appsTab);
+      expect(window.location.search).toBe("");
+    });
+
+    it("hydrates initial active tab from ?tab= URL query param", () => {
+      currentSearchParamsString = "tab=timeline";
+
+      renderWithClient(<CandidateDetailPage />);
 
       expect(
         screen.getByTestId("candidate-timeline-section"),

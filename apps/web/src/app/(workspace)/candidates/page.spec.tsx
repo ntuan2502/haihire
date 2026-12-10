@@ -299,6 +299,14 @@ vi.mock("@/hooks/use-queries", async (importOriginal) => {
       data: [],
       isLoading: false,
     }),
+    useCandidateActivities: () => ({
+      data: { data: [] },
+      isLoading: false,
+    }),
+    useApplicationActivities: () => ({
+      data: { data: [] },
+      isLoading: false,
+    }),
     useDeleteCandidateMutation: () => ({
       mutateAsync: mockDeleteCandidateMutateAsync,
       isPending: false,
@@ -662,6 +670,35 @@ describe("CandidatesPage Component - Characterization Tests", () => {
         screen.getAllByText("nguyenvana@example.com").length,
       ).toBeGreaterThan(0);
       expect(screen.getAllByText("0901234567").length).toBeGreaterThan(0);
+      expect(window.location.search).toContain("candidateId=cand-1");
+
+      fireEvent.click(screen.getByRole("tab", { name: "Dòng thời gian" }));
+      expect(window.location.search).toContain("candidateId=cand-1");
+      expect(window.location.search).toContain("tab=timeline");
+      expect(screen.getByTitle("Mở toàn trang")).toHaveAttribute(
+        "href",
+        "/candidates/cand-1?tab=timeline",
+      );
+
+      fireEvent.click(
+        screen.getByRole("button", { name: /Đóng|common\.close|Close/i }),
+      );
+      expect(window.location.search).not.toContain("candidateId=");
+      expect(window.location.search).not.toContain("tab=");
+    });
+
+    it("hydrates drawer and active tab from URL ?candidateId and ?tab query params", () => {
+      mockSearchParamString = "candidateId=cand-1&tab=timeline";
+
+      renderWithClient(<CandidatesPage />);
+
+      expect(
+        screen.getByTestId("candidate-timeline-section"),
+      ).toBeInTheDocument();
+      expect(screen.getByTitle("Mở toàn trang")).toHaveAttribute(
+        "href",
+        "/candidates/cand-1?tab=timeline",
+      );
     });
   });
 

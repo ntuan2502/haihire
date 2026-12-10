@@ -10,7 +10,6 @@ import {
 } from "@/components/shared";
 import { CandidateDrawer } from "@/components/candidates/candidate-drawer";
 import { ApplyToJobModal } from "@/components/candidates/apply-to-job-modal";
-import { ScheduleInterviewModal } from "@/components/interviews/schedule-interview-modal";
 import { DeleteCandidateModal } from "@/components/candidates/delete-candidate-modal";
 import { useAuth } from "@/context/auth-context";
 import { useHasPermission } from "@/hooks/use-has-permission";
@@ -38,7 +37,11 @@ export function CandidatesView() {
   const filterSort = useCandidatesFilterSort(user?.organizationId, {
     enabled: canViewCandidates,
   });
-  const drawerState = useCandidatesDrawerState();
+  const drawerState = useCandidatesDrawerState({
+    candidateRows: filterSort.candidateRows,
+    selectedCandidateId: filterSort.selectedCandidateId,
+    onSelectedCandidateIdChange: filterSort.setSelectedCandidateId,
+  });
 
   const { columns: visibleColumns, toggleColumn } =
     usePersistedColumns<CandidateVisibleColumns>(
@@ -203,13 +206,11 @@ export function CandidatesView() {
       <CandidateDrawer
         candidate={drawerState.selectedCandidate}
         onClose={() => drawerState.setSelectedCandidate(null)}
+        drawerTab={filterSort.drawerTab}
+        onDrawerTabChange={filterSort.setDrawerTab}
         jobs={jobs}
         canEdit={canEdit}
         onApplyToJob={drawerState.setApplyToJobModalCandidate}
-        onScheduleInterview={(app, interview) => {
-          drawerState.setScheduleInterviewApp(app);
-          drawerState.setEditingInterview(interview || null);
-        }}
       />
 
       {/* Apply to Job Modal */}
@@ -219,22 +220,6 @@ export function CandidatesView() {
         candidate={drawerState.applyToJobModalCandidate}
         existingApplications={drawerState.selectedCandidateApps}
       />
-
-      {/* Schedule Interview Modal */}
-      {drawerState.scheduleInterviewApp && (
-        <ScheduleInterviewModal
-          isOpen={!!drawerState.scheduleInterviewApp}
-          onClose={() => {
-            drawerState.setScheduleInterviewApp(null);
-            drawerState.setEditingInterview(null);
-          }}
-          jobs={jobs}
-          applications={drawerState.selectedCandidateApps}
-          selectedJobId={drawerState.scheduleInterviewApp.jobId || undefined}
-          selectedApplicationId={drawerState.scheduleInterviewApp.id}
-          editingInterview={drawerState.editingInterview}
-        />
-      )}
 
       {/* Delete Candidate Confirmation Modal */}
       <DeleteCandidateModal

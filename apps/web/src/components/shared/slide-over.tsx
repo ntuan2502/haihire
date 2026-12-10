@@ -15,7 +15,7 @@ import {
 } from "./overlay-primitives";
 import { useOptionalI18n } from "@/i18n/optional";
 
-export type DetailDrawerSize = "sm" | "md" | "lg" | "xl" | "2xl";
+export type DetailDrawerSize = "sm" | "md" | "lg" | "xl" | "2xl" | "3xl";
 
 export const DETAIL_DRAWER_SIZES: Record<DetailDrawerSize, string> = {
   sm: "sm:max-w-sm",
@@ -23,6 +23,7 @@ export const DETAIL_DRAWER_SIZES: Record<DetailDrawerSize, string> = {
   lg: "sm:max-w-lg",
   xl: "sm:max-w-xl",
   "2xl": "sm:max-w-2xl",
+  "3xl": "sm:max-w-3xl",
 };
 
 function resolveDrawerWidthClass(
@@ -37,6 +38,7 @@ function resolveDrawerWidthClass(
     if (raw === "max-w-lg") return "sm:max-w-lg";
     if (raw === "max-w-xl") return "sm:max-w-xl";
     if (raw === "max-w-2xl") return "sm:max-w-2xl";
+    if (raw === "max-w-3xl") return "sm:max-w-3xl";
     return raw;
   }
   return DETAIL_DRAWER_SIZES[size || "2xl"];

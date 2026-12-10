@@ -84,7 +84,7 @@ export function CandidateQuickDrawer({
     <SlideOver
       isOpen={Boolean(selectedApp && currentApp)}
       onClose={onClose}
-      size="2xl"
+      size="3xl"
       ariaLabel={displayName}
     >
       {/* Drawer Top Navigation Bar (Pinned) */}

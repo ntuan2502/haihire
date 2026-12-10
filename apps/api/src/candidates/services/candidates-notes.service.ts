@@ -32,7 +32,7 @@ export class CandidatesNotesService {
     private readonly prisma: PrismaService,
     @Optional()
     @Inject(ActivitiesService)
-    private readonly activitiesService?: ActivitiesService,
+    private readonly _activitiesService?: ActivitiesService,
     @Optional()
     @Inject(EventsService)
     private readonly eventsService?: EventsService,
@@ -135,31 +135,9 @@ export class CandidatesNotesService {
       },
     });
 
-    if (this.activitiesService && targetOrgId) {
-      try {
-        await this.activitiesService.createActivity({
-          organizationId: targetOrgId,
-          candidateId,
-          type: "NOTE_ADDED",
-          title: "Candidate Note Added",
-          description: dto.content.trim(),
-          actorId: user.id,
-          actorName: user.name || "User",
-          actorRole: user.role || "MEMBER",
-        });
-      } catch {
-        // Ignore activity log failure
-      }
-    }
-
     if (targetOrgId) {
       this.eventsService?.emit({
         type: "CANDIDATES_CHANGED",
-        organizationId: targetOrgId,
-        data: { candidateId },
-      });
-      this.eventsService?.emit({
-        type: "ACTIVITIES_CHANGED",
         organizationId: targetOrgId,
         data: { candidateId },
       });

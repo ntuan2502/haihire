@@ -127,7 +127,7 @@ describe("CandidatesNotesService", () => {
   });
 
   describe("createNote", () => {
-    it("creates a candidate note and logs an activity", async () => {
+    it("creates a candidate note without duplicating it into activity timeline", async () => {
       const note = await service.createNote(
         "cand-1",
         { content: "Promising candidate for future senior roles" },
@@ -138,13 +138,7 @@ describe("CandidatesNotesService", () => {
       expect(note.content).toBe("Promising candidate for future senior roles");
       expect(note.authorId).toBe(mockUser.id);
       expect(note.organizationId).toBe(mockUser.organizationId);
-      expect(mockActivities.createActivity).toHaveBeenCalledWith(
-        expect.objectContaining({
-          type: "NOTE_ADDED",
-          candidateId: "cand-1",
-          organizationId: "org-1",
-        }),
-      );
+      expect(mockActivities.createActivity).not.toHaveBeenCalled();
     });
 
     it("throws AppForbiddenException if user org does not match candidate org", async () => {

@@ -35,7 +35,7 @@ export class ApplicationsNotesService {
     private readonly prisma: PrismaService,
     @Optional()
     @Inject(ActivitiesService)
-    private readonly activitiesService?: ActivitiesService,
+    private readonly _activitiesService?: ActivitiesService,
     @Optional()
     @Inject(EventsService)
     private readonly eventsService?: EventsService,
@@ -154,35 +154,11 @@ export class ApplicationsNotesService {
       },
     });
 
-    // Record ActivityLog entry for timeline integration
-    if (this.activitiesService && targetOrgId) {
-      try {
-        await this.activitiesService.createActivity({
-          organizationId: targetOrgId,
-          candidateId: app.candidateId,
-          applicationId: app.id,
-          type: "NOTE_ADDED",
-          title: "Note Added",
-          description: dto.content.trim(),
-          actorId: user.id,
-          actorName: user.name || "User",
-          actorRole: user.role || "MEMBER",
-        });
-      } catch {
-        // Ignore activity log failure
-      }
-    }
-
     if (targetOrgId) {
       this.eventsService?.emit({
         type: "APPLICATIONS_CHANGED",
         organizationId: targetOrgId,
         data: { applicationId: app.id },
-      });
-      this.eventsService?.emit({
-        type: "ACTIVITIES_CHANGED",
-        organizationId: targetOrgId,
-        data: { candidateId: app.candidateId, applicationId: app.id },
       });
     }
 

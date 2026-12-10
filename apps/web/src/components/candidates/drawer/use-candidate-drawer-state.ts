@@ -26,6 +26,7 @@ import {
   type ScheduledInterviewInfo,
 } from "@/lib/interviews";
 import { getApiErrorMessage } from "@/lib/api-error";
+import type { CandidateDetailTab } from "@/components/candidates/shared/candidate-detail-tabs";
 import { useI18n } from "@/i18n";
 import type { CandidateDocument, Application } from "@/types";
 
@@ -44,9 +45,8 @@ export function useCandidateDrawerState({
   const { data: candidateNotesList } = useCandidateNotes(candidate?.id);
 
   // Drawer Tabs State
-  const [drawerTab, setDrawerTab] = useState<
-    "applications" | "documents" | "notes"
-  >("applications");
+  const [drawerTab, setDrawerTab] =
+    useState<CandidateDetailTab>("applications");
   const [drawerStageFilter, setDrawerStageFilter] = useState<string>("ALL");
   const [drawerPreviewDoc, setDrawerPreviewDoc] =
     useState<CandidateDocument | null>(null);

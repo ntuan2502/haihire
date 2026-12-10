@@ -194,13 +194,7 @@ describe("ApplicationsNotesService", () => {
       expect(created.authorName).toBe("Jane Recruiter");
       expect(created.authorRole).toBe("RECRUITER");
 
-      expect(mockActivities.createActivity).toHaveBeenCalledWith(
-        expect.objectContaining({
-          organizationId: "org-1",
-          type: "NOTE_ADDED",
-          applicationId: "app-1",
-        }),
-      );
+      expect(mockActivities.createActivity).not.toHaveBeenCalled();
     });
 
     it("throws AppNotFoundException when application not found", async () => {

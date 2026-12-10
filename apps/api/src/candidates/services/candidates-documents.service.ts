@@ -28,7 +28,7 @@ export class CandidatesDocumentsService {
     private readonly profileService: CandidatesProfileService,
     @Optional()
     @Inject(ActivitiesService)
-    private readonly activitiesService?: ActivitiesService,
+    private readonly _activitiesService?: ActivitiesService,
     @Optional()
     @Inject(EventsService)
     private readonly eventsService?: EventsService,
@@ -126,7 +126,7 @@ export class CandidatesDocumentsService {
     targetUrl?: string,
     targetName?: string,
     tenantOrgId?: string | null,
-    currentUser?: { id?: string; name?: string } | null,
+    _currentUser?: { id?: string; name?: string } | null,
   ) {
     const candidate = await this.profileService.findOne(id, tenantOrgId);
     if (
@@ -196,27 +196,6 @@ export class CandidatesDocumentsService {
       matchedMimeType: matchedDocMimeType,
       organizationId: candidate.organizationId,
     });
-
-    if (currentUser?.id && this.activitiesService && candidate.organizationId) {
-      this.activitiesService
-        .createActivity({
-          organizationId: candidate.organizationId,
-          candidateId: candidate.id,
-          type: "NOTE_ADDED",
-          title: "Document Downloaded",
-          description: `Document "${cleanFileName}" was downloaded by ${currentUser.name || "recruiter"}`,
-          actorId: currentUser.id,
-          actorName: currentUser.name || "Recruiter",
-          metadata: {
-            action: "DOWNLOAD_DOCUMENT",
-            subType: "DOCUMENT_DOWNLOADED",
-            fileName: cleanFileName,
-            userName: currentUser.name || "Recruiter",
-            documentUrl: downloadUrl,
-          },
-        })
-        .catch(() => {});
-    }
 
     return {
       candidate,

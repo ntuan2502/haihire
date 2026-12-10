@@ -2931,14 +2931,11 @@ export const vi: TranslationSchema = {
     filterEmails: "Email",
     filterInterviews: "Phỏng vấn",
     filterStages: "Giai đoạn",
+    showMore: "Xem thêm ({count})",
     noEvents: "Chưa có sự kiện nào",
     noEventsDesc:
       "Các hoạt động tương tác với ứng viên sẽ được tự động ghi lại tại đây theo thời gian thực.",
     performedBy: "Thực hiện bởi",
-    viewEmailBody: "Xem nội dung thư",
-    hideEmailBody: "Thu gọn",
-    deliveredViaProvider: "Đã chuyển thành công qua máy chủ gửi thư",
-    noEmailPreview: "Không có bản xem trước nội dung email.",
     events: {
       APPLIED_title: "Đã nộp đơn ứng tuyển",
       APPLIED_desc: "Ứng tuyển vị trí {jobTitle}.",
@@ -2957,11 +2954,9 @@ export const vi: TranslationSchema = {
       EMAIL_SENT_title: "Đã gửi email",
       EMAIL_SENT_desc:
         "Gửi thư '{subject}' tới {recipientName} ({recipientEmail}).",
-      PII_READ_title: "Xem hồ sơ ứng viên",
-      PII_READ_desc: "Hồ sơ ứng viên đã được xem bởi {userName}.",
-      DOCUMENT_DOWNLOADED_title: "Tải xuống tài liệu",
-      DOCUMENT_DOWNLOADED_desc:
-        "Tài liệu '{fileName}' đã được tải về bởi {userName}.",
+      APPLICATION_DELETED_title: "Đã xóa hồ sơ ứng tuyển",
+      APPLICATION_DELETED_desc:
+        "Hồ sơ ứng tuyển vị trí '{jobTitle}' đã bị xóa.",
     },
   },
   sourcing: {

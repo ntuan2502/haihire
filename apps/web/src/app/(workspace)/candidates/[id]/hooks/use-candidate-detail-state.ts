@@ -14,6 +14,7 @@ import {
   getCandidateDisplayName,
 } from "@/lib/utils";
 import { useLocalization } from "@/components/providers";
+import type { CandidateDetailTab } from "@/components/candidates/shared/candidate-detail-tabs";
 import { useI18n } from "@/i18n";
 
 export function useCandidateDetailState() {
@@ -34,9 +35,8 @@ export function useCandidateDetailState() {
     user?.organizationId,
   );
 
-  const [activeTab, setActiveTab] = useState<
-    "applications" | "documents" | "notes"
-  >("applications");
+  const [activeTab, setActiveTab] =
+    useState<CandidateDetailTab>("applications");
   const [stageFilter, setStageFilter] = useState("ALL");
 
   const candidateApps = useMemo(() => {

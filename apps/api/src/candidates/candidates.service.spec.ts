@@ -415,18 +415,8 @@ describe("CandidatesService (Characterization Tests)", () => {
         "https://minio.local/resumes/org-1/app-resume-1.pdf",
       );
 
-      // Verify PII access logging
-      expect(mockActivities.createActivity).toHaveBeenCalledWith(
-        expect.objectContaining({
-          organizationId: "org-1",
-          candidateId: "cand-1",
-          actorId: "user-recruiter-1",
-          metadata: expect.objectContaining({
-            action: "VIEW_PROFILE",
-            accessType: "PII_READ",
-          }),
-        }),
-      );
+      // Viewing candidate profile should not spam activity timeline
+      expect(mockActivities.createActivity).not.toHaveBeenCalled();
     });
   });
 
@@ -515,17 +505,8 @@ describe("CandidatesService (Characterization Tests)", () => {
         "org-1",
       );
 
-      // Verify download audit logging
-      expect(mockActivities.createActivity).toHaveBeenCalledWith(
-        expect.objectContaining({
-          organizationId: "org-1",
-          candidateId: "cand-1",
-          metadata: expect.objectContaining({
-            action: "DOWNLOAD_DOCUMENT",
-            subType: "DOCUMENT_DOWNLOADED",
-          }),
-        }),
-      );
+      // Downloading document should not spam activity timeline
+      expect(mockActivities.createActivity).not.toHaveBeenCalled();
     });
 
     it("infers MIME type from filename when stored resumeMimeType is null and resolves matched candidate document MIME", async () => {

@@ -231,14 +231,22 @@ export function CandidateDetailView() {
             showHeader={false}
           />
         </div>
-      </div>
 
-      {/* Card 5: Activity & Email Timeline */}
-      <CandidateTimeline
-        candidateId={state.candidate?.id || state.candidateIdStr}
-        candidateName={state.candidateName}
-        candidateEmail={state.candidateEmail}
-      />
+        {state.activeTab === "timeline" && (
+          <div
+            role="tabpanel"
+            id="candidate-detail-panel-timeline"
+            aria-labelledby="candidate-detail-tab-timeline"
+          >
+            <CandidateTimeline
+              candidateId={state.candidate?.id || state.candidateIdStr}
+              candidateName={state.candidateName}
+              candidateEmail={state.candidateEmail}
+              embedded
+            />
+          </div>
+        )}
+      </div>
 
       <CandidateDetailModals
         candidate={state.candidate}

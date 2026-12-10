@@ -2604,13 +2604,10 @@ export interface TranslationSchema {
     filterEmails: string;
     filterInterviews: string;
     filterStages: string;
+    showMore: string;
     noEvents: string;
     noEventsDesc: string;
     performedBy: string;
-    viewEmailBody: string;
-    hideEmailBody: string;
-    deliveredViaProvider: string;
-    noEmailPreview: string;
     events: {
       APPLIED_title: string;
       APPLIED_desc: string;
@@ -2624,10 +2621,8 @@ export interface TranslationSchema {
       SCORECARD_SUBMITTED_desc: string;
       EMAIL_SENT_title: string;
       EMAIL_SENT_desc: string;
-      PII_READ_title: string;
-      PII_READ_desc: string;
-      DOCUMENT_DOWNLOADED_title: string;
-      DOCUMENT_DOWNLOADED_desc: string;
+      APPLICATION_DELETED_title: string;
+      APPLICATION_DELETED_desc: string;
     };
   };
   sourcing: {

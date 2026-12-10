@@ -467,12 +467,21 @@ describe("CandidateDetailPage Component - Characterization Tests", () => {
     });
   });
 
-  // A.1.6: Activity timeline
+  // A.1.6: Activity timeline tab
   describe("A.1.6: Activity timeline", () => {
-    it("renders activity timeline container", () => {
+    it("renders activity timeline inside the 4th tab rather than as a standalone bottom card", () => {
       renderWithClient(<CandidateDetailPage />);
 
-      expect(screen.getByText("Dòng thời gian hoạt động")).toBeInTheDocument();
+      expect(
+        screen.queryByTestId("candidate-timeline-section"),
+      ).not.toBeInTheDocument();
+
+      const timelineTab = screen.getByRole("tab", { name: "Dòng thời gian" });
+      fireEvent.click(timelineTab);
+
+      expect(
+        screen.getByTestId("candidate-timeline-section"),
+      ).toBeInTheDocument();
     });
   });
 

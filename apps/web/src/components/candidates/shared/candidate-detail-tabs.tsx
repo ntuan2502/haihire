@@ -8,6 +8,7 @@ export const CANDIDATE_DETAIL_TABS = [
   "applications",
   "documents",
   "notes",
+  "timeline",
 ] as const;
 
 export type CandidateDetailTab = (typeof CANDIDATE_DETAIL_TABS)[number];
@@ -22,7 +23,7 @@ export interface CandidateDetailTabsProps {
 }
 
 /**
- * Shared 3-tab navigation bar used identically across Candidate Detail
+ * Shared 4-tab navigation bar used identically across Candidate Detail
  * and Candidate Drawer with accessible roving-tabindex keyboard support.
  */
 export function CandidateDetailTabs({
@@ -56,6 +57,10 @@ export function CandidateDetailTabs({
       label: t("candidates.notes"),
       count:
         notesCount !== undefined && notesCount > 0 ? notesCount : undefined,
+    },
+    {
+      id: "timeline",
+      label: t("applications.tabs.timeline"),
     },
   ];
 

@@ -25,13 +25,13 @@ export class CandidatesProfileService {
     private readonly prisma: PrismaService,
     @Optional()
     @Inject(ActivitiesService)
-    private readonly activitiesService?: ActivitiesService,
+    private readonly _activitiesService?: ActivitiesService,
   ) {}
 
   async findOne(
     id: string,
     tenantOrgId?: string | null,
-    currentUser?: { id?: string; name?: string } | null,
+    _currentUser?: { id?: string; name?: string } | null,
   ) {
     const where: { id: string; organizationId?: string } = { id };
     if (tenantOrgId) {
@@ -241,26 +241,6 @@ export class CandidatesProfileService {
           jobTitle: app.job?.title || "Job Application",
         });
       }
-    }
-
-    if (currentUser?.id && this.activitiesService && candidate.organizationId) {
-      this.activitiesService
-        .createActivity({
-          organizationId: candidate.organizationId,
-          candidateId: candidate.id,
-          type: "NOTE_ADDED",
-          title: "Candidate Profile Accessed",
-          description: `Candidate profile was accessed by ${currentUser.name || "recruiter"}`,
-          actorId: currentUser.id,
-          actorName: currentUser.name || "Recruiter",
-          metadata: {
-            action: "VIEW_PROFILE",
-            accessType: "PII_READ",
-            subType: "PII_READ",
-            userName: currentUser.name || "Recruiter",
-          },
-        })
-        .catch(() => {});
     }
 
     return {

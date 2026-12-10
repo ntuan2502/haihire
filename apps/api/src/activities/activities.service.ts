@@ -31,6 +31,16 @@ export interface CreateActivityDto {
   metadata?: Record<string, unknown> | null;
 }
 
+const MILESTONE_ACTIVITY_WHERE: Prisma.ActivityLogWhereInput = {
+  OR: [
+    { type: { not: "NOTE_ADDED" } },
+    {
+      type: "NOTE_ADDED",
+      metadata: { path: ["action"], equals: "APPLICATION_DELETED" },
+    },
+  ],
+};
+
 @Injectable()
 export class ActivitiesService {
   constructor(
@@ -147,9 +157,10 @@ export class ActivitiesService {
       }
     }
 
-    const where = {
+    const where: Prisma.ActivityLogWhereInput = {
       candidateId,
       ...(targetOrgId ? { organizationId: targetOrgId } : {}),
+      ...MILESTONE_ACTIVITY_WHERE,
     };
 
     const [total, activities] = await Promise.all([
@@ -212,9 +223,10 @@ export class ActivitiesService {
       }
     }
 
-    const where = {
+    const where: Prisma.ActivityLogWhereInput = {
       applicationId,
       ...(targetOrgId ? { organizationId: targetOrgId } : {}),
+      ...MILESTONE_ACTIVITY_WHERE,
     };
 
     const [total, activities] = await Promise.all([

@@ -2928,14 +2928,11 @@ export const en: TranslationSchema = {
     filterEmails: "Emails",
     filterInterviews: "Interviews",
     filterStages: "Stages",
+    showMore: "Show more ({count})",
     noEvents: "No activities recorded",
     noEventsDesc:
       "Candidate interactions and status changes will be automatically tracked here in real-time.",
     performedBy: "Performed by",
-    viewEmailBody: "View Email Body",
-    hideEmailBody: "Collapse",
-    deliveredViaProvider: "Successfully delivered via mail provider",
-    noEmailPreview: "No email body preview available.",
     events: {
       APPLIED_title: "Application Submitted",
       APPLIED_desc: "Applied for {jobTitle} position.",
@@ -2953,11 +2950,8 @@ export const en: TranslationSchema = {
       EMAIL_SENT_title: "Email Sent",
       EMAIL_SENT_desc:
         "Sent '{subject}' to {recipientName} ({recipientEmail}).",
-      PII_READ_title: "Profile Accessed (Audit)",
-      PII_READ_desc: "Candidate profile was accessed by {userName}.",
-      DOCUMENT_DOWNLOADED_title: "Document Downloaded (Audit)",
-      DOCUMENT_DOWNLOADED_desc:
-        "Document '{fileName}' was downloaded by {userName}.",
+      APPLICATION_DELETED_title: "Application Removed",
+      APPLICATION_DELETED_desc: "Application for '{jobTitle}' was removed.",
     },
   },
   sourcing: {

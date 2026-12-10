@@ -4,6 +4,7 @@ import { SlideOver } from "@/components/shared";
 import { DeleteDocumentModal } from "@/components/candidates/delete-document-modal";
 import { DocumentPreviewModal } from "@/components/applications/document-preview-modal";
 import { CandidateDetailTabs } from "@/components/candidates/shared/candidate-detail-tabs";
+import { CandidateTimeline } from "@/components/timeline/candidate-timeline";
 import { CandidateNotesStream } from "./candidate-notes-stream";
 import {
   CandidateDrawerHeader,
@@ -137,11 +138,28 @@ export function CandidateDrawer({
               hidden={drawerTab !== "notes"}
             >
               <CandidateNotesStream
+                key={candidate.id}
                 candidateId={candidate.id}
                 compact
                 showHeader={false}
               />
             </div>
+
+            {/* Timeline Tab */}
+            {drawerTab === "timeline" && (
+              <div
+                role="tabpanel"
+                id="candidate-drawer-panel-timeline"
+                aria-labelledby="candidate-drawer-tab-timeline"
+              >
+                <CandidateTimeline
+                  candidateId={candidate.id}
+                  candidateName={selectedCandidateDetails.displayName}
+                  candidateEmail={candidate.email}
+                  embedded
+                />
+              </div>
+            )}
           </div>
         </div>
       </SlideOver>

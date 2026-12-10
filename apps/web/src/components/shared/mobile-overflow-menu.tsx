@@ -27,6 +27,7 @@ export interface MobileOverflowAction {
 export interface MobileOverflowMenuProps {
   actions: MobileOverflowAction[];
   size?: "default" | "sm";
+  variant?: "outline" | "ghost";
   visibility?: "mobile" | "always";
   ariaLabel?: string;
   className?: string;
@@ -39,6 +40,7 @@ export interface MobileOverflowMenuProps {
 export function MobileOverflowMenu({
   actions,
   size = "default",
+  variant = "outline",
   visibility = "mobile",
   ariaLabel,
   className,
@@ -53,14 +55,17 @@ export function MobileOverflowMenu({
       <DropdownMenuTrigger asChild>
         <AppButton
           type="button"
-          variant="outline"
+          variant={variant}
           size={size === "sm" ? "icon-sm" : "icon"}
           icon={MoreVertical}
           aria-label={resolvedAriaLabel}
           title={resolvedAriaLabel}
           className={cn(
             visibility === "mobile" && "sm:hidden",
-            "shrink-0 shadow-xs",
+            variant === "outline"
+              ? "shadow-xs"
+              : "text-muted-foreground hover:text-foreground",
+            "shrink-0",
             className,
           )}
         />

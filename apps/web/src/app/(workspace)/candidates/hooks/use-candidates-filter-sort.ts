@@ -84,7 +84,7 @@ export function useCandidatesFilterSort(
       id: cand.id,
       name: getCandidateDisplayName(cand, localization),
       email: cand.email,
-      phone: cand.phone || "—",
+      phone: cand.phone || "",
       applicationsCount:
         cand.applicationsCount ?? cand.applications?.length ?? 0,
       createdAt: cand.createdAt,

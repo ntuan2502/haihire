@@ -20,10 +20,10 @@ import type { Application } from "@/types";
 import { useCandidateDetailState } from "./hooks/use-candidate-detail-state";
 import { useCandidateDocumentActions } from "./hooks/use-candidate-document-actions";
 import { CandidateDetailHeader } from "./sections/candidate-detail-header";
-import { CandidateProfileCard } from "./sections/candidate-profile-card";
 import { CandidateApplicationsTab } from "./sections/candidate-applications-tab";
 import { CandidateDocumentsTab } from "./sections/candidate-documents-tab";
 import { DocumentPreviewModal } from "@/components/applications/document-preview-modal";
+import { CandidateDetailTabs } from "@/components/candidates/shared/candidate-detail-tabs";
 import { CandidateNotesStream } from "@/components/candidates/candidate-notes-stream";
 import { CandidateDetailModals } from "./modals/candidate-detail-modals";
 
@@ -135,14 +135,14 @@ export function CandidateDetailView() {
         <StatusState
           status="404"
           variant="page"
-          title={t("candidates.noCandidatesYet")}
+          title={t("candidates.noCandidatesFound")}
           description={t(
             !state.isCandidateIdValid
               ? "candidates.invalidCandidateId"
               : "candidates.candidateNotFound",
           )}
           actionLabel={`${t("common.back")}: ${t("candidates.title")}`}
-          onAction={() => router.push("/candidates")}
+          actionHref="/candidates"
           actionVariant="outline"
         />
       </div>
@@ -150,12 +150,18 @@ export function CandidateDetailView() {
   }
 
   return (
-    <div className="flex-1 w-full p-4 sm:p-6 space-y-5">
+    <div className="flex-1 w-full p-4 sm:p-6 space-y-4">
       <CandidateDetailHeader
         candidateId={state.candidate?.id || state.candidateIdStr || ""}
         candidateName={state.candidateName}
         candidateEmail={state.candidateEmail}
         candidatePhone={state.candidatePhone}
+        firstName={state.parsedNotes.firstName}
+        lastName={state.parsedNotes.lastName}
+        gender={state.gender}
+        dob={state.dob}
+        candidateCreated={state.candidateCreated}
+        candidateUpdated={state.candidateUpdated}
         canEdit={state.canEdit}
         isDeleting={isDeletingCandidate}
         onOpenDeleteModal={() => setIsDeleteModalOpen(true)}
@@ -163,92 +169,68 @@ export function CandidateDetailView() {
 
       <CandidateDuplicateAlert result={duplicateCheck} mode="detail" />
 
-      <CandidateProfileCard
-        candidateName={state.candidateName}
-        candidateEmail={state.candidateEmail}
-        candidatePhone={state.candidatePhone}
-        gender={state.gender}
-        dob={state.dob}
-        candidateCreated={state.candidateCreated}
-        candidateUpdated={state.candidateUpdated}
-        parsedNotes={state.parsedNotes}
-      />
-
       {/* Card 2: Tabs (Applications / Documents / Notes) */}
-      <div className="rounded-xl border border-border bg-card text-card-foreground p-4 sm:p-6 shadow-xs space-y-5">
-        <div className="flex items-center justify-between border-b border-border overflow-x-auto scrollbar-none">
-          <div className="flex items-center gap-4 sm:gap-6 text-xs font-semibold whitespace-nowrap">
-            <button
-              type="button"
-              onClick={() => state.setActiveTab("applications")}
-              className={`pb-3 pt-0.5 border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 shrink-0 ${
-                state.activeTab === "applications"
-                  ? "text-foreground border-primary font-semibold"
-                  : "text-muted-foreground hover:text-foreground border-transparent font-medium"
-              }`}
-            >
-              {t("candidates.applicationsTab")} ({state.candidateApps.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => state.setActiveTab("documents")}
-              className={`pb-3 pt-0.5 border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 shrink-0 ${
-                state.activeTab === "documents"
-                  ? "text-foreground border-primary font-semibold"
-                  : "text-muted-foreground hover:text-foreground border-transparent font-medium"
-              }`}
-            >
-              {t("candidates.documentsTab")} ({state.candidateDocuments.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => state.setActiveTab("notes")}
-              className={`pb-3 pt-0.5 border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 shrink-0 ${
-                state.activeTab === "notes"
-                  ? "text-foreground border-primary font-semibold"
-                  : "text-muted-foreground hover:text-foreground border-transparent font-medium"
-              }`}
-            >
-              {t("candidates.notes")} ({state.notesCount})
-            </button>
-          </div>
-        </div>
+      <div className="rounded-xl border border-border bg-card text-card-foreground p-5 sm:p-6 shadow-xs space-y-4">
+        <CandidateDetailTabs
+          activeTab={state.activeTab}
+          onSelectTab={state.setActiveTab}
+          applicationsCount={state.candidateApps.length}
+          documentsCount={state.candidateDocuments.length}
+          notesCount={state.notesCount}
+          idPrefix="candidate-detail"
+        />
 
         {state.activeTab === "applications" && (
-          <CandidateApplicationsTab
-            jobs={state.jobs}
-            stageFilter={state.stageFilter}
-            setStageFilter={state.setStageFilter}
-            filteredCandidateApps={state.filteredCandidateApps}
-            onOpenApplyModal={() => setApplyModalOpen(true)}
-            onScheduleInterview={(app, intv) => {
-              setScheduleInterviewApp(app);
-              setEditingInterview(intv);
-            }}
-            onCancelInterview={handleCancelInterview}
-          />
-        )}
-
-        {state.activeTab === "documents" && (
-          <CandidateDocumentsTab
-            documents={state.candidateDocuments}
-            isUploadingDoc={docActions.isUploadingDoc}
-            docInputRef={docActions.docInputRef}
-            onDocumentUpload={docActions.handleDocumentUpload}
-            onPreviewDoc={(doc) => docActions.setPreviewDoc(doc)}
-            onDownloadDoc={docActions.handleDownloadDoc}
-            onDeleteDoc={(doc) => docActions.setDocToDelete(doc)}
-          />
-        )}
-
-        {state.activeTab === "notes" && (
-          <div className="pt-2">
-            <CandidateNotesStream
-              candidateId={state.candidate?.id || state.candidateIdStr || ""}
-              showHeader={false}
+          <div
+            role="tabpanel"
+            id="candidate-detail-panel-applications"
+            aria-labelledby="candidate-detail-tab-applications"
+          >
+            <CandidateApplicationsTab
+              jobs={state.jobs}
+              stageFilter={state.stageFilter}
+              setStageFilter={state.setStageFilter}
+              filteredCandidateApps={state.filteredCandidateApps}
+              totalApplicationsCount={state.candidateApps.length}
+              onOpenApplyModal={() => setApplyModalOpen(true)}
+              onScheduleInterview={(app, intv) => {
+                setScheduleInterviewApp(app);
+                setEditingInterview(intv);
+              }}
+              onCancelInterview={handleCancelInterview}
             />
           </div>
         )}
+
+        {state.activeTab === "documents" && (
+          <div
+            role="tabpanel"
+            id="candidate-detail-panel-documents"
+            aria-labelledby="candidate-detail-tab-documents"
+          >
+            <CandidateDocumentsTab
+              documents={state.candidateDocuments}
+              isUploadingDoc={docActions.isUploadingDoc}
+              docInputRef={docActions.docInputRef}
+              onDocumentUpload={docActions.handleDocumentUpload}
+              onPreviewDoc={(doc) => docActions.setPreviewDoc(doc)}
+              onDownloadDoc={docActions.handleDownloadDoc}
+              onDeleteDoc={(doc) => docActions.setDocToDelete(doc)}
+            />
+          </div>
+        )}
+
+        <div
+          role="tabpanel"
+          id="candidate-detail-panel-notes"
+          aria-labelledby="candidate-detail-tab-notes"
+          hidden={state.activeTab !== "notes"}
+        >
+          <CandidateNotesStream
+            candidateId={state.candidate?.id || state.candidateIdStr || ""}
+            showHeader={false}
+          />
+        </div>
       </div>
 
       {/* Card 5: Activity & Email Timeline */}

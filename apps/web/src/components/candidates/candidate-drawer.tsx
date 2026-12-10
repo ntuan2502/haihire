@@ -3,6 +3,7 @@
 import { SlideOver } from "@/components/shared";
 import { DeleteDocumentModal } from "@/components/candidates/delete-document-modal";
 import { DocumentPreviewModal } from "@/components/applications/document-preview-modal";
+import { CandidateDetailTabs } from "@/components/candidates/shared/candidate-detail-tabs";
 import { CandidateNotesStream } from "./candidate-notes-stream";
 import {
   CandidateDrawerHeader,
@@ -72,90 +73,75 @@ export function CandidateDrawer({
       >
         <CandidateDrawerHeader candidateId={candidate.id} onClose={onClose} />
 
-        <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-5">
+        <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-4">
           <CandidateDrawerDetails
             candidate={candidate}
             details={selectedCandidateDetails}
           />
 
           {/* Card 3: Tabs */}
-          <div className="rounded-xl border border-border bg-card text-card-foreground p-4 sm:p-5 shadow-xs space-y-4">
-            {/* Tabs Header */}
-            <div className="flex items-center justify-between border-b border-border overflow-x-auto scrollbar-none">
-              <div className="flex items-center gap-6 text-xs font-semibold -mb-px whitespace-nowrap">
-                <button
-                  type="button"
-                  onClick={() => setDrawerTab("applications")}
-                  className={`pb-3 pt-0.5 border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 ${
-                    drawerTab === "applications"
-                      ? "text-foreground border-primary font-semibold"
-                      : "text-muted-foreground hover:text-foreground border-transparent font-medium"
-                  }`}
-                >
-                  {t("candidates.applicationsTab")} (
-                  {selectedCandidateApps.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDrawerTab("documents")}
-                  className={`pb-3 pt-0.5 border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 ${
-                    drawerTab === "documents"
-                      ? "text-foreground border-primary font-semibold"
-                      : "text-muted-foreground hover:text-foreground border-transparent font-medium"
-                  }`}
-                >
-                  {t("candidates.documentsTab")} (
-                  {drawerCandidateDocuments.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDrawerTab("notes")}
-                  className={`pb-3 pt-0.5 border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 ${
-                    drawerTab === "notes"
-                      ? "text-foreground border-primary font-semibold"
-                      : "text-muted-foreground hover:text-foreground border-transparent font-medium"
-                  }`}
-                >
-                  {t("candidates.notes")} ({drawerNotesCount})
-                </button>
-              </div>
-            </div>
+          <div className="rounded-xl border border-border bg-card text-card-foreground p-5 sm:p-6 shadow-xs space-y-4">
+            <CandidateDetailTabs
+              activeTab={drawerTab}
+              onSelectTab={setDrawerTab}
+              applicationsCount={selectedCandidateApps.length}
+              documentsCount={drawerCandidateDocuments.length}
+              notesCount={drawerNotesCount}
+              idPrefix="candidate-drawer"
+            />
 
             {/* Applications Tab */}
             {drawerTab === "applications" && (
-              <CandidateDrawerApplicationsTab
-                candidate={candidate}
-                jobs={jobs}
-                stageFilter={drawerStageFilter}
-                onStageFilterChange={setDrawerStageFilter}
-                applications={filteredDrawerApps}
-                totalApplicationsCount={selectedCandidateApps.length}
-                onApplyToJob={onApplyToJob}
-                onScheduleInterview={onScheduleInterview}
-                onCancelInterview={handleCancelInterview}
-              />
+              <div
+                role="tabpanel"
+                id="candidate-drawer-panel-applications"
+                aria-labelledby="candidate-drawer-tab-applications"
+              >
+                <CandidateDrawerApplicationsTab
+                  candidate={candidate}
+                  jobs={jobs}
+                  stageFilter={drawerStageFilter}
+                  onStageFilterChange={setDrawerStageFilter}
+                  applications={filteredDrawerApps}
+                  totalApplicationsCount={selectedCandidateApps.length}
+                  onApplyToJob={onApplyToJob}
+                  onScheduleInterview={onScheduleInterview}
+                  onCancelInterview={handleCancelInterview}
+                />
+              </div>
             )}
 
             {/* Documents Tab */}
             {drawerTab === "documents" && (
-              <CandidateDrawerDocumentsTab
-                documents={drawerCandidateDocuments}
-                onPreviewDoc={setDrawerPreviewDoc}
-                onDownloadDoc={handleDownloadDoc}
-                onDeleteDoc={setDrawerDocToDelete}
-                onUploadDoc={handleUploadDoc}
-                isUploading={isUploadingDrawerDoc}
-              />
+              <div
+                role="tabpanel"
+                id="candidate-drawer-panel-documents"
+                aria-labelledby="candidate-drawer-tab-documents"
+              >
+                <CandidateDrawerDocumentsTab
+                  documents={drawerCandidateDocuments}
+                  onPreviewDoc={setDrawerPreviewDoc}
+                  onDownloadDoc={handleDownloadDoc}
+                  onDeleteDoc={setDrawerDocToDelete}
+                  onUploadDoc={handleUploadDoc}
+                  isUploading={isUploadingDrawerDoc}
+                />
+              </div>
             )}
 
-            {/* Notes Tab */}
-            {drawerTab === "notes" && (
+            {/* Notes Tab (kept mounted to preserve in-progress composer draft) */}
+            <div
+              role="tabpanel"
+              id="candidate-drawer-panel-notes"
+              aria-labelledby="candidate-drawer-tab-notes"
+              hidden={drawerTab !== "notes"}
+            >
               <CandidateNotesStream
                 candidateId={candidate.id}
                 compact
                 showHeader={false}
               />
-            )}
+            </div>
           </div>
         </div>
       </SlideOver>

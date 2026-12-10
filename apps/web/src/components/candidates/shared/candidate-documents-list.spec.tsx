@@ -88,4 +88,63 @@ describe("CandidateDocumentsList download permissions", () => {
     );
     expect(onDownloadDoc).toHaveBeenCalledTimes(2);
   });
+
+  it("exposes preview, download, and delete inside the mobile overflow menu per permissions", () => {
+    const onPreviewDoc = vi.fn();
+    const onDownloadDoc = vi.fn();
+    const onDeleteDoc = vi.fn();
+    grantedPermissions.add("candidate:document_download");
+    grantedPermissions.add("candidate:document_delete");
+
+    render(
+      <CandidateDocumentsList
+        documents={sampleDocs}
+        isUploading={false}
+        onPreviewDoc={onPreviewDoc}
+        onDownloadDoc={onDownloadDoc}
+        onDeleteDoc={onDeleteDoc}
+      />,
+    );
+
+    const candTrigger = screen.getByRole("button", {
+      name: "common.actions: Candidate Profile.pdf",
+    });
+    expect(candTrigger.className).toContain("sm:hidden");
+
+    fireEvent.pointerDown(candTrigger, { button: 0, ctrlKey: false });
+    fireEvent.click(candTrigger);
+
+    fireEvent.click(screen.getByRole("menuitem", { name: "common.preview" }));
+    expect(onPreviewDoc).toHaveBeenCalledWith(sampleDocs[0]);
+
+    fireEvent.pointerDown(candTrigger, { button: 0, ctrlKey: false });
+    fireEvent.click(candTrigger);
+    fireEvent.click(screen.getByRole("menuitem", { name: "common.download" }));
+    expect(onDownloadDoc).toHaveBeenCalledWith(
+      "resumes/cand-profile.pdf",
+      "Candidate Profile.pdf",
+      undefined,
+    );
+
+    fireEvent.pointerDown(candTrigger, { button: 0, ctrlKey: false });
+    fireEvent.click(candTrigger);
+    fireEvent.click(screen.getByRole("menuitem", { name: "common.delete" }));
+    expect(onDeleteDoc).toHaveBeenCalledWith(sampleDocs[0]);
+
+    // Application-owned doc should not show download in mobile overflow without application:document_download
+    const appTrigger = screen.getByRole("button", {
+      name: "common.actions: Application CV.pdf",
+    });
+    fireEvent.pointerDown(appTrigger, { button: 0, ctrlKey: false });
+    fireEvent.click(appTrigger);
+    expect(
+      screen.getByRole("menuitem", { name: "common.preview" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("menuitem", { name: "common.download" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("menuitem", { name: "common.delete" }),
+    ).toBeInTheDocument();
+  });
 });

@@ -323,7 +323,7 @@ export function CandidateTimeline({
                           size="xs"
                           icon={isExpanded ? ChevronUp : ChevronDown}
                           onClick={() => toggleExpand(event.id)}
-                          className="px-2 text-xs text-muted-foreground hover:text-foreground self-start sm:self-auto shrink-0"
+                          className="px-2 text-xs text-muted-foreground hover:text-foreground self-end sm:self-auto shrink-0"
                         >
                           {isExpanded
                             ? t("timeline.hideEmailBody")
@@ -337,7 +337,10 @@ export function CandidateTimeline({
                       <div className="mt-3 pt-3 border-t border-border animate-in fade-in duration-150">
                         <div className="rounded-lg bg-muted/40 p-3 border border-border text-xs text-foreground/90 space-y-2 font-mono">
                           <div className="flex items-center gap-2 text-xs font-sans text-muted-foreground">
-                            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
+                            <CheckCircle2
+                              className="h-3.5 w-3.5 text-emerald-500"
+                              aria-hidden="true"
+                            />
                             <span>{t("timeline.deliveredViaProvider")}</span>
                           </div>
                           <p className="text-xs text-foreground break-words">

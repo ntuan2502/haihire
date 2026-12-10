@@ -1,7 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { Users, Plus, Upload } from "lucide-react";
+import { Plus, Search, Upload, Users } from "lucide-react";
 import {
   AppButton,
   LoadingSpinner,
@@ -27,7 +26,6 @@ import { CandidatesFilterDrawer } from "./drawers/candidates-filter-drawer";
 import type { CandidateVisibleColumns } from "./toolbar/candidates-column-picker";
 
 export function CandidatesView() {
-  const router = useRouter();
   const { user, canEdit } = useAuth();
   const { t } = useI18n();
   const canViewCandidates = useHasPermission("candidate:view");
@@ -74,6 +72,12 @@ export function CandidatesView() {
     return <LoadingSpinner />;
   }
 
+  const hasActiveFilters = Boolean(
+    filterSort.search.trim() ||
+    filterSort.candidateFilter.length > 0 ||
+    filterSort.selectedJobId !== "ALL",
+  );
+
   return (
     <div className="flex-1 w-full p-4 sm:p-6 space-y-4">
       {/* Header Row */}
@@ -84,10 +88,9 @@ export function CandidatesView() {
           canCreateCandidate ? (
             <div className="flex items-center gap-2 shrink-0">
               <AppButton
-                type="button"
+                href="/candidates/import"
                 variant="outline"
                 icon={Upload}
-                onClick={() => router.push("/candidates/import")}
                 className="hidden sm:inline-flex"
               >
                 {t("candidates.import.button")}
@@ -98,15 +101,14 @@ export function CandidatesView() {
                     id: "import",
                     label: t("candidates.import.button"),
                     icon: Upload,
-                    onSelect: () => router.push("/candidates/import"),
+                    href: "/candidates/import",
                   },
                 ]}
               />
               <AppButton
-                type="button"
+                href="/candidates/new"
                 icon={Plus}
                 responsiveIconOnly
-                onClick={() => router.push("/candidates/new")}
                 className="shrink-0"
               >
                 {t("candidates.addCandidate")}
@@ -137,16 +139,46 @@ export function CandidatesView() {
 
       {/* Content Area */}
       {filterSort.candidateRows.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-xl border border-border bg-card text-card-foreground px-6 py-12 sm:p-16 text-center shadow-xs w-full my-4">
+        <div className="flex flex-col items-center justify-center rounded-xl border border-border bg-card text-card-foreground px-6 py-12 sm:p-16 text-center shadow-xs w-full">
           <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-muted text-muted-foreground mb-4">
-            <Users className="h-7 w-7 stroke-[1.5]" aria-hidden="true" />
+            {hasActiveFilters ? (
+              <Search className="h-7 w-7 stroke-[1.5]" aria-hidden="true" />
+            ) : (
+              <Users className="h-7 w-7 stroke-[1.5]" aria-hidden="true" />
+            )}
           </div>
-          <h3 className="text-base font-semibold text-foreground">
-            {t("candidates.noCandidatesYet")}
-          </h3>
+          <h2 className="text-base font-semibold text-foreground">
+            {hasActiveFilters
+              ? t("candidates.noCandidatesFound")
+              : t("candidates.noCandidatesYet")}
+          </h2>
           <p className="text-xs text-muted-foreground max-w-sm mt-1">
-            {t("candidates.noCandidatesYetDesc")}
+            {hasActiveFilters
+              ? t("applications.noMatchingApplicationsDesc")
+              : t("candidates.noCandidatesYetDesc")}
           </p>
+          {hasActiveFilters ? (
+            <div className="mt-6">
+              <AppButton
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  filterSort.setSearch("");
+                  filterSort.handleResetFilters();
+                }}
+              >
+                {t("jobs.resetAll")}
+              </AppButton>
+            </div>
+          ) : (
+            canCreateCandidate && (
+              <div className="mt-6">
+                <AppButton href="/candidates/new" icon={Plus}>
+                  {t("candidates.addCandidate")}
+                </AppButton>
+              </div>
+            )
+          )}
         </div>
       ) : (
         <CandidatesTable
@@ -205,18 +237,20 @@ export function CandidatesView() {
       )}
 
       {/* Delete Candidate Confirmation Modal */}
-      {drawerState.candidateToDelete && (
-        <DeleteCandidateModal
-          isOpen={!!drawerState.candidateToDelete}
-          onClose={() => drawerState.setCandidateToDelete(null)}
-          onConfirm={drawerState.handleConfirmDeleteCandidate}
-          candidateName={getCandidateDisplayName(
-            drawerState.candidateToDelete.candidate ??
-              drawerState.candidateToDelete,
-          )}
-          isDeleting={drawerState.deleteCandidateMutation.isPending}
-        />
-      )}
+      <DeleteCandidateModal
+        isOpen={Boolean(drawerState.candidateToDelete)}
+        onClose={() => drawerState.setCandidateToDelete(null)}
+        onConfirm={drawerState.handleConfirmDeleteCandidate}
+        candidateName={
+          drawerState.candidateToDelete
+            ? getCandidateDisplayName(
+                drawerState.candidateToDelete.candidate ??
+                  drawerState.candidateToDelete,
+              )
+            : ""
+        }
+        isDeleting={drawerState.deleteCandidateMutation.isPending}
+      />
 
       {/* Filter Drawer */}
       <CandidatesFilterDrawer

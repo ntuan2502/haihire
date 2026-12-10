@@ -43,9 +43,14 @@ export function ApplyToJobModal({
   const createApplicationMutation = useCreateApplicationMutation();
 
   useEffect(() => {
-    if (!isOpen && closeTimerRef.current) {
-      clearTimeout(closeTimerRef.current);
-      closeTimerRef.current = null;
+    if (!isOpen) {
+      if (closeTimerRef.current) {
+        clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+      setErrorSource(null);
+      setSuccessJobId(null);
+      setSubmittingJobId(null);
     }
   }, [isOpen]);
 
@@ -82,10 +87,10 @@ export function ApplyToJobModal({
 
   if (!candidate) return null;
 
-  const isAnySubmitting = submittingJobId !== null;
+  const isActionLocked = submittingJobId !== null || successJobId !== null;
 
   const handleClose = () => {
-    if (isAnySubmitting) return;
+    if (submittingJobId !== null) return;
     if (closeTimerRef.current) {
       clearTimeout(closeTimerRef.current);
       closeTimerRef.current = null;
@@ -96,7 +101,7 @@ export function ApplyToJobModal({
   };
 
   const handleApply = async (job: Job) => {
-    if (isAnySubmitting) return;
+    if (isActionLocked) return;
     try {
       setErrorSource(null);
       setSubmittingJobId(job.id);
@@ -147,12 +152,12 @@ export function ApplyToJobModal({
       onClose={handleClose}
       title={t("applications.applyToJobTitle")}
       size="md"
-      disableClose={isAnySubmitting}
+      disableClose={submittingJobId !== null}
       footer={
         <AppButton
           type="button"
           variant="outline"
-          disabled={isAnySubmitting}
+          disabled={submittingJobId !== null}
           onClick={handleClose}
         >
           {t("common.close")}
@@ -189,12 +194,8 @@ export function ApplyToJobModal({
             const isSuccess = successJobId === job.id;
 
             const jobTypeLabel = getJobTypeLabel(job.type, t);
-            const jobSubtitle = [
-              jobTypeLabel,
-              job.location || job.department || t("jobs.defaultLocation"),
-            ]
-              .filter(Boolean)
-              .join(" • ");
+            const locationLabel =
+              job.location || job.department || t("jobs.defaultLocation");
 
             return (
               <div
@@ -202,20 +203,29 @@ export function ApplyToJobModal({
                 className="p-3.5 sm:p-4 rounded-xl border border-border bg-card text-card-foreground hover:border-ring/50 flex items-center justify-between gap-3 transition-colors shadow-2xs"
               >
                 <div className="min-w-0 space-y-1">
-                  <div className="flex items-center gap-2">
-                    <div className="h-6 w-6 rounded-md bg-muted text-foreground flex items-center justify-center shrink-0">
+                  <div className="flex items-start gap-2">
+                    <div className="h-6 w-6 rounded-md bg-muted text-foreground flex items-center justify-center shrink-0 mt-0.5">
                       <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
                     </div>
-                    <h4
-                      title={job.title}
-                      className="text-xs sm:text-sm font-semibold text-foreground truncate"
-                    >
-                      {job.title}
-                    </h4>
+                    <div className="min-w-0 leading-snug">
+                      <h4
+                        title={job.title}
+                        className="text-xs sm:text-sm font-semibold text-foreground truncate"
+                      >
+                        {job.title}
+                      </h4>
+                      {jobTypeLabel && (
+                        <p className="text-xs text-muted-foreground truncate">
+                          {jobTypeLabel}
+                        </p>
+                      )}
+                      {locationLabel && (
+                        <p className="text-xs text-muted-foreground truncate">
+                          {locationLabel}
+                        </p>
+                      )}
+                    </div>
                   </div>
-                  <p className="text-xs text-muted-foreground truncate pl-8">
-                    {jobSubtitle}
-                  </p>
                 </div>
 
                 <div className="shrink-0">
@@ -234,7 +244,7 @@ export function ApplyToJobModal({
                       variant="outline"
                       size="sm"
                       pending={isSubmittingThis}
-                      disabled={isAnySubmitting}
+                      disabled={isActionLocked}
                       onClick={() => handleApply(job)}
                       className="font-semibold shadow-2xs"
                     >

@@ -33,7 +33,7 @@ export function ImportStepDone({
   return (
     <div
       data-testid="import-done-panel"
-      className="rounded-xl border border-border bg-card p-6 shadow-xs space-y-6"
+      className="rounded-xl border border-border bg-card p-5 sm:p-6 shadow-xs space-y-6"
     >
       <div className="flex items-start gap-3">
         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400 shrink-0">
@@ -94,7 +94,7 @@ export function ImportStepDone({
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 pt-1">
+      <div className="flex flex-wrap items-center justify-end gap-2.5 pt-1">
         <AppButton href="/candidates" icon={Users}>
           {t("candidates.import.done.viewCandidates")}
         </AppButton>
@@ -125,7 +125,6 @@ export function ImportStepDone({
           variant="ghost"
           icon={RotateCcw}
           onClick={onReset}
-          className="px-3"
         >
           {t("candidates.import.done.importAnother")}
         </AppButton>

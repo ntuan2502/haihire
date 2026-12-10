@@ -125,7 +125,9 @@ vi.mock("@/i18n", () => ({
         "candidates.gender": "Giới tính",
         "candidates.dateOfBirth": "Ngày sinh",
         "candidates.notes": "Ghi chú",
+        "candidates.columns.added": "Ngày thêm",
         "interviews.scheduleInterview": "Lên lịch phỏng vấn",
+        "applications.applied": "Đã ứng tuyển",
         "applications.appliedBadge": "Đã ứng tuyển",
         "applications.viewApplication": "Xem hồ sơ",
         "common.overview": "Tổng quan",
@@ -251,7 +253,8 @@ describe("CandidateDrawer Component", () => {
       screen.getAllByText("pham@haihire.vn").length,
     ).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText("0912345678").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText("Chi tiết")).toBeInTheDocument();
+    expect(screen.getByText("Giới tính")).toBeInTheDocument();
+    expect(screen.getByText("Ngày thêm")).toBeInTheDocument();
   });
 
   it("navigates to candidate edit page when edit button is clicked", () => {
@@ -266,9 +269,8 @@ describe("CandidateDrawer Component", () => {
       />,
     );
 
-    const editBtn = screen.getByTitle("Chỉnh sửa");
-    fireEvent.click(editBtn);
-    expect(mockPush).toHaveBeenCalledWith("/candidates/cand-1/edit");
+    const editLink = screen.getByRole("link", { name: "Chỉnh sửa" });
+    expect(editLink).toHaveAttribute("href", "/candidates/cand-1/edit");
   });
 
   it("navigates to candidate full page when open full page button is clicked", () => {
@@ -283,9 +285,8 @@ describe("CandidateDrawer Component", () => {
       />,
     );
 
-    const fullPageBtn = screen.getByTitle("Xem toàn màn hình");
-    fireEvent.click(fullPageBtn);
-    expect(mockPush).toHaveBeenCalledWith("/candidates/cand-1");
+    const fullPageLink = screen.getByTitle("Xem toàn màn hình");
+    expect(fullPageLink).toHaveAttribute("href", "/candidates/cand-1");
   });
 
   it("calls onClose when close button is clicked", () => {
@@ -486,8 +487,13 @@ describe("CandidateDrawer Component", () => {
         }),
       );
     });
-    const previewIframe = await screen.findByTitle("Pham_Thi_Ung_Vien_CV.pdf");
-    expect(previewIframe).toBeInTheDocument();
+    const previewIframe = await waitFor(() => {
+      const iframe = document.querySelector(
+        'iframe[title="Pham_Thi_Ung_Vien_CV.pdf"]',
+      );
+      expect(iframe).toBeInTheDocument();
+      return iframe as HTMLIFrameElement;
+    });
     expect(previewIframe).toHaveAttribute(
       "src",
       "blob:http://localhost/cand-doc-preview",
@@ -501,7 +507,7 @@ describe("CandidateDrawer Component", () => {
     );
     await waitFor(() => {
       expect(
-        screen.queryByTitle("Pham_Thi_Ung_Vien_CV.pdf"),
+        document.querySelector('iframe[title="Pham_Thi_Ung_Vien_CV.pdf"]'),
       ).not.toBeInTheDocument();
     });
     expect(screen.getByText("Tải tài liệu lên")).toBeInTheDocument();
@@ -579,7 +585,7 @@ describe("CandidateDrawer Component", () => {
 
     fireEvent.click(screen.getByText(/Tài liệu/));
 
-    const deleteBtn = screen.getByTitle("Xóa");
+    const deleteBtn = screen.getByRole("button", { name: "Xóa" });
     fireEvent.click(deleteBtn);
 
     // Modal opens, fill confirm text and submit form
@@ -610,8 +616,9 @@ describe("CandidateDrawer Component", () => {
       />,
     );
 
-    const notesTabBtn = screen.getByRole("button", { name: /Ghi chú \(1\)/i });
+    const notesTabBtn = screen.getByRole("tab", { name: /Ghi chú/i });
     expect(notesTabBtn).toBeInTheDocument();
+    expect(notesTabBtn).toHaveTextContent("1");
     fireEvent.click(notesTabBtn);
 
     expect(

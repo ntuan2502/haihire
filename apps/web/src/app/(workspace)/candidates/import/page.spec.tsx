@@ -259,15 +259,13 @@ describe("ImportCandidatesPage (/candidates/import)", () => {
       expect(mockPreviewMutateAsync).toHaveBeenCalledTimes(1);
     });
 
-    const filterButtons = screen
-      .getAllByRole("button")
-      .filter((btn) => btn.hasAttribute("aria-pressed"));
-    expect(filterButtons.length).toBe(4);
-    expect(filterButtons[0].getAttribute("aria-pressed")).toBe("true");
-    fireEvent.click(filterButtons[1]);
-    expect(filterButtons[1].getAttribute("aria-pressed")).toBe("true");
-    expect(filterButtons[0].getAttribute("aria-pressed")).toBe("false");
-    fireEvent.click(filterButtons[0]);
+    const filterTabs = screen.getAllByRole("tab");
+    expect(filterTabs.length).toBe(4);
+    expect(filterTabs[0].getAttribute("aria-selected")).toBe("true");
+    fireEvent.click(filterTabs[1]);
+    expect(filterTabs[1].getAttribute("aria-selected")).toBe("true");
+    expect(filterTabs[0].getAttribute("aria-selected")).toBe("false");
+    fireEvent.click(filterTabs[0]);
 
     const commitBtn = screen.getByTestId(
       "import-commit-btn",

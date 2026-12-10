@@ -231,9 +231,10 @@ describe("CandidateDetailPage Component - Characterization Tests", () => {
           "Mã định danh ứng viên không hợp lệ. Cần một mã UUID hợp lệ.",
         ),
       ).toBeInTheDocument();
-      expect(
-        screen.getByRole("button", { name: /Ứng viên/i }),
-      ).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: /Ứng viên/i })).toHaveAttribute(
+        "href",
+        "/candidates",
+      );
     });
 
     it("renders candidate detail when candidate ID is valid", () => {
@@ -283,13 +284,15 @@ describe("CandidateDetailPage Component - Characterization Tests", () => {
       expect(phoneLink).toHaveAttribute("href", "tel:0901234567");
     });
 
-    it("displays candidate personal details in the overview card and notes stream in the notes tab", () => {
+    it("displays candidate personal details in the unified header card and notes stream in the notes tab", () => {
       renderWithClient(<CandidateDetailPage />);
 
-      expect(screen.getByText("Tổng quan")).toBeInTheDocument();
+      expect(screen.getByText("Giới tính")).toBeInTheDocument();
       expect(screen.getByText("Nam")).toBeInTheDocument();
+      expect(screen.getByText("Ngày thêm")).toBeInTheDocument();
 
-      const notesTab = screen.getByRole("button", { name: /Ghi chú \(1\)/i });
+      const notesTab = screen.getByRole("tab", { name: /Ghi chú/i });
+      expect(notesTab).toHaveTextContent("1");
       fireEvent.click(notesTab);
       expect(
         screen.getByText("Experienced full-stack engineer"),
@@ -305,11 +308,14 @@ describe("CandidateDetailPage Component - Characterization Tests", () => {
 
   // A.1.3: Applications tab
   describe("A.1.3: Applications tab", () => {
-    it("lists candidate applications with job title and stage badge", () => {
+    it("lists candidate applications with job title, stage badge, and view application link", () => {
       renderWithClient(<CandidateDetailPage />);
 
       expect(screen.getByText("Senior Frontend Engineer")).toBeInTheDocument();
       expect(screen.getAllByText(/Phỏng vấn/i).length).toBeGreaterThan(0);
+      expect(
+        screen.getByRole("link", { name: "Xem đơn ứng tuyển" }),
+      ).toHaveAttribute("href", "/applications/app-1");
     });
 
     it("allows opening schedule interview modal for an application", () => {
@@ -348,7 +354,7 @@ describe("CandidateDetailPage Component - Characterization Tests", () => {
     it("lists candidate documents without filter dropdown or inline preview link", () => {
       renderWithClient(<CandidateDetailPage />);
 
-      const docsTab = screen.getByRole("button", { name: /Tài liệu/i });
+      const docsTab = screen.getByRole("tab", { name: /Tài liệu/i });
       fireEvent.click(docsTab);
 
       expect(screen.getByText("Nguyen_Van_A_Resume.pdf")).toBeInTheDocument();
@@ -359,16 +365,18 @@ describe("CandidateDetailPage Component - Characterization Tests", () => {
     it("opens DocumentPreviewModal dialog when clicking preview button", async () => {
       renderWithClient(<CandidateDetailPage />);
 
-      const docsTab = screen.getByRole("button", { name: /Tài liệu/i });
+      const docsTab = screen.getByRole("tab", { name: /Tài liệu/i });
       fireEvent.click(docsTab);
 
       const previewBtn = screen.getByRole("button", { name: "Xem trước" });
       fireEvent.click(previewBtn);
 
       expect(await screen.findByRole("dialog")).toBeInTheDocument();
-      expect(
-        await screen.findByTitle("Nguyen_Van_A_Resume.pdf"),
-      ).toBeInTheDocument();
+      await waitFor(() => {
+        expect(
+          document.querySelector('iframe[title="Nguyen_Van_A_Resume.pdf"]'),
+        ).toBeInTheDocument();
+      });
     });
 
     it("shows empty state when candidate has no documents", () => {
@@ -380,7 +388,7 @@ describe("CandidateDetailPage Component - Characterization Tests", () => {
 
       renderWithClient(<CandidateDetailPage />);
 
-      const docsTab = screen.getByRole("button", { name: /Tài liệu/i });
+      const docsTab = screen.getByRole("tab", { name: /Tài liệu/i });
       fireEvent.click(docsTab);
 
       expect(
@@ -394,7 +402,7 @@ describe("CandidateDetailPage Component - Characterization Tests", () => {
     it("renders iframe pointing to document URL inside preview modal", async () => {
       renderWithClient(<CandidateDetailPage />);
 
-      const docsTab = screen.getByRole("button", { name: /Tài liệu/i });
+      const docsTab = screen.getByRole("tab", { name: /Tài liệu/i });
       fireEvent.click(docsTab);
 
       const previewBtn = screen.getByRole("button", { name: "Xem trước" });
@@ -414,8 +422,13 @@ describe("CandidateDetailPage Component - Characterization Tests", () => {
         );
       });
 
-      const iframe = await screen.findByTitle("Nguyen_Van_A_Resume.pdf");
-      expect(iframe).toBeInTheDocument();
+      const iframe = await waitFor(() => {
+        const el = document.querySelector(
+          'iframe[title="Nguyen_Van_A_Resume.pdf"]',
+        );
+        expect(el).toBeInTheDocument();
+        return el as HTMLIFrameElement;
+      });
       expect(iframe).toHaveAttribute(
         "src",
         "blob:http://localhost/nguyen-van-a.pdf",
@@ -430,22 +443,24 @@ describe("CandidateDetailPage Component - Characterization Tests", () => {
     it("closes PDF preview modal when clicking close button", async () => {
       renderWithClient(<CandidateDetailPage />);
 
-      const docsTab = screen.getByRole("button", { name: /Tài liệu/i });
+      const docsTab = screen.getByRole("tab", { name: /Tài liệu/i });
       fireEvent.click(docsTab);
 
       const previewBtn = screen.getByRole("button", { name: "Xem trước" });
       fireEvent.click(previewBtn);
 
-      expect(
-        await screen.findByTitle("Nguyen_Van_A_Resume.pdf"),
-      ).toBeInTheDocument();
+      await waitFor(() => {
+        expect(
+          document.querySelector('iframe[title="Nguyen_Van_A_Resume.pdf"]'),
+        ).toBeInTheDocument();
+      });
 
       const closeBtn = screen.getByRole("button", { name: /Đóng|Close/i });
       fireEvent.click(closeBtn);
 
       await waitFor(() => {
         expect(
-          screen.queryByTitle("Nguyen_Van_A_Resume.pdf"),
+          document.querySelector('iframe[title="Nguyen_Van_A_Resume.pdf"]'),
         ).not.toBeInTheDocument();
       });
       expect(screen.getByText("Nguyen_Van_A_Resume.pdf")).toBeInTheDocument();

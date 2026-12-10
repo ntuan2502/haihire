@@ -1,12 +1,14 @@
 "use client";
 
-import { Calendar, Clock, Mail, Phone } from "lucide-react";
+import { Mail, Phone } from "lucide-react";
+import { CandidateProfileMetaGrid } from "@/components/candidates/shared/candidate-profile-meta-grid";
+import { useLocalization } from "@/components/providers";
 import {
   formatDate,
   getCandidateDisplayName,
+  normalizeEmailAddress,
   type CandidateItem,
 } from "@/lib/utils";
-import { useI18n } from "@/i18n";
 
 export interface CandidateDrawerDetailsProps {
   candidate: CandidateItem;
@@ -23,124 +25,63 @@ export function CandidateDrawerDetails({
   candidate,
   details,
 }: CandidateDrawerDetailsProps) {
-  const { t } = useI18n();
+  const { localization, isConfigured } = useLocalization();
+  const dateOverrides = isConfigured ? localization : undefined;
 
   const candidateDisplayName = getCandidateDisplayName(
     candidate.candidate ?? candidate,
+    localization,
   );
+  const normalizedEmail = normalizeEmailAddress(candidate.email);
 
   return (
-    <>
+    <div className="rounded-xl border border-border bg-card text-card-foreground p-5 sm:p-6 shadow-xs space-y-4">
       {/* Candidate Name & Contact Header */}
       <div className="space-y-1">
-        <h2 className="text-xl font-semibold text-foreground">
+        <h2 className="text-lg sm:text-xl font-bold text-foreground break-words">
           {candidateDisplayName}
         </h2>
-        <div className="flex items-center gap-3 text-xs text-muted-foreground flex-wrap">
-          <span className="flex items-center gap-1 min-w-0 break-all">
-            <Mail className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-            {candidate.email}
-          </span>
+        <div className="flex items-center gap-x-3 gap-y-1 text-xs text-muted-foreground flex-wrap">
+          {normalizedEmail && (
+            <a
+              href={`mailto:${normalizedEmail}`}
+              className="flex items-center gap-1 hover:text-primary transition-colors min-w-0 break-all"
+            >
+              <Mail
+                className="h-3.5 w-3.5 text-muted-foreground shrink-0"
+                aria-hidden="true"
+              />
+              <span>{normalizedEmail}</span>
+            </a>
+          )}
           {candidate.phone && (
-            <span className="flex items-center gap-1">
-              <Phone className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-              {candidate.phone}
-            </span>
+            <a
+              href={`tel:${candidate.phone}`}
+              className="flex items-center gap-1 hover:text-primary transition-colors"
+            >
+              <Phone
+                className="h-3.5 w-3.5 text-muted-foreground shrink-0"
+                aria-hidden="true"
+              />
+              <span className="tabular-nums">{candidate.phone}</span>
+            </a>
           )}
         </div>
       </div>
 
-      {/* Card 1: Details */}
-      <div className="rounded-xl border border-border bg-card text-card-foreground p-4 sm:p-5 shadow-xs space-y-3">
-        <h3 className="text-xs font-semibold text-foreground">
-          {t("common.details")}
-        </h3>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-3.5 gap-x-4 text-xs">
-          <div>
-            <span className="text-muted-foreground text-xs block">
-              {t("candidates.firstName")}
-            </span>
-            <span className="font-semibold text-foreground truncate block mt-0.5">
-              {details.firstName || "—"}
-            </span>
-          </div>
-
-          <div>
-            <span className="text-muted-foreground text-xs block">
-              {t("candidates.lastName")}
-            </span>
-            <span className="font-semibold text-foreground truncate block mt-0.5">
-              {details.lastName || "—"}
-            </span>
-          </div>
-
-          <div className="sm:col-span-2">
-            <span className="text-muted-foreground text-xs block">
-              {t("candidates.displayName")}
-            </span>
-            <span className="font-semibold text-foreground truncate block mt-0.5">
-              {details.displayName || candidateDisplayName || "—"}
-            </span>
-          </div>
-
-          <div>
-            <span className="text-muted-foreground text-xs block">
-              {t("candidates.email")}
-            </span>
-            <span className="font-semibold text-foreground truncate block mt-0.5">
-              {candidate.email}
-            </span>
-          </div>
-
-          <div>
-            <span className="text-muted-foreground text-xs block">
-              {t("candidates.phone")}
-            </span>
-            <span className="font-semibold text-foreground truncate block mt-0.5">
-              {candidate.phone || "—"}
-            </span>
-          </div>
-
-          <div>
-            <span className="text-muted-foreground text-xs block">
-              {t("candidates.gender")}
-            </span>
-            <span className="font-semibold text-foreground block mt-0.5">
-              {details.gender}
-            </span>
-          </div>
-
-          <div>
-            <span className="text-muted-foreground text-xs block">
-              {t("candidates.dateOfBirth")}
-            </span>
-            <span className="font-semibold text-foreground block mt-0.5">
-              {details.dob}
-            </span>
-          </div>
-
-          <div>
-            <span className="text-muted-foreground text-xs flex items-center gap-1">
-              <Calendar className="h-3 w-3" />
-              {t("common.created")}
-            </span>
-            <span className="font-semibold text-foreground block mt-0.5">
-              {formatDate(candidate.createdAt, "short")}
-            </span>
-          </div>
-
-          <div>
-            <span className="text-muted-foreground text-xs flex items-center gap-1">
-              <Clock className="h-3 w-3" />
-              {t("common.updated")}
-            </span>
-            <span className="font-semibold text-foreground block mt-0.5">
-              {formatDate(candidate.updatedAt || candidate.createdAt, "short")}
-            </span>
-          </div>
-        </div>
-      </div>
-    </>
+      {/* Compact Personal Metadata Grid */}
+      <CandidateProfileMetaGrid
+        firstName={details.firstName}
+        lastName={details.lastName}
+        genderLabel={details.gender}
+        dob={details.dob}
+        createdAtLabel={formatDate(candidate.createdAt, "short", dateOverrides)}
+        updatedAtLabel={formatDate(
+          candidate.updatedAt || candidate.createdAt,
+          "short",
+          dateOverrides,
+        )}
+      />
+    </div>
   );
 }

@@ -14,9 +14,11 @@ import {
   getCandidateDisplayName,
 } from "@/lib/utils";
 import { useLocalization } from "@/components/providers";
+import { useI18n } from "@/i18n";
 
 export function useCandidateDetailState() {
   const params = useParams();
+  const { t } = useI18n();
   const { user, canEdit } = useAuth();
   const { localization, isConfigured } = useLocalization();
   const candidateIdStr = Array.isArray(params?.id) ? params.id[0] : params?.id;
@@ -99,7 +101,7 @@ export function useCandidateDetailState() {
     : parsedNotes.dob;
   const candidateName = candidate
     ? getCandidateDisplayName(candidate, localization)
-    : "Candidate";
+    : t("candidates.candidateName");
   const candidateEmail = candidate?.email || "—";
   const candidatePhone = candidate?.phone || "";
   const dateOverrides = isConfigured ? localization : undefined;

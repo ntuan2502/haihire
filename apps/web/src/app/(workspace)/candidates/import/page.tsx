@@ -25,7 +25,7 @@ export default function ImportCandidatesPage() {
       </div>
 
       <div className="space-y-4">
-        <h1 className="text-xl font-semibold text-foreground">
+        <h1 className="text-lg sm:text-2xl font-bold text-foreground tracking-tight">
           {flow.t("candidates.import.title")}
         </h1>
         <ImportStepper currentStep={flow.step} />

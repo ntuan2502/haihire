@@ -7,6 +7,7 @@ interface CandidateApplicationsTabProps {
   stageFilter: string;
   setStageFilter: (val: string) => void;
   filteredCandidateApps: Application[];
+  totalApplicationsCount?: number;
   onOpenApplyModal: () => void;
   onScheduleInterview: (
     app: Application,
@@ -23,6 +24,7 @@ export function CandidateApplicationsTab({
   stageFilter,
   setStageFilter,
   filteredCandidateApps,
+  totalApplicationsCount,
   onOpenApplyModal,
   onScheduleInterview,
   onCancelInterview,
@@ -33,10 +35,12 @@ export function CandidateApplicationsTab({
       stageFilter={stageFilter}
       onStageFilterChange={setStageFilter}
       applications={filteredCandidateApps}
+      totalApplicationsCount={totalApplicationsCount}
       onApplyToJob={onOpenApplyModal}
       onScheduleInterview={onScheduleInterview}
       onCancelInterview={onCancelInterview}
       density="default"
+      showViewApplicationLink
     />
   );
 }

@@ -20,20 +20,50 @@ export function ImportStepper({ currentStep }: ImportStepperProps) {
     { step: 4, label: t("candidates.import.steps.done") },
   ];
 
+  const activeStep =
+    steps.find((item) => item.step === currentStep) ?? steps[0];
+
   return (
     <nav aria-label={t("candidates.import.title")} className="w-full">
-      <ol className="flex flex-wrap items-center gap-2 sm:gap-3">
+      {/* Mobile Compact Single-Line Progress */}
+      <div className="flex sm:hidden items-center gap-2.5">
+        <div className="flex items-center gap-1" aria-hidden="true">
+          {steps.map((item) => {
+            const isCompleted = item.step < currentStep;
+            const isActive = item.step === currentStep;
+            return (
+              <span
+                key={item.step}
+                className={cn(
+                  "h-1.5 rounded-full transition-[width] duration-300",
+                  isActive
+                    ? "w-4 bg-primary"
+                    : isCompleted
+                      ? "w-1.5 bg-emerald-500"
+                      : "w-1.5 bg-muted",
+                )}
+              />
+            );
+          })}
+        </div>
+        <span className="text-xs font-semibold text-foreground tabular-nums">
+          {currentStep}/{steps.length}: {activeStep.label}
+        </span>
+      </div>
+
+      {/* Desktop / Tablet Full Stepper */}
+      <ol className="hidden sm:flex flex-wrap items-center gap-3">
         {steps.map((item, idx) => {
           const isCompleted = item.step < currentStep;
           const isActive = item.step === currentStep;
 
           return (
-            <li key={item.step} className="flex items-center gap-2 sm:gap-3">
+            <li key={item.step} className="flex items-center gap-3">
               <div className="flex items-center gap-2">
                 <span
                   aria-current={isActive ? "step" : undefined}
                   className={cn(
-                    "flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold border transition-colors shrink-0",
+                    "flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold border transition-colors shrink-0 tabular-nums",
                     isCompleted
                       ? "border-emerald-600 bg-emerald-600 text-white"
                       : isActive
@@ -64,7 +94,7 @@ export function ImportStepper({ currentStep }: ImportStepperProps) {
                 <div
                   aria-hidden="true"
                   className={cn(
-                    "hidden sm:block h-px w-8 md:w-12 transition-colors",
+                    "h-px w-8 md:w-12 transition-colors",
                     isCompleted ? "bg-emerald-500" : "bg-border",
                   )}
                 />

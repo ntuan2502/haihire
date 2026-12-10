@@ -867,8 +867,6 @@ export const en: TranslationSchema = {
     email: "Email",
     phone: "Phone",
     role: "Target Role",
-    stage: "Stage",
-    appliedDate: "Applied Date",
     noCandidatesFound: "No candidates found",
     searchCandidates: "Search candidates by name, email, role...",
     addCandidate: "Add Candidate",
@@ -1037,7 +1035,6 @@ export const en: TranslationSchema = {
     editDocumentsHint:
       "Manage CVs and attached files from the candidate profile.",
     deleteCandidate: "Delete Candidate",
-    overviewTab: "Overview",
     applicationsTab: "Applications",
     documentsTab: "Documents",
     uploadDoc: "Upload document",
@@ -1070,7 +1067,6 @@ export const en: TranslationSchema = {
       displayName: "e.g. Jane Doe",
       email: "name@example.com",
       phone: "e.g. +1 (555) 123-4567",
-      dob: "mm/dd/yyyy",
     },
     errors: {
       firstNameRequired: "First name is required.",
@@ -1470,7 +1466,6 @@ export const en: TranslationSchema = {
     selectYear: "Select year",
     noScheduleForDay: "No schedule",
     candidateInterviewsMultiple: "Interview Schedule List ({count})",
-    completedScheduleBadge: "Completed",
     timeLabel: "Time",
     notesAttached: "Internal notes:",
     cancelThisSchedule: "Delete this interview",

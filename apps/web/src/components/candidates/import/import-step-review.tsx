@@ -15,7 +15,7 @@ import {
   type CandidateImportPreviewRowResult,
 } from "@haihire/shared";
 import { useLocalization } from "@/components/providers";
-import { AppButton } from "@/components/shared";
+import { AppButton, SegmentedTabs } from "@/components/shared";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Table,
@@ -204,7 +204,7 @@ export function ImportStepReview({
       </div>
 
       {/* Duplicate Strategy Card */}
-      <div className="rounded-xl border border-border bg-card p-5 shadow-xs space-y-4">
+      <div className="rounded-xl border border-border bg-card p-5 sm:p-6 shadow-xs space-y-4">
         <div>
           <h2 className="text-sm font-semibold text-foreground">
             {t("candidates.import.review.title")}
@@ -215,40 +215,44 @@ export function ImportStepReview({
         </div>
 
         <div className="space-y-2.5">
-          <p className="text-xs font-medium text-foreground">
-            {t("candidates.import.review.duplicateStrategyLabel")}
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <label className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs cursor-pointer hover:bg-accent/50">
-              <input
-                type="radio"
-                name="duplicateStrategy"
-                value="SKIP"
-                checked={effectiveStrategy === "SKIP"}
-                disabled={isProcessing}
-                onChange={() => onChangeDuplicateStrategy("SKIP")}
-              />
-              <span>{t("candidates.import.review.skipDuplicates")}</span>
-            </label>
-            <label
-              className={cn(
-                "inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs",
-                canUpdateCandidate
-                  ? "cursor-pointer hover:bg-accent/50"
-                  : "opacity-60 cursor-not-allowed",
-              )}
-            >
-              <input
-                type="radio"
-                name="duplicateStrategy"
-                value="UPDATE"
-                checked={effectiveStrategy === "UPDATE"}
-                disabled={isProcessing || !canUpdateCandidate}
-                onChange={() => onChangeDuplicateStrategy("UPDATE")}
-              />
-              <span>{t("candidates.import.review.updateDuplicates")}</span>
-            </label>
-          </div>
+          <fieldset className="space-y-2.5">
+            <legend className="text-xs font-medium text-foreground">
+              {t("candidates.import.review.duplicateStrategyLabel")}
+            </legend>
+            <div className="flex flex-wrap gap-3">
+              <label className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs cursor-pointer hover:bg-accent/50">
+                <input
+                  type="radio"
+                  name="duplicateStrategy"
+                  value="SKIP"
+                  checked={effectiveStrategy === "SKIP"}
+                  disabled={isProcessing}
+                  onChange={() => onChangeDuplicateStrategy("SKIP")}
+                  className="accent-primary"
+                />
+                <span>{t("candidates.import.review.skipDuplicates")}</span>
+              </label>
+              <label
+                className={cn(
+                  "inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs",
+                  canUpdateCandidate
+                    ? "cursor-pointer hover:bg-accent/50"
+                    : "opacity-60 cursor-not-allowed",
+                )}
+              >
+                <input
+                  type="radio"
+                  name="duplicateStrategy"
+                  value="UPDATE"
+                  checked={effectiveStrategy === "UPDATE"}
+                  disabled={isProcessing || !canUpdateCandidate}
+                  onChange={() => onChangeDuplicateStrategy("UPDATE")}
+                  className="accent-primary"
+                />
+                <span>{t("candidates.import.review.updateDuplicates")}</span>
+              </label>
+            </div>
+          </fieldset>
 
           {hasSelectedJob && (
             <label
@@ -271,24 +275,12 @@ export function ImportStepReview({
 
         {/* Filter Tabs + Download Errors */}
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                aria-pressed={activeTab === tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={cn(
-                  "rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer",
-                  activeTab === tab.id
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-muted/60 text-muted-foreground hover:text-foreground hover:bg-muted",
-                )}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+          <SegmentedTabs
+            tabs={tabs}
+            activeTab={activeTab}
+            onChange={setActiveTab}
+            tabIdPrefix="import-review-filter"
+          />
 
           {stats.errors > 0 && (
             <AppButton
@@ -296,6 +288,7 @@ export function ImportStepReview({
               variant="outline"
               icon={Download}
               onClick={onDownloadErrorRows}
+              className="ml-auto shrink-0"
             >
               {t("candidates.import.review.downloadErrorRows")}
             </AppButton>
@@ -487,7 +480,7 @@ export function ImportStepReview({
         )}
       </div>
 
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
         <AppButton
           type="button"
           variant="outline"
@@ -505,6 +498,7 @@ export function ImportStepReview({
           data-testid="import-commit-btn"
           disabled={stats.actionableCount === 0}
           onClick={onCommit}
+          className="ml-auto"
         >
           {t("candidates.import.review.importButton", {
             count: stats.actionableCount,

@@ -870,8 +870,6 @@ export const vi: TranslationSchema = {
     email: "Email",
     phone: "Số điện thoại",
     role: "Vị trí ứng tuyển",
-    stage: "Giai đoạn",
-    appliedDate: "Ngày ứng tuyển",
     noCandidatesFound: "Không tìm thấy ứng viên nào",
     searchCandidates: "Tìm theo tên, email, vị trí ứng tuyển...",
     addCandidate: "Thêm ứng viên",
@@ -1042,7 +1040,6 @@ export const vi: TranslationSchema = {
     editDocumentsHint:
       "Quản lý CV và tài liệu đính kèm trong trang hồ sơ ứng viên.",
     deleteCandidate: "Xóa ứng viên",
-    overviewTab: "Tổng quan",
     applicationsTab: "Hồ sơ ứng tuyển",
     documentsTab: "Tài liệu đính kèm",
     uploadDoc: "Tải tài liệu lên",
@@ -1075,7 +1072,6 @@ export const vi: TranslationSchema = {
       displayName: "VD: Nguyễn Văn An",
       email: "name@example.com",
       phone: "VD: 0912 345 678",
-      dob: "dd/mm/yyyy",
     },
     errors: {
       firstNameRequired: "Vui lòng nhập tên ứng viên.",
@@ -1474,7 +1470,6 @@ export const vi: TranslationSchema = {
     selectYear: "Chọn năm",
     noScheduleForDay: "Không có lịch",
     candidateInterviewsMultiple: "Danh sách lịch phỏng vấn ({count})",
-    completedScheduleBadge: "Đã hoàn thành",
     timeLabel: "Thời gian",
     notesAttached: "Ghi chú nội bộ:",
     cancelThisSchedule: "Xóa lịch này",

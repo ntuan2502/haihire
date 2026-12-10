@@ -81,7 +81,7 @@ export function ImportStepMapColumns({
 
   return (
     <div className="space-y-5">
-      <div className="rounded-xl border border-border bg-card p-5 shadow-xs space-y-4">
+      <div className="rounded-xl border border-border bg-card p-5 sm:p-6 shadow-xs space-y-4">
         <div>
           <h2 className="text-sm font-semibold text-foreground">
             {t("candidates.import.map.title")}
@@ -138,7 +138,10 @@ export function ImportStepMapColumns({
                   <TableCell className="px-3.5 py-2.5 font-semibold text-foreground whitespace-nowrap">
                     {header}
                   </TableCell>
-                  <TableCell className="px-3.5 py-2.5 text-muted-foreground max-w-md truncate">
+                  <TableCell
+                    title={samples.length > 0 ? samples.join(" · ") : undefined}
+                    className="px-3.5 py-2.5 text-muted-foreground max-w-md truncate"
+                  >
                     {samples.length > 0 ? samples.join(" · ") : "—"}
                   </TableCell>
                   <TableCell className="px-3.5 py-2">
@@ -165,7 +168,7 @@ export function ImportStepMapColumns({
         </Table>
       </div>
 
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
         <AppButton
           type="button"
           variant="outline"
@@ -182,6 +185,7 @@ export function ImportStepMapColumns({
           data-testid="import-validate-btn"
           disabled={!isMappingValid || isPreviewLoading}
           onClick={onContinue}
+          className="ml-auto"
         >
           {t("candidates.import.map.previewAction")}
         </AppButton>

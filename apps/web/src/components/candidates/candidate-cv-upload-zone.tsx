@@ -74,7 +74,7 @@ export function CandidateCvUploadZone({
         removeAriaLabel={t("candidates.removeFile")}
         invalid={isFileError}
         describedBy={
-          isFileError && errorMsg ? "candidate-new-error" : undefined
+          isFileError && errorMsg ? "candidate-new-file-error" : undefined
         }
         removeDisabled={isParsing}
         onFileChange={onFileChange}
@@ -129,6 +129,17 @@ export function CandidateCvUploadZone({
         }
       />
 
+      {isFileError && errorMsg && (
+        <div
+          id="candidate-new-file-error"
+          role="alert"
+          aria-live="assertive"
+          className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
+        >
+          {errorMsg}
+        </div>
+      )}
+
       {parsedBanner && parsedBanner.count > 0 && (
         <div
           data-testid="ai-parse-filled-banner"
@@ -148,11 +159,11 @@ export function CandidateCvUploadZone({
           <AppButton
             type="button"
             variant="ghost"
-            size="xs"
+            size="sm"
             icon={RotateCcw}
             data-testid="undo-parse-cv-btn"
             onClick={onUndoParse}
-            className="px-2 shrink-0 text-emerald-900 hover:bg-emerald-100 dark:text-emerald-200 dark:hover:bg-emerald-900/40"
+            className="ml-auto shrink-0 text-emerald-900 hover:bg-emerald-100 dark:text-emerald-200 dark:hover:bg-emerald-900/40"
           >
             {t("candidates.aiParse.undoButton")}
           </AppButton>

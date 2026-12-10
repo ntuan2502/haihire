@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { Pencil, ExternalLink } from "lucide-react";
 import {
   AppButton,
@@ -19,16 +18,17 @@ export function CandidateDrawerHeader({
   candidateId,
   onClose,
 }: CandidateDrawerHeaderProps) {
-  const router = useRouter();
   const { t } = useI18n();
   const canUpdateCandidate = useHasPermission("candidate:update");
+
+  const editHref = `/candidates/${candidateId}/edit`;
+  const fullPageHref = `/candidates/${candidateId}`;
 
   return (
     <DetailDrawerHeader
       onClose={onClose}
-      className="py-3.5"
       leading={
-        <span className="text-xs font-semibold text-muted-foreground">
+        <span className="text-xs font-semibold text-muted-foreground truncate">
           {t("candidates.candidateDetail")}
         </span>
       }
@@ -37,50 +37,52 @@ export function CandidateDrawerHeader({
           <div className="hidden sm:flex items-center gap-2">
             {canUpdateCandidate && (
               <AppButton
-                type="button"
+                href={editHref}
                 variant="outline"
                 icon={Pencil}
-                onClick={() => router.push(`/candidates/${candidateId}/edit`)}
-                className="shadow-xs"
-                aria-label={t("common.edit")}
                 title={t("common.edit")}
               >
                 {t("common.edit")}
               </AppButton>
             )}
             <AppButton
-              type="button"
+              href={fullPageHref}
               variant="outline"
               icon={ExternalLink}
-              onClick={() => router.push(`/candidates/${candidateId}`)}
-              className="shadow-xs"
-              aria-label={t("candidates.openFullPage")}
               title={t("candidates.openFullPage")}
             >
               {t("candidates.openFullPage")}
             </AppButton>
           </div>
-          <MobileOverflowMenu
-            actions={[
-              ...(canUpdateCandidate
-                ? [
-                    {
-                      id: "edit",
-                      label: t("common.edit"),
-                      icon: Pencil,
-                      onSelect: () =>
-                        router.push(`/candidates/${candidateId}/edit`),
-                    },
-                  ]
-                : []),
-              {
-                id: "open-full",
-                label: t("candidates.openFullPage"),
-                icon: ExternalLink,
-                onSelect: () => router.push(`/candidates/${candidateId}`),
-              },
-            ]}
-          />
+          {canUpdateCandidate ? (
+            <MobileOverflowMenu
+              actions={[
+                {
+                  id: "edit",
+                  label: t("common.edit"),
+                  icon: Pencil,
+                  href: editHref,
+                },
+                {
+                  id: "open-full",
+                  label: t("candidates.openFullPage"),
+                  icon: ExternalLink,
+                  href: fullPageHref,
+                },
+              ]}
+            />
+          ) : (
+            <AppButton
+              href={fullPageHref}
+              variant="outline"
+              icon={ExternalLink}
+              responsiveIconOnly
+              title={t("candidates.openFullPage")}
+              className="sm:hidden"
+            >
+              {t("candidates.openFullPage")}
+            </AppButton>
+          )}
         </>
       }
     />

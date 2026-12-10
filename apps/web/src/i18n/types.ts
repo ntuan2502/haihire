@@ -746,8 +746,6 @@ export interface TranslationSchema {
     email: string;
     phone: string;
     role: string;
-    stage: string;
-    appliedDate: string;
     noCandidatesFound: string;
     searchCandidates: string;
     addCandidate: string;
@@ -900,7 +898,6 @@ export interface TranslationSchema {
     editCandidateSubtitle: string;
     editDocumentsHint: string;
     deleteCandidate: string;
-    overviewTab: string;
     applicationsTab: string;
     documentsTab: string;
     uploadDoc: string;
@@ -930,7 +927,6 @@ export interface TranslationSchema {
       displayName: string;
       email: string;
       phone: string;
-      dob: string;
     };
     errors: {
       firstNameRequired: string;
@@ -1295,7 +1291,6 @@ export interface TranslationSchema {
     selectYear: string;
     noScheduleForDay: string;
     candidateInterviewsMultiple: string;
-    completedScheduleBadge: string;
     timeLabel: string;
     notesAttached: string;
     cancelThisSchedule: string;

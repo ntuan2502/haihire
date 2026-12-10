@@ -1,3 +1,5 @@
+"use client";
+
 import { ApplyToJobModal } from "@/components/candidates/apply-to-job-modal";
 import { DeleteCandidateModal } from "@/components/candidates/delete-candidate-modal";
 import { DeleteDocumentModal } from "@/components/candidates/delete-document-modal";
@@ -68,15 +70,13 @@ export function CandidateDetailModals({
       />
 
       {/* Delete Candidate Confirmation Modal */}
-      {candidate && (
-        <DeleteCandidateModal
-          isOpen={isDeleteModalOpen}
-          onClose={() => setIsDeleteModalOpen(false)}
-          onConfirm={onConfirmDeleteCandidate}
-          candidateName={candidateName}
-          isDeleting={isDeletingCandidate}
-        />
-      )}
+      <DeleteCandidateModal
+        isOpen={Boolean(candidate) && isDeleteModalOpen}
+        onClose={() => setIsDeleteModalOpen(false)}
+        onConfirm={onConfirmDeleteCandidate}
+        candidateName={candidateName}
+        isDeleting={isDeletingCandidate}
+      />
 
       {/* Delete Document Confirmation Modal */}
       <DeleteDocumentModal

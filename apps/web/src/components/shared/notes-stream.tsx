@@ -68,7 +68,9 @@ export interface NotesStreamProps {
 function autoResizeTextarea(el: HTMLTextAreaElement | null) {
   if (!el) return;
   el.style.height = "auto";
-  el.style.height = `${Math.min(el.scrollHeight, 240)}px`;
+  if (el.scrollHeight > 0) {
+    el.style.height = `${Math.min(el.scrollHeight, 240)}px`;
+  }
 }
 
 /**
@@ -113,8 +115,14 @@ export function NotesStream({
   const editTextareaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
-    autoResizeTextarea(composerTextareaRef.current);
-  }, [composerContent]);
+    const el = composerTextareaRef.current;
+    if (!el) return;
+    if (!composerContent) {
+      el.style.height = "";
+      return;
+    }
+    autoResizeTextarea(el);
+  }, [composerContent, isFocused]);
 
   useEffect(() => {
     if (editingNoteId && editTextareaRef.current) {

@@ -245,4 +245,38 @@ describe("CandidateNotesStream Component", () => {
     expect(screen.getByText("Bản gốc")).toBeInTheDocument();
     expect(screen.getByText("Hiện tại")).toBeInTheDocument();
   });
+
+  it("never collapses composer textarea to height 0px when mounted in a hidden tab (scrollHeight === 0) and restores natural height on reset/submit", async () => {
+    render(<CandidateNotesStream candidateId="cand-1" compact />);
+
+    const textarea = screen.getByPlaceholderText(
+      "Viết ghi chú...",
+    ) as HTMLTextAreaElement;
+
+    // Even when scrollHeight is 0 (hidden tab mount / jsdom default), height must never be locked to 0px
+    expect(textarea.style.height).not.toBe("0px");
+    expect(textarea.style.height).toBe("");
+
+    fireEvent.focus(textarea);
+    expect(textarea.style.height).toBe("");
+
+    fireEvent.change(textarea, {
+      target: { value: "Ghi chú mới từ tab ứng viên" },
+    });
+    expect(textarea.style.height).not.toBe("0px");
+
+    fireEvent.click(screen.getByRole("button", { name: "Thêm ghi chú" }));
+
+    await waitFor(() => {
+      expect(mockAddNoteMutateAsync).toHaveBeenCalledWith({
+        candidateId: "cand-1",
+        content: "Ghi chú mới từ tab ứng viên",
+      });
+    });
+
+    await waitFor(() => {
+      expect(textarea.value).toBe("");
+      expect(textarea.style.height).toBe("");
+    });
+  });
 });

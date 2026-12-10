@@ -20,8 +20,6 @@ vi.mock("@/i18n", () => ({
         "interviews.roundBadge": `Vòng ${params?.round ?? 1}`,
         "interviews.types.hrScreening": "HR Sơ loại",
         "interviews.types.technical": "Kỹ thuật",
-        "interviews.kpiScheduled": "Sắp diễn ra",
-        "interviews.completedScheduleBadge": "Đã hoàn thành",
         "interviews.scorecardAction": "Chấm điểm phỏng vấn",
         "interviews.scorecardTitle": "Đánh giá phỏng vấn",
         "interviews.viewEvaluation": "Xem đánh giá",
@@ -33,6 +31,9 @@ vi.mock("@/i18n", () => ({
           "Lịch phỏng vấn này sẽ bị xóa khỏi lịch trình và chuyển vào Thùng rác.",
         "common.deleteConfirmWord": "XÓA",
         "common.cancel": "Hủy",
+        "common.collapse": "Thu gọn",
+        "common.expand": "Mở rộng",
+        "common.actions": "Thao tác",
         "interviews.editScheduleBtn": "Chỉnh sửa lịch phỏng vấn",
         "interviews.updateBtn": "Cập nhật",
         "interviews.resendInvitation": "Gửi lại thư mời",
@@ -86,7 +87,8 @@ describe("CandidateInterviewsList Regression & Component Tests", () => {
 
     expect(screen.getByText("Vòng 1 - HR Sơ loại")).toBeInTheDocument();
     expect(screen.getByText("Admin HR")).toBeInTheDocument();
-    expect(screen.getByText("Đã hoàn thành")).toBeInTheDocument();
+    expect(screen.queryByText("Đã hoàn thành")).not.toBeInTheDocument();
+    expect(screen.queryByText("Sắp diễn ra")).not.toBeInTheDocument();
   });
 
   it("renders recommendation badge with negative rose tone for NO and opens scorecard modal", () => {
@@ -116,7 +118,7 @@ describe("CandidateInterviewsList Regression & Component Tests", () => {
       </QueryClientProvider>,
     );
 
-    expect(screen.getByText("Sắp diễn ra")).toBeInTheDocument();
+    expect(screen.queryByText("Sắp diễn ra")).not.toBeInTheDocument();
     const recBadge = screen.getByText("Từ chối (No)");
     expect(recBadge.className).toContain("bg-rose-50");
     expect(recBadge.className).not.toContain("bg-emerald-50");
@@ -296,5 +298,108 @@ describe("CandidateInterviewsList Regression & Component Tests", () => {
     fireEvent.click(resendBtn);
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.getByText("Gửi lại thư mời phỏng vấn")).toBeInTheDocument();
+  });
+
+  it("collapses and expands each interview schedule card cleanly", () => {
+    render(
+      <CandidateInterviewsList
+        application={{
+          interviews: [
+            {
+              ...mockInterview,
+            },
+          ],
+        }}
+      />,
+    );
+
+    expect(screen.getByText("Vòng 1 - HR Sơ loại")).toBeInTheDocument();
+    expect(screen.getByText("Admin HR")).toBeInTheDocument();
+
+    const collapseBtn = screen.getByRole("button", {
+      name: "Thu gọn: Vòng 1 - HR Sơ loại",
+    });
+    expect(collapseBtn).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(collapseBtn);
+
+    expect(screen.getByText("Vòng 1 - HR Sơ loại")).toBeInTheDocument();
+    expect(screen.queryByText("Admin HR")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Kiểm tra kỹ năng giao tiếp"),
+    ).not.toBeInTheDocument();
+
+    const expandBtn = screen.getByRole("button", {
+      name: "Mở rộng: Vòng 1 - HR Sơ loại",
+    });
+    expect(expandBtn).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(expandBtn);
+
+    expect(screen.getByText("Admin HR")).toBeInTheDocument();
+  });
+
+  it("groups cancel, edit schedule, resend invitation, and scorecard into the mobile overflow menu while hiding desktop bar on mobile", () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const onSchedule = vi.fn();
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <CandidateInterviewsList
+          application={{
+            id: "app-uuid-67890",
+            stage: "INTERVIEW",
+            candidateName: "Nguyen Van A",
+            candidateEmail: "vana@example.com",
+            interviews: [
+              {
+                ...mockInterview,
+                scheduledAt: "2027-10-25T09:00:00.000Z",
+              },
+            ],
+          }}
+          onSchedule={onSchedule}
+          onCancelInterview={vi.fn()}
+        />
+      </QueryClientProvider>,
+    );
+
+    const desktopEditBtn = screen.getByRole("button", {
+      name: "Chỉnh sửa lịch phỏng vấn",
+    });
+    expect(desktopEditBtn.parentElement).toHaveClass("hidden", "sm:flex");
+
+    const mobileTrigger = screen.getByRole("button", {
+      name: "Thao tác: Vòng 1 - HR Sơ loại",
+    });
+    expect(mobileTrigger).toHaveClass("sm:hidden");
+
+    fireEvent.pointerDown(mobileTrigger, { button: 0, ctrlKey: false });
+    fireEvent.click(mobileTrigger);
+
+    expect(
+      screen.getByRole("menuitem", { name: "Chấm điểm phỏng vấn" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("menuitem", { name: "Gửi lại thư mời" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("menuitem", { name: "Xóa lịch này" }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("menuitem", { name: "Chỉnh sửa lịch phỏng vấn" }),
+    );
+    expect(onSchedule).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "intv-uuid-12345" }),
+    );
+
+    fireEvent.pointerDown(mobileTrigger, { button: 0, ctrlKey: false });
+    fireEvent.click(mobileTrigger);
+    fireEvent.click(
+      screen.getByRole("menuitem", { name: "Chấm điểm phỏng vấn" }),
+    );
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByText("Đánh giá phỏng vấn")).toBeInTheDocument();
   });
 });

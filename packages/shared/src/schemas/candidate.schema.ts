@@ -129,7 +129,10 @@ export const createCandidateSchema = z.object({
 
 export type CreateCandidateSchema = z.infer<typeof createCandidateSchema>;
 
-export const updateCandidateSchema = createCandidateSchema.partial();
+export const updateCandidateSchema = createCandidateSchema.partial().extend({
+  gender: z.nativeEnum(Gender).nullable().optional(),
+  dateOfBirth: z.string().nullable().optional(),
+});
 export type UpdateCandidateSchema = z.infer<typeof updateCandidateSchema>;
 
 /**

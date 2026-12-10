@@ -114,8 +114,8 @@ export interface UpdateCandidateInput {
   firstName?: string;
   lastName?: string;
   displayName?: string | null;
-  gender?: Gender;
-  dateOfBirth?: string;
+  gender?: Gender | null;
+  dateOfBirth?: string | null;
   email?: string;
   phone?: string;
   resumeUrl?: string;

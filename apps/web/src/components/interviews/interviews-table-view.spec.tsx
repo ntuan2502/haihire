@@ -448,5 +448,70 @@ describe("InterviewsTableView", () => {
         name: "interviews.scorecardTooltip - Hired Scored Candidate",
       }).length,
     ).toBeGreaterThanOrEqual(1);
+    expect(
+      screen.queryByRole("button", {
+        name: "interviews.editSchedule - Hired Scored Candidate",
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", {
+        name: "interviews.cancelThisSchedule - Hired Scored Candidate",
+      }),
+    ).not.toBeInTheDocument();
+
+    render(
+      <InterviewsTableView
+        applications={[
+          {
+            ...mockApplications[0],
+            id: "app-scored-open",
+            candidateName: "Scored Open Candidate",
+            stage: "INTERVIEW",
+            interviews: [
+              {
+                id: "intv-scored-open",
+                applicationId: "app-scored-open",
+                scheduledAt: "2027-11-20T03:00:00.000Z",
+                type: "TECHNICAL",
+                format: "MEET",
+                linkOrLocation: "https://meet.google.com/d",
+                interviewer: "Recruiter A",
+                interviewerId: "user-1",
+                round: 1,
+                scorecard: { overallRating: 4, recommendation: "YES" },
+              },
+            ],
+          },
+        ]}
+        jobs={mockJobs}
+        onOpenScheduleModal={vi.fn()}
+        onOpenScorecard={vi.fn()}
+        onNavigateToPipeline={vi.fn()}
+        onCancelInterview={vi.fn()}
+        onResendInvitation={vi.fn()}
+        canResend={true}
+      />,
+    );
+
+    expect(
+      screen.queryByRole("button", {
+        name: "interviews.editSchedule - Scored Open Candidate",
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", {
+        name: "interviews.cancelThisSchedule - Scored Open Candidate",
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", {
+        name: "interviews.resendInvitation - Scored Open Candidate",
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getAllByRole("button", {
+        name: "interviews.scorecardTooltip - Scored Open Candidate",
+      }).length,
+    ).toBeGreaterThanOrEqual(1);
   });
 });

@@ -152,6 +152,15 @@ export function canEditInterviewScorecard(params: {
   );
 }
 
+export function canMutateInterviewSchedule(params: {
+  hasScorecard?: boolean;
+  applicationStage?: string | null;
+}): boolean {
+  return (
+    !params.hasScorecard && !isScorecardLockedStage(params.applicationStage)
+  );
+}
+
 export const INTERVIEW_RESCHEDULED_SUBJECT_PREFIX = "[Rescheduled] ";
 
 export function formatInterviewFormatLabel(format?: string | null): string {

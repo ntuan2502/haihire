@@ -12,6 +12,7 @@ import { EventDetailsCard } from "../components/event-details-card";
 import type { Application } from "@/types";
 import {
   canEditInterviewScorecard,
+  canMutateInterviewSchedule,
   type ScheduledInterviewInfo,
 } from "@/lib/interviews";
 import type { CalendarEventItem } from "../types";
@@ -64,20 +65,26 @@ export function EventDetailsModal({
       )
     : "";
   const [nowMs] = useState(() => Date.now());
+  const canMutateEvent = Boolean(
+    selectedEvent &&
+    canMutateInterviewSchedule({
+      hasScorecard: Boolean(selectedEvent.interview.scorecard),
+      applicationStage: selectedEvent.application.stage,
+    }),
+  );
+  const canEditEvent = Boolean(canEdit && canMutateEvent);
+  const canCancelEvent = Boolean(onCancelInterview && canMutateEvent);
   const canResendEvent = Boolean(
     canResend &&
     onResendInvitation &&
     selectedEvent?.interview.id &&
     candidateEmail &&
-    Date.parse(selectedEvent.interview.scheduledAt) > nowMs,
+    Date.parse(selectedEvent.interview.scheduledAt) > nowMs &&
+    canMutateEvent,
   );
 
   const secondaryActionCount =
-    Number(Boolean(onCancelInterview)) +
-    Number(
-      canResendEvent && Boolean(selectedEvent) && Boolean(onResendInvitation),
-    ) +
-    Number(canEdit);
+    Number(canCancelEvent) + Number(canResendEvent) + Number(canEditEvent);
 
   return (
     <DetailModal
@@ -128,7 +135,7 @@ export function EventDetailsModal({
                   </AppButton>
                 )}
 
-                {canEdit && (
+                {canEditEvent && (
                   <AppButton
                     type="button"
                     variant="outline"
@@ -148,7 +155,7 @@ export function EventDetailsModal({
                   </AppButton>
                 )}
 
-                {onCancelInterview && (
+                {canCancelEvent && onCancelInterview && (
                   <AppButton
                     type="button"
                     variant="outline"

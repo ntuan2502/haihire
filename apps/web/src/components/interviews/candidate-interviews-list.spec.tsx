@@ -437,4 +437,80 @@ describe("CandidateInterviewsList Regression & Component Tests", () => {
       screen.queryByRole("button", { name: "Chấm điểm phỏng vấn" }),
     ).not.toBeInTheDocument();
   });
+
+  it("hides edit, resend, and cancel schedule actions once an interview has a scorecard or when stage is HIRED/REJECTED", () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    const { rerender } = render(
+      <QueryClientProvider client={queryClient}>
+        <CandidateInterviewsList
+          application={{
+            id: "app-uuid-67890",
+            stage: "INTERVIEW",
+            candidateName: "Nguyen Van A",
+            candidateEmail: "vana@example.com",
+            interviews: [
+              {
+                ...mockInterview,
+                scheduledAt: "2027-10-25T09:00:00.000Z",
+                scorecard: {
+                  overallRating: 4,
+                  recommendation: "YES",
+                },
+              },
+            ],
+          }}
+          onSchedule={vi.fn()}
+          onCancelInterview={vi.fn()}
+        />
+      </QueryClientProvider>,
+    );
+
+    expect(
+      screen.getByRole("button", { name: "Xem đánh giá" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Chỉnh sửa lịch phỏng vấn" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Gửi lại thư mời" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Xóa lịch này" }),
+    ).not.toBeInTheDocument();
+
+    rerender(
+      <QueryClientProvider client={queryClient}>
+        <CandidateInterviewsList
+          application={{
+            id: "app-uuid-67890",
+            stage: "HIRED",
+            candidateName: "Nguyen Van A",
+            candidateEmail: "vana@example.com",
+            interviews: [
+              {
+                ...mockInterview,
+                scheduledAt: "2027-10-25T09:00:00.000Z",
+                scorecard: null,
+              },
+            ],
+          }}
+          onSchedule={vi.fn()}
+          onCancelInterview={vi.fn()}
+        />
+      </QueryClientProvider>,
+    );
+
+    expect(
+      screen.queryByRole("button", { name: "Chỉnh sửa lịch phỏng vấn" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Gửi lại thư mời" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Xóa lịch này" }),
+    ).not.toBeInTheDocument();
+  });
 });

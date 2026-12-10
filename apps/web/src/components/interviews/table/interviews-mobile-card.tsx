@@ -31,6 +31,7 @@ import { useHasPermission } from "@/hooks/use-has-permission";
 import { useI18n } from "@/i18n";
 import {
   canEditInterviewScorecard,
+  canMutateInterviewSchedule,
   isInterviewUpcoming,
   type ScheduledInterviewInfo,
 } from "@/lib/interviews";
@@ -109,11 +110,17 @@ export function InterviewsMobileCard({
     currentInterview?.id &&
     isInterviewUpcoming(currentInterview.scheduledAt, nowMs),
   );
+  const canMutateCurrentInterview = currentInterview
+    ? canMutateInterviewSchedule({
+        hasScorecard: Boolean(currentInterview.scorecard),
+        applicationStage: app.stage,
+      })
+    : true;
   const canScheduleStage =
     allInterviews.length > 0 || isStageEligibleForInterview(app.stage);
   const canMutateSchedule =
     allInterviews.length > 0
-      ? effectiveCanUpdate
+      ? effectiveCanUpdate && canMutateCurrentInterview
       : effectiveCanCreate && canScheduleStage;
 
   const overflowActions: MobileOverflowAction[] = [
@@ -135,6 +142,7 @@ export function InterviewsMobileCard({
     currentInterview &&
     candidateEmail &&
     isUpcoming &&
+    canMutateCurrentInterview &&
     onResendInvitation
       ? [
           {
@@ -145,7 +153,7 @@ export function InterviewsMobileCard({
           },
         ]
       : []),
-    ...(currentInterview && onCancelInterview
+    ...(currentInterview && canMutateCurrentInterview && onCancelInterview
       ? [
           {
             id: "cancel",

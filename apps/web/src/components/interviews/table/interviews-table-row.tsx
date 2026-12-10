@@ -14,6 +14,7 @@ import { isStageEligibleForInterview } from "@haihire/shared";
 import { getCandidateDisplayName, normalizeEmailAddress } from "@/lib/utils";
 import {
   canEditInterviewScorecard,
+  canMutateInterviewSchedule,
   isInterviewUpcoming,
   type ScheduledInterviewInfo,
 } from "@/lib/interviews";
@@ -110,12 +111,29 @@ export function InterviewsTableRow({
     currentInterview?.id &&
     isInterviewUpcoming(currentInterview.scheduledAt, nowMs),
   );
+  const canMutateCurrentInterview = currentInterview
+    ? canMutateInterviewSchedule({
+        hasScorecard: Boolean(currentInterview.scorecard),
+        applicationStage: app.stage,
+      })
+    : true;
   const canScheduleStage =
     allInterviews.length > 0 || isStageEligibleForInterview(app.stage);
   const canMutateSchedule =
     allInterviews.length > 0
-      ? effectiveCanUpdate
+      ? effectiveCanUpdate && canMutateCurrentInterview
       : effectiveCanCreate && canScheduleStage;
+  const canResendCurrent = Boolean(
+    canResend &&
+    currentInterview &&
+    candidateEmail &&
+    isCurrentInterviewUpcoming &&
+    canMutateCurrentInterview &&
+    onResendInvitation,
+  );
+  const canCancelCurrent = Boolean(
+    currentInterview && onCancelInterview && canMutateCurrentInterview,
+  );
 
   return (
     <tr className="hover:bg-muted/50 transition-colors">
@@ -272,12 +290,9 @@ export function InterviewsTableRow({
 
       {/* 7. Actions */}
       <td className="py-3.5 px-4 text-right align-middle whitespace-nowrap">
-        <div className="flex items-center justify-end gap-1.5">
-          {canResend &&
-            currentInterview &&
-            candidateEmail &&
-            isCurrentInterviewUpcoming &&
-            onResendInvitation && (
+        {canResendCurrent || canMutateSchedule || canCancelCurrent ? (
+          <div className="flex items-center justify-end gap-1.5">
+            {canResendCurrent && currentInterview && onResendInvitation && (
               <button
                 type="button"
                 onClick={(e) => {
@@ -291,47 +306,50 @@ export function InterviewsTableRow({
                 <Mail className="h-4 w-4" aria-hidden="true" />
               </button>
             )}
-          {canMutateSchedule && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onOpenScheduleModal(app, undefined, currentInterview);
-              }}
-              className="h-8 w-8 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors cursor-pointer inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              title={
-                allInterviews.length > 0
-                  ? t("interviews.editSchedule")
-                  : t("interviews.scheduleNow")
-              }
-              aria-label={
-                allInterviews.length > 0
-                  ? `${t("interviews.editSchedule")} - ${displayName}`
-                  : `${t("interviews.scheduleNow")} - ${displayName}`
-              }
-            >
-              {allInterviews.length > 0 ? (
-                <Pencil className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <CalendarPlus className="h-4 w-4" aria-hidden="true" />
-              )}
-            </button>
-          )}
-          {currentInterview && onCancelInterview && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onCancelInterview(app, currentInterview);
-              }}
-              className="h-8 w-8 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              title={t("interviews.cancelThisSchedule")}
-              aria-label={`${t("interviews.cancelThisSchedule")} - ${displayName}`}
-            >
-              <Trash2 className="h-4 w-4" aria-hidden="true" />
-            </button>
-          )}
-        </div>
+            {canMutateSchedule && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onOpenScheduleModal(app, undefined, currentInterview);
+                }}
+                className="h-8 w-8 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors cursor-pointer inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                title={
+                  allInterviews.length > 0
+                    ? t("interviews.editSchedule")
+                    : t("interviews.scheduleNow")
+                }
+                aria-label={
+                  allInterviews.length > 0
+                    ? `${t("interviews.editSchedule")} - ${displayName}`
+                    : `${t("interviews.scheduleNow")} - ${displayName}`
+                }
+              >
+                {allInterviews.length > 0 ? (
+                  <Pencil className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <CalendarPlus className="h-4 w-4" aria-hidden="true" />
+                )}
+              </button>
+            )}
+            {canCancelCurrent && currentInterview && onCancelInterview && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onCancelInterview(app, currentInterview);
+                }}
+                className="h-8 w-8 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                title={t("interviews.cancelThisSchedule")}
+                aria-label={`${t("interviews.cancelThisSchedule")} - ${displayName}`}
+              >
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        ) : (
+          <span className="text-muted-foreground">—</span>
+        )}
       </td>
     </tr>
   );

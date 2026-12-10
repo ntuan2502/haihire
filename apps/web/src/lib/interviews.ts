@@ -19,6 +19,7 @@ export interface InterviewScorecard {
 
 import {
   canEditInterviewScorecard,
+  canMutateInterviewSchedule,
   extractDateTimeInTimezone,
   isScorecardLockedStage,
 } from "@haihire/shared";
@@ -41,6 +42,7 @@ export {
   INTERVIEW_FORMATS,
   type InterviewScorecardEditHistoryEntry,
   canEditInterviewScorecard,
+  canMutateInterviewSchedule,
   isScorecardLockedStage,
 };
 

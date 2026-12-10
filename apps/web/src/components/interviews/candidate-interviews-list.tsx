@@ -12,6 +12,7 @@ import { InterviewScorecardModal } from "./interview-scorecard-modal";
 import { ResendInterviewInvitationModal } from "./resend-interview-invitation-modal";
 import {
   canEditInterviewScorecard,
+  canMutateInterviewSchedule,
   getInterviewsFromApplication,
   isInterviewUpcoming,
   type ScheduledInterviewInfo,
@@ -182,14 +183,23 @@ export function CandidateInterviewsList({
         const canOpenScorecard =
           Boolean(scheduled.id) &&
           (Boolean(scheduled.scorecard) || canEditThisScorecard);
+        const canMutateThisSchedule = canMutateInterviewSchedule({
+          hasScorecard: Boolean(scheduled.scorecard),
+          applicationStage: application?.stage,
+        });
         const canCancelThis =
-          idx === 0 && canCancelSchedule && Boolean(onCancelInterview);
+          idx === 0 &&
+          canCancelSchedule &&
+          canMutateThisSchedule &&
+          Boolean(onCancelInterview);
         const canResendThis =
           canUpdateSchedule &&
+          canMutateThisSchedule &&
           Boolean(scheduled.id) &&
           Boolean(resolvedCandidateEmail) &&
           upcoming;
-        const canUpdateThis = canUpdateSchedule && Boolean(onSchedule);
+        const canUpdateThis =
+          canUpdateSchedule && canMutateThisSchedule && Boolean(onSchedule);
 
         return (
           <InterviewScheduleCard

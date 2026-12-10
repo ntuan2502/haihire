@@ -792,6 +792,63 @@ describe("InterviewsCalendarView Component Tests", () => {
       );
     });
 
+    it("hides edit, resend, and cancel buttons in detail modal when event already has a scorecard", () => {
+      const scoredApp: Application = {
+        ...mockApp,
+        interviews: [
+          {
+            ...mockApp.interviews![0],
+            scheduledAt: new Date(Date.now() + 86_400_000).toISOString(),
+            scorecard: {
+              overallRating: 5,
+              recommendation: "STRONG_YES",
+            },
+          },
+        ],
+      };
+      // Set month/year to the future event date so it is rendered on the current grid
+      scoredApp.interviews![0].scheduledAt = new Date(
+        year,
+        today.getMonth(),
+        today.getDate(),
+        23,
+        0,
+        0,
+      ).toISOString();
+
+      render(
+        <InterviewsCalendarView
+          applications={[scoredApp]}
+          jobs={[mockJob]}
+          onScheduleDate={vi.fn()}
+          onEditSchedule={vi.fn()}
+          onOpenScorecard={vi.fn()}
+          onCancelInterview={vi.fn()}
+          onResendInvitation={vi.fn()}
+          canResend={true}
+        />,
+      );
+
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: "Interview with Nguyen Van A at 23:00",
+        }),
+      );
+
+      expect(
+        screen.getByRole("button", { name: "interviews.viewEvaluation" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "interviews.editSchedule" }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "interviews.cancelThisSchedule" }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "interviews.resendInvitation" }),
+      ).not.toBeInTheDocument();
+    });
+
     it("omits candidate email and round badge from EventDetailsModal header, moves viewApplication link to footer, and aligns close button inline in header", () => {
       const handleCancel = vi.fn();
       render(

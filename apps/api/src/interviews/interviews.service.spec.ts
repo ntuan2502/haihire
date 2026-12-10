@@ -1191,5 +1191,89 @@ describe("InterviewsService", () => {
         ).rejects.toThrow(AppForbiddenException);
       },
     );
+
+    it("locks schedule updates, deletion, and invitation resend once a scorecard exists while still allowing scorecard-only updates by assigned interviewer", async () => {
+      mockInterviews[0].interviewerId = "user-interviewer-1";
+      mockInterviews[0].scheduledAt = new Date("2027-11-15T10:00:00.000Z");
+      mockInterviews[0].scorecard = JSON.stringify({
+        overallRating: 4,
+        recommendation: "YES",
+        feedback: "Initial rating",
+      });
+
+      await expect(
+        service.update(
+          "intv-1",
+          { interviewerId: "user-other", notes: "Tampering" },
+          "org-1",
+          { id: "user-admin", name: "Admin User", role: "ADMIN" },
+        ),
+      ).rejects.toThrow(AppForbiddenException);
+
+      await expect(
+        service.remove("intv-1", "org-1", "user-admin"),
+      ).rejects.toThrow(AppForbiddenException);
+
+      await expect(
+        service.resendInvitation("intv-1", {}, "org-1", {
+          id: "user-admin",
+          name: "Admin User",
+          role: "ADMIN",
+        }),
+      ).rejects.toThrow(AppForbiddenException);
+
+      // Assigned interviewer can still edit the scorecard itself on non-terminal stage
+      const scorecardUpdated = await service.update(
+        "intv-1",
+        {
+          scorecard: {
+            overallRating: 5,
+            recommendation: "STRONG_YES",
+            feedback: "Updated rating",
+          },
+        },
+        "org-1",
+        {
+          id: "user-interviewer-1",
+          name: "Assigned Engineer",
+          role: "INTERVIEWER",
+        },
+      );
+      expect(scorecardUpdated.scorecard).toMatchObject({
+        overallRating: 5,
+        recommendation: "STRONG_YES",
+      });
+    });
+
+    it.each(["HIRED", "REJECTED"])(
+      "locks schedule updates, deletion, and invitation resend when parent application stage is %s",
+      async (lockedStage) => {
+        mockInterviews[0].scheduledAt = new Date("2027-11-15T10:00:00.000Z");
+        mockInterviews[0].scorecard = null;
+        (mockInterviews[0].application as { stage: string }).stage =
+          lockedStage;
+
+        await expect(
+          service.update(
+            "intv-1",
+            { notes: "Post-decision note edit" },
+            "org-1",
+            { id: "user-admin", name: "Admin User", role: "ADMIN" },
+          ),
+        ).rejects.toThrow(AppForbiddenException);
+
+        await expect(
+          service.remove("intv-1", "org-1", "user-admin"),
+        ).rejects.toThrow(AppForbiddenException);
+
+        await expect(
+          service.resendInvitation("intv-1", {}, "org-1", {
+            id: "user-admin",
+            name: "Admin User",
+            role: "ADMIN",
+          }),
+        ).rejects.toThrow(AppForbiddenException);
+      },
+    );
   });
 });

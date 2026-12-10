@@ -11,6 +11,7 @@ import {
   formatInterviewFormatLabel,
   formatUserDisplayName,
   formatInterviewDateTimeInTimezone,
+  canMutateInterviewSchedule,
   isScorecardLockedStage,
   isStageEligibleForInterview,
   resolveNameDisplayOrder,
@@ -87,6 +88,30 @@ export class InterviewsScheduleService {
     if (!val) return null;
     const d = val instanceof Date ? val : new Date(val);
     return Number.isNaN(d.getTime()) ? String(val) : d.toISOString();
+  }
+
+  private assertInterviewScheduleMutable(existing: {
+    scorecard?: unknown;
+    application?: { stage?: string | null } | null;
+  }) {
+    if (
+      canMutateInterviewSchedule({
+        hasScorecard: Boolean(existing.scorecard),
+        applicationStage: existing.application?.stage,
+      })
+    ) {
+      return;
+    }
+    if (existing.scorecard) {
+      throw new AppForbiddenException(
+        APP_ERROR_CODES.FORBIDDEN_READ_ONLY,
+        "Interview schedule cannot be modified after a scorecard has been submitted.",
+      );
+    }
+    throw new AppForbiddenException(
+      APP_ERROR_CODES.FORBIDDEN_READ_ONLY,
+      "Interview schedule cannot be modified after the application has reached a final stage.",
+    );
   }
 
   private buildTargetLabel(
@@ -605,6 +630,23 @@ export class InterviewsScheduleService {
       }
     }
 
+    const hasScheduleFields =
+      dto.scheduledAt !== undefined ||
+      dto.type !== undefined ||
+      dto.format !== undefined ||
+      dto.linkOrLocation !== undefined ||
+      dto.locationMapUrl !== undefined ||
+      dto.interviewer !== undefined ||
+      dto.interviewerId !== undefined ||
+      dto.round !== undefined ||
+      dto.notes !== undefined ||
+      dto.sendInvitationEmail !== undefined ||
+      dto.templateId !== undefined;
+
+    if (hasScheduleFields) {
+      this.assertInterviewScheduleMutable(existing);
+    }
+
     const updateData: InterviewUpdatePayload = {};
     if (dto.scheduledAt !== undefined) {
       const parsed = new Date(dto.scheduledAt);
@@ -884,6 +926,7 @@ export class InterviewsScheduleService {
     actorId?: string | null,
   ) {
     const existing = await this.queryService.findOne(id, tenantOrgId);
+    this.assertInterviewScheduleMutable(existing);
     const orgId =
       existing.application?.candidate?.organizationId || tenantOrgId;
     await runInTransaction(this.prisma, async (tx) => {
@@ -963,6 +1006,7 @@ export class InterviewsScheduleService {
     actor?: { id?: string; name?: string; role?: string },
   ): Promise<{ success: true; interviewId: string; templateId: string }> {
     const existing = await this.queryService.findOne(id, tenantOrgId);
+    this.assertInterviewScheduleMutable(existing);
     const scheduledMs = Date.parse(existing.scheduledAt);
     if (!Number.isNaN(scheduledMs) && scheduledMs <= Date.now()) {
       throw new AppBadRequestException(

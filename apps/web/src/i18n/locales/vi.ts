@@ -1323,7 +1323,6 @@ export const vi: TranslationSchema = {
     month: "Tháng",
     week: "Tuần",
     today: "Hôm nay",
-    scheduleInterview: "Lên lịch phỏng vấn",
     daysOfWeek: {
       mon: "Thứ 2",
       tue: "Thứ 3",
@@ -2926,11 +2925,16 @@ export const vi: TranslationSchema = {
     title: "Dòng thời gian hoạt động",
     subtitle:
       "Toàn bộ lịch sử ứng tuyển, chuyển giai đoạn, các buổi phỏng vấn và trao đổi email của ứng viên.",
+    candidateSubtitle:
+      "Lịch sử tạo, cập nhật thông tin, tài liệu và các lần ứng tuyển của ứng viên.",
     eventsCount: "{count} sự kiện",
     allEvents: "Tất cả sự kiện",
     filterEmails: "Email",
     filterInterviews: "Phỏng vấn",
     filterStages: "Giai đoạn",
+    filterProfile: "Hồ sơ",
+    filterDocuments: "Tài liệu",
+    filterApplications: "Ứng tuyển",
     showMore: "Xem thêm ({count})",
     noEvents: "Chưa có sự kiện nào",
     noEventsDesc:
@@ -2957,6 +2961,23 @@ export const vi: TranslationSchema = {
       APPLICATION_DELETED_title: "Đã xóa hồ sơ ứng tuyển",
       APPLICATION_DELETED_desc:
         "Hồ sơ ứng tuyển vị trí '{jobTitle}' đã bị xóa.",
+      APPLICATION_RESTORED_title: "Đã khôi phục hồ sơ ứng tuyển",
+      APPLICATION_RESTORED_desc:
+        "Hồ sơ ứng tuyển vị trí '{jobTitle}' đã được khôi phục từ thùng rác.",
+      CANDIDATE_CREATED_title: "Đã tạo hồ sơ ứng viên",
+      CANDIDATE_CREATED_desc:
+        "Hồ sơ ứng viên {candidateName} đã được thêm vào hệ thống.",
+      CANDIDATE_UPDATED_title: "Đã cập nhật thông tin ứng viên",
+      CANDIDATE_UPDATED_desc: "Đã cập nhật: {fields}.",
+      CANDIDATE_RESTORED_title: "Đã khôi phục hồ sơ ứng viên",
+      CANDIDATE_RESTORED_desc:
+        "Hồ sơ ứng viên {candidateName} đã được khôi phục từ thùng rác.",
+      CANDIDATE_DOCUMENT_UPLOADED_title: "Đã tải lên tài liệu",
+      CANDIDATE_DOCUMENT_UPLOADED_desc:
+        "Tài liệu '{fileName}' đã được tải lên hồ sơ ứng viên.",
+      CANDIDATE_DOCUMENT_DELETED_title: "Đã xóa tài liệu",
+      CANDIDATE_DOCUMENT_DELETED_desc:
+        "Tài liệu '{fileName}' đã bị xóa khỏi hồ sơ ứng viên.",
     },
   },
   sourcing: {

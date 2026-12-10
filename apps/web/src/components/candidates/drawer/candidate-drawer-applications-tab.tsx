@@ -1,7 +1,6 @@
 "use client";
 
 import { CandidateApplicationsList } from "@/components/candidates/shared/candidate-applications-list";
-import type { ScheduledInterviewInfo } from "@/lib/interviews";
 import type { CandidateItem } from "@/lib/utils";
 import type { Application, Job } from "@/types";
 
@@ -13,14 +12,6 @@ export interface CandidateDrawerApplicationsTabProps {
   applications: Application[];
   totalApplicationsCount: number;
   onApplyToJob: (candidate: CandidateItem) => void;
-  onScheduleInterview: (
-    app: Application,
-    interview?: ScheduledInterviewInfo | null,
-  ) => void;
-  onCancelInterview: (
-    app: Application,
-    interviewOrId?: ScheduledInterviewInfo | string,
-  ) => void;
 }
 
 export function CandidateDrawerApplicationsTab({
@@ -31,8 +22,6 @@ export function CandidateDrawerApplicationsTab({
   applications,
   totalApplicationsCount,
   onApplyToJob,
-  onScheduleInterview,
-  onCancelInterview,
 }: CandidateDrawerApplicationsTabProps) {
   return (
     <CandidateApplicationsList
@@ -42,10 +31,7 @@ export function CandidateDrawerApplicationsTab({
       applications={applications}
       totalApplicationsCount={totalApplicationsCount}
       onApplyToJob={() => onApplyToJob(candidate)}
-      onScheduleInterview={(app, intv) => onScheduleInterview(app, intv)}
-      onCancelInterview={onCancelInterview}
       density="compact"
-      showViewApplicationLink
     />
   );
 }

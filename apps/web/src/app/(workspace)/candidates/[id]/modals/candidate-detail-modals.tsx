@@ -3,14 +3,11 @@
 import { ApplyToJobModal } from "@/components/candidates/apply-to-job-modal";
 import { DeleteCandidateModal } from "@/components/candidates/delete-candidate-modal";
 import { DeleteDocumentModal } from "@/components/candidates/delete-document-modal";
-import { ScheduleInterviewModal } from "@/components/interviews/schedule-interview-modal";
-import type { ScheduledInterviewInfo } from "@/lib/interviews";
-import type { Candidate, Application, CandidateDocument, Job } from "@/types";
+import type { Candidate, Application, CandidateDocument } from "@/types";
 
 interface CandidateDetailModalsProps {
   candidate: Candidate | null | undefined;
   candidateName: string;
-  jobs: Job[];
   candidateApps: Application[];
   applyModalOpen: boolean;
   setApplyModalOpen: (open: boolean) => void;
@@ -22,16 +19,11 @@ interface CandidateDetailModalsProps {
   setDocToDelete: (doc: CandidateDocument | null) => void;
   isDeletingDoc: boolean;
   onConfirmDeleteDoc: () => void;
-  scheduleInterviewApp: Application | null;
-  setScheduleInterviewApp: (app: Application | null) => void;
-  editingInterview: ScheduledInterviewInfo | null;
-  setEditingInterview: (intv: ScheduledInterviewInfo | null) => void;
 }
 
 export function CandidateDetailModals({
   candidate,
   candidateName,
-  jobs,
   candidateApps,
   applyModalOpen,
   setApplyModalOpen,
@@ -43,10 +35,6 @@ export function CandidateDetailModals({
   setDocToDelete,
   isDeletingDoc,
   onConfirmDeleteDoc,
-  scheduleInterviewApp,
-  setScheduleInterviewApp,
-  editingInterview,
-  setEditingInterview,
 }: CandidateDetailModalsProps) {
   return (
     <>
@@ -86,22 +74,6 @@ export function CandidateDetailModals({
         documentName={docToDelete?.name}
         isLoading={isDeletingDoc}
       />
-
-      {/* Schedule Interview Modal */}
-      {scheduleInterviewApp && (
-        <ScheduleInterviewModal
-          isOpen={!!scheduleInterviewApp}
-          onClose={() => {
-            setScheduleInterviewApp(null);
-            setEditingInterview(null);
-          }}
-          jobs={jobs}
-          applications={candidateApps}
-          selectedJobId={scheduleInterviewApp.jobId || undefined}
-          selectedApplicationId={scheduleInterviewApp.id}
-          editingInterview={editingInterview}
-        />
-      )}
     </>
   );
 }

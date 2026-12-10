@@ -1320,7 +1320,6 @@ export const en: TranslationSchema = {
     month: "Month",
     week: "Week",
     today: "Today",
-    scheduleInterview: "Schedule Interview",
     daysOfWeek: {
       mon: "Mon",
       tue: "Tue",
@@ -2923,11 +2922,16 @@ export const en: TranslationSchema = {
     title: "Activity Timeline",
     subtitle:
       "Complete chronological history of applications, stage transitions, scheduled interviews, and email communications.",
+    candidateSubtitle:
+      "Chronological history of profile updates, documents, and job applications for this candidate.",
     eventsCount: "{count} events",
     allEvents: "All Events",
     filterEmails: "Emails",
     filterInterviews: "Interviews",
     filterStages: "Stages",
+    filterProfile: "Profile",
+    filterDocuments: "Documents",
+    filterApplications: "Applications",
     showMore: "Show more ({count})",
     noEvents: "No activities recorded",
     noEventsDesc:
@@ -2952,6 +2956,23 @@ export const en: TranslationSchema = {
         "Sent '{subject}' to {recipientName} ({recipientEmail}).",
       APPLICATION_DELETED_title: "Application Removed",
       APPLICATION_DELETED_desc: "Application for '{jobTitle}' was removed.",
+      APPLICATION_RESTORED_title: "Application Restored",
+      APPLICATION_RESTORED_desc:
+        "Application for '{jobTitle}' was restored from trash.",
+      CANDIDATE_CREATED_title: "Candidate Profile Created",
+      CANDIDATE_CREATED_desc:
+        "Candidate profile for {candidateName} was created.",
+      CANDIDATE_UPDATED_title: "Candidate Profile Updated",
+      CANDIDATE_UPDATED_desc: "Updated: {fields}.",
+      CANDIDATE_RESTORED_title: "Candidate Profile Restored",
+      CANDIDATE_RESTORED_desc:
+        "Candidate profile for {candidateName} was restored from trash.",
+      CANDIDATE_DOCUMENT_UPLOADED_title: "Document Uploaded",
+      CANDIDATE_DOCUMENT_UPLOADED_desc:
+        "Document '{fileName}' was uploaded to candidate profile.",
+      CANDIDATE_DOCUMENT_DELETED_title: "Document Deleted",
+      CANDIDATE_DOCUMENT_DELETED_desc:
+        "Document '{fileName}' was removed from candidate profile.",
     },
   },
   sourcing: {

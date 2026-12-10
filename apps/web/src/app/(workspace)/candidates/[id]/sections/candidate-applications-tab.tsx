@@ -1,5 +1,4 @@
 import { CandidateApplicationsList } from "@/components/candidates/shared/candidate-applications-list";
-import type { ScheduledInterviewInfo } from "@/lib/interviews";
 import type { Application, Job } from "@/types";
 
 interface CandidateApplicationsTabProps {
@@ -9,14 +8,6 @@ interface CandidateApplicationsTabProps {
   filteredCandidateApps: Application[];
   totalApplicationsCount?: number;
   onOpenApplyModal: () => void;
-  onScheduleInterview: (
-    app: Application,
-    intv: ScheduledInterviewInfo | null,
-  ) => void;
-  onCancelInterview: (
-    app: Application,
-    intvOrId?: ScheduledInterviewInfo | string,
-  ) => void;
 }
 
 export function CandidateApplicationsTab({
@@ -26,8 +17,6 @@ export function CandidateApplicationsTab({
   filteredCandidateApps,
   totalApplicationsCount,
   onOpenApplyModal,
-  onScheduleInterview,
-  onCancelInterview,
 }: CandidateApplicationsTabProps) {
   return (
     <CandidateApplicationsList
@@ -37,10 +26,7 @@ export function CandidateApplicationsTab({
       applications={filteredCandidateApps}
       totalApplicationsCount={totalApplicationsCount}
       onApplyToJob={onOpenApplyModal}
-      onScheduleInterview={onScheduleInterview}
-      onCancelInterview={onCancelInterview}
       density="default"
-      showViewApplicationLink
     />
   );
 }

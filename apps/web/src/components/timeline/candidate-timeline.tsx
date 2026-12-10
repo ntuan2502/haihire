@@ -9,6 +9,11 @@ import {
   Star,
   Clock,
   User,
+  UserPlus,
+  Pencil,
+  Upload,
+  Trash2,
+  RotateCcw,
 } from "lucide-react";
 import { type ActivityEvent } from "@/lib/email-templates";
 import { getOrgRoleLabel } from "@/lib/roles";
@@ -18,48 +23,20 @@ import { useI18n } from "@/i18n";
 import { useLocalization } from "@/components/providers";
 import { AppButton } from "@/components/shared";
 import { ApplicationSectionCard } from "@/components/applications/detail/application-section-card";
-
 import {
   useApplicationActivities,
   useCandidateActivities,
 } from "@/hooks/use-queries";
-
-type TimelineFilter = "ALL" | "EMAIL" | "INTERVIEW" | "STAGE";
-
-const TIMELINE_PAGE_SIZE = 15;
-const HIDDEN_TIMELINE_SUBTYPES = new Set([
-  "PII_READ",
-  "VIEW_PROFILE",
-  "DOCUMENT_DOWNLOADED",
-  "DOWNLOAD_DOCUMENT",
-]);
-
-function isMilestoneTimelineEvent(event: ActivityEvent): boolean {
-  const meta = (event.metadata || {}) as Record<string, unknown>;
-  const subType = String(meta.subType || meta.action || meta.accessType || "");
-  if (HIDDEN_TIMELINE_SUBTYPES.has(subType)) {
-    return false;
-  }
-  if (event.type === "NOTE_ADDED" && meta.action !== "APPLICATION_DELETED") {
-    return false;
-  }
-  return true;
-}
-
-function getStageChangedTarget(event: ActivityEvent): string | null {
-  if (event.type !== "STAGE_CHANGED") return null;
-  const meta = (event.metadata || {}) as Record<string, unknown>;
-  if (typeof meta.toStage !== "string" || !meta.toStage.trim()) {
-    return null;
-  }
-  return meta.toStage.trim().toUpperCase();
-}
-
-function getTimelineFilterChipClass(isActive: boolean): string {
-  return isActive
-    ? "px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer bg-primary text-primary-foreground shadow-xs"
-    : "px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground";
-}
+import {
+  TIMELINE_PAGE_SIZE,
+  getEventActionKey,
+  getStageChangedTarget,
+  getTimelineFilterChipClass,
+  isVisibleTimelineEvent,
+  localizeChangedFields,
+  matchesTimelineFilter,
+  type TimelineFilter,
+} from "./timeline-helpers";
 
 interface CandidateTimelineProps {
   candidateId?: string;
@@ -74,7 +51,7 @@ interface CandidateTimelineProps {
 export function CandidateTimeline({
   candidateId,
   applicationId,
-  candidateName: _candidateName,
+  candidateName,
   candidateEmail: _candidateEmail,
   initialEvents,
   embedded = false,
@@ -85,6 +62,8 @@ export function CandidateTimeline({
   const locOverrides = isConfigured
     ? { ...localization, defaultLanguage: locale }
     : { defaultLanguage: locale };
+
+  const isCandidateScope = !applicationId;
 
   const { data: appActivities } = useApplicationActivities(applicationId, {
     limit: 100,
@@ -98,29 +77,18 @@ export function CandidateTimeline({
   const [filter, setFilter] = useState<TimelineFilter>("ALL");
   const [visibleCount, setVisibleCount] = useState(TIMELINE_PAGE_SIZE);
 
-  // Use real backend activities, or initial events, filtering out noisy audit/note rows
   const events = useMemo(() => {
     const raw =
       remoteActivities?.data && remoteActivities.data.length > 0
         ? remoteActivities.data
         : initialEvents || [];
-    return raw.filter(isMilestoneTimelineEvent);
-  }, [remoteActivities, initialEvents]);
+    return raw.filter((ev) => isVisibleTimelineEvent(ev, isCandidateScope));
+  }, [remoteActivities, initialEvents, isCandidateScope]);
 
-  const filteredEvents = useMemo(() => {
-    return events.filter((ev) => {
-      if (filter === "EMAIL") return ev.type === "EMAIL_SENT";
-      if (filter === "INTERVIEW")
-        return (
-          ev.type === "INTERVIEW_SCHEDULED" ||
-          ev.type === "INTERVIEW_UPDATED" ||
-          ev.type === "SCORECARD_SUBMITTED"
-        );
-      if (filter === "STAGE")
-        return ev.type === "STAGE_CHANGED" || ev.type === "APPLIED";
-      return true;
-    });
-  }, [events, filter]);
+  const filteredEvents = useMemo(
+    () => events.filter((ev) => matchesTimelineFilter(ev, filter)),
+    [events, filter],
+  );
 
   const visibleEvents = useMemo(
     () => filteredEvents.slice(0, visibleCount),
@@ -137,6 +105,49 @@ export function CandidateTimeline({
   };
 
   const getEventIcon = (event: ActivityEvent) => {
+    const actionKey = getEventActionKey(event);
+    switch (actionKey) {
+      case "CANDIDATE_CREATED":
+        return (
+          <UserPlus
+            className="h-4 w-4 text-emerald-600 dark:text-emerald-400"
+            aria-hidden="true"
+          />
+        );
+      case "CANDIDATE_RESTORED":
+      case "APPLICATION_RESTORED":
+        return (
+          <RotateCcw
+            className="h-4 w-4 text-emerald-600 dark:text-emerald-400"
+            aria-hidden="true"
+          />
+        );
+      case "CANDIDATE_UPDATED":
+        return (
+          <Pencil
+            className="h-4 w-4 text-sky-600 dark:text-sky-400"
+            aria-hidden="true"
+          />
+        );
+      case "CANDIDATE_DOCUMENT_UPLOADED":
+        return (
+          <Upload
+            className="h-4 w-4 text-indigo-600 dark:text-indigo-400"
+            aria-hidden="true"
+          />
+        );
+      case "CANDIDATE_DOCUMENT_DELETED":
+      case "APPLICATION_DELETED":
+        return (
+          <Trash2
+            className="h-4 w-4 text-rose-600 dark:text-rose-400"
+            aria-hidden="true"
+          />
+        );
+      default:
+        break;
+    }
+
     switch (event.type) {
       case "APPLIED":
         return <FileText className="h-4 w-4 text-sky-600 dark:text-sky-400" />;
@@ -171,6 +182,23 @@ export function CandidateTimeline({
   };
 
   const getBadgeClass = (event: ActivityEvent) => {
+    const actionKey = getEventActionKey(event);
+    switch (actionKey) {
+      case "CANDIDATE_CREATED":
+      case "CANDIDATE_RESTORED":
+      case "APPLICATION_RESTORED":
+        return "bg-emerald-50 border-emerald-200 text-emerald-700 dark:bg-emerald-950/50 dark:border-emerald-900/50 dark:text-emerald-300";
+      case "CANDIDATE_UPDATED":
+        return "bg-sky-50 border-sky-200 text-sky-700 dark:bg-sky-950/50 dark:border-sky-900/50 dark:text-sky-300";
+      case "CANDIDATE_DOCUMENT_UPLOADED":
+        return "bg-indigo-50 border-indigo-200 text-indigo-700 dark:bg-indigo-950/50 dark:border-indigo-900/50 dark:text-indigo-300";
+      case "CANDIDATE_DOCUMENT_DELETED":
+      case "APPLICATION_DELETED":
+        return "bg-rose-50 border-rose-200 text-rose-700 dark:bg-rose-950/50 dark:border-rose-900/50 dark:text-rose-300";
+      default:
+        break;
+    }
+
     switch (event.type) {
       case "APPLIED":
         return getStageInfo("APPLIED").badgeBg;
@@ -206,11 +234,10 @@ export function CandidateTimeline({
     }
     return event.timestamp || "";
   };
+
   const getLocalizedTimelineEvent = (event: ActivityEvent) => {
     const meta = (event.metadata || {}) as Record<string, unknown>;
-    const subType = (meta.subType || meta.action || meta.accessType) as
-      string | undefined;
-    const eventKey = subType || event.type;
+    const eventKey = getEventActionKey(event) || event.type;
 
     let fromStageLabel = meta.fromStage ? String(meta.fromStage) : "";
     let toStageLabel = meta.toStage ? String(meta.toStage) : "";
@@ -252,6 +279,8 @@ export function CandidateTimeline({
       jobTitle: (meta.jobTitle as string) || "",
       fileName: (meta.fileName as string) || "",
       subject: (meta.subject as string) || "",
+      candidateName: (meta.candidateName as string) || candidateName || "",
+      fields: localizeChangedFields(meta.changedFields, t),
     };
 
     const titleKey = `timeline.events.${eventKey}_title`;
@@ -272,36 +301,33 @@ export function CandidateTimeline({
     };
   };
 
+  const filterOptions: Array<{ id: TimelineFilter; label: string }> =
+    isCandidateScope
+      ? [
+          { id: "ALL", label: t("timeline.allEvents") },
+          { id: "PROFILE", label: t("timeline.filterProfile") },
+          { id: "DOCUMENT", label: t("timeline.filterDocuments") },
+          { id: "APPLICATION", label: t("timeline.filterApplications") },
+        ]
+      : [
+          { id: "ALL", label: t("timeline.allEvents") },
+          { id: "EMAIL", label: t("timeline.filterEmails") },
+          { id: "INTERVIEW", label: t("timeline.filterInterviews") },
+          { id: "STAGE", label: t("timeline.filterStages") },
+        ];
+
   const filterChips = (
     <div className="flex items-center gap-1.5 flex-wrap">
-      <button
-        type="button"
-        onClick={() => handleFilterChange("ALL")}
-        className={getTimelineFilterChipClass(filter === "ALL")}
-      >
-        {t("timeline.allEvents")}
-      </button>
-      <button
-        type="button"
-        onClick={() => handleFilterChange("EMAIL")}
-        className={getTimelineFilterChipClass(filter === "EMAIL")}
-      >
-        {t("timeline.filterEmails")}
-      </button>
-      <button
-        type="button"
-        onClick={() => handleFilterChange("INTERVIEW")}
-        className={getTimelineFilterChipClass(filter === "INTERVIEW")}
-      >
-        {t("timeline.filterInterviews")}
-      </button>
-      <button
-        type="button"
-        onClick={() => handleFilterChange("STAGE")}
-        className={getTimelineFilterChipClass(filter === "STAGE")}
-      >
-        {t("timeline.filterStages")}
-      </button>
+      {filterOptions.map((option) => (
+        <button
+          key={option.id}
+          type="button"
+          onClick={() => handleFilterChange(option.id)}
+          className={getTimelineFilterChipClass(filter === option.id)}
+        >
+          {option.label}
+        </button>
+      ))}
     </div>
   );
 
@@ -327,7 +353,9 @@ export function CandidateTimeline({
     ) : (
       <div className="space-y-4">
         <p className="text-xs text-muted-foreground">
-          {t("timeline.subtitle")}
+          {isCandidateScope
+            ? t("timeline.candidateSubtitle")
+            : t("timeline.subtitle")}
         </p>
         <div className="relative pl-6 space-y-4 before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-border">
           {visibleEvents.map((event) => {
@@ -335,12 +363,10 @@ export function CandidateTimeline({
             const formattedTimestamp = getFormattedTimestamp(event);
             return (
               <div key={event.id} className="relative group">
-                {/* Node icon */}
                 <div className="absolute -left-6 top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-card ring-4 ring-card border border-border shadow-2xs">
                   {getEventIcon(event)}
                 </div>
 
-                {/* Event Card */}
                 <div className="rounded-xl border border-border bg-background/40 text-card-foreground p-3 sm:p-4 hover:border-ring/40 transition-colors">
                   <div className="space-y-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -362,7 +388,6 @@ export function CandidateTimeline({
                     </p>
                   </div>
 
-                  {/* Actor Footer */}
                   <div className="mt-2.5 pt-2 border-t border-border/60 flex items-center justify-between text-xs text-muted-foreground">
                     <span className="inline-flex flex-wrap items-center gap-x-1 gap-y-0.5">
                       <User className="h-3 w-3 text-muted-foreground" />

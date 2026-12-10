@@ -1152,7 +1152,6 @@ export interface TranslationSchema {
     month: string;
     week: string;
     today: string;
-    scheduleInterview: string;
     daysOfWeek: {
       mon: string;
       tue: string;
@@ -2599,11 +2598,15 @@ export interface TranslationSchema {
   timeline: {
     title: string;
     subtitle: string;
+    candidateSubtitle: string;
     eventsCount: string;
     allEvents: string;
     filterEmails: string;
     filterInterviews: string;
     filterStages: string;
+    filterProfile: string;
+    filterDocuments: string;
+    filterApplications: string;
     showMore: string;
     noEvents: string;
     noEventsDesc: string;
@@ -2623,6 +2626,18 @@ export interface TranslationSchema {
       EMAIL_SENT_desc: string;
       APPLICATION_DELETED_title: string;
       APPLICATION_DELETED_desc: string;
+      APPLICATION_RESTORED_title: string;
+      APPLICATION_RESTORED_desc: string;
+      CANDIDATE_CREATED_title: string;
+      CANDIDATE_CREATED_desc: string;
+      CANDIDATE_UPDATED_title: string;
+      CANDIDATE_UPDATED_desc: string;
+      CANDIDATE_RESTORED_title: string;
+      CANDIDATE_RESTORED_desc: string;
+      CANDIDATE_DOCUMENT_UPLOADED_title: string;
+      CANDIDATE_DOCUMENT_UPLOADED_desc: string;
+      CANDIDATE_DOCUMENT_DELETED_title: string;
+      CANDIDATE_DOCUMENT_DELETED_desc: string;
     };
   };
   sourcing: {

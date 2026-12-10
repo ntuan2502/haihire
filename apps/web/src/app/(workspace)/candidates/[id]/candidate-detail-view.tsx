@@ -10,12 +10,9 @@ import { getApiErrorMessage } from "@/lib/api-error";
 import {
   useCandidateDuplicateCheck,
   useDeleteCandidateMutation,
-  useDeleteInterviewMutation,
 } from "@/hooks/use-queries";
 import { normalizeDateForInput } from "@/lib/utils";
 import { CandidateDuplicateAlert } from "@/components/candidates/candidate-duplicate-alert";
-import type { ScheduledInterviewInfo } from "@/lib/interviews";
-import type { Application } from "@/types";
 
 import { useCandidateDetailState } from "./hooks/use-candidate-detail-state";
 import { useCandidateDocumentActions } from "./hooks/use-candidate-document-actions";
@@ -48,15 +45,10 @@ export function CandidateDetailView() {
   });
 
   const deleteCandidateMutation = useDeleteCandidateMutation();
-  const deleteInterviewMutation = useDeleteInterviewMutation();
 
   const [isDeletingCandidate, setIsDeletingCandidate] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [applyModalOpen, setApplyModalOpen] = useState(false);
-  const [scheduleInterviewApp, setScheduleInterviewApp] =
-    useState<Application | null>(null);
-  const [editingInterview, setEditingInterview] =
-    useState<ScheduledInterviewInfo | null>(null);
 
   const handleConfirmDeleteCandidate = async () => {
     if (!state.candidate) return;
@@ -75,40 +67,6 @@ export function CandidateDetailView() {
       toast.error(getApiErrorMessage(err, t));
     } finally {
       setIsDeletingCandidate(false);
-    }
-  };
-
-  const handleCancelInterview = async (
-    targetApp: Application,
-    interviewOrId?: ScheduledInterviewInfo | string,
-  ) => {
-    try {
-      let targetId: string | undefined;
-      if (typeof interviewOrId === "string") {
-        targetId = interviewOrId;
-      } else if (
-        interviewOrId &&
-        typeof interviewOrId === "object" &&
-        "id" in interviewOrId &&
-        typeof interviewOrId.id === "string"
-      ) {
-        targetId = interviewOrId.id;
-      } else {
-        targetId = targetApp.interviews && targetApp.interviews[0]?.id;
-      }
-
-      if (targetId && typeof targetId === "string") {
-        await deleteInterviewMutation.mutateAsync(targetId);
-        toast.success(
-          t("interviews.deleteSuccessToast", {
-            days: SOFT_DELETE_RECOVERY_DAYS,
-          }),
-        );
-      }
-    } catch (err) {
-      console.error("Failed to cancel interview:", err);
-      toast.error(getApiErrorMessage(err, t));
-      throw err;
     }
   };
 
@@ -193,11 +151,6 @@ export function CandidateDetailView() {
               filteredCandidateApps={state.filteredCandidateApps}
               totalApplicationsCount={state.candidateApps.length}
               onOpenApplyModal={() => setApplyModalOpen(true)}
-              onScheduleInterview={(app, intv) => {
-                setScheduleInterviewApp(app);
-                setEditingInterview(intv);
-              }}
-              onCancelInterview={handleCancelInterview}
             />
           </div>
         )}
@@ -251,7 +204,6 @@ export function CandidateDetailView() {
       <CandidateDetailModals
         candidate={state.candidate}
         candidateName={state.candidateName}
-        jobs={state.jobs}
         candidateApps={state.candidateApps}
         applyModalOpen={applyModalOpen}
         setApplyModalOpen={setApplyModalOpen}
@@ -263,10 +215,6 @@ export function CandidateDetailView() {
         setDocToDelete={docActions.setDocToDelete}
         isDeletingDoc={docActions.isDeletingDoc}
         onConfirmDeleteDoc={docActions.handleConfirmDeleteDoc}
-        scheduleInterviewApp={scheduleInterviewApp}
-        setScheduleInterviewApp={setScheduleInterviewApp}
-        editingInterview={editingInterview}
-        setEditingInterview={setEditingInterview}
       />
 
       <DocumentPreviewModal

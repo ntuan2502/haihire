@@ -90,8 +90,11 @@ export function CandidateDocumentsList({
               variant="outline"
               size="sm"
               icon={Upload}
+              responsiveIconOnly
               pending={isUploading}
               onClick={() => effectiveInputRef.current?.click()}
+              aria-label={t("candidates.uploadDoc")}
+              title={t("candidates.uploadDoc")}
             >
               {t("candidates.uploadDoc")}
             </AppButton>

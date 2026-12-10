@@ -89,10 +89,11 @@ describe("CandidateDocumentsList download permissions", () => {
     expect(onDownloadDoc).toHaveBeenCalledTimes(2);
   });
 
-  it("exposes preview, download, and delete inside the mobile overflow menu per permissions", () => {
+  it("exposes preview, download, and delete inside the mobile overflow menu per permissions and renders responsiveIconOnly upload CTA", () => {
     const onPreviewDoc = vi.fn();
     const onDownloadDoc = vi.fn();
     const onDeleteDoc = vi.fn();
+    grantedPermissions.add("candidate:document_upload");
     grantedPermissions.add("candidate:document_download");
     grantedPermissions.add("candidate:document_delete");
 
@@ -105,6 +106,11 @@ describe("CandidateDocumentsList download permissions", () => {
         onDeleteDoc={onDeleteDoc}
       />,
     );
+
+    const uploadBtn = screen.getByRole("button", {
+      name: "candidates.uploadDoc",
+    });
+    expect(uploadBtn).toHaveClass("w-8", "sm:w-auto");
 
     const candTrigger = screen.getByRole("button", {
       name: "common.actions: Candidate Profile.pdf",

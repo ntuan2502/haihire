@@ -33,45 +33,213 @@ describe("CandidateTimeline", () => {
     mockRemoteEvents = [];
   });
 
-  it("filters out noisy audit/duplicate logs (PII_READ, DOCUMENT_DOWNLOADED, NOTE_ADDED) while keeping real milestones and APPLICATION_DELETED", () => {
+  it("candidate scope renders only candidate lifecycle & application boundary events with localized fields and candidate filters", () => {
     mockRemoteEvents = [
       {
-        id: "ev-pii",
+        id: "ev-created",
         type: "NOTE_ADDED",
-        title: "Candidate Profile Accessed",
-        description: "Viewed profile",
+        title: "Candidate Profile Created",
+        description: "Profile created",
         timestamp: "01/12/2026",
-        actorName: "Recruiter",
-        metadata: { action: "VIEW_PROFILE", accessType: "PII_READ" },
-      },
-      {
-        id: "ev-download",
-        type: "NOTE_ADDED",
-        title: "Document Downloaded",
-        description: "Downloaded CV",
-        timestamp: "02/12/2026",
-        actorName: "Recruiter",
+        actorName: "Alice",
         metadata: {
-          action: "DOWNLOAD_DOCUMENT",
-          subType: "DOCUMENT_DOWNLOADED",
+          action: "CANDIDATE_CREATED",
+          subType: "CANDIDATE_CREATED",
+          candidateName: "Nguyen Van A",
         },
       },
       {
-        id: "ev-note",
+        id: "ev-updated",
         type: "NOTE_ADDED",
-        title: "Candidate Note Added",
-        description: "Duplicate note text",
-        timestamp: "03/12/2026",
-        actorName: "Recruiter",
+        title: "Candidate Profile Updated",
+        description: "Updated",
+        timestamp: "02/12/2026",
+        actorName: "Alice",
+        metadata: {
+          action: "CANDIDATE_UPDATED",
+          subType: "CANDIDATE_UPDATED",
+          changedFields: ["phone", "gender"],
+        },
       },
+      {
+        id: "ev-doc-up",
+        type: "NOTE_ADDED",
+        title: "Document Uploaded",
+        description: "Uploaded",
+        timestamp: "03/12/2026",
+        actorName: "Alice",
+        metadata: {
+          action: "CANDIDATE_DOCUMENT_UPLOADED",
+          subType: "CANDIDATE_DOCUMENT_UPLOADED",
+          fileName: "Nguyen_Van_A_CV.pdf",
+        },
+      },
+      {
+        id: "ev-doc-del",
+        type: "NOTE_ADDED",
+        title: "Document Deleted",
+        description: "Deleted",
+        timestamp: "04/12/2026",
+        actorName: "Admin",
+        metadata: {
+          action: "CANDIDATE_DOCUMENT_DELETED",
+          subType: "CANDIDATE_DOCUMENT_DELETED",
+          fileName: "Old_CV.pdf",
+        },
+      },
+      {
+        id: "ev-applied",
+        type: "APPLIED",
+        title: "Application Submitted",
+        description: "Applied",
+        timestamp: "05/12/2026",
+        actorName: "Alice",
+        metadata: { jobTitle: "Frontend Engineer" },
+      },
+      {
+        id: "ev-app-del",
+        type: "NOTE_ADDED",
+        title: "Application Removed",
+        description: "Removed app",
+        timestamp: "06/12/2026",
+        actorName: "Admin",
+        metadata: {
+          action: "APPLICATION_DELETED",
+          jobTitle: "Backend Engineer",
+        },
+      },
+      {
+        id: "ev-cand-restored",
+        type: "NOTE_ADDED",
+        title: "Candidate Restored",
+        description: "Restored candidate",
+        timestamp: "06/12/2026",
+        actorName: "Bob",
+        metadata: {
+          action: "CANDIDATE_RESTORED",
+          candidateName: "Nguyen Van A",
+        },
+      },
+      {
+        id: "ev-app-restored",
+        type: "NOTE_ADDED",
+        title: "Application Restored",
+        description: "Restored app",
+        timestamp: "06/12/2026",
+        actorName: "Alice",
+        metadata: {
+          action: "APPLICATION_RESTORED",
+          jobTitle: "Backend Engineer",
+        },
+      },
+      // Should all be excluded from candidate scope
       {
         id: "ev-stage",
         type: "STAGE_CHANGED",
         title: "Stage Changed",
-        description: "Moved stage",
-        timestamp: "04/12/2026",
+        description: "Moved to interview",
+        timestamp: "07/12/2026",
         actorName: "Alice",
         metadata: { fromStage: "APPLIED", toStage: "INTERVIEW" },
+      },
+      {
+        id: "ev-email",
+        type: "EMAIL_SENT",
+        title: "Email Sent",
+        description: "Sent interview email",
+        timestamp: "08/12/2026",
+        actorName: "Alice",
+      },
+      {
+        id: "ev-pii",
+        type: "NOTE_ADDED",
+        title: "Profile Accessed",
+        description: "Viewed PII profile",
+        timestamp: "09/12/2026",
+        actorName: "Recruiter",
+        metadata: { action: "VIEW_PROFILE", accessType: "PII_READ" },
+      },
+    ];
+
+    render(
+      <CandidateTimeline
+        candidateId="cand-1"
+        candidateName="Nguyen Van A"
+        embedded
+      />,
+    );
+
+    expect(screen.getByText("Đã tạo hồ sơ ứng viên")).toBeInTheDocument();
+    expect(
+      screen.getByText("Đã cập nhật thông tin ứng viên"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Đã cập nhật: Số điện thoại, Giới tính."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Đã tải lên tài liệu")).toBeInTheDocument();
+    expect(screen.getByText("Đã xóa tài liệu")).toBeInTheDocument();
+    expect(screen.getByText("Đã nộp đơn ứng tuyển")).toBeInTheDocument();
+    expect(screen.getByText("Đã xóa hồ sơ ứng tuyển")).toBeInTheDocument();
+    expect(screen.getByText("Đã khôi phục hồ sơ ứng viên")).toBeInTheDocument();
+    expect(
+      screen.getByText("Đã khôi phục hồ sơ ứng tuyển"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("8 sự kiện")).toBeInTheDocument();
+
+    expect(
+      screen.queryByText("Chuyển giai đoạn: Phỏng vấn"),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Đã gửi email")).not.toBeInTheDocument();
+    expect(screen.queryByText("Viewed PII profile")).not.toBeInTheDocument();
+
+    // Candidate scope filter chips
+    expect(screen.getByRole("button", { name: "Hồ sơ" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Tài liệu" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Ứng tuyển" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Phỏng vấn" }),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Hồ sơ" }));
+    expect(screen.getByText("3 sự kiện")).toBeInTheDocument();
+    expect(screen.queryByText("Đã tải lên tài liệu")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Tài liệu" }));
+    expect(screen.getByText("2 sự kiện")).toBeInTheDocument();
+    expect(screen.getByText("Đã tải lên tài liệu")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Ứng tuyển" }));
+    expect(screen.getByText("3 sự kiện")).toBeInTheDocument();
+    expect(screen.getByText("Đã xóa hồ sơ ứng tuyển")).toBeInTheDocument();
+    expect(
+      screen.getByText("Đã khôi phục hồ sơ ứng tuyển"),
+    ).toBeInTheDocument();
+  });
+
+  it("application scope filters out noisy logs, hides email body button, colors stages dynamically, and shows HH:mm:ss", () => {
+    mockRemoteEvents = [
+      {
+        id: "ev-stage",
+        type: "STAGE_CHANGED",
+        title: "Stage Changed",
+        description: "Moved to interview",
+        timestamp: "",
+        createdAt: "2026-12-10T06:37:45.000Z",
+        actorName: "HR Lead",
+        metadata: { fromStage: "APPLIED", toStage: "INTERVIEW" },
+      } as ActivityEvent,
+      {
+        id: "ev-hired",
+        type: "STAGE_CHANGED",
+        title: "Stage Changed",
+        description: "Hired",
+        timestamp: "2026-12-10T08:05:09.000Z",
+        actorName: "HR Lead",
+        metadata: { fromStage: "OFFER", toStage: "HIRED" },
       },
       {
         id: "ev-email",
@@ -87,89 +255,29 @@ describe("CandidateTimeline", () => {
         },
       },
       {
-        id: "ev-interview",
-        type: "INTERVIEW_SCHEDULED",
-        title: "Interview Scheduled",
-        description: "Scheduled round 1",
-        timestamp: "06/12/2026",
-        actorName: "Alice",
-        metadata: {
-          round: 1,
-          time: "09:00",
-          date: "07/12/2026",
-          interviewer: "Bob",
-        },
-      },
-      {
-        id: "ev-deleted",
+        id: "ev-note",
         type: "NOTE_ADDED",
-        title: "Application Removed",
-        description: "Removed app",
-        timestamp: "07/12/2026",
-        actorName: "Admin",
-        metadata: {
-          action: "APPLICATION_DELETED",
-          jobTitle: "Backend Engineer",
-        },
+        title: "Note Added",
+        description: "Plain note",
+        timestamp: "05/12/2026",
+        actorName: "Alice",
       },
     ];
 
-    render(<CandidateTimeline candidateId="cand-1" embedded />);
-
-    expect(screen.queryByText("Viewed profile")).not.toBeInTheDocument();
-    expect(screen.queryByText("Downloaded CV")).not.toBeInTheDocument();
-    expect(screen.queryByText("Duplicate note text")).not.toBeInTheDocument();
+    render(<CandidateTimeline applicationId="app-1" />);
 
     expect(
       screen.queryByRole("button", { name: "Xem nội dung thư" }),
     ).not.toBeInTheDocument();
+    expect(screen.queryByText("Plain note")).not.toBeInTheDocument();
 
-    const stageBadge = screen.getByText("Chuyển giai đoạn: Phỏng vấn");
-    expect(stageBadge).toBeInTheDocument();
-    expect(stageBadge).toHaveClass("text-amber-700", "bg-amber-50");
-    expect(screen.getByText("Đã gửi email")).toBeInTheDocument();
-    expect(screen.getByText("Đã lên lịch phỏng vấn")).toBeInTheDocument();
-    expect(screen.getByText("Đã xóa hồ sơ ứng tuyển")).toBeInTheDocument();
-    expect(screen.getByText("4 sự kiện")).toBeInTheDocument();
-
-    // Embedded mode should not render section collapse toggle
-    expect(
-      screen.queryByRole("button", { name: "Thu gọn" }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("applies target stage badge colors and renders full date with hours:minutes:seconds", () => {
-    mockRemoteEvents = [
-      {
-        id: "ev-hired",
-        type: "STAGE_CHANGED",
-        title: "Stage Changed",
-        description: "Hired",
-        timestamp: "",
-        createdAt: "2026-12-10T06:37:45.000Z",
-        actorName: "HR Lead",
-        metadata: { fromStage: "OFFER", toStage: "HIRED" },
-      } as ActivityEvent,
-      {
-        id: "ev-rejected",
-        type: "STAGE_CHANGED",
-        title: "Stage Changed",
-        description: "Rejected",
-        timestamp: "2026-12-10T08:05:09.000Z",
-        actorName: "HR Lead",
-        metadata: { fromStage: "SCREENING", toStage: "REJECTED" },
-      },
-    ];
-
-    render(<CandidateTimeline candidateId="cand-1" embedded />);
-
+    expect(screen.getByText("Chuyển giai đoạn: Phỏng vấn")).toHaveClass(
+      "text-amber-700",
+      "bg-amber-50",
+    );
     expect(screen.getByText("Chuyển giai đoạn: Tuyển dụng")).toHaveClass(
       "text-emerald-700",
       "bg-emerald-50",
-    );
-    expect(screen.getByText("Chuyển giai đoạn: Từ chối")).toHaveClass(
-      "text-rose-700",
-      "bg-rose-50",
     );
     expect(screen.getByText("10/12/2026 13:37:45")).toBeInTheDocument();
     expect(screen.getByText("10/12/2026 15:05:09")).toBeInTheDocument();
@@ -178,12 +286,12 @@ describe("CandidateTimeline", () => {
   it("shows 15 events initially and expands remaining events when clicking Show more", () => {
     mockRemoteEvents = Array.from({ length: 18 }, (_, index) => ({
       id: `ev-${index + 1}`,
-      type: "STAGE_CHANGED",
+      type: "APPLIED",
       title: `Milestone #${index + 1}`,
-      description: `Stage transition note #${index + 1}`,
+      description: `Applied #${index + 1}`,
       timestamp: `0${(index % 9) + 1}/12/2026`,
       actorName: `Recruiter #${index + 1}`,
-      metadata: { fromStage: "APPLIED", toStage: "SCREENING" },
+      metadata: { jobTitle: "Frontend Engineer" },
     }));
 
     render(<CandidateTimeline candidateId="cand-1" embedded />);
@@ -193,10 +301,7 @@ describe("CandidateTimeline", () => {
     expect(screen.getByText("Recruiter #15")).toBeInTheDocument();
     expect(screen.queryByText("Recruiter #16")).not.toBeInTheDocument();
 
-    const showMoreBtn = screen.getByRole("button", {
-      name: "Xem thêm (3)",
-    });
-    fireEvent.click(showMoreBtn);
+    fireEvent.click(screen.getByRole("button", { name: "Xem thêm (3)" }));
 
     expect(screen.getByText("Recruiter #18")).toBeInTheDocument();
     expect(

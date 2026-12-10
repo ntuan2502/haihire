@@ -63,7 +63,7 @@ describe("ErrorFallback Component Tests", () => {
     expect(screen.getByTestId("error-fallback-compact")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 2 })).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: /dashboard|tổng quan/i }),
+      screen.getByRole("link", { name: /dashboard|bảng điều khiển/i }),
     ).toHaveAttribute("href", "/dashboard");
   });
 

@@ -4,11 +4,19 @@ import * as React from "react";
 import { usePathname } from "next/navigation";
 import {
   Briefcase,
+  Building2,
   Calendar,
   FileText,
+  Globe,
+  History,
   LayoutDashboard,
+  Mail,
+  Plug,
   Radio,
   Settings,
+  ShieldCheck,
+  Trash2,
+  UserCog,
   Users,
 } from "lucide-react";
 
@@ -70,12 +78,14 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             id: "general",
             title: t("settings.tabs.general"),
             url: "/settings",
+            icon: Building2,
             isActive: pathname === "/settings",
           },
           {
             id: "localization",
             title: t("settings.tabs.localization"),
             url: "/settings/localization",
+            icon: Globe,
             isActive: isPathMatch(pathname, "/settings/localization"),
           },
         ]
@@ -83,10 +93,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     ...(canViewEmailTemplates
       ? [
           {
-            id: "email-templates",
-            title: t("settings.tabs.emailTemplates"),
-            url: "/settings/email-templates",
-            isActive: isPathMatch(pathname, "/settings/email-templates"),
+            id: "email",
+            title: t("settings.tabs.email"),
+            url: "/settings/email",
+            icon: Mail,
+            isActive: isPathMatch(pathname, "/settings/email"),
           },
         ]
       : []),
@@ -96,6 +107,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             id: "members",
             title: t("settings.tabs.members"),
             url: "/settings/members",
+            icon: UserCog,
             isActive: isPathMatch(pathname, "/settings/members"),
           },
         ]
@@ -106,6 +118,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             id: "roles",
             title: t("settings.tabs.roles"),
             url: "/settings/roles",
+            icon: ShieldCheck,
             isActive: isPathMatch(pathname, "/settings/roles"),
           },
         ]
@@ -116,6 +129,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             id: "audit-log",
             title: t("settings.tabs.auditLog"),
             url: "/settings/audit-log",
+            icon: History,
             isActive: isPathMatch(pathname, "/settings/audit-log"),
           },
         ]
@@ -126,6 +140,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             id: "integrations",
             title: t("settings.tabs.integrations"),
             url: "/settings/integrations",
+            icon: Plug,
             isActive: isPathMatch(pathname, "/settings/integrations"),
           },
         ]
@@ -136,6 +151,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             id: "trash",
             title: t("settings.tabs.trash"),
             url: "/settings/trash",
+            icon: Trash2,
             isActive: isPathMatch(pathname, "/settings/trash"),
           },
         ]

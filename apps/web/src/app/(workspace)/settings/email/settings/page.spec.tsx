@@ -27,7 +27,7 @@ vi.mock("@/lib/toast", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }));
 
-describe("EmailSettingsPage (/settings/email-templates/settings)", () => {
+describe("EmailSettingsPage (/settings/email/settings)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockHasPerm.mockReturnValue(true);

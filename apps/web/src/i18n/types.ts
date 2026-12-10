@@ -1671,7 +1671,7 @@ export interface TranslationSchema {
       accountProfile: string;
       accountSecurity: string;
       accountNotifications: string;
-      emailTemplates: string;
+      email: string;
       roles: string;
       auditLog: string;
       trash: string;
@@ -2423,7 +2423,7 @@ export interface TranslationSchema {
     openingsCount: string;
   };
   email: {
-    templatesTitle: string;
+    title: string;
     tabTemplates: string;
     tabSettings: string;
     tabLogs: string;

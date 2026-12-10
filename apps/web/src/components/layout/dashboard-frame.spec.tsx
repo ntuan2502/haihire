@@ -86,7 +86,7 @@ describe("DashboardFrame", () => {
     expect(main).toContainElement(screen.getByTestId("workspace-child"));
     expect(
       screen.getByRole("navigation", { name: "breadcrumb" }),
-    ).toHaveTextContent("Tổng quan");
+    ).toHaveTextContent("Bảng điều khiển");
     expect(
       screen.getByRole("link", { name: "Tin tuyển dụng" }),
     ).toHaveAttribute("href", "/jobs");

@@ -95,10 +95,9 @@ describe("AppSidebar", () => {
     mockPathname.current = "/jobs/job-123";
     renderAppSidebar();
 
-    expect(screen.getByRole("link", { name: "Tổng quan" })).toHaveAttribute(
-      "href",
-      "/dashboard",
-    );
+    expect(
+      screen.getByRole("link", { name: "Bảng điều khiển" }),
+    ).toHaveAttribute("href", "/dashboard");
     const jobsLink = screen.getByRole("link", { name: "Tin tuyển dụng" });
     expect(jobsLink).toHaveAttribute("href", "/jobs");
     expect(jobsLink).toHaveAttribute("aria-current", "page");
@@ -128,7 +127,9 @@ describe("AppSidebar", () => {
     mockPermissions.allowed = new Set<Permission>(["job:view"]);
     const { rerender } = renderAppSidebar();
 
-    expect(screen.getByRole("link", { name: "Tổng quan" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Bảng điều khiển" }),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Tin tuyển dụng" }),
     ).toBeInTheDocument();
@@ -159,7 +160,7 @@ describe("AppSidebar", () => {
 
     expect(screen.getByRole("link", { name: "Chung" })).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Ngôn ngữ & Khu vực" }),
+      screen.getByRole("link", { name: "Bản địa hóa" }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: "Thông báo của tôi" }),
@@ -186,6 +187,20 @@ describe("AppSidebar", () => {
     const membersLink = screen.getByRole("link", { name: "Thành viên" });
     expect(membersLink).toHaveAttribute("href", "/settings/members");
     expect(membersLink).toHaveAttribute("aria-current", "page");
+
+    for (const label of [
+      "Chung",
+      "Bản địa hóa",
+      "Email",
+      "Thành viên",
+      "Vai trò & Phân quyền",
+      "Nhật ký kiểm toán",
+      "Tích hợp",
+      "Thùng rác",
+    ]) {
+      const link = screen.getByRole("link", { name: label });
+      expect(link.querySelector('svg[aria-hidden="true"]')).toBeInTheDocument();
+    }
   });
 
   it("opens a floating Settings dropdown menu in collapsed desktop icon mode and navigates on select", async () => {

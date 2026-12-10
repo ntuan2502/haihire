@@ -33,6 +33,7 @@ export interface NavMainSubItem {
   id: string;
   title: string;
   url: string;
+  icon?: LucideIcon;
   isActive?: boolean;
 }
 
@@ -117,6 +118,7 @@ export function NavMain({
                           router.push(subItem.url);
                         }}
                       >
+                        {subItem.icon && <subItem.icon aria-hidden="true" />}
                         <span>{subItem.title}</span>
                       </DropdownMenuItem>
                     ))}
@@ -160,6 +162,9 @@ export function NavMain({
                             aria-current={subItem.isActive ? "page" : undefined}
                             onClick={() => setOpenMobile(false)}
                           >
+                            {subItem.icon && (
+                              <subItem.icon aria-hidden="true" />
+                            )}
                             <span>{subItem.title}</span>
                           </Link>
                         </SidebarMenuSubButton>

@@ -15,7 +15,7 @@ vi.mock("@/hooks/use-mobile", () => ({
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
-  usePathname: () => "/settings/email-templates/logs",
+  usePathname: () => "/settings/email/logs",
   useSearchParams: () => new URLSearchParams(mockSearchParamString),
 }));
 
@@ -74,7 +74,7 @@ describe("EmailLogsPage", () => {
     capturedEmailLogsParams = undefined;
     mockLogsError = false;
     mockIsMobile = false;
-    window.history.replaceState(null, "", "/settings/email-templates/logs");
+    window.history.replaceState(null, "", "/settings/email/logs");
     mockLogs = [
       {
         id: "log-snapshot",

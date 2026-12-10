@@ -503,7 +503,7 @@ export const en: TranslationSchema = {
     noEmail: "No email",
   },
   jobs: {
-    title: "Job Openings",
+    title: "Jobs",
     jobTitle: "Job Title",
     applicants: "Applicants",
     createJob: "Create New Job",
@@ -1510,7 +1510,7 @@ export const en: TranslationSchema = {
       "Moved interview to Trash (recoverable for {days} days).",
   },
   members: {
-    title: "Team Members",
+    title: "Members",
     inviteMemberTitle: "Invite a team member",
     inviteEmailPlaceholder: "name@example.com",
     sendInvite: "Send Invitation",
@@ -1734,8 +1734,8 @@ export const en: TranslationSchema = {
     leaveOrgSuccess: "You have left {name}.",
     ownerLeaveHint:
       "As the organization owner, transfer ownership to another member before leaving.",
-    goToMembersTransfer: "Manage members",
-    currentOrgSectionTitle: "Current Workspace",
+    goToMembersTransfer: "Transfer ownership",
+    currentOrgSectionTitle: "Current Organization",
     currentOrgSectionDesc: "Manage your membership in the active organization.",
     publicJobBoardLink: "Public Job Board Link",
     emailAddress: "Email Address",
@@ -1820,7 +1820,7 @@ export const en: TranslationSchema = {
     workspaceSummaryDesc:
       "Summary of your organization workspace and public career board URL.",
     accountPreferences: {
-      title: "Language & Timezone Preferences",
+      title: "Language & Timezone",
       subtitle:
         "Override organization defaults for your personal workspace interface and schedule times.",
       languageLabel: "Preferred interface language",
@@ -1893,13 +1893,13 @@ export const en: TranslationSchema = {
       accountProfile: "Profile & Preferences",
       accountSecurity: "Security & Sessions",
       accountNotifications: "Notifications",
-      emailTemplates: "Recruitment Email",
+      email: "Email",
       roles: "Roles & Permissions",
       auditLog: "Audit Log",
       trash: "Trash",
     },
     trash: {
-      title: "Trash & Recovery",
+      title: "Trash",
       retentionNotice:
         "Deleted items remain available for self-service recovery for {days} days. After {days} days, self-service restore is locked and requires Support assistance.",
       filterAll: "All",
@@ -1943,7 +1943,7 @@ export const en: TranslationSchema = {
       orgSlug: "acme-corp",
     },
     localization: {
-      title: "Language & Region",
+      title: "Localization",
       orgCardTitle: "Organization Regional Standards",
       orgCardSub:
         "Workspace-wide defaults applied across candidate profiles, interviews, timestamps, and new jobs.",
@@ -1993,13 +1993,13 @@ export const en: TranslationSchema = {
       },
     },
     integrations: {
-      title: "Integrations & Webhooks",
+      title: "Integrations",
       tabs: {
         webhooks: "Webhooks",
         ai: "AI Provider",
       },
       ai: {
-        title: "AI Gateway & API Key Routing",
+        title: "AI Routing & API Keys",
         activeConnectionsBadge: "{active}/{total} active",
         enabledLabel: "Enable AI features for this organization",
         autoScoreLabel: "Automatically score new applications",
@@ -2204,7 +2204,7 @@ export const en: TranslationSchema = {
       },
     },
     rolesMatrix: {
-      title: "Roles & Permissions Matrix",
+      title: "Roles & Permissions",
       readOnlyBadge: "Read-only View",
       resetButton: "Reset Changes",
       saveSuccess: "Role permissions saved successfully",
@@ -2717,7 +2717,7 @@ export const en: TranslationSchema = {
     openingsCount: "{count} opening(s)",
   },
   email: {
-    templatesTitle: "Recruitment Email",
+    title: "Email",
     tabTemplates: "Email Templates",
     tabSettings: "Email Delivery",
     tabLogs: "Sent Outbox & Logs",

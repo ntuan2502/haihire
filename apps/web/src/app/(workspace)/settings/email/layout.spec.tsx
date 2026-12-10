@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import EmailTemplatesLayout from "./layout";
 
-let mockPathname = "/settings/email-templates";
+let mockPathname = "/settings/email";
 vi.mock("next/navigation", () => ({
   usePathname: () => mockPathname,
 }));
@@ -16,7 +16,7 @@ vi.mock("@/i18n", () => ({
   useI18n: () => ({
     t: (key: string) => {
       const dict: Record<string, string> = {
-        "email.templatesTitle": "Email Templates",
+        "email.title": "Email Templates",
         "email.tabTemplates": "Templates",
         "email.tabSettings": "SMTP Settings",
         "email.tabLogs": "Logs",
@@ -29,7 +29,7 @@ vi.mock("@/i18n", () => ({
 describe("EmailTemplatesLayout RBAC Guard", () => {
   beforeEach(() => {
     mockCanViewEmail = true;
-    mockPathname = "/settings/email-templates";
+    mockPathname = "/settings/email";
   });
 
   it("blocks access and does not mount children when user lacks email:view", () => {

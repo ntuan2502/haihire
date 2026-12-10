@@ -17,25 +17,25 @@ export default function EmailTemplatesLayout({
   const { t } = useI18n();
   const canViewEmail = useHasPermission("email:view");
 
-  const isTemplates = pathname === "/settings/email-templates";
-  const isSettings = pathname.startsWith("/settings/email-templates/settings");
-  const isLogs = pathname.startsWith("/settings/email-templates/logs");
+  const isTemplates = pathname === "/settings/email";
+  const isSettings = pathname.startsWith("/settings/email/settings");
+  const isLogs = pathname.startsWith("/settings/email/logs");
 
   const tabs = [
     {
-      href: "/settings/email-templates",
+      href: "/settings/email",
       label: t("email.tabTemplates"),
       icon: Mail,
       isActive: isTemplates,
     },
     {
-      href: "/settings/email-templates/settings",
+      href: "/settings/email/settings",
       label: t("email.tabSettings"),
       icon: Sliders,
       isActive: isSettings,
     },
     {
-      href: "/settings/email-templates/logs",
+      href: "/settings/email/logs",
       label: t("email.tabLogs"),
       icon: History,
       isActive: isLogs,
@@ -44,7 +44,7 @@ export default function EmailTemplatesLayout({
 
   return (
     <div className="flex flex-1 flex-col w-full space-y-4 animate-in fade-in duration-200 min-w-0">
-      <PageHeader title={t("email.templatesTitle")} />
+      <PageHeader title={t("email.title")} />
 
       {!canViewEmail ? (
         <StatusState
@@ -56,7 +56,7 @@ export default function EmailTemplatesLayout({
       ) : (
         <>
           {/* Navigation Sub-Tabs */}
-          <SettingsSubTabs ariaLabel={t("email.templatesTitle")} items={tabs} />
+          <SettingsSubTabs ariaLabel={t("email.title")} items={tabs} />
 
           {children}
         </>

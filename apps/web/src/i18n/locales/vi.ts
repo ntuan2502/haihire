@@ -69,7 +69,7 @@ export const vi: TranslationSchema = {
     unknownUserFallback: "Thành viên",
     filterStatusTabs: "Bộ lọc trạng thái",
     organizationFallback: "Tổ chức",
-    systemNotifications: "Thông báo hệ thống",
+    systemNotifications: "Thông báo",
     workspace: "Không gian làm việc",
     current: "Hiện tại",
     sortBy: "Sắp xếp theo",
@@ -259,7 +259,7 @@ export const vi: TranslationSchema = {
     templateNameRequired: "Vui lòng nhập tên mẫu email.",
   },
   nav: {
-    dashboard: "Tổng quan",
+    dashboard: "Bảng điều khiển",
     jobs: "Tin tuyển dụng",
     candidates: "Ứng viên",
     applications: "Hồ sơ ứng tuyển",
@@ -534,7 +534,7 @@ export const vi: TranslationSchema = {
     tabs: {
       pipeline: "Quy trình",
       table: "Bảng dữ liệu",
-      sourceTracking: "Nguồn tuyển dụng",
+      sourceTracking: "Theo dõi nguồn",
       settings: "Cài đặt",
     },
     openPublicCareerPage: "Mở trang tuyển dụng công khai cho ứng viên",
@@ -1513,7 +1513,7 @@ export const vi: TranslationSchema = {
       "Đã chuyển lịch phỏng vấn vào Thùng rác (khôi phục được trong {days} ngày).",
   },
   members: {
-    title: "Thành viên nhóm",
+    title: "Thành viên",
     inviteMemberTitle: "Mời thành viên mới",
     inviteEmailPlaceholder: "name@example.com",
     sendInvite: "Gửi lời mời",
@@ -1825,7 +1825,7 @@ export const vi: TranslationSchema = {
     workspaceSummaryDesc:
       "Thông tin tóm tắt về không gian làm việc và đường dẫn cổng tuyển dụng công khai của tổ chức.",
     accountPreferences: {
-      title: "Tùy chọn Ngôn ngữ & Múi giờ cá nhân",
+      title: "Ngôn ngữ & Múi giờ",
       subtitle:
         "Ghi đè cài đặt mặc định của tổ chức cho giao diện và lịch hiển thị của riêng bạn.",
       languageLabel: "Ngôn ngữ giao diện ưu tiên",
@@ -1888,7 +1888,7 @@ export const vi: TranslationSchema = {
     tabs: {
       general: "Chung",
       generalSub: "Hồ sơ tổ chức",
-      localization: "Ngôn ngữ & Khu vực",
+      localization: "Bản địa hóa",
       notifications: "Thông báo của tôi",
       notificationsSub: "Thông báo của bạn trong workspace hiện tại",
       notificationsScope: "Chỉ áp dụng cho bạn trong {workspace}.",
@@ -1899,13 +1899,13 @@ export const vi: TranslationSchema = {
       accountProfile: "Hồ sơ & Tùy chọn",
       accountSecurity: "Bảo mật & Phiên đăng nhập",
       accountNotifications: "Thông báo",
-      emailTemplates: "Email tuyển dụng",
+      email: "Email",
       roles: "Vai trò & Phân quyền",
       auditLog: "Nhật ký kiểm toán",
       trash: "Thùng rác",
     },
     trash: {
-      title: "Thùng rác & Khôi phục",
+      title: "Thùng rác",
       retentionNotice:
         "Dữ liệu đã xóa được giữ lại tối đa {days} ngày để bạn tự khôi phục. Sau {days} ngày, mục sẽ bị khóa tự khôi phục và cần liên hệ đội ngũ Hỗ trợ để xử lý.",
       filterAll: "Tất cả",
@@ -1949,7 +1949,7 @@ export const vi: TranslationSchema = {
       orgSlug: "acme-corp",
     },
     localization: {
-      title: "Ngôn ngữ & Khu vực",
+      title: "Bản địa hóa",
       orgCardTitle: "Chuẩn khu vực của tổ chức",
       orgCardSub:
         "Cấu hình mặc định toàn không gian làm việc cho hồ sơ ứng viên, lịch phỏng vấn, mốc thời gian và tin tuyển dụng mới.",
@@ -1999,13 +1999,13 @@ export const vi: TranslationSchema = {
       },
     },
     integrations: {
-      title: "Tích hợp & Webhook",
+      title: "Tích hợp",
       tabs: {
         webhooks: "Webhooks",
         ai: "Nhà cung cấp AI",
       },
       ai: {
-        title: "Điều phối AI & Quản lý nhiều khóa API",
+        title: "Điều phối AI & Khóa API",
         activeConnectionsBadge: "{active}/{total} đang bật",
         enabledLabel: "Kích hoạt tính năng AI cho tổ chức này",
         autoScoreLabel: "Tự động chấm điểm hồ sơ mới",
@@ -2720,7 +2720,7 @@ export const vi: TranslationSchema = {
     openingsCount: "Tuyển {count} vị trí",
   },
   email: {
-    templatesTitle: "Email tuyển dụng",
+    title: "Email",
     tabTemplates: "Mẫu Email",
     tabSettings: "Cấu hình gửi email",
     tabLogs: "Nhật ký gửi thư",
@@ -3088,7 +3088,7 @@ export const vi: TranslationSchema = {
       createdOn: "Tạo ngày {date}",
       clicks: "Lượt nhấp",
       clicksDesc: "tổng lượt nhấp",
-      applications: "Ứng tuyển",
+      applications: "Hồ sơ ứng tuyển",
       applicationsDesc: "tổng ghi nhận nguồn",
       cvr: "CVR",
       cvrDesc: "Nhấp → Ứng tuyển",

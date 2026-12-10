@@ -60,7 +60,7 @@ describe("DashboardHeader", () => {
     renderHeader();
 
     const breadcrumb = screen.getByRole("navigation", { name: "breadcrumb" });
-    expect(breadcrumb).toHaveTextContent("Tổng quan");
+    expect(breadcrumb).toHaveTextContent("Bảng điều khiển");
   });
 
   it("renders multi-level breadcrumbs for flat workspace routes", () => {
@@ -116,6 +116,38 @@ describe("DashboardHeader", () => {
     );
     expect(
       screen.getByText("Liên kết chia sẻ", {
+        selector: '[aria-current="page"]',
+      }),
+    ).toBeInTheDocument();
+
+    mockPathname.current = "/settings/email";
+    rerender(
+      <SidebarProvider>
+        <DashboardHeader />
+      </SidebarProvider>,
+    );
+
+    expect(screen.getByRole("link", { name: "Cài đặt" })).toHaveAttribute(
+      "href",
+      "/settings",
+    );
+    expect(
+      screen.getByText("Email", { selector: '[aria-current="page"]' }),
+    ).toBeInTheDocument();
+
+    mockPathname.current = "/settings/email/logs";
+    rerender(
+      <SidebarProvider>
+        <DashboardHeader />
+      </SidebarProvider>,
+    );
+
+    expect(screen.getByRole("link", { name: "Email" })).toHaveAttribute(
+      "href",
+      "/settings/email",
+    );
+    expect(
+      screen.getByText("Nhật ký gửi thư", {
         selector: '[aria-current="page"]',
       }),
     ).toBeInTheDocument();

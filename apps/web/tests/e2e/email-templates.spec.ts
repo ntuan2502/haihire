@@ -6,7 +6,7 @@ test.describe("Email Templates, Flows & Sub-Routes E2E Flow", () => {
     betaAdminPage: page,
   }) => {
     const templateName = `E2E Follow-up ${randomUUID().slice(0, 6)}`;
-    await page.goto("/settings/email-templates");
+    await page.goto("/settings/email");
 
     const newBtn = page.locator("button:has(svg.lucide-plus)").first();
     await expect(newBtn).toBeVisible({ timeout: 10000 });
@@ -50,7 +50,7 @@ test.describe("Email Templates, Flows & Sub-Routes E2E Flow", () => {
       }
     });
 
-    await page.goto("/settings/email-templates");
+    await page.goto("/settings/email");
 
     const firstFlowCheckbox = page
       .locator("section input[type='checkbox']")
@@ -103,13 +103,13 @@ test.describe("Email Templates, Flows & Sub-Routes E2E Flow", () => {
       timeout: 8000,
     });
 
-    const logsNav = await page.goto("/settings/email-templates/logs");
+    const logsNav = await page.goto("/settings/email/logs");
     expect(logsNav?.status()).toBe(200);
     await expect(page.locator("input[name='email-logs-search']")).toBeVisible({
       timeout: 10000,
     });
 
-    const settingsNav = await page.goto("/settings/email-templates/settings");
+    const settingsNav = await page.goto("/settings/email/settings");
     expect(settingsNav?.status()).toBe(200);
     await expect(
       page.locator("button:has(svg.lucide-save)").first(),
@@ -122,7 +122,7 @@ test.describe("Email Templates, Flows & Sub-Routes E2E Flow", () => {
   test("Case 3: Member sees read-only template library and cannot create templates via API", async ({
     memberPage: page,
   }) => {
-    await page.goto("/settings/email-templates");
+    await page.goto("/settings/email");
 
     await expect(page.locator("button:has(svg.lucide-plus)")).not.toBeVisible();
 

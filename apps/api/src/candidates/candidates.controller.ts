@@ -230,13 +230,21 @@ export class CandidatesController {
   create(
     @Body(DtoPipe(createCandidateSchema)) dto: CreateCandidateSchema,
     @UploadedFile() file: Express.Multer.File,
-    @Request() req: { user?: { id?: string; organizationId?: string | null } },
+    @Request()
+    req: {
+      user?: {
+        id?: string;
+        name?: string;
+        role?: string;
+        organizationId?: string | null;
+      };
+    },
   ) {
     return this.candidatesService.create(
       dto,
       file,
       req?.user?.organizationId || undefined,
-      req?.user?.id,
+      req?.user,
     );
   }
 
@@ -246,13 +254,21 @@ export class CandidatesController {
   update(
     @Param("id", new ParseUUIDPipe()) id: string,
     @Body(DtoPipe(updateCandidateSchema)) dto: UpdateCandidateSchema,
-    @Request() req?: { user?: { id?: string; organizationId?: string | null } },
+    @Request()
+    req?: {
+      user?: {
+        id?: string;
+        name?: string;
+        role?: string;
+        organizationId?: string | null;
+      };
+    },
   ) {
     return this.candidatesService.update(
       id,
       dto,
       req?.user?.organizationId,
-      req?.user?.id,
+      req?.user,
     );
   }
 
@@ -269,13 +285,22 @@ export class CandidatesController {
     @Param("id", new ParseUUIDPipe()) id: string,
     @UploadedFile() file: Express.Multer.File,
     @Query("type", DtoPipe(optionalQueryString)) documentType?: string,
-    @Request() req?: { user?: { organizationId?: string | null } },
+    @Request()
+    req?: {
+      user?: {
+        id?: string;
+        name?: string;
+        role?: string;
+        organizationId?: string | null;
+      };
+    },
   ) {
     return this.candidatesService.uploadDocument(
       id,
       file,
       documentType,
       req?.user?.organizationId,
+      req?.user,
     );
   }
 
@@ -313,12 +338,21 @@ export class CandidatesController {
     @Query("documentId", DtoPipe(optionalNonBlankQueryString))
     documentId?: string,
     @Query("url", DtoPipe(optionalNonBlankDocumentUrlQuery)) url?: string,
-    @Request() req?: { user?: { organizationId?: string | null } },
+    @Request()
+    req?: {
+      user?: {
+        id?: string;
+        name?: string;
+        role?: string;
+        organizationId?: string | null;
+      };
+    },
   ) {
     return this.candidatesService.deleteDocument(
       id,
       { documentId, url },
       req?.user?.organizationId,
+      req?.user,
     );
   }
 

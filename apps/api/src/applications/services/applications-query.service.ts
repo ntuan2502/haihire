@@ -1047,7 +1047,7 @@ export class ApplicationsQueryService {
   async remove(
     id: string,
     tenantOrgId?: string | null,
-    actorId?: string | null,
+    actor?: string | { id?: string; name?: string; role?: string } | null,
   ) {
     const existing = await this.findOne(id, tenantOrgId);
     if (
@@ -1067,6 +1067,13 @@ export class ApplicationsQueryService {
       existing.organizationId ||
       tenantOrgId;
 
+    const actorId = typeof actor === "string" ? actor : (actor?.id ?? null);
+    const actorName =
+      typeof actor === "object" && actor?.name?.trim()
+        ? actor.name.trim()
+        : "HR Team";
+    const actorRole = typeof actor === "object" ? (actor?.role ?? null) : null;
+
     await runInTransaction(this.prisma, async (tx) => {
       const deletedRes = await tx.application.updateMany({
         where: {
@@ -1076,7 +1083,7 @@ export class ApplicationsQueryService {
         },
         data: {
           deletedAt: toInstant(),
-          deletedById: actorId ?? null,
+          deletedById: actorId,
         },
       });
       if (deletedRes.count !== 1) {
@@ -1097,10 +1104,12 @@ export class ApplicationsQueryService {
           type: "NOTE_ADDED",
           title: `Application Removed: ${existing.job?.title || "Position"}`,
           description: `Application for job '${existing.job?.title || ""}' was deleted from the system.`,
-          actorName: "HR Team",
-          actorRole: "ADMIN",
+          actorId,
+          actorName,
+          actorRole,
           metadata: {
             action: "APPLICATION_DELETED",
+            subType: "APPLICATION_DELETED",
             applicationId: existing.id,
             candidateName: existing.candidateName || existing.candidate.name,
             candidateEmail: existing.candidate.email,
@@ -1109,6 +1118,11 @@ export class ApplicationsQueryService {
             stageAtDeletion: existing.stage,
           },
         });
+        this.eventsService?.emit({
+          type: "ACTIVITIES_CHANGED",
+          organizationId: orgId,
+          data: { candidateId: existing.candidate.id },
+        });
       } catch (err) {
         this.logger.warn(
           `Failed to create audit activity log on application deletion: ${err instanceof Error ? err.message : String(err)}`,
@@ -1116,6 +1130,13 @@ export class ApplicationsQueryService {
       }
     }
     if (orgId) {
+      if (existing.candidate?.id) {
+        this.eventsService?.emit({
+          type: "CANDIDATES_CHANGED",
+          organizationId: orgId,
+          data: { candidateId: existing.candidate.id },
+        });
+      }
       this.eventsService?.emit({
         type: "APPLICATIONS_CHANGED",
         organizationId: orgId,

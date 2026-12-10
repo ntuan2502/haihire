@@ -31,12 +31,36 @@ export interface CreateActivityDto {
   metadata?: Record<string, unknown> | null;
 }
 
-const MILESTONE_ACTIVITY_WHERE: Prisma.ActivityLogWhereInput = {
+const CANDIDATE_TIMELINE_ACTIONS = [
+  "CANDIDATE_CREATED",
+  "CANDIDATE_UPDATED",
+  "CANDIDATE_RESTORED",
+  "CANDIDATE_DOCUMENT_UPLOADED",
+  "CANDIDATE_DOCUMENT_DELETED",
+  "APPLICATION_DELETED",
+  "APPLICATION_RESTORED",
+] as const;
+
+const CANDIDATE_TIMELINE_WHERE: Prisma.ActivityLogWhereInput = {
+  OR: [
+    { type: "APPLIED" },
+    ...CANDIDATE_TIMELINE_ACTIONS.map((action) => ({
+      type: "NOTE_ADDED" as const,
+      metadata: { path: ["action"], equals: action },
+    })),
+  ],
+};
+
+const APPLICATION_TIMELINE_WHERE: Prisma.ActivityLogWhereInput = {
   OR: [
     { type: { not: "NOTE_ADDED" } },
     {
       type: "NOTE_ADDED",
       metadata: { path: ["action"], equals: "APPLICATION_DELETED" },
+    },
+    {
+      type: "NOTE_ADDED",
+      metadata: { path: ["action"], equals: "APPLICATION_RESTORED" },
     },
   ],
 };
@@ -160,7 +184,7 @@ export class ActivitiesService {
     const where: Prisma.ActivityLogWhereInput = {
       candidateId,
       ...(targetOrgId ? { organizationId: targetOrgId } : {}),
-      ...MILESTONE_ACTIVITY_WHERE,
+      ...CANDIDATE_TIMELINE_WHERE,
     };
 
     const [total, activities] = await Promise.all([
@@ -226,7 +250,7 @@ export class ActivitiesService {
     const where: Prisma.ActivityLogWhereInput = {
       applicationId,
       ...(targetOrgId ? { organizationId: targetOrgId } : {}),
-      ...MILESTONE_ACTIVITY_WHERE,
+      ...APPLICATION_TIMELINE_WHERE,
     };
 
     const [total, activities] = await Promise.all([

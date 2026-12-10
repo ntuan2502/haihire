@@ -121,11 +121,15 @@ describe("ActivitiesService", () => {
     await service.createActivity({
       organizationId: "org-1",
       candidateId: "cand-1",
-      type: "STAGE_CHANGED",
-      title: "Stage changed",
-      description: "Moved to interview",
+      type: "NOTE_ADDED",
+      title: "Candidate Profile Updated",
+      description: "Updated fields: phone",
       actorName: "John",
-      metadata: { fromStage: "APPLIED", toStage: "INTERVIEW" },
+      metadata: {
+        action: "CANDIDATE_UPDATED",
+        subType: "CANDIDATE_UPDATED",
+        changedFields: ["phone"],
+      },
     });
 
     const result = await service.findByCandidate(
@@ -138,12 +142,59 @@ describe("ActivitiesService", () => {
     expect(result.data).toHaveLength(1);
     expect(result.total).toBe(1);
     expect(result.data[0].metadata).toEqual({
-      fromStage: "APPLIED",
-      toStage: "INTERVIEW",
+      action: "CANDIDATE_UPDATED",
+      subType: "CANDIDATE_UPDATED",
+      changedFields: ["phone"],
     });
   });
 
-  it("filters out legacy noisy NOTE_ADDED logs (PII_READ, DOCUMENT_DOWNLOADED, plain notes) while keeping APPLICATION_DELETED", async () => {
+  it("scopes findByCandidate to candidate lifecycle & application boundary events while findByApplication keeps application workflow events", async () => {
+    await service.createActivity({
+      organizationId: "org-1",
+      candidateId: "cand-1",
+      applicationId: null,
+      type: "NOTE_ADDED",
+      title: "Candidate Profile Created",
+      description: "Profile created",
+      actorName: "John",
+      metadata: { action: "CANDIDATE_CREATED", subType: "CANDIDATE_CREATED" },
+    });
+    await service.createActivity({
+      organizationId: "org-1",
+      candidateId: "cand-1",
+      applicationId: null,
+      type: "NOTE_ADDED",
+      title: "Candidate Profile Updated",
+      description: "Updated fields: phone",
+      actorName: "John",
+      metadata: {
+        action: "CANDIDATE_UPDATED",
+        subType: "CANDIDATE_UPDATED",
+        changedFields: ["phone"],
+      },
+    });
+    await service.createActivity({
+      organizationId: "org-1",
+      candidateId: "cand-1",
+      applicationId: null,
+      type: "NOTE_ADDED",
+      title: "Document Uploaded",
+      description: "Uploaded CV",
+      actorName: "John",
+      metadata: {
+        action: "CANDIDATE_DOCUMENT_UPLOADED",
+        subType: "CANDIDATE_DOCUMENT_UPLOADED",
+      },
+    });
+    await service.createActivity({
+      organizationId: "org-1",
+      candidateId: "cand-1",
+      applicationId: "app-1",
+      type: "APPLIED",
+      title: "Application Submitted",
+      description: "Applied for Frontend Engineer",
+      actorName: "John",
+    });
     await service.createActivity({
       organizationId: "org-1",
       candidateId: "cand-1",
@@ -194,6 +245,32 @@ describe("ActivitiesService", () => {
         jobTitle: "Frontend Engineer",
       },
     });
+    await service.createActivity({
+      organizationId: "org-1",
+      candidateId: "cand-1",
+      applicationId: "app-1",
+      type: "NOTE_ADDED",
+      title: "Application Restored: Frontend Engineer",
+      description: "Restored app",
+      actorName: "Admin",
+      metadata: {
+        action: "APPLICATION_RESTORED",
+        jobTitle: "Frontend Engineer",
+      },
+    });
+    await service.createActivity({
+      organizationId: "org-1",
+      candidateId: "cand-1",
+      applicationId: null,
+      type: "NOTE_ADDED",
+      title: "Candidate Profile Restored",
+      description: "Restored candidate",
+      actorName: "Admin",
+      metadata: {
+        action: "CANDIDATE_RESTORED",
+        candidateName: "Nguyen Van A",
+      },
+    });
 
     const candidateResult = await service.findByCandidate(
       "cand-1",
@@ -201,10 +278,15 @@ describe("ActivitiesService", () => {
       {},
       "org-1",
     );
-    expect(candidateResult.total).toBe(2);
+    expect(candidateResult.total).toBe(7);
     expect(candidateResult.data.map((item) => item.title)).toEqual([
-      "Stage Changed",
+      "Candidate Profile Created",
+      "Candidate Profile Updated",
+      "Document Uploaded",
+      "Application Submitted",
       "Application Removed: Frontend Engineer",
+      "Application Restored: Frontend Engineer",
+      "Candidate Profile Restored",
     ]);
 
     const appResult = await service.findByApplication(
@@ -213,8 +295,12 @@ describe("ActivitiesService", () => {
       {},
       "org-1",
     );
-    expect(appResult.total).toBe(1);
-    expect(appResult.data[0].title).toBe("Stage Changed");
+    expect(appResult.total).toBe(3);
+    expect(appResult.data.map((item) => item.title)).toEqual([
+      "Application Submitted",
+      "Stage Changed",
+      "Application Restored: Frontend Engineer",
+    ]);
   });
 
   it("caps pagination limit at 100 and rejects soft-deleted candidate or application targets (M-06 / M-09)", async () => {

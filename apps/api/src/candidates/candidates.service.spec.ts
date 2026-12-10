@@ -1155,5 +1155,99 @@ describe("CandidatesService (Characterization Tests)", () => {
         code: APP_ERROR_CODES.VALIDATION_ERROR,
       });
     });
+
+    it("records candidate lifecycle activities on create, update, document upload, and document delete", async () => {
+      (mockActivities.createActivity as ReturnType<typeof vi.fn>).mockClear();
+
+      const created = await service.create(
+        {
+          firstName: "Linh",
+          lastName: "Tran",
+          email: "linh.tran@example.com",
+          organizationId: "org-1",
+        },
+        undefined,
+        "org-1",
+        { id: "user-1", name: "Alice HR", role: "RECRUITER" },
+      );
+
+      expect(mockActivities.createActivity).toHaveBeenCalledWith(
+        expect.objectContaining({
+          organizationId: "org-1",
+          candidateId: created.id,
+          applicationId: null,
+          actorName: "Alice HR",
+          metadata: expect.objectContaining({
+            action: "CANDIDATE_CREATED",
+            subType: "CANDIDATE_CREATED",
+          }),
+        }),
+      );
+
+      (mockActivities.createActivity as ReturnType<typeof vi.fn>).mockClear();
+      await service.update(created.id, { phone: "+84901234567" }, "org-1", {
+        id: "user-1",
+        name: "Alice HR",
+        role: "RECRUITER",
+      });
+
+      expect(mockActivities.createActivity).toHaveBeenCalledWith(
+        expect.objectContaining({
+          organizationId: "org-1",
+          candidateId: created.id,
+          applicationId: null,
+          metadata: expect.objectContaining({
+            action: "CANDIDATE_UPDATED",
+            subType: "CANDIDATE_UPDATED",
+            changedFields: ["phone"],
+          }),
+        }),
+      );
+
+      (mockActivities.createActivity as ReturnType<typeof vi.fn>).mockClear();
+      const uploadedPdf = {
+        originalname: "Linh_CV.pdf",
+        mimetype: "application/pdf",
+        buffer: Buffer.from("%PDF-1.4\n%%EOF"),
+        size: 15,
+      } as Express.Multer.File;
+      await service.uploadDocument(created.id, uploadedPdf, "Resume", "org-1", {
+        id: "user-1",
+        name: "Alice HR",
+        role: "RECRUITER",
+      });
+
+      expect(mockActivities.createActivity).toHaveBeenCalledWith(
+        expect.objectContaining({
+          organizationId: "org-1",
+          candidateId: created.id,
+          applicationId: null,
+          metadata: expect.objectContaining({
+            action: "CANDIDATE_DOCUMENT_UPLOADED",
+            subType: "CANDIDATE_DOCUMENT_UPLOADED",
+          }),
+        }),
+      );
+
+      (mockActivities.createActivity as ReturnType<typeof vi.fn>).mockClear();
+      await service.deleteDocument(
+        created.id,
+        { url: "https://minio.local/tenants/org-1/resumes/mock.pdf" },
+        "org-1",
+        { id: "user-1", name: "Alice HR", role: "RECRUITER" },
+      );
+
+      expect(mockActivities.createActivity).toHaveBeenCalledWith(
+        expect.objectContaining({
+          organizationId: "org-1",
+          candidateId: created.id,
+          applicationId: null,
+          metadata: expect.objectContaining({
+            action: "CANDIDATE_DOCUMENT_DELETED",
+            subType: "CANDIDATE_DOCUMENT_DELETED",
+          }),
+        }),
+      );
+    });
   });
 });

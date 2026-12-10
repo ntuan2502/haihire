@@ -1528,6 +1528,33 @@ describe("ApplicationsService - Multi-Tenant Candidate & Application Management"
       );
     });
 
+    it("records actual deleting user actorId, actorName, and actorRole on APPLICATION_DELETED activity", async () => {
+      mockActivitiesService.createActivity.mockClear();
+
+      const removed = await service.remove("app-1", "org-1", {
+        id: "rec-99",
+        name: "Jane Recruiter",
+        role: "RECRUITER",
+      });
+
+      expect(removed.success).toBe(true);
+      expect(mockActivitiesService.createActivity).toHaveBeenCalledWith(
+        expect.objectContaining({
+          organizationId: "org-1",
+          candidateId: "cand-1",
+          applicationId: null,
+          actorId: "rec-99",
+          actorName: "Jane Recruiter",
+          actorRole: "RECRUITER",
+          metadata: expect.objectContaining({
+            action: "APPLICATION_DELETED",
+            subType: "APPLICATION_DELETED",
+            applicationId: "app-1",
+          }),
+        }),
+      );
+    });
+
     it("accepts candidate reuse resume URLs from custom MINIO_BUCKET_NAME and compensates resume upload when later screening upload fails", async () => {
       const origBucket = (
         mockMinioService as unknown as { getBucketName?: () => string }

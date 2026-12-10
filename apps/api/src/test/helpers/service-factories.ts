@@ -56,6 +56,7 @@ export function createTestCandidatesService(
     profile,
     undefined,
     auditLog,
+    activities,
   );
   const notes = new CandidatesNotesService(prisma, activities);
   return new CandidatesService(crud, docs, profile, notes);

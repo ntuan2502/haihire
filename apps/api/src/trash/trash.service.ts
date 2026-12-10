@@ -24,6 +24,7 @@ import {
   type TrashParentBlocker,
 } from "@haihire/shared";
 import { PermissionResolverService } from "../auth/permission-resolver.service";
+import { ActivitiesService } from "../activities/activities.service";
 import {
   AppBadRequestException,
   AppConflictException,
@@ -60,6 +61,9 @@ export class TrashService {
     @Optional()
     @Inject(OrganizationsAuditLogService)
     private readonly auditLog?: OrganizationsAuditLogService,
+    @Optional()
+    @Inject(ActivitiesService)
+    private readonly activitiesService?: ActivitiesService,
   ) {}
 
   private async checkPermission(
@@ -835,6 +839,7 @@ export class TrashService {
     isOwner: boolean,
     entityTypeRaw: string,
     id: string,
+    actorName?: string,
   ): Promise<RestoreTrashResult> {
     if (!TRASH_ENTITY_TYPES.includes(entityTypeRaw as TrashEntityType)) {
       throw new AppBadRequestException(
@@ -868,9 +873,25 @@ export class TrashService {
     > = {
       job: () => this.restoreJob(organizationId, userId, id, now),
       candidate: () =>
-        this.restoreCandidate(organizationId, userId, id, nameOrder, now),
+        this.restoreCandidate(
+          organizationId,
+          userId,
+          id,
+          nameOrder,
+          now,
+          role,
+          actorName,
+        ),
       application: () =>
-        this.restoreApplication(organizationId, userId, id, nameOrder, now),
+        this.restoreApplication(
+          organizationId,
+          userId,
+          id,
+          nameOrder,
+          now,
+          role,
+          actorName,
+        ),
       interview: () =>
         this.restoreInterview(organizationId, userId, id, nameOrder, now),
       tracking_link: () =>
@@ -948,6 +969,8 @@ export class TrashService {
     id: string,
     nameOrder: NameDisplayOrder,
     now: Date,
+    role?: string,
+    actorName?: string,
   ): Promise<RestoreTrashResult> {
     const entityType: TrashEntityType = "candidate";
     const candidate = await this.prisma.candidate.findFirst({
@@ -1035,6 +1058,34 @@ export class TrashService {
       throw error;
     }
 
+    if (this.activitiesService) {
+      try {
+        await this.activitiesService.createActivity({
+          organizationId,
+          candidateId: id,
+          applicationId: null,
+          type: "NOTE_ADDED",
+          title: "Candidate Profile Restored",
+          description: `Candidate profile for ${candLabel} was restored from trash.`,
+          actorId: userId,
+          actorName: actorName?.trim() || "HR Team",
+          actorRole: role || null,
+          metadata: {
+            action: "CANDIDATE_RESTORED",
+            subType: "CANDIDATE_RESTORED",
+            candidateName: candLabel,
+          },
+        });
+        this.eventsService?.emit({
+          type: "ACTIVITIES_CHANGED",
+          organizationId,
+          data: { candidateId: id },
+        });
+      } catch {
+        // Fail-open activity logging
+      }
+    }
+
     this.eventsService?.emit({
       type: "CANDIDATES_CHANGED",
       organizationId,
@@ -1065,6 +1116,8 @@ export class TrashService {
     id: string,
     nameOrder: NameDisplayOrder,
     now: Date,
+    role?: string,
+    actorName?: string,
   ): Promise<RestoreTrashResult> {
     const entityType: TrashEntityType = "application";
     const app = await this.prisma.application.findFirst({
@@ -1232,6 +1285,42 @@ export class TrashService {
       throw error;
     }
 
+    if (this.activitiesService) {
+      try {
+        await this.activitiesService.createActivity({
+          organizationId,
+          candidateId: app.candidateId,
+          applicationId: id,
+          type: "NOTE_ADDED",
+          title: `Application Restored: ${job.title}`,
+          description: `Application for job '${job.title}' was restored from trash.`,
+          actorId: userId,
+          actorName: actorName?.trim() || "HR Team",
+          actorRole: role || null,
+          metadata: {
+            action: "APPLICATION_RESTORED",
+            subType: "APPLICATION_RESTORED",
+            applicationId: id,
+            jobId: app.jobId,
+            jobTitle: job.title,
+            candidateName: candLabel,
+          },
+        });
+        this.eventsService?.emit({
+          type: "ACTIVITIES_CHANGED",
+          organizationId,
+          data: { candidateId: app.candidateId, applicationId: id },
+        });
+      } catch {
+        // Fail-open activity logging
+      }
+    }
+
+    this.eventsService?.emit({
+      type: "CANDIDATES_CHANGED",
+      organizationId,
+      data: { candidateId: app.candidateId },
+    });
     this.eventsService?.emit({
       type: "APPLICATIONS_CHANGED",
       organizationId,

@@ -54,6 +54,7 @@ export class TrashController {
     req: {
       user: {
         id: string;
+        name?: string;
         organizationId: string;
         role: string;
         isOwner?: boolean;
@@ -69,6 +70,7 @@ export class TrashController {
       Boolean(req.user.isOwner),
       entityType,
       id,
+      req.user.name,
     );
   }
 }

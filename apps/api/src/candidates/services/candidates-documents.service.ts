@@ -28,7 +28,7 @@ export class CandidatesDocumentsService {
     private readonly profileService: CandidatesProfileService,
     @Optional()
     @Inject(ActivitiesService)
-    private readonly _activitiesService?: ActivitiesService,
+    private readonly activitiesService?: ActivitiesService,
     @Optional()
     @Inject(EventsService)
     private readonly eventsService?: EventsService,
@@ -39,6 +39,7 @@ export class CandidatesDocumentsService {
     file: Express.Multer.File,
     documentType = "Resume",
     tenantOrgId?: string | null,
+    currentUser?: { id?: string; name?: string; role?: string } | null,
   ) {
     const candidate = await this.profileService.findOne(id, tenantOrgId);
     if (
@@ -106,6 +107,35 @@ export class CandidatesDocumentsService {
     }
 
     if (candidate.organizationId) {
+      if (this.activitiesService) {
+        try {
+          await this.activitiesService.createActivity({
+            organizationId: candidate.organizationId,
+            candidateId: id,
+            applicationId: null,
+            type: "NOTE_ADDED",
+            title: "Document Uploaded",
+            description: `Document '${cleanDocName}' was uploaded to candidate profile.`,
+            actorId: currentUser?.id ?? null,
+            actorName: currentUser?.name?.trim() || "HR Team",
+            actorRole: currentUser?.role ?? null,
+            metadata: {
+              action: "CANDIDATE_DOCUMENT_UPLOADED",
+              subType: "CANDIDATE_DOCUMENT_UPLOADED",
+              fileName: cleanDocName,
+              documentType: normalizedType,
+            },
+          });
+          this.eventsService?.emit({
+            type: "ACTIVITIES_CHANGED",
+            organizationId: candidate.organizationId,
+            data: { candidateId: id },
+          });
+        } catch {
+          // Fail-open activity logging
+        }
+      }
+
       this.eventsService?.emit({
         type: "CANDIDATES_CHANGED",
         organizationId: candidate.organizationId,
@@ -212,6 +242,7 @@ export class CandidatesDocumentsService {
     id: string,
     opts?: { documentId?: string; url?: string },
     tenantOrgId?: string | null,
+    currentUser?: { id?: string; name?: string; role?: string } | null,
   ) {
     const candidate = await this.profileService.findOne(id, tenantOrgId);
 
@@ -252,13 +283,15 @@ export class CandidatesDocumentsService {
           }
         : null;
 
-    let docsToDelete: Array<{ url: string }> = [];
+    let docsToDelete: Array<{ name?: string; url: string }> = [];
     if (deleteWhere) {
       docsToDelete = await this.prisma.candidateDocument.findMany({
         where: deleteWhere,
-        select: { url: true },
+        select: { name: true, url: true },
       });
     }
+    const deletedDocName =
+      docsToDelete[0]?.name || candidate.resumeFileName || "Document";
 
     const orgId = candidate.organizationId || tenantOrgId || "";
     let urlsToDeleteFromMinio: string[] = [];
@@ -355,6 +388,34 @@ export class CandidatesDocumentsService {
           }
         }
         await this.minioService.deleteFile(objectName).catch(() => {});
+      }
+    }
+
+    if (candidate.organizationId && this.activitiesService) {
+      try {
+        await this.activitiesService.createActivity({
+          organizationId: candidate.organizationId,
+          candidateId: id,
+          applicationId: null,
+          type: "NOTE_ADDED",
+          title: "Document Deleted",
+          description: `Document '${deletedDocName}' was removed from candidate profile.`,
+          actorId: currentUser?.id ?? null,
+          actorName: currentUser?.name?.trim() || "HR Team",
+          actorRole: currentUser?.role ?? null,
+          metadata: {
+            action: "CANDIDATE_DOCUMENT_DELETED",
+            subType: "CANDIDATE_DOCUMENT_DELETED",
+            fileName: deletedDocName,
+          },
+        });
+        this.eventsService?.emit({
+          type: "ACTIVITIES_CHANGED",
+          organizationId: candidate.organizationId,
+          data: { candidateId: id },
+        });
+      } catch {
+        // Fail-open activity logging
       }
     }
 

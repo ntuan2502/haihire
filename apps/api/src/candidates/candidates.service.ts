@@ -17,6 +17,7 @@ import type {
 } from "@haihire/shared";
 import type { AuthenticatedUser } from "./services/candidates-notes.service";
 
+import type { CandidateActorInput } from "./services/candidates-crud.service";
 import type { CandidateListOptions } from "./services/candidates-crud.service";
 
 @Injectable()
@@ -55,18 +56,18 @@ export class CandidatesService {
     dto: CreateCandidateSchema,
     file?: Express.Multer.File,
     defaultOrgId?: string,
-    actorId?: string | null,
+    actor?: CandidateActorInput,
   ) {
-    return this.crud.create(dto, file, defaultOrgId, actorId);
+    return this.crud.create(dto, file, defaultOrgId, actor);
   }
 
   async update(
     id: string,
     dto: UpdateCandidateSchema,
     tenantOrgId?: string | null,
-    actorId?: string | null,
+    actor?: CandidateActorInput,
   ) {
-    return this.crud.update(id, dto, tenantOrgId, actorId);
+    return this.crud.update(id, dto, tenantOrgId, actor);
   }
 
   async uploadDocument(
@@ -74,8 +75,15 @@ export class CandidatesService {
     file: Express.Multer.File,
     documentType = "Resume",
     tenantOrgId?: string | null,
+    currentUser?: { id?: string; name?: string; role?: string } | null,
   ) {
-    return this.documents.uploadDocument(id, file, documentType, tenantOrgId);
+    return this.documents.uploadDocument(
+      id,
+      file,
+      documentType,
+      tenantOrgId,
+      currentUser,
+    );
   }
 
   async prepareDocumentDownload(
@@ -98,8 +106,9 @@ export class CandidatesService {
     id: string,
     opts?: { documentId?: string; url?: string },
     tenantOrgId?: string | null,
+    currentUser?: { id?: string; name?: string; role?: string } | null,
   ) {
-    return this.documents.deleteDocument(id, opts, tenantOrgId);
+    return this.documents.deleteDocument(id, opts, tenantOrgId, currentUser);
   }
 
   async remove(

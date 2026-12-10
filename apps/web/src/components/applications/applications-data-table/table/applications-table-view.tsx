@@ -12,6 +12,8 @@ import {
 } from "lucide-react";
 import {
   DataTableCard,
+  MobileOverflowMenu,
+  type MobileOverflowAction,
   SortableTableHead,
   AppButton,
   Pagination,
@@ -145,6 +147,25 @@ export function ApplicationsTableView({
             const isScoring =
               application.aiScoreStatus === "PENDING" ||
               application.aiScoreStatus === "PROCESSING";
+            const mobileActions: MobileOverflowAction[] = [
+              {
+                id: "view",
+                label: t("common.view"),
+                icon: Eye,
+                href: `/applications/${application.id}`,
+              },
+              ...(canEdit && canDeleteApplication
+                ? [
+                    {
+                      id: "delete",
+                      label: t("common.delete"),
+                      icon: Trash2,
+                      destructive: true,
+                      onSelect: () => onDeleteApp(application),
+                    },
+                  ]
+                : []),
+            ];
 
             return (
               <article
@@ -163,7 +184,17 @@ export function ApplicationsTableView({
                   >
                     {displayName}
                   </button>
-                  <StageBadge stage={application.stage} className="shrink-0" />
+                  <div
+                    onClick={(e) => e.stopPropagation()}
+                    className="shrink-0"
+                  >
+                    <MobileOverflowMenu
+                      visibility="always"
+                      size="sm"
+                      ariaLabel={`${t("common.actions")}: ${displayName}`}
+                      actions={mobileActions}
+                    />
+                  </div>
                 </div>
 
                 <div className="space-y-1 text-xs text-muted-foreground">
@@ -199,10 +230,7 @@ export function ApplicationsTableView({
                   )}
                 </div>
 
-                <div
-                  className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border/60"
-                  onClick={(e) => e.stopPropagation()}
-                >
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border/60">
                   <div className="flex items-center gap-2 text-xs text-muted-foreground min-w-0">
                     {isScoring ? (
                       <span
@@ -232,33 +260,10 @@ export function ApplicationsTableView({
                     </span>
                   </div>
 
-                  <div className="flex items-center justify-end gap-1 ml-auto shrink-0">
-                    <AppButton
-                      variant="ghost"
-                      size="icon-sm"
-                      icon={Eye}
-                      href={`/applications/${application.id}`}
-                      onClick={(e) => e.stopPropagation()}
-                      title={t("common.view")}
-                      aria-label={`${t("common.view")}: ${displayName}`}
-                      className="text-muted-foreground hover:text-foreground"
-                    />
-                    {canEdit && canDeleteApplication && (
-                      <AppButton
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        icon={Trash2}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onDeleteApp(application);
-                        }}
-                        title={t("common.delete")}
-                        aria-label={`${t("common.delete")}: ${displayName}`}
-                        className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-                      />
-                    )}
-                  </div>
+                  <StageBadge
+                    stage={application.stage}
+                    className="shrink-0 ml-auto"
+                  />
                 </div>
               </article>
             );

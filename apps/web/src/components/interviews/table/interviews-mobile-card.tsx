@@ -12,7 +12,6 @@ import {
 } from "lucide-react";
 import { isStageEligibleForInterview } from "@haihire/shared";
 import {
-  AppButton,
   MobileOverflowMenu,
   type MobileOverflowAction,
 } from "@/components/shared";
@@ -115,6 +114,20 @@ export function InterviewsMobileCard({
       : effectiveCanCreate && canScheduleStage;
 
   const overflowActions: MobileOverflowAction[] = [
+    ...(canMutateSchedule
+      ? [
+          {
+            id: "schedule",
+            label:
+              allInterviews.length > 0
+                ? t("interviews.editSchedule")
+                : t("interviews.scheduleNow"),
+            icon: allInterviews.length > 0 ? Pencil : CalendarPlus,
+            onSelect: () =>
+              onOpenScheduleModal(app, undefined, currentInterview),
+          },
+        ]
+      : []),
     ...(canResend &&
     currentInterview &&
     candidateEmail &&
@@ -144,26 +157,35 @@ export function InterviewsMobileCard({
 
   return (
     <div className="p-3.5 space-y-3 bg-card text-card-foreground">
-      {/* Header: Full-width Candidate Info + Dedicated Round Row */}
+      {/* Header: Candidate Info + Top-Right Overflow Menu + Dedicated Round Row */}
       <div className="space-y-1.5">
-        <button
-          type="button"
-          className="flex items-center min-w-0 w-full text-left cursor-pointer"
-          onClick={() => {
-            if (job) onNavigateToPipeline(job.id, app.id, app.stage);
-          }}
-        >
-          <div className="min-w-0 w-full">
-            <p className="font-bold text-sm text-foreground truncate">
-              {displayName}
-            </p>
-            {candidateEmail && (
-              <p className="text-xs text-muted-foreground truncate">
-                {candidateEmail}
+        <div className="flex items-start justify-between gap-2">
+          <button
+            type="button"
+            className="flex items-center min-w-0 flex-1 text-left cursor-pointer"
+            onClick={() => {
+              if (job) onNavigateToPipeline(job.id, app.id, app.stage);
+            }}
+          >
+            <div className="min-w-0 w-full">
+              <p className="font-bold text-sm text-foreground truncate">
+                {displayName}
               </p>
-            )}
-          </div>
-        </button>
+              {candidateEmail && (
+                <p className="text-xs text-muted-foreground truncate">
+                  {candidateEmail}
+                </p>
+              )}
+            </div>
+          </button>
+
+          <MobileOverflowMenu
+            visibility="always"
+            size="sm"
+            ariaLabel={t("common.actions")}
+            actions={overflowActions}
+          />
+        </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
           {currentInterview ? (
@@ -232,54 +254,23 @@ export function InterviewsMobileCard({
         )}
       </div>
 
-      {/* Actions Row */}
-      {(previousInterviews.length > 0 ||
-        canMutateSchedule ||
-        overflowActions.length > 0) && (
-        <div className="flex items-center justify-between gap-2">
-          {previousInterviews.length > 0 ? (
-            <button
-              type="button"
-              onClick={onToggleExpand}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-secondary text-secondary-foreground text-xs font-semibold cursor-pointer shrink-0"
-            >
-              <span>
-                {t("interviews.previousRoundsCount", {
-                  count: previousInterviews.length,
-                })}
-              </span>
-              <ChevronDown
-                className={`h-3 w-3 transition-transform ${isExpanded ? "rotate-180" : ""}`}
-              />
-            </button>
-          ) : (
-            <span />
-          )}
-
-          <div className="flex items-center gap-1.5 ml-auto shrink-0">
-            {canMutateSchedule && (
-              <AppButton
-                type="button"
-                size="sm"
-                variant="outline"
-                icon={allInterviews.length > 0 ? Pencil : CalendarPlus}
-                onClick={() =>
-                  onOpenScheduleModal(app, undefined, currentInterview)
-                }
-                className="px-2.5 shadow-xs whitespace-nowrap"
-              >
-                {allInterviews.length > 0
-                  ? t("interviews.editSchedule")
-                  : t("interviews.scheduleNow")}
-              </AppButton>
-            )}
-            <MobileOverflowMenu
-              visibility="always"
-              size="sm"
-              ariaLabel={t("common.actions")}
-              actions={overflowActions}
+      {/* Previous Rounds Expand Trigger */}
+      {previousInterviews.length > 0 && (
+        <div className="flex items-center">
+          <button
+            type="button"
+            onClick={onToggleExpand}
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-secondary text-secondary-foreground text-xs font-semibold cursor-pointer shrink-0"
+          >
+            <span>
+              {t("interviews.previousRoundsCount", {
+                count: previousInterviews.length,
+              })}
+            </span>
+            <ChevronDown
+              className={`h-3 w-3 transition-transform ${isExpanded ? "rotate-180" : ""}`}
             />
-          </div>
+          </button>
         </div>
       )}
 

@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Download, ExternalLink } from "lucide-react";
+import { Download, ExternalLink, Maximize2, Minimize2 } from "lucide-react";
 import type { CandidateDocument } from "@/types";
 import {
   AppButton,
   appButtonVariants,
   PreviewModal,
+  type MobileOverflowAction,
 } from "@/components/shared";
 import { AuthenticatedDocumentViewer } from "@/components/shared/authenticated-document-viewer";
 import { useI18n } from "@/i18n";
@@ -67,6 +68,40 @@ export function DocumentPreviewModal({
       size="xl"
       height="h-[90dvh]"
       allowMaximize={true}
+      mobileHeaderActions={
+        hasTarget
+          ? ({ isMaximized, toggleMaximize }) => {
+              const actions: MobileOverflowAction[] = [];
+              if (previewSrc) {
+                actions.push({
+                  id: "open-in-new-tab",
+                  label: t("candidates.openInNewTab"),
+                  icon: ExternalLink,
+                  href: previewSrc,
+                  external: true,
+                });
+              }
+              if (document && onDownload) {
+                actions.push({
+                  id: "download",
+                  label: t("common.download"),
+                  icon: Download,
+                  disabled: isDownloading,
+                  onSelect: () => {
+                    void handleDownloadClick();
+                  },
+                });
+              }
+              actions.push({
+                id: "maximize",
+                label: isMaximized ? t("common.restore") : t("common.maximize"),
+                icon: isMaximized ? Minimize2 : Maximize2,
+                onSelect: toggleMaximize,
+              });
+              return actions;
+            }
+          : undefined
+      }
       headerActions={
         hasTarget ? (
           <div className="flex items-center gap-1.5">
@@ -80,16 +115,13 @@ export function DocumentPreviewModal({
                 className={appButtonVariants({
                   variant: "outline",
                   size: "default",
-                  className: "w-9 px-0 gap-0 sm:w-auto sm:px-4 sm:gap-1.5",
                 })}
               >
                 <ExternalLink
                   className="text-muted-foreground shrink-0"
                   aria-hidden="true"
                 />
-                <span className="sr-only sm:not-sr-only">
-                  {t("candidates.openInNewTab")}
-                </span>
+                <span>{t("candidates.openInNewTab")}</span>
               </a>
             )}
             {document && onDownload && (
@@ -97,7 +129,6 @@ export function DocumentPreviewModal({
                 type="button"
                 variant="outline"
                 icon={Download}
-                responsiveIconOnly
                 pending={isDownloading}
                 onClick={handleDownloadClick}
                 aria-label={t("common.download")}

@@ -19,6 +19,7 @@ export interface MobileOverflowAction {
   icon?: ElementType;
   onSelect?: () => void;
   href?: string;
+  external?: boolean;
   disabled?: boolean;
   destructive?: boolean;
 }
@@ -84,9 +85,20 @@ export function MobileOverflowMenu({
                 variant={action.destructive ? "destructive" : "default"}
                 className="font-medium cursor-pointer"
               >
-                <Link href={action.href} onClick={action.onSelect}>
-                  {itemBody}
-                </Link>
+                {action.external ? (
+                  <a
+                    href={action.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={action.onSelect}
+                  >
+                    {itemBody}
+                  </a>
+                ) : (
+                  <Link href={action.href} onClick={action.onSelect}>
+                    {itemBody}
+                  </Link>
+                )}
               </DropdownMenuItem>
             );
           }

@@ -5,7 +5,7 @@ import {
   within,
   waitFor,
 } from "@testing-library/react";
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { afterEach, describe, expect, it, vi, beforeEach } from "vitest";
 import { ApplicationsDataTable } from "./applications-data-table";
 import type { Job, Application } from "@/types";
 import { en } from "@/i18n/locales/en";
@@ -875,6 +875,63 @@ describe("ApplicationsDataTable Component", () => {
       // First row is Le Van Cuong (app-3)
       const viewLinks = screen.getAllByTitle("View");
       expect(viewLinks[0]).toHaveAttribute("href", "/applications/app-3");
+    });
+  });
+
+  describe("12. Mobile Card Overflow Menu", () => {
+    const originalInnerWidth = window.innerWidth;
+    const originalMatchMedia = window.matchMedia;
+
+    afterEach(() => {
+      Object.defineProperty(window, "innerWidth", {
+        configurable: true,
+        writable: true,
+        value: originalInnerWidth,
+      });
+      Object.defineProperty(window, "matchMedia", {
+        configurable: true,
+        writable: true,
+        value: originalMatchMedia,
+      });
+    });
+
+    it("renders mobile cards with top-right overflow menu without opening drawer", () => {
+      Object.defineProperty(window, "innerWidth", {
+        configurable: true,
+        writable: true,
+        value: 375,
+      });
+      Object.defineProperty(window, "matchMedia", {
+        configurable: true,
+        writable: true,
+        value: vi.fn().mockImplementation((query: string) => ({
+          matches: true,
+          media: query,
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+        })),
+      });
+
+      renderTable();
+
+      expect(screen.queryByRole("table")).not.toBeInTheDocument();
+
+      const overflowTrigger = screen.getByRole("button", {
+        name: "Actions: Le Van Cuong",
+      });
+      fireEvent.pointerDown(overflowTrigger, { button: 0, ctrlKey: false });
+      fireEvent.click(overflowTrigger);
+
+      // Opening menu must not bubble up to open the CandidateQuickDrawer
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+      expect(screen.getByRole("menuitem", { name: "View" })).toHaveAttribute(
+        "href",
+        "/applications/app-3",
+      );
+      expect(
+        screen.getByRole("menuitem", { name: "Delete" }),
+      ).toBeInTheDocument();
     });
   });
 });

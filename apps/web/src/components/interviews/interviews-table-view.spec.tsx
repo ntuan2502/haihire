@@ -215,6 +215,7 @@ describe("InterviewsTableView", () => {
       })),
     });
 
+    const handleSchedule = vi.fn();
     const handleResend = vi.fn();
     const upcomingApp: Application = {
       ...mockApplications[0],
@@ -237,7 +238,7 @@ describe("InterviewsTableView", () => {
       <InterviewsTableView
         applications={[upcomingApp]}
         jobs={mockJobs}
-        onOpenScheduleModal={vi.fn()}
+        onOpenScheduleModal={handleSchedule}
         onOpenScorecard={vi.fn()}
         onNavigateToPipeline={vi.fn()}
         onCancelInterview={vi.fn()}
@@ -268,6 +269,18 @@ describe("InterviewsTableView", () => {
     fireEvent.pointerDown(overflowTrigger, { button: 0, ctrlKey: false });
     fireEvent.click(overflowTrigger);
 
+    const editBtn = screen.getByRole("menuitem", {
+      name: "interviews.editSchedule",
+    });
+    fireEvent.click(editBtn);
+    expect(handleSchedule).toHaveBeenCalledWith(
+      upcomingApp,
+      undefined,
+      expect.objectContaining({ id: "intv-mobile" }),
+    );
+
+    fireEvent.pointerDown(overflowTrigger, { button: 0, ctrlKey: false });
+    fireEvent.click(overflowTrigger);
     const resendBtn = screen.getByRole("menuitem", {
       name: "interviews.resendInvitation",
     });

@@ -34,6 +34,8 @@ import {
   ConfirmDestructiveModal,
   DataTableCard,
   LoadingSpinner,
+  MobileOverflowMenu,
+  type MobileOverflowAction,
   Pagination,
 } from "@/components/shared";
 import Link from "next/link";
@@ -122,7 +124,7 @@ export function TrackingLinksTab({
       />
     ) : undefined;
 
-  const renderRowActions = (link: TrackingLinkItem, compactCopy: boolean) => {
+  const renderRowActions = (link: TrackingLinkItem) => {
     const isCopied = copiedId === link.id;
     const careerPath = buildTrackingLinkPath(orgSlug, link);
 
@@ -130,7 +132,7 @@ export function TrackingLinksTab({
       <div className="flex items-center justify-end gap-1">
         <AppButton
           type="button"
-          size={compactCopy ? "icon-sm" : "sm"}
+          size="icon-sm"
           variant="ghost"
           onClick={() => handleCopyLink(link)}
           aria-label={
@@ -150,23 +152,9 @@ export function TrackingLinksTab({
           }
         >
           {isCopied ? (
-            <>
-              <Check className="h-3.5 w-3.5" aria-hidden="true" />
-              {!compactCopy && (
-                <span className="text-xs font-semibold">
-                  {t("common.copied")}
-                </span>
-              )}
-            </>
+            <Check className="h-3.5 w-3.5" aria-hidden="true" />
           ) : (
-            <>
-              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-              {!compactCopy && (
-                <span className="text-xs font-semibold">
-                  {t("common.copy")}
-                </span>
-              )}
-            </>
+            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
           )}
         </AppButton>
 
@@ -253,19 +241,80 @@ export function TrackingLinksTab({
               const statusLabel = link.isActive
                 ? t("common.active")
                 : t("common.inactive");
+              const isCopied = copiedId === link.id;
+              const careerPath = buildTrackingLinkPath(orgSlug, link);
+              const mobileActions: MobileOverflowAction[] = [
+                {
+                  id: "copy",
+                  label: isCopied
+                    ? t("sourcing.links.linkCopied")
+                    : t("sourcing.links.copyLink"),
+                  icon: isCopied ? Check : Copy,
+                  onSelect: () => handleCopyLink(link),
+                },
+                {
+                  id: "preview",
+                  label: t("sourcing.modal.previewLabel"),
+                  icon: ExternalLink,
+                  href: careerPath,
+                  external: true,
+                },
+                ...(onEditLink
+                  ? [
+                      {
+                        id: "edit",
+                        label: t("common.edit"),
+                        icon: Pencil,
+                        onSelect: () => onEditLink(link),
+                      },
+                    ]
+                  : []),
+                ...(onToggleStatus
+                  ? [
+                      {
+                        id: "toggle",
+                        label: t("sourcing.links.toggleStatus"),
+                        icon: Power,
+                        onSelect: () => onToggleStatus(link.id, link.isActive),
+                      },
+                    ]
+                  : []),
+                ...(onDeleteLink
+                  ? [
+                      {
+                        id: "delete",
+                        label: t("common.delete"),
+                        icon: Trash2,
+                        destructive: true,
+                        onSelect: () => {
+                          setLinkToDelete(link);
+                          setIsDeleteModalOpen(true);
+                        },
+                      },
+                    ]
+                  : []),
+              ];
 
               return (
                 <div key={link.id} className="p-4 space-y-3">
-                  <div className="min-w-0 space-y-0.5">
-                    <Link
-                      href={`/source-tracking/${link.id}`}
-                      className="text-sm font-bold leading-snug text-foreground hover:text-primary transition-colors block break-words"
-                    >
-                      {link.name}
-                    </Link>
-                    <p className="text-xs font-mono text-muted-foreground break-all">
-                      ?ref={link.token}
-                    </p>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <Link
+                        href={`/source-tracking/${link.id}`}
+                        className="text-sm font-bold leading-snug text-foreground hover:text-primary transition-colors block break-words"
+                      >
+                        {link.name}
+                      </Link>
+                      <p className="text-xs font-mono text-muted-foreground break-all">
+                        ?ref={link.token}
+                      </p>
+                    </div>
+                    <MobileOverflowMenu
+                      visibility="always"
+                      size="sm"
+                      ariaLabel={`${t("common.actions")}: ${link.name}`}
+                      actions={mobileActions}
+                    />
                   </div>
 
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -315,10 +364,6 @@ export function TrackingLinksTab({
                         {link.conversionRate}%
                       </p>
                     </div>
-                  </div>
-
-                  <div className="pt-1 border-t border-border/60 flex items-center justify-end">
-                    {renderRowActions(link, false)}
                   </div>
                 </div>
               );
@@ -412,7 +457,7 @@ export function TrackingLinksTab({
                     </TableCell>
 
                     <TableCell className="py-3.5 px-5 text-right">
-                      {renderRowActions(link, true)}
+                      {renderRowActions(link)}
                     </TableCell>
                   </TableRow>
                 );

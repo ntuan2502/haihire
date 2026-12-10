@@ -11,6 +11,10 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { AppButton } from "./app-button";
+import {
+  MobileOverflowMenu,
+  type MobileOverflowAction,
+} from "./mobile-overflow-menu";
 import { createOverlayDismissGuard } from "./overlay-primitives";
 import { useOptionalI18n } from "@/i18n/optional";
 
@@ -24,6 +28,7 @@ export const PREVIEW_MODAL_SIZES: Record<PreviewModalSize, string> = {
 
 export interface PreviewModalContext {
   isMaximized: boolean;
+  toggleMaximize: () => void;
 }
 
 export interface PreviewModalProps {
@@ -33,6 +38,9 @@ export interface PreviewModalProps {
   description?: ReactNode;
   badge?: ReactNode;
   headerActions?: ReactNode | ((context: PreviewModalContext) => ReactNode);
+  mobileHeaderActions?:
+    | MobileOverflowAction[]
+    | ((context: PreviewModalContext) => MobileOverflowAction[]);
   allowMaximize?: boolean;
   size?: PreviewModalSize;
   height?: string;
@@ -49,6 +57,7 @@ export function PreviewModal({
   description,
   badge,
   headerActions,
+  mobileHeaderActions,
   allowMaximize = true,
   size = "xl",
   height = "h-[90dvh]",
@@ -59,6 +68,23 @@ export function PreviewModal({
 }: PreviewModalProps) {
   const { t } = useOptionalI18n();
   const [isMaximized, setIsMaximized] = useState(false);
+
+  const toggleMaximize = () => {
+    setIsMaximized((prev) => !prev);
+  };
+
+  const modalContext: PreviewModalContext = {
+    isMaximized,
+    toggleMaximize,
+  };
+
+  const resolvedMobileActions =
+    typeof mobileHeaderActions === "function"
+      ? mobileHeaderActions(modalContext)
+      : mobileHeaderActions;
+  const hasMobileOverflow = Boolean(
+    resolvedMobileActions && resolvedMobileActions.length > 0,
+  );
 
   const handleOpenChange = (open: boolean) => {
     if (!open) {
@@ -106,14 +132,21 @@ export function PreviewModal({
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0 sm:order-last">
+            {hasMobileOverflow && (
+              <MobileOverflowMenu size="sm" actions={resolvedMobileActions!} />
+            )}
+
             {allowMaximize && (
               <AppButton
                 type="button"
                 variant="ghost"
                 size="icon-sm"
                 icon={isMaximized ? Minimize2 : Maximize2}
-                onClick={() => setIsMaximized((prev) => !prev)}
-                className="text-muted-foreground hover:text-foreground shrink-0"
+                onClick={toggleMaximize}
+                className={cn(
+                  "text-muted-foreground hover:text-foreground shrink-0",
+                  hasMobileOverflow && "hidden sm:inline-flex",
+                )}
                 aria-label={
                   isMaximized ? t("common.restore") : t("common.maximize")
                 }
@@ -133,9 +166,14 @@ export function PreviewModal({
           </div>
 
           {headerActions && (
-            <div className="flex flex-wrap items-center justify-end gap-1.5 max-w-full w-full sm:w-auto sm:ml-auto">
+            <div
+              className={cn(
+                hasMobileOverflow ? "hidden sm:flex" : "flex",
+                "flex-wrap items-center justify-end gap-1.5 max-w-full w-full sm:w-auto sm:ml-auto",
+              )}
+            >
               {typeof headerActions === "function"
-                ? headerActions({ isMaximized })
+                ? headerActions(modalContext)
                 : headerActions}
             </div>
           )}
@@ -147,9 +185,7 @@ export function PreviewModal({
             contentClassName,
           )}
         >
-          {typeof children === "function"
-            ? children({ isMaximized })
-            : children}
+          {typeof children === "function" ? children(modalContext) : children}
         </div>
       </DialogContent>
     </Dialog>

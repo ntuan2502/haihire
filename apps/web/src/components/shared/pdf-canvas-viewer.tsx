@@ -92,12 +92,10 @@ function PdfPageCanvas({
   }, [pdfDoc, pageNumber, containerWidth, zoom]);
 
   return (
-    <div className="flex justify-center">
-      <canvas
-        ref={canvasRef}
-        className="block rounded-md border border-border bg-white shadow-xs"
-      />
-    </div>
+    <canvas
+      ref={canvasRef}
+      className="block shrink-0 rounded-md border border-border bg-white shadow-xs"
+    />
   );
 }
 
@@ -267,10 +265,10 @@ export function PdfCanvasViewer({
       {/* Scrollable Rendered Pages */}
       <div
         ref={scrollContainerRef}
-        className="flex-1 min-h-0 overflow-auto p-3 space-y-3 bg-muted/40"
+        className="flex-1 min-h-0 overflow-auto bg-muted/40"
       >
         {isLoading && (
-          <div className="flex flex-col items-center justify-center gap-2.5 py-16 text-center text-muted-foreground">
+          <div className="flex flex-col items-center justify-center gap-2.5 p-3 py-16 text-center text-muted-foreground">
             <Loader2 className="h-6 w-6 animate-spin text-foreground" />
             <p className="text-xs font-medium">
               {t("candidates.loadingPreview")}
@@ -278,17 +276,22 @@ export function PdfCanvasViewer({
           </div>
         )}
 
-        {!isLoading &&
-          pdfDoc &&
-          pageNumbers.map((pageNumber) => (
-            <PdfPageCanvas
-              key={pageNumber}
-              pdfDoc={pdfDoc}
-              pageNumber={pageNumber}
-              containerWidth={containerWidth}
-              zoom={zoom}
-            />
-          ))}
+        {!isLoading && pdfDoc && (
+          <div
+            data-testid="pdf-pages-track"
+            className="w-max min-w-full flex flex-col items-center gap-3 p-3"
+          >
+            {pageNumbers.map((pageNumber) => (
+              <PdfPageCanvas
+                key={pageNumber}
+                pdfDoc={pdfDoc}
+                pageNumber={pageNumber}
+                containerWidth={containerWidth}
+                zoom={zoom}
+              />
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

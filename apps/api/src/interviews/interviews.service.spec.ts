@@ -29,6 +29,7 @@ describe("InterviewsService", () => {
     format: string;
     linkOrLocation: string;
     interviewer: string;
+    interviewerId?: string | null;
     round: number;
     scorecard: string | null;
     notes: string | null;
@@ -1055,5 +1056,140 @@ describe("InterviewsService", () => {
         service.resendInvitation(createdFuture.id, {}, "org-1"),
       ).rejects.toThrow(AppBadRequestException);
     });
+  });
+
+  describe("scorecard ownership, terminal-stage lock, and editHistory", () => {
+    it("allows the assigned interviewer to submit and edit a scorecard while recording editHistory", async () => {
+      mockInterviews[0].interviewerId = "user-interviewer-1";
+      mockInterviews[0].interviewer = "Assigned Engineer";
+
+      const first = await service.update(
+        "intv-1",
+        {
+          scorecard: {
+            overallRating: 4,
+            recommendation: "YES",
+            technicalScore: 4,
+            feedback: "Good fundamentals",
+          },
+        },
+        "org-1",
+        {
+          id: "user-interviewer-1",
+          name: "Assigned Engineer",
+          role: "INTERVIEWER",
+        },
+      );
+
+      expect(first.scorecard).toMatchObject({
+        overallRating: 4,
+        recommendation: "YES",
+        technicalScore: 4,
+        feedback: "Good fundamentals",
+        submittedById: "user-interviewer-1",
+        submittedByName: "Assigned Engineer",
+        editHistory: [],
+      });
+
+      const second = await service.update(
+        "intv-1",
+        {
+          scorecard: {
+            overallRating: 5,
+            recommendation: "STRONG_YES",
+            technicalScore: 5,
+            feedback: "Strong system design too",
+          },
+        },
+        "org-1",
+        {
+          id: "user-interviewer-1",
+          name: "Assigned Engineer",
+          role: "INTERVIEWER",
+        },
+      );
+
+      expect(second.scorecard).toMatchObject({
+        overallRating: 5,
+        recommendation: "STRONG_YES",
+        feedback: "Strong system design too",
+      });
+      const history = (second.scorecard as { editHistory?: unknown[] })
+        ?.editHistory;
+      expect(history).toHaveLength(1);
+      expect(history?.[0]).toMatchObject({
+        editedById: "user-interviewer-1",
+        overallRating: 4,
+        recommendation: "YES",
+        technicalScore: 4,
+        feedback: "Good fundamentals",
+      });
+    });
+
+    it.each(["ADMIN", "OWNER", "RECRUITER", "HIRING_MANAGER", "INTERVIEWER"])(
+      "rejects non-assigned %s from submitting or editing another interviewer's scorecard",
+      async (role) => {
+        mockInterviews[0].interviewerId = "user-assigned";
+
+        await expect(
+          service.update(
+            "intv-1",
+            {
+              scorecard: {
+                overallRating: 3,
+                recommendation: "NEUTRAL",
+              },
+            },
+            "org-1",
+            { id: "user-other", name: "Other User", role },
+          ),
+        ).rejects.toThrow(AppForbiddenException);
+      },
+    );
+
+    it("rejects scorecard submission when interview has no assigned interviewerId (strict mode, no fallback)", async () => {
+      mockInterviews[0].interviewerId = null;
+
+      await expect(
+        service.update(
+          "intv-1",
+          {
+            scorecard: {
+              overallRating: 4,
+              recommendation: "YES",
+            },
+          },
+          "org-1",
+          { id: "user-admin", name: "Admin User", role: "ADMIN" },
+        ),
+      ).rejects.toThrow(AppForbiddenException);
+    });
+
+    it.each(["HIRED", "REJECTED"])(
+      "rejects scorecard edits when parent application stage is %s",
+      async (lockedStage) => {
+        mockInterviews[0].interviewerId = "user-interviewer-1";
+        (mockInterviews[0].application as { stage: string }).stage =
+          lockedStage;
+
+        await expect(
+          service.update(
+            "intv-1",
+            {
+              scorecard: {
+                overallRating: 5,
+                recommendation: "STRONG_YES",
+              },
+            },
+            "org-1",
+            {
+              id: "user-interviewer-1",
+              name: "Assigned Engineer",
+              role: "INTERVIEWER",
+            },
+          ),
+        ).rejects.toThrow(AppForbiddenException);
+      },
+    );
   });
 });

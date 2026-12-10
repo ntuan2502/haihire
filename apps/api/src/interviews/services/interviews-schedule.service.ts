@@ -11,6 +11,7 @@ import {
   formatInterviewFormatLabel,
   formatUserDisplayName,
   formatInterviewDateTimeInTimezone,
+  isScorecardLockedStage,
   isStageEligibleForInterview,
   resolveNameDisplayOrder,
   type CreateInterviewSchema,
@@ -585,17 +586,23 @@ export class InterviewsScheduleService {
       notes: existing.notes ?? null,
     };
 
-    if (
-      dto.scorecard !== undefined &&
-      actor?.id &&
-      actor.role === "INTERVIEWER" &&
-      existing.interviewerId &&
-      existing.interviewerId !== actor.id
-    ) {
-      throw new AppForbiddenException(
-        APP_ERROR_CODES.FORBIDDEN_READ_ONLY,
-        "Only the assigned interviewer or hiring leads can submit this scorecard.",
-      );
+    if (dto.scorecard !== undefined) {
+      if (
+        !existing.interviewerId ||
+        !actor?.id ||
+        existing.interviewerId !== actor.id
+      ) {
+        throw new AppForbiddenException(
+          APP_ERROR_CODES.FORBIDDEN_READ_ONLY,
+          "Only the assigned interviewer can submit or edit this scorecard.",
+        );
+      }
+      if (isScorecardLockedStage(existing.application?.stage)) {
+        throw new AppForbiddenException(
+          APP_ERROR_CODES.FORBIDDEN_READ_ONLY,
+          "Scorecard cannot be modified after the application has reached a final stage.",
+        );
+      }
     }
 
     const updateData: InterviewUpdatePayload = {};
@@ -646,7 +653,13 @@ export class InterviewsScheduleService {
     if (dto.round !== undefined) updateData.round = dto.round;
     if (dto.notes !== undefined) updateData.notes = dto.notes.trim() || null;
     if (dto.scorecard !== undefined) {
-      const sc = this.scorecardService.serializeScorecard(dto.scorecard);
+      const mergedScorecard =
+        this.scorecardService.mergeScorecardWithAuditHistory(
+          existing.scorecard,
+          dto.scorecard,
+          actor,
+        );
+      const sc = this.scorecardService.serializeScorecard(mergedScorecard);
       updateData.scorecard = sc ? sc : Prisma.DbNull;
     }
     updateData.updatedAt = toInstant();

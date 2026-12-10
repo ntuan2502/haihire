@@ -105,6 +105,8 @@ export class ApplicationsService {
     file?: Express.Multer.File,
     currentUser?: {
       id?: string;
+      name?: string;
+      email?: string;
       role?: string;
       organizationId?: string | null;
       isOwner?: boolean;

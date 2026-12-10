@@ -30,7 +30,7 @@ export const EMAIL_DLQ_NAME = "email-dlq-queue";
 export interface SendEmailJobData {
   dto: SendEmailDto;
   organizationId: string;
-  senderUser?: { id?: string; name?: string };
+  senderUser?: { id?: string; name?: string; email?: string; role?: string };
   emailId?: string;
 }
 

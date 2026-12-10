@@ -220,6 +220,7 @@ export class EmailController {
         id: string;
         name: string;
         email: string;
+        role?: string;
         organizationId?: string | null;
       };
     },

@@ -153,12 +153,76 @@ describe("EmailService", () => {
       expect(sentLog.subject).toBe("Thư mời phỏng vấn Product Manager");
       expect(sentLog.body).toContain("Tran Van B");
 
-      // Verify activity logged
+      // Verify activity logged with authenticated manual sender actor
       expect(mockActivitiesService.createActivity).toHaveBeenCalledWith(
         expect.objectContaining({
           organizationId: "org-test",
           candidateId: "cand-123",
           type: "EMAIL_SENT",
+          actorId: "user-1",
+          actorName: "Recruiter Alice",
+          actorRole: "ADMIN",
+        }),
+      );
+    });
+
+    it("attributes automated flow emails to System even when display sender name or trigger user is provided", async () => {
+      await service.updateSettings("org-test", {
+        fromName: "Acme Recruiting Brand",
+        fromEmail: "careers@acme.example",
+      });
+      mockActivitiesService.createActivity.mockClear();
+
+      await service.executeSendEmail(
+        {
+          to: "candidate@example.com",
+          recipientName: "Tran Van B",
+          subject: "Application Confirmation",
+          body: "<p>Thank you</p>",
+          templateType: "APPLICATION_CONFIRMATION",
+          candidateId: "cand-123",
+          applicationId: "app-456",
+          isAutomated: true,
+        },
+        "org-test",
+        { id: "user-2", name: "Nguyen Recruiter", role: "RECRUITER" },
+      );
+
+      expect(mockActivitiesService.createActivity).toHaveBeenCalledWith(
+        expect.objectContaining({
+          organizationId: "org-test",
+          candidateId: "cand-123",
+          type: "EMAIL_SENT",
+          actorId: null,
+          actorName: "System",
+          actorRole: "SYSTEM",
+        }),
+      );
+
+      mockActivitiesService.createActivity.mockClear();
+
+      await service.executeSendEmail(
+        {
+          to: "candidate@example.com",
+          recipientName: "Tran Van B",
+          subject: "Manual Follow Up",
+          body: "<p>Hi there</p>",
+          candidateId: "cand-123",
+          applicationId: "app-456",
+          isAutomated: false,
+        },
+        "org-test",
+        { id: "user-2", name: "Nguyen Recruiter", role: "RECRUITER" },
+      );
+
+      expect(mockActivitiesService.createActivity).toHaveBeenCalledWith(
+        expect.objectContaining({
+          organizationId: "org-test",
+          candidateId: "cand-123",
+          type: "EMAIL_SENT",
+          actorId: "user-2",
+          actorName: "Nguyen Recruiter",
+          actorRole: "RECRUITER",
         }),
       );
     });

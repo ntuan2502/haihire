@@ -88,7 +88,7 @@ export class EmailDispatchService {
   async sendEmail(
     dto: SendEmailDto,
     organizationId?: string,
-    senderUser?: { id?: string; name?: string; email?: string },
+    senderUser?: { id?: string; name?: string; email?: string; role?: string },
     userOrgId?: string | null,
   ) {
     const targetOrgId = this.settingsService.resolveOrgId(
@@ -150,7 +150,7 @@ export class EmailDispatchService {
   async queueEmail(
     dto: SendEmailDto,
     organizationId: string,
-    senderUser?: { id?: string; name?: string; email?: string },
+    senderUser?: { id?: string; name?: string; email?: string; role?: string },
   ) {
     return this.sendEmail(dto, organizationId, senderUser);
   }
@@ -158,7 +158,7 @@ export class EmailDispatchService {
   async executeSendEmail(
     dto: SendEmailDto,
     organizationId: string,
-    senderUser?: { id?: string; name?: string; email?: string },
+    senderUser?: { id?: string; name?: string; email?: string; role?: string },
   ) {
     const runWithRls =
       typeof this.prisma.withTenantRls === "function"
@@ -284,6 +284,7 @@ export class EmailDispatchService {
 
       // Record candidate activity timeline event once per send attempt chain
       if (dto.candidateId && !existingFailed) {
+        const isSystemAutomated = Boolean(dto.isAutomated) || !senderUser?.id;
         await this.activitiesService.createActivity({
           organizationId,
           candidateId: dto.candidateId,
@@ -291,9 +292,11 @@ export class EmailDispatchService {
           type: "EMAIL_SENT",
           title: `Email Sent: ${renderedSubject}`,
           description: `Sent to ${dto.recipientName} (${dto.to}) - Status: ${sendResult.status}`,
-          actorId: senderUser?.id || null,
-          actorName: fromName,
-          actorRole: "ADMIN",
+          actorId: isSystemAutomated ? null : senderUser?.id || null,
+          actorName: isSystemAutomated
+            ? "System"
+            : senderUser?.name || senderUser?.email || fromName,
+          actorRole: isSystemAutomated ? "SYSTEM" : senderUser?.role || "ADMIN",
           metadata: {
             emailLogId: resolvedLogId,
             templateId: dto.templateId || null,

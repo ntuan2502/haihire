@@ -53,7 +53,7 @@ export interface DispatchFlowEmailParams {
     recipientName?: string;
     variables: Record<string, string>;
   }>;
-  senderUser?: { id?: string; name?: string; email?: string };
+  senderUser?: { id?: string; name?: string; email?: string; role?: string };
   bypassDedup?: boolean;
   subjectPrefix?: string;
 }
@@ -321,7 +321,7 @@ export class EmailService {
   async sendEmail(
     dto: SendEmailDto,
     organizationId?: string,
-    senderUser?: { id?: string; name?: string; email?: string },
+    senderUser?: { id?: string; name?: string; email?: string; role?: string },
     userOrgId?: string | null,
   ) {
     return this.dispatch.sendEmail(dto, organizationId, senderUser, userOrgId);
@@ -330,7 +330,7 @@ export class EmailService {
   async queueEmail(
     dto: SendEmailDto,
     organizationId: string,
-    senderUser?: { id?: string; name?: string; email?: string },
+    senderUser?: { id?: string; name?: string; email?: string; role?: string },
   ) {
     return this.dispatch.queueEmail(dto, organizationId, senderUser);
   }
@@ -338,7 +338,7 @@ export class EmailService {
   async executeSendEmail(
     dto: SendEmailDto,
     organizationId: string,
-    senderUser?: { id?: string; name?: string; email?: string },
+    senderUser?: { id?: string; name?: string; email?: string; role?: string },
   ) {
     return this.dispatch.executeSendEmail(dto, organizationId, senderUser);
   }

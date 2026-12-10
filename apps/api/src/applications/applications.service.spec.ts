@@ -1653,5 +1653,55 @@ describe("ApplicationsService - Multi-Tenant Candidate & Application Management"
         mockMinioService.extractObjectName = origExtract;
       }
     });
+
+    it("records authenticated staff actor on APPLIED activity when recruiter assigns candidate, and CANDIDATE on public apply", async () => {
+      mockActivitiesService.createActivity.mockClear();
+
+      await service.create(
+        {
+          jobId: "job-org1-a",
+          candidateId: "cand-2",
+        },
+        undefined,
+        {
+          id: "rec-1",
+          name: "Nguyen Anh Tuan",
+          role: "RECRUITER",
+          organizationId: "org-1",
+        },
+      );
+
+      expect(mockActivitiesService.createActivity).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: "APPLIED",
+          actorId: "rec-1",
+          actorName: "Nguyen Anh Tuan",
+          actorRole: "RECRUITER",
+        }),
+      );
+
+      mockActivitiesService.createActivity.mockClear();
+
+      await service.create(
+        {
+          jobId: "job-org1-a",
+          firstName: "Public",
+          lastName: "Applicant",
+          candidateEmail: "public-applicant@example.com",
+          phone: "0909888777",
+          privacyConsent: true,
+        },
+        undefined,
+        null,
+      );
+
+      expect(mockActivitiesService.createActivity).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: "APPLIED",
+          actorId: undefined,
+          actorRole: "CANDIDATE",
+        }),
+      );
+    });
   });
 });

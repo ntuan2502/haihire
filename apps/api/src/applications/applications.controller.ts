@@ -267,6 +267,8 @@ export class ApplicationsController {
     req?: {
       user?: {
         id?: string;
+        name?: string;
+        email?: string;
         role?: string;
         organizationId?: string | null;
         isOwner?: boolean;

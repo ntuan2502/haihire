@@ -70,6 +70,7 @@ export interface Application {
   screeningAnswers?: ScreeningAnswerItem[] | null;
   applicationNotes?: ApplicationNote[];
   orderIndex: number;
+  version?: number;
   matchScore?: number | null;
   aiScoreStatus?: AiScoreStatus | null;
   aiEvaluation?: ApplicationAiEvaluation | null;
@@ -141,6 +142,7 @@ export interface UpdateApplicationStageInput {
   stage: ApplicationStage;
   stageId?: string;
   orderIndex?: number;
+  version?: number;
   rejectionReason?: string;
   sendRejectionEmail?: boolean;
   sendOfferEmail?: boolean;

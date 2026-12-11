@@ -77,6 +77,9 @@ export const applicationsApi = {
             ...(stageOrOptions.stageId !== undefined
               ? { stageId: stageOrOptions.stageId }
               : {}),
+            ...(stageOrOptions.version !== undefined
+              ? { version: stageOrOptions.version }
+              : {}),
             orderIndex: stageOrOptions.orderIndex ?? orderIndex,
             ...(stageOrOptions.rejectionReason !== undefined
               ? { rejectionReason: stageOrOptions.rejectionReason }

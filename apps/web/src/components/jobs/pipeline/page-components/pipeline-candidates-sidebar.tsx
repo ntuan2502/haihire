@@ -71,12 +71,12 @@ export function PipelineCandidatesSidebar({
             icon={ArrowUpDown}
             options={[
               { value: "score", label: t("applications.columns.score") },
-              { value: "newest", label: t("candidates.columns.added") },
-              { value: "oldest", label: t("common.created") },
+              { value: "newest", label: t("pipeline.sortNewest") },
+              { value: "oldest", label: t("pipeline.sortOldest") },
               { value: "name", label: t("candidates.candidateName") },
             ]}
             className="w-auto"
-            triggerClassName="h-8 sm:h-7 font-semibold"
+            triggerClassName="font-semibold"
           />
         </div>
 

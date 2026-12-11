@@ -54,11 +54,6 @@ interface PipelineCandidateDetailProps {
   onScheduleInterview: (interview?: ScheduledInterviewInfo) => void;
   onCancelInterview?: (interviewOrId?: ScheduledInterviewInfo | string) => void;
   onOpenSendEmail?: () => void;
-  candidateNotesList?: string[];
-  candidateNoteInput?: string;
-  onChangeNoteInput?: (val: string) => void;
-  onAddNote?: () => void;
-  isUpdatingNote?: boolean;
   onDeleteApplication: () => void;
 }
 
@@ -85,11 +80,6 @@ export function PipelineCandidateDetail({
   onScheduleInterview,
   onCancelInterview,
   onOpenSendEmail,
-  candidateNotesList,
-  candidateNoteInput,
-  onChangeNoteInput,
-  onAddNote,
-  isUpdatingNote,
   onDeleteApplication,
 }: PipelineCandidateDetailProps) {
   const { t, locale } = useI18n();
@@ -97,16 +87,12 @@ export function PipelineCandidateDetail({
   const hasCreateInterview = useHasPermission("interview:create");
   const hasUpdateInterview = useHasPermission("interview:update");
   const hasDeleteInterview = useHasPermission("interview:delete");
-  const canUpdateApplication = useHasPermission("application:update");
   const effectiveCanEdit =
     canEdit || hasCreateInterview || hasUpdateInterview || hasDeleteInterview;
   const { data: fetchedNotes = [] } = useApplicationNotes(
-    candidateNotesList === undefined ? (selectedCandidate?.id ?? null) : null,
+    selectedCandidate?.id ?? null,
   );
-  const resolvedNotesCount =
-    candidateNotesList !== undefined
-      ? candidateNotesList.length
-      : fetchedNotes.length;
+  const resolvedNotesCount = fetchedNotes.length;
 
   if (!selectedCandidate) {
     return (
@@ -116,14 +102,15 @@ export function PipelineCandidateDetail({
         }`}
       >
         <div className="md:hidden pb-2">
-          <button
+          <AppButton
             type="button"
+            variant="outline"
+            size="sm"
+            icon={ArrowLeft}
             onClick={onCloseMobileDetail}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-card border border-border text-xs font-medium text-foreground shadow-2xs cursor-pointer hover:bg-accent transition-colors"
           >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span>{t("applications.backToApplications")}</span>
-          </button>
+            {t("pipeline.backToList")}
+          </AppButton>
         </div>
         <div className="h-full flex flex-col items-center justify-center p-8 text-center space-y-2">
           <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-muted text-muted-foreground mb-2">
@@ -156,51 +143,6 @@ export function PipelineCandidateDetail({
     defaultLanguage: locale,
   });
 
-  // Static/in-memory notes mode used by LandingAtsPreview demo without backend API calls
-  const customNotesContent =
-    candidateNotesList !== undefined ? (
-      <div className="space-y-4">
-        {canUpdateApplication && onChangeNoteInput && onAddNote && (
-          <div className="rounded-xl border border-border bg-card text-card-foreground p-4 shadow-xs space-y-3">
-            <textarea
-              rows={3}
-              value={candidateNoteInput || ""}
-              onChange={(e) => onChangeNoteInput(e.target.value)}
-              placeholder={t("pipeline.writePrivateNotePlaceholder")}
-              className="w-full text-xs rounded-md border border-input bg-background text-foreground p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            />
-            <div className="flex justify-end">
-              <AppButton
-                type="button"
-                size="xs"
-                onClick={onAddNote}
-                disabled={!candidateNoteInput?.trim() || isUpdatingNote}
-              >
-                {t("pipeline.saveNote")}
-              </AppButton>
-            </div>
-          </div>
-        )}
-
-        {candidateNotesList.length > 0 ? (
-          <div className="space-y-2">
-            {candidateNotesList.map((n, idx) => (
-              <div
-                key={idx}
-                className="rounded-xl border border-border bg-card text-card-foreground p-4 shadow-xs text-xs"
-              >
-                {n}
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="text-xs text-muted-foreground p-4 text-center">
-            {t("applications.notesStream.empty")}
-          </div>
-        )}
-      </div>
-    ) : undefined;
-
   return (
     <section
       className={`flex-1 min-h-0 h-full overflow-y-auto bg-background p-4 sm:p-6 ${
@@ -213,10 +155,11 @@ export function PipelineCandidateDetail({
           <AppButton
             type="button"
             variant="outline"
+            size="sm"
             icon={ArrowLeft}
             onClick={onCloseMobileDetail}
           >
-            {t("applications.backToApplications")}
+            {t("pipeline.backToList")}
           </AppButton>
         </div>
 
@@ -232,6 +175,7 @@ export function PipelineCandidateDetail({
 
         {/* Candidate Info Header Card */}
         <ApplicationDetailHeader
+          headingLevel="h2"
           candidateName={displayName}
           stage={selectedCandidate.stage}
           rejectionReason={selectedCandidate.rejectionReason}
@@ -312,23 +256,7 @@ export function PipelineCandidateDetail({
           onDownloadDoc={onDownloadDoc}
           onScheduleInterview={onScheduleInterview}
           onCancelInterview={onCancelInterview}
-          customNotesContent={customNotesContent}
           idPrefix="pipeline-candidate"
-          timelineInitialEvents={[
-            {
-              id: `applied-${selectedCandidate.id}`,
-              candidateId: selectedCandidate.candidateId,
-              applicationId: selectedCandidate.id,
-              type: "APPLIED",
-              title: t("applications.timelineTitle"),
-              description: t("pipeline.timelineApplied", {
-                job: job?.title || "",
-                date: String(selectedCandidate.createdAt || ""),
-              }),
-              actorName: displayName,
-              timestamp: String(selectedCandidate.createdAt || ""),
-            },
-          ]}
         />
       </div>
     </section>

@@ -34,7 +34,6 @@ export interface TranslationSchema {
     of: string;
     page: string;
     rows: string;
-    created: string;
     updated: string;
     details: string;
     yes: string;
@@ -44,8 +43,6 @@ export interface TranslationSchema {
     you: string;
     expand: string;
     collapse: string;
-    fullscreen: string;
-    exitFullscreen: string;
     copy: string;
     copied: string;
     copyFailed: string;
@@ -403,11 +400,14 @@ export interface TranslationSchema {
       rejected: string;
     };
     stageCounts: string;
-    writePrivateNotePlaceholder: string;
-    saveNote: string;
-    timelineApplied: string;
     noCandidatesInStage: string;
     switchStageHint: string;
+    moveToStage: string;
+    backToList: string;
+    sortNewest: string;
+    sortOldest: string;
+    candidateCount: string;
+    candidateCountFiltered: string;
     tooltips: {
       invalidTransition: string;
       cannotMoveHired: string;
@@ -445,13 +445,10 @@ export interface TranslationSchema {
     defaultLocation: string;
     tabs: {
       pipeline: string;
-      table: string;
+      applications: string;
       sourceTracking: string;
       settings: string;
     };
-    openPublicCareerPage: string;
-    careerPage: string;
-    changeJobStatus: string;
     viewPublicPage: string;
     fillRequiredFields: string;
     filterJobs: string;
@@ -733,12 +730,7 @@ export interface TranslationSchema {
       clearCriteriaConfirmDesc: string;
       clearCriteriaConfirmAction: string;
     };
-    statusUpdateSuccess: string;
     deleteSuccessToast: string;
-    statusConfirmTitle: string;
-    statusConfirmCloseDesc: string;
-    statusConfirmDraftDesc: string;
-    statusConfirmAction: string;
   };
   candidates: {
     title: string;
@@ -1050,7 +1042,6 @@ export interface TranslationSchema {
       currentVersion: string;
       originalVersion: string;
       previousVersion: string;
-      empty: string;
       emptyCompact: string;
       notesCount: string;
       save: string;
@@ -1096,7 +1087,6 @@ export interface TranslationSchema {
     deleteCandidateWarning: string;
     deleteDocumentHeading: string;
     deleteDocumentWarning: string;
-    timelineTitle: string;
     applicationNotFound: string;
     invalidAppId: string;
     appNotFoundDesc: string;

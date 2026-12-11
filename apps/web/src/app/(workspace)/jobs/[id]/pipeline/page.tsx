@@ -89,12 +89,16 @@ function JobPipelinePageContent() {
         onDropCandidate={pipeline.handleDropCandidate}
         extraActions={
           canUpdateApplication &&
-          aiStatus?.enabled &&
+          Boolean(
+            aiStatus?.features?.APPLICATION_SCORING?.enabled ??
+            aiStatus?.enabled,
+          ) &&
           batchEligibleCount > 0 ? (
             <AppButton
               type="button"
               variant="outline"
-              size="xs"
+              size="sm"
+              responsiveIconOnly
               icon={Sparkles}
               pending={batchAiMutation.isPending}
               onClick={() => setIsBatchConfirmOpen(true)}

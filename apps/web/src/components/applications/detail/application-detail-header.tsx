@@ -44,104 +44,106 @@ export function ApplicationDetailHeader({
   const normalizedEmail = normalizeEmailAddress(candidateEmail);
 
   return (
-    <div className="rounded-xl border border-border bg-card text-card-foreground p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div className="space-y-1 min-w-0 flex-1">
-        <div className="flex items-center gap-2 flex-wrap">
-          {headingLevel === "h2" ? (
-            <h2 className="text-lg sm:text-xl font-bold text-foreground break-words">
-              {candidateName}
-            </h2>
-          ) : (
-            <h1 className="text-lg sm:text-2xl font-bold text-foreground break-words">
-              {candidateName}
-            </h1>
-          )}
-          <StageBadge stage={stage} />
-        </div>
-
-        <div className="flex items-center gap-x-3 gap-y-1 text-xs text-muted-foreground flex-wrap">
-          {normalizedEmail && (
-            <a
-              href={`mailto:${normalizedEmail}`}
-              className="flex items-center gap-1 hover:text-primary transition-colors min-w-0 break-all"
-            >
-              <Mail
-                className="h-3.5 w-3.5 text-muted-foreground shrink-0"
-                aria-hidden="true"
-              />
-              <span>{normalizedEmail}</span>
-            </a>
-          )}
-          {candidatePhone && (
-            <a
-              href={`tel:${candidatePhone}`}
-              className="flex items-center gap-1 hover:text-primary transition-colors"
-            >
-              <Phone
-                className="h-3.5 w-3.5 text-muted-foreground shrink-0"
-                aria-hidden="true"
-              />
-              <span className="tabular-nums">{candidatePhone}</span>
-            </a>
-          )}
-        </div>
-
-        {jobTitle && (
-          <div className="flex items-start gap-1.5 text-xs pt-0.5 min-w-0">
-            <Building2
-              className="h-3.5 w-3.5 mt-0.5 text-muted-foreground shrink-0"
-              aria-hidden="true"
-            />
-            <div className="min-w-0 leading-snug">
-              <p className="text-foreground font-semibold break-words">
-                {jobTitle}
-              </p>
-              {jobTypeLabel && (
-                <p className="text-muted-foreground font-normal">
-                  {jobTypeLabel}
-                </p>
-              )}
-            </div>
+    <div className="@container">
+      <div className="rounded-xl border border-border bg-card text-card-foreground p-5 sm:p-6 shadow-xs flex flex-col @xl:flex-row @xl:items-center justify-between gap-4">
+        <div className="space-y-1 min-w-0 flex-1">
+          <div className="flex items-center gap-2 flex-wrap">
+            {headingLevel === "h2" ? (
+              <h2 className="text-lg sm:text-xl font-bold text-foreground break-words">
+                {candidateName}
+              </h2>
+            ) : (
+              <h1 className="text-lg sm:text-2xl font-bold text-foreground break-words">
+                {candidateName}
+              </h1>
+            )}
+            <StageBadge stage={stage} />
           </div>
-        )}
 
-        <p className="text-xs text-muted-foreground flex items-center gap-1 pt-0.5 tabular-nums">
-          <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
-          <span>
-            {t("applications.applied")} {appliedDate}
-          </span>
-        </p>
+          <div className="flex items-center gap-x-3 gap-y-1 text-xs text-muted-foreground flex-wrap">
+            {normalizedEmail && (
+              <a
+                href={`mailto:${normalizedEmail}`}
+                className="flex items-center gap-1 hover:text-primary transition-colors min-w-0 break-all"
+              >
+                <Mail
+                  className="h-3.5 w-3.5 text-muted-foreground shrink-0"
+                  aria-hidden="true"
+                />
+                <span>{normalizedEmail}</span>
+              </a>
+            )}
+            {candidatePhone && (
+              <a
+                href={`tel:${candidatePhone}`}
+                className="flex items-center gap-1 hover:text-primary transition-colors"
+              >
+                <Phone
+                  className="h-3.5 w-3.5 text-muted-foreground shrink-0"
+                  aria-hidden="true"
+                />
+                <span className="tabular-nums">{candidatePhone}</span>
+              </a>
+            )}
+          </div>
 
-        {stage === "REJECTED" && rejectionReason && (
-          <div className="mt-2 rounded-lg border border-rose-200/80 dark:border-rose-900/50 bg-rose-50/70 dark:bg-rose-950/30 px-2.5 py-1.5 text-xs text-rose-700 dark:text-rose-300 break-words [overflow-wrap:anywhere]">
-            <span className="font-medium">
-              {t("applications.rejectionReasonLabel")}:{" "}
+          {jobTitle && (
+            <div className="flex items-start gap-1.5 text-xs pt-0.5 min-w-0">
+              <Building2
+                className="h-3.5 w-3.5 mt-0.5 text-muted-foreground shrink-0"
+                aria-hidden="true"
+              />
+              <div className="min-w-0 leading-snug">
+                <p className="text-foreground font-semibold break-words">
+                  {jobTitle}
+                </p>
+                {jobTypeLabel && (
+                  <p className="text-muted-foreground font-normal">
+                    {jobTypeLabel}
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+
+          <p className="text-xs text-muted-foreground flex items-center gap-1 pt-0.5 tabular-nums">
+            <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
+            <span>
+              {t("applications.applied")} {appliedDate}
             </span>
-            <span>{rejectionReason}</span>
+          </p>
+
+          {stage === "REJECTED" && rejectionReason && (
+            <div className="mt-2 rounded-lg border border-rose-200/80 dark:border-rose-900/50 bg-rose-50/70 dark:bg-rose-950/30 px-2.5 py-1.5 text-xs text-rose-700 dark:text-rose-300 break-words [overflow-wrap:anywhere]">
+              <span className="font-medium">
+                {t("applications.rejectionReasonLabel")}:{" "}
+              </span>
+              <span>{rejectionReason}</span>
+            </div>
+          )}
+        </div>
+
+        {(extraActions || (canSendEmail && onOpenSendEmail)) && (
+          <div
+            className={cn(
+              "items-center justify-end gap-2 shrink-0 flex-wrap w-full @xl:w-auto @xl:ml-auto",
+              extraActions ? "flex" : "hidden @xl:flex",
+            )}
+          >
+            {extraActions}
+            {canSendEmail && onOpenSendEmail && (
+              <AppButton
+                type="button"
+                icon={Mail}
+                onClick={onOpenSendEmail}
+                className="hidden @xl:inline-flex"
+              >
+                {t("email.sendEmailAction")}
+              </AppButton>
+            )}
           </div>
         )}
       </div>
-
-      {(extraActions || (canSendEmail && onOpenSendEmail)) && (
-        <div
-          className={cn(
-            "items-center justify-end gap-2 shrink-0 flex-wrap w-full sm:w-auto sm:ml-auto",
-            extraActions ? "flex" : "hidden sm:flex",
-          )}
-        >
-          {extraActions}
-          {canSendEmail && onOpenSendEmail && (
-            <AppButton
-              type="button"
-              icon={Mail}
-              onClick={onOpenSendEmail}
-              className="hidden sm:inline-flex"
-            >
-              {t("email.sendEmailAction")}
-            </AppButton>
-          )}
-        </div>
-      )}
     </div>
   );
 }

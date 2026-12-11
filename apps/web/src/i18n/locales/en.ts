@@ -36,7 +36,6 @@ export const en: TranslationSchema = {
     of: "of",
     page: "Page",
     rows: "Rows",
-    created: "Created",
     updated: "Updated",
     details: "Details",
     yes: "Yes",
@@ -46,8 +45,6 @@ export const en: TranslationSchema = {
     you: "you",
     expand: "Expand",
     collapse: "Collapse",
-    fullscreen: "Fullscreen",
-    exitFullscreen: "Exit Fullscreen",
     copy: "Copy",
     copied: "Copied",
     copyFailed: "Failed to copy to clipboard.",
@@ -487,11 +484,14 @@ export const en: TranslationSchema = {
       rejected: "Rejected",
     },
     stageCounts: "candidates",
-    writePrivateNotePlaceholder: "Write a private note for your team...",
-    saveNote: "Save Note",
-    timelineApplied: "Applied to {job} on {date}",
     noCandidatesInStage: "No candidates in {stage}",
     switchStageHint: "Switch to another pipeline stage to review candidates.",
+    moveToStage: "Move to stage...",
+    backToList: "Back to list",
+    sortNewest: "Newest",
+    sortOldest: "Oldest",
+    candidateCount: "{count} candidates",
+    candidateCountFiltered: "{shown} of {total} candidates",
     tooltips: {
       invalidTransition: "Cannot transition from {from} to {to}",
       cannotMoveHired: "Candidate is Hired and cannot transition to {to}",
@@ -532,13 +532,10 @@ export const en: TranslationSchema = {
     defaultLocation: "Remote",
     tabs: {
       pipeline: "Pipeline",
-      table: "Table",
+      applications: "Applications",
       sourceTracking: "Source Tracking",
       settings: "Settings",
     },
-    openPublicCareerPage: "Open public career page for applicants",
-    careerPage: "Career page",
-    changeJobStatus: "Change job opening status",
     viewPublicPage: "View public job page",
     fillRequiredFields:
       "Please fill in all required fields (Title, Department, Description).",
@@ -852,14 +849,7 @@ export const en: TranslationSchema = {
         "This will clear all {count} scoring criteria currently configured in the form.",
       clearCriteriaConfirmAction: "Clear All Criteria",
     },
-    statusUpdateSuccess: "Job status updated.",
     deleteSuccessToast: "Moved job to Trash (recoverable for {days} days).",
-    statusConfirmTitle: "Hide job from public careers page?",
-    statusConfirmCloseDesc:
-      "Closing an open job will immediately hide it from external applicants.",
-    statusConfirmDraftDesc:
-      "Reverting an open job to Draft will hide it from the public careers page.",
-    statusConfirmAction: "Confirm Status Change",
   },
   candidates: {
     title: "Candidates",
@@ -1206,8 +1196,6 @@ export const en: TranslationSchema = {
       currentVersion: "Current",
       originalVersion: "Original",
       previousVersion: "Version #{version}",
-      empty:
-        "No notes yet. Add the first note to start collaborating with your team.",
       emptyCompact: "No notes yet",
       notesCount: "{count} notes",
       save: "Save note",
@@ -1258,7 +1246,6 @@ export const en: TranslationSchema = {
     deleteDocumentHeading: "Delete Document",
     deleteDocumentWarning:
       "Are you sure you want to delete this document? This action cannot be undone.",
-    timelineTitle: "Application Timeline",
     applicationNotFound: "Application Not Found",
     invalidAppId:
       "The application ID provided is invalid. A valid UUID is required.",

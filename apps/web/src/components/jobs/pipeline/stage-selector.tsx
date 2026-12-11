@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useId, useMemo } from "react";
 import type { ApplicationStage } from "@haihire/shared";
 import { CustomSelect } from "@/components/shared";
 import {
@@ -39,6 +39,7 @@ export function StageSelector({
 }: StageSelectorProps) {
   const { t } = useI18n();
   const pipelineStages = usePipelineStages();
+  const dropdownId = useId();
 
   const stageOptions = useMemo(() => {
     return pipelineStages.map((stage) => {
@@ -73,9 +74,9 @@ export function StageSelector({
 
     return (
       <CustomSelect
-        id="stage-selector-dropdown"
-        aria-label={t("pipeline.switchStageHint")}
-        placeholder={t("pipeline.switchStageHint")}
+        id={dropdownId}
+        aria-label={t("pipeline.moveToStage")}
+        placeholder={t("pipeline.moveToStage")}
         value=""
         disabled={disabled || isLoading || validNextStages.length === 0}
         onChange={(next) => {

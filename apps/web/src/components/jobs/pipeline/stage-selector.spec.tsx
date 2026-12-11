@@ -15,7 +15,7 @@ vi.mock("@/i18n", () => ({
       if (key === "pipeline.tooltips.cannotMoveRejected") {
         return `Ứng viên đã REJECTED không thể chuyển sang ${params?.to}`;
       }
-      if (key === "pipeline.switchStageHint") return "Chuyển giai đoạn...";
+      if (key === "pipeline.moveToStage") return "Chuyển giai đoạn...";
       if (key.startsWith("pipeline.stages.")) {
         const parts = key.split(".");
         return parts[parts.length - 1].toUpperCase();

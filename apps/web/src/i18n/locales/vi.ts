@@ -36,7 +36,6 @@ export const vi: TranslationSchema = {
     of: "trên",
     page: "Trang",
     rows: "Hàng",
-    created: "Đã tạo",
     updated: "Cập nhật",
     details: "Chi tiết",
     yes: "Có",
@@ -46,8 +45,6 @@ export const vi: TranslationSchema = {
     you: "bạn",
     expand: "Mở rộng",
     collapse: "Thu gọn",
-    fullscreen: "Toàn màn hình",
-    exitFullscreen: "Thoát toàn màn hình",
     copy: "Sao chép",
     copied: "Đã sao chép",
     copyFailed: "Không thể sao chép vào bộ nhớ tạm.",
@@ -488,11 +485,14 @@ export const vi: TranslationSchema = {
       rejected: "Từ chối",
     },
     stageCounts: "ứng viên",
-    writePrivateNotePlaceholder: "Viết ghi chú nội bộ cho nhóm tuyển dụng...",
-    saveNote: "Lưu ghi chú",
-    timelineApplied: "Đã ứng tuyển vào vị trí {job} lúc {date}",
     noCandidatesInStage: "Không có ứng viên nào trong giai đoạn {stage}",
     switchStageHint: "Chuyển sang giai đoạn tuyển dụng khác để xem ứng viên.",
+    moveToStage: "Chuyển giai đoạn...",
+    backToList: "Quay lại danh sách",
+    sortNewest: "Mới nhất",
+    sortOldest: "Cũ nhất",
+    candidateCount: "{count} ứng viên",
+    candidateCountFiltered: "{shown} / {total} ứng viên",
     tooltips: {
       invalidTransition: "Không thể chuyển từ {from} sang {to}",
       cannotMoveHired: "Ứng viên đã trúng tuyển không thể quay lại {to}",
@@ -533,13 +533,10 @@ export const vi: TranslationSchema = {
     defaultLocation: "Làm việc từ xa",
     tabs: {
       pipeline: "Quy trình",
-      table: "Bảng dữ liệu",
+      applications: "Hồ sơ ứng tuyển",
       sourceTracking: "Theo dõi nguồn",
       settings: "Cài đặt",
     },
-    openPublicCareerPage: "Mở trang tuyển dụng công khai cho ứng viên",
-    careerPage: "Trang tuyển dụng",
-    changeJobStatus: "Thay đổi trạng thái tin tuyển dụng",
     viewPublicPage: "Xem trang ứng tuyển công khai",
     fillRequiredFields:
       "Vui lòng điền đầy đủ các trường bắt buộc (Tiêu đề, Phòng ban, Mô tả công việc).",
@@ -854,15 +851,8 @@ export const vi: TranslationSchema = {
         "Thao tác này sẽ xóa toàn bộ {count} tiêu chí chấm điểm đang cấu hình trong biểu mẫu.",
       clearCriteriaConfirmAction: "Xóa toàn bộ tiêu chí",
     },
-    statusUpdateSuccess: "Đã cập nhật trạng thái vị trí tuyển dụng.",
     deleteSuccessToast:
       "Đã chuyển vị trí vào Thùng rác (khôi phục được trong {days} ngày).",
-    statusConfirmTitle: "Tạm ẩn vị trí khỏi trang tuyển dụng công khai?",
-    statusConfirmCloseDesc:
-      "Chuyển vị trí đang mở sang trạng thái Đã đóng sẽ ẩn tin tuyển dụng khỏi ứng viên bên ngoài ngay lập tức.",
-    statusConfirmDraftDesc:
-      "Chuyển vị trí đang mở về bản nháp sẽ ẩn tin tuyển dụng khỏi trang tuyển dụng công khai.",
-    statusConfirmAction: "Xác nhận đổi trạng thái",
   },
   candidates: {
     title: "Ứng viên",
@@ -1210,8 +1200,6 @@ export const vi: TranslationSchema = {
       currentVersion: "Hiện tại",
       originalVersion: "Bản gốc",
       previousVersion: "Phiên bản #{version}",
-      empty:
-        "Chưa có ghi chú nào. Hãy thêm ghi chú đầu tiên để bắt đầu trao đổi nội bộ.",
       emptyCompact: "Chưa có ghi chú nào",
       notesCount: "{count} ghi chú",
       save: "Lưu ghi chú",
@@ -1262,7 +1250,6 @@ export const vi: TranslationSchema = {
     deleteDocumentHeading: "Xóa tài liệu",
     deleteDocumentWarning:
       "Bạn có chắc chắn muốn xóa tài liệu này không? Thao tác này không thể hoàn tác.",
-    timelineTitle: "Dòng thời gian hồ sơ",
     applicationNotFound: "Không tìm thấy hồ sơ ứng tuyển",
     invalidAppId: "Mã định danh hồ sơ không hợp lệ. Yêu cầu UUID chuẩn.",
     appNotFoundDesc:

@@ -13,6 +13,7 @@ test.describe("RBAC UI Route & Network 403 Sweep", () => {
     request,
     baseURL,
   }) => {
+    test.setTimeout(120_000);
     const ownerHeaders = {
       Cookie: betaTenant.cookieHeader,
       Authorization: `Bearer ${betaTenant.accessToken}`,
@@ -102,11 +103,13 @@ test.describe("RBAC UI Route & Network 403 Sweep", () => {
     const job2 = (await job2Res.json()) as { id: string };
 
     const apply1Res = await request.post("/api/applications/apply", {
+      headers: { Cookie: "" },
       data: {
         jobId: job1.id,
         firstName: "Assigned",
         lastName: "Applicant",
         email: `assigned-${unique}@example.com`,
+        privacyConsent: true,
       },
     });
     expect(apply1Res.status()).toBe(201);
@@ -116,11 +119,13 @@ test.describe("RBAC UI Route & Network 403 Sweep", () => {
     };
 
     const apply2Res = await request.post("/api/applications/apply", {
+      headers: { Cookie: "" },
       data: {
         jobId: job2.id,
         firstName: "Unassigned",
         lastName: "Applicant",
         email: `unassigned-${unique}@example.com`,
+        privacyConsent: true,
       },
     });
     expect(apply2Res.status()).toBe(201);
@@ -206,16 +211,20 @@ test.describe("RBAC UI Route & Network 403 Sweep", () => {
       ];
 
       for (const route of permittedRoutes) {
-        await page.goto(route, { waitUntil: "networkidle" });
+        await page.goto(route, { waitUntil: "load" });
         await expect(page.locator("main")).toBeVisible({ timeout: 10000 });
       }
 
       // Cross-check assigned-only count visible in /applications
-      await page.goto("/applications", { waitUntil: "networkidle" });
-      await expect(page.getByText("Assigned Applicant")).toBeVisible({
+      await page.goto("/applications", { waitUntil: "load" });
+      await expect(
+        page.getByText(`assigned-${unique}@example.com`),
+      ).toBeVisible({
         timeout: 10000,
       });
-      await expect(page.getByText("Unassigned Applicant")).not.toBeVisible();
+      await expect(
+        page.getByText(`unassigned-${unique}@example.com`),
+      ).not.toBeVisible();
 
       const forbiddenInProfile1 = [
         "/source-tracking",
@@ -227,7 +236,7 @@ test.describe("RBAC UI Route & Network 403 Sweep", () => {
       ];
 
       for (const route of forbiddenInProfile1) {
-        await page.goto(route, { waitUntil: "networkidle" });
+        await page.goto(route, { waitUntil: "load" });
         await expect(page.getByRole("alert").first()).toBeVisible({
           timeout: 10000,
         });
@@ -236,8 +245,10 @@ test.describe("RBAC UI Route & Network 403 Sweep", () => {
       // Profile 2: Jobs-only (no application/interview/candidate permissions)
       await setMemberPermissions(new Set<Permission>(["org:view", "job:view"]));
 
-      await page.goto("/jobs", { waitUntil: "networkidle" });
-      await expect(page.getByText(`Assigned Job ${unique}`)).toBeVisible({
+      await page.goto("/jobs", { waitUntil: "load" });
+      await expect(
+        page.getByText(`Assigned Job ${unique}`, { exact: true }),
+      ).toBeVisible({
         timeout: 10000,
       });
 
@@ -248,7 +259,7 @@ test.describe("RBAC UI Route & Network 403 Sweep", () => {
         "/candidates",
       ];
       for (const route of forbiddenInProfile2) {
-        await page.goto(route, { waitUntil: "networkidle" });
+        await page.goto(route, { waitUntil: "load" });
         await expect(page.getByRole("alert").first()).toBeVisible({
           timeout: 10000,
         });

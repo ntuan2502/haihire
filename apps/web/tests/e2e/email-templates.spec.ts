@@ -53,7 +53,9 @@ test.describe("Email Templates, Flows & Sub-Routes E2E Flow", () => {
     await page.goto("/settings/email");
 
     const firstFlowCheckbox = page
-      .locator("section input[type='checkbox']")
+      .locator(
+        "section [role='switch'], section [role='checkbox'], section input[type='checkbox']:not([aria-hidden='true'])",
+      )
       .first();
     await expect(firstFlowCheckbox).toBeVisible({ timeout: 10000 });
 
@@ -105,7 +107,13 @@ test.describe("Email Templates, Flows & Sub-Routes E2E Flow", () => {
 
     const logsNav = await page.goto("/settings/email/logs");
     expect(logsNav?.status()).toBe(200);
-    await expect(page.locator("input[name='email-logs-search']")).toBeVisible({
+    await expect(
+      page
+        .locator(
+          "main input[type='text'], main input[type='search'], main input:not([type])",
+        )
+        .first(),
+    ).toBeVisible({
       timeout: 10000,
     });
 

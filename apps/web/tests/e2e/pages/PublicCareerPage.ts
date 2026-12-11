@@ -89,12 +89,16 @@ export class PublicCareerPage {
           );
         continue;
       }
-      const radioInput = block.locator("input[type='radio']");
+      const radioInput = block.locator(
+        "button[role='radio'], input[type='radio']:not([aria-hidden='true'])",
+      );
       if ((await radioInput.count()) > 0) {
         await radioInput.first().check();
         continue;
       }
-      const checkboxInput = block.locator("input[type='checkbox']");
+      const checkboxInput = block.locator(
+        "button[role='checkbox'], input[type='checkbox']:not([aria-hidden='true'])",
+      );
       if ((await checkboxInput.count()) > 0) {
         await checkboxInput.first().check();
         continue;

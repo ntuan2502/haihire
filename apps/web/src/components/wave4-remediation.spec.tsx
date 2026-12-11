@@ -272,7 +272,7 @@ describe("Wave 4 UI, A11y & SEO Remediation Coverage", () => {
     expect(h2Texts).toEqual([
       "dashboard.hiringPipeline",
       "dashboard.recentApplications",
-      "dashboard.upcomingInterviews",
+      "dashboard.interviewsTitle",
     ]);
   });
 

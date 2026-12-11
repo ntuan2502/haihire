@@ -84,6 +84,8 @@ describe("sourcing-utils & responsive TrackingLinksTab", () => {
 
     expect(container.querySelector("table")).toBeNull();
     expect(screen.getByText("LinkedIn Senior Backend")).toBeDefined();
-    expect(screen.getByText("Sao chép")).toBeDefined();
+    expect(
+      screen.getByRole("button", { name: "Thao tác: LinkedIn Senior Backend" }),
+    ).toBeDefined();
   });
 });

@@ -50,15 +50,31 @@ export class NotificationsInboxService {
     const [applications, interviews] = user.isOwner
       ? [true, true]
       : await Promise.all([
-          this.permissions.resolvePermission(
-            user.organizationId,
-            user.role,
-            "application:view",
-          ),
-          this.permissions.resolvePermission(
-            user.organizationId,
-            user.role,
-            "interview:view",
+          Promise.all([
+            this.permissions.resolvePermission(
+              user.organizationId,
+              user.role,
+              "application:view",
+            ),
+            this.permissions.resolvePermission(
+              user.organizationId,
+              user.role,
+              "application:view_assigned",
+            ),
+          ]).then(([allApps, assignedApps]) => allApps || assignedApps),
+          Promise.all([
+            this.permissions.resolvePermission(
+              user.organizationId,
+              user.role,
+              "interview:view",
+            ),
+            this.permissions.resolvePermission(
+              user.organizationId,
+              user.role,
+              "interview:view_own",
+            ),
+          ]).then(
+            ([allInterviews, ownInterviews]) => allInterviews || ownInterviews,
           ),
         ]);
     const allowedKinds = notificationKinds.filter((kind) =>

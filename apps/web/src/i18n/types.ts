@@ -2012,6 +2012,7 @@ export interface TranslationSchema {
         candidate_document_download: string;
         candidate_document_delete: string;
         application_view: string;
+        application_view_assigned: string;
         application_create: string;
         application_update: string;
         application_update_stage: string;
@@ -2020,6 +2021,7 @@ export interface TranslationSchema {
         application_document_download: string;
         application_document_delete: string;
         interview_view: string;
+        interview_view_own: string;
         interview_create: string;
         interview_update: string;
         interview_delete: string;

@@ -225,4 +225,38 @@ describe("Scorecard endpoint field isolation", () => {
       templateId: "tpl-1",
     });
   });
+
+  it("scopes listPaginated and findOne to interviewerUserId when caller holds interview:view_own without interview:view", async () => {
+    const listPaginated = vi.fn().mockResolvedValue({ data: [], total: 0 });
+    const findOne = vi.fn().mockResolvedValue({ id: "intv-1" });
+    const controller = new InterviewsController({
+      listPaginated,
+      findOne,
+    } as unknown as InterviewsService);
+
+    const interviewerUser = {
+      id: "intv-user-1",
+      role: Role.INTERVIEWER,
+      organizationId: "org-1",
+    };
+
+    await controller.listPaginated({ user: interviewerUser }, { page: 1 });
+    expect(listPaginated).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tenantOrgId: "org-1",
+        interviewerUserId: "intv-user-1",
+      }),
+    );
+
+    await controller.findOne("intv-1", { user: interviewerUser });
+    expect(findOne).toHaveBeenCalledWith("intv-1", "org-1", "intv-user-1");
+
+    const recruiterUser = {
+      id: "recruiter-1",
+      role: Role.RECRUITER,
+      organizationId: "org-1",
+    };
+    await controller.findOne("intv-1", { user: recruiterUser });
+    expect(findOne).toHaveBeenLastCalledWith("intv-1", "org-1");
+  });
 });

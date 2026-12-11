@@ -15,7 +15,7 @@ This inventory is generated from the Prisma schema, SQL migrations & RLS policie
 | Backend controllers                              |                     15 |
 | API endpoints                                    | 154 (153 REST + 1 SSE) |
 | Shared APP_ERROR_CODES                           |                     78 |
-| RBAC permissions                                 |                     41 |
+| RBAC permissions                                 |                     43 |
 | SSE AppEventTypes                                |                     20 |
 | Playwright spec files                            |                     19 |
 | Playwright test declarations                     |                     89 |

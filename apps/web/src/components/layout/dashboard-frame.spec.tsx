@@ -48,6 +48,7 @@ vi.mock("@/context/auth-context", () => ({
 
 vi.mock("@/hooks/use-has-permission", () => ({
   useHasPermission: () => true,
+  useHasAnyPermission: () => true,
 }));
 
 vi.mock("@/hooks/use-mobile", () => ({

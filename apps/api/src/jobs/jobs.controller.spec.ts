@@ -88,10 +88,29 @@ describe("JobsController public directory and detail privacy", () => {
     expect(result.data.every((job) => job.applicationsCount === 0)).toBe(true);
   });
 
-  it("MEMBER sees basic applicants without CVs, notes or scorecards and with masked PII", async () => {
+  it("MEMBER without application:view cannot see job applicants array", async () => {
     const result = await new JobsController(makeService()).findOne("job-a", {
       user: { organizationId: "org-a", role: Role.MEMBER },
     });
+    expect(result.applications).toEqual([]);
+  });
+
+  it("caller with application:view but without candidate:view sees masked applicant PII", async () => {
+    const resolvePermission = vi
+      .fn()
+      .mockImplementation(
+        async (_orgId: string, _role: Role, perm: string) =>
+          perm === "job:view" || perm === "application:view",
+      );
+    const resolver = {
+      resolvePermission,
+    } as unknown as PermissionResolverService;
+    const result = await new JobsController(makeService(), resolver).findOne(
+      "job-a",
+      {
+        user: { organizationId: "org-a", role: Role.MEMBER },
+      },
+    );
     expect(result.applications[0]).toMatchObject({
       candidateName: "[Masked]",
       stage: "APPLIED",

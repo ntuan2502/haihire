@@ -4,6 +4,7 @@ import {
   Delete,
   Get,
   Inject,
+  Optional,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -14,8 +15,17 @@ import {
 } from "@nestjs/common";
 import { AuthGuard } from "@nestjs/passport";
 import { RolesGuard } from "../auth/roles.guard";
-import { RequirePermission } from "../auth/require-permission.decorator";
 import {
+  RequireAnyPermission,
+  RequirePermission,
+} from "../auth/require-permission.decorator";
+import { PermissionResolverService } from "../auth/permission-resolver.service";
+import {
+  resolveUserWorkspacePermission,
+  type WorkspacePermissionUser,
+} from "../auth/workspace-permission.util";
+import {
+  APP_ERROR_CODES,
   createInterviewSchema,
   resendInterviewInvitationSchema,
   submitScorecardSchema,
@@ -26,6 +36,7 @@ import {
   type UpdateInterviewSchema,
 } from "@haihire/shared";
 import { InterviewsService } from "./interviews.service";
+import { AppForbiddenException } from "../common/app-exception";
 import { DtoPipe } from "../common/dto-validation.pipe";
 import {
   interviewsListQuerySchema,
@@ -40,15 +51,44 @@ export class InterviewsController {
   constructor(
     @Inject(InterviewsService)
     private readonly interviewsService: InterviewsService,
+    @Optional()
+    @Inject(PermissionResolverService)
+    private readonly permissionResolver?: PermissionResolverService,
   ) {}
 
+  private async resolveScopedInterviewerId(
+    user: WorkspacePermissionUser | undefined,
+    fallbackOrgId?: string | null,
+  ): Promise<string | undefined> {
+    const canViewAll = await resolveUserWorkspacePermission(
+      this.permissionResolver,
+      user,
+      "interview:view",
+      fallbackOrgId,
+    );
+    if (canViewAll) {
+      return undefined;
+    }
+    if (!user?.id) {
+      throw new AppForbiddenException(
+        APP_ERROR_CODES.FORBIDDEN,
+        "Access denied: user identity required for scoped interview access.",
+      );
+    }
+    return user.id;
+  }
+
   @Get()
-  @RequirePermission("interview:view")
-  listPaginated(
-    @Request() req: { user?: { organizationId?: string | null } },
+  @RequireAnyPermission("interview:view", "interview:view_own")
+  async listPaginated(
+    @Request() req: { user?: WorkspacePermissionUser },
     @Query(DtoPipe(interviewsListQuerySchema))
     query?: InterviewsListQuerySchema,
   ) {
+    const interviewerUserId = await this.resolveScopedInterviewerId(
+      req?.user,
+      query?.organizationId,
+    );
     return this.interviewsService.listPaginated({
       organizationId: query?.organizationId,
       jobId: query?.jobId,
@@ -61,16 +101,24 @@ export class InterviewsController {
       tab: query?.tab,
       sortBy: query?.sortBy,
       tenantOrgId: req?.user?.organizationId,
+      ...(interviewerUserId ? { interviewerUserId } : {}),
     });
   }
 
   @Get(":id")
-  @RequirePermission("interview:view")
-  findOne(
+  @RequireAnyPermission("interview:view", "interview:view_own")
+  async findOne(
     @Param("id", new ParseUUIDPipe()) id: string,
-    @Request() req: { user?: { organizationId?: string | null } },
+    @Request() req: { user?: WorkspacePermissionUser },
   ) {
-    return this.interviewsService.findOne(id, req?.user?.organizationId);
+    const interviewerUserId = await this.resolveScopedInterviewerId(req?.user);
+    return interviewerUserId
+      ? this.interviewsService.findOne(
+          id,
+          req?.user?.organizationId,
+          interviewerUserId,
+        )
+      : this.interviewsService.findOne(id, req?.user?.organizationId);
   }
 
   @Post()

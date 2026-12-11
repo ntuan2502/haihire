@@ -5,6 +5,7 @@ import Link from "next/link";
 import axios from "axios";
 import { useParams, usePathname } from "next/navigation";
 import {
+  useHasAnyPermission,
   useHasPermission,
   usePermissionState,
 } from "@/hooks/use-has-permission";
@@ -35,7 +36,10 @@ function JobDetailLayoutContent({ children }: { children: ReactNode }) {
   const { t } = useI18n();
   const { allowed: canViewJobs, isLoading: viewPermLoading } =
     usePermissionState("job:view");
-  const canViewApplications = useHasPermission("application:view");
+  const canViewApplications = useHasAnyPermission([
+    "application:view",
+    "application:view_assigned",
+  ]);
   const canViewSourcing = useHasPermission("sourcing:view");
   const canUpdateJob = useHasPermission("job:update");
 

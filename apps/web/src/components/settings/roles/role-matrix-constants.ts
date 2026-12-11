@@ -63,6 +63,7 @@ export const CATEGORIES: PermissionCategory[] = [
     categoryKey: "categoryApplication",
     permissions: [
       "application:view",
+      "application:view_assigned",
       "application:create",
       "application:update",
       "application:update_stage",
@@ -76,6 +77,7 @@ export const CATEGORIES: PermissionCategory[] = [
     categoryKey: "categoryInterview",
     permissions: [
       "interview:view",
+      "interview:view_own",
       "interview:create",
       "interview:update",
       "interview:delete",

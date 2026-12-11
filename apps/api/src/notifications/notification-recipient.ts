@@ -41,16 +41,25 @@ export async function resolveNotificationRecipient(
   const owned = org.ownerId === userId;
   const role = owned ? Role.ADMIN : membership?.role;
   const application = kind === "applicationReceived";
-  if (
-    !user ||
-    !role ||
-    !(await permissions.resolvePermission(
-      organizationId,
-      role,
-      application ? "application:view" : "interview:view",
-    ))
-  )
-    return null;
+  if (!user || !role) return null;
+
+  const canReceive = application
+    ? await permissions.resolvePermission(
+        organizationId,
+        role,
+        "application:view",
+      )
+    : (await permissions.resolvePermission(
+        organizationId,
+        role,
+        "interview:view",
+      )) ||
+      (await permissions.resolvePermission(
+        organizationId,
+        role,
+        "interview:view_own",
+      ));
+  if (!canReceive) return null;
 
   const options = preferences ?? DEFAULT_NOTIFICATION_PREFERENCES;
   return {

@@ -46,6 +46,15 @@ describe("ApplicationsController", () => {
     },
   };
 
+  const interviewerReq = {
+    user: {
+      id: "intv-1",
+      email: "interviewer@haihire.local",
+      role: Role.INTERVIEWER,
+      organizationId: "org-1",
+    },
+  };
+
   const memberReq = {
     user: {
       id: "member-1",
@@ -301,13 +310,41 @@ describe("ApplicationsController", () => {
     });
   });
 
-  describe("Application Read Endpoints Candidate PII Masking (candidate:view)", () => {
-    it("passes fullCandidateAccess = false for Role.MEMBER and true for Role.RECRUITER on listPaginated, findByJob, and findOne", async () => {
+  describe("Application Read Endpoints Candidate PII Masking & Scoped Access", () => {
+    it("rejects Role.MEMBER without application:view or application:view_assigned on read routes", () => {
+      for (const handler of [
+        controller.listPaginated,
+        controller.getStats,
+        controller.findByJob,
+        controller.findOne,
+        controller.findNotes,
+      ]) {
+        const ctx = createMockContext(memberReq, handler as RouteHandler);
+        expect(() => rolesGuard.canActivate(ctx)).toThrow(
+          AppForbiddenException,
+        );
+      }
+    });
+
+    it("passes fullCandidateAccess = false when PermissionResolver grants application:view without candidate:view, and true for RECRUITER", async () => {
       mockService.listPaginated.mockResolvedValue({ data: [], total: 0 });
       mockService.findByJob.mockResolvedValue([]);
       mockService.findOne.mockResolvedValue({ id: "app-1" });
 
-      await controller.listPaginated(memberReq as never, {
+      const maskedResolver = {
+        resolvePermission: vi
+          .fn()
+          .mockImplementation(
+            async (_orgId: string, _role: Role, perm: string) =>
+              perm === "application:view" || perm === "interview:view",
+          ),
+      } as unknown as PermissionResolverService;
+      const maskedController = new ApplicationsController(
+        service,
+        maskedResolver,
+      );
+
+      await maskedController.listPaginated(memberReq as never, {
         organizationId: "org-1",
         page: 1,
         limit: 20,
@@ -328,7 +365,7 @@ describe("ApplicationsController", () => {
         false,
       );
 
-      await controller.findByJob("job-1", 50, 0, memberReq as never);
+      await maskedController.findByJob("job-1", 50, 0, memberReq as never);
       expect(mockService.findByJob).toHaveBeenCalledWith(
         "job-1",
         "org-1",
@@ -336,7 +373,7 @@ describe("ApplicationsController", () => {
         false,
       );
 
-      await controller.findOne("app-1", memberReq as never);
+      await maskedController.findOne("app-1", memberReq as never);
       expect(mockService.findOne).toHaveBeenCalledWith("app-1", "org-1", false);
 
       await controller.listPaginated(recruiterReq as never, {
@@ -374,6 +411,75 @@ describe("ApplicationsController", () => {
         "app-1",
         "org-1",
         true,
+      );
+    });
+
+    it("allows Role.INTERVIEWER via application:view_assigned with unmasked candidate PII and interviewer scoping", async () => {
+      for (const handler of [
+        controller.listPaginated,
+        controller.getStats,
+        controller.findByJob,
+        controller.findOne,
+        controller.findNotes,
+      ]) {
+        const ctx = createMockContext(interviewerReq, handler as RouteHandler);
+        expect(rolesGuard.canActivate(ctx)).toBe(true);
+      }
+
+      mockService.listPaginated.mockResolvedValue({ data: [], total: 0 });
+      mockService.findOne.mockResolvedValue({ id: "app-1" });
+      mockService.getStats.mockResolvedValue({
+        totalApplications: 1,
+        byStage: {},
+        byJob: {},
+      });
+
+      await controller.listPaginated(interviewerReq as never, {
+        organizationId: "org-1",
+      });
+      expect(mockService.listPaginated).toHaveBeenLastCalledWith(
+        "org-1",
+        expect.any(Object),
+        "org-1",
+        true,
+        { assignedInterviewerId: "intv-1", interviewerFilterId: "intv-1" },
+      );
+
+      await controller.findOne("app-1", interviewerReq as never);
+      expect(mockService.findOne).toHaveBeenLastCalledWith(
+        "app-1",
+        "org-1",
+        true,
+        { assignedInterviewerId: "intv-1", interviewerFilterId: "intv-1" },
+      );
+
+      await controller.getStats(interviewerReq as never, "org-1");
+      expect(mockService.getStats).toHaveBeenLastCalledWith(
+        "org-1",
+        "org-1",
+        "intv-1",
+      );
+
+      mockService.prepareDocumentDownload.mockResolvedValue({
+        asciiFallback: "cv.pdf",
+        encodedFileName: "cv.pdf",
+        mimeType: "application/pdf",
+        stream: mockStream,
+      });
+      await controller.downloadDocument(
+        "app-1",
+        "tenants/org-1/cv.pdf",
+        "cv.pdf",
+        mockRes,
+        interviewerReq,
+      );
+      expect(mockService.prepareDocumentDownload).toHaveBeenLastCalledWith(
+        "app-1",
+        "tenants/org-1/cv.pdf",
+        "cv.pdf",
+        "org-1",
+        interviewerReq.user,
+        "intv-1",
       );
     });
 

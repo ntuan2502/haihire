@@ -66,16 +66,69 @@ export class OrganizationsNavCountsService {
     const [
       canViewJobs,
       canViewCandidates,
-      canViewApplications,
-      canViewInterviews,
+      canViewAllApplications,
+      canViewAssignedApplications,
+      canViewAllInterviews,
+      canViewOwnInterviews,
       canViewSourcing,
     ] = await Promise.all([
       this.hasWorkspacePermission(user, organizationId, "job:view"),
       this.hasWorkspacePermission(user, organizationId, "candidate:view"),
       this.hasWorkspacePermission(user, organizationId, "application:view"),
+      this.hasWorkspacePermission(
+        user,
+        organizationId,
+        "application:view_assigned",
+      ),
       this.hasWorkspacePermission(user, organizationId, "interview:view"),
+      this.hasWorkspacePermission(user, organizationId, "interview:view_own"),
       this.hasWorkspacePermission(user, organizationId, "sourcing:view"),
     ]);
+
+    const appCountWhere = canViewAllApplications
+      ? {
+          organizationId,
+          deletedAt: null,
+          job: { deletedAt: null },
+          candidate: { deletedAt: null },
+        }
+      : canViewAssignedApplications && user.id
+        ? {
+            organizationId,
+            deletedAt: null,
+            job: { deletedAt: null },
+            candidate: { deletedAt: null },
+            interviews: {
+              some: {
+                interviewerId: user.id,
+                deletedAt: null,
+              },
+            },
+          }
+        : undefined;
+
+    const interviewCountWhere = canViewAllInterviews
+      ? {
+          organizationId,
+          deletedAt: null,
+          application: {
+            deletedAt: null,
+            candidate: { deletedAt: null },
+            job: { deletedAt: null },
+          },
+        }
+      : canViewOwnInterviews && user.id
+        ? {
+            organizationId,
+            interviewerId: user.id,
+            deletedAt: null,
+            application: {
+              deletedAt: null,
+              candidate: { deletedAt: null },
+              job: { deletedAt: null },
+            },
+          }
+        : undefined;
 
     const [jobs, candidates, applications, interviews, sourcing] =
       await Promise.all([
@@ -89,28 +142,11 @@ export class OrganizationsNavCountsService {
               where: { organizationId, deletedAt: null },
             })
           : Promise.resolve(undefined),
-        canViewApplications
-          ? this.prisma.application.count({
-              where: {
-                organizationId,
-                deletedAt: null,
-                job: { deletedAt: null },
-                candidate: { deletedAt: null },
-              },
-            })
+        appCountWhere
+          ? this.prisma.application.count({ where: appCountWhere })
           : Promise.resolve(undefined),
-        canViewInterviews
-          ? this.prisma.interview.count({
-              where: {
-                organizationId,
-                deletedAt: null,
-                application: {
-                  deletedAt: null,
-                  candidate: { deletedAt: null },
-                  job: { deletedAt: null },
-                },
-              },
-            })
+        interviewCountWhere
+          ? this.prisma.interview.count({ where: interviewCountWhere })
           : Promise.resolve(undefined),
         canViewSourcing
           ? this.prisma.trackingLink.count({

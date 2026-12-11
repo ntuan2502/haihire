@@ -3,7 +3,7 @@
 import { Suspense, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@/context/auth-context";
-import { usePermissionState } from "@/hooks/use-has-permission";
+import { useAnyPermissionState } from "@/hooks/use-has-permission";
 import { useI18n } from "@/i18n";
 import {
   useJob,
@@ -27,7 +27,7 @@ function JobApplicationsPageContent() {
 
   const { user } = useAuth();
   const { allowed: canViewApplications, isLoading: permLoading } =
-    usePermissionState("application:view");
+    useAnyPermissionState(["application:view", "application:view_assigned"]);
   const { data: job, isLoading: jobLoading } = useJob(jobId);
   const jobs = useMemo(() => (job ? [job] : []), [job]);
   const { data: applicationsData, isLoading: appsLoading } = useApplications({

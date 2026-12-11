@@ -43,6 +43,7 @@ import { EmailTemplateEditorPanel } from "@/components/email/email-template-edit
 export default function EmailTemplatesSettingsPage() {
   const { t } = useI18n();
   const { user } = useAuth();
+  const canViewEmail = useHasPermission("email:view");
   const canManageTemplates = useHasPermission("email:manage_templates");
   const workspaceName = user?.organization?.name || BRAND_CONFIG.name;
 
@@ -51,13 +52,13 @@ export default function EmailTemplatesSettingsPage() {
     isLoading: templatesLoading,
     isError: templatesError,
     refetch: refetchTemplates,
-  } = useEmailTemplates();
+  } = useEmailTemplates(undefined, { enabled: canViewEmail });
   const {
     data: remoteFlows = [],
     isLoading: flowsLoading,
     isError: flowsError,
     refetch: refetchFlows,
-  } = useEmailFlows();
+  } = useEmailFlows(undefined, { enabled: canViewEmail });
   const { data: remoteSettings } = useEmailSettings();
   const isInitialLoading = Boolean(templatesLoading || flowsLoading);
   const hasLoadError = Boolean(templatesError || flowsError);

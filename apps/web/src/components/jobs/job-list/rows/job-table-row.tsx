@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { MapPin, ExternalLink, Eye, Pencil, Trash2 } from "lucide-react";
 import type { Job } from "@/types";
-import { JobStatusBadge } from "@/components/shared";
+import { AppButton, JobStatusBadge } from "@/components/shared";
+import { TableCell, TableRow } from "@/components/ui/table";
 import { useI18n } from "@/i18n";
 import { buildCareerJobPath, getJobTypeLabel } from "@/lib/jobs";
 import { useAuth } from "@/context/auth-context";
@@ -30,11 +31,12 @@ export function JobTableRow({
   const { t } = useI18n();
   const orgSlug = job.organization?.slug || user?.organization?.slug || "";
   const publicJobHref = orgSlug ? buildCareerJobPath(orgSlug, job) : "/careers";
+  const jobTypeLabel = getJobTypeLabel(job.type, t);
 
   return (
-    <tr className="hover:bg-muted/40 transition-colors group">
+    <TableRow className="hover:bg-muted/40 transition-colors group">
       {/* 1. Job Title & Meta (Always Visible) */}
-      <td className="py-4 px-5">
+      <TableCell className="py-4 px-5 whitespace-normal">
         <div className="space-y-1">
           <Link
             href={`/jobs/${job.id}/pipeline`}
@@ -46,90 +48,90 @@ export function JobTableRow({
             <span className="font-medium text-foreground/80">
               {job.department || t("jobs.wizard.generalDepartment")}
             </span>
-            <span>•</span>
-            <span>{getJobTypeLabel(job.type, t)}</span>
-            <span>•</span>
+            {jobTypeLabel && (
+              <>
+                <span aria-hidden="true">•</span>
+                <span>{jobTypeLabel}</span>
+              </>
+            )}
+            <span aria-hidden="true">•</span>
             <span className="inline-flex items-center gap-0.5">
               <MapPin
                 className="h-3 w-3 text-muted-foreground shrink-0"
                 aria-hidden="true"
               />
-              {job.location || t("jobs.defaultLocation")}
+              <span>{job.location || t("jobs.defaultLocation")}</span>
             </span>
           </div>
         </div>
-      </td>
+      </TableCell>
 
       {/* 2. Pipeline Funnel Progress Bar & Stage Pills */}
       {visibleColumns.pipeline && (
-        <td className="py-4 px-4">
+        <TableCell className="py-4 px-4 whitespace-normal">
           <JobStageBadgeGroup jobId={job.id} counts={counts} />
-        </td>
+        </TableCell>
       )}
 
       {/* 3. Status Badge */}
       {visibleColumns.status && (
-        <td className="py-4 px-4 whitespace-nowrap">
+        <TableCell className="py-4 px-4 whitespace-nowrap">
           <JobStatusBadge status={job.status} />
-        </td>
+        </TableCell>
       )}
 
       {/* 4. Actions */}
-      <td className="py-4 px-5 text-right whitespace-nowrap">
+      <TableCell className="py-4 px-5 text-right whitespace-nowrap">
         <div className="flex items-center justify-end gap-1.5">
-          <Link
+          <AppButton
             href={publicJobHref}
             target="_blank"
             rel="noopener noreferrer"
-            onClick={(e) => e.stopPropagation()}
-            className="h-8 w-8 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors cursor-pointer inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            prefetch={false}
+            variant="ghost"
+            size="icon-sm"
+            icon={ExternalLink}
             title={t("jobs.viewPublicPage")}
             aria-label={`${t("jobs.viewPublicPage")}: ${job.title}`}
-          >
-            <ExternalLink className="h-4 w-4" aria-hidden="true" />
-          </Link>
+            className="text-muted-foreground hover:text-foreground"
+          />
 
-          {/* Quick View (Pipeline/Overview) */}
-          <Link
+          <AppButton
             href={`/jobs/${job.id}/pipeline`}
-            onClick={(e) => e.stopPropagation()}
-            className="h-8 w-8 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors cursor-pointer inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            variant="ghost"
+            size="icon-sm"
+            icon={Eye}
             title={t("common.view")}
             aria-label={`${t("common.view")}: ${job.title}`}
-          >
-            <Eye className="h-4 w-4" aria-hidden="true" />
-          </Link>
+            className="text-muted-foreground hover:text-foreground"
+          />
 
-          {/* Quick Edit (Settings) */}
           {canUpdateJob && (
-            <Link
+            <AppButton
               href={`/jobs/${job.id}/settings`}
-              onClick={(e) => e.stopPropagation()}
-              className="h-8 w-8 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors cursor-pointer inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              variant="ghost"
+              size="icon-sm"
+              icon={Pencil}
               title={t("common.edit")}
               aria-label={`${t("common.edit")}: ${job.title}`}
-            >
-              <Pencil className="h-4 w-4" aria-hidden="true" />
-            </Link>
+              className="text-muted-foreground hover:text-foreground"
+            />
           )}
 
-          {/* Quick Delete */}
           {canDeleteJob && (
-            <button
+            <AppButton
               type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onDeleteJob(job.id);
-              }}
-              className="h-8 w-8 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              variant="ghost"
+              size="icon-sm"
+              icon={Trash2}
+              onClick={() => onDeleteJob(job.id)}
               title={t("common.delete")}
               aria-label={`${t("common.delete")}: ${job.title}`}
-            >
-              <Trash2 className="h-4 w-4" aria-hidden="true" />
-            </button>
+              className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+            />
           )}
         </div>
-      </td>
-    </tr>
+      </TableCell>
+    </TableRow>
   );
 }

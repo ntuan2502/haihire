@@ -2,10 +2,12 @@
 
 import { useMemo, Suspense } from "react";
 import { useParams } from "next/navigation";
-import { useAuth } from "@/context/auth-context";
-import { useHasPermission } from "@/hooks/use-has-permission";
+import {
+  useHasPermission,
+  usePermissionState,
+} from "@/hooks/use-has-permission";
 import { useI18n } from "@/i18n";
-import { useJob, useAllJobs, useTrackingLinksQuery } from "@/hooks/use-queries";
+import { useJob, useTrackingLinksQuery } from "@/hooks/use-queries";
 import { useTrackingLinkActions } from "@/hooks/use-tracking-link-actions";
 import { useTableParams } from "@/hooks/use-table-params";
 import {
@@ -26,10 +28,10 @@ function JobTrackingPageContent() {
   const rawJobId = params?.id;
   const jobId = Array.isArray(rawJobId) ? rawJobId[0] : (rawJobId as string);
 
-  const { user } = useAuth();
   const { t } = useI18n();
 
-  const canViewSourcing = useHasPermission("sourcing:view");
+  const { allowed: canViewSourcing, isLoading: viewPermLoading } =
+    usePermissionState("sourcing:view");
   const canCreateLink = useHasPermission("sourcing:create");
   const canUpdateLink = useHasPermission("sourcing:update");
   const canDeleteLink = useHasPermission("sourcing:delete");
@@ -54,24 +56,25 @@ function JobTrackingPageContent() {
   } = useTrackingLinkActions();
 
   const { data: job, isLoading: jobLoading } = useJob(jobId);
-  const { data: rawJobs = [] } = useAllJobs(user?.organizationId);
-  const jobsList = useMemo(
-    () => rawJobs.map((j) => ({ id: j.id, title: j.title })),
-    [rawJobs],
+
+  const modalJobs = useMemo(
+    () => (job ? [{ id: job.id, title: job.title }] : []),
+    [job],
   );
 
-  const modalJobs = useMemo(() => {
-    if (!job) return jobsList;
-    const exists = jobsList.some((j) => j.id === job.id);
-    return exists ? jobsList : [{ id: job.id, title: job.title }, ...jobsList];
-  }, [jobsList, job]);
+  const { data: linksData, isLoading: linksLoading } = useTrackingLinksQuery(
+    {
+      page: currentPage,
+      limit: rowsPerPage,
+      search: search.trim() || undefined,
+      jobId,
+    },
+    { enabled: canViewSourcing },
+  );
 
-  const { data: linksData, isLoading: linksLoading } = useTrackingLinksQuery({
-    page: currentPage,
-    limit: rowsPerPage,
-    search: search.trim() || undefined,
-    jobId,
-  });
+  if (viewPermLoading) {
+    return <LoadingSpinner />;
+  }
 
   if (!canViewSourcing) {
     return (
@@ -99,10 +102,7 @@ function JobTrackingPageContent() {
         <div className="flex-1 min-w-0 sm:max-w-sm">
           <SearchInput
             value={search}
-            onChange={(val) => {
-              setSearch(val);
-              setCurrentPage(1);
-            }}
+            onChange={setSearch}
             placeholder={t("sourcing.links.searchPlaceholder")}
             aria-label={t("sourcing.links.searchPlaceholder")}
           />

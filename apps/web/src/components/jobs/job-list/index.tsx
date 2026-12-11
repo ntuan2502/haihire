@@ -2,7 +2,13 @@
 
 import { useState } from "react";
 import { Briefcase, Search } from "lucide-react";
-import { AppButton, DataTableCard, Pagination } from "@/components/shared";
+import {
+  AppButton,
+  DataTableCard,
+  LoadingSpinner,
+  Pagination,
+  SortableTableHead,
+} from "@/components/shared";
 import {
   Table,
   TableBody,
@@ -10,12 +16,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { usePersistedColumns } from "@/hooks/use-persisted-columns";
 import { useI18n } from "@/i18n";
+import { cn } from "@/lib/utils";
 import type { JobListProps, VisibleColumns } from "./types";
 import { useJobFilters } from "./hooks/use-job-filters";
 import { useJobStageCounts } from "./hooks/use-job-stage-counts";
 import { JobFiltersBar } from "./filters/job-filters-bar";
+import { JobMobileCard } from "./rows/job-mobile-card";
 import { JobTableRow } from "./rows/job-table-row";
 import { JobFilterDrawer } from "./drawer/job-filter-drawer";
 
@@ -23,6 +32,7 @@ export function JobList(props: JobListProps) {
   const {
     jobs,
     total,
+    loading = false,
     currentPage = 1,
     totalPages = 1,
     pageSize = 20,
@@ -32,6 +42,7 @@ export function JobList(props: JobListProps) {
   } = props;
 
   const { t } = useI18n();
+  const isMobile = useIsMobile();
   const [isFilterOpen, setIsFilterOpen] = useState(false);
 
   // Column Visibility Toggle State persisted in localStorage
@@ -68,6 +79,24 @@ export function JobList(props: JobListProps) {
     search.trim() || statusFilters.length > 0 || hasSecondaryFilters,
   );
 
+  const handleHeaderSort = (field: "title" | "applicants") => {
+    const nextOrder = sortBy === field && sortOrder === "asc" ? "desc" : "asc";
+    handleFilterUpdate({ sortBy: field, sortOrder: nextOrder });
+  };
+
+  const paginationFooter = (
+    <Pagination
+      currentPage={currentPage}
+      totalPages={totalPages}
+      totalItems={total !== undefined ? total : filteredJobs.length}
+      pageSize={pageSize}
+      pageSizeOptions={[10, 20, 50, 100]}
+      onPageChange={(p) => onPageChange?.(p)}
+      onPageSizeChange={(size) => onPageSizeChange?.(size)}
+      itemLabel={t("nav.jobs").toLowerCase()}
+    />
+  );
+
   return (
     <div className="space-y-4">
       {/* Modern Unified Responsive Toolbar & Active Filter Chips */}
@@ -90,12 +119,19 @@ export function JobList(props: JobListProps) {
         typeFilters={typeFilters}
         expFilters={expFilters}
         workplaceFilters={workplaceFilters}
+        sortBy={sortBy}
+        sortOrder={sortOrder}
+        onClearSort={() =>
+          handleFilterUpdate({ sortBy: "created", sortOrder: "desc" })
+        }
         onToggleFilter={toggleFilter}
         onResetFilters={handleResetFilters}
       />
 
-      {/* Empty state: distinguish zero jobs vs filtered search mismatch */}
-      {filteredJobs.length === 0 ? (
+      {/* Empty / Loading / Data View */}
+      {loading && filteredJobs.length === 0 ? (
+        <LoadingSpinner />
+      ) : filteredJobs.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-xl border border-border bg-card text-card-foreground px-6 py-12 sm:p-16 text-center shadow-xs w-full my-4">
           <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-muted text-muted-foreground mb-4">
             {hasActiveFilters ? (
@@ -130,32 +166,46 @@ export function JobList(props: JobListProps) {
             </AppButton>
           )}
         </div>
+      ) : isMobile ? (
+        <DataTableCard footer={paginationFooter}>
+          <div
+            aria-busy={loading}
+            className={cn(
+              "divide-y divide-border transition-opacity",
+              loading && "opacity-60 pointer-events-none",
+            )}
+          >
+            {filteredJobs.map((job) => (
+              <JobMobileCard
+                key={job.id}
+                job={job}
+                counts={getJobStageCounts(job.id)}
+                visibleColumns={visibleColumns as VisibleColumns}
+                onDeleteJob={onDeleteJob}
+              />
+            ))}
+          </div>
+        </DataTableCard>
       ) : (
-        /* Unified Rich Table View matching Dashboard visual language */
-        <DataTableCard
-          footer={
-            <Pagination
-              currentPage={currentPage}
-              totalPages={totalPages}
-              totalItems={total !== undefined ? total : filteredJobs.length}
-              pageSize={pageSize}
-              pageSizeOptions={[10, 20, 50, 100]}
-              onPageChange={(p) => onPageChange?.(p)}
-              onPageSizeChange={(size) => onPageSizeChange?.(size)}
-              itemLabel={t("nav.jobs").toLowerCase()}
-            />
-          }
-        >
+        <DataTableCard footer={paginationFooter}>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="px-5 min-w-[280px]">
-                  {t("jobs.jobTitle")}
-                </TableHead>
+                <SortableTableHead
+                  label={t("jobs.jobTitle")}
+                  isSorted={sortBy === "title"}
+                  sortDirection={sortOrder}
+                  onSort={() => handleHeaderSort("title")}
+                  className="px-5 min-w-[280px]"
+                />
                 {visibleColumns.pipeline && (
-                  <TableHead className="min-w-[340px]">
-                    {t("dashboard.hiringPipeline")}
-                  </TableHead>
+                  <SortableTableHead
+                    label={t("dashboard.hiringPipeline")}
+                    isSorted={sortBy === "applicants"}
+                    sortDirection={sortOrder}
+                    onSort={() => handleHeaderSort("applicants")}
+                    className="min-w-[340px]"
+                  />
                 )}
                 {visibleColumns.status && (
                   <TableHead className="min-w-[110px]">
@@ -167,7 +217,13 @@ export function JobList(props: JobListProps) {
                 </TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody>
+            <TableBody
+              aria-busy={loading}
+              className={cn(
+                "transition-opacity",
+                loading && "opacity-60 pointer-events-none",
+              )}
+            >
               {filteredJobs.map((job) => (
                 <JobTableRow
                   key={job.id}

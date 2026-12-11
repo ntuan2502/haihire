@@ -51,10 +51,10 @@ export function buildWorkspaceBreadcrumbs(
       ];
     }
     const subTab = segments[2];
-    if (subTab === "table") {
+    if (subTab === "applications") {
       return [
         { label: t("nav.jobs"), href: "/jobs" },
-        { label: t("jobs.tabs.table") },
+        { label: t("jobs.tabs.applications") },
       ];
     }
     if (subTab === "source-tracking") {

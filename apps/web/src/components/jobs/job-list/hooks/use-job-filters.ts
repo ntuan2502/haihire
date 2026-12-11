@@ -58,7 +58,7 @@ export function useJobFilters({
     () =>
       statusFilter !== undefined
         ? statusFilter
-          ? statusFilter.split(",")
+          ? statusFilter.split(",").filter(Boolean)
           : []
         : localStatusFilters,
     [statusFilter, localStatusFilters],
@@ -69,7 +69,7 @@ export function useJobFilters({
     () =>
       typeFilter !== undefined
         ? typeFilter
-          ? typeFilter.split(",")
+          ? typeFilter.split(",").filter(Boolean)
           : []
         : localTypeFilters,
     [typeFilter, localTypeFilters],
@@ -80,7 +80,7 @@ export function useJobFilters({
     () =>
       expFilter !== undefined
         ? expFilter
-          ? expFilter.split(",")
+          ? expFilter.split(",").filter(Boolean)
           : []
         : localExpFilters,
     [expFilter, localExpFilters],
@@ -93,7 +93,7 @@ export function useJobFilters({
     () =>
       workplaceFilter !== undefined
         ? workplaceFilter
-          ? workplaceFilter.split(",")
+          ? workplaceFilter.split(",").filter(Boolean)
           : []
         : localWorkplaceFilters,
     [workplaceFilter, localWorkplaceFilters],
@@ -183,16 +183,19 @@ export function useJobFilters({
     }
   }, [onFilterChange]);
 
+  const hasCustomSort = sortBy !== "created" || sortOrder !== "desc";
+
   const secondaryFiltersCount =
     (typeFilters.length > 0 ? 1 : 0) +
     (expFilters.length > 0 ? 1 : 0) +
     (workplaceFilters.length > 0 ? 1 : 0) +
-    (sortBy !== "created" || sortOrder !== "desc" ? 1 : 0);
+    (hasCustomSort ? 1 : 0);
 
   const hasSecondaryFilters =
     typeFilters.length > 0 ||
     expFilters.length > 0 ||
-    workplaceFilters.length > 0;
+    workplaceFilters.length > 0 ||
+    hasCustomSort;
 
   const statusTabs = useMemo(
     () => [

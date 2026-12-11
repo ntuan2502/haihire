@@ -1,17 +1,18 @@
-import { render } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
-import JobTablePage from "./page";
+import { render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import JobApplicationsPage from "./page";
 
 const mockPush = vi.fn();
 const mockReplace = vi.fn();
 let mockSearchParamString = "";
 let capturedTableProps: Record<string, unknown> = {};
+let mockCanViewApplications = true;
 
 vi.mock("next/navigation", () => ({
   useParams: () => ({ id: "job-1" }),
   useRouter: () => ({ push: mockPush, replace: mockReplace }),
   useSearchParams: () => new URLSearchParams(mockSearchParamString),
-  usePathname: () => "/jobs/job-1/table",
+  usePathname: () => "/jobs/job-1/applications",
 }));
 
 vi.mock("@/context/auth-context", () => ({
@@ -23,13 +24,17 @@ vi.mock("@/context/auth-context", () => ({
 
 let capturedApplicationsParams: Record<string, unknown> | undefined;
 
+vi.mock("@/hooks/use-has-permission", () => ({
+  usePermissionState: () => ({
+    allowed: mockCanViewApplications,
+    isLoading: false,
+  }),
+  useHasPermission: () => mockCanViewApplications,
+}));
+
 vi.mock("@/hooks/use-queries", () => ({
   useJob: (id: string) => ({
     data: { id, title: "Senior Frontend Engineer" },
-    isLoading: false,
-  }),
-  useAllJobs: () => ({
-    data: [{ id: "job-1", title: "Senior Frontend Engineer" }],
     isLoading: false,
   }),
   useApplications: (params?: Record<string, unknown>) => {
@@ -57,10 +62,15 @@ vi.mock("@/components/applications/applications-data-table", () => ({
   },
 }));
 
-describe("JobTablePage", () => {
+describe("JobApplicationsPage", () => {
+  beforeEach(() => {
+    mockCanViewApplications = true;
+    capturedApplicationsParams = undefined;
+  });
+
   it("renders full-width container without nested main or max-w-7xl constraint", () => {
     mockSearchParamString = "";
-    const { container } = render(<JobTablePage />);
+    const { container } = render(<JobApplicationsPage />);
 
     const wrapper = container.firstElementChild;
     expect(container.querySelector("main")).toBeNull();
@@ -71,7 +81,7 @@ describe("JobTablePage", () => {
   it("hydrates all filter, sort, pagination, and drawer fields from URL query params", () => {
     mockSearchParamString =
       "page=2&limit=50&search=Lan&stage=SCREENING,INTERVIEW&score=80&sortBy=score&sortOrder=asc&applicationId=app-9&tab=documents";
-    render(<JobTablePage />);
+    render(<JobApplicationsPage />);
 
     expect(capturedTableProps.currentPage).toBe(2);
     expect(capturedTableProps.rowsPerPage).toBe(50);
@@ -85,6 +95,7 @@ describe("JobTablePage", () => {
     expect(capturedApplicationsParams).toEqual({
       organizationId: "org-1",
       jobId: "job-1",
+      enabled: true,
       page: 2,
       limit: 50,
       search: "Lan",
@@ -93,5 +104,13 @@ describe("JobTablePage", () => {
       sortBy: "score",
       sortOrder: "asc",
     });
+  });
+
+  it("renders 403 StatusState and disables application queries when lacking application:view", () => {
+    mockCanViewApplications = false;
+    render(<JobApplicationsPage />);
+
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(capturedApplicationsParams?.enabled).toBe(false);
   });
 });

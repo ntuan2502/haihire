@@ -5,6 +5,11 @@ import type { Job } from "@/types";
 import { en } from "@/i18n/locales/en";
 
 const mockPush = vi.fn();
+let mockIsMobile = false;
+
+vi.mock("@/hooks/use-mobile", () => ({
+  useIsMobile: () => mockIsMobile,
+}));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
@@ -119,6 +124,7 @@ const mockJobs: Job[] = [
 describe("JobList Component - Characterization Tests", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockIsMobile = false;
     localStorage.clear();
   });
 
@@ -480,6 +486,90 @@ describe("JobList Component - Characterization Tests", () => {
       fireEvent.click(page2Btn);
 
       expect(handlePageChange).toHaveBeenCalledWith(2);
+    });
+  });
+
+  // 9. MOBILE PARITY, SORTABLE HEADERS & EDGE CASES
+  describe("9. Mobile Card View, Sortable Headers & Edge Cases", () => {
+    it("renders compact mobile cards with MobileOverflowMenu actions on mobile viewports", () => {
+      mockIsMobile = true;
+      const handleDelete = vi.fn();
+      render(
+        <JobList jobs={mockJobs} loading={false} onDeleteJob={handleDelete} />,
+      );
+
+      expect(screen.queryByRole("table")).not.toBeInTheDocument();
+
+      const menuTrigger = screen.getByRole("button", {
+        name: `${en.common.actions}: Product Designer`,
+      });
+      fireEvent.pointerDown(menuTrigger, { button: 0, ctrlKey: false });
+      fireEvent.click(menuTrigger);
+
+      expect(
+        screen.getByRole("menuitem", { name: en.common.view }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("menuitem", { name: en.jobs.viewPublicPage }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("menuitem", { name: en.common.edit }),
+      ).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("menuitem", { name: en.common.delete }));
+      expect(handleDelete).toHaveBeenCalledWith("job-2");
+    });
+
+    it("triggers sorting when clicking sortable table headers and displays active sort chip", () => {
+      render(
+        <JobList
+          jobs={mockJobs}
+          loading={false}
+          onDeleteJob={vi.fn()}
+          sortBy="title"
+          sortOrder="asc"
+        />,
+      );
+
+      expect(
+        screen.getByText(
+          `${en.common.sortBy}: ${en.jobs.jobTitle} (${en.jobs.ascending})`,
+        ),
+      ).toBeInTheDocument();
+
+      const handleFilterChange = vi.fn();
+      render(
+        <JobList
+          jobs={mockJobs}
+          loading={false}
+          onDeleteJob={vi.fn()}
+          onFilterChange={handleFilterChange}
+        />,
+      );
+
+      const titleSortBtns = screen.getAllByRole("button", {
+        name: en.jobs.jobTitle,
+      });
+      fireEvent.click(titleSortBtns[titleSortBtns.length - 1]);
+      expect(handleFilterChange).toHaveBeenCalledWith(
+        expect.objectContaining({ sortBy: "title", sortOrder: "asc" }),
+      );
+    });
+
+    it("omits empty employment type bullet when job.type is empty", () => {
+      const noTypeJob: Job = {
+        ...mockJobs[0],
+        id: "job-no-type",
+        title: "No Type Role",
+        type: "" as Job["type"],
+      };
+      const { container } = render(
+        <JobList jobs={[noTypeJob]} loading={false} onDeleteJob={vi.fn()} />,
+      );
+
+      const rowText = container.querySelector("tbody")?.textContent || "";
+      expect(rowText).toContain("Engineering•Hanoi");
+      expect(rowText).not.toContain("••");
     });
   });
 });

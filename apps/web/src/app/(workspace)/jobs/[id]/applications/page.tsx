@@ -3,40 +3,65 @@
 import { Suspense, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@/context/auth-context";
+import { usePermissionState } from "@/hooks/use-has-permission";
+import { useI18n } from "@/i18n";
 import {
   useJob,
-  useAllJobs,
   useApplications,
   useApplicationStats,
 } from "@/hooks/use-queries";
-import { LoadingSpinner } from "@/components/shared";
+import { LoadingSpinner, StatusState } from "@/components/shared";
 import { ApplicationsDataTable } from "@/components/applications/applications-data-table";
 import {
   buildStageCounts,
   useApplicationsUrlParams,
 } from "@/components/applications/applications-data-table/hooks/use-applications-url-params";
 
-function JobTablePageContent() {
+function JobApplicationsPageContent() {
   const params = useParams();
   const router = useRouter();
+  const { t } = useI18n();
   const rawJobId = params?.id;
   const jobId = Array.isArray(rawJobId) ? rawJobId[0] : (rawJobId as string);
   const urlState = useApplicationsUrlParams({ defaultLimit: 20 });
 
   const { user } = useAuth();
-  const { data: jobs = [] } = useAllJobs(user?.organizationId);
+  const { allowed: canViewApplications, isLoading: permLoading } =
+    usePermissionState("application:view");
   const { data: job, isLoading: jobLoading } = useJob(jobId);
+  const jobs = useMemo(() => (job ? [job] : []), [job]);
   const { data: applicationsData, isLoading: appsLoading } = useApplications({
     organizationId: user?.organizationId,
     jobId,
+    enabled: canViewApplications,
     ...urlState.queryParams,
   });
-  const { data: appStats } = useApplicationStats(user?.organizationId);
+  const { data: appStats } = useApplicationStats(user?.organizationId, {
+    enabled: canViewApplications,
+  });
 
   const jobStageCounts = useMemo(
     () => buildStageCounts(appStats?.byJob?.[jobId] ?? null),
     [appStats, jobId],
   );
+
+  if (permLoading) {
+    return <LoadingSpinner />;
+  }
+
+  if (!canViewApplications) {
+    return (
+      <div className="flex-1 flex items-center justify-center p-6 sm:p-10">
+        <StatusState
+          status="403"
+          variant="card"
+          actionLabel={t("common.dashboard")}
+          actionHref="/dashboard"
+          className="w-full max-w-lg"
+        />
+      </div>
+    );
+  }
 
   if (jobLoading || (appsLoading && !applicationsData)) {
     return <LoadingSpinner />;
@@ -89,10 +114,10 @@ function JobTablePageContent() {
   );
 }
 
-export default function JobTablePage() {
+export default function JobApplicationsPage() {
   return (
     <Suspense fallback={<LoadingSpinner />}>
-      <JobTablePageContent />
+      <JobApplicationsPageContent />
     </Suspense>
   );
 }

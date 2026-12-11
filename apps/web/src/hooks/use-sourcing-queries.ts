@@ -11,10 +11,13 @@ import type {
   SourcingChannel,
 } from "@haihire/shared";
 
-export function useSourcingStatsQuery(params?: {
-  timeRange?: TimeRangeFilter;
-  jobId?: string;
-}) {
+export function useSourcingStatsQuery(
+  params?: {
+    timeRange?: TimeRangeFilter;
+    jobId?: string;
+  },
+  options?: { enabled?: boolean },
+) {
   const { user } = useAuth();
   return useQuery({
     queryKey: queryKeys.sourcingStats({
@@ -22,7 +25,7 @@ export function useSourcingStatsQuery(params?: {
       orgId: user?.organizationId,
     }),
     queryFn: () => sourcingApi.getStats(params),
-    enabled: Boolean(user?.organizationId),
+    enabled: Boolean(user?.organizationId) && (options?.enabled ?? true),
     staleTime: 60 * 1000,
   });
 }

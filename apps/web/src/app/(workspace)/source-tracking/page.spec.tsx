@@ -1,10 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
+import { SourcingChannel } from "@haihire/shared";
 import SourceTrackingPage from "./page";
 
 const mockHasPerm = vi.fn(() => true);
 const mockSetParams = vi.fn();
 let mockActiveTab = "overview";
+let mockSourceParam = "";
+let capturedAttributionParams: Record<string, unknown> | undefined;
 
 vi.mock("@/context/auth-context", () => ({
   useAuth: () => ({
@@ -35,10 +38,13 @@ vi.mock("@/hooks/use-queries", async (importOriginal) => {
       data: { data: [], total: 2 },
       isLoading: false,
     }),
-    useAttributionLogQuery: () => ({
-      data: { data: [], total: 5 },
-      isLoading: false,
-    }),
+    useAttributionLogQuery: (params?: Record<string, unknown>) => {
+      capturedAttributionParams = params;
+      return {
+        data: { data: [], total: 5 },
+        isLoading: false,
+      };
+    },
     useUpdateTrackingLinkMutation: () => ({ mutateAsync: vi.fn() }),
     useDeleteTrackingLinkMutation: () => ({ mutateAsync: vi.fn() }),
   };
@@ -52,7 +58,11 @@ vi.mock("@/hooks/use-table-params", () => ({
     setSearch: vi.fn(),
     setPage: vi.fn(),
     setLimit: vi.fn(),
-    getParam: (k: string, def = "") => (k === "tab" ? mockActiveTab : def),
+    getParam: (k: string, def = "") => {
+      if (k === "tab") return mockActiveTab;
+      if (k === "source") return mockSourceParam;
+      return def;
+    },
     setParams: mockSetParams,
   }),
 }));
@@ -61,6 +71,7 @@ vi.mock("@/components/sourcing", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/components/sourcing")>();
   return {
     TimeRangeSelect: actual.TimeRangeSelect,
+    getChannelLabel: actual.getChannelLabel,
     SourcingStatsCards: () => <div data-testid="sourcing-stats-cards" />,
     OverviewTab: () => <div data-testid="sourcing-overview-tab" />,
     TrackingLinksTab: () => <div data-testid="sourcing-links-tab" />,
@@ -76,6 +87,8 @@ describe("SourceTrackingPage (/source-tracking)", () => {
     vi.clearAllMocks();
     mockHasPerm.mockReturnValue(true);
     mockActiveTab = "overview";
+    mockSourceParam = "";
+    capturedAttributionParams = undefined;
   });
 
   it("renders 403 StatusState when user lacks sourcing:view", () => {
@@ -105,5 +118,22 @@ describe("SourceTrackingPage (/source-tracking)", () => {
     rerender(<SourceTrackingPage />);
     expect(screen.getByTestId("sourcing-attribution-tab")).toBeInTheDocument();
     expect(screen.getByLabelText("Khoảng thời gian")).toBeInTheDocument();
+  });
+
+  it("forwards valid source query param to attribution log query and shows source filter only on attribution tab", () => {
+    mockActiveTab = "overview";
+    mockSourceParam = "EMAIL";
+    const { rerender } = render(<SourceTrackingPage />);
+
+    expect(screen.queryByLabelText("Tất cả nguồn")).not.toBeInTheDocument();
+
+    mockActiveTab = "attribution";
+    rerender(<SourceTrackingPage />);
+    expect(screen.getByLabelText("Tất cả nguồn")).toBeInTheDocument();
+    expect(capturedAttributionParams?.source).toBe(SourcingChannel.EMAIL);
+
+    mockSourceParam = "INVALID_CHANNEL";
+    rerender(<SourceTrackingPage />);
+    expect(capturedAttributionParams?.source).toBeUndefined();
   });
 });

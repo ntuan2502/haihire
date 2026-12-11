@@ -1,29 +1,44 @@
 "use client";
 
+import { useMemo } from "react";
 import Link from "next/link";
-import { Clock, ArrowRight, FileText } from "lucide-react";
+import { ArrowRight, Clock, FileText } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useLocalization } from "@/components/providers";
+import { StageBadge } from "@/components/shared";
 import {
+  formatRelativeTime,
   getCandidateDisplayName,
   getInitials,
-  formatRelativeTime,
 } from "@/lib/utils";
-import { StageBadge } from "@/components/shared";
 import { useI18n } from "@/i18n";
-import type { Job, Application } from "@/types";
+import type { Application, Job } from "@/types";
 
 interface DashboardRecentApplicationsProps {
   applications: Application[];
-  jobs: Job[];
+  jobs?: Job[];
   totalCount?: number;
+  isLoading?: boolean;
 }
 
 export function DashboardRecentApplications({
   applications,
-  jobs,
+  jobs = [],
   totalCount,
+  isLoading = false,
 }: DashboardRecentApplicationsProps) {
   const { t, locale } = useI18n();
+  const { localization, isConfigured } = useLocalization();
+  const locOverrides = isConfigured ? localization : undefined;
   const badgeCount = totalCount ?? applications.length;
+
+  const jobsById = useMemo(() => {
+    const map = new Map<string, Job>();
+    for (const job of jobs) {
+      map.set(job.id, job);
+    }
+    return map;
+  }, [jobs]);
 
   return (
     <div className="flex flex-col h-auto max-h-[460px] lg:h-[600px] lg:max-h-none rounded-xl border border-border bg-card p-4 sm:p-5 text-card-foreground shadow-xs">
@@ -37,23 +52,45 @@ export function DashboardRecentApplications({
           <h2 className="text-sm font-bold text-foreground truncate">
             {t("dashboard.recentApplications")}
           </h2>
-          {badgeCount > 0 && (
-            <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-primary/10 text-primary border border-primary/20 shrink-0">
+          {!isLoading && badgeCount > 0 && (
+            <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-primary/10 text-primary border border-primary/20 shrink-0 tabular-nums">
               {badgeCount}
             </span>
           )}
         </div>
         <Link
           href="/applications"
-          className="text-xs font-semibold text-primary hover:underline flex items-center gap-1 transition-colors shrink-0"
+          title={t("common.viewAll")}
+          className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1 transition-colors shrink-0 p-1 -mr-1 sm:p-0 sm:mr-0"
         >
-          <ArrowRight className="h-3 w-3" />
-          <span>{t("common.viewAll")}</span>
+          <ArrowRight
+            className="h-3.5 w-3.5 sm:h-3 sm:w-3"
+            aria-hidden="true"
+          />
+          <span className="sr-only sm:not-sr-only">{t("common.viewAll")}</span>
         </Link>
       </div>
 
-      {/* Scrollable Applications List */}
-      {applications.length === 0 ? (
+      {/* Applications List */}
+      {isLoading ? (
+        <div className="flex-1 pt-2 space-y-3 overflow-hidden">
+          {[1, 2, 3, 4, 5].map((item) => (
+            <div
+              key={item}
+              className="flex items-center justify-between gap-3 py-2"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Skeleton className="h-8 w-8 rounded-full shrink-0" />
+                <div className="space-y-1.5">
+                  <Skeleton className="h-3.5 w-32" />
+                  <Skeleton className="h-3 w-24" />
+                </div>
+              </div>
+              <Skeleton className="h-3 w-12 shrink-0" />
+            </div>
+          ))}
+        </div>
+      ) : applications.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center py-10 text-center space-y-2">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-muted text-muted-foreground mb-1">
             <FileText className="h-5 w-5" aria-hidden="true" />
@@ -65,8 +102,11 @@ export function DashboardRecentApplications({
       ) : (
         <div className="flex-1 overflow-y-auto pt-1 pr-1.5 -mr-1.5 divide-y divide-border/60">
           {applications.map((app) => {
-            const candidateJob = jobs.find((j) => j.id === app.jobId);
-            const candidateDisplay = getCandidateDisplayName(app);
+            const jobTitle =
+              app.job?.title ||
+              jobsById.get(app.jobId)?.title ||
+              t("common.openRoleFallback");
+            const candidateDisplay = getCandidateDisplayName(app, locOverrides);
 
             return (
               <Link
@@ -83,13 +123,13 @@ export function DashboardRecentApplications({
                   {/* Name + Status + Role */}
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="text-xs font-bold text-foreground group-hover:text-primary transition-colors truncate max-w-[130px]">
+                      <span className="text-xs font-bold text-foreground group-hover:text-primary transition-colors truncate max-w-[140px]">
                         {candidateDisplay}
                       </span>
                       <StageBadge stage={app.stage} />
                     </div>
                     <p className="text-xs text-muted-foreground truncate mt-0.5">
-                      {candidateJob?.title || t("common.openRoleFallback")}
+                      {jobTitle}
                     </p>
                   </div>
                 </div>

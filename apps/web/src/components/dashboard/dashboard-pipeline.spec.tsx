@@ -12,7 +12,10 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("@/i18n", () => ({
   useI18n: () => ({
-    t: (key: string) => key,
+    t: (key: string, params?: Record<string, string | number>) => {
+      if (!params) return key;
+      return `${key}:${JSON.stringify(params)}`;
+    },
   }),
 }));
 
@@ -47,15 +50,21 @@ describe("DashboardPipeline", () => {
   });
 
   it("renders accurate totals > 100 using server SQL statsByJob instead of 100-item truncation", () => {
+    const soonDate = new Date(Date.now() + 3 * 86_400_000).toISOString();
     const jobs: Job[] = [
       {
         id: "job-1",
         title: "Staff Platform Engineer",
         department: "Engineering",
         location: "Remote",
+        type: "FULL_TIME",
+        organizationId: "org-1",
         description: "Lead platform",
         status: "PUBLISHED",
+        openings: 12,
+        applicationDeadline: soonDate,
         createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
       },
     ];
 
@@ -80,5 +89,17 @@ describe("DashboardPipeline", () => {
     expect(screen.getByText("60")).toBeInTheDocument();
     expect(screen.getByText("40")).toBeInTheDocument();
     expect(screen.getByText("25")).toBeInTheDocument();
+    expect(
+      screen.getByText('dashboard.hiredTarget:{"hired":8,"openings":12}'),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/dashboard\.deadlineSoon/)).toBeInTheDocument();
+  });
+
+  it("links empty pipeline CTA directly to /jobs/new when canCreateJob is true", () => {
+    render(<DashboardPipeline pipelineJobs={[]} canCreateJob />);
+
+    expect(
+      screen.getByRole("link", { name: "jobs.createJob" }),
+    ).toHaveAttribute("href", "/jobs/new");
   });
 });

@@ -19,6 +19,7 @@ import {
   CreateLinkModal,
   EditLinkModal,
   TimeRangeSelect,
+  getChannelLabel,
 } from "@/components/sourcing";
 import {
   AppButton,
@@ -31,7 +32,7 @@ import {
   StatusState,
 } from "@/components/shared";
 import { Plus } from "lucide-react";
-import type { TimeRangeFilter } from "@haihire/shared";
+import { SourcingChannel, type TimeRangeFilter } from "@haihire/shared";
 import { useHasPermission } from "@/hooks/use-has-permission";
 
 type TabKey = "overview" | "links" | "attribution";
@@ -68,6 +69,13 @@ function SourceTrackingContent() {
 
   const rawJobId = getParam("jobId", "");
   const selectedJobId = rawJobId && rawJobId !== "ALL" ? rawJobId : undefined;
+
+  const rawSource = getParam("source", "");
+  const selectedSource: SourcingChannel | undefined = (
+    Object.values(SourcingChannel) as string[]
+  ).includes(rawSource)
+    ? (rawSource as SourcingChannel)
+    : undefined;
 
   const {
     orgSlug,
@@ -108,6 +116,7 @@ function SourceTrackingContent() {
         search:
           activeTab === "attribution" ? search.trim() || undefined : undefined,
         jobId: selectedJobId,
+        source: selectedSource,
         timeRange,
       },
       { enabled: activeTab === "attribution" },
@@ -178,6 +187,8 @@ function SourceTrackingContent() {
             if (search) setSearch("");
             setParams({
               tab: newTab === "overview" ? null : newTab,
+              source:
+                newTab === "attribution" ? (selectedSource ?? null) : null,
               page: 1,
             });
           }}
@@ -221,6 +232,27 @@ function SourceTrackingContent() {
             className="flex-1 min-w-[140px] sm:flex-initial sm:w-48 shrink-0"
             triggerClassName="w-full h-9 font-medium bg-background border border-input rounded-md px-3"
           />
+
+          {activeTab === "attribution" && (
+            <CustomSelect
+              id="sourcing-source-filter"
+              aria-label={t("sourcing.allSources")}
+              value={selectedSource || "ALL"}
+              onChange={(val) => {
+                setParams({ source: val === "ALL" ? null : val, page: 1 });
+              }}
+              options={[
+                { value: "ALL", label: t("sourcing.allSources") },
+                ...Object.values(SourcingChannel).map((channel) => ({
+                  value: channel,
+                  label: getChannelLabel(t, channel),
+                })),
+              ]}
+              placeholder={t("sourcing.allSources")}
+              className="flex-1 min-w-[140px] sm:flex-initial sm:w-44 shrink-0"
+              triggerClassName="w-full h-9 font-medium bg-background border border-input rounded-md px-3"
+            />
+          )}
 
           {activeTab !== "links" && (
             <TimeRangeSelect

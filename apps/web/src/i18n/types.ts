@@ -365,6 +365,12 @@ export interface TranslationSchema {
   };
   dashboard: {
     title: string;
+    subtitle: string;
+    subtitleDefault: string;
+    addCandidate: string;
+    loadErrorTitle: string;
+    reloadData: string;
+    noPermittedWidgets: string;
     openJobsUpper: string;
     candidatesUpper: string;
     applicationsUpper: string;
@@ -377,11 +383,27 @@ export interface TranslationSchema {
     hiringPipeline: string;
     allJobs: string;
     noActiveJobs: string;
+    pipelineApplicationsCount: string;
+    hiredTarget: string;
+    deadlineSoon: string;
+    deadlineToday: string;
+    deadlineExpired: string;
     recentApplications: string;
     noApplicationsYet: string;
-    upcomingInterviews: string;
+    interviewsTitle: string;
+    tabUpcoming: string;
+    tabAwaiting: string;
     noUpcomingInterviews: string;
-    next7Days: string;
+    noAwaitingInterviews: string;
+    assignedToYou: string;
+    evaluateNow: string;
+    funnelTitle: string;
+    funnelHireRate: string;
+    funnelConversion: string;
+    funnelEmpty: string;
+    sourcingTitle: string;
+    sourcingTrackedRate: string;
+    sourcingEmpty: string;
     startRecruitingTitle: string;
     startRecruitingSubtitle: string;
     createNewJob: string;
@@ -399,7 +421,6 @@ export interface TranslationSchema {
       hired: string;
       rejected: string;
     };
-    stageCounts: string;
     noCandidatesInStage: string;
     switchStageHint: string;
     moveToStage: string;
@@ -2633,6 +2654,7 @@ export interface TranslationSchema {
     time90d: string;
     timeAll: string;
     allJobs: string;
+    allSources: string;
     newLink: string;
     tabs: {
       overview: string;

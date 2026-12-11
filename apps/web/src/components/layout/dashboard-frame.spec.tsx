@@ -56,6 +56,7 @@ vi.mock("@/hooks/use-mobile", () => ({
 
 vi.mock("@/hooks/use-organization-queries", () => ({
   useMyOrgs: () => ({ data: [mockOrganization] }),
+  useOrgNavCounts: () => ({ data: undefined }),
   useSwitchOrgMutation: () => ({
     mutateAsync: vi.fn(),
     isPending: false,

@@ -36,7 +36,6 @@ export const en: TranslationSchema = {
     of: "of",
     page: "Page",
     rows: "Rows",
-    created: "Created",
     updated: "Updated",
     details: "Details",
     yes: "Yes",
@@ -46,8 +45,6 @@ export const en: TranslationSchema = {
     you: "you",
     expand: "Expand",
     collapse: "Collapse",
-    fullscreen: "Fullscreen",
-    exitFullscreen: "Exit Fullscreen",
     copy: "Copy",
     copied: "Copied",
     copyFailed: "Failed to copy to clipboard.",
@@ -66,7 +63,6 @@ export const en: TranslationSchema = {
     toggleNavigationMenu: "Toggle navigation menu",
     positionFallback: "Position",
     openRoleFallback: "Open position",
-    departmentSuffix: "{department} Department",
     unknownUserFallback: "Member",
     filterStatusTabs: "Filter status tabs",
     organizationFallback: "Organization",
@@ -75,6 +71,7 @@ export const en: TranslationSchema = {
     current: "Current",
     sortBy: "Sort by",
     sortDirection: "Sort order",
+    retry: "Retry",
     docTypes: {
       resume: "Resume",
       coverLetter: "Cover Letter",
@@ -251,6 +248,7 @@ export const en: TranslationSchema = {
     inviteCodeRequired: "Please enter an invite link or code.",
     invalidUrl: "Please enter a valid http:// or https:// URL.",
     webhookUrlRequired: "Please enter a webhook URL.",
+    chatIdRequired: "Please enter a Telegram Chat ID.",
     aiConnectionNameRequired: "Please enter a connection name.",
     aiModelRequired: "Please select or enter a model ID.",
     aiApiKeyRequired: "Please enter an API key.",
@@ -450,6 +448,13 @@ export const en: TranslationSchema = {
   },
   dashboard: {
     title: "Dashboard",
+    subtitle: "Hiring activity overview for {org}",
+    subtitleDefault: "Workspace hiring activity overview",
+    addCandidate: "Add candidate",
+    loadErrorTitle: "Unable to load some dashboard data",
+    reloadData: "Reload data",
+    noPermittedWidgets:
+      "You do not have permission to view dashboard widgets yet.",
     openJobsUpper: "Open jobs",
     candidatesUpper: "Candidates",
     applicationsUpper: "Applications",
@@ -457,16 +462,32 @@ export const en: TranslationSchema = {
     draftsCount: "{count} drafts",
     talentPoolSubtitle: "Talent pool",
     totalReceived: "Total received",
-    youHaventViewed: "You haven't viewed",
-    allViewed: "All viewed",
+    youHaventViewed: "In applied stage",
+    allViewed: "No new applications",
     hiringPipeline: "Hiring Pipeline",
     allJobs: "All Jobs",
     noActiveJobs: "No active jobs in pipeline",
+    pipelineApplicationsCount: "{count} applications",
+    hiredTarget: "Hired {hired}/{openings}",
+    deadlineSoon: "{days}d left",
+    deadlineToday: "Closes today",
+    deadlineExpired: "Past deadline",
     recentApplications: "Recent Applications",
     noApplicationsYet: "No applications yet",
-    upcomingInterviews: "Upcoming Interviews",
+    interviewsTitle: "Interviews",
+    tabUpcoming: "Upcoming",
+    tabAwaiting: "Awaiting feedback",
     noUpcomingInterviews: "No upcoming interviews",
-    next7Days: "Next 7 days",
+    noAwaitingInterviews: "No interviews awaiting feedback",
+    assignedToYou: "Assigned to you",
+    evaluateNow: "Evaluate",
+    funnelTitle: "Hiring Funnel",
+    funnelHireRate: "Hire rate {rate}%",
+    funnelConversion: "{rate}% conversion",
+    funnelEmpty: "No hiring funnel data yet",
+    sourcingTitle: "Top Sources ({days}d)",
+    sourcingTrackedRate: "{rate}% attributed",
+    sourcingEmpty: "No sourcing data in the last {days} days",
     startRecruitingTitle: "Start recruiting",
     startRecruitingSubtitle:
       "Create a job to manage applicants in a pipeline, or import existing candidates into your talent pool.",
@@ -474,9 +495,7 @@ export const en: TranslationSchema = {
     createNewJobDesc: "Set up a role and applicant pipeline",
     today: "Today",
     tomorrow: "Tomorrow",
-    joinMeeting: "Join Meeting",
     scheduleNew: "Schedule Interview",
-    officeMeeting: "In-person",
   },
   pipeline: {
     stages: {
@@ -487,12 +506,14 @@ export const en: TranslationSchema = {
       hired: "Hired",
       rejected: "Rejected",
     },
-    stageCounts: "candidates",
-    writePrivateNotePlaceholder: "Write a private note for your team...",
-    saveNote: "Save Note",
-    timelineApplied: "Applied to {job} on {date}",
     noCandidatesInStage: "No candidates in {stage}",
     switchStageHint: "Switch to another pipeline stage to review candidates.",
+    moveToStage: "Move to stage",
+    backToList: "Back to list",
+    sortNewest: "Newest",
+    sortOldest: "Oldest",
+    candidateCount: "{count} candidates",
+    candidateCountFiltered: "{shown} of {total} candidates",
     tooltips: {
       invalidTransition: "Cannot transition from {from} to {to}",
       cannotMoveHired: "Candidate is Hired and cannot transition to {to}",
@@ -504,7 +525,7 @@ export const en: TranslationSchema = {
     noEmail: "No email",
   },
   jobs: {
-    title: "Job Openings",
+    title: "Jobs",
     jobTitle: "Job Title",
     applicants: "Applicants",
     createJob: "Create New Job",
@@ -533,13 +554,10 @@ export const en: TranslationSchema = {
     defaultLocation: "Remote",
     tabs: {
       pipeline: "Pipeline",
-      table: "Table",
+      applications: "Applications",
       sourceTracking: "Source Tracking",
       settings: "Settings",
     },
-    openPublicCareerPage: "Open public career page for applicants",
-    careerPage: "Career page",
-    changeJobStatus: "Change job opening status",
     viewPublicPage: "View public job page",
     fillRequiredFields:
       "Please fill in all required fields (Title, Department, Description).",
@@ -679,7 +697,7 @@ export const en: TranslationSchema = {
       },
       charsCount: "chars",
       // Step 2 & 3
-      customizeFormTitle: "CUSTOMIZE YOUR APPLICATION FORM",
+      customizeFormTitle: "Customize your application form",
       customizeFormDesc:
         "Edit the form on the left and watch the candidate's view update live. Locked fields are always collected and cannot be turned off.",
       personalInfoTitle: "Personal information",
@@ -757,8 +775,16 @@ export const en: TranslationSchema = {
       scoringDesc:
         "Every applicant is ranked against the criteria below. Generate criteria from your job description with AI or customize weights to fit your role.",
       scoringConfiguredBadge: "Configured",
-      backToFormOptions: "Back to form options",
       clearAllCriteria: "Clear all",
+      salaryRangeError:
+        "Maximum salary must be greater than or equal to minimum salary",
+      salaryMaxLimitError: "Salary exceeds the maximum supported value",
+      startDateBeforeDeadlineError:
+        "Start date must be on or after the application deadline",
+      questionCapTruncated:
+        "Only added {added} of {total} questions because the maximum limit of {max} was reached.",
+      defaultCriterionDesc:
+        "Evaluate how well the candidate meets this criterion.",
       generateCriteriaAiBtn: "Generate criteria with AI",
       generatingCriteria: "Generating criteria...",
       noCriteriaTitle: "No custom criteria configured yet",
@@ -853,14 +879,7 @@ export const en: TranslationSchema = {
         "This will clear all {count} scoring criteria currently configured in the form.",
       clearCriteriaConfirmAction: "Clear All Criteria",
     },
-    statusUpdateSuccess: "Job status updated.",
     deleteSuccessToast: "Moved job to Trash (recoverable for {days} days).",
-    statusConfirmTitle: "Hide job from public careers page?",
-    statusConfirmCloseDesc:
-      "Closing an open job will immediately hide it from external applicants.",
-    statusConfirmDraftDesc:
-      "Reverting an open job to Draft will hide it from the public careers page.",
-    statusConfirmAction: "Confirm Status Change",
   },
   candidates: {
     title: "Candidates",
@@ -868,9 +887,6 @@ export const en: TranslationSchema = {
     email: "Email",
     phone: "Phone",
     role: "Target Role",
-    stage: "Stage",
-    appliedDate: "Applied Date",
-    resume: "Resume / CV",
     noCandidatesFound: "No candidates found",
     searchCandidates: "Search candidates by name, email, role...",
     addCandidate: "Add Candidate",
@@ -1039,7 +1055,6 @@ export const en: TranslationSchema = {
     editDocumentsHint:
       "Manage CVs and attached files from the candidate profile.",
     deleteCandidate: "Delete Candidate",
-    overviewTab: "Overview",
     applicationsTab: "Applications",
     documentsTab: "Documents",
     uploadDoc: "Upload document",
@@ -1059,12 +1074,7 @@ export const en: TranslationSchema = {
     zoomIn: "Zoom in",
     zoomOut: "Zoom out",
     resetZoom: "Fit to width",
-    uploadDocHint:
-      "Upload a resume, cover letter, or other document (PDF only — max {size} MB).",
-    noApplicationsYet: "No applications yet.",
     noApplicationsMatchingStage: "No applications matching this stage.",
-    applyCandidateHint:
-      "Apply this candidate to a job to start the hiring pipeline.",
     trySelectingDifferentStage: "Try selecting a different stage filter.",
     placeholders: {
       firstName: "e.g. Jane",
@@ -1072,7 +1082,6 @@ export const en: TranslationSchema = {
       displayName: "e.g. Jane Doe",
       email: "name@example.com",
       phone: "e.g. +1 (555) 123-4567",
-      dob: "mm/dd/yyyy",
     },
     errors: {
       firstNameRequired: "First name is required.",
@@ -1121,7 +1130,6 @@ export const en: TranslationSchema = {
     score: "Score",
     aiEvaluation: {
       title: "AI Evaluation",
-      notRunYet: "Not run yet",
       scoreButton: "Run AI Score",
       rescoreButton: "Re-score",
       scoringButton: "Queuing...",
@@ -1132,6 +1140,9 @@ export const en: TranslationSchema = {
         "Configure an organization AI provider to enable candidate scoring.",
       configureAiLink: "Configure AI",
       scoringInProgress: "AI is analyzing CV and screening answers...",
+      scoringTakingLong:
+        "AI analysis is taking longer than usual. You can wait or retry.",
+      scoringTimedOut: "AI analysis did not finish in time. Please retry.",
       staleBadge: "Outdated",
       staleHint:
         "Job requirements or candidate materials changed since this score was generated.",
@@ -1141,7 +1152,6 @@ export const en: TranslationSchema = {
       questionsLabel: "Suggested Interview Questions",
       toggleQuestions: "Show interview questions ({count})",
       scoredWith: "Evaluated by {model}",
-      criteriaCount: "{count} criteria",
       expandAll: "Expand all",
       collapseAll: "Collapse all",
       confidenceLabel: "Confidence:",
@@ -1203,18 +1213,19 @@ export const en: TranslationSchema = {
     viewInPipeline: "View in pipeline",
     deleteApplication: "Delete Application",
     documents: "Documents",
-    documentsCount: "{count} files",
-    noDocumentsBadge: "No files",
     notePlaceholder: "Type a note...",
     notesStream: {
-      title: "Notes & Comments",
-      subtitle: "Internal notes and comments between hiring team members",
+      title: "Notes",
       placeholder: "Write a note or comment for this candidate...",
       addNote: "Add note",
       deleteConfirm: "Are you sure you want to delete this note?",
       edited: "(edited)",
-      empty:
-        "No notes yet. Add the first note to start collaborating with your team.",
+      viewEditHistory: "View edit history",
+      editHistoryTitle: "Note Edit History",
+      editHistoryCount: "{count} edits",
+      currentVersion: "Current",
+      originalVersion: "Original",
+      previousVersion: "Version #{version}",
       emptyCompact: "No notes yet",
       notesCount: "{count} notes",
       save: "Save note",
@@ -1240,15 +1251,15 @@ export const en: TranslationSchema = {
     noApplicationsYet: "No applications yet",
     noApplicationsYetDesc:
       "Applications will appear here when candidates apply to this job.",
+    noMatchingApplications: "No matching applications",
+    noMatchingApplicationsDesc: "Try adjusting your search or filter criteria.",
     viewActiveJobs: "View Active Jobs",
-    backToTable: "Back to table",
+    applicationDetail: "Application Details",
     backToApplications: "Back to Applications",
     openFullPage: "Open full page",
     viewApplication: "View application",
     scheduleInterview: "Schedule interview",
     noInterviews: "No interviews scheduled",
-    noInterviewsDesc: "Schedule an interview to start the process.",
-    noDocumentsUploaded: "No documents uploaded.",
     applyingForPosition: "Applying For Position",
     applyToJobTitle: "Apply to Job",
     noActiveJobs: "No active jobs available.",
@@ -1265,7 +1276,6 @@ export const en: TranslationSchema = {
     deleteDocumentHeading: "Delete Document",
     deleteDocumentWarning:
       "Are you sure you want to delete this document? This action cannot be undone.",
-    timelineTitle: "Application Timeline",
     applicationNotFound: "Application Not Found",
     invalidAppId:
       "The application ID provided is invalid. A valid UUID is required.",
@@ -1282,8 +1292,6 @@ export const en: TranslationSchema = {
     },
     formCard: {
       title: "Application Form",
-      itemsCount: "{count} items",
-      emptyBadge: "No data",
       answerLabel: "Candidate Response",
       emptyState:
         "No cover letter or screening answers were submitted for this application.",
@@ -1310,13 +1318,12 @@ export const en: TranslationSchema = {
       "Moved application to Trash (recoverable for {days} days).",
   },
   interviews: {
-    title: "Interviews Workspace",
+    title: "Interviews",
     calendar: "Calendar",
     table: "Table",
     month: "Month",
     week: "Week",
     today: "Today",
-    scheduleInterview: "Schedule Interview",
     daysOfWeek: {
       mon: "Mon",
       tue: "Tue",
@@ -1347,6 +1354,15 @@ export const en: TranslationSchema = {
     saveScorecard: "Save Scorecard",
     scorecardNoPermission:
       "You do not have permission to submit or edit interview scorecards.",
+    scorecardAssignedOnly:
+      "Only the assigned interviewer can submit or edit this scorecard.",
+    scorecardStageLocked:
+      "This application has reached a final stage; the scorecard is locked in read-only mode.",
+    scorecardEditHistory: "Edit history ({count})",
+    scorecardEvaluatedBy: "Evaluated by {name}",
+    scorecardUpdatedAt: "Updated {time}",
+    scorecardOriginalVersion: "Original version",
+    scorecardPreviousVersion: "Version {version}",
     recommendations: {
       strongYes: "Strong Yes",
       strongYesDesc: "Outstanding, meets all criteria fully",
@@ -1380,10 +1396,8 @@ export const en: TranslationSchema = {
     sortName: "Candidate Name (A - Z)",
     noInterviewsFound: "No candidates found in this list",
     noInterviewsFoundDesc: "No candidates match the current filter criteria.",
-    hasScheduleBadge: "Scheduled",
     awaitingScheduleBadge: "Needs Scheduling",
     roundBadge: "Round {round}",
-    round: "Round",
     interviewer: "Interviewer",
     role: "Role",
     atOffice: "At Office",
@@ -1409,10 +1423,8 @@ export const en: TranslationSchema = {
       interviewer: "Interviewer",
       rating: "Evaluation",
     },
-    atTime: "{date} at {time}",
     notScheduledYet: "Not scheduled",
     roundsCount: "{count} rounds",
-    joinMeetingShort: "Join",
     modalTitle: "Schedule Interview",
     targetJob: "Target Job",
     noJobsAvailable: "(No jobs available)",
@@ -1438,13 +1450,15 @@ export const en: TranslationSchema = {
     },
     primaryInterviewer: "Primary Interviewer",
     selectFromMembers: "+ Select from members...",
-    notesOrRequirements: "Notes / Candidate Instructions (Optional)",
+    notesOrRequirements: "Internal Notes (Optional)",
     confirmSchedule: "Confirm & Schedule",
     savingSchedule: "Saving schedule...",
     placeholders: {
       officeLocation: "e.g. 8th Floor, Building ABC, 123 Street, District 1",
+      officeMapUrl: "https://maps.google.com/?q=...",
       meetingUrl: "https://meet.google.com/xyz-abcd-efg",
-      notes: "e.g. Please bring laptop or prepare portfolio...",
+      notes:
+        "e.g. Focus on system architecture and practical experience (internal only)...",
       selectJob: "Select a job...",
       selectJobFirst: "Please select a job first",
       selectCandidate: "Select a candidate...",
@@ -1457,7 +1471,6 @@ export const en: TranslationSchema = {
     defaultDepartment: "HR",
     scorecardTooltip: "View or update scorecard",
     viewCandidateInPipeline: "View candidate in Pipeline",
-    roundInterview: "Round {round}",
     roundShort: "R{round}",
     prevPeriod: "Previous period",
     nextPeriod: "Next period",
@@ -1465,26 +1478,20 @@ export const en: TranslationSchema = {
     selectYear: "Select year",
     noScheduleForDay: "No schedule",
     candidateInterviewsMultiple: "Interview Schedule List ({count})",
-    latestUpcomingSchedule: "Latest / upcoming interview schedule",
-    previousRoundSchedule: "Previous round interview",
-    currentScheduleBadge: "Current schedule",
-    completedScheduleBadge: "Completed",
     timeLabel: "Time",
-    formatLabelShort: "Format",
-    notesAttached: "Attached notes:",
+    notesAttached: "Internal notes:",
     cancelThisSchedule: "Delete this interview",
     editScheduleBtn: "Edit interview schedule",
     updateBtn: "Update",
     ratingResult: "Evaluation Result: {score} / 5 stars",
-    recommendationLabel: "Recommendation: {recommendation}",
     modalSubtitle:
       "Set time, format, and interviewers for this session. Data syncs automatically across the platform.",
-    targetJobAndCandidate: "Target Job & Candidate",
     officeAddressLabel: "Office Address / In-person Room",
+    officeMapUrlLabel: "Google Maps Link (optional)",
+    viewOnMap: "View Map",
     addressLabel: "Address",
     meetingUrlLabel: "Online Meeting Room (Meeting URL)",
     overallRatingTitle: "Overall Rating",
-    openMeetingShort: "Join",
     viewEvaluation: "View Evaluation",
     cancelInterviewTitle: "Delete Scheduled Interview",
     cancelInterviewWarning:
@@ -1494,13 +1501,25 @@ export const en: TranslationSchema = {
       selectCandidate: "Please select a candidate.",
       selectDate: "Please select an interview date.",
       selectTime: "Please enter interview time.",
+      pastDateTime: "Interview date and time must be in the future.",
       selectType: "Please select round type.",
       selectFormat: "Please select interview format.",
       enterInterviewer: "Please enter or select an interviewer.",
+      invalidMapUrl:
+        "Please enter a valid Google Maps link starting with http:// or https://.",
       candidateNotFound: "Candidate information not found.",
       saveScorecardFailed:
         "An error occurred while saving the scorecard. Please try again.",
     },
+    resendInvitation: "Resend Invitation",
+    resendInvitationTitle: "Resend Interview Invitation",
+    resendInvitationDesc:
+      "Resend the current interview schedule email to {name} ({email}).",
+    resendInvitationBtn: "Resend Email",
+    resendInvitationSuccessToast:
+      "Interview invitation resent to the candidate.",
+    resendInvitationNoEmail:
+      "Candidate has no email address, so the invitation cannot be resent.",
     scheduleSuccessToast: "Interview scheduled.",
     updateSuccessToast: "Interview updated.",
     scorecardSaveSuccessToast: "Interview scorecard saved.",
@@ -1508,8 +1527,7 @@ export const en: TranslationSchema = {
       "Moved interview to Trash (recoverable for {days} days).",
   },
   members: {
-    title: "Team Members",
-    subtitle: "Manage your team members and invitation links.",
+    title: "Members",
     inviteMemberTitle: "Invite a team member",
     inviteEmailPlaceholder: "name@example.com",
     sendInvite: "Send Invitation",
@@ -1560,6 +1578,7 @@ export const en: TranslationSchema = {
     updateRoleSuccess: "Member role updated successfully.",
     updateRoleError: "Failed to update member role.",
     memberActionsTitle: "Member actions",
+    inviteEmailLabel: "Email address",
     inviteEmailRequired: "Please enter an email address.",
     inviteSentSuccess: 'Invitation sent to {email} with role "{role}".',
     usesCount: "{used}/{max} uses",
@@ -1588,6 +1607,9 @@ export const en: TranslationSchema = {
     resendInviteSuccess: "Invitation resent to {email}.",
     acceptedByOn: "Accepted by {name} on {date}",
     invitedByLabel: "Invited by {name}",
+    createdByLabel: "Created by {name}",
+    loadError: "Failed to load members.",
+    invitesLoadError: "Failed to load invitations.",
     emailInvitesTitle: "Email Invitations",
     emailInvitesSubtitle:
       "Track single-use invitations sent directly to a colleague's inbox.",
@@ -1669,9 +1691,6 @@ export const en: TranslationSchema = {
     read: "Read",
     readAll: "Mark all as read",
     viewAll: "View all notifications",
-    pageSubtitle:
-      "Track all updates on your applications and interview schedules.",
-    pageSubtitleWorkspace: "Your notifications in the {workspace} workspace.",
     filterKindAll: "All notification types",
     clearFilters: "Clear filters",
     empty: "No notifications",
@@ -1732,8 +1751,8 @@ export const en: TranslationSchema = {
     leaveOrgSuccess: "You have left {name}.",
     ownerLeaveHint:
       "As the organization owner, transfer ownership to another member before leaving.",
-    goToMembersTransfer: "Manage members",
-    currentOrgSectionTitle: "Current Workspace",
+    goToMembersTransfer: "Transfer ownership",
+    currentOrgSectionTitle: "Current Organization",
     currentOrgSectionDesc: "Manage your membership in the active organization.",
     publicJobBoardLink: "Public Job Board Link",
     emailAddress: "Email Address",
@@ -1777,8 +1796,6 @@ export const en: TranslationSchema = {
     orgSavedSuccess: "Organization settings saved.",
     deleteOrgSuccess:
       "Organization moved to Deleted Organizations (recoverable for {days} days).",
-    accountProfileDesc:
-      "Manage your account identity, password security, and personal workspace preferences.",
     accountInfoSub:
       "Basic account identity details associated with your login.",
     accountProfile: {
@@ -1820,7 +1837,7 @@ export const en: TranslationSchema = {
     workspaceSummaryDesc:
       "Summary of your organization workspace and public career board URL.",
     accountPreferences: {
-      title: "Language & Timezone Preferences",
+      title: "Language & Timezone",
       subtitle:
         "Override organization defaults for your personal workspace interface and schedule times.",
       languageLabel: "Preferred interface language",
@@ -1838,9 +1855,6 @@ export const en: TranslationSchema = {
       saveError: "Failed to save personal preferences. Please try again.",
     },
     accountSecurity: {
-      title: "Security & Active Sessions",
-      subtitle:
-        "Manage your password, active devices, and recent security activity across all workspaces.",
       sessionsTitle: "Active Sessions & Devices",
       sessionsSubtitle: "Devices currently signed into your HaiHire account.",
       currentSessionBadge: "Current device",
@@ -1896,17 +1910,13 @@ export const en: TranslationSchema = {
       accountProfile: "Profile & Preferences",
       accountSecurity: "Security & Sessions",
       accountNotifications: "Notifications",
-      emailTemplates: "Recruitment Email",
-      emailTemplatesScope:
-        "Shared email delivery and automation for {workspace}.",
+      email: "Email",
       roles: "Roles & Permissions",
       auditLog: "Audit Log",
       trash: "Trash",
     },
     trash: {
-      title: "Trash & Recovery",
-      description:
-        "Restore soft-deleted workspace items within {days} days of deletion.",
+      title: "Trash",
       retentionNotice:
         "Deleted items remain available for self-service recovery for {days} days. After {days} days, self-service restore is locked and requires Support assistance.",
       filterAll: "All",
@@ -1950,9 +1960,7 @@ export const en: TranslationSchema = {
       orgSlug: "acme-corp",
     },
     localization: {
-      title: "Language & Region",
-      description:
-        "Configure organization-wide regional formats, timezone, currency defaults, and your personal interface language.",
+      title: "Localization",
       orgCardTitle: "Organization Regional Standards",
       orgCardSub:
         "Workspace-wide defaults applied across candidate profiles, interviews, timestamps, and new jobs.",
@@ -1988,7 +1996,7 @@ export const en: TranslationSchema = {
       resetButton: "Reset",
       saveSuccess: "Localization & regional settings saved successfully.",
       saveError: "Failed to save localization settings. Please try again.",
-      unsavedChanges: "Unsaved regional changes",
+      unsavedChanges: "Unsaved changes",
       currencies: {
         VND: "VND (₫) — Vietnamese Dong",
         USD: "USD ($) — US Dollar",
@@ -2002,17 +2010,13 @@ export const en: TranslationSchema = {
       },
     },
     integrations: {
-      title: "Integrations & Webhooks",
-      description:
-        "Manage custom webhook integrations to receive real-time notifications for hiring events and system alerts.",
-      aiDescription:
-        "Manage AI API keys, failover proxies, and per-feature automation.",
+      title: "Integrations",
       tabs: {
         webhooks: "Webhooks",
         ai: "AI Provider",
       },
       ai: {
-        title: "AI Gateway & API Key Routing",
+        title: "AI Routing & API Keys",
         activeConnectionsBadge: "{active}/{total} active",
         enabledLabel: "Enable AI features for this organization",
         autoScoreLabel: "Automatically score new applications",
@@ -2088,6 +2092,11 @@ export const en: TranslationSchema = {
         addTargetLabel: "+ Add connection to proxy pool...",
         weightLabel: "Weight",
         dragToReorderLabel: "Drag to reorder",
+        moveTargetUp: "Move priority up",
+        moveTargetDown: "Move priority down",
+        customProviderShort: "Custom",
+        overviewLoadError:
+          "Unable to load AI gateway settings right now. Please try again.",
         removeTargetLabel: "Remove from route",
         noTargetsHint: "No connections selected for this route yet.",
         inheritingDefaultSummary: "Inheriting: {mode} ({count} connections)",
@@ -2206,17 +2215,18 @@ export const en: TranslationSchema = {
           GENERIC: "Generic Webhook (Custom)",
         },
         emptyState: "No webhook configurations found for your organization.",
+        loadError:
+          "Unable to load webhook configurations right now. Please try again.",
         disabled: "Paused",
       },
     },
     rolesMatrix: {
-      title: "Roles & Permissions Matrix",
-      description:
-        "Manage and customize granular role permissions for your organization.",
+      title: "Roles & Permissions",
       readOnlyBadge: "Read-only View",
       resetButton: "Reset Changes",
       saveSuccess: "Role permissions saved successfully",
       saveError: "Failed to save role permissions",
+      loadError: "Failed to load role permissions",
       unsavedChanges: "You have unsaved changes",
       permissionColumn: "Permission",
       categoryOrg: "Organization",
@@ -2292,8 +2302,6 @@ export const en: TranslationSchema = {
     },
     auditLog: {
       title: "Audit Log",
-      description:
-        "Track administrative changes, role permission updates, and member lifecycle events across your organization.",
       filterAllActions: "All Actions",
       filterAction: "Filter by action",
       searchPlaceholder: "Search actor, target, action, or request ID...",
@@ -2691,7 +2699,6 @@ export const en: TranslationSchema = {
       'Please enter a valid URL (http:// or https://) for "{question}".',
     errorScreeningMaxLength:
       'Answer for "{question}" must be at most {max} characters.',
-    screeningAnswerCharsCount: "{count} / {max} characters",
     uploadScreeningPdf: "Upload PDF (max {size} MB)",
     urlAnswerPlaceholder: "https://...",
     numberAnswerPlaceholder: "Enter a number",
@@ -2699,7 +2706,6 @@ export const en: TranslationSchema = {
     coverLetterLabel: "Cover letter",
     coverLetterPlaceholder:
       "Introduce yourself and explain why you are a strong fit for this role...",
-    coverLetterCharsCount: "{count} / {max} characters",
     screeningSectionTitle: "Screening questions",
     errorGeneric: "An error occurred while submitting. Please try again.",
     fileTooLarge: "File size exceeds the {size} MB limit.",
@@ -2728,11 +2734,9 @@ export const en: TranslationSchema = {
     openingsCount: "{count} opening(s)",
   },
   email: {
-    templatesTitle: "Recruitment Email",
-    templatesSubtitle:
-      "Configure automated emails sent to candidates across hiring stages.",
+    title: "Email",
     tabTemplates: "Email Templates",
-    tabSettings: "Email delivery",
+    tabSettings: "Email Delivery",
     tabLogs: "Sent Outbox & Logs",
     subject: "Email Subject",
     body: "Email Body (HTML & Variables Supported)",
@@ -2775,6 +2779,7 @@ export const en: TranslationSchema = {
     testEmailSection: "Send Test Email",
     testEmailDesc:
       "Verify server connection and delivery to a specific inbox before going live.",
+    testEmailRecipientLabel: "Recipient Email",
     testEmailPlaceholder: "name@example.com",
     sendTestBtn: "Send Test Email",
     testSentSuccess:
@@ -2800,8 +2805,10 @@ export const en: TranslationSchema = {
     sendSuccessToast: "Email sent to candidate",
     recipient: "Recipient",
     sendEmailAction: "Send Email",
-    sendEmailInviteCheckbox:
-      "Send interview invitation email to candidate with details",
+    sendEmailInviteCheckbox: "Send interview invitation email",
+    resendInterviewScheduleCheckbox: "Resend interview schedule email",
+    unresolvedVariablesWarning:
+      "Missing data for placeholders: {variables}. Please fill them in before sending or verify candidate details.",
     templateSaveError: "Error saving email template",
     settingsSavedSuccess: "Email settings saved",
     settingsSaveError: "Error saving email settings",
@@ -2898,24 +2905,43 @@ export const en: TranslationSchema = {
     resetConfirmDesc:
       "This will overwrite your unsaved edits in the subject and body with the system default content.",
     resetConfirmAction: "Reset to Default",
+    systemPreviewSectionTitle: "System & Automated Email Previews",
+    systemPreviewSectionDesc:
+      "Inspect the exact layout used for built-in workspace and system emails across Desktop, Tablet, and Mobile.",
+    systemPreviewReadOnlyBadge: "Built-in Layout",
+    systemPreviewWorkspaceScope: "Workspace",
+    systemPreviewPlatformScope: "Platform",
+    systemPreviewBtn: "Preview Layout",
+    systemPreviewInviteTitle: "Workspace Member Invitation",
+    systemPreviewInviteDesc:
+      "Sent when inviting a team member by email with a single-use join link.",
+    systemPreviewOrgTestTitle: "Workspace Delivery Test",
+    systemPreviewOrgTestDesc:
+      "Sent when verifying workspace email delivery provider settings.",
+    systemPreviewSystemTestTitle: "Platform System Test",
+    systemPreviewSystemTestDesc:
+      "Sample preview of the platform-level connectivity check email (uses placeholder values, never exposes server credentials).",
+    templatesLoadError:
+      "Unable to load email templates right now. Please try again.",
+    logsLoadError: "Unable to load email logs right now. Please try again.",
+    discardDraftTitle: "Discard unsaved changes?",
+    discardDraftMessage:
+      'You have unsaved edits in "{name}". Switching templates will discard them.',
+    discardDraftConfirm: "Discard changes",
+    readOnlySendTest: "You have view-only access and cannot send test emails.",
+    logItemLabel: "email log entries",
   },
   timeline: {
-    title: "Activity Timeline",
-    subtitle:
-      "Complete chronological history of applications, stage transitions, scheduled interviews, and email communications.",
-    eventsCount: "{count} events",
-    allEvents: "All Events",
+    title: "Timeline",
     filterEmails: "Emails",
     filterInterviews: "Interviews",
     filterStages: "Stages",
+    filterProfile: "Profile",
+    filterDocuments: "Documents",
+    filterApplications: "Applications",
+    showMore: "Show more ({count})",
     noEvents: "No activities recorded",
-    noEventsDesc:
-      "Candidate interactions and status changes will be automatically tracked here in real-time.",
     performedBy: "Performed by",
-    viewEmailBody: "View Email Body",
-    hideEmailBody: "Collapse",
-    deliveredViaProvider: "Successfully delivered via mail provider",
-    noEmailPreview: "No email body preview available.",
     events: {
       APPLIED_title: "Application Submitted",
       APPLIED_desc: "Applied for {jobTitle} position.",
@@ -2933,11 +2959,25 @@ export const en: TranslationSchema = {
       EMAIL_SENT_title: "Email Sent",
       EMAIL_SENT_desc:
         "Sent '{subject}' to {recipientName} ({recipientEmail}).",
-      PII_READ_title: "Profile Accessed (Audit)",
-      PII_READ_desc: "Candidate profile was accessed by {userName}.",
-      DOCUMENT_DOWNLOADED_title: "Document Downloaded (Audit)",
-      DOCUMENT_DOWNLOADED_desc:
-        "Document '{fileName}' was downloaded by {userName}.",
+      APPLICATION_DELETED_title: "Application Removed",
+      APPLICATION_DELETED_desc: "Application for '{jobTitle}' was removed.",
+      APPLICATION_RESTORED_title: "Application Restored",
+      APPLICATION_RESTORED_desc:
+        "Application for '{jobTitle}' was restored from trash.",
+      CANDIDATE_CREATED_title: "Candidate Profile Created",
+      CANDIDATE_CREATED_desc:
+        "Candidate profile for {candidateName} was created.",
+      CANDIDATE_UPDATED_title: "Candidate Profile Updated",
+      CANDIDATE_UPDATED_desc: "Updated: {fields}.",
+      CANDIDATE_RESTORED_title: "Candidate Profile Restored",
+      CANDIDATE_RESTORED_desc:
+        "Candidate profile for {candidateName} was restored from trash.",
+      CANDIDATE_DOCUMENT_UPLOADED_title: "Document Uploaded",
+      CANDIDATE_DOCUMENT_UPLOADED_desc:
+        "Document '{fileName}' was uploaded to candidate profile.",
+      CANDIDATE_DOCUMENT_DELETED_title: "Document Deleted",
+      CANDIDATE_DOCUMENT_DELETED_desc:
+        "Document '{fileName}' was removed from candidate profile.",
     },
   },
   sourcing: {
@@ -2948,6 +2988,7 @@ export const en: TranslationSchema = {
     time90d: "90D",
     timeAll: "All time",
     allJobs: "All jobs",
+    allSources: "All sources",
     newLink: "New Link",
     tabs: {
       overview: "Overview",
@@ -2976,6 +3017,7 @@ export const en: TranslationSchema = {
       cvr: "CVR",
       hireRate: "Hire rate",
       noLinksYet: "No tracking links created yet.",
+      noApplicationsYet: "No attributed applications yet.",
       noReferrersYet: "No referrer data available.",
       noRecentCandidates: "No recently attributed candidates.",
       noConversionData: "No conversion data available.",

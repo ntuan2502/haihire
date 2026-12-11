@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
-import { SOFT_DELETE_RECOVERY_DAYS } from "@haihire/shared";
 import { toast } from "@/lib/toast";
 import {
   useCandidate,
@@ -9,7 +8,6 @@ import {
   useUploadCandidateDocumentMutation,
   useDeleteCandidateDocumentMutation,
   useDeleteDocumentMutation,
-  useDeleteInterviewMutation,
 } from "@/hooks/use-queries";
 import { downloadAuthenticatedFile } from "@/lib/api";
 import {
@@ -21,20 +19,21 @@ import {
   type CandidateItem,
 } from "@/lib/utils";
 import { useLocalization } from "@/components/providers";
-import {
-  getInterviewsFromApplication,
-  type ScheduledInterviewInfo,
-} from "@/lib/interviews";
 import { getApiErrorMessage } from "@/lib/api-error";
+import type { CandidateDetailTab } from "@/components/candidates/shared/candidate-detail-tabs";
 import { useI18n } from "@/i18n";
 import type { CandidateDocument, Application } from "@/types";
 
 export interface UseCandidateDrawerStateProps {
   candidate: CandidateItem | null;
+  drawerTab?: CandidateDetailTab;
+  onDrawerTabChange?: (tab: CandidateDetailTab) => void;
 }
 
 export function useCandidateDrawerState({
   candidate,
+  drawerTab: propDrawerTab,
+  onDrawerTabChange,
 }: UseCandidateDrawerStateProps) {
   const { t } = useI18n();
   const { localization } = useLocalization();
@@ -43,10 +42,17 @@ export function useCandidateDrawerState({
   const { data: fullCandidate } = useCandidate(candidate?.id || null);
   const { data: candidateNotesList } = useCandidateNotes(candidate?.id);
 
-  // Drawer Tabs State
-  const [drawerTab, setDrawerTab] = useState<
-    "applications" | "documents" | "notes"
-  >("applications");
+  // Drawer Tabs State (URL-controlled when props provided)
+  const [localDrawerTab, setLocalDrawerTab] =
+    useState<CandidateDetailTab>("applications");
+  const drawerTab = propDrawerTab ?? localDrawerTab;
+  const setDrawerTab = (tab: CandidateDetailTab) => {
+    if (onDrawerTabChange) {
+      onDrawerTabChange(tab);
+    } else {
+      setLocalDrawerTab(tab);
+    }
+  };
   const [drawerStageFilter, setDrawerStageFilter] = useState<string>("ALL");
   const [drawerPreviewDoc, setDrawerPreviewDoc] =
     useState<CandidateDocument | null>(null);
@@ -64,7 +70,6 @@ export function useCandidateDrawerState({
   const uploadCandidateDocMutation = useUploadCandidateDocumentMutation();
   const deleteCandidateDocMutation = useDeleteCandidateDocumentMutation();
   const deleteAppDocMutation = useDeleteDocumentMutation();
-  const deleteInterviewMutation = useDeleteInterviewMutation();
 
   const selectedCandidateDetails = useMemo(() => {
     if (!candidate) {
@@ -218,42 +223,6 @@ export function useCandidateDrawerState({
     }
   };
 
-  const handleCancelInterview = async (
-    app: Application,
-    interviewOrId?: ScheduledInterviewInfo | string,
-  ) => {
-    try {
-      let targetId: string | undefined;
-      if (typeof interviewOrId === "string") {
-        targetId = interviewOrId;
-      } else if (
-        interviewOrId &&
-        typeof interviewOrId === "object" &&
-        "id" in interviewOrId &&
-        typeof interviewOrId.id === "string"
-      ) {
-        targetId = interviewOrId.id;
-      } else {
-        const interviews = getInterviewsFromApplication(app);
-        targetId =
-          interviews[0]?.id || (app.interviews && app.interviews[0]?.id);
-      }
-
-      if (targetId && typeof targetId === "string") {
-        await deleteInterviewMutation.mutateAsync(targetId);
-        toast.success(
-          t("interviews.deleteSuccessToast", {
-            days: SOFT_DELETE_RECOVERY_DAYS,
-          }),
-        );
-      }
-    } catch (err) {
-      console.error("Failed to cancel interview:", err);
-      toast.error(getApiErrorMessage(err, t));
-      throw err;
-    }
-  };
-
   return {
     drawerTab,
     setDrawerTab,
@@ -273,6 +242,5 @@ export function useCandidateDrawerState({
     handleDownloadDoc,
     handleUploadDoc,
     handleConfirmDeleteDrawerDoc,
-    handleCancelInterview,
   };
 }

@@ -50,7 +50,9 @@ test.describe("Tier 2: Boundary & Corner Cases (E2E Web)", () => {
       oversizedBuffer,
     );
 
-    const errorAlert = page.locator("text=/vượt quá|exceeds.*10MB|quá lớn/i");
+    const errorAlert = page.locator(
+      "text=/vượt quá|exceeds.*10\\s*MB|quá lớn/i",
+    );
     await expect(errorAlert.first()).toBeVisible({ timeout: 6000 });
   });
 

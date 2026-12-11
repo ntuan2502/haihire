@@ -1,22 +1,16 @@
 "use client";
 
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useMemo } from "react";
 import { useAuth } from "@/context/auth-context";
 import { useI18n } from "@/i18n";
 import {
-  useMyOrg,
   useAllJobs,
   useSourcingStatsQuery,
   useTrackingLinksQuery,
   useAttributionLogQuery,
-  useUpdateTrackingLinkMutation,
-  useDeleteTrackingLinkMutation,
 } from "@/hooks/use-queries";
+import { useTrackingLinkActions } from "@/hooks/use-tracking-link-actions";
 import { useTableParams } from "@/hooks/use-table-params";
-import {
-  SOFT_DELETE_RECOVERY_DAYS,
-  type TrackingLinkItem,
-} from "@haihire/shared";
 import {
   SourcingStatsCards,
   OverviewTab,
@@ -24,6 +18,8 @@ import {
   AttributionLogTab,
   CreateLinkModal,
   EditLinkModal,
+  TimeRangeSelect,
+  getChannelLabel,
 } from "@/components/sourcing";
 import {
   AppButton,
@@ -36,15 +32,13 @@ import {
   StatusState,
 } from "@/components/shared";
 import { Plus } from "lucide-react";
-import type { TimeRangeFilter } from "@haihire/shared";
+import { SourcingChannel, type TimeRangeFilter } from "@haihire/shared";
 import { useHasPermission } from "@/hooks/use-has-permission";
-import { toast } from "@/lib/toast";
-import { getApiErrorMessage } from "@/lib/api-error";
 
 type TabKey = "overview" | "links" | "attribution";
 
 function SourceTrackingContent() {
-  const { user, canEdit: _canEdit } = useAuth();
+  const { user } = useAuth();
   const { t } = useI18n();
 
   const canViewSourcing = useHasPermission("sourcing:view");
@@ -52,7 +46,6 @@ function SourceTrackingContent() {
   const canUpdateLink = useHasPermission("sourcing:update");
   const canDeleteLink = useHasPermission("sourcing:delete");
 
-  // URL synchronized state
   const {
     page: currentPage,
     limit: rowsPerPage,
@@ -77,79 +70,57 @@ function SourceTrackingContent() {
   const rawJobId = getParam("jobId", "");
   const selectedJobId = rawJobId && rawJobId !== "ALL" ? rawJobId : undefined;
 
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  const [editingLink, setEditingLink] = useState<TrackingLinkItem | null>(null);
+  const rawSource = getParam("source", "");
+  const selectedSource: SourcingChannel | undefined = (
+    Object.values(SourcingChannel) as string[]
+  ).includes(rawSource)
+    ? (rawSource as SourcingChannel)
+    : undefined;
 
-  // Organization info (for public career site link slug)
-  const { data: myOrg } = useMyOrg();
-  const orgSlug =
-    myOrg?.slug || user?.organization?.slug || user?.organizationId || "demo";
+  const {
+    orgSlug,
+    isCreateModalOpen,
+    setIsCreateModalOpen,
+    editingLink,
+    setEditingLink,
+    handleToggleStatus,
+    handleDeleteLink,
+  } = useTrackingLinkActions();
 
-  // Jobs for filters and modal
   const { data: rawJobs = [] } = useAllJobs(user?.organizationId);
   const jobsList = useMemo(
     () => rawJobs.map((j) => ({ id: j.id, title: j.title })),
     [rawJobs],
   );
 
-  // Queries
   const { data: stats, isLoading: statsLoading } = useSourcingStatsQuery({
     timeRange,
     jobId: selectedJobId,
   });
 
-  const { data: linksData, isLoading: linksLoading } = useTrackingLinksQuery({
-    page: activeTab === "links" ? currentPage : 1,
-    limit: rowsPerPage || 15,
-    search: activeTab === "links" ? search.trim() || undefined : undefined,
-    jobId: selectedJobId,
-  });
+  const { data: linksData, isLoading: linksLoading } = useTrackingLinksQuery(
+    {
+      page: activeTab === "links" ? currentPage : 1,
+      limit: rowsPerPage,
+      search: activeTab === "links" ? search.trim() || undefined : undefined,
+      jobId: selectedJobId,
+    },
+    { enabled: activeTab === "links" },
+  );
 
   const { data: attributionData, isLoading: attributionLoading } =
-    useAttributionLogQuery({
-      page: activeTab === "attribution" ? currentPage : 1,
-      limit: rowsPerPage || 15,
-      search:
-        activeTab === "attribution" ? search.trim() || undefined : undefined,
-      jobId: selectedJobId,
-      timeRange,
-    });
-
-  // Mutations
-  const updateLinkMutation = useUpdateTrackingLinkMutation();
-  const deleteLinkMutation = useDeleteTrackingLinkMutation();
-
-  const handleToggleStatus = async (id: string, currentActive: boolean) => {
-    try {
-      await updateLinkMutation.mutateAsync({
-        id,
-        data: { isActive: !currentActive },
-      });
-      toast.success(
-        t(
-          currentActive
-            ? "sourcing.links.pauseSuccess"
-            : "sourcing.links.activateSuccess",
-        ),
-      );
-    } catch (err) {
-      toast.error(getApiErrorMessage(err, t));
-    }
-  };
-
-  const handleDeleteLink = async (id: string) => {
-    try {
-      await deleteLinkMutation.mutateAsync(id);
-      toast.success(
-        t("sourcing.links.deleteSuccess", {
-          days: SOFT_DELETE_RECOVERY_DAYS,
-        }),
-      );
-    } catch (err) {
-      toast.error(getApiErrorMessage(err, t));
-      throw err;
-    }
-  };
+    useAttributionLogQuery(
+      {
+        page: activeTab === "attribution" ? currentPage : 1,
+        limit: rowsPerPage,
+        search:
+          activeTab === "attribution" ? search.trim() || undefined : undefined,
+        jobId: selectedJobId,
+        source: selectedSource,
+        timeRange,
+      },
+      { enabled: activeTab === "attribution" },
+    );
 
   const hasLinksCount = linksData !== undefined || stats !== undefined;
   const hasAttributionCount =
@@ -187,18 +158,8 @@ function SourceTrackingContent() {
     );
   }
 
-  const isInitialTabLoading =
-    (activeTab === "overview" && statsLoading && !stats) ||
-    (activeTab === "links" && linksLoading && !linksData) ||
-    (activeTab === "attribution" && attributionLoading && !attributionData);
-
-  if (isInitialTabLoading) {
-    return <LoadingSpinner />;
-  }
-
   return (
     <div className="flex-1 w-full p-4 sm:p-6 space-y-4">
-      {/* Standard Page Header Row */}
       <PageHeader
         title={t("sourcing.title")}
         badge={hasLinksCount ? linksCount : undefined}
@@ -207,6 +168,7 @@ function SourceTrackingContent() {
             <AppButton
               type="button"
               icon={Plus}
+              responsiveIconOnly
               onClick={() => setIsCreateModalOpen(true)}
               className="shrink-0"
             >
@@ -216,23 +178,23 @@ function SourceTrackingContent() {
         }
       />
 
-      {/* Modern Unified Responsive Toolbar */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        {/* Left: Tab Switcher using SegmentedTabs */}
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
         <SegmentedTabs
           tabs={tabItems}
           activeTab={activeTab}
           onChange={(newTab) => {
+            if (newTab === activeTab) return;
+            if (search) setSearch("");
             setParams({
               tab: newTab === "overview" ? null : newTab,
+              source:
+                newTab === "attribution" ? (selectedSource ?? null) : null,
               page: 1,
             });
           }}
         />
 
-        {/* Right: Contextual Controls Toolbar */}
-        <div className="flex items-center gap-2.5 flex-wrap w-full lg:w-auto">
-          {/* Search Input (visible on links and attribution tabs) */}
+        <div className="flex items-center gap-2.5 flex-wrap w-full xl:w-auto">
           {activeTab !== "overview" && (
             <div className="w-full sm:w-64 md:w-72 sm:flex-initial">
               <SearchInput
@@ -255,7 +217,6 @@ function SourceTrackingContent() {
             </div>
           )}
 
-          {/* Job Filter CustomSelect */}
           <CustomSelect
             id="sourcing-job-filter"
             aria-label={t("sourcing.allJobs")}
@@ -269,57 +230,72 @@ function SourceTrackingContent() {
             ]}
             placeholder={t("sourcing.allJobs")}
             className="flex-1 min-w-[140px] sm:flex-initial sm:w-48 shrink-0"
-            triggerClassName="w-full h-9 text-xs font-medium bg-background border border-input rounded-md px-3"
+            triggerClassName="w-full h-9 font-medium bg-background border border-input rounded-md px-3"
           />
 
-          {/* Time Range Filter CustomSelect */}
-          <CustomSelect
-            id="sourcing-time-range"
-            aria-label={t("sourcing.timeRangeLabel")}
-            value={timeRange}
-            onChange={(val) => {
-              setParams({
-                timeRange: val === "30d" ? null : (val as TimeRangeFilter),
-              });
-            }}
-            options={[
-              { value: "7d", label: t("sourcing.time7d") },
-              { value: "30d", label: t("sourcing.time30d") },
-              { value: "90d", label: t("sourcing.time90d") },
-              { value: "all", label: t("sourcing.timeAll") },
-            ]}
-            className="flex-1 min-w-[120px] sm:flex-initial sm:w-36 shrink-0"
-            triggerClassName="w-full h-9 text-xs font-medium bg-background border border-input rounded-md px-3"
-          />
+          {activeTab === "attribution" && (
+            <CustomSelect
+              id="sourcing-source-filter"
+              aria-label={t("sourcing.allSources")}
+              value={selectedSource || "ALL"}
+              onChange={(val) => {
+                setParams({ source: val === "ALL" ? null : val, page: 1 });
+              }}
+              options={[
+                { value: "ALL", label: t("sourcing.allSources") },
+                ...Object.values(SourcingChannel).map((channel) => ({
+                  value: channel,
+                  label: getChannelLabel(t, channel),
+                })),
+              ]}
+              placeholder={t("sourcing.allSources")}
+              className="flex-1 min-w-[140px] sm:flex-initial sm:w-44 shrink-0"
+              triggerClassName="w-full h-9 font-medium bg-background border border-input rounded-md px-3"
+            />
+          )}
+
+          {activeTab !== "links" && (
+            <TimeRangeSelect
+              value={timeRange}
+              onChange={(val) => {
+                setParams({
+                  timeRange: val === "30d" ? null : val,
+                  page: 1,
+                });
+              }}
+              className="flex-1 min-w-[120px] sm:flex-initial sm:w-36 shrink-0"
+            />
+          )}
         </div>
       </div>
 
-      {/* TAB 1: OVERVIEW */}
       {activeTab === "overview" && (
         <div className="space-y-4 animate-in fade-in duration-200">
-          {/* 4 Metric KPI Cards via MetricCard shared component */}
-          <SourcingStatsCards stats={stats} isLoading={statsLoading} />
-
-          {/* Overview Visualizations Grid */}
-          <OverviewTab
-            stats={stats}
-            isLoading={statsLoading}
-            onNavigateToLinks={() => setParams({ tab: "links", page: 1 })}
-            onNavigateToAttribution={() =>
-              setParams({ tab: "attribution", page: 1 })
-            }
-          />
+          {statsLoading && !stats ? (
+            <LoadingSpinner />
+          ) : (
+            <>
+              <SourcingStatsCards stats={stats} isLoading={statsLoading} />
+              <OverviewTab
+                stats={stats}
+                isLoading={statsLoading}
+                onNavigateToLinks={() => setParams({ tab: "links", page: 1 })}
+                onNavigateToAttribution={() =>
+                  setParams({ tab: "attribution", page: 1 })
+                }
+              />
+            </>
+          )}
         </div>
       )}
 
-      {/* TAB 2: TRACKING LINKS */}
       {activeTab === "links" && (
         <div className="animate-in fade-in duration-200">
           <TrackingLinksTab
             data={linksData}
             isLoading={linksLoading}
             page={currentPage}
-            pageSize={rowsPerPage || 15}
+            pageSize={rowsPerPage}
             onPageChange={(p) => setCurrentPage(p)}
             onPageSizeChange={(newSize) => setRowsPerPage(newSize)}
             orgSlug={orgSlug}
@@ -332,28 +308,25 @@ function SourceTrackingContent() {
         </div>
       )}
 
-      {/* TAB 3: ATTRIBUTION LOG */}
       {activeTab === "attribution" && (
         <div className="animate-in fade-in duration-200">
           <AttributionLogTab
             data={attributionData}
             isLoading={attributionLoading}
             page={currentPage}
-            pageSize={rowsPerPage || 15}
+            pageSize={rowsPerPage}
             onPageChange={(p) => setCurrentPage(p)}
             onPageSizeChange={(newSize) => setRowsPerPage(newSize)}
           />
         </div>
       )}
 
-      {/* Modal Create Link */}
       <CreateLinkModal
         isOpen={isCreateModalOpen}
         onClose={() => setIsCreateModalOpen(false)}
         jobs={jobsList}
       />
 
-      {/* Modal Edit Link */}
       {editingLink && (
         <EditLinkModal
           isOpen={Boolean(editingLink)}

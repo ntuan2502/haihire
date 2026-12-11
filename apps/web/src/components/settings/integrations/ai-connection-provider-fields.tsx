@@ -117,7 +117,7 @@ export function AiConnectionProviderFields({
                     />
                   )}
                 </div>
-                <p className="text-[11px] text-muted-foreground leading-snug">
+                <p className="text-xs text-muted-foreground leading-snug">
                   {t(`settings.integrations.ai.providers.${provId}_DESC`)}
                 </p>
               </button>
@@ -194,7 +194,7 @@ export function AiConnectionProviderFields({
               </>
             )}
             {hasStoredKeyForProvider ? (
-              <span className="ml-1.5 text-[11px] font-normal text-muted-foreground">
+              <span className="ml-1.5 text-xs font-normal text-muted-foreground">
                 ({t("settings.integrations.ai.apiKeyKeepHint")}
                 {editingConnection?.apiKeyLast4
                   ? ` ••••${editingConnection.apiKeyLast4}`
@@ -202,7 +202,7 @@ export function AiConnectionProviderFields({
                 )
               </span>
             ) : isCustomProvider ? (
-              <span className="ml-1.5 text-[11px] font-normal text-muted-foreground">
+              <span className="ml-1.5 text-xs font-normal text-muted-foreground">
                 ({t("settings.integrations.ai.apiKeyOptionalHint")})
               </span>
             ) : null}
@@ -222,6 +222,8 @@ export function AiConnectionProviderFields({
         <PasswordInput
           id={apiKeyInputId}
           maxLength={AI_API_KEY_MAX_LENGTH}
+          required={!isCustomProvider && !hasStoredKeyForProvider}
+          aria-required={!isCustomProvider && !hasStoredKeyForProvider}
           visible={showApiKey}
           onVisibleChange={onShowApiKeyChange}
           showLabel={t("settings.integrations.ai.showApiKey")}
@@ -240,7 +242,7 @@ export function AiConnectionProviderFields({
               ? `••••••••••••••••${editingConnection?.apiKeyLast4 || ""}`
               : t("settings.integrations.ai.apiKeyPlaceholder")
           }
-          className="h-9 text-xs bg-background font-mono"
+          className="h-9 font-mono"
           autoComplete="off"
         />
         <FieldError
@@ -264,6 +266,8 @@ export function AiConnectionProviderFields({
           <Input
             id={baseUrlInputId}
             type="url"
+            required
+            aria-required="true"
             maxLength={AI_BASE_URL_MAX_LENGTH}
             aria-invalid={Boolean(fieldErrors.baseUrl) || undefined}
             aria-describedby={
@@ -276,7 +280,7 @@ export function AiConnectionProviderFields({
             }}
             onBlur={handleBaseUrlBlur}
             placeholder={t("settings.integrations.ai.baseUrlPlaceholder")}
-            className="h-9 text-xs bg-background font-mono"
+            className="h-9 font-mono"
           />
           <FieldError
             id={`${baseUrlInputId}-error`}
@@ -302,13 +306,13 @@ export function AiConnectionProviderFields({
           </button>
 
           {showAdvanced && (
-            <div className="space-y-1.5 pl-1">
+            <div className="space-y-1.5">
               <label
                 htmlFor={baseUrlInputId}
                 className="block text-xs font-medium text-foreground"
               >
                 {t("settings.integrations.ai.baseUrlLabel")}
-                <span className="ml-1.5 text-[11px] font-normal text-muted-foreground">
+                <span className="ml-1.5 text-xs font-normal text-muted-foreground">
                   ({t("settings.integrations.ai.baseUrlOptionalHint")})
                 </span>
               </label>
@@ -327,7 +331,7 @@ export function AiConnectionProviderFields({
                 }}
                 onBlur={handleBaseUrlBlur}
                 placeholder={t("settings.integrations.ai.baseUrlPlaceholder")}
-                className="h-9 text-xs bg-background font-mono"
+                className="h-9 font-mono"
               />
               <FieldError
                 id={`${baseUrlInputId}-error`}

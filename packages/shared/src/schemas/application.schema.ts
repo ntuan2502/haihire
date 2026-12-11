@@ -1,8 +1,12 @@
 import { z } from "zod";
 import { ApplicationStage } from "../applications";
 import {
+  APPLICATION_NOTES_MAX_LENGTH,
+  CANDIDATE_DISPLAY_NAME_MAX_LENGTH,
   COVER_LETTER_MAX_LENGTH,
+  EMAIL_MAX_LENGTH,
   REJECTION_REASON_MAX_LENGTH,
+  USER_NAME_MAX_LENGTH,
 } from "../constants";
 import { candidatePhoneSchema } from "./candidate.schema";
 import { emptyToUndefined } from "./common.schema";
@@ -29,18 +33,27 @@ export const createApplicationSchema = z
   .object({
     jobId: z.string().min(1, "Job ID is required"),
     candidateId: z.string().optional(),
-    firstName: z.string().optional(),
-    lastName: z.string().optional(),
-    displayName: z.string().nullable().optional(),
-    email: z.string().email("Invalid email address").optional(),
+    firstName: z.string().max(USER_NAME_MAX_LENGTH).optional(),
+    lastName: z.string().max(USER_NAME_MAX_LENGTH).optional(),
+    displayName: z
+      .string()
+      .max(CANDIDATE_DISPLAY_NAME_MAX_LENGTH)
+      .nullable()
+      .optional(),
+    email: z
+      .string()
+      .max(EMAIL_MAX_LENGTH)
+      .email("Invalid email address")
+      .optional(),
     candidateEmail: z
       .string()
+      .max(EMAIL_MAX_LENGTH)
       .email("Invalid candidate email address")
       .optional(),
     phone: candidatePhoneSchema.optional(),
     candidatePhone: candidatePhoneSchema.optional(),
     stage: z.nativeEnum(ApplicationStage).optional(),
-    notes: z.string().optional(),
+    notes: z.string().max(APPLICATION_NOTES_MAX_LENGTH).optional(),
     coverLetter: z.string().max(COVER_LETTER_MAX_LENGTH).optional(),
     screeningAnswers: z.string().optional(),
     resumeUrl: z.string().optional(),
@@ -74,12 +87,21 @@ export const publicApplySchema = z
       .string()
       .uuid("Candidate ID must be a valid UUID")
       .optional(),
-    firstName: z.string().optional(),
-    lastName: z.string().optional(),
-    displayName: z.string().nullable().optional(),
-    email: z.string().email("Invalid email address").optional(),
+    firstName: z.string().max(USER_NAME_MAX_LENGTH).optional(),
+    lastName: z.string().max(USER_NAME_MAX_LENGTH).optional(),
+    displayName: z
+      .string()
+      .max(CANDIDATE_DISPLAY_NAME_MAX_LENGTH)
+      .nullable()
+      .optional(),
+    email: z
+      .string()
+      .max(EMAIL_MAX_LENGTH)
+      .email("Invalid email address")
+      .optional(),
     candidateEmail: z
       .string()
+      .max(EMAIL_MAX_LENGTH)
       .email("Invalid candidate email address")
       .optional(),
     phone: candidatePhoneSchema.optional(),
@@ -95,7 +117,7 @@ export const publicApplySchema = z
     utmCampaign: z.string().optional(),
     utmTerm: z.string().optional(),
     utmContent: z.string().optional(),
-    notes: z.string().optional(),
+    notes: z.string().max(APPLICATION_NOTES_MAX_LENGTH).optional(),
     coverLetter: z.string().max(COVER_LETTER_MAX_LENGTH).optional(),
     screeningAnswers: z.string().optional(),
     privacyConsent: optionalBooleanFromFormData,
@@ -176,10 +198,14 @@ export type UpdateApplicationStageSchema = z.infer<
 >;
 
 export const updateApplicationCandidateSchema = z.object({
-  firstName: z.string().optional(),
-  lastName: z.string().optional(),
-  displayName: z.string().nullable().optional(),
-  candidateEmail: z.string().email().optional(),
+  firstName: z.string().max(USER_NAME_MAX_LENGTH).optional(),
+  lastName: z.string().max(USER_NAME_MAX_LENGTH).optional(),
+  displayName: z
+    .string()
+    .max(CANDIDATE_DISPLAY_NAME_MAX_LENGTH)
+    .nullable()
+    .optional(),
+  candidateEmail: z.string().max(EMAIL_MAX_LENGTH).email().optional(),
   candidatePhone: candidatePhoneSchema.optional(),
   resumeUrl: z.string().optional(),
   resumeFileName: z.string().optional(),

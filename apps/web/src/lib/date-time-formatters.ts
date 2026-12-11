@@ -159,6 +159,7 @@ export function formatDayMonth(
 export function formatTime(
   timeOrDateInput?: string | Date | null,
   overrides?: LocalizationOverrides,
+  options?: { includeSeconds?: boolean },
 ): string {
   if (!timeOrDateInput) return "—";
   const activeLoc = getActiveLocalizationNullable();
@@ -168,22 +169,27 @@ export function formatTime(
 
   let hour: number | null = null;
   let minute: number | null = null;
+  let second: number | null = null;
 
   if (typeof timeOrDateInput === "string") {
-    const clockMatch = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(
+    const clockMatch = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(
       timeOrDateInput.trim(),
     );
     if (clockMatch) {
       const parsedHour = Number(clockMatch[1]);
       const parsedMin = Number(clockMatch[2]);
+      const parsedSec = clockMatch[3] !== undefined ? Number(clockMatch[3]) : 0;
       if (
         parsedHour >= 0 &&
         parsedHour <= 23 &&
         parsedMin >= 0 &&
-        parsedMin <= 59
+        parsedMin <= 59 &&
+        parsedSec >= 0 &&
+        parsedSec <= 59
       ) {
         hour = parsedHour;
         minute = parsedMin;
+        second = parsedSec;
       }
     }
   }
@@ -202,13 +208,16 @@ export function formatTime(
           timeZone: effectiveTimezone,
           hour: "2-digit",
           minute: "2-digit",
+          second: "2-digit",
           hour12: false,
         }).formatToParts(date);
         const hPart = Number(timeParts.find((p) => p.type === "hour")?.value);
         const mPart = Number(timeParts.find((p) => p.type === "minute")?.value);
+        const sPart = Number(timeParts.find((p) => p.type === "second")?.value);
         if (!isNaN(hPart) && !isNaN(mPart)) {
           hour = hPart === 24 ? 0 : hPart;
           minute = mPart;
+          second = !isNaN(sPart) ? sPart : date.getSeconds();
         }
       } catch {
         // Fall through to local time
@@ -217,17 +226,21 @@ export function formatTime(
     if (hour === null || minute === null) {
       hour = date.getHours();
       minute = date.getMinutes();
+      second = date.getSeconds();
     }
   }
 
   const mm = String(minute).padStart(2, "0");
+  const ssSuffix = options?.includeSeconds
+    ? `:${String(second ?? 0).padStart(2, "0")}`
+    : "";
   if (effectiveTimeFormat === "12H") {
     const period = hour >= 12 ? "PM" : "AM";
     const h12 = hour % 12 || 12;
-    return `${h12}:${mm} ${period}`;
+    return `${h12}:${mm}${ssSuffix} ${period}`;
   }
 
-  return `${String(hour).padStart(2, "0")}:${mm}`;
+  return `${String(hour).padStart(2, "0")}:${mm}${ssSuffix}`;
 }
 
 /**
@@ -236,10 +249,11 @@ export function formatTime(
 export function formatDateTime(
   dateInput?: string | Date | null,
   overrides?: LocalizationOverrides,
+  options?: { includeSeconds?: boolean },
 ): string {
   const datePart = formatDate(dateInput, "numeric", overrides);
   if (datePart === "—") return "—";
-  const timePart = formatTime(dateInput, overrides);
+  const timePart = formatTime(dateInput, overrides, options);
   return timePart === "—" ? datePart : `${datePart} ${timePart}`;
 }
 

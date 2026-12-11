@@ -19,7 +19,10 @@ import { AiGenerationService } from "../ai/ai-generation.service";
 import { AppForbiddenException } from "../common/app-exception";
 import { OptionalJwtAuthGuard } from "../auth/optional-jwt-auth.guard";
 import { RolesGuard } from "../auth/roles.guard";
-import { RequirePermission } from "../auth/require-permission.decorator";
+import {
+  RequireAnyPermission,
+  RequirePermission,
+} from "../auth/require-permission.decorator";
 import { JobsService } from "./jobs.service";
 import { DtoPipe } from "../common/dto-validation.pipe";
 import {
@@ -184,6 +187,9 @@ export class JobsController {
     const includeApplications = tenantOrgId
       ? await this.hasWorkspacePermission(user, "application:view")
       : false;
+    const includeSourcing = tenantOrgId
+      ? await this.hasWorkspacePermission(user, "sourcing:view")
+      : false;
     const fullAccess = tenantOrgId
       ? await this.hasWorkspacePermission(user, "candidate:view")
       : false;
@@ -193,13 +199,14 @@ export class JobsController {
       !tenantOrgId,
       Boolean(fullAccess),
       Boolean(includeApplications),
+      Boolean(includeSourcing),
     );
   }
 
   @Post("screening-questions/generate")
   @UseGuards(AuthGuard("jwt"), TenantGuard, ActiveTenantGuard, RolesGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
-  @RequirePermission("job:create")
+  @RequireAnyPermission("job:create", "job:update")
   generateScreeningQuestions(
     @Body(DtoPipe(generateScreeningQuestionsSchema))
     dto: GenerateScreeningQuestionsInput,
@@ -224,7 +231,7 @@ export class JobsController {
   @Post("generate-scoring-criteria")
   @UseGuards(AuthGuard("jwt"), TenantGuard, ActiveTenantGuard, RolesGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
-  @RequirePermission("job:create")
+  @RequireAnyPermission("job:create", "job:update")
   generateScoringCriteria(
     @Body(DtoPipe(generateScoringCriteriaSchema))
     dto: GenerateScoringCriteriaInput,

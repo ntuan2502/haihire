@@ -70,6 +70,7 @@ export interface Application {
   screeningAnswers?: ScreeningAnswerItem[] | null;
   applicationNotes?: ApplicationNote[];
   orderIndex: number;
+  version?: number;
   matchScore?: number | null;
   aiScoreStatus?: AiScoreStatus | null;
   aiEvaluation?: ApplicationAiEvaluation | null;
@@ -99,6 +100,29 @@ export interface CreateApplicationInput {
   resumeFile?: unknown;
 }
 
+export const NOTE_EDIT_HISTORY_MAX_ENTRIES = 20;
+
+export interface NoteEditHistoryEntry {
+  content: string;
+  editedAt: string;
+}
+
+export function parseNoteEditHistory(raw: unknown): NoteEditHistoryEntry[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter(
+      (entry): entry is { content: string; editedAt: string } =>
+        Boolean(entry) &&
+        typeof entry === "object" &&
+        typeof (entry as { content?: unknown }).content === "string" &&
+        typeof (entry as { editedAt?: unknown }).editedAt === "string",
+    )
+    .map((entry) => ({
+      content: entry.content,
+      editedAt: entry.editedAt,
+    }));
+}
+
 export interface ApplicationNote {
   id: string;
   organizationId: string;
@@ -106,8 +130,10 @@ export interface ApplicationNote {
   authorId: string;
   authorName: string;
   authorRole: string;
+  authorAvatarUrl?: string | null;
   content: string;
   isEdited: boolean;
+  editHistory?: NoteEditHistoryEntry[] | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -116,6 +142,7 @@ export interface UpdateApplicationStageInput {
   stage: ApplicationStage;
   stageId?: string;
   orderIndex?: number;
+  version?: number;
   rejectionReason?: string;
   sendRejectionEmail?: boolean;
   sendOfferEmail?: boolean;

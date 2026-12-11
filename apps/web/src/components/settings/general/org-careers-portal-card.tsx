@@ -22,7 +22,7 @@ export function OrgCareersPortalCard({
         <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-muted/60 text-foreground shrink-0">
           <Globe className="h-5 w-5" aria-hidden="true" />
         </div>
-        <div>
+        <div className="min-w-0 flex-1">
           <h2 className="text-sm font-semibold text-foreground">
             {t("settings.publicJobBoardLink")}
           </h2>
@@ -33,27 +33,25 @@ export function OrgCareersPortalCard({
       </div>
 
       <div className="rounded-lg border border-border bg-muted/40 p-3.5 space-y-1.5">
-        <p className="text-[11px] font-semibold text-muted-foreground">
+        <p className="text-xs font-semibold text-muted-foreground">
           {t("settings.urlSlug")}
         </p>
-        <p
-          suppressHydrationWarning
-          className="text-xs font-mono text-foreground break-all"
-        >
+        <p className="text-xs font-mono text-foreground break-all">
           {displayHost}/careers/{orgSlug || "..."}
         </p>
       </div>
 
-      <AppButton
-        href={orgSlug ? `/careers/${orgSlug}` : "/careers"}
-        target="_blank"
-        rel="noopener noreferrer"
-        variant="outline"
-        icon={ExternalLink}
-        className="font-semibold"
-      >
-        <span>{t("settings.openPublicCareers")}</span>
-      </AppButton>
+      <div className="pt-3 border-t border-border flex justify-end">
+        <AppButton
+          href={orgSlug ? `/careers/${orgSlug}` : "/careers"}
+          target="_blank"
+          rel="noopener noreferrer"
+          variant="outline"
+          icon={ExternalLink}
+        >
+          {t("settings.openPublicCareers")}
+        </AppButton>
+      </div>
     </SettingsCard>
   );
 }

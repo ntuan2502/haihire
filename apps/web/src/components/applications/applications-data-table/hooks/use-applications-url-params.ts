@@ -25,7 +25,7 @@ export function buildStageCounts(
 
 /**
  * Shared URL query synchronization for server-paginated ApplicationsDataTable screens
- * (`/applications` and `/jobs/[id]/table`).
+ * (`/applications` and `/jobs/[id]/applications`).
  */
 export function useApplicationsUrlParams(options?: { defaultLimit?: number }) {
   const {

@@ -31,6 +31,9 @@ export interface JobFiltersBarProps {
   typeFilters: string[];
   expFilters: string[];
   workplaceFilters: string[];
+  sortBy: "created" | "title" | "applicants";
+  sortOrder: "desc" | "asc";
+  onClearSort: () => void;
   onToggleFilter: (
     key: "status" | "type" | "exp" | "workplace",
     currentList: string[],
@@ -54,6 +57,9 @@ export function JobFiltersBar({
   typeFilters,
   expFilters,
   workplaceFilters,
+  sortBy,
+  sortOrder,
+  onClearSort,
   onToggleFilter,
   onResetFilters,
 }: JobFiltersBarProps) {
@@ -73,8 +79,8 @@ export function JobFiltersBar({
         />
 
         {/* Right: Search Box + Columns Dropdown + Filters Button */}
-        <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
-          <div className="w-full sm:w-64 md:w-72">
+        <div className="flex items-center gap-2 sm:gap-2.5 w-full lg:w-auto">
+          <div className="flex-1 min-w-0 lg:flex-none lg:w-72">
             <SearchInput
               placeholder={t("jobs.searchJobs")}
               aria-label={t("jobs.searchJobs")}
@@ -106,6 +112,7 @@ export function JobFiltersBar({
             label={t("common.columns")}
             menuTitle={t("common.toggleColumns")}
             align="end"
+            className="hidden md:inline-flex"
           />
 
           {/* Filters Button */}
@@ -148,6 +155,31 @@ export function JobFiltersBar({
                   onToggleFilter("workplace", workplaceFilters, wf),
               };
             }),
+            ...(sortBy !== "created" || sortOrder !== "desc"
+              ? [
+                  (() => {
+                    const sortFieldLabel =
+                      sortBy === "title"
+                        ? t("jobs.jobTitle")
+                        : sortBy === "applicants"
+                          ? t("jobs.applicants")
+                          : t("jobs.dateCreated");
+                    const sortOrderLabel =
+                      sortOrder === "asc"
+                        ? t("jobs.ascending")
+                        : t("jobs.descending");
+                    const label = `${t("common.sortBy")}: ${sortFieldLabel} (${sortOrderLabel})`;
+                    return {
+                      id: `sort-${sortBy}-${sortOrder}`,
+                      label,
+                      removeAriaLabel: t("common.removeSpecificFilter", {
+                        label,
+                      }),
+                      onRemove: onClearSort,
+                    };
+                  })(),
+                ]
+              : []),
           ];
           return (
             <ActiveFilterChipsBar chips={chips} onResetAll={onResetFilters} />

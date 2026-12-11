@@ -71,6 +71,14 @@ export function InviteLinksCard({
   const resolveRoleLabel = (role: string) =>
     getRoleLabel ? getRoleLabel(role) : getOrgRoleLabel(role, t);
 
+  const handleCloseCreateLink = () => {
+    if (createInviteMutation.isPending) return;
+    setLinkRole(Role.MEMBER);
+    setLinkExpiresIn("7 days");
+    setLinkMaxUses("1");
+    setIsCreateLinkOpen(false);
+  };
+
   const handleCreateLink = async () => {
     try {
       await createInviteMutation.mutateAsync({
@@ -79,6 +87,9 @@ export function InviteLinksCard({
         maxUses: linkMaxUses,
       });
       toast.success(t("members.createLinkSuccess"));
+      setLinkRole(Role.MEMBER);
+      setLinkExpiresIn("7 days");
+      setLinkMaxUses("1");
       setIsCreateLinkOpen(false);
       refetchLinks();
     } catch (err: unknown) {
@@ -99,16 +110,16 @@ export function InviteLinksCard({
 
   return (
     <SettingsCard className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-muted/60 text-foreground shrink-0">
-            <Link2 className="h-4 w-4" aria-hidden="true" />
+      <div className="flex flex-wrap items-start sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0 flex-1">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-muted/60 text-foreground shrink-0">
+            <Link2 className="h-5 w-5" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <h3 className="text-xs font-semibold text-foreground">
+            <h2 className="text-sm font-semibold text-foreground">
               {t("members.createLinkTitle")}
-            </h3>
-            <p className="text-[11px] text-muted-foreground">
+            </h2>
+            <p className="text-xs text-muted-foreground">
               {t("members.pendingInvites")}
             </p>
           </div>
@@ -119,7 +130,8 @@ export function InviteLinksCard({
             type="button"
             onClick={() => setIsCreateLinkOpen(true)}
             icon={Plus}
-            className="self-start sm:self-auto shrink-0"
+            responsiveIconOnly
+            className="ml-auto shrink-0"
           >
             {t("members.createLinkButton")}
           </AppButton>
@@ -129,7 +141,7 @@ export function InviteLinksCard({
       {/* Section: New invite link (When Create link is clicked) */}
       {isCreateLinkOpen && (
         <div className="p-4 rounded-lg bg-muted/40 border border-border space-y-3 animate-in fade-in duration-150">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-foreground">
               {t("members.createLinkTitle")}
             </span>
@@ -137,18 +149,18 @@ export function InviteLinksCard({
               variant="ghost"
               size="icon-sm"
               type="button"
-              onClick={() => setIsCreateLinkOpen(false)}
+              icon={X}
+              disabled={createInviteMutation.isPending}
+              onClick={handleCloseCreateLink}
               aria-label={t("common.close")}
-            >
-              <X className="h-4 w-4" />
-            </AppButton>
+            />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-end gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label
                 htmlFor="invite-link-role-trigger"
-                className="block text-[11px] font-medium text-muted-foreground mb-1"
+                className="block text-xs font-medium text-muted-foreground mb-1"
               >
                 {t("members.roleLabel")}
               </label>
@@ -158,15 +170,15 @@ export function InviteLinksCard({
                 value={linkRole}
                 onChange={(val) => setLinkRole(val)}
                 options={resolvedRoleOptions}
-                className="w-full lg:w-48"
-                triggerClassName="h-9 text-xs font-medium"
+                className="w-full"
+                triggerClassName="font-medium"
               />
             </div>
 
             <div>
               <label
                 htmlFor="invite-link-expires-trigger"
-                className="block text-[11px] font-medium text-muted-foreground mb-1"
+                className="block text-xs font-medium text-muted-foreground mb-1"
               >
                 {t("members.expiresInLabel")}
               </label>
@@ -181,15 +193,15 @@ export function InviteLinksCard({
                   { value: "30 days", label: t("members.expires30Days") },
                   { value: "Never", label: t("members.expiresNever") },
                 ]}
-                className="w-full lg:w-36"
-                triggerClassName="h-9 text-xs font-medium"
+                className="w-full"
+                triggerClassName="font-medium"
               />
             </div>
 
             <div>
               <label
                 htmlFor="invite-link-max-uses-trigger"
-                className="block text-[11px] font-medium text-muted-foreground mb-1"
+                className="block text-xs font-medium text-muted-foreground mb-1"
               >
                 {t("members.maxUsesLabel")} ({t("common.optional")})
               </label>
@@ -204,32 +216,31 @@ export function InviteLinksCard({
                   { value: "10", label: t("members.uses10") },
                   { value: "Unlimited", label: t("members.usesUnlimited") },
                 ]}
-                className="w-full lg:w-36"
-                triggerClassName="h-9 text-xs font-medium"
+                className="w-full"
+                triggerClassName="font-medium"
               />
             </div>
+          </div>
 
-            <div className="flex items-center justify-end gap-2 w-full lg:w-auto lg:ml-auto">
-              <AppButton
-                type="button"
-                variant="outline"
-                disabled={createInviteMutation.isPending}
-                onClick={() => setIsCreateLinkOpen(false)}
-              >
-                {t("common.cancel")}
-              </AppButton>
-              <AppButton
-                type="button"
-                pending={createInviteMutation.isPending}
-                disabled={createInviteMutation.isPending}
-                onClick={handleCreateLink}
-                className="flex-1 lg:flex-initial"
-              >
-                {createInviteMutation.isPending
-                  ? t("common.saving")
-                  : t("members.createLinkButton")}
-              </AppButton>
-            </div>
+          <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+            <AppButton
+              type="button"
+              variant="outline"
+              disabled={createInviteMutation.isPending}
+              onClick={handleCloseCreateLink}
+            >
+              {t("common.cancel")}
+            </AppButton>
+            <AppButton
+              type="button"
+              pending={createInviteMutation.isPending}
+              disabled={createInviteMutation.isPending}
+              onClick={handleCreateLink}
+            >
+              {createInviteMutation.isPending
+                ? t("common.saving")
+                : t("members.createLinkButton")}
+            </AppButton>
           </div>
         </div>
       )}
@@ -247,7 +258,7 @@ export function InviteLinksCard({
             <p className="text-xs font-semibold text-foreground">
               {t("members.noActiveInviteLinks")}
             </p>
-            <p className="text-[11px] text-muted-foreground max-w-sm mx-auto">
+            <p className="text-xs text-muted-foreground max-w-sm mx-auto">
               {t("members.noActiveInviteLinksDesc")}
             </p>
           </div>
@@ -261,12 +272,15 @@ export function InviteLinksCard({
             const derived = resolveDerivedInviteStatus(link, mountedTime);
             const isLimitReached = derived === "LIMIT_REACHED";
             const isInactive = derived !== "ACTIVE";
-            const expiryText = formatInviteExpiry(
-              link.expiresAt,
-              link.status,
-              mountedTime,
-              t,
-            );
+            const expiryText =
+              derived === "ACTIVE"
+                ? formatInviteExpiry(
+                    link.expiresAt,
+                    link.status,
+                    mountedTime,
+                    t,
+                  )
+                : null;
             const usesText = t("members.usesCount", {
               used: link.usesCount,
               max: link.maxUses !== null ? link.maxUses : "∞",
@@ -276,7 +290,9 @@ export function InviteLinksCard({
                   date: formatDate(link.createdAt, "numeric", localization),
                 })
               : null;
-            const createdByText = `${t("common.created")}: ${link.createdByName || t("members.roleAdmin")}`;
+            const createdByText = t("members.createdByLabel", {
+              name: link.createdByName || t("members.roleAdmin"),
+            });
             const metaLine = [
               usesText,
               expiryText,
@@ -295,7 +311,7 @@ export function InviteLinksCard({
                   isInactive ? "opacity-65" : ""
                 }`}
               >
-                <div className="flex items-start gap-3 min-w-0">
+                <div className="flex items-start gap-3 min-w-0 flex-1">
                   <div
                     className={`flex h-7 w-7 items-center justify-center rounded-full shrink-0 mt-0.5 ${
                       isInactive
@@ -306,7 +322,7 @@ export function InviteLinksCard({
                     <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
                   </div>
 
-                  <div className="min-w-0 space-y-1">
+                  <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="text-xs font-semibold text-foreground flex items-center gap-1">
                         <Shield
@@ -319,14 +335,14 @@ export function InviteLinksCard({
                       {!isInactive ? (
                         <Badge
                           variant="outline"
-                          className="border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-[10px] px-1.5 py-0 h-4"
+                          className="border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-xs px-1.5 py-0 h-4"
                         >
                           {t("common.active")}
                         </Badge>
                       ) : (
                         <Badge
                           variant="secondary"
-                          className="text-[10px] px-1.5 py-0 h-4 text-muted-foreground"
+                          className="text-xs px-1.5 py-0 h-4 text-muted-foreground"
                         >
                           {isLimitReached
                             ? t("members.linkLimitReached")
@@ -338,7 +354,7 @@ export function InviteLinksCard({
                         <button
                           type="button"
                           onClick={() => onViewUsagesClick(link)}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/50 hover:bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/50 hover:bg-muted px-2 py-0.5 text-xs font-medium text-foreground transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           {recentUsages.length > 0 && (
                             <span className="flex -space-x-1.5">
@@ -354,7 +370,7 @@ export function InviteLinksCard({
                               ))}
                             </span>
                           )}
-                          <span>
+                          <span className="tabular-nums">
                             {t("members.viewUsageHistory", {
                               count: usageCount,
                             })}
@@ -363,31 +379,27 @@ export function InviteLinksCard({
                       )}
                     </div>
 
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground tabular-nums">
                       {metaLine}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex flex-wrap items-center justify-end gap-2 w-full sm:w-auto shrink-0 pt-2 border-t border-border/60 sm:pt-0 sm:border-t-0">
                   {!isInactive && (
                     <AppButton
                       type="button"
                       variant="outline"
                       size="sm"
+                      icon={isCopied ? Check : Copy}
                       onClick={() => handleCopyLink(link)}
+                      className={
+                        isCopied
+                          ? "[&_svg]:text-emerald-600 dark:[&_svg]:text-emerald-400"
+                          : undefined
+                      }
                     >
-                      {isCopied ? (
-                        <>
-                          <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                          <span>{t("common.copied")}</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="h-3.5 w-3.5" />
-                          <span>{t("members.copyLink")}</span>
-                        </>
-                      )}
+                      {isCopied ? t("common.copied") : t("members.copyLink")}
                     </AppButton>
                   )}
 
@@ -401,7 +413,7 @@ export function InviteLinksCard({
                     onClick={() => onRevokeClick(link.id)}
                     className="border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
                   >
-                    <span>{t("members.revokeLink")}</span>
+                    {t("members.revokeLink")}
                   </AppButton>
                 </div>
               </div>

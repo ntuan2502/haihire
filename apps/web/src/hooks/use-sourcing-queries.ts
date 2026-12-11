@@ -11,10 +11,13 @@ import type {
   SourcingChannel,
 } from "@haihire/shared";
 
-export function useSourcingStatsQuery(params?: {
-  timeRange?: TimeRangeFilter;
-  jobId?: string;
-}) {
+export function useSourcingStatsQuery(
+  params?: {
+    timeRange?: TimeRangeFilter;
+    jobId?: string;
+  },
+  options?: { enabled?: boolean },
+) {
   const { user } = useAuth();
   return useQuery({
     queryKey: queryKeys.sourcingStats({
@@ -22,18 +25,21 @@ export function useSourcingStatsQuery(params?: {
       orgId: user?.organizationId,
     }),
     queryFn: () => sourcingApi.getStats(params),
-    enabled: Boolean(user?.organizationId),
+    enabled: Boolean(user?.organizationId) && (options?.enabled ?? true),
     staleTime: 60 * 1000,
   });
 }
 
-export function useTrackingLinksQuery(params?: {
-  page?: number;
-  limit?: number;
-  search?: string;
-  jobId?: string;
-  isActive?: boolean;
-}) {
+export function useTrackingLinksQuery(
+  params?: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    jobId?: string;
+    isActive?: boolean;
+  },
+  options?: { enabled?: boolean },
+) {
   const { user } = useAuth();
   return useQuery({
     queryKey: queryKeys.sourcingLinks({
@@ -41,7 +47,7 @@ export function useTrackingLinksQuery(params?: {
       orgId: user?.organizationId,
     }),
     queryFn: () => sourcingApi.getLinks(params),
-    enabled: Boolean(user?.organizationId),
+    enabled: Boolean(user?.organizationId) && (options?.enabled ?? true),
     staleTime: 30 * 1000,
   });
 }
@@ -62,14 +68,17 @@ export function useTrackingLinkDetailQuery(
   });
 }
 
-export function useAttributionLogQuery(params?: {
-  page?: number;
-  limit?: number;
-  search?: string;
-  jobId?: string;
-  source?: SourcingChannel;
-  timeRange?: TimeRangeFilter;
-}) {
+export function useAttributionLogQuery(
+  params?: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    jobId?: string;
+    source?: SourcingChannel;
+    timeRange?: TimeRangeFilter;
+  },
+  options?: { enabled?: boolean },
+) {
   const { user } = useAuth();
   return useQuery({
     queryKey: queryKeys.sourcingAttributionLog({
@@ -77,7 +86,7 @@ export function useAttributionLogQuery(params?: {
       orgId: user?.organizationId,
     }),
     queryFn: () => sourcingApi.getAttributionLog(params),
-    enabled: Boolean(user?.organizationId),
+    enabled: Boolean(user?.organizationId) && (options?.enabled ?? true),
     staleTime: 30 * 1000,
   });
 }
@@ -90,6 +99,10 @@ export function useCreateTrackingLinkMutation() {
     onSuccess: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: ["sourcing"] }),
+        queryClient.invalidateQueries({ queryKey: ["jobs"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["organization", "nav-counts"],
+        }),
         queryClient.invalidateQueries({
           queryKey: ["organization", "audit-logs"],
         }),
@@ -123,7 +136,11 @@ export function useDeleteTrackingLinkMutation() {
     onSuccess: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: ["sourcing"] }),
+        queryClient.invalidateQueries({ queryKey: ["jobs"] }),
         queryClient.invalidateQueries({ queryKey: ["trash"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["organization", "nav-counts"],
+        }),
         queryClient.invalidateQueries({
           queryKey: ["organization", "audit-logs"],
         }),

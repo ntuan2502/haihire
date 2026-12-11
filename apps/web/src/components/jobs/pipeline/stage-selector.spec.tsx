@@ -15,7 +15,7 @@ vi.mock("@/i18n", () => ({
       if (key === "pipeline.tooltips.cannotMoveRejected") {
         return `Ứng viên đã REJECTED không thể chuyển sang ${params?.to}`;
       }
-      if (key === "pipeline.switchStageHint") return "Chuyển giai đoạn...";
+      if (key === "pipeline.moveToStage") return "Chuyển giai đoạn";
       if (key.startsWith("pipeline.stages.")) {
         const parts = key.split(".");
         return parts[parts.length - 1].toUpperCase();
@@ -39,7 +39,7 @@ describe("StageSelector Component", () => {
 
       // Verify CustomSelect dropdown trigger is present and open it
       const trigger = screen.getByRole("combobox", {
-        name: "Chuyển giai đoạn...",
+        name: "Chuyển giai đoạn",
       });
       expect(trigger).toBeInTheDocument();
       fireEvent.click(trigger);
@@ -69,7 +69,7 @@ describe("StageSelector Component", () => {
       );
 
       const trigger = screen.getByRole("combobox", {
-        name: "Chuyển giai đoạn...",
+        name: "Chuyển giai đoạn",
       });
       fireEvent.click(trigger);
       fireEvent.click(screen.getByRole("option", { name: "INTERVIEW" }));

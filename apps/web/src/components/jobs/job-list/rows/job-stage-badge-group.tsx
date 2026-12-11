@@ -52,12 +52,12 @@ export function JobStageBadgeGroup({ jobId, counts }: JobStageBadgeGroupProps) {
               aria-label={`${stage.label}: ${count}`}
             >
               <span
-                className={`text-[9px] font-semibold ${stage.textColor} opacity-85 truncate mr-0.5`}
+                className={`text-xs font-semibold ${stage.textColor} opacity-85 truncate mr-0.5`}
               >
                 {displayLabel}
               </span>
               <span
-                className={`text-[10.5px] font-semibold font-mono tabular-nums ${stage.textColor} shrink-0`}
+                className={`text-xs font-semibold font-mono tabular-nums ${stage.textColor} shrink-0`}
               >
                 {count}
               </span>

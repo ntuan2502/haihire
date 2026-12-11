@@ -70,10 +70,10 @@ function DuplicateAlertBanner({
       className={`rounded-lg border p-3.5 text-xs space-y-2.5 ${containerClass}`}
     >
       <div className="flex items-start gap-2.5">
-        <Icon className="h-4 w-4 shrink-0 mt-0.5" />
-        <div className="space-y-0.5">
+        <Icon className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+        <div className="space-y-0.5 min-w-0">
           <p className="font-semibold">{title}</p>
-          <p className="text-[11px] opacity-90">{description}</p>
+          <p className="text-xs opacity-90">{description}</p>
         </div>
       </div>
 
@@ -83,21 +83,25 @@ function DuplicateAlertBanner({
             key={match.id}
             className={`flex flex-wrap items-center justify-between gap-2 rounded-md border px-2.5 py-2 text-foreground ${itemClass}`}
           >
-            <div className="min-w-0 space-y-1">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="font-semibold truncate">{match.name}</span>
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className="min-w-0 flex flex-wrap items-center gap-1.5">
+                <span className="font-semibold truncate max-w-full">
+                  {match.name}
+                </span>
                 {match.matchReasons.map((reason) => (
                   <span
                     key={reason}
-                    className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-medium ${badgeClass}`}
+                    className={`inline-flex items-center rounded border px-1.5 py-0.5 text-xs font-medium ${badgeClass}`}
                   >
                     {getReasonLabel(reason, t)}
                   </span>
                 ))}
               </div>
-              <div className="text-[11px] text-muted-foreground flex flex-wrap gap-x-3 gap-y-0.5">
+              <div className="text-xs text-muted-foreground flex flex-wrap gap-x-3 gap-y-0.5">
                 <span className="break-all">{match.email}</span>
-                {match.phone && <span>{match.phone}</span>}
+                {match.phone && (
+                  <span className="tabular-nums">{match.phone}</span>
+                )}
               </div>
             </div>
 
@@ -105,9 +109,9 @@ function DuplicateAlertBanner({
               href={`/candidates/${match.id}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline shrink-0"
+              className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline ml-auto shrink-0"
             >
-              <ExternalLink className="h-3 w-3" />
+              <ExternalLink className="h-3 w-3" aria-hidden="true" />
               <span>{viewProfileLabel}</span>
             </Link>
           </li>

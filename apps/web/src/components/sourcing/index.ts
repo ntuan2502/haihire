@@ -1,4 +1,7 @@
 export * from "./channel-badge";
+export * from "./sourcing-utils";
+export * from "./referrers-card";
+export * from "./time-range-select";
 export * from "./sourcing-stats";
 export * from "./create-link-modal";
 export * from "./tracking-link-modal";

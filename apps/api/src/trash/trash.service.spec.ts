@@ -16,6 +16,7 @@ import type { PrismaService } from "../prisma/prisma.service";
 import type { PermissionResolverService } from "../auth/permission-resolver.service";
 import type { EventsService } from "../events/events.service";
 import type { OrganizationsAuditLogService } from "../organizations/services/organizations-audit-log.service";
+import type { ActivitiesService } from "../activities/activities.service";
 
 describe("TrashService", () => {
   const daysAgo = (days: number) =>
@@ -34,6 +35,7 @@ describe("TrashService", () => {
   let resolvePermission: ReturnType<typeof vi.fn>;
   let emit: ReturnType<typeof vi.fn>;
   let logOrg: ReturnType<typeof vi.fn>;
+  let createActivity: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     orgTable = createMockTable([
@@ -173,6 +175,8 @@ describe("TrashService", () => {
         applicationId: "app-parent-deleted",
         type: "TECHNICAL",
         round: 2,
+        format: "MEET",
+        interviewer: "Tech Lead",
         scheduledAt: new Date(),
         deletedAt: daysAgo(3),
         deletedById: "user-admin",
@@ -237,12 +241,14 @@ describe("TrashService", () => {
     resolvePermission = vi.fn().mockResolvedValue(true);
     emit = vi.fn();
     logOrg = vi.fn().mockResolvedValue({});
+    createActivity = vi.fn().mockResolvedValue({ id: "act-restore-1" });
 
     service = new TrashService(
       mockPrisma,
       { resolvePermission } as unknown as PermissionResolverService,
       { emit } as unknown as EventsService,
       { logOrg } as unknown as OrganizationsAuditLogService,
+      { createActivity } as unknown as ActivitiesService,
     );
   });
 
@@ -267,6 +273,13 @@ describe("TrashService", () => {
 
     const blockedIntv = res.items.find((i) => i.id === "intv-parent-deleted");
     expect(blockedIntv?.blockedByParent?.type).toBe("application");
+    expect(blockedIntv?.interviewMeta).toEqual({
+      type: "TECHNICAL",
+      round: 2,
+      format: "MEET",
+      interviewer: "Tech Lead",
+      scheduledAt: expect.any(String),
+    });
 
     expect(res.counts.job).toBe(1);
     expect(res.counts.candidate).toBe(2);
@@ -831,5 +844,61 @@ describe("TrashService", () => {
       ),
     ).rejects.toThrow("organization lookup failed");
     orgFindFirstSpy.mockRestore();
+  });
+
+  it("records CANDIDATE_RESTORED and APPLICATION_RESTORED activities with actual actor details on restoreItem", async () => {
+    await service.restoreItem(
+      "org-1",
+      "user-recruiter",
+      "RECRUITER",
+      false,
+      "candidate",
+      "cand-deleted-2d",
+      "Bob Tran",
+    );
+
+    expect(createActivity).toHaveBeenCalledWith(
+      expect.objectContaining({
+        organizationId: "org-1",
+        candidateId: "cand-deleted-2d",
+        applicationId: null,
+        actorId: "user-recruiter",
+        actorName: "Bob Tran",
+        actorRole: "RECRUITER",
+        metadata: expect.objectContaining({
+          action: "CANDIDATE_RESTORED",
+          subType: "CANDIDATE_RESTORED",
+          candidateName: "Hoa Pham",
+        }),
+      }),
+    );
+
+    createActivity.mockClear();
+    await service.restoreItem(
+      "org-1",
+      "user-admin",
+      "ADMIN",
+      true,
+      "application",
+      "app-orphan-ok",
+      "Alice Nguyen",
+    );
+
+    expect(createActivity).toHaveBeenCalledWith(
+      expect.objectContaining({
+        organizationId: "org-1",
+        candidateId: "cand-deleted-2d",
+        applicationId: "app-orphan-ok",
+        actorId: "user-admin",
+        actorName: "Alice Nguyen",
+        actorRole: "ADMIN",
+        metadata: expect.objectContaining({
+          action: "APPLICATION_RESTORED",
+          subType: "APPLICATION_RESTORED",
+          applicationId: "app-orphan-ok",
+          jobTitle: "Backend Engineer",
+        }),
+      }),
+    );
   });
 });

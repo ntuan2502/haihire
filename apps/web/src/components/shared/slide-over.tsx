@@ -15,7 +15,7 @@ import {
 } from "./overlay-primitives";
 import { useOptionalI18n } from "@/i18n/optional";
 
-export type DetailDrawerSize = "sm" | "md" | "lg" | "xl" | "2xl";
+export type DetailDrawerSize = "sm" | "md" | "lg" | "xl" | "2xl" | "3xl";
 
 export const DETAIL_DRAWER_SIZES: Record<DetailDrawerSize, string> = {
   sm: "sm:max-w-sm",
@@ -23,6 +23,7 @@ export const DETAIL_DRAWER_SIZES: Record<DetailDrawerSize, string> = {
   lg: "sm:max-w-lg",
   xl: "sm:max-w-xl",
   "2xl": "sm:max-w-2xl",
+  "3xl": "sm:max-w-3xl",
 };
 
 function resolveDrawerWidthClass(
@@ -37,6 +38,7 @@ function resolveDrawerWidthClass(
     if (raw === "max-w-lg") return "sm:max-w-lg";
     if (raw === "max-w-xl") return "sm:max-w-xl";
     if (raw === "max-w-2xl") return "sm:max-w-2xl";
+    if (raw === "max-w-3xl") return "sm:max-w-3xl";
     return raw;
   }
   return DETAIL_DRAWER_SIZES[size || "2xl"];
@@ -98,15 +100,23 @@ export function SlideOver({
         )}
       >
         {title ? (
-          <SheetHeader className="px-4 sm:px-6 py-4 pr-12 border-b border-border shrink-0 text-left">
-            <SheetTitle className="text-sm font-semibold text-foreground">
-              {title}
-            </SheetTitle>
-            {description && (
-              <SheetDescription className="text-xs text-muted-foreground mt-0.5">
-                {description}
-              </SheetDescription>
-            )}
+          <SheetHeader className="px-4 sm:px-6 py-4 border-b border-border shrink-0 text-left flex-row items-start justify-between gap-3 space-y-0">
+            <div className="min-w-0 flex-1 space-y-0.5">
+              <SheetTitle className="text-sm font-semibold text-foreground leading-snug">
+                {title}
+              </SheetTitle>
+              {description && (
+                <SheetDescription className="text-xs text-muted-foreground">
+                  {description}
+                </SheetDescription>
+              )}
+            </div>
+            <OverlayCloseButton
+              primitive="sheet"
+              placement="inline"
+              disabled={disableClose}
+              className="-my-1.5"
+            />
           </SheetHeader>
         ) : (
           <SheetTitle className="sr-only">
@@ -116,9 +126,6 @@ export function SlideOver({
         <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
           {children}
         </div>
-        {Boolean(title) && (
-          <OverlayCloseButton primitive="sheet" disabled={disableClose} />
-        )}
       </SheetContent>
     </Sheet>
   );

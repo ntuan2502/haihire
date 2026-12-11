@@ -22,6 +22,7 @@ import {
   ConfirmDestructiveModal,
   ToggleSwitch,
 } from "@/components/shared";
+import { SettingsCard } from "@/components/settings/settings-card";
 import { Badge } from "@/components/ui/badge";
 import {
   useDeleteAiConnectionMutation,
@@ -33,7 +34,7 @@ import { getApiErrorMessage } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { AiConnectionModal } from "./ai-connection-modal";
-import { AI_PROVIDER_SHORT_LABELS } from "./ai-provider-ui";
+import { getAiProviderShortLabel } from "./ai-provider-ui";
 
 export interface AiConnectionsSectionProps {
   connections: AiConnectionResponse[];
@@ -157,18 +158,18 @@ export function AiConnectionsSection({
     : [];
 
   return (
-    <section
+    <SettingsCard
       className={cn(
-        "rounded-xl border border-border bg-card p-4 sm:p-5 shadow-xs space-y-3.5 transition-opacity",
+        "p-5 sm:p-6 space-y-4 transition-opacity",
         disabled && "opacity-60",
       )}
     >
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 pb-4 border-b border-border">
         <div className="flex items-center gap-2 flex-wrap min-w-0">
           <h3 className="text-sm font-semibold text-foreground">
             {t("settings.integrations.ai.connectionsTitle")}
           </h3>
-          <Badge variant="secondary" className="text-[11px] font-medium">
+          <Badge variant="secondary" className="text-xs font-medium">
             {connections.length}/{MAX_AI_CONNECTIONS_PER_ORG}
           </Badge>
         </div>
@@ -176,6 +177,7 @@ export function AiConnectionsSection({
         <AppButton
           type="button"
           icon={Plus}
+          responsiveIconOnly
           disabled={
             disabled || connections.length >= MAX_AI_CONNECTIONS_PER_ORG
           }
@@ -184,7 +186,7 @@ export function AiConnectionsSection({
             setEditingConnection(null);
             setIsModalOpen(true);
           }}
-          className="shrink-0 w-full sm:w-auto"
+          className="ml-auto shrink-0"
         >
           {t("settings.integrations.ai.addConnectionButton")}
         </AppButton>
@@ -224,15 +226,15 @@ export function AiConnectionsSection({
                   </span>
                   <Badge
                     variant="outline"
-                    className="text-[10px] font-medium h-5 shrink-0"
+                    className="text-xs font-medium h-5 shrink-0"
                   >
-                    {AI_PROVIDER_SHORT_LABELS[conn.provider] || conn.provider}
+                    {getAiProviderShortLabel(conn.provider, t)}
                   </Badge>
-                  <span className="text-[11px] font-mono text-muted-foreground truncate">
+                  <span className="text-xs font-mono text-muted-foreground truncate">
                     {conn.defaultModelId}
                   </span>
                   {conn.apiKeyLast4 && (
-                    <span className="text-[11px] font-mono text-muted-foreground/80 shrink-0">
+                    <span className="text-xs font-mono text-muted-foreground/80 shrink-0">
                       ••••{conn.apiKeyLast4}
                     </span>
                   )}
@@ -240,25 +242,25 @@ export function AiConnectionsSection({
                   {!conn.isEnabled ? (
                     <Badge
                       variant="secondary"
-                      className="text-[10px] font-medium h-5 shrink-0"
+                      className="text-xs font-medium h-5 shrink-0"
                     >
                       {t("settings.integrations.ai.disabledBadge")}
                     </Badge>
                   ) : conn.cooldownRemainingSec > 0 ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300 shrink-0">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-300 shrink-0">
                       <Clock className="h-3 w-3" aria-hidden="true" />
                       {t("settings.integrations.ai.cooldownBadge", {
                         sec: conn.cooldownRemainingSec,
                       })}
                     </span>
                   ) : conn.lastStatus === "HEALTHY" ? (
-                    <span className="inline-flex items-center gap-1 text-[11px] text-emerald-700 dark:text-emerald-400 font-medium shrink-0">
+                    <span className="inline-flex items-center gap-1 text-xs text-emerald-700 dark:text-emerald-400 font-medium shrink-0">
                       <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
                       {t("settings.integrations.ai.statusHealthy")}
                     </span>
                   ) : conn.lastStatus === "ERROR" ? (
                     <span
-                      className="inline-flex items-center gap-1 text-[11px] text-destructive font-medium shrink-0"
+                      className="inline-flex items-center gap-1 text-xs text-destructive font-medium shrink-0"
                       title={conn.lastError || undefined}
                     >
                       <AlertTriangle
@@ -268,60 +270,61 @@ export function AiConnectionsSection({
                       {t("settings.integrations.ai.statusError")}
                     </span>
                   ) : (
-                    <span className="text-[11px] text-muted-foreground shrink-0">
+                    <span className="text-xs text-muted-foreground shrink-0">
                       {t("settings.integrations.ai.statusUntested")}
                     </span>
                   )}
                 </div>
 
-                <div className="flex items-center justify-between sm:justify-end gap-1.5 shrink-0">
+                <div className="flex items-center justify-end gap-2 ml-auto shrink-0">
+                  <div className="inline-flex items-center gap-1">
+                    <AppButton
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      icon={PlugZap}
+                      pending={isTesting}
+                      disabled={disabled}
+                      onClick={() => handleTestConnection(conn)}
+                      aria-label={`${t("settings.integrations.ai.testButton")}: ${conn.name}`}
+                      title={t("settings.integrations.ai.testButton")}
+                    />
+
+                    <AppButton
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      icon={Pencil}
+                      disabled={disabled}
+                      onClick={() => {
+                        if (disabled) return;
+                        setEditingConnection(conn);
+                        setIsModalOpen(true);
+                      }}
+                      aria-label={`${t("common.edit")}: ${conn.name}`}
+                      title={t("common.edit")}
+                    />
+
+                    <AppButton
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      icon={Trash2}
+                      disabled={disabled}
+                      onClick={() => {
+                        if (!disabled) setDeleteTarget(conn);
+                      }}
+                      aria-label={`${t("common.delete")}: ${conn.name}`}
+                      title={t("common.delete")}
+                      className="text-destructive hover:text-destructive"
+                    />
+                  </div>
+
                   <ToggleSwitch
                     checked={conn.isEnabled}
                     disabled={disabled || isToggling}
                     ariaLabel={`${t("settings.integrations.ai.toggleConnectionLabel")}: ${conn.name}`}
                     onCheckedChange={() => handleToggleConnection(conn)}
-                    className="mr-1"
-                  />
-
-                  <AppButton
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    icon={PlugZap}
-                    pending={isTesting}
-                    disabled={disabled}
-                    onClick={() => handleTestConnection(conn)}
-                    aria-label={`${t("settings.integrations.ai.testButton")}: ${conn.name}`}
-                    title={t("settings.integrations.ai.testButton")}
-                  />
-
-                  <AppButton
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    icon={Pencil}
-                    disabled={disabled}
-                    onClick={() => {
-                      if (disabled) return;
-                      setEditingConnection(conn);
-                      setIsModalOpen(true);
-                    }}
-                    aria-label={`${t("common.edit")}: ${conn.name}`}
-                    title={t("common.edit")}
-                  />
-
-                  <AppButton
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    icon={Trash2}
-                    disabled={disabled}
-                    onClick={() => {
-                      if (!disabled) setDeleteTarget(conn);
-                    }}
-                    aria-label={`${t("common.delete")}: ${conn.name}`}
-                    title={t("common.delete")}
-                    className="text-destructive hover:text-destructive"
                   />
                 </div>
               </div>
@@ -381,6 +384,6 @@ export function AiConnectionsSection({
         isLoading={Boolean(disableTarget) && togglingId === disableTarget?.id}
         variant="warning"
       />
-    </section>
+    </SettingsCard>
   );
 }

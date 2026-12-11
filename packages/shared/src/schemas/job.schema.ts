@@ -7,9 +7,14 @@ import {
 import { jobScoringConfigSchema } from "../ai";
 import {
   DATE_ONLY_REGEX,
+  JOB_DEPARTMENT_MAX_LENGTH,
+  JOB_LOCATION_MAX_LENGTH,
   JOB_OPENINGS_MAX,
   JOB_OPENINGS_MIN,
+  JOB_POSTAL_CODE_MAX_LENGTH,
   JOB_SALARY_CURRENCY_MAX_LENGTH,
+  JOB_SALARY_MAX_AMOUNT,
+  JOB_TITLE_MAX_LENGTH,
   PIPELINE_STAGE_COLOR_MAX_LENGTH,
   PIPELINE_STAGE_NAME_MAX_LENGTH,
 } from "../constants";
@@ -22,11 +27,52 @@ import {
   extractPlainTextFromHtml,
 } from "../jobs";
 
-export const createJobSchema = z.object({
-  title: z.string().min(1, "Job title is required"),
-  department: z.string().min(1, "Department is required"),
-  location: z.string().min(1, "Location is required"),
-  postalCode: z.string().nullable().optional(),
+function validateJobSalaryAndDates(
+  data: {
+    salaryMin?: number | null;
+    salaryMax?: number | null;
+    applicationDeadline?: string | null;
+    startDate?: string | null;
+  },
+  ctx: z.RefinementCtx,
+) {
+  if (
+    data.salaryMin != null &&
+    data.salaryMax != null &&
+    data.salaryMin > data.salaryMax
+  ) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Maximum salary must be greater than or equal to minimum salary",
+      path: ["salaryMax"],
+    });
+  }
+  if (
+    data.applicationDeadline &&
+    data.startDate &&
+    data.startDate < data.applicationDeadline
+  ) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Start date must be on or after application deadline",
+      path: ["startDate"],
+    });
+  }
+}
+
+const createJobBaseSchema = z.object({
+  title: z.string().min(1, "Job title is required").max(JOB_TITLE_MAX_LENGTH),
+  department: z
+    .string()
+    .trim()
+    .max(JOB_DEPARTMENT_MAX_LENGTH)
+    .optional()
+    .default(""),
+  location: z
+    .string()
+    .min(1, "Location is required")
+    .max(JOB_LOCATION_MAX_LENGTH),
+  postalCode: z.string().max(JOB_POSTAL_CODE_MAX_LENGTH).nullable().optional(),
   experienceLevel: z.nativeEnum(ExperienceLevel).nullable().optional(),
   workplace: z.nativeEnum(WorkplaceType).nullable().optional(),
   type: z.nativeEnum(JobType).optional(),
@@ -53,8 +99,20 @@ export const createJobSchema = z.object({
     .max(JOB_OPENINGS_MAX)
     .optional(),
   salaryRange: z.string().nullable().optional(),
-  salaryMin: z.number().int().min(0).nullable().optional(),
-  salaryMax: z.number().int().min(0).nullable().optional(),
+  salaryMin: z
+    .number()
+    .int()
+    .min(0)
+    .max(JOB_SALARY_MAX_AMOUNT)
+    .nullable()
+    .optional(),
+  salaryMax: z
+    .number()
+    .int()
+    .min(0)
+    .max(JOB_SALARY_MAX_AMOUNT)
+    .nullable()
+    .optional(),
   salaryCurrency: z
     .string()
     .trim()
@@ -70,13 +128,21 @@ export const createJobSchema = z.object({
   createdById: z.string().nullable().optional(),
 });
 
+export const createJobSchema = createJobBaseSchema.superRefine(
+  validateJobSalaryAndDates,
+);
+
 export type CreateJobSchema = z.infer<typeof createJobSchema>;
 
-export const updateJobSchema = createJobSchema.partial().extend({
-  applicationFormConfig: jobApplicationFormConfigBaseSchema
-    .nullable()
-    .optional(),
-});
+export const updateJobSchema = createJobBaseSchema
+  .partial()
+  .extend({
+    department: z.string().trim().max(JOB_DEPARTMENT_MAX_LENGTH).optional(),
+    applicationFormConfig: jobApplicationFormConfigBaseSchema
+      .nullable()
+      .optional(),
+  })
+  .superRefine(validateJobSalaryAndDates);
 export type UpdateJobSchema = z.infer<typeof updateJobSchema>;
 
 export const pipelineStageInputSchema = z.object({

@@ -1,6 +1,5 @@
 "use client";
 
-import { Building2 } from "lucide-react";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsReadOnlyBanner } from "@/components/settings/settings-read-only-banner";
 import { OrgLogoCard } from "@/components/settings/general/org-logo-card";
@@ -18,6 +17,7 @@ import { cn } from "@/lib/utils";
 import { useState, type FormEvent } from "react";
 import { useAuth } from "@/context/auth-context";
 import { useHasPermission } from "@/hooks/use-has-permission";
+import { useClientHost } from "@/hooks/use-client-host";
 import { useMyOrg, useUpdateMyOrgMutation } from "@/hooks/use-queries";
 import { Input } from "@/components/ui/input";
 import {
@@ -64,11 +64,7 @@ export default function GeneralSettingsPage() {
       slug: "org-slug-input",
     },
   });
-  const [appHost] = useState(() =>
-    typeof window !== "undefined" ? window.location.host : "",
-  );
-
-  const displayHost = appHost || "localhost:3000";
+  const displayHost = useClientHost("localhost:3000");
   const persistedOrgSlug = savedOrg?.slug || "";
 
   const hasProfileChanges =
@@ -147,13 +143,8 @@ export default function GeneralSettingsPage() {
 
   if (!canView) {
     return (
-      <div className="w-full space-y-6 animate-in fade-in duration-200">
-        <PageHeader
-          title={t("settings.tabs.general")}
-          subtitle={t("settings.tabs.generalSub")}
-          icon={Building2}
-          bordered
-        />
+      <div className="w-full space-y-4 animate-in fade-in duration-200">
+        <PageHeader title={t("settings.tabs.general")} />
         <StatusState
           status="403"
           variant="card"
@@ -169,13 +160,8 @@ export default function GeneralSettingsPage() {
   }
 
   return (
-    <div className="w-full space-y-6 animate-in fade-in duration-200">
-      <PageHeader
-        title={t("settings.tabs.general")}
-        subtitle={t("settings.tabs.generalSub")}
-        icon={Building2}
-        bordered
-      />
+    <div className="w-full min-w-0 space-y-4 animate-in fade-in duration-200">
+      <PageHeader title={t("settings.tabs.general")} />
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         {/* CARD 1: Organization profile */}
@@ -188,7 +174,7 @@ export default function GeneralSettingsPage() {
               size="lg"
               decorative
             />
-            <div>
+            <div className="min-w-0 flex-1">
               <h2 className="text-sm font-semibold text-foreground">
                 {t("settings.tabs.generalSub")}
               </h2>
@@ -235,7 +221,6 @@ export default function GeneralSettingsPage() {
                   setOrgName(e.target.value);
                   clearFieldError("name");
                 }}
-                className="text-xs"
                 required
                 disabled={
                   !canEdit || isOrgLoading || updateOrgMutation.isPending
@@ -261,16 +246,15 @@ export default function GeneralSettingsPage() {
               <div
                 className={cn(
                   "flex flex-col sm:flex-row sm:items-center rounded-md border bg-transparent dark:bg-input/30 overflow-hidden shadow-xs",
+                  (!canEdit || isOrgLoading || updateOrgMutation.isPending) &&
+                    "opacity-50 cursor-not-allowed",
                   fieldErrors.slug
                     ? "border-destructive ring-[3px] ring-destructive/20 dark:ring-destructive/40"
                     : "border-input focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50",
                 )}
               >
-                <span
-                  suppressHydrationWarning
-                  className="px-3 py-2 sm:py-0 sm:h-9 inline-flex items-center bg-muted text-muted-foreground text-xs font-medium select-none border-b sm:border-b-0 sm:border-r border-input sm:shrink-0 sm:max-w-[55%] truncate"
-                >
-                  {displayHost}/
+                <span className="h-9 px-3 inline-flex items-center bg-muted text-muted-foreground text-xs font-medium select-none border-b sm:border-b-0 sm:border-r border-input sm:shrink-0 sm:max-w-[55%]">
+                  <span className="truncate">{displayHost}/</span>
                 </span>
                 <input
                   id="org-slug-input"
@@ -282,7 +266,11 @@ export default function GeneralSettingsPage() {
                   }
                   type="text"
                   maxLength={ORG_SLUG_MAX_LENGTH}
-                  placeholder={t("settings.placeholders.orgSlug")}
+                  placeholder={
+                    t("settings.placeholders.orgName")
+                      ? t("settings.placeholders.orgSlug")
+                      : undefined
+                  }
                   value={orgSlug}
                   onChange={(e) => {
                     setOrgSlug(sanitizeOrganizationSlugInput(e.target.value));
@@ -299,7 +287,7 @@ export default function GeneralSettingsPage() {
                       );
                     }
                   }}
-                  className="w-full min-w-0 flex-1 h-9 px-3 text-xs bg-transparent text-foreground placeholder:text-muted-foreground outline-none"
+                  className="w-full min-w-0 sm:flex-1 h-9 px-3 text-sm bg-transparent text-foreground placeholder:text-muted-foreground outline-none disabled:cursor-not-allowed"
                   required
                   disabled={
                     !canEdit || isOrgLoading || updateOrgMutation.isPending
@@ -310,7 +298,7 @@ export default function GeneralSettingsPage() {
                 id="org-slug-input-error"
                 message={fieldErrors.slug}
               />
-              <p className="text-[11px] text-muted-foreground mt-1.5">
+              <p className="text-xs text-muted-foreground mt-1.5">
                 {t("settings.slugHint")}
               </p>
             </div>
@@ -329,15 +317,17 @@ export default function GeneralSettingsPage() {
                 isDirty={hasProfileChanges}
                 showDirtyHint
                 submitLabel={t("common.saveChanges")}
-                className="pt-2"
               />
             )}
           </form>
         </SettingsCard>
 
         {/* Right Column: Workspace Careers Portal + Danger zone (Owner / Member) */}
-        <div className="xl:col-span-5 space-y-6">
-          <OrgCareersPortalCard displayHost={displayHost} orgSlug={orgSlug} />
+        <div className="xl:col-span-5 min-w-0 space-y-6">
+          <OrgCareersPortalCard
+            displayHost={displayHost}
+            orgSlug={persistedOrgSlug}
+          />
 
           <OrgDangerZoneCard
             isOwner={isOwner}

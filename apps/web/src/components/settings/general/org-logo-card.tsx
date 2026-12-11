@@ -49,7 +49,7 @@ export function OrgLogoCard({
     uploadLogoMutation.isPending || deleteLogoMutation.isPending;
 
   const processLogoFile = async (file?: File | null) => {
-    if (!file || !canEdit || isLogoMutating) return;
+    if (!file || !canEdit || isOrgLoading || isLogoMutating) return;
 
     const normalizedType = file.type.trim().toLowerCase();
     const lowerName = file.name.toLowerCase();
@@ -126,7 +126,11 @@ export function OrgLogoCard({
           e.preventDefault();
           setIsDraggingLogo(true);
         }}
-        onDragLeave={() => setIsDraggingLogo(false)}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+            setIsDraggingLogo(false);
+          }
+        }}
         onDrop={handleLogoDrop}
         className={cn(
           "rounded-xl border p-4 transition-colors",
@@ -148,7 +152,7 @@ export function OrgLogoCard({
               <h3 className="text-xs font-semibold text-foreground">
                 {t("settings.logo.title")}
               </h3>
-              <p className="text-[11px] text-muted-foreground mt-0.5">
+              <p className="text-xs text-muted-foreground mt-0.5">
                 {t("settings.logo.description")}
               </p>
             </div>
@@ -171,7 +175,6 @@ export function OrgLogoCard({
                 <AppButton
                   type="button"
                   variant="outline"
-                  size="sm"
                   icon={Upload}
                   pending={uploadLogoMutation.isPending}
                   disabled={isOrgLoading || isLogoMutating}
@@ -188,7 +191,6 @@ export function OrgLogoCard({
                   <AppButton
                     type="button"
                     variant="destructive"
-                    size="sm"
                     icon={Trash2}
                     pending={deleteLogoMutation.isPending}
                     disabled={isOrgLoading || isLogoMutating}
@@ -202,7 +204,7 @@ export function OrgLogoCard({
               </div>
             )}
 
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {t("settings.logo.hint", { size: MAX_IMAGE_FILE_SIZE_MB })}
             </p>
           </div>
@@ -218,7 +220,7 @@ export function OrgLogoCard({
         confirmButtonLabel={t("settings.logo.removeConfirmAction")}
         cancelButtonLabel={t("common.cancel")}
         isLoading={deleteLogoMutation.isPending}
-        variant="warning"
+        variant="danger"
       />
     </>
   );

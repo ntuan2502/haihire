@@ -1,5 +1,6 @@
 import { createTestEmailService } from "../test/helpers/service-factories";
 import { describe, expect, it, vi, beforeEach } from "vitest";
+import { EMAIL_SHELL_MARKER } from "@haihire/shared";
 import { EmailService, interpolate, DEFAULT_TEMPLATES } from "./email.service";
 import { EmailTransporterFactory } from "./transporters/transporter.factory";
 import { EncryptionService } from "../common/encryption.service";
@@ -152,12 +153,76 @@ describe("EmailService", () => {
       expect(sentLog.subject).toBe("Thư mời phỏng vấn Product Manager");
       expect(sentLog.body).toContain("Tran Van B");
 
-      // Verify activity logged
+      // Verify activity logged with authenticated manual sender actor
       expect(mockActivitiesService.createActivity).toHaveBeenCalledWith(
         expect.objectContaining({
           organizationId: "org-test",
           candidateId: "cand-123",
           type: "EMAIL_SENT",
+          actorId: "user-1",
+          actorName: "Recruiter Alice",
+          actorRole: "ADMIN",
+        }),
+      );
+    });
+
+    it("attributes automated flow emails to System even when display sender name or trigger user is provided", async () => {
+      await service.updateSettings("org-test", {
+        fromName: "Acme Recruiting Brand",
+        fromEmail: "careers@acme.example",
+      });
+      mockActivitiesService.createActivity.mockClear();
+
+      await service.executeSendEmail(
+        {
+          to: "candidate@example.com",
+          recipientName: "Tran Van B",
+          subject: "Application Confirmation",
+          body: "<p>Thank you</p>",
+          templateType: "APPLICATION_CONFIRMATION",
+          candidateId: "cand-123",
+          applicationId: "app-456",
+          isAutomated: true,
+        },
+        "org-test",
+        { id: "user-2", name: "Nguyen Recruiter", role: "RECRUITER" },
+      );
+
+      expect(mockActivitiesService.createActivity).toHaveBeenCalledWith(
+        expect.objectContaining({
+          organizationId: "org-test",
+          candidateId: "cand-123",
+          type: "EMAIL_SENT",
+          actorId: null,
+          actorName: "System",
+          actorRole: "SYSTEM",
+        }),
+      );
+
+      mockActivitiesService.createActivity.mockClear();
+
+      await service.executeSendEmail(
+        {
+          to: "candidate@example.com",
+          recipientName: "Tran Van B",
+          subject: "Manual Follow Up",
+          body: "<p>Hi there</p>",
+          candidateId: "cand-123",
+          applicationId: "app-456",
+          isAutomated: false,
+        },
+        "org-test",
+        { id: "user-2", name: "Nguyen Recruiter", role: "RECRUITER" },
+      );
+
+      expect(mockActivitiesService.createActivity).toHaveBeenCalledWith(
+        expect.objectContaining({
+          organizationId: "org-test",
+          candidateId: "cand-123",
+          type: "EMAIL_SENT",
+          actorId: "user-2",
+          actorName: "Nguyen Recruiter",
+          actorRole: "RECRUITER",
         }),
       );
     });
@@ -1142,6 +1207,44 @@ describe("EmailService", () => {
           templateId: otherOrgTpl.id,
         }),
       ).rejects.toMatchObject({ code: "EMAIL_TEMPLATE_NOT_FOUND" });
+
+      // Cannot bind template of a mismatched category to a flow
+      const enabledOfferTpl = await service.createTemplate("org-res", {
+        name: "Enabled Offer",
+        type: "OFFER",
+        subject: "Offer",
+        body: "<p>Offer</p>",
+        enabled: true,
+      });
+      await expect(
+        service.updateFlow("org-res", "INTERVIEW_SCHEDULED", {
+          templateId: enabledOfferTpl.id,
+        }),
+      ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+
+      // Override templateId with mismatched category returns undefined
+      expect(
+        await service.resolveFlowTemplate(
+          "org-res",
+          "APPLICATION_REJECTED",
+          enabledOfferTpl.id,
+        ),
+      ).toBeUndefined();
+
+      // Re-categorizing a custom template unassigns and disables incompatible bound flows
+      await service.updateFlow("org-res", "APPLICATION_REJECTED", {
+        templateId: customReject.id,
+        enabled: true,
+      });
+      await service.updateTemplate("org-res", customReject.id, {
+        type: "OFFER",
+      });
+      const flowsAfterRecategorize = await service.getFlows("org-res");
+      const rejFlowAfterRecategorize = flowsAfterRecategorize.find(
+        (f) => f.flowKey === "APPLICATION_REJECTED",
+      );
+      expect(rejFlowAfterRecategorize?.templateId).toBeNull();
+      expect(rejFlowAfterRecategorize?.enabled).toBe(false);
     });
 
     it("stores templateId and templateName snapshot in email logs", async () => {
@@ -1265,6 +1368,67 @@ describe("EmailService", () => {
       sendSpy.mockRestore();
     });
 
+    it("wraps rendered emails in EMAIL_SHELL_MARKER, escapes test-email metadata, and redacts join tokens in EmailLog", async () => {
+      const { EmailSystemService } = await import("./services");
+      const sentPayloads: Array<{ subject: string; html: string }> = [];
+      const sendSpy = vi
+        .spyOn(EmailTransporterFactory, "create")
+        .mockImplementation(() => ({
+          send: vi.fn().mockImplementation(async (p) => {
+            sentPayloads.push({ subject: p.subject, html: p.html });
+            return { success: true, status: "SENT" as const, messageId: "m-1" };
+          }),
+        }));
+
+      try {
+        const systemService = new EmailSystemService(
+          mockPrismaService as never,
+          encryptionService,
+        );
+
+        const inviteResult = await systemService.executeSendSystemEmail({
+          to: "teammate@example.com",
+          recipientName: "Teammate",
+          subject: "Invite",
+          body: '<p><a href="https://haihire.tun.io.vn/auth/join/secret-hex-token-123">Accept</a></p>',
+        });
+
+        expect(sentPayloads[0]?.html).toContain(EMAIL_SHELL_MARKER);
+        expect(sentPayloads[0]?.html).toContain(
+          "https://haihire.tun.io.vn/auth/join/secret-hex-token-123",
+        );
+
+        const createdLog = await mockPrismaService.emailLog.findFirst({
+          where: { id: inviteResult.logId ?? undefined },
+        });
+        expect(createdLog?.body).toContain(EMAIL_SHELL_MARKER);
+        expect(createdLog?.body).toContain("/auth/join/[REDACTED]");
+        expect(createdLog?.body).not.toContain("secret-hex-token-123");
+
+        await systemService.sendSystemTestEmail(
+          { to: "ops@example.com" },
+          {
+            provider: "SIMULATED",
+            fromName: 'Platform <script>alert("x")</script>',
+            fromEmail: "noreply@haihire.internal",
+            smtpHost: null,
+            smtpPort: 587,
+            smtpUser: null,
+            smtpPass: null,
+            resendApiKey: null,
+            sendgridApiKey: null,
+          },
+        );
+        expect(sentPayloads[1]?.html).toContain(EMAIL_SHELL_MARKER);
+        expect(sentPayloads[1]?.html).not.toContain("<script>");
+        expect(sentPayloads[1]?.html).toContain(
+          "Platform &lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;",
+        );
+      } finally {
+        sendSpy.mockRestore();
+      }
+    });
+
     it("uses atomic upsert on EmailSettingsService.getSettings and transactional lock + skipDuplicates on seedDefaultTemplates (H-07)", async () => {
       const upsertSpy = vi.spyOn(mockPrismaService.emailSetting, "upsert");
       const [s1, s2] = await Promise.all([
@@ -1318,6 +1482,219 @@ describe("EmailService", () => {
         },
       );
       expect(updated.subject).toBe("Updated Offer Subject");
+    });
+
+    it("allows localhost:1025 Mailpit in org settings only when NODE_ENV is development and rejects port changes", async () => {
+      const originalEnv = env.NODE_ENV;
+      try {
+        // Non-development environments reject loopback SMTP even on port 1025
+        await expect(
+          service.updateSettings("org-mailpit", {
+            provider: "SMTP",
+            fromName: "Recruiting",
+            fromEmail: "hr@example.com",
+            smtpHost: "localhost",
+            smtpPort: 1025,
+          }),
+        ).rejects.toMatchObject({
+          code: "EMAIL_SETTINGS_INVALID",
+        });
+
+        (env as { NODE_ENV: "development" | "production" | "test" }).NODE_ENV =
+          "development";
+
+        // Development accepts localhost:1025 Mailpit without failing requireDeliverySettings
+        await service.updateSettings("org-mailpit", {
+          provider: "SMTP",
+          fromName: "Recruiting",
+          fromEmail: "hr@example.com",
+          smtpHost: "localhost",
+          smtpPort: 1025,
+          smtpUser: "",
+          smtpPass: "",
+        });
+
+        const settingsService = (
+          service as unknown as {
+            settings: {
+              requireDeliverySettings: (orgId: string) => Promise<unknown>;
+            };
+          }
+        ).settings;
+        await expect(
+          settingsService.requireDeliverySettings("org-mailpit"),
+        ).resolves.toMatchObject({
+          smtpHost: "localhost",
+          smtpPort: 1025,
+        });
+
+        // Changing port away from 1025 while keeping localhost must still be rejected
+        await expect(
+          service.updateSettings("org-mailpit", {
+            smtpPort: 587,
+          }),
+        ).rejects.toMatchObject({
+          code: "EMAIL_SETTINGS_INVALID",
+        });
+      } finally {
+        (env as { NODE_ENV: "development" | "production" | "test" }).NODE_ENV =
+          originalEnv;
+      }
+    });
+
+    it("accepts allowlisted LAN SMTP hosts (SMTP_ALLOWED_PRIVATE_HOSTS) in settings and rejects URL schemes", async () => {
+      const originalEnv = env.NODE_ENV;
+      const originalAllowed = env.SMTP_ALLOWED_PRIVATE_HOSTS;
+      try {
+        (env as { NODE_ENV: "development" | "production" | "test" }).NODE_ENV =
+          "development";
+        (
+          env as { SMTP_ALLOWED_PRIVATE_HOSTS: string }
+        ).SMTP_ALLOWED_PRIVATE_HOSTS = "10.10.31.104";
+
+        await expect(
+          service.updateSettings("org-lan-smtp", {
+            provider: "SMTP",
+            fromName: "Recruiting",
+            fromEmail: "hr@example.com",
+            smtpHost: "http://10.10.31.104",
+            smtpPort: 1025,
+          }),
+        ).rejects.toMatchObject({
+          code: "EMAIL_SETTINGS_INVALID",
+        });
+
+        await service.updateSettings("org-lan-smtp", {
+          provider: "SMTP",
+          fromName: "Recruiting",
+          fromEmail: "hr@example.com",
+          smtpHost: "10.10.31.104",
+          smtpPort: 1025,
+        });
+
+        const settingsService = (
+          service as unknown as {
+            settings: {
+              requireDeliverySettings: (orgId: string) => Promise<unknown>;
+            };
+          }
+        ).settings;
+        await expect(
+          settingsService.requireDeliverySettings("org-lan-smtp"),
+        ).resolves.toMatchObject({
+          smtpHost: "10.10.31.104",
+          smtpPort: 1025,
+        });
+      } finally {
+        (env as { NODE_ENV: "development" | "production" | "test" }).NODE_ENV =
+          originalEnv;
+        (
+          env as { SMTP_ALLOWED_PRIVATE_HOSTS: string }
+        ).SMTP_ALLOWED_PRIVATE_HOSTS = originalAllowed;
+      }
+    });
+
+    it("renders org name in header, distinguishes manual vs automated footers, includes plain text, and sanitizes OFFICE map links", async () => {
+      await mockPrismaService.organization.create({
+        data: {
+          id: "org-branded",
+          name: "Acme Studio",
+          defaultLanguage: "vi",
+        } as never,
+      });
+      await service.updateSettings("org-branded", {
+        provider: "SIMULATED",
+        fromName: "Acme HR",
+        fromEmail: "hr@acme.example.com",
+      });
+
+      const sentPayloads: Array<{ html: string; text?: string }> = [];
+      const createSpy = vi
+        .spyOn(EmailTransporterFactory, "create")
+        .mockImplementation(() => ({
+          send: vi.fn().mockImplementation(async (p) => {
+            sentPayloads.push({ html: p.html, text: p.text });
+            return { success: true, status: "SENT" as const, messageId: "m-b" };
+          }),
+        }));
+
+      try {
+        // Manual recruiter email: header uses org name, footer omits "Automated email", plain text included, blank map link becomes plain text
+        await service.executeSendEmail(
+          {
+            to: "cand@example.com",
+            recipientName: "Candidate A",
+            subject: "Interview Invitation",
+            body: '<p>Location: <a href="{{interview_link}}">{{interview_link}}</a></p>',
+            variables: {
+              interview_link: "Floor 5, 123 Cau Giay",
+              interview_link_href: "",
+            },
+          },
+          "org-branded",
+          { name: "Nguyen HR" },
+        );
+        expect(sentPayloads[0]?.html).toContain('<html lang="en">');
+        expect(sentPayloads[0]?.html).toContain("Acme Studio");
+        expect(sentPayloads[0]?.html).toContain("Message from Acme Studio");
+        expect(sentPayloads[0]?.html).not.toContain("Automated email");
+        expect(sentPayloads[0]?.html).toContain("© Acme Studio");
+        expect(sentPayloads[0]?.html).toContain(
+          "<p>Location: Floor 5, 123 Cau Giay</p>",
+        );
+        expect(sentPayloads[0]?.text).toContain(
+          "Location: Floor 5, 123 Cau Giay",
+        );
+
+        // Automated email with valid Google Maps URL upgrades the legacy href
+        await service.executeSendEmail(
+          {
+            to: "cand@example.com",
+            recipientName: "Candidate A",
+            subject: "Interview Invitation",
+            body: '<p>Location: <a href="{{interview_link}}">{{interview_link}}</a></p>',
+            variables: {
+              interview_link: "Floor 5, 123 Cau Giay",
+              interview_link_href: "https://maps.google.com/?q=Cau+Giay",
+            },
+            isAutomated: true,
+          },
+          "org-branded",
+        );
+        expect(sentPayloads[1]?.html).toContain(
+          "Automated email from Acme Studio",
+        );
+        expect(sentPayloads[1]?.html).toContain(
+          '<a href="https://maps.google.com/?q=Cau+Giay">Floor 5, 123 Cau Giay</a>',
+        );
+        expect(sentPayloads[1]?.text).toContain(
+          "Floor 5, 123 Cau Giay (https://maps.google.com/?q=Cau+Giay)",
+        );
+      } finally {
+        createSpy.mockRestore();
+      }
+    });
+
+    it("seeds the 5 standard English default templates regardless of organization defaultLanguage", async () => {
+      await mockPrismaService.organization.create({
+        data: {
+          id: "org-en-seed",
+          name: "Cong Ty Viet",
+          defaultLanguage: "vi",
+        } as never,
+      });
+
+      const seededTemplates = await service.seedDefaultTemplates("org-en-seed");
+      expect(seededTemplates).toHaveLength(5);
+      const confirmTpl = seededTemplates.find(
+        (t) => t.type === "APPLICATION_CONFIRMATION",
+      );
+      expect(confirmTpl?.subject).toContain("[Confirmation]");
+      const inviteTpl = seededTemplates.find(
+        (t) => t.type === "INTERVIEW_INVITATION",
+      );
+      expect(inviteTpl?.subject).toContain("[Interview Invitation]");
+      expect(inviteTpl?.body).toContain("{{interview_link_href}}");
     });
   });
 });

@@ -1,5 +1,5 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { afterEach, describe, expect, it, vi, beforeEach } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import CandidatesPage from "./page";
 import type { CandidateItem } from "@/lib/utils";
@@ -299,12 +299,23 @@ vi.mock("@/hooks/use-queries", async (importOriginal) => {
       data: [],
       isLoading: false,
     }),
+    useCandidateActivities: () => ({
+      data: { data: [] },
+      isLoading: false,
+    }),
+    useApplicationActivities: () => ({
+      data: { data: [] },
+      isLoading: false,
+    }),
     useDeleteCandidateMutation: () => ({
       mutateAsync: mockDeleteCandidateMutateAsync,
       isPending: false,
     }),
   };
 });
+
+const originalInnerWidth = window.innerWidth;
+const originalMatchMedia = window.matchMedia;
 
 describe("CandidatesPage Component - Characterization Tests", () => {
   beforeEach(() => {
@@ -315,6 +326,19 @@ describe("CandidatesPage Component - Characterization Tests", () => {
     candidatesTotalCount = mockCandidates.length;
     candidatesLoadingState = false;
     localStorage.clear();
+  });
+
+  afterEach(() => {
+    Object.defineProperty(window, "innerWidth", {
+      configurable: true,
+      writable: true,
+      value: originalInnerWidth,
+    });
+    Object.defineProperty(window, "matchMedia", {
+      configurable: true,
+      writable: true,
+      value: originalMatchMedia,
+    });
   });
 
   // A.1.1: Rendering
@@ -363,8 +387,30 @@ describe("CandidatesPage Component - Characterization Tests", () => {
         ),
       ).toBeInTheDocument();
       expect(
-        screen.getAllByRole("button", { name: /Thêm ứng viên/i }).length,
+        screen.getAllByRole("link", { name: /Thêm ứng viên/i }).length,
       ).toBeGreaterThan(0);
+    });
+
+    it("shows filtered empty state and resets search and filters when Reset all is clicked", async () => {
+      renderWithClient(<CandidatesPage />);
+
+      const searchInput = screen.getByPlaceholderText(
+        /Tìm theo tên, email, vị trí/i,
+      );
+      fireEvent.change(searchInput, { target: { value: "NonExistentName" } });
+
+      await waitFor(() => {
+        expect(
+          screen.getByText("Không tìm thấy ứng viên nào"),
+        ).toBeInTheDocument();
+      });
+      const resetBtn = screen.getByRole("button", { name: "Đặt lại tất cả" });
+      fireEvent.click(resetBtn);
+
+      await waitFor(() => {
+        expect(screen.getByText("Nguyen Van A")).toBeInTheDocument();
+      });
+      expect(searchInput).toHaveValue("");
     });
   });
 
@@ -624,6 +670,35 @@ describe("CandidatesPage Component - Characterization Tests", () => {
         screen.getAllByText("nguyenvana@example.com").length,
       ).toBeGreaterThan(0);
       expect(screen.getAllByText("0901234567").length).toBeGreaterThan(0);
+      expect(window.location.search).toContain("candidateId=cand-1");
+
+      fireEvent.click(screen.getByRole("tab", { name: "Dòng thời gian" }));
+      expect(window.location.search).toContain("candidateId=cand-1");
+      expect(window.location.search).toContain("tab=timeline");
+      expect(screen.getByTitle("Mở toàn trang")).toHaveAttribute(
+        "href",
+        "/candidates/cand-1?tab=timeline",
+      );
+
+      fireEvent.click(
+        screen.getByRole("button", { name: /Đóng|common\.close|Close/i }),
+      );
+      expect(window.location.search).not.toContain("candidateId=");
+      expect(window.location.search).not.toContain("tab=");
+    });
+
+    it("hydrates drawer and active tab from URL ?candidateId and ?tab query params", () => {
+      mockSearchParamString = "candidateId=cand-1&tab=timeline";
+
+      renderWithClient(<CandidatesPage />);
+
+      expect(
+        screen.getByTestId("candidate-timeline-section"),
+      ).toBeInTheDocument();
+      expect(screen.getByTitle("Mở toàn trang")).toHaveAttribute(
+        "href",
+        "/candidates/cand-1?tab=timeline",
+      );
     });
   });
 
@@ -656,6 +731,54 @@ describe("CandidatesPage Component - Characterization Tests", () => {
       await waitFor(() => {
         expect(mockDeleteCandidateMutateAsync).toHaveBeenCalledWith("cand-3");
       });
+    });
+  });
+
+  describe("A.1.9: Mobile card overflow menu", () => {
+    it("renders mobile cards with top-right overflow menu containing view, edit, and delete", () => {
+      Object.defineProperty(window, "innerWidth", {
+        configurable: true,
+        writable: true,
+        value: 375,
+      });
+      Object.defineProperty(window, "matchMedia", {
+        configurable: true,
+        writable: true,
+        value: vi.fn().mockImplementation((query: string) => ({
+          matches: true,
+          media: query,
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+        })),
+      });
+
+      renderWithClient(<CandidatesPage />);
+
+      expect(screen.queryByRole("table")).not.toBeInTheDocument();
+
+      const overflowTrigger = screen.getByRole("button", {
+        name: "Thao tác: Le Van C",
+      });
+      fireEvent.pointerDown(overflowTrigger, { button: 0, ctrlKey: false });
+      fireEvent.click(overflowTrigger);
+
+      // Opening menu must not bubble up to open the CandidateDrawer dialog
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+      expect(screen.getByRole("menuitem", { name: "Xem" })).toHaveAttribute(
+        "href",
+        "/candidates/cand-3",
+      );
+      expect(
+        screen.getByRole("menuitem", { name: "Chỉnh sửa" }),
+      ).toHaveAttribute("href", "/candidates/cand-3/edit");
+
+      const deleteItem = screen.getByRole("menuitem", { name: "Xóa" });
+      fireEvent.click(deleteItem);
+
+      expect(
+        screen.getByRole("heading", { name: "Xóa ứng viên" }),
+      ).toBeInTheDocument();
     });
   });
 });

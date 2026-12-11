@@ -142,6 +142,81 @@ describe("EventDetailsCard recommendation badge semantics", () => {
     const addrNode = screen.getByText(officeAddress);
     expect(addrNode).toBeVisible();
     expect(addrNode).toHaveTextContent(officeAddress);
-    expect(screen.getByText("01/05/2026 at 2:30 PM")).toBeInTheDocument();
+    expect(screen.getByText("01/05/2026 • 2:30 PM")).toBeInTheDocument();
+  });
+
+  it("merges online meeting link into format badge without separate URL row and renders office Google Maps link", () => {
+    const onlineEvent = buildEventWithRecommendation("YES");
+    const { rerender } = render(<EventDetailsCard event={onlineEvent} />);
+
+    expect(
+      screen.queryByText("interviews.meetingUrlLabel:"),
+    ).not.toBeInTheDocument();
+    const onlineLink = screen.getByRole("link", {
+      name: "interviews.onlineFormat",
+    });
+    expect(onlineLink).toHaveAttribute("href", "https://meet.example.com/room");
+
+    const officeWithMap: CalendarEventItem = {
+      ...onlineEvent,
+      interview: {
+        ...onlineEvent.interview,
+        format: "OFFICE",
+        linkOrLocation: "Landmark 81",
+        locationMapUrl: "https://maps.google.com/?q=landmark81",
+      },
+    };
+    rerender(<EventDetailsCard event={officeWithMap} />);
+    expect(screen.getByText("Landmark 81")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "interviews.viewOnMap" }),
+    ).toHaveAttribute("href", "https://maps.google.com/?q=landmark81");
+  });
+
+  it("renders round badge as the 3rd row between timeLabel and interviewer", () => {
+    const base = buildEventWithRecommendation("YES");
+    const { container } = render(
+      <EventDetailsCard
+        event={{
+          ...base,
+          interview: {
+            ...base.interview,
+            round: 1,
+            type: "HR_SCREENING",
+          },
+        }}
+      />,
+    );
+
+    const card = container.firstElementChild as HTMLElement;
+    const rows = Array.from(card.children) as HTMLElement[];
+    expect(rows[0]).toHaveTextContent("interviews.role:");
+    expect(rows[1]).toHaveTextContent("interviews.timeLabel:");
+    expect(rows[2]).toHaveTextContent("interviews.roundType:");
+    expect(rows[2]).toHaveTextContent(
+      "interviews.roundBadge - interviews.types.hrScreening",
+    );
+    expect(rows[3]).toHaveTextContent("interviews.tableHeaders.interviewer:");
+    expect(rows[4]).toHaveTextContent("interviews.formatLabel:");
+  });
+
+  it("renders internal interview notes when provided", () => {
+    const base = buildEventWithRecommendation("YES");
+    const eventWithNotes: CalendarEventItem = {
+      ...base,
+      interview: {
+        ...base.interview,
+        notes: "Focus on Kubernetes and distributed systems debugging.",
+      },
+    };
+
+    render(<EventDetailsCard event={eventWithNotes} />);
+
+    expect(screen.getByText("interviews.notesAttached")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Focus on Kubernetes and distributed systems debugging.",
+      ),
+    ).toBeInTheDocument();
   });
 });

@@ -60,8 +60,8 @@ describe("RejectApplicationModal", () => {
       />,
     );
 
-    const checkbox = screen.getByRole("checkbox") as HTMLInputElement;
-    expect(checkbox.checked).toBe(false);
+    const emailSwitch = screen.getByRole("switch");
+    expect(emailSwitch).not.toBeChecked();
     expect(
       screen.getByText(/Gửi email thông báo từ chối tới vana@example.com/),
     ).toBeInTheDocument();
@@ -85,8 +85,8 @@ describe("RejectApplicationModal", () => {
       target: { value: "  Thiếu kinh nghiệm Kubernetes  " },
     });
 
-    const checkbox = screen.getByRole("checkbox");
-    fireEvent.click(checkbox);
+    const emailSwitch = screen.getByRole("switch");
+    fireEvent.click(emailSwitch);
 
     fireEvent.click(screen.getByRole("button", { name: "Xác nhận từ chối" }));
 
@@ -111,7 +111,7 @@ describe("RejectApplicationModal", () => {
       />,
     );
 
-    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("switch")).not.toBeInTheDocument();
     expect(
       screen.getByText(
         "Ứng viên chưa có địa chỉ email nên không thể gửi email tự động.",
@@ -149,6 +149,24 @@ describe("RejectApplicationModal", () => {
         enabled: true,
         isSystem: false,
       },
+      {
+        id: "tpl-offer-other",
+        type: "OFFER",
+        name: "Mẫu Offer không liên quan",
+        subject: "Offer",
+        body: "<p>Offer</p>",
+        enabled: true,
+        isSystem: true,
+      },
+      {
+        id: "tpl-intv-other",
+        type: "INTERVIEW_INVITATION",
+        name: "Mẫu Mời phỏng vấn khác",
+        subject: "Interview",
+        body: "<p>Interview</p>",
+        enabled: true,
+        isSystem: true,
+      },
     ];
     mockFlows = [
       {
@@ -172,21 +190,25 @@ describe("RejectApplicationModal", () => {
       />,
     );
 
-    const checkbox = screen.getByRole("checkbox");
-    fireEvent.click(checkbox);
+    const emailSwitch = screen.getByRole("switch");
+    fireEvent.click(emailSwitch);
 
     expect(
       screen.getByText(/Từ chối tiêu chuẩn \(Từ chối\)/),
     ).toBeInTheDocument();
 
-    const trigger = document.getElementById(
-      "reject-email-template-select-trigger",
+    const trigger = screen.getByLabelText("Chọn mẫu email từ chối");
+    fireEvent.click(trigger);
+    const talentPoolOption = await screen.findByText(
+      /Giữ hồ sơ Talent Pool \(Từ chối\)/,
     );
-    expect(trigger).toBeTruthy();
-    fireEvent.click(trigger!);
-    fireEvent.click(
-      await screen.findByText(/Giữ hồ sơ Talent Pool \(Từ chối\)/),
-    );
+    expect(
+      screen.queryByText(/Mẫu Offer không liên quan/),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Mẫu Mời phỏng vấn khác/),
+    ).not.toBeInTheDocument();
+    fireEvent.click(talentPoolOption);
 
     fireEvent.click(screen.getByRole("button", { name: "Xác nhận từ chối" }));
 

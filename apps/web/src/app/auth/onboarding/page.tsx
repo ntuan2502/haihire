@@ -5,7 +5,6 @@ import {
   useEffect,
   useMemo,
   useRef,
-  useSyncExternalStore,
   Suspense,
   type ChangeEvent,
   type FormEvent,
@@ -34,16 +33,11 @@ import {
 import { useI18n } from "@/i18n";
 import { getApiErrorMessage, type AppErrorSource } from "@/lib/api-error";
 import { useFormErrors } from "@/hooks/use-form-errors";
+import { useClientHost } from "@/hooks/use-client-host";
 import { toast } from "@/lib/toast";
 import { OnboardingSelectView } from "@/components/auth/onboarding/onboarding-select-view";
 import { OnboardingCreateView } from "@/components/auth/onboarding/onboarding-create-view";
 import { DeletedOrganizationsCard } from "@/components/settings/account/deleted-organizations-card";
-
-const subscribeNoop = () => () => {};
-
-function getClientHost(): string {
-  return typeof window !== "undefined" ? window.location.host : "";
-}
 
 type OnboardingMode = "select" | "create" | "join";
 
@@ -62,11 +56,7 @@ function OnboardingContent() {
     enabled: isAuthenticated,
   });
   const switchOrgMutation = useSwitchOrgMutation();
-  const displayHost = useSyncExternalStore(
-    subscribeNoop,
-    getClientHost,
-    () => "",
-  );
+  const displayHost = useClientHost();
 
   // Derive initial mode: "select" | "create" | "join" without setState in useEffect
   const urlMode = searchParams.get("mode");
@@ -444,7 +434,7 @@ function OnboardingContent() {
                       setInviteCodeOrSlug(e.target.value);
                       clearFieldError("inviteCodeOrSlug");
                     }}
-                    className="h-10 rounded-md border-input bg-background text-sm"
+                    className="h-10 rounded-md border-input bg-background"
                   />
                   <FieldError
                     id="onboarding-invite-code-error"
@@ -461,7 +451,7 @@ function OnboardingContent() {
                   {t("onboarding.joinButton")}
                 </AppButton>
               </form>
-              <p className="text-[11px] text-muted-foreground mt-2">
+              <p className="text-xs text-muted-foreground mt-2">
                 {t("onboarding.inviteLinkHint")}
               </p>
             </div>

@@ -1,5 +1,5 @@
-import { useState, useMemo } from "react";
-import { useParams } from "next/navigation";
+import { useState, useMemo, useCallback, useEffect, useRef } from "react";
+import { useParams, usePathname, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/auth-context";
 import {
   useAllJobs,
@@ -14,9 +14,24 @@ import {
   getCandidateDisplayName,
 } from "@/lib/utils";
 import { useLocalization } from "@/components/providers";
+import {
+  CANDIDATE_DETAIL_TABS,
+  type CandidateDetailTab,
+} from "@/components/candidates/shared/candidate-detail-tabs";
+import { useI18n } from "@/i18n";
+
+function parseCandidateTabParam(value: string | null): CandidateDetailTab {
+  return value && (CANDIDATE_DETAIL_TABS as readonly string[]).includes(value)
+    ? (value as CandidateDetailTab)
+    : "applications";
+}
 
 export function useCandidateDetailState() {
   const params = useParams();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const searchParamsString = searchParams.toString();
+  const { t } = useI18n();
   const { user, canEdit } = useAuth();
   const { localization, isConfigured } = useLocalization();
   const candidateIdStr = Array.isArray(params?.id) ? params.id[0] : params?.id;
@@ -32,9 +47,59 @@ export function useCandidateDetailState() {
     user?.organizationId,
   );
 
-  const [activeTab, setActiveTab] = useState<
-    "applications" | "documents" | "notes"
-  >("applications");
+  const [activeTab, setActiveTabState] = useState<CandidateDetailTab>(() =>
+    parseCandidateTabParam(searchParams.get("tab")),
+  );
+  const lastSyncedSearchRef = useRef<string>(searchParamsString);
+  const selfWrittenSearchesRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    if (lastSyncedSearchRef.current === searchParamsString) {
+      selfWrittenSearchesRef.current.clear();
+      return;
+    }
+    if (selfWrittenSearchesRef.current.has(searchParamsString)) {
+      selfWrittenSearchesRef.current.delete(searchParamsString);
+      return;
+    }
+    lastSyncedSearchRef.current = searchParamsString;
+    const snapshot = new URLSearchParams(searchParamsString);
+    setActiveTabState(parseCandidateTabParam(snapshot.get("tab")));
+  }, [searchParamsString]);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      if (typeof window === "undefined") return;
+      const snapshot = new URLSearchParams(window.location.search);
+      lastSyncedSearchRef.current = snapshot.toString();
+      setActiveTabState(parseCandidateTabParam(snapshot.get("tab")));
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
+
+  const setActiveTab = useCallback(
+    (tab: CandidateDetailTab) => {
+      const normalized = parseCandidateTabParam(tab);
+      setActiveTabState(normalized);
+      if (typeof window === "undefined") return;
+      const nextParams = new URLSearchParams(window.location.search);
+      if (normalized === "applications") {
+        nextParams.delete("tab");
+      } else {
+        nextParams.set("tab", normalized);
+      }
+      const queryString = nextParams.toString();
+      lastSyncedSearchRef.current = queryString;
+      const basePath = pathname || `/candidates/${candidateIdStr || ""}`;
+      const nextUrl = queryString ? `${basePath}?${queryString}` : basePath;
+      const currentUrl = `${window.location.pathname}${window.location.search}`;
+      if (nextUrl === currentUrl) return;
+      selfWrittenSearchesRef.current.add(queryString);
+      window.history.replaceState(null, "", nextUrl);
+    },
+    [pathname, candidateIdStr],
+  );
   const [stageFilter, setStageFilter] = useState("ALL");
 
   const candidateApps = useMemo(() => {
@@ -99,7 +164,7 @@ export function useCandidateDetailState() {
     : parsedNotes.dob;
   const candidateName = candidate
     ? getCandidateDisplayName(candidate, localization)
-    : "Candidate";
+    : t("candidates.candidateName");
   const candidateEmail = candidate?.email || "—";
   const candidatePhone = candidate?.phone || "";
   const dateOverrides = isConfigured ? localization : undefined;

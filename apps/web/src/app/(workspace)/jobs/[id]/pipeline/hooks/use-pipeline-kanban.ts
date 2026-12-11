@@ -27,12 +27,10 @@ export function usePipelineKanban(jobId: string) {
   const { data: jobApplications = [], isLoading: appsLoading } =
     useJobApplications(jobId);
 
-  const [isMovingStageFlag, setIsMovingStageFlag] = useState(false);
   const urlSync = usePipelineUrlSync({
     jobId,
     jobApplications,
     appsLoading,
-    isMovingStage: isMovingStageFlag,
   });
 
   const [previewDoc, setPreviewDoc] = useState<CandidateDocument | null>(null);
@@ -69,10 +67,7 @@ export function usePipelineKanban(jobId: string) {
     ],
   );
 
-  const { reconcileSelection } = urlSync;
-  useEffect(() => {
-    reconcileSelection(filteredCandidates);
-  }, [filteredCandidates, reconcileSelection]);
+  const { reconcileSelection, markHandledAndSelectCandidate } = urlSync;
 
   const selectedCandidate = useMemo(() => {
     if (filteredCandidates.length === 0) return null;
@@ -91,6 +86,7 @@ export function usePipelineKanban(jobId: string) {
     jobId,
     jobApplications,
     selectedCandidate,
+    canEdit,
     handledTargetAppIdRef: urlSync.handledTargetAppIdRef,
     setSelectedAppId: urlSync.setSelectedAppId,
     setSelectedStage: urlSync.setSelectedStage,
@@ -98,16 +94,18 @@ export function usePipelineKanban(jobId: string) {
     updatePipelineUrl: urlSync.updatePipelineUrl,
   });
 
-  if (isMovingStageFlag !== mutations.isMovingStage) {
-    setIsMovingStageFlag(mutations.isMovingStage);
-  }
+  useEffect(() => {
+    if (!mutations.isMovingStage) {
+      reconcileSelection(filteredCandidates);
+    }
+  }, [filteredCandidates, mutations.isMovingStage, reconcileSelection]);
 
   const handleSelectCandidate = useCallback(
     (candidateId: string) => {
       setIsSendEmailOpen(false);
-      urlSync.markHandledAndSelectCandidate(candidateId);
+      markHandledAndSelectCandidate(candidateId);
     },
-    [urlSync],
+    [markHandledAndSelectCandidate],
   );
 
   const handleSelectStage = (stage: ApplicationStage) => {
@@ -153,10 +151,15 @@ export function usePipelineKanban(jobId: string) {
     );
   };
 
-  const candidateCountText =
-    filteredCandidates.length === 0
-      ? `${t("common.showing")} 0-0 ${t("common.of")} 0 ${t("nav.candidates").toLowerCase()}`
-      : `${t("common.showing")} 1-${filteredCandidates.length} ${t("common.of")} ${filteredCandidates.length} ${t("nav.candidates").toLowerCase()}`;
+  const totalInSelectedStage = stageCounts[urlSync.selectedStage] ?? 0;
+  const candidateCountText = urlSync.searchQuery.trim()
+    ? t("pipeline.candidateCountFiltered", {
+        shown: filteredCandidates.length,
+        total: totalInSelectedStage,
+      })
+    : t("pipeline.candidateCount", {
+        count: filteredCandidates.length,
+      });
 
   return {
     job,

@@ -148,8 +148,9 @@ describe("Wave 4 UI, A11y & SEO Remediation Coverage", () => {
       name: "interviews.interviewEventAria",
     });
     const meetLink = screen.getByRole("link", {
-      name: "https://meet.haihire.com/room-1",
+      name: "interviews.onlineFormat",
     });
+    expect(meetLink).toHaveAttribute("href", "https://meet.haihire.com/room-1");
 
     expect(cardButton).not.toContainElement(meetLink);
     expect(meetLink).not.toContainElement(cardButton);
@@ -271,7 +272,7 @@ describe("Wave 4 UI, A11y & SEO Remediation Coverage", () => {
     expect(h2Texts).toEqual([
       "dashboard.hiringPipeline",
       "dashboard.recentApplications",
-      "dashboard.upcomingInterviews",
+      "dashboard.interviewsTitle",
     ]);
   });
 

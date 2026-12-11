@@ -5,7 +5,7 @@ import {
   within,
   waitFor,
 } from "@testing-library/react";
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { afterEach, describe, expect, it, vi, beforeEach } from "vitest";
 import { ApplicationsDataTable } from "./applications-data-table";
 import type { Job, Application } from "@/types";
 import { en } from "@/i18n/locales/en";
@@ -481,16 +481,18 @@ describe("ApplicationsDataTable Component", () => {
       expect(screen.getByText("Filter by job")).toBeInTheDocument();
     });
 
-    it("filters by match score in filter drawer and resets secondary filters", () => {
+    it("filters by match score in filter drawer and resets secondary filters", async () => {
       renderTable();
       const filterBtn = screen.getByRole("button", { name: /filter/i });
       fireEvent.click(filterBtn);
 
-      // Click score filter: ≥ 80% (Excellent)
-      const score80Btn = screen.getByRole("button", {
+      // Select score filter: ≥ 80% (Excellent)
+      const scoreTrigger = screen.getByRole("combobox", { name: "Score" });
+      fireEvent.click(scoreTrigger);
+      const score80Opt = await screen.findByRole("option", {
         name: /≥ 80% \(Excellent\)/i,
       });
-      fireEvent.click(score80Btn);
+      fireEvent.click(score80Opt);
 
       // Close drawer with Done
       const doneBtn = screen.getByRole("button", { name: "Done" });
@@ -509,7 +511,7 @@ describe("ApplicationsDataTable Component", () => {
       expect(screen.getByText("Tran Thi Binh")).toBeInTheDocument();
     });
 
-    it("distinguishes unscored applications from 0 and does not match BELOW_60 when unscored (M-06)", () => {
+    it("distinguishes unscored applications from 0 and does not match BELOW_60 when unscored (M-06)", async () => {
       const appsWithUnscored = [
         ...mockApplications,
         {
@@ -542,10 +544,12 @@ describe("ApplicationsDataTable Component", () => {
       const filterBtn = screen.getByRole("button", { name: /filter/i });
       fireEvent.click(filterBtn);
 
-      const below60Btn = screen.getByRole("button", {
+      const scoreTrigger = screen.getByRole("combobox", { name: "Score" });
+      fireEvent.click(scoreTrigger);
+      const below60Opt = await screen.findByRole("option", {
         name: /< 60% \(Needs Review\)/i,
       });
-      fireEvent.click(below60Btn);
+      fireEvent.click(below60Opt);
 
       const doneBtn = screen.getByRole("button", { name: "Done" });
       fireEvent.click(doneBtn);
@@ -572,7 +576,9 @@ describe("ApplicationsDataTable Component", () => {
       expect(
         within(drawer).getAllByText("+84901234567").length,
       ).toBeGreaterThan(0);
-      expect(within(drawer).getByText("Back to table")).toBeInTheDocument();
+      expect(
+        within(drawer).getByText("Application Details"),
+      ).toBeInTheDocument();
     });
 
     it("switches drawer tabs across overview, ai-evaluation, application-form, notes, and documents", () => {
@@ -588,11 +594,11 @@ describe("ApplicationsDataTable Component", () => {
         name: "Application Form",
       });
       const notesTab = within(drawer).getByRole("tab", {
-        name: /^Notes(\s*\(\d+\))?$/i,
+        name: /^Notes(\s*\d+|\s*\(\d+\))?$/i,
       });
       expect(aiEvalTab).toBeInTheDocument();
       expect(appFormTab).toBeInTheDocument();
-      expect(notesTab).toHaveTextContent("Notes (2)");
+      expect(notesTab).toHaveTextContent("Notes2");
       expect(
         within(drawer).getByRole("button", { name: "Send Email" }),
       ).toBeInTheDocument();
@@ -618,13 +624,26 @@ describe("ApplicationsDataTable Component", () => {
       expect(screen.getByPlaceholderText("Type a note...")).toBeInTheDocument();
     });
 
-    it("closes drawer when clicking Back to table button", () => {
+    it("closes drawer when clicking Close button", () => {
       renderTable();
       fireEvent.click(screen.getByText("Nguyen Van An"));
-      expect(screen.getByText("Back to table")).toBeInTheDocument();
+      const drawer = screen.getByRole("dialog");
+      expect(
+        within(drawer).getByText("Application Details"),
+      ).toBeInTheDocument();
 
-      fireEvent.click(screen.getByText("Back to table"));
-      expect(screen.queryByText("Back to table")).not.toBeInTheDocument();
+      fireEvent.click(within(drawer).getByRole("button", { name: "Close" }));
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it("links open full page action directly on desktop", () => {
+      renderTable();
+      fireEvent.click(screen.getByText("Nguyen Van An"));
+      const drawer = screen.getByRole("dialog");
+      const links = within(drawer).getAllByRole("link", {
+        name: /Open full page/i,
+      });
+      expect(links[0]).toHaveAttribute("href", "/applications/app-1");
     });
   });
 
@@ -646,7 +665,7 @@ describe("ApplicationsDataTable Component", () => {
       fireEvent.click(screen.getByText("Nguyen Van An"));
 
       const notesTab = screen.getByRole("tab", {
-        name: /^notes(\s*\(\d+\))?$/i,
+        name: /^notes(\s*\d+|\s*\(\d+\))?$/i,
       });
       fireEvent.click(notesTab);
 
@@ -675,7 +694,7 @@ describe("ApplicationsDataTable Component", () => {
 
       const drawer = screen.getByRole("dialog");
       expect(
-        within(drawer).getByText("Technical Interview"),
+        within(drawer).getByText(/Technical Interview/),
       ).toBeInTheDocument();
       expect(within(drawer).getByText("Alice Recruiter")).toBeInTheDocument();
 
@@ -733,7 +752,11 @@ describe("ApplicationsDataTable Component", () => {
       });
       fireEvent.click(previewBtn);
 
-      const previewIframe = await screen.findByTitle("Nguyen_Van_An_CV.pdf");
+      const dialogs = screen.getAllByRole("dialog");
+      const previewModal = dialogs[dialogs.length - 1];
+      const previewIframe = await within(previewModal).findByTitle(
+        "Nguyen_Van_An_CV.pdf",
+      );
       expect(previewIframe).toBeInTheDocument();
       expect(previewIframe).toHaveAttribute(
         "src",
@@ -847,13 +870,68 @@ describe("ApplicationsDataTable Component", () => {
       expect(mockOnViewInPipeline).toHaveBeenCalledWith("app-1", "APPLIED");
     });
 
-    it("navigates to application detail page when clicking quick view eye button", () => {
+    it("links quick view eye button to application detail page", () => {
       renderTable();
       // First row is Le Van Cuong (app-3)
-      const viewButtons = screen.getAllByTitle("View");
-      fireEvent.click(viewButtons[0]);
+      const viewLinks = screen.getAllByTitle("View");
+      expect(viewLinks[0]).toHaveAttribute("href", "/applications/app-3");
+    });
+  });
 
-      expect(mockPush).toHaveBeenCalledWith("/applications/app-3");
+  describe("12. Mobile Card Overflow Menu", () => {
+    const originalInnerWidth = window.innerWidth;
+    const originalMatchMedia = window.matchMedia;
+
+    afterEach(() => {
+      Object.defineProperty(window, "innerWidth", {
+        configurable: true,
+        writable: true,
+        value: originalInnerWidth,
+      });
+      Object.defineProperty(window, "matchMedia", {
+        configurable: true,
+        writable: true,
+        value: originalMatchMedia,
+      });
+    });
+
+    it("renders mobile cards with top-right overflow menu without opening drawer", () => {
+      Object.defineProperty(window, "innerWidth", {
+        configurable: true,
+        writable: true,
+        value: 375,
+      });
+      Object.defineProperty(window, "matchMedia", {
+        configurable: true,
+        writable: true,
+        value: vi.fn().mockImplementation((query: string) => ({
+          matches: true,
+          media: query,
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+        })),
+      });
+
+      renderTable();
+
+      expect(screen.queryByRole("table")).not.toBeInTheDocument();
+
+      const overflowTrigger = screen.getByRole("button", {
+        name: "Actions: Le Van Cuong",
+      });
+      fireEvent.pointerDown(overflowTrigger, { button: 0, ctrlKey: false });
+      fireEvent.click(overflowTrigger);
+
+      // Opening menu must not bubble up to open the CandidateQuickDrawer
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+      expect(screen.getByRole("menuitem", { name: "View" })).toHaveAttribute(
+        "href",
+        "/applications/app-3",
+      );
+      expect(
+        screen.getByRole("menuitem", { name: "Delete" }),
+      ).toBeInTheDocument();
     });
   });
 });

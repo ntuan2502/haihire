@@ -10,16 +10,18 @@ import {
 } from "@/components/applications/offer-application-modal";
 import { ScheduleInterviewModal } from "@/components/interviews/schedule-interview-modal";
 import { SendEmailModal } from "@/components/email/send-email-modal";
-import { useI18n } from "@/i18n";
+import { useAuth } from "@/context/auth-context";
 import { BRAND_CONFIG } from "@haihire/shared";
 import { normalizeEmailAddress } from "@/lib/utils";
 import type { Application, CandidateDocument, Job } from "@/types";
-import type { ScheduledInterviewInfo } from "@/lib/interviews";
+import {
+  resolveLatestInterviewDetails,
+  type ScheduledInterviewInfo,
+} from "@/lib/interviews";
 
 interface ApplicationDetailModalsProps {
   app: Application | null | undefined;
   jobs: Job[];
-  job?: Job;
   candidateName: string;
   candidateEmail: string;
   candidatePhone?: string;
@@ -48,7 +50,6 @@ interface ApplicationDetailModalsProps {
 export function ApplicationDetailModals({
   app,
   jobs,
-  job,
   candidateName,
   candidateEmail,
   candidatePhone,
@@ -73,11 +74,10 @@ export function ApplicationDetailModals({
   isSendEmailOpen,
   onCloseSendEmailModal,
 }: ApplicationDetailModalsProps) {
-  const { t } = useI18n();
+  const { user } = useAuth();
 
   return (
     <>
-      {/* Document Preview Modal matching Screenshot 2 */}
       <DocumentPreviewModal
         isOpen={!!previewDoc}
         onClose={onClosePreviewDoc}
@@ -130,7 +130,7 @@ export function ApplicationDetailModals({
           isOpen={scheduleModalOpen}
           onClose={onCloseScheduleModal}
           jobs={jobs}
-          applications={app ? [app] : []}
+          applications={[app]}
           selectedJobId={app.jobId || undefined}
           selectedApplicationId={app.id}
           editingInterview={editingInterview}
@@ -142,6 +142,7 @@ export function ApplicationDetailModals({
         <SendEmailModal
           isOpen={isSendEmailOpen}
           onClose={onCloseSendEmailModal}
+          applicationId={app.id}
           candidate={{
             id: app.candidateId,
             name: candidateName,
@@ -149,11 +150,8 @@ export function ApplicationDetailModals({
             phone: candidatePhone,
           }}
           jobTitle={jobTitle}
-          organizationName={
-            job?.department
-              ? t("common.departmentSuffix", { department: job.department })
-              : BRAND_CONFIG.name
-          }
+          organizationName={user?.organization?.name || BRAND_CONFIG.name}
+          interviewDetails={resolveLatestInterviewDetails(app)}
         />
       )}
     </>

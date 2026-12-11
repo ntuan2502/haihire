@@ -54,7 +54,7 @@ export function PipelineCandidatesSidebar({
             aria-label={t("candidates.searchCandidates")}
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            className="h-8 pl-8 pr-3 text-xs bg-background border-input rounded-md"
+            className="h-8 pl-8 pr-3 bg-background border-input rounded-md"
           />
         </div>
 
@@ -71,16 +71,16 @@ export function PipelineCandidatesSidebar({
             icon={ArrowUpDown}
             options={[
               { value: "score", label: t("applications.columns.score") },
-              { value: "newest", label: t("candidates.columns.added") },
-              { value: "oldest", label: t("common.created") },
+              { value: "newest", label: t("pipeline.sortNewest") },
+              { value: "oldest", label: t("pipeline.sortOldest") },
               { value: "name", label: t("candidates.candidateName") },
             ]}
             className="w-auto"
-            triggerClassName="h-8 sm:h-7 text-xs py-1 px-2.5 font-semibold"
+            triggerClassName="font-semibold"
           />
         </div>
 
-        <p className="text-[10px] text-muted-foreground font-medium pt-0.5">
+        <p className="text-xs text-muted-foreground font-medium pt-0.5">
           {candidateCountText}
         </p>
       </div>
@@ -96,7 +96,7 @@ export function PipelineCandidatesSidebar({
               <h4 className="text-xs font-semibold text-foreground">
                 {t("candidates.noCandidatesYet")}
               </h4>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {t("candidates.noApplicationsMatchingStage")}
               </p>
             </div>

@@ -108,26 +108,36 @@ export function FormModal({
           noValidate={noValidate}
           className="flex flex-col flex-1 min-h-0"
         >
-          <DialogHeader className="px-4 sm:px-6 py-4 pr-12 border-b border-border bg-card shrink-0">
-            <div className="flex items-center gap-3 min-w-0">
-              {icon && <div className="shrink-0">{icon}</div>}
-              <div className="space-y-0.5 min-w-0 flex-1">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <DialogTitle className="text-base font-semibold text-foreground leading-snug">
-                    {title}
-                  </DialogTitle>
-                  {badge && (
-                    <div className="inline-flex items-center shrink-0">
-                      {badge}
-                    </div>
+          <DialogHeader className="text-left px-4 sm:px-6 py-4 border-b border-border bg-card shrink-0">
+            <div className="flex items-start justify-between gap-3 min-w-0">
+              <div className="flex items-start gap-3 min-w-0 flex-1">
+                {icon && <div className="shrink-0">{icon}</div>}
+                <div className="space-y-0.5 min-w-0 flex-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <DialogTitle className="text-base font-semibold text-foreground leading-snug min-w-0 break-words">
+                      {title}
+                    </DialogTitle>
+                    {badge && (
+                      <div className="inline-flex items-center shrink-0">
+                        {badge}
+                      </div>
+                    )}
+                  </div>
+                  {description && (
+                    <DialogDescription className="text-xs leading-relaxed text-muted-foreground min-w-0 break-words">
+                      {description}
+                    </DialogDescription>
                   )}
                 </div>
-                {description && (
-                  <DialogDescription className="text-xs leading-relaxed text-muted-foreground">
-                    {description}
-                  </DialogDescription>
-                )}
               </div>
+              {showCloseButton && (
+                <OverlayCloseButton
+                  primitive="dialog"
+                  placement="inline"
+                  disabled={isSubmitting}
+                  className="-my-1.5"
+                />
+              )}
             </div>
           </DialogHeader>
 
@@ -149,17 +159,22 @@ export function FormModal({
             {children}
           </div>
 
-          <DialogFooter className="px-4 sm:px-6 py-3.5 border-t border-border bg-muted/30 shrink-0 flex-row flex-wrap items-center justify-between gap-2.5 sm:justify-between">
+          <DialogFooter className="px-4 sm:px-6 py-3.5 border-t border-border bg-muted/30 shrink-0 flex-row flex-wrap items-center justify-between gap-2 sm:justify-between">
             {footer !== undefined ? (
               footer
             ) : (
               <>
                 {footerLeft && (
-                  <div className="flex items-center gap-2 flex-wrap">
+                  <div className="flex items-center gap-2 shrink-0">
                     {footerLeft}
                   </div>
                 )}
-                <div className="flex flex-wrap items-center justify-end gap-2.5 ml-auto w-full sm:w-auto">
+                <div
+                  className={cn(
+                    "flex flex-wrap items-center justify-end gap-2 sm:gap-2.5 ml-auto",
+                    footerLeft ? "shrink-0" : "w-full sm:w-auto",
+                  )}
+                >
                   <AppButton
                     type="button"
                     variant="outline"
@@ -190,9 +205,6 @@ export function FormModal({
             )}
           </DialogFooter>
         </form>
-        {showCloseButton && (
-          <OverlayCloseButton primitive="dialog" disabled={isSubmitting} />
-        )}
       </DialogContent>
     </Dialog>
   );

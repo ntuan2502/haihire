@@ -1,30 +1,78 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { SOFT_DELETE_RECOVERY_DAYS } from "@haihire/shared";
 import { useCandidate, useDeleteCandidateMutation } from "@/hooks/use-queries";
 import { useI18n } from "@/i18n";
+import { useLocalization } from "@/components/providers";
 import { toast } from "@/lib/toast";
 import { getApiErrorMessage } from "@/lib/api-error";
 import type { CandidateItem } from "@/lib/utils";
 import type { Application } from "@/types";
-import type { ScheduledInterviewInfo } from "@/lib/interviews";
+import { toCandidateItem } from "./use-candidates-filter-sort";
 
-export function useCandidatesDrawerState() {
+export interface UseCandidatesDrawerStateOptions {
+  candidateRows?: CandidateItem[];
+  selectedCandidateId?: string | null;
+  onSelectedCandidateIdChange?: (candidateId: string | null) => void;
+}
+
+export function useCandidatesDrawerState(
+  options?: UseCandidatesDrawerStateOptions,
+) {
   const { t } = useI18n();
+  const { localization } = useLocalization();
+  const candidateRows = options?.candidateRows;
+  const propSelectedCandidateId = options?.selectedCandidateId;
+  const onSelectedCandidateIdChange = options?.onSelectedCandidateIdChange;
 
-  // Slide-over candidate profile drawer state
-  const [selectedCandidate, setSelectedCandidate] =
+  // Slide-over candidate profile drawer state (URL-controlled when props passed)
+  const [localSelectedCandidate, setLocalSelectedCandidate] =
     useState<CandidateItem | null>(null);
-  const { data: selectedCandidateFull } = useCandidate(selectedCandidate?.id);
+  const effectiveCandidateId =
+    propSelectedCandidateId !== undefined
+      ? propSelectedCandidateId
+      : (localSelectedCandidate?.id ?? null);
+  const { data: selectedCandidateFull } = useCandidate(effectiveCandidateId);
+
+  const selectedCandidate = useMemo<CandidateItem | null>(() => {
+    if (propSelectedCandidateId !== undefined) {
+      if (!propSelectedCandidateId) return null;
+      const inRows = candidateRows?.find(
+        (c) => String(c.id) === String(propSelectedCandidateId),
+      );
+      if (inRows) return inRows;
+      if (
+        selectedCandidateFull &&
+        String(selectedCandidateFull.id) === String(propSelectedCandidateId)
+      ) {
+        return toCandidateItem(selectedCandidateFull, localization);
+      }
+      return null;
+    }
+    return localSelectedCandidate;
+  }, [
+    propSelectedCandidateId,
+    candidateRows,
+    selectedCandidateFull,
+    localization,
+    localSelectedCandidate,
+  ]);
+
+  const setSelectedCandidate = useCallback(
+    (next: CandidateItem | null) => {
+      if (onSelectedCandidateIdChange) {
+        onSelectedCandidateIdChange(next ? next.id : null);
+      } else {
+        setLocalSelectedCandidate(next);
+      }
+    },
+    [onSelectedCandidateIdChange],
+  );
 
   // Sub-modal states
   const [applyToJobModalCandidate, setApplyToJobModalCandidate] =
     useState<CandidateItem | null>(null);
-  const [scheduleInterviewApp, setScheduleInterviewApp] =
-    useState<Application | null>(null);
-  const [editingInterview, setEditingInterview] =
-    useState<ScheduledInterviewInfo | null>(null);
 
   // Candidate deletion state and mutation
   const deleteCandidateMutation = useDeleteCandidateMutation();
@@ -43,6 +91,12 @@ export function useCandidatesDrawerState() {
           days: SOFT_DELETE_RECOVERY_DAYS,
         }),
       );
+      if (
+        effectiveCandidateId &&
+        String(effectiveCandidateId) === String(candidateToDelete.id)
+      ) {
+        setSelectedCandidate(null);
+      }
       setCandidateToDelete(null);
     } catch (err) {
       console.error("Failed to delete candidate:", err);
@@ -63,10 +117,6 @@ export function useCandidatesDrawerState() {
     selectedCandidateFull,
     applyToJobModalCandidate,
     setApplyToJobModalCandidate,
-    scheduleInterviewApp,
-    setScheduleInterviewApp,
-    editingInterview,
-    setEditingInterview,
     candidateToDelete,
     setCandidateToDelete,
     deleteCandidateMutation,

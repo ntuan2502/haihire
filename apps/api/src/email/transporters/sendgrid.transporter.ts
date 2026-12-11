@@ -41,6 +41,9 @@ export class SendGridTransporter implements IEmailTransporter {
           ],
           from: parseSendGridFrom(payload.from),
           content: [
+            ...(payload.text
+              ? [{ type: "text/plain", value: payload.text }]
+              : []),
             {
               type: "text/html",
               value: payload.html,

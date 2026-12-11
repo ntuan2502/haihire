@@ -1,7 +1,18 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import JobTrackingPage from "./page";
 import { SourcingChannel } from "@haihire/shared";
+
+let mockCanViewSourcing = true;
+let capturedTrackingOptions: { enabled?: boolean } | undefined;
+
+vi.mock("@/hooks/use-has-permission", () => ({
+  usePermissionState: () => ({
+    allowed: mockCanViewSourcing,
+    isLoading: false,
+  }),
+  useHasPermission: () => mockCanViewSourcing,
+}));
 
 vi.mock("next/navigation", () => ({
   useParams: () => ({ id: "job-1" }),
@@ -34,14 +45,16 @@ vi.mock("@/hooks/use-queries", async (importOriginal) => {
       data: { id, title: "Senior Frontend Engineer" },
       isLoading: false,
     }),
-    useAllJobs: () => ({
-      data: [{ id: "job-1", title: "Senior Frontend Engineer" }],
-      isLoading: false,
-    }),
-    useTrackingLinksQuery: () => ({
-      data: mockLinksData,
-      isLoading: false,
-    }),
+    useTrackingLinksQuery: (
+      _params?: Record<string, unknown>,
+      options?: { enabled?: boolean },
+    ) => {
+      capturedTrackingOptions = options;
+      return {
+        data: mockLinksData,
+        isLoading: false,
+      };
+    },
     useUpdateTrackingLinkMutation: () => ({
       mutate: vi.fn(),
     }),
@@ -81,6 +94,11 @@ const mockLinksData = {
 };
 
 describe("JobTrackingPage", () => {
+  beforeEach(() => {
+    mockCanViewSourcing = true;
+    capturedTrackingOptions = undefined;
+  });
+
   it("renders search input, new link button, and tracking links table", () => {
     render(<JobTrackingPage />);
 
@@ -116,5 +134,13 @@ describe("JobTrackingPage", () => {
       .closest("button");
     expect(jobButton).toBeDefined();
     expect(jobButton?.hasAttribute("disabled")).toBe(true);
+  });
+
+  it("disables tracking links query and renders 403 when lacking sourcing:view", () => {
+    mockCanViewSourcing = false;
+    render(<JobTrackingPage />);
+
+    expect(capturedTrackingOptions).toEqual({ enabled: false });
+    expect(screen.getByRole("alert")).toBeInTheDocument();
   });
 });

@@ -444,4 +444,29 @@ describe("CustomSelect Accessibility (ARIA Listbox)", () => {
     fireEvent.click(screen.getByRole("option", { name: "Group 2 A" }));
     expect(handleChange).toHaveBeenCalledWith("g2-a");
   });
+
+  it("sizes popup to content while staying within outer safe horizontal padding", () => {
+    render(
+      <CustomSelect
+        id="bounded-select"
+        value="opt1"
+        onChange={vi.fn()}
+        options={options}
+        aria-label="Bounded selection"
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole("combobox", { name: /bounded selection/i }),
+    );
+    const listbox = screen.getByRole("listbox");
+
+    expect(listbox.style.width).toBe("max-content");
+    expect(listbox.style.minWidth).toBe(
+      "max(var(--radix-popover-trigger-width, 0px), 180px)",
+    );
+    expect(listbox.style.maxWidth).toBe(
+      "min(calc(100vw - 32px), max(var(--radix-popover-trigger-width, 0px), 28rem))",
+    );
+  });
 });

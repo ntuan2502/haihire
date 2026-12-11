@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
-import type { Permission } from "@haihire/shared";
+import type { OrganizationNavCounts, Permission } from "@haihire/shared";
 import type { Organization, User } from "@/types";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { AppSidebar } from "./app-sidebar";
@@ -11,12 +11,14 @@ const {
   mockPermissions,
   mockLogout,
   mockSwitchMutate,
+  mockNavCounts,
 } = vi.hoisted(() => ({
   mockPush: vi.fn(),
   mockPathname: { current: "/dashboard" },
   mockPermissions: { allowed: null as Set<Permission> | null },
   mockLogout: vi.fn().mockResolvedValue(undefined),
   mockSwitchMutate: vi.fn().mockResolvedValue({}),
+  mockNavCounts: { data: undefined as OrganizationNavCounts | undefined },
 }));
 
 const mockOrganization: Organization = {
@@ -70,6 +72,9 @@ vi.mock("@/hooks/use-organization-queries", () => ({
   useMyOrgs: () => ({
     data: [mockOrganization],
   }),
+  useOrgNavCounts: () => ({
+    data: mockNavCounts.data,
+  }),
   useSwitchOrgMutation: () => ({
     mutateAsync: mockSwitchMutate,
     isPending: false,
@@ -89,16 +94,16 @@ describe("AppSidebar", () => {
     vi.clearAllMocks();
     mockPathname.current = "/dashboard";
     mockPermissions.allowed = null;
+    mockNavCounts.data = undefined;
   });
 
   it("renders all permitted ATS main routes with active state and removes placeholders", () => {
     mockPathname.current = "/jobs/job-123";
     renderAppSidebar();
 
-    expect(screen.getByRole("link", { name: "Tổng quan" })).toHaveAttribute(
-      "href",
-      "/dashboard",
-    );
+    expect(
+      screen.getByRole("link", { name: "Bảng điều khiển" }),
+    ).toHaveAttribute("href", "/dashboard");
     const jobsLink = screen.getByRole("link", { name: "Tin tuyển dụng" });
     expect(jobsLink).toHaveAttribute("href", "/jobs");
     expect(jobsLink).toHaveAttribute("aria-current", "page");
@@ -128,7 +133,9 @@ describe("AppSidebar", () => {
     mockPermissions.allowed = new Set<Permission>(["job:view"]);
     const { rerender } = renderAppSidebar();
 
-    expect(screen.getByRole("link", { name: "Tổng quan" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Bảng điều khiển" }),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Tin tuyển dụng" }),
     ).toBeInTheDocument();
@@ -159,7 +166,7 @@ describe("AppSidebar", () => {
 
     expect(screen.getByRole("link", { name: "Chung" })).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Ngôn ngữ & Khu vực" }),
+      screen.getByRole("link", { name: "Bản địa hóa" }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: "Thông báo của tôi" }),
@@ -186,6 +193,20 @@ describe("AppSidebar", () => {
     const membersLink = screen.getByRole("link", { name: "Thành viên" });
     expect(membersLink).toHaveAttribute("href", "/settings/members");
     expect(membersLink).toHaveAttribute("aria-current", "page");
+
+    for (const label of [
+      "Chung",
+      "Bản địa hóa",
+      "Email",
+      "Thành viên",
+      "Vai trò & Phân quyền",
+      "Nhật ký kiểm toán",
+      "Tích hợp",
+      "Thùng rác",
+    ]) {
+      const link = screen.getByRole("link", { name: label });
+      expect(link.querySelector('svg[aria-hidden="true"]')).toBeInTheDocument();
+    }
   });
 
   it("opens a floating Settings dropdown menu in collapsed desktop icon mode and navigates on select", async () => {
@@ -201,5 +222,26 @@ describe("AppSidebar", () => {
 
     fireEvent.click(generalItem);
     expect(mockPush).toHaveBeenCalledWith("/settings");
+  });
+
+  it("renders domain navigation count badges while preserving link accessible names", () => {
+    mockNavCounts.data = {
+      jobs: 5,
+      candidates: 12,
+      applications: 28,
+      interviews: 3,
+      sourcing: 4,
+    };
+
+    renderAppSidebar();
+
+    expect(
+      screen.getByRole("link", { name: "Tin tuyển dụng" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("5")).toBeInTheDocument();
+    expect(screen.getByText("12")).toBeInTheDocument();
+    expect(screen.getByText("28")).toBeInTheDocument();
+    expect(screen.getByText("3")).toBeInTheDocument();
+    expect(screen.getByText("4")).toBeInTheDocument();
   });
 });

@@ -9,8 +9,9 @@ import {
 } from "@/components/applications/detail";
 import { useLocalization } from "@/components/providers";
 import { useI18n } from "@/i18n";
-import { formatDate, getCandidateDisplayName, getInitials } from "@/lib/utils";
+import { formatDate, getCandidateDisplayName } from "@/lib/utils";
 import { CandidateDrawerHeader } from "./candidate-drawer-header";
+import { getApplicationFormEntriesCount } from "@/components/applications/application-form-card";
 import type { ScheduledInterviewInfo } from "@/lib/interviews";
 import type { Application, ApplicationStage, CandidateDocument } from "@/types";
 
@@ -20,6 +21,7 @@ interface CandidateQuickDrawerProps {
   onClose: () => void;
   onViewInPipeline?: (appId: string, stage: ApplicationStage) => void;
   selectedJobTitle: string;
+  selectedJobTypeLabel?: string;
   drawerTab: string;
   onTabChange: (tab: string) => void;
   allScheduledInterviews: ScheduledInterviewInfo[];
@@ -47,6 +49,7 @@ export function CandidateQuickDrawer({
   onClose,
   onViewInPipeline,
   selectedJobTitle,
+  selectedJobTypeLabel,
   drawerTab,
   onTabChange,
   allScheduledInterviews,
@@ -82,7 +85,7 @@ export function CandidateQuickDrawer({
     <SlideOver
       isOpen={Boolean(selectedApp && currentApp)}
       onClose={onClose}
-      size="2xl"
+      size="3xl"
       ariaLabel={displayName}
     >
       {/* Drawer Top Navigation Bar (Pinned) */}
@@ -94,23 +97,24 @@ export function CandidateQuickDrawer({
       />
 
       {/* Drawer Content (Summary + Tabs Scroll Naturally) */}
-      <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-5">
+      <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-4">
         <ApplicationStageBar
           app={currentApp}
           isUpdatingStage={isStageUpdatePending}
           isDeleting={isDeleting}
           onSelectStage={onStageChange}
+          onOpenSendEmail={onOpenSendEmail}
           onOpenDeleteModal={() => onOpenDeleteModal(currentApp)}
         />
 
         <ApplicationDetailHeader
-          initials={getInitials(displayName)}
           candidateName={displayName}
           stage={currentApp.stage}
           rejectionReason={currentApp.rejectionReason}
           candidateEmail={candidateEmail}
           candidatePhone={candidatePhone}
           jobTitle={selectedJobTitle}
+          jobTypeLabel={selectedJobTypeLabel}
           appliedDate={appliedDate}
           onOpenSendEmail={onOpenSendEmail}
           headingLevel="h2"
@@ -119,6 +123,7 @@ export function CandidateQuickDrawer({
         <ApplicationDetailTabs
           activeTab={drawerTab}
           onSelectTab={onTabChange}
+          formEntriesCount={getApplicationFormEntriesCount(currentApp)}
           interviewsCount={allScheduledInterviews.length}
           documentsCount={drawerCandidateDocuments.length}
           notesCount={notesCount}

@@ -62,12 +62,15 @@ export function CandidatesFilterDrawer({
     >
       {/* 1. FILTER BY JOB */}
       <div className="space-y-2.5">
-        <h4 className="text-xs font-semibold text-foreground">
+        <label
+          htmlFor="candidates-filter-job-trigger"
+          className="block text-xs font-semibold text-foreground"
+        >
           {t("applications.filterByJob")}
-        </h4>
+        </label>
         <CustomSelect
           id="candidates-filter-job"
-          aria-label={t("applications.filterByJob")}
+          searchable
           value={selectedJobId}
           onChange={onJobChange}
           options={[
@@ -75,13 +78,12 @@ export function CandidatesFilterDrawer({
             ...jobs.map((j) => ({ value: j.id, label: j.title })),
           ]}
           className="w-full"
-          triggerClassName="h-9 text-xs font-normal"
         />
       </div>
 
       {/* 2. PROFILE STATUS */}
       <FilterPillGroup
-        label={t("jobs.statusUpper")}
+        label={t("common.status")}
         options={[
           { value: "WITH_RESUME", label: t("candidates.withCv") },
           {
@@ -96,13 +98,15 @@ export function CandidatesFilterDrawer({
 
       {/* 3. SORT BY */}
       <div className="space-y-2.5">
-        <h4 className="text-xs font-semibold text-foreground">
-          {t("jobs.sortByUpper")}
-        </h4>
+        <label
+          htmlFor="candidates-sort-field-trigger"
+          className="block text-xs font-semibold text-foreground"
+        >
+          {t("common.sortBy")}
+        </label>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <CustomSelect
             id="candidates-sort-field"
-            aria-label={t("common.sortBy")}
             value={sortField}
             onChange={(val) => onSortFieldChange(val as SortField)}
             options={[
@@ -116,7 +120,6 @@ export function CandidatesFilterDrawer({
               },
             ]}
             className="w-full"
-            triggerClassName="h-9 text-xs font-normal"
           />
 
           <CustomSelect
@@ -129,7 +132,6 @@ export function CandidatesFilterDrawer({
               { value: "asc", label: t("jobs.ascending") },
             ]}
             className="w-full"
-            triggerClassName="h-9 text-xs font-normal"
           />
         </div>
       </div>

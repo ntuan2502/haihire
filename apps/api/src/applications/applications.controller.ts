@@ -267,6 +267,8 @@ export class ApplicationsController {
     req?: {
       user?: {
         id?: string;
+        name?: string;
+        email?: string;
         role?: string;
         organizationId?: string | null;
         isOwner?: boolean;
@@ -415,12 +417,20 @@ export class ApplicationsController {
   @RequirePermission("application:delete")
   remove(
     @Param("id", new ParseUUIDPipe()) id: string,
-    @Request() req?: { user?: { id?: string; organizationId?: string | null } },
+    @Request()
+    req?: {
+      user?: {
+        id?: string;
+        name?: string;
+        role?: string;
+        organizationId?: string | null;
+      };
+    },
   ) {
     return this.applicationsService.remove(
       id,
       req?.user?.organizationId,
-      req?.user?.id,
+      req?.user,
     );
   }
 

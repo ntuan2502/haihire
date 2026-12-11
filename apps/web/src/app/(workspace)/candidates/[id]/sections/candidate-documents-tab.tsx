@@ -10,6 +10,7 @@ interface CandidateDocumentsTabProps {
   onPreviewDoc: (doc: CandidateDocument) => void;
   onDownloadDoc: (url: string, filename?: string, appId?: string) => void;
   onDeleteDoc: (doc: CandidateDocument) => void;
+  hideUploadButton?: boolean;
 }
 
 export function CandidateDocumentsTab({
@@ -20,6 +21,7 @@ export function CandidateDocumentsTab({
   onPreviewDoc,
   onDownloadDoc,
   onDeleteDoc,
+  hideUploadButton,
 }: CandidateDocumentsTabProps) {
   return (
     <CandidateDocumentsList
@@ -31,6 +33,7 @@ export function CandidateDocumentsTab({
       onPreviewDoc={onPreviewDoc}
       onDownloadDoc={onDownloadDoc}
       onDeleteDoc={onDeleteDoc}
+      hideUploadButton={hideUploadButton}
       density="default"
     />
   );

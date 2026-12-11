@@ -2,9 +2,11 @@
 
 import { useState, type ReactNode } from "react";
 import { BRAND_CONFIG } from "@haihire/shared";
-import { AlertCircle, CheckCircle2 } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import { cn } from "cn";
+import { EmailDeliveryStatusBadge } from "./email-delivery-status-badge";
 import { EmailHtmlPreview } from "./email-html-preview";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useI18n } from "@/i18n";
 import { formatDateTime } from "@/lib/utils";
 import type { EmailDeliveryStatus } from "@/lib/email-templates";
@@ -32,6 +34,51 @@ export interface EmailPreviewModalProps {
   errorMessage?: string;
 }
 
+function FailedDeliveryBanner({
+  title,
+  message,
+  compact = false,
+}: {
+  title: string;
+  message: string;
+  compact?: boolean;
+}) {
+  return (
+    <div
+      className={cn(
+        "rounded-lg bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-900 text-rose-800 dark:text-rose-200 text-xs font-semibold flex items-start shrink-0 shadow-xs",
+        compact ? "mx-4 mt-3 p-3 gap-2.5" : "mx-6 sm:mx-8 mt-4 p-4 gap-3",
+      )}
+    >
+      <AlertCircle
+        className={cn(
+          "shrink-0 mt-0.5 text-rose-600 dark:text-rose-400",
+          compact ? "h-4 w-4" : "h-5 w-5",
+        )}
+        aria-hidden="true"
+      />
+      <div className="min-w-0 flex-1 space-y-1">
+        <div
+          className={cn(
+            "font-bold text-rose-700 dark:text-rose-300",
+            compact ? "text-xs" : "text-sm",
+          )}
+        >
+          {title}
+        </div>
+        <div
+          className={cn(
+            "text-rose-600/90 dark:text-rose-300/90 leading-relaxed font-mono break-words [overflow-wrap:anywhere] bg-rose-100/50 dark:bg-rose-900/30 rounded-lg border border-rose-200/60 dark:border-rose-800/60 overflow-y-auto",
+            compact ? "text-xs p-2 max-h-32" : "text-xs p-2.5 max-h-40",
+          )}
+        >
+          {message}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function EmailPreviewModal({
   isOpen,
   onClose,
@@ -49,6 +96,7 @@ export function EmailPreviewModal({
   errorMessage,
 }: EmailPreviewModalProps) {
   const { t } = useI18n();
+  const isMobileViewport = useIsMobile();
   const [previewDevice, setPreviewDevice] =
     useState<PreviewDeviceType>("desktop");
   const [fallbackDate] = useState(() => new Date());
@@ -76,38 +124,19 @@ export function EmailPreviewModal({
   const modalTitle = title || templateName || subject || t("email.livePreview");
 
   const statusBadge = status ? (
-    <span
-      className={cn(
-        "px-2.5 py-0.5 rounded-full text-[11px] font-bold inline-flex items-center gap-1.5 shadow-2xs shrink-0",
-        status === "SENT" &&
-          "bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800",
-        status === "SIMULATED" &&
-          "bg-secondary text-secondary-foreground border border-border",
-        status === "FAILED" &&
-          "bg-rose-50 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 border border-rose-200/80 dark:border-rose-800",
-      )}
-    >
-      {status === "SENT" && (
-        <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-      )}
-      {status === "FAILED" && (
-        <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
-      )}
-      <span>
-        {status === "SENT"
-          ? t("email.statusSent")
-          : status === "SIMULATED"
-            ? t("email.statusSimulated")
-            : t("email.statusFailed")}
-      </span>
-    </span>
+    <EmailDeliveryStatusBadge status={status} size="md" />
   ) : (
     badge || (
-      <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-secondary text-secondary-foreground border border-border">
+      <span className="px-2 py-0.5 rounded-md text-xs font-semibold bg-secondary text-secondary-foreground border border-border">
         {t("email.livePreview")}
       </span>
     )
   );
+
+  const showFailureBanner = Boolean(status === "FAILED" || errorMessage);
+  const failureBannerMessage = errorMessage || t("email.deliveryFailedDesc");
+  const effectiveFrameDevice: PreviewDeviceType =
+    isMobileViewport && previewDevice === "mobile" ? "desktop" : previewDevice;
 
   return (
     <PreviewModal
@@ -126,19 +155,22 @@ export function EmailPreviewModal({
       }
     >
       {({ isMaximized }) => (
-        <DevicePreviewFrame device={previewDevice} isMaximized={isMaximized}>
+        <DevicePreviewFrame
+          device={effectiveFrameDevice}
+          isMaximized={isMaximized}
+        >
           {previewDevice === "mobile" ? (
             /* Mobile Mail Layout */
             <div
               key="email-preview-mobile"
-              className="flex-1 flex flex-col bg-card text-card-foreground"
+              className="flex-1 min-h-0 flex flex-col bg-card text-card-foreground"
             >
-              <div className="px-4 py-2 border-b border-border flex items-center justify-between mt-1">
-                <span className="text-xs font-semibold text-foreground">
+              <div className="px-4 py-2 border-b border-border flex items-center justify-between gap-2 mt-1">
+                <span className="text-xs font-semibold text-foreground shrink-0">
                   {t("email.mobileBackToInbox")}
                 </span>
-                <span className="text-[10px] text-muted-foreground">
-                  {displayDate.split(",")[0]}
+                <span className="text-xs text-muted-foreground tabular-nums truncate">
+                  {displayDate}
                 </span>
               </div>
 
@@ -146,33 +178,24 @@ export function EmailPreviewModal({
                 <h2 className="text-sm font-semibold text-foreground leading-tight">
                   {subject}
                 </h2>
-                <div className="text-[11px] text-muted-foreground">
+                <div className="text-xs text-muted-foreground break-words">
                   <strong>{displaySenderName}</strong>
+                  {` <${displaySenderEmail}>`}
                 </div>
-                <div className="text-[10px] text-muted-foreground">
+                <div className="text-xs text-muted-foreground">
                   {t("email.toLabel")}: {displayCandidateName}
                 </div>
               </div>
 
-              {/* Error banner if delivery failed */}
-              {(status === "FAILED" || errorMessage) && (
-                <div className="mx-4 mt-3 p-3 rounded-lg bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900 text-rose-800 dark:text-rose-200 text-xs font-semibold flex items-start gap-2.5 shrink-0 shadow-xs">
-                  <AlertCircle
-                    className="h-4 w-4 shrink-0 mt-0.5 text-rose-600 dark:text-rose-400"
-                    aria-hidden="true"
-                  />
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="font-bold text-xs text-rose-700 dark:text-rose-300">
-                      {t("email.statusFailed")}
-                    </div>
-                    <div className="text-[11px] text-rose-600/90 dark:text-rose-300/90 leading-relaxed font-mono break-words break-all [overflow-wrap:anywhere] bg-rose-100/50 dark:bg-rose-900/30 p-2 rounded-lg border border-rose-200/60 dark:border-rose-800/60 max-h-32 overflow-y-auto">
-                      {errorMessage || t("email.deliveryFailedDesc")}
-                    </div>
-                  </div>
-                </div>
+              {showFailureBanner && (
+                <FailedDeliveryBanner
+                  title={t("email.statusFailed")}
+                  message={failureBannerMessage}
+                  compact
+                />
               )}
 
-              <div className="flex-1 p-4 overflow-y-auto">
+              <div className="flex-1 min-h-0 p-4 overflow-y-auto">
                 <EmailHtmlPreview
                   title={subject}
                   body={body}
@@ -184,12 +207,12 @@ export function EmailPreviewModal({
             /* Desktop / Tablet Mail Layout */
             <div
               key={`email-preview-${previewDevice}`}
-              className="flex-1 overflow-y-auto flex flex-col bg-card text-card-foreground"
+              className="flex-1 min-h-0 overflow-y-auto flex flex-col bg-card text-card-foreground"
             >
               <div className="px-4 sm:px-8 pt-5 pb-4 border-b border-border">
-                <h1 className="text-xl sm:text-2xl font-semibold text-foreground tracking-tight leading-snug">
+                <h2 className="text-xl sm:text-2xl font-semibold text-foreground tracking-tight leading-snug">
                   {subject}
-                </h1>
+                </h2>
 
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 sm:gap-4 mt-4">
                   <div className="flex items-center gap-3.5 min-w-0">
@@ -198,23 +221,23 @@ export function EmailPreviewModal({
                     </div>
 
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5">
                         <span className="text-sm font-semibold text-foreground truncate">
                           {displaySenderName}
                         </span>
-                        <span className="text-xs text-muted-foreground truncate hidden sm:inline">
+                        <span className="text-xs text-muted-foreground truncate">
                           {`<${displaySenderEmail}>`}
                         </span>
                       </div>
 
-                      <div className="text-xs text-muted-foreground truncate mt-0.5">
+                      <div className="text-xs text-muted-foreground break-words mt-0.5">
                         <span className="text-muted-foreground">
                           {t("email.toLabel")}:
                         </span>{" "}
                         <span className="font-medium text-foreground">
                           {displayCandidateName}
                         </span>{" "}
-                        <span className="text-muted-foreground text-[11px]">
+                        <span className="text-muted-foreground text-xs">
                           {`<${displayCandidateEmail}>`}
                         </span>
                       </div>
@@ -222,42 +245,31 @@ export function EmailPreviewModal({
                   </div>
 
                   {/* Top-Right Meta: Timestamp */}
-                  <div className="flex flex-col items-end shrink-0 whitespace-nowrap">
-                    <div className="text-[11px] text-muted-foreground">
+                  <div className="flex flex-col sm:items-end shrink-0 whitespace-nowrap">
+                    <div className="text-xs text-muted-foreground tabular-nums">
                       {displayDate}
                     </div>
                   </div>
                 </div>
               </div>
 
-              {/* Error banner if delivery failed */}
-              {(status === "FAILED" || errorMessage) && (
-                <div className="mx-6 sm:mx-8 mt-4 p-4 rounded-lg bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-900 text-rose-800 dark:text-rose-200 text-xs font-semibold flex items-start gap-3 shrink-0 shadow-xs">
-                  <AlertCircle
-                    className="h-5 w-5 shrink-0 mt-0.5 text-rose-600 dark:text-rose-400"
-                    aria-hidden="true"
-                  />
-                  <div className="min-w-0 flex-1 space-y-1.5">
-                    <div className="font-bold text-sm text-rose-700 dark:text-rose-300">
-                      {t("email.statusFailed")}
-                    </div>
-                    <div className="text-xs text-rose-600/90 dark:text-rose-300/90 leading-relaxed font-mono break-words break-all [overflow-wrap:anywhere] bg-rose-100/50 dark:bg-rose-900/30 p-2.5 rounded-lg border border-rose-200/60 dark:border-rose-800/60 max-h-40 overflow-y-auto">
-                      {errorMessage || t("email.deliveryFailedDesc")}
-                    </div>
-                  </div>
-                </div>
+              {showFailureBanner && (
+                <FailedDeliveryBanner
+                  title={t("email.statusFailed")}
+                  message={failureBannerMessage}
+                />
               )}
 
               <div
                 className={cn(
-                  "flex-1 p-4 sm:p-10 w-full",
+                  "flex-1 min-h-0 p-4 sm:p-10 w-full",
                   previewDevice === "tablet" ? "max-w-3xl mx-auto" : "",
                 )}
               >
                 <EmailHtmlPreview
                   title={subject}
                   body={body}
-                  className="text-[13px] leading-relaxed font-sans"
+                  className="text-sm leading-relaxed font-sans"
                 />
               </div>
             </div>

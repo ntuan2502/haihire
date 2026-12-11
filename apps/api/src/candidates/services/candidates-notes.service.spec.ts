@@ -127,7 +127,7 @@ describe("CandidatesNotesService", () => {
   });
 
   describe("createNote", () => {
-    it("creates a candidate note and logs an activity", async () => {
+    it("creates a candidate note without duplicating it into activity timeline", async () => {
       const note = await service.createNote(
         "cand-1",
         { content: "Promising candidate for future senior roles" },
@@ -138,13 +138,7 @@ describe("CandidatesNotesService", () => {
       expect(note.content).toBe("Promising candidate for future senior roles");
       expect(note.authorId).toBe(mockUser.id);
       expect(note.organizationId).toBe(mockUser.organizationId);
-      expect(mockActivities.createActivity).toHaveBeenCalledWith(
-        expect.objectContaining({
-          type: "NOTE_ADDED",
-          candidateId: "cand-1",
-          organizationId: "org-1",
-        }),
-      );
+      expect(mockActivities.createActivity).not.toHaveBeenCalled();
     });
 
     it("throws AppForbiddenException if user org does not match candidate org", async () => {
@@ -159,7 +153,7 @@ describe("CandidatesNotesService", () => {
   });
 
   describe("updateNote", () => {
-    it("allows the note author to update their note", async () => {
+    it("allows the note author to update their note and appends audit editHistory", async () => {
       const updated = await service.updateNote(
         "cand-1",
         "note-1",
@@ -169,18 +163,23 @@ describe("CandidatesNotesService", () => {
 
       expect(updated.content).toBe("Updated feedback after screening");
       expect(updated.isEdited).toBe(true);
+      expect(updated.editHistory).toEqual([
+        expect.objectContaining({
+          content: expect.any(String),
+          editedAt: expect.any(String),
+        }),
+      ]);
     });
 
-    it("allows an admin to update any note in their org", async () => {
-      const updated = await service.updateNote(
-        "cand-1",
-        "note-1",
-        { content: "Admin corrected typo" },
-        mockAdminUser,
-      );
-
-      expect(updated.content).toBe("Admin corrected typo");
-      expect(updated.isEdited).toBe(true);
+    it("forbids an admin or owner from editing another user's note in their org", async () => {
+      await expect(
+        service.updateNote(
+          "cand-1",
+          "note-1",
+          { content: "Admin corrected typo" },
+          { ...mockAdminUser, isOwner: true },
+        ),
+      ).rejects.toThrow(AppForbiddenException);
     });
 
     it("denies another non-admin user from updating someone else's note", async () => {

@@ -1,6 +1,7 @@
 "use client";
 
 import { User, Briefcase } from "lucide-react";
+import { applyInterviewMapHref, renderEmailDocument } from "@haihire/shared";
 import { useI18n, type TranslationKey } from "@/i18n";
 import { TEMPLATE_VARIABLES, interpolateTemplate } from "@/lib/email-templates";
 import { EmailHtmlPreview } from "./email-html-preview";
@@ -40,7 +41,7 @@ export function SendEmailRecipientBanner({
           </span>
         )}
       </div>
-      <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground min-w-0">
+      <div className="flex items-center gap-1.5 text-xs text-muted-foreground min-w-0">
         <Briefcase
           className="h-3 w-3 text-muted-foreground shrink-0"
           aria-hidden="true"
@@ -67,7 +68,7 @@ export function SendEmailVariableBar({
 
   return (
     <div className="p-3 rounded-lg bg-muted/40 border border-border space-y-1.5">
-      <div className="text-[11px] font-medium text-muted-foreground">
+      <div className="text-xs font-medium text-muted-foreground">
         {t("email.insertVariableHint")}
       </div>
       <div className="flex items-center gap-1.5 flex-wrap">
@@ -77,7 +78,7 @@ export function SendEmailVariableBar({
             type="button"
             disabled={isSending}
             onClick={() => onInsertVariable(v.key)}
-            className="px-2 py-0.5 rounded-md bg-background border border-input text-[11px] font-medium text-foreground hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer shadow-2xs disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-2 py-0.5 rounded-md bg-background border border-input text-xs font-medium text-foreground hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer shadow-2xs disabled:opacity-50 disabled:cursor-not-allowed"
             title={
               (v.labelKey ? t(v.labelKey as TranslationKey) : "") || v.label
             }
@@ -97,6 +98,7 @@ interface SendEmailPreviewPaneProps {
   candidateDisplayName: string;
   normalizedEmail: string;
   hasEmail: boolean;
+  organizationName?: string;
 }
 
 /**
@@ -109,15 +111,27 @@ export function SendEmailPreviewPane({
   candidateDisplayName,
   normalizedEmail,
   hasEmail,
+  organizationName,
 }: SendEmailPreviewPaneProps) {
   const { t } = useI18n();
+  const interpolatedSubject = interpolateTemplate(subject, variablesMap);
+  const interpolatedBody = applyInterviewMapHref(
+    interpolateTemplate(body, variablesMap),
+    variablesMap,
+  );
+  const previewDocument = renderEmailDocument({
+    bodyHtml: interpolatedBody,
+    brandName: organizationName,
+    organizationName,
+    emailKind: "manual",
+  });
 
   return (
     <div className="rounded-xl border border-border bg-card text-card-foreground p-3.5 sm:p-6 shadow-xs space-y-4">
       <div className="border-b border-border pb-3 text-xs space-y-1 text-muted-foreground">
         <div className="break-words">
           <strong className="text-foreground">{t("email.thSubject")}:</strong>{" "}
-          {interpolateTemplate(subject, variablesMap)}
+          {interpolatedSubject}
         </div>
         <div className="break-words">
           <strong className="text-foreground">{t("email.thRecipient")}:</strong>{" "}
@@ -127,10 +141,7 @@ export function SendEmailPreviewPane({
           )}
         </div>
       </div>
-      <EmailHtmlPreview
-        title={interpolateTemplate(subject, variablesMap)}
-        body={interpolateTemplate(body, variablesMap)}
-      />
+      <EmailHtmlPreview title={interpolatedSubject} body={previewDocument} />
     </div>
   );
 }

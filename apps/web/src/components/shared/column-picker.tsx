@@ -1,6 +1,7 @@
 "use client";
 
 import { Columns3 } from "lucide-react";
+import { cn } from "cn";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -24,6 +25,7 @@ export interface ColumnPickerProps {
   label: string;
   menuTitle: string;
   align?: "start" | "center" | "end";
+  className?: string;
 }
 
 export function ColumnPicker({
@@ -32,6 +34,7 @@ export function ColumnPicker({
   label,
   menuTitle,
   align = "end",
+  className,
 }: ColumnPickerProps) {
   return (
     <DropdownMenu>
@@ -40,13 +43,13 @@ export function ColumnPicker({
           type="button"
           variant="outline"
           icon={Columns3}
-          className="px-3 font-semibold shrink-0"
+          className={cn("px-3 font-semibold shrink-0", className)}
         >
           <span>{label}</span>
         </AppButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent align={align} className="w-48">
-        <DropdownMenuLabel className="text-[10px] font-bold text-muted-foreground">
+        <DropdownMenuLabel className="text-xs font-bold text-muted-foreground">
           {menuTitle}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />

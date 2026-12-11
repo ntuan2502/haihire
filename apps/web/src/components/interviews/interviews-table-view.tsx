@@ -1,14 +1,12 @@
 "use client";
 
 import { Fragment, useState, type ReactNode } from "react";
-import { extractDateTimeInTimezone } from "@haihire/shared";
-import { addDaysToYmd, resolveEffectiveTimezone } from "@/lib/utils";
 import {
   getInterviewsFromApplication,
   type ScheduledInterviewInfo,
 } from "@/lib/interviews";
-import { useLocalization } from "@/components/providers";
 import { DataTableCard } from "@/components/shared";
+import { useIsMobile } from "@/hooks/use-mobile";
 import {
   Table,
   TableBody,
@@ -18,6 +16,7 @@ import {
 } from "@/components/ui/table";
 import { useI18n } from "@/i18n";
 import type { Application, Job } from "@/types";
+import { InterviewsMobileCard } from "./table/interviews-mobile-card";
 import { InterviewsTableRow } from "./table/interviews-table-row";
 import { InterviewsTableSubrow } from "./table/interviews-table-subrow";
 
@@ -50,7 +49,14 @@ export interface InterviewsTableViewProps {
     app: Application,
     interview: ScheduledInterviewInfo,
   ) => void;
+  onResendInvitation?: (
+    app: Application,
+    interview: ScheduledInterviewInfo,
+  ) => void;
   canEdit?: boolean;
+  canCreate?: boolean;
+  canUpdate?: boolean;
+  canResend?: boolean;
   footer?: ReactNode;
 }
 
@@ -62,15 +68,15 @@ export function InterviewsTableView({
   onOpenScorecard,
   onNavigateToPipeline,
   onCancelInterview,
+  onResendInvitation,
   canEdit = true,
+  canCreate,
+  canUpdate,
+  canResend = Boolean(onResendInvitation),
   footer,
 }: InterviewsTableViewProps) {
   const { t } = useI18n();
-  const { localization, isConfigured } = useLocalization();
-  const effectiveTimezone = resolveEffectiveTimezone(
-    localization.timezone,
-    isConfigured,
-  );
+  const isMobile = useIsMobile();
   const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
 
   const visibleColumnCount =
@@ -89,34 +95,46 @@ export function InterviewsTableView({
     }));
   };
 
-  const getRelativeDateBadge = (isoString?: string) => {
-    if (!isoString) return null;
-    const dateYmd = extractDateTimeInTimezone(
-      isoString,
-      effectiveTimezone,
-    ).date;
-    const todayYmd = extractDateTimeInTimezone(
-      new Date().toISOString(),
-      effectiveTimezone,
-    ).date;
-    const tomorrowYmd = addDaysToYmd(todayYmd, 1);
+  if (isMobile) {
+    return (
+      <DataTableCard footer={footer} className="transition-colors">
+        <div className="divide-y divide-border">
+          {applications.map((app, index) => {
+            const job = jobs.find((j) => String(j.id) === String(app.jobId));
+            const allInterviews = getInterviewsFromApplication(app);
+            const currentInterview = allInterviews[0];
+            const previousInterviews = allInterviews.slice(1);
+            const rowKey = currentInterview?.id
+              ? `${app.id}-${currentInterview.id}`
+              : `${app.id}-${index}`;
+            const isExpanded = expandedRows[rowKey] ?? false;
 
-    if (dateYmd === todayYmd) {
-      return (
-        <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 border border-emerald-300/80 dark:border-emerald-800">
-          {t("dashboard.today")}
-        </span>
-      );
-    }
-    if (dateYmd === tomorrowYmd) {
-      return (
-        <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-primary/10 text-primary border border-primary/20">
-          {t("dashboard.tomorrow")}
-        </span>
-      );
-    }
-    return null;
-  };
+            return (
+              <InterviewsMobileCard
+                key={rowKey}
+                app={app}
+                job={job}
+                currentInterview={currentInterview}
+                allInterviews={allInterviews}
+                previousInterviews={previousInterviews}
+                isExpanded={isExpanded}
+                onToggleExpand={() => toggleRowHistory(rowKey)}
+                onOpenScheduleModal={onOpenScheduleModal}
+                onOpenScorecard={onOpenScorecard}
+                onNavigateToPipeline={onNavigateToPipeline}
+                onCancelInterview={onCancelInterview}
+                onResendInvitation={onResendInvitation}
+                canEdit={canEdit}
+                canCreate={canCreate}
+                canUpdate={canUpdate}
+                canResend={canResend}
+              />
+            );
+          })}
+        </div>
+      </DataTableCard>
+    );
+  }
 
   return (
     <DataTableCard footer={footer} className="transition-colors">
@@ -134,14 +152,10 @@ export function InterviewsTableView({
               <TableHead>{t("interviews.tableHeaders.interviewer")}</TableHead>
             )}
             {visibleColumns?.status !== false && (
-              <TableHead className="px-3 text-center">
-                {t("common.status")}
-              </TableHead>
+              <TableHead>{t("interviews.roundType")}</TableHead>
             )}
             {visibleColumns?.rating !== false && (
-              <TableHead className="px-3 text-center">
-                {t("interviews.tableHeaders.rating")}
-              </TableHead>
+              <TableHead>{t("interviews.tableHeaders.rating")}</TableHead>
             )}
             <TableHead className="text-right">{t("common.actions")}</TableHead>
           </TableRow>
@@ -171,8 +185,11 @@ export function InterviewsTableView({
                   onOpenScorecard={onOpenScorecard}
                   onNavigateToPipeline={onNavigateToPipeline}
                   onCancelInterview={onCancelInterview}
+                  onResendInvitation={onResendInvitation}
                   canEdit={canEdit}
-                  getRelativeDateBadge={getRelativeDateBadge}
+                  canCreate={canCreate}
+                  canUpdate={canUpdate}
+                  canResend={canResend}
                 />
 
                 {isExpanded && previousInterviews.length > 0 && (

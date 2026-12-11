@@ -170,8 +170,8 @@ describe("NotificationsPage", () => {
       renderPage();
 
       expect(
-        await screen.findByText("Workspace: HaiHire Corp"),
-      ).toBeInTheDocument();
+        await screen.findByRole("heading", { name: "settings.notifications" }),
+      ).toBeVisible();
       expect(
         await screen.findByText("notificationInbox.groupToday"),
       ).toBeVisible();

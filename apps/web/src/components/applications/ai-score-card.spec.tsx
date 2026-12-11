@@ -5,7 +5,11 @@ import type {
   OrganizationAiStatusResponse,
 } from "@haihire/shared";
 import { resetActiveLocalization, setActiveLocalization } from "@/lib/utils";
-import { AiScoreCard } from "./ai-score-card";
+import {
+  AI_SCORE_MAX_POLL_MS,
+  AI_SCORE_SLOW_THRESHOLD_MS,
+  AiScoreCard,
+} from "./ai-score-card";
 
 let mockAiStatus: OrganizationAiStatusResponse = {
   configured: true,
@@ -64,7 +68,6 @@ vi.mock("@/i18n", () => ({
     t: (key: string, params?: Record<string, string | number>) => {
       const dict: Record<string, string> = {
         "applications.aiEvaluation.title": "AI Evaluation",
-        "applications.aiEvaluation.notRunYet": "Not run yet",
         "applications.aiEvaluation.scoreButton": "Run AI Score",
         "applications.aiEvaluation.rescoreButton": "Re-score",
         "applications.aiEvaluation.scoringButton": "Queuing...",
@@ -75,6 +78,10 @@ vi.mock("@/i18n", () => ({
           "Configure AI provider first.",
         "applications.aiEvaluation.configureAiLink": "Configure AI",
         "applications.aiEvaluation.scoringInProgress": "AI is analyzing CV...",
+        "applications.aiEvaluation.scoringTakingLong":
+          "AI analysis is taking longer than usual. You can wait or retry.",
+        "applications.aiEvaluation.scoringTimedOut":
+          "AI analysis did not finish in time. Please retry.",
         "applications.aiEvaluation.staleBadge": "Outdated",
         "applications.aiEvaluation.staleHint": "Inputs changed.",
         "applications.aiEvaluation.summaryLabel": "Executive Summary",
@@ -87,6 +94,8 @@ vi.mock("@/i18n", () => ({
         "applications.aiEvaluation.criteriaCount": `${params?.count ?? 0} criteria`,
         "applications.aiEvaluation.expandAll": "Expand all",
         "applications.aiEvaluation.collapseAll": "Collapse all",
+        "common.expand": "Expand",
+        "common.collapse": "Collapse",
         "applications.aiEvaluation.confidenceLabel": "Confidence:",
         "applications.aiEvaluation.weightLabel": `Weight: ${params?.weight ?? 0}%`,
         "applications.aiEvaluation.evidenceLabel": "Evidence",
@@ -136,18 +145,18 @@ describe("AiScoreCard", () => {
   it("triggers manual AI scoring when unscored and AI is enabled", async () => {
     render(<AiScoreCard application={baseApplication} canScore={true} />);
 
-    expect(screen.getByText("Not run yet")).toBeInTheDocument();
+    expect(screen.queryByText("Not run yet")).not.toBeInTheDocument();
     expect(screen.queryByText("gemini-4-hydrogen")).not.toBeInTheDocument();
     expect(
       screen.getByText("Analyze CV and screening answers."),
     ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Collapse all" }));
+    fireEvent.click(screen.getByRole("button", { name: "Collapse" }));
     expect(
       screen.queryByText("Analyze CV and screening answers."),
     ).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Expand all" }));
+    fireEvent.click(screen.getByRole("button", { name: "Expand" }));
     expect(
       screen.getByText("Analyze CV and screening answers."),
     ).toBeInTheDocument();
@@ -167,7 +176,7 @@ describe("AiScoreCard", () => {
 
     render(<AiScoreCard application={baseApplication} canScore={true} />);
 
-    expect(screen.getByText("Not run yet")).toBeInTheDocument();
+    expect(screen.queryByText("Not run yet")).not.toBeInTheDocument();
     expect(
       screen.getByText("Configure AI provider first."),
     ).toBeInTheDocument();
@@ -240,7 +249,7 @@ describe("AiScoreCard", () => {
 
     expect(screen.getByText("93")).toBeInTheDocument();
     expect(screen.getByText("/100")).toBeInTheDocument();
-    expect(screen.getByText("2 criteria")).toBeInTheDocument();
+    expect(screen.queryByText("2 criteria")).not.toBeInTheDocument();
     expect(screen.getByText("Outdated")).toBeInTheDocument();
 
     // All criteria collapsed by default
@@ -397,12 +406,12 @@ describe("AiScoreCard", () => {
     );
 
     const collapseToggle = screen.getByRole("button", {
-      name: "Collapse all",
+      name: "Collapse",
     });
     expect(collapseToggle).toHaveAttribute("aria-expanded", "true");
 
     fireEvent.click(collapseToggle);
-    expect(screen.getByRole("button", { name: "Expand all" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "Expand" })).toHaveAttribute(
       "aria-expanded",
       "false",
     );
@@ -413,9 +422,10 @@ describe("AiScoreCard", () => {
         application={{ ...baseApplication, id: "app-2" }}
       />,
     );
-    expect(
-      screen.getByRole("button", { name: "Collapse all" }),
-    ).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: "Collapse" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
   });
 
   it("stops refetchInterval polling once detail evaluation resolves to a terminal status even when parent prop remains PROCESSING", () => {
@@ -457,6 +467,86 @@ describe("AiScoreCard", () => {
           },
         }),
       ).toBe(false);
+    }
+  });
+
+  it("shows Retry button when PROCESSING exceeds slow threshold and stops polling after max poll timeout", async () => {
+    mockDetailedApplication = undefined;
+    const slowUpdatedAt = new Date(
+      Date.now() - (AI_SCORE_SLOW_THRESHOLD_MS + 5_000),
+    ).toISOString();
+
+    const { rerender } = render(
+      <AiScoreCard
+        canScore={true}
+        application={{
+          ...baseApplication,
+          aiScoreStatus: "PROCESSING",
+          aiEvaluation: {
+            id: "eval-slow",
+            applicationId: "app-1",
+            status: "PROCESSING",
+            summary: null,
+            strengths: null,
+            gaps: null,
+            suggestedQuestions: null,
+            createdAt: slowUpdatedAt,
+            updatedAt: slowUpdatedAt,
+          } as never,
+        }}
+      />,
+    );
+
+    expect(
+      screen.getByText(
+        "AI analysis is taking longer than usual. You can wait or retry.",
+      ),
+    ).toBeInTheDocument();
+
+    const retryBtn = screen.getByRole("button", { name: "Retry scoring" });
+    expect(retryBtn).toBeEnabled();
+    const slowInterval = lastUseApplicationOptions?.refetchInterval;
+    expect(typeof slowInterval).toBe("function");
+    if (typeof slowInterval === "function") {
+      expect(slowInterval({ state: { data: undefined } })).toBe(5000);
+    }
+
+    fireEvent.click(retryBtn);
+    await waitFor(() => {
+      expect(mockTriggerMutateAsync).toHaveBeenCalledWith("app-1");
+    });
+
+    const timedOutUpdatedAt = new Date(
+      Date.now() - (AI_SCORE_MAX_POLL_MS + 5_000),
+    ).toISOString();
+    rerender(
+      <AiScoreCard
+        canScore={true}
+        application={{
+          ...baseApplication,
+          id: "app-timed-out",
+          aiScoreStatus: "PROCESSING",
+          aiEvaluation: {
+            id: "eval-timeout",
+            applicationId: "app-timed-out",
+            status: "PROCESSING",
+            summary: null,
+            strengths: null,
+            gaps: null,
+            suggestedQuestions: null,
+            createdAt: timedOutUpdatedAt,
+            updatedAt: timedOutUpdatedAt,
+          } as never,
+        }}
+      />,
+    );
+
+    expect(
+      screen.getByText("AI analysis did not finish in time. Please retry."),
+    ).toBeInTheDocument();
+    const timedOutInterval = lastUseApplicationOptions?.refetchInterval;
+    if (typeof timedOutInterval === "function") {
+      expect(timedOutInterval({ state: { data: undefined } })).toBe(false);
     }
   });
 });

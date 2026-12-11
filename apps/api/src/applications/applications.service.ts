@@ -89,8 +89,12 @@ export class ApplicationsService {
     return this.query.updateCandidate(id, dto, tenantOrgId);
   }
 
-  remove(id: string, tenantOrgId?: string | null, actorId?: string | null) {
-    return this.query.remove(id, tenantOrgId, actorId);
+  remove(
+    id: string,
+    tenantOrgId?: string | null,
+    actor?: string | { id?: string; name?: string; role?: string } | null,
+  ) {
+    return this.query.remove(id, tenantOrgId, actor);
   }
 
   // ==========================================
@@ -101,6 +105,8 @@ export class ApplicationsService {
     file?: Express.Multer.File,
     currentUser?: {
       id?: string;
+      name?: string;
+      email?: string;
       role?: string;
       organizationId?: string | null;
       isOwner?: boolean;

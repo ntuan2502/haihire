@@ -4,9 +4,12 @@ import type { FormEvent, ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import {
+  CANDIDATE_DISPLAY_NAME_MAX_LENGTH,
   CANDIDATE_PHONE_MAX_DIGITS,
   CANDIDATE_PHONE_MAX_INPUT_LENGTH,
   CANDIDATE_PHONE_MIN_DIGITS,
+  EMAIL_MAX_LENGTH,
+  USER_NAME_MAX_LENGTH,
   canonicalizeCandidatePhone,
   filterCandidatePhoneInput,
   isValidEmail,
@@ -315,8 +318,10 @@ export function CandidateFormLayout({
 
       {/* Page Title */}
       <div>
-        <h1 className="text-xl font-semibold text-foreground">{title}</h1>
-        <p className="text-xs text-muted-foreground mt-1">{subtitle}</p>
+        <h1 className="text-lg sm:text-2xl font-bold text-foreground tracking-tight">
+          {title}
+        </h1>
+        <p className="text-sm text-muted-foreground mt-1">{subtitle}</p>
       </div>
 
       {/* Form: Full-width split layout */}
@@ -327,7 +332,7 @@ export function CandidateFormLayout({
         className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
       >
         {/* Left Column: Contextual Sidebar */}
-        <div className="lg:col-span-4 lg:sticky lg:top-6 rounded-xl border border-border bg-card p-5 shadow-xs">
+        <div className="lg:col-span-4 lg:sticky lg:top-20 rounded-xl border border-border bg-card p-5 sm:p-6 shadow-xs">
           {sidebar}
         </div>
 
@@ -342,7 +347,7 @@ export function CandidateFormLayout({
                 <div key={field.key} className="space-y-1.5">
                   <label
                     htmlFor={`${idPrefix}-${field.key}`}
-                    className="text-xs font-medium text-foreground"
+                    className="block text-xs font-medium text-foreground"
                   >
                     {field.label}{" "}
                     <span className="text-destructive" aria-hidden="true">
@@ -351,13 +356,13 @@ export function CandidateFormLayout({
                   </label>
                   <Input
                     id={`${idPrefix}-${field.key}`}
+                    maxLength={USER_NAME_MAX_LENGTH}
                     required
                     aria-invalid={Boolean(errText) || undefined}
                     aria-describedby={errText ? errId : undefined}
                     placeholder={field.placeholder}
                     value={field.value}
                     onChange={(e) => field.onChange(e.target.value)}
-                    className="h-9 text-xs"
                   />
                   <FieldError id={errId} message={errText} />
                 </div>
@@ -368,28 +373,36 @@ export function CandidateFormLayout({
             <div className="space-y-1.5 sm:col-span-2 xl:col-span-1">
               <label
                 htmlFor={`${idPrefix}-displayName`}
-                className="text-xs font-medium text-foreground"
+                className="block text-xs font-medium text-foreground"
               >
                 {t("candidates.displayName")}
               </label>
               <Input
                 id={`${idPrefix}-displayName`}
+                maxLength={CANDIDATE_DISPLAY_NAME_MAX_LENGTH}
                 aria-invalid={Boolean(fieldErrors.displayName) || undefined}
                 aria-describedby={
-                  fieldErrors.displayName
-                    ? `${idPrefix}-displayName-error`
-                    : undefined
+                  [
+                    fieldErrors.displayName
+                      ? `${idPrefix}-displayName-error`
+                      : null,
+                    `${idPrefix}-displayName-hint`,
+                  ]
+                    .filter(Boolean)
+                    .join(" ") || undefined
                 }
                 placeholder={t("candidates.placeholders.displayName")}
                 value={displayName}
                 onChange={(e) => onDisplayNameChange(e.target.value)}
-                className="h-9 text-xs"
               />
               <FieldError
                 id={`${idPrefix}-displayName-error`}
                 message={fieldErrors.displayName}
               />
-              <p className="text-[11px] text-muted-foreground leading-snug">
+              <p
+                id={`${idPrefix}-displayName-hint`}
+                className="text-xs text-muted-foreground leading-snug"
+              >
                 {t("candidates.displayNameHint")}
               </p>
             </div>
@@ -400,7 +413,7 @@ export function CandidateFormLayout({
             <div className="space-y-1.5">
               <label
                 htmlFor={`${idPrefix}-email`}
-                className="text-xs font-medium text-foreground"
+                className="block text-xs font-medium text-foreground"
               >
                 {t("candidates.email")}{" "}
                 <span className="text-destructive" aria-hidden="true">
@@ -410,6 +423,7 @@ export function CandidateFormLayout({
               <Input
                 id={`${idPrefix}-email`}
                 type="email"
+                maxLength={EMAIL_MAX_LENGTH}
                 required
                 aria-invalid={Boolean(fieldErrors.email) || undefined}
                 aria-describedby={
@@ -419,7 +433,6 @@ export function CandidateFormLayout({
                 value={email}
                 onChange={(e) => onEmailChange(e.target.value)}
                 onBlur={onEmailBlur}
-                className="h-9 text-xs"
               />
               <FieldError
                 id={`${idPrefix}-email-error`}
@@ -430,7 +443,7 @@ export function CandidateFormLayout({
             <div className="space-y-1.5">
               <label
                 htmlFor={`${idPrefix}-phone`}
-                className="text-xs font-medium text-foreground"
+                className="block text-xs font-medium text-foreground"
               >
                 {t("candidates.phone")}
               </label>
@@ -454,7 +467,6 @@ export function CandidateFormLayout({
                   if (canonical) onPhoneChange(canonical);
                   onPhoneBlur?.();
                 }}
-                className="h-9 text-xs"
               />
               <FieldError
                 id={`${idPrefix}-phone-error`}
@@ -468,13 +480,12 @@ export function CandidateFormLayout({
             <div className="space-y-1.5">
               <label
                 htmlFor={`${idPrefix}-gender-trigger`}
-                className="text-xs font-medium text-foreground"
+                className="block text-xs font-medium text-foreground"
               >
                 {t("candidates.gender")}
               </label>
               <CustomSelect
                 id={`${idPrefix}-gender`}
-                aria-label={t("candidates.gender")}
                 invalid={Boolean(fieldErrors.gender)}
                 aria-describedby={
                   fieldErrors.gender ? `${idPrefix}-gender-error` : undefined
@@ -493,7 +504,6 @@ export function CandidateFormLayout({
                   { value: "OTHER", label: t("candidates.otherGender") },
                 ]}
                 className="w-full"
-                triggerClassName="h-9 text-xs font-normal"
               />
               <FieldError
                 id={`${idPrefix}-gender-error`}
@@ -504,7 +514,7 @@ export function CandidateFormLayout({
             <div className="space-y-1.5">
               <label
                 htmlFor={`${idPrefix}-dob`}
-                className="text-xs font-medium text-foreground"
+                className="block text-xs font-medium text-foreground"
               >
                 {t("candidates.dateOfBirth")}
               </label>
@@ -515,10 +525,8 @@ export function CandidateFormLayout({
                 aria-describedby={
                   fieldErrors.dateOfBirth ? `${idPrefix}-dob-error` : undefined
                 }
-                placeholder={t("candidates.placeholders.dob")}
                 value={dateOfBirth}
                 onChange={(e) => onDateOfBirthChange(e.target.value)}
-                className="h-9 text-xs"
               />
               <FieldError
                 id={`${idPrefix}-dob-error`}
@@ -553,7 +561,6 @@ export function CandidateFormLayout({
             }
             isDirty={isDirty}
             showDirtyHint={showDirtyHint}
-            className="pt-1 border-t-0"
           />
         </div>
       </form>

@@ -2,12 +2,18 @@
 
 import type { RefObject } from "react";
 import { Copy, Eye, Lock, RotateCcw, Save, Trash2 } from "lucide-react";
+import {
+  EMAIL_BODY_MAX_LENGTH,
+  EMAIL_SUBJECT_MAX_LENGTH,
+  EMAIL_TEMPLATE_NAME_MAX_LENGTH,
+} from "@haihire/shared";
 import { Input } from "@/components/ui/input";
-import { AppButton, CustomSelect } from "@/components/shared";
-import { useI18n, type TranslationKey } from "@/i18n";
+import { Textarea } from "@/components/ui/textarea";
+import { AppButton, CustomSelect, ToggleSwitch } from "@/components/shared";
+import { useI18n } from "@/i18n";
+import { EmailVariableChips } from "./email-variable-chips";
 import {
   getEmailTemplateTypeOptions,
-  TEMPLATE_VARIABLES,
   type EmailTemplate,
   type EmailTemplateType,
 } from "@/lib/email-templates";
@@ -18,6 +24,8 @@ interface EmailTemplateEditorPanelProps {
   onDraftChange: (
     updater: (prev: EmailTemplate | null) => EmailTemplate | null,
   ) => void;
+  onToggleEnabled: (checked: boolean) => void;
+  isTogglingEnabled?: boolean;
   onOpenPreview: () => void;
   onResetDefault: () => void;
   onDelete: () => void;
@@ -36,6 +44,8 @@ export function EmailTemplateEditorPanel({
   activeTemplate,
   canManageTemplates,
   onDraftChange,
+  onToggleEnabled,
+  isTogglingEnabled = false,
   onOpenPreview,
   onResetDefault,
   onDelete,
@@ -57,7 +67,7 @@ export function EmailTemplateEditorPanel({
   );
 
   return (
-    <div className="xl:col-span-8 w-full rounded-xl border border-border bg-card text-card-foreground p-4 sm:p-6 shadow-xs space-y-5 min-w-0">
+    <div className="xl:col-span-8 w-full rounded-xl border border-border bg-card text-card-foreground p-5 sm:p-6 shadow-xs space-y-5 min-w-0">
       {activeTemplate.isSystem && (
         <div className="flex items-center gap-2 rounded-lg bg-muted/60 border border-border px-3.5 py-2.5 text-xs text-muted-foreground">
           <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -65,41 +75,25 @@ export function EmailTemplateEditorPanel({
         </div>
       )}
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-border gap-3">
-        <div className="flex items-center gap-3">
-          <input
-            type="checkbox"
-            id="enableTemplateCheckbox"
-            checked={Boolean(activeTemplate.enabled)}
-            disabled={!canManageTemplates}
-            onChange={(e) =>
-              onDraftChange((prev) =>
-                prev ? { ...prev, enabled: e.target.checked } : prev,
-              )
-            }
-            className="rounded border-input accent-primary focus-visible:ring-ring h-4 w-4 cursor-pointer"
-          />
-          <div>
-            <label
-              htmlFor="enableTemplateCheckbox"
-              className="text-xs font-semibold text-foreground cursor-pointer"
-            >
-              {t("email.templateEnabledLabel")}
-            </label>
-            <p className="text-[11px] text-muted-foreground">
-              {t("email.templateEnabledDesc")}
-            </p>
-          </div>
+      <div className="flex items-center justify-between pb-4 border-b border-border gap-3">
+        <div className="min-w-0 flex-1">
+          <label
+            htmlFor="enableTemplateCheckbox"
+            className="text-xs font-semibold text-foreground cursor-pointer"
+          >
+            {t("email.templateEnabledLabel")}
+          </label>
+          <p className="text-xs text-muted-foreground">
+            {t("email.templateEnabledDesc")}
+          </p>
         </div>
 
-        <AppButton
-          variant="outline"
-          type="button"
-          icon={Eye}
-          onClick={onOpenPreview}
-        >
-          {t("email.livePreview")}
-        </AppButton>
+        <ToggleSwitch
+          id="enableTemplateCheckbox"
+          checked={Boolean(activeTemplate.enabled)}
+          disabled={!canManageTemplates || isTogglingEnabled}
+          onCheckedChange={onToggleEnabled}
+        />
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -115,6 +109,7 @@ export function EmailTemplateEditorPanel({
           </label>
           <Input
             id="template-name-input"
+            maxLength={EMAIL_TEMPLATE_NAME_MAX_LENGTH}
             value={activeTemplate.name}
             disabled={!canManageTemplates}
             onChange={(e) =>
@@ -123,7 +118,7 @@ export function EmailTemplateEditorPanel({
               )
             }
             placeholder={t("email.templateTitlePlaceholder")}
-            className="h-9 text-xs"
+            className="h-9"
           />
         </div>
 
@@ -136,9 +131,8 @@ export function EmailTemplateEditorPanel({
           </label>
           <CustomSelect
             id="template-category-select"
-            size="sm"
             value={activeTemplate.type}
-            disabled={!canManageTemplates}
+            disabled={!canManageTemplates || activeTemplate.isSystem}
             onChange={(val) =>
               onDraftChange((prev) =>
                 prev ? { ...prev, type: val as EmailTemplateType } : prev,
@@ -146,7 +140,6 @@ export function EmailTemplateEditorPanel({
             }
             options={getEmailTemplateTypeOptions(t)}
             className="w-full"
-            triggerClassName="h-9 text-xs"
           />
         </div>
       </div>
@@ -163,6 +156,7 @@ export function EmailTemplateEditorPanel({
         </label>
         <Input
           id="template-subject-input"
+          maxLength={EMAIL_SUBJECT_MAX_LENGTH}
           value={activeTemplate.subject}
           disabled={!canManageTemplates}
           onChange={(e) =>
@@ -171,7 +165,7 @@ export function EmailTemplateEditorPanel({
             )
           }
           placeholder={t("email.subjectPlaceholder")}
-          className="h-9 text-xs"
+          className="h-9"
         />
       </div>
 
@@ -186,13 +180,14 @@ export function EmailTemplateEditorPanel({
               *
             </span>
           </label>
-          <span className="text-[10px] text-muted-foreground font-mono">
+          <span className="text-xs text-muted-foreground font-mono">
             {t("email.htmlAndVariables")}
           </span>
         </div>
-        <textarea
+        <Textarea
           id="template-body-input"
           ref={bodyTextareaRef}
+          maxLength={EMAIL_BODY_MAX_LENGTH}
           value={activeTemplate.body}
           disabled={!canManageTemplates}
           onChange={(e) =>
@@ -202,42 +197,30 @@ export function EmailTemplateEditorPanel({
           }
           rows={13}
           placeholder={t("email.bodyPlaceholder")}
-          className="w-full p-3.5 rounded-lg border border-input bg-transparent dark:bg-input/30 text-xs text-foreground font-mono leading-relaxed placeholder:text-muted-foreground focus-visible:outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 shadow-xs"
+          className="w-full p-3 rounded-lg font-mono leading-relaxed shadow-xs"
         />
       </div>
 
       <div className="p-4 rounded-lg bg-muted/40 border border-border space-y-2">
-        <div className="text-[11px] font-medium text-foreground">
+        <div className="text-xs font-medium text-foreground">
           {t("email.insertVariableHint")}
         </div>
-        <div className="flex items-center gap-1.5 flex-wrap">
-          {TEMPLATE_VARIABLES.map((v) => (
-            <button
-              key={v.key}
-              type="button"
-              disabled={!canManageTemplates}
-              onClick={() => onInsertVariable(v.key)}
-              className="px-2.5 py-1 rounded-md bg-background border border-border text-[11px] font-medium text-foreground hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer shadow-xs disabled:opacity-50"
-              title={
-                (v.labelKey ? t(v.labelKey as TranslationKey) : "") || v.label
-              }
-            >
-              {v.key}
-            </button>
-          ))}
-        </div>
+        <EmailVariableChips
+          disabled={!canManageTemplates}
+          onInsert={onInsertVariable}
+        />
       </div>
 
-      <div className="pt-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 border-t border-border">
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-          {activeTemplate.isSystem && (
+      <div className="pt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {canManageTemplates && activeTemplate.isSystem && (
             <AppButton
               type="button"
               variant="outline"
-              size="sm"
               icon={RotateCcw}
+              responsiveIconOnly
               onClick={onResetDefault}
-              disabled={!canManageTemplates || isSaving}
+              disabled={isSaving}
             >
               {t("email.resetDefault")}
             </AppButton>
@@ -247,23 +230,21 @@ export function EmailTemplateEditorPanel({
             <AppButton
               type="button"
               variant="destructive"
-              size="sm"
               icon={Trash2}
+              responsiveIconOnly
               onClick={onDelete}
               disabled={isDeleting}
             >
               {t("email.deleteBtn")}
             </AppButton>
           )}
-        </div>
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
           {canManageTemplates && !activeTemplate.id.startsWith("tpl-") && (
             <AppButton
               type="button"
               variant="outline"
-              size="sm"
               icon={Copy}
+              responsiveIconOnly
               onClick={onDuplicate}
               disabled={isDuplicating}
             >
@@ -272,40 +253,41 @@ export function EmailTemplateEditorPanel({
           )}
 
           <AppButton
-            type="button"
             variant="outline"
-            size="sm"
+            type="button"
             icon={Eye}
+            responsiveIconOnly
             onClick={onOpenPreview}
           >
             {t("email.livePreview")}
           </AppButton>
+        </div>
 
-          {canManageTemplates && onCancelDraft && (
+        {canManageTemplates && (
+          <div className="flex items-center justify-end gap-2 ml-auto shrink-0">
+            {onCancelDraft && (
+              <AppButton
+                type="button"
+                variant="outline"
+                onClick={onCancelDraft}
+                disabled={!isDirty || isSaving}
+              >
+                {t("common.cancel")}
+              </AppButton>
+            )}
+
             <AppButton
               type="button"
-              variant="outline"
-              size="sm"
-              onClick={onCancelDraft}
-              disabled={!isDirty || isSaving}
-            >
-              {t("common.cancel")}
-            </AppButton>
-          )}
-
-          {canManageTemplates && (
-            <AppButton
-              type="button"
-              size="sm"
               icon={Save}
               pending={isSaving}
               onClick={onSave}
               disabled={isSaving || !isDirty || !hasRequiredFields}
+              mobileLabel={isSaving ? t("common.saving") : t("common.save")}
             >
               {isSaving ? t("common.saving") : t("email.saveTemplate")}
             </AppButton>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     </div>
   );

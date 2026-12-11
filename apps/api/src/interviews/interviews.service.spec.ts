@@ -12,6 +12,7 @@ import {
   APP_ERROR_CODES,
   AUDIT_ACTIONS,
   AUDIT_RESOURCES,
+  updateInterviewSchema,
 } from "@haihire/shared";
 import { InterviewsService } from "./interviews.service";
 import { formatInterviewRecord } from "./constants";
@@ -28,6 +29,7 @@ describe("InterviewsService", () => {
     format: string;
     linkOrLocation: string;
     interviewer: string;
+    interviewerId?: string | null;
     round: number;
     scorecard: string | null;
     notes: string | null;
@@ -70,6 +72,7 @@ describe("InterviewsService", () => {
   interface MockOrg {
     id: string;
     name: string;
+    defaultLanguage?: string;
     timezone?: string;
     dateFormat?: string;
     timeFormat?: string;
@@ -227,7 +230,7 @@ describe("InterviewsService", () => {
     const interview = await service.create(
       {
         applicationId: "app-1",
-        scheduledAt: "2026-09-25T14:00:00.000Z",
+        scheduledAt: "2027-09-25T14:00:00.000Z",
         type: "TECHNICAL",
         interviewerId: "user-1",
       },
@@ -254,7 +257,7 @@ describe("InterviewsService", () => {
       service.create(
         {
           applicationId: "app-1",
-          scheduledAt: "2026-09-25T14:00:00.000Z",
+          scheduledAt: "2027-09-25T14:00:00.000Z",
           type: "TECHNICAL",
           interviewerId: "user-2",
         },
@@ -282,7 +285,7 @@ describe("InterviewsService", () => {
     mockApps[0].stage = "APPLIED";
     const created = await service.create({
       applicationId: "app-1",
-      scheduledAt: "2026-09-25T14:00:00.000Z",
+      scheduledAt: "2027-09-25T14:00:00.000Z",
       type: "CULTURE_FIT",
       format: "ZOOM",
       linkOrLocation: "https://zoom.us/test",
@@ -294,14 +297,51 @@ describe("InterviewsService", () => {
     expect(mockApps[0].stage).toBe("INTERVIEW");
   });
 
-  it("should throw AppBadRequestException when scheduling interview for a rejected application", async () => {
-    mockApps[0].stage = "REJECTED";
+  it("blocks scheduling interviews for OFFER, HIRED, and REJECTED applications while allowing APPLIED, SCREENING, INTERVIEW, and custom stages", async () => {
+    for (const blockedStage of ["OFFER", "HIRED", "REJECTED"]) {
+      mockApps[0].stage = blockedStage;
+      await expect(
+        service.create({
+          applicationId: "app-1",
+          scheduledAt: "2027-09-25T14:00:00.000Z",
+          type: "TECHNICAL",
+          interviewer: "Lead Engineer",
+        }),
+      ).rejects.toThrow(AppBadRequestException);
+    }
+
+    mockApps[0].stage = "TECHNICAL_TEST";
+    const createdCustom = await service.create({
+      applicationId: "app-1",
+      scheduledAt: "2027-09-26T14:00:00.000Z",
+      type: "ASSESSMENT",
+      interviewer: "Lead Engineer",
+    });
+    expect(createdCustom.type).toBe("ASSESSMENT");
+  });
+
+  it("rejects scheduling an interview in the past on create and changing scheduledAt into the past on update, while allowing note edits on past interviews", async () => {
+    mockApps[0].stage = "APPLIED";
     await expect(
       service.create({
         applicationId: "app-1",
-        scheduledAt: "2026-09-25T14:00:00.000Z",
+        scheduledAt: "2020-01-01T10:00:00.000Z",
         type: "TECHNICAL",
         interviewer: "Lead Engineer",
+      }),
+    ).rejects.toThrow(AppBadRequestException);
+
+    // Keeping existing past scheduledAt unchanged while updating notes is allowed
+    const noteUpdated = await service.update("intv-1", {
+      scheduledAt: "2026-09-20T10:00:00.000Z",
+      notes: "Internal review note added later",
+    });
+    expect(noteUpdated.notes).toBe("Internal review note added later");
+
+    // Changing scheduledAt to another past timestamp is rejected
+    await expect(
+      service.update("intv-1", {
+        scheduledAt: "2026-09-21T10:00:00.000Z",
       }),
     ).rejects.toThrow(AppBadRequestException);
   });
@@ -312,24 +352,13 @@ describe("InterviewsService", () => {
       service.create(
         {
           applicationId: "app-1",
-          scheduledAt: "2026-09-25T14:00:00.000Z",
+          scheduledAt: "2027-09-25T14:00:00.000Z",
           type: "TECHNICAL",
           interviewer: "Lead Engineer",
         },
         "different-org-id",
       ),
     ).rejects.toThrow(AppForbiddenException);
-  });
-
-  it("should not overwrite stage if application is already in OFFER stage", async () => {
-    mockApps[0].stage = "OFFER";
-    await service.create({
-      applicationId: "app-1",
-      scheduledAt: "2026-09-25T14:00:00.000Z",
-      type: "FINAL_ROUND",
-      interviewer: "Director",
-    });
-    expect(mockApps[0].stage).toBe("OFFER");
   });
 
   it("should throw AppForbiddenException when accessing an interview belonging to another organization", async () => {
@@ -345,11 +374,11 @@ describe("InterviewsService", () => {
 
   it("should update an existing interview", async () => {
     const updated = await service.update("intv-1", {
-      scheduledAt: "2026-09-20T11:30:00.000Z",
+      scheduledAt: "2027-09-20T11:30:00.000Z",
       notes: "Updated notes",
     });
 
-    expect(updated.scheduledAt).toBe("2026-09-20T11:30:00.000Z");
+    expect(updated.scheduledAt).toBe("2027-09-20T11:30:00.000Z");
     expect(updated.notes).toBe("Updated notes");
   });
 
@@ -366,7 +395,7 @@ describe("InterviewsService", () => {
       service.update(
         "intv-1",
         {
-          scheduledAt: "2026-09-20T11:30:00.000Z",
+          scheduledAt: "2027-09-20T11:30:00.000Z",
         },
         "other-org",
       ),
@@ -413,7 +442,7 @@ describe("InterviewsService", () => {
     await service.create(
       {
         applicationId: "app-1",
-        scheduledAt: "2026-10-20T18:30:00.000Z", // 2026-10-21 01:30 AM in Asia/Ho_Chi_Minh
+        scheduledAt: "2027-10-20T18:30:00.000Z", // 2027-10-21 01:30 AM in Asia/Ho_Chi_Minh
         type: "TECHNICAL",
         format: "MEET",
         interviewer: "Lead Engineer",
@@ -427,7 +456,7 @@ describe("InterviewsService", () => {
     expect(emailPayload.recipientName).toBe("Nguyễn Văn An");
     expect(emailPayload.variables).toMatchObject({
       candidate_name: "Nguyễn Văn An",
-      interview_date: "21/10/2026",
+      interview_date: "21/10/2027",
       interview_time: "1:30 AM",
     });
   });
@@ -449,7 +478,7 @@ describe("InterviewsService", () => {
       await service.create(
         {
           applicationId: "app-1",
-          scheduledAt: "2026-10-21T09:00:00.000Z",
+          scheduledAt: "2027-10-21T09:00:00.000Z",
           type: "TECHNICAL",
           format: "MEET",
           interviewer: "CTO",
@@ -494,7 +523,7 @@ describe("InterviewsService", () => {
     await service.create(
       {
         applicationId: "app-1",
-        scheduledAt: "2026-10-22T03:00:00.000Z",
+        scheduledAt: "2027-10-22T03:00:00.000Z",
         type: "CULTURE_FIT",
         format: "OFFICE",
         interviewer: "HR Lead",
@@ -515,7 +544,7 @@ describe("InterviewsService", () => {
     await service.create(
       {
         applicationId: "app-1",
-        scheduledAt: "2026-10-23T03:00:00.000Z",
+        scheduledAt: "2027-10-23T03:00:00.000Z",
         type: "CULTURE_FIT",
         format: "OFFICE",
         interviewer: "HR Lead",
@@ -619,7 +648,7 @@ describe("InterviewsService", () => {
       await service.create(
         {
           applicationId: "app-1",
-          scheduledAt: "2026-10-01T10:00:00Z",
+          scheduledAt: "2027-10-01T10:00:00Z",
           type: "TECHNICAL",
           interviewer: "Lead",
         },
@@ -661,7 +690,7 @@ describe("InterviewsService", () => {
         service.create(
           {
             applicationId: "app-1",
-            scheduledAt: "2026-10-01T10:00:00Z",
+            scheduledAt: "2027-10-01T10:00:00Z",
             type: "TECHNICAL",
             interviewer: "Lead",
           },
@@ -686,7 +715,7 @@ describe("InterviewsService", () => {
       const created = await auditedService.create(
         {
           applicationId: "app-1",
-          scheduledAt: "2026-10-05T09:00:00Z",
+          scheduledAt: "2027-10-05T09:00:00Z",
           type: "TECHNICAL",
           interviewer: "Staff Engineer",
         },
@@ -781,7 +810,7 @@ describe("InterviewsService", () => {
       const scheduled = await service.create(
         {
           applicationId: "app-1",
-          scheduledAt: "2026-10-10T09:00:00Z",
+          scheduledAt: "2027-10-10T09:00:00Z",
           type: "TECHNICAL",
           interviewer: "Lead Eng",
         },
@@ -819,5 +848,432 @@ describe("InterviewsService", () => {
 
       delete prismaAny.$queryRaw;
     });
+
+    it("persists optional OFFICE locationMapUrl, supports resending updated schedule email on update, and clears map URL when switching away from OFFICE", async () => {
+      mockOrgs[0] = {
+        id: "org-1",
+        name: "HaiHire Corp",
+        defaultLanguage: "vi",
+        timezone: "Asia/Ho_Chi_Minh",
+        dateFormat: "DD/MM/YYYY",
+        timeFormat: "24H",
+        nameDisplayOrder: "FIRST_LAST",
+      };
+      mockEmailService.getTemplateByType.mockResolvedValue({
+        enabled: true,
+        subject: "Interview Invitation - {{job_title}}",
+        body: '<p><a href="{{interview_link_href}}">{{interview_link}}</a></p>',
+      });
+
+      const createdOffice = await service.create(
+        {
+          applicationId: "app-1",
+          scheduledAt: "2027-10-25T09:00:00.000Z",
+          type: "TECHNICAL",
+          format: "OFFICE",
+          linkOrLocation: "Tầng 5, Tòa nhà A",
+          locationMapUrl: "https://maps.google.com/?q=Toa+nha+A",
+          interviewer: "Tech Lead",
+          sendInvitationEmail: true,
+        },
+        "org-1",
+      );
+      expect(createdOffice.locationMapUrl).toBe(
+        "https://maps.google.com/?q=Toa+nha+A",
+      );
+      expect(mockEmailService.sendEmail).toHaveBeenCalledWith(
+        expect.objectContaining({
+          isAutomated: true,
+          variables: expect.objectContaining({
+            interview_format: "In-Person (At Office)",
+            interview_link: "Tầng 5, Tòa nhà A",
+            interview_link_href: "https://maps.google.com/?q=Toa+nha+A",
+          }),
+        }),
+        "org-1",
+        expect.objectContaining({ name: "Tech Lead" }),
+      );
+
+      mockEmailService.sendEmail.mockClear();
+
+      // Attach mock relation onto inserted interview row just like Prisma include returns
+      const createdRow = mockInterviews.find((i) => i.id === createdOffice.id);
+      if (createdRow) {
+        createdRow.application = mockInterviews[0].application;
+      }
+
+      // Reschedule update with sendInvitationEmail: true resends email with [Rescheduled] + bypassDedup
+      const updatedOffice = await service.update(
+        createdOffice.id,
+        {
+          scheduledAt: "2027-10-26T10:30:00.000Z",
+          linkOrLocation: "Tầng 8, Tòa nhà B",
+          locationMapUrl: "",
+          sendInvitationEmail: true,
+        },
+        "org-1",
+      );
+      expect(updatedOffice.locationMapUrl).toBeNull();
+      expect(mockEmailService.sendEmail).toHaveBeenCalledWith(
+        expect.objectContaining({
+          subject: "[Rescheduled] Interview Invitation - {{job_title}}",
+          bypassDedup: true,
+          variables: expect.objectContaining({
+            interview_link: "Tầng 8, Tòa nhà B",
+            interview_link_href: "",
+          }),
+        }),
+        "org-1",
+        expect.objectContaining({ name: "Tech Lead" }),
+      );
+
+      // Switching format away from OFFICE clears any previous locationMapUrl
+      const switchedToZoom = await service.update(
+        createdOffice.id,
+        {
+          format: "ZOOM",
+          linkOrLocation: "https://zoom.us/j/123456",
+          locationMapUrl: "https://maps.google.com/?q=should-clear",
+        },
+        "org-1",
+      );
+      expect(switchedToZoom.locationMapUrl).toBeNull();
+    });
+
+    it("validates updateInterviewSchema with nullable locationMapUrl and resend flags while rejecting non-http(s) URLs", () => {
+      const basePayload = {
+        scheduledAt: "2026-10-26T10:30:00.000Z",
+        type: "TECHNICAL" as const,
+        format: "MEET" as const,
+        linkOrLocation: "https://meet.google.com/abc-defg-hij",
+        interviewerId: "user-1",
+        notes: "",
+        sendInvitationEmail: true,
+        templateId: "tpl-intv-1",
+      };
+
+      expect(
+        updateInterviewSchema.safeParse({
+          ...basePayload,
+          locationMapUrl: null,
+        }).success,
+      ).toBe(true);
+      expect(
+        updateInterviewSchema.safeParse({
+          ...basePayload,
+          locationMapUrl: "",
+        }).success,
+      ).toBe(true);
+      expect(
+        updateInterviewSchema.safeParse({
+          ...basePayload,
+          format: "OFFICE",
+          locationMapUrl: "https://maps.google.com/?q=HQ",
+        }).success,
+      ).toBe(true);
+
+      const badUrlResult = updateInterviewSchema.safeParse({
+        ...basePayload,
+        format: "OFFICE",
+        locationMapUrl: "ftp://bad.example.com",
+      });
+      expect(badUrlResult.success).toBe(false);
+    });
+
+    it("resendInvitation sends email with bypassDedup and without [Rescheduled] prefix, while rejecting past interviews or missing email", async () => {
+      mockEmailService.getTemplateByType.mockResolvedValueOnce({
+        id: "tpl-intv-default",
+        name: "Default Interview Invitation",
+        type: "INTERVIEW_INVITATION",
+        enabled: true,
+        subject: "Interview Invitation - {{job_title}}",
+        body: "<p>See you on {{interview_date}}</p>",
+      });
+      const createdFuture = await service.create(
+        {
+          applicationId: "app-1",
+          scheduledAt: "2027-11-10T09:00:00.000Z",
+          type: "TECHNICAL",
+          format: "MEET",
+          linkOrLocation: "https://meet.google.com/abc-defg-hij",
+          interviewer: "Lead Engineer",
+          sendInvitationEmail: false,
+        },
+        "org-1",
+      );
+      const futureRow = mockInterviews.find((i) => i.id === createdFuture.id);
+      if (futureRow) {
+        futureRow.application = mockInterviews[0].application;
+      }
+
+      const resolveFlowMock = vi.fn().mockResolvedValue({
+        id: "tpl-intv-custom",
+        name: "Custom Invite",
+        type: "INTERVIEW_INVITATION",
+        enabled: true,
+        subject: "Reminder: {{job_title}}",
+        body: "<p>Hello {{candidate_name}}</p>",
+      });
+      (
+        mockEmailService as { resolveFlowTemplate?: typeof resolveFlowMock }
+      ).resolveFlowTemplate = resolveFlowMock;
+
+      try {
+        const resendRes = await service.resendInvitation(
+          createdFuture.id,
+          { templateId: "tpl-intv-custom" },
+          "org-1",
+          { id: "hr-1", name: "HR Lead", role: "RECRUITER" },
+        );
+        expect(resendRes).toEqual({
+          success: true,
+          interviewId: createdFuture.id,
+          templateId: "tpl-intv-custom",
+        });
+        expect(mockEmailService.sendEmail).toHaveBeenCalledWith(
+          expect.objectContaining({
+            subject: "Reminder: {{job_title}}",
+            bypassDedup: true,
+            templateId: "tpl-intv-custom",
+          }),
+          "org-1",
+          expect.objectContaining({ name: "Lead Engineer" }),
+        );
+      } finally {
+        delete (
+          mockEmailService as { resolveFlowTemplate?: typeof resolveFlowMock }
+        ).resolveFlowTemplate;
+      }
+
+      // Past interview cannot be resent
+      await expect(
+        service.resendInvitation("intv-1", {}, "org-1"),
+      ).rejects.toThrow(AppBadRequestException);
+
+      // Missing candidate email cannot be resent
+      mockCandidates[0].email = "";
+      await expect(
+        service.resendInvitation(createdFuture.id, {}, "org-1"),
+      ).rejects.toThrow(AppBadRequestException);
+    });
+  });
+
+  describe("scorecard ownership, terminal-stage lock, and editHistory", () => {
+    it("allows the assigned interviewer to submit and edit a scorecard while recording editHistory", async () => {
+      mockInterviews[0].interviewerId = "user-interviewer-1";
+      mockInterviews[0].interviewer = "Assigned Engineer";
+
+      const first = await service.update(
+        "intv-1",
+        {
+          scorecard: {
+            overallRating: 4,
+            recommendation: "YES",
+            technicalScore: 4,
+            feedback: "Good fundamentals",
+          },
+        },
+        "org-1",
+        {
+          id: "user-interviewer-1",
+          name: "Assigned Engineer",
+          role: "INTERVIEWER",
+        },
+      );
+
+      expect(first.scorecard).toMatchObject({
+        overallRating: 4,
+        recommendation: "YES",
+        technicalScore: 4,
+        feedback: "Good fundamentals",
+        submittedById: "user-interviewer-1",
+        submittedByName: "Assigned Engineer",
+        editHistory: [],
+      });
+
+      const second = await service.update(
+        "intv-1",
+        {
+          scorecard: {
+            overallRating: 5,
+            recommendation: "STRONG_YES",
+            technicalScore: 5,
+            feedback: "Strong system design too",
+          },
+        },
+        "org-1",
+        {
+          id: "user-interviewer-1",
+          name: "Assigned Engineer",
+          role: "INTERVIEWER",
+        },
+      );
+
+      expect(second.scorecard).toMatchObject({
+        overallRating: 5,
+        recommendation: "STRONG_YES",
+        feedback: "Strong system design too",
+      });
+      const history = (second.scorecard as { editHistory?: unknown[] })
+        ?.editHistory;
+      expect(history).toHaveLength(1);
+      expect(history?.[0]).toMatchObject({
+        editedById: "user-interviewer-1",
+        overallRating: 4,
+        recommendation: "YES",
+        technicalScore: 4,
+        feedback: "Good fundamentals",
+      });
+    });
+
+    it.each(["ADMIN", "OWNER", "RECRUITER", "HIRING_MANAGER", "INTERVIEWER"])(
+      "rejects non-assigned %s from submitting or editing another interviewer's scorecard",
+      async (role) => {
+        mockInterviews[0].interviewerId = "user-assigned";
+
+        await expect(
+          service.update(
+            "intv-1",
+            {
+              scorecard: {
+                overallRating: 3,
+                recommendation: "NEUTRAL",
+              },
+            },
+            "org-1",
+            { id: "user-other", name: "Other User", role },
+          ),
+        ).rejects.toThrow(AppForbiddenException);
+      },
+    );
+
+    it("rejects scorecard submission when interview has no assigned interviewerId (strict mode, no fallback)", async () => {
+      mockInterviews[0].interviewerId = null;
+
+      await expect(
+        service.update(
+          "intv-1",
+          {
+            scorecard: {
+              overallRating: 4,
+              recommendation: "YES",
+            },
+          },
+          "org-1",
+          { id: "user-admin", name: "Admin User", role: "ADMIN" },
+        ),
+      ).rejects.toThrow(AppForbiddenException);
+    });
+
+    it.each(["HIRED", "REJECTED"])(
+      "rejects scorecard edits when parent application stage is %s",
+      async (lockedStage) => {
+        mockInterviews[0].interviewerId = "user-interviewer-1";
+        (mockInterviews[0].application as { stage: string }).stage =
+          lockedStage;
+
+        await expect(
+          service.update(
+            "intv-1",
+            {
+              scorecard: {
+                overallRating: 5,
+                recommendation: "STRONG_YES",
+              },
+            },
+            "org-1",
+            {
+              id: "user-interviewer-1",
+              name: "Assigned Engineer",
+              role: "INTERVIEWER",
+            },
+          ),
+        ).rejects.toThrow(AppForbiddenException);
+      },
+    );
+
+    it("locks schedule updates, deletion, and invitation resend once a scorecard exists while still allowing scorecard-only updates by assigned interviewer", async () => {
+      mockInterviews[0].interviewerId = "user-interviewer-1";
+      mockInterviews[0].scheduledAt = new Date("2027-11-15T10:00:00.000Z");
+      mockInterviews[0].scorecard = JSON.stringify({
+        overallRating: 4,
+        recommendation: "YES",
+        feedback: "Initial rating",
+      });
+
+      await expect(
+        service.update(
+          "intv-1",
+          { interviewerId: "user-other", notes: "Tampering" },
+          "org-1",
+          { id: "user-admin", name: "Admin User", role: "ADMIN" },
+        ),
+      ).rejects.toThrow(AppForbiddenException);
+
+      await expect(
+        service.remove("intv-1", "org-1", "user-admin"),
+      ).rejects.toThrow(AppForbiddenException);
+
+      await expect(
+        service.resendInvitation("intv-1", {}, "org-1", {
+          id: "user-admin",
+          name: "Admin User",
+          role: "ADMIN",
+        }),
+      ).rejects.toThrow(AppForbiddenException);
+
+      // Assigned interviewer can still edit the scorecard itself on non-terminal stage
+      const scorecardUpdated = await service.update(
+        "intv-1",
+        {
+          scorecard: {
+            overallRating: 5,
+            recommendation: "STRONG_YES",
+            feedback: "Updated rating",
+          },
+        },
+        "org-1",
+        {
+          id: "user-interviewer-1",
+          name: "Assigned Engineer",
+          role: "INTERVIEWER",
+        },
+      );
+      expect(scorecardUpdated.scorecard).toMatchObject({
+        overallRating: 5,
+        recommendation: "STRONG_YES",
+      });
+    });
+
+    it.each(["HIRED", "REJECTED"])(
+      "locks schedule updates, deletion, and invitation resend when parent application stage is %s",
+      async (lockedStage) => {
+        mockInterviews[0].scheduledAt = new Date("2027-11-15T10:00:00.000Z");
+        mockInterviews[0].scorecard = null;
+        (mockInterviews[0].application as { stage: string }).stage =
+          lockedStage;
+
+        await expect(
+          service.update(
+            "intv-1",
+            { notes: "Post-decision note edit" },
+            "org-1",
+            { id: "user-admin", name: "Admin User", role: "ADMIN" },
+          ),
+        ).rejects.toThrow(AppForbiddenException);
+
+        await expect(
+          service.remove("intv-1", "org-1", "user-admin"),
+        ).rejects.toThrow(AppForbiddenException);
+
+        await expect(
+          service.resendInvitation("intv-1", {}, "org-1", {
+            id: "user-admin",
+            name: "Admin User",
+            role: "ADMIN",
+          }),
+        ).rejects.toThrow(AppForbiddenException);
+      },
+    );
   });
 });

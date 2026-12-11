@@ -1,5 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import {
+  SCREENING_ANSWER_TEXT_MAX_LENGTH,
+  formatNumberWithSeparators,
+} from "@haihire/shared";
 import { JobPublicApplyForm } from "./job-public-apply-form";
 import type { Job } from "@/types";
 
@@ -38,7 +42,7 @@ vi.mock("@/i18n", () => ({
         "careers.cvFormats": "PDF only",
         "careers.coverLetterLabel": "Cover letter",
         "careers.coverLetterPlaceholder": "Write your cover letter...",
-        "careers.coverLetterCharsCount": `${params?.count ?? 0} / ${params?.max ?? 0} characters`,
+        "validation.charCount": `${params?.count ?? 0} / ${params?.max ?? 0} characters`,
         "careers.screeningSectionTitle": "Screening questions",
         "careers.notes": "Notes",
         "careers.privacyNotice": "Privacy notice",
@@ -60,8 +64,7 @@ vi.mock("@/i18n", () => ({
         "careers.errorInvalidNumber": `Invalid number: ${params?.question ?? ""}`,
         "careers.errorInvalidDate": `Invalid date: ${params?.question ?? ""}`,
         "careers.errorInvalidUrl": `Invalid url: ${params?.question ?? ""}`,
-        "careers.errorScreeningMaxLength": `Max length ${params?.max ?? 4000}: ${params?.question ?? ""}`,
-        "careers.screeningAnswerCharsCount": `${params?.count ?? 0} / ${params?.max ?? 0} characters`,
+        "careers.errorScreeningMaxLength": `Max length ${params?.max ?? SCREENING_ANSWER_TEXT_MAX_LENGTH}: ${params?.question ?? ""}`,
         "careers.uploadScreeningPdf": "Upload PDF (max 10 MB)",
         "careers.urlAnswerPlaceholder": "https://...",
         "careers.numberAnswerPlaceholder": "Enter a number",
@@ -733,7 +736,16 @@ describe("JobPublicApplyForm", () => {
     expect(screen.queryByRole("note")).not.toBeInTheDocument();
   });
 
-  it("enforces maxLength and blocks screening text answers longer than 4000 characters client-side", async () => {
+  it("enforces maxLength and blocks screening text answers longer than SCREENING_ANSWER_TEXT_MAX_LENGTH client-side", async () => {
+    const formattedMax = formatNumberWithSeparators(
+      SCREENING_ANSWER_TEXT_MAX_LENGTH,
+      { locale: "en" },
+    );
+    const overLimit = SCREENING_ANSWER_TEXT_MAX_LENGTH + 1;
+    const formattedOver = formatNumberWithSeparators(overLimit, {
+      locale: "en",
+    });
+
     const longTextJob: Job = {
       ...configuredJob,
       id: "job-screening-max",
@@ -762,7 +774,10 @@ describe("JobPublicApplyForm", () => {
       />,
     );
 
-    expect(screen.getByText("0 / 4,000 characters")).toBeInTheDocument();
+    const essayTextarea = screen.getByLabelText(/Architecture essay/);
+    expect(essayTextarea.parentElement).toHaveTextContent(
+      `0 / ${formattedMax} characters`,
+    );
 
     fireEvent.change(screen.getByPlaceholderText("Jane"), {
       target: { value: "An" },
@@ -774,13 +789,17 @@ describe("JobPublicApplyForm", () => {
       target: { value: "an@example.com" },
     });
 
-    const essayTextarea = screen.getByLabelText(/Architecture essay/);
-    expect(essayTextarea).toHaveAttribute("maxLength", "4000");
+    expect(essayTextarea).toHaveAttribute(
+      "maxLength",
+      String(SCREENING_ANSWER_TEXT_MAX_LENGTH),
+    );
 
     fireEvent.change(essayTextarea, {
-      target: { value: "a".repeat(4001) },
+      target: { value: "a".repeat(overLimit) },
     });
-    expect(screen.getByText("4,001 / 4,000 characters")).toBeInTheDocument();
+    expect(
+      screen.getByText(`${formattedOver} / ${formattedMax} characters`),
+    ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("checkbox", { name: /Privacy notice/ }));
     fireEvent.click(
@@ -788,7 +807,9 @@ describe("JobPublicApplyForm", () => {
     );
 
     expect(
-      await screen.findByText("Max length 4000: Architecture essay"),
+      await screen.findByText(
+        `Max length ${SCREENING_ANSWER_TEXT_MAX_LENGTH}: Architecture essay`,
+      ),
     ).toBeInTheDocument();
     expect(essayTextarea).toHaveAttribute("aria-invalid", "true");
     expect(mockMutateAsync).not.toHaveBeenCalled();

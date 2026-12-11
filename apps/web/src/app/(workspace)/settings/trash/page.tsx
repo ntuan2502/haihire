@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AlertCircle, Info, RotateCcw, Trash2 } from "lucide-react";
+import { AlertCircle, Info, RotateCcw, Trash2, User } from "lucide-react";
 import {
   SOFT_DELETE_RECOVERY_DAYS,
   TRASH_ENTITY_TYPES,
@@ -13,12 +13,19 @@ import { SettingsCard } from "@/components/settings/settings-card";
 import { useLocalization } from "@/components/providers";
 import {
   AppButton,
+  CustomSelect,
   DEFAULT_PAGE_SIZE,
   LoadingSpinner,
   PageHeader,
   Pagination,
+  StageBadge,
   StatusState,
 } from "@/components/shared";
+import {
+  InterviewDateTime,
+  InterviewFormatBadge,
+  InterviewRoundBadge,
+} from "@/components/interviews/shared";
 import { Badge } from "@/components/ui/badge";
 import {
   useRestoreTrashItemMutation,
@@ -27,7 +34,7 @@ import {
 import { useI18n, type TranslationKey } from "@/i18n";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
-import { cn, formatDateTime } from "@/lib/utils";
+import { formatDateTime } from "@/lib/utils";
 
 const ENTITY_TYPE_LABELS: Record<TrashEntityType, TranslationKey> = {
   job: "settings.trash.types.job",
@@ -93,11 +100,15 @@ export default function TrashSettingsPage() {
   const allowedTypes = data?.allowedTypes ?? [];
   if (data && allowedTypes.length === 0) {
     return (
-      <div className="max-w-4xl">
+      <div className="w-full min-w-0 space-y-4 animate-in fade-in duration-200">
+        <PageHeader title={t("settings.trash.title")} />
         <StatusState
           status="403"
+          variant="card"
           title={t("settings.trash.noAccessTitle")}
           description={t("settings.trash.noAccessDesc")}
+          actionLabel={t("settings.backToSettings")}
+          actionHref="/settings"
         />
       </div>
     );
@@ -113,16 +124,11 @@ export default function TrashSettingsPage() {
   );
 
   return (
-    <div data-testid="trash-page" className="max-w-5xl space-y-6">
-      <PageHeader
-        icon={Trash2}
-        title={t("settings.trash.title")}
-        subtitle={t("settings.trash.description", {
-          days: SOFT_DELETE_RECOVERY_DAYS,
-        })}
-        badge={totalCount}
-        bordered
-      />
+    <div
+      data-testid="trash-page"
+      className="w-full min-w-0 space-y-4 animate-in fade-in duration-200"
+    >
+      <PageHeader title={t("settings.trash.title")} badge={totalCount} />
 
       <div className="flex items-start gap-2.5 rounded-xl border border-border bg-muted/40 px-4 py-3 text-xs text-muted-foreground">
         <Info
@@ -137,47 +143,24 @@ export default function TrashSettingsPage() {
       </div>
 
       {visibleTabs.length > 0 && (
-        <div
-          role="group"
-          aria-label={t("settings.trash.title")}
-          className="flex flex-wrap items-center gap-2"
-        >
-          <button
-            type="button"
-            aria-pressed={selectedType === "all"}
-            onClick={() => handleTypeChange("all")}
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer",
-              selectedType === "all"
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-border bg-card text-foreground hover:bg-muted/60",
-            )}
-          >
-            <span>{t("settings.trash.filterAll")}</span>
-            <span className="opacity-80">{totalCount}</span>
-          </button>
-
-          {visibleTabs.map((type) => {
-            const count = counts?.[type] ?? 0;
-            const active = selectedType === type;
-            return (
-              <button
-                key={type}
-                type="button"
-                aria-pressed={active}
-                onClick={() => handleTypeChange(type)}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer",
-                  active
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-card text-foreground hover:bg-muted/60",
-                )}
-              >
-                <span>{t(ENTITY_TYPE_LABELS[type])}</span>
-                <span className="opacity-80">{count}</span>
-              </button>
-            );
-          })}
+        <div className="flex justify-end sm:justify-start">
+          <CustomSelect<TrashEntityType | "all">
+            id="trash-entity-type-filter"
+            aria-label={t("settings.trash.title")}
+            value={selectedType}
+            onChange={(val) => handleTypeChange(val)}
+            options={[
+              {
+                value: "all",
+                label: `${t("settings.trash.filterAll")} (${totalCount})`,
+              },
+              ...visibleTabs.map((type) => ({
+                value: type,
+                label: `${t(ENTITY_TYPE_LABELS[type])} (${counts?.[type] ?? 0})`,
+              })),
+            ]}
+            className="w-full sm:w-64"
+          />
         </div>
       )}
 
@@ -222,11 +205,11 @@ export default function TrashSettingsPage() {
                 <div
                   key={itemKey}
                   data-testid={`trash-item-${item.id}`}
-                  className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6"
+                  className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6"
                 >
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant="secondary" className="text-[11px]">
+                      <Badge variant="secondary" className="text-xs">
                         {t(ENTITY_TYPE_LABELS[item.entityType])}
                       </Badge>
                       <Badge
@@ -235,7 +218,7 @@ export default function TrashSettingsPage() {
                             ? "destructive"
                             : "outline"
                         }
-                        className="text-[11px]"
+                        className="text-xs tabular-nums"
                       >
                         {t("settings.trash.daysRemaining", {
                           days: item.daysRemaining,
@@ -243,18 +226,48 @@ export default function TrashSettingsPage() {
                       </Badge>
                     </div>
 
-                    <p className="truncate text-sm font-semibold text-foreground">
+                    <p className="break-words sm:truncate text-sm font-semibold text-foreground">
                       {item.title}
                     </p>
 
-                    {item.subtitle && (
-                      <p className="truncate text-xs text-muted-foreground">
-                        {item.subtitle}
-                      </p>
+                    {item.entityType === "interview" && item.interviewMeta ? (
+                      <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                        <InterviewRoundBadge interview={item.interviewMeta} />
+                        {item.interviewMeta.scheduledAt && (
+                          <InterviewDateTime
+                            scheduledAt={item.interviewMeta.scheduledAt}
+                          />
+                        )}
+                        <InterviewFormatBadge
+                          interview={item.interviewMeta}
+                          interactive={false}
+                        />
+                        {item.interviewMeta.interviewer && (
+                          <span className="inline-flex max-w-full items-center gap-1 text-xs text-muted-foreground min-w-0">
+                            <User
+                              className="h-3 w-3 shrink-0"
+                              aria-hidden="true"
+                            />
+                            <span className="break-words sm:truncate">
+                              {item.interviewMeta.interviewer}
+                            </span>
+                          </span>
+                        )}
+                      </div>
+                    ) : item.entityType === "application" && item.subtitle ? (
+                      <div className="pt-0.5">
+                        <StageBadge stage={item.subtitle} />
+                      </div>
+                    ) : (
+                      item.subtitle && (
+                        <p className="break-words sm:truncate text-xs text-muted-foreground">
+                          {item.subtitle}
+                        </p>
+                      )
                     )}
 
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
-                      <span>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                      <span className="tabular-nums">
                         {t("settings.trash.deletedAt", {
                           date: formatDateTime(item.deletedAt, localization),
                         })}
@@ -269,20 +282,23 @@ export default function TrashSettingsPage() {
                     </div>
 
                     {blockedMessage && (
-                      <div className="mt-1 inline-flex items-center gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
+                      <div className="mt-1 inline-flex max-w-full items-start sm:items-center gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
                         <AlertCircle
-                          className="h-3.5 w-3.5 shrink-0"
+                          className="mt-0.5 sm:mt-0 h-3.5 w-3.5 shrink-0"
                           aria-hidden="true"
                         />
-                        <span>{blockedMessage}</span>
+                        <span className="min-w-0 break-words">
+                          {blockedMessage}
+                        </span>
                       </div>
                     )}
                   </div>
 
-                  <div className="shrink-0">
+                  <div className="flex justify-end pt-2 border-t border-border/60 sm:border-t-0 sm:pt-0 shrink-0">
                     <AppButton
                       type="button"
                       variant="outline"
+                      size="sm"
                       icon={RotateCcw}
                       disabled={isBlocked || restoreMutation.isPending}
                       pending={isRestoring}

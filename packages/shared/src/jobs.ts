@@ -110,6 +110,7 @@ export interface Job {
   createdAt: string;
   updatedAt: string;
   applicationsCount?: number;
+  trackingLinksCount?: number;
   applicationsByStage?: Record<string, number>;
   applications?: Application[];
 }

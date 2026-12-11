@@ -69,6 +69,14 @@ describe("JobsController public directory and detail privacy", () => {
             notes: "Private feedback",
           },
         ]),
+        trackingLink: createMockTable([
+          {
+            id: "link-1",
+            organizationId: "org-a",
+            jobId: "job-a",
+            deletedAt: null,
+          },
+        ]),
       }) as unknown as PrismaService,
     );
 
@@ -186,15 +194,18 @@ describe("JobsController public directory and detail privacy", () => {
     const detailResult = await controller.findOne("job-a", req);
     expect(detailResult.applications).toEqual([]);
     expect(detailResult.applicationsCount).toBe(0);
+    expect(detailResult.trackingLinksCount).toBeUndefined();
 
-    // Control: with application:view granted, listPaginated exposes count=1
+    // Control: with application:view and sourcing:view granted, exposes counts
     const fullResolver = {
       resolvePermission: vi.fn().mockResolvedValue(true),
     } as unknown as PermissionResolverService;
-    const allowedResult = await new JobsController(
-      makeService(),
-      fullResolver,
-    ).listPaginated(req);
+    const fullController = new JobsController(makeService(), fullResolver);
+    const allowedResult = await fullController.listPaginated(req);
     expect(allowedResult.data[0].applicationsCount).toBe(1);
+
+    const allowedDetail = await fullController.findOne("job-a", req);
+    expect(allowedDetail.applicationsCount).toBe(1);
+    expect(allowedDetail.trackingLinksCount).toBe(1);
   });
 });

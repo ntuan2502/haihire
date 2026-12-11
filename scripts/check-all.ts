@@ -159,6 +159,14 @@ export function buildVerificationSteps(
         "Enforce Next.js 16 proxy.ts convention and prohibit deprecated middleware.ts",
     },
     {
+      id: "lint:typography",
+      name: "CI Gate 15b: Frontend Typography Scale Audit",
+      command: "pnpm lint:typography",
+      category: "gate",
+      description:
+        "Enforce uniform font sizes across controls and prohibit micro arbitrary font sizes",
+    },
+    {
       id: "lint:github-action-versions",
       name: "CI Gate 15: GitHub Action Minimum Versions Audit",
       command: "pnpm lint:github-action-versions",

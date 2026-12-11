@@ -36,7 +36,6 @@ export const vi: TranslationSchema = {
     of: "trên",
     page: "Trang",
     rows: "Hàng",
-    created: "Đã tạo",
     updated: "Cập nhật",
     details: "Chi tiết",
     yes: "Có",
@@ -46,8 +45,6 @@ export const vi: TranslationSchema = {
     you: "bạn",
     expand: "Mở rộng",
     collapse: "Thu gọn",
-    fullscreen: "Toàn màn hình",
-    exitFullscreen: "Thoát toàn màn hình",
     copy: "Sao chép",
     copied: "Đã sao chép",
     copyFailed: "Không thể sao chép vào bộ nhớ tạm.",
@@ -66,15 +63,15 @@ export const vi: TranslationSchema = {
     toggleNavigationMenu: "Mở / đóng menu điều hướng",
     positionFallback: "Vị trí",
     openRoleFallback: "Vị trí đang tuyển",
-    departmentSuffix: "Phòng ban {department}",
     unknownUserFallback: "Thành viên",
     filterStatusTabs: "Bộ lọc trạng thái",
     organizationFallback: "Tổ chức",
-    systemNotifications: "Thông báo hệ thống",
+    systemNotifications: "Thông báo",
     workspace: "Không gian làm việc",
     current: "Hiện tại",
     sortBy: "Sắp xếp theo",
     sortDirection: "Thứ tự sắp xếp",
+    retry: "Thử lại",
     docTypes: {
       resume: "CV / Sơ yếu lý lịch",
       coverLetter: "Thư xin việc",
@@ -250,6 +247,7 @@ export const vi: TranslationSchema = {
     invalidUrl:
       "Vui lòng nhập URL hợp lệ (bắt đầu bằng http:// hoặc https://).",
     webhookUrlRequired: "Vui lòng nhập đường dẫn webhook.",
+    chatIdRequired: "Vui lòng nhập ID nhóm / kênh Telegram.",
     aiConnectionNameRequired: "Vui lòng nhập tên kết nối.",
     aiModelRequired: "Vui lòng chọn hoặc nhập mã mô hình.",
     aiApiKeyRequired: "Vui lòng nhập khóa API.",
@@ -258,7 +256,7 @@ export const vi: TranslationSchema = {
     templateNameRequired: "Vui lòng nhập tên mẫu email.",
   },
   nav: {
-    dashboard: "Tổng quan",
+    dashboard: "Bảng điều khiển",
     jobs: "Tin tuyển dụng",
     candidates: "Ứng viên",
     applications: "Hồ sơ ứng tuyển",
@@ -451,6 +449,13 @@ export const vi: TranslationSchema = {
   },
   dashboard: {
     title: "Bảng điều khiển",
+    subtitle: "Tổng quan hoạt động tuyển dụng của {org}",
+    subtitleDefault: "Tổng quan hoạt động tuyển dụng của không gian làm việc",
+    addCandidate: "Thêm ứng viên",
+    loadErrorTitle: "Không thể tải một số dữ liệu tổng quan",
+    reloadData: "Tải lại dữ liệu",
+    noPermittedWidgets:
+      "Bạn chưa được cấp quyền xem các mục thống kê trên bảng điều khiển.",
     openJobsUpper: "Tin tuyển dụng đang mở",
     candidatesUpper: "Ứng viên",
     applicationsUpper: "Hồ sơ ứng tuyển",
@@ -458,16 +463,32 @@ export const vi: TranslationSchema = {
     draftsCount: "{count} bản nháp",
     talentPoolSubtitle: "Nguồn nhân tài",
     totalReceived: "Tổng số nhận được",
-    youHaventViewed: "Chưa xem xét",
-    allViewed: "Đã xem tất cả",
+    youHaventViewed: "Đang ở vòng ứng tuyển",
+    allViewed: "Không có hồ sơ mới",
     hiringPipeline: "Quy trình tuyển dụng",
     allJobs: "Tất cả tin tuyển dụng",
     noActiveJobs: "Không có tin tuyển dụng nào đang hoạt động",
+    pipelineApplicationsCount: "{count} hồ sơ",
+    hiredTarget: "Tuyển {hired}/{openings}",
+    deadlineSoon: "Còn {days} ngày",
+    deadlineToday: "Hết hạn hôm nay",
+    deadlineExpired: "Đã quá hạn",
     recentApplications: "Hồ sơ ứng tuyển gần đây",
     noApplicationsYet: "Chưa có hồ sơ ứng tuyển nào",
-    upcomingInterviews: "Lịch phỏng vấn sắp tới",
+    interviewsTitle: "Phỏng vấn",
+    tabUpcoming: "Sắp tới",
+    tabAwaiting: "Chờ đánh giá",
     noUpcomingInterviews: "Không có lịch phỏng vấn nào sắp tới",
-    next7Days: "7 ngày tới",
+    noAwaitingInterviews: "Không có buổi phỏng vấn nào chờ đánh giá",
+    assignedToYou: "Của bạn",
+    evaluateNow: "Đánh giá",
+    funnelTitle: "Phễu tuyển dụng",
+    funnelHireRate: "Tỷ lệ tuyển {rate}%",
+    funnelConversion: "Chuyển tiếp {rate}%",
+    funnelEmpty: "Chưa có dữ liệu phễu tuyển dụng",
+    sourcingTitle: "Nguồn ứng viên ({days} ngày)",
+    sourcingTrackedRate: "Ghi nhận nguồn {rate}%",
+    sourcingEmpty: "Chưa có dữ liệu nguồn ứng viên trong {days} ngày qua",
     startRecruitingTitle: "Bắt đầu tuyển dụng",
     startRecruitingSubtitle:
       "Tạo tin tuyển dụng để quản lý hồ sơ theo quy trình, hoặc nhập danh sách ứng viên sẵn có vào nguồn nhân tài.",
@@ -475,9 +496,7 @@ export const vi: TranslationSchema = {
     createNewJobDesc: "Thiết lập vị trí và quy trình sàng lọc ứng viên",
     today: "Hôm nay",
     tomorrow: "Ngày mai",
-    joinMeeting: "Vào họp",
     scheduleNew: "Lên lịch phỏng vấn",
-    officeMeeting: "Tại văn phòng",
   },
   pipeline: {
     stages: {
@@ -488,12 +507,14 @@ export const vi: TranslationSchema = {
       hired: "Tuyển dụng",
       rejected: "Từ chối",
     },
-    stageCounts: "ứng viên",
-    writePrivateNotePlaceholder: "Viết ghi chú nội bộ cho nhóm tuyển dụng...",
-    saveNote: "Lưu ghi chú",
-    timelineApplied: "Đã ứng tuyển vào vị trí {job} lúc {date}",
     noCandidatesInStage: "Không có ứng viên nào trong giai đoạn {stage}",
     switchStageHint: "Chuyển sang giai đoạn tuyển dụng khác để xem ứng viên.",
+    moveToStage: "Chuyển giai đoạn",
+    backToList: "Quay lại danh sách",
+    sortNewest: "Mới nhất",
+    sortOldest: "Cũ nhất",
+    candidateCount: "{count} ứng viên",
+    candidateCountFiltered: "{shown} / {total} ứng viên",
     tooltips: {
       invalidTransition: "Không thể chuyển từ {from} sang {to}",
       cannotMoveHired: "Ứng viên đã trúng tuyển không thể quay lại {to}",
@@ -534,13 +555,10 @@ export const vi: TranslationSchema = {
     defaultLocation: "Làm việc từ xa",
     tabs: {
       pipeline: "Quy trình",
-      table: "Bảng dữ liệu",
-      sourceTracking: "Nguồn tuyển dụng",
+      applications: "Hồ sơ ứng tuyển",
+      sourceTracking: "Theo dõi nguồn",
       settings: "Cài đặt",
     },
-    openPublicCareerPage: "Mở trang tuyển dụng công khai cho ứng viên",
-    careerPage: "Trang tuyển dụng",
-    changeJobStatus: "Thay đổi trạng thái tin tuyển dụng",
     viewPublicPage: "Xem trang ứng tuyển công khai",
     fillRequiredFields:
       "Vui lòng điền đầy đủ các trường bắt buộc (Tiêu đề, Phòng ban, Mô tả công việc).",
@@ -681,7 +699,7 @@ export const vi: TranslationSchema = {
       },
       charsCount: "ký tự",
       // Step 2 & 3
-      customizeFormTitle: "TÙY CHỈNH BIỂU MẪU ỨNG TUYỂN",
+      customizeFormTitle: "Tùy chỉnh biểu mẫu ứng tuyển",
       customizeFormDesc:
         "Chỉnh sửa biểu mẫu bên trái và theo dõi bản xem trước cập nhật trực tiếp. Các trường bị khóa là bắt buộc và không thể tắt.",
       personalInfoTitle: "Thông tin cá nhân",
@@ -758,8 +776,15 @@ export const vi: TranslationSchema = {
       scoringDesc:
         "Mỗi ứng viên sẽ được chấm theo từng tiêu chí bên dưới. Bạn có thể tạo tự động từ mô tả công việc bằng AI hoặc tự thêm tiêu chí và chỉnh trọng số.",
       scoringConfiguredBadge: "Đã cấu hình",
-      backToFormOptions: "Quay lại tùy chọn biểu mẫu",
       clearAllCriteria: "Xóa tất cả",
+      salaryRangeError:
+        "Mức lương tối đa phải lớn hơn hoặc bằng mức lương tối thiểu",
+      salaryMaxLimitError: "Mức lương vượt quá giới hạn hệ thống cho phép",
+      startDateBeforeDeadlineError:
+        "Ngày dự kiến bắt đầu phải từ hạn nộp hồ sơ trở về sau",
+      questionCapTruncated:
+        "Chỉ thêm được {added}/{total} câu hỏi do đã đạt giới hạn tối đa {max} câu.",
+      defaultCriterionDesc: "Đánh giá mức độ đáp ứng yêu cầu của tiêu chí này.",
       generateCriteriaAiBtn: "Tạo tiêu chí bằng AI",
       generatingCriteria: "Đang tạo tiêu chí...",
       noCriteriaTitle: "Chưa thiết lập tiêu chí chấm điểm riêng",
@@ -855,15 +880,8 @@ export const vi: TranslationSchema = {
         "Thao tác này sẽ xóa toàn bộ {count} tiêu chí chấm điểm đang cấu hình trong biểu mẫu.",
       clearCriteriaConfirmAction: "Xóa toàn bộ tiêu chí",
     },
-    statusUpdateSuccess: "Đã cập nhật trạng thái vị trí tuyển dụng.",
     deleteSuccessToast:
       "Đã chuyển vị trí vào Thùng rác (khôi phục được trong {days} ngày).",
-    statusConfirmTitle: "Tạm ẩn vị trí khỏi trang tuyển dụng công khai?",
-    statusConfirmCloseDesc:
-      "Chuyển vị trí đang mở sang trạng thái Đã đóng sẽ ẩn tin tuyển dụng khỏi ứng viên bên ngoài ngay lập tức.",
-    statusConfirmDraftDesc:
-      "Chuyển vị trí đang mở về bản nháp sẽ ẩn tin tuyển dụng khỏi trang tuyển dụng công khai.",
-    statusConfirmAction: "Xác nhận đổi trạng thái",
   },
   candidates: {
     title: "Ứng viên",
@@ -871,9 +889,6 @@ export const vi: TranslationSchema = {
     email: "Email",
     phone: "Số điện thoại",
     role: "Vị trí ứng tuyển",
-    stage: "Giai đoạn",
-    appliedDate: "Ngày ứng tuyển",
-    resume: "CV / Sơ yếu lý lịch",
     noCandidatesFound: "Không tìm thấy ứng viên nào",
     searchCandidates: "Tìm theo tên, email, vị trí ứng tuyển...",
     addCandidate: "Thêm ứng viên",
@@ -1044,7 +1059,6 @@ export const vi: TranslationSchema = {
     editDocumentsHint:
       "Quản lý CV và tài liệu đính kèm trong trang hồ sơ ứng viên.",
     deleteCandidate: "Xóa ứng viên",
-    overviewTab: "Tổng quan",
     applicationsTab: "Hồ sơ ứng tuyển",
     documentsTab: "Tài liệu đính kèm",
     uploadDoc: "Tải tài liệu lên",
@@ -1064,12 +1078,7 @@ export const vi: TranslationSchema = {
     zoomIn: "Phóng to",
     zoomOut: "Thu nhỏ",
     resetZoom: "Vừa khung",
-    uploadDocHint:
-      "Tải lên CV, thư xin việc hoặc tài liệu khác (Chỉ định dạng PDF — tối đa {size} MB).",
-    noApplicationsYet: "Chưa có hồ sơ ứng tuyển nào.",
     noApplicationsMatchingStage: "Không có hồ sơ nào ở giai đoạn này.",
-    applyCandidateHint:
-      "Gán ứng viên này vào một tin tuyển dụng để bắt đầu quy trình tuyển dụng.",
     trySelectingDifferentStage: "Thử chọn một bộ lọc giai đoạn khác.",
     placeholders: {
       firstName: "VD: An",
@@ -1077,7 +1086,6 @@ export const vi: TranslationSchema = {
       displayName: "VD: Nguyễn Văn An",
       email: "name@example.com",
       phone: "VD: 0912 345 678",
-      dob: "dd/mm/yyyy",
     },
     errors: {
       firstNameRequired: "Vui lòng nhập tên ứng viên.",
@@ -1125,7 +1133,6 @@ export const vi: TranslationSchema = {
     score: "Điểm đánh giá",
     aiEvaluation: {
       title: "Đánh giá AI",
-      notRunYet: "Chưa chạy",
       scoreButton: "Chấm điểm AI",
       rescoreButton: "Chấm lại",
       scoringButton: "Đang xếp hàng...",
@@ -1135,6 +1142,9 @@ export const vi: TranslationSchema = {
       notConfiguredHint: "Chưa kết nối nhà cung cấp AI cho tổ chức.",
       configureAiLink: "Cấu hình AI",
       scoringInProgress: "AI đang phân tích CV và câu trả lời...",
+      scoringTakingLong:
+        "AI đang xử lý lâu hơn dự kiến. Bạn có thể đợi thêm hoặc bấm thử lại.",
+      scoringTimedOut: "Quá thời gian xử lý AI. Vui lòng bấm thử lại.",
       staleBadge: "Cần cập nhật",
       staleHint: "JD hoặc hồ sơ ứng viên đã thay đổi so với lần chấm gần nhất.",
       summaryLabel: "Tóm tắt đánh giá",
@@ -1143,7 +1153,6 @@ export const vi: TranslationSchema = {
       questionsLabel: "Gợi ý câu hỏi phỏng vấn",
       toggleQuestions: "Xem gợi ý câu hỏi ({count})",
       scoredWith: "Đánh giá bởi {model}",
-      criteriaCount: "{count} tiêu chí",
       expandAll: "Mở rộng tất cả",
       collapseAll: "Thu gọn tất cả",
       confidenceLabel: "Độ tin cậy:",
@@ -1207,18 +1216,19 @@ export const vi: TranslationSchema = {
     viewInPipeline: "Xem trong quy trình",
     deleteApplication: "Xóa hồ sơ ứng tuyển",
     documents: "Tài liệu",
-    documentsCount: "{count} tài liệu",
-    noDocumentsBadge: "Chưa có tài liệu",
     notePlaceholder: "Nhập ghi chú tại đây...",
     notesStream: {
-      title: "Ghi chú & Trao đổi",
-      subtitle: "Trao đổi nội bộ giữa các thành viên tuyển dụng",
+      title: "Ghi chú",
       placeholder: "Viết ghi chú hoặc trao đổi về ứng viên này...",
       addNote: "Thêm ghi chú",
       deleteConfirm: "Bạn có chắc chắn muốn xóa ghi chú này không?",
       edited: "(đã chỉnh sửa)",
-      empty:
-        "Chưa có ghi chú nào. Hãy thêm ghi chú đầu tiên để bắt đầu trao đổi nội bộ.",
+      viewEditHistory: "Xem lịch sử chỉnh sửa",
+      editHistoryTitle: "Lịch sử chỉnh sửa ghi chú",
+      editHistoryCount: "{count} lần chỉnh sửa",
+      currentVersion: "Hiện tại",
+      originalVersion: "Bản gốc",
+      previousVersion: "Phiên bản #{version}",
       emptyCompact: "Chưa có ghi chú nào",
       notesCount: "{count} ghi chú",
       save: "Lưu ghi chú",
@@ -1244,15 +1254,16 @@ export const vi: TranslationSchema = {
     noApplicationsYet: "Chưa có hồ sơ ứng tuyển nào",
     noApplicationsYetDesc:
       "Hồ sơ ứng tuyển sẽ xuất hiện tại đây khi các ứng viên ứng tuyển vào vị trí này.",
+    noMatchingApplications: "Không có hồ sơ ứng tuyển phù hợp",
+    noMatchingApplicationsDesc:
+      "Hãy thử điều chỉnh từ khóa tìm kiếm hoặc tiêu chí bộ lọc.",
     viewActiveJobs: "Xem tin tuyển dụng đang mở",
-    backToTable: "Quay lại bảng",
+    applicationDetail: "Chi tiết hồ sơ ứng tuyển",
     backToApplications: "Quay lại Hồ sơ ứng tuyển",
     openFullPage: "Mở toàn trang",
     viewApplication: "Xem đơn ứng tuyển",
     scheduleInterview: "Lên lịch phỏng vấn",
     noInterviews: "Chưa có lịch phỏng vấn nào",
-    noInterviewsDesc: "Lên lịch phỏng vấn để bắt đầu tiến trình đánh giá.",
-    noDocumentsUploaded: "Chưa có tài liệu nào được tải lên.",
     applyingForPosition: "Ứng tuyển vào vị trí",
     applyToJobTitle: "Ứng tuyển vào vị trí",
     noActiveJobs: "Hiện chưa có vị trí tuyển dụng nào đang mở.",
@@ -1268,7 +1279,6 @@ export const vi: TranslationSchema = {
     deleteDocumentHeading: "Xóa tài liệu",
     deleteDocumentWarning:
       "Bạn có chắc chắn muốn xóa tài liệu này không? Thao tác này không thể hoàn tác.",
-    timelineTitle: "Dòng thời gian hồ sơ",
     applicationNotFound: "Không tìm thấy hồ sơ ứng tuyển",
     invalidAppId: "Mã định danh hồ sơ không hợp lệ. Yêu cầu UUID chuẩn.",
     appNotFoundDesc:
@@ -1284,8 +1294,6 @@ export const vi: TranslationSchema = {
     },
     formCard: {
       title: "Biểu mẫu ứng tuyển",
-      itemsCount: "{count} nội dung",
-      emptyBadge: "Chưa có dữ liệu",
       answerLabel: "Nội dung trả lời",
       emptyState:
         "Ứng viên chưa điền thư xin việc hoặc câu hỏi sàng lọc cho hồ sơ này.",
@@ -1312,13 +1320,12 @@ export const vi: TranslationSchema = {
       "Đã chuyển hồ sơ ứng tuyển vào Thùng rác (khôi phục được trong {days} ngày).",
   },
   interviews: {
-    title: "Không gian Phỏng vấn",
+    title: "Phỏng vấn",
     calendar: "Lịch",
     table: "Bảng",
     month: "Tháng",
     week: "Tuần",
     today: "Hôm nay",
-    scheduleInterview: "Lên lịch phỏng vấn",
     daysOfWeek: {
       mon: "Thứ 2",
       tue: "Thứ 3",
@@ -1349,6 +1356,15 @@ export const vi: TranslationSchema = {
     saveScorecard: "Lưu phiếu đánh giá",
     scorecardNoPermission:
       "Bạn không có quyền nộp hoặc chỉnh sửa đánh giá phỏng vấn.",
+    scorecardAssignedOnly:
+      "Chỉ người phỏng vấn được phân công mới có quyền chấm điểm và chỉnh sửa phiếu đánh giá này.",
+    scorecardStageLocked:
+      "Hồ sơ đã ở giai đoạn kết thúc, phiếu đánh giá đã được khóa chỉ xem.",
+    scorecardEditHistory: "Lịch sử chỉnh sửa ({count})",
+    scorecardEvaluatedBy: "Đánh giá bởi {name}",
+    scorecardUpdatedAt: "Cập nhật lúc {time}",
+    scorecardOriginalVersion: "Bản gốc",
+    scorecardPreviousVersion: "Phiên bản {version}",
     recommendations: {
       strongYes: "Tuyển ngay",
       strongYesDesc: "Rất xuất sắc, đạt trọn vẹn tiêu chí",
@@ -1383,10 +1399,8 @@ export const vi: TranslationSchema = {
     noInterviewsFound: "Chưa có ứng viên nào trong danh sách",
     noInterviewsFoundDesc:
       "Không tìm thấy ứng viên phù hợp với tiêu chí lọc hiện tại.",
-    hasScheduleBadge: "Đã có lịch",
     awaitingScheduleBadge: "Chờ lên lịch",
     roundBadge: "Vòng {round}",
-    round: "Vòng",
     interviewer: "Người phỏng vấn",
     role: "Vai trò",
     atOffice: "Tại văn phòng",
@@ -1412,10 +1426,8 @@ export const vi: TranslationSchema = {
       interviewer: "Người phỏng vấn",
       rating: "Đánh giá",
     },
-    atTime: "{date} lúc {time}",
     notScheduledYet: "Chưa xếp lịch",
     roundsCount: "{count} vòng",
-    joinMeetingShort: "Vào họp",
     modalTitle: "Lên lịch phỏng vấn",
     targetJob: "Vị trí tuyển dụng",
     noJobsAvailable: "(Không có vị trí)",
@@ -1441,13 +1453,15 @@ export const vi: TranslationSchema = {
     },
     primaryInterviewer: "Người phỏng vấn chính",
     selectFromMembers: "+ Chọn từ thành viên...",
-    notesOrRequirements: "Ghi chú / Yêu cầu cho ứng viên (Tùy chọn)",
+    notesOrRequirements: "Ghi chú nội bộ (Tùy chọn)",
     confirmSchedule: "Xác nhận lên lịch",
     savingSchedule: "Đang lưu lịch...",
     placeholders: {
       officeLocation: "VD: Tầng 8, Tòa nhà ABC, 123 Đường XYZ, Quận 1, TP.HCM",
+      officeMapUrl: "https://maps.google.com/?q=...",
       meetingUrl: "https://meet.google.com/xyz-abcd-efg",
-      notes: "VD: Mang theo laptop hoặc chuẩn bị portfolio...",
+      notes:
+        "VD: Tập trung đánh giá kiến trúc hệ thống, kiểm tra kinh nghiệm thực tế (chỉ hiển thị nội bộ)...",
       selectJob: "Chọn vị trí tuyển dụng...",
       selectJobFirst: "Vui lòng chọn vị trí tuyển dụng trước",
       selectCandidate: "Chọn ứng viên...",
@@ -1460,7 +1474,6 @@ export const vi: TranslationSchema = {
     defaultDepartment: "Nhân sự",
     scorecardTooltip: "Xem hoặc cập nhật phiếu đánh giá",
     viewCandidateInPipeline: "Xem hồ sơ ứng viên trong quy trình",
-    roundInterview: "Vòng {round}",
     roundShort: "V{round}",
     prevPeriod: "Kỳ trước",
     nextPeriod: "Kỳ tiếp theo",
@@ -1468,26 +1481,20 @@ export const vi: TranslationSchema = {
     selectYear: "Chọn năm",
     noScheduleForDay: "Không có lịch",
     candidateInterviewsMultiple: "Danh sách lịch phỏng vấn ({count})",
-    latestUpcomingSchedule: "Lịch phỏng vấn gần nhất / sắp tới",
-    previousRoundSchedule: "Lịch phỏng vấn vòng trước",
-    currentScheduleBadge: "Lịch hiện tại",
-    completedScheduleBadge: "Đã hoàn thành",
     timeLabel: "Thời gian",
-    formatLabelShort: "Hình thức",
-    notesAttached: "Ghi chú kèm theo:",
+    notesAttached: "Ghi chú nội bộ:",
     cancelThisSchedule: "Xóa lịch này",
     editScheduleBtn: "Chỉnh sửa lịch phỏng vấn",
     updateBtn: "Cập nhật",
     ratingResult: "Đánh giá kết quả: {score} / 5 sao",
-    recommendationLabel: "Đề xuất: {recommendation}",
     modalSubtitle:
       "Thiết lập thời gian, hình thức và người đánh giá cho buổi phỏng vấn. Dữ liệu sẽ đồng bộ tự động trên toàn hệ thống.",
-    targetJobAndCandidate: "Vị trí tuyển dụng & Ứng viên",
     officeAddressLabel: "Địa chỉ văn phòng / Phòng họp trực tiếp",
+    officeMapUrlLabel: "Liên kết bản đồ Google Maps (tùy chọn)",
+    viewOnMap: "Xem bản đồ",
     addressLabel: "Địa chỉ",
     meetingUrlLabel: "Đường dẫn phòng họp trực tuyến",
     overallRatingTitle: "Đánh giá tổng quan",
-    openMeetingShort: "Vào họp",
     viewEvaluation: "Xem đánh giá",
     cancelInterviewTitle: "Xóa lịch phỏng vấn",
     cancelInterviewWarning:
@@ -1497,13 +1504,24 @@ export const vi: TranslationSchema = {
       selectCandidate: "Vui lòng chọn ứng viên.",
       selectDate: "Vui lòng chọn ngày phỏng vấn.",
       selectTime: "Vui lòng nhập giờ phỏng vấn.",
+      pastDateTime: "Không thể chọn thời gian phỏng vấn trong quá khứ.",
       selectType: "Vui lòng chọn vòng phỏng vấn.",
       selectFormat: "Vui lòng chọn hình thức phỏng vấn.",
       enterInterviewer: "Vui lòng nhập hoặc chọn người phỏng vấn.",
+      invalidMapUrl:
+        "Vui lòng nhập liên kết bản đồ hợp lệ bắt đầu bằng http:// hoặc https://.",
       candidateNotFound: "Không tìm thấy thông tin ứng viên.",
       saveScorecardFailed:
         "Đã có lỗi xảy ra khi lưu phiếu đánh giá. Vui lòng thử lại.",
     },
+    resendInvitation: "Gửi lại thư mời",
+    resendInvitationTitle: "Gửi lại thư mời phỏng vấn",
+    resendInvitationDesc:
+      "Gửi lại email thông báo lịch phỏng vấn hiện tại tới {name} ({email}).",
+    resendInvitationBtn: "Gửi lại email",
+    resendInvitationSuccessToast: "Đã gửi lại thư mời phỏng vấn cho ứng viên.",
+    resendInvitationNoEmail:
+      "Ứng viên chưa có địa chỉ email nên không thể gửi lại thư mời.",
     scheduleSuccessToast: "Đã lên lịch phỏng vấn thành công.",
     updateSuccessToast: "Đã cập nhật lịch phỏng vấn.",
     scorecardSaveSuccessToast: "Đã lưu phiếu đánh giá phỏng vấn.",
@@ -1511,8 +1529,7 @@ export const vi: TranslationSchema = {
       "Đã chuyển lịch phỏng vấn vào Thùng rác (khôi phục được trong {days} ngày).",
   },
   members: {
-    title: "Thành viên nhóm",
-    subtitle: "Quản lý thành viên trong tổ chức và các liên kết mời tham gia.",
+    title: "Thành viên",
     inviteMemberTitle: "Mời thành viên mới",
     inviteEmailPlaceholder: "name@example.com",
     sendInvite: "Gửi lời mời",
@@ -1562,6 +1579,7 @@ export const vi: TranslationSchema = {
     updateRoleSuccess: "Cập nhật vai trò thành viên thành công.",
     updateRoleError: "Không thể cập nhật vai trò thành viên.",
     memberActionsTitle: "Thao tác thành viên",
+    inviteEmailLabel: "Địa chỉ email",
     inviteEmailRequired: "Vui lòng nhập địa chỉ email.",
     inviteSentSuccess: 'Đã gửi lời mời đến {email} với vai trò "{role}".',
     usesCount: "{used}/{max} lượt dùng",
@@ -1590,6 +1608,9 @@ export const vi: TranslationSchema = {
     resendInviteSuccess: "Đã gửi lại lời mời đến {email}.",
     acceptedByOn: "Được {name} chấp nhận lúc {date}",
     invitedByLabel: "Mời bởi {name}",
+    createdByLabel: "Tạo bởi {name}",
+    loadError: "Không thể tải danh sách thành viên.",
+    invitesLoadError: "Không thể tải danh sách lời mời.",
     emailInvitesTitle: "Danh sách lời mời qua email",
     emailInvitesSubtitle:
       "Theo dõi các lời mời định danh được gửi trực tiếp qua email đồng nghiệp.",
@@ -1671,10 +1692,6 @@ export const vi: TranslationSchema = {
     read: "Đã đọc",
     readAll: "Đánh dấu tất cả đã đọc",
     viewAll: "Xem tất cả thông báo",
-    pageSubtitle:
-      "Theo dõi toàn bộ cập nhật hồ sơ ứng tuyển và lịch phỏng vấn của bạn.",
-    pageSubtitleWorkspace:
-      "Thông báo dành cho bạn trong không gian làm việc {workspace}.",
     filterKindAll: "Tất cả loại thông báo",
     clearFilters: "Xóa bộ lọc",
     empty: "Chưa có thông báo",
@@ -1783,8 +1800,6 @@ export const vi: TranslationSchema = {
     orgSavedSuccess: "Đã lưu thông tin tổ chức.",
     deleteOrgSuccess:
       "Đã chuyển tổ chức vào danh sách Tổ chức đã xóa (khôi phục được trong {days} ngày).",
-    accountProfileDesc:
-      "Quản lý thông tin tài khoản, bảo mật mật khẩu và tùy chọn cá nhân.",
     accountInfoSub:
       "Thông tin nhận diện cơ bản trên tài khoản đăng nhập của bạn.",
     accountProfile: {
@@ -1826,7 +1841,7 @@ export const vi: TranslationSchema = {
     workspaceSummaryDesc:
       "Thông tin tóm tắt về không gian làm việc và đường dẫn cổng tuyển dụng công khai của tổ chức.",
     accountPreferences: {
-      title: "Tùy chọn Ngôn ngữ & Múi giờ cá nhân",
+      title: "Ngôn ngữ & Múi giờ",
       subtitle:
         "Ghi đè cài đặt mặc định của tổ chức cho giao diện và lịch hiển thị của riêng bạn.",
       languageLabel: "Ngôn ngữ giao diện ưu tiên",
@@ -1844,9 +1859,6 @@ export const vi: TranslationSchema = {
       saveError: "Không thể lưu tùy chọn cá nhân. Vui lòng thử lại.",
     },
     accountSecurity: {
-      title: "Bảo mật & Phiên đăng nhập",
-      subtitle:
-        "Quản lý mật khẩu, các thiết bị đang hoạt động và lịch sử bảo mật cá nhân của bạn.",
       sessionsTitle: "Phiên đăng nhập đang hoạt động",
       sessionsSubtitle:
         "Các thiết bị hiện đang đăng nhập vào tài khoản HaiHire của bạn.",
@@ -1892,7 +1904,7 @@ export const vi: TranslationSchema = {
     tabs: {
       general: "Chung",
       generalSub: "Hồ sơ tổ chức",
-      localization: "Ngôn ngữ & Khu vực",
+      localization: "Bản địa hóa",
       notifications: "Thông báo của tôi",
       notificationsSub: "Thông báo của bạn trong workspace hiện tại",
       notificationsScope: "Chỉ áp dụng cho bạn trong {workspace}.",
@@ -1903,17 +1915,13 @@ export const vi: TranslationSchema = {
       accountProfile: "Hồ sơ & Tùy chọn",
       accountSecurity: "Bảo mật & Phiên đăng nhập",
       accountNotifications: "Thông báo",
-      emailTemplates: "Email tuyển dụng",
-      emailTemplatesScope:
-        "Cấu hình gửi và tự động hóa email dùng chung cho {workspace}.",
+      email: "Email",
       roles: "Vai trò & Phân quyền",
       auditLog: "Nhật ký kiểm toán",
       trash: "Thùng rác",
     },
     trash: {
-      title: "Thùng rác & Khôi phục",
-      description:
-        "Khôi phục các mục đã xóa mềm trong vòng {days} ngày kể từ lúc xóa.",
+      title: "Thùng rác",
       retentionNotice:
         "Dữ liệu đã xóa được giữ lại tối đa {days} ngày để bạn tự khôi phục. Sau {days} ngày, mục sẽ bị khóa tự khôi phục và cần liên hệ đội ngũ Hỗ trợ để xử lý.",
       filterAll: "Tất cả",
@@ -1957,9 +1965,7 @@ export const vi: TranslationSchema = {
       orgSlug: "acme-corp",
     },
     localization: {
-      title: "Ngôn ngữ & Khu vực",
-      description:
-        "Thiết lập chuẩn hiển thị theo khu vực cho toàn tổ chức, múi giờ, tiền tệ mặc định và ngôn ngữ giao diện cá nhân của bạn.",
+      title: "Bản địa hóa",
       orgCardTitle: "Chuẩn khu vực của tổ chức",
       orgCardSub:
         "Cấu hình mặc định toàn không gian làm việc cho hồ sơ ứng viên, lịch phỏng vấn, mốc thời gian và tin tuyển dụng mới.",
@@ -2009,17 +2015,13 @@ export const vi: TranslationSchema = {
       },
     },
     integrations: {
-      title: "Tích hợp & Webhook",
-      description:
-        "Quản lý các kết nối webhook tùy chỉnh để nhận thông báo thời gian thực về sự kiện tuyển dụng và cảnh báo hệ thống.",
-      aiDescription:
-        "Quản lý khóa API AI, điều phối proxy và bật tắt từng tính năng thông minh.",
+      title: "Tích hợp",
       tabs: {
         webhooks: "Webhooks",
         ai: "Nhà cung cấp AI",
       },
       ai: {
-        title: "Điều phối AI & Quản lý nhiều khóa API",
+        title: "Điều phối AI & Khóa API",
         activeConnectionsBadge: "{active}/{total} đang bật",
         enabledLabel: "Kích hoạt tính năng AI cho tổ chức này",
         autoScoreLabel: "Tự động chấm điểm hồ sơ mới",
@@ -2095,6 +2097,11 @@ export const vi: TranslationSchema = {
         addTargetLabel: "+ Thêm kết nối vào nhóm proxy...",
         weightLabel: "Trọng số",
         dragToReorderLabel: "Kéo để đổi thứ tự",
+        moveTargetUp: "Tăng thứ tự ưu tiên",
+        moveTargetDown: "Giảm thứ tự ưu tiên",
+        customProviderShort: "Tùy chỉnh",
+        overviewLoadError:
+          "Không thể tải cấu hình AI lúc này. Vui lòng thử lại.",
         removeTargetLabel: "Gỡ khỏi luồng",
         noTargetsHint: "Chưa chọn kết nối nào cho luồng này.",
         inheritingDefaultSummary: "Đang kế thừa: {mode} ({count} kết nối)",
@@ -2214,17 +2221,17 @@ export const vi: TranslationSchema = {
           GENERIC: "Webhook tùy chỉnh",
         },
         emptyState: "Chưa có webhook nào được cấu hình cho tổ chức của bạn.",
+        loadError: "Không thể tải cấu hình webhook lúc này. Vui lòng thử lại.",
         disabled: "Ngừng hoạt động",
       },
     },
     rolesMatrix: {
       title: "Vai trò & Phân quyền",
-      description:
-        "Quản lý và tùy chỉnh phân quyền chi tiết cho từng vai trò trong tổ chức.",
       readOnlyBadge: "Chế độ xem",
       resetButton: "Đặt lại",
       saveSuccess: "Cập nhật phân quyền vai trò thành công",
       saveError: "Không thể lưu phân quyền vai trò",
+      loadError: "Không thể tải danh sách phân quyền vai trò",
       unsavedChanges: "Bạn có thay đổi chưa lưu",
       permissionColumn: "Quyền hạn",
       categoryOrg: "Tổ chức",
@@ -2298,8 +2305,6 @@ export const vi: TranslationSchema = {
     },
     auditLog: {
       title: "Nhật ký kiểm toán",
-      description:
-        "Theo dõi các thay đổi quản trị, cập nhật phân quyền vai trò và sự kiện vòng đời thành viên trong tổ chức.",
       filterAllActions: "Tất cả thao tác",
       filterAction: "Lọc theo thao tác",
       searchPlaceholder: "Tìm người thực hiện, đối tượng, thao tác, mã...",
@@ -2695,7 +2700,6 @@ export const vi: TranslationSchema = {
     errorInvalidUrl:
       'Vui lòng nhập đường dẫn hợp lệ (http:// hoặc https://) cho "{question}".',
     errorScreeningMaxLength: 'Câu trả lời cho "{question}" tối đa {max} ký tự.',
-    screeningAnswerCharsCount: "{count} / {max} ký tự",
     uploadScreeningPdf: "Tải lên tệp PDF (tối đa {size} MB)",
     urlAnswerPlaceholder: "https://...",
     numberAnswerPlaceholder: "Nhập số",
@@ -2703,7 +2707,6 @@ export const vi: TranslationSchema = {
     coverLetterLabel: "Thư xin việc",
     coverLetterPlaceholder:
       "Giới thiệu ngắn gọn về bản thân và lý do bạn phù hợp với vị trí này...",
-    coverLetterCharsCount: "{count} / {max} ký tự",
     screeningSectionTitle: "Câu hỏi sàng lọc",
     errorGeneric: "Đã có lỗi xảy ra khi nộp hồ sơ. Vui lòng thử lại.",
     fileTooLarge: "Kích thước tệp vượt quá giới hạn {size} MB.",
@@ -2733,9 +2736,7 @@ export const vi: TranslationSchema = {
     openingsCount: "Tuyển {count} vị trí",
   },
   email: {
-    templatesTitle: "Email tuyển dụng",
-    templatesSubtitle:
-      "Cấu hình các mẫu email tự động gửi cho ứng viên theo từng giai đoạn trong quy trình tuyển dụng.",
+    title: "Email",
     tabTemplates: "Mẫu Email",
     tabSettings: "Cấu hình gửi email",
     tabLogs: "Nhật ký gửi thư",
@@ -2779,6 +2780,7 @@ export const vi: TranslationSchema = {
     testEmailSection: "Gửi Email Thử Nghiệm",
     testEmailDesc:
       "Kiểm tra kết nối và tính năng gửi email đến một hòm thư cụ thể trước khi áp dụng thực tế.",
+    testEmailRecipientLabel: "Email nhận thử nghiệm",
     testEmailPlaceholder: "name@example.com",
     sendTestBtn: "Gửi email thử nghiệm",
     testSentSuccess:
@@ -2804,8 +2806,11 @@ export const vi: TranslationSchema = {
     sendSuccessToast: "Đã gửi email cho ứng viên",
     recipient: "Người nhận",
     sendEmailAction: "Gửi Email",
-    sendEmailInviteCheckbox:
-      "Gửi email mời phỏng vấn cho ứng viên kèm thông tin chi tiết",
+    sendEmailInviteCheckbox: "Gửi email mời phỏng vấn cho ứng viên",
+    resendInterviewScheduleCheckbox:
+      "Gửi lại email lịch phỏng vấn cho ứng viên",
+    unresolvedVariablesWarning:
+      "Thiếu dữ liệu cho biến: {variables}. Vui lòng bổ sung nội dung trước khi gửi hoặc kiểm tra lại hồ sơ ứng viên.",
     templateSaveError: "Lỗi khi lưu mẫu email",
     settingsSavedSuccess: "Đã lưu cấu hình gửi thư",
     settingsSaveError: "Lỗi khi lưu cấu hình gửi thư",
@@ -2902,24 +2907,43 @@ export const vi: TranslationSchema = {
     resetConfirmDesc:
       "Thao tác này sẽ ghi đè toàn bộ tiêu đề và nội dung bạn vừa chỉnh sửa chưa lưu bằng mẫu mặc định của hệ thống.",
     resetConfirmAction: "Khôi phục mặc định",
+    systemPreviewSectionTitle: "Xem trước email hệ thống",
+    systemPreviewSectionDesc:
+      "Kiểm tra giao diện thực tế của các mẫu email hệ thống trên máy tính, máy tính bảng và điện thoại.",
+    systemPreviewReadOnlyBadge: "Mẫu hệ thống",
+    systemPreviewWorkspaceScope: "Tổ chức",
+    systemPreviewPlatformScope: "Nền tảng",
+    systemPreviewBtn: "Xem giao diện",
+    systemPreviewInviteTitle: "Lời mời tham gia tổ chức",
+    systemPreviewInviteDesc:
+      "Gửi khi mời thành viên qua email kèm đường dẫn tham gia dùng một lần.",
+    systemPreviewOrgTestTitle: "Kiểm tra gửi thư tổ chức",
+    systemPreviewOrgTestDesc:
+      "Gửi khi kiểm tra cấu hình máy chủ gửi thư của tổ chức.",
+    systemPreviewSystemTestTitle: "Kiểm tra thư hệ thống",
+    systemPreviewSystemTestDesc:
+      "Bản xem trước mẫu email kiểm tra kết nối cấp nền tảng (dùng dữ liệu minh họa, không hiển thị cấu hình máy chủ).",
+    templatesLoadError:
+      "Không thể tải danh sách mẫu email lúc này. Vui lòng thử lại.",
+    logsLoadError: "Không thể tải nhật ký gửi thư lúc này. Vui lòng thử lại.",
+    discardDraftTitle: "Bỏ qua các thay đổi chưa lưu?",
+    discardDraftMessage:
+      'Bạn đang có chỉnh sửa chưa lưu trong "{name}". Chuyển sang mẫu khác sẽ làm mất các thay đổi này.',
+    discardDraftConfirm: "Bỏ thay đổi",
+    readOnlySendTest: "Bạn chỉ có quyền xem và không thể gửi email kiểm tra.",
+    logItemLabel: "bản ghi email",
   },
   timeline: {
-    title: "Dòng thời gian hoạt động",
-    subtitle:
-      "Toàn bộ lịch sử ứng tuyển, chuyển giai đoạn, các buổi phỏng vấn và trao đổi email của ứng viên.",
-    eventsCount: "{count} sự kiện",
-    allEvents: "Tất cả sự kiện",
+    title: "Dòng thời gian",
     filterEmails: "Email",
     filterInterviews: "Phỏng vấn",
     filterStages: "Giai đoạn",
+    filterProfile: "Hồ sơ",
+    filterDocuments: "Tài liệu",
+    filterApplications: "Ứng tuyển",
+    showMore: "Xem thêm ({count})",
     noEvents: "Chưa có sự kiện nào",
-    noEventsDesc:
-      "Các hoạt động tương tác với ứng viên sẽ được tự động ghi lại tại đây theo thời gian thực.",
     performedBy: "Thực hiện bởi",
-    viewEmailBody: "Xem nội dung thư",
-    hideEmailBody: "Thu gọn",
-    deliveredViaProvider: "Đã chuyển thành công qua máy chủ gửi thư",
-    noEmailPreview: "Không có bản xem trước nội dung email.",
     events: {
       APPLIED_title: "Đã nộp đơn ứng tuyển",
       APPLIED_desc: "Ứng tuyển vị trí {jobTitle}.",
@@ -2938,11 +2962,26 @@ export const vi: TranslationSchema = {
       EMAIL_SENT_title: "Đã gửi email",
       EMAIL_SENT_desc:
         "Gửi thư '{subject}' tới {recipientName} ({recipientEmail}).",
-      PII_READ_title: "Xem hồ sơ ứng viên",
-      PII_READ_desc: "Hồ sơ ứng viên đã được xem bởi {userName}.",
-      DOCUMENT_DOWNLOADED_title: "Tải xuống tài liệu",
-      DOCUMENT_DOWNLOADED_desc:
-        "Tài liệu '{fileName}' đã được tải về bởi {userName}.",
+      APPLICATION_DELETED_title: "Đã xóa hồ sơ ứng tuyển",
+      APPLICATION_DELETED_desc:
+        "Hồ sơ ứng tuyển vị trí '{jobTitle}' đã bị xóa.",
+      APPLICATION_RESTORED_title: "Đã khôi phục hồ sơ ứng tuyển",
+      APPLICATION_RESTORED_desc:
+        "Hồ sơ ứng tuyển vị trí '{jobTitle}' đã được khôi phục từ thùng rác.",
+      CANDIDATE_CREATED_title: "Đã tạo hồ sơ ứng viên",
+      CANDIDATE_CREATED_desc:
+        "Hồ sơ ứng viên {candidateName} đã được thêm vào hệ thống.",
+      CANDIDATE_UPDATED_title: "Đã cập nhật thông tin ứng viên",
+      CANDIDATE_UPDATED_desc: "Đã cập nhật: {fields}.",
+      CANDIDATE_RESTORED_title: "Đã khôi phục hồ sơ ứng viên",
+      CANDIDATE_RESTORED_desc:
+        "Hồ sơ ứng viên {candidateName} đã được khôi phục từ thùng rác.",
+      CANDIDATE_DOCUMENT_UPLOADED_title: "Đã tải lên tài liệu",
+      CANDIDATE_DOCUMENT_UPLOADED_desc:
+        "Tài liệu '{fileName}' đã được tải lên hồ sơ ứng viên.",
+      CANDIDATE_DOCUMENT_DELETED_title: "Đã xóa tài liệu",
+      CANDIDATE_DOCUMENT_DELETED_desc:
+        "Tài liệu '{fileName}' đã bị xóa khỏi hồ sơ ứng viên.",
     },
   },
   sourcing: {
@@ -2953,6 +2992,7 @@ export const vi: TranslationSchema = {
     time90d: "90 ngày",
     timeAll: "Tất cả",
     allJobs: "Tất cả tin tuyển dụng",
+    allSources: "Tất cả nguồn",
     newLink: "Tạo liên kết mới",
     tabs: {
       overview: "Tổng quan",
@@ -2965,7 +3005,7 @@ export const vi: TranslationSchema = {
       attribution: "Tỷ lệ phân bổ",
       attributionDesc: "Trên tổng số đơn ứng tuyển",
       activeLinks: "Liên kết đang hoạt động",
-      activeLinksDesc: "Liên kết đang mở",
+      activeLinksDesc: "tổng liên kết đã tạo",
       untracked: "Chưa rõ nguồn",
       untrackedDesc: "Hồ sơ trực tiếp/không ref",
     },
@@ -2981,6 +3021,7 @@ export const vi: TranslationSchema = {
       cvr: "CVR",
       hireRate: "Tỷ lệ tuyển",
       noLinksYet: "Chưa có liên kết theo dõi nào.",
+      noApplicationsYet: "Chưa có dữ liệu ứng viên theo nguồn.",
       noReferrersYet: "Chưa có dữ liệu trang chuyển tiếp.",
       noRecentCandidates: "Chưa có ứng viên nào được ghi nhận.",
       noConversionData: "Chưa có dữ liệu chuyển đổi.",
@@ -3064,7 +3105,7 @@ export const vi: TranslationSchema = {
       createdOn: "Tạo ngày {date}",
       clicks: "Lượt nhấp",
       clicksDesc: "tổng lượt nhấp",
-      applications: "Ứng tuyển",
+      applications: "Hồ sơ ứng tuyển",
       applicationsDesc: "tổng ghi nhận nguồn",
       cvr: "CVR",
       cvrDesc: "Nhấp → Ứng tuyển",

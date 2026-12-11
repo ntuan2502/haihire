@@ -1,16 +1,19 @@
 "use client";
 
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 import { Role, type Permission } from "@haihire/shared";
 import { Lock } from "lucide-react";
-import { DataTableCard } from "@/components/shared";
+import { CustomSelect, DataTableCard } from "@/components/shared";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Table,
   TableBody,
+  TableCell,
   TableHead,
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useI18n } from "@/i18n";
 import { getPermissionLabel } from "@/lib/roles";
 import { ROLES, CATEGORIES } from "./role-matrix-constants";
@@ -27,25 +30,112 @@ export function RolesMatrixTable({
   onToggle,
 }: RolesMatrixTableProps) {
   const { t } = useI18n();
+  const isMobile = useIsMobile();
+  const [mobileRole, setMobileRole] = useState<Role>(Role.RECRUITER);
+
+  if (isMobile) {
+    const selectedRoleMeta =
+      ROLES.find((r) => r.role === mobileRole) ?? ROLES[1];
+    const roleLabel = t(`settings.rolesMatrix.${selectedRoleMeta.labelKey}`);
+    const isAdminRole = mobileRole === Role.ADMIN;
+
+    return (
+      <DataTableCard>
+        <div className="p-4 border-b border-border bg-muted/30 space-y-2.5">
+          <CustomSelect
+            id="roles-matrix-mobile-role"
+            aria-label={t("settings.rolesMatrix.tableSummary")}
+            value={mobileRole}
+            onChange={(val) => setMobileRole(val as Role)}
+            options={ROLES.map(({ role, labelKey }) => ({
+              value: role,
+              label: t(`settings.rolesMatrix.${labelKey}`),
+            }))}
+            className="w-full"
+            triggerClassName="bg-background font-semibold"
+          />
+
+          {isAdminRole && (
+            <div className="flex items-start gap-2 rounded-lg border border-border bg-background/80 px-3 py-2 text-xs text-muted-foreground">
+              <Lock
+                className="w-3.5 h-3.5 shrink-0 mt-0.5"
+                aria-hidden="true"
+              />
+              <span className="break-words">
+                {t("settings.rolesMatrix.adminRoleImmutable")}
+              </span>
+            </div>
+          )}
+        </div>
+
+        <div className="divide-y divide-border">
+          {CATEGORIES.map((category) => (
+            <div key={category.categoryKey}>
+              <div className="bg-muted/50 px-4 py-2 text-xs font-semibold text-muted-foreground border-b border-border">
+                {t(`settings.rolesMatrix.${category.categoryKey}`)}
+              </div>
+              <div className="divide-y divide-border/70">
+                {category.permissions.map((permission) => {
+                  const permissionLabel = getPermissionLabel(permission, t);
+                  const checked = isCellChecked(mobileRole, permission);
+                  const disabled = isCellDisabled(mobileRole, permission);
+
+                  return (
+                    <label
+                      key={`${mobileRole}-${permission}`}
+                      htmlFor={`perm-${mobileRole}-${permission}`}
+                      className="flex items-center justify-between gap-3 px-4 py-2.5 cursor-pointer has-disabled:cursor-not-allowed hover:bg-muted/30 transition-colors"
+                    >
+                      <span className="text-xs font-medium text-foreground min-w-0 flex-1 break-words leading-snug">
+                        {permissionLabel}
+                      </span>
+                      <span className="inline-flex min-h-11 min-w-11 items-center justify-center shrink-0">
+                        <Checkbox
+                          id={`perm-${mobileRole}-${permission}`}
+                          checked={checked}
+                          disabled={disabled}
+                          onCheckedChange={() =>
+                            onToggle(mobileRole, permission)
+                          }
+                          title={
+                            isAdminRole
+                              ? t("settings.rolesMatrix.adminRoleImmutable")
+                              : `${roleLabel} - ${permissionLabel}`
+                          }
+                          aria-label={`${roleLabel}: ${permissionLabel}`}
+                          className="cursor-pointer"
+                        />
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      </DataTableCard>
+    );
+  }
 
   return (
     <DataTableCard>
       <Table
+        containerClassName="max-h-[calc(100dvh-16rem)] overflow-auto"
         className="text-sm border-collapse"
         aria-label={t("settings.rolesMatrix.tableSummary")}
       >
-        <TableHeader className="sticky top-0 bg-muted/90 backdrop-blur-xs z-10">
+        <TableHeader className="sticky top-0 bg-muted/95 backdrop-blur-xs z-20">
           <TableRow>
-            <TableHead className="font-semibold text-foreground sticky left-0 z-10 min-w-36 max-w-[148px] bg-muted border-r border-border sm:min-w-[240px] sm:max-w-none md:w-1/3 whitespace-normal">
+            <TableHead className="font-semibold text-foreground sticky left-0 z-30 min-w-[200px] lg:min-w-[240px] w-1/3 bg-muted border-r border-border whitespace-normal">
               {t("settings.rolesMatrix.permissionColumn")}
             </TableHead>
             {ROLES.map(({ role, labelKey }) => (
               <TableHead
                 key={role}
-                className="px-3 font-semibold text-center text-foreground min-w-[110px]"
+                className="px-2.5 py-3 font-semibold text-center text-foreground min-w-[96px] whitespace-normal leading-tight"
               >
                 <div className="flex flex-col items-center">
-                  <div className="flex items-center gap-1">
+                  <div className="inline-flex items-center justify-center gap-1">
                     <span>{t(`settings.rolesMatrix.${labelKey}`)}</span>
                     {role === Role.ADMIN && (
                       <span
@@ -53,7 +143,7 @@ export function RolesMatrixTable({
                         aria-label={t(
                           "settings.rolesMatrix.adminRoleImmutable",
                         )}
-                        className="inline-flex items-center cursor-help"
+                        className="inline-flex items-center cursor-help shrink-0"
                       >
                         <Lock
                           className="w-3.5 h-3.5 text-muted-foreground"
@@ -70,29 +160,24 @@ export function RolesMatrixTable({
         <TableBody>
           {CATEGORIES.map((category) => (
             <Fragment key={category.categoryKey}>
-              {/* Category Header Row */}
-              <tr className="bg-muted/50 border-y border-border">
-                <td
+              <TableRow className="bg-muted/50 hover:bg-muted/50 border-y border-border">
+                <TableCell
                   colSpan={ROLES.length + 1}
                   className="py-2 px-4 font-semibold text-xs text-muted-foreground"
                 >
                   <span className="sticky left-4 inline-block">
                     {t(`settings.rolesMatrix.${category.categoryKey}`)}
                   </span>
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
 
-              {/* Permission Rows */}
               {category.permissions.map((permission) => {
                 const permissionLabel = getPermissionLabel(permission, t);
                 return (
-                  <tr
-                    key={permission}
-                    className="hover:bg-muted/40 transition-colors"
-                  >
+                  <TableRow key={permission} className="group">
                     <th
                       scope="row"
-                      className="sticky left-0 z-1 bg-card px-4 py-2.5 text-xs font-medium text-foreground max-w-[148px] sm:max-w-none border-r border-border break-words"
+                      className="sticky left-0 z-10 bg-card group-hover:bg-muted/40 transition-colors px-4 py-2.5 text-xs font-medium text-foreground text-left border-r border-border break-words"
                     >
                       {permissionLabel}
                     </th>
@@ -103,30 +188,32 @@ export function RolesMatrixTable({
                       const roleLabel = t(`settings.rolesMatrix.${labelKey}`);
 
                       return (
-                        <td
+                        <TableCell
                           key={`${role}-${permission}`}
-                          className="px-3 text-center align-middle"
+                          className="px-2.5 py-0 text-center align-middle"
                         >
-                          <label className="relative inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center has-disabled:cursor-not-allowed">
-                            <input
-                              type="checkbox"
+                          <label
+                            htmlFor={`perm-${role}-${permission}`}
+                            className="relative inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center has-disabled:cursor-not-allowed"
+                          >
+                            <Checkbox
                               id={`perm-${role}-${permission}`}
                               checked={checked}
                               disabled={disabled}
-                              onChange={() => onToggle(role, permission)}
+                              onCheckedChange={() => onToggle(role, permission)}
                               title={
                                 isAdminRole
                                   ? t("settings.rolesMatrix.adminRoleImmutable")
                                   : `${roleLabel} - ${permissionLabel}`
                               }
                               aria-label={`${roleLabel}: ${permissionLabel}`}
-                              className="h-4 w-4 rounded border-input accent-primary focus-visible:ring-ring disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+                              className="cursor-pointer"
                             />
                           </label>
-                        </td>
+                        </TableCell>
                       );
                     })}
-                  </tr>
+                  </TableRow>
                 );
               })}
             </Fragment>

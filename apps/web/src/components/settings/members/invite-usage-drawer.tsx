@@ -54,17 +54,24 @@ export function InviteUsageDrawer({
         side="right"
         showCloseButton={false}
         {...createOverlayDismissGuard()}
-        className="w-full sm:max-w-md flex flex-col"
+        className="w-full sm:max-w-md flex flex-col gap-0"
       >
-        <SheetHeader className="border-b border-border pb-4 pr-12">
-          <div className="flex items-center gap-2 text-foreground">
-            <Link2
-              className="h-4 w-4 shrink-0 text-primary"
-              aria-hidden="true"
+        <SheetHeader className="border-b border-border pb-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-2 text-foreground min-w-0 flex-1">
+              <Link2
+                className="h-4 w-4 shrink-0 text-primary"
+                aria-hidden="true"
+              />
+              <SheetTitle className="text-sm font-semibold min-w-0 break-words">
+                {t("members.usageHistoryTitle")}
+              </SheetTitle>
+            </div>
+            <OverlayCloseButton
+              primitive="sheet"
+              placement="inline"
+              className="-my-1.5"
             />
-            <SheetTitle className="text-sm font-semibold">
-              {t("members.usageHistoryTitle")}
-            </SheetTitle>
           </div>
           <SheetDescription className="text-xs">
             {t("members.usageHistorySubtitle")}
@@ -72,11 +79,11 @@ export function InviteUsageDrawer({
 
           {link && (
             <div className="flex flex-wrap items-center gap-2 pt-2">
-              <Badge variant="secondary" className="gap-1 text-[11px]">
+              <Badge variant="secondary" className="gap-1 text-xs">
                 <Shield className="h-3 w-3" aria-hidden="true" />
                 <span>{resolveRoleLabel(link.role)}</span>
               </Badge>
-              <Badge variant="outline" className="text-[11px]">
+              <Badge variant="outline" className="text-xs tabular-nums">
                 {t("members.usesCount", {
                   used: link.usesCount,
                   max: link.maxUses !== null ? link.maxUses : "∞",
@@ -86,7 +93,7 @@ export function InviteUsageDrawer({
           )}
         </SheetHeader>
 
-        <div className="flex-1 overflow-y-auto px-4 pb-6">
+        <div className="flex-1 overflow-y-auto px-4 pt-2 pb-6">
           {isLoading && resolvedUsages.length === 0 ? (
             <div className="py-8">
               <LoadingSpinner />
@@ -107,21 +114,22 @@ export function InviteUsageDrawer({
                   key={usage.id}
                   className="py-3 flex items-center justify-between gap-3"
                 >
-                  <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex items-start gap-3 min-w-0 flex-1">
                     <UserAvatar
                       name={usage.userName}
                       avatarUrl={usage.userAvatarUrl}
                       size="sm"
                       rounded="full"
+                      className="shrink-0 mt-0.5"
                     />
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold text-foreground truncate">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-semibold text-foreground break-words">
                         {usage.userName}
                       </p>
-                      <p className="text-[11px] text-muted-foreground truncate">
+                      <p className="text-xs text-muted-foreground break-all">
                         {usage.userEmail}
                       </p>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">
+                      <p className="text-xs text-muted-foreground tabular-nums mt-0.5">
                         {t("members.joinedAtLabel", {
                           date: formatDateTime(usage.usedAt, localization),
                         })}
@@ -133,7 +141,6 @@ export function InviteUsageDrawer({
             </div>
           )}
         </div>
-        <OverlayCloseButton primitive="sheet" />
       </SheetContent>
     </Sheet>
   );

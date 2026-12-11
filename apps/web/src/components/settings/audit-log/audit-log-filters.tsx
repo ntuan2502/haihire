@@ -104,8 +104,8 @@ export function AuditLogFilters({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-col lg:flex-row lg:items-center gap-2.5">
-        <div className="w-full lg:w-72">
+      <div className="flex flex-col xl:flex-row xl:items-center gap-2.5">
+        <div className="w-full xl:w-72 shrink-0">
           <SearchInput
             value={searchInput}
             onChange={onSearchChange}
@@ -114,7 +114,7 @@ export function AuditLogFilters({
           />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2 flex-1">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 flex-1">
           <CustomSelect
             aria-label={t("settings.auditLog.filterResource")}
             icon={Layers}
@@ -156,10 +156,9 @@ export function AuditLogFilters({
           <AppButton
             type="button"
             variant="ghost"
-            size="sm"
             icon={RotateCcw}
             onClick={onResetAll}
-            className="shrink-0 self-start lg:self-auto text-muted-foreground hover:text-foreground"
+            className="shrink-0 self-end xl:self-auto text-muted-foreground hover:text-foreground"
           >
             {t("settings.auditLog.resetFilters")}
           </AppButton>
@@ -168,7 +167,7 @@ export function AuditLogFilters({
 
       {targetId && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-xs">
-          <span className="font-medium text-foreground">
+          <span className="font-medium text-foreground min-w-0 break-words">
             {t("settings.auditLog.targetTimelineBanner", {
               target: targetLabel || targetId,
             })}
@@ -176,10 +175,10 @@ export function AuditLogFilters({
           <AppButton
             type="button"
             variant="ghost"
-            size="sm"
+            size="xs"
             icon={X}
             onClick={onClearTargetId}
-            className="h-7 px-2"
+            className="ml-auto shrink-0"
           >
             {t("settings.auditLog.clearTargetTimeline")}
           </AppButton>

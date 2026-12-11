@@ -110,25 +110,41 @@ export function DetailModal({
           panelClassName,
         )}
       >
-        <DialogHeader className="px-4 sm:px-6 py-4 pr-12 border-b border-border bg-card flex-row items-center justify-between gap-3 flex-wrap shrink-0">
-          <div className="space-y-0.5 min-w-0 flex-1">
+        <DialogHeader
+          className={cn(
+            "text-left px-4 sm:px-6 py-3.5 sm:py-4 border-b border-border bg-card flex-row flex-nowrap justify-between gap-3 shrink-0",
+            headerActions ? "items-center" : "items-start",
+          )}
+        >
+          <div className="space-y-1 min-w-0 flex-1">
             <div className="flex items-center gap-2 flex-wrap">
-              <DialogTitle className="text-base font-semibold text-foreground leading-snug">
+              <DialogTitle className="text-base font-semibold text-foreground leading-snug break-words">
                 {title}
               </DialogTitle>
               {badge && (
-                <div className="inline-flex items-center shrink-0">{badge}</div>
+                <div className="inline-flex items-center shrink-0 max-w-full">
+                  {badge}
+                </div>
               )}
             </div>
             {description && (
-              <DialogDescription className="text-xs leading-relaxed text-muted-foreground">
+              <DialogDescription className="text-xs leading-relaxed text-muted-foreground break-words [overflow-wrap:anywhere]">
                 {description}
               </DialogDescription>
             )}
           </div>
-          {headerActions && (
-            <div className="flex flex-wrap items-center gap-2 max-w-full shrink-0">
+
+          {(headerActions || showCloseButton) && (
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               {headerActions}
+              {showCloseButton && (
+                <OverlayCloseButton
+                  primitive="dialog"
+                  placement="inline"
+                  disabled={disableClose}
+                  className={headerActions ? undefined : "-my-1.5"}
+                />
+              )}
             </div>
           )}
         </DialogHeader>
@@ -151,10 +167,6 @@ export function DetailModal({
           >
             {footer}
           </DialogFooter>
-        )}
-
-        {showCloseButton && (
-          <OverlayCloseButton primitive="dialog" disabled={disableClose} />
         )}
       </DialogContent>
     </Dialog>

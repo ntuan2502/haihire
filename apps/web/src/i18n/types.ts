@@ -34,7 +34,6 @@ export interface TranslationSchema {
     of: string;
     page: string;
     rows: string;
-    created: string;
     updated: string;
     details: string;
     yes: string;
@@ -44,8 +43,6 @@ export interface TranslationSchema {
     you: string;
     expand: string;
     collapse: string;
-    fullscreen: string;
-    exitFullscreen: string;
     copy: string;
     copied: string;
     copyFailed: string;
@@ -64,7 +61,6 @@ export interface TranslationSchema {
     toggleNavigationMenu: string;
     positionFallback: string;
     openRoleFallback: string;
-    departmentSuffix: string;
     unknownUserFallback: string;
     filterStatusTabs: string;
     organizationFallback: string;
@@ -73,6 +69,7 @@ export interface TranslationSchema {
     current: string;
     sortBy: string;
     sortDirection: string;
+    retry: string;
     docTypes: {
       resume: string;
       coverLetter: string;
@@ -199,6 +196,7 @@ export interface TranslationSchema {
     inviteCodeRequired: string;
     invalidUrl: string;
     webhookUrlRequired: string;
+    chatIdRequired: string;
     aiConnectionNameRequired: string;
     aiModelRequired: string;
     aiApiKeyRequired: string;
@@ -367,6 +365,12 @@ export interface TranslationSchema {
   };
   dashboard: {
     title: string;
+    subtitle: string;
+    subtitleDefault: string;
+    addCandidate: string;
+    loadErrorTitle: string;
+    reloadData: string;
+    noPermittedWidgets: string;
     openJobsUpper: string;
     candidatesUpper: string;
     applicationsUpper: string;
@@ -379,20 +383,34 @@ export interface TranslationSchema {
     hiringPipeline: string;
     allJobs: string;
     noActiveJobs: string;
+    pipelineApplicationsCount: string;
+    hiredTarget: string;
+    deadlineSoon: string;
+    deadlineToday: string;
+    deadlineExpired: string;
     recentApplications: string;
     noApplicationsYet: string;
-    upcomingInterviews: string;
+    interviewsTitle: string;
+    tabUpcoming: string;
+    tabAwaiting: string;
     noUpcomingInterviews: string;
-    next7Days: string;
+    noAwaitingInterviews: string;
+    assignedToYou: string;
+    evaluateNow: string;
+    funnelTitle: string;
+    funnelHireRate: string;
+    funnelConversion: string;
+    funnelEmpty: string;
+    sourcingTitle: string;
+    sourcingTrackedRate: string;
+    sourcingEmpty: string;
     startRecruitingTitle: string;
     startRecruitingSubtitle: string;
     createNewJob: string;
     createNewJobDesc: string;
     today: string;
     tomorrow: string;
-    joinMeeting: string;
     scheduleNew: string;
-    officeMeeting: string;
   };
   pipeline: {
     stages: {
@@ -403,12 +421,14 @@ export interface TranslationSchema {
       hired: string;
       rejected: string;
     };
-    stageCounts: string;
-    writePrivateNotePlaceholder: string;
-    saveNote: string;
-    timelineApplied: string;
     noCandidatesInStage: string;
     switchStageHint: string;
+    moveToStage: string;
+    backToList: string;
+    sortNewest: string;
+    sortOldest: string;
+    candidateCount: string;
+    candidateCountFiltered: string;
     tooltips: {
       invalidTransition: string;
       cannotMoveHired: string;
@@ -446,13 +466,10 @@ export interface TranslationSchema {
     defaultLocation: string;
     tabs: {
       pipeline: string;
-      table: string;
+      applications: string;
       sourceTracking: string;
       settings: string;
     };
-    openPublicCareerPage: string;
-    careerPage: string;
-    changeJobStatus: string;
     viewPublicPage: string;
     fillRequiredFields: string;
     filterJobs: string;
@@ -651,8 +668,12 @@ export interface TranslationSchema {
       scoringTitle: string;
       scoringDesc: string;
       scoringConfiguredBadge: string;
-      backToFormOptions: string;
       clearAllCriteria: string;
+      salaryRangeError: string;
+      salaryMaxLimitError: string;
+      startDateBeforeDeadlineError: string;
+      questionCapTruncated: string;
+      defaultCriterionDesc: string;
       generateCriteriaAiBtn: string;
       generatingCriteria: string;
       noCriteriaTitle: string;
@@ -734,12 +755,7 @@ export interface TranslationSchema {
       clearCriteriaConfirmDesc: string;
       clearCriteriaConfirmAction: string;
     };
-    statusUpdateSuccess: string;
     deleteSuccessToast: string;
-    statusConfirmTitle: string;
-    statusConfirmCloseDesc: string;
-    statusConfirmDraftDesc: string;
-    statusConfirmAction: string;
   };
   candidates: {
     title: string;
@@ -747,9 +763,6 @@ export interface TranslationSchema {
     email: string;
     phone: string;
     role: string;
-    stage: string;
-    appliedDate: string;
-    resume: string;
     noCandidatesFound: string;
     searchCandidates: string;
     addCandidate: string;
@@ -902,7 +915,6 @@ export interface TranslationSchema {
     editCandidateSubtitle: string;
     editDocumentsHint: string;
     deleteCandidate: string;
-    overviewTab: string;
     applicationsTab: string;
     documentsTab: string;
     uploadDoc: string;
@@ -921,10 +933,7 @@ export interface TranslationSchema {
     zoomIn: string;
     zoomOut: string;
     resetZoom: string;
-    uploadDocHint: string;
-    noApplicationsYet: string;
     noApplicationsMatchingStage: string;
-    applyCandidateHint: string;
     trySelectingDifferentStage: string;
     placeholders: {
       firstName: string;
@@ -932,7 +941,6 @@ export interface TranslationSchema {
       displayName: string;
       email: string;
       phone: string;
-      dob: string;
     };
     errors: {
       firstNameRequired: string;
@@ -974,7 +982,6 @@ export interface TranslationSchema {
     score: string;
     aiEvaluation: {
       title: string;
-      notRunYet: string;
       scoreButton: string;
       rescoreButton: string;
       scoringButton: string;
@@ -983,6 +990,8 @@ export interface TranslationSchema {
       notConfiguredHint: string;
       configureAiLink: string;
       scoringInProgress: string;
+      scoringTakingLong: string;
+      scoringTimedOut: string;
       staleBadge: string;
       staleHint: string;
       summaryLabel: string;
@@ -991,7 +1000,6 @@ export interface TranslationSchema {
       questionsLabel: string;
       toggleQuestions: string;
       scoredWith: string;
-      criteriaCount: string;
       expandAll: string;
       collapseAll: string;
       confidenceLabel: string;
@@ -1046,17 +1054,19 @@ export interface TranslationSchema {
     viewInPipeline: string;
     deleteApplication: string;
     documents: string;
-    documentsCount: string;
-    noDocumentsBadge: string;
     notePlaceholder: string;
     notesStream: {
       title: string;
-      subtitle: string;
       placeholder: string;
       addNote: string;
       deleteConfirm: string;
       edited: string;
-      empty: string;
+      viewEditHistory: string;
+      editHistoryTitle: string;
+      editHistoryCount: string;
+      currentVersion: string;
+      originalVersion: string;
+      previousVersion: string;
       emptyCompact: string;
       notesCount: string;
       save: string;
@@ -1081,15 +1091,15 @@ export interface TranslationSchema {
     };
     noApplicationsYet: string;
     noApplicationsYetDesc: string;
+    noMatchingApplications: string;
+    noMatchingApplicationsDesc: string;
     viewActiveJobs: string;
-    backToTable: string;
+    applicationDetail: string;
     backToApplications: string;
     openFullPage: string;
     viewApplication: string;
     scheduleInterview: string;
     noInterviews: string;
-    noInterviewsDesc: string;
-    noDocumentsUploaded: string;
     applyingForPosition: string;
     applyToJobTitle: string;
     noActiveJobs: string;
@@ -1102,7 +1112,6 @@ export interface TranslationSchema {
     deleteCandidateWarning: string;
     deleteDocumentHeading: string;
     deleteDocumentWarning: string;
-    timelineTitle: string;
     applicationNotFound: string;
     invalidAppId: string;
     appNotFoundDesc: string;
@@ -1117,8 +1126,6 @@ export interface TranslationSchema {
     };
     formCard: {
       title: string;
-      itemsCount: string;
-      emptyBadge: string;
       answerLabel: string;
       emptyState: string;
       types: {
@@ -1149,7 +1156,6 @@ export interface TranslationSchema {
     month: string;
     week: string;
     today: string;
-    scheduleInterview: string;
     daysOfWeek: {
       mon: string;
       tue: string;
@@ -1174,6 +1180,13 @@ export interface TranslationSchema {
     feedbackPlaceholder: string;
     saveScorecard: string;
     scorecardNoPermission: string;
+    scorecardAssignedOnly: string;
+    scorecardStageLocked: string;
+    scorecardEditHistory: string;
+    scorecardEvaluatedBy: string;
+    scorecardUpdatedAt: string;
+    scorecardOriginalVersion: string;
+    scorecardPreviousVersion: string;
     recommendations: {
       strongYes: string;
       strongYesDesc: string;
@@ -1207,10 +1220,8 @@ export interface TranslationSchema {
     sortName: string;
     noInterviewsFound: string;
     noInterviewsFoundDesc: string;
-    hasScheduleBadge: string;
     awaitingScheduleBadge: string;
     roundBadge: string;
-    round: string;
     interviewer: string;
     role: string;
     atOffice: string;
@@ -1236,10 +1247,8 @@ export interface TranslationSchema {
       interviewer: string;
       rating: string;
     };
-    atTime: string;
     notScheduledYet: string;
     roundsCount: string;
-    joinMeetingShort: string;
     modalTitle: string;
     targetJob: string;
     noJobsAvailable: string;
@@ -1270,6 +1279,7 @@ export interface TranslationSchema {
     savingSchedule: string;
     placeholders: {
       officeLocation: string;
+      officeMapUrl: string;
       meetingUrl: string;
       notes: string;
       selectJob: string;
@@ -1284,7 +1294,6 @@ export interface TranslationSchema {
     defaultDepartment: string;
     scorecardTooltip: string;
     viewCandidateInPipeline: string;
-    roundInterview: string;
     roundShort: string;
     prevPeriod: string;
     nextPeriod: string;
@@ -1292,25 +1301,19 @@ export interface TranslationSchema {
     selectYear: string;
     noScheduleForDay: string;
     candidateInterviewsMultiple: string;
-    latestUpcomingSchedule: string;
-    previousRoundSchedule: string;
-    currentScheduleBadge: string;
-    completedScheduleBadge: string;
     timeLabel: string;
-    formatLabelShort: string;
     notesAttached: string;
     cancelThisSchedule: string;
     editScheduleBtn: string;
     updateBtn: string;
     ratingResult: string;
-    recommendationLabel: string;
     modalSubtitle: string;
-    targetJobAndCandidate: string;
     officeAddressLabel: string;
+    officeMapUrlLabel: string;
+    viewOnMap: string;
     addressLabel: string;
     meetingUrlLabel: string;
     overallRatingTitle: string;
-    openMeetingShort: string;
     viewEvaluation: string;
     cancelInterviewTitle: string;
     cancelInterviewWarning: string;
@@ -1319,12 +1322,20 @@ export interface TranslationSchema {
       selectCandidate: string;
       selectDate: string;
       selectTime: string;
+      pastDateTime: string;
       selectType: string;
       selectFormat: string;
       enterInterviewer: string;
+      invalidMapUrl: string;
       candidateNotFound: string;
       saveScorecardFailed: string;
     };
+    resendInvitation: string;
+    resendInvitationTitle: string;
+    resendInvitationDesc: string;
+    resendInvitationBtn: string;
+    resendInvitationSuccessToast: string;
+    resendInvitationNoEmail: string;
     scheduleSuccessToast: string;
     updateSuccessToast: string;
     scorecardSaveSuccessToast: string;
@@ -1332,7 +1343,6 @@ export interface TranslationSchema {
   };
   members: {
     title: string;
-    subtitle: string;
     inviteMemberTitle: string;
     inviteEmailPlaceholder: string;
     sendInvite: string;
@@ -1378,6 +1388,7 @@ export interface TranslationSchema {
     updateRoleSuccess: string;
     updateRoleError: string;
     memberActionsTitle: string;
+    inviteEmailLabel: string;
     inviteEmailRequired: string;
     inviteSentSuccess: string;
     usesCount: string;
@@ -1406,6 +1417,9 @@ export interface TranslationSchema {
     resendInviteSuccess: string;
     acceptedByOn: string;
     invitedByLabel: string;
+    createdByLabel: string;
+    loadError: string;
+    invitesLoadError: string;
     emailInvitesTitle: string;
     emailInvitesSubtitle: string;
     noEmailInvites: string;
@@ -1477,8 +1491,6 @@ export interface TranslationSchema {
     read: string;
     readAll: string;
     viewAll: string;
-    pageSubtitle: string;
-    pageSubtitleWorkspace: string;
     filterKindAll: string;
     clearFilters: string;
     empty: string;
@@ -1572,7 +1584,6 @@ export interface TranslationSchema {
     orgSlugRequiredError: string;
     orgSavedSuccess: string;
     deleteOrgSuccess: string;
-    accountProfileDesc: string;
     accountInfoSub: string;
     accountProfile: {
       firstNameLabel: string;
@@ -1624,8 +1635,6 @@ export interface TranslationSchema {
       saveError: string;
     };
     accountSecurity: {
-      title: string;
-      subtitle: string;
       sessionsTitle: string;
       sessionsSubtitle: string;
       currentSessionBadge: string;
@@ -1677,15 +1686,13 @@ export interface TranslationSchema {
       accountProfile: string;
       accountSecurity: string;
       accountNotifications: string;
-      emailTemplates: string;
-      emailTemplatesScope: string;
+      email: string;
       roles: string;
       auditLog: string;
       trash: string;
     };
     trash: {
       title: string;
-      description: string;
       retentionNotice: string;
       filterAll: string;
       types: {
@@ -1725,7 +1732,6 @@ export interface TranslationSchema {
     };
     localization: {
       title: string;
-      description: string;
       orgCardTitle: string;
       orgCardSub: string;
       defaultLanguageLabel: string;
@@ -1771,8 +1777,6 @@ export interface TranslationSchema {
     };
     integrations: {
       title: string;
-      description: string;
-      aiDescription: string;
       tabs: {
         webhooks: string;
         ai: string;
@@ -1848,6 +1852,10 @@ export interface TranslationSchema {
         addTargetLabel: string;
         weightLabel: string;
         dragToReorderLabel: string;
+        moveTargetUp: string;
+        moveTargetDown: string;
+        customProviderShort: string;
+        overviewLoadError: string;
         removeTargetLabel: string;
         noTargetsHint: string;
         inheritingDefaultSummary: string;
@@ -1948,16 +1956,17 @@ export interface TranslationSchema {
           GENERIC: string;
         };
         emptyState: string;
+        loadError: string;
         disabled: string;
       };
     };
     rolesMatrix: {
       title: string;
-      description: string;
       readOnlyBadge: string;
       resetButton: string;
       saveSuccess: string;
       saveError: string;
+      loadError: string;
       unsavedChanges: string;
       permissionColumn: string;
       categoryOrg: string;
@@ -2028,7 +2037,6 @@ export interface TranslationSchema {
     };
     auditLog: {
       title: string;
-      description: string;
       filterAllActions: string;
       filterAction: string;
       searchPlaceholder: string;
@@ -2399,14 +2407,12 @@ export interface TranslationSchema {
     errorInvalidDate: string;
     errorInvalidUrl: string;
     errorScreeningMaxLength: string;
-    screeningAnswerCharsCount: string;
     uploadScreeningPdf: string;
     urlAnswerPlaceholder: string;
     numberAnswerPlaceholder: string;
     phoneRequiredLabel: string;
     coverLetterLabel: string;
     coverLetterPlaceholder: string;
-    coverLetterCharsCount: string;
     screeningSectionTitle: string;
     errorGeneric: string;
     fileTooLarge: string;
@@ -2432,8 +2438,7 @@ export interface TranslationSchema {
     openingsCount: string;
   };
   email: {
-    templatesTitle: string;
-    templatesSubtitle: string;
+    title: string;
     tabTemplates: string;
     tabSettings: string;
     tabLogs: string;
@@ -2471,6 +2476,7 @@ export interface TranslationSchema {
     deliveryFailedDesc: string;
     testEmailSection: string;
     testEmailDesc: string;
+    testEmailRecipientLabel: string;
     testEmailPlaceholder: string;
     sendTestBtn: string;
     testSentSuccess: string;
@@ -2495,6 +2501,8 @@ export interface TranslationSchema {
     recipient: string;
     sendEmailAction: string;
     sendEmailInviteCheckbox: string;
+    resendInterviewScheduleCheckbox: string;
+    unresolvedVariablesWarning: string;
     templateSaveError: string;
     settingsSavedSuccess: string;
     settingsSaveError: string;
@@ -2578,22 +2586,37 @@ export interface TranslationSchema {
     resetConfirmTitle: string;
     resetConfirmDesc: string;
     resetConfirmAction: string;
+    systemPreviewSectionTitle: string;
+    systemPreviewSectionDesc: string;
+    systemPreviewReadOnlyBadge: string;
+    systemPreviewWorkspaceScope: string;
+    systemPreviewPlatformScope: string;
+    systemPreviewBtn: string;
+    systemPreviewInviteTitle: string;
+    systemPreviewInviteDesc: string;
+    systemPreviewOrgTestTitle: string;
+    systemPreviewOrgTestDesc: string;
+    systemPreviewSystemTestTitle: string;
+    systemPreviewSystemTestDesc: string;
+    templatesLoadError: string;
+    logsLoadError: string;
+    discardDraftTitle: string;
+    discardDraftMessage: string;
+    discardDraftConfirm: string;
+    readOnlySendTest: string;
+    logItemLabel: string;
   };
   timeline: {
     title: string;
-    subtitle: string;
-    eventsCount: string;
-    allEvents: string;
     filterEmails: string;
     filterInterviews: string;
     filterStages: string;
+    filterProfile: string;
+    filterDocuments: string;
+    filterApplications: string;
+    showMore: string;
     noEvents: string;
-    noEventsDesc: string;
     performedBy: string;
-    viewEmailBody: string;
-    hideEmailBody: string;
-    deliveredViaProvider: string;
-    noEmailPreview: string;
     events: {
       APPLIED_title: string;
       APPLIED_desc: string;
@@ -2607,10 +2630,20 @@ export interface TranslationSchema {
       SCORECARD_SUBMITTED_desc: string;
       EMAIL_SENT_title: string;
       EMAIL_SENT_desc: string;
-      PII_READ_title: string;
-      PII_READ_desc: string;
-      DOCUMENT_DOWNLOADED_title: string;
-      DOCUMENT_DOWNLOADED_desc: string;
+      APPLICATION_DELETED_title: string;
+      APPLICATION_DELETED_desc: string;
+      APPLICATION_RESTORED_title: string;
+      APPLICATION_RESTORED_desc: string;
+      CANDIDATE_CREATED_title: string;
+      CANDIDATE_CREATED_desc: string;
+      CANDIDATE_UPDATED_title: string;
+      CANDIDATE_UPDATED_desc: string;
+      CANDIDATE_RESTORED_title: string;
+      CANDIDATE_RESTORED_desc: string;
+      CANDIDATE_DOCUMENT_UPLOADED_title: string;
+      CANDIDATE_DOCUMENT_UPLOADED_desc: string;
+      CANDIDATE_DOCUMENT_DELETED_title: string;
+      CANDIDATE_DOCUMENT_DELETED_desc: string;
     };
   };
   sourcing: {
@@ -2621,6 +2654,7 @@ export interface TranslationSchema {
     time90d: string;
     timeAll: string;
     allJobs: string;
+    allSources: string;
     newLink: string;
     tabs: {
       overview: string;
@@ -2649,6 +2683,7 @@ export interface TranslationSchema {
       cvr: string;
       hireRate: string;
       noLinksYet: string;
+      noApplicationsYet: string;
       noReferrersYet: string;
       noRecentCandidates: string;
       noConversionData: string;

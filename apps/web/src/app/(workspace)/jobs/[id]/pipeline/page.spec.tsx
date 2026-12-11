@@ -56,6 +56,7 @@ vi.mock("@/i18n", () => ({
 const mockJob = {
   id: "job-1",
   title: "Frontend Engineer",
+  type: "FULL_TIME",
   status: "PUBLISHED",
   department: "Engineering",
 };
@@ -79,13 +80,15 @@ const mockUseJobApplications = vi
   .fn()
   .mockReturnValue({ data: mockApplications, isLoading: false });
 
+const mockUseAiStatusQuery = vi.fn().mockReturnValue({
+  data: { configured: false, enabled: false, autoScoreApplications: false },
+});
+
 vi.mock("@/hooks/use-queries", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/hooks/use-queries")>();
   return {
     ...actual,
-    useAiStatusQuery: () => ({
-      data: { configured: false, enabled: false, autoScoreApplications: false },
-    }),
+    useAiStatusQuery: () => mockUseAiStatusQuery(),
     useApplication: () => ({ data: undefined }),
     useTriggerAiScoreMutation: () => ({
       mutateAsync: vi.fn(),
@@ -171,6 +174,9 @@ vi.mock("@/components/applications/document-preview-modal", () => ({
 describe("JobPipelinePage - handleDownloadDoc (Caller #4)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockUseAiStatusQuery.mockReturnValue({
+      data: { configured: false, enabled: false, autoScoreApplications: false },
+    });
   });
 
   it("Caller #4: downloadAuthenticatedFile throw 401 -> assert toast.error được gọi", async () => {
@@ -253,6 +259,9 @@ describe("JobPipelinePage - handleDownloadDoc (Caller #4)", () => {
     });
 
     render(<JobPipelinePage />);
+
+    expect(screen.getByText("Frontend Engineer")).toBeInTheDocument();
+    expect(screen.getByText("jobs.fullTime")).toBeInTheDocument();
 
     const overviewTab = screen.getByRole("tab", {
       name: "applications.tabs.overview",
@@ -349,5 +358,55 @@ describe("JobPipelinePage - handleDownloadDoc (Caller #4)", () => {
         screen.getByText("applications.offerModal.title"),
       ).toBeInTheDocument();
     }
+  });
+
+  it("gates batch AI scoring on APPLICATION_SCORING feature flag and uses h2 heading with pipeline.backToList", () => {
+    mockUseJobApplications.mockReturnValue({
+      data: mockApplications,
+      isLoading: false,
+    });
+    mockUseAiStatusQuery.mockReturnValue({
+      data: {
+        configured: true,
+        enabled: true,
+        autoScoreApplications: false,
+        features: {
+          APPLICATION_SCORING: { enabled: false },
+        },
+      },
+    });
+
+    const { rerender } = render(<JobPipelinePage />);
+
+    expect(
+      screen.queryByRole("button", {
+        name: /applications\.aiEvaluation\.batchButton/i,
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "pipeline.backToList" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("pipeline.backToList")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Nguyen Van Pipeline" }),
+    ).toBeInTheDocument();
+
+    mockUseAiStatusQuery.mockReturnValue({
+      data: {
+        configured: true,
+        enabled: true,
+        autoScoreApplications: false,
+        features: {
+          APPLICATION_SCORING: { enabled: true },
+        },
+      },
+    });
+
+    rerender(<JobPipelinePage />);
+    expect(
+      screen.getByRole("button", {
+        name: /applications\.aiEvaluation\.batchButton/i,
+      }),
+    ).toBeInTheDocument();
   });
 });

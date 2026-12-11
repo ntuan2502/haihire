@@ -70,6 +70,7 @@ describe("TrashController", () => {
       {
         user: {
           id: "usr-1",
+          name: "Recruiter A",
           organizationId: "org-1",
           role: "RECRUITER",
         },
@@ -85,6 +86,7 @@ describe("TrashController", () => {
       false,
       "candidate",
       id,
+      "Recruiter A",
     );
     expect(res).toEqual({ restored: true });
   });

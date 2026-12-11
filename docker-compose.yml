@@ -116,6 +116,26 @@ services:
     networks:
       - haihire-network
 
+  # Local Dev SMTP Catcher & Web Inbox (http://localhost:8025)
+  mailpit:
+    image: axllent/mailpit:v1.34.1
+    container_name: haihire-mailpit
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    logging: *default-logging
+    networks:
+      - haihire-network
+
 volumes:
   postgres_data:
     name: haihire_postgres_data

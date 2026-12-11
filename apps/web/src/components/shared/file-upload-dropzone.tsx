@@ -120,7 +120,7 @@ export function FileUploadDropzone({
               {selectedFile.name}
             </p>
 
-            <p className="text-[11px] text-emerald-600 dark:text-emerald-400 flex flex-wrap items-center justify-center gap-1 font-medium">
+            <p className="text-xs text-emerald-600 dark:text-emerald-400 flex flex-wrap items-center justify-center gap-1 font-medium">
               {selectedMeta}
             </p>
 
@@ -156,7 +156,7 @@ export function FileUploadDropzone({
             <p className="text-xs font-semibold text-foreground">
               {emptyTitle}
             </p>
-            <p className="text-[11px] text-muted-foreground">{emptyHint}</p>
+            <p className="text-xs text-muted-foreground">{emptyHint}</p>
           </div>
         </label>
       )}

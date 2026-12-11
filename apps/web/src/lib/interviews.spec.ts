@@ -5,7 +5,14 @@ import {
   formatInterviewDateTimeInTimezone,
 } from "@haihire/shared";
 import {
+  formatInterviewFormatLabel,
+  formatInterviewRoundLabel,
+  getInterviewMapUrl,
+  getInterviewOnlineMeetingUrl,
+  getInterviewRelativeDay,
   getInterviewsFromApplication,
+  getRecommendationTone,
+  isInterviewUpcoming,
   normalizeInterviewType,
 } from "./interviews";
 
@@ -174,6 +181,103 @@ describe("Frontend interview helpers", () => {
       expect(getRecommendationLabel("STRONG_YES", (k) => `t:${k}`)).toBe(
         "t:interviews.recommendations.strongYes",
       );
+    });
+  });
+
+  describe("unified interview display helpers", () => {
+    const t = (key: string, params?: Record<string, string | number>) => {
+      if (key === "interviews.roundBadge") return `Vòng ${params?.round}`;
+      if (key === "interviews.roundShort") return `V${params?.round}`;
+      if (key === "interviews.roundsCount") return `${params?.count} vòng`;
+      if (key === "interviews.types.technical") return "Vòng Kỹ thuật";
+      if (key === "interviews.atOffice") return "Tại văn phòng";
+      if (key === "interviews.onlineFormat") {
+        return `Trực tuyến (${params?.format})`;
+      }
+      if (key === "interviews.onlineMeeting") return "Trực tuyến";
+      return key;
+    };
+
+    it("formats round label consistently in default and compact modes", () => {
+      expect(
+        formatInterviewRoundLabel({ round: 2, type: "TECHNICAL" }, t),
+      ).toBe("Vòng 2 - Vòng Kỹ thuật");
+      expect(
+        formatInterviewRoundLabel({ round: null, type: "TECHNICAL" }, t),
+      ).toBe("Vòng Kỹ thuật");
+      expect(
+        formatInterviewRoundLabel({ round: 2, type: "TECHNICAL" }, t, {
+          compact: true,
+        }),
+      ).toBe("V2");
+    });
+
+    it("formats interview format label and resolves online/office URLs strictly by format", () => {
+      expect(formatInterviewFormatLabel("OFFICE", t)).toBe("Tại văn phòng");
+      expect(formatInterviewFormatLabel("MEET", t)).toBe("Trực tuyến (MEET)");
+      expect(formatInterviewFormatLabel(undefined, t)).toBe("Trực tuyến");
+
+      expect(
+        getInterviewOnlineMeetingUrl({
+          format: "MEET",
+          linkOrLocation: "  https://meet.google.com/room  ",
+        }),
+      ).toBe("https://meet.google.com/room");
+      expect(
+        getInterviewOnlineMeetingUrl({
+          format: "OFFICE",
+          linkOrLocation: "https://meet.google.com/room",
+        }),
+      ).toBeNull();
+
+      expect(
+        getInterviewMapUrl({
+          format: "OFFICE",
+          locationMapUrl: " https://maps.google.com/?q=hanoi ",
+        }),
+      ).toBe("https://maps.google.com/?q=hanoi");
+      expect(
+        getInterviewMapUrl({
+          format: "MEET",
+          locationMapUrl: "https://maps.google.com/?q=hanoi",
+        }),
+      ).toBeNull();
+    });
+
+    it("detects today, tomorrow, upcoming status, and recommendation tone", () => {
+      const nowMs = Date.parse("2026-12-08T03:00:00.000Z"); // 10:00 VN
+      expect(
+        getInterviewRelativeDay(
+          "2026-12-08T08:00:00.000Z",
+          "Asia/Ho_Chi_Minh",
+          nowMs,
+        ),
+      ).toBe("today");
+      expect(
+        getInterviewRelativeDay(
+          "2026-12-09T08:00:00.000Z",
+          "Asia/Ho_Chi_Minh",
+          nowMs,
+        ),
+      ).toBe("tomorrow");
+      expect(
+        getInterviewRelativeDay(
+          "2026-12-12T08:00:00.000Z",
+          "Asia/Ho_Chi_Minh",
+          nowMs,
+        ),
+      ).toBeNull();
+
+      expect(isInterviewUpcoming("2026-12-08T04:00:00.000Z", nowMs)).toBe(true);
+      expect(isInterviewUpcoming("2026-12-08T02:00:00.000Z", nowMs)).toBe(
+        false,
+      );
+
+      expect(getRecommendationTone("STRONG_YES")).toBe("positive");
+      expect(getRecommendationTone("YES")).toBe("positive");
+      expect(getRecommendationTone("NEUTRAL")).toBe("neutral");
+      expect(getRecommendationTone("NO")).toBe("negative");
+      expect(getRecommendationTone("STRONG_NO")).toBe("negative");
     });
   });
 });

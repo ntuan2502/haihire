@@ -3,10 +3,12 @@
 import { useI18n } from "@/i18n";
 import type { ConversionBySourceItem } from "@haihire/shared";
 import { getChannelColor } from "../channel-badge";
+import { getChannelLabel } from "../sourcing-utils";
 import { TrendingUp } from "lucide-react";
 import {
   Table,
   TableBody,
+  TableCell,
   TableHead,
   TableHeader,
   TableRow,
@@ -21,15 +23,16 @@ export function ConversionBySource({ data }: ConversionBySourceProps) {
 
   return (
     <div className="p-5 sm:p-6 rounded-xl bg-card text-card-foreground border border-border shadow-2xs space-y-4">
-      {/* Header */}
       <div className="flex items-center gap-2">
-        <TrendingUp className="h-4 w-4 text-muted-foreground" />
+        <TrendingUp
+          className="h-4 w-4 text-muted-foreground"
+          aria-hidden="true"
+        />
         <h2 className="text-sm font-bold text-foreground">
           {t("sourcing.overview.conversionBySource")}
         </h2>
       </div>
 
-      {/* Table */}
       {data.length === 0 ? (
         <div className="py-8 text-center text-xs text-muted-foreground">
           {t("sourcing.overview.noConversionData")}
@@ -63,18 +66,12 @@ export function ConversionBySource({ data }: ConversionBySourceProps) {
           </TableHeader>
           <TableBody className="font-medium">
             {data.map((item) => {
-              const channelName =
-                (t as (key: string) => string)(
-                  `sourcing.channels.${item.source}`,
-                ) || item.source;
+              const channelName = getChannelLabel(t, item.source);
               const dotColor = getChannelColor(item.source);
 
               return (
-                <tr
-                  key={item.source}
-                  className="hover:bg-muted/50 transition-colors"
-                >
-                  <td className="py-3 pr-4 whitespace-nowrap">
+                <TableRow key={item.source}>
+                  <TableCell className="py-3 pl-0 pr-4 whitespace-nowrap">
                     <div className="flex items-center gap-2">
                       <span
                         className={`h-2 w-2 rounded-full shrink-0 ${dotColor}`}
@@ -83,23 +80,23 @@ export function ConversionBySource({ data }: ConversionBySourceProps) {
                         {channelName}
                       </span>
                     </div>
-                  </td>
-                  <td className="py-3 px-3 text-center text-muted-foreground">
+                  </TableCell>
+                  <TableCell className="py-3 px-3 text-center text-muted-foreground tabular-nums">
                     {item.new}
-                  </td>
-                  <td className="py-3 px-3 text-center text-muted-foreground">
+                  </TableCell>
+                  <TableCell className="py-3 px-3 text-center text-muted-foreground tabular-nums">
                     {item.screening}
-                  </td>
-                  <td className="py-3 px-3 text-center text-muted-foreground">
+                  </TableCell>
+                  <TableCell className="py-3 px-3 text-center text-muted-foreground tabular-nums">
                     {item.interview}
-                  </td>
-                  <td className="py-3 px-3 text-center text-muted-foreground">
+                  </TableCell>
+                  <TableCell className="py-3 px-3 text-center text-muted-foreground tabular-nums">
                     {item.offer}
-                  </td>
-                  <td className="py-3 px-3 text-center font-bold text-foreground">
+                  </TableCell>
+                  <TableCell className="py-3 px-3 text-center font-bold text-foreground tabular-nums">
                     {item.hired}
-                  </td>
-                  <td className="py-3 pl-3 text-right">
+                  </TableCell>
+                  <TableCell className="py-3 pl-3 pr-0 text-right tabular-nums">
                     <span
                       className={`inline-block font-bold text-xs ${
                         item.hireRate > 0
@@ -109,8 +106,8 @@ export function ConversionBySource({ data }: ConversionBySourceProps) {
                     >
                       {item.hireRate}%
                     </span>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               );
             })}
           </TableBody>

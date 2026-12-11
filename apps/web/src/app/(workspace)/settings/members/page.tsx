@@ -21,10 +21,11 @@ import {
 } from "@/components/settings/members";
 import { useMembersAccess } from "@/components/settings/members/use-members-access";
 import {
+  AppButton,
   ConfirmDestructiveModal,
-  LoadingSpinner,
   StatusState,
 } from "@/components/shared";
+import { AlertTriangle, RefreshCw } from "lucide-react";
 
 export default function MembersSettingsPage() {
   const { t } = useI18n();
@@ -43,6 +44,8 @@ export default function MembersSettingsPage() {
   const {
     data: members = [],
     isLoading: membersLoading,
+    isError: membersError,
+    error: membersErrorObj,
     refetch: refetchMembers,
   } = useOrgMembers({
     enabled: canManageMembers,
@@ -187,12 +190,39 @@ export default function MembersSettingsPage() {
     );
   }
 
-  if (membersLoading && members.length === 0) {
-    return <LoadingSpinner />;
+  if (membersError) {
+    return (
+      <div
+        role="alert"
+        className="p-6 rounded-xl border border-destructive/30 bg-destructive/10 text-destructive text-center space-y-3"
+      >
+        <div className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-destructive/15 mx-auto">
+          <AlertTriangle className="h-5 w-5" aria-hidden="true" />
+        </div>
+        <div>
+          <p className="font-semibold text-sm">{t("members.loadError")}</p>
+          <p className="text-xs text-destructive/80 mt-1">
+            {getApiErrorMessage(membersErrorObj, t)}
+          </p>
+        </div>
+        <div>
+          <AppButton
+            type="button"
+            variant="outline"
+            icon={RefreshCw}
+            onClick={() => {
+              void refetchMembers?.();
+            }}
+          >
+            {t("common.retry")}
+          </AppButton>
+        </div>
+      </div>
+    );
   }
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-200">
+    <div className="min-w-0 space-y-4 animate-in fade-in duration-200">
       <MembersListCard
         members={combinedMembers}
         isLoading={Boolean(membersLoading)}

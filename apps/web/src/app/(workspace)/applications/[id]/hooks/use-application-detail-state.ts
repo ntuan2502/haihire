@@ -8,11 +8,10 @@ import {
   useJob,
 } from "@/hooks/use-queries";
 import {
-  isValidUuid,
-  getCandidateDisplayName,
-  parseCandidateDocuments,
   formatDate,
-  getInitials,
+  getCandidateDisplayName,
+  isValidUuid,
+  parseCandidateDocuments,
 } from "@/lib/utils";
 import { getJobTypeLabel } from "@/lib/jobs";
 import { APPLICATION_DETAIL_TABS } from "@/components/applications/detail/application-detail-tabs";
@@ -144,14 +143,11 @@ export function useApplicationDetailState() {
   const candidatePhone = app?.candidatePhone || "";
   const jobTypeLabel = job?.type ? getJobTypeLabel(job.type, t) : "";
   const jobTitle = job
-    ? jobTypeLabel
-      ? `${job.title} (${jobTypeLabel})`
-      : job.title
+    ? job.title
     : app?.jobId
       ? `${t("jobs.jobTitle")} #${app.jobId}`
       : t("candidates.role");
   const appliedDate = formatDate(app?.createdAt, "numeric", locOverrides);
-  const initials = getInitials(candidateName);
 
   return {
     appIdStr,
@@ -169,8 +165,8 @@ export function useApplicationDetailState() {
     candidateEmail,
     candidatePhone,
     jobTitle,
+    jobTypeLabel,
     appliedDate,
-    initials,
     previewDoc,
     setPreviewDoc,
     isDeleteModalOpen,

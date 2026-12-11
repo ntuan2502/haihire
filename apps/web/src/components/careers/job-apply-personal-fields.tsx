@@ -2,6 +2,8 @@
 
 import {
   CANDIDATE_PHONE_MAX_INPUT_LENGTH,
+  EMAIL_MAX_LENGTH,
+  USER_NAME_MAX_LENGTH,
   canonicalizeCandidatePhone,
   filterCandidatePhoneInput,
 } from "@haihire/shared";
@@ -113,6 +115,7 @@ export function JobApplyPersonalFields({
               <Input
                 id={field.id}
                 type="text"
+                maxLength={USER_NAME_MAX_LENGTH}
                 required
                 disabled={disabled}
                 aria-invalid={Boolean(errText) || undefined}
@@ -120,7 +123,7 @@ export function JobApplyPersonalFields({
                 placeholder={field.placeholder}
                 value={field.value}
                 onChange={(e) => field.onChange(e.target.value)}
-                className="h-10 text-xs rounded-md bg-background disabled:cursor-not-allowed disabled:opacity-80"
+                className="h-10 rounded-md bg-background disabled:cursor-not-allowed disabled:opacity-80"
               />
               <FieldError id={errId} message={errText} />
             </div>
@@ -149,6 +152,7 @@ export function JobApplyPersonalFields({
           <Input
             id={emailInputId}
             type="email"
+            maxLength={EMAIL_MAX_LENGTH}
             required
             disabled={disabled}
             aria-invalid={Boolean(fieldErrors.email) || undefined}
@@ -159,7 +163,7 @@ export function JobApplyPersonalFields({
             value={candidateEmail}
             onChange={(e) => onEmailChange(e.target.value)}
             onBlur={onEmailBlur}
-            className="h-10 text-xs rounded-md bg-background disabled:cursor-not-allowed disabled:opacity-80"
+            className="h-10 rounded-md bg-background disabled:cursor-not-allowed disabled:opacity-80"
           />
           <FieldError
             id={`${emailInputId}-error`}
@@ -206,7 +210,7 @@ export function JobApplyPersonalFields({
                 if (canonical) onPhoneChange(canonical);
                 onPhoneBlur?.();
               }}
-              className="h-10 text-xs rounded-md bg-background disabled:cursor-not-allowed disabled:opacity-80"
+              className="h-10 rounded-md bg-background disabled:cursor-not-allowed disabled:opacity-80"
             />
             <FieldError
               id={`${phoneInputId}-error`}

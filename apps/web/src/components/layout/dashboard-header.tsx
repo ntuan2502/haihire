@@ -51,10 +51,10 @@ export function buildWorkspaceBreadcrumbs(
       ];
     }
     const subTab = segments[2];
-    if (subTab === "table") {
+    if (subTab === "applications") {
       return [
         { label: t("nav.jobs"), href: "/jobs" },
-        { label: t("jobs.tabs.table") },
+        { label: t("jobs.tabs.applications") },
       ];
     }
     if (subTab === "source-tracking") {
@@ -130,13 +130,13 @@ export function buildWorkspaceBreadcrumbs(
       ];
     }
     const section = segments[1];
-    if (section === "email-templates") {
+    if (section === "email") {
       if (segments[2] === "settings") {
         return [
           { label: t("nav.settings"), href: "/settings" },
           {
-            label: t("settings.tabs.emailTemplates"),
-            href: "/settings/email-templates",
+            label: t("settings.tabs.email"),
+            href: "/settings/email",
           },
           { label: t("email.tabSettings") },
         ];
@@ -145,15 +145,15 @@ export function buildWorkspaceBreadcrumbs(
         return [
           { label: t("nav.settings"), href: "/settings" },
           {
-            label: t("settings.tabs.emailTemplates"),
-            href: "/settings/email-templates",
+            label: t("settings.tabs.email"),
+            href: "/settings/email",
           },
           { label: t("email.tabLogs") },
         ];
       }
       return [
         { label: t("nav.settings"), href: "/settings" },
-        { label: t("settings.tabs.emailTemplates") },
+        { label: t("settings.tabs.email") },
       ];
     }
 

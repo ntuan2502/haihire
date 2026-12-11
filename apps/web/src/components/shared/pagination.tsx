@@ -97,7 +97,7 @@ export function Pagination({
               }))}
               size="sm"
               direction="up"
-              triggerClassName="h-7 px-2 text-xs font-normal rounded-md min-w-[60px]"
+              triggerClassName="h-7 px-2 rounded-md min-w-[60px]"
             />
           </div>
         )}

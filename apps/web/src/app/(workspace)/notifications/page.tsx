@@ -2,14 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useMemo } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import {
-  Bell,
-  BellOff,
-  CheckCheck,
-  Filter,
-  RotateCcw,
-  Settings,
-} from "lucide-react";
+import { BellOff, CheckCheck, Filter, RotateCcw, Settings } from "lucide-react";
 import { cn } from "cn";
 import {
   DEFAULT_PAGE,
@@ -24,6 +17,7 @@ import {
 import {
   AppButton,
   CustomSelect,
+  MobileOverflowMenu,
   PageHeader,
   LoadingSpinner,
   Pagination,
@@ -223,8 +217,6 @@ function NotificationsPageContent() {
     }
   };
 
-  const organizationName = user?.organization?.name;
-
   if (inbox.isLoading && !inbox.data) {
     return <LoadingSpinner />;
   }
@@ -236,42 +228,50 @@ function NotificationsPageContent() {
     >
       <section
         data-testid="notifications-content"
-        className="w-full flex-1 min-w-0 p-4 sm:p-6 space-y-6 animate-in fade-in duration-200"
+        className="w-full flex-1 min-w-0 p-4 sm:p-6 space-y-4 animate-in fade-in duration-200"
       >
         <PageHeader
           title={t("settings.notifications")}
-          subtitle={
-            organizationName
-              ? t("notificationInbox.pageSubtitleWorkspace", {
-                  workspace: organizationName,
-                })
-              : t("notificationInbox.pageSubtitle")
-          }
-          icon={Bell}
           badge={unreadCount > 0 ? unreadCount : undefined}
-          bordered
           actions={
             <>
-              <AppButton
-                type="button"
-                variant="outline"
-                size="sm"
-                icon={CheckCheck}
-                pending={markAllRead.isPending}
-                disabled={unreadCount === 0 || isMutating}
-                onClick={() => markAllRead.mutate()}
-              >
-                {t("notificationInbox.readAll")}
-              </AppButton>
-              <AppButton
-                type="button"
-                variant="outline"
-                size="sm"
-                icon={Settings}
-                onClick={() => router.push("/account/notifications")}
-              >
-                {t("notificationInbox.settings")}
-              </AppButton>
+              <div className="hidden sm:flex items-center gap-2">
+                <AppButton
+                  type="button"
+                  variant="outline"
+                  icon={CheckCheck}
+                  pending={markAllRead.isPending}
+                  disabled={unreadCount === 0 || isMutating}
+                  onClick={() => markAllRead.mutate()}
+                >
+                  {t("notificationInbox.readAll")}
+                </AppButton>
+                <AppButton
+                  type="button"
+                  variant="outline"
+                  icon={Settings}
+                  onClick={() => router.push("/account/notifications")}
+                >
+                  {t("notificationInbox.settings")}
+                </AppButton>
+              </div>
+              <MobileOverflowMenu
+                actions={[
+                  {
+                    id: "read-all",
+                    label: t("notificationInbox.readAll"),
+                    icon: CheckCheck,
+                    disabled: unreadCount === 0 || isMutating,
+                    onSelect: () => markAllRead.mutate(),
+                  },
+                  {
+                    id: "settings",
+                    label: t("notificationInbox.settings"),
+                    icon: Settings,
+                    onSelect: () => router.push("/account/notifications"),
+                  },
+                ]}
+              />
             </>
           }
         />
@@ -287,15 +287,15 @@ function NotificationsPageContent() {
                   type="button"
                   onClick={() => updateQuery({ status: filterValue, page: 1 })}
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer",
+                    "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer",
                     isSelected
-                      ? "bg-primary text-primary-foreground shadow-xs"
-                      : "border border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground",
+                      ? "border-primary bg-primary text-primary-foreground shadow-xs"
+                      : "border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground",
                   )}
                 >
                   <span>{t(`notificationInbox.${filterValue}`)}</span>
                   {filterValue === "unread" && unreadCount > 0 && (
-                    <span className="text-[11px] opacity-85 tabular-nums">
+                    <span className="text-xs opacity-85 tabular-nums">
                       {unreadCount}
                     </span>
                   )}
@@ -307,7 +307,6 @@ function NotificationsPageContent() {
           <div className="flex items-center gap-2 flex-wrap">
             {allowedKindList.length > 0 && (
               <CustomSelect
-                size="sm"
                 icon={Filter}
                 aria-label={t("notificationInbox.filterKindAll")}
                 value={kind}
@@ -319,7 +318,6 @@ function NotificationsPageContent() {
                 }
                 options={kindOptions}
                 className="w-full sm:w-60"
-                triggerClassName="h-9 text-xs w-full"
               />
             )}
 
@@ -327,7 +325,6 @@ function NotificationsPageContent() {
               <AppButton
                 type="button"
                 variant="ghost"
-                size="sm"
                 icon={RotateCcw}
                 onClick={() =>
                   updateQuery({ status: "all", kind: "all", page: 1 })
@@ -354,7 +351,6 @@ function NotificationsPageContent() {
               <AppButton
                 type="button"
                 variant="outline"
-                size="sm"
                 icon={RotateCcw}
                 onClick={() => void inbox.refetch()}
               >
@@ -385,7 +381,6 @@ function NotificationsPageContent() {
                   <AppButton
                     type="button"
                     variant="outline"
-                    size="sm"
                     icon={RotateCcw}
                     onClick={() =>
                       updateQuery({ status: "all", kind: "all", page: 1 })
@@ -418,7 +413,7 @@ function NotificationsPageContent() {
                   key={group.key}
                   aria-label={t(GROUP_TITLE_KEYS[group.key])}
                 >
-                  <div className="border-b border-border/70 bg-muted/40 px-4 py-2 text-[11px] font-semibold text-muted-foreground">
+                  <div className="border-b border-border/70 bg-muted/40 px-4 py-2 text-xs font-semibold text-muted-foreground">
                     {t(GROUP_TITLE_KEYS[group.key])}
                   </div>
                   <div className="divide-y divide-border/60">

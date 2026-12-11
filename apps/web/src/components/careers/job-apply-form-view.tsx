@@ -10,12 +10,15 @@ import {
 } from "react";
 import Link from "next/link";
 import { AlertCircle, Info } from "lucide-react";
-import type {
-  ApplicationFormFieldMode,
-  ScreeningAnswerValue,
-  ScreeningQuestion,
+import {
+  APPLICATION_NOTES_MAX_LENGTH,
+  type ApplicationFormFieldMode,
+  type ScreeningAnswerValue,
+  type ScreeningQuestion,
 } from "@haihire/shared";
-import { AppButton, FieldError } from "@/components/shared";
+import { AppButton, FieldError, FieldFooter } from "@/components/shared";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/i18n";
 import { cn } from "cn";
 import type { PublicApplicationFieldErrors } from "./job-apply-helpers";
@@ -216,21 +219,23 @@ export function JobApplyFormView({
         <div className="space-y-1.5">
           <label
             htmlFor={notesInputId}
-            className="text-xs font-medium text-foreground"
+            className="text-xs font-medium text-foreground block"
           >
             {t("careers.notes")}
           </label>
-          <textarea
+          <Textarea
             id={notesInputId}
             rows={3}
+            maxLength={APPLICATION_NOTES_MAX_LENGTH}
             disabled={preview}
             placeholder={t("careers.placeholders.notes")}
             value={notes}
             onChange={(e) => onNotesChange(e.target.value)}
-            className={cn(
-              "w-full p-3 text-xs rounded-md bg-background border border-input focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-colors resize-none",
-              preview && "cursor-not-allowed opacity-80",
-            )}
+            className="w-full p-3 rounded-md bg-background resize-none disabled:cursor-not-allowed disabled:opacity-80"
+          />
+          <FieldFooter
+            count={notes.length}
+            max={APPLICATION_NOTES_MAX_LENGTH}
           />
         </div>
 
@@ -256,12 +261,13 @@ export function JobApplyFormView({
           <div className="space-y-3">
             <div className="space-y-1">
               <div className="flex items-start gap-2.5 text-xs text-muted-foreground leading-relaxed">
-                <input
+                <Checkbox
                   id={privacyConsentInputId}
-                  type="checkbox"
                   checked={preview ? false : privacyConsent}
                   disabled={preview}
-                  onChange={(e) => onPrivacyConsentChange(e.target.checked)}
+                  onCheckedChange={(checked) =>
+                    onPrivacyConsentChange(checked === true)
+                  }
                   required
                   aria-required="true"
                   aria-invalid={
@@ -273,11 +279,14 @@ export function JobApplyFormView({
                       : undefined
                   }
                   className={cn(
-                    "mt-0.5 h-4 w-4 shrink-0 rounded border-input accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "mt-0.5 cursor-pointer",
                     preview && "cursor-not-allowed opacity-80",
                   )}
                 />
-                <label htmlFor={privacyConsentInputId}>
+                <label
+                  htmlFor={privacyConsentInputId}
+                  className={cn(!preview && "cursor-pointer")}
+                >
                   {t("careers.privacyNotice")}{" "}
                   <Link
                     href="/privacy"
@@ -301,18 +310,22 @@ export function JobApplyFormView({
             </div>
 
             <div className="flex items-start gap-2.5 text-xs text-muted-foreground leading-relaxed">
-              <input
+              <Checkbox
                 id={talentPoolConsentInputId}
-                type="checkbox"
                 checked={preview ? false : talentPoolConsent}
                 disabled={preview}
-                onChange={(e) => onTalentPoolConsentChange(e.target.checked)}
+                onCheckedChange={(checked) =>
+                  onTalentPoolConsentChange(checked === true)
+                }
                 className={cn(
-                  "mt-0.5 h-4 w-4 shrink-0 rounded border-input accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "mt-0.5 cursor-pointer",
                   preview && "cursor-not-allowed opacity-80",
                 )}
               />
-              <label htmlFor={talentPoolConsentInputId}>
+              <label
+                htmlFor={talentPoolConsentInputId}
+                className={cn(!preview && "cursor-pointer")}
+              >
                 {t("careers.talentPoolConsentLabel")}
               </label>
             </div>

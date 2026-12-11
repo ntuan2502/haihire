@@ -1,5 +1,8 @@
 import { CalendarPlus } from "lucide-react";
+import { extractDateTimeInTimezone } from "@haihire/shared";
 import { AppButton } from "@/components/shared";
+import { useLocalization } from "@/components/providers";
+import { resolveEffectiveTimezone } from "@/lib/utils";
 import { useI18n } from "@/i18n";
 import { CalendarWeekCard } from "./calendar-week-card";
 import type { CalendarWeekDayInfo, CalendarEventItem } from "../types";
@@ -22,11 +25,20 @@ export function CalendarWeekView({
   canEdit = true,
 }: CalendarWeekViewProps) {
   const { t } = useI18n();
+  const { localization, isConfigured } = useLocalization();
+  const effectiveTimezone = resolveEffectiveTimezone(
+    localization.timezone,
+    isConfigured,
+  );
+  const todayYmd = extractDateTimeInTimezone(
+    new Date().toISOString(),
+    effectiveTimezone,
+  ).date;
 
   return (
     <div className="rounded-xl border border-border bg-card text-card-foreground shadow-xs overflow-hidden">
       <div className="overflow-x-auto">
-        <div className="grid grid-cols-1 sm:grid-cols-7 sm:min-w-[980px] divide-y sm:divide-y-0 sm:divide-x divide-border">
+        <div className="grid grid-cols-1 md:grid-cols-7 md:min-w-[1050px] divide-y md:divide-y-0 md:divide-x divide-border">
           {weekDays.map((day, idx) => {
             const events = eventsByDate.get(day.dateStr) || [];
             const dayName = dayHeaders[idx];
@@ -34,7 +46,7 @@ export function CalendarWeekView({
             return (
               <div
                 key={day.dateStr}
-                className={`min-h-[96px] sm:min-h-[340px] p-2.5 flex flex-col space-y-2.5 ${
+                className={`min-h-[96px] md:min-h-[340px] p-2.5 flex flex-col space-y-2.5 ${
                   day.isToday ? "bg-primary/5" : "bg-card"
                 }`}
               >
@@ -53,14 +65,14 @@ export function CalendarWeekView({
                         {day.displayDate}
                       </span>
                       {events.length > 0 && (
-                        <span className="inline-flex items-center justify-center rounded-full bg-secondary px-1.5 py-0.5 text-[10px] font-semibold text-secondary-foreground tabular-nums">
+                        <span className="inline-flex items-center justify-center rounded-full bg-secondary px-1.5 py-0.5 text-xs font-semibold text-secondary-foreground tabular-nums">
                           {events.length}
                         </span>
                       )}
                     </div>
                   </div>
 
-                  {canEdit && (
+                  {canEdit && day.dateStr >= todayYmd && (
                     <AppButton
                       type="button"
                       size="icon-sm"
@@ -79,7 +91,7 @@ export function CalendarWeekView({
                   {events.length === 0 ? (
                     <p
                       aria-label={t("interviews.noScheduleForDay")}
-                      className="text-xs text-muted-foreground/50 text-center py-3 sm:py-8 select-none"
+                      className="text-xs text-muted-foreground/50 text-center py-3 md:py-8 select-none"
                     >
                       —
                     </p>

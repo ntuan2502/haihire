@@ -4,6 +4,7 @@ import { SOFT_DELETE_RECOVERY_DAYS } from "@haihire/shared";
 import { ScheduleInterviewModal } from "@/components/interviews/schedule-interview-modal";
 import { InterviewScorecardModal } from "@/components/interviews/interview-scorecard-modal";
 import { CancelInterviewModal } from "@/components/interviews/cancel-interview-modal";
+import { ResendInterviewInvitationModal } from "@/components/interviews/resend-interview-invitation-modal";
 import {
   InterviewsFilterDrawer,
   type SortOption,
@@ -13,6 +14,7 @@ import { useI18n } from "@/i18n";
 import { getApiErrorMessage } from "@/lib/api-error";
 import type { ScheduledInterviewInfo } from "@/lib/interviews";
 import { toast } from "@/lib/toast";
+import { useLocalization } from "@/components/providers";
 import { getCandidateDisplayName } from "@/lib/utils";
 import type { Application, Job } from "@/types";
 
@@ -37,6 +39,11 @@ interface InterviewsModalsBundleProps {
   } | null;
   onDeleteInterview: (id: string) => Promise<unknown>;
   isCancellingInterview: boolean;
+  resendState?: {
+    app: Application;
+    interview: ScheduledInterviewInfo;
+  } | null;
+  onCloseResendModal?: () => void;
   isFilterOpen: boolean;
   onCloseFilter: () => void;
   selectedJobFilter: string;
@@ -74,6 +81,8 @@ export function InterviewsModalsBundle({
   cancelInterviewState,
   onDeleteInterview,
   isCancellingInterview,
+  resendState,
+  onCloseResendModal,
   isFilterOpen,
   onCloseFilter,
   selectedJobFilter,
@@ -89,6 +98,8 @@ export function InterviewsModalsBundle({
   viewMode,
 }: InterviewsModalsBundleProps) {
   const { t } = useI18n();
+  const { localization, isConfigured } = useLocalization();
+  const locOverrides = isConfigured ? localization : undefined;
 
   return (
     <>
@@ -133,10 +144,42 @@ export function InterviewsModalsBundle({
         }}
         candidateName={
           cancelInterviewState
-            ? getCandidateDisplayName(cancelInterviewState.app)
+            ? getCandidateDisplayName(cancelInterviewState.app, locOverrides)
             : ""
         }
+        interview={cancelInterviewState?.interview}
+        jobTitle={
+          cancelInterviewState
+            ? jobs.find(
+                (j) => String(j.id) === String(cancelInterviewState.app.jobId),
+              )?.title
+            : undefined
+        }
         isCancelling={isCancellingInterview}
+      />
+
+      <ResendInterviewInvitationModal
+        isOpen={Boolean(resendState)}
+        onClose={() => onCloseResendModal?.()}
+        interview={resendState?.interview ?? null}
+        candidateName={
+          resendState
+            ? getCandidateDisplayName(resendState.app, locOverrides)
+            : ""
+        }
+        candidateEmail={
+          resendState
+            ? (resendState.app.candidateEmail ??
+              resendState.app.candidate?.email ??
+              null)
+            : null
+        }
+        jobTitle={
+          resendState
+            ? jobs.find((j) => String(j.id) === String(resendState.app.jobId))
+                ?.title
+            : undefined
+        }
       />
 
       <InterviewsFilterDrawer

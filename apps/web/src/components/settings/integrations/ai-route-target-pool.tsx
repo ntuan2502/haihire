@@ -5,6 +5,7 @@ import {
   type DragEndEvent,
   KeyboardSensor,
   PointerSensor,
+  TouchSensor,
   closestCenter,
   useSensor,
   useSensors,
@@ -13,28 +14,24 @@ import {
   SortableContext,
   arrayMove,
   sortableKeyboardCoordinates,
-  useSortable,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
-import {
-  AI_ROUTE_WEIGHT_MAX,
-  AI_ROUTE_WEIGHT_MIN,
-  type AiConnectionResponse,
-  type AiProxyMode,
-  type AiRouteTarget,
+import type {
+  AiConnectionResponse,
+  AiProxyMode,
+  AiRouteTarget,
 } from "@haihire/shared";
-import { AlertTriangle, Clock, GripVertical, Trash2 } from "lucide-react";
-import { AppButton, CustomSelect } from "@/components/shared";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
+import { CustomSelect } from "@/components/shared";
 import { useI18n } from "@/i18n";
-import { cn } from "@/lib/utils";
 import {
-  AI_PROVIDER_SHORT_LABELS,
   buildProviderModelOptions,
+  getAiProviderShortLabel,
   getConnectionHealthIssue,
 } from "./ai-provider-ui";
+import {
+  ConnectionIssueBadge,
+  SortableTargetRow,
+} from "./ai-route-sortable-target-row";
 
 export interface AiRouteTargetPoolProps {
   poolId: string;
@@ -43,222 +40,6 @@ export interface AiRouteTargetPoolProps {
   connections: AiConnectionResponse[];
   disabled?: boolean;
   onChange: (next: AiRouteTarget[]) => void;
-}
-
-function ConnectionIssueBadge({ conn }: { conn: AiConnectionResponse }) {
-  const { t } = useI18n();
-  const issue = getConnectionHealthIssue(conn);
-  if (!issue) return null;
-
-  if (issue === "disabled") {
-    return (
-      <Badge variant="secondary" className="text-[10px] h-5 shrink-0">
-        {t("settings.integrations.ai.disabledBadge")}
-      </Badge>
-    );
-  }
-
-  if (issue === "cooldown") {
-    return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300 shrink-0">
-        <Clock className="h-3 w-3" aria-hidden="true" />
-        {t("settings.integrations.ai.cooldownBadge", {
-          sec: conn.cooldownRemainingSec,
-        })}
-      </span>
-    );
-  }
-
-  return (
-    <span
-      title={conn.lastError || undefined}
-      className="inline-flex items-center gap-1 text-[10px] font-medium text-destructive shrink-0"
-    >
-      <AlertTriangle className="h-3 w-3" aria-hidden="true" />
-      {t("settings.integrations.ai.statusError")}
-    </span>
-  );
-}
-
-interface SortableTargetRowProps {
-  rowKey: string;
-  mode: AiProxyMode;
-  target: AiRouteTarget;
-  index: number;
-  canDrag: boolean;
-  disabled: boolean;
-  connections: AiConnectionResponse[];
-  onChange: (next: AiRouteTarget) => void;
-  onRemove: () => void;
-}
-
-function SortableTargetRow({
-  rowKey,
-  mode,
-  target,
-  index,
-  canDrag,
-  disabled,
-  connections,
-  onChange,
-  onRemove,
-}: SortableTargetRowProps) {
-  const { t } = useI18n();
-  const conn = connections.find((c) => c.id === target.connectionId);
-
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({
-    id: target.connectionId,
-    disabled: disabled || !canDrag,
-  });
-
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-  };
-
-  const modelOptions = conn
-    ? [
-        {
-          value: "",
-          label: `${t("settings.integrations.ai.useConnectionDefaultModel")} · ${conn.defaultModelId}`,
-        },
-        ...buildProviderModelOptions(conn.provider, t, target.modelId),
-      ]
-    : [];
-
-  return (
-    <div
-      ref={setNodeRef}
-      style={style}
-      className={cn(
-        "rounded-lg border border-border bg-card p-2.5 space-y-2 transition-shadow",
-        isDragging &&
-          "opacity-75 shadow-md ring-1 ring-primary/40 z-10 relative",
-      )}
-    >
-      {/* Top Line: Handle + Priority + Name + Short Provider + Warning + Delete */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0 flex-1">
-          {canDrag && (
-            <button
-              type="button"
-              disabled={disabled}
-              aria-label={t("settings.integrations.ai.dragToReorderLabel")}
-              title={t("settings.integrations.ai.dragToReorderLabel")}
-              className="inline-flex h-7 w-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted/60 cursor-grab active:cursor-grabbing disabled:opacity-40 disabled:cursor-not-allowed"
-              {...attributes}
-              {...listeners}
-            >
-              <GripVertical className="h-4 w-4" aria-hidden="true" />
-            </button>
-          )}
-
-          {mode === "FAILOVER" && (
-            <Badge
-              variant="outline"
-              className="text-[10px] font-mono h-5 shrink-0"
-            >
-              #{index + 1}
-            </Badge>
-          )}
-
-          <span className="text-xs font-medium text-foreground truncate">
-            {conn ? conn.name : target.connectionId}
-          </span>
-
-          {conn && (
-            <Badge
-              variant="outline"
-              className="text-[10px] font-medium h-5 shrink-0"
-            >
-              {AI_PROVIDER_SHORT_LABELS[conn.provider] || conn.provider}
-            </Badge>
-          )}
-
-          {conn && <ConnectionIssueBadge conn={conn} />}
-        </div>
-
-        <AppButton
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          icon={Trash2}
-          disabled={disabled}
-          onClick={() => {
-            if (!disabled) onRemove();
-          }}
-          aria-label={t("settings.integrations.ai.removeTargetLabel")}
-          className="size-7 shrink-0 text-destructive hover:text-destructive"
-        />
-      </div>
-
-      {/* Bottom Line: Model Override + Optional Weight */}
-      {(conn || mode === "LOAD_BALANCE") && (
-        <div className={cn("flex items-center gap-2", canDrag && "pl-7")}>
-          {conn && (
-            <div className="flex-1 min-w-0">
-              <CustomSelect
-                id={`${rowKey}-model`}
-                searchable
-                disabled={disabled}
-                value={target.modelId || ""}
-                onChange={(val) => {
-                  if (disabled) return;
-                  onChange({
-                    ...target,
-                    modelId: val ? val : null,
-                  });
-                }}
-                options={modelOptions}
-                aria-label={t("settings.integrations.ai.modelOverrideLabel")}
-                className="w-full"
-              />
-            </div>
-          )}
-
-          {mode === "LOAD_BALANCE" && (
-            <div className="flex items-center gap-1.5 shrink-0">
-              <label
-                htmlFor={`${rowKey}-weight`}
-                className="text-[11px] text-muted-foreground whitespace-nowrap"
-              >
-                {t("settings.integrations.ai.weightLabel")}
-              </label>
-              <Input
-                id={`${rowKey}-weight`}
-                type="number"
-                min={AI_ROUTE_WEIGHT_MIN}
-                max={AI_ROUTE_WEIGHT_MAX}
-                disabled={disabled}
-                value={target.weight}
-                onChange={(e) => {
-                  if (disabled) return;
-                  const parsed = Number.parseInt(e.target.value, 10);
-                  onChange({
-                    ...target,
-                    weight: Number.isFinite(parsed)
-                      ? Math.max(
-                          AI_ROUTE_WEIGHT_MIN,
-                          Math.min(AI_ROUTE_WEIGHT_MAX, parsed),
-                        )
-                      : AI_ROUTE_WEIGHT_MIN,
-                  });
-                }}
-                className="h-9 w-16 text-xs text-center bg-background"
-              />
-            </div>
-          )}
-        </div>
-      )}
-    </div>
-  );
 }
 
 export function AiRouteTargetPool({
@@ -272,6 +53,9 @@ export function AiRouteTargetPool({
   const { t } = useI18n();
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 200, tolerance: 5 },
+    }),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
     }),
@@ -289,7 +73,7 @@ export function AiRouteTargetPool({
       },
       ...connections.map((c) => ({
         value: c.id,
-        label: `${c.name} · ${AI_PROVIDER_SHORT_LABELS[c.provider] || c.provider} · ${c.defaultModelId}`,
+        label: `${c.name} · ${getAiProviderShortLabel(c.provider, t)} · ${c.defaultModelId}`,
       })),
     ];
     const selectedConn = first
@@ -375,6 +159,13 @@ export function AiRouteTargetPool({
     onChange(arrayMove(targets, oldIndex, newIndex));
   };
 
+  const handleMove = (index: number, delta: -1 | 1) => {
+    if (disabled) return;
+    const nextIndex = index + delta;
+    if (nextIndex < 0 || nextIndex >= targets.length) return;
+    onChange(arrayMove(targets, index, nextIndex));
+  };
+
   const addOptions = [
     {
       value: "",
@@ -382,7 +173,7 @@ export function AiRouteTargetPool({
     },
     ...availableToAdd.map((c) => ({
       value: c.id,
-      label: `${c.name} · ${AI_PROVIDER_SHORT_LABELS[c.provider] || c.provider}`,
+      label: `${c.name} · ${getAiProviderShortLabel(c.provider, t)}`,
     })),
   ];
 
@@ -410,6 +201,7 @@ export function AiRouteTargetPool({
                   mode={mode}
                   target={tgt}
                   index={idx}
+                  totalTargets={targets.length}
                   canDrag={canDrag}
                   disabled={disabled}
                   connections={connections}
@@ -419,6 +211,7 @@ export function AiRouteTargetPool({
                     copy[idx] = nextTarget;
                     onChange(copy);
                   }}
+                  onMove={(delta) => handleMove(idx, delta)}
                   onRemove={() => {
                     if (disabled) return;
                     onChange(targets.filter((_, i) => i !== idx));

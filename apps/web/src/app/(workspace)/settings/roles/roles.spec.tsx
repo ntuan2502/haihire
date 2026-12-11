@@ -14,12 +14,17 @@ vi.mock("@/lib/toast", () => ({
 }));
 
 let mockCanManageRoles = true;
+const mockIsMobile = vi.fn(() => false);
 vi.mock("@/hooks/use-has-permission", () => ({
   useHasPermission: () => mockCanManageRoles,
+}));
+vi.mock("@/hooks/use-mobile", () => ({
+  useIsMobile: () => mockIsMobile(),
 }));
 
 const mockUpdateRolePermissionsMutateAsync = vi.fn();
 const mockResetRolePermissionsMutateAsync = vi.fn();
+const mockRefetchMatrix = vi.fn();
 let mockMatrixLoading = false;
 let mockMatrixError: Error | null = null;
 let mockMatrixData: Record<Role, Record<string, boolean>> = {
@@ -63,7 +68,7 @@ vi.mock("@/hooks/use-queries", () => ({
       isLoading: mockMatrixLoading,
       isError: Boolean(mockMatrixError),
       error: mockMatrixError,
-      refetch: vi.fn(),
+      refetch: mockRefetchMatrix,
     };
   },
   useUpdateRolePermissionsMutation: () => ({
@@ -102,6 +107,8 @@ vi.mock("@/i18n", () => ({
           "Failed to reset role permissions.",
         "settings.rolesMatrix.saveSuccess": "Permissions updated successfully.",
         "settings.rolesMatrix.saveError": "Failed to update permissions.",
+        "settings.rolesMatrix.loadError": "Failed to load role permissions.",
+        "common.retry": "Retry",
         "settings.rolesMatrix.unsavedChanges": "unsaved changes",
         "settings.readOnlyAdmin":
           "You are viewing the permission matrix in read-only mode.",
@@ -140,6 +147,7 @@ describe("RolesPermissionsSettingsPage Component", () => {
     vi.clearAllMocks();
     capturedMatrixOptions = undefined;
     mockCanManageRoles = true;
+    mockIsMobile.mockReturnValue(false);
     mockMatrixLoading = false;
     mockMatrixError = null;
     mockMatrixData = {
@@ -500,5 +508,68 @@ describe("RolesPermissionsSettingsPage Component", () => {
       ).not.toBeInTheDocument();
       expect(screen.getByRole("alert")).toBeInTheDocument();
     });
+  });
+
+  it("renders dedicated loadError card with retry button and hides header actions when query fails", () => {
+    mockMatrixError = new Error("Permissions store unavailable");
+    render(<RolesPermissionsSettingsPage />);
+
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("Failed to load role permissions.");
+    expect(alert).toHaveTextContent("Permissions store unavailable");
+    expect(
+      screen.queryByRole("button", { name: /Reset to Default/i }),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(mockRefetchMatrix).toHaveBeenCalledTimes(1);
+  });
+
+  it("clears only successfully saved roles when multi-role save fails partway", async () => {
+    mockUpdateRolePermissionsMutateAsync
+      .mockResolvedValueOnce({ role: Role.RECRUITER })
+      .mockRejectedValueOnce(new Error("Hiring manager update failed"));
+
+    render(<RolesPermissionsSettingsPage />);
+
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: "Recruiter: Delete jobs" }),
+    );
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: "Hiring Manager: View jobs" }),
+    );
+    expect(screen.getByText("2")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
+
+    await waitFor(() => {
+      expect(mockUpdateRolePermissionsMutateAsync).toHaveBeenCalledTimes(2);
+      expect(mockToastError).toHaveBeenCalledWith(
+        "Hiring manager update failed",
+      );
+    });
+
+    // Only Hiring Manager change remains unsaved (dirtyCount drops from 2 -> 1)
+    expect(screen.getByText("1")).toBeInTheDocument();
+  });
+
+  it("renders mobile role-selector card layout instead of wide matrix table on mobile", () => {
+    mockIsMobile.mockReturnValue(true);
+
+    const { container } = render(<RolesPermissionsSettingsPage />);
+
+    expect(container.querySelector("table")).toBeNull();
+    const roleSelect = screen.getByRole("combobox", {
+      name: "Matrix of roles and permissions in this organization",
+    });
+    expect(roleSelect).toHaveTextContent("Recruiter");
+
+    fireEvent.click(roleSelect);
+    fireEvent.click(screen.getByRole("option", { name: "Admin" }));
+    expect(
+      screen.getByText(
+        "Admin role permissions are immutable and cannot be modified.",
+      ),
+    ).toBeInTheDocument();
   });
 });

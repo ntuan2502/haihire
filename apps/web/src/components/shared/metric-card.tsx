@@ -83,7 +83,7 @@ export function MetricCard({
           {badge && (
             <span
               className={cn(
-                "text-[11px] font-semibold",
+                "text-xs font-semibold",
                 badge.variant === "success" &&
                   "text-emerald-600 dark:text-emerald-400",
                 badge.variant === "warning" &&

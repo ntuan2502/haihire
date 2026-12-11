@@ -39,6 +39,7 @@ export interface EmailContextSource {
     time?: string | null;
     format?: string | null;
     linkOrLocation?: string | null;
+    locationMapUrl?: string | null;
     interviewer?: string | null;
   } | null;
   sender?: {
@@ -106,6 +107,15 @@ export function buildDynamicEmailContext(
       context["interview_format"] = source.interview.format;
     if (source.interview.linkOrLocation) {
       context["interview_link"] = source.interview.linkOrLocation;
+    }
+    const rawMapUrl = source.interview.locationMapUrl?.trim() || "";
+    const rawLoc = source.interview.linkOrLocation?.trim() || "";
+    if (/^https?:\/\//i.test(rawMapUrl)) {
+      context["interview_link_href"] = rawMapUrl;
+    } else if (/^https?:\/\//i.test(rawLoc)) {
+      context["interview_link_href"] = rawLoc;
+    } else {
+      context["interview_link_href"] = "";
     }
     if (source.interview.interviewer)
       context["interviewer_name"] = source.interview.interviewer;

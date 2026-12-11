@@ -114,6 +114,8 @@ export const queryKeys = {
     ["interviews", "detail", id, { orgId: orgId ?? null }] as const,
   myOrg: (orgId?: string | null) =>
     ["organization", "my", { orgId: orgId ?? null }] as const,
+  orgNavCounts: (orgId?: string | null) =>
+    ["organization", "nav-counts", { orgId: orgId ?? null }] as const,
   myOrgs: () => ["organization", "my-all"] as const,
   deletedOrgs: (userId?: string | null) =>
     ["organization", "deleted", { userId: userId ?? null }] as const,

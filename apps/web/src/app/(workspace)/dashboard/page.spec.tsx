@@ -1,20 +1,64 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
-import type { ApplicationStats } from "@haihire/shared";
-import type { Application, Job, Organization, User } from "@/types";
+import {
+  SourcingChannel,
+  type ApplicationStats,
+  type OrganizationNavCounts,
+  type Permission,
+  type SourcingStats,
+} from "@haihire/shared";
+import type {
+  Application,
+  Interview,
+  Job,
+  Organization,
+  PaginatedResult,
+  User,
+} from "@/types";
 import { DashboardFrame } from "@/components/layout/dashboard-frame";
 import DashboardPage from "./page";
 
+interface MockQueryState<T> {
+  data: T;
+  isLoading: boolean;
+  isError?: boolean;
+  refetch?: ReturnType<typeof vi.fn>;
+}
+
 const {
   mockPush,
-  mockJobs,
+  mockPermissions,
+  mockPublishedJobs,
+  mockDraftJobs,
+  mockNavCounts,
   mockStats,
   mockApps,
   mockCandidates,
-  mockInterviews,
+  mockUpcomingInterviews,
+  mockAwaitingInterviews,
+  mockSourcingStats,
+  capturedEnabledFlags,
 } = vi.hoisted(() => ({
   mockPush: vi.fn(),
-  mockJobs: { data: [] as Job[], isLoading: false },
+  mockPermissions: { allowed: null as Set<Permission> | null },
+  mockPublishedJobs: {
+    data: { data: [], total: 0, page: 1, limit: 25, totalPages: 0 },
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  } as MockQueryState<PaginatedResult<Job>>,
+  mockDraftJobs: {
+    data: { data: [], total: 0, page: 1, limit: 1, totalPages: 0 },
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  } as MockQueryState<PaginatedResult<Job>>,
+  mockNavCounts: {
+    data: undefined,
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  } as MockQueryState<OrganizationNavCounts | undefined>,
   mockStats: {
     data: {
       totalApplications: 0,
@@ -27,12 +71,42 @@ const {
         REJECTED: 0,
       },
       byJob: {},
-    } as ApplicationStats,
+    },
     isLoading: false,
-  },
-  mockApps: { data: { data: [] as Application[] }, isLoading: false },
-  mockCandidates: { data: { total: 0 }, isLoading: false },
-  mockInterviews: { data: { data: [] }, isLoading: false },
+    isError: false,
+    refetch: vi.fn(),
+  } as MockQueryState<ApplicationStats>,
+  mockApps: {
+    data: { data: [], total: 0, page: 1, limit: 25, totalPages: 0 },
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  } as MockQueryState<PaginatedResult<Application>>,
+  mockCandidates: {
+    data: { data: [], total: 0, page: 1, limit: 1, totalPages: 0 },
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  } as MockQueryState<PaginatedResult<unknown>>,
+  mockUpcomingInterviews: {
+    data: { data: [], total: 0, page: 1, limit: 25, totalPages: 0 },
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  } as MockQueryState<PaginatedResult<Interview>>,
+  mockAwaitingInterviews: {
+    data: { data: [], total: 0, page: 1, limit: 25, totalPages: 0 },
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  } as MockQueryState<PaginatedResult<Interview>>,
+  mockSourcingStats: {
+    data: undefined,
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  } as MockQueryState<SourcingStats | undefined>,
+  capturedEnabledFlags: {} as Record<string, boolean | undefined>,
 }));
 
 const mockOrganization: Organization = {
@@ -73,7 +147,10 @@ vi.mock("@/context/auth-context", () => ({
 }));
 
 vi.mock("@/hooks/use-has-permission", () => ({
-  useHasPermission: () => true,
+  useHasPermission: (permission: Permission) => {
+    if (mockPermissions.allowed === null) return true;
+    return mockPermissions.allowed.has(permission);
+  },
 }));
 
 vi.mock("@/hooks/use-mobile", () => ({
@@ -85,15 +162,58 @@ vi.mock("@/hooks/use-queries", async (importOriginal) => {
   return {
     ...actual,
     useMyOrgs: () => ({ data: [mockOrganization] }),
+    useOrgNavCounts: (options?: { enabled?: boolean }) => {
+      capturedEnabledFlags.navCounts = options?.enabled;
+      return mockNavCounts;
+    },
     useSwitchOrgMutation: () => ({
       mutateAsync: vi.fn(),
       isPending: false,
     }),
-    useAllJobs: () => mockJobs,
-    useApplicationStats: () => mockStats,
-    useApplications: () => mockApps,
-    useCandidates: () => mockCandidates,
-    useInterviews: () => mockInterviews,
+    useJobs: (
+      _orgId?: string | null,
+      options?: { status?: string; enabled?: boolean },
+    ) => {
+      if (options?.status === "DRAFT") {
+        capturedEnabledFlags.draftJobs = options?.enabled;
+        return mockDraftJobs;
+      }
+      capturedEnabledFlags.publishedJobs = options?.enabled;
+      return mockPublishedJobs;
+    },
+    useApplicationStats: (
+      _orgId?: string | null,
+      options?: { enabled?: boolean },
+    ) => {
+      capturedEnabledFlags.stats = options?.enabled;
+      return mockStats;
+    },
+    useApplications: (params?: { enabled?: boolean }) => {
+      capturedEnabledFlags.apps = params?.enabled;
+      return mockApps;
+    },
+    useCandidates: (
+      _orgId?: string | null,
+      options?: { enabled?: boolean },
+    ) => {
+      capturedEnabledFlags.candidates = options?.enabled;
+      return mockCandidates;
+    },
+    useInterviews: (params?: { tab?: string; enabled?: boolean }) => {
+      if (params?.tab === "AWAITING") {
+        capturedEnabledFlags.awaitingInterviews = params?.enabled;
+        return mockAwaitingInterviews;
+      }
+      capturedEnabledFlags.upcomingInterviews = params?.enabled;
+      return mockUpcomingInterviews;
+    },
+    useSourcingStatsQuery: (
+      _params?: unknown,
+      options?: { enabled?: boolean },
+    ) => {
+      capturedEnabledFlags.sourcingStats = options?.enabled;
+      return mockSourcingStats;
+    },
   };
 });
 
@@ -104,8 +224,37 @@ vi.mock("@/components/layout/notification-bell", () => ({
 describe("DashboardPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockJobs.data = [];
-    mockJobs.isLoading = false;
+    mockPermissions.allowed = null;
+    for (const key of Object.keys(capturedEnabledFlags)) {
+      delete capturedEnabledFlags[key];
+    }
+    mockPublishedJobs.data = {
+      data: [],
+      total: 0,
+      page: 1,
+      limit: 25,
+      totalPages: 0,
+    };
+    mockPublishedJobs.isLoading = false;
+    mockPublishedJobs.isError = false;
+    mockDraftJobs.data = {
+      data: [],
+      total: 0,
+      page: 1,
+      limit: 1,
+      totalPages: 0,
+    };
+    mockDraftJobs.isLoading = false;
+    mockDraftJobs.isError = false;
+    mockNavCounts.data = {
+      jobs: 0,
+      candidates: 0,
+      applications: 0,
+      interviews: 0,
+      sourcing: 0,
+    };
+    mockNavCounts.isLoading = false;
+    mockNavCounts.isError = false;
     mockStats.data = {
       totalApplications: 0,
       byStage: {
@@ -118,12 +267,38 @@ describe("DashboardPage", () => {
       },
       byJob: {},
     };
-    mockApps.data = { data: [] };
-    mockCandidates.data = { total: 0 };
-    mockInterviews.data = { data: [] };
+    mockStats.isError = false;
+    mockApps.data = { data: [], total: 0, page: 1, limit: 25, totalPages: 0 };
+    mockApps.isError = false;
+    mockCandidates.data = {
+      data: [],
+      total: 0,
+      page: 1,
+      limit: 1,
+      totalPages: 0,
+    };
+    mockCandidates.isError = false;
+    mockUpcomingInterviews.data = {
+      data: [],
+      total: 0,
+      page: 1,
+      limit: 25,
+      totalPages: 0,
+    };
+    mockUpcomingInterviews.isError = false;
+    mockAwaitingInterviews.data = {
+      data: [],
+      total: 0,
+      page: 1,
+      limit: 25,
+      totalPages: 0,
+    };
+    mockAwaitingInterviews.isError = false;
+    mockSourcingStats.data = undefined;
+    mockSourcingStats.isError = false;
   });
 
-  it("renders main-content inset and StartRecruiting empty state when no jobs exist", () => {
+  it("renders single h1 StartRecruiting empty state when workspace has zero jobs", () => {
     render(
       <DashboardFrame>
         <DashboardPage />
@@ -131,6 +306,7 @@ describe("DashboardPage", () => {
     );
 
     expect(screen.getByRole("main")).toHaveAttribute("id", "main-content");
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(screen.getByText("Bắt đầu tuyển dụng")).toBeInTheDocument();
 
     fireEvent.click(
@@ -139,19 +315,42 @@ describe("DashboardPage", () => {
     expect(mockPush).toHaveBeenCalledWith("/jobs/new");
   });
 
-  it("renders live dashboard metrics, pipeline, recent applications, and interviews when jobs exist", () => {
-    mockJobs.data = [
-      {
-        id: "job-1",
-        title: "Senior Frontend Engineer",
-        department: "Engineering",
-        location: "Ho Chi Minh",
-        description: "Build HaiHire UI",
-        status: "PUBLISHED",
-        createdAt: "2026-01-01T00:00:00.000Z",
-      },
-    ];
-    mockCandidates.data = { total: 14 };
+  it("renders clickable KPIs, pipeline, tabbed interviews, funnel, and sourcing channels", () => {
+    const job: Job = {
+      id: "job-1",
+      title: "Senior Frontend Engineer",
+      department: "Engineering",
+      location: "Ho Chi Minh",
+      type: "FULL_TIME",
+      organizationId: "org-1",
+      description: "Build HaiHire UI",
+      status: "PUBLISHED",
+      openings: 3,
+      createdAt: "2026-01-01T00:00:00.000Z",
+      updatedAt: "2026-01-01T00:00:00.000Z",
+    };
+
+    mockPublishedJobs.data = {
+      data: [job],
+      total: 1,
+      page: 1,
+      limit: 25,
+      totalPages: 1,
+    };
+    mockNavCounts.data = {
+      jobs: 2,
+      candidates: 14,
+      applications: 22,
+      interviews: 2,
+      sourcing: 4,
+    };
+    mockCandidates.data = {
+      data: [],
+      total: 14,
+      page: 1,
+      limit: 1,
+      totalPages: 1,
+    };
     mockStats.data = {
       totalApplications: 22,
       byStage: {
@@ -192,6 +391,52 @@ describe("DashboardPage", () => {
           updatedAt: "2026-01-02T00:00:00.000Z",
         },
       ],
+      total: 1,
+      page: 1,
+      limit: 25,
+      totalPages: 1,
+    };
+    mockAwaitingInterviews.data = {
+      data: [
+        {
+          id: "int-awaiting-1",
+          applicationId: "app-99",
+          jobId: "job-1",
+          candidateName: "Tran Thi B",
+          scheduledAt: "2026-01-01T08:00:00.000Z",
+          type: "TECHNICAL",
+          format: "ZOOM",
+          linkOrLocation: "https://zoom.us/j/123",
+          interviewer: "Hai Admin",
+          interviewerId: "user-1",
+          round: 2,
+          createdAt: "2026-01-01T00:00:00.000Z",
+          updatedAt: "2026-01-01T00:00:00.000Z",
+        },
+      ],
+      total: 1,
+      page: 1,
+      limit: 25,
+      totalPages: 1,
+    };
+    mockSourcingStats.data = {
+      trackedCount: 15,
+      totalApplications: 22,
+      attributionRate: 68,
+      activeLinksCount: 4,
+      totalLinksCount: 4,
+      untrackedCount: 7,
+      channelBreakdown: [
+        {
+          channel: SourcingChannel.LINKEDIN,
+          count: 10,
+          percentage: 45,
+        },
+      ],
+      topLinks: [],
+      topReferrers: [],
+      recentAttributed: [],
+      conversionBySource: [],
     };
 
     render(
@@ -200,16 +445,85 @@ describe("DashboardPage", () => {
       </DashboardFrame>,
     );
 
-    expect(screen.getByText("Tin tuyển dụng đang mở")).toBeInTheDocument();
-    expect(screen.getByText("14")).toBeInTheDocument();
-    expect(screen.getByText("22")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /Tin tuyển dụng đang mở/i }),
+    ).toHaveAttribute("href", "/jobs?status=PUBLISHED");
+    expect(screen.getByRole("link", { name: /Chờ xem xét/i })).toHaveAttribute(
+      "href",
+      "/applications?stage=APPLIED",
+    );
+
     expect(
       screen.getByRole("link", { name: "Senior Frontend Engineer" }),
     ).toHaveAttribute("href", "/jobs/job-1/pipeline");
-    expect(screen.getAllByText("Senior Frontend Engineer")).toHaveLength(2);
     expect(screen.getByText("Nguyen Van A")).toBeInTheDocument();
-    expect(
-      screen.getByText("Không có lịch phỏng vấn nào sắp tới"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Phễu tuyển dụng")).toBeInTheDocument();
+    expect(screen.getByText("Nguồn ứng viên (30 ngày)")).toBeInTheDocument();
+    expect(screen.getByText("LinkedIn")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: /Chờ đánh giá/i }));
+    expect(screen.getByText("Tran Thi B")).toBeInTheDocument();
+    expect(screen.getByText("Của bạn")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Tran Thi B/i })).toHaveAttribute(
+      "href",
+      "/applications/app-99?tab=interviews",
+    );
+  });
+
+  it("gates queries and hides forbidden widgets for interview-only role", () => {
+    mockPermissions.allowed = new Set<Permission>(["interview:view"]);
+    mockUpcomingInterviews.data = {
+      data: [
+        {
+          id: "int-1",
+          applicationId: "app-5",
+          jobId: "job-1",
+          jobTitle: "Backend Engineer",
+          candidateName: "Le Van C",
+          scheduledAt: "2026-12-20T09:00:00.000Z",
+          type: "HR_SCREENING",
+          format: "MEET",
+          linkOrLocation: "https://meet.google.com/abc",
+          interviewer: "Hai Admin",
+          round: 1,
+          createdAt: "2026-12-01T00:00:00.000Z",
+          updatedAt: "2026-12-01T00:00:00.000Z",
+        },
+      ],
+      total: 1,
+      page: 1,
+      limit: 25,
+      totalPages: 1,
+    };
+
+    render(<DashboardPage />);
+
+    expect(screen.queryByText("Bắt đầu tuyển dụng")).not.toBeInTheDocument();
+    expect(capturedEnabledFlags.publishedJobs).toBe(false);
+    expect(capturedEnabledFlags.apps).toBe(false);
+    expect(capturedEnabledFlags.candidates).toBe(false);
+    expect(capturedEnabledFlags.sourcingStats).toBe(false);
+    expect(capturedEnabledFlags.upcomingInterviews).toBe(true);
+
+    expect(screen.queryByText("Quy trình tuyển dụng")).not.toBeInTheDocument();
+    expect(screen.getByText("Le Van C")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Le Van C/i })).toHaveAttribute(
+      "href",
+      "/interviews",
+    );
+  });
+
+  it("shows error banner with retry instead of empty state when jobs query fails", () => {
+    mockPublishedJobs.isError = true;
+
+    render(<DashboardPage />);
+
+    expect(screen.queryByText("Bắt đầu tuyển dụng")).not.toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Không thể tải một số dữ liệu tổng quan",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /Tải lại dữ liệu/i }));
+    expect(mockPublishedJobs.refetch).toHaveBeenCalledTimes(1);
   });
 });

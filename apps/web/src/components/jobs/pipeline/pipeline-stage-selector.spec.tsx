@@ -89,4 +89,29 @@ describe("PipelineStageSelector Component", () => {
 
     expect(screen.getAllByRole("button")).toHaveLength(mockStages.length);
   });
+
+  it("sets aria-pressed accurately and highlights drag-over stage", () => {
+    render(
+      <PipelineStageSelector
+        stages={mockStages}
+        stageCounts={defaultCounts}
+        selectedStage="SCREENING"
+        onSelectStage={vi.fn()}
+      />,
+    );
+
+    const appliedPill = screen.getByTestId("stage-pill-APPLIED");
+    const screeningPill = screen.getByTestId("stage-pill-SCREENING");
+
+    expect(screeningPill).toHaveAttribute("aria-pressed", "true");
+    expect(appliedPill).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.dragOver(appliedPill, {
+      dataTransfer: { dropEffect: "none" },
+    });
+    expect(appliedPill.className).toContain("ring-2");
+
+    fireEvent.dragLeave(appliedPill);
+    expect(appliedPill.className).not.toContain("ring-2");
+  });
 });

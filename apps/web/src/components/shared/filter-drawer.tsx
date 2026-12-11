@@ -48,7 +48,6 @@ export function FilterDrawer({
         <AppButton
           type="button"
           variant="ghost"
-          size="sm"
           icon={RotateCcw}
           onClick={onReset}
           disabled={!hasActiveFilters}

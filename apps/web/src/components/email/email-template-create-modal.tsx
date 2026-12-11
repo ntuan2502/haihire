@@ -2,14 +2,24 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { MailPlus } from "lucide-react";
-import { CustomSelect, FieldError, FormModal } from "@/components/shared";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { useI18n, type TranslationKey } from "@/i18n";
-import { useFormErrors } from "@/hooks/use-form-errors";
 import {
   DEFAULT_EMAIL_TEMPLATES,
-  TEMPLATE_VARIABLES,
+  EMAIL_BODY_MAX_LENGTH,
+  EMAIL_SUBJECT_MAX_LENGTH,
+  EMAIL_TEMPLATE_NAME_MAX_LENGTH,
+} from "@haihire/shared";
+import {
+  CustomSelect,
+  FieldError,
+  FormModal,
+  ToggleSwitch,
+} from "@/components/shared";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { useI18n } from "@/i18n";
+import { useFormErrors } from "@/hooks/use-form-errors";
+import { EmailVariableChips } from "./email-variable-chips";
+import {
   getEmailTemplateTypeOptions,
   type EmailTemplateType,
 } from "@/lib/email-templates";
@@ -39,6 +49,7 @@ export function EmailTemplateCreateModal({
   const enabledId = useId();
   const bodyRef = useRef<HTMLTextAreaElement>(null);
   const focusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hasEditedContentRef = useRef(false);
 
   const [name, setName] = useState("");
   const [type, setType] = useState<EmailTemplateType>("CUSTOM");
@@ -66,6 +77,7 @@ export function EmailTemplateCreateModal({
 
   useEffect(() => {
     if (isOpen) {
+      hasEditedContentRef.current = false;
       setName("");
       setType("CUSTOM");
       setSubject(DEFAULT_EMAIL_TEMPLATES.CUSTOM.subject);
@@ -92,6 +104,7 @@ export function EmailTemplateCreateModal({
     }
     const start = textarea.selectionStart;
     const end = textarea.selectionEnd;
+    hasEditedContentRef.current = true;
     setBody(body.substring(0, start) + varKey + body.substring(end));
     clearFieldError("body");
     if (focusTimerRef.current) {
@@ -161,11 +174,11 @@ export function EmailTemplateCreateModal({
       cancelLabel={t("common.cancel")}
       bodyClassName="space-y-4"
     >
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-        <div className="space-y-1.5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
           <label
             htmlFor="new-template-name"
-            className="block text-xs font-medium text-foreground"
+            className="block text-xs font-medium text-foreground mb-1.5"
           >
             {t("email.templateTitleLabel")}{" "}
             <span className="text-destructive" aria-hidden="true">
@@ -174,6 +187,7 @@ export function EmailTemplateCreateModal({
           </label>
           <Input
             id="new-template-name"
+            maxLength={EMAIL_TEMPLATE_NAME_MAX_LENGTH}
             aria-invalid={Boolean(fieldErrors.name) || undefined}
             aria-describedby={
               fieldErrors.name ? "new-template-name-error" : undefined
@@ -185,53 +199,57 @@ export function EmailTemplateCreateModal({
               clearFieldError("name");
             }}
             placeholder={t("email.templateTitlePlaceholder")}
-            className="h-9 text-xs"
+            className="h-9"
             required
           />
           <FieldError id="new-template-name-error" message={fieldErrors.name} />
         </div>
 
-        <div className="space-y-1.5">
+        <div>
           <label
             htmlFor="new-template-category-trigger"
-            className="block text-xs font-medium text-foreground"
+            className="block text-xs font-medium text-foreground mb-1.5"
           >
             {t("email.templateCategoryLabel")}
           </label>
           <CustomSelect
             id="new-template-category"
-            size="sm"
             value={type}
             disabled={isSubmitting}
-            onChange={(val) => setType(val as EmailTemplateType)}
+            onChange={(val) => {
+              const nextType = val as EmailTemplateType;
+              setType(nextType);
+              if (!hasEditedContentRef.current) {
+                const nextDefault = DEFAULT_EMAIL_TEMPLATES[nextType];
+                setSubject(nextDefault.subject);
+                setBody(nextDefault.body);
+              }
+            }}
             options={getEmailTemplateTypeOptions(t)}
             className="w-full"
-            triggerClassName="h-9 text-xs"
           />
         </div>
       </div>
 
-      <label
-        htmlFor={enabledId}
-        className="flex items-center gap-2.5 cursor-pointer select-none"
-      >
-        <input
+      <div className="flex items-center justify-between gap-3 pt-0.5">
+        <label
+          htmlFor={enabledId}
+          className="text-xs font-medium text-foreground cursor-pointer select-none"
+        >
+          {t("email.templateEnabledLabel")}
+        </label>
+        <ToggleSwitch
           id={enabledId}
-          type="checkbox"
           checked={enabled}
           disabled={isSubmitting}
-          onChange={(e) => setEnabled(e.target.checked)}
-          className="h-4 w-4 rounded border-input accent-primary focus-visible:ring-ring cursor-pointer disabled:opacity-50"
+          onCheckedChange={setEnabled}
         />
-        <span className="text-xs font-medium text-foreground">
-          {t("email.templateEnabledLabel")}
-        </span>
-      </label>
+      </div>
 
-      <div className="space-y-1.5">
+      <div>
         <label
           htmlFor="new-template-subject"
-          className="block text-xs font-medium text-foreground"
+          className="block text-xs font-medium text-foreground mb-1.5"
         >
           {t("email.subject")}{" "}
           <span className="text-destructive" aria-hidden="true">
@@ -240,6 +258,7 @@ export function EmailTemplateCreateModal({
         </label>
         <Input
           id="new-template-subject"
+          maxLength={EMAIL_SUBJECT_MAX_LENGTH}
           aria-invalid={Boolean(fieldErrors.subject) || undefined}
           aria-describedby={
             fieldErrors.subject ? "new-template-subject-error" : undefined
@@ -247,11 +266,12 @@ export function EmailTemplateCreateModal({
           value={subject}
           disabled={isSubmitting}
           onChange={(e) => {
+            hasEditedContentRef.current = true;
             setSubject(e.target.value);
             clearFieldError("subject");
           }}
           placeholder={t("email.subjectPlaceholder")}
-          className="h-9 text-xs"
+          className="h-9"
           required
         />
         <FieldError
@@ -260,10 +280,10 @@ export function EmailTemplateCreateModal({
         />
       </div>
 
-      <div className="space-y-1.5">
+      <div>
         <label
           htmlFor="new-template-body"
-          className="block text-xs font-medium text-foreground"
+          className="block text-xs font-medium text-foreground mb-1.5"
         >
           {t("email.body")}{" "}
           <span className="text-destructive" aria-hidden="true">
@@ -273,6 +293,7 @@ export function EmailTemplateCreateModal({
         <Textarea
           id="new-template-body"
           ref={bodyRef}
+          maxLength={EMAIL_BODY_MAX_LENGTH}
           aria-invalid={Boolean(fieldErrors.body) || undefined}
           aria-describedby={
             fieldErrors.body ? "new-template-body-error" : undefined
@@ -280,34 +301,25 @@ export function EmailTemplateCreateModal({
           value={body}
           disabled={isSubmitting}
           onChange={(e) => {
+            hasEditedContentRef.current = true;
             setBody(e.target.value);
             clearFieldError("body");
           }}
           rows={8}
           placeholder={t("email.bodyPlaceholder")}
-          className="p-3 text-xs font-mono leading-relaxed"
+          className="p-3 font-mono leading-relaxed"
         />
         <FieldError id="new-template-body-error" message={fieldErrors.body} />
       </div>
 
       <div className="p-3 rounded-lg bg-muted/40 border border-border space-y-2">
-        <div className="text-[11px] font-medium text-foreground">
+        <div className="text-xs font-medium text-foreground">
           {t("email.insertVariableHint")}
         </div>
-        <div className="flex items-center gap-1.5 flex-wrap">
-          {TEMPLATE_VARIABLES.map((v) => (
-            <button
-              key={v.key}
-              type="button"
-              disabled={isSubmitting}
-              onClick={() => handleInsertVariable(v.key)}
-              className="px-2 py-1 rounded-md bg-background border border-border text-[11px] font-medium text-foreground hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-              title={t(v.labelKey as TranslationKey) || v.label}
-            >
-              {v.key}
-            </button>
-          ))}
-        </div>
+        <EmailVariableChips
+          disabled={isSubmitting}
+          onInsert={handleInsertVariable}
+        />
       </div>
     </FormModal>
   );

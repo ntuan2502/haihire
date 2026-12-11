@@ -153,10 +153,10 @@ export function LegalDocumentView({ slug, documents }: LegalDocumentViewProps) {
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                <AppButton href={companionHref} size="sm" icon={ArrowRight}>
+                <AppButton href={companionHref} icon={ArrowRight}>
                   {companionLabel}
                 </AppButton>
-                <AppButton href="/roadmap" variant="outline" size="sm">
+                <AppButton href="/roadmap" variant="outline">
                   {t("legal.viewRoadmap")}
                 </AppButton>
               </div>

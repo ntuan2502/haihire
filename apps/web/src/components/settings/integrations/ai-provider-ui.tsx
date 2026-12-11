@@ -15,6 +15,16 @@ export const AI_PROVIDER_SHORT_LABELS: Record<AiProvider, string> = {
   OPENAI_COMPATIBLE: "Custom",
 };
 
+export function getAiProviderShortLabel(
+  provider: AiProvider,
+  t: (key: string) => string,
+): string {
+  if (provider === "OPENAI_COMPATIBLE") {
+    return t("settings.integrations.ai.customProviderShort");
+  }
+  return AI_PROVIDER_SHORT_LABELS[provider] || provider;
+}
+
 export type AiConnectionHealthIssue = "disabled" | "cooldown" | "error" | null;
 
 export function getConnectionHealthIssue(
@@ -52,14 +62,14 @@ export function buildProviderModelOptions(
             <span className="font-medium text-foreground truncate">
               {m.label}
             </span>
-            <span className="text-[11px] font-mono text-muted-foreground truncate">
+            <span className="text-xs font-mono text-muted-foreground truncate">
               {m.id}
             </span>
           </span>
           {m.badge && (
             <span
               className={cn(
-                "px-1.5 py-0.5 rounded-full text-[10px] font-semibold shrink-0",
+                "px-1.5 py-0.5 rounded-full text-xs font-semibold shrink-0",
                 m.badge === "recommended" && "bg-primary/10 text-primary",
                 m.badge === "fast" &&
                   "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
@@ -84,7 +94,7 @@ export function buildProviderModelOptions(
     label: (
       <span className="flex items-center gap-1.5 min-w-0 truncate">
         <span className="font-medium text-foreground truncate">{m.label}</span>
-        <span className="text-[11px] font-mono text-muted-foreground truncate">
+        <span className="text-xs font-mono text-muted-foreground truncate">
           {m.id}
         </span>
       </span>

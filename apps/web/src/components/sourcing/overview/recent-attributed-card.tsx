@@ -4,7 +4,7 @@ import { useI18n } from "@/i18n";
 import type { RecentAttributedCandidateItem } from "@haihire/shared";
 import { ChannelBadge } from "../channel-badge";
 import { Clock } from "lucide-react";
-import { getCandidateDisplayName, getInitials } from "@/lib/utils";
+import { getCandidateDisplayName } from "@/lib/utils";
 import Link from "next/link";
 
 interface RecentAttributedCardProps {
@@ -48,28 +48,22 @@ export function RecentAttributedCard({
         <div className="divide-y divide-border">
           {candidates.map((cand) => {
             const displayName = getCandidateDisplayName(cand);
-            const initials = getInitials(displayName);
 
             return (
               <div
                 key={cand.applicationId}
-                className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3"
+                className="py-3 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3"
               >
-                <div className="flex items-center gap-3 min-w-0 flex-1">
-                  <div className="h-8 w-8 rounded-full bg-primary/10 text-primary font-bold text-xs flex items-center justify-center shrink-0">
-                    {initials}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <Link
-                      href={`/candidates/${cand.candidateId}`}
-                      className="text-xs font-bold text-foreground hover:text-primary transition-colors truncate block"
-                    >
-                      {displayName}
-                    </Link>
-                    <p className="text-[11px] text-muted-foreground truncate">
-                      {cand.jobTitle}
-                    </p>
-                  </div>
+                <div className="min-w-0 flex-1">
+                  <Link
+                    href={`/candidates/${cand.candidateId}`}
+                    className="text-xs font-bold text-foreground hover:text-primary transition-colors line-clamp-2 sm:line-clamp-1 break-words block"
+                  >
+                    {displayName}
+                  </Link>
+                  <p className="text-xs text-muted-foreground line-clamp-2 sm:line-clamp-1 break-words">
+                    {cand.jobTitle}
+                  </p>
                 </div>
 
                 <div className="shrink-0">

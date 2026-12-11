@@ -52,27 +52,27 @@ export function CalendarHeader({
   }, [currentYear]);
 
   return (
-    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-4 rounded-xl bg-card text-card-foreground border border-border shadow-2xs">
-      {/* Left: Date Title & Nav Arrows */}
-      <div className="flex flex-wrap items-center gap-3">
+    <div className="flex flex-wrap lg:flex-nowrap items-center justify-between gap-2.5 sm:gap-3 p-3 sm:p-4 rounded-xl bg-card text-card-foreground border border-border shadow-2xs">
+      {/* Date Nav Arrows + Today */}
+      <div className="order-1 flex items-center gap-2 shrink-0">
         <div className="flex items-center gap-1">
           <AppButton
             type="button"
             variant="outline"
-            size="icon-sm"
+            size="icon"
             icon={ChevronLeft}
             onClick={handlePrevMonth}
-            className="h-9 w-9 sm:h-8 sm:w-8 text-muted-foreground hover:text-accent-foreground"
+            className="text-muted-foreground hover:text-accent-foreground"
             aria-label={t("interviews.prevPeriod")}
             title={t("interviews.prevPeriod")}
           />
           <AppButton
             type="button"
             variant="outline"
-            size="icon-sm"
+            size="icon"
             icon={ChevronRight}
             onClick={handleNextMonth}
-            className="h-9 w-9 sm:h-8 sm:w-8 text-muted-foreground hover:text-accent-foreground"
+            className="text-muted-foreground hover:text-accent-foreground"
             aria-label={t("interviews.nextPeriod")}
             title={t("interviews.nextPeriod")}
           />
@@ -80,72 +80,81 @@ export function CalendarHeader({
 
         <AppButton
           type="button"
-          size="sm"
           variant="outline"
           onClick={handleToday}
           className="font-bold"
         >
           {t("interviews.today")}
         </AppButton>
-
-        <h2 className="text-base sm:text-lg font-semibold text-foreground">
-          {calendarMode === "month" ? monthTitle : weekTitle}
-        </h2>
       </div>
 
-      {/* Right: Month/Year Selectors (Month mode) + Mode Switcher */}
-      <div className="flex flex-wrap items-center justify-between lg:justify-end gap-2 w-full lg:w-auto">
-        {calendarMode === "month" && (
-          <div className="flex items-center gap-1.5 flex-1 sm:flex-initial min-w-0">
-            <CustomSelect
-              size="sm"
-              aria-label={t("interviews.selectMonth")}
-              value={String(currentMonth)}
-              onChange={(val) =>
-                onSelectMonthYear(currentYear, Number.parseInt(val, 10))
-              }
-              options={monthOptions}
-              className="flex-1 min-w-0 sm:flex-initial sm:w-32"
-              triggerClassName="text-xs font-semibold h-8"
-            />
-            <CustomSelect
-              size="sm"
-              aria-label={t("interviews.selectYear")}
-              value={String(currentYear)}
-              onChange={(val) =>
-                onSelectMonthYear(Number.parseInt(val, 10), currentMonth)
-              }
-              options={yearOptions}
-              className="w-20 sm:w-22 shrink-0"
-              triggerClassName="text-xs font-semibold h-8 tabular-nums"
-            />
-          </div>
-        )}
+      {/* Period Heading (hidden visually on mobile Month mode to avoid repeating selects below) */}
+      <h2
+        className={
+          calendarMode === "month"
+            ? "sr-only lg:not-sr-only lg:order-2 text-base lg:text-lg font-semibold text-foreground whitespace-nowrap"
+            : "order-3 w-full lg:order-2 lg:w-auto text-sm sm:text-lg font-semibold text-foreground"
+        }
+      >
+        {calendarMode === "month" ? monthTitle : weekTitle}
+      </h2>
 
-        <div className="flex items-center p-1 rounded-lg bg-muted border border-border">
-          <button
-            type="button"
-            onClick={() => setCalendarMode("month")}
-            className={`px-3 py-1 rounded-md text-xs font-bold transition-colors cursor-pointer ${
-              calendarMode === "month"
-                ? "bg-card text-primary shadow-2xs"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            {t("interviews.month")}
-          </button>
-          <button
-            type="button"
-            onClick={() => setCalendarMode("week")}
-            className={`px-3 py-1 rounded-md text-xs font-bold transition-colors cursor-pointer ${
-              calendarMode === "week"
-                ? "bg-card text-primary shadow-2xs"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            {t("interviews.week")}
-          </button>
+      {/* Month/Year Selectors (Month mode) */}
+      {calendarMode === "month" && (
+        <div className="order-3 w-full lg:w-auto lg:ml-auto flex items-center gap-1.5 min-w-0">
+          <CustomSelect
+            size="sm"
+            aria-label={t("interviews.selectMonth")}
+            value={String(currentMonth)}
+            onChange={(val) =>
+              onSelectMonthYear(currentYear, Number.parseInt(val, 10))
+            }
+            options={monthOptions}
+            className="flex-1 min-w-0 lg:flex-initial lg:w-32"
+            triggerClassName="font-semibold h-9 sm:h-8"
+          />
+          <CustomSelect
+            size="sm"
+            aria-label={t("interviews.selectYear")}
+            value={String(currentYear)}
+            onChange={(val) =>
+              onSelectMonthYear(Number.parseInt(val, 10), currentMonth)
+            }
+            options={yearOptions}
+            className="w-24 lg:w-22 shrink-0"
+            triggerClassName="font-semibold h-9 sm:h-8 tabular-nums"
+          />
         </div>
+      )}
+
+      {/* View Mode Switcher */}
+      <div
+        className={`order-2 lg:order-4 flex items-center p-1 rounded-lg bg-muted border border-border shrink-0 ${
+          calendarMode === "week" ? "lg:ml-auto" : ""
+        }`}
+      >
+        <button
+          type="button"
+          onClick={() => setCalendarMode("month")}
+          className={`px-3 py-1 rounded-md text-xs font-bold transition-colors cursor-pointer ${
+            calendarMode === "month"
+              ? "bg-card text-primary shadow-2xs"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          {t("interviews.month")}
+        </button>
+        <button
+          type="button"
+          onClick={() => setCalendarMode("week")}
+          className={`px-3 py-1 rounded-md text-xs font-bold transition-colors cursor-pointer ${
+            calendarMode === "week"
+              ? "bg-card text-primary shadow-2xs"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          {t("interviews.week")}
+        </button>
       </div>
     </div>
   );

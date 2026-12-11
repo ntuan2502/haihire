@@ -64,6 +64,7 @@ export interface TemplateVariableItem {
   key: string;
   labelKey: string;
   label: string;
+  viLabel: string;
   example: string;
 }
 
@@ -85,6 +86,7 @@ export const TEMPLATE_VARIABLES: readonly TemplateVariableItem[] =
     key: `{{${v.key}}}`,
     labelKey: EMAIL_VARIABLE_LABEL_KEYS[v.key] ?? "",
     label: v.enLabel,
+    viLabel: v.viLabel,
     example: v.exampleValue,
   }));
 
@@ -183,6 +185,38 @@ export function getEmailFlowDescription(
   if (!meta) return "";
   const translated = t(meta.descKey);
   return translated && translated !== meta.descKey ? translated : "";
+}
+
+export function buildSampleEmailVariables({
+  workspaceName,
+  senderName,
+  candidateName,
+  interviewerName,
+}: {
+  workspaceName: string;
+  senderName: string;
+  candidateName: string;
+  interviewerName: string;
+}): Record<string, string> {
+  return {
+    candidate_name: candidateName,
+    candidate_email: "an.nguyen@example.com",
+    candidate_phone: "0912 345 678",
+    job_title: "Senior Frontend Engineer",
+    job_department: "Engineering",
+    job_location: "Hanoi / Remote",
+    job_salary: "$2,500 - $3,500 / month",
+    company_name: workspaceName,
+    interview_date: "22/09/2026",
+    interview_time: "14:30",
+    interview_format: "Google Meet",
+    interview_link: "https://meet.google.com/xyz-abcd-efg",
+    interview_link_href: "https://meet.google.com/xyz-abcd-efg",
+    interviewer_name: interviewerName,
+    sender_name: senderName,
+    start_date: "01/10/2026",
+    salary: "$3,200 / month",
+  };
 }
 
 export function interpolateTemplate(

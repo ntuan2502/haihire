@@ -296,6 +296,8 @@ describe("MemberInviteLinksPage (/settings/members/links)", () => {
     expect(screen.getByText(/Không giới hạn thời gian/)).toBeInTheDocument();
     expect(screen.getByText(/1\/5 lượt dùng/)).toBeInTheDocument();
     expect(screen.getByText(/1\/1 lượt dùng/)).toBeInTheDocument();
+    // LIMIT_REACHED links must not display contradictory or duplicate "Đã hết hạn" meta text
+    expect(screen.getAllByText("Đã hết hạn")).toHaveLength(1);
     expect(screen.getAllByText("members.copyLink")).toHaveLength(1);
   });
 

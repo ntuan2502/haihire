@@ -1,0 +1,164 @@
+"use client";
+
+import { useMemo, useState, type ElementType } from "react";
+import { getSystemEmailPreview, type SystemEmailKey } from "@haihire/shared";
+import { Eye, MailCheck, ShieldCheck, UserPlus, Wrench } from "lucide-react";
+import { useI18n } from "@/i18n";
+import { AppButton } from "@/components/shared";
+import { EmailPreviewModal } from "./email-preview-modal";
+
+export interface SystemEmailPreviewCardProps {
+  organizationName: string;
+  senderName: string;
+  senderEmail: string;
+  provider: string;
+}
+
+interface SystemEmailCardMeta {
+  key: SystemEmailKey;
+  icon: ElementType;
+  titleKey: string;
+  descKey: string;
+  scopeKey: string;
+}
+
+const SYSTEM_EMAIL_CARDS: readonly SystemEmailCardMeta[] = [
+  {
+    key: "WORKSPACE_INVITATION",
+    icon: UserPlus,
+    titleKey: "email.systemPreviewInviteTitle",
+    descKey: "email.systemPreviewInviteDesc",
+    scopeKey: "email.systemPreviewWorkspaceScope",
+  },
+  {
+    key: "ORGANIZATION_TEST_EMAIL",
+    icon: Wrench,
+    titleKey: "email.systemPreviewOrgTestTitle",
+    descKey: "email.systemPreviewOrgTestDesc",
+    scopeKey: "email.systemPreviewWorkspaceScope",
+  },
+  {
+    key: "SYSTEM_TEST_EMAIL",
+    icon: MailCheck,
+    titleKey: "email.systemPreviewSystemTestTitle",
+    descKey: "email.systemPreviewSystemTestDesc",
+    scopeKey: "email.systemPreviewPlatformScope",
+  },
+];
+
+export function SystemEmailPreviewCard({
+  organizationName,
+  senderName,
+  senderEmail,
+  provider,
+}: SystemEmailPreviewCardProps) {
+  const { t } = useI18n();
+  const [activeKey, setActiveKey] = useState<SystemEmailKey | null>(null);
+
+  const activeMeta = activeKey
+    ? SYSTEM_EMAIL_CARDS.find((card) => card.key === activeKey)
+    : undefined;
+
+  const cardPreviews = useMemo(
+    () =>
+      Object.fromEntries(
+        SYSTEM_EMAIL_CARDS.map((card) => [
+          card.key,
+          getSystemEmailPreview(card.key, {
+            organizationName,
+            fromName: senderName,
+            fromEmail: senderEmail,
+            provider,
+          }),
+        ]),
+      ) as Record<SystemEmailKey, ReturnType<typeof getSystemEmailPreview>>,
+    [organizationName, senderName, senderEmail, provider],
+  );
+
+  const activePreview = activeKey ? cardPreviews[activeKey] : null;
+
+  return (
+    <section
+      aria-labelledby="system-email-previews-heading"
+      className="rounded-xl border border-border bg-card text-card-foreground p-5 sm:p-6 shadow-xs space-y-4"
+    >
+      <div className="flex items-start gap-3 pb-4 border-b border-border">
+        <div className="min-w-0">
+          <h2 className="text-sm font-semibold text-foreground">
+            {t("email.systemPreviewSectionTitle")}
+          </h2>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            {t("email.systemPreviewSectionDesc")}
+          </p>
+        </div>
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-secondary text-secondary-foreground border border-border ml-auto shrink-0">
+          <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+          <span>{t("email.systemPreviewReadOnlyBadge")}</span>
+        </span>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {SYSTEM_EMAIL_CARDS.map((card) => {
+          const IconComp = card.icon;
+          const preview = cardPreviews[card.key];
+
+          return (
+            <div
+              key={card.key}
+              className="rounded-lg border border-border bg-background p-4 flex flex-col justify-between gap-4"
+            >
+              <div className="space-y-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="p-2 rounded-lg bg-muted text-foreground shrink-0">
+                    <IconComp className="h-4 w-4" aria-hidden="true" />
+                  </div>
+                  <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-secondary text-secondary-foreground border border-border shrink-0">
+                    {t(card.scopeKey)}
+                  </span>
+                </div>
+
+                <div className="space-y-1">
+                  <h3 className="text-sm font-semibold text-foreground leading-snug">
+                    {t(card.titleKey)}
+                  </h3>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    {t(card.descKey)}
+                  </p>
+                </div>
+
+                <p className="text-xs text-muted-foreground line-clamp-1 font-mono bg-muted/40 px-2 py-1 rounded border border-border/60">
+                  {preview.subject}
+                </p>
+              </div>
+
+              <div className="flex justify-end pt-1">
+                <AppButton
+                  type="button"
+                  variant="outline"
+                  icon={Eye}
+                  onClick={() => setActiveKey(card.key)}
+                >
+                  {t("email.systemPreviewBtn")}
+                </AppButton>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {activePreview && (
+        <EmailPreviewModal
+          isOpen={Boolean(activePreview)}
+          onClose={() => setActiveKey(null)}
+          subject={activePreview.subject}
+          body={activePreview.html}
+          senderName={activePreview.senderName}
+          senderEmail={activePreview.senderEmail}
+          candidateName={activePreview.recipientName}
+          candidateEmail={activePreview.recipientEmail}
+          templateName={activeMeta ? t(activeMeta.titleKey) : undefined}
+        />
+      )}
+    </section>
+  );
+}

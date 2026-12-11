@@ -119,27 +119,17 @@ export function ErrorFallback({
               {description}
             </p>
             {error.digest && (
-              <p className="text-[11px] font-mono text-muted-foreground select-all">
+              <p className="text-xs font-mono text-muted-foreground select-all">
                 Digest: {error.digest}
               </p>
             )}
 
             <div className="flex flex-wrap items-center gap-2 pt-2 justify-center sm:justify-start">
-              <AppButton
-                size="sm"
-                icon={RefreshCw}
-                onClick={() => reset()}
-                className="font-semibold"
-              >
+              <AppButton icon={RefreshCw} onClick={() => reset()}>
                 <span>{tryAgainText}</span>
               </AppButton>
 
-              <AppButton
-                href={homeHref}
-                variant="outline"
-                size="sm"
-                icon={Home}
-              >
+              <AppButton href={homeHref} variant="outline" icon={Home}>
                 <span>{goHomeText}</span>
               </AppButton>
             </div>
@@ -171,7 +161,7 @@ export function ErrorFallback({
         </div>
 
         {error.digest && (
-          <div className="px-3 py-1.5 rounded-md bg-muted text-[11px] font-mono text-muted-foreground select-all">
+          <div className="px-3 py-1.5 rounded-md bg-muted text-xs font-mono text-muted-foreground select-all">
             Digest: {error.digest}
           </div>
         )}

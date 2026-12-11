@@ -3,7 +3,10 @@ import { render, screen } from "@testing-library/react";
 import JobSettingsPage from "./page";
 
 const mockUseJob = vi.fn();
-const mockUseHasPermission = vi.fn(() => true);
+const mockUsePermissionState = vi.fn(() => ({
+  allowed: true,
+  isLoading: false,
+}));
 
 vi.mock("next/navigation", () => ({
   useParams: () => ({ id: "job-123" }),
@@ -14,7 +17,7 @@ vi.mock("@/hooks/use-queries", () => ({
 }));
 
 vi.mock("@/hooks/use-has-permission", () => ({
-  useHasPermission: () => mockUseHasPermission(),
+  usePermissionState: () => mockUsePermissionState(),
 }));
 
 vi.mock("@/components/jobs/job-wizard-editor", () => ({
@@ -32,7 +35,10 @@ vi.mock("@/components/jobs/job-wizard-editor", () => ({
 describe("JobSettingsPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockUseHasPermission.mockReturnValue(true);
+    mockUsePermissionState.mockReturnValue({
+      allowed: true,
+      isLoading: false,
+    });
     mockUseJob.mockReturnValue({
       data: { id: "job-123", title: "Senior Platform Engineer" },
       isLoading: false,
@@ -40,10 +46,14 @@ describe("JobSettingsPage", () => {
   });
 
   it("renders 403 StatusState when caller lacks job:update permission", () => {
-    mockUseHasPermission.mockReturnValue(false);
+    mockUsePermissionState.mockReturnValue({
+      allowed: false,
+      isLoading: false,
+    });
     render(<JobSettingsPage />);
 
     expect(screen.queryByTestId("job-wizard-editor")).not.toBeInTheDocument();
+    expect(mockUseJob).toHaveBeenCalledWith("job-123", { enabled: false });
     expect(screen.getByRole("link")).toHaveAttribute(
       "href",
       "/jobs/job-123/pipeline",
@@ -53,18 +63,28 @@ describe("JobSettingsPage", () => {
   it("renders JobWizardEditor in edit mode when job is loaded", () => {
     render(<JobSettingsPage />);
 
+    expect(mockUseJob).toHaveBeenCalledWith("job-123", { enabled: true });
     expect(screen.getByTestId("job-wizard-editor")).toBeInTheDocument();
     expect(screen.getByText("edit")).toBeInTheDocument();
     expect(screen.getByText("Senior Platform Engineer")).toBeInTheDocument();
   });
 
-  it("renders loading or empty state appropriately", () => {
-    mockUseJob.mockReturnValue({ data: undefined, isLoading: true });
-    render(<JobSettingsPage />);
+  it("renders loading while resolving permissions or job and 404 when job is missing", () => {
+    mockUsePermissionState.mockReturnValue({
+      allowed: false,
+      isLoading: true,
+    });
+    const { rerender } = render(<JobSettingsPage />);
     expect(screen.queryByTestId("job-wizard-editor")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
 
+    mockUsePermissionState.mockReturnValue({
+      allowed: true,
+      isLoading: false,
+    });
     mockUseJob.mockReturnValue({ data: null, isLoading: false });
-    const { container } = render(<JobSettingsPage />);
-    expect(container.firstChild).toBeNull();
+    rerender(<JobSettingsPage />);
+    expect(screen.queryByTestId("job-wizard-editor")).not.toBeInTheDocument();
+    expect(screen.getByRole("link")).toHaveAttribute("href", "/jobs");
   });
 });

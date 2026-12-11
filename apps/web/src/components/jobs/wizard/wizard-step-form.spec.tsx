@@ -39,7 +39,7 @@ vi.mock("@/i18n", () => ({
   useI18n: () => ({
     t: (key: string, params?: Record<string, string | number>) => {
       const dict: Record<string, string> = {
-        "jobs.wizard.customizeFormTitle": "CUSTOMIZE YOUR APPLICATION FORM",
+        "jobs.wizard.customizeFormTitle": "Customize your application form",
         "jobs.wizard.customizeFormDesc": "Configure fields and questions.",
         "jobs.wizard.personalInfoTitle": "Personal information",
         "jobs.wizard.firstNameLabel": "First name",
@@ -103,7 +103,7 @@ vi.mock("@/i18n", () => ({
         "jobs.wizard.aiMissingJobDetails": "Missing title or description.",
         "jobs.wizard.optionalBadge": "Optional",
         "jobs.wizard.placeholders.screeningQuestion": "Enter your question...",
-        "jobs.wizard.continueToPublish": "Save & continue",
+        "jobs.wizard.continueToScoring": "Save & continue to scoring",
         "validation.screeningMaxQuestions": `Maximum of ${params?.max ?? 30} screening questions allowed per job.`,
         "validation.screeningMaxFileQuestions": `Maximum of ${params?.max ?? 11} file upload questions allowed per job.`,
         "common.cancel": "Cancel",
@@ -465,5 +465,21 @@ describe("WizardStepForm Component", () => {
     expect(
       screen.getByRole("button", { name: "Generate with AI" }),
     ).toBeDisabled();
+  });
+
+  it("renders sentence-case h1 heading and uses continueToScoring on Continue button", () => {
+    const { onContinue } = renderStepForm();
+    expect(
+      screen.getByRole("heading", {
+        level: 1,
+        name: "Customize your application form",
+      }),
+    ).toBeInTheDocument();
+
+    const continueBtn = screen.getByRole("button", {
+      name: "Save & continue to scoring",
+    });
+    fireEvent.click(continueBtn);
+    expect(onContinue).toHaveBeenCalledTimes(1);
   });
 });

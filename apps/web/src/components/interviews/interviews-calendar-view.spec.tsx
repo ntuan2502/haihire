@@ -1,7 +1,14 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { InterviewsCalendarView } from "./interviews-calendar-view";
 import type { Application, Job } from "@/types";
+
+vi.mock("@/context/auth-context", () => ({
+  useAuth: () => ({
+    user: { id: "user-1", name: "Jane Doe", role: "ADMIN" },
+    canEdit: true,
+  }),
+}));
 
 vi.mock("@/i18n", () => ({
   useI18n: () => ({
@@ -54,6 +61,7 @@ describe("InterviewsCalendarView Component Tests", () => {
         format: "ONLINE",
         linkOrLocation: "https://meet.google.com/xyz",
         interviewer: "Jane Doe",
+        interviewerId: "user-1",
         round: 1,
       },
     ],
@@ -465,9 +473,12 @@ describe("InterviewsCalendarView Component Tests", () => {
       expect(moreBtn).toBeInTheDocument();
       fireEvent.click(moreBtn);
 
+      const dialog = screen.getByRole("dialog");
+      expect(dialog).toBeInTheDocument();
       expect(
-        screen.getByText("interviews.candidateInterviewsMultiple"),
-      ).toBeInTheDocument();
+        screen.queryByText("interviews.candidateInterviewsMultiple"),
+      ).not.toBeInTheDocument();
+      expect(within(dialog).getByText("5")).toBeInTheDocument();
     });
 
     it("updates week dates when navigating next/prev in week view", () => {
@@ -513,9 +524,11 @@ describe("InterviewsCalendarView Component Tests", () => {
       fireEvent.click(eventChip);
 
       expect(screen.getByText("Jane Doe")).toBeInTheDocument();
-      expect(screen.getByText("interviews.round 1")).toBeInTheDocument();
       expect(
-        screen.getByRole("link", { name: /interviews\.openMeetingShort/i }),
+        screen.getByText("interviews.roundBadge - interviews.types.technical"),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: "interviews.onlineFormat" }),
       ).toHaveAttribute("href", "https://meet.google.com/xyz");
     });
 
@@ -601,6 +614,39 @@ describe("InterviewsCalendarView Component Tests", () => {
         mockApp,
         mockApp.interviews![0],
       );
+    });
+
+    it("hides scorecard action button in detail modal when current user is not assigned interviewer on an unscored round", () => {
+      const otherInterviewerApp: Application = {
+        ...mockApp,
+        interviews: [
+          {
+            ...mockApp.interviews![0],
+            interviewerId: "other-user",
+            scorecard: null,
+          },
+        ],
+      };
+
+      render(
+        <InterviewsCalendarView
+          applications={[otherInterviewerApp]}
+          jobs={[mockJob]}
+          onScheduleDate={vi.fn()}
+          onEditSchedule={vi.fn()}
+          onOpenScorecard={vi.fn()}
+        />,
+      );
+
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: "Interview with Nguyen Van A at 14:00",
+        }),
+      );
+
+      expect(
+        screen.queryByRole("button", { name: "interviews.scorecardAction" }),
+      ).not.toBeInTheDocument();
     });
 
     it("invokes onScheduleDate from day details modal when clicking schedule button", () => {
@@ -722,9 +768,7 @@ describe("InterviewsCalendarView Component Tests", () => {
       fireEvent.click(weekBtn);
 
       // Week card shows round + score consistently and displays full job title without truncation
-      expect(
-        screen.queryByText("interviews.joinMeetingShort"),
-      ).not.toBeInTheDocument();
+      expect(screen.queryByRole("link")).not.toBeInTheDocument();
       expect(screen.queryByText(/5 ⭐/)).not.toBeInTheDocument();
       expect(screen.getByText("interviews.roundShort")).toBeInTheDocument();
       expect(screen.getByText("5")).toBeInTheDocument();
@@ -748,7 +792,64 @@ describe("InterviewsCalendarView Component Tests", () => {
       );
     });
 
-    it("omits initials badge in EventDetailsModal header and provides application link and cancel callback", () => {
+    it("hides edit, resend, and cancel buttons in detail modal when event already has a scorecard", () => {
+      const scoredApp: Application = {
+        ...mockApp,
+        interviews: [
+          {
+            ...mockApp.interviews![0],
+            scheduledAt: new Date(Date.now() + 86_400_000).toISOString(),
+            scorecard: {
+              overallRating: 5,
+              recommendation: "STRONG_YES",
+            },
+          },
+        ],
+      };
+      // Set month/year to the future event date so it is rendered on the current grid
+      scoredApp.interviews![0].scheduledAt = new Date(
+        year,
+        today.getMonth(),
+        today.getDate(),
+        23,
+        0,
+        0,
+      ).toISOString();
+
+      render(
+        <InterviewsCalendarView
+          applications={[scoredApp]}
+          jobs={[mockJob]}
+          onScheduleDate={vi.fn()}
+          onEditSchedule={vi.fn()}
+          onOpenScorecard={vi.fn()}
+          onCancelInterview={vi.fn()}
+          onResendInvitation={vi.fn()}
+          canResend={true}
+        />,
+      );
+
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: "Interview with Nguyen Van A at 23:00",
+        }),
+      );
+
+      expect(
+        screen.getByRole("button", { name: "interviews.viewEvaluation" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "interviews.editSchedule" }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "interviews.cancelThisSchedule" }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "interviews.resendInvitation" }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("omits candidate email and round badge from EventDetailsModal header, moves viewApplication link to footer, and aligns close button inline in header", () => {
       const handleCancel = vi.fn();
       render(
         <InterviewsCalendarView
@@ -768,9 +869,26 @@ describe("InterviewsCalendarView Component Tests", () => {
       );
 
       expect(screen.queryByText("NA")).not.toBeInTheDocument();
+      expect(screen.queryByText("a@example.com")).not.toBeInTheDocument();
+
+      const dialog = screen.getByRole("dialog");
+      const header = dialog.querySelector('[data-slot="dialog-header"]')!;
+      const footer = dialog.querySelector('[data-slot="dialog-footer"]')!;
+      const closeBtn = within(header as HTMLElement).getByRole("button", {
+        name: "Close",
+      });
+      expect(closeBtn).toBeInTheDocument();
+      expect(closeBtn.className).not.toContain("absolute");
+
+      const appLink = within(footer as HTMLElement).getByRole("link", {
+        name: "applications.viewApplication",
+      });
+      expect(appLink).toHaveAttribute("href", "/applications/app-1");
       expect(
-        screen.getByRole("link", { name: "applications.viewApplication" }),
-      ).toHaveAttribute("href", "/applications/app-1");
+        within(header as HTMLElement).queryByRole("link", {
+          name: "applications.viewApplication",
+        }),
+      ).not.toBeInTheDocument();
 
       const cancelBtn = screen.getByRole("button", {
         name: "interviews.cancelThisSchedule",
@@ -877,8 +995,11 @@ describe("InterviewsCalendarView Component Tests", () => {
       expect(screen.getByText("Le Van Cuong")).toBeInTheDocument();
       expect(screen.getByText(longAddress)).toBeInTheDocument();
       expect(
+        screen.queryByText("interviews.meetingUrlLabel:"),
+      ).not.toBeInTheDocument();
+      expect(
         screen.getByRole("link", {
-          name: "https://meet.google.com/long-room-abc",
+          name: "interviews.onlineFormat",
         }),
       ).toHaveAttribute("href", "https://meet.google.com/long-room-abc");
     });

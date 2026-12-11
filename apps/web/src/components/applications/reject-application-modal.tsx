@@ -2,12 +2,9 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { UserX } from "lucide-react";
-import {
-  REJECTION_REASON_MAX_LENGTH,
-  formatNumberWithSeparators,
-} from "@haihire/shared";
+import { REJECTION_REASON_MAX_LENGTH } from "@haihire/shared";
 import { Textarea } from "@/components/ui/textarea";
-import { FormModal } from "@/components/shared";
+import { FieldFooter, FormModal } from "@/components/shared";
 import { FlowEmailToggleField } from "@/components/email/flow-email-toggle-field";
 import { useFlowTemplateSelection } from "@/components/email/flow-template-selector";
 import { useI18n } from "@/i18n";
@@ -43,8 +40,9 @@ export function RejectApplicationModal({
   jobTitle,
   isSubmitting = false,
 }: RejectApplicationModalProps) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const reasonId = useId();
+  const templateSelectId = useId();
   const { canViewEmail, activeTemplates, defaultTemplateId } =
     useFlowTemplateSelection("APPLICATION_REJECTED", isOpen);
 
@@ -96,12 +94,11 @@ export function RejectApplicationModal({
         job: jobTitle,
       })}
       icon={
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400 border border-rose-200/60 dark:border-rose-900/40">
+        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-destructive/10 text-destructive border border-destructive/20">
           <UserX className="h-5 w-5" aria-hidden="true" />
         </div>
       }
       size="sm"
-      showCloseButton={false}
       isSubmitting={isSubmitting}
       submitLabel={t("applications.rejectModal.confirmButton")}
       submitVariant="destructive"
@@ -109,24 +106,12 @@ export function RejectApplicationModal({
       bodyClassName="py-4 space-y-4"
     >
       <div className="space-y-1.5">
-        <div className="flex items-center justify-between gap-2">
-          <label
-            htmlFor={reasonId}
-            className="text-xs font-medium text-foreground block"
-          >
-            {t("applications.rejectModal.reasonLabel")}
-          </label>
-          <span className="text-[10px] text-muted-foreground tabular-nums">
-            {t("validation.charCount", {
-              count: formatNumberWithSeparators(rejectionReason.length, {
-                locale,
-              }),
-              max: formatNumberWithSeparators(REJECTION_REASON_MAX_LENGTH, {
-                locale,
-              }),
-            })}
-          </span>
-        </div>
+        <label
+          htmlFor={reasonId}
+          className="text-xs font-medium text-foreground block"
+        >
+          {t("applications.rejectModal.reasonLabel")}
+        </label>
         <Textarea
           id={reasonId}
           value={rejectionReason}
@@ -135,7 +120,11 @@ export function RejectApplicationModal({
           rows={3}
           disabled={isSubmitting}
           placeholder={t("applications.rejectModal.reasonPlaceholder")}
-          className="text-xs resize-none focus-visible:ring-rose-500"
+          className="resize-none focus-visible:ring-destructive/40"
+        />
+        <FieldFooter
+          count={rejectionReason.length}
+          max={REJECTION_REASON_MAX_LENGTH}
         />
       </div>
 
@@ -148,7 +137,7 @@ export function RejectApplicationModal({
         })}
         noEmailHint={t("applications.rejectModal.noEmailHint")}
         canSelectTemplate={canViewEmail}
-        templateSelectId="reject-email-template-select"
+        templateSelectId={templateSelectId}
         templateLabel={t("applications.rejectModal.selectTemplateLabel")}
         templateValue={selectedTemplateId}
         onTemplateChange={(val) => {

@@ -6,8 +6,6 @@ import { useI18n } from "@/i18n";
 
 interface StartRecruitingProps {
   onOpenCreateJob: () => void;
-  onCreateTestJob?: () => void;
-  onImportFromFile?: () => void;
 }
 
 export function StartRecruiting({ onOpenCreateJob }: StartRecruitingProps) {

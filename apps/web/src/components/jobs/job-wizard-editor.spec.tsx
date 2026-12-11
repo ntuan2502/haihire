@@ -167,7 +167,12 @@ describe("JobWizardEditor Component - Characterization Tests", () => {
         screen.getAllByRole("button", { name: /Lưu & tiếp tục/i })[0],
       );
       await waitFor(() => {
-        expect(screen.getByText("Sẵn sàng đăng tuyển?")).toBeInTheDocument();
+        expect(
+          screen.getByRole("heading", {
+            level: 1,
+            name: "Sẵn sàng đăng tuyển?",
+          }),
+        ).toBeInTheDocument();
       });
     });
 
@@ -223,7 +228,12 @@ describe("JobWizardEditor Component - Characterization Tests", () => {
         screen.getAllByRole("button", { name: /Lưu & tiếp tục/i })[0],
       );
       await waitFor(() => {
-        expect(screen.getByText("Sẵn sàng đăng tuyển?")).toBeInTheDocument();
+        expect(
+          screen.getByRole("heading", {
+            level: 1,
+            name: "Sẵn sàng đăng tuyển?",
+          }),
+        ).toBeInTheDocument();
       });
 
       // Step 4 -> Step 3 -> Step 2 -> Step 1
@@ -268,7 +278,7 @@ describe("JobWizardEditor Component - Characterization Tests", () => {
         savedAt: Date.now() - 60000,
       };
       localStorage.setItem(
-        "haihire_job_wizard_draft",
+        "haihire_job_wizard_draft:org-test-1",
         JSON.stringify(savedDraft),
       );
 
@@ -301,7 +311,7 @@ describe("JobWizardEditor Component - Characterization Tests", () => {
         savedAt: Date.now(),
       };
       localStorage.setItem(
-        "haihire_job_wizard_draft",
+        "haihire_job_wizard_draft:org-test-1",
         JSON.stringify(savedDraft),
       );
 
@@ -311,7 +321,9 @@ describe("JobWizardEditor Component - Characterization Tests", () => {
       fireEvent.click(discardBtn);
 
       // LocalStorage draft is removed
-      expect(localStorage.getItem("haihire_job_wizard_draft")).toBeNull();
+      expect(
+        localStorage.getItem("haihire_job_wizard_draft:org-test-1"),
+      ).toBeNull();
       // Form fields are cleared
       expect(screen.queryByDisplayValue("Temporary Title")).toBeNull();
       // Restore banner is removed
@@ -328,7 +340,7 @@ describe("JobWizardEditor Component - Characterization Tests", () => {
         savedAt: Date.now(),
       };
       localStorage.setItem(
-        "haihire_job_wizard_draft",
+        "haihire_job_wizard_draft:org-test-1",
         JSON.stringify(savedDraft),
       );
 
@@ -360,14 +372,18 @@ describe("JobWizardEditor Component - Characterization Tests", () => {
       });
 
       // Before 800ms timer
-      expect(localStorage.getItem("haihire_job_wizard_draft")).toBeNull();
+      expect(
+        localStorage.getItem("haihire_job_wizard_draft:org-test-1"),
+      ).toBeNull();
 
       // Advance past 800ms debounce
       act(() => {
         vi.advanceTimersByTime(850);
       });
 
-      const storedRaw = localStorage.getItem("haihire_job_wizard_draft");
+      const storedRaw = localStorage.getItem(
+        "haihire_job_wizard_draft:org-test-1",
+      );
       expect(storedRaw).not.toBeNull();
       const stored = JSON.parse(storedRaw!);
       expect(stored.jobTitle).toBe("Auto-Saved Job Title");
@@ -382,7 +398,9 @@ describe("JobWizardEditor Component - Characterization Tests", () => {
         vi.advanceTimersByTime(1000);
       });
 
-      expect(localStorage.getItem("haihire_job_wizard_draft")).toBeNull();
+      expect(
+        localStorage.getItem("haihire_job_wizard_draft:org-test-1"),
+      ).toBeNull();
     });
   });
 
@@ -499,7 +517,12 @@ describe("JobWizardEditor Component - Characterization Tests", () => {
         screen.getAllByRole("button", { name: /Lưu & tiếp tục/i })[0],
       );
       await waitFor(() => {
-        expect(screen.getByText("Sẵn sàng đăng tuyển?")).toBeInTheDocument();
+        expect(
+          screen.getByRole("heading", {
+            level: 1,
+            name: "Sẵn sàng đăng tuyển?",
+          }),
+        ).toBeInTheDocument();
       });
 
       // Click "Đăng tuyển ngay"
@@ -561,7 +584,12 @@ describe("JobWizardEditor Component - Characterization Tests", () => {
         screen.getAllByRole("button", { name: /Lưu & tiếp tục/i })[0],
       );
       await waitFor(() => {
-        expect(screen.getByText("Sẵn sàng đăng tuyển?")).toBeInTheDocument();
+        expect(
+          screen.getByRole("heading", {
+            level: 1,
+            name: "Sẵn sàng đăng tuyển?",
+          }),
+        ).toBeInTheDocument();
       });
 
       // Select Draft radio option
@@ -671,7 +699,12 @@ describe("JobWizardEditor Component - Characterization Tests", () => {
         screen.getAllByRole("button", { name: /Lưu & tiếp tục/i })[0],
       );
       await waitFor(() => {
-        expect(screen.getByText("Sẵn sàng đăng tuyển?")).toBeInTheDocument();
+        expect(
+          screen.getByRole("heading", {
+            level: 1,
+            name: "Sẵn sàng đăng tuyển?",
+          }),
+        ).toBeInTheDocument();
       });
 
       const publishButtons = screen.getAllByRole("button", {

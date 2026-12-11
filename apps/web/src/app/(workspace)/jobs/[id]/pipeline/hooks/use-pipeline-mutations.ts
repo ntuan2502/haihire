@@ -23,6 +23,7 @@ interface UsePipelineMutationsParams {
   jobId: string;
   jobApplications: Application[];
   selectedCandidate: Application | null;
+  canEdit: boolean;
   handledTargetAppIdRef: MutableRefObject<string | null>;
   setSelectedAppId: (id: string | null) => void;
   setSelectedStage: (stage: ApplicationStage) => void;
@@ -36,6 +37,7 @@ export function usePipelineMutations({
   jobId,
   jobApplications,
   selectedCandidate,
+  canEdit,
   handledTargetAppIdRef,
   setSelectedAppId,
   setSelectedStage,
@@ -65,9 +67,12 @@ export function usePipelineMutations({
     >,
   ): Promise<boolean> => {
     try {
-      await updateStageMutation.mutateAsync({
+      const updated = await updateStageMutation.mutateAsync({
         id: candidate.id,
         stage: newStage,
+        ...(candidate.version !== undefined
+          ? { version: candidate.version }
+          : {}),
         ...(options?.rejectionReason !== undefined
           ? { rejectionReason: options.rejectionReason }
           : {}),
@@ -87,7 +92,7 @@ export function usePipelineMutations({
           Array.isArray(prev)
             ? prev.map((item) =>
                 String(item.id) === String(candidate.id)
-                  ? { ...item, stage: newStage }
+                  ? { ...item, ...(updated ?? {}), stage: newStage }
                   : item,
               )
             : prev,
@@ -100,12 +105,6 @@ export function usePipelineMutations({
         applicationId: candidate.id,
         candidateId: null,
       });
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["applications"] }),
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.applications(jobId, user?.organizationId),
-        }),
-      ]);
       toast.success(t("applications.stageUpdateSuccess"));
       return true;
     } catch (err) {
@@ -123,6 +122,7 @@ export function usePipelineMutations({
     newStage: ApplicationStage,
     overrideCandidateId?: string,
   ) => {
+    if (!canEdit || updateStageMutation.isPending) return;
     const activeAppId = overrideCandidateId || selectedCandidate?.id;
     const candidate =
       jobApplications.find((a) => a.id === activeAppId) || selectedCandidate;
@@ -179,6 +179,7 @@ export function usePipelineMutations({
     fromStage: ApplicationStage,
     toStage: ApplicationStage,
   ) => {
+    if (!canEdit || updateStageMutation.isPending) return;
     if (fromStage === toStage) return;
     if (!canTransition(fromStage, toStage)) {
       toast.error(getTransitionDisabledReason(fromStage, toStage, t));

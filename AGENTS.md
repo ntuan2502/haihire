@@ -88,6 +88,7 @@ pnpm lint:i18n
 pnpm lint:error-i18n
 pnpm lint:env-sync
 pnpm lint:nextjs-conventions
+pnpm lint:typography
 pnpm lint
 pnpm typecheck
 pnpm test

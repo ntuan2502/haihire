@@ -1,10 +1,19 @@
 "use client";
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { Check, MessageSquare, Pencil, Send, Trash2 } from "lucide-react";
+import {
+  Check,
+  History,
+  MessageSquare,
+  Pencil,
+  Send,
+  Trash2,
+} from "lucide-react";
 import {
   NOTE_CONTENT_MAX_LENGTH,
   formatNumberWithSeparators,
+  parseNoteEditHistory,
+  type NoteEditHistoryEntry,
 } from "@haihire/shared";
 import { useLocalization } from "@/components/providers";
 import { useAuth } from "@/context/auth-context";
@@ -12,14 +21,13 @@ import { useI18n } from "@/i18n";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { getOrgRoleBadgeClass, getOrgRoleLabel } from "@/lib/roles";
 import { toast } from "@/lib/toast";
-import {
-  formatDate,
-  formatRelativeTime,
-  getAvatarBg,
-  getInitials,
-} from "@/lib/utils";
+import { formatDate, formatRelativeTime } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AppButton } from "./app-button";
+import { EmptySectionState } from "./empty-section-state";
+import { CharacterCount } from "./field-character-count";
+import { NoteEditHistoryDialog } from "./note-edit-history-dialog";
+import { UserAvatar } from "./user-avatar";
 
 export interface NotesStreamItem {
   id: string;
@@ -27,7 +35,9 @@ export interface NotesStreamItem {
   authorId: string;
   authorName: string;
   authorRole: string;
+  authorAvatarUrl?: string | null;
   isEdited: boolean;
+  editHistory?: NoteEditHistoryEntry[] | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -59,7 +69,9 @@ export interface NotesStreamProps {
 function autoResizeTextarea(el: HTMLTextAreaElement | null) {
   if (!el) return;
   el.style.height = "auto";
-  el.style.height = `${Math.min(el.scrollHeight, 240)}px`;
+  if (el.scrollHeight > 0) {
+    el.style.height = `${Math.min(el.scrollHeight, 240)}px`;
+  }
 }
 
 /**
@@ -98,13 +110,20 @@ export function NotesStream({
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [editContent, setEditContent] = useState("");
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+  const [historyNote, setHistoryNote] = useState<NotesStreamItem | null>(null);
 
   const composerTextareaRef = useRef<HTMLTextAreaElement>(null);
   const editTextareaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
-    autoResizeTextarea(composerTextareaRef.current);
-  }, [composerContent]);
+    const el = composerTextareaRef.current;
+    if (!el) return;
+    if (!composerContent) {
+      el.style.height = "";
+      return;
+    }
+    autoResizeTextarea(el);
+  }, [composerContent, isFocused]);
 
   useEffect(() => {
     if (editingNoteId && editTextareaRef.current) {
@@ -202,7 +221,12 @@ export function NotesStream({
     }
   };
 
-  const canManageNote = (note: NotesStreamItem) => {
+  const canEditNote = (note: NotesStreamItem) => {
+    if (!user) return false;
+    return note.authorId === user.id;
+  };
+
+  const canDeleteNote = (note: NotesStreamItem) => {
     if (!user) return false;
     return Boolean(
       note.authorId === user.id || user.role === "ADMIN" || user.isOwner,
@@ -225,13 +249,12 @@ export function NotesStream({
         >
           <div className={showComposerAvatar ? "flex gap-2.5" : ""}>
             {showComposerAvatar && (
-              <div
-                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-bold shadow-2xs ${getAvatarBg(
-                  currentAuthorName,
-                )}`}
-              >
-                {getInitials(currentAuthorName)}
-              </div>
+              <UserAvatar
+                name={currentAuthorName}
+                avatarUrl={user?.avatarUrl}
+                size="sm"
+                decorative
+              />
             )}
 
             <div className="flex-1 min-w-0">
@@ -246,25 +269,17 @@ export function NotesStream({
                 placeholder={
                   placeholder || t("applications.notesStream.placeholder")
                 }
-                className="w-full text-xs text-foreground placeholder:text-muted-foreground bg-transparent resize-none border-0 focus:outline-none focus:ring-0 leading-relaxed"
+                className="w-full text-sm text-foreground placeholder:text-muted-foreground bg-transparent resize-none border-0 focus:outline-none focus:ring-0 leading-relaxed"
               />
 
               {(isFocused || composerContent.length > 0) && (
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 mt-2 border-t border-border">
                   <div className="flex items-center gap-2">
-                    <span className="text-[10px] text-muted-foreground tabular-nums">
-                      {t("validation.charCount", {
-                        count: formatNumberWithSeparators(
-                          composerContent.length,
-                          { locale },
-                        ),
-                        max: formatNumberWithSeparators(
-                          NOTE_CONTENT_MAX_LENGTH,
-                          { locale },
-                        ),
-                      })}
-                    </span>
-                    <span className="text-[10px] text-muted-foreground hidden sm:inline">
+                    <CharacterCount
+                      count={composerContent.length}
+                      max={NOTE_CONTENT_MAX_LENGTH}
+                    />
+                    <span className="text-xs text-muted-foreground hidden sm:inline">
                       · {t("applications.notesStream.keyboardHint")}
                     </span>
                   </div>
@@ -316,7 +331,7 @@ export function NotesStream({
                 className="rounded-xl border border-border bg-card p-3"
               >
                 <div className="flex items-center gap-2 mb-2">
-                  <Skeleton className="h-6 w-6 rounded-full" />
+                  <Skeleton className="h-8 w-8 rounded-full" />
                   <Skeleton className="h-3 w-24" />
                   <Skeleton className="h-3 w-16" />
                 </div>
@@ -325,19 +340,17 @@ export function NotesStream({
             ))}
           </div>
         ) : notes.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-border p-8 text-center bg-muted/40">
-            <MessageSquare className="h-8 w-8 text-muted-foreground/50 mx-auto mb-2" />
-            <p className="text-xs font-semibold text-muted-foreground">
-              {compact
-                ? t("applications.notesStream.emptyCompact")
-                : t("applications.notesStream.empty")}
-            </p>
-          </div>
+          <EmptySectionState
+            icon={MessageSquare}
+            title={t("applications.notesStream.emptyCompact")}
+          />
         ) : (
           notes.map((note) => {
             const isEditing = editingNoteId === note.id;
             const isConfirmingDelete = deleteConfirmId === note.id;
-            const userCanManage = canManageNote(note);
+            const userCanEdit = canEditNote(note);
+            const userCanDelete = canDeleteNote(note);
+            const parsedHistory = parseNoteEditHistory(note.editHistory);
             const roleLabel = getOrgRoleLabel(note.authorRole, t);
             const roleBadgeClass = getOrgRoleBadgeClass(note.authorRole);
 
@@ -348,39 +361,60 @@ export function NotesStream({
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-border">
                   <div className="flex items-center gap-2 min-w-0">
-                    <div
-                      className={`h-7 w-7 rounded-lg flex items-center justify-center text-[10px] font-semibold shrink-0 shadow-2xs ${getAvatarBg(
-                        note.authorName,
-                      )}`}
-                      title={note.authorName}
-                    >
-                      {getInitials(note.authorName)}
-                    </div>
+                    <UserAvatar
+                      name={note.authorName}
+                      avatarUrl={
+                        note.authorAvatarUrl !== undefined
+                          ? note.authorAvatarUrl
+                          : note.authorId === user?.id
+                            ? user?.avatarUrl
+                            : null
+                      }
+                      size="sm"
+                      decorative
+                    />
                     <div className="min-w-0 flex items-center gap-1.5 flex-wrap">
                       <span className="text-xs font-semibold text-foreground truncate">
                         {note.authorName}
                       </span>
                       <span
-                        className={`text-[9px] font-bold px-1.5 py-0.2 rounded-md border ${roleBadgeClass}`}
+                        className={`text-xs font-bold px-1.5 py-0.5 rounded-md border ${roleBadgeClass}`}
                       >
                         {roleLabel}
                       </span>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1.5 shrink-0 text-[10px] text-muted-foreground">
-                    {note.isEdited && (
-                      <span
-                        className="text-muted-foreground"
-                        title={formatDate(
-                          note.updatedAt,
-                          "standard",
-                          locOverrides,
-                        )}
-                      >
-                        {t("applications.notesStream.edited")}
-                      </span>
-                    )}
+                  <div className="flex items-center gap-1.5 shrink-0 ml-auto text-xs text-muted-foreground">
+                    {note.isEdited &&
+                      (parsedHistory.length > 0 ? (
+                        <button
+                          type="button"
+                          onClick={() => setHistoryNote(note)}
+                          aria-label={t(
+                            "applications.notesStream.viewEditHistory",
+                          )}
+                          title={t("applications.notesStream.viewEditHistory")}
+                          className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground hover:underline underline-offset-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
+                        >
+                          <History
+                            className="h-3 w-3 shrink-0"
+                            aria-hidden="true"
+                          />
+                          <span>{t("applications.notesStream.edited")}</span>
+                        </button>
+                      ) : (
+                        <span
+                          className="text-muted-foreground"
+                          title={formatDate(
+                            note.updatedAt,
+                            "standard",
+                            locOverrides,
+                          )}
+                        >
+                          {t("applications.notesStream.edited")}
+                        </span>
+                      ))}
                     <span
                       title={formatDate(
                         note.createdAt,
@@ -391,49 +425,55 @@ export function NotesStream({
                       {formatRelativeTime(note.createdAt, locOverrides)}
                     </span>
 
-                    {userCanManage && !isEditing && !isConfirmingDelete && (
-                      <div className="flex items-center gap-0.5 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 transition-opacity ml-1">
-                        <AppButton
-                          type="button"
-                          variant="ghost"
-                          size="icon-xs"
-                          icon={Pencil}
-                          onClick={() => handleStartEdit(note)}
-                          className="text-muted-foreground hover:text-primary hover:bg-primary/10"
-                          aria-label={t("common.edit")}
-                          title={t("common.edit")}
-                        />
-                        <AppButton
-                          type="button"
-                          variant="ghost"
-                          size="icon-xs"
-                          icon={Trash2}
-                          onClick={() => {
-                            setDeleteConfirmId(note.id);
-                            setEditingNoteId(null);
-                          }}
-                          className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-                          aria-label={t("common.delete")}
-                          title={t("common.delete")}
-                        />
-                      </div>
-                    )}
+                    {(userCanEdit || userCanDelete) &&
+                      !isEditing &&
+                      !isConfirmingDelete && (
+                        <div className="flex items-center gap-0.5 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 transition-opacity ml-1">
+                          {userCanEdit && (
+                            <AppButton
+                              type="button"
+                              variant="ghost"
+                              size="icon-xs"
+                              icon={Pencil}
+                              onClick={() => handleStartEdit(note)}
+                              className="text-muted-foreground hover:text-primary hover:bg-primary/10"
+                              aria-label={t("common.edit")}
+                              title={t("common.edit")}
+                            />
+                          )}
+                          {userCanDelete && (
+                            <AppButton
+                              type="button"
+                              variant="ghost"
+                              size="icon-xs"
+                              icon={Trash2}
+                              onClick={() => {
+                                setDeleteConfirmId(note.id);
+                                setEditingNoteId(null);
+                              }}
+                              className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                              aria-label={t("common.delete")}
+                              title={t("common.delete")}
+                            />
+                          )}
+                        </div>
+                      )}
                   </div>
                 </div>
 
                 {isConfirmingDelete && (
                   <div className="my-2.5 p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200/80 dark:border-rose-900/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <p className="text-[11px] font-medium text-rose-800 dark:text-rose-200">
+                    <p className="text-xs font-medium text-rose-800 dark:text-rose-200">
                       {t("applications.notesStream.deleteConfirm")}
                     </p>
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="flex items-center justify-end self-end sm:self-auto gap-1.5 shrink-0">
                       <AppButton
                         type="button"
                         variant="ghost"
                         size="xs"
                         onClick={() => setDeleteConfirmId(null)}
                         disabled={isDeleting}
-                        className="px-2 text-[11px] text-muted-foreground hover:bg-background"
+                        className="px-2 text-xs text-muted-foreground hover:bg-background"
                       >
                         {t("common.cancel")}
                       </AppButton>
@@ -444,7 +484,7 @@ export function NotesStream({
                         icon={Trash2}
                         pending={isDeleting}
                         onClick={() => handleDeleteNote(note.id)}
-                        className="text-[11px] font-bold shadow-2xs"
+                        className="text-xs font-bold shadow-2xs"
                       >
                         {t("common.delete")}
                       </AppButton>
@@ -460,27 +500,19 @@ export function NotesStream({
                       value={editContent}
                       onChange={(e) => setEditContent(e.target.value)}
                       onKeyDown={(e) => handleEditKeyDown(e, note.id)}
-                      className="w-full text-xs text-foreground bg-muted/40 border border-input rounded-lg p-2.5 focus:outline-none focus:ring-2 focus:ring-ring/20 leading-relaxed resize-none"
+                      className="w-full text-sm text-foreground bg-muted/40 border border-input rounded-lg p-2.5 focus:outline-none focus:ring-2 focus:ring-ring/20 leading-relaxed resize-none"
                     />
-                    <div className="flex flex-wrap items-center justify-end sm:justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <span className="text-[10px] text-muted-foreground tabular-nums">
-                          {t("validation.charCount", {
-                            count: formatNumberWithSeparators(
-                              editContent.length,
-                              { locale },
-                            ),
-                            max: formatNumberWithSeparators(
-                              NOTE_CONTENT_MAX_LENGTH,
-                              { locale },
-                            ),
-                          })}
-                        </span>
-                        <span className="hidden sm:inline text-[10px] text-muted-foreground">
+                        <CharacterCount
+                          count={editContent.length}
+                          max={NOTE_CONTENT_MAX_LENGTH}
+                        />
+                        <span className="hidden sm:inline text-xs text-muted-foreground">
                           · {t("applications.notesStream.keyboardHint")}
                         </span>
                       </div>
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1.5 ml-auto">
                         <AppButton
                           type="button"
                           variant="outline"
@@ -519,6 +551,18 @@ export function NotesStream({
           })
         )}
       </div>
+
+      {historyNote && (
+        <NoteEditHistoryDialog
+          isOpen={true}
+          onClose={() => setHistoryNote(null)}
+          authorName={historyNote.authorName}
+          currentContent={historyNote.content}
+          currentUpdatedAt={historyNote.updatedAt}
+          history={parseNoteEditHistory(historyNote.editHistory)}
+          locOverrides={locOverrides}
+        />
+      )}
     </div>
   );
 }

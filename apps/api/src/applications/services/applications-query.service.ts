@@ -39,7 +39,9 @@ import { formatInterviewRecord } from "../../interviews/constants";
 import { EventsService } from "../../events/events.service";
 import { OrganizationsAuditLogService } from "../../organizations/services/organizations-audit-log.service";
 import {
+  AI_SCORING_STALE_ERROR_MESSAGE,
   computeScoringInputHash,
+  isAiEvaluationStale,
   mapAiEvaluationRecord,
 } from "../../ai/ai-scoring.service";
 
@@ -521,6 +523,7 @@ export class ApplicationsQueryService {
               select: {
                 id: true,
                 title: true,
+                type: true,
                 department: true,
                 location: true,
               },
@@ -539,7 +542,7 @@ export class ApplicationsQueryService {
                 organizationId: targetOrgId,
                 applicationId: { in: appIds },
               },
-              select: { applicationId: true, status: true },
+              select: { applicationId: true, status: true, updatedAt: true },
             })
           : Promise.resolve([]),
       ]);
@@ -547,7 +550,10 @@ export class ApplicationsQueryService {
     const candidateMap = new Map(candidates.map((c) => [c.id, c]));
     const jobMap = new Map(pagedJobs.map((j) => [j.id, j]));
     const evalStatusMap = new Map(
-      evalStatusRows.map((row) => [row.applicationId, row.status]),
+      evalStatusRows.map((row) => [
+        row.applicationId,
+        isAiEvaluationStale(row) ? "FAILED" : row.status,
+      ]),
     );
     const interviewsByApp = new Map<string, Array<Record<string, unknown>>>();
     for (const intv of allInterviews) {
@@ -739,6 +745,7 @@ export class ApplicationsQueryService {
         select: {
           id: true,
           title: true,
+          type: true,
           department: true,
           location: true,
           organizationId: true,
@@ -836,6 +843,35 @@ export class ApplicationsQueryService {
       ...publicJobFields
     } = job;
 
+    const isStaleEval = Boolean(aiEvalRow && isAiEvaluationStale(aiEvalRow));
+    if (isStaleEval && aiEvalRow && resolvedOrgId) {
+      if (
+        typeof this.prisma.applicationAiEvaluation?.updateMany === "function"
+      ) {
+        await this.prisma.applicationAiEvaluation
+          .updateMany({
+            where: {
+              id: aiEvalRow.id,
+              organizationId: resolvedOrgId,
+              status: { in: ["PENDING", "PROCESSING"] },
+            },
+            data: {
+              status: "FAILED",
+              errorMessage: AI_SCORING_STALE_ERROR_MESSAGE,
+            },
+          })
+          .catch(() => {});
+      }
+    }
+    const effectiveAiEvalRow =
+      isStaleEval && aiEvalRow
+        ? {
+            ...aiEvalRow,
+            status: "FAILED",
+            errorMessage: AI_SCORING_STALE_ERROR_MESSAGE,
+          }
+        : aiEvalRow;
+
     return {
       ...app,
       job: publicJobFields || null,
@@ -860,9 +896,9 @@ export class ApplicationsQueryService {
           : (app.resumeMimeType ??
             candidate?.resumeMimeType ??
             "application/pdf"),
-      aiScoreStatus: aiEvalRow?.status ?? null,
-      aiEvaluation: aiEvalRow
-        ? mapAiEvaluationRecord(aiEvalRow, currentInputHash)
+      aiScoreStatus: effectiveAiEvalRow?.status ?? null,
+      aiEvaluation: effectiveAiEvalRow
+        ? mapAiEvaluationRecord(effectiveAiEvalRow, currentInputHash)
         : null,
       interviews: appInterviews,
     };
@@ -1011,7 +1047,7 @@ export class ApplicationsQueryService {
   async remove(
     id: string,
     tenantOrgId?: string | null,
-    actorId?: string | null,
+    actor?: string | { id?: string; name?: string; role?: string } | null,
   ) {
     const existing = await this.findOne(id, tenantOrgId);
     if (
@@ -1031,6 +1067,13 @@ export class ApplicationsQueryService {
       existing.organizationId ||
       tenantOrgId;
 
+    const actorId = typeof actor === "string" ? actor : (actor?.id ?? null);
+    const actorName =
+      typeof actor === "object" && actor?.name?.trim()
+        ? actor.name.trim()
+        : "HR Team";
+    const actorRole = typeof actor === "object" ? (actor?.role ?? null) : null;
+
     await runInTransaction(this.prisma, async (tx) => {
       const deletedRes = await tx.application.updateMany({
         where: {
@@ -1040,7 +1083,7 @@ export class ApplicationsQueryService {
         },
         data: {
           deletedAt: toInstant(),
-          deletedById: actorId ?? null,
+          deletedById: actorId,
         },
       });
       if (deletedRes.count !== 1) {
@@ -1061,10 +1104,12 @@ export class ApplicationsQueryService {
           type: "NOTE_ADDED",
           title: `Application Removed: ${existing.job?.title || "Position"}`,
           description: `Application for job '${existing.job?.title || ""}' was deleted from the system.`,
-          actorName: "HR Team",
-          actorRole: "ADMIN",
+          actorId,
+          actorName,
+          actorRole,
           metadata: {
             action: "APPLICATION_DELETED",
+            subType: "APPLICATION_DELETED",
             applicationId: existing.id,
             candidateName: existing.candidateName || existing.candidate.name,
             candidateEmail: existing.candidate.email,
@@ -1073,6 +1118,11 @@ export class ApplicationsQueryService {
             stageAtDeletion: existing.stage,
           },
         });
+        this.eventsService?.emit({
+          type: "ACTIVITIES_CHANGED",
+          organizationId: orgId,
+          data: { candidateId: existing.candidate.id },
+        });
       } catch (err) {
         this.logger.warn(
           `Failed to create audit activity log on application deletion: ${err instanceof Error ? err.message : String(err)}`,
@@ -1080,6 +1130,13 @@ export class ApplicationsQueryService {
       }
     }
     if (orgId) {
+      if (existing.candidate?.id) {
+        this.eventsService?.emit({
+          type: "CANDIDATES_CHANGED",
+          organizationId: orgId,
+          data: { candidateId: existing.candidate.id },
+        });
+      }
       this.eventsService?.emit({
         type: "APPLICATIONS_CHANGED",
         organizationId: orgId,

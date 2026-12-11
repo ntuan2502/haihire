@@ -224,7 +224,7 @@ export function OrgCareersClient({
               aria-label={t("careers.searchInCompany")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-10 h-10 rounded-md text-xs bg-background border-input"
+              className="pl-10 h-10 rounded-md bg-background border-input"
             />
           </div>
 
@@ -243,7 +243,7 @@ export function OrgCareersClient({
                   })),
                 ]}
                 className="w-full md:w-48"
-                triggerClassName="h-10 text-xs font-semibold"
+                triggerClassName="h-10 font-semibold"
               />
             )}
 
@@ -257,7 +257,7 @@ export function OrgCareersClient({
                 ...getJobTypeOptions(t),
               ]}
               className="w-full md:w-44"
-              triggerClassName="h-10 text-xs font-semibold"
+              triggerClassName="h-10 font-semibold"
             />
           </div>
         </div>
@@ -278,7 +278,6 @@ export function OrgCareersClient({
               <AppButton
                 type="button"
                 variant="outline"
-                size="sm"
                 onClick={() => {
                   setSearch("");
                   setSelectedDept("all");

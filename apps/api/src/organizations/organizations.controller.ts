@@ -131,6 +131,23 @@ export class OrganizationsController {
     return this.orgsService.getMyOrg(req.user.id, req.user.organizationId);
   }
 
+  @UseGuards(JwtAuthGuard, ActiveTenantGuard)
+  @Get("my/nav-counts")
+  getNavCounts(
+    @Request()
+    req: {
+      user: {
+        id: string;
+        role?: string;
+        isOwner?: boolean;
+        organizationId?: string | null;
+        organization?: { id?: string; ownerId?: string | null } | null;
+      };
+    },
+  ) {
+    return this.orgsService.getNavCounts(req.user);
+  }
+
   @UseGuards(JwtAuthGuard)
   @Get("my/all")
   getMyOrgs(@Request() req: { user: { id: string } }) {

@@ -1,9 +1,10 @@
 "use client";
 
 import { FileText, Eye, Download } from "lucide-react";
-import { AppButton } from "@/components/shared";
+import { AppButton, EmptySectionState } from "@/components/shared";
 import type { CandidateDocument } from "@/types";
 import { formatDate } from "@/lib/utils";
+import { getDocumentTypeLabel } from "@/lib/roles";
 import { useI18n } from "@/i18n";
 import { useLocalization } from "@/components/providers";
 import { ApplicationSectionCard } from "@/components/applications/detail/application-section-card";
@@ -32,18 +33,21 @@ export function ApplicationDocumentsSection({
         {documents.map((doc) => (
           <div
             key={doc.id || doc.url}
-            className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-accent/30 transition-colors"
+            className="px-4 py-3 flex items-center justify-between gap-3 hover:bg-accent/30 transition-colors"
           >
             <div className="flex items-center gap-3 min-w-0">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                 <FileText className="h-4 w-4" aria-hidden="true" />
               </div>
               <div className="min-w-0 space-y-0.5">
-                <h4 className="text-xs sm:text-sm font-semibold text-foreground truncate">
+                <h4
+                  className="text-xs sm:text-sm font-semibold text-foreground truncate"
+                  title={doc.name}
+                >
                   {doc.name}
                 </h4>
-                <p className="text-[11px] text-muted-foreground">
-                  {doc.type || t("candidates.resume")} •{" "}
+                <p className="text-xs text-muted-foreground tabular-nums">
+                  {getDocumentTypeLabel(doc.type, t)} •{" "}
                   {formatDate(doc.createdAt, "short", {
                     ...localization,
                     defaultLanguage: locale,
@@ -52,23 +56,24 @@ export function ApplicationDocumentsSection({
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2 shrink-0">
+            <div className="flex items-center justify-end gap-1.5 sm:gap-2 shrink-0">
               <AppButton
                 type="button"
                 variant="outline"
-                size="xs"
+                size="sm"
                 icon={Eye}
+                responsiveIconOnly
                 onClick={() => onPreview(doc)}
-                className="shadow-xs"
               >
-                <span>{t("common.preview")}</span>
+                {t("common.preview")}
               </AppButton>
 
               <AppButton
                 type="button"
                 variant="outline"
-                size="xs"
+                size="sm"
                 icon={Download}
+                responsiveIconOnly
                 onClick={() =>
                   onDownload(
                     doc.url,
@@ -76,23 +81,20 @@ export function ApplicationDocumentsSection({
                     doc.sourceApplicationId || appId,
                   )
                 }
-                className="shadow-xs"
               >
-                <span>{t("common.download")}</span>
+                {t("common.download")}
               </AppButton>
             </div>
           </div>
         ))}
       </div>
     ) : (
-      <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-        {t("applications.noDocumentsUploaded")}
-      </p>
+      <EmptySectionState icon={FileText} title={t("candidates.noDocuments")} />
     );
 
   if (!showHeader) {
     return (
-      <div className="rounded-xl border border-border bg-card text-card-foreground p-5 shadow-xs space-y-3">
+      <div className="rounded-xl border border-border bg-card text-card-foreground p-5 sm:p-6 shadow-xs space-y-3">
         {content}
       </div>
     );
@@ -102,15 +104,7 @@ export function ApplicationDocumentsSection({
     <ApplicationSectionCard
       icon={FileText}
       title={t("applications.documents")}
-      statusMeta={
-        <span className="text-xs text-muted-foreground">
-          {documents.length > 0
-            ? t("applications.documentsCount", { count: documents.length })
-            : t("applications.noDocumentsBadge")}
-        </span>
-      }
       collapsible
-      bodyDivider={documents.length === 0}
       testId="application-documents-section"
     >
       {content}

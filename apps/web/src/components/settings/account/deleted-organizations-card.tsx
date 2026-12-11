@@ -156,7 +156,7 @@ export function DeletedOrganizationsCard({
                             ? "destructive"
                             : "secondary"
                         }
-                        className="text-[11px]"
+                        className="text-xs"
                       >
                         {t("settings.trash.daysRemaining", {
                           days: org.daysRemaining,
@@ -177,7 +177,7 @@ export function DeletedOrganizationsCard({
                     pending={isRestoring}
                     disabled={restoreOrgMutation.isPending}
                     onClick={() => void handleRestore(org)}
-                    className="shrink-0"
+                    className="self-end sm:self-auto shrink-0"
                   >
                     {t("settings.deletedOrgs.restoreButton")}
                   </AppButton>
@@ -214,7 +214,7 @@ export function DeletedOrganizationsCard({
                           ),
                         }))
                       }
-                      className="h-9 text-xs"
+                      className="h-9"
                     />
                     <AppButton
                       type="submit"
@@ -225,7 +225,7 @@ export function DeletedOrganizationsCard({
                         restoreOrgMutation.isPending ||
                         !isValidOrganizationSlug(draftSlug.trim())
                       }
-                      className="shrink-0"
+                      className="self-end sm:self-auto shrink-0"
                     >
                       {t("settings.deletedOrgs.confirmRestoreSlug")}
                     </AppButton>

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import {
   ArrowRight,
   ExternalLink,
@@ -12,13 +11,14 @@ import { AppButton, UserAvatar, Pagination } from "@/components/shared";
 import { useLocalization } from "@/components/providers";
 import { useI18n } from "@/i18n";
 import type { OrganizationAuditLogRecord } from "@/lib/api";
-import { formatDateTime, getUserDisplayName } from "@/lib/utils";
+import { formatDateTime } from "@/lib/utils";
 import {
   formatAuditFieldLabel,
   formatAuditSummary,
   formatAuditValue,
   getAuditActionBadge,
   getAuditEntityHref,
+  resolveAuditActor,
 } from "./audit-log-formatters";
 
 interface AuditLogEntityTimelineProps {
@@ -61,7 +61,7 @@ export function AuditLogEntityTimeline({
             <h2 className="text-xs font-semibold text-foreground truncate">
               {t("settings.auditLog.timelineHeaderTitle")}: {targetLabel}
             </h2>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {t("settings.auditLog.timelineHeaderSubtitle", { count: total })}
             </p>
           </div>
@@ -69,9 +69,9 @@ export function AuditLogEntityTimeline({
 
         <AppButton
           variant="outline"
-          size="sm"
           icon={TableProperties}
           onClick={onClearTargetId}
+          className="self-end sm:self-auto shrink-0"
         >
           {t("settings.auditLog.timelineBackToTable")}
         </AppButton>
@@ -85,11 +85,9 @@ export function AuditLogEntityTimeline({
             const changes = Array.isArray(log.changes) ? log.changes : [];
             const visibleChanges = changes.slice(0, 3);
             const hiddenCount = Math.max(0, changes.length - 3);
-            const actorName = log.actor
-              ? getUserDisplayName(log.actor, localization)
-              : log.actorNameSnapshot ||
-                log.actorEmailSnapshot ||
-                t("settings.auditLog.systemActor");
+            const actorName =
+              resolveAuditActor(log, localization).name ||
+              t("settings.auditLog.systemActor");
 
             return (
               <li
@@ -106,34 +104,32 @@ export function AuditLogEntityTimeline({
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold border ${badge.className}`}
+                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border ${badge.className}`}
                       >
                         {badge.label}
                       </span>
                       <time
                         dateTime={log.createdAt}
-                        className="text-[11px] font-mono tabular-nums text-muted-foreground"
+                        className="text-xs font-mono tabular-nums text-muted-foreground"
                       >
                         {formatDateTime(log.createdAt, localization)}
                       </time>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="flex flex-wrap items-center justify-end gap-1.5 ml-auto shrink-0">
                       {entityHref && (
-                        <Link
+                        <AppButton
                           href={entityHref}
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium text-primary hover:bg-primary/10 transition-colors"
+                          variant="ghost"
+                          size="xs"
+                          icon={ExternalLink}
                         >
-                          <ExternalLink
-                            className="h-3 w-3"
-                            aria-hidden="true"
-                          />
-                          <span>{t("settings.auditLog.openEntity")}</span>
-                        </Link>
+                          {t("settings.auditLog.openEntity")}
+                        </AppButton>
                       )}
                       <AppButton
                         variant="ghost"
-                        size="sm"
+                        size="xs"
                         icon={Eye}
                         onClick={() => onInspect(log)}
                       >
@@ -151,7 +147,7 @@ export function AuditLogEntityTimeline({
                       {visibleChanges.map((change, idx) => (
                         <span
                           key={`${change.field}-${idx}`}
-                          className="inline-flex flex-wrap items-center gap-1 px-2 py-0.5 rounded-md bg-muted/60 border border-border text-[11px] text-foreground max-w-full overflow-hidden"
+                          className="inline-flex flex-wrap items-center gap-1 px-2 py-0.5 rounded-md bg-muted/60 border border-border text-xs text-foreground max-w-full overflow-hidden"
                         >
                           <span className="font-medium text-muted-foreground">
                             {formatAuditFieldLabel(change.field, t)}:
@@ -169,7 +165,7 @@ export function AuditLogEntityTimeline({
                         </span>
                       ))}
                       {hiddenCount > 0 && (
-                        <span className="text-[11px] text-muted-foreground">
+                        <span className="text-xs text-muted-foreground">
                           +
                           {t("settings.auditLog.timelineChangesCount", {
                             count: hiddenCount,
@@ -184,10 +180,10 @@ export function AuditLogEntityTimeline({
                       <UserAvatar
                         name={actorName}
                         avatarUrl={log.actor.avatarUrl}
-                        size="sm"
+                        size="xs"
                       />
                     ) : null}
-                    <span className="text-[11px] text-muted-foreground">
+                    <span className="text-xs text-muted-foreground">
                       {actorName}
                     </span>
                   </div>

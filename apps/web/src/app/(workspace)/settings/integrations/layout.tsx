@@ -40,17 +40,8 @@ export default function IntegrationsLayout({
   ];
 
   return (
-    <div className="w-full space-y-6 animate-in fade-in duration-200">
-      <PageHeader
-        title={t("settings.integrations.title")}
-        subtitle={
-          isWebhooks
-            ? t("settings.integrations.description")
-            : t("settings.integrations.aiDescription")
-        }
-        icon={Plug}
-        bordered
-      />
+    <div className="w-full space-y-4 animate-in fade-in duration-200">
+      <PageHeader title={t("settings.integrations.title")} />
 
       {!canManageIntegrations ? (
         <StatusState

@@ -82,7 +82,7 @@ export function OnboardingSelectView({
                 </div>
 
                 {isActive ? (
-                  <span className="text-[11px] font-medium bg-primary/10 text-primary px-2 py-0.5 rounded-full shrink-0 whitespace-nowrap">
+                  <span className="text-xs font-medium bg-primary/10 text-primary px-2 py-0.5 rounded-full shrink-0 whitespace-nowrap">
                     {t("onboarding.activeBadge")}
                   </span>
                 ) : (

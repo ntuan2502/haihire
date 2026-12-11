@@ -51,10 +51,7 @@ export function AccountCurrentOrgCard({
             <p className="text-xs font-semibold text-foreground truncate">
               {organization.name}
             </p>
-            <Badge
-              variant="secondary"
-              className="mt-1 text-[10px] px-1.5 py-0 h-4"
-            >
+            <Badge variant="secondary" className="mt-1 text-xs px-1.5 py-0 h-4">
               {getOrgRoleLabel(isOwner ? "OWNER" : role, t)}
             </Badge>
           </div>
@@ -66,7 +63,7 @@ export function AccountCurrentOrgCard({
             variant="destructive"
             icon={LogOut}
             onClick={onLeaveClick}
-            className="shrink-0"
+            className="self-end sm:self-auto shrink-0"
           >
             {t("settings.leaveOrgButton")}
           </AppButton>
@@ -74,7 +71,7 @@ export function AccountCurrentOrgCard({
           <AppButton
             href="/settings/members"
             variant="outline"
-            className="shrink-0"
+            className="self-end sm:self-auto shrink-0"
           >
             {t("settings.goToMembersTransfer")}
           </AppButton>
@@ -82,7 +79,7 @@ export function AccountCurrentOrgCard({
       </div>
 
       {isOwner && (
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {t("settings.ownerLeaveHint")}
         </p>
       )}

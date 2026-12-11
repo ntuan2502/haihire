@@ -74,9 +74,8 @@ describe("EditCandidatePage (/candidates/[id]/edit)", () => {
     render(<EditCandidatePage />);
 
     expect(mockUpdateMutate).not.toHaveBeenCalled();
-    const backBtn = screen.getByRole("button");
-    fireEvent.click(backBtn);
-    expect(mockPush).toHaveBeenCalledWith("/candidates");
+    const backLink = screen.getByRole("link");
+    expect(backLink).toHaveAttribute("href", "/candidates");
   });
 
   it("hydrates candidate fields and submits updated payload", async () => {
@@ -106,6 +105,31 @@ describe("EditCandidatePage (/candidates/[id]/edit)", () => {
       });
     });
     expect(mockPush).toHaveBeenCalledWith(`/candidates/${VALID_CAND_ID}`);
+  });
+
+  it("sends null when clearing existing gender and dateOfBirth", async () => {
+    const { container } = render(<EditCandidatePage />);
+
+    const dobInput = container.querySelector(
+      "#candidate-edit-dob",
+    ) as HTMLInputElement;
+    await waitFor(() => expect(dobInput.value).toBe("1996-05-01"));
+
+    fireEvent.click(container.querySelector("#candidate-edit-gender-trigger")!);
+    fireEvent.click(screen.getByRole("option", { name: "Chưa xác định" }));
+    fireEvent.change(dobInput, { target: { value: "" } });
+
+    fireEvent.submit(container.querySelector("form") as HTMLFormElement);
+
+    await waitFor(() => {
+      expect(mockUpdateMutate).toHaveBeenCalledWith({
+        id: VALID_CAND_ID,
+        data: expect.objectContaining({
+          gender: null,
+          dateOfBirth: null,
+        }),
+      });
+    });
   });
 
   it("filters letters in phone input, blocks invalid length on submit, and canonicalizes on blur", async () => {

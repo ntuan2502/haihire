@@ -84,15 +84,17 @@ export function InterviewsFilterBar({
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         {/* Left: Quick Status Tabs using SegmentedTabs */}
         {!isCalendar && (
-          <SegmentedTabs
-            tabs={tabs}
-            activeTab={activeTab}
-            onChange={onTabChange}
-          />
+          <div className="overflow-x-auto max-w-full">
+            <SegmentedTabs
+              tabs={tabs}
+              activeTab={activeTab}
+              onChange={onTabChange}
+            />
+          </div>
         )}
 
         {/* Right: View Mode Switcher + Search Box + Columns Dropdown + Filters Button */}
-        <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto lg:ml-auto">
+        <div className="flex items-center gap-2 sm:gap-2.5 w-full lg:w-auto lg:ml-auto">
           {/* View Mode Switcher (Table / Calendar) */}
           <div className="h-9 flex items-center p-0.5 rounded-lg bg-muted border border-border shrink-0">
             <button
@@ -126,7 +128,7 @@ export function InterviewsFilterBar({
           </div>
 
           {/* Search Input */}
-          <div className="flex-1 min-w-[160px] sm:w-64 md:w-72 sm:flex-initial">
+          <div className="flex-1 min-w-0 sm:flex-none sm:w-64 md:w-72">
             <SearchInput
               placeholder={t("interviews.searchPlaceholder")}
               aria-label={t("interviews.searchPlaceholder")}
@@ -162,7 +164,7 @@ export function InterviewsFilterBar({
                 },
                 {
                   key: "status",
-                  label: t("common.status"),
+                  label: t("interviews.roundType"),
                   checked: visibleColumns.status,
                 },
                 {
@@ -179,6 +181,7 @@ export function InterviewsFilterBar({
               label={t("common.columns")}
               menuTitle={t("common.toggleColumns")}
               align="end"
+              className="hidden md:inline-flex"
             />
           )}
 

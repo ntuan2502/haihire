@@ -37,10 +37,36 @@ import { parseJsonPayload, stripHtmlTags } from "./ai-text.util";
 import { extractPdfTextFromBuffer, streamToBuffer } from "./pdf-text.util";
 
 export const AI_SCORING_QUEUE = "ai-scoring-queue";
+export const AI_SCORING_SWEEP_JOB = "sweep-stale-ai-scores";
+export const AI_SCORING_STALE_MS = 3 * 60 * 1000;
+export const AI_SCORING_STALE_ERROR_MESSAGE =
+  "AI scoring timed out before completing. Please retry.";
 export { MAX_BATCH_AI_SCORE_LIMIT };
 const MIN_READABLE_CV_CHARS = 200;
 const MAX_NATIVE_PDF_ATTACHMENT_BYTES = 5 * 1024 * 1024;
 const AI_SCORING_TIMEOUT_MS = 45_000;
+
+/**
+ * Checks whether an in-flight AI evaluation (`PENDING` or `PROCESSING`) has
+ * exceeded the stale duration window based on its last `updatedAt` timestamp.
+ */
+export function isAiEvaluationStale(
+  row: { status: string; updatedAt?: unknown },
+  nowMs = Date.now(),
+  staleMs = AI_SCORING_STALE_MS,
+): boolean {
+  if (row.status !== "PENDING" && row.status !== "PROCESSING") {
+    return false;
+  }
+  if (row.updatedAt === undefined || row.updatedAt === null) {
+    return false;
+  }
+  const updatedMs = toTimestamp(row.updatedAt);
+  if (!Number.isFinite(updatedMs) || updatedMs <= 0) {
+    return false;
+  }
+  return nowMs - updatedMs >= staleMs;
+}
 
 export interface AiScoringJobData {
   organizationId: string;
@@ -329,6 +355,7 @@ export class AiScoringService {
         data: {
           status: "PENDING",
           errorMessage: null,
+          updatedAt: new Date(),
         },
       });
     }
@@ -343,22 +370,53 @@ export class AiScoringService {
     });
   }
 
+  private async clearExistingQueueJob(
+    jobId: string,
+    clearWaitingOrDelayed = false,
+  ): Promise<void> {
+    if (!this.scoringQueue || typeof this.scoringQueue.getJob !== "function") {
+      return;
+    }
+    try {
+      const existing = await this.scoringQueue.getJob(jobId);
+      if (!existing) return;
+      const state =
+        typeof existing.getState === "function"
+          ? await existing.getState()
+          : null;
+      if (
+        state === "failed" ||
+        state === "completed" ||
+        (clearWaitingOrDelayed && (state === "waiting" || state === "delayed"))
+      ) {
+        if (typeof existing.remove === "function") {
+          await existing.remove().catch(() => {});
+        }
+      }
+    } catch {
+      // Best-effort cleanup of stale BullMQ job IDs before re-enqueue
+    }
+  }
+
   private async addQueueJob(
     organizationId: string,
     applicationId: string,
+    options?: { force?: boolean },
   ): Promise<void> {
     if (!this.scoringQueue) {
       return;
     }
+    const jobId = `ai-score-${applicationId}`;
+    await this.clearExistingQueueJob(jobId, Boolean(options?.force));
     await this.scoringQueue.add(
       "score-application",
       { organizationId, applicationId },
       {
-        jobId: `ai-score-${applicationId}`,
+        jobId,
         attempts: 3,
         backoff: { type: "exponential", delay: 3000 },
         removeOnComplete: true,
-        removeOnFail: 200,
+        removeOnFail: true,
       },
     );
   }
@@ -394,7 +452,14 @@ export class AiScoringService {
       organizationId,
       applicationId,
     );
-    await this.addQueueJob(organizationId, applicationId);
+    try {
+      await this.addQueueJob(organizationId, applicationId, { force: true });
+    } catch (err: unknown) {
+      const reason =
+        err instanceof Error ? err.message : "Failed to enqueue AI score job";
+      await this.markEvaluationFailed(organizationId, applicationId, reason);
+      throw err;
+    }
 
     this.eventsService?.emit({
       type: "APPLICATIONS_CHANGED",
@@ -450,26 +515,30 @@ export class AiScoringService {
               organizationId,
               applicationId: { in: appIds },
             },
-            select: { applicationId: true, status: true },
+            select: { applicationId: true, status: true, updatedAt: true },
           })
         : [];
-    const evalStatusByApp = new Map(
-      existingEvals.map((e) => [e.applicationId, e.status]),
+    const evalRowByApp = new Map(
+      existingEvals.map((e) => [e.applicationId, e]),
     );
 
     const candidatesToScore = jobApps.filter((a) => {
-      const status = evalStatusByApp.get(a.id);
-      if (status === "PENDING" || status === "PROCESSING") return false;
-      if (status === "FAILED") return true;
-      return !status && (a.matchScore === null || a.matchScore === undefined);
+      const evalRow = evalRowByApp.get(a.id);
+      if (!evalRow) {
+        return a.matchScore === null || a.matchScore === undefined;
+      }
+      if (evalRow.status === "PENDING" || evalRow.status === "PROCESSING") {
+        return isAiEvaluationStale(evalRow);
+      }
+      return evalRow.status === "FAILED";
     });
 
     const selected = candidatesToScore.slice(0, cappedLimit);
     const enqueuedIds = selected.map((target) => target.id);
 
     if (selected.length > 0) {
-      const toResetIds = enqueuedIds.filter((id) => evalStatusByApp.has(id));
-      const toCreateIds = enqueuedIds.filter((id) => !evalStatusByApp.has(id));
+      const toResetIds = enqueuedIds.filter((id) => evalRowByApp.has(id));
+      const toCreateIds = enqueuedIds.filter((id) => !evalRowByApp.has(id));
 
       await runInTransaction(this.prisma, async (tx) => {
         if (toResetIds.length > 0) {
@@ -481,6 +550,7 @@ export class AiScoringService {
             data: {
               status: "PENDING",
               errorMessage: null,
+              updatedAt: new Date(),
             },
           });
         }
@@ -515,6 +585,11 @@ export class AiScoringService {
       if (this.scoringQueue) {
         if (typeof this.scoringQueue.addBulk === "function") {
           try {
+            await Promise.allSettled(
+              selected.map((target) =>
+                this.clearExistingQueueJob(`ai-score-${target.id}`, true),
+              ),
+            );
             await this.scoringQueue.addBulk(
               selected.map((target) => ({
                 name: "score-application",
@@ -524,7 +599,7 @@ export class AiScoringService {
                   attempts: 3,
                   backoff: { type: "exponential", delay: 3000 },
                   removeOnComplete: true,
-                  removeOnFail: 200,
+                  removeOnFail: true,
                 },
               })),
             );
@@ -672,6 +747,167 @@ export class AiScoringService {
         errorMessage,
       },
     });
+  }
+
+  /**
+   * Safety-net transition used by BullMQ worker failure hooks and queue
+   * errors to ensure an evaluation never remains stuck in-flight.
+   */
+  async markEvaluationFailed(
+    organizationId: string,
+    applicationId: string,
+    errorMessage?: string | null,
+  ): Promise<void> {
+    const sanitizedError = (
+      errorMessage?.trim() || AI_SCORING_STALE_ERROR_MESSAGE
+    )
+      .replace(/[\r\n]+/g, " ")
+      .slice(0, 280);
+
+    let updated = false;
+    try {
+      updated = await this.runWithTenantDb(organizationId, async (db) => {
+        if (typeof db.applicationAiEvaluation?.updateMany === "function") {
+          const res = await db.applicationAiEvaluation.updateMany({
+            where: {
+              organizationId,
+              applicationId,
+              status: { in: ["PENDING", "PROCESSING"] },
+            },
+            data: {
+              status: "FAILED",
+              errorMessage: sanitizedError,
+            },
+          });
+          return (res?.count ?? 0) > 0;
+        }
+        const existing = await db.applicationAiEvaluation.findFirst({
+          where: { organizationId, applicationId },
+          select: { id: true, status: true },
+        });
+        if (
+          !existing ||
+          (existing.status !== "PENDING" && existing.status !== "PROCESSING")
+        ) {
+          return false;
+        }
+        await db.applicationAiEvaluation.update({
+          where: { id: existing.id, organizationId },
+          data: {
+            status: "FAILED",
+            errorMessage: sanitizedError,
+          },
+        });
+        return true;
+      });
+    } catch {
+      return;
+    }
+
+    if (updated) {
+      this.eventsService?.emit({
+        type: "APPLICATIONS_CHANGED",
+        organizationId,
+        data: { applicationId },
+      });
+    }
+  }
+
+  /**
+   * Scans active organizations for stale `PENDING`/`PROCESSING` AI evaluations
+   * exceeding `staleMs` and marks them `FAILED` so stuck UI spinners recover.
+   */
+  async recoverStaleEvaluations(staleMs = AI_SCORING_STALE_MS): Promise<{
+    scannedOrgs: number;
+    recoveredCount: number;
+  }> {
+    if (
+      typeof this.prisma.organization?.findMany !== "function" ||
+      typeof this.prisma.applicationAiEvaluation?.findMany !== "function"
+    ) {
+      return { scannedOrgs: 0, recoveredCount: 0 };
+    }
+
+    const runWithBypass =
+      typeof this.prisma.withSystemRlsBypass === "function"
+        ? <T>(fn: (db: PrismaService) => Promise<T>) =>
+            this.prisma.withSystemRlsBypass(fn)
+        : <T>(fn: (db: PrismaService) => Promise<T>) => fn(this.prisma);
+
+    const orgs = await runWithBypass((db) =>
+      db.organization.findMany({
+        where: { deletedAt: null },
+        select: { id: true },
+      }),
+    );
+
+    const cutoff = new Date(Date.now() - staleMs);
+    let recoveredCount = 0;
+
+    for (const org of orgs) {
+      const recoveredApps = await this.runWithTenantDb(org.id, async (db) => {
+        const staleRows = await db.applicationAiEvaluation.findMany({
+          where: {
+            organizationId: org.id,
+            status: { in: ["PENDING", "PROCESSING"] },
+            updatedAt: { lt: cutoff },
+          },
+          select: { id: true, applicationId: true },
+        });
+        if (staleRows.length === 0) {
+          return [] as string[];
+        }
+
+        if (typeof db.applicationAiEvaluation.updateMany === "function") {
+          await db.applicationAiEvaluation.updateMany({
+            where: {
+              organizationId: org.id,
+              id: { in: staleRows.map((r) => r.id) },
+              status: { in: ["PENDING", "PROCESSING"] },
+            },
+            data: {
+              status: "FAILED",
+              errorMessage: AI_SCORING_STALE_ERROR_MESSAGE,
+            },
+          });
+        } else {
+          await Promise.all(
+            staleRows.map((row) =>
+              db.applicationAiEvaluation.update({
+                where: { id: row.id, organizationId: org.id },
+                data: {
+                  status: "FAILED",
+                  errorMessage: AI_SCORING_STALE_ERROR_MESSAGE,
+                },
+              }),
+            ),
+          );
+        }
+
+        return staleRows.map((r) => r.applicationId);
+      });
+
+      if (recoveredApps.length > 0) {
+        recoveredCount += recoveredApps.length;
+        await Promise.allSettled(
+          recoveredApps.map((appId) =>
+            this.clearExistingQueueJob(`ai-score-${appId}`, true),
+          ),
+        );
+        this.eventsService?.emit({
+          type: "APPLICATIONS_CHANGED",
+          organizationId: org.id,
+        });
+      }
+    }
+
+    if (recoveredCount > 0) {
+      this.logger.warn(
+        `[AiScoring] Recovered ${recoveredCount} stale in-flight evaluation(s) across ${orgs.length} organization(s).`,
+      );
+    }
+
+    return { scannedOrgs: orgs.length, recoveredCount };
   }
 
   async scoreApplicationNow(

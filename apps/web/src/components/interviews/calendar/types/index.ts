@@ -61,9 +61,16 @@ export interface InterviewsCalendarViewProps {
     app: Application,
     interview: ScheduledInterviewInfo,
   ) => void;
+  onResendInvitation?: (
+    app: Application,
+    interview: ScheduledInterviewInfo,
+  ) => void;
   onVisibleRangeChange?: (range: {
     startDate?: string;
     endDate?: string;
   }) => void;
   canEdit?: boolean;
+  canCreate?: boolean;
+  canUpdate?: boolean;
+  canResend?: boolean;
 }

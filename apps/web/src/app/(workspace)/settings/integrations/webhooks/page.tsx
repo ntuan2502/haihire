@@ -13,6 +13,7 @@ import {
   DeleteWebhookModal,
 } from "@/components/settings/integrations";
 import { AppButton, LoadingSpinner } from "@/components/shared";
+import { SettingsCard } from "@/components/settings/settings-card";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import {
   useWebhookSettingsQuery,
@@ -35,7 +36,12 @@ export default function WebhooksSettingsPage() {
     "settings:manage_integrations",
   );
 
-  const { data: webhookSettings = [], isLoading } = useWebhookSettingsQuery({
+  const {
+    data: webhookSettings = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useWebhookSettingsQuery({
     enabled: canManageIntegrations,
   });
   const createMutation = useCreateWebhookSettingMutation();
@@ -187,10 +193,35 @@ export default function WebhooksSettingsPage() {
     return <LoadingSpinner />;
   }
 
+  if (isError) {
+    return (
+      <SettingsCard>
+        <div
+          role="alert"
+          className="flex flex-col items-start gap-3 py-2 text-sm text-destructive"
+        >
+          <p>{t("settings.integrations.webhooks.loadError")}</p>
+          <AppButton
+            type="button"
+            variant="outline"
+            onClick={() => void refetch?.()}
+          >
+            {t("common.retry")}
+          </AppButton>
+        </div>
+      </SettingsCard>
+    );
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex justify-end">
-        <AppButton id="add-webhook-btn" icon={Plus} onClick={handleOpenAdd}>
+        <AppButton
+          id="add-webhook-btn"
+          icon={Plus}
+          responsiveIconOnly
+          onClick={handleOpenAdd}
+        >
           {t("settings.integrations.webhooks.addButton")}
         </AppButton>
       </div>

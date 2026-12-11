@@ -6,8 +6,13 @@ import { Queue } from "bullmq";
 import {
   APP_ERROR_CODES,
   type EmailTemplateType,
+  applyInterviewMapHref,
+  htmlToPlainText,
   interpolateEmail as interpolate,
   interpolateEmailSubject,
+  redactSensitiveEmailHtml,
+  renderEmailDocument,
+  renderOrganizationTestEmail,
 } from "@haihire/shared";
 import { AppNotFoundException } from "../../common/app-exception";
 import { PrismaService } from "../../prisma/prisma.service";
@@ -16,6 +21,7 @@ import { EmailSettingsService } from "./email-settings.service";
 import { SendEmailDto, SendTestEmailDto } from "../dto/send-email.dto";
 import { EmailTransporterFactory } from "../transporters/transporter.factory";
 import { toInstant } from "../../common/date.util";
+import { env } from "../../config/env";
 import type { GetLogsOptions } from "./email-system.service";
 import { EventsService } from "../../events/events.service";
 
@@ -82,7 +88,7 @@ export class EmailDispatchService {
   async sendEmail(
     dto: SendEmailDto,
     organizationId?: string,
-    senderUser?: { id?: string; name?: string; email?: string },
+    senderUser?: { id?: string; name?: string; email?: string; role?: string },
     userOrgId?: string | null,
   ) {
     const targetOrgId = this.settingsService.resolveOrgId(
@@ -118,7 +124,7 @@ export class EmailDispatchService {
           "send-email",
           { dto, organizationId: targetOrgId, senderUser },
           {
-            jobId: deterministicJobId,
+            ...(dto.bypassDedup ? {} : { jobId: deterministicJobId }),
             attempts: 3,
             backoff: {
               type: "exponential",
@@ -144,7 +150,7 @@ export class EmailDispatchService {
   async queueEmail(
     dto: SendEmailDto,
     organizationId: string,
-    senderUser?: { id?: string; name?: string; email?: string },
+    senderUser?: { id?: string; name?: string; email?: string; role?: string },
   ) {
     return this.sendEmail(dto, organizationId, senderUser);
   }
@@ -152,7 +158,7 @@ export class EmailDispatchService {
   async executeSendEmail(
     dto: SendEmailDto,
     organizationId: string,
-    senderUser?: { id?: string; name?: string; email?: string },
+    senderUser?: { id?: string; name?: string; email?: string; role?: string },
   ) {
     const runWithRls =
       typeof this.prisma.withTenantRls === "function"
@@ -160,17 +166,39 @@ export class EmailDispatchService {
             this.prisma.withTenantRls(organizationId, fn)
         : <T>(fn: () => Promise<T>) => fn();
 
-    const settings = await runWithRls(async () => {
+    const { settings, organizationMeta } = await runWithRls(async () => {
       await this.verifyTargetEntities(dto, organizationId);
-      return this.settingsService.requireDeliverySettings(organizationId);
+      const [deliverySettings, orgRecord] = await Promise.all([
+        this.settingsService.requireDeliverySettings(organizationId),
+        typeof this.prisma.organization?.findFirst === "function"
+          ? this.prisma.organization.findFirst({
+              where: { id: organizationId },
+              select: { name: true },
+            })
+          : Promise.resolve(null),
+      ]);
+      return {
+        settings: deliverySettings,
+        organizationMeta: orgRecord,
+      };
     });
 
     const variables = dto.variables || {};
     const renderedSubject = interpolateEmailSubject(dto.subject, variables);
     const renderedBody = interpolate(dto.body, variables);
+    const bodyWithMaps = applyInterviewMapHref(renderedBody, variables);
 
+    const orgName = organizationMeta?.name?.trim() || settings.fromName;
     const fromName = senderUser?.name || settings.fromName;
     const fromEmail = settings.fromEmail;
+    const wrappedHtml = renderEmailDocument({
+      bodyHtml: bodyWithMaps,
+      brandName: orgName,
+      organizationName: orgName,
+      emailKind: dto.isAutomated ? "automated" : "manual",
+    });
+    const plainText = htmlToPlainText(wrappedHtml);
+    const persistedBody = redactSensitiveEmailHtml(wrappedHtml);
 
     const transporter = EmailTransporterFactory.create({
       provider: settings.provider,
@@ -180,6 +208,7 @@ export class EmailDispatchService {
       smtpPort: settings.smtpPort,
       smtpUser: settings.smtpUser,
       smtpPass: settings.smtpPass,
+      allowLocalDevSmtp: env.NODE_ENV === "development",
       resendApiKey: settings.resendApiKey,
       sendgridApiKey: settings.sendgridApiKey,
     });
@@ -188,7 +217,8 @@ export class EmailDispatchService {
       from: `${fromName} <${fromEmail}>`,
       to: dto.to,
       subject: renderedSubject,
-      html: renderedBody,
+      html: wrappedHtml,
+      ...(plainText ? { text: plainText } : {}),
     });
 
     const logScope =
@@ -243,7 +273,7 @@ export class EmailDispatchService {
                 templateType:
                   (dto.templateType as EmailTemplateType) || "CUSTOM",
                 subject: renderedSubject,
-                body: renderedBody,
+                body: persistedBody,
                 status: sendResult.status,
                 errorMessage: sendResult.error || null,
                 sentAt: now,
@@ -254,6 +284,7 @@ export class EmailDispatchService {
 
       // Record candidate activity timeline event once per send attempt chain
       if (dto.candidateId && !existingFailed) {
+        const isSystemAutomated = Boolean(dto.isAutomated) || !senderUser?.id;
         await this.activitiesService.createActivity({
           organizationId,
           candidateId: dto.candidateId,
@@ -261,9 +292,11 @@ export class EmailDispatchService {
           type: "EMAIL_SENT",
           title: `Email Sent: ${renderedSubject}`,
           description: `Sent to ${dto.recipientName} (${dto.to}) - Status: ${sendResult.status}`,
-          actorId: senderUser?.id || null,
-          actorName: fromName,
-          actorRole: "ADMIN",
+          actorId: isSystemAutomated ? null : senderUser?.id || null,
+          actorName: isSystemAutomated
+            ? "System"
+            : senderUser?.name || senderUser?.email || fromName,
+          actorRole: isSystemAutomated ? "SYSTEM" : senderUser?.role || "ADMIN",
           metadata: {
             emailLogId: resolvedLogId,
             templateId: dto.templateId || null,
@@ -317,22 +350,28 @@ export class EmailDispatchService {
     )!;
     const settings =
       await this.settingsService.requireDeliverySettings(targetOrgId);
+    const orgRecord =
+      typeof this.prisma.organization?.findFirst === "function"
+        ? await this.prisma.organization.findFirst({
+            where: { id: targetOrgId },
+            select: { name: true },
+          })
+        : null;
+    const rendered = renderOrganizationTestEmail({
+      organizationName: orgRecord?.name || settings.fromName,
+      provider: settings.provider,
+      fromName: settings.fromName,
+      fromEmail: settings.fromEmail,
+    });
     return this.sendEmail(
       {
         to: dto.to,
         recipientName: "Test Recipient",
-        subject: `[Test] Kiểm tra kết nối gửi email - ${settings.fromName}`,
-        body: `<div style="font-family: sans-serif; line-height: 1.6; color: #1e293b; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px;">
-  <h2 style="color: #0284c7;">Kiểm tra cấu hình Email thành công! ✅</h2>
-  <p>Email này được gửi từ hệ thống ATS để xác thực cấu hình gửi thư của bạn.</p>
-  <p><strong>Cấu hình hiện tại:</strong></p>
-  <ul>
-    <li>Provider: ${settings.provider}</li>
-    <li>From Name: ${settings.fromName}</li>
-    <li>From Email: ${settings.fromEmail}</li>
-  </ul>
-</div>`,
+        subject: rendered.subject,
+        body: rendered.html,
         templateType: "CUSTOM",
+        isAutomated: true,
+        bypassDedup: true,
       },
       targetOrgId,
       senderUser,

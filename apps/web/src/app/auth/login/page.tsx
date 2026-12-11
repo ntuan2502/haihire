@@ -20,7 +20,7 @@ import {
   DEMO_PASSWORD,
   isDemoLoginEnabled,
 } from "@/constants/auth.constants";
-import { isValidEmail } from "@haihire/shared";
+import { EMAIL_MAX_LENGTH, isValidEmail } from "@haihire/shared";
 import { useI18n } from "@/i18n";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { useFormErrors } from "@/hooks/use-form-errors";
@@ -207,11 +207,11 @@ function LoginForm() {
                           <p className="text-xs font-bold text-foreground truncate">
                             {account.name}
                           </p>
-                          <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-primary/10 text-primary border border-primary/20 shrink-0">
+                          <span className="px-1.5 py-0.5 rounded text-xs font-bold bg-primary/10 text-primary border border-primary/20 shrink-0">
                             {account.badge}
                           </span>
                         </div>
-                        <p className="text-[11px] text-muted-foreground truncate">
+                        <p className="text-xs text-muted-foreground truncate">
                           {account.email} &bull; {account.description}
                         </p>
                       </div>
@@ -273,6 +273,7 @@ function LoginForm() {
           <Input
             id="login-email"
             type="email"
+            maxLength={EMAIL_MAX_LENGTH}
             aria-invalid={Boolean(fieldErrors.email) || undefined}
             aria-describedby={
               fieldErrors.email ? "login-email-error" : undefined
@@ -292,7 +293,7 @@ function LoginForm() {
                 }));
               }
             }}
-            className="mt-1 h-10 text-xs rounded-md bg-background"
+            className="mt-1 h-10 rounded-md bg-background"
             required
           />
           <FieldError id="login-email-error" message={fieldErrors.email} />
@@ -326,7 +327,7 @@ function LoginForm() {
               setPassword(e.target.value);
               clearFieldError("password");
             }}
-            className="h-10 text-xs rounded-md bg-background"
+            className="h-10 rounded-md bg-background"
             required
           />
           <FieldError

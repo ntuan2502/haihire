@@ -8,6 +8,7 @@ import { SOFT_DELETE_RECOVERY_DAYS } from "@haihire/shared";
 import { useAuth } from "@/context/auth-context";
 import { useDeleteMyOrgMutation } from "@/hooks/use-queries";
 import { LeaveOrganizationModal } from "@/components/settings/leave-organization-modal";
+import { SettingsCard } from "@/components/settings/settings-card";
 import { AppButton, ConfirmDestructiveModal } from "@/components/shared";
 import { useI18n } from "@/i18n";
 import { getApiErrorMessage } from "@/lib/api-error";
@@ -55,12 +56,12 @@ export function OrgDangerZoneCard({
 
   return (
     <>
-      <div className="rounded-xl border border-destructive/30 bg-card text-card-foreground p-5 sm:p-6 shadow-xs space-y-4">
-        <div className="flex items-start gap-3">
+      <SettingsCard className="@container border-destructive/30 space-y-4">
+        <div className="flex items-start gap-3 pb-4 border-b border-destructive/20">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-destructive/10 border border-destructive/20 text-destructive shrink-0">
             <AlertTriangle className="h-5 w-5" aria-hidden="true" />
           </div>
-          <div>
+          <div className="min-w-0 flex-1">
             <h2 className="text-sm font-semibold text-destructive">
               {t("settings.dangerZone")}
             </h2>
@@ -74,12 +75,12 @@ export function OrgDangerZoneCard({
 
         {isOwner ? (
           <>
-            <div className="border-t border-destructive/20 pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
+            <div className="pt-1 flex flex-col @md:flex-row @md:items-center justify-between gap-4">
+              <div className="min-w-0">
                 <h3 className="text-xs font-semibold text-foreground">
                   {t("settings.deleteOrg")}
                 </h3>
-                <p className="text-[11px] text-muted-foreground mt-0.5">
+                <p className="text-xs text-muted-foreground mt-0.5">
                   {t("settings.deleteOrgDesc", {
                     days: SOFT_DELETE_RECOVERY_DAYS,
                   })}
@@ -91,31 +92,32 @@ export function OrgDangerZoneCard({
                 variant="destructive"
                 icon={Trash2}
                 onClick={() => setDeleteModalOpen(true)}
+                className="shrink-0 self-end @md:self-auto"
               >
                 {t("common.delete")}
               </AppButton>
             </div>
 
-            <div className="border-t border-destructive/15 pt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <p className="text-[11px] text-muted-foreground">
+            <div className="border-t border-destructive/20 pt-4 flex flex-col @md:flex-row @md:items-center justify-between gap-4">
+              <p className="text-xs text-muted-foreground min-w-0">
                 {t("settings.ownerLeaveHint")}
               </p>
               <AppButton
                 href="/settings/members"
                 variant="outline"
-                className="shrink-0"
+                className="shrink-0 self-end @md:self-auto"
               >
                 {t("settings.goToMembersTransfer")}
               </AppButton>
             </div>
           </>
         ) : (
-          <div className="border-t border-destructive/20 pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
+          <div className="pt-1 flex flex-col @md:flex-row @md:items-center justify-between gap-4">
+            <div className="min-w-0">
               <h3 className="text-xs font-semibold text-foreground">
                 {t("settings.leaveOrg")}
               </h3>
-              <p className="text-[11px] text-muted-foreground mt-0.5">
+              <p className="text-xs text-muted-foreground mt-0.5">
                 {t("settings.leaveOrgDesc")}
               </p>
             </div>
@@ -125,12 +127,13 @@ export function OrgDangerZoneCard({
               variant="destructive"
               icon={LogOut}
               onClick={() => setLeaveModalOpen(true)}
+              className="shrink-0 self-end @md:self-auto"
             >
               {t("settings.leaveOrgButton")}
             </AppButton>
           </div>
         )}
-      </div>
+      </SettingsCard>
 
       <ConfirmDestructiveModal
         isOpen={deleteModalOpen}

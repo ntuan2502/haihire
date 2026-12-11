@@ -235,4 +235,41 @@ describe("PipelineCandidateCard Component", () => {
     );
     expect(screen.getByText("5d ago")).toBeInTheDocument();
   });
+
+  it("applies match score color thresholds, cursor-pointer when non-draggable, and aria-pressed", () => {
+    const { rerender, container } = render(
+      <PipelineCandidateCard
+        candidate={{ ...mockCandidate, matchScore: 85 }}
+        isSelected={true}
+        onSelect={vi.fn()}
+        canDrag={false}
+      />,
+    );
+
+    const card = container.querySelector("#candidate-card-app-101");
+    expect(card).toHaveAttribute("aria-pressed", "true");
+    expect(card).toHaveClass("cursor-pointer");
+    expect(card).not.toHaveClass("cursor-grab");
+    expect(screen.getByText("85%")).toHaveClass("text-emerald-600");
+
+    rerender(
+      <PipelineCandidateCard
+        candidate={{ ...mockCandidate, matchScore: 65 }}
+        isSelected={false}
+        onSelect={vi.fn()}
+        canDrag={false}
+      />,
+    );
+    expect(screen.getByText("65%")).toHaveClass("text-amber-600");
+
+    rerender(
+      <PipelineCandidateCard
+        candidate={{ ...mockCandidate, matchScore: 45 }}
+        isSelected={false}
+        onSelect={vi.fn()}
+        canDrag={false}
+      />,
+    );
+    expect(screen.getByText("45%")).toHaveClass("text-rose-600");
+  });
 });

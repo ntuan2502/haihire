@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, type FormEvent } from "react";
+import { useState, useEffect, useRef, type FormEvent } from "react";
 import { useI18n } from "@/i18n";
 import {
   SourcingChannel,
@@ -19,6 +19,7 @@ import { useFormErrors } from "@/hooks/use-form-errors";
 import { toast } from "@/lib/toast";
 import { Lock } from "lucide-react";
 import { cn } from "cn";
+import { getChannelLabel } from "./sourcing-utils";
 import { TrackingLinkUtmFields } from "./tracking-link-utm-fields";
 
 export interface JobOption {
@@ -158,33 +159,49 @@ export function TrackingLinkModal({
     },
   });
 
+  const wasOpenRef = useRef(false);
+  const syncedKeyRef = useRef<string | null>(null);
+
   useEffect(() => {
-    if (isOpen) {
-      if (isEdit && link) {
-        setName(link.name);
-        setSource(link.source);
-        setCustomSource(link.customSource || "");
-        setJobId(lockJob && defaultJobId ? defaultJobId : link.jobId || "ALL");
-        setUtmSource(link.utmSource || link.source.toLowerCase());
-        setUtmMedium(
-          link.utmMedium || link.medium || getDefaultMedium(link.source),
-        );
-        setUtmCampaign(link.utmCampaign || link.campaign || "");
-        setUtmTerm(link.utmTerm || "");
-        setUtmContent(link.utmContent || "");
-      } else {
-        setName("");
-        setSource(SourcingChannel.LINKEDIN);
-        setCustomSource("");
-        setJobId(defaultJobId || "ALL");
-        setUtmSource("linkedin");
-        setUtmMedium("social");
-        setUtmCampaign("");
-        setUtmTerm("");
-        setUtmContent("");
-      }
-      clearAllErrors();
+    if (!isOpen) {
+      wasOpenRef.current = false;
+      syncedKeyRef.current = null;
+      return;
     }
+
+    const nextKey =
+      isEdit && link ? `edit:${link.id}` : `create:${defaultJobId ?? ""}`;
+    if (wasOpenRef.current && syncedKeyRef.current === nextKey) {
+      return;
+    }
+
+    wasOpenRef.current = true;
+    syncedKeyRef.current = nextKey;
+
+    if (isEdit && link) {
+      setName(link.name);
+      setSource(link.source);
+      setCustomSource(link.customSource || "");
+      setJobId(lockJob && defaultJobId ? defaultJobId : link.jobId || "ALL");
+      setUtmSource(link.utmSource || link.source.toLowerCase());
+      setUtmMedium(
+        link.utmMedium || link.medium || getDefaultMedium(link.source),
+      );
+      setUtmCampaign(link.utmCampaign || link.campaign || "");
+      setUtmTerm(link.utmTerm || "");
+      setUtmContent(link.utmContent || "");
+    } else {
+      setName("");
+      setSource(SourcingChannel.LINKEDIN);
+      setCustomSource("");
+      setJobId(defaultJobId || "ALL");
+      setUtmSource("linkedin");
+      setUtmMedium("social");
+      setUtmCampaign("");
+      setUtmTerm("");
+      setUtmContent("");
+    }
+    clearAllErrors();
   }, [isOpen, isEdit, link, defaultJobId, lockJob, clearAllErrors]);
 
   const handleChannelChange = (val: string) => {
@@ -290,16 +307,22 @@ export function TrackingLinkModal({
 
   const channelSelectOptions = CHANNEL_OPTIONS.map((ch) => ({
     value: ch,
-    label: (t as (k: string) => string)(`sourcing.channels.${ch}`) || ch,
+    label: getChannelLabel(t, ch),
   }));
 
-  const hasDefaultJob = Boolean(
-    defaultJobId && jobs.some((j) => j.id === defaultJobId),
-  );
-  const normalizedJobs =
-    lockJob && defaultJobId && !hasDefaultJob
-      ? [{ id: defaultJobId, title: defaultJobId }, ...jobs]
-      : jobs;
+  const fallbackJobOption: JobOption | null = (() => {
+    if (lockJob && defaultJobId && !jobs.some((j) => j.id === defaultJobId)) {
+      return { id: defaultJobId, title: defaultJobId };
+    }
+    if (isEdit && link?.jobId && !jobs.some((j) => j.id === link.jobId)) {
+      return { id: link.jobId, title: link.jobTitle || link.jobId };
+    }
+    return null;
+  })();
+
+  const normalizedJobs = fallbackJobOption
+    ? [fallbackJobOption, ...jobs]
+    : jobs;
 
   const jobSelectOptions = [
     ...(lockJob
@@ -367,7 +390,7 @@ export function TrackingLinkModal({
             setName(e.target.value);
             clearFieldError("name");
           }}
-          className="h-9 text-xs"
+          className="h-9"
         />
         <FieldError
           id="tracking-link-name-input-error"
@@ -391,7 +414,7 @@ export function TrackingLinkModal({
           onChange={handleChannelChange}
           disabled={isPending}
           className="w-full"
-          triggerClassName="w-full text-xs h-9 bg-background border-input rounded-md"
+          triggerClassName="w-full h-9 bg-background border-input rounded-md"
         />
       </div>
 
@@ -423,7 +446,7 @@ export function TrackingLinkModal({
               setCustomSource(e.target.value);
               clearFieldError("customSource");
             }}
-            className="h-9 text-xs"
+            className="h-9"
           />
           <FieldError
             id="tracking-link-custom-source-input-error"
@@ -442,7 +465,7 @@ export function TrackingLinkModal({
             {t("sourcing.modal.jobLabel")}
           </label>
           {lockJob && (
-            <span className="text-[11px] font-medium text-muted-foreground flex items-center gap-1">
+            <span className="text-xs font-medium text-muted-foreground flex items-center gap-1">
               <Lock className="h-3 w-3" aria-hidden="true" />
               {t("sourcing.modal.jobLocked")}
             </span>
@@ -458,7 +481,7 @@ export function TrackingLinkModal({
           icon={lockJob ? Lock : undefined}
           className="w-full"
           triggerClassName={cn(
-            "w-full text-xs h-9 bg-background border-input rounded-md",
+            "w-full h-9 bg-background border-input rounded-md",
             lockJob && "bg-muted/50 opacity-80 cursor-not-allowed",
           )}
         />

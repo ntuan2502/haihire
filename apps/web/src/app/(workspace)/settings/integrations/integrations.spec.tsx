@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import IntegrationsLayout from "./layout";
 import WebhooksSettingsPage from "./webhooks/page";
 
@@ -14,12 +14,16 @@ vi.mock("@/hooks/use-has-permission", () => ({
 }));
 
 let capturedWebhookQueryOptions: { enabled?: boolean } | undefined;
+let mockWebhooksError = false;
+const mockRefetchWebhooks = vi.fn();
 vi.mock("@/hooks/use-webhook-setting-queries", () => ({
   useWebhookSettingsQuery: (options?: { enabled?: boolean }) => {
     capturedWebhookQueryOptions = options;
     return {
       data: [],
       isLoading: false,
+      isError: mockWebhooksError,
+      refetch: mockRefetchWebhooks,
     };
   },
   useCreateWebhookSettingMutation: () => ({
@@ -56,6 +60,9 @@ vi.mock("@/i18n", () => ({
         "settings.integrations.tabs.ai": "AI Provider",
         "settings.integrations.tabs.webhooks": "Webhooks",
         "settings.integrations.webhooks.addButton": "Add Webhook",
+        "settings.integrations.webhooks.loadError":
+          "Unable to load webhook configurations.",
+        "common.retry": "Retry",
       };
       return dict[key] || key;
     },
@@ -64,8 +71,10 @@ vi.mock("@/i18n", () => ({
 
 describe("IntegrationsLayout & WebhooksSettingsPage RBAC Guard", () => {
   beforeEach(() => {
+    vi.clearAllMocks();
     mockPathname = "/settings/integrations/ai";
     mockCanManageIntegrations = true;
+    mockWebhooksError = false;
     capturedWebhookQueryOptions = undefined;
   });
 
@@ -114,5 +123,18 @@ describe("IntegrationsLayout & WebhooksSettingsPage RBAC Guard", () => {
     expect(capturedWebhookQueryOptions).toEqual({ enabled: true });
     expect(screen.getByTestId("webhooks-table")).toBeInTheDocument();
     expect(screen.getByText("Add Webhook")).toBeInTheDocument();
+  });
+
+  it("renders retry alert card when webhook query fails", () => {
+    mockPathname = "/settings/integrations/webhooks";
+    mockWebhooksError = true;
+
+    render(<WebhooksSettingsPage />);
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Unable to load webhook configurations.",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(mockRefetchWebhooks).toHaveBeenCalledTimes(1);
   });
 });

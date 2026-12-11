@@ -1,6 +1,6 @@
 "use client";
 
-import type { ComponentProps, ElementType } from "react";
+import type { ComponentProps, ElementType, ReactNode } from "react";
 import Link from "next/link";
 import type { VariantProps } from "class-variance-authority";
 import { Loader2 } from "lucide-react";
@@ -16,7 +16,7 @@ export type AppButtonSize = NonNullable<
 export type AppButtonTone = "emerald" | "amber";
 
 const SIZE_CLASSES: Record<AppButtonSize, string> = {
-  default: "h-9 px-4 gap-1.5 text-xs [&_svg]:size-3.5",
+  default: "h-9 px-4 gap-1.5 text-sm [&_svg]:size-3.5",
   sm: "h-8 px-3 gap-1.5 text-xs font-medium [&_svg]:size-3.5",
   xs: "h-7 px-2.5 gap-1 text-xs font-medium [&_svg]:size-3",
   lg: "h-10 px-5 gap-2 text-sm font-semibold [&_svg]:size-4",
@@ -30,6 +30,14 @@ const TONE_CLASSES: Record<AppButtonTone, string> = {
   emerald: "bg-emerald-600 hover:bg-emerald-700 text-white",
   amber:
     "bg-amber-700 text-white hover:bg-amber-800 focus-visible:ring-amber-600/30 dark:bg-amber-600 dark:hover:bg-amber-700",
+};
+
+const RESPONSIVE_ICON_ONLY_CLASSES: Partial<Record<AppButtonSize, string>> = {
+  default:
+    "w-9 px-0 has-[>svg]:px-0 gap-0 sm:w-auto sm:px-4 sm:has-[>svg]:px-3 sm:gap-1.5",
+  sm: "w-8 px-0 has-[>svg]:px-0 gap-0 sm:w-auto sm:px-3 sm:has-[>svg]:px-2.5 sm:gap-1.5",
+  xs: "w-7 px-0 has-[>svg]:px-0 gap-0 sm:w-auto sm:px-2.5 sm:has-[>svg]:px-1.5 sm:gap-1",
+  lg: "w-10 px-0 has-[>svg]:px-0 gap-0 sm:w-auto sm:px-5 sm:has-[>svg]:px-4 sm:gap-2",
 };
 
 function getWeightClass(
@@ -93,6 +101,8 @@ export type AppButtonProps = Omit<ComponentProps<typeof Button>, "children"> & {
   icon?: ElementType;
   pending?: boolean;
   tone?: AppButtonTone;
+  responsiveIconOnly?: boolean;
+  mobileLabel?: ReactNode;
   href?: string;
   target?: string;
   rel?: string;
@@ -119,23 +129,36 @@ export function AppButton({
   icon: Icon,
   pending = false,
   tone,
+  responsiveIconOnly = false,
+  mobileLabel,
   disabled,
   asChild = false,
   href,
   target,
   rel,
   prefetch,
+  title,
+  "aria-label": ariaLabel,
   ...props
 }: AppButtonProps) {
   const resolvedVariant: AppButtonVariant = variant ?? "default";
   const resolvedSize: AppButtonSize = size ?? "default";
   const isDisabled = Boolean(disabled || pending);
+  const isResponsiveIconOnly = Boolean(responsiveIconOnly && children);
+  const hasMobileLabel = Boolean(mobileLabel && !isResponsiveIconOnly);
+  const stringChildren = typeof children === "string" ? children : undefined;
+  const resolvedTitle =
+    title ?? (isResponsiveIconOnly ? stringChildren : undefined);
+  const resolvedAriaLabel =
+    ariaLabel ?? (hasMobileLabel ? stringChildren : undefined);
+
   const overrideClasses = cn(
     getAppOverrideClasses({
       variant: resolvedVariant,
       size: resolvedSize,
       tone,
     }),
+    isResponsiveIconOnly && RESPONSIVE_ICON_ONLY_CLASSES[resolvedSize],
     className,
   );
 
@@ -148,6 +171,8 @@ export function AppButton({
         size={resolvedSize}
         disabled={isDisabled}
         aria-busy={pending || undefined}
+        aria-label={resolvedAriaLabel}
+        title={resolvedTitle}
         className={overrideClasses}
       >
         {children}
@@ -167,10 +192,21 @@ export function AppButton({
     />
   ) : null;
 
+  const renderedLabel = isResponsiveIconOnly ? (
+    <span className="sr-only sm:not-sr-only">{children}</span>
+  ) : hasMobileLabel ? (
+    <>
+      <span className="sm:hidden">{mobileLabel}</span>
+      <span className="hidden sm:inline">{children}</span>
+    </>
+  ) : (
+    children
+  );
+
   const content = (
     <>
       {iconNode}
-      {children}
+      {renderedLabel}
     </>
   );
 
@@ -182,6 +218,8 @@ export function AppButton({
         variant={resolvedVariant}
         size={resolvedSize}
         aria-busy={pending || undefined}
+        aria-label={resolvedAriaLabel}
+        title={resolvedTitle}
         className={overrideClasses}
       >
         <Link href={href} target={target} rel={rel} prefetch={prefetch}>
@@ -198,6 +236,8 @@ export function AppButton({
       size={resolvedSize}
       disabled={isDisabled}
       aria-busy={pending || undefined}
+      aria-label={resolvedAriaLabel}
+      title={resolvedTitle}
       className={overrideClasses}
     >
       {content}

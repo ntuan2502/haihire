@@ -148,7 +148,9 @@ export class InterviewsQueryService {
         orderBy:
           options?.sortBy === "newest"
             ? { createdAt: "desc" }
-            : { scheduledAt: "asc" },
+            : options?.tab === "UPCOMING"
+              ? { scheduledAt: "asc" }
+              : { scheduledAt: "desc" },
         skip,
         take: limit,
       }),

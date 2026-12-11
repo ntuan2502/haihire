@@ -152,7 +152,7 @@ export function AccountPasswordCard({ setSession }: AccountPasswordCardProps) {
               setCurrentPassword(e.target.value);
               clearFieldError("currentPassword");
             }}
-            className="text-xs w-full"
+            className="w-full"
           />
           <FieldError
             id="account-current-password-error"
@@ -198,7 +198,7 @@ export function AccountPasswordCard({ setSession }: AccountPasswordCardProps) {
                   }));
                 }
               }}
-              className="text-xs w-full"
+              className="w-full"
             />
             <FieldError
               id="account-new-password-error"
@@ -241,7 +241,7 @@ export function AccountPasswordCard({ setSession }: AccountPasswordCardProps) {
                   }));
                 }
               }}
-              className="text-xs w-full"
+              className="w-full"
             />
             <FieldError
               id="account-confirm-password-error"

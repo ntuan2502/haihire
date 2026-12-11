@@ -17,7 +17,6 @@ import { useI18n } from "@/i18n";
 import { useLocalization } from "@/components/providers";
 import type {
   ApplicationFormFieldMode,
-  Job,
   JobType,
   WorkplaceType,
   ExperienceLevel,
@@ -27,7 +26,6 @@ import type { ScreeningQuestion } from "./types";
 interface WizardPreviewModalProps {
   isOpen: boolean;
   onClose: () => void;
-  initialJob?: Job | null;
   previewDevice: "desktop" | "tablet" | "mobile";
   setPreviewDevice: (d: "desktop" | "tablet" | "mobile") => void;
   jobTitle: string;
@@ -58,7 +56,6 @@ interface WizardPreviewModalProps {
 export function WizardPreviewModal({
   isOpen,
   onClose,
-  initialJob: _initialJob,
   previewDevice,
   setPreviewDevice,
   jobTitle,
@@ -115,7 +112,7 @@ export function WizardPreviewModal({
       onClose={onClose}
       title={t("jobs.wizard.previewModalTitle")}
       badge={
-        <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-secondary text-secondary-foreground border border-border">
+        <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-secondary text-secondary-foreground border border-border">
           {t("jobs.wizard.previewLiveBadge")}
         </span>
       }

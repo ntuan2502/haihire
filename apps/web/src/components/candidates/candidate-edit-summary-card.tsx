@@ -10,7 +10,11 @@ import {
 } from "lucide-react";
 import { useLocalization } from "@/components/providers";
 import { useI18n } from "@/i18n";
-import { formatDate, getCandidateDisplayName, getInitials } from "@/lib/utils";
+import {
+  formatDate,
+  getCandidateDisplayName,
+  normalizeEmailAddress,
+} from "@/lib/utils";
 import type { Candidate } from "@/types";
 
 export interface CandidateEditSummaryCardProps {
@@ -27,7 +31,7 @@ export function CandidateEditSummaryCard({
   const { localization, isConfigured } = useLocalization();
 
   const displayName = getCandidateDisplayName(candidate, localization);
-  const initials = getInitials(displayName);
+  const normalizedEmail = normalizeEmailAddress(candidate.email);
   const applicationsCount =
     candidate.applicationsCount ?? candidate.applications?.length ?? 0;
   const documentsCount =
@@ -36,25 +40,20 @@ export function CandidateEditSummaryCard({
 
   return (
     <div data-testid="candidate-edit-summary-card" className="space-y-4">
-      {/* Avatar & Identity */}
-      <div className="flex items-center gap-3">
-        <div className="h-11 w-11 rounded-full bg-primary/10 text-primary flex items-center justify-center text-sm font-semibold shrink-0">
-          {initials}
-        </div>
-        <div className="min-w-0">
-          <p className="text-sm font-semibold text-foreground truncate">
-            {displayName}
-          </p>
-          <p className="text-xs text-muted-foreground truncate">
-            {candidate.email}
-          </p>
-        </div>
+      {/* Identity */}
+      <div className="min-w-0 space-y-0.5">
+        <p className="text-sm font-semibold text-foreground break-words">
+          {displayName}
+        </p>
+        <p className="text-xs text-muted-foreground break-all">
+          {normalizedEmail || candidate.email}
+        </p>
       </div>
 
       {/* Quick Metadata Grid */}
       <div className="grid grid-cols-2 gap-3 border-t border-border pt-4 text-xs">
         <div className="space-y-0.5">
-          <span className="text-[11px] text-muted-foreground flex items-center gap-1">
+          <span className="text-xs text-muted-foreground flex items-center gap-1">
             <Briefcase className="h-3 w-3 shrink-0" aria-hidden="true" />
             <span>{t("candidates.applicationsTab")}</span>
           </span>
@@ -64,7 +63,7 @@ export function CandidateEditSummaryCard({
         </div>
 
         <div className="space-y-0.5">
-          <span className="text-[11px] text-muted-foreground flex items-center gap-1">
+          <span className="text-xs text-muted-foreground flex items-center gap-1">
             <FileText className="h-3 w-3 shrink-0" aria-hidden="true" />
             <span>{t("candidates.documentsTab")}</span>
           </span>
@@ -74,21 +73,21 @@ export function CandidateEditSummaryCard({
         </div>
 
         <div className="space-y-0.5">
-          <span className="text-[11px] text-muted-foreground flex items-center gap-1">
+          <span className="text-xs text-muted-foreground flex items-center gap-1">
             <Calendar className="h-3 w-3 shrink-0" aria-hidden="true" />
             <span>{t("candidates.columns.added")}</span>
           </span>
-          <p className="font-semibold text-foreground">
+          <p className="font-semibold text-foreground tabular-nums">
             {formatDate(candidate.createdAt, undefined, dateOverrides)}
           </p>
         </div>
 
         <div className="space-y-0.5">
-          <span className="text-[11px] text-muted-foreground flex items-center gap-1">
+          <span className="text-xs text-muted-foreground flex items-center gap-1">
             <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
             <span>{t("common.updated")}</span>
           </span>
-          <p className="font-semibold text-foreground">
+          <p className="font-semibold text-foreground tabular-nums">
             {formatDate(
               candidate.updatedAt || candidate.createdAt,
               undefined,
@@ -100,7 +99,7 @@ export function CandidateEditSummaryCard({
 
       {/* Footer Hint + Profile Link */}
       <div className="border-t border-border pt-3.5 space-y-2">
-        <p className="text-[11px] text-muted-foreground leading-relaxed">
+        <p className="text-xs text-muted-foreground leading-relaxed">
           {t("candidates.editDocumentsHint")}
         </p>
         <Link

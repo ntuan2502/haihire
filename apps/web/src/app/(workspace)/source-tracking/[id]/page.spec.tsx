@@ -46,42 +46,46 @@ vi.mock("@/lib/toast", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }));
 
-vi.mock("@/components/sourcing", () => ({
-  LinkHeader: ({
-    onOpenEdit,
-    onTimeRangeChange,
-  }: {
-    onOpenEdit?: () => void;
-    onTimeRangeChange: (r: string) => void;
-  }) => (
-    <div data-testid="link-header">
-      <button type="button" onClick={() => onTimeRangeChange("7d")}>
-        Range 7d
-      </button>
-      {onOpenEdit && (
-        <button type="button" onClick={onOpenEdit}>
-          Edit Link
+vi.mock("@/components/sourcing", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/components/sourcing")>();
+  return {
+    buildTrackingLinkUrl: actual.buildTrackingLinkUrl,
+    LinkHeader: ({
+      onOpenEdit,
+      onTimeRangeChange,
+    }: {
+      onOpenEdit?: () => void;
+      onTimeRangeChange: (r: string) => void;
+    }) => (
+      <div data-testid="link-header">
+        <button type="button" onClick={() => onTimeRangeChange("7d")}>
+          Range 7d
         </button>
-      )}
-    </div>
-  ),
-  LinkUrlBanner: ({ url, onCopy }: { url: string; onCopy: () => void }) => (
-    <div data-testid="link-url-banner">
-      <span>{url}</span>
-      <button type="button" onClick={onCopy}>
-        Copy URL
-      </button>
-    </div>
-  ),
-  LinkStatsCards: () => <div data-testid="link-stats-cards" />,
-  LinkPipelineCard: () => <div data-testid="link-pipeline-card" />,
-  LinkTrendCard: () => <div data-testid="link-trend-card" />,
-  LinkAttributedTable: () => <div data-testid="link-attributed-table" />,
-  LinkConfigCard: () => <div data-testid="link-config-card" />,
-  LinkReferrersCard: () => <div data-testid="link-referrers-card" />,
-  EditLinkModal: ({ isOpen }: { isOpen: boolean }) =>
-    isOpen ? <div data-testid="edit-link-modal" /> : null,
-}));
+        {onOpenEdit && (
+          <button type="button" onClick={onOpenEdit}>
+            Edit Link
+          </button>
+        )}
+      </div>
+    ),
+    LinkUrlBanner: ({ url, onCopy }: { url: string; onCopy: () => void }) => (
+      <div data-testid="link-url-banner">
+        <span>{url}</span>
+        <button type="button" onClick={onCopy}>
+          Copy URL
+        </button>
+      </div>
+    ),
+    LinkStatsCards: () => <div data-testid="link-stats-cards" />,
+    LinkPipelineCard: () => <div data-testid="link-pipeline-card" />,
+    LinkTrendCard: () => <div data-testid="link-trend-card" />,
+    LinkAttributedTable: () => <div data-testid="link-attributed-table" />,
+    LinkConfigCard: () => <div data-testid="link-config-card" />,
+    LinkReferrersCard: () => <div data-testid="link-referrers-card" />,
+    EditLinkModal: ({ isOpen }: { isOpen: boolean }) =>
+      isOpen ? <div data-testid="edit-link-modal" /> : null,
+  };
+});
 
 describe("SourceTrackingDetailPage (/source-tracking/[id])", () => {
   beforeEach(() => {
@@ -123,7 +127,9 @@ describe("SourceTrackingDetailPage (/source-tracking/[id])", () => {
   it("renders full tracking link analytics, copies URL, switches range, and opens edit modal", async () => {
     render(<SourceTrackingDetailPage />);
 
-    expect(screen.getByTestId("link-url-banner")).toHaveTextContent("tok-abc");
+    const banner = screen.getByTestId("link-url-banner");
+    expect(banner).toHaveTextContent("tok-abc");
+    expect(banner).toHaveTextContent("/careers/alpha/staff-engineer-job-1");
     fireEvent.click(screen.getByRole("button", { name: "Copy URL" }));
     await waitFor(() => expect(mockCopy).toHaveBeenCalled());
 

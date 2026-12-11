@@ -1,6 +1,7 @@
 "use client";
 
 import { RotateCcw, SlidersHorizontal, X } from "lucide-react";
+import { cn } from "cn";
 import { useI18n } from "@/i18n";
 import { AppButton } from "./app-button";
 
@@ -18,6 +19,7 @@ export function FilterTriggerButton({
   className = "shrink-0 font-semibold",
 }: FilterTriggerButtonProps) {
   const { t } = useI18n();
+  const resolvedLabel = label ?? t("common.filter");
 
   return (
     <AppButton
@@ -25,11 +27,12 @@ export function FilterTriggerButton({
       variant="outline"
       icon={SlidersHorizontal}
       onClick={onClick}
-      className={className}
+      title={resolvedLabel}
+      className={cn("px-2.5 sm:px-3", className)}
     >
-      <span>{label ?? t("common.filter")}</span>
+      <span className="sr-only sm:not-sr-only">{resolvedLabel}</span>
       {activeCount > 0 && (
-        <span className="h-4 min-w-4 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center">
+        <span className="h-4 min-w-4 px-1 rounded-full bg-primary text-primary-foreground text-xs leading-none font-bold tabular-nums inline-flex items-center justify-center">
           {activeCount}
         </span>
       )}
@@ -63,7 +66,7 @@ export function ActiveFilterChipsBar({
 
   return (
     <div className="flex flex-wrap items-center gap-2 pt-0.5 text-xs">
-      <span className="text-muted-foreground font-medium text-[11px]">
+      <span className="text-muted-foreground font-medium text-xs">
         {filterPrefixLabel ?? `${t("common.filter")}:`}
       </span>
       {chips.map((chip) => (

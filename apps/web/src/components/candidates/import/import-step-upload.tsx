@@ -141,7 +141,6 @@ export function ImportStepUpload({
         <AppButton
           type="button"
           variant="outline"
-          size="sm"
           icon={Download}
           data-testid="download-xlsx-template-btn"
           onClick={onDownloadXlsxTemplate}
@@ -151,7 +150,6 @@ export function ImportStepUpload({
         <AppButton
           type="button"
           variant="outline"
-          size="sm"
           icon={Download}
           data-testid="download-csv-template-btn"
           onClick={onDownloadTemplate}
@@ -171,14 +169,13 @@ export function ImportStepUpload({
           </label>
           <CustomSelect
             id="import-sheet-select"
-            aria-label={t("candidates.import.upload.sheetLabel")}
             value={String(selectedSheetIndex)}
             onChange={(val) => onSelectSheetIndex(Number(val))}
             options={sheetOptions}
             className="w-full"
-            triggerClassName="h-9 text-xs font-normal bg-card"
+            triggerClassName="bg-card"
           />
-          <p className="text-[11px] text-muted-foreground leading-relaxed">
+          <p className="text-xs text-muted-foreground leading-relaxed">
             {t("candidates.import.upload.sheetHelper")}
           </p>
         </div>
@@ -222,21 +219,21 @@ export function ImportStepUpload({
           </label>
           <CustomSelect
             id="import-job-select"
-            aria-label={t("candidates.import.upload.jobQuestion")}
+            searchable
             value={selectedJobId}
             onChange={onSelectJobId}
             options={jobOptions}
             className="w-full"
-            triggerClassName="h-9 text-xs font-normal bg-card"
+            triggerClassName="bg-card"
           />
-          <p className="text-[11px] text-muted-foreground leading-relaxed">
+          <p className="text-xs text-muted-foreground leading-relaxed">
             {t("candidates.import.upload.jobHelper")}
           </p>
         </div>
       )}
 
       {/* Continue Action */}
-      <div>
+      <div className="flex justify-end">
         <AppButton
           type="button"
           icon={ArrowRight}

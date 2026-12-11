@@ -88,13 +88,13 @@ describe("AccountNotificationsPage", () => {
       await screen.findByText("Chỉ áp dụng cho bạn trong Acme."),
     ).toBeInTheDocument();
 
-    const checkboxes = await screen.findAllByRole("checkbox");
-    expect(checkboxes).toHaveLength(4);
+    const switches = await screen.findAllByRole("switch");
+    expect(switches).toHaveLength(4);
 
     const saveBtn = screen.getByRole("button", { name: "Lưu thay đổi" });
     expect(saveBtn).toBeDisabled();
 
-    fireEvent.click(checkboxes[0]);
+    fireEvent.click(switches[0]);
     expect(saveBtn).toBeEnabled();
     fireEvent.click(saveBtn);
 
@@ -135,8 +135,8 @@ describe("AccountNotificationsPage", () => {
       </QueryClientProvider>,
     );
 
-    const checkboxes = await screen.findAllByRole("checkbox");
-    fireEvent.click(checkboxes[0]);
+    const switches = await screen.findAllByRole("switch");
+    fireEvent.click(switches[0]);
     fireEvent.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
 
     await waitFor(() => {

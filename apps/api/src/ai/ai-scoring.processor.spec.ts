@@ -4,18 +4,30 @@ import {
   AI_SCORING_DLQ_NAME,
   AiScoringProcessor,
 } from "./ai-scoring.processor";
-import type { AiScoringJobData, AiScoringService } from "./ai-scoring.service";
+import {
+  AI_SCORING_SWEEP_JOB,
+  type AiScoringJobData,
+  type AiScoringService,
+} from "./ai-scoring.service";
 import type { WebhookNotifierService } from "../common/webhook/webhook-notifier.service";
 
 describe("AiScoringProcessor", () => {
   let processor: AiScoringProcessor;
-  let mockScoringService: { scoreApplicationNow: ReturnType<typeof vi.fn> };
+  let mockScoringService: {
+    scoreApplicationNow: ReturnType<typeof vi.fn>;
+    recoverStaleEvaluations: ReturnType<typeof vi.fn>;
+    markEvaluationFailed: ReturnType<typeof vi.fn>;
+  };
   let mockDlqQueue: { add: ReturnType<typeof vi.fn> };
   let mockWebhookNotifier: { notifyDlq: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
     mockScoringService = {
       scoreApplicationNow: vi.fn().mockResolvedValue({ ok: true }),
+      recoverStaleEvaluations: vi
+        .fn()
+        .mockResolvedValue({ scannedOrgs: 1, recoveredCount: 2 }),
+      markEvaluationFailed: vi.fn().mockResolvedValue(undefined),
     };
     mockDlqQueue = {
       add: vi.fn().mockResolvedValue({ id: "dlq-job-1" }),
@@ -94,6 +106,11 @@ describe("AiScoringProcessor", () => {
 
     await processor.onFailed(failedJob, new Error("AI gateway exhausted"));
 
+    expect(mockScoringService.markEvaluationFailed).toHaveBeenCalledWith(
+      "org-1",
+      "app-1",
+      "AI gateway exhausted",
+    );
     expect(mockDlqQueue.add).toHaveBeenCalledWith(
       "dead-letter-ai-scoring",
       expect.objectContaining({
@@ -112,5 +129,42 @@ describe("AiScoringProcessor", () => {
       }),
       "org-1",
     );
+  });
+
+  it("runs stale evaluation recovery when processing sweep job and skips DLQ if sweep fails", async () => {
+    const sweepJob = {
+      id: "sweep-1",
+      name: AI_SCORING_SWEEP_JOB,
+      data: {},
+    } as unknown as Job<AiScoringJobData>;
+
+    await expect(processor.process(sweepJob)).resolves.toEqual({ ok: true });
+    expect(mockScoringService.recoverStaleEvaluations).toHaveBeenCalledTimes(1);
+    expect(mockScoringService.scoreApplicationNow).not.toHaveBeenCalled();
+
+    await processor.onFailed(sweepJob, new Error("Sweep DB timeout"));
+    expect(mockDlqQueue.add).not.toHaveBeenCalled();
+  });
+
+  it("marks evaluation FAILED on stalled error even before maxAttempts is exhausted", async () => {
+    const stalledJob = {
+      id: "ai-score-app-stalled",
+      name: "score-application",
+      attemptsMade: 1,
+      opts: { attempts: 3 },
+      data: { organizationId: "org-1", applicationId: "app-stalled" },
+    } as unknown as Job<AiScoringJobData>;
+
+    await processor.onFailed(
+      stalledJob,
+      new Error("job stalled more than allowable limit"),
+    );
+
+    expect(mockScoringService.markEvaluationFailed).toHaveBeenCalledWith(
+      "org-1",
+      "app-stalled",
+      "job stalled more than allowable limit",
+    );
+    expect(mockDlqQueue.add).toHaveBeenCalledTimes(1);
   });
 });

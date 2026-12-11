@@ -40,19 +40,16 @@ export function CandidateNotesStream({
         <div className="flex items-center justify-between pb-2 border-b border-border">
           <div className="flex items-center gap-2">
             <div className="p-1.5 rounded-lg bg-primary/10 text-primary">
-              <MessageSquare className="h-4 w-4" />
+              <MessageSquare className="h-4 w-4" aria-hidden="true" />
             </div>
             <div>
-              <h3 className="text-xs font-bold text-foreground">
+              <h3 className="text-sm font-semibold text-foreground">
                 {t("candidates.notesTitle")}
               </h3>
-              <p className="text-[11px] text-muted-foreground">
-                {t("applications.notesStream.subtitle")}
-              </p>
             </div>
           </div>
           {notes.length > 0 && (
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-secondary text-secondary-foreground">
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-secondary text-secondary-foreground">
               {notes.length}
             </span>
           )}
@@ -83,6 +80,7 @@ export function CandidateNotesStream({
         compact={compact}
         maxHeight={maxHeight}
         placeholder={placeholder}
+        showComposerAvatar
       />
     </div>
   );

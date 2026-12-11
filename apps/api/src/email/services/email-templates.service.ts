@@ -1,13 +1,16 @@
 import { Inject, Injectable, Optional } from "@nestjs/common";
 import crypto from "node:crypto";
 import {
+  EmailFlowKey as PrismaEmailFlowKey,
   EmailTemplateType as PrismaEmailTemplateType,
   Prisma,
 } from "@prisma/client";
 import {
   type EmailTemplateType,
-  DEFAULT_TEMPLATES,
   APP_ERROR_CODES,
+  DEFAULT_TEMPLATES,
+  EMAIL_FLOW_DEFINITIONS,
+  EMAIL_FLOW_KEYS,
 } from "@haihire/shared";
 import {
   AppBadRequestException,
@@ -410,9 +413,35 @@ export class EmailTemplatesService {
     }
 
     try {
-      await this.prisma.emailTemplate.updateMany({
-        where: { id: current.id, organizationId: targetOrgId },
-        data: updateData,
+      await runInTransaction(this.prisma, async (tx) => {
+        await tx.emailTemplate.updateMany({
+          where: { id: current.id, organizationId: targetOrgId },
+          data: updateData,
+        });
+        if (
+          dto.type !== undefined &&
+          dto.type !== current.type &&
+          tx.emailFlowConfig
+        ) {
+          const incompatibleFlows = EMAIL_FLOW_KEYS.filter(
+            (key) =>
+              EMAIL_FLOW_DEFINITIONS[key].defaultTemplateType !== dto.type,
+          ) as PrismaEmailFlowKey[];
+          if (incompatibleFlows.length > 0) {
+            await tx.emailFlowConfig.updateMany({
+              where: {
+                organizationId: targetOrgId,
+                templateId: current.id,
+                flowKey: { in: incompatibleFlows },
+              },
+              data: {
+                templateId: null,
+                enabled: false,
+                updatedAt: toInstant(),
+              },
+            });
+          }
+        }
       });
     } catch (error: unknown) {
       if (isPrismaUniqueConstraintError(error)) {

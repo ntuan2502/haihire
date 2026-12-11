@@ -7,7 +7,7 @@ import {
   AI_SCORING_CRITERION_WEIGHT_MAX,
   AI_SCORING_CRITERION_WEIGHT_MIN,
 } from "@haihire/shared";
-import { AppButton, CustomSelect } from "@/components/shared";
+import { AppButton, CustomSelect, FieldFooter } from "@/components/shared";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/i18n";
@@ -52,21 +52,22 @@ export function WizardScoringCriterionCard({
             {criterion.title}
           </h3>
           <span
-            className={`px-2 py-0.5 rounded-md text-[10px] font-semibold ${badgeClass}`}
+            className={`px-2 py-0.5 rounded-md text-xs font-semibold ${badgeClass}`}
           >
             {categoryLabel}
           </span>
         </div>
 
-        <button
+        <AppButton
           type="button"
+          variant="ghost"
+          size="icon-sm"
+          icon={Trash2}
           onClick={() => onRemoveCriterion(criterion.id)}
-          className="text-muted-foreground hover:text-destructive p-1 rounded-sm transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 shrink-0"
           title={t("jobs.wizard.deleteCriterion")}
           aria-label={`${t("jobs.wizard.deleteCriterion")}: ${criterion.title}`}
-        >
-          <Trash2 className="h-4 w-4" aria-hidden="true" />
-        </button>
+        />
       </div>
 
       <p className="text-xs text-muted-foreground leading-relaxed">
@@ -75,7 +76,9 @@ export function WizardScoringCriterionCard({
 
       <div className="space-y-2">
         <div className="flex items-center justify-between text-xs font-medium text-foreground">
-          <span>{t("jobs.wizard.weightLabel")}</span>
+          <label htmlFor={`criterion-weight-${criterion.id}`}>
+            {t("jobs.wizard.weightLabel")}
+          </label>
           <span className="font-semibold font-mono tabular-nums text-foreground">
             {criterion.weight} ({sharePct}%)
           </span>
@@ -99,11 +102,11 @@ export function WizardScoringCriterionCard({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-muted-foreground pt-1 border-t border-border">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground pt-1 border-t border-border">
         <span>
           {t("jobs.wizard.maxScoreLabel")}: {criterion.maxScore}
         </span>
-        <span className="font-mono bg-muted px-1.5 py-0.5 rounded text-[10px] text-foreground max-w-full break-all">
+        <span className="font-mono bg-muted px-1.5 py-0.5 rounded text-xs text-foreground max-w-full break-all">
           {t("jobs.wizard.keyLabel")}: {criterion.key}
         </span>
       </div>
@@ -144,7 +147,7 @@ export function WizardAddCriterionForm({
         <div className="sm:col-span-2">
           <label
             htmlFor="wizard-criterion-title"
-            className="block text-[11px] font-medium text-foreground mb-1"
+            className="block text-xs font-medium text-foreground mb-1"
           >
             {t("jobs.wizard.criterionTitleLabel")}
           </label>
@@ -155,14 +158,14 @@ export function WizardAddCriterionForm({
             placeholder={t("jobs.wizard.placeholders.criterionTitle")}
             value={newCriterionTitle}
             onChange={(e) => setNewCriterionTitle(e.target.value)}
-            className="h-9 text-xs bg-background"
+            className="h-9 bg-background"
             autoFocus
           />
         </div>
         <div>
           <label
             htmlFor="wizard-criterion-category-trigger"
-            className="block text-[11px] font-medium text-foreground mb-1"
+            className="block text-xs font-medium text-foreground mb-1"
           >
             {t("jobs.wizard.categoryLabel")}
           </label>
@@ -194,7 +197,7 @@ export function WizardAddCriterionForm({
               },
             ]}
             className="w-full"
-            triggerClassName="w-full h-9 text-xs font-normal bg-background"
+            triggerClassName="w-full h-9 font-normal bg-background"
           />
         </div>
       </div>
@@ -202,7 +205,7 @@ export function WizardAddCriterionForm({
       <div>
         <label
           htmlFor="wizard-criterion-desc"
-          className="block text-[11px] font-medium text-foreground mb-1"
+          className="block text-xs font-medium text-foreground mb-1"
         >
           {t("jobs.wizard.evaluationDescLabel")}
         </label>
@@ -213,22 +216,20 @@ export function WizardAddCriterionForm({
           value={newCriterionDesc}
           onChange={(e) => setNewCriterionDesc(e.target.value)}
           rows={2}
-          className="text-xs bg-background"
+          className="bg-background"
+        />
+        <FieldFooter
+          count={newCriterionDesc.length}
+          max={AI_SCORING_CRITERION_DESC_MAX_LENGTH}
         />
       </div>
 
       <div className="flex items-center justify-end gap-2 pt-1">
-        <AppButton
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={onCancelAdd}
-        >
+        <AppButton type="button" variant="ghost" onClick={onCancelAdd}>
           {t("common.cancel")}
         </AppButton>
         <AppButton
           type="button"
-          size="sm"
           icon={Plus}
           onClick={onAddCriterion}
           disabled={!newCriterionTitle.trim()}

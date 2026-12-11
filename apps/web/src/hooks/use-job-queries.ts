@@ -26,6 +26,7 @@ export function useJobs(
     sortBy?: string;
     sortOrder?: string;
     organizationSlug?: string | null;
+    enabled?: boolean;
   },
 ) {
   const { user } = useAuth();
@@ -71,7 +72,9 @@ export function useJobs(
         sortOrder: options?.sortOrder,
       });
     },
-    enabled: Boolean(effectiveOrgId || options?.organizationSlug),
+    enabled:
+      (options?.enabled ?? true) &&
+      Boolean(effectiveOrgId || options?.organizationSlug),
     placeholderData: keepPreviousDataForSameOrg<PaginatedResult<Job>>(
       effectiveOrgId ?? null,
     ),
@@ -98,7 +101,10 @@ async function fetchAllJobPages(
   return items;
 }
 
-export function useAllJobs(organizationId?: string | null) {
+export function useAllJobs(
+  organizationId?: string | null,
+  options?: { enabled?: boolean },
+) {
   const { user } = useAuth();
   const effectiveOrgId =
     organizationId !== undefined ? organizationId : user?.organizationId;
@@ -115,7 +121,7 @@ export function useAllJobs(organizationId?: string | null) {
         }),
       );
     },
-    enabled: Boolean(effectiveOrgId),
+    enabled: (options?.enabled ?? true) && Boolean(effectiveOrgId),
   });
 }
 
@@ -141,7 +147,7 @@ export function useOpenJobs(organizationId?: string | null) {
   });
 }
 
-export function useJob(id: string | null) {
+export function useJob(id: string | null, options?: { enabled?: boolean }) {
   const { user } = useAuth();
   const orgId = user?.organizationId;
   return useQuery<Job>({
@@ -150,7 +156,7 @@ export function useJob(id: string | null) {
       if (!id) throw new Error("Job ID is required");
       return jobsApi.getById(id);
     },
-    enabled: Boolean(id && orgId),
+    enabled: (options?.enabled ?? true) && Boolean(id && orgId),
   });
 }
 
@@ -208,6 +214,9 @@ export function useCreateJobMutation() {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: ["jobs"] }),
         queryClient.invalidateQueries({
+          queryKey: ["organization", "nav-counts"],
+        }),
+        queryClient.invalidateQueries({
           queryKey: ["organization", "audit-logs"],
         }),
       ]),
@@ -227,6 +236,9 @@ export function useDeleteJobMutation() {
         queryClient.invalidateQueries({ queryKey: ["interviews"] }),
         queryClient.invalidateQueries({ queryKey: ["sourcing"] }),
         queryClient.invalidateQueries({ queryKey: ["trash"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["organization", "nav-counts"],
+        }),
         queryClient.invalidateQueries({
           queryKey: ["organization", "audit-logs"],
         }),

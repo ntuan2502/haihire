@@ -37,13 +37,12 @@ export function useMembersInviteActions(refetchLinks: () => unknown) {
     try {
       setRevokingId(linkToRevoke);
       await revokeInviteMutation.mutateAsync(linkToRevoke);
-      toast.success(t("members.revokeLinkSuccess"));
-      await refetchLinks();
       setIsRevokeModalOpen(false);
+      toast.success(t("members.revokeLinkSuccess"));
+      void refetchLinks?.();
     } catch (err) {
       console.error(err);
       toast.error(getApiErrorMessage(err, t));
-      await refetchLinks();
     } finally {
       setRevokingId(null);
     }

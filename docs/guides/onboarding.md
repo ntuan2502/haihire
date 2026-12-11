@@ -55,14 +55,17 @@ pnpm dev:web   # Next.js 16 dev server (FRONTEND_PORT in .env, default 3000)
 
 Verify core infrastructure ports from [docker-compose.yml](../../docker-compose.yml) and [.env.example](../../.env.example):
 
-| Service            | Env Variable                        | Standard Host Port | Role in Stack                                     |
-| :----------------- | :---------------------------------- | :----------------: | :------------------------------------------------ |
-| Caddy App Gateway  | `GATEWAY_PORT`                      |       `8080`       | Unified entry point (`/api/*`, `/events/*`, `/*`) |
-| Next.js Portal     | `FRONTEND_PORT`                     |       `3000`       | Upstream SSR/UI server behind Caddy               |
-| NestJS API         | `BACKEND_PORT`                      |       `3001`       | Upstream REST/SSE backend behind Caddy            |
-| PostgreSQL 19      | `POSTGRES_PORT`                     |       `5432`       | Primary relational database (`haihire_db`)        |
-| Valkey / Redis     | `REDIS_PORT`                        |       `6379`       | BullMQ queues, rate limiting, SSE pub/sub         |
-| MinIO S3 / Console | `MINIO_PORT` / `MINIO_CONSOLE_PORT` |  `9000` / `9001`   | Private S3 resume/logo object storage             |
+| Service            | Env Variable                        | Standard Host Port | Role in Stack                                      |
+| :----------------- | :---------------------------------- | :----------------: | :------------------------------------------------- |
+| Caddy App Gateway  | `GATEWAY_PORT`                      |       `8080`       | Unified entry point (`/api/*`, `/events/*`, `/*`)  |
+| Next.js Portal     | `FRONTEND_PORT`                     |       `3000`       | Upstream SSR/UI server behind Caddy                |
+| NestJS API         | `BACKEND_PORT`                      |       `3001`       | Upstream REST/SSE backend behind Caddy             |
+| PostgreSQL 19      | `POSTGRES_PORT`                     |       `5432`       | Primary relational database (`haihire_db`)         |
+| Valkey / Redis     | `REDIS_PORT`                        |       `6379`       | BullMQ queues, rate limiting, SSE pub/sub          |
+| MinIO S3 / Console | `MINIO_PORT` / `MINIO_CONSOLE_PORT` |  `9000` / `9001`   | Private S3 resume/logo object storage              |
+| Mailpit SMTP / UI  | `—` (dev-only fixed loopback ports) |  `1025` / `8025`   | Local SMTP inbox catcher (`http://localhost:8025`) |
+
+> **Inspecting System Emails Locally via Mailpit:** To preview real delivered system emails (workspace invites, test emails) in Mailpit instead of console `SIMULATED` logs, set `SYSTEM_EMAIL_PROVIDER="SMTP"`, `SYSTEM_EMAIL_SMTP_HOST="localhost"`, `SYSTEM_EMAIL_SMTP_PORT=1025`, `SYSTEM_EMAIL_SMTP_USER="mailpit"`, and `SYSTEM_EMAIL_SMTP_PASS="mailpit"` in your local `.env`, then open `http://localhost:8025`.
 
 ---
 

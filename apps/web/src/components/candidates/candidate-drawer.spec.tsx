@@ -4,7 +4,6 @@ import { CandidateDrawer } from "./candidate-drawer";
 import type { CandidateItem } from "@/lib/utils";
 import type { Application, Job } from "@/types";
 
-const mockDeleteInterviewMutateAsync = vi.fn().mockResolvedValue({});
 const mockUploadDocMutateAsync = vi.fn().mockResolvedValue({});
 const mockDeleteCandidateDocMutateAsync = vi.fn().mockResolvedValue({});
 const mockDeleteAppDocMutateAsync = vi.fn().mockResolvedValue({});
@@ -92,9 +91,13 @@ vi.mock("@/hooks/use-queries", () => ({
     mutateAsync: mockDeleteAppDocMutateAsync,
     isPending: false,
   }),
-  useDeleteInterviewMutation: () => ({
-    mutateAsync: mockDeleteInterviewMutateAsync,
-    isPending: false,
+  useCandidateActivities: () => ({
+    data: { data: [] },
+    isLoading: false,
+  }),
+  useApplicationActivities: () => ({
+    data: { data: [] },
+    isLoading: false,
   }),
 }));
 
@@ -125,7 +128,11 @@ vi.mock("@/i18n", () => ({
         "candidates.gender": "Giới tính",
         "candidates.dateOfBirth": "Ngày sinh",
         "candidates.notes": "Ghi chú",
+        "candidates.columns.added": "Ngày thêm",
+        "applications.tabs.timeline": "Dòng thời gian",
+        "timeline.title": "Dòng thời gian",
         "interviews.scheduleInterview": "Lên lịch phỏng vấn",
+        "applications.applied": "Đã ứng tuyển",
         "applications.appliedBadge": "Đã ứng tuyển",
         "applications.viewApplication": "Xem hồ sơ",
         "common.overview": "Tổng quan",
@@ -224,7 +231,6 @@ describe("CandidateDrawer Component", () => {
         jobs={mockJobs}
         canEdit={true}
         onApplyToJob={vi.fn()}
-        onScheduleInterview={vi.fn()}
       />,
     );
 
@@ -239,7 +245,6 @@ describe("CandidateDrawer Component", () => {
         jobs={mockJobs}
         canEdit={true}
         onApplyToJob={vi.fn()}
-        onScheduleInterview={vi.fn()}
       />,
     );
 
@@ -251,7 +256,8 @@ describe("CandidateDrawer Component", () => {
       screen.getAllByText("pham@haihire.vn").length,
     ).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText("0912345678").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText("Chi tiết")).toBeInTheDocument();
+    expect(screen.getByText("Giới tính")).toBeInTheDocument();
+    expect(screen.getByText("Ngày thêm")).toBeInTheDocument();
   });
 
   it("navigates to candidate edit page when edit button is clicked", () => {
@@ -262,13 +268,11 @@ describe("CandidateDrawer Component", () => {
         jobs={mockJobs}
         canEdit={true}
         onApplyToJob={vi.fn()}
-        onScheduleInterview={vi.fn()}
       />,
     );
 
-    const editBtn = screen.getByTitle("Chỉnh sửa");
-    fireEvent.click(editBtn);
-    expect(mockPush).toHaveBeenCalledWith("/candidates/cand-1/edit");
+    const editLink = screen.getByRole("link", { name: "Chỉnh sửa" });
+    expect(editLink).toHaveAttribute("href", "/candidates/cand-1/edit");
   });
 
   it("navigates to candidate full page when open full page button is clicked", () => {
@@ -279,13 +283,11 @@ describe("CandidateDrawer Component", () => {
         jobs={mockJobs}
         canEdit={true}
         onApplyToJob={vi.fn()}
-        onScheduleInterview={vi.fn()}
       />,
     );
 
-    const fullPageBtn = screen.getByTitle("Xem toàn màn hình");
-    fireEvent.click(fullPageBtn);
-    expect(mockPush).toHaveBeenCalledWith("/candidates/cand-1");
+    const fullPageLink = screen.getByTitle("Xem toàn màn hình");
+    expect(fullPageLink).toHaveAttribute("href", "/candidates/cand-1");
   });
 
   it("calls onClose when close button is clicked", () => {
@@ -297,7 +299,6 @@ describe("CandidateDrawer Component", () => {
         jobs={mockJobs}
         canEdit={true}
         onApplyToJob={vi.fn()}
-        onScheduleInterview={vi.fn()}
       />,
     );
 
@@ -314,7 +315,6 @@ describe("CandidateDrawer Component", () => {
         jobs={mockJobs}
         canEdit={true}
         onApplyToJob={vi.fn()}
-        onScheduleInterview={vi.fn()}
       />,
     );
 
@@ -341,7 +341,6 @@ describe("CandidateDrawer Component", () => {
         jobs={mockJobs}
         canEdit={true}
         onApplyToJob={vi.fn()}
-        onScheduleInterview={vi.fn()}
       />,
     );
 
@@ -369,7 +368,6 @@ describe("CandidateDrawer Component", () => {
         jobs={mockJobs}
         canEdit={true}
         onApplyToJob={handleApply}
-        onScheduleInterview={vi.fn()}
       />,
     );
 
@@ -380,43 +378,7 @@ describe("CandidateDrawer Component", () => {
     expect(handleApply).toHaveBeenCalledWith(mockCandidate);
   });
 
-  it("calls onScheduleInterview when schedule button is clicked on application", () => {
-    const handleSchedule = vi.fn();
-    const candWithoutInterviews = {
-      ...mockCandidate,
-      candidate: {
-        ...mockCandidate.candidate!,
-        applications: [
-          {
-            ...mockCandidate.candidate!.applications[0],
-            interviews: [],
-          } as Application,
-        ],
-      },
-    };
-
-    render(
-      <CandidateDrawer
-        candidate={candWithoutInterviews}
-        onClose={vi.fn()}
-        jobs={mockJobs}
-        canEdit={true}
-        onApplyToJob={vi.fn()}
-        onScheduleInterview={handleSchedule}
-      />,
-    );
-
-    const scheduleBtn = screen
-      .getByText("Lên lịch phỏng vấn")
-      .closest("button");
-    if (scheduleBtn) {
-      fireEvent.click(scheduleBtn);
-    }
-
-    expect(handleSchedule).toHaveBeenCalledTimes(1);
-  });
-
-  it("cancels an interview when cancel action is triggered", async () => {
+  it("renders candidate applications as clickable links with round summary and omits embedded interview controls", () => {
     render(
       <CandidateDrawer
         candidate={mockCandidate}
@@ -424,20 +386,19 @@ describe("CandidateDrawer Component", () => {
         jobs={mockJobs}
         canEdit={true}
         onApplyToJob={vi.fn()}
-        onScheduleInterview={vi.fn()}
       />,
     );
 
-    const cancelBtn = screen.getByText("Xóa lịch này");
-    fireEvent.click(cancelBtn);
-
-    const confirmInput = screen.getByRole("textbox");
-    fireEvent.change(confirmInput, { target: { value: "XÓA" } });
-    fireEvent.submit(confirmInput.closest("form")!);
-
-    await waitFor(() => {
-      expect(mockDeleteInterviewMutateAsync).toHaveBeenCalledWith("intv-1");
+    const appLink = screen.getByRole("link", {
+      name: "Xem hồ sơ: Product Designer",
     });
+    expect(appLink).toHaveAttribute("href", "/applications/app-1");
+    expect(
+      screen.queryByRole("button", { name: /Lên lịch phỏng vấn/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Xóa lịch này/i }),
+    ).not.toBeInTheDocument();
   });
 
   it("renders candidate documents without filter dropdown or inline preview link", () => {
@@ -448,7 +409,6 @@ describe("CandidateDrawer Component", () => {
         jobs={mockJobs}
         canEdit={true}
         onApplyToJob={vi.fn()}
-        onScheduleInterview={vi.fn()}
       />,
     );
 
@@ -468,7 +428,6 @@ describe("CandidateDrawer Component", () => {
         jobs={mockJobs}
         canEdit={true}
         onApplyToJob={vi.fn()}
-        onScheduleInterview={vi.fn()}
       />,
     );
 
@@ -486,8 +445,13 @@ describe("CandidateDrawer Component", () => {
         }),
       );
     });
-    const previewIframe = await screen.findByTitle("Pham_Thi_Ung_Vien_CV.pdf");
-    expect(previewIframe).toBeInTheDocument();
+    const previewIframe = await waitFor(() => {
+      const iframe = document.querySelector(
+        'iframe[title="Pham_Thi_Ung_Vien_CV.pdf"]',
+      );
+      expect(iframe).toBeInTheDocument();
+      return iframe as HTMLIFrameElement;
+    });
     expect(previewIframe).toHaveAttribute(
       "src",
       "blob:http://localhost/cand-doc-preview",
@@ -501,7 +465,7 @@ describe("CandidateDrawer Component", () => {
     );
     await waitFor(() => {
       expect(
-        screen.queryByTitle("Pham_Thi_Ung_Vien_CV.pdf"),
+        document.querySelector('iframe[title="Pham_Thi_Ung_Vien_CV.pdf"]'),
       ).not.toBeInTheDocument();
     });
     expect(screen.getByText("Tải tài liệu lên")).toBeInTheDocument();
@@ -515,7 +479,6 @@ describe("CandidateDrawer Component", () => {
         jobs={mockJobs}
         canEdit={true}
         onApplyToJob={vi.fn()}
-        onScheduleInterview={vi.fn()}
       />,
     );
 
@@ -539,7 +502,6 @@ describe("CandidateDrawer Component", () => {
         jobs={mockJobs}
         canEdit={true}
         onApplyToJob={vi.fn()}
-        onScheduleInterview={vi.fn()}
       />,
     );
 
@@ -573,13 +535,12 @@ describe("CandidateDrawer Component", () => {
         jobs={mockJobs}
         canEdit={true}
         onApplyToJob={vi.fn()}
-        onScheduleInterview={vi.fn()}
       />,
     );
 
     fireEvent.click(screen.getByText(/Tài liệu/));
 
-    const deleteBtn = screen.getByTitle("Xóa");
+    const deleteBtn = screen.getByRole("button", { name: "Xóa" });
     fireEvent.click(deleteBtn);
 
     // Modal opens, fill confirm text and submit form
@@ -606,16 +567,57 @@ describe("CandidateDrawer Component", () => {
         jobs={mockJobs}
         canEdit={true}
         onApplyToJob={vi.fn()}
-        onScheduleInterview={vi.fn()}
       />,
     );
 
-    const notesTabBtn = screen.getByRole("button", { name: /Ghi chú \(1\)/i });
+    const notesTabBtn = screen.getByRole("tab", { name: /Ghi chú/i });
     expect(notesTabBtn).toBeInTheDocument();
+    expect(notesTabBtn).toHaveTextContent("1");
     fireEvent.click(notesTabBtn);
 
     expect(
       screen.getByText("Ứng viên có nền tảng hệ thống tốt"),
     ).toBeInTheDocument();
+  });
+
+  it("propagates non-default drawerTab to the open full page link and notifies onDrawerTabChange", () => {
+    const onDrawerTabChange = vi.fn();
+    render(
+      <CandidateDrawer
+        candidate={mockCandidate}
+        onClose={vi.fn()}
+        drawerTab="timeline"
+        onDrawerTabChange={onDrawerTabChange}
+        jobs={mockJobs}
+        canEdit={true}
+        onApplyToJob={vi.fn()}
+      />,
+    );
+
+    const fullPageLink = screen.getByTitle("Xem toàn màn hình");
+    expect(fullPageLink).toHaveAttribute(
+      "href",
+      "/candidates/cand-1?tab=timeline",
+    );
+
+    fireEvent.click(screen.getByRole("tab", { name: /Tài liệu/i }));
+    expect(onDrawerTabChange).toHaveBeenCalledWith("documents");
+  });
+
+  it("omits ?tab= from open full page link when drawerTab is applications", () => {
+    render(
+      <CandidateDrawer
+        candidate={mockCandidate}
+        onClose={vi.fn()}
+        drawerTab="applications"
+        onDrawerTabChange={vi.fn()}
+        jobs={mockJobs}
+        canEdit={true}
+        onApplyToJob={vi.fn()}
+      />,
+    );
+
+    const fullPageLink = screen.getByTitle("Xem toàn màn hình");
+    expect(fullPageLink).toHaveAttribute("href", "/candidates/cand-1");
   });
 });

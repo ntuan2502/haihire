@@ -1,3 +1,4 @@
+import { renderEmailDocument } from "@haihire/shared";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { EmailHtmlPreview } from "./email-html-preview";
@@ -32,5 +33,23 @@ describe("EmailHtmlPreview", () => {
     expect(srcDoc).toContain("background:#ffffff");
     expect(srcDoc).toContain("color:#0f172a");
     expect(srcDoc).toContain("color-scheme:light");
+  });
+
+  it("injects CSP into full renderEmailDocument output without double-wrapping html tags", () => {
+    const doc = renderEmailDocument({
+      bodyHtml: "<p>Full layout document</p>",
+      brandName: "HaiHire",
+    });
+    render(<EmailHtmlPreview title="Full Document Preview" body={doc} />);
+
+    const frame = screen.getByTitle("Full Document Preview");
+    const srcDoc = frame.getAttribute("srcdoc") ?? "";
+
+    expect(srcDoc).toContain("default-src 'none'");
+    expect(srcDoc).toContain("overflow-wrap:anywhere");
+    expect(srcDoc).toContain("max-width:100%");
+    expect(srcDoc).toContain("<p>Full layout document</p>");
+    expect((srcDoc.match(/<html\b/gi) ?? []).length).toBe(1);
+    expect((srcDoc.match(/<!doctype\s+html>/gi) ?? []).length).toBe(1);
   });
 });

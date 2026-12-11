@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AI_FEATURE_ROUTE_MODES,
   AI_PROXY_MODES,
@@ -15,7 +15,7 @@ import {
   type AiRouteTestTarget,
   type TestAiRouteResponse,
 } from "@haihire/shared";
-import { CheckCircle2, PlugZap, Save, XCircle } from "lucide-react";
+import { CheckCircle2, PlugZap, Save } from "lucide-react";
 import { AppButton, SlideOver } from "@/components/shared";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -28,6 +28,7 @@ import { getApiErrorMessage } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { AiRouteTargetPool } from "./ai-route-target-pool";
+import { AiRouteTestResultCard } from "./ai-route-test-result-card";
 
 export interface AiRouteConfigDrawerProps {
   target: AiRouteTestTarget | null;
@@ -84,12 +85,19 @@ export function AiRouteConfigDrawer({
   const [testResult, setTestResult] = useState<TestAiRouteResponse | null>(
     null,
   );
+  const prevTargetRef = useRef<AiRouteTestTarget | null>(null);
 
   useEffect(() => {
-    if (!target) return;
-    setMode(savedMode);
-    setTargets(savedTargets);
-    setTestResult(null);
+    if (!target) {
+      prevTargetRef.current = null;
+      return;
+    }
+    if (prevTargetRef.current !== target) {
+      prevTargetRef.current = target;
+      setMode(savedMode);
+      setTargets(savedTargets);
+      setTestResult(null);
+    }
   }, [target, savedMode, savedTargets]);
 
   const isSaving =
@@ -203,10 +211,6 @@ export function AiRouteConfigDrawer({
     ? AI_PROXY_MODES
     : AI_FEATURE_ROUTE_MODES;
 
-  const okCount = testResult
-    ? testResult.attempts.filter((a) => a.ok).length
-    : 0;
-
   return (
     <SlideOver
       isOpen={Boolean(target)}
@@ -216,7 +220,7 @@ export function AiRouteConfigDrawer({
       size="lg"
       disableClose={isSaving || isTesting}
     >
-      <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 space-y-5">
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-4 sm:py-5 space-y-5">
         {/* Routing Mode */}
         <div className="space-y-2">
           <div className="text-xs font-medium text-foreground">
@@ -257,7 +261,7 @@ export function AiRouteConfigDrawer({
               );
             })}
           </div>
-          <p className="text-[11px] text-muted-foreground leading-relaxed">
+          <p className="text-xs text-muted-foreground leading-relaxed">
             {t(`settings.integrations.ai.modes.${mode}_DESC`)}
           </p>
         </div>
@@ -291,7 +295,7 @@ export function AiRouteConfigDrawer({
                       <Badge
                         key={tgt.connectionId}
                         variant="secondary"
-                        className="text-[11px] font-normal"
+                        className="text-xs font-normal"
                       >
                         {policy.defaultRouteMode === "FAILOVER"
                           ? `#${idx + 1} `
@@ -316,70 +320,16 @@ export function AiRouteConfigDrawer({
         </div>
 
         {/* Inline Test Result */}
-        {testResult && (
-          <div className="rounded-lg border border-border bg-background/80 p-3 space-y-2 text-xs">
-            <div
-              className={cn(
-                "font-medium flex items-center gap-1.5",
-                testResult.ok
-                  ? "text-emerald-700 dark:text-emerald-400"
-                  : "text-destructive",
-              )}
-            >
-              {testResult.ok ? (
-                <CheckCircle2
-                  className="h-3.5 w-3.5 shrink-0"
-                  aria-hidden="true"
-                />
-              ) : (
-                <XCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              )}
-              <span>
-                {testResult.ok
-                  ? t("settings.integrations.ai.routeTestOk", {
-                      ok: okCount,
-                      total: testResult.attempts.length,
-                    })
-                  : t("settings.integrations.ai.routeTestFailed", {
-                      total: testResult.attempts.length,
-                    })}
-              </span>
-            </div>
-
-            <div className="space-y-1">
-              {testResult.attempts.map((attempt) => (
-                <div
-                  key={attempt.connectionId}
-                  className="flex flex-wrap items-center justify-between gap-2 text-[11px]"
-                >
-                  <span className="text-foreground font-medium truncate">
-                    {attempt.connectionName} ({attempt.modelId})
-                  </span>
-                  {attempt.ok ? (
-                    <span className="text-emerald-700 dark:text-emerald-400 font-mono">
-                      {t("settings.integrations.ai.routeResultLatency", {
-                        ms: attempt.latencyMs,
-                      })}
-                    </span>
-                  ) : (
-                    <span className="text-destructive truncate max-w-md">
-                      {attempt.error}
-                    </span>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+        {testResult && <AiRouteTestResultCard result={testResult} />}
       </div>
 
       {/* Footer */}
-      <div className="border-t border-border px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-2 shrink-0 bg-muted/20">
+      <div className="border-t border-border px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-2 shrink-0 bg-muted/30">
         <AppButton
           type="button"
           variant="outline"
-          size="sm"
           icon={PlugZap}
+          responsiveIconOnly
           pending={isTesting}
           disabled={!canTest || isSaving}
           onClick={handleTest}
@@ -389,11 +339,10 @@ export function AiRouteConfigDrawer({
             : t("settings.integrations.ai.testRouteButton")}
         </AppButton>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center justify-end gap-2 ml-auto shrink-0">
           <AppButton
             type="button"
             variant="outline"
-            size="sm"
             disabled={isSaving || isTesting}
             onClick={onClose}
           >

@@ -11,7 +11,7 @@ import { useOrgMembers, useInviteLinks } from "@/hooks/use-queries";
 import { PageHeader, StatusState } from "@/components/shared";
 import {
   SettingsSubTabs,
-  type SettingsSubTabItem,
+  type SettingsSubTabLinkItem,
 } from "@/components/settings/settings-sub-tabs";
 import { partitionOrgInvites } from "@/components/settings/members/invite-format";
 
@@ -25,33 +25,41 @@ export default function MembersSettingsLayout({
   const { user } = useAuth();
   const canManageMembers = useHasPermission("org:manage_members");
 
-  const { data: members = [], isLoading: membersLoading } = useOrgMembers({
+  const {
+    data: members = [],
+    isLoading: membersLoading,
+    isError: membersError,
+  } = useOrgMembers({
     enabled: canManageMembers,
   });
-  const { data: serverInviteLinks = [], isLoading: linksLoading } =
-    useInviteLinks({
-      enabled: canManageMembers,
-      includeRevoked: true,
-    });
+  const {
+    data: serverInviteLinks = [],
+    isLoading: linksLoading,
+    isError: linksError,
+  } = useInviteLinks({
+    enabled: canManageMembers,
+    includeRevoked: true,
+  });
 
   const { activeEmailInvites, shareableLinks } = useMemo(
     () => partitionOrgInvites(serverInviteLinks),
     [serverInviteLinks],
   );
 
-  const membersCount = !membersLoading
-    ? members.length > 0
-      ? members.length
-      : user
-        ? 1
-        : 0
-    : undefined;
-  const activeEmailInviteCount = !linksLoading
-    ? activeEmailInvites.length
-    : undefined;
-  const shareableLinksCount = !linksLoading ? shareableLinks.length : undefined;
+  const membersCount =
+    !membersLoading && !membersError
+      ? members.length > 0
+        ? members.length
+        : user
+          ? 1
+          : 0
+      : undefined;
+  const activeEmailInviteCount =
+    !linksLoading && !linksError ? activeEmailInvites.length : undefined;
+  const shareableLinksCount =
+    !linksLoading && !linksError ? shareableLinks.length : undefined;
 
-  const tabs: SettingsSubTabItem[] = [
+  const tabs: SettingsSubTabLinkItem[] = [
     {
       href: "/settings/members",
       label: t("members.tabMembers"),
@@ -76,13 +84,8 @@ export default function MembersSettingsLayout({
   ];
 
   return (
-    <div className="flex flex-1 flex-col w-full space-y-6 animate-in fade-in duration-200 min-w-0">
-      <PageHeader
-        title={t("members.title")}
-        subtitle={t("members.subtitle")}
-        icon={Users}
-        bordered
-      />
+    <div className="flex flex-1 flex-col w-full space-y-4 animate-in fade-in duration-200 min-w-0">
+      <PageHeader title={t("members.title")} />
 
       {!canManageMembers ? (
         <StatusState

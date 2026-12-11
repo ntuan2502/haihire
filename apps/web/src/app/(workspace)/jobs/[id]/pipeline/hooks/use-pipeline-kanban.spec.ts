@@ -185,46 +185,51 @@ describe("usePipelineKanban", () => {
   });
 
   it("initializes and syncs search, sortBy, and tab with URL query params", () => {
+    vi.useFakeTimers();
     mockSearchParamString =
       "stage=INTERVIEW&search=Nguyen&sortBy=score&tab=interviews";
     const replaceStateSpy = vi.spyOn(window.history, "replaceState");
 
-    const { result } = renderHook(() => usePipelineKanban("job-1"));
+    try {
+      const { result } = renderHook(() => usePipelineKanban("job-1"));
 
-    expect(result.current.selectedStage).toBe("INTERVIEW");
-    expect(result.current.searchQuery).toBe("Nguyen");
-    expect(result.current.sortBy).toBe("score");
-    expect(result.current.candidateTab).toBe("interviews");
+      expect(result.current.selectedStage).toBe("INTERVIEW");
+      expect(result.current.searchQuery).toBe("Nguyen");
+      expect(result.current.sortBy).toBe("score");
+      expect(result.current.candidateTab).toBe("interviews");
 
-    act(() => {
-      result.current.setSearchQuery("Tran");
-    });
-    expect(replaceStateSpy).toHaveBeenLastCalledWith(
-      null,
-      "",
-      expect.stringContaining("search=Tran"),
-    );
+      act(() => {
+        result.current.setSearchQuery("Tran");
+        vi.advanceTimersByTime(250);
+      });
+      expect(replaceStateSpy).toHaveBeenLastCalledWith(
+        null,
+        "",
+        expect.stringContaining("search=Tran"),
+      );
 
-    act(() => {
-      result.current.setSortBy("name");
-    });
-    expect(replaceStateSpy).toHaveBeenLastCalledWith(
-      null,
-      "",
-      expect.stringContaining("sortBy=name"),
-    );
+      act(() => {
+        result.current.setSortBy("name");
+      });
+      expect(replaceStateSpy).toHaveBeenLastCalledWith(
+        null,
+        "",
+        expect.stringContaining("sortBy=name"),
+      );
 
-    act(() => {
-      result.current.setCandidateTab("documents");
-    });
-    expect(replaceStateSpy).toHaveBeenLastCalledWith(
-      null,
-      "",
-      expect.stringContaining("tab=documents"),
-    );
-
-    mockSearchParamString = "";
-    replaceStateSpy.mockRestore();
+      act(() => {
+        result.current.setCandidateTab("documents");
+      });
+      expect(replaceStateSpy).toHaveBeenLastCalledWith(
+        null,
+        "",
+        expect.stringContaining("tab=documents"),
+      );
+    } finally {
+      mockSearchParamString = "";
+      replaceStateSpy.mockRestore();
+      vi.useRealTimers();
+    }
   });
 
   it("does not snap back or flicker when Next.js useSearchParams lags behind stage switches", () => {
@@ -282,5 +287,26 @@ describe("usePipelineKanban", () => {
     expect(replaceStateSpy).not.toHaveBeenCalled();
 
     replaceStateSpy.mockRestore();
+  });
+
+  it("syncs stage, tab, and selection on browser popstate navigation", () => {
+    mockSearchParamString = "stage=APPLIED";
+    const { result } = renderHook(() => usePipelineKanban("job-1"));
+
+    expect(result.current.selectedStage).toBe("APPLIED");
+    expect(result.current.candidateCountText).toBe("pipeline.candidateCount");
+
+    act(() => {
+      window.history.replaceState(
+        null,
+        "",
+        "/jobs/job-1/pipeline?stage=SCREENING&applicationId=app-2&tab=interviews",
+      );
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+
+    expect(result.current.selectedStage).toBe("SCREENING");
+    expect(result.current.selectedAppId).toBe("app-2");
+    expect(result.current.candidateTab).toBe("interviews");
   });
 });

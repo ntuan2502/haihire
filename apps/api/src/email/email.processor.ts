@@ -18,22 +18,10 @@ import type { SendEmailDto } from "./dto/send-email.dto";
 import type { SendSystemEmailDto } from "./dto/send-system-email.dto";
 
 const notificationSubjects = {
-  applicationReceived: {
-    en: "New application received",
-    vi: "Có hồ sơ ứng tuyển mới",
-  },
-  interviewScheduled: {
-    en: "Interview scheduled",
-    vi: "Đã lên lịch phỏng vấn",
-  },
-  interviewChanged: {
-    en: "Interview updated",
-    vi: "Lịch phỏng vấn đã thay đổi",
-  },
-  interviewCancelled: {
-    en: "Interview deleted",
-    vi: "Lịch phỏng vấn đã xóa",
-  },
+  applicationReceived: "New application received",
+  interviewScheduled: "Interview scheduled",
+  interviewChanged: "Interview updated",
+  interviewCancelled: "Interview deleted",
 } as const;
 
 export const EMAIL_QUEUE_NAME = "email-queue";
@@ -42,7 +30,7 @@ export const EMAIL_DLQ_NAME = "email-dlq-queue";
 export interface SendEmailJobData {
   dto: SendEmailDto;
   organizationId: string;
-  senderUser?: { id?: string; name?: string };
+  senderUser?: { id?: string; name?: string; email?: string; role?: string };
   emailId?: string;
 }
 
@@ -133,12 +121,9 @@ export class EmailProcessor extends WorkerHost {
       (tx) => resolveNotificationRecipient(tx, permissions, event),
     );
     if (!recipient?.email) return { status: "SKIPPED" };
-    const language = recipient.user.preferredLanguage === "vi" ? "vi" : "en";
-    const subject = notificationSubjects[event.kind][language];
+    const subject = notificationSubjects[event.kind];
     const body =
-      language === "vi"
-        ? "Mở HaiHire để xem thông tin mới trong workspace của bạn."
-        : "Open HaiHire to view the latest information in your workspace.";
+      "Open HaiHire to view the latest information in your workspace.";
     const result = await this.emailService.executeSendEmail(
       {
         to: recipient.user.email,

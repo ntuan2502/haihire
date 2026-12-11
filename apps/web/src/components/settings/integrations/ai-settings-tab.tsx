@@ -3,10 +3,12 @@
 import { useEffect, useState } from "react";
 import { Brain, KeyRound, Lock } from "lucide-react";
 import {
+  AppButton,
   ConfirmDestructiveModal,
   LoadingSpinner,
   ToggleSwitch,
 } from "@/components/shared";
+import { SettingsCard } from "@/components/settings/settings-card";
 import { Badge } from "@/components/ui/badge";
 import {
   useAiOverviewQuery,
@@ -20,7 +22,7 @@ import { AiRoutingSection } from "./ai-routing-section";
 
 export function AiSettingsTab() {
   const { t } = useI18n();
-  const { data: overview, isLoading } = useAiOverviewQuery();
+  const { data: overview, isLoading, isError, refetch } = useAiOverviewQuery();
   const updatePolicyMutation = useUpdateAiPolicyMutation();
 
   const [isEnabled, setIsEnabled] = useState(true);
@@ -33,8 +35,28 @@ export function AiSettingsTab() {
     setAutoScoreApplications(overview.policy.autoScoreApplications);
   }, [overview]);
 
-  if (isLoading || !overview) {
+  if (isLoading) {
     return <LoadingSpinner />;
+  }
+
+  if (isError || !overview) {
+    return (
+      <SettingsCard>
+        <div
+          role="alert"
+          className="flex flex-col items-start gap-3 py-2 text-sm text-destructive"
+        >
+          <p>{t("settings.integrations.ai.overviewLoadError")}</p>
+          <AppButton
+            type="button"
+            variant="outline"
+            onClick={() => void refetch?.()}
+          >
+            {t("common.retry")}
+          </AppButton>
+        </div>
+      </SettingsCard>
+    );
   }
 
   const activeCount = overview.connections.filter((c) => c.isEnabled).length;
@@ -87,19 +109,19 @@ export function AiSettingsTab() {
   const isLocked = !isEnabled;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {/* Compact Header Policy Card */}
-      <div className="rounded-xl border border-border bg-card p-4 sm:px-5 shadow-xs space-y-3">
+      <SettingsCard className="p-5 sm:p-6 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
-              <Brain className="h-4.5 w-4.5" aria-hidden="true" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
+              <Brain className="h-5 w-5" aria-hidden="true" />
             </div>
             <div className="flex items-center gap-2 flex-wrap min-w-0">
               <h2 className="text-sm font-semibold text-foreground">
                 {t("settings.integrations.ai.title")}
               </h2>
-              <Badge variant="secondary" className="text-[11px] font-medium">
+              <Badge variant="secondary" className="text-xs font-medium">
                 {t("settings.integrations.ai.activeConnectionsBadge", {
                   active: activeCount,
                   total: totalCount,
@@ -108,7 +130,7 @@ export function AiSettingsTab() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0 self-end sm:self-center">
+          <div className="flex items-center justify-between sm:justify-end gap-2.5 w-full sm:w-auto shrink-0">
             <span className="text-xs font-medium text-foreground">
               {t("settings.integrations.ai.enabledLabel")}
             </span>
@@ -130,7 +152,7 @@ export function AiSettingsTab() {
             <span>{t("settings.integrations.ai.disabledLockNotice")}</span>
           </div>
         )}
-      </div>
+      </SettingsCard>
 
       {/* Section 1: Multi-API Keys */}
       <AiConnectionsSection

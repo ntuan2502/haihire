@@ -13,6 +13,7 @@ import {
   ApplicationDetailTabContent,
 } from "@/components/applications/detail";
 import { ApplicationDetailModals } from "./modals/application-detail-modals";
+import { getApplicationFormEntriesCount } from "@/components/applications/application-form-card";
 
 export function ApplicationDetailView() {
   const router = useRouter();
@@ -51,14 +52,14 @@ export function ApplicationDetailView() {
   }
 
   return (
-    <div className="flex-1 w-full p-4 sm:p-6 space-y-5">
+    <div className="flex-1 w-full p-4 sm:p-6 space-y-4">
       {/* Back Link */}
       <div>
         <Link
           href="/applications"
-          className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
+          className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
         >
-          <ArrowLeft className="h-3.5 w-3.5" />
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           <span>{t("applications.backToApplications")}</span>
         </Link>
       </div>
@@ -69,18 +70,19 @@ export function ApplicationDetailView() {
         isUpdatingStage={actions.isUpdatingStage}
         isDeleting={actions.isDeleting}
         onSelectStage={actions.handleStageChange}
+        onOpenSendEmail={() => state.setIsSendEmailOpen(true)}
         onOpenDeleteModal={() => state.setIsDeleteModalOpen(true)}
       />
 
       {/* Candidate Header Card */}
       <ApplicationDetailHeader
-        initials={state.initials}
         candidateName={state.candidateName}
         stage={state.app?.stage}
         rejectionReason={state.app?.rejectionReason}
         candidateEmail={state.candidateEmail}
         candidatePhone={state.candidatePhone}
         jobTitle={state.jobTitle}
+        jobTypeLabel={state.jobTypeLabel}
         appliedDate={state.appliedDate}
         onOpenSendEmail={() => state.setIsSendEmailOpen(true)}
       />
@@ -89,6 +91,7 @@ export function ApplicationDetailView() {
       <ApplicationDetailTabs
         activeTab={state.activeTab}
         onSelectTab={state.setActiveTab}
+        formEntriesCount={getApplicationFormEntriesCount(state.app)}
         interviewsCount={state.app?.interviews?.length ?? 0}
         documentsCount={state.candidateDocuments.length}
         notesCount={state.notesCount}
@@ -115,7 +118,6 @@ export function ApplicationDetailView() {
       <ApplicationDetailModals
         app={state.app}
         jobs={state.jobs}
-        job={state.job}
         candidateName={state.candidateName}
         candidateEmail={state.candidateEmail}
         candidatePhone={state.candidatePhone}

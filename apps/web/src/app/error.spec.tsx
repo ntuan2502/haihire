@@ -41,7 +41,7 @@ describe("Next.js Error Boundaries & Not-Found Integration Tests", () => {
 
     expect(screen.getByTestId("error-fallback-compact")).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: /dashboard|tổng quan/i }),
+      screen.getByRole("link", { name: /dashboard|bảng điều khiển/i }),
     ).toHaveAttribute("href", "/dashboard");
 
     const tryAgain = screen.getByRole("button", { name: /try again|thử lại/i });
@@ -76,7 +76,7 @@ describe("Next.js Error Boundaries & Not-Found Integration Tests", () => {
       screen.getByRole("link", { name: /go home|về trang chủ/i }),
     ).toHaveAttribute("href", "/");
     expect(
-      screen.getByRole("link", { name: /dashboard|tổng quan/i }),
+      screen.getByRole("link", { name: /dashboard|bảng điều khiển/i }),
     ).toHaveAttribute("href", "/dashboard");
     expect(screen.getByRole("main")).toHaveAttribute("id", "main-content");
   });

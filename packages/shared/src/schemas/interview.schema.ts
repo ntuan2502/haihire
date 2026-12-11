@@ -52,6 +52,16 @@ const interviewScheduleSchema = z.object({
     .trim()
     .max(INTERVIEW_LOCATION_MAX_LENGTH)
     .optional(),
+  locationMapUrl: z
+    .string()
+    .trim()
+    .max(INTERVIEW_LOCATION_MAX_LENGTH)
+    .refine(
+      (val) => val === "" || /^https?:\/\//i.test(val),
+      "Google Maps link must start with http:// or https://",
+    )
+    .nullable()
+    .optional(),
   interviewer: z.string().trim().min(1, "Interviewer is required").optional(),
   interviewerId: z.string().trim().min(1).optional(),
   round: z
@@ -72,7 +82,7 @@ export const createInterviewSchema = interviewScheduleSchema.refine(
 );
 
 export const updateInterviewSchema = interviewScheduleSchema
-  .omit({ applicationId: true, sendInvitationEmail: true, templateId: true })
+  .omit({ applicationId: true })
   .partial();
 
 const scorecardJsonStringSchema = z
@@ -105,6 +115,13 @@ export const submitScorecardSchema = z.strictObject({
   scorecard: z.union([interviewScorecardSchema, scorecardJsonStringSchema]),
 });
 
+export const resendInterviewInvitationSchema = z.strictObject({
+  templateId: z.string().trim().min(1).optional(),
+});
+
 export type CreateInterviewSchema = z.infer<typeof createInterviewSchema>;
 export type UpdateInterviewSchema = z.infer<typeof updateInterviewSchema>;
 export type SubmitScorecardSchema = z.infer<typeof submitScorecardSchema>;
+export type ResendInterviewInvitationSchema = z.infer<
+  typeof resendInterviewInvitationSchema
+>;

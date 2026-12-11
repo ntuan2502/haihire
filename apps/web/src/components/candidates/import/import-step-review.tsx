@@ -15,7 +15,8 @@ import {
   type CandidateImportPreviewRowResult,
 } from "@haihire/shared";
 import { useLocalization } from "@/components/providers";
-import { AppButton } from "@/components/shared";
+import { AppButton, SegmentedTabs } from "@/components/shared";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Table,
   TableBody,
@@ -169,7 +170,7 @@ export function ImportStepReview({
       {/* Summary Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="rounded-xl border border-border bg-card p-3.5 shadow-2xs">
-          <p className="text-[11px] font-medium text-muted-foreground">
+          <p className="text-xs font-medium text-muted-foreground">
             {t("candidates.import.review.totalRows")}
           </p>
           <p className="text-xl font-semibold text-foreground mt-1 tabular-nums">
@@ -177,7 +178,7 @@ export function ImportStepReview({
           </p>
         </div>
         <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 dark:border-emerald-900/50 dark:bg-emerald-950/20 p-3.5 shadow-2xs">
-          <p className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+          <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
             {t("candidates.import.review.readyCount")}
           </p>
           <p className="text-xl font-semibold text-emerald-700 dark:text-emerald-300 mt-1 tabular-nums">
@@ -185,7 +186,7 @@ export function ImportStepReview({
           </p>
         </div>
         <div className="rounded-xl border border-amber-200 bg-amber-50/50 dark:border-amber-900/50 dark:bg-amber-950/20 p-3.5 shadow-2xs">
-          <p className="text-[11px] font-medium text-amber-800 dark:text-amber-300">
+          <p className="text-xs font-medium text-amber-800 dark:text-amber-300">
             {t("candidates.import.review.duplicateCount")}
           </p>
           <p className="text-xl font-semibold text-amber-800 dark:text-amber-300 mt-1 tabular-nums">
@@ -193,7 +194,7 @@ export function ImportStepReview({
           </p>
         </div>
         <div className="rounded-xl border border-rose-200 bg-rose-50/50 dark:border-rose-900/50 dark:bg-rose-950/20 p-3.5 shadow-2xs">
-          <p className="text-[11px] font-medium text-rose-700 dark:text-rose-300">
+          <p className="text-xs font-medium text-rose-700 dark:text-rose-300">
             {t("candidates.import.review.errorCount")}
           </p>
           <p className="text-xl font-semibold text-rose-700 dark:text-rose-300 mt-1 tabular-nums">
@@ -203,7 +204,7 @@ export function ImportStepReview({
       </div>
 
       {/* Duplicate Strategy Card */}
-      <div className="rounded-xl border border-border bg-card p-5 shadow-xs space-y-4">
+      <div className="rounded-xl border border-border bg-card p-5 sm:p-6 shadow-xs space-y-4">
         <div>
           <h2 className="text-sm font-semibold text-foreground">
             {t("candidates.import.review.title")}
@@ -214,48 +215,58 @@ export function ImportStepReview({
         </div>
 
         <div className="space-y-2.5">
-          <p className="text-xs font-medium text-foreground">
-            {t("candidates.import.review.duplicateStrategyLabel")}
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <label className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs cursor-pointer hover:bg-accent/50">
-              <input
-                type="radio"
-                name="duplicateStrategy"
-                value="SKIP"
-                checked={effectiveStrategy === "SKIP"}
-                disabled={isProcessing}
-                onChange={() => onChangeDuplicateStrategy("SKIP")}
-              />
-              <span>{t("candidates.import.review.skipDuplicates")}</span>
-            </label>
-            <label
-              className={cn(
-                "inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs",
-                canUpdateCandidate
-                  ? "cursor-pointer hover:bg-accent/50"
-                  : "opacity-60 cursor-not-allowed",
-              )}
-            >
-              <input
-                type="radio"
-                name="duplicateStrategy"
-                value="UPDATE"
-                checked={effectiveStrategy === "UPDATE"}
-                disabled={isProcessing || !canUpdateCandidate}
-                onChange={() => onChangeDuplicateStrategy("UPDATE")}
-              />
-              <span>{t("candidates.import.review.updateDuplicates")}</span>
-            </label>
-          </div>
+          <fieldset className="space-y-2.5">
+            <legend className="text-xs font-medium text-foreground">
+              {t("candidates.import.review.duplicateStrategyLabel")}
+            </legend>
+            <div className="flex flex-wrap gap-3">
+              <label className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs cursor-pointer hover:bg-accent/50">
+                <input
+                  type="radio"
+                  name="duplicateStrategy"
+                  value="SKIP"
+                  checked={effectiveStrategy === "SKIP"}
+                  disabled={isProcessing}
+                  onChange={() => onChangeDuplicateStrategy("SKIP")}
+                  className="accent-primary"
+                />
+                <span>{t("candidates.import.review.skipDuplicates")}</span>
+              </label>
+              <label
+                className={cn(
+                  "inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs",
+                  canUpdateCandidate
+                    ? "cursor-pointer hover:bg-accent/50"
+                    : "opacity-60 cursor-not-allowed",
+                )}
+              >
+                <input
+                  type="radio"
+                  name="duplicateStrategy"
+                  value="UPDATE"
+                  checked={effectiveStrategy === "UPDATE"}
+                  disabled={isProcessing || !canUpdateCandidate}
+                  onChange={() => onChangeDuplicateStrategy("UPDATE")}
+                  className="accent-primary"
+                />
+                <span>{t("candidates.import.review.updateDuplicates")}</span>
+              </label>
+            </div>
+          </fieldset>
 
           {hasSelectedJob && (
-            <label className="inline-flex items-center gap-2 text-xs text-muted-foreground cursor-pointer pt-1">
-              <input
-                type="checkbox"
+            <label
+              htmlFor="import-attach-existing-checkbox"
+              className="inline-flex items-center gap-2 text-xs text-muted-foreground cursor-pointer pt-1"
+            >
+              <Checkbox
+                id="import-attach-existing-checkbox"
                 checked={attachExistingToJob}
                 disabled={isProcessing}
-                onChange={(e) => onChangeAttachExistingToJob(e.target.checked)}
+                onCheckedChange={(checked) =>
+                  onChangeAttachExistingToJob(checked === true)
+                }
+                className="cursor-pointer"
               />
               <span>{t("candidates.import.review.attachExistingToJob")}</span>
             </label>
@@ -264,33 +275,20 @@ export function ImportStepReview({
 
         {/* Filter Tabs + Download Errors */}
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                aria-pressed={activeTab === tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={cn(
-                  "rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer",
-                  activeTab === tab.id
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-muted/60 text-muted-foreground hover:text-foreground hover:bg-muted",
-                )}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+          <SegmentedTabs
+            tabs={tabs}
+            activeTab={activeTab}
+            onChange={setActiveTab}
+            tabIdPrefix="import-review-filter"
+          />
 
           {stats.errors > 0 && (
             <AppButton
               type="button"
               variant="outline"
-              size="sm"
               icon={Download}
               onClick={onDownloadErrorRows}
-              className="px-2.5"
+              className="ml-auto shrink-0"
             >
               {t("candidates.import.review.downloadErrorRows")}
             </AppButton>
@@ -355,7 +353,7 @@ export function ImportStepReview({
                     </TableCell>
                     <TableCell className="px-3 py-2 whitespace-nowrap">
                       {row.status === "READY" && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-medium text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
                           <CheckCircle2
                             className="h-3 w-3"
                             aria-hidden="true"
@@ -366,19 +364,19 @@ export function ImportStepReview({
                         </span>
                       )}
                       {row.status === "DUPLICATE_EXISTING" && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
                           {t(
                             "candidates.import.review.statusDuplicateExisting",
                           )}
                         </span>
                       )}
                       {row.status === "DUPLICATE_IN_FILE" && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
                           {t("candidates.import.review.statusDuplicateInFile")}
                         </span>
                       )}
                       {row.status === "ERROR" && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-medium text-rose-800 dark:bg-rose-950/60 dark:text-rose-300">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-xs font-medium text-rose-800 dark:bg-rose-950/60 dark:text-rose-300">
                           {t("candidates.import.review.statusError")}
                         </span>
                       )}
@@ -393,12 +391,12 @@ export function ImportStepReview({
                           </span>
                         )}
                         {row.alreadyAppliedToJob && (
-                          <span className="rounded bg-muted px-1.5 py-0.5 text-[10px]">
+                          <span className="rounded bg-muted px-1.5 py-0.5 text-xs">
                             {t("candidates.import.review.alreadyInJobBadge")}
                           </span>
                         )}
                         {row.phoneWarning && (
-                          <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                          <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
                             <AlertTriangle
                               className="h-3 w-3"
                               aria-hidden="true"
@@ -421,7 +419,7 @@ export function ImportStepReview({
         </Table>
 
         {filteredRows.length > MAX_RENDERED_ROWS && (
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {t("candidates.import.review.showingSubset", {
               shown: MAX_RENDERED_ROWS,
               total: filteredRows.length,
@@ -482,7 +480,7 @@ export function ImportStepReview({
         )}
       </div>
 
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
         <AppButton
           type="button"
           variant="outline"
@@ -500,6 +498,7 @@ export function ImportStepReview({
           data-testid="import-commit-btn"
           disabled={stats.actionableCount === 0}
           onClick={onCommit}
+          className="ml-auto"
         >
           {t("candidates.import.review.importButton", {
             count: stats.actionableCount,

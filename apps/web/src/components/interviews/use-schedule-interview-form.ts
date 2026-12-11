@@ -18,6 +18,7 @@ import {
   combineDateTimeInTimezone,
   extractDateTimeInTimezone,
   formatNumberWithSeparators,
+  isStageEligibleForInterview,
 } from "@haihire/shared";
 import { resolveEffectiveTimezone } from "@/lib/utils";
 import {
@@ -41,6 +42,7 @@ export type ScheduleInterviewField =
   | "type"
   | "format"
   | "linkOrLocation"
+  | "locationMapUrl"
   | "interviewerId"
   | "notes";
 
@@ -51,6 +53,7 @@ const SCHEDULE_FIELD_ORDER: readonly ScheduleInterviewField[] = [
   "type",
   "format",
   "linkOrLocation",
+  "locationMapUrl",
   "interviewerId",
   "notes",
 ];
@@ -62,6 +65,7 @@ const SCHEDULE_FIELD_IDS: Record<ScheduleInterviewField, string> = {
   type: "schedule-interview-type-trigger",
   format: "schedule-interview-format-trigger",
   linkOrLocation: "schedule-interview-location",
+  locationMapUrl: "schedule-interview-map-url",
   interviewerId: "primary-interviewer-trigger",
   notes: "schedule-interview-notes",
 };
@@ -113,6 +117,7 @@ export function useScheduleInterviewForm({
     "",
   );
   const [linkOrLocation, setLinkOrLocation] = useState<string>("");
+  const [locationMapUrl, setLocationMapUrl] = useState<string>("");
   const [interviewerId, setInterviewerId] = useState<string>("");
   const [interviewNotes, setInterviewNotes] = useState<string>("");
   const [sendEmailInvite, setSendEmailInvite] = useState<boolean>(false);
@@ -144,17 +149,37 @@ export function useScheduleInterviewForm({
     matchedFlow,
     defaultSendEnabled,
     defaultTemplateId,
-  } = useFlowTemplateSelection(
-    "INTERVIEW_SCHEDULED",
-    isOpen && !editingInterview,
-  );
+  } = useFlowTemplateSelection("INTERVIEW_SCHEDULED", isOpen);
+
+  const todayInOrgTz = extractDateTimeInTimezone(
+    new Date().toISOString(),
+    effectiveTimezone,
+  ).date;
+  const isCandidateLocked = Boolean(selectedApplicationId);
 
   const modalCandidates = useMemo(() => {
-    if (!modalJobId) return applications;
-    return applications.filter(
-      (app) => String(app.jobId) === String(modalJobId),
-    );
-  }, [applications, modalJobId]);
+    if (!modalJobId) {
+      if (isCandidateLocked || editingInterview?.applicationId) {
+        const targetAppId =
+          selectedApplicationId || editingInterview?.applicationId;
+        return applications.filter((app) => app.id === targetAppId);
+      }
+      return [];
+    }
+    return applications.filter((app) => {
+      if (String(app.jobId) !== String(modalJobId)) return false;
+      if (!editingInterview && !isCandidateLocked) {
+        return isStageEligibleForInterview(app.stage);
+      }
+      return true;
+    });
+  }, [
+    applications,
+    modalJobId,
+    isCandidateLocked,
+    editingInterview,
+    selectedApplicationId,
+  ]);
 
   const currentCandidate = useMemo(() => {
     return applications.find((a) => a.id === modalCandidateId);
@@ -162,11 +187,20 @@ export function useScheduleInterviewForm({
 
   // Sync invitation email defaults from configured INTERVIEW_SCHEDULED flow
   useEffect(() => {
-    if (!isOpen || editingInterview) {
+    if (!isOpen) {
       hasTouchedEmailRef.current = false;
       hasTouchedTemplateRef.current = false;
       setSendEmailInvite(false);
       setSelectedTemplateId("");
+      return;
+    }
+    if (editingInterview) {
+      if (!hasTouchedEmailRef.current) {
+        setSendEmailInvite(false);
+      }
+      if (!hasTouchedTemplateRef.current) {
+        setSelectedTemplateId(defaultTemplateId);
+      }
       return;
     }
     if (!canViewEmail && !hasTouchedEmailRef.current) {
@@ -247,6 +281,7 @@ export function useScheduleInterviewForm({
         (editingInterview.format as InterviewFormat) || "MEET",
       );
       setLinkOrLocation(editingInterview.linkOrLocation || "");
+      setLocationMapUrl(editingInterview.locationMapUrl || "");
       setInterviewerId(editingInterview.interviewerId || "");
       setInterviewNotes(editingInterview.notes || "");
     } else {
@@ -258,6 +293,7 @@ export function useScheduleInterviewForm({
       setInterviewType("");
       setInterviewFormat("");
       setLinkOrLocation("");
+      setLocationMapUrl("");
       setInterviewerId("");
       setInterviewNotes("");
     }
@@ -302,6 +338,19 @@ export function useScheduleInterviewForm({
         }),
       });
     }
+    const trimmedMapUrl =
+      interviewFormat === "OFFICE" ? locationMapUrl.trim() : "";
+    if (trimmedMapUrl) {
+      if (trimmedMapUrl.length > INTERVIEW_LOCATION_MAX_LENGTH) {
+        validationErrors.locationMapUrl = t("validation.maxLength", {
+          max: formatNumberWithSeparators(INTERVIEW_LOCATION_MAX_LENGTH, {
+            locale,
+          }),
+        });
+      } else if (!/^https?:\/\//i.test(trimmedMapUrl)) {
+        validationErrors.locationMapUrl = t("interviews.errors.invalidMapUrl");
+      }
+    }
     const interviewer = members.find((member) => member.id === interviewerId);
     if (!interviewer) {
       validationErrors.interviewerId = t("interviews.errors.enterInterviewer");
@@ -310,6 +359,38 @@ export function useScheduleInterviewForm({
       validationErrors.notes = t("validation.maxLength", {
         max: formatNumberWithSeparators(INTERVIEW_NOTES_MAX_LENGTH, { locale }),
       });
+    }
+
+    const editInitialSchedule = editingInterview
+      ? extractDateTimeInTimezone(
+          editingInterview.scheduledAt,
+          effectiveTimezone,
+        )
+      : null;
+    const isScheduleDateTimeChanged =
+      !editingInterview ||
+      !editInitialSchedule ||
+      interviewDate !== editInitialSchedule.date ||
+      interviewTime !== editInitialSchedule.time;
+
+    let scheduledAtCandidate: string | null = null;
+    if (!validationErrors.interviewDate && !validationErrors.interviewTime) {
+      scheduledAtCandidate = combineDateTimeInTimezone(
+        interviewDate,
+        interviewTime,
+        effectiveTimezone,
+      );
+      if (
+        isScheduleDateTimeChanged &&
+        Date.parse(scheduledAtCandidate) <= Date.now()
+      ) {
+        const pastMsg = t("interviews.errors.pastDateTime");
+        if (interviewDate < todayInOrgTz) {
+          validationErrors.interviewDate = pastMsg;
+        } else {
+          validationErrors.interviewTime = pastMsg;
+        }
+      }
     }
 
     if (applyValidationErrors(validationErrors)) {
@@ -326,11 +407,16 @@ export function useScheduleInterviewForm({
     const selectedInterviewer = interviewer!;
 
     try {
-      const scheduledAt = combineDateTimeInTimezone(
-        interviewDate,
-        interviewTime,
-        effectiveTimezone,
-      );
+      const scheduledAt =
+        scheduledAtCandidate ??
+        combineDateTimeInTimezone(
+          interviewDate,
+          interviewTime,
+          effectiveTimezone,
+        );
+
+      const normalizedMapUrl =
+        interviewFormat === "OFFICE" ? locationMapUrl.trim() : "";
 
       const interviewInfo: ScheduledInterviewInfo = {
         id: editingInterview?.id,
@@ -339,6 +425,7 @@ export function useScheduleInterviewForm({
         type: interviewType as InterviewType,
         format: interviewFormat as InterviewFormat,
         linkOrLocation: linkOrLocation.trim(),
+        locationMapUrl: normalizedMapUrl || null,
         interviewer: selectedInterviewer.name,
         interviewerId,
         notes: interviewNotes.trim(),
@@ -352,8 +439,17 @@ export function useScheduleInterviewForm({
             type: interviewType as InterviewType,
             format: (interviewFormat as InterviewFormat) || "MEET",
             linkOrLocation: linkOrLocation.trim(),
+            locationMapUrl: normalizedMapUrl || null,
             interviewerId,
             notes: interviewNotes.trim(),
+            ...(canViewEmail && sendEmailInvite
+              ? {
+                  sendInvitationEmail: true,
+                  ...(selectedTemplateId
+                    ? { templateId: selectedTemplateId }
+                    : {}),
+                }
+              : { sendInvitationEmail: false }),
           },
         });
         toast.success(t("interviews.updateSuccessToast"));
@@ -364,6 +460,7 @@ export function useScheduleInterviewForm({
           type: interviewType as InterviewType,
           format: (interviewFormat as InterviewFormat) || "MEET",
           linkOrLocation: linkOrLocation.trim(),
+          ...(normalizedMapUrl ? { locationMapUrl: normalizedMapUrl } : {}),
           interviewerId,
           notes: interviewNotes.trim() || undefined,
           round: Math.min(
@@ -394,6 +491,7 @@ export function useScheduleInterviewForm({
           type: "type",
           format: "format",
           linkOrLocation: "linkOrLocation",
+          locationMapUrl: "locationMapUrl",
           interviewerId: "interviewerId",
           notes: "notes",
         },
@@ -420,6 +518,9 @@ export function useScheduleInterviewForm({
   const initialSchedule = editingInterview
     ? extractDateTimeInTimezone(editingInterview.scheduledAt, effectiveTimezone)
     : null;
+  const initialMapUrl = editingInterview?.locationMapUrl?.trim() || "";
+  const currentMapUrl =
+    interviewFormat === "OFFICE" ? locationMapUrl.trim() : "";
   const isDirty = !editingInterview
     ? true
     : Boolean(
@@ -431,13 +532,23 @@ export function useScheduleInterviewForm({
           ((editingInterview.format as InterviewFormat) || "MEET") ||
         linkOrLocation.trim() !==
           (editingInterview.linkOrLocation || "").trim() ||
+        currentMapUrl !== initialMapUrl ||
         interviewerId !== (editingInterview.interviewerId || "") ||
         interviewNotes.trim() !== (editingInterview.notes || "").trim(),
       );
 
+  const minDate =
+    editingInterview &&
+    initialSchedule &&
+    initialSchedule.date &&
+    initialSchedule.date < todayInOrgTz
+      ? undefined
+      : todayInOrgTz;
+
   return {
     t,
     members,
+    minDate,
     modalJobId,
     modalCandidateId,
     modalCandidates,
@@ -447,6 +558,7 @@ export function useScheduleInterviewForm({
     interviewType,
     interviewFormat,
     linkOrLocation,
+    locationMapUrl,
     interviewerId,
     interviewNotes,
     sendEmailInvite,
@@ -489,6 +601,10 @@ export function useScheduleInterviewForm({
     handleLinkOrLocationChange: (val: string) => {
       setLinkOrLocation(val);
       clearFieldError("linkOrLocation");
+    },
+    handleLocationMapUrlChange: (val: string) => {
+      setLocationMapUrl(val);
+      clearFieldError("locationMapUrl");
     },
     handleInterviewerIdChange: (val: string) => {
       setInterviewerId(val);

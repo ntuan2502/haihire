@@ -13,7 +13,7 @@ function Table({
     >
       <table
         data-slot="table"
-        className={cn("w-full text-left text-xs", className)}
+        className={cn("w-full text-left text-sm", className)}
         {...props}
       />
     </div>

@@ -19,6 +19,10 @@ import { env } from "../../config/env";
 import { EventsService } from "../../events/events.service";
 import { computeAuditDiff } from "../../common/audit-diff.util";
 import { OrganizationsAuditLogService } from "../../organizations/services/organizations-audit-log.service";
+import {
+  isAllowedDevMailpitSmtp,
+  isAllowedPrivateSmtpHost,
+} from "../transporters/smtp.transporter";
 
 @Injectable()
 export class EmailSettingsService {
@@ -141,8 +145,14 @@ export class EmailSettingsService {
       );
     }
 
+    const isDevMailpit = isAllowedDevMailpitSmtp(
+      settings.smtpHost,
+      settings.smtpPort,
+    );
+    const isAllowedPrivate =
+      isDevMailpit || isAllowedPrivateSmtpHost(settings.smtpHost);
     const hostError =
-      settings.provider === "SMTP" && settings.smtpHost
+      settings.provider === "SMTP" && settings.smtpHost && !isAllowedPrivate
         ? validatePublicHost(settings.smtpHost)
         : null;
 
@@ -157,8 +167,8 @@ export class EmailSettingsService {
       settings.provider === "SMTP" &&
       settings.smtpHost?.trim() &&
       !hostError &&
-      settings.smtpUser?.trim() &&
-      settings.smtpPass?.trim() &&
+      (isDevMailpit ||
+        (settings.smtpUser?.trim() && settings.smtpPass?.trim())) &&
       settings.smtpPort !== null &&
       Number.isInteger(settings.smtpPort) &&
       settings.smtpPort >= 1 &&
@@ -221,16 +231,26 @@ export class EmailSettingsService {
     if (dto.provider !== undefined) updateData.provider = dto.provider;
     if (dto.fromName !== undefined) updateData.fromName = dto.fromName;
     if (dto.fromEmail !== undefined) updateData.fromEmail = dto.fromEmail;
-    if (dto.smtpHost !== undefined) {
-      if (dto.smtpHost && dto.smtpHost.trim()) {
-        const hostError = validatePublicHost(dto.smtpHost);
-        if (hostError) {
-          throw new AppBadRequestException(
-            APP_ERROR_CODES.EMAIL_SETTINGS_INVALID,
-            `Invalid SMTP host: ${hostError}`,
-          );
-        }
+    const effectiveHost =
+      dto.smtpHost !== undefined ? dto.smtpHost : rawCurrent?.smtpHost;
+    const effectivePort =
+      dto.smtpPort !== undefined ? dto.smtpPort : (rawCurrent?.smtpPort ?? 587);
+    if (
+      (dto.smtpHost !== undefined || dto.smtpPort !== undefined) &&
+      effectiveHost &&
+      effectiveHost.trim() &&
+      !isAllowedDevMailpitSmtp(effectiveHost, effectivePort) &&
+      !isAllowedPrivateSmtpHost(effectiveHost)
+    ) {
+      const hostError = validatePublicHost(effectiveHost);
+      if (hostError) {
+        throw new AppBadRequestException(
+          APP_ERROR_CODES.EMAIL_SETTINGS_INVALID,
+          `Invalid SMTP host: ${hostError}`,
+        );
       }
+    }
+    if (dto.smtpHost !== undefined) {
       updateData.smtpHost = dto.smtpHost;
     }
     if (dto.smtpPort !== undefined) updateData.smtpPort = dto.smtpPort;

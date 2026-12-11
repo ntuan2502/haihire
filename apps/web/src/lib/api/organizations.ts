@@ -12,6 +12,7 @@ import type {
   OrganizationLocalizationSettings,
   AuditChangeEntry,
   DeletedOrganizationItem,
+  OrganizationNavCounts,
 } from "@haihire/shared";
 
 export type UpdateOrgPayload = {
@@ -29,6 +30,12 @@ export const organizationsApi = {
 
   getMyOrg: async (): Promise<Organization | null> => {
     const response = await api.get<Organization | null>("/organizations/my");
+    return response.data;
+  },
+  getNavCounts: async (): Promise<OrganizationNavCounts> => {
+    const response = await api.get<OrganizationNavCounts>(
+      "/organizations/my/nav-counts",
+    );
     return response.data;
   },
 

@@ -60,7 +60,6 @@ export function ApplicationNotesStream({
       compact={compact}
       maxHeight={maxHeight}
       placeholder={placeholder || t("applications.notePlaceholder")}
-      subtitle={t("applications.notesStream.subtitle")}
       showComposerAvatar
     />
   );
@@ -73,13 +72,6 @@ export function ApplicationNotesStream({
     <ApplicationSectionCard
       icon={MessageSquare}
       title={t("applications.notesStream.title")}
-      statusMeta={
-        <span className="text-xs text-muted-foreground">
-          {notes.length > 0
-            ? t("applications.notesStream.notesCount", { count: notes.length })
-            : t("applications.notesStream.emptyCompact")}
-        </span>
-      }
       collapsible
       keepMounted
       testId="application-notes-section"

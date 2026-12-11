@@ -6,12 +6,18 @@ import {
   APP_ERROR_CODES,
   AUDIT_ACTIONS,
   AUDIT_RESOURCES,
+  INTERVIEW_RESCHEDULED_SUBJECT_PREFIX,
   formatCandidateDisplayName,
+  formatInterviewFormatLabel,
   formatUserDisplayName,
   formatInterviewDateTimeInTimezone,
+  canMutateInterviewSchedule,
+  isScorecardLockedStage,
+  isStageEligibleForInterview,
   resolveNameDisplayOrder,
   type CreateInterviewSchema,
   type NameDisplayOrder,
+  type ResendInterviewInvitationSchema,
   type UpdateInterviewSchema,
 } from "@haihire/shared";
 import { computeAuditDiff } from "../../common/audit-diff.util";
@@ -44,6 +50,7 @@ export interface InterviewUpdatePayload {
   type?: InterviewType;
   format?: InterviewFormat;
   linkOrLocation?: string;
+  locationMapUrl?: string | null;
   interviewer?: string;
   interviewerId?: string;
   round?: number;
@@ -81,6 +88,30 @@ export class InterviewsScheduleService {
     if (!val) return null;
     const d = val instanceof Date ? val : new Date(val);
     return Number.isNaN(d.getTime()) ? String(val) : d.toISOString();
+  }
+
+  private assertInterviewScheduleMutable(existing: {
+    scorecard?: unknown;
+    application?: { stage?: string | null } | null;
+  }) {
+    if (
+      canMutateInterviewSchedule({
+        hasScorecard: Boolean(existing.scorecard),
+        applicationStage: existing.application?.stage,
+      })
+    ) {
+      return;
+    }
+    if (existing.scorecard) {
+      throw new AppForbiddenException(
+        APP_ERROR_CODES.FORBIDDEN_READ_ONLY,
+        "Interview schedule cannot be modified after a scorecard has been submitted.",
+      );
+    }
+    throw new AppForbiddenException(
+      APP_ERROR_CODES.FORBIDDEN_READ_ONLY,
+      "Interview schedule cannot be modified after the application has reached a final stage.",
+    );
   }
 
   private buildTargetLabel(
@@ -149,10 +180,10 @@ export class InterviewsScheduleService {
       );
     }
 
-    if (app.stage === "REJECTED") {
+    if (!isStageEligibleForInterview(app.stage)) {
       throw new AppBadRequestException(
         APP_ERROR_CODES.VALIDATION_ERROR,
-        "Cannot schedule an interview for a rejected application.",
+        "Cannot schedule an interview for an application in OFFER, HIRED, or REJECTED stage.",
       );
     }
 
@@ -197,6 +228,12 @@ export class InterviewsScheduleService {
       throw new AppBadRequestException(
         APP_ERROR_CODES.VALIDATION_ERROR,
         "Invalid scheduledAt timestamp.",
+      );
+    }
+    if (parsedScheduledAt.getTime() <= Date.now()) {
+      throw new AppBadRequestException(
+        APP_ERROR_CODES.VALIDATION_ERROR,
+        "Interview date and time must be in the future.",
       );
     }
     const scheduledInstant = toInstant(parsedScheduledAt);
@@ -248,10 +285,10 @@ export class InterviewsScheduleService {
           { applicationId: dto.applicationId, id: dto.applicationId },
         );
       }
-      if (freshApp.stage === "REJECTED") {
+      if (!isStageEligibleForInterview(freshApp.stage)) {
         throw new AppBadRequestException(
           APP_ERROR_CODES.VALIDATION_ERROR,
-          "Cannot schedule an interview for a rejected application.",
+          "Cannot schedule an interview for an application in OFFER, HIRED, or REJECTED stage.",
         );
       }
       previousStage = freshApp.stage;
@@ -296,6 +333,10 @@ export class InterviewsScheduleService {
           type: dto.type as InterviewType,
           format: (dto.format as InterviewFormat) || "MEET",
           linkOrLocation: dto.linkOrLocation || "",
+          locationMapUrl:
+            (dto.format || "MEET") === "OFFICE"
+              ? dto.locationMapUrl?.trim() || null
+              : null,
           interviewer,
           ...(dto.interviewerId ? { interviewerId: dto.interviewerId } : {}),
           round: dto.round || 1,
@@ -468,60 +509,28 @@ export class InterviewsScheduleService {
       });
 
       if (dto.sendInvitationEmail === true && candidate.email) {
-        try {
-          const orgName = orgSettings?.name || "Company";
-          const formatLabel =
-            dto.format === "OFFICE"
-              ? "In-Person (At Office)"
-              : dto.format === "ZOOM"
-                ? "Zoom"
-                : dto.format === "TEAMS"
-                  ? "Microsoft Teams"
-                  : "Google Meet";
-          const resolvedLocation =
-            dto.linkOrLocation?.trim() ||
-            (dto.format === "OFFICE"
-              ? job?.location || ""
-              : "https://meet.google.com");
-
-          await dispatchFlowEmailWithFallback(this.emailService, {
-            organizationId: orgId,
-            flowKey: "INTERVIEW_SCHEDULED",
-            legacyType: "INTERVIEW_INVITATION",
-            overrideTemplateId: dto.templateId,
-            to: candidate.email,
-            recipientName: resolvedCandidateName,
-            candidateId: candidate.id,
-            applicationId: app.id,
-            senderUser: { name: interviewer },
-            buildVariables: () =>
-              buildDynamicEmailContext({
-                candidate: {
-                  name: resolvedCandidateName,
-                  email: candidate.email,
-                  phone: candidate.phone,
-                },
-                job: {
-                  title: job?.title || "Vị trí tuyển dụng",
-                  department: job?.department || "",
-                  location: job?.location || "",
-                },
-                organization: { name: orgName },
-                interview: {
-                  date: formattedEmailDt.date,
-                  time: formattedEmailDt.time,
-                  format: formatLabel,
-                  linkOrLocation: resolvedLocation,
-                  interviewer,
-                },
-                sender: { name: interviewer },
-              }),
-          });
-        } catch (emailErr) {
-          this.logger.warn(
-            `Failed to send auto interview invitation email: ${emailErr instanceof Error ? emailErr.message : String(emailErr)}`,
-          );
-        }
+        await this.dispatchInterviewScheduleEmail({
+          organizationId: orgId,
+          orgName: orgSettings?.name || "Company",
+          overrideTemplateId: dto.templateId,
+          candidate: {
+            email: candidate.email,
+            phone: candidate.phone,
+            id: candidate.id,
+            displayName: resolvedCandidateName,
+          },
+          applicationId: app.id,
+          job: {
+            title: job?.title || "Vị trí tuyển dụng",
+            department: job?.department || "",
+            location: job?.location || "",
+          },
+          formattedDt: formattedEmailDt,
+          format: dto.format,
+          linkOrLocation: dto.linkOrLocation,
+          locationMapUrl: dto.locationMapUrl,
+          interviewer,
+        });
       }
     }
 
@@ -596,22 +605,46 @@ export class InterviewsScheduleService {
       type: existing.type,
       format: existing.format,
       linkOrLocation: existing.linkOrLocation || null,
+      locationMapUrl: existing.locationMapUrl || null,
       interviewer: existing.interviewer,
       round: existing.round ?? 1,
       notes: existing.notes ?? null,
     };
 
-    if (
-      dto.scorecard !== undefined &&
-      actor?.id &&
-      actor.role === "INTERVIEWER" &&
-      existing.interviewerId &&
-      existing.interviewerId !== actor.id
-    ) {
-      throw new AppForbiddenException(
-        APP_ERROR_CODES.FORBIDDEN_READ_ONLY,
-        "Only the assigned interviewer or hiring leads can submit this scorecard.",
-      );
+    if (dto.scorecard !== undefined) {
+      if (
+        !existing.interviewerId ||
+        !actor?.id ||
+        existing.interviewerId !== actor.id
+      ) {
+        throw new AppForbiddenException(
+          APP_ERROR_CODES.FORBIDDEN_READ_ONLY,
+          "Only the assigned interviewer can submit or edit this scorecard.",
+        );
+      }
+      if (isScorecardLockedStage(existing.application?.stage)) {
+        throw new AppForbiddenException(
+          APP_ERROR_CODES.FORBIDDEN_READ_ONLY,
+          "Scorecard cannot be modified after the application has reached a final stage.",
+        );
+      }
+    }
+
+    const hasScheduleFields =
+      dto.scheduledAt !== undefined ||
+      dto.type !== undefined ||
+      dto.format !== undefined ||
+      dto.linkOrLocation !== undefined ||
+      dto.locationMapUrl !== undefined ||
+      dto.interviewer !== undefined ||
+      dto.interviewerId !== undefined ||
+      dto.round !== undefined ||
+      dto.notes !== undefined ||
+      dto.sendInvitationEmail !== undefined ||
+      dto.templateId !== undefined;
+
+    if (hasScheduleFields) {
+      this.assertInterviewScheduleMutable(existing);
     }
 
     const updateData: InterviewUpdatePayload = {};
@@ -623,6 +656,16 @@ export class InterviewsScheduleService {
           "Invalid scheduledAt timestamp.",
         );
       }
+      const existingTimeMs = Date.parse(existing.scheduledAt);
+      if (
+        (Number.isNaN(existingTimeMs) || parsed.getTime() !== existingTimeMs) &&
+        parsed.getTime() <= Date.now()
+      ) {
+        throw new AppBadRequestException(
+          APP_ERROR_CODES.VALIDATION_ERROR,
+          "Interview date and time must be in the future.",
+        );
+      }
       updateData.scheduledAt = toInstant(parsed);
     }
 
@@ -631,6 +674,15 @@ export class InterviewsScheduleService {
       updateData.format = dto.format as InterviewFormat;
     if (dto.linkOrLocation !== undefined)
       updateData.linkOrLocation = dto.linkOrLocation;
+    const effectiveFormat = dto.format ?? existing.format;
+    if (dto.format !== undefined && dto.format !== "OFFICE") {
+      updateData.locationMapUrl = null;
+    } else if (dto.locationMapUrl !== undefined) {
+      updateData.locationMapUrl =
+        effectiveFormat === "OFFICE"
+          ? dto.locationMapUrl?.trim() || null
+          : null;
+    }
     if (dto.interviewerId) {
       updateData.interviewer = await this.resolveInterviewer(
         dto.interviewerId,
@@ -643,7 +695,13 @@ export class InterviewsScheduleService {
     if (dto.round !== undefined) updateData.round = dto.round;
     if (dto.notes !== undefined) updateData.notes = dto.notes.trim() || null;
     if (dto.scorecard !== undefined) {
-      const sc = this.scorecardService.serializeScorecard(dto.scorecard);
+      const mergedScorecard =
+        this.scorecardService.mergeScorecardWithAuditHistory(
+          existing.scorecard,
+          dto.scorecard,
+          actor,
+        );
+      const sc = this.scorecardService.serializeScorecard(mergedScorecard);
       updateData.scorecard = sc ? sc : Prisma.DbNull;
     }
     updateData.updatedAt = toInstant();
@@ -696,6 +754,8 @@ export class InterviewsScheduleService {
         ? await this.prisma.organization.findFirst({
             where: { id: candidate.organizationId },
             select: {
+              name: true,
+              nameDisplayOrder: true,
               timezone: true,
               dateFormat: true,
               timeFormat: true,
@@ -728,6 +788,44 @@ export class InterviewsScheduleService {
           changes: Object.keys(updateData),
         },
       });
+
+      if (
+        dto.sendInvitationEmail === true &&
+        !isScorecardUpdate &&
+        candidate.email
+      ) {
+        const updateOrgOrder: NameDisplayOrder = resolveNameDisplayOrder(
+          orgSettings?.nameDisplayOrder,
+        );
+        const resolvedUpdateCandidateName = formatCandidateDisplayName(
+          candidate,
+          updateOrgOrder,
+        );
+        const updatedJob = updated.application?.job;
+        await this.dispatchInterviewScheduleEmail({
+          organizationId: candidate.organizationId,
+          orgName: orgSettings?.name || "Company",
+          overrideTemplateId: dto.templateId,
+          isReschedule: true,
+          candidate: {
+            id: candidate.id,
+            email: candidate.email,
+            phone: candidate.phone,
+            displayName: resolvedUpdateCandidateName,
+          },
+          applicationId: updated.applicationId,
+          job: {
+            title: updatedJob?.title || "Vị trí tuyển dụng",
+            department: updatedJob?.department || "",
+            location: updatedJob?.location || "",
+          },
+          formattedDt: formattedUpdateDt,
+          format: updated.format,
+          linkOrLocation: updated.linkOrLocation,
+          locationMapUrl: updated.locationMapUrl,
+          interviewer: updated.interviewer,
+        });
+      }
     }
 
     const updateOrgId = candidate?.organizationId || tenantOrgId;
@@ -783,6 +881,7 @@ export class InterviewsScheduleService {
         type: updated.type,
         format: updated.format,
         linkOrLocation: updated.linkOrLocation || null,
+        locationMapUrl: updated.locationMapUrl || null,
         interviewer: updated.interviewer,
         round: updated.round ?? 1,
         notes: updated.notes ?? null,
@@ -827,6 +926,7 @@ export class InterviewsScheduleService {
     actorId?: string | null,
   ) {
     const existing = await this.queryService.findOne(id, tenantOrgId);
+    this.assertInterviewScheduleMutable(existing);
     const orgId =
       existing.application?.candidate?.organizationId || tenantOrgId;
     await runInTransaction(this.prisma, async (tx) => {
@@ -897,5 +997,254 @@ export class InterviewsScheduleService {
       }
     }
     return { success: true, message: `Interview ${id} deleted successfully` };
+  }
+
+  async resendInvitation(
+    id: string,
+    dto: ResendInterviewInvitationSchema,
+    tenantOrgId?: string | null,
+    actor?: { id?: string; name?: string; role?: string },
+  ): Promise<{ success: true; interviewId: string; templateId: string }> {
+    const existing = await this.queryService.findOne(id, tenantOrgId);
+    this.assertInterviewScheduleMutable(existing);
+    const scheduledMs = Date.parse(existing.scheduledAt);
+    if (!Number.isNaN(scheduledMs) && scheduledMs <= Date.now()) {
+      throw new AppBadRequestException(
+        APP_ERROR_CODES.VALIDATION_ERROR,
+        "Cannot resend invitation for a past interview.",
+      );
+    }
+
+    const candidate = existing.application?.candidate;
+    const candidateEmail = candidate?.email?.trim();
+    if (!candidate || !candidateEmail) {
+      throw new AppBadRequestException(
+        APP_ERROR_CODES.VALIDATION_ERROR,
+        "Candidate has no email address.",
+      );
+    }
+
+    const orgId =
+      existing.organizationId || candidate.organizationId || tenantOrgId || "";
+    const trimmedTemplateId = dto.templateId?.trim();
+    const resolvedTemplate = trimmedTemplateId
+      ? await this.emailService.resolveFlowTemplate?.(
+          orgId,
+          "INTERVIEW_SCHEDULED",
+          trimmedTemplateId,
+        )
+      : ((await this.emailService.resolveFlowTemplate?.(
+          orgId,
+          "INTERVIEW_SCHEDULED",
+        )) ??
+        (await this.emailService.getTemplateByType?.(
+          orgId,
+          "INTERVIEW_INVITATION",
+        )));
+
+    if (
+      !resolvedTemplate ||
+      !resolvedTemplate.enabled ||
+      resolvedTemplate.type !== "INTERVIEW_INVITATION"
+    ) {
+      throw new AppBadRequestException(
+        APP_ERROR_CODES.VALIDATION_ERROR,
+        trimmedTemplateId
+          ? "Selected interview invitation template is unavailable."
+          : "No active interview invitation template is available.",
+      );
+    }
+
+    const orgSettings =
+      orgId && this.prisma.organization?.findFirst
+        ? await this.prisma.organization.findFirst({
+            where: { id: orgId },
+            select: {
+              name: true,
+              nameDisplayOrder: true,
+              timezone: true,
+              dateFormat: true,
+              timeFormat: true,
+            },
+          })
+        : null;
+    const orgOrder: NameDisplayOrder = resolveNameDisplayOrder(
+      orgSettings?.nameDisplayOrder,
+    );
+    const resolvedCandidateName = formatCandidateDisplayName(
+      candidate,
+      orgOrder,
+    );
+    const formattedDt = formatInterviewDateTimeInTimezone(
+      existing.scheduledAt,
+      orgSettings ?? undefined,
+    );
+    const job = existing.application?.job;
+    const sent = await this.dispatchInterviewScheduleEmail({
+      organizationId: orgId,
+      orgName: orgSettings?.name || "Company",
+      overrideTemplateId: resolvedTemplate.id,
+      isReschedule: false,
+      bypassDedup: true,
+      candidate: {
+        id: candidate.id,
+        email: candidateEmail,
+        phone: candidate.phone,
+        displayName: resolvedCandidateName,
+      },
+      applicationId: existing.applicationId,
+      job: {
+        title: job?.title || existing.jobTitle || "Open Position",
+        department: job?.department || "",
+        location: job?.location || "",
+      },
+      formattedDt,
+      format: existing.format,
+      linkOrLocation: existing.linkOrLocation,
+      locationMapUrl: existing.locationMapUrl,
+      interviewer: existing.interviewer,
+    });
+    if (!sent) {
+      throw new AppBadRequestException(
+        APP_ERROR_CODES.VALIDATION_ERROR,
+        "Unable to dispatch interview invitation email.",
+      );
+    }
+
+    const actorDisplayName = actor?.name || existing.interviewer;
+    const actorRole = actor?.role || "RECRUITER";
+    await this.activitiesService.createActivity({
+      organizationId: orgId,
+      candidateId: candidate.id,
+      applicationId: existing.applicationId,
+      type: "EMAIL_SENT",
+      title: `Interview Invitation Resent (${existing.type})`,
+      description: `Resent interview invitation (${resolvedTemplate.name}) for ${formattedDt.date} at ${formattedDt.time}`,
+      actorId: actor?.id ?? null,
+      actorName: actorDisplayName,
+      actorRole,
+      metadata: {
+        interviewId: id,
+        templateId: resolvedTemplate.id,
+        templateName: resolvedTemplate.name,
+        scheduledAt: existing.scheduledAt,
+      },
+    });
+    this.eventsService?.emit({
+      type: "ACTIVITIES_CHANGED",
+      organizationId: orgId,
+      data: {
+        candidateId: candidate.id,
+        applicationId: existing.applicationId,
+      },
+    });
+
+    try {
+      await this.auditLog?.logOrg(
+        orgId,
+        actor?.id ?? null,
+        AUDIT_ACTIONS.INTERVIEW_UPDATED,
+        AUDIT_RESOURCES.INTERVIEW,
+        {
+          action: "RESEND_INVITATION",
+          interviewId: id,
+          applicationId: existing.applicationId,
+          templateId: resolvedTemplate.id,
+        },
+        undefined,
+        {
+          targetId: existing.id,
+          targetLabel: this.buildTargetLabel(
+            resolvedCandidateName,
+            job?.title || existing.jobTitle,
+          ),
+        },
+      );
+    } catch {
+      // Fail-open audit logging
+    }
+
+    return {
+      success: true,
+      interviewId: id,
+      templateId: resolvedTemplate.id,
+    };
+  }
+
+  private async dispatchInterviewScheduleEmail(params: {
+    organizationId: string;
+    orgName: string;
+    overrideTemplateId?: string;
+    isReschedule?: boolean;
+    bypassDedup?: boolean;
+    candidate: {
+      id: string;
+      email: string;
+      phone?: string | null;
+      displayName: string;
+    };
+    applicationId: string;
+    job: {
+      title: string;
+      department: string;
+      location: string;
+    };
+    formattedDt: { date: string; time: string };
+    format?: string | null;
+    linkOrLocation?: string | null;
+    locationMapUrl?: string | null;
+    interviewer: string;
+  }): Promise<boolean> {
+    try {
+      const resolvedLocation =
+        params.linkOrLocation?.trim() ||
+        (params.format === "OFFICE" ? params.job.location : "");
+      const resolvedMapUrl =
+        params.format === "OFFICE"
+          ? params.locationMapUrl?.trim() || null
+          : null;
+
+      return await dispatchFlowEmailWithFallback(this.emailService, {
+        organizationId: params.organizationId,
+        flowKey: "INTERVIEW_SCHEDULED",
+        legacyType: "INTERVIEW_INVITATION",
+        overrideTemplateId: params.overrideTemplateId,
+        ...(params.isReschedule || params.bypassDedup
+          ? { bypassDedup: true }
+          : {}),
+        ...(params.isReschedule
+          ? { subjectPrefix: INTERVIEW_RESCHEDULED_SUBJECT_PREFIX }
+          : {}),
+        to: params.candidate.email,
+        recipientName: params.candidate.displayName,
+        candidateId: params.candidate.id,
+        applicationId: params.applicationId,
+        senderUser: { name: params.interviewer },
+        buildVariables: () =>
+          buildDynamicEmailContext({
+            candidate: {
+              name: params.candidate.displayName,
+              email: params.candidate.email,
+              phone: params.candidate.phone,
+            },
+            job: params.job,
+            organization: { name: params.orgName },
+            interview: {
+              date: params.formattedDt.date,
+              time: params.formattedDt.time,
+              format: formatInterviewFormatLabel(params.format),
+              linkOrLocation: resolvedLocation,
+              locationMapUrl: resolvedMapUrl,
+              interviewer: params.interviewer,
+            },
+            sender: { name: params.interviewer },
+          }),
+      });
+    } catch (emailErr) {
+      this.logger.warn(
+        `Failed to send auto interview invitation email: ${emailErr instanceof Error ? emailErr.message : String(emailErr)}`,
+      );
+      return false;
+    }
   }
 }

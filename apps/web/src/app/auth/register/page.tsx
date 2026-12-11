@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/auth-context";
 import { AppButton, PasswordInput, FieldError } from "@/components/shared";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import {
   Lock,
@@ -307,7 +308,7 @@ function RegisterForm() {
                   placeholder={field.placeholder}
                   value={field.value}
                   onChange={(e) => field.onChange(e.target.value)}
-                  className="mt-1 h-10 text-xs rounded-md bg-background"
+                  className="mt-1 h-10 rounded-md bg-background"
                   required
                 />
                 <FieldError id={errId} message={errText} />
@@ -352,7 +353,7 @@ function RegisterForm() {
                 }));
               }
             }}
-            className="mt-1 h-10 text-xs rounded-md bg-background"
+            className="mt-1 h-10 rounded-md bg-background"
             required
           />
           <FieldError id="register-email-error" message={fieldErrors.email} />
@@ -372,7 +373,7 @@ function RegisterForm() {
                 </span>
               </span>
             </label>
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-xs text-muted-foreground">
               {t("auth.minPasswordLength", { min: PASSWORD_MIN_LENGTH })}
             </span>
           </div>
@@ -402,7 +403,7 @@ function RegisterForm() {
                 }));
               }
             }}
-            className="h-10 text-xs rounded-md bg-background"
+            className="h-10 rounded-md bg-background"
             required
             minLength={PASSWORD_MIN_LENGTH}
           />
@@ -414,12 +415,11 @@ function RegisterForm() {
 
         <div className="space-y-1">
           <div className="flex items-start gap-2.5">
-            <input
+            <Checkbox
               id="register-accept-legal-terms"
-              type="checkbox"
               checked={acceptLegalTerms}
-              onChange={(e) => {
-                setAcceptLegalTerms(e.target.checked);
+              onCheckedChange={(checked) => {
+                setAcceptLegalTerms(checked === true);
                 clearFieldError("acceptLegalTerms");
               }}
               required
@@ -430,11 +430,11 @@ function RegisterForm() {
                   ? "register-legal-terms-error"
                   : undefined
               }
-              className="mt-0.5 h-4 w-4 shrink-0 rounded border-input accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="mt-0.5 cursor-pointer"
             />
             <label
               htmlFor="register-accept-legal-terms"
-              className="text-xs leading-relaxed text-muted-foreground"
+              className="text-xs leading-relaxed text-muted-foreground cursor-pointer"
             >
               {t("auth.legalNoticePrefix")}{" "}
               <Link

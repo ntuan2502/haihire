@@ -64,9 +64,9 @@ export function ApplicationsTableToolbar({
   const { t } = useI18n();
 
   return (
-    <>
+    <div className="space-y-3">
       {/* Modern Unified Responsive Toolbar */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="flex flex-col 2xl:flex-row 2xl:items-center justify-between gap-3">
         {/* Left: Quick Stage Tabs with MultiSelect */}
         <SegmentedTabs
           multiSelect
@@ -77,8 +77,8 @@ export function ApplicationsTableToolbar({
         />
 
         {/* Right: Search Box + Columns Dropdown */}
-        <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
-          <div className="w-full sm:w-64 md:w-72">
+        <div className="flex items-center gap-2 sm:gap-2.5 w-full 2xl:w-auto">
+          <div className="flex-1 min-w-0 2xl:flex-none 2xl:w-72">
             <SearchInput
               placeholder={t("applications.searchApplications")}
               aria-label={t("applications.searchApplications")}
@@ -129,6 +129,7 @@ export function ApplicationsTableToolbar({
             label={t("common.columns")}
             menuTitle={t("common.toggleColumns")}
             align="end"
+            className="hidden md:inline-flex"
           />
 
           {/* Filters Button */}
@@ -150,7 +151,9 @@ export function ApplicationsTableToolbar({
             chips.push({
               id: `job-${currentJobFilter}`,
               label: jobLabel,
-              removeAriaLabel: `${t("common.delete")} ${jobLabel} ${t("common.filter")}`,
+              removeAriaLabel: t("common.removeSpecificFilter", {
+                label: jobLabel,
+              }),
               onRemove: () => setJobFilter("ALL"),
             });
           }
@@ -164,7 +167,9 @@ export function ApplicationsTableToolbar({
             chips.push({
               id: `score-${scoreFilter}`,
               label: scoreLabel,
-              removeAriaLabel: `${t("common.delete")} ${t("applications.columns.score")} ${t("common.filter")}`,
+              removeAriaLabel: t("common.removeSpecificFilter", {
+                label: t("applications.columns.score"),
+              }),
               onRemove: () => setScoreFilter("ALL"),
             });
           }
@@ -175,6 +180,6 @@ export function ApplicationsTableToolbar({
             />
           );
         })()}
-    </>
+    </div>
   );
 }

@@ -56,6 +56,7 @@ vi.mock("@/hooks/use-mobile", () => ({
 
 vi.mock("@/hooks/use-organization-queries", () => ({
   useMyOrgs: () => ({ data: [mockOrganization] }),
+  useOrgNavCounts: () => ({ data: undefined }),
   useSwitchOrgMutation: () => ({
     mutateAsync: vi.fn(),
     isPending: false,
@@ -86,7 +87,7 @@ describe("DashboardFrame", () => {
     expect(main).toContainElement(screen.getByTestId("workspace-child"));
     expect(
       screen.getByRole("navigation", { name: "breadcrumb" }),
-    ).toHaveTextContent("Tổng quan");
+    ).toHaveTextContent("Bảng điều khiển");
     expect(
       screen.getByRole("link", { name: "Tin tuyển dụng" }),
     ).toHaveAttribute("href", "/jobs");

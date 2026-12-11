@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { ChevronDown, ChevronUp, type LucideIcon } from "lucide-react";
+import { AppButton } from "@/components/shared";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
 
@@ -23,7 +24,7 @@ export interface ApplicationSectionCardProps {
 
 function getSectionBodyClassName(bodyDivider: boolean): string {
   return bodyDivider
-    ? "-mx-4 sm:-mx-5 px-4 sm:px-5 pt-3.5 border-t border-border"
+    ? "-mx-5 sm:-mx-6 px-5 sm:px-6 pt-3.5 border-t border-border"
     : "";
 }
 
@@ -66,40 +67,37 @@ export function ApplicationSectionCard({
     <div
       data-testid={testId}
       className={cn(
-        "rounded-xl border border-border bg-card text-card-foreground p-4 sm:p-5 shadow-xs space-y-4",
+        "rounded-xl border border-border bg-card text-card-foreground p-5 sm:p-6 shadow-xs space-y-4",
         className,
       )}
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 min-h-8">
+        <div className="flex items-center gap-2.5 min-w-0 flex-1">
           <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
             <Icon className="h-4 w-4" aria-hidden="true" />
           </div>
-          <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+          <h3 className="text-sm font-semibold text-foreground min-w-0 truncate">
+            {title}
+          </h3>
           {statusMeta}
         </div>
 
         {(headerActions || collapsible) && (
-          <div className="flex flex-wrap items-center gap-1.5 max-w-full min-w-0">
+          <div className="flex items-center justify-end gap-1.5 ml-auto shrink-0 max-w-full">
             {headerActions}
             {collapsible && (
-              <button
+              <AppButton
                 type="button"
+                variant="ghost"
+                size="icon-sm"
+                icon={isCollapsed ? ChevronDown : ChevronUp}
                 onClick={handleToggleCollapse}
                 aria-expanded={!isCollapsed}
                 aria-label={
-                  isCollapsed
-                    ? t("applications.aiEvaluation.expandAll")
-                    : t("applications.aiEvaluation.collapseAll")
+                  isCollapsed ? t("common.expand") : t("common.collapse")
                 }
-                className="h-7 w-7 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-accent cursor-pointer"
-              >
-                {isCollapsed ? (
-                  <ChevronDown className="h-4 w-4" aria-hidden="true" />
-                ) : (
-                  <ChevronUp className="h-4 w-4" aria-hidden="true" />
-                )}
-              </button>
+                className="text-muted-foreground hover:text-foreground shrink-0"
+              />
             )}
           </div>
         )}

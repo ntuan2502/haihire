@@ -49,7 +49,11 @@ export function isPublicAddress(address: string): boolean {
 
 export function validatePublicHost(host: string): string | null {
   if (!host || !host.trim()) return "Host is required";
-  const hostname = host.trim().replace(/^\[|\]$|\.$/g, "");
+  const trimmed = host.trim();
+  if (/:\/\/|[/?#@\s]/.test(trimmed)) {
+    return "Host must be a valid hostname or IP address without a URL scheme (e.g. smtp.example.com)";
+  }
+  const hostname = trimmed.replace(/^\[|\]$|\.$/g, "");
   if (isIP(hostname)) {
     return isPublicAddress(hostname) ? null : publicAddressRequired;
   }

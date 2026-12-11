@@ -8,6 +8,7 @@ import {
   User,
 } from "lucide-react";
 import { AppButton } from "@/components/shared";
+import { getApplicationFormEntriesCount } from "@/components/applications/application-form-card";
 import {
   ApplicationStageBar,
   ApplicationDetailHeader,
@@ -23,7 +24,8 @@ import type {
 } from "@/types";
 import type { StageConfig } from "@/lib/stages";
 import type { ScheduledInterviewInfo } from "@/lib/interviews";
-import { formatDate, getCandidateDisplayName, getInitials } from "@/lib/utils";
+import { formatDate, getCandidateDisplayName } from "@/lib/utils";
+import { getJobTypeLabel } from "@/lib/jobs";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import { useApplicationNotes } from "@/hooks/use-queries";
 import { useI18n } from "@/i18n";
@@ -52,11 +54,6 @@ interface PipelineCandidateDetailProps {
   onScheduleInterview: (interview?: ScheduledInterviewInfo) => void;
   onCancelInterview?: (interviewOrId?: ScheduledInterviewInfo | string) => void;
   onOpenSendEmail?: () => void;
-  candidateNotesList?: string[];
-  candidateNoteInput?: string;
-  onChangeNoteInput?: (val: string) => void;
-  onAddNote?: () => void;
-  isUpdatingNote?: boolean;
   onDeleteApplication: () => void;
 }
 
@@ -83,11 +80,6 @@ export function PipelineCandidateDetail({
   onScheduleInterview,
   onCancelInterview,
   onOpenSendEmail,
-  candidateNotesList,
-  candidateNoteInput,
-  onChangeNoteInput,
-  onAddNote,
-  isUpdatingNote,
   onDeleteApplication,
 }: PipelineCandidateDetailProps) {
   const { t, locale } = useI18n();
@@ -95,16 +87,12 @@ export function PipelineCandidateDetail({
   const hasCreateInterview = useHasPermission("interview:create");
   const hasUpdateInterview = useHasPermission("interview:update");
   const hasDeleteInterview = useHasPermission("interview:delete");
-  const canUpdateApplication = useHasPermission("application:update");
   const effectiveCanEdit =
     canEdit || hasCreateInterview || hasUpdateInterview || hasDeleteInterview;
   const { data: fetchedNotes = [] } = useApplicationNotes(
-    candidateNotesList === undefined ? (selectedCandidate?.id ?? null) : null,
+    selectedCandidate?.id ?? null,
   );
-  const resolvedNotesCount =
-    candidateNotesList !== undefined
-      ? candidateNotesList.length
-      : fetchedNotes.length;
+  const resolvedNotesCount = fetchedNotes.length;
 
   if (!selectedCandidate) {
     return (
@@ -114,14 +102,15 @@ export function PipelineCandidateDetail({
         }`}
       >
         <div className="md:hidden pb-2">
-          <button
+          <AppButton
             type="button"
+            variant="outline"
+            size="icon"
+            icon={ArrowLeft}
             onClick={onCloseMobileDetail}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-card border border-border text-xs font-medium text-foreground shadow-2xs cursor-pointer hover:bg-accent transition-colors"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span>{t("applications.backToApplications")}</span>
-          </button>
+            aria-label={t("pipeline.backToList")}
+            title={t("pipeline.backToList")}
+          />
         </div>
         <div className="h-full flex flex-col items-center justify-center p-8 text-center space-y-2">
           <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-muted text-muted-foreground mb-2">
@@ -154,116 +143,76 @@ export function PipelineCandidateDetail({
     defaultLanguage: locale,
   });
 
-  // Static/in-memory notes mode used by LandingAtsPreview demo without backend API calls
-  const customNotesContent =
-    candidateNotesList !== undefined ? (
-      <div className="space-y-4">
-        {canUpdateApplication && onChangeNoteInput && onAddNote && (
-          <div className="rounded-xl border border-border bg-card text-card-foreground p-4 shadow-xs space-y-3">
-            <textarea
-              rows={3}
-              value={candidateNoteInput || ""}
-              onChange={(e) => onChangeNoteInput(e.target.value)}
-              placeholder={t("pipeline.writePrivateNotePlaceholder")}
-              className="w-full text-xs rounded-md border border-input bg-background text-foreground p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            />
-            <div className="flex justify-end">
-              <AppButton
-                type="button"
-                size="xs"
-                onClick={onAddNote}
-                disabled={!candidateNoteInput?.trim() || isUpdatingNote}
-              >
-                {t("pipeline.saveNote")}
-              </AppButton>
-            </div>
-          </div>
-        )}
-
-        {candidateNotesList.length > 0 ? (
-          <div className="space-y-2">
-            {candidateNotesList.map((n, idx) => (
-              <div
-                key={idx}
-                className="rounded-xl border border-border bg-card text-card-foreground p-4 shadow-xs text-xs"
-              >
-                {n}
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="text-xs text-muted-foreground p-4 text-center">
-            {t("applications.notesStream.empty")}
-          </div>
-        )}
-      </div>
-    ) : undefined;
-
   return (
     <section
       className={`flex-1 min-h-0 h-full overflow-y-auto bg-background p-4 sm:p-6 ${
         mobileDetailOpen ? "block" : "hidden md:block"
       }`}
     >
-      <div className="w-full space-y-5 pb-12">
-        {/* Mobile Back Button to return to list */}
-        <div className="md:hidden pb-1">
-          <button
-            type="button"
-            onClick={onCloseMobileDetail}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-card border border-border text-xs font-medium text-foreground shadow-2xs cursor-pointer hover:bg-accent transition-colors"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span>{t("applications.backToApplications")}</span>
-          </button>
-        </div>
-
+      <div className="w-full space-y-4 pb-12">
         {/* Stage Action Pipeline Bar */}
         <ApplicationStageBar
           app={selectedCandidate}
           isUpdatingStage={isMovingStage}
           isDeleting={isDeletingApp}
+          leadingAction={
+            <AppButton
+              type="button"
+              variant="outline"
+              size="icon"
+              icon={ArrowLeft}
+              onClick={onCloseMobileDetail}
+              aria-label={t("pipeline.backToList")}
+              title={t("pipeline.backToList")}
+              className="md:hidden shrink-0"
+            />
+          }
           onSelectStage={onMoveStage}
+          onOpenSendEmail={onOpenSendEmail}
           onOpenDeleteModal={onDeleteApplication}
         />
 
         {/* Candidate Info Header Card */}
         <ApplicationDetailHeader
-          initials={getInitials(displayName)}
+          headingLevel="h2"
           candidateName={displayName}
           stage={selectedCandidate.stage}
           rejectionReason={selectedCandidate.rejectionReason}
           candidateEmail={candidateEmail}
           candidatePhone={candidatePhone}
+          jobTitle={job?.title}
+          jobTypeLabel={job?.type ? getJobTypeLabel(job.type, t) : undefined}
           appliedDate={appliedDate}
           onOpenSendEmail={onOpenSendEmail}
           extraActions={
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <button
+              <AppButton
                 type="button"
+                variant="outline"
+                size="icon"
+                icon={ChevronLeft}
                 onClick={onPrevCandidate}
                 disabled={currentIndex <= 0}
-                className="h-8 w-8 rounded-md border border-input bg-background flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-accent disabled:opacity-40 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="text-muted-foreground hover:text-foreground"
                 aria-label={t("common.back")}
                 title={t("common.back")}
-              >
-                <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
+              />
 
               <span className="px-1 text-xs font-semibold text-foreground tabular-nums whitespace-nowrap shrink-0">
                 {currentIndex + 1} / {totalCandidates}
               </span>
 
-              <button
+              <AppButton
                 type="button"
+                variant="outline"
+                size="icon"
+                icon={ChevronRight}
                 onClick={onNextCandidate}
                 disabled={currentIndex >= totalCandidates - 1}
-                className="h-8 w-8 rounded-md border border-input bg-background flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-accent disabled:opacity-40 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="text-muted-foreground hover:text-foreground"
                 aria-label={t("common.next")}
                 title={t("common.next")}
-              >
-                <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
+              />
 
               <AppButton
                 href={
@@ -272,7 +221,7 @@ export function PipelineCandidateDetail({
                     : `/applications/${selectedCandidate.id}`
                 }
                 variant="outline"
-                size="icon-sm"
+                size="icon"
                 icon={ExternalLink}
                 className="text-muted-foreground hover:text-foreground"
                 aria-label={t("applications.openFullPage")}
@@ -286,6 +235,7 @@ export function PipelineCandidateDetail({
         <ApplicationDetailTabs
           activeTab={candidateTab}
           onSelectTab={onSelectTab}
+          formEntriesCount={getApplicationFormEntriesCount(selectedCandidate)}
           interviewsCount={candidateInterviews.length}
           documentsCount={candidateDocuments.length}
           notesCount={resolvedNotesCount}
@@ -305,23 +255,7 @@ export function PipelineCandidateDetail({
           onDownloadDoc={onDownloadDoc}
           onScheduleInterview={onScheduleInterview}
           onCancelInterview={onCancelInterview}
-          customNotesContent={customNotesContent}
           idPrefix="pipeline-candidate"
-          timelineInitialEvents={[
-            {
-              id: `applied-${selectedCandidate.id}`,
-              candidateId: selectedCandidate.candidateId,
-              applicationId: selectedCandidate.id,
-              type: "APPLIED",
-              title: t("applications.timelineTitle"),
-              description: t("pipeline.timelineApplied", {
-                job: job?.title || "",
-                date: String(selectedCandidate.createdAt || ""),
-              }),
-              actorName: displayName,
-              timestamp: String(selectedCandidate.createdAt || ""),
-            },
-          ]}
         />
       </div>
     </section>

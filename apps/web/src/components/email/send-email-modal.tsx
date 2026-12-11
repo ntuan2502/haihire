@@ -1,7 +1,11 @@
 "use client";
 
 import { useId, useRef } from "react";
-import { Send, Eye, Edit3 } from "lucide-react";
+import { AlertTriangle, Send, Eye, Edit3 } from "lucide-react";
+import {
+  EMAIL_BODY_MAX_LENGTH,
+  EMAIL_SUBJECT_MAX_LENGTH,
+} from "@haihire/shared";
 import {
   type EmailFlowKey,
   type EmailTemplateType,
@@ -25,6 +29,7 @@ export interface SendEmailModalProps {
   isOpen: boolean;
   onClose: () => void;
   candidate?: SendEmailCandidateInfo | null;
+  applicationId?: string;
   jobTitle?: string;
   organizationName?: string;
   defaultTemplateType?: EmailTemplateType;
@@ -37,6 +42,7 @@ export function SendEmailModal({
   isOpen,
   onClose,
   candidate,
+  applicationId,
   jobTitle,
   organizationName,
   defaultTemplateType = "APPLICATION_CONFIRMATION",
@@ -54,6 +60,7 @@ export function SendEmailModal({
     isOpen,
     onClose,
     candidate,
+    applicationId,
     jobTitle,
     organizationName,
     defaultTemplateType,
@@ -79,11 +86,11 @@ export function SendEmailModal({
         <Send className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
       }
       badge={
-        <span className="text-[11px] font-semibold text-foreground">
+        <span className="text-xs font-semibold text-foreground">
           {state.candidateDisplayName}
         </span>
       }
-      size="lg"
+      size="xl"
       noValidate={true}
       error={state.formError}
       isSubmitting={state.isSending}
@@ -110,7 +117,7 @@ export function SendEmailModal({
           options={state.templateOptions}
           disabled={state.isSending}
           className="w-full"
-          triggerClassName="h-9 text-xs"
+          triggerClassName="h-9"
         />
       </div>
 
@@ -132,6 +139,7 @@ export function SendEmailModal({
         </label>
         <Input
           id={subjectInputId}
+          maxLength={EMAIL_SUBJECT_MAX_LENGTH}
           aria-invalid={Boolean(state.fieldErrors.subject) || undefined}
           aria-describedby={
             state.fieldErrors.subject ? `${subjectInputId}-error` : undefined
@@ -140,7 +148,7 @@ export function SendEmailModal({
           disabled={state.isSending}
           onChange={(e) => state.handleSubjectChange(e.target.value)}
           placeholder={t("email.subjectPlaceholder")}
-          className="h-9 text-xs"
+          className="h-9"
         />
         <FieldError
           id={`${subjectInputId}-error`}
@@ -180,11 +188,31 @@ export function SendEmailModal({
         </div>
 
         {!state.isPreviewMode && (
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             {t("email.htmlAndVariables")}
           </span>
         )}
       </div>
+
+      {/* Unresolved Template Variable Advisory */}
+      {state.unresolvedVariables.length > 0 && (
+        <div
+          role="alert"
+          className="rounded-lg border border-amber-500/40 bg-amber-50/70 dark:bg-amber-950/30 px-3 py-2 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2"
+        >
+          <AlertTriangle
+            className="h-4 w-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400"
+            aria-hidden="true"
+          />
+          <span>
+            {t("email.unresolvedVariablesWarning", {
+              variables: state.unresolvedVariables
+                .map((v) => `{{${v}}}`)
+                .join(", "),
+            })}
+          </span>
+        </div>
+      )}
 
       {/* Body Editor or Preview Mode */}
       {!state.isPreviewMode ? (
@@ -192,6 +220,7 @@ export function SendEmailModal({
           <Textarea
             id={bodyInputId}
             ref={bodyInputRef}
+            maxLength={EMAIL_BODY_MAX_LENGTH}
             aria-invalid={Boolean(state.fieldErrors.body) || undefined}
             aria-describedby={
               state.fieldErrors.body ? `${bodyInputId}-error` : undefined
@@ -200,7 +229,7 @@ export function SendEmailModal({
             disabled={state.isSending}
             onChange={(e) => state.handleBodyChange(e.target.value)}
             rows={10}
-            className="p-3.5 text-xs font-mono leading-relaxed shadow-2xs"
+            className="p-3.5 font-mono leading-relaxed shadow-2xs"
             placeholder={t("email.bodyPlaceholder")}
           />
           <FieldError
@@ -221,6 +250,7 @@ export function SendEmailModal({
           candidateDisplayName={state.candidateDisplayName}
           normalizedEmail={state.normalizedEmail}
           hasEmail={state.hasEmail}
+          organizationName={state.effectiveOrgName}
         />
       )}
     </FormModal>

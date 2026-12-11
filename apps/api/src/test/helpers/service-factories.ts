@@ -13,6 +13,7 @@ import {
   OrganizationsInvitesService,
   OrganizationsRolesService,
   OrganizationsAuditLogService,
+  OrganizationsNavCountsService,
 } from "../../organizations/services";
 import {
   EmailDispatchService,
@@ -56,6 +57,7 @@ export function createTestCandidatesService(
     profile,
     undefined,
     auditLog,
+    activities,
   );
   const notes = new CandidatesNotesService(prisma, activities);
   return new CandidatesService(crud, docs, profile, notes);
@@ -108,5 +110,6 @@ export function createTestOrganizationsService(
     new OrganizationsInvitesService(prisma, permissionResolver),
     new OrganizationsRolesService(prisma, permissionResolver, auditLog, events),
     auditLog,
+    new OrganizationsNavCountsService(prisma, permissionResolver),
   );
 }

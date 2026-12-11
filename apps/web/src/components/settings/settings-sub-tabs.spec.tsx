@@ -82,5 +82,14 @@ describe("SettingsSubTabs", () => {
     fireEvent.click(logsTab);
     expect(onLogsClick).toHaveBeenCalledTimes(1);
     expect(onWebhooksClick).not.toHaveBeenCalled();
+
+    webhooksTab.focus();
+    fireEvent.keyDown(webhooksTab, { key: "ArrowRight" });
+    expect(onLogsClick).toHaveBeenCalledTimes(2);
+    expect(document.activeElement).toBe(logsTab);
+
+    fireEvent.keyDown(logsTab, { key: "Home" });
+    expect(onWebhooksClick).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(webhooksTab);
   });
 });

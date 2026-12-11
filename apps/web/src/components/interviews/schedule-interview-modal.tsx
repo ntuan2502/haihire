@@ -62,7 +62,8 @@ export function ScheduleInterviewModal({
       noValidate={true}
       isSubmitting={form.isSaving}
       submitDisabled={
-        !form.hasRequiredFields || (Boolean(editingInterview) && !form.isDirty)
+        !form.hasRequiredFields ||
+        (Boolean(editingInterview) && !form.isDirty && !form.sendEmailInvite)
       }
       submitLabel={
         editingInterview
@@ -98,7 +99,10 @@ export function ScheduleInterviewModal({
         onFormatChange={form.handleFormatChange}
         linkOrLocation={form.linkOrLocation}
         onLinkOrLocationChange={form.handleLinkOrLocationChange}
+        locationMapUrl={form.locationMapUrl}
+        onLocationMapUrlChange={form.handleLocationMapUrlChange}
         fieldErrors={form.fieldErrors}
+        minDate={form.minDate}
         disabled={form.isSaving}
       />
 

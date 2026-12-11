@@ -109,11 +109,13 @@ export default function EditCandidatePage() {
 
   const rawId = Array.isArray(params?.id) ? params.id[0] : params?.id;
 
-  const { data: candidate, isLoading: candidateLoading } = useCandidate(rawId);
-  const updateCandidateDetailsMutation = useUpdateCandidateDetailsMutation();
-
   // Strict UUID validation — edit candidate URL MUST be a valid UUID
   const isCandidateIdValid = isValidUuid(rawId);
+
+  const { data: candidate, isLoading: candidateLoading } = useCandidate(
+    isCandidateIdValid ? rawId : null,
+  );
+  const updateCandidateDetailsMutation = useUpdateCandidateDetailsMutation();
 
   // Form States
   const [firstName, setFirstName] = useState("");
@@ -252,8 +254,17 @@ export default function EditCandidatePage() {
           firstName: firstName.trim(),
           lastName: lastName.trim(),
           displayName: displayName.trim() || null,
-          gender: gender && gender !== "NOT_SPECIFIED" ? gender : undefined,
-          dateOfBirth: dateOfBirth ? dateOfBirth : undefined,
+          gender:
+            gender && gender !== "NOT_SPECIFIED"
+              ? gender
+              : candidate.gender
+                ? null
+                : undefined,
+          dateOfBirth: dateOfBirth
+            ? dateOfBirth
+            : candidate.dateOfBirth
+              ? null
+              : undefined,
           email: email.trim(),
           phone: parsedPhone.value ?? (candidate.phone ? "" : undefined),
         },
@@ -301,7 +312,7 @@ export default function EditCandidatePage() {
               : t("candidates.candidateNotFound")
           }
           actionLabel={`${t("common.back")}: ${t("candidates.title")}`}
-          onAction={() => router.push("/candidates")}
+          actionHref="/candidates"
           actionVariant="outline"
         />
       </div>
@@ -312,7 +323,11 @@ export default function EditCandidatePage() {
     <CandidateFormLayout
       idPrefix="candidate-edit"
       backHref={candidate ? `/candidates/${candidate.id}` : "/candidates"}
-      backLabel={t("common.back")}
+      backLabel={
+        candidate
+          ? `${t("common.back")}: ${t("candidates.candidateDetail")}`
+          : `${t("common.back")}: ${t("candidates.title")}`
+      }
       title={t("candidates.editCandidateTitle")}
       subtitle={t("candidates.editCandidateSubtitle")}
       sidebar={

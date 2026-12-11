@@ -26,12 +26,12 @@ describe("check-doc-sync and docs stats helpers", () => {
     ]);
   });
 
-  it("collectRepoStats counts all 19 CI gates including 9b", () => {
+  it("collectRepoStats counts all 20 CI gates including 9b and 15b", () => {
     const stats = collectRepoStats();
-    expect(stats.ciGatesCount).toBe(19);
+    expect(stats.ciGatesCount).toBe(20);
     expect(stats.modules).toBe(18);
     expect(stats.controllers).toBe(15);
-    expect(stats.restRoutes + stats.sseRoutes).toBe(152);
+    expect(stats.restRoutes + stats.sseRoutes).toBe(154);
   });
 
   it("validates literal Next.js [id] filenames on disk instead of exempting them", () => {

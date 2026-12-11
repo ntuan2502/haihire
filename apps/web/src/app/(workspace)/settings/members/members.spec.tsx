@@ -75,14 +75,18 @@ const mockMembersList = [
   },
 ];
 
+let mockMembersIsError = false;
+let mockMembersError: Error | null = null;
 let capturedMembersOptions: { enabled?: boolean } | undefined;
 
 vi.mock("@/hooks/use-queries", () => ({
   useOrgMembers: (options?: { enabled?: boolean }) => {
     capturedMembersOptions = options;
     return {
-      data: mockMembersList,
+      data: mockMembersIsError ? [] : mockMembersList,
       isLoading: false,
+      isError: mockMembersIsError,
+      error: mockMembersError,
       refetch: mockRefetchMembers,
     };
   },
@@ -398,5 +402,23 @@ describe("MembersSettingsPage (/settings/members)", () => {
 
     expect(screen.getByText("Tran Interviewer")).toBeInTheDocument();
     expect(screen.queryByText("Nguyen Recruiter")).not.toBeInTheDocument();
+  });
+
+  it("renders error alert with Retry and does not fabricate fallback members when query fails", () => {
+    mockMembersIsError = true;
+    mockMembersError = new Error("Members query unavailable");
+    try {
+      render(<MembersSettingsPage />);
+
+      const alert = screen.getByRole("alert");
+      expect(alert).toHaveTextContent("members.loadError");
+      expect(screen.queryByText("admin@haihire.vn")).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "common.retry" }));
+      expect(mockRefetchMembers).toHaveBeenCalledTimes(1);
+    } finally {
+      mockMembersIsError = false;
+      mockMembersError = null;
+    }
   });
 });

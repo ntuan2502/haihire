@@ -78,7 +78,7 @@ export function InterviewsFilterDrawer({
             })),
           ]}
           className="w-full"
-          triggerClassName="h-9 text-xs font-normal"
+          triggerClassName="h-9 font-normal"
         />
       </div>
 
@@ -128,7 +128,7 @@ export function InterviewsFilterDrawer({
                 { value: "name", label: t("interviews.sortName") },
               ]}
               className="w-full"
-              triggerClassName="h-9 text-xs font-normal"
+              triggerClassName="h-9 font-normal"
             />
           </div>
         </>

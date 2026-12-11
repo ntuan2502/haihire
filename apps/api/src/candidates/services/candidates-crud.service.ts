@@ -38,6 +38,28 @@ import { toInstant, toIsoDateKey, toTimestamp } from "../../common/date.util";
 import { isPrismaUniqueConstraintError } from "../../common/prisma-error.util";
 import { EventsService } from "../../events/events.service";
 import { OrganizationsAuditLogService } from "../../organizations/services/organizations-audit-log.service";
+import { ActivitiesService } from "../../activities/activities.service";
+
+export type CandidateActorInput =
+  string | { id?: string; name?: string; role?: string } | null;
+
+function resolveCandidateActor(actor?: CandidateActorInput): {
+  id: string | null;
+  name: string;
+  role: string | null;
+} {
+  if (!actor) {
+    return { id: null, name: "HR Team", role: null };
+  }
+  if (typeof actor === "string") {
+    return { id: actor, name: "HR Team", role: null };
+  }
+  return {
+    id: actor.id ?? null,
+    name: actor.name?.trim() || "HR Team",
+    role: actor.role ?? null,
+  };
+}
 
 function parseCalendarDate(raw?: string | null): Date | null {
   if (!raw) return null;
@@ -80,6 +102,9 @@ export class CandidatesCrudService {
     @Optional()
     @Inject(OrganizationsAuditLogService)
     private readonly auditLog?: OrganizationsAuditLogService,
+    @Optional()
+    @Inject(ActivitiesService)
+    private readonly activitiesService?: ActivitiesService,
   ) {}
 
   private assertValidTenantResumeUrl(resumeUrl: string, orgId: string): void {
@@ -413,7 +438,7 @@ export class CandidatesCrudService {
     dto: CreateCandidateSchema,
     file?: Express.Multer.File,
     defaultOrgId?: string,
-    actorId?: string | null,
+    actor?: CandidateActorInput,
   ) {
     if (
       defaultOrgId &&
@@ -544,10 +569,11 @@ export class CandidatesCrudService {
     });
 
     const formattedName = formatCandidateDisplayName(created, nameOrder);
+    const resolvedActor = resolveCandidateActor(actor);
     try {
       await this.auditLog?.logOrg(
         orgId,
-        actorId ?? null,
+        resolvedActor.id,
         AUDIT_ACTIONS.CANDIDATE_CREATED,
         AUDIT_RESOURCES.CANDIDATE,
         { email: created.email },
@@ -561,6 +587,35 @@ export class CandidatesCrudService {
       // Fail-open audit logging
     }
 
+    if (this.activitiesService && orgId) {
+      try {
+        await this.activitiesService.createActivity({
+          organizationId: orgId,
+          candidateId: created.id,
+          applicationId: null,
+          type: "NOTE_ADDED",
+          title: "Candidate Profile Created",
+          description: `Candidate profile for ${formattedName || created.email} was created.`,
+          actorId: resolvedActor.id,
+          actorName: resolvedActor.name,
+          actorRole: resolvedActor.role,
+          metadata: {
+            action: "CANDIDATE_CREATED",
+            subType: "CANDIDATE_CREATED",
+            candidateName: formattedName || created.email,
+            email: created.email,
+          },
+        });
+        this.eventsService?.emit({
+          type: "ACTIVITIES_CHANGED",
+          organizationId: orgId,
+          data: { candidateId: created.id },
+        });
+      } catch {
+        // Fail-open activity logging
+      }
+    }
+
     return {
       ...created,
       name: formattedName,
@@ -571,7 +626,7 @@ export class CandidatesCrudService {
     id: string,
     dto: UpdateCandidateSchema,
     tenantOrgId?: string | null,
-    actorId?: string | null,
+    actor?: CandidateActorInput,
   ) {
     const existing = await this.profileService.findOne(id, tenantOrgId);
 
@@ -718,10 +773,11 @@ export class CandidatesCrudService {
       };
       const changes = computeAuditDiff(beforeSnapshot, afterSnapshot);
       if (changes.length > 0) {
+        const resolvedActor = resolveCandidateActor(actor);
         try {
           await this.auditLog?.logOrg(
             orgId,
-            actorId ?? null,
+            resolvedActor.id,
             AUDIT_ACTIONS.CANDIDATE_UPDATED,
             AUDIT_RESOURCES.CANDIDATE,
             { email: updated.email },
@@ -734,6 +790,35 @@ export class CandidatesCrudService {
           );
         } catch {
           // Fail-open audit logging
+        }
+
+        if (this.activitiesService) {
+          try {
+            const changedFields = changes.map((c) => c.field);
+            await this.activitiesService.createActivity({
+              organizationId: orgId,
+              candidateId: updated.id,
+              applicationId: null,
+              type: "NOTE_ADDED",
+              title: "Candidate Profile Updated",
+              description: `Updated fields: ${changedFields.join(", ")}`,
+              actorId: resolvedActor.id,
+              actorName: resolvedActor.name,
+              actorRole: resolvedActor.role,
+              metadata: {
+                action: "CANDIDATE_UPDATED",
+                subType: "CANDIDATE_UPDATED",
+                changedFields,
+              },
+            });
+            this.eventsService?.emit({
+              type: "ACTIVITIES_CHANGED",
+              organizationId: orgId,
+              data: { candidateId: updated.id },
+            });
+          } catch {
+            // Fail-open activity logging
+          }
         }
       }
     }

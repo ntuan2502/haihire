@@ -1,3 +1,4 @@
+import { AppButton } from "@/components/shared";
 import { useI18n } from "@/i18n";
 
 interface WizardDraftBannerProps {
@@ -22,20 +23,23 @@ export function WizardDraftBanner({
         </span>
       </div>
       <div className="flex items-center gap-2 shrink-0">
-        <button
+        <AppButton
           type="button"
+          variant="ghost"
+          size="sm"
           onClick={onDiscard}
-          className="px-2.5 py-1 text-xs font-semibold text-destructive hover:bg-destructive/10 rounded-md transition-colors cursor-pointer"
+          className="text-destructive hover:text-destructive hover:bg-destructive/10"
         >
           {t("jobs.wizard.discardDraft")}
-        </button>
-        <button
+        </AppButton>
+        <AppButton
           type="button"
+          size="sm"
           onClick={onDismiss}
-          className="px-2.5 py-1 text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white rounded-md transition-colors cursor-pointer"
+          className="bg-amber-600 hover:bg-amber-700 text-white"
         >
           {t("jobs.wizard.continueEditing")}
-        </button>
+        </AppButton>
       </div>
     </div>
   );

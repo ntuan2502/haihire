@@ -53,7 +53,9 @@ export interface DispatchFlowEmailParams {
     recipientName?: string;
     variables: Record<string, string>;
   }>;
-  senderUser?: { id?: string; name?: string; email?: string };
+  senderUser?: { id?: string; name?: string; email?: string; role?: string };
+  bypassDedup?: boolean;
+  subjectPrefix?: string;
 }
 
 async function buildFlowEmailPayload(
@@ -69,10 +71,16 @@ async function buildFlowEmailPayload(
   const resolved = params.resolveVariables
     ? await params.resolveVariables()
     : undefined;
+  const rawSubject = template.subject;
+  const prefix = params.subjectPrefix;
+  const subject =
+    prefix && !rawSubject.startsWith(prefix)
+      ? `${prefix}${rawSubject}`
+      : rawSubject;
   return {
     to: params.to,
     recipientName: resolved?.recipientName ?? params.recipientName ?? "",
-    subject: template.subject,
+    subject,
     body: template.body,
     templateType: template.type || params.legacyType,
     templateId: template.id,
@@ -80,6 +88,8 @@ async function buildFlowEmailPayload(
     candidateId: params.candidateId,
     applicationId: params.applicationId,
     variables: resolved?.variables ?? params.buildVariables?.() ?? {},
+    isAutomated: true,
+    ...(params.bypassDedup ? { bypassDedup: true } : {}),
   };
 }
 
@@ -311,7 +321,7 @@ export class EmailService {
   async sendEmail(
     dto: SendEmailDto,
     organizationId?: string,
-    senderUser?: { id?: string; name?: string; email?: string },
+    senderUser?: { id?: string; name?: string; email?: string; role?: string },
     userOrgId?: string | null,
   ) {
     return this.dispatch.sendEmail(dto, organizationId, senderUser, userOrgId);
@@ -320,7 +330,7 @@ export class EmailService {
   async queueEmail(
     dto: SendEmailDto,
     organizationId: string,
-    senderUser?: { id?: string; name?: string; email?: string },
+    senderUser?: { id?: string; name?: string; email?: string; role?: string },
   ) {
     return this.dispatch.queueEmail(dto, organizationId, senderUser);
   }
@@ -328,7 +338,7 @@ export class EmailService {
   async executeSendEmail(
     dto: SendEmailDto,
     organizationId: string,
-    senderUser?: { id?: string; name?: string; email?: string },
+    senderUser?: { id?: string; name?: string; email?: string; role?: string },
   ) {
     return this.dispatch.executeSendEmail(dto, organizationId, senderUser);
   }

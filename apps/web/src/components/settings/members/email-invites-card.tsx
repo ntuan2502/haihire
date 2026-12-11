@@ -2,12 +2,18 @@
 
 import { useMemo, useState } from "react";
 import { SettingsCard } from "@/components/settings/settings-card";
-import { AppButton, LoadingSpinner, UserAvatar } from "@/components/shared";
+import {
+  AppButton,
+  CustomSelect,
+  LoadingSpinner,
+  UserAvatar,
+} from "@/components/shared";
 import { Badge } from "@/components/ui/badge";
 import { useI18n } from "@/i18n";
 import { useLocalization } from "@/components/providers";
 import { getOrgRoleLabel } from "@/lib/roles";
 import { formatDate, formatDateTime } from "@/lib/utils";
+import { Role } from "@haihire/shared";
 import type { DerivedInviteStatus, InviteLink } from "@/types";
 import {
   CheckCircle2,
@@ -33,6 +39,7 @@ type EmailInviteStatusFilter =
 
 interface EmailInvitesCardProps {
   canEdit: boolean;
+  canManageAdminTargets?: boolean;
   emailInvites: InviteLink[];
   isLoading?: boolean;
   mountedTime: number;
@@ -46,6 +53,7 @@ interface EmailInvitesCardProps {
 
 export function EmailInvitesCard({
   canEdit,
+  canManageAdminTargets = true,
   emailInvites,
   isLoading = false,
   mountedTime,
@@ -103,7 +111,7 @@ export function EmailInvitesCard({
       return (
         <Badge
           variant="outline"
-          className="border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-[10px] px-1.5 py-0 h-4 gap-1"
+          className="border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-xs px-1.5 py-0 h-4 gap-1"
         >
           <CheckCircle2 className="h-2.5 w-2.5" aria-hidden="true" />
           <span>{t("members.statusAccepted")}</span>
@@ -114,7 +122,7 @@ export function EmailInvitesCard({
       return (
         <Badge
           variant="outline"
-          className="border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300 text-[10px] px-1.5 py-0 h-4 gap-1"
+          className="border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300 text-xs px-1.5 py-0 h-4 gap-1"
         >
           <Clock className="h-2.5 w-2.5" aria-hidden="true" />
           <span>{t("members.statusPending")}</span>
@@ -125,7 +133,7 @@ export function EmailInvitesCard({
       return (
         <Badge
           variant="secondary"
-          className="text-[10px] px-1.5 py-0 h-4 text-muted-foreground"
+          className="text-xs px-1.5 py-0 h-4 text-muted-foreground"
         >
           {t("members.statusRevoked")}
         </Badge>
@@ -134,7 +142,7 @@ export function EmailInvitesCard({
     return (
       <Badge
         variant="secondary"
-        className="text-[10px] px-1.5 py-0 h-4 text-muted-foreground"
+        className="text-xs px-1.5 py-0 h-4 text-muted-foreground"
       >
         {t("members.linkExpired")}
       </Badge>
@@ -143,48 +151,45 @@ export function EmailInvitesCard({
 
   return (
     <SettingsCard className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-muted/60 text-foreground shrink-0">
-            <Mail className="h-4 w-4" aria-hidden="true" />
+      <div className="flex flex-wrap items-start sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0 flex-1">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-muted/60 text-foreground shrink-0">
+            <Mail className="h-5 w-5" aria-hidden="true" />
           </div>
-          <div>
-            <h3 className="text-xs font-semibold text-foreground">
+          <div className="min-w-0">
+            <h2 className="text-sm font-semibold text-foreground">
               {t("members.emailInvitesTitle")}
-            </h3>
-            <p className="text-[11px] text-muted-foreground">
+            </h2>
+            <p className="text-xs text-muted-foreground">
               {t("members.emailInvitesSubtitle")}
             </p>
           </div>
         </div>
 
         {onOpenInviteForm && (
-          <AppButton type="button" icon={UserPlus} onClick={onOpenInviteForm}>
+          <AppButton
+            type="button"
+            icon={UserPlus}
+            responsiveIconOnly
+            onClick={onOpenInviteForm}
+            className="ml-auto shrink-0"
+          >
             {t("members.inviteMemberTitle")}
           </AppButton>
         )}
       </div>
 
-      {/* Status Filter Pills */}
+      {/* Status Filter Dropdown */}
       {!isLoading && emailInvites.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          {filterOptions.map((opt) => {
-            const isSelected = statusFilter === opt.value;
-            return (
-              <button
-                key={opt.value}
-                type="button"
-                onClick={() => setStatusFilter(opt.value)}
-                className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer border ${
-                  isSelected
-                    ? "bg-primary text-primary-foreground border-primary"
-                    : "bg-muted/40 text-muted-foreground border-border hover:bg-muted hover:text-foreground"
-                }`}
-              >
-                {opt.label}
-              </button>
-            );
-          })}
+        <div className="flex justify-end sm:justify-start">
+          <CustomSelect<EmailInviteStatusFilter>
+            id="email-invites-status-filter"
+            aria-label={t("common.filterStatusTabs")}
+            value={statusFilter}
+            onChange={(val) => setStatusFilter(val)}
+            options={filterOptions}
+            className="w-full sm:w-56"
+          />
         </div>
       )}
 
@@ -198,7 +203,7 @@ export function EmailInvitesCard({
           <p className="text-xs font-semibold text-foreground">
             {t("members.noEmailInvites")}
           </p>
-          <p className="text-[11px] text-muted-foreground max-w-sm mx-auto">
+          <p className="text-xs text-muted-foreground max-w-sm mx-auto">
             {t("members.noEmailInvitesDesc")}
           </p>
         </div>
@@ -240,7 +245,7 @@ export function EmailInvitesCard({
                   isMutedRow ? "opacity-65" : ""
                 }`}
               >
-                <div className="flex items-start gap-3 min-w-0">
+                <div className="flex items-start gap-3 min-w-0 flex-1">
                   <div
                     className={`flex h-7 w-7 items-center justify-center rounded-full shrink-0 mt-0.5 ${
                       isMutedRow
@@ -251,14 +256,14 @@ export function EmailInvitesCard({
                     <Mail className="h-3.5 w-3.5" aria-hidden="true" />
                   </div>
 
-                  <div className="min-w-0 space-y-1">
+                  <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-xs font-semibold text-foreground truncate">
+                      <span className="text-xs font-semibold text-foreground break-all sm:truncate">
                         {invite.invitedEmail}
                       </span>
                       <Badge
                         variant="secondary"
-                        className="text-[10px] px-1.5 py-0 h-4 gap-1"
+                        className="text-xs px-1.5 py-0 h-4 gap-1"
                       >
                         <Shield className="h-2.5 w-2.5" aria-hidden="true" />
                         <span>{resolveRoleLabel(invite.role)}</span>
@@ -266,19 +271,20 @@ export function EmailInvitesCard({
                       {renderStatusBadge(derived)}
                     </div>
 
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground tabular-nums">
                       {metaLine}
                     </p>
 
                     {derived === "ACCEPTED" && acceptor && (
-                      <div className="inline-flex items-center gap-1.5 rounded-md bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 text-[11px] text-emerald-700 dark:text-emerald-300">
+                      <div className="inline-flex max-w-full items-start sm:items-center gap-1.5 rounded-md bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 text-xs text-emerald-700 dark:text-emerald-300">
                         <UserAvatar
                           name={acceptor.userName}
                           avatarUrl={acceptor.userAvatarUrl}
                           size="xs"
                           rounded="full"
+                          className="shrink-0 mt-0.5 sm:mt-0"
                         />
-                        <span>
+                        <span className="min-w-0 break-words tabular-nums">
                           {t("members.acceptedByOn", {
                             name: acceptor.userName,
                             date: formatDateTime(acceptor.usedAt, localization),
@@ -289,37 +295,51 @@ export function EmailInvitesCard({
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
-                  {(derived === "PENDING" || derived === "EXPIRED") && (
-                    <AppButton
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      icon={Send}
-                      pending={resendingId === invite.id}
-                      disabled={resendingId === invite.id}
-                      onClick={() => onResendClick(invite.id)}
-                      className="text-xs font-medium cursor-pointer"
-                    >
-                      <span>{t("members.resendInvite")}</span>
-                    </AppButton>
-                  )}
+                {(() => {
+                  const isRowBusy =
+                    resendingId === invite.id || revokingId === invite.id;
+                  const canResendRow =
+                    canManageAdminTargets ||
+                    invite.role?.toUpperCase() !== Role.ADMIN;
+                  const showResend =
+                    (derived === "PENDING" || derived === "EXPIRED") &&
+                    canResendRow;
+                  const showRevoke = derived === "PENDING";
+                  if (!showResend && !showRevoke) return null;
 
-                  {derived === "PENDING" && (
-                    <AppButton
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      icon={Trash2}
-                      pending={revokingId === invite.id}
-                      disabled={revokingId === invite.id}
-                      onClick={() => onRevokeClick(invite.id)}
-                      className="text-xs font-medium border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive cursor-pointer"
-                    >
-                      <span>{t("members.revokeLink")}</span>
-                    </AppButton>
-                  )}
-                </div>
+                  return (
+                    <div className="flex flex-wrap items-center justify-end gap-2 w-full sm:w-auto shrink-0 pt-2 border-t border-border/60 sm:pt-0 sm:border-t-0">
+                      {showResend && (
+                        <AppButton
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          icon={Send}
+                          pending={resendingId === invite.id}
+                          disabled={isRowBusy}
+                          onClick={() => onResendClick(invite.id)}
+                        >
+                          {t("members.resendInvite")}
+                        </AppButton>
+                      )}
+
+                      {showRevoke && (
+                        <AppButton
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          icon={Trash2}
+                          pending={revokingId === invite.id}
+                          disabled={isRowBusy}
+                          onClick={() => onRevokeClick(invite.id)}
+                          className="border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                        >
+                          {t("members.revokeLink")}
+                        </AppButton>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
             );
           })}

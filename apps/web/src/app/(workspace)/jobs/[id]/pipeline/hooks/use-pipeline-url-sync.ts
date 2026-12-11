@@ -26,14 +26,12 @@ interface UsePipelineUrlSyncParams {
   jobId: string;
   jobApplications: Application[];
   appsLoading: boolean;
-  isMovingStage: boolean;
 }
 
 export function usePipelineUrlSync({
   jobId,
   jobApplications,
   appsLoading,
-  isMovingStage,
 }: UsePipelineUrlSyncParams) {
   const searchParams = useSearchParams();
   const searchParamsString = searchParams.toString();
@@ -42,12 +40,17 @@ export function usePipelineUrlSync({
   const lastSyncedSearchRef = useRef<string>(searchParamsString);
   const selfWrittenSearchesRef = useRef<Set<string>>(new Set());
   const scrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const searchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     return () => {
       if (scrollTimerRef.current) {
         clearTimeout(scrollTimerRef.current);
         scrollTimerRef.current = null;
+      }
+      if (searchDebounceRef.current) {
+        clearTimeout(searchDebounceRef.current);
+        searchDebounceRef.current = null;
       }
     };
   }, []);
@@ -131,10 +134,57 @@ export function usePipelineUrlSync({
     setCandidateTabState(parseCandidateTabParam(paramsSnapshot.get("tab")));
   }, [searchParamsString]);
 
+  // Sync with browser Back/Forward history navigation
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const handlePopState = () => {
+      const paramsSnapshot = new URLSearchParams(window.location.search);
+      lastSyncedSearchRef.current = paramsSnapshot.toString();
+      const stageParam = paramsSnapshot.get("stage") as ApplicationStage | null;
+      if (stageParam && PIPELINE_STAGES.some((s) => s.id === stageParam)) {
+        setSelectedStage(stageParam);
+      } else {
+        setSelectedStage("APPLIED");
+      }
+      setSearchQueryState(paramsSnapshot.get("search") || "");
+      setSortByState(parseSortByParam(paramsSnapshot.get("sortBy")));
+      setCandidateTabState(parseCandidateTabParam(paramsSnapshot.get("tab")));
+
+      const urlTargetId =
+        paramsSnapshot.get("applicationId") ||
+        paramsSnapshot.get("candidateId");
+      if (urlTargetId !== handledTargetAppIdRef.current) {
+        handledTargetAppIdRef.current = null;
+      }
+      if (urlTargetId) {
+        const matched = jobApplications.find(
+          (app) =>
+            String(app.id) === String(urlTargetId) ||
+            String(app.candidateId) === String(urlTargetId),
+        );
+        if (matched) {
+          handledTargetAppIdRef.current = urlTargetId;
+          setSelectedStage(matched.stage);
+          setSelectedAppId(matched.id);
+        }
+      } else {
+        setSelectedAppId(null);
+      }
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, [jobApplications]);
+
   const setSearchQuery = useCallback(
     (value: string) => {
       setSearchQueryState(value);
-      updatePipelineUrl({ search: value.trim() || null });
+      if (searchDebounceRef.current) {
+        clearTimeout(searchDebounceRef.current);
+      }
+      searchDebounceRef.current = setTimeout(() => {
+        searchDebounceRef.current = null;
+        updatePipelineUrl({ search: value.trim() || null });
+      }, 250);
     },
     [updatePipelineUrl],
   );
@@ -160,6 +210,7 @@ export function usePipelineUrlSync({
 
   // One-shot deep-link resolution when arriving with applicationId / candidateId
   useEffect(() => {
+    if (appsLoading) return;
     if (
       selfWrittenSearchesRef.current.size > 0 &&
       lastSyncedSearchRef.current !== searchParamsString
@@ -169,7 +220,7 @@ export function usePipelineUrlSync({
     const paramsSnapshot = new URLSearchParams(searchParamsString);
     const targetId =
       paramsSnapshot.get("applicationId") || paramsSnapshot.get("candidateId");
-    if (!targetId || jobApplications.length === 0) return;
+    if (!targetId) return;
     if (handledTargetAppIdRef.current === targetId) return;
 
     const targetApp = jobApplications.find(
@@ -178,13 +229,19 @@ export function usePipelineUrlSync({
         String(app.candidateId) === String(targetId),
     );
 
+    handledTargetAppIdRef.current = targetId;
+
     if (targetApp) {
-      handledTargetAppIdRef.current = targetId;
       setSelectedStage((prev) =>
         prev === targetApp.stage ? prev : targetApp.stage,
       );
       setSelectedAppId(targetApp.id);
       setMobileDetailOpen(true);
+      updatePipelineUrl({
+        stage: targetApp.stage,
+        applicationId: targetApp.id,
+        candidateId: null,
+      });
 
       if (scrollTimerRef.current) {
         clearTimeout(scrollTimerRef.current);
@@ -199,11 +256,11 @@ export function usePipelineUrlSync({
         }
       }, 150);
     }
-  }, [searchParamsString, jobApplications]);
+  }, [appsLoading, searchParamsString, jobApplications, updatePipelineUrl]);
 
   const reconcileSelection = useCallback(
     (filteredCandidates: Application[]) => {
-      if (appsLoading || isMovingStage) return;
+      if (appsLoading) return;
 
       const paramsSnapshot = new URLSearchParams(searchParamsString);
       const targetId =
@@ -260,7 +317,6 @@ export function usePipelineUrlSync({
     },
     [
       appsLoading,
-      isMovingStage,
       searchParamsString,
       selectedAppId,
       selectedStage,

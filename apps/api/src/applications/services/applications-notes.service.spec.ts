@@ -21,6 +21,7 @@ describe("ApplicationsNotesService", () => {
   let applicationNoteTable: MockTable<Record<string, unknown>>;
   let jobTable: MockTable<Record<string, unknown>>;
   let candidateTable: MockTable<Record<string, unknown>>;
+  let userTable: MockTable<Record<string, unknown>>;
   let mockPrisma: PrismaService;
   let mockActivities: Partial<ActivitiesService>;
 
@@ -128,11 +129,19 @@ describe("ApplicationsNotesService", () => {
       },
     ]);
 
+    userTable = createMockTable([
+      {
+        id: "user-1",
+        avatarUrl: "https://gravatar.com/avatar/jane.png",
+      },
+    ]);
+
     mockPrisma = createMockPrismaService({
       job: jobTable,
       candidate: candidateTable,
       application: applicationTable,
       applicationNote: applicationNoteTable,
+      user: userTable,
     });
 
     mockActivities = {
@@ -151,6 +160,9 @@ describe("ApplicationsNotesService", () => {
       expect(notes).toHaveLength(1);
       expect(notes[0].content).toBe("First Trello note");
       expect(notes[0].authorName).toBe("Jane Recruiter");
+      expect(notes[0].authorAvatarUrl).toBe(
+        "https://gravatar.com/avatar/jane.png",
+      );
     });
 
     it("throws AppForbiddenException when application belongs to another organization", async () => {
@@ -182,13 +194,7 @@ describe("ApplicationsNotesService", () => {
       expect(created.authorName).toBe("Jane Recruiter");
       expect(created.authorRole).toBe("RECRUITER");
 
-      expect(mockActivities.createActivity).toHaveBeenCalledWith(
-        expect.objectContaining({
-          organizationId: "org-1",
-          type: "NOTE_ADDED",
-          applicationId: "app-1",
-        }),
-      );
+      expect(mockActivities.createActivity).not.toHaveBeenCalled();
     });
 
     it("throws AppNotFoundException when application not found", async () => {
@@ -199,28 +205,64 @@ describe("ApplicationsNotesService", () => {
   });
 
   describe("updateNote", () => {
-    it("allows the original author to update note content and sets isEdited to true", async () => {
-      const updated = await service.updateNote(
+    it("allows the original author to update note content, sets isEdited, and records audit editHistory", async () => {
+      const updated1 = await service.updateNote(
         "app-1",
         "note-1",
         { content: "Updated note content" },
         mockUser,
       );
 
-      expect(updated.content).toBe("Updated note content");
-      expect(updated.isEdited).toBe(true);
-    });
+      expect(updated1.content).toBe("Updated note content");
+      expect(updated1.isEdited).toBe(true);
+      expect(updated1.editHistory).toEqual([
+        expect.objectContaining({
+          content: expect.any(String),
+          editedAt: expect.any(String),
+        }),
+      ]);
 
-    it("allows ADMIN to update any note", async () => {
-      const updated = await service.updateNote(
+      // Identical content edit is a no-op and does not add duplicate history
+      const noop = await service.updateNote(
         "app-1",
         "note-1",
-        { content: "Admin updated content" },
-        mockAdminUser,
+        { content: "Updated note content" },
+        mockUser,
       );
+      expect((noop.editHistory as unknown[])?.length).toBe(1);
 
-      expect(updated.content).toBe("Admin updated content");
-      expect(updated.isEdited).toBe(true);
+      const updated2 = await service.updateNote(
+        "app-1",
+        "note-1",
+        { content: "Second revision" },
+        mockUser,
+      );
+      expect(updated2.content).toBe("Second revision");
+      expect(
+        (updated2.editHistory as Array<{ content: string }>)?.map(
+          (h) => h.content,
+        ),
+      ).toEqual([expect.any(String), "Updated note content"]);
+    });
+
+    it("forbids ADMIN and org owner from editing another user's note", async () => {
+      await expect(
+        service.updateNote(
+          "app-1",
+          "note-1",
+          { content: "Admin updated content" },
+          mockAdminUser,
+        ),
+      ).rejects.toThrow(AppForbiddenException);
+
+      await expect(
+        service.updateNote(
+          "app-1",
+          "note-1",
+          { content: "Owner updated content" },
+          { ...mockAdminUser, isOwner: true },
+        ),
+      ).rejects.toThrow(AppForbiddenException);
     });
 
     it("throws AppForbiddenException when a non-author non-admin tries to update note", async () => {

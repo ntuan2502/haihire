@@ -75,7 +75,10 @@ export function useApplications(params?: {
   });
 }
 
-export function useApplicationStats(organizationId?: string | null) {
+export function useApplicationStats(
+  organizationId?: string | null,
+  options?: { enabled?: boolean },
+) {
   const { user } = useAuth();
   const effectiveOrgId =
     organizationId !== undefined ? organizationId : user?.organizationId;
@@ -99,7 +102,7 @@ export function useApplicationStats(organizationId?: string | null) {
       }
       return applicationsApi.getStats(effectiveOrgId);
     },
-    enabled: Boolean(effectiveOrgId),
+    enabled: (options?.enabled ?? true) && Boolean(effectiveOrgId),
   });
 }
 
@@ -157,6 +160,9 @@ export function useCreateApplicationMutation() {
         queryClient.invalidateQueries({ queryKey: ["notifications"] }),
         queryClient.invalidateQueries({ queryKey: ["candidates"] }),
         queryClient.invalidateQueries({ queryKey: ["activities"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["organization", "nav-counts"],
+        }),
       ]),
     onError: () =>
       queryClient.invalidateQueries({ queryKey: ["applications"] }),
@@ -172,6 +178,7 @@ export function useUpdateStageMutation() {
       stage,
       stageId,
       orderIndex,
+      version,
       rejectionReason,
       sendRejectionEmail,
       sendOfferEmail,
@@ -181,6 +188,7 @@ export function useUpdateStageMutation() {
       stage: ApplicationStage;
       stageId?: string;
       orderIndex?: number;
+      version?: number;
       rejectionReason?: string;
       sendRejectionEmail?: boolean;
       sendOfferEmail?: boolean;
@@ -190,6 +198,7 @@ export function useUpdateStageMutation() {
         stage,
         stageId,
         orderIndex,
+        version,
         rejectionReason,
         sendRejectionEmail,
         sendOfferEmail,
@@ -284,6 +293,9 @@ export function useDeleteApplicationMutation() {
         queryClient.invalidateQueries({ queryKey: ["sourcing"] }),
         queryClient.invalidateQueries({ queryKey: ["notifications"] }),
         queryClient.invalidateQueries({ queryKey: ["trash"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["organization", "nav-counts"],
+        }),
         queryClient.invalidateQueries({
           queryKey: ["organization", "audit-logs"],
         }),

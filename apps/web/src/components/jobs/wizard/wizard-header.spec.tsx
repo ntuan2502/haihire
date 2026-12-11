@@ -30,10 +30,10 @@ vi.mock("next/navigation", () => ({
 
 describe("WizardHeader Component Tests", () => {
   const steps = [
-    { id: 1 as StepId, label: "Chi tiết", implemented: true },
-    { id: 2 as StepId, label: "Cấu hình form", implemented: false },
-    { id: 3 as StepId, label: "Tiêu chí AI", implemented: false },
-    { id: 4 as StepId, label: "Xuất bản", implemented: true },
+    { id: 1 as StepId, label: "Chi tiết" },
+    { id: 2 as StepId, label: "Cấu hình form" },
+    { id: 3 as StepId, label: "Tiêu chí AI" },
+    { id: 4 as StepId, label: "Xuất bản" },
   ];
 
   it("renders back link and steps in create mode", () => {
@@ -207,5 +207,40 @@ describe("WizardHeader Component Tests", () => {
       per: null,
       negotiable: true,
     });
+  });
+
+  it("renders edit-mode back link to pipeline and hides step 4 duplicate save button on mobile", () => {
+    render(
+      <WizardHeader
+        mode="edit"
+        initialJob={{
+          id: "job-77",
+          title: "Backend",
+          department: "Eng",
+          location: "HCM",
+          type: "FULL_TIME",
+          status: "PUBLISHED",
+          description: "Desc",
+          organizationId: "org-1",
+          createdAt: "2026-01-01T00:00:00.000Z",
+          updatedAt: "2026-01-01T00:00:00.000Z",
+        }}
+        currentStep={4}
+        steps={steps}
+        draftSavedAt={null}
+        isSaving={false}
+        isStep1Valid={true}
+        onStepClick={vi.fn()}
+        onOpenPreview={vi.fn()}
+        onSaveJob={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen.getByRole("link", { name: "Quay lại Pipeline" }),
+    ).toHaveAttribute("href", "/jobs/job-77/pipeline");
+    const saveBtn = screen.getByRole("button", { name: "Lưu thay đổi" });
+    expect(saveBtn.className).toContain("hidden");
+    expect(saveBtn.className).toContain("sm:inline-flex");
   });
 });

@@ -1,15 +1,13 @@
 "use client";
 
 import { Suspense, useMemo, useState } from "react";
-import { Download, Eye, History } from "lucide-react";
+import { Download, History, Settings2 } from "lucide-react";
 import { useTableParams } from "@/hooks/use-table-params";
 import { useI18n } from "@/i18n";
-import { useLocalization } from "@/components/providers";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import { useAuditLogsQuery, useOrgMembers } from "@/hooks/use-queries";
 import { organizationsApi, type OrganizationAuditLogRecord } from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/api-error";
-import { formatDateTime, getUserDisplayName } from "@/lib/utils";
 import { toast } from "@/lib/toast";
 import {
   DropdownMenu,
@@ -18,20 +16,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
-  Table,
-  TableBody,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { SettingsLogTable } from "@/components/settings/settings-log-table";
-import {
   AppButton,
   LoadingSpinner,
+  MobileOverflowMenu,
   PageHeader,
   StatusState,
-  UserAvatar,
-  Pagination,
 } from "@/components/shared";
 import {
   AuditLogFilters,
@@ -39,12 +28,8 @@ import {
 } from "@/components/settings/audit-log/audit-log-filters";
 import { AuditLogDetailDrawer } from "@/components/settings/audit-log/audit-log-detail-drawer";
 import { AuditLogEntityTimeline } from "@/components/settings/audit-log/audit-log-entity-timeline";
+import { AuditLogList } from "@/components/settings/audit-log/audit-log-list";
 import { AuditLogStatsBar } from "@/components/settings/audit-log/audit-log-stats-bar";
-import {
-  formatAuditSummary,
-  getAuditActionBadge,
-  getAuditResourceLabel,
-} from "@/components/settings/audit-log/audit-log-formatters";
 
 const PAGE_SIZE = 20;
 
@@ -56,8 +41,9 @@ const DATE_PRESET_MS: Record<Exclude<AuditDateRangePreset, "all">, number> = {
 
 function AuditLogPageContent() {
   const { t } = useI18n();
-  const { localization } = useLocalization();
   const canViewAuditLog = useHasPermission("org:view_audit_log");
+  const canManageMembers = useHasPermission("org:manage_members");
+  const canUpdateOrg = useHasPermission("org:update");
   const {
     page,
     limit: pageSize,
@@ -92,6 +78,7 @@ function AuditLogPageContent() {
   const [inspectingLog, setInspectingLog] =
     useState<OrganizationAuditLogRecord | null>(null);
   const [isExporting, setIsExporting] = useState(false);
+  const [isRetentionModalOpen, setIsRetentionModalOpen] = useState(false);
 
   const filterParams = useMemo(
     () => ({
@@ -112,7 +99,7 @@ function AuditLogPageContent() {
     ],
   );
 
-  const { data, isLoading, isError, error } = useAuditLogsQuery(
+  const { data, isLoading, isError, error, refetch } = useAuditLogsQuery(
     canViewAuditLog
       ? {
           ...filterParams,
@@ -123,7 +110,9 @@ function AuditLogPageContent() {
     { enabled: canViewAuditLog },
   );
 
-  const { data: members = [] } = useOrgMembers({ enabled: canViewAuditLog });
+  const { data: members = [] } = useOrgMembers({
+    enabled: canViewAuditLog && canManageMembers,
+  });
 
   const logs = useMemo(() => data?.data ?? [], [data?.data]);
   const total = data?.total ?? 0;
@@ -158,13 +147,8 @@ function AuditLogPageContent() {
 
   if (!canViewAuditLog) {
     return (
-      <div className="w-full space-y-6 animate-in fade-in duration-200">
-        <PageHeader
-          title={t("settings.auditLog.title")}
-          subtitle={t("settings.auditLog.description")}
-          icon={History}
-          bordered
-        />
+      <div className="w-full space-y-4 animate-in fade-in duration-200">
+        <PageHeader title={t("settings.auditLog.title")} />
         <StatusState
           status="403"
           variant="card"
@@ -175,44 +159,81 @@ function AuditLogPageContent() {
     );
   }
 
-  if (isLoading && !data) {
-    return <LoadingSpinner />;
-  }
-
   return (
-    <div className="w-full space-y-6 animate-in fade-in duration-200">
+    <div className="w-full space-y-4 animate-in fade-in duration-200">
       <PageHeader
         title={t("settings.auditLog.title")}
-        subtitle={t("settings.auditLog.description")}
-        icon={History}
-        bordered
         actions={
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <AppButton
-                type="button"
-                variant="outline"
-                size="sm"
-                icon={Download}
-                pending={isExporting}
-                disabled={isExporting}
-              >
-                {t("settings.auditLog.exportButton")}
-              </AppButton>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => void handleExport("csv")}>
-                {t("settings.auditLog.exportCsv")}
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => void handleExport("json")}>
-                {t("settings.auditLog.exportJson")}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <>
+            <div className="hidden sm:flex items-center gap-2">
+              {canUpdateOrg && (
+                <AppButton
+                  type="button"
+                  variant="outline"
+                  icon={Settings2}
+                  onClick={() => setIsRetentionModalOpen(true)}
+                >
+                  {t("settings.auditLog.retentionConfigureBtn")}
+                </AppButton>
+              )}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <AppButton
+                    type="button"
+                    variant="outline"
+                    icon={Download}
+                    pending={isExporting}
+                    disabled={isExporting}
+                  >
+                    {t("settings.auditLog.exportButton")}
+                  </AppButton>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onClick={() => void handleExport("csv")}>
+                    {t("settings.auditLog.exportCsv")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => void handleExport("json")}>
+                    {t("settings.auditLog.exportJson")}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+            <MobileOverflowMenu
+              actions={[
+                ...(canUpdateOrg
+                  ? [
+                      {
+                        id: "configure-retention",
+                        label: t("settings.auditLog.retentionConfigureBtn"),
+                        icon: Settings2,
+                        onSelect: () => setIsRetentionModalOpen(true),
+                      },
+                    ]
+                  : []),
+                {
+                  id: "export-csv",
+                  label: t("settings.auditLog.exportCsv"),
+                  icon: Download,
+                  disabled: isExporting,
+                  onSelect: () => void handleExport("csv"),
+                },
+                {
+                  id: "export-json",
+                  label: t("settings.auditLog.exportJson"),
+                  icon: Download,
+                  disabled: isExporting,
+                  onSelect: () => void handleExport("json"),
+                },
+              ]}
+            />
+          </>
         }
       />
 
-      <AuditLogStatsBar />
+      <AuditLogStatsBar
+        isConfigOpen={isRetentionModalOpen}
+        onConfigOpenChange={setIsRetentionModalOpen}
+      />
 
       <AuditLogFilters
         searchInput={search}
@@ -259,18 +280,27 @@ function AuditLogPageContent() {
         members={members}
       />
 
-      {isLoading && <LoadingSpinner />}
+      {isLoading && logs.length === 0 && <LoadingSpinner />}
 
       {isError && (
         <div
           role="alert"
-          className="p-3.5 rounded-xl border border-destructive/30 bg-destructive/10 text-destructive text-xs font-medium text-center"
+          className="p-3.5 rounded-xl border border-destructive/30 bg-destructive/10 text-destructive text-xs font-medium flex flex-col items-center gap-2.5 text-center"
         >
           <span>{getApiErrorMessage(error, t)}</span>
+          {refetch && (
+            <AppButton
+              type="button"
+              variant="outline"
+              onClick={() => void refetch()}
+            >
+              {t("common.retry")}
+            </AppButton>
+          )}
         </div>
       )}
 
-      {!isLoading && !isError && (
+      {!(isLoading && logs.length === 0) && !isError && (
         <>
           {logs.length === 0 ? (
             <div className="rounded-xl border border-border bg-card text-card-foreground p-12 text-center shadow-xs space-y-2.5">
@@ -297,126 +327,15 @@ function AuditLogPageContent() {
               onClearTargetId={() => setParam("targetId", null, true)}
             />
           ) : (
-            <SettingsLogTable
-              footer={
-                total > 0 ? (
-                  <Pagination
-                    currentPage={page}
-                    totalPages={Math.max(1, Math.ceil(total / pageSize))}
-                    totalItems={total}
-                    pageSize={pageSize}
-                    onPageChange={(nextPage) => setPage(nextPage)}
-                    onPageSizeChange={(nextSize) => setPageSize(nextSize)}
-                    className="px-4 py-3 border-t border-border bg-muted/30"
-                  />
-                ) : undefined
-              }
-            >
-              <Table
-                containerClassName="w-full"
-                className="min-w-[740px] border-collapse"
-              >
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="py-3">
-                      {t("settings.auditLog.colTimestamp")}
-                    </TableHead>
-                    <TableHead className="py-3">
-                      {t("settings.auditLog.colActor")}
-                    </TableHead>
-                    <TableHead className="py-3">
-                      {t("settings.auditLog.colAction")}
-                    </TableHead>
-                    <TableHead className="py-3">
-                      {t("settings.auditLog.colSummary")}
-                    </TableHead>
-                    <TableHead className="py-3 text-right">
-                      {t("settings.auditLog.colMetadata")}
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {logs.map((log: OrganizationAuditLogRecord) => {
-                    const badge = getAuditActionBadge(log.action, t);
-                    const actorName = log.actor
-                      ? getUserDisplayName(log.actor, localization)
-                      : log.actorNameSnapshot || log.actorEmailSnapshot || null;
-                    const actorEmail =
-                      log.actor?.email || log.actorEmailSnapshot || null;
-
-                    return (
-                      <tr
-                        key={log.id}
-                        onClick={() => setInspectingLog(log)}
-                        className="hover:bg-muted/40 transition-colors cursor-pointer"
-                      >
-                        <td className="py-3.5 px-4 text-xs font-mono text-muted-foreground whitespace-nowrap">
-                          {formatDateTime(log.createdAt, localization)}
-                        </td>
-                        <td className="py-3.5 px-4 whitespace-nowrap">
-                          {actorName ? (
-                            <div className="flex items-center gap-2.5">
-                              <UserAvatar
-                                name={actorName}
-                                avatarUrl={log.actor?.avatarUrl}
-                                size="xs"
-                                rounded="full"
-                              />
-                              <div className="leading-tight">
-                                <div className="font-semibold text-foreground text-xs">
-                                  {actorName}
-                                </div>
-                                {actorEmail && (
-                                  <div className="text-[11px] text-muted-foreground">
-                                    {actorEmail}
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                          ) : (
-                            <span className="text-xs text-muted-foreground">
-                              {t("settings.auditLog.systemActor")}
-                            </span>
-                          )}
-                        </td>
-                        <td className="py-3.5 px-4 whitespace-nowrap">
-                          <div className="space-y-1">
-                            <span
-                              className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border ${badge.className}`}
-                            >
-                              {badge.label}
-                            </span>
-                            <div className="text-[11px] text-muted-foreground">
-                              {getAuditResourceLabel(log.resource, t)}
-                            </div>
-                          </div>
-                        </td>
-                        <td className="py-3.5 px-4 text-xs text-foreground min-w-52 max-w-md">
-                          <div className="line-clamp-2 font-medium">
-                            {formatAuditSummary(log, t)}
-                          </div>
-                        </td>
-                        <td
-                          className="py-3.5 px-4 text-right whitespace-nowrap"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <AppButton
-                            variant="ghost"
-                            size="sm"
-                            type="button"
-                            icon={Eye}
-                            onClick={() => setInspectingLog(log)}
-                            aria-label={t("settings.auditLog.viewDetails")}
-                          >
-                            {t("settings.auditLog.viewDetails")}
-                          </AppButton>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </SettingsLogTable>
+            <AuditLogList
+              logs={logs}
+              total={total}
+              page={page}
+              pageSize={pageSize}
+              onPageChange={(nextPage) => setPage(nextPage)}
+              onPageSizeChange={(nextSize) => setPageSize(nextSize)}
+              onInspect={(log) => setInspectingLog(log)}
+            />
           )}
         </>
       )}

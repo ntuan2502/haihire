@@ -55,13 +55,13 @@ describe("ApplicationNotesStream", () => {
     expect(textarea.value).toBe("Unsaved draft note");
 
     const collapseBtn = screen.getByRole("button", {
-      name: "applications.aiEvaluation.collapseAll",
+      name: "common.collapse",
     });
     expect(collapseBtn).toHaveAttribute("aria-expanded", "true");
     fireEvent.click(collapseBtn);
 
     const expandBtn = screen.getByRole("button", {
-      name: "applications.aiEvaluation.expandAll",
+      name: "common.expand",
     });
     expect(expandBtn).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(expandBtn);

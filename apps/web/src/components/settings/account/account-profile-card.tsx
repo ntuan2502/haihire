@@ -228,7 +228,7 @@ export function AccountProfileCard({
                   value={field.value}
                   onChange={(e) => field.onChange(e.target.value)}
                   disabled={isSavingProfile}
-                  className="text-xs w-full"
+                  className="w-full"
                 />
                 <FieldError id={errId} message={errText} />
               </div>
@@ -248,7 +248,7 @@ export function AccountProfileCard({
             type="email"
             disabled
             value={user?.email || ""}
-            className="text-xs bg-muted/40 w-full"
+            className="bg-muted/40 w-full"
           />
         </div>
 

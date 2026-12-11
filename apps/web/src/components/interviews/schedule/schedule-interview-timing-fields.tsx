@@ -26,13 +26,17 @@ interface ScheduleInterviewTimingFieldsProps {
   onFormatChange: (val: InterviewFormat) => void;
   linkOrLocation: string;
   onLinkOrLocationChange: (val: string) => void;
+  locationMapUrl: string;
+  onLocationMapUrlChange: (val: string) => void;
   fieldErrors?: {
     interviewDate?: string;
     interviewTime?: string;
     type?: string;
     format?: string;
     linkOrLocation?: string;
+    locationMapUrl?: string;
   };
+  minDate?: string;
   disabled?: boolean;
 }
 
@@ -47,7 +51,10 @@ export function ScheduleInterviewTimingFields({
   onFormatChange,
   linkOrLocation,
   onLinkOrLocationChange,
+  locationMapUrl,
+  onLocationMapUrlChange,
   fieldErrors = {},
+  minDate,
   disabled = false,
 }: ScheduleInterviewTimingFieldsProps) {
   const { t } = useI18n();
@@ -55,8 +62,8 @@ export function ScheduleInterviewTimingFields({
   return (
     <div className="space-y-4">
       {/* Date & Time */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="space-y-1.5">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4">
+        <div className="space-y-1.5 min-w-0">
           <label
             htmlFor="schedule-interview-date"
             className="text-xs font-bold text-foreground flex items-center gap-1"
@@ -75,6 +82,7 @@ export function ScheduleInterviewTimingFields({
           <Input
             id="schedule-interview-date"
             type="date"
+            min={minDate}
             required
             aria-required="true"
             aria-invalid={Boolean(fieldErrors.interviewDate) || undefined}
@@ -86,7 +94,7 @@ export function ScheduleInterviewTimingFields({
             value={interviewDate}
             onChange={(e) => onDateChange(e.target.value)}
             disabled={disabled}
-            className="h-10 rounded-md text-xs bg-background border-input"
+            className="h-10 min-w-0 rounded-md bg-background border-input"
           />
           <FieldError
             id="schedule-interview-date-error"
@@ -94,7 +102,7 @@ export function ScheduleInterviewTimingFields({
           />
         </div>
 
-        <div className="space-y-1.5">
+        <div className="space-y-1.5 min-w-0">
           <label
             htmlFor="schedule-interview-time"
             className="text-xs font-bold text-foreground flex items-center gap-1"
@@ -124,7 +132,7 @@ export function ScheduleInterviewTimingFields({
             value={interviewTime}
             onChange={(e) => onTimeChange(e.target.value)}
             disabled={disabled}
-            className="h-10 rounded-md text-xs bg-background border-input"
+            className="h-10 min-w-0 rounded-md bg-background border-input"
           />
           <FieldError
             id="schedule-interview-time-error"
@@ -167,7 +175,7 @@ export function ScheduleInterviewTimingFields({
               label: t(opt.labelKey),
             }))}
             className="w-full"
-            triggerClassName="h-10 text-xs font-medium"
+            triggerClassName="h-10 font-medium"
           />
           <FieldError
             id="schedule-interview-type-error"
@@ -216,7 +224,7 @@ export function ScheduleInterviewTimingFields({
               { value: "OFFICE", label: t("interviews.formats.office") },
             ]}
             className="w-full"
-            triggerClassName="h-10 text-xs font-medium"
+            triggerClassName="h-10 font-medium"
           />
           <FieldError
             id="schedule-interview-format-error"
@@ -259,13 +267,49 @@ export function ScheduleInterviewTimingFields({
           value={linkOrLocation}
           onChange={(e) => onLinkOrLocationChange(e.target.value)}
           disabled={disabled}
-          className="h-10 rounded-md text-xs bg-background border-input"
+          className="h-10 rounded-md bg-background border-input"
         />
         <FieldError
           id="schedule-interview-location-error"
           message={fieldErrors.linkOrLocation}
         />
       </div>
+
+      {/* Optional Google Maps Link for In-Person / Office Interviews */}
+      {interviewFormat === "OFFICE" && (
+        <div className="space-y-1.5">
+          <label
+            htmlFor="schedule-interview-map-url"
+            className="text-xs font-bold text-foreground flex items-center gap-1"
+          >
+            <MapPin
+              className="h-3.5 w-3.5 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <span>{t("interviews.officeMapUrlLabel")}</span>
+          </label>
+          <Input
+            id="schedule-interview-map-url"
+            type="url"
+            maxLength={INTERVIEW_LOCATION_MAX_LENGTH}
+            aria-invalid={Boolean(fieldErrors.locationMapUrl) || undefined}
+            aria-describedby={
+              fieldErrors.locationMapUrl
+                ? "schedule-interview-map-url-error"
+                : undefined
+            }
+            placeholder={t("interviews.placeholders.officeMapUrl")}
+            value={locationMapUrl}
+            onChange={(e) => onLocationMapUrlChange(e.target.value)}
+            disabled={disabled}
+            className="h-10 rounded-md bg-background border-input"
+          />
+          <FieldError
+            id="schedule-interview-map-url-error"
+            message={fieldErrors.locationMapUrl}
+          />
+        </div>
+      )}
     </div>
   );
 }

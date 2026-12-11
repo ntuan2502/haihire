@@ -2,8 +2,9 @@
 
 import { useState, useEffect, useId, useRef, type FormEvent } from "react";
 import { Textarea } from "@/components/ui/textarea";
-import { FormModal } from "@/components/shared";
-import { Star, AlertCircle, Briefcase, Calendar } from "lucide-react";
+import { FieldFooter, FormModal } from "@/components/shared";
+import { InterviewSummaryBanner } from "@/components/interviews/shared";
+import { Star, AlertCircle, Lock } from "lucide-react";
 import {
   INTERVIEW_FEEDBACK_MAX_LENGTH,
   formatNumberWithSeparators,
@@ -12,6 +13,7 @@ import {
   ScorecardRecommendationPicker,
   type ScorecardRecommendation,
 } from "./scorecard-recommendation-picker";
+import { ScorecardEditHistorySection } from "./scorecard-edit-history-section";
 import { useAuth } from "@/context/auth-context";
 import { useLocalization } from "@/components/providers";
 import { useI18n } from "@/i18n";
@@ -19,19 +21,35 @@ import { getApiErrorMessage } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
 import { useSubmitScorecardMutation } from "@/hooks/use-queries";
 import { useHasPermission } from "@/hooks/use-has-permission";
-import { formatDate, formatTime, getCandidateDisplayName } from "@/lib/utils";
+import { formatDate, getCandidateDisplayName } from "@/lib/utils";
 import {
+  canEditInterviewScorecard,
+  isScorecardLockedStage,
   type ScheduledInterviewInfo,
   type InterviewScorecard,
 } from "@/lib/interviews";
-import type { Application, Job } from "@/types";
+
+export interface ScorecardApplicationInput {
+  id?: string | null;
+  stage?: string | null;
+  candidateName?: string | null;
+  candidateEmail?: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
+  candidate?: {
+    name?: string | null;
+    email?: string | null;
+    firstName?: string | null;
+    lastName?: string | null;
+  } | null;
+}
 
 export interface InterviewScorecardModalProps {
   isOpen: boolean;
   onClose: () => void;
-  application?: Application;
-  interview?: ScheduledInterviewInfo;
-  job?: Job;
+  application?: ScorecardApplicationInput | null;
+  interview?: ScheduledInterviewInfo | null;
+  job?: { title?: string | null } | null;
   onSaved?: () => void;
 }
 
@@ -97,7 +115,15 @@ export function InterviewScorecardModal({
   if (!application || !interview) return null;
 
   const isSaving = submitScorecardMutation.isPending;
-  const isDisabled = !canSubmitScorecard || isSaving;
+  const isStageLocked = isScorecardLockedStage(application.stage);
+  const canEdit = canEditInterviewScorecard({
+    userId: user?.id,
+    interviewerId: interview.interviewerId,
+    hasSubmitPermission: canSubmitScorecard,
+    applicationStage: application.stage,
+  });
+  const isReadOnly = !canEdit;
+  const isDisabled = isReadOnly || isSaving;
   const existingScorecard = interview.scorecard;
   const isDirty = !existingScorecard
     ? true
@@ -109,10 +135,15 @@ export function InterviewScorecardModal({
       problemSolvingScore !== (existingScorecard.problemSolvingScore || 4) ||
       feedback.trim() !== (existingScorecard.feedback || "").trim();
   const candidateName = getCandidateDisplayName(application, locOverrides);
+  const readOnlyNoticeMessage = !canSubmitScorecard
+    ? t("interviews.scorecardNoPermission")
+    : isStageLocked
+      ? t("interviews.scorecardStageLocked")
+      : t("interviews.scorecardAssignedOnly");
 
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
-    if (!canSubmitScorecard || isSaving || !interview.id) return;
+    if (isReadOnly || isSaving || !interview.id) return;
     if (feedback.trim().length > INTERVIEW_FEEDBACK_MAX_LENGTH) {
       setErrorMsg(
         t("validation.maxLength", {
@@ -212,77 +243,79 @@ export function InterviewScorecardModal({
       onClose={onClose}
       onSubmit={handleSave}
       title={t("interviews.scorecardTitle")}
-      badge={
-        <span className="text-[11px] font-semibold text-foreground">
-          {candidateName}
-        </span>
-      }
       size="xl"
       isSubmitting={isSaving}
-      submitDisabled={!canSubmitScorecard || !interview.id || !isDirty}
+      submitDisabled={isReadOnly || !interview.id || !isDirty}
       submitLabel={t("interviews.saveScorecard")}
       savingLabel={t("common.saving")}
       cancelLabel={t("common.close")}
       error={errorMsg}
-      bodyClassName="p-0 space-y-0 bg-background"
+      bodyClassName="p-0 sm:p-0 space-y-0 bg-background"
     >
       {/* Candidate & Interview Summary Strip */}
-      <div className="p-4 sm:px-6 border-b border-border bg-card text-card-foreground flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="h-7 w-7 rounded-lg bg-primary text-primary-foreground font-bold text-[11px] flex items-center justify-center shrink-0">
-            {candidateName.charAt(0)}
-          </div>
-          <div className="min-w-0">
-            <span className="font-bold text-foreground block truncate">
-              {candidateName}
-            </span>
-            <span className="text-[11px] text-muted-foreground block truncate max-w-[200px]">
-              {application.candidateEmail}
-            </span>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3 text-muted-foreground">
-          <div className="flex items-center gap-1 font-medium">
-            <Briefcase
-              className="h-3.5 w-3.5 text-primary"
-              aria-hidden="true"
-            />
-            <span className="truncate max-w-[140px]">
-              {job?.title || t("interviews.defaultJob")}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-1 font-medium">
-            <Calendar
-              className="h-3.5 w-3.5 text-emerald-500"
-              aria-hidden="true"
-            />
-            <span>
-              {formatDate(interview.scheduledAt, "numeric", locOverrides)} (
-              {formatTime(interview.scheduledAt, locOverrides)})
-            </span>
-          </div>
-
-          {interview.round && (
-            <span className="px-2 py-0.5 rounded-md bg-primary/10 text-primary font-bold text-[10px]">
-              {t("interviews.round")} {interview.round}
-            </span>
-          )}
-        </div>
+      <div className="px-4 py-3.5 sm:px-6 border-b border-border bg-card">
+        <InterviewSummaryBanner
+          interview={interview}
+          candidateName={candidateName}
+          candidateEmail={
+            application.candidateEmail ?? application.candidate?.email
+          }
+          jobTitle={job?.title || t("interviews.defaultJob")}
+        />
       </div>
 
       {/* Modal Body */}
-      <div className="p-4 sm:p-6 space-y-5 sm:space-y-6">
-        {!canSubmitScorecard && (
+      <div className="p-4 sm:px-6 sm:py-5 space-y-5">
+        {isReadOnly && (
           <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 text-xs text-amber-800 dark:text-amber-300 flex items-center gap-2">
-            <AlertCircle
-              className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400"
-              aria-hidden="true"
-            />
-            <span>{t("interviews.scorecardNoPermission")}</span>
+            {isStageLocked && canSubmitScorecard ? (
+              <Lock
+                className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400"
+                aria-hidden="true"
+              />
+            ) : (
+              <AlertCircle
+                className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400"
+                aria-hidden="true"
+              />
+            )}
+            <span>{readOnlyNoticeMessage}</span>
           </div>
         )}
+
+        {existingScorecard &&
+          (existingScorecard.evaluatedBy ||
+            existingScorecard.submittedByName ||
+            existingScorecard.updatedAt ||
+            existingScorecard.evaluatedAt) && (
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground px-1">
+              {(existingScorecard.evaluatedBy ||
+                existingScorecard.submittedByName) && (
+                <span>
+                  {t("interviews.scorecardEvaluatedBy", {
+                    name:
+                      existingScorecard.evaluatedBy ||
+                      existingScorecard.submittedByName ||
+                      "",
+                  })}
+                </span>
+              )}
+              {(existingScorecard.updatedAt ||
+                existingScorecard.evaluatedAt) && (
+                <span className="tabular-nums">
+                  {t("interviews.scorecardUpdatedAt", {
+                    time: formatDate(
+                      existingScorecard.updatedAt ||
+                        existingScorecard.evaluatedAt ||
+                        "",
+                      "standard",
+                      locOverrides,
+                    ),
+                  })}
+                </span>
+              )}
+            </div>
+          )}
 
         {/* 1. Overall Rating Hero Card */}
         <div className="p-5 rounded-xl bg-card text-card-foreground border border-border shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4">
@@ -314,79 +347,61 @@ export function InterviewScorecardModal({
           <label className="text-xs font-bold text-foreground block">
             {t("interviews.criteriaTitle")}
           </label>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {/* Technical Skills */}
-            <div className="p-4 rounded-xl bg-card text-card-foreground border border-border shadow-xs flex flex-wrap items-center justify-between gap-2">
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-foreground">
-                  {t("interviews.technicalCriteria")}
-                </p>
-                <p className="text-[10px] text-muted-foreground">
-                  {t("interviews.technicalDesc")}
-                </p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {[
+              {
+                key: "technical",
+                title: t("interviews.technicalCriteria"),
+                desc: t("interviews.technicalDesc"),
+                score: technicalScore,
+                onChange: setTechnicalScore,
+              },
+              {
+                key: "communication",
+                title: t("interviews.communicationCriteria"),
+                desc: t("interviews.communicationDesc"),
+                score: communicationScore,
+                onChange: setCommunicationScore,
+              },
+              {
+                key: "culture",
+                title: t("interviews.cultureFitCriteria"),
+                desc: t("interviews.cultureFitDesc"),
+                score: cultureScore,
+                onChange: setCultureScore,
+              },
+              {
+                key: "problemSolving",
+                title: t("interviews.problemSolvingCriteria"),
+                desc: t("interviews.problemSolvingDesc"),
+                score: problemSolvingScore,
+                onChange: setProblemSolvingScore,
+              },
+            ].map((item) => (
+              <div
+                key={item.key}
+                className="p-3.5 sm:p-4 rounded-xl bg-card text-card-foreground border border-border shadow-xs flex flex-wrap items-center justify-between gap-2"
+              >
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-foreground">
+                    {item.title}
+                  </p>
+                  <p className="text-xs text-muted-foreground">{item.desc}</p>
+                </div>
+                {renderStarRating(item.score, item.onChange)}
               </div>
-              {renderStarRating(technicalScore, setTechnicalScore)}
-            </div>
-
-            {/* Communication Skills */}
-            <div className="p-4 rounded-xl bg-card text-card-foreground border border-border shadow-xs flex flex-wrap items-center justify-between gap-2">
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-foreground">
-                  {t("interviews.communicationCriteria")}
-                </p>
-                <p className="text-[10px] text-muted-foreground">
-                  {t("interviews.communicationDesc")}
-                </p>
-              </div>
-              {renderStarRating(communicationScore, setCommunicationScore)}
-            </div>
-
-            {/* Culture Fit */}
-            <div className="p-4 rounded-xl bg-card text-card-foreground border border-border shadow-xs flex flex-wrap items-center justify-between gap-2">
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-foreground">
-                  {t("interviews.cultureFitCriteria")}
-                </p>
-                <p className="text-[10px] text-muted-foreground">
-                  {t("interviews.cultureFitDesc")}
-                </p>
-              </div>
-              {renderStarRating(cultureScore, setCultureScore)}
-            </div>
-
-            {/* Problem Solving */}
-            <div className="p-4 rounded-xl bg-card text-card-foreground border border-border shadow-xs flex flex-wrap items-center justify-between gap-2">
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-foreground">
-                  {t("interviews.problemSolvingCriteria")}
-                </p>
-                <p className="text-[10px] text-muted-foreground">
-                  {t("interviews.problemSolvingDesc")}
-                </p>
-              </div>
-              {renderStarRating(problemSolvingScore, setProblemSolvingScore)}
-            </div>
+            ))}
           </div>
         </div>
 
         {/* 4. Detailed Feedback & Comments */}
         <div className="space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <label
-              htmlFor={feedbackId}
-              className="text-xs font-bold text-foreground"
-            >
-              {t("interviews.detailedFeedback")}
-            </label>
-            <span className="text-[10px] text-muted-foreground tabular-nums">
-              {t("validation.charCount", {
-                count: formatNumberWithSeparators(feedback.length, { locale }),
-                max: formatNumberWithSeparators(INTERVIEW_FEEDBACK_MAX_LENGTH, {
-                  locale,
-                }),
-              })}
-            </span>
-          </div>
+          <label
+            htmlFor={feedbackId}
+            className="text-xs font-bold text-foreground block"
+          >
+            {t("interviews.detailedFeedback")}
+          </label>
           <Textarea
             id={feedbackId}
             rows={4}
@@ -395,9 +410,19 @@ export function InterviewScorecardModal({
             placeholder={t("interviews.feedbackPlaceholder")}
             value={feedback}
             onChange={(e) => setFeedback(e.target.value)}
-            className="rounded-lg text-xs resize-none disabled:opacity-70 disabled:cursor-not-allowed"
+            className="rounded-lg resize-none disabled:opacity-70 disabled:cursor-not-allowed"
+          />
+          <FieldFooter
+            count={feedback.length}
+            max={INTERVIEW_FEEDBACK_MAX_LENGTH}
           />
         </div>
+
+        {(existingScorecard?.editHistory?.length ?? 0) > 0 && (
+          <ScorecardEditHistorySection
+            history={existingScorecard?.editHistory ?? []}
+          />
+        )}
       </div>
     </FormModal>
   );

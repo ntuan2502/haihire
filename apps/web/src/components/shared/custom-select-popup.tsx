@@ -73,7 +73,7 @@ export function CustomSelectPopup<T extends string = string>({
       side={direction === "up" ? "top" : "bottom"}
       sideOffset={6}
       avoidCollisions={direction === "auto"}
-      collisionPadding={8}
+      collisionPadding={16}
       id={listboxId}
       role="listbox"
       data-custom-select-popup="true"
@@ -109,11 +109,13 @@ export function CustomSelectPopup<T extends string = string>({
       }}
       onKeyDown={handleKeyDown}
       style={{
-        minWidth: "max(var(--radix-popover-trigger-width, 0px), 140px)",
-        maxWidth: "calc(100vw - 16px)",
+        minWidth: "max(var(--radix-popover-trigger-width, 0px), 180px)",
+        width: "max-content",
+        maxWidth:
+          "min(calc(100vw - 32px), max(var(--radix-popover-trigger-width, 0px), 28rem))",
       }}
       className={cn(
-        "pointer-events-auto w-auto flex flex-col overflow-hidden rounded-lg p-1 shadow-md",
+        "pointer-events-auto flex flex-col overflow-hidden rounded-lg p-1 shadow-md",
         popupClassName,
       )}
     >
@@ -136,7 +138,7 @@ export function CustomSelectPopup<T extends string = string>({
               onClick={(e) => e.stopPropagation()}
               placeholder={searchPlaceholder}
               aria-label={searchPlaceholder || ariaLabel}
-              className="w-full h-8 pl-8 pr-2.5 border text-xs rounded-md border-input bg-transparent dark:bg-input/30 text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              className="w-full h-9 pl-8 pr-2.5 border text-sm rounded-md border-input bg-transparent dark:bg-input/30 text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
             />
           </div>
         </div>
@@ -162,7 +164,7 @@ export function CustomSelectPopup<T extends string = string>({
                   <div
                     role="presentation"
                     className={cn(
-                      "px-2.5 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground select-none",
+                      "px-2.5 pt-2 pb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground select-none",
                       index > 0 && "mt-1 border-t border-border",
                     )}
                   >
@@ -188,7 +190,7 @@ export function CustomSelectPopup<T extends string = string>({
                     if (!option.disabled) setFocusedIndex(index);
                   }}
                   className={cn(
-                    "w-full flex items-center justify-between gap-2 text-xs transition-colors text-left cursor-pointer min-w-0 max-w-full focus:outline-none px-2.5 py-1.5 rounded-md font-normal",
+                    "w-full flex items-center justify-between gap-2 text-sm transition-colors text-left cursor-pointer min-w-0 max-w-full focus:outline-none px-2.5 py-1.5 rounded-md font-normal",
                     option.disabled
                       ? "opacity-40 cursor-not-allowed pointer-events-none"
                       : "",
@@ -199,7 +201,7 @@ export function CustomSelectPopup<T extends string = string>({
                         : "text-popover-foreground hover:bg-accent/60 hover:text-accent-foreground",
                   )}
                 >
-                  <div className="flex items-center gap-2 truncate min-w-0 flex-1">
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
                     {OptionIcon && (
                       <OptionIcon
                         className={cn(
@@ -211,7 +213,7 @@ export function CustomSelectPopup<T extends string = string>({
                         aria-hidden="true"
                       />
                     )}
-                    <span className="truncate block flex-1 min-w-0">
+                    <span className="block flex-1 min-w-0 whitespace-normal break-words leading-snug">
                       {option.label}
                     </span>
                   </div>

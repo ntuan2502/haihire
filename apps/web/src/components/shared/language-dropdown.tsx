@@ -60,7 +60,7 @@ export function LanguageDropdown({
               )}
             >
               <div className="flex items-center gap-2">
-                <span className="font-mono text-[11px] font-medium text-muted-foreground">
+                <span className="font-mono text-xs font-medium text-muted-foreground">
                   {loc.shortLabel}
                 </span>
                 <span>{loc.label}</span>

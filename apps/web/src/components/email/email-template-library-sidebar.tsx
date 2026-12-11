@@ -51,23 +51,23 @@ export function EmailTemplateLibrarySidebar({
   const { t } = useI18n();
 
   return (
-    <div className="xl:col-span-4 rounded-xl border border-border bg-card text-card-foreground p-4 shadow-xs space-y-3.5">
-      <div className="flex items-start justify-between gap-2 pb-3 border-b border-border">
-        <div className="min-w-0">
+    <div className="xl:col-span-4 min-w-0 rounded-xl border border-border bg-card text-card-foreground p-5 sm:p-6 shadow-xs space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-2.5 pb-4 border-b border-border">
+        <div className="min-w-[160px] flex-1">
           <h2 className="text-sm font-semibold text-foreground">
             {t("email.libraryTitle")}
           </h2>
-          <p className="text-[11px] text-muted-foreground mt-0.5">
+          <p className="text-xs text-muted-foreground mt-0.5">
             {t("email.libraryDesc")}
           </p>
         </div>
         {canManageTemplates && (
           <AppButton
             type="button"
-            size="sm"
             icon={Plus}
+            responsiveIconOnly
             onClick={onOpenCreateModal}
-            className="shrink-0"
+            className="ml-auto shrink-0"
           >
             {t("email.newTemplateBtn")}
           </AppButton>
@@ -115,7 +115,7 @@ export function EmailTemplateLibrarySidebar({
 
                   <span
                     className={cn(
-                      "text-[10px] font-semibold px-2 py-0.5 rounded-full border shrink-0",
+                      "text-xs font-semibold px-2 py-0.5 rounded-full border shrink-0",
                       tpl.enabled
                         ? "bg-emerald-50 border-emerald-200 text-emerald-700 dark:bg-emerald-950/50 dark:border-emerald-800 dark:text-emerald-300"
                         : "bg-secondary border-border text-muted-foreground",
@@ -127,16 +127,16 @@ export function EmailTemplateLibrarySidebar({
                   </span>
                 </div>
 
-                <p className="text-[11px] text-muted-foreground line-clamp-1">
+                <p className="text-xs text-muted-foreground line-clamp-1">
                   {tpl.subject}
                 </p>
               </button>
 
-              <div className="flex items-center justify-between gap-2 pt-0.5">
-                <div className="flex items-center gap-1.5 flex-wrap">
+              <div className="flex items-center justify-between gap-2 pt-0.5 min-w-0">
+                <div className="flex items-center gap-1.5 flex-wrap min-w-0">
                   <span
                     className={cn(
-                      "text-[10px] font-medium px-1.5 py-0.5 rounded border",
+                      "text-xs font-medium px-1.5 py-0.5 rounded border",
                       tpl.isSystem
                         ? "bg-primary/10 border-primary/20 text-foreground"
                         : "bg-secondary border-border text-secondary-foreground",
@@ -146,7 +146,7 @@ export function EmailTemplateLibrarySidebar({
                       ? t("email.systemBadge")
                       : t("email.customBadge")}
                   </span>
-                  <span className="text-[10px] text-muted-foreground">
+                  <span className="text-xs text-muted-foreground">
                     {getEmailTemplateTypeLabel(tpl.type, t)}
                   </span>
                 </div>
@@ -167,13 +167,13 @@ export function EmailTemplateLibrarySidebar({
 
               {assignedFlows.length > 0 && (
                 <div className="flex items-center gap-1 flex-wrap pt-1 border-t border-border">
-                  <span className="text-[10px] text-muted-foreground">
+                  <span className="text-xs text-muted-foreground">
                     {t("email.assignedFlowsLabel")}
                   </span>
                   {assignedFlows.map((flowKey) => (
                     <span
                       key={flowKey}
-                      className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-secondary text-secondary-foreground"
+                      className="text-xs font-medium px-1.5 py-0.5 rounded bg-secondary text-secondary-foreground"
                     >
                       {getEmailFlowTitle(flowKey, t)}
                     </span>

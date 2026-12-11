@@ -5,20 +5,28 @@ import { SOFT_DELETE_RECOVERY_DAYS } from "@haihire/shared";
 import { WizardDeleteModal } from "@/components/jobs/wizard";
 import { JobList } from "@/components/jobs/job-list";
 import { useAuth } from "@/context/auth-context";
-import { useRouter } from "next/navigation";
 import { useTableParams } from "@/hooks/use-table-params";
 import { useJobs, useAllJobs, useDeleteJobMutation } from "@/hooks/use-queries";
-import { LoadingSpinner, PageHeader, AppButton } from "@/components/shared";
+import {
+  LoadingSpinner,
+  PageHeader,
+  AppButton,
+  StatusState,
+} from "@/components/shared";
 import { useI18n } from "@/i18n";
-import { useHasPermission } from "@/hooks/use-has-permission";
+import {
+  useHasPermission,
+  usePermissionState,
+} from "@/hooks/use-has-permission";
 import { toast } from "@/lib/toast";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { Plus } from "lucide-react";
 
 function JobsPageContent() {
-  const router = useRouter();
-  const { user, canEdit: _canEdit } = useAuth();
+  const { user } = useAuth();
   const { t } = useI18n();
+  const { allowed: canViewJobs, isLoading: viewPermLoading } =
+    usePermissionState("job:view");
   const canCreateJob = useHasPermission("job:create");
 
   // Synchronized URL Query State for Pagination, Search & Filters
@@ -55,27 +63,18 @@ function JobsPageContent() {
       workplace: workplace || undefined,
       sortBy,
       sortOrder,
+      enabled: canViewJobs,
     },
   );
   const jobs = jobsData?.data ?? [];
   const total = jobsData?.total ?? 0;
   const totalPages = jobsData?.totalPages ?? 1;
 
-  // Query all jobs for organization-wide metrics
+  // Query all jobs for organization-wide status counts and header badge
   const { data: allJobs = [], isLoading: allJobsLoading } = useAllJobs(
     user?.organizationId,
+    { enabled: canViewJobs },
   );
-
-  const stats = useMemo(() => {
-    let applicants = 0;
-    for (const job of allJobs) {
-      applicants += job.applicationsCount || 0;
-    }
-    return {
-      total: allJobs.length,
-      applicants,
-    };
-  }, [allJobs]);
 
   const statusCounts = useMemo(() => {
     let published = 0;
@@ -122,6 +121,24 @@ function JobsPageContent() {
     }
   };
 
+  if (viewPermLoading) {
+    return <LoadingSpinner />;
+  }
+
+  if (!canViewJobs) {
+    return (
+      <div className="flex-1 flex items-center justify-center p-6 sm:p-10">
+        <StatusState
+          status="403"
+          variant="card"
+          actionLabel={t("common.dashboard")}
+          actionHref="/dashboard"
+          className="w-full max-w-lg"
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-1 flex-col">
       {(jobsLoading && !jobsData) || allJobsLoading ? (
@@ -131,13 +148,13 @@ function JobsPageContent() {
           {/* Clean, Non-redundant Header Row with Primary CTA */}
           <PageHeader
             title={t("jobs.title")}
-            badge={stats.total}
+            badge={allJobs.length}
             actions={
               canCreateJob ? (
                 <AppButton
-                  type="button"
+                  href="/jobs/new"
                   icon={Plus}
-                  onClick={() => router.push("/jobs/new")}
+                  responsiveIconOnly
                   className="shrink-0"
                 >
                   {t("jobs.createJob")}

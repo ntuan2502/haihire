@@ -22,6 +22,7 @@ const EVENT_QUERY_KEY_PREFIXES: Record<AppEventType, readonly QueryKey[]> = {
   PERMISSIONS_CHANGED: [
     ["auth", "me", "permissions"],
     ["organization", "roles", "permissions"],
+    ["organization", "nav-counts"],
     ["notifications"],
   ],
   AUDIT_LOGS_CHANGED: [["organization", "audit-logs"]],
@@ -31,12 +32,14 @@ const EVENT_QUERY_KEY_PREFIXES: Record<AppEventType, readonly QueryKey[]> = {
     ["interviews"],
     ["sourcing"],
     ["trash"],
+    ["organization", "nav-counts"],
   ],
   CANDIDATES_CHANGED: [
     ["candidates"],
     ["applications"],
     ["interviews"],
     ["trash"],
+    ["organization", "nav-counts"],
   ],
   APPLICATIONS_CHANGED: [
     ["applications"],
@@ -45,6 +48,7 @@ const EVENT_QUERY_KEY_PREFIXES: Record<AppEventType, readonly QueryKey[]> = {
     ["sourcing"],
     ["notifications"],
     ["trash"],
+    ["organization", "nav-counts"],
   ],
   INTERVIEWS_CHANGED: [
     ["interviews"],
@@ -52,8 +56,14 @@ const EVENT_QUERY_KEY_PREFIXES: Record<AppEventType, readonly QueryKey[]> = {
     ["activities"],
     ["notifications"],
     ["trash"],
+    ["organization", "nav-counts"],
   ],
-  SOURCING_CHANGED: [["sourcing"], ["trash"]],
+  SOURCING_CHANGED: [
+    ["sourcing"],
+    ["jobs"],
+    ["trash"],
+    ["organization", "nav-counts"],
+  ],
   EMAIL_CHANGED: [["email"]],
   WEBHOOKS_CHANGED: [["webhook-settings"]],
   AI_SETTINGS_CHANGED: [["ai-settings"]],

@@ -3,6 +3,9 @@
 import { useState, useEffect, useId, type FormEvent } from "react";
 import { useI18n } from "@/i18n";
 import {
+  WEBHOOK_CHAT_ID_MAX_LENGTH,
+  WEBHOOK_SECRET_MAX_LENGTH,
+  WEBHOOK_URL_MAX_LENGTH,
   isValidHttpUrl,
   type WebhookSettingResponse,
   type WebhookEventType,
@@ -15,6 +18,8 @@ import {
   FormModal,
   CustomSelect,
   FieldError,
+  PasswordInput,
+  ToggleSwitch,
   type CustomSelectOption,
 } from "@/components/shared";
 import { useFormErrors } from "@/hooks/use-form-errors";
@@ -156,10 +161,13 @@ export function WebhookModal({
       secretToken !== (editingSetting.secretToken || "") ||
       chatId.trim() !== (editingSetting.chatId || "").trim() ||
       isEnabled !== editingSetting.isEnabled;
-  const hasRequiredFields = Boolean(webhookUrl.trim());
+  const hasRequiredFields = Boolean(
+    webhookUrl.trim() && (provider !== "TELEGRAM" || chatId.trim()),
+  );
 
   const validateWebhookFields = () => {
     const trimmedUrl = webhookUrl.trim();
+    const trimmedChatId = chatId.trim();
     const errs: { webhookUrl?: string; chatId?: string; secretToken?: string } =
       {};
     if (!trimmedUrl) {
@@ -169,6 +177,9 @@ export function WebhookModal({
       !isValidHttpUrl(trimmedUrl)
     ) {
       errs.webhookUrl = t("validation.invalidUrl");
+    }
+    if (provider === "TELEGRAM" && !trimmedChatId) {
+      errs.chatId = t("validation.chatIdRequired");
     }
     if (applyValidationErrors(errs)) {
       return false;
@@ -238,7 +249,9 @@ export function WebhookModal({
   return (
     <FormModal
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={() => {
+        if (!isBusy) onClose();
+      }}
       onSubmit={handleSave}
       title={
         editingSetting
@@ -247,52 +260,29 @@ export function WebhookModal({
       }
       size="md"
       noValidate={true}
-      isSubmitting={isBusy}
+      isSubmitting={isSaving}
+      submitDisabled={
+        isBusy || !hasRequiredFields || (Boolean(editingSetting) && !isDirty)
+      }
+      submitLabel={t("settings.integrations.webhooks.modal.save")}
+      savingLabel={t("common.saving")}
+      cancelLabel={t("common.cancel")}
       error={formError}
       bodyClassName="space-y-4"
-      footer={
-        <div className="w-full flex flex-col sm:flex-row items-center justify-between gap-2">
-          <AppButton
-            type="button"
-            variant="outline"
-            size="sm"
-            icon={Send}
-            pending={isTesting}
-            onClick={handleTest}
-            disabled={isBusy || !hasRequiredFields}
-            className="w-full sm:w-auto"
-          >
-            {isTesting
-              ? t("settings.integrations.webhooks.modal.testingButton")
-              : t("settings.integrations.webhooks.modal.testButton")}
-          </AppButton>
-
-          <div className="flex items-center justify-end gap-2 w-full sm:w-auto">
-            <AppButton
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={isBusy}
-              onClick={onClose}
-            >
-              {t("common.cancel")}
-            </AppButton>
-            <AppButton
-              type="submit"
-              size="sm"
-              pending={isSaving}
-              disabled={
-                isBusy ||
-                !hasRequiredFields ||
-                (Boolean(editingSetting) && !isDirty)
-              }
-            >
-              {isSaving
-                ? t("common.saving")
-                : t("settings.integrations.webhooks.modal.save")}
-            </AppButton>
-          </div>
-        </div>
+      footerLeft={
+        <AppButton
+          type="button"
+          variant="outline"
+          icon={Send}
+          responsiveIconOnly
+          pending={isTesting}
+          onClick={handleTest}
+          disabled={isBusy || !hasRequiredFields}
+        >
+          {isTesting
+            ? t("settings.integrations.webhooks.modal.testingButton")
+            : t("settings.integrations.webhooks.modal.testButton")}
+        </AppButton>
       }
     >
       {/* Event Type Select */}
@@ -345,6 +335,7 @@ export function WebhookModal({
         <Input
           id={urlInputId}
           type="text"
+          maxLength={WEBHOOK_URL_MAX_LENGTH}
           value={webhookUrl}
           disabled={isBusy}
           aria-invalid={Boolean(fieldErrors.webhookUrl) || undefined}
@@ -369,6 +360,7 @@ export function WebhookModal({
             }
           }}
           placeholder={getDynamicPlaceholder(provider)}
+          className="font-mono"
         />
         <FieldError
           id={`${urlInputId}-error`}
@@ -394,11 +386,17 @@ export function WebhookModal({
             htmlFor={chatIdInputId}
             className="text-xs font-medium text-foreground block"
           >
-            {t("settings.integrations.webhooks.modal.chatId")}
+            {t("settings.integrations.webhooks.modal.chatId")}{" "}
+            <span className="text-destructive" aria-hidden="true">
+              *
+            </span>
           </label>
           <Input
             id={chatIdInputId}
             type="text"
+            required
+            aria-required="true"
+            maxLength={WEBHOOK_CHAT_ID_MAX_LENGTH}
             value={chatId}
             disabled={isBusy}
             aria-invalid={Boolean(fieldErrors.chatId) || undefined}
@@ -430,9 +428,9 @@ export function WebhookModal({
           >
             {t("settings.integrations.webhooks.modal.secretToken")}
           </label>
-          <Input
+          <PasswordInput
             id={secretInputId}
-            type="password"
+            maxLength={WEBHOOK_SECRET_MAX_LENGTH}
             value={secretToken}
             disabled={isBusy}
             aria-invalid={Boolean(fieldErrors.secretToken) || undefined}
@@ -444,6 +442,7 @@ export function WebhookModal({
               clearFieldError("secretToken");
             }}
             placeholder="••••••••••••••••"
+            className="font-mono"
           />
           <FieldError
             id={`${secretInputId}-error`}
@@ -456,21 +455,19 @@ export function WebhookModal({
       )}
 
       {/* Is Enabled Toggle */}
-      <div className="flex items-center gap-2 pt-2">
-        <input
-          id={enabledCheckboxId}
-          type="checkbox"
-          checked={isEnabled}
-          disabled={isBusy}
-          onChange={(e) => setIsEnabled(e.target.checked)}
-          className="h-4 w-4 rounded border-input accent-primary focus-visible:ring-ring cursor-pointer disabled:opacity-50"
-        />
+      <div className="flex items-center justify-between gap-2 pt-2">
         <label
           htmlFor={enabledCheckboxId}
           className="text-xs font-medium text-foreground select-none cursor-pointer"
         >
           {t("settings.integrations.webhooks.modal.isEnabled")}
         </label>
+        <ToggleSwitch
+          id={enabledCheckboxId}
+          checked={isEnabled}
+          disabled={isBusy}
+          onCheckedChange={setIsEnabled}
+        />
       </div>
     </FormModal>
   );

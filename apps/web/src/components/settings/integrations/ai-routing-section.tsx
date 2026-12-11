@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   AI_FEATURE_KEYS,
   type AiConnectionResponse,
@@ -11,14 +11,9 @@ import {
   type AiRouteTestTarget,
   type TestAiRouteResponse,
 } from "@haihire/shared";
-import {
-  AlertTriangle,
-  CheckCircle2,
-  PlugZap,
-  SlidersHorizontal,
-  XCircle,
-} from "lucide-react";
+import { AlertTriangle, PlugZap, SlidersHorizontal } from "lucide-react";
 import { AppButton, ToggleSwitch } from "@/components/shared";
+import { SettingsCard } from "@/components/settings/settings-card";
 import { Badge } from "@/components/ui/badge";
 import {
   useTestAiRouteMutation,
@@ -30,6 +25,7 @@ import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { getConnectionHealthIssue } from "./ai-provider-ui";
 import { AiRouteConfigDrawer } from "./ai-route-config-drawer";
+import { AiRouteTestResultCard } from "./ai-route-test-result-card";
 
 export interface AiRoutingSectionProps {
   connections: AiConnectionResponse[];
@@ -71,14 +67,23 @@ export function AiRoutingSection({
     }
   }, [disabled]);
 
-  const resolvedRoutes: AiFeatureRouteResponse[] = AI_FEATURE_KEYS.map(
-    (featureKey) =>
-      routes.find((r) => r.feature === featureKey) ?? {
-        feature: featureKey,
-        isEnabled: true,
-        mode: "INHERIT_DEFAULT" as AiFeatureRouteMode,
-        targets: [],
-      },
+  const connectionMap = useMemo(
+    () => new Map(connections.map((c) => [c.id, c])),
+    [connections],
+  );
+
+  const resolvedRoutes = useMemo<AiFeatureRouteResponse[]>(
+    () =>
+      AI_FEATURE_KEYS.map(
+        (featureKey) =>
+          routes.find((r) => r.feature === featureKey) ?? {
+            feature: featureKey,
+            isEnabled: true,
+            mode: "INHERIT_DEFAULT" as AiFeatureRouteMode,
+            targets: [],
+          },
+      ),
+    [routes],
   );
 
   const handleToggleFeature = async (featureKey: AiFeatureKey) => {
@@ -129,18 +134,14 @@ export function AiRoutingSection({
     }
   };
 
-  const okCount = defaultTestResult
-    ? defaultTestResult.attempts.filter((a) => a.ok).length
-    : 0;
-
   return (
-    <section
+    <SettingsCard
       className={cn(
-        "rounded-xl border border-border bg-card p-4 sm:p-5 shadow-xs space-y-4 transition-opacity",
+        "p-5 sm:p-6 space-y-4 transition-opacity",
         disabled && "opacity-60",
       )}
     >
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-border">
         <h3 className="text-sm font-semibold text-foreground">
           {t("settings.integrations.ai.routingTitle")}
         </h3>
@@ -154,7 +155,7 @@ export function AiRoutingSection({
               <h4 className="text-xs font-semibold text-foreground">
                 {t("settings.integrations.ai.globalDefaultTitle")}
               </h4>
-              <Badge variant="secondary" className="text-[10px] font-medium">
+              <Badge variant="secondary" className="text-xs font-medium">
                 {t(
                   `settings.integrations.ai.modesShort.${policy.defaultRouteMode}`,
                 )}
@@ -168,17 +169,15 @@ export function AiRoutingSection({
             ) : (
               <div className="flex flex-wrap items-center gap-1.5">
                 {policy.defaultRouteTargets.map((tgt, idx) => {
-                  const conn = connections.find(
-                    (c) => c.id === tgt.connectionId,
-                  );
+                  const conn = connectionMap.get(tgt.connectionId);
                   const issue = conn ? getConnectionHealthIssue(conn) : "error";
                   return (
                     <span
                       key={tgt.connectionId}
-                      className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-0.5 text-[11px] text-foreground"
+                      className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-0.5 text-xs text-foreground"
                     >
                       {policy.defaultRouteMode === "FAILOVER" && (
-                        <span className="font-mono text-[10px] text-muted-foreground">
+                        <span className="font-mono text-xs text-muted-foreground">
                           #{idx + 1}
                         </span>
                       )}
@@ -187,7 +186,7 @@ export function AiRoutingSection({
                       </span>
                       {policy.defaultRouteMode === "LOAD_BALANCE" &&
                         tgt.weight > 1 && (
-                          <span className="font-mono text-[10px] text-muted-foreground">
+                          <span className="font-mono text-xs text-muted-foreground">
                             ×{tgt.weight}
                           </span>
                         )}
@@ -204,11 +203,10 @@ export function AiRoutingSection({
             )}
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center justify-end gap-2 ml-auto shrink-0">
             <AppButton
               type="button"
               variant="outline"
-              size="sm"
               icon={PlugZap}
               pending={testingDefault}
               disabled={disabled || policy.defaultRouteTargets.length === 0}
@@ -222,7 +220,6 @@ export function AiRoutingSection({
             <AppButton
               type="button"
               variant="outline"
-              size="sm"
               icon={SlidersHorizontal}
               disabled={disabled}
               onClick={() => {
@@ -236,59 +233,7 @@ export function AiRoutingSection({
         </div>
 
         {defaultTestResult && (
-          <div className="rounded-lg border border-border bg-background/80 p-3 space-y-2 text-xs">
-            <div
-              className={cn(
-                "font-medium flex items-center gap-1.5",
-                defaultTestResult.ok
-                  ? "text-emerald-700 dark:text-emerald-400"
-                  : "text-destructive",
-              )}
-            >
-              {defaultTestResult.ok ? (
-                <CheckCircle2
-                  className="h-3.5 w-3.5 shrink-0"
-                  aria-hidden="true"
-                />
-              ) : (
-                <XCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              )}
-              <span>
-                {defaultTestResult.ok
-                  ? t("settings.integrations.ai.routeTestOk", {
-                      ok: okCount,
-                      total: defaultTestResult.attempts.length,
-                    })
-                  : t("settings.integrations.ai.routeTestFailed", {
-                      total: defaultTestResult.attempts.length,
-                    })}
-              </span>
-            </div>
-
-            <div className="space-y-1">
-              {defaultTestResult.attempts.map((attempt) => (
-                <div
-                  key={attempt.connectionId}
-                  className="flex flex-wrap items-center justify-between gap-2 text-[11px]"
-                >
-                  <span className="text-foreground font-medium truncate">
-                    {attempt.connectionName} ({attempt.modelId})
-                  </span>
-                  {attempt.ok ? (
-                    <span className="text-emerald-700 dark:text-emerald-400 font-mono">
-                      {t("settings.integrations.ai.routeResultLatency", {
-                        ms: attempt.latencyMs,
-                      })}
-                    </span>
-                  ) : (
-                    <span className="text-destructive truncate max-w-md">
-                      {attempt.error}
-                    </span>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
+          <AiRouteTestResultCard result={defaultTestResult} />
         )}
       </div>
 
@@ -298,10 +243,10 @@ export function AiRoutingSection({
           const isToggling = togglingFeature === route.feature;
           const singleConn =
             route.mode === "SINGLE" && route.targets[0]
-              ? connections.find((c) => c.id === route.targets[0].connectionId)
+              ? (connectionMap.get(route.targets[0].connectionId) ?? null)
               : null;
           const hasPoolWarning = route.targets.some((tgt) => {
-            const conn = connections.find((c) => c.id === tgt.connectionId);
+            const conn = connectionMap.get(tgt.connectionId);
             return !conn || Boolean(getConnectionHealthIssue(conn));
           });
 
@@ -336,7 +281,7 @@ export function AiRoutingSection({
                     />
                     <span
                       className={cn(
-                        "text-[11px] text-muted-foreground",
+                        "text-xs text-muted-foreground",
                         (!route.isEnabled || disabled) && "opacity-60",
                       )}
                     >
@@ -346,18 +291,15 @@ export function AiRoutingSection({
                 )}
               </div>
 
-              <div className="flex items-center justify-between sm:justify-end gap-2.5 shrink-0">
+              <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 shrink-0">
                 {route.mode === "INHERIT_DEFAULT" ? (
-                  <Badge
-                    variant="secondary"
-                    className="text-[11px] font-normal"
-                  >
+                  <Badge variant="secondary" className="text-xs font-normal">
                     {t("settings.integrations.ai.inheritBadge")}
                   </Badge>
                 ) : route.mode === "SINGLE" ? (
                   <Badge
                     variant="outline"
-                    className="text-[11px] font-normal max-w-[200px] inline-flex items-center gap-1"
+                    className="text-xs font-normal max-w-[200px] inline-flex items-center gap-1"
                   >
                     <span className="truncate">
                       {singleConn
@@ -374,7 +316,7 @@ export function AiRoutingSection({
                 ) : (
                   <Badge
                     variant="outline"
-                    className="text-[11px] font-normal inline-flex items-center gap-1"
+                    className="text-xs font-normal inline-flex items-center gap-1"
                   >
                     <span>
                       {t("settings.integrations.ai.routeTargetCount", {
@@ -393,28 +335,30 @@ export function AiRoutingSection({
                   </Badge>
                 )}
 
-                <AppButton
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  icon={SlidersHorizontal}
-                  disabled={disabled || !route.isEnabled}
-                  onClick={() => {
-                    if (!disabled && route.isEnabled) {
-                      setActiveDrawerTarget(route.feature);
-                    }
-                  }}
-                  aria-label={`${t("settings.integrations.ai.configureButton")}: ${t(`settings.integrations.ai.features.${route.feature}`)}`}
-                >
-                  {t("settings.integrations.ai.configureButton")}
-                </AppButton>
+                <div className="flex items-center gap-2 ml-auto shrink-0">
+                  <AppButton
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    icon={SlidersHorizontal}
+                    disabled={disabled || !route.isEnabled}
+                    onClick={() => {
+                      if (!disabled && route.isEnabled) {
+                        setActiveDrawerTarget(route.feature);
+                      }
+                    }}
+                    aria-label={`${t("settings.integrations.ai.configureButton")}: ${t(`settings.integrations.ai.features.${route.feature}`)}`}
+                  >
+                    {t("settings.integrations.ai.configureButton")}
+                  </AppButton>
 
-                <ToggleSwitch
-                  checked={route.isEnabled}
-                  disabled={disabled || isToggling}
-                  ariaLabel={`${t("settings.integrations.ai.featureEnableLabel")}: ${t(`settings.integrations.ai.features.${route.feature}`)}`}
-                  onCheckedChange={() => handleToggleFeature(route.feature)}
-                />
+                  <ToggleSwitch
+                    checked={route.isEnabled}
+                    disabled={disabled || isToggling}
+                    ariaLabel={`${t("settings.integrations.ai.featureEnableLabel")}: ${t(`settings.integrations.ai.features.${route.feature}`)}`}
+                    onCheckedChange={() => handleToggleFeature(route.feature)}
+                  />
+                </div>
               </div>
             </div>
           );
@@ -430,6 +374,6 @@ export function AiRoutingSection({
         autoScoreApplications={autoScoreApplications}
         onClose={() => setActiveDrawerTarget(null)}
       />
-    </section>
+    </SettingsCard>
   );
 }

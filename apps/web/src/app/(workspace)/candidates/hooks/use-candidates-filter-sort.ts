@@ -8,6 +8,11 @@ import type { CandidateSortBy } from "@/lib/api";
 import { useI18n } from "@/i18n";
 import { useLocalization } from "@/components/providers";
 import { getCandidateDisplayName, type CandidateItem } from "@/lib/utils";
+import {
+  CANDIDATE_DETAIL_TABS,
+  type CandidateDetailTab,
+} from "@/components/candidates/shared/candidate-detail-tabs";
+import type { Candidate } from "@/types";
 
 export type SortField = CandidateSortBy;
 export type SortDirection = "asc" | "desc";
@@ -15,6 +20,28 @@ export type SortDirection = "asc" | "desc";
 const VALID_SORT_FIELDS = new Set<SortField>(CANDIDATE_SORT_FIELDS);
 
 const VALID_TAB_FILTERS = new Set<string>(CANDIDATE_TAB_FILTERS);
+
+export function toCandidateItem(
+  cand: Candidate,
+  localization?: Parameters<typeof getCandidateDisplayName>[1],
+): CandidateItem {
+  return {
+    id: cand.id,
+    name: getCandidateDisplayName(cand, localization),
+    email: cand.email,
+    phone: cand.phone || "",
+    applicationsCount: cand.applicationsCount ?? cand.applications?.length ?? 0,
+    createdAt: cand.createdAt,
+    updatedAt: cand.updatedAt,
+    latestNote: cand.latestNote ?? cand.candidateNotes?.[0] ?? null,
+    notesCount: cand.notesCount ?? cand.candidateNotes?.length ?? 0,
+    resumeUrl: cand.resumeUrl,
+    resumeFileName: cand.resumeFileName,
+    resumeFileSize: cand.resumeFileSize,
+    resumeMimeType: cand.resumeMimeType,
+    candidate: cand,
+  };
+}
 
 export function useCandidatesFilterSort(
   organizationId?: string | null,
@@ -55,6 +82,14 @@ export function useCandidatesFilterSort(
   const rawSortOrder = getParam("sortOrder", "desc");
   const sortDirection: SortDirection = rawSortOrder === "asc" ? "asc" : "desc";
 
+  const selectedCandidateId = getParam("candidateId", "") || null;
+  const rawTab = getParam("tab", "applications");
+  const drawerTab: CandidateDetailTab = (
+    CANDIDATE_DETAIL_TABS as readonly string[]
+  ).includes(rawTab)
+    ? (rawTab as CandidateDetailTab)
+    : "applications";
+
   // Fetch server-paginated, server-filtered & server-sorted candidates
   const { data: pagedResult, isLoading: candidatesLoading } = useCandidates(
     organizationId || undefined,
@@ -80,23 +115,7 @@ export function useCandidatesFilterSort(
 
   // Map raw candidates to CandidateItem view models
   const candidateRows: CandidateItem[] = useMemo(() => {
-    return rawCandidates.map((cand) => ({
-      id: cand.id,
-      name: getCandidateDisplayName(cand, localization),
-      email: cand.email,
-      phone: cand.phone || "—",
-      applicationsCount:
-        cand.applicationsCount ?? cand.applications?.length ?? 0,
-      createdAt: cand.createdAt,
-      updatedAt: cand.updatedAt,
-      latestNote: cand.latestNote ?? cand.candidateNotes?.[0] ?? null,
-      notesCount: cand.notesCount ?? cand.candidateNotes?.length ?? 0,
-      resumeUrl: cand.resumeUrl,
-      resumeFileName: cand.resumeFileName,
-      resumeFileSize: cand.resumeFileSize,
-      resumeMimeType: cand.resumeMimeType,
-      candidate: cand,
-    }));
+    return rawCandidates.map((cand) => toCandidateItem(cand, localization));
   }, [rawCandidates, localization]);
 
   const hasPagedResult = Boolean(pagedResult);
@@ -190,6 +209,24 @@ export function useCandidatesFilterSort(
     );
   }, [setParams]);
 
+  const setSelectedCandidateId = useCallback(
+    (candidateId: string | null) =>
+      setParams(
+        {
+          candidateId: candidateId || null,
+          tab: candidateId ? undefined : null,
+        },
+        false,
+      ),
+    [setParams],
+  );
+
+  const setDrawerTab = useCallback(
+    (tab: CandidateDetailTab) =>
+      setParams({ tab: tab === "applications" ? null : tab }, false),
+    [setParams],
+  );
+
   const handleSort = useCallback(
     (field: SortField) => {
       if (sortField === field) {
@@ -242,5 +279,9 @@ export function useCandidatesFilterSort(
     hasSecondaryFilters,
     handleResetFilters,
     handleSort,
+    selectedCandidateId,
+    drawerTab,
+    setSelectedCandidateId,
+    setDrawerTab,
   };
 }

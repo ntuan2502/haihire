@@ -334,10 +334,11 @@ describe("ApplicationDetailPage Component - Characterization Tests", () => {
 
   // A.1.3: Candidate summary (3 tests)
   describe("A.1.3: Candidate summary", () => {
-    it("displays candidate initials avatar and job title", () => {
+    it("displays candidate name and job title without rendering a candidate initials avatar", () => {
       renderWithClient(<ApplicationDetailPage />);
 
-      expect(screen.getByText("TB")).toBeInTheDocument();
+      expect(screen.getByText("Tran Van B")).toBeInTheDocument();
+      expect(screen.queryByText("TB")).not.toBeInTheDocument();
       expect(screen.getByText(/Lead Backend Architect/i)).toBeInTheDocument();
     });
 
@@ -393,14 +394,14 @@ describe("ApplicationDetailPage Component - Characterization Tests", () => {
       expect(window.location.search).toBe("?tab=ai-evaluation");
 
       const interviewsTab = screen.getByRole("tab", {
-        name: /^Phỏng vấn(\s*\(\d+\))?$/i,
+        name: /^Phỏng vấn(\s*\d+|\s*\(\d+\))?$/i,
       });
       fireEvent.click(interviewsTab);
       expect(window.location.search).toBe("?tab=interviews");
       expect(screen.getAllByText("Phỏng vấn").length).toBeGreaterThan(0);
 
       // Documents tab
-      const docsTab = screen.getByRole("tab", { name: /Tài liệu \(1\)/i });
+      const docsTab = screen.getByRole("tab", { name: /^Tài liệu\s*1$/i });
       fireEvent.click(docsTab);
       expect(window.location.search).toBe("?tab=documents");
       expect(screen.getByText("tran-van-b-cv.pdf")).toBeInTheDocument();
@@ -438,9 +439,9 @@ describe("ApplicationDetailPage Component - Characterization Tests", () => {
 
       // Notes tab
       const notesTab = screen.getByRole("tab", {
-        name: /^Ghi chú(\s*\(\d+\))?$/i,
+        name: /^Ghi chú(\s*\d+|\s*\(\d+\))?$/i,
       });
-      expect(notesTab).toHaveTextContent("Ghi chú (2)");
+      expect(notesTab).toHaveTextContent("Ghi chú2");
       fireEvent.click(notesTab);
       expect(window.location.search).toBe("?tab=notes");
       expect(

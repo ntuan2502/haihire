@@ -1,9 +1,12 @@
-import { IsIn, IsOptional, IsString } from "class-validator";
+import { IsIn, IsOptional, IsString, MaxLength } from "class-validator";
 import {
   type WebhookEventType,
   type WebhookProviderType,
+  WEBHOOK_CHAT_ID_MAX_LENGTH,
   WEBHOOK_EVENT_TYPES,
   WEBHOOK_PROVIDER_TYPES,
+  WEBHOOK_SECRET_MAX_LENGTH,
+  WEBHOOK_URL_MAX_LENGTH,
 } from "@haihire/shared";
 
 export class TestWebhookSettingDto {
@@ -20,14 +23,17 @@ export class TestWebhookSettingDto {
   provider?: WebhookProviderType;
 
   @IsString()
+  @MaxLength(WEBHOOK_URL_MAX_LENGTH)
   @IsOptional()
   webhookUrl?: string;
 
   @IsString()
+  @MaxLength(WEBHOOK_SECRET_MAX_LENGTH)
   @IsOptional()
   secretToken?: string;
 
   @IsString()
+  @MaxLength(WEBHOOK_CHAT_ID_MAX_LENGTH)
   @IsOptional()
   chatId?: string;
 }

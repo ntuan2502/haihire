@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { SourcingChannel, type TrackingLinkItem } from "@haihire/shared";
 import { CreateLinkModal } from "./create-link-modal";
@@ -105,5 +105,48 @@ describe("TrackingLinkModal (Unified Component)", () => {
       .closest("button");
     expect(jobButton).toBeDefined();
     expect(jobButton?.hasAttribute("disabled")).toBe(true);
+  });
+
+  it("preserves unsaved edits across background refetch with the same link id", () => {
+    const { rerender } = render(
+      <EditLinkModal
+        isOpen={true}
+        onClose={vi.fn()}
+        link={mockEditLink}
+        jobs={mockJobs}
+      />,
+    );
+
+    const nameInput = screen.getByLabelText("Tên liên kết") as HTMLInputElement;
+    fireEvent.change(nameInput, { target: { value: "Unsaved Draft Name" } });
+    expect(nameInput.value).toBe("Unsaved Draft Name");
+
+    rerender(
+      <EditLinkModal
+        isOpen={true}
+        onClose={vi.fn()}
+        link={{ ...mockEditLink }}
+        jobs={mockJobs}
+      />,
+    );
+
+    expect(nameInput.value).toBe("Unsaved Draft Name");
+  });
+
+  it("shows fallback job title when editing a link whose job is outside the fetched job list", () => {
+    render(
+      <EditLinkModal
+        isOpen={true}
+        onClose={vi.fn()}
+        link={{
+          ...mockEditLink,
+          jobId: "job-legacy-999",
+          jobTitle: "Legacy Principal Architect",
+        }}
+        jobs={mockJobs}
+      />,
+    );
+
+    expect(screen.getByText("Legacy Principal Architect")).toBeDefined();
   });
 });

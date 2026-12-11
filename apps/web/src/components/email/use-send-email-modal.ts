@@ -17,7 +17,12 @@ import {
   getEmailTemplateTypeLabel,
   interpolateTemplate,
 } from "@/lib/email-templates";
+import {
+  formatInterviewFormatLabel,
+  findUnresolvedTemplateVariables,
+} from "@haihire/shared";
 import { useI18n } from "@/i18n";
+import { useAuth } from "@/context/auth-context";
 import { toast } from "@/lib/toast";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import {
@@ -50,6 +55,7 @@ export interface SendEmailInterviewDetails {
   scheduledAt?: string;
   format?: string;
   linkOrLocation?: string;
+  locationMapUrl?: string;
   interviewer?: string;
 }
 
@@ -57,6 +63,7 @@ interface UseSendEmailModalParams {
   isOpen: boolean;
   onClose: () => void;
   candidate?: SendEmailCandidateInfo | null;
+  applicationId?: string;
   jobTitle?: string;
   organizationName?: string;
   defaultTemplateType: EmailTemplateType;
@@ -72,6 +79,7 @@ export function useSendEmailModal({
   isOpen,
   onClose,
   candidate,
+  applicationId,
   jobTitle,
   organizationName,
   defaultTemplateType,
@@ -83,6 +91,7 @@ export function useSendEmailModal({
   bodyInputRef,
 }: UseSendEmailModalParams) {
   const { t } = useI18n();
+  const { user } = useAuth();
   const canViewEmail = useHasPermission("email:view");
 
   const candidateDisplayName = candidate
@@ -91,11 +100,14 @@ export function useSendEmailModal({
   const normalizedEmail = normalizeEmailAddress(candidate?.email);
   const hasEmail = normalizedEmail.length > 0;
   const effectiveJobTitle = jobTitle || t("email.defaultJobTitle");
-  const effectiveOrgName = organizationName || t("email.defaultOrgName");
+  const effectiveOrgName =
+    organizationName || user?.organization?.name || t("email.defaultOrgName");
+  const effectiveSenderName = user?.name || t("email.defaultSenderName");
 
   const interviewScheduledAt = interviewDetails?.scheduledAt;
   const interviewFormat = interviewDetails?.format;
   const interviewLinkOrLocation = interviewDetails?.linkOrLocation;
+  const interviewLocationMapUrl = interviewDetails?.locationMapUrl;
   const interviewInterviewer = interviewDetails?.interviewer;
 
   const { data: remoteTemplates } = useEmailTemplates(undefined, {
@@ -107,7 +119,10 @@ export function useSendEmailModal({
   const sendEmailMutation = useSendEmailMutation();
 
   const activeTemplates = useMemo(
-    () => (remoteTemplates ?? []).filter((tpl) => Boolean(tpl.enabled)),
+    () =>
+      (remoteTemplates ?? []).filter(
+        (tpl) => Boolean(tpl.enabled) && tpl.type !== "INTERVIEW_INVITATION",
+      ),
     [remoteTemplates],
   );
 
@@ -127,7 +142,6 @@ export function useSendEmailModal({
 
     const staticTypes: EmailTemplateType[] = [
       "APPLICATION_CONFIRMATION",
-      "INTERVIEW_INVITATION",
       "REJECTION",
       "OFFER",
     ];
@@ -161,7 +175,10 @@ export function useSendEmailModal({
       );
       return byType ? byType.id : activeTemplates[0].id;
     }
-    if (defaultTemplateType === "CUSTOM") {
+    if (
+      defaultTemplateType === "CUSTOM" ||
+      defaultTemplateType === "INTERVIEW_INVITATION"
+    ) {
       return ADHOC_TEMPLATE_VALUE;
     }
     return `${STATIC_TEMPLATE_PREFIX}${defaultTemplateType}`;
@@ -192,7 +209,21 @@ export function useSendEmailModal({
 
   // Variables map with primitive dependencies so parent object literals never re-trigger composer resets
   const candidatePhone = candidate?.phone;
+  const hasInterviewContext = Boolean(
+    interviewScheduledAt ||
+    interviewFormat ||
+    interviewLinkOrLocation ||
+    interviewLocationMapUrl ||
+    interviewInterviewer,
+  );
   const variablesMap = useMemo(() => {
+    const rawMapUrl = interviewLocationMapUrl?.trim() || "";
+    const rawLocation = interviewLinkOrLocation?.trim() || "";
+    const resolvedLinkHref = /^https?:\/\//i.test(rawMapUrl)
+      ? rawMapUrl
+      : /^https?:\/\//i.test(rawLocation)
+        ? rawLocation
+        : "";
     return {
       candidate_name: candidateDisplayName || t("email.defaultCandidateName"),
       candidate_email: normalizedEmail || undefined,
@@ -205,10 +236,13 @@ export function useSendEmailModal({
       interview_time: interviewScheduledAt
         ? formatTime(interviewScheduledAt)
         : undefined,
-      interview_format: interviewFormat || undefined,
+      interview_format: interviewFormat
+        ? formatInterviewFormatLabel(interviewFormat)
+        : undefined,
       interview_link: interviewLinkOrLocation || undefined,
+      interview_link_href: hasInterviewContext ? resolvedLinkHref : undefined,
       interviewer_name: interviewInterviewer || undefined,
-      sender_name: t("email.defaultSenderName"),
+      sender_name: effectiveSenderName,
     };
   }, [
     candidateDisplayName,
@@ -216,12 +250,23 @@ export function useSendEmailModal({
     candidatePhone,
     effectiveJobTitle,
     effectiveOrgName,
+    effectiveSenderName,
+    hasInterviewContext,
     interviewScheduledAt,
     interviewFormat,
     interviewLinkOrLocation,
+    interviewLocationMapUrl,
     interviewInterviewer,
     t,
   ]);
+
+  const unresolvedVariables = useMemo(() => {
+    const interpolatedSubject = interpolateTemplate(subject, variablesMap);
+    const interpolatedBody = interpolateTemplate(body, variablesMap);
+    return findUnresolvedTemplateVariables(
+      `${interpolatedSubject}\n${interpolatedBody}`,
+    );
+  }, [subject, body, variablesMap]);
 
   const applyTemplateByValue = useCallback(
     (value: string) => {
@@ -382,6 +427,7 @@ export function useSendEmailModal({
         ...(templateName ? { templateName } : {}),
         templateType,
         candidateId: candidate.id,
+        ...(applicationId ? { applicationId } : {}),
       });
 
       toast.success(t("email.sendSuccessToast"));
@@ -409,6 +455,8 @@ export function useSendEmailModal({
     normalizedEmail,
     hasEmail,
     effectiveJobTitle,
+    effectiveOrgName,
+    unresolvedVariables,
     templateOptions,
     selectedValue,
     subject,

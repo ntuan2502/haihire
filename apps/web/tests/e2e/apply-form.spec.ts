@@ -168,7 +168,7 @@ test.describe("Apply Form E2E Flow", () => {
       buffer: largeBuffer,
     });
 
-    const errorText = page.locator("text=/vượt quá|exceeds.*10MB/i");
+    const errorText = page.locator("text=/vượt quá|exceeds.*10\\s*MB/i");
     await expect(errorText.first()).toBeVisible({ timeout: 5000 });
   });
 });

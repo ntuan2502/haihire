@@ -1,18 +1,43 @@
 import crypto from "node:crypto";
 import { env } from "../config/env";
 import bcrypt from "bcryptjs";
-import { PrismaClient, Prisma } from "@prisma/client";
+import {
+  EmailFlowKey as PrismaEmailFlowKey,
+  EmailTemplateType as PrismaEmailTemplateType,
+  PrismaClient,
+  Prisma,
+} from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { DEMO_ACCOUNTS, DEMO_PASSWORD } from "../auth/constants.ts";
 import { toInstant } from "../common/date.util.ts";
 import {
+  EMAIL_FLOW_DEFINITIONS,
+  EMAIL_FLOW_KEYS,
+  DEFAULT_TEMPLATES,
   formatUserDisplayName,
   parseSalaryDescriptor,
   SourcingChannel,
+  type CurrencyCode,
+  type DateFormat,
+  type NameDisplayOrder,
   type NotificationKind,
+  type OrgLanguage,
   type Role,
   type SalaryPeriod,
+  type TimeFormat,
 } from "@haihire/shared";
+import {
+  BASE_JOB_CONFIGS_BY_LOCALE,
+  LOCATIONS_BY_LOCALE,
+  SALARY_RANGES_BY_LOCALE,
+  SEED_COPY_BY_LOCALE,
+  SEED_PIPELINE_STAGES_BY_LOCALE,
+  SEED_TRACKING_LINKS_BY_LOCALE,
+  buildCandidatePoolForLocale,
+  type SeedCandidateTemplate,
+  type SeedLocaleCopy,
+  type SeedStageName,
+} from "./seed-locale-data.util.ts";
 import {
   SeedCvStorage,
   type CandidateCvTemplateInput,
@@ -52,6 +77,8 @@ const UUID_NS = {
   MEMBER: "1001",
   EMAIL_SETTING: "1002",
   AUDIT_LOG: "1003",
+  EMAIL_TEMPLATE: "1004",
+  EMAIL_FLOW: "1005",
   JOB: "2001",
   PIPELINE_STAGE: "2002",
   TRACKING_LINK: "3001",
@@ -65,57 +92,6 @@ const UUID_NS = {
   NOTIFICATION: "7001",
   ACTIVITY_LOG: "8001",
 } as const;
-
-const SEED_PIPELINE_STAGES: ReadonlyArray<{
-  name: string;
-  category: StageName;
-  orderIndex: number;
-  color: string;
-  isTerminal: boolean;
-}> = [
-  {
-    name: "Applied",
-    category: "APPLIED",
-    orderIndex: 0,
-    color: "#64748b",
-    isTerminal: false,
-  },
-  {
-    name: "Screening",
-    category: "SCREENING",
-    orderIndex: 1,
-    color: "#0284c7",
-    isTerminal: false,
-  },
-  {
-    name: "Interview",
-    category: "INTERVIEW",
-    orderIndex: 2,
-    color: "#d97706",
-    isTerminal: false,
-  },
-  {
-    name: "Offer",
-    category: "OFFER",
-    orderIndex: 3,
-    color: "#7c3aed",
-    isTerminal: false,
-  },
-  {
-    name: "Hired",
-    category: "HIRED",
-    orderIndex: 4,
-    color: "#16a34a",
-    isTerminal: true,
-  },
-  {
-    name: "Rejected",
-    category: "REJECTED",
-    orderIndex: 5,
-    color: "#dc2626",
-    isTerminal: true,
-  },
-];
 
 function parseSalaryRangeSeed(salaryRange: string): {
   salaryMin: number | null;
@@ -163,314 +139,7 @@ const DEMO1_KANBAN_STORED_FILE_ID = "00000000-0000-4000-8000-000000000212";
 const DEMO1_KANBAN_APP_ID = "00000000-0000-4000-8000-000000000301";
 const DEMO1_TEST_APP_ID = "00000000-0000-4000-8000-000000000302";
 
-const VIETNAMESE_LAST_NAMES = [
-  "Nguyễn",
-  "Trần",
-  "Lê",
-  "Phạm",
-  "Hoàng",
-  "Huỳnh",
-  "Phan",
-  "Vũ",
-  "Võ",
-  "Đặng",
-  "Bùi",
-  "Đỗ",
-  "Hồ",
-  "Ngô",
-  "Dương",
-  "Lý",
-  "Đoàn",
-  "Trịnh",
-  "Lưu",
-  "Mai",
-] as const;
-
-const VIETNAMESE_MIDDLE_NAMES = [
-  "Văn",
-  "Thị",
-  "Hồng",
-  "Minh",
-  "Đức",
-  "Hoàng",
-  "Thanh",
-  "Quốc",
-  "Gia",
-  "Hải",
-  "Đình",
-  "Xuân",
-  "Ngọc",
-  "Tuấn",
-  "Bảo",
-  "Anh",
-  "Phương",
-  "Thu",
-  "Khánh",
-  "Hữu",
-] as const;
-
-const VIETNAMESE_FIRST_NAMES = [
-  "An",
-  "Bình",
-  "Cường",
-  "Dũng",
-  "Em",
-  "Phong",
-  "Giang",
-  "Hương",
-  "Huy",
-  "Khoa",
-  "Linh",
-  "Minh",
-  "Nam",
-  "Oanh",
-  "Phúc",
-  "Quân",
-  "Sơn",
-  "Trang",
-  "Tùng",
-  "Uyên",
-  "Việt",
-  "Xuân",
-  "Yến",
-  "Thắng",
-  "Thảo",
-  "Hà",
-  "Kiên",
-  "Tú",
-  "Hậu",
-  "Loan",
-] as const;
-
-const INTL_FIRST_NAMES = [
-  "James",
-  "Alexander",
-  "Sarah",
-  "Emily",
-  "Michael",
-  "David",
-  "Jessica",
-  "Daniel",
-  "Sophia",
-  "Lucas",
-  "Oliver",
-  "Emma",
-  "Ethan",
-  "Liam",
-  "Ava",
-  "Noah",
-  "Chloe",
-  "Mason",
-  "Grace",
-  "Logan",
-  "Benjamin",
-  "Charlotte",
-  "Henry",
-  "Amelia",
-] as const;
-
-const INTL_LAST_NAMES = [
-  "Smith",
-  "Johnson",
-  "Williams",
-  "Brown",
-  "Jones",
-  "Miller",
-  "Davis",
-  "Wilson",
-  "Anderson",
-  "Taylor",
-  "Thomas",
-  "Moore",
-  "Jackson",
-  "Martin",
-  "Lee",
-  "Perez",
-  "Thompson",
-  "White",
-  "Harris",
-  "Sanchez",
-  "Clark",
-  "Ramirez",
-  "Lewis",
-  "Robinson",
-] as const;
-
-interface BaseJobConfig {
-  title: string;
-  department: string;
-  description: string;
-  requirements: string;
-}
-
-const BASE_JOB_CONFIGS: BaseJobConfig[] = [
-  {
-    title: "Senior Full-Stack Engineer (React / Node.js)",
-    department: "Engineering",
-    description: `Chúng tôi đang tìm kiếm Senior Full-Stack Engineer tài năng tham gia phát triển nền tảng SaaS thế hệ mới.
-Bạn sẽ chịu trách nhiệm thiết kế kiến trúc hệ thống, xây dựng các tính năng cốt lõi và tối ưu hóa hiệu năng trải nghiệm người dùng từ Frontend Next.js đến Backend microservices.`,
-    requirements: `- Tối thiểu 4 năm kinh nghiệm với React, TypeScript, Next.js và Node.js/NestJS.
-- Thành thạo kiến trúc RESTful API, PostgreSQL, Redis và ORM (Prisma/TypeORM).
-- Tư duy thiết kế hệ thống tốt, quen thuộc với Docker và CI/CD pipelines.`,
-  },
-  {
-    title: "Senior Backend Engineer (NestJS / PostgreSQL)",
-    department: "Engineering",
-    description: `Tham gia đội ngũ kỹ thuật xây dựng hệ thống xử lý dữ liệu quy mô lớn với độ trễ thấp và bảo mật cao.
-Bạn sẽ trực tiếp thiết kế cơ sở dữ liệu, quản lý kết nối MinIO lưu trữ tài liệu và triển khai Event-Driven Architecture.`,
-    requirements: `- 4+ năm kinh nghiệm Backend với Node.js, NestJS và TypeScript.
-- Chuyên sâu về tối ưu truy vấn PostgreSQL, indexing và caching.
-- Có kinh nghiệm với SSE (Server-Sent Events), WebSockets và message queues.`,
-  },
-  {
-    title: "Lead Frontend Architect (Next.js & Performance)",
-    department: "Engineering",
-    description: `Dẫn dắt kiến trúc giao diện người dùng, định hình Design System và nâng cao tiêu chuẩn trải nghiệm Web Interface Guidelines.
-Đảm bảo hiệu suất Core Web Vitals tối đa trên cả thiết bị di động và máy tính để bàn.`,
-    requirements: `- 5+ năm phát triển Frontend hiện đại với React 19, Next.js App Router, Tailwind CSS v4.
-- Am hiểu sâu sắc về Performance Profiling, Bundle Size Optimization và Micro-frontends.
-- Khả năng mentoring và dẫn dắt đội ngũ kỹ sư Frontend.`,
-  },
-  {
-    title: "Senior Product Designer (UI/UX & Design System)",
-    department: "Design",
-    description: `Chịu trách nhiệm toàn diện về trải nghiệm người dùng, từ nghiên cứu người dùng (User Research), vẽ Wireframes đến hoàn thiện Prototype có độ trung thực cao trên Figma.`,
-    requirements: `- 4+ năm kinh nghiệm thiết kế UI/UX cho các sản phẩm B2B SaaS hoặc Nền tảng Doanh nghiệp.
-- Thành thạo Figma, Design Tokens và xây dựng Design System quy mô lớn.
-- Tư duy sản phẩm sắc bén và khả năng tương tác chặt chẽ với Kỹ sư phần mềm.`,
-  },
-  {
-    title: "Senior Product Manager (B2B SaaS)",
-    department: "Product",
-    description: `Định hướng tầm nhìn sản phẩm, xác định Product Roadmap và dẫn dắt quy trình phát triển sản phẩm theo phương pháp Agile/Scrum.`,
-    requirements: `- 3+ năm làm Product Manager cho các sản phẩm công nghệ B2B / SaaS.
-- Khả năng phân tích dữ liệu định lượng và định tính xuất sắc.
-- Kỹ năng giao tiếp và thuyết phục các bên liên quan (Stakeholders).`,
-  },
-  {
-    title: "DevOps & Cloud Infrastructure Engineer (AWS / K8s)",
-    department: "DevOps",
-    description: `Quản lý hạ tầng đám mây AWS, triển khai hệ thống containerization với Docker/Kubernetes và đảm bảo Uptime hệ thống đạt 99.99%.`,
-    requirements: `- 3+ năm kinh nghiệm quản trị hạ tầng Linux, AWS / GCP.
-- Thành thạo Terraform, Docker, Kubernetes và GitHub Actions / GitLab CI.
-- Kinh nghiệm giám sát hệ thống với Prometheus, Grafana và Datadog.`,
-  },
-  {
-    title: "QA Automation Engineer (Playwright / Vitest)",
-    department: "Quality Assurance",
-    description: `Xây dựng khung kiểm thử tự động (Automation Test Framework) cho cả API và End-to-End UI, tích hợp tự động vào quy trình CI/CD.`,
-    requirements: `- 2+ năm kinh nghiệm viết E2E test với Playwright, Cypress hoặc Selenium.
-- Thành thạo TypeScript, kiểm thử API với Vitest/Jest và Postman.
-- Tư duy kiểm thử chặt chẽ, chú trọng trải nghiệm người dùng cuối.`,
-  },
-  {
-    title: "Growth Marketing Lead",
-    department: "Marketing",
-    description: `Lên kế hoạch và thực thi chiến lược tăng trưởng người dùng B2B, tối ưu hóa phễu chuyển đổi (Conversion Funnel) và quản lý các kênh truyền thông số.`,
-    requirements: `- 3+ năm kinh nghiệm Growth Marketing trong lĩnh vực Tech / SaaS.
-- Nắm vững Google Analytics, SEO, SEM, LinkedIn Ads và Content Marketing.
-- Tư duy hướng dữ liệu (Data-driven mindset).`,
-  },
-  {
-    title: "Senior Technical Recruiter (HR)",
-    department: "Human Resources",
-    description: `Trực tiếp săn tìm và thu hút nhân tài công nghệ hàng đầu (Headhunting), quản lý quy trình phỏng vấn và nâng cao trải nghiệm ứng viên.`,
-    requirements: `- 3+ năm kinh nghiệm tuyển dụng vị trí kỹ thuật IT (Software Engineers, PM, Designers).
-- Mạng lưới ứng viên IT rộng rãi và khả năng kết nối tốt qua LinkedIn, GitHub.
-- Kỹ năng đàm phán chế độ đãi ngộ và văn hóa tuyển dụng minh bạch.`,
-  },
-  {
-    title: "Enterprise Account Executive (SaaS Sales)",
-    department: "Sales",
-    description: `Mở rộng thị trường doanh nghiệp tại khu vực Đông Nam Á, đàm phán hợp đồng lớn và xây dựng mối quan hệ đối tác chiến lược lâu dài.`,
-    requirements: `- 4+ năm kinh nghiệm bán hàng phần mềm doanh nghiệp (B2B SaaS / Enterprise Software).
-- Thành tích vượt KPI doanh số đã được chứng minh.
-- Tiếng Anh lưu loát, ưu tiên ứng viên có kinh nghiệm thị trường Singapore/SEA.`,
-  },
-  {
-    title: "AI & LLM Solutions Engineer",
-    department: "Engineering",
-    description: `Nghiên cứu và tích hợp các mô hình ngôn ngữ lớn (LLMs), công cụ Agentic AI và RAG Pipelines phục vụ tự động hóa quy trình tuyển dụng thông minh.`,
-    requirements: `- 3+ năm kinh nghiệm lập trình Python / TypeScript.
-- Am hiểu sâu sắc về Prompt Engineering, Vector Databases (Pinecone/pgvector), LangChain/LlamaIndex.
-- Tư duy sản phẩm ứng dụng AI thực tế, chú trọng độ chính xác và bảo mật dữ liệu.`,
-  },
-  {
-    title: "Mobile App Developer (React Native / iOS)",
-    department: "Engineering",
-    description: `Phát triển và tối ưu ứng dụng di động đa nền tảng cho nhà tuyển dụng và ứng viên với giao diện trực quan và khả năng hoạt động offline.`,
-    requirements: `- 3+ năm kinh nghiệm với React Native, TypeScript và Redux/Zustand.
-- Thành thạo native modules trên iOS (Swift) hoặc Android (Kotlin).
-- Đã từng xuất bản và vận hành ứng dụng trên App Store và Google Play.`,
-  },
-  {
-    title: "Data Platform Engineer (ClickHouse / ETL)",
-    department: "Data Platform",
-    description: `Xây dựng kiến trúc Data Warehouse và hệ thống phân tích báo cáo thời gian thực, phục vụ dữ liệu trực quan hóa tuyển dụng quy mô lớn.`,
-    requirements: `- 3+ năm kinh nghiệm với SQL nâng cao, ClickHouse, Apache Kafka và dbt/Airflow.
-- Thành thạo thiết kế lược đồ dữ liệu hình sao (Star schema) và tối ưu hóa truy vấn phân tích.
-- Kinh nghiệm triển khai đường ống dữ liệu batch và streaming.`,
-  },
-  {
-    title: "Information Security & SecOps Specialist",
-    department: "Security",
-    description: `Đảm bảo tuân thủ tiêu chuẩn an toàn thông tin (ISO 27001, SOC 2, OWASP), rà quét lỗ hổng và thiết lập hệ thống cảnh báo xâm nhập.`,
-    requirements: `- 3+ năm kinh nghiệm trong lĩnh vực An toàn thông tin và bảo mật mạng.
-- Chứng chỉ bảo mật (CISSP, CEH hoặc AWS Certified Security) là lợi thế.
-- Khả năng thực hiện Penetration Testing và khắc phục lỗ hổng ứng dụng web.`,
-  },
-  {
-    title: "Customer Success Lead (Enterprise Tier 1)",
-    department: "Customer Success",
-    description: `Đồng hành cùng các khách hàng doanh nghiệp lớn trong quá trình Onboarding, đào tạo hệ thống và đảm bảo tỷ lệ gia hạn hợp đồng (Retention Rate).`,
-    requirements: `- 3+ năm làm Customer Success hoặc Account Management trong lĩnh vực B2B SaaS.
-- Kỹ năng lắng nghe, giải quyết vấn đề và tư duy phục vụ khách hàng xuất sắc.
-- Khả năng phối hợp liên phòng ban để phản hồi kịp thời nhu cầu tính năng mới.`,
-  },
-  {
-    title: "Technical Content Writer & Documentation",
-    department: "Marketing",
-    description: `Biên soạn tài liệu hướng dẫn kỹ thuật, API Documentation, blog chia sẻ kiến thức công nghệ và bài học kinh nghiệm tuyển dụng (Case studies).`,
-    requirements: `- 2+ năm viết nội dung công nghệ bằng tiếng Anh và tiếng Việt.
-- Khả năng đọc hiểu tài liệu kỹ thuật, kiến trúc phần mềm và API.
-- Phong cách viết rõ ràng, súc tích và chuẩn SEO.`,
-  },
-  {
-    title: "Engineering Manager (Platform Team)",
-    department: "Engineering",
-    description: `Quản lý và phát triển đội ngũ kỹ sư 10-15 người, tối ưu hóa năng suất phát triển (Engineering Velocity) và duy trì văn hóa kỹ thuật lành mạnh.`,
-    requirements: `- 2+ năm kinh nghiệm quản lý đội ngũ kỹ sư phần mềm (Engineering Management).
-- Nền tảng kỹ thuật vững vàng với các hệ thống phân tán.
-- Kỹ năng 1-on-1, định hướng lộ trình sự nghiệp và giải quyết xung đột.`,
-  },
-  {
-    title: "UI/UX Interaction Designer",
-    department: "Design",
-    description: `Tập trung vào vi tương tác (Micro-interactions), chuyển động (Motion design) và khả năng tiếp cận (Accessibility - a11y) của sản phẩm.`,
-    requirements: `- 3+ năm kinh nghiệm thiết kế tương tác và chuyển động giao diện web/app.
-- Thành thạo Figma, Protopie, Framer hoặc After Effects.
-- Nắm vững các nguyên tắc Web Accessibility (WCAG 2.1).`,
-  },
-  {
-    title: "Talent Acquisition Specialist",
-    department: "Human Resources",
-    description: `Tìm kiếm, kết nối và quản lý phễu ứng viên cho các vị trí kinh doanh, vận hành và quản lý cấp trung trong công ty.`,
-    requirements: `- 2+ năm kinh nghiệm tuyển dụng đa dạng các ngành nghề.
-- Khả năng lọc hồ sơ nhanh chóng và phỏng vấn đánh giá kỹ năng mềm chính xác.
-- Tác phong chuyên nghiệp, năng động và nhiệt huyết.`,
-  },
-  {
-    title: "Solutions Architect (Cloud Native)",
-    department: "Engineering",
-    description: `Tư vấn và thiết kế giải pháp kỹ thuật tổng thể cho các khách hàng tích hợp hệ thống ATS vào hạ tầng ERP / HRIS hiện có của doanh nghiệp.`,
-    requirements: `- 5+ năm kinh nghiệm kiến trúc hệ thống đám mây và tích hợp doanh nghiệp (Enterprise Integration).
-- Am hiểu SSO (SAML / OAuth2 / OIDC), webhook bảo mật và API Gateway.
-- Kỹ năng thuyết trình giải pháp và làm việc với các giám đốc công nghệ (CTO/CIO).`,
-  },
-];
-
-type StageName =
-  "APPLIED" | "SCREENING" | "INTERVIEW" | "OFFER" | "HIRED" | "REJECTED";
+type StageName = SeedStageName;
 type JobStatusName = "PUBLISHED" | "DRAFT" | "CLOSED";
 
 interface SeedUserSpec {
@@ -479,10 +148,10 @@ interface SeedUserSpec {
   firstName: string;
   lastName: string;
   title: string;
-  rolesByOrg: readonly [Role, Role, Role, Role];
+  rolesByOrg: Partial<Record<1 | 2, Role>>;
 }
 
-// 15 real users across all 4 organizations (1 Global Admin + 4 Org Owners + 10 Team/Interviewers)
+// 23 users across 2 organizations: 3 shared admins + 10 Vietnamese members (Demo 1) + 10 English members (Demo 2)
 const ALL_SEED_USERS: readonly SeedUserSpec[] = [
   {
     id: GLOBAL_ADMIN_ID,
@@ -490,7 +159,7 @@ const ALL_SEED_USERS: readonly SeedUserSpec[] = [
     firstName: DEMO_ACCOUNTS.ADMIN.firstName,
     lastName: DEMO_ACCOUNTS.ADMIN.lastName,
     title: "Platform Super Admin",
-    rolesByOrg: ["ADMIN", "ADMIN", "ADMIN", "ADMIN"],
+    rolesByOrg: { 1: "ADMIN", 2: "ADMIN" },
   },
   {
     id: "00000000-0000-4000-8000-000000000101",
@@ -498,7 +167,7 @@ const ALL_SEED_USERS: readonly SeedUserSpec[] = [
     firstName: "Admin 1",
     lastName: "Demo",
     title: "Demo 1 Owner",
-    rolesByOrg: ["ADMIN", "RECRUITER", "HIRING_MANAGER", "INTERVIEWER"],
+    rolesByOrg: { 1: "ADMIN", 2: "RECRUITER" },
   },
   {
     id: "00000000-0000-4000-8000-000000000102",
@@ -506,122 +175,184 @@ const ALL_SEED_USERS: readonly SeedUserSpec[] = [
     firstName: "Admin 2",
     lastName: "Demo",
     title: "Demo 2 Owner",
-    rolesByOrg: ["HIRING_MANAGER", "ADMIN", "INTERVIEWER", "MEMBER"],
+    rolesByOrg: { 1: "HIRING_MANAGER", 2: "ADMIN" },
   },
-  {
-    id: "00000000-0000-4000-8000-000000000103",
-    email: "admin3@tun.io.vn",
-    firstName: "Admin 3",
-    lastName: "Demo",
-    title: "Demo 3 Owner",
-    rolesByOrg: ["INTERVIEWER", "MEMBER", "ADMIN", "RECRUITER"],
-  },
-  {
-    id: "00000000-0000-4000-8000-000000000104",
-    email: "admin4@tun.io.vn",
-    firstName: "Admin 4",
-    lastName: "Demo",
-    title: "Demo 4 Owner",
-    rolesByOrg: ["MEMBER", "HIRING_MANAGER", "RECRUITER", "ADMIN"],
-  },
+  // 10 Vietnamese Team Members (Demo 1 only)
   {
     id: "00000000-0000-4000-8000-000000001001",
     email: "an.nguyen@tun.io.vn",
     firstName: "An",
     lastName: "Nguyễn Văn",
-    title: "Engineering Lead",
-    rolesByOrg: ["HIRING_MANAGER", "RECRUITER", "INTERVIEWER", "ADMIN"],
+    title: "Trưởng nhóm Kỹ thuật",
+    rolesByOrg: { 1: "HIRING_MANAGER" },
   },
   {
     id: "00000000-0000-4000-8000-000000001002",
     email: "bich.tran@tun.io.vn",
     firstName: "Bích",
     lastName: "Trần Thị",
-    title: "HR Director",
-    rolesByOrg: ["RECRUITER", "HIRING_MANAGER", "ADMIN", "INTERVIEWER"],
+    title: "Giám đốc Nhân sự",
+    rolesByOrg: { 1: "RECRUITER" },
   },
   {
     id: "00000000-0000-4000-8000-000000001003",
     email: "cuong.le@tun.io.vn",
     firstName: "Cường",
     lastName: "Lê Hoàng",
-    title: "CTO",
-    rolesByOrg: [
-      "HIRING_MANAGER",
-      "INTERVIEWER",
-      "RECRUITER",
-      "HIRING_MANAGER",
-    ],
+    title: "Giám đốc Công nghệ (CTO)",
+    rolesByOrg: { 1: "HIRING_MANAGER" },
   },
   {
     id: "00000000-0000-4000-8000-000000001004",
     email: "dung.pham@tun.io.vn",
     firstName: "Dung",
     lastName: "Phạm Minh",
-    title: "Talent Acquisition Lead",
-    rolesByOrg: ["RECRUITER", "ADMIN", "HIRING_MANAGER", "RECRUITER"],
+    title: "Trưởng nhóm Thu hút Nhân tài",
+    rolesByOrg: { 1: "RECRUITER" },
   },
   {
     id: "00000000-0000-4000-8000-000000001005",
     email: "bao.hoang@tun.io.vn",
     firstName: "Bảo",
     lastName: "Hoàng Quốc",
-    title: "Principal Architect",
-    rolesByOrg: ["INTERVIEWER", "HIRING_MANAGER", "INTERVIEWER", "MEMBER"],
+    title: "Kiến trúc sư Hệ thống",
+    rolesByOrg: { 1: "INTERVIEWER" },
   },
   {
     id: "00000000-0000-4000-8000-000000001006",
     email: "huong.vu@tun.io.vn",
     firstName: "Hương",
     lastName: "Vũ Thu",
-    title: "VP of Product",
-    rolesByOrg: ["HIRING_MANAGER", "RECRUITER", "MEMBER", "HIRING_MANAGER"],
+    title: "Phó Giám đốc Sản phẩm",
+    rolesByOrg: { 1: "HIRING_MANAGER" },
   },
   {
     id: "00000000-0000-4000-8000-000000001007",
     email: "kiet.dang@tun.io.vn",
     firstName: "Kiệt",
     lastName: "Đặng Tuấn",
-    title: "Staff Backend Engineer",
-    rolesByOrg: ["INTERVIEWER", "INTERVIEWER", "HIRING_MANAGER", "RECRUITER"],
+    title: "Kỹ sư Backend Cấp cao",
+    rolesByOrg: { 1: "INTERVIEWER" },
   },
   {
     id: "00000000-0000-4000-8000-000000001008",
     email: "lan.bui@tun.io.vn",
     firstName: "Lan",
     lastName: "Bùi Ngọc",
-    title: "Head of People Operations",
-    rolesByOrg: ["ADMIN", "MEMBER", "RECRUITER", "INTERVIEWER"],
+    title: "Trưởng bộ phận Vận hành Nhân sự",
+    rolesByOrg: { 1: "ADMIN" },
   },
   {
     id: "00000000-0000-4000-8000-000000001009",
     email: "minh.do@tun.io.vn",
     firstName: "Minh",
     lastName: "Đỗ Đức",
-    title: "Engineering Manager",
-    rolesByOrg: [
-      "INTERVIEWER",
-      "HIRING_MANAGER",
-      "INTERVIEWER",
-      "HIRING_MANAGER",
-    ],
+    title: "Quản lý Kỹ thuật",
+    rolesByOrg: { 1: "INTERVIEWER" },
   },
   {
     id: "00000000-0000-4000-8000-000000001010",
     email: "thao.ngo@tun.io.vn",
     firstName: "Thảo",
     lastName: "Ngô Phương",
-    title: "HR Coordinator",
-    rolesByOrg: ["MEMBER", "INTERVIEWER", "HIRING_MANAGER", "MEMBER"],
+    title: "Điều phối viên Nhân sự",
+    rolesByOrg: { 1: "MEMBER" },
+  },
+  // 10 English Team Members (Demo 2 only)
+  {
+    id: "00000000-0000-4000-8000-000000002001",
+    email: "david.miller@tun.io.vn",
+    firstName: "David",
+    lastName: "Miller",
+    title: "VP of Engineering",
+    rolesByOrg: { 2: "HIRING_MANAGER" },
+  },
+  {
+    id: "00000000-0000-4000-8000-000000002002",
+    email: "sarah.johnson@tun.io.vn",
+    firstName: "Sarah",
+    lastName: "Johnson",
+    title: "Head of Talent Acquisition",
+    rolesByOrg: { 2: "RECRUITER" },
+  },
+  {
+    id: "00000000-0000-4000-8000-000000002003",
+    email: "michael.chen@tun.io.vn",
+    firstName: "Michael",
+    lastName: "Chen",
+    title: "Principal Software Architect",
+    rolesByOrg: { 2: "INTERVIEWER" },
+  },
+  {
+    id: "00000000-0000-4000-8000-000000002004",
+    email: "emily.carter@tun.io.vn",
+    firstName: "Emily",
+    lastName: "Carter",
+    title: "People Operations Director",
+    rolesByOrg: { 2: "ADMIN" },
+  },
+  {
+    id: "00000000-0000-4000-8000-000000002005",
+    email: "daniel.brooks@tun.io.vn",
+    firstName: "Daniel",
+    lastName: "Brooks",
+    title: "Director of Product",
+    rolesByOrg: { 2: "HIRING_MANAGER" },
+  },
+  {
+    id: "00000000-0000-4000-8000-000000002006",
+    email: "rachel.adams@tun.io.vn",
+    firstName: "Rachel",
+    lastName: "Adams",
+    title: "Senior Technical Recruiter",
+    rolesByOrg: { 2: "RECRUITER" },
+  },
+  {
+    id: "00000000-0000-4000-8000-000000002007",
+    email: "kevin.patel@tun.io.vn",
+    firstName: "Kevin",
+    lastName: "Patel",
+    title: "Staff Platform Engineer",
+    rolesByOrg: { 2: "INTERVIEWER" },
+  },
+  {
+    id: "00000000-0000-4000-8000-000000002008",
+    email: "hannah.wilson@tun.io.vn",
+    firstName: "Hannah",
+    lastName: "Wilson",
+    title: "Senior Frontend Engineer",
+    rolesByOrg: { 2: "INTERVIEWER" },
+  },
+  {
+    id: "00000000-0000-4000-8000-000000002009",
+    email: "nathan.lee@tun.io.vn",
+    firstName: "Nathan",
+    lastName: "Lee",
+    title: "Engineering Manager",
+    rolesByOrg: { 2: "HIRING_MANAGER" },
+  },
+  {
+    id: "00000000-0000-4000-8000-000000002010",
+    email: "olivia.bennett@tun.io.vn",
+    firstName: "Olivia",
+    lastName: "Bennett",
+    title: "Recruiting Coordinator",
+    rolesByOrg: { 2: "MEMBER" },
   },
 ];
 
 interface OrgBlueprint {
-  orgIndex: 1 | 2 | 3 | 4;
+  orgIndex: 1 | 2;
   id: string;
   name: string;
   slug: string;
   ownerId: string;
+  defaultLanguage: OrgLanguage;
+  timezone: string;
+  dateFormat: DateFormat;
+  timeFormat: TimeFormat;
+  nameDisplayOrder: NameDisplayOrder;
+  defaultCurrency: CurrencyCode;
   fromName: string;
   fromEmail: string;
   jobStatusCounts: Record<JobStatusName, number>;
@@ -632,7 +363,6 @@ interface OrgBlueprint {
   totalInterviews: number;
   adminNotifications: { total: number; unread: number };
   otherMemberNotifications: number;
-  candidateNameOffset: number;
 }
 
 const ORG_BLUEPRINTS: readonly OrgBlueprint[] = [
@@ -642,7 +372,13 @@ const ORG_BLUEPRINTS: readonly OrgBlueprint[] = [
     name: "Demo 1",
     slug: "demo-1",
     ownerId: "00000000-0000-4000-8000-000000000101",
-    fromName: "Demo 1 Recruitment Team",
+    defaultLanguage: "vi",
+    timezone: "Asia/Ho_Chi_Minh",
+    dateFormat: "DD/MM/YYYY",
+    timeFormat: "24H",
+    nameDisplayOrder: "LAST_FIRST",
+    defaultCurrency: "VND",
+    fromName: "Đội ngũ Tuyển dụng Demo 1",
     fromEmail: "careers-demo1@tun.io.vn",
     jobStatusCounts: { PUBLISHED: 8, DRAFT: 6, CLOSED: 6 },
     trackingLinkCount: 24,
@@ -659,7 +395,6 @@ const ORG_BLUEPRINTS: readonly OrgBlueprint[] = [
     totalInterviews: 248,
     adminNotifications: { total: 12, unread: 7 },
     otherMemberNotifications: 12,
-    candidateNameOffset: 0,
   },
   {
     orgIndex: 2,
@@ -667,6 +402,12 @@ const ORG_BLUEPRINTS: readonly OrgBlueprint[] = [
     name: "Demo 2",
     slug: "demo-2",
     ownerId: "00000000-0000-4000-8000-000000000102",
+    defaultLanguage: "en",
+    timezone: "UTC",
+    dateFormat: "MM/DD/YYYY",
+    timeFormat: "12H",
+    nameDisplayOrder: "FIRST_LAST",
+    defaultCurrency: "USD",
     fromName: "Demo 2 Recruitment Team",
     fromEmail: "careers-demo2@tun.io.vn",
     jobStatusCounts: { PUBLISHED: 7, DRAFT: 5, CLOSED: 4 },
@@ -684,225 +425,8 @@ const ORG_BLUEPRINTS: readonly OrgBlueprint[] = [
     totalInterviews: 186,
     adminNotifications: { total: 14, unread: 8 },
     otherMemberNotifications: 12,
-    candidateNameOffset: 120,
-  },
-  {
-    orgIndex: 3,
-    id: "00000000-0000-4000-8000-000000000030",
-    name: "Demo 3",
-    slug: "demo-3",
-    ownerId: "00000000-0000-4000-8000-000000000103",
-    fromName: "Demo 3 Recruitment Team",
-    fromEmail: "careers-demo3@tun.io.vn",
-    jobStatusCounts: { PUBLISHED: 6, DRAFT: 4, CLOSED: 4 },
-    trackingLinkCount: 18,
-    totalTrackingClickRows: 520,
-    candidateJobCountDist: { 0: 9, 1: 28, 2: 15, 3: 11, 4: 7, 5: 3, 6: 2 },
-    stageCounts: {
-      APPLIED: 28,
-      SCREENING: 25,
-      INTERVIEW: 26,
-      OFFER: 22,
-      HIRED: 22,
-      REJECTED: 23,
-    },
-    totalInterviews: 155,
-    adminNotifications: { total: 10, unread: 6 },
-    otherMemberNotifications: 12,
-    candidateNameOffset: 210,
-  },
-  {
-    orgIndex: 4,
-    id: "00000000-0000-4000-8000-000000000040",
-    name: "Demo 4",
-    slug: "demo-4",
-    ownerId: "00000000-0000-4000-8000-000000000104",
-    fromName: "Demo 4 Recruitment Team",
-    fromEmail: "careers-demo4@tun.io.vn",
-    jobStatusCounts: { PUBLISHED: 8, DRAFT: 5, CLOSED: 5 },
-    trackingLinkCount: 22,
-    totalTrackingClickRows: 690,
-    candidateJobCountDist: { 0: 12, 1: 40, 2: 21, 3: 16, 4: 9, 5: 4, 6: 3 },
-    stageCounts: {
-      APPLIED: 40,
-      SCREENING: 34,
-      INTERVIEW: 36,
-      OFFER: 30,
-      HIRED: 31,
-      REJECTED: 33,
-    },
-    totalInterviews: 218,
-    adminNotifications: { total: 16, unread: 9 },
-    otherMemberNotifications: 12,
-    candidateNameOffset: 285,
   },
 ];
-
-interface SeedCandidateTemplate {
-  name: string;
-  firstName: string;
-  lastName: string;
-  email: string;
-  phone: string;
-  gender: "MALE" | "FEMALE" | "OTHER";
-  dateOfBirth: Date;
-}
-
-function getCandidateDemographics(name: string, index: number) {
-  const femaleHints = [
-    "Thị",
-    "Hồng",
-    "Thảo",
-    "Hương",
-    "Trang",
-    "Uyên",
-    "Yến",
-    "Loan",
-    "Oanh",
-    "Linh",
-    "Sarah",
-    "Emily",
-    "Jessica",
-    "Sophia",
-    "Emma",
-    "Ava",
-    "Chloe",
-    "Grace",
-    "Charlotte",
-    "Amelia",
-  ];
-  const maleHints = [
-    "Văn",
-    "Đức",
-    "Hoàng",
-    "Quốc",
-    "Hải",
-    "Tuấn",
-    "Dũng",
-    "Cường",
-    "Nam",
-    "Thắng",
-    "Kiên",
-    "Tú",
-    "James",
-    "Alexander",
-    "Michael",
-    "David",
-    "Daniel",
-    "Lucas",
-    "Oliver",
-    "Ethan",
-    "Liam",
-    "Noah",
-    "Mason",
-    "Logan",
-    "Benjamin",
-    "Henry",
-  ];
-
-  let gender: "MALE" | "FEMALE" | "OTHER" = "MALE";
-  if (femaleHints.some((h) => name.includes(h))) {
-    gender = "FEMALE";
-  } else if (maleHints.some((h) => name.includes(h))) {
-    gender = "MALE";
-  } else {
-    gender = index % 2 === 0 ? "MALE" : "FEMALE";
-  }
-
-  const birthYear = 1988 + (index % 15);
-  const birthMonth = (index % 12) + 1;
-  const birthDay = ((index * 3) % 27) + 1;
-  const dateOfBirth = new Date(Date.UTC(birthYear, birthMonth - 1, birthDay));
-
-  return { gender, dateOfBirth };
-}
-
-function buildMasterCandidatePool(
-  totalNeeded: number,
-): SeedCandidateTemplate[] {
-  const vnPool: Array<{
-    name: string;
-    firstName: string;
-    lastName: string;
-    email: string;
-    phone: string;
-  }> = [];
-  const intlPool: Array<{
-    name: string;
-    firstName: string;
-    lastName: string;
-    email: string;
-    phone: string;
-  }> = [];
-  const usedNames = new Set<string>();
-
-  const targetVn = Math.ceil(totalNeeded * 0.7);
-  const targetIntl = totalNeeded - targetVn;
-
-  let vnIdx = 0;
-  for (const ln of VIETNAMESE_LAST_NAMES) {
-    for (const mn of VIETNAMESE_MIDDLE_NAMES) {
-      for (const fn of VIETNAMESE_FIRST_NAMES) {
-        if (vnIdx >= targetVn) break;
-        const name = `${ln} ${mn} ${fn}`;
-        if (usedNames.has(name)) continue;
-        usedNames.add(name);
-        vnIdx++;
-        const normalized = name
-          .normalize("NFD")
-          .replace(/[\u0300-\u036f]/g, "")
-          .replace(/đ/g, "d")
-          .replace(/Đ/g, "D")
-          .toLowerCase()
-          .replace(/[^a-z0-9]/g, ".");
-        vnPool.push({
-          name,
-          firstName: fn,
-          lastName: `${ln} ${mn}`,
-          email: `${normalized}.${vnIdx + 10}@example.com`,
-          phone: `09${String(10000000 + vnIdx * 137).slice(-8)}`,
-        });
-      }
-      if (vnIdx >= targetVn) break;
-    }
-    if (vnIdx >= targetVn) break;
-  }
-
-  let intlIdx = 0;
-  for (const fn of INTL_FIRST_NAMES) {
-    for (const ln of INTL_LAST_NAMES) {
-      if (intlIdx >= targetIntl) break;
-      const name = `${fn} ${ln}`;
-      if (usedNames.has(name)) continue;
-      usedNames.add(name);
-      intlIdx++;
-      const normalized = name.toLowerCase().replace(/[^a-z0-9]/g, ".");
-      intlPool.push({
-        name,
-        firstName: fn,
-        lastName: ln,
-        email: `${normalized}.${intlIdx + 500}@example.com`,
-        phone: `09${String(50000000 + intlIdx * 179).slice(-8)}`,
-      });
-    }
-    if (intlIdx >= targetIntl) break;
-  }
-
-  // Deterministically interleave VN (~70%) and Intl (~30%)
-  const merged: SeedCandidateTemplate[] = [];
-  let viPtr = 0;
-  let enPtr = 0;
-  for (let i = 0; i < totalNeeded; i++) {
-    const pickIntl = i % 10 === 2 || i % 10 === 6 || i % 10 === 9;
-    const raw =
-      (pickIntl && enPtr < intlPool.length) || viPtr >= vnPool.length
-        ? intlPool[enPtr++]
-        : vnPool[viPtr++];
-    const { gender, dateOfBirth } = getCandidateDemographics(raw.name, i);
-    merged.push({ ...raw, gender, dateOfBirth });
-  }
-  return merged;
-}
 
 class InterviewSlotManager {
   private static readonly DAILY_TIMES = [
@@ -1043,6 +567,8 @@ class InterviewSlotManager {
     isCompleted: boolean,
     seedIndex: number,
     interviewers: ReadonlyArray<{ id: string; displayName: string }>,
+    locale: OrgLanguage,
+    copy: SeedLocaleCopy,
   ) {
     const slot = this.allocateSlot(round, totalRounds, isCompleted);
 
@@ -1062,11 +588,16 @@ class InterviewSlotManager {
 
     const linkOrLocation =
       format === "OFFICE"
-        ? "Tầng 5, Tòa nhà Keangnam Landmark 72, Hà Nội"
+        ? copy.officeLocation
         : `https://meet.google.com/haihire-demo-${seedIndex}-${round}`;
+    const locationMapUrl =
+      format === "OFFICE" && (seedIndex + round) % 2 === 0
+        ? copy.officeMapUrl
+        : null;
 
+    const tzSuffix = locale === "vi" ? "+07:00" : "Z";
     const scheduledAt = toInstant(
-      new Date(`${slot.date}T${slot.time}:00+07:00`),
+      new Date(`${slot.date}T${slot.time}:00${tzSuffix}`),
     );
 
     return {
@@ -1074,424 +605,16 @@ class InterviewSlotManager {
       type,
       format,
       linkOrLocation,
+      locationMapUrl,
       interviewerId: assigned.id,
       interviewer: assigned.displayName,
       notes: isCompleted
-        ? `Vòng ${round} đã hoàn thành. Đánh giá ứng viên đáp ứng tốt tiêu chuẩn.`
-        : `Lịch hẹn phỏng vấn Vòng ${round}. Vui lòng kiểm tra tài liệu trước cuộc họp.`,
+        ? copy.completedInterviewNote(round)
+        : copy.upcomingInterviewNote(round),
       round,
     };
   }
 }
-
-interface SeedTrackingLinkTemplate {
-  name: string;
-  source: SourcingChannel;
-  customSource?: string | null;
-  jobIndex: number | null;
-  campaign?: string | null;
-  medium?: string | null;
-  utmSource?: string | null;
-  utmMedium?: string | null;
-  utmCampaign?: string | null;
-  utmTerm?: string | null;
-  utmContent?: string | null;
-  clicksCount: number;
-  isActive: boolean;
-  ageDays: number;
-  token: string;
-}
-
-const SEED_TRACKING_LINKS: readonly SeedTrackingLinkTemplate[] = [
-  {
-    name: "LinkedIn - Tech Hiring Campaign Q3",
-    source: SourcingChannel.LINKEDIN,
-    jobIndex: 0,
-    campaign: "tech-q3-2026",
-    medium: "social",
-    utmSource: "linkedin",
-    utmMedium: "social",
-    utmCampaign: "tech-q3-2026",
-    utmTerm: "fullstack-lead",
-    utmContent: "sponsored-feed-ad",
-    clicksCount: 840,
-    isActive: true,
-    ageDays: 45,
-    token: "lnk-li-q3-fullstack",
-  },
-  {
-    name: "LinkedIn - Recruiter Direct InMail",
-    source: SourcingChannel.LINKEDIN,
-    jobIndex: 1,
-    campaign: "inmail-backend-direct",
-    medium: "inmail",
-    utmSource: "linkedin",
-    utmMedium: "inmail",
-    utmCampaign: "inmail-backend-direct",
-    utmTerm: "senior-backend",
-    utmContent: "talent-solutions-msg",
-    clicksCount: 260,
-    isActive: true,
-    ageDays: 30,
-    token: "lnk-li-inmail-backend",
-  },
-  {
-    name: "Indeed - Sponsored Backend Developer",
-    source: SourcingChannel.INDEED,
-    jobIndex: 1,
-    campaign: "indeed-sponsored-vn",
-    medium: "job-board",
-    utmSource: "indeed",
-    utmMedium: "job-board",
-    utmCampaign: "indeed-sponsored-vn",
-    utmTerm: "backend-nodejs",
-    utmContent: "premium-placement",
-    clicksCount: 520,
-    isActive: true,
-    ageDays: 40,
-    token: "lnk-indeed-backend",
-  },
-  {
-    name: "Google for Jobs - Organic Indexing",
-    source: SourcingChannel.GOOGLE_JOBS,
-    jobIndex: null,
-    campaign: "google-jobs-schema",
-    medium: "job-board",
-    utmSource: "google-jobs",
-    utmMedium: "job-board",
-    utmCampaign: "google-jobs-schema",
-    utmTerm: "job-search",
-    utmContent: "rich-snippet",
-    clicksCount: 920,
-    isActive: true,
-    ageDays: 55,
-    token: "lnk-google-organic",
-  },
-  {
-    name: "Facebook - Cộng Đồng Lập Trình Viên JS/TS",
-    source: SourcingChannel.FACEBOOK,
-    jobIndex: 0,
-    campaign: "fb-community-post",
-    medium: "social",
-    utmSource: "facebook",
-    utmMedium: "social",
-    utmCampaign: "fb-community-post",
-    utmTerm: "reactjs-vietnam",
-    utmContent: "pinned-post",
-    clicksCount: 460,
-    isActive: true,
-    ageDays: 35,
-    token: "lnk-fb-js-community",
-  },
-  {
-    name: "X / Twitter - Founder Hiring Thread",
-    source: SourcingChannel.TWITTER_X,
-    jobIndex: 0,
-    campaign: "twitter-founder-q3",
-    medium: "social",
-    utmSource: "twitter",
-    utmMedium: "social",
-    utmCampaign: "twitter-founder-q3",
-    utmTerm: "tech-lead",
-    utmContent: "retweet-thread",
-    clicksCount: 380,
-    isActive: true,
-    ageDays: 28,
-    token: "lnk-x-founder-thread",
-  },
-  {
-    name: "Reddit - r/forhire & r/vietnamesetech",
-    source: SourcingChannel.REDDIT,
-    jobIndex: 3,
-    campaign: "reddit-monthly-hiring",
-    medium: "social",
-    utmSource: "reddit",
-    utmMedium: "social",
-    utmCampaign: "reddit-monthly-hiring",
-    utmTerm: "qa-automation",
-    utmContent: "monthly-thread-comment",
-    clicksCount: 195,
-    isActive: true,
-    ageDays: 20,
-    token: "lnk-reddit-qa-job",
-  },
-  {
-    name: "WeWorkRemotely - Remote Global Search",
-    source: SourcingChannel.WE_WORK_REMOTELY,
-    jobIndex: 0,
-    campaign: "wwr-featured-listing",
-    medium: "job-board",
-    utmSource: "weworkremotely",
-    utmMedium: "job-board",
-    utmCampaign: "wwr-featured-listing",
-    utmTerm: "remote-fullstack",
-    utmContent: "highlighted-listing",
-    clicksCount: 620,
-    isActive: true,
-    ageDays: 42,
-    token: "lnk-wwr-remote-dev",
-  },
-  {
-    name: "Stack Overflow - Developer Talent Direct",
-    source: SourcingChannel.STACK_OVERFLOW,
-    jobIndex: 4,
-    campaign: "stackoverflow-talent",
-    medium: "job-board",
-    utmSource: "stackoverflow",
-    utmMedium: "job-board",
-    utmCampaign: "stackoverflow-talent",
-    utmTerm: "growth-marketing",
-    utmContent: "sidebar-banner",
-    clicksCount: 290,
-    isActive: true,
-    ageDays: 32,
-    token: "lnk-so-talent-direct",
-  },
-  {
-    name: "Glassdoor - Verified Employer Profile",
-    source: SourcingChannel.GLASSDOOR,
-    jobIndex: null,
-    campaign: "glassdoor-brand-hub",
-    medium: "job-board",
-    utmSource: "glassdoor",
-    utmMedium: "job-board",
-    utmCampaign: "glassdoor-brand-hub",
-    utmTerm: "company-review",
-    utmContent: "profile-cta",
-    clicksCount: 410,
-    isActive: true,
-    ageDays: 50,
-    token: "lnk-glassdoor-hub",
-  },
-  {
-    name: "Handshake - Campus & New Grad Outreach",
-    source: SourcingChannel.HANDSHAKE,
-    jobIndex: 5,
-    campaign: "handshake-fall-grad",
-    medium: "university",
-    utmSource: "handshake",
-    utmMedium: "university",
-    utmCampaign: "handshake-fall-grad",
-    utmTerm: "junior-recruiter",
-    utmContent: "campus-fair-link",
-    clicksCount: 165,
-    isActive: true,
-    ageDays: 18,
-    token: "lnk-handshake-grad",
-  },
-  {
-    name: "Email - Monthly Tech Talent Newsletter",
-    source: SourcingChannel.EMAIL,
-    jobIndex: null,
-    campaign: "talent-newsletter-aug2026",
-    medium: "email",
-    utmSource: "email",
-    utmMedium: "email",
-    utmCampaign: "talent-newsletter-aug2026",
-    utmTerm: "tech-digest",
-    utmContent: "open-positions-section",
-    clicksCount: 340,
-    isActive: true,
-    ageDays: 35,
-    token: "lnk-email-newsletter",
-  },
-  {
-    name: "Referral - Chương Trình Giới Thiệu Nội Bộ",
-    source: SourcingChannel.REFERRAL,
-    jobIndex: null,
-    campaign: "internal-referral-2026",
-    medium: "referral",
-    utmSource: "referral",
-    utmMedium: "referral",
-    utmCampaign: "internal-referral-2026",
-    utmTerm: "haihire-staff",
-    utmContent: "slack-announcement",
-    clicksCount: 280,
-    isActive: true,
-    ageDays: 60,
-    token: "lnk-internal-referral",
-  },
-  {
-    name: "Agency - Adecco Vietnam Săn Đầu Người",
-    source: SourcingChannel.AGENCY,
-    jobIndex: 6,
-    campaign: "adecco-enterprise-sales",
-    medium: "agency",
-    utmSource: "adecco",
-    utmMedium: "agency",
-    utmCampaign: "adecco-enterprise-sales",
-    utmTerm: "saas-account-executive",
-    utmContent: "executive-search",
-    clicksCount: 110,
-    isActive: true,
-    ageDays: 22,
-    token: "lnk-agency-adecco",
-  },
-  {
-    name: "Career Site - Trang Tuyển Dụng Chính Thức",
-    source: SourcingChannel.CAREER_SITE,
-    jobIndex: null,
-    campaign: "careers-direct-brand",
-    medium: "career-portal",
-    utmSource: "careers-site",
-    utmMedium: "career-portal",
-    utmCampaign: "careers-direct-brand",
-    utmTerm: "haihire-jobs",
-    utmContent: "navbar-apply-now",
-    clicksCount: 1450,
-    isActive: true,
-    ageDays: 70,
-    token: "lnk-career-site-main",
-  },
-  {
-    name: "Startup Fair - TechInAsia Vietnam Conference",
-    source: SourcingChannel.OTHER,
-    customSource: "TechInAsia Vietnam",
-    jobIndex: 8,
-    campaign: "tia-vietnam-2026",
-    medium: "event-partner",
-    utmSource: "techinasia",
-    utmMedium: "event-partner",
-    utmCampaign: "tia-vietnam-2026",
-    utmTerm: "mobile-developer",
-    utmContent: "event-directory",
-    clicksCount: 180,
-    isActive: true,
-    ageDays: 16,
-    token: "lnk-techinasia-fair",
-  },
-  {
-    name: "LinkedIn - Senior Cloud Architect (Đã Tạm Dừng)",
-    source: SourcingChannel.LINKEDIN,
-    jobIndex: 9,
-    campaign: "li-arch-paused",
-    medium: "social",
-    utmSource: "linkedin",
-    utmMedium: "social",
-    utmCampaign: "li-arch-paused",
-    utmTerm: "cloud-architect",
-    utmContent: "sponsored-feed",
-    clicksCount: 95,
-    isActive: false,
-    ageDays: 60,
-    token: "lnk-li-arch-paused",
-  },
-  {
-    name: "X / Twitter - Chiến Dịch Mới Mở (Chưa Có Lượt Nhấp)",
-    source: SourcingChannel.TWITTER_X,
-    jobIndex: 1,
-    campaign: "twitter-fresh-launch",
-    medium: "social",
-    utmSource: "twitter",
-    utmMedium: "social",
-    utmCampaign: "twitter-fresh-launch",
-    utmTerm: "backend-hire",
-    utmContent: "fresh-post",
-    clicksCount: 0,
-    isActive: true,
-    ageDays: 1,
-    token: "lnk-x-fresh-zero",
-  },
-  // Extra campaigns for orgs with 20..24 links
-  {
-    name: "LinkedIn - Official Company Page Life",
-    source: SourcingChannel.LINKEDIN,
-    jobIndex: null,
-    campaign: "company-page-hiring",
-    medium: "social",
-    utmSource: "linkedin",
-    utmMedium: "social",
-    utmCampaign: "company-page-hiring",
-    utmTerm: "tech-careers",
-    utmContent: "header-button",
-    clicksCount: 650,
-    isActive: true,
-    ageDays: 60,
-    token: "lnk-li-org-page",
-  },
-  {
-    name: "Indeed - Free Organic Feed Sync",
-    source: SourcingChannel.INDEED,
-    jobIndex: null,
-    campaign: "indeed-organic-feed",
-    medium: "job-board",
-    utmSource: "indeed",
-    utmMedium: "job-board",
-    utmCampaign: "indeed-organic-feed",
-    utmTerm: null,
-    utmContent: null,
-    clicksCount: 310,
-    isActive: true,
-    ageDays: 50,
-    token: "lnk-indeed-feed",
-  },
-  {
-    name: "Facebook - Ads Retargeting Tech Talent",
-    source: SourcingChannel.FACEBOOK,
-    jobIndex: 2,
-    campaign: "fb-retargeting-devops",
-    medium: "paid-social",
-    utmSource: "facebook",
-    utmMedium: "paid-social",
-    utmCampaign: "fb-retargeting-devops",
-    utmTerm: "cloud-devops",
-    utmContent: "carousel-ad",
-    clicksCount: 230,
-    isActive: true,
-    ageDays: 25,
-    token: "lnk-fb-devops-ads",
-  },
-  {
-    name: "Job Fair - Ngày Hội Việc Làm ĐH Bách Khoa HCM",
-    source: SourcingChannel.OTHER,
-    customSource: "ĐH Bách Khoa TP.HCM - Job Fair",
-    jobIndex: 7,
-    campaign: "jobfair-bachkhoa-2026",
-    medium: "offline-event",
-    utmSource: "jobfair-bachkhoa",
-    utmMedium: "offline-event",
-    utmCampaign: "jobfair-bachkhoa-2026",
-    utmTerm: "ai-llm-engineer",
-    utmContent: "booth-qr-code",
-    clicksCount: 220,
-    isActive: true,
-    ageDays: 14,
-    token: "lnk-bk-jobfair-2026",
-  },
-  {
-    name: "Tech Expo - Triển Lãm Công Nghệ TopDev 2026",
-    source: SourcingChannel.OTHER,
-    customSource: "TopDev Vietnam Tech Expo",
-    jobIndex: null,
-    campaign: "topdev-expo-autumn",
-    medium: "sponsorship",
-    utmSource: "topdev-expo",
-    utmMedium: "sponsorship",
-    utmCampaign: "topdev-expo-autumn",
-    utmTerm: "all-tech-roles",
-    utmContent: "flyer-badge-qr",
-    clicksCount: 430,
-    isActive: true,
-    ageDays: 26,
-    token: "lnk-topdev-expo",
-  },
-  {
-    name: "Indeed - Closed Position Promotion",
-    source: SourcingChannel.INDEED,
-    jobIndex: 2,
-    campaign: "indeed-devops-old",
-    medium: "job-board",
-    utmSource: "indeed",
-    utmMedium: "job-board",
-    utmCampaign: "indeed-devops-old",
-    utmTerm: "devops-k8s",
-    utmContent: "standard-listing",
-    clicksCount: 120,
-    isActive: false,
-    ageDays: 65,
-    token: "lnk-indeed-devops-closed",
-  },
-];
 
 function getDomainForChannel(channel: SourcingChannel): string {
   switch (channel) {
@@ -1731,30 +854,41 @@ export async function runSeed(): Promise<void> {
   console.log("🧹 1. Cleaning old database records...");
   console.log("==================================================");
 
-  const [savedAiSettings, savedAiConnections, savedAiFeatureRoutes] =
-    await Promise.all([
-      prisma.organizationAiSetting.findMany({
-        include: {
-          organization: {
-            select: { slug: true },
-          },
+  const [
+    savedAiSettings,
+    savedAiConnections,
+    savedAiFeatureRoutes,
+    savedEmailSettings,
+  ] = await Promise.all([
+    prisma.organizationAiSetting.findMany({
+      include: {
+        organization: {
+          select: { slug: true },
         },
-      }),
-      prisma.organizationAiConnection.findMany({
-        include: {
-          organization: {
-            select: { slug: true },
-          },
+      },
+    }),
+    prisma.organizationAiConnection.findMany({
+      include: {
+        organization: {
+          select: { slug: true },
         },
-      }),
-      prisma.organizationAiFeatureRoute.findMany({
-        include: {
-          organization: {
-            select: { slug: true },
-          },
+      },
+    }),
+    prisma.organizationAiFeatureRoute.findMany({
+      include: {
+        organization: {
+          select: { slug: true },
         },
-      }),
-    ]);
+      },
+    }),
+    prisma.emailSetting.findMany({
+      include: {
+        organization: {
+          select: { slug: true },
+        },
+      },
+    }),
+  ]);
 
   await prisma.applicationAiEvaluation.deleteMany();
   await prisma.organizationAiFeatureRoute.deleteMany();
@@ -1796,11 +930,11 @@ export async function runSeed(): Promise<void> {
 
   console.log("==================================================");
   console.log(
-    "🏢 2. Seeding 4 Organizations & 15 Users across 60 Memberships...",
+    "🏢 2. Seeding 2 Organizations & 23 Users across 26 Memberships...",
   );
   console.log("==================================================");
 
-  // 2.1 Seed all 15 users
+  // 2.1 Seed all 23 users
   for (const u of ALL_SEED_USERS) {
     await prisma.user.upsert({
       where: { id: u.id },
@@ -1822,7 +956,7 @@ export async function runSeed(): Promise<void> {
     });
   }
 
-  // 2.2 Seed the 4 organizations (demo-1..demo-4)
+  // 2.2 Seed the 2 organizations (demo-1 [vi] & demo-2 [en]) with synced localization settings
   for (const bp of ORG_BLUEPRINTS) {
     await prisma.organization.upsert({
       where: { id: bp.id },
@@ -1831,6 +965,12 @@ export async function runSeed(): Promise<void> {
         name: bp.name,
         slug: bp.slug,
         ownerId: bp.ownerId,
+        defaultLanguage: bp.defaultLanguage,
+        timezone: bp.timezone,
+        dateFormat: bp.dateFormat,
+        timeFormat: bp.timeFormat,
+        nameDisplayOrder: bp.nameDisplayOrder,
+        defaultCurrency: bp.defaultCurrency,
         createdAt: toInstant(new Date(FIXED_SEED_EPOCH_MS - 25 * 86400000)),
         updatedAt: toInstant(new Date(FIXED_SEED_EPOCH_MS)),
       },
@@ -1838,6 +978,12 @@ export async function runSeed(): Promise<void> {
         name: bp.name,
         slug: bp.slug,
         ownerId: bp.ownerId,
+        defaultLanguage: bp.defaultLanguage,
+        timezone: bp.timezone,
+        dateFormat: bp.dateFormat,
+        timeFormat: bp.timeFormat,
+        nameDisplayOrder: bp.nameDisplayOrder,
+        defaultCurrency: bp.defaultCurrency,
       },
     });
   }
@@ -1900,13 +1046,16 @@ export async function runSeed(): Promise<void> {
     });
   }
 
-  // 2.3 Seed 60 deterministic memberships (15 users × 4 orgs) & NotificationPreferences
+  // 2.3 Seed 26 deterministic memberships (13 users per org) & NotificationPreferences
   const membershipsData: Prisma.OrganizationMemberCreateManyInput[] = [];
   const notifPrefsData: Prisma.NotificationPreferenceCreateManyInput[] = [];
 
   for (const bp of ORG_BLUEPRINTS) {
-    ALL_SEED_USERS.forEach((u, userIdx) => {
-      const role = u.rolesByOrg[bp.orgIndex - 1];
+    const orgMemberSpecs = ALL_SEED_USERS.filter(
+      (u) => u.rolesByOrg[bp.orgIndex] !== undefined,
+    );
+    orgMemberSpecs.forEach((u, userIdx) => {
+      const role = u.rolesByOrg[bp.orgIndex]!;
       membershipsData.push({
         id: detUuid(UUID_NS.MEMBER, bp.orgIndex, userIdx + 1),
         organizationId: bp.id,
@@ -1929,22 +1078,8 @@ export async function runSeed(): Promise<void> {
   await prisma.organizationMember.createMany({ data: membershipsData });
   await prisma.notificationPreference.createMany({ data: notifPrefsData });
 
-  const totalCandidatesNeeded = ORG_BLUEPRINTS.reduce(
-    (sum, bp) =>
-      sum + Object.values(bp.candidateJobCountDist).reduce((a, b) => a + b, 0),
-    0,
-  );
-  const masterCandidatePool = buildMasterCandidatePool(totalCandidatesNeeded);
   const sharedSlotManager = new InterviewSlotManager();
 
-  const LOCATIONS = [
-    "Hanoi, Vietnam",
-    "Ho Chi Minh City, Vietnam",
-    "Da Nang, Vietnam",
-    "Singapore / Remote",
-    "Tokyo, Japan / Remote",
-    "Global Remote",
-  ] as const;
   const WORKPLACES = ["ON_SITE", "HYBRID", "REMOTE", "FIELD"] as const;
   const JOB_TYPES = [
     "FULL_TIME",
@@ -1970,18 +1105,11 @@ export async function runSeed(): Promise<void> {
     "EXECUTIVE",
   ] as const;
   const OPENINGS_POOL = [1, 2, 3, 1, 5, 2, 1, 4] as const;
-  const SALARY_RANGES = [
-    "$1,200 - $1,800 / month",
-    "$1,800 - $2,800 / month",
-    "$2,500 - $4,000 / month",
-    "$3,200 - $5,000 / month",
-    "$4,000 - $6,500 / month",
-    "35,000,000 - 55,000,000 VND / month",
-    "Negotiable",
-  ] as const;
 
   const summaryRows: Array<{
     slug: string;
+    locale: OrgLanguage;
+    emailTemplates: number;
     jobs: string;
     links: number;
     clicks: number;
@@ -1992,19 +1120,33 @@ export async function runSeed(): Promise<void> {
   }> = [];
 
   for (const bp of ORG_BLUEPRINTS) {
+    const orgLocale = bp.defaultLanguage;
+    const copy = SEED_COPY_BY_LOCALE[orgLocale];
+    const baseJobConfigs = BASE_JOB_CONFIGS_BY_LOCALE[orgLocale];
+    const locations = LOCATIONS_BY_LOCALE[orgLocale];
+    const salaryRanges = SALARY_RANGES_BY_LOCALE[orgLocale];
+    const pipelineStagesDef = SEED_PIPELINE_STAGES_BY_LOCALE[orgLocale];
+    const trackingLinkTemplates = SEED_TRACKING_LINKS_BY_LOCALE[orgLocale];
+
     console.log("\n==================================================");
     console.log(
-      `🏢 Seeding Organization: ${bp.name} (slug: ${bp.slug}, owner: ${bp.ownerId})`,
+      `🏢 Seeding Organization: ${bp.name} [${orgLocale.toUpperCase()}] (slug: ${bp.slug}, owner: ${bp.ownerId})`,
     );
     console.log("==================================================");
 
-    // Build per-org interviewer, creator, and note author pools strictly from RBAC roles in this org
-    const orgUsers = ALL_SEED_USERS.map((u) => ({
-      id: u.id,
-      email: u.email,
-      displayName: formatUserDisplayName(u, "LAST_FIRST"),
-      role: u.rolesByOrg[bp.orgIndex - 1],
-    }));
+    // Build per-org interviewer, creator, and note author pools strictly from members belonging to this org
+    const orgUsers = ALL_SEED_USERS.flatMap((u) => {
+      const role = u.rolesByOrg[bp.orgIndex];
+      if (!role) return [];
+      return [
+        {
+          id: u.id,
+          email: u.email,
+          displayName: formatUserDisplayName(u, bp.nameDisplayOrder),
+          role,
+        },
+      ];
+    });
     const interviewerPool = orgUsers.filter((u) => u.role !== "MEMBER");
     const jobCreatorPool = orgUsers.filter(
       (u) => u.role === "ADMIN" || u.role === "RECRUITER",
@@ -2016,17 +1158,91 @@ export async function runSeed(): Promise<void> {
         u.role === "HIRING_MANAGER",
     );
 
-    // Email settings
+    // Email settings: default to local Mailpit SMTP in development while preserving
+    // any custom non-SIMULATED configuration across re-seeds.
+    const savedEmail = savedEmailSettings.find(
+      (s) => s.organization?.slug === bp.slug,
+    );
+    const shouldRestoreEmail = Boolean(
+      savedEmail && savedEmail.provider !== "SIMULATED",
+    );
+    const useDevMailpit = env.NODE_ENV === "development";
     await prisma.emailSetting.create({
       data: {
         id: detUuid(UUID_NS.EMAIL_SETTING, bp.orgIndex, 1),
         organizationId: bp.id,
-        provider: "SIMULATED",
-        fromName: bp.fromName,
-        fromEmail: bp.fromEmail,
+        provider:
+          shouldRestoreEmail && savedEmail
+            ? savedEmail.provider
+            : useDevMailpit
+              ? "SMTP"
+              : "SIMULATED",
+        fromName:
+          shouldRestoreEmail && savedEmail ? savedEmail.fromName : bp.fromName,
+        fromEmail:
+          shouldRestoreEmail && savedEmail
+            ? savedEmail.fromEmail
+            : bp.fromEmail,
+        smtpHost:
+          shouldRestoreEmail && savedEmail
+            ? savedEmail.smtpHost
+            : useDevMailpit
+              ? "127.0.0.1"
+              : null,
+        smtpPort:
+          shouldRestoreEmail && savedEmail
+            ? savedEmail.smtpPort
+            : useDevMailpit
+              ? 1025
+              : null,
+        smtpUser: shouldRestoreEmail && savedEmail ? savedEmail.smtpUser : null,
+        smtpPass: shouldRestoreEmail && savedEmail ? savedEmail.smtpPass : null,
+        resendApiKey:
+          shouldRestoreEmail && savedEmail ? savedEmail.resendApiKey : null,
+        sendgridApiKey:
+          shouldRestoreEmail && savedEmail ? savedEmail.sendgridApiKey : null,
         updatedAt: toInstant(new Date(FIXED_SEED_EPOCH_MS)),
       },
     });
+
+    // Email templates (5 English system templates + 4 EmailFlowConfigs)
+    const emailTemplatesToInsert: Prisma.EmailTemplateCreateManyInput[] =
+      DEFAULT_TEMPLATES.map((def, idx) => ({
+        id: detUuid(UUID_NS.EMAIL_TEMPLATE, bp.orgIndex, idx + 1),
+        organizationId: bp.id,
+        type: def.type as PrismaEmailTemplateType,
+        name: def.name,
+        subject: def.subject,
+        body: def.body,
+        enabled: true,
+        isSystem: true,
+        variables: def.variables as unknown as Prisma.InputJsonValue,
+        createdAt: toInstant(
+          new Date(FIXED_SEED_EPOCH_MS - 20 * 86400000 + idx * 60000),
+        ),
+        updatedAt: toInstant(new Date(FIXED_SEED_EPOCH_MS)),
+      }));
+
+    await prisma.emailTemplate.createMany({ data: emailTemplatesToInsert });
+
+    const emailFlowsToInsert: Prisma.EmailFlowConfigCreateManyInput[] =
+      EMAIL_FLOW_KEYS.map((flowKey, idx) => {
+        const defaultType = EMAIL_FLOW_DEFINITIONS[flowKey].defaultTemplateType;
+        const matchedSystemTemplate = emailTemplatesToInsert.find(
+          (t) => t.isSystem && t.type === defaultType,
+        );
+        return {
+          id: detUuid(UUID_NS.EMAIL_FLOW, bp.orgIndex, idx + 1),
+          organizationId: bp.id,
+          flowKey: flowKey as PrismaEmailFlowKey,
+          templateId: matchedSystemTemplate?.id ?? null,
+          enabled: false,
+          createdAt: toInstant(new Date(FIXED_SEED_EPOCH_MS - 20 * 86400000)),
+          updatedAt: toInstant(new Date(FIXED_SEED_EPOCH_MS)),
+        };
+      });
+
+    await prisma.emailFlowConfig.createMany({ data: emailFlowsToInsert });
 
     // Audit Logs (4 deterministic entries per org)
     const ownerUser = orgUsers.find((u) => u.id === bp.ownerId) ?? orgUsers[0];
@@ -2046,22 +1262,37 @@ export async function runSeed(): Promise<void> {
           targetId: bp.id,
           targetLabel: bp.name,
           changes: [
-            { field: "defaultLanguage", before: "en", after: "vi" },
+            {
+              field: "defaultLanguage",
+              before: bp.defaultLanguage === "vi" ? "en" : "vi",
+              after: bp.defaultLanguage,
+            },
             {
               field: "timezone",
-              before: "UTC",
-              after: "Asia/Ho_Chi_Minh",
+              before: bp.timezone === "UTC" ? "Asia/Ho_Chi_Minh" : "UTC",
+              after: bp.timezone,
             },
             {
               field: "nameDisplayOrder",
-              before: "FIRST_LAST",
-              after: "LAST_FIRST",
+              before:
+                bp.nameDisplayOrder === "FIRST_LAST"
+                  ? "LAST_FIRST"
+                  : "FIRST_LAST",
+              after: bp.nameDisplayOrder,
+            },
+            {
+              field: "defaultCurrency",
+              before: bp.defaultCurrency === "USD" ? "VND" : "USD",
+              after: bp.defaultCurrency,
             },
           ] as unknown as Prisma.InputJsonValue,
           metadata: {
-            defaultLanguage: "vi",
-            timezone: "Asia/Ho_Chi_Minh",
-            nameDisplayOrder: "LAST_FIRST",
+            defaultLanguage: bp.defaultLanguage,
+            timezone: bp.timezone,
+            dateFormat: bp.dateFormat,
+            timeFormat: bp.timeFormat,
+            nameDisplayOrder: bp.nameDisplayOrder,
+            defaultCurrency: bp.defaultCurrency,
           },
           createdAt: toInstant(new Date(FIXED_SEED_EPOCH_MS - 6 * 86400000)),
         },
@@ -2143,19 +1374,20 @@ export async function runSeed(): Promise<void> {
     >();
 
     for (let i = 0; i < jobStatuses.length; i++) {
-      const baseConfig = BASE_JOB_CONFIGS[i % BASE_JOB_CONFIGS.length];
+      const baseConfig = baseJobConfigs[i % baseJobConfigs.length];
       const jobTemplates = buildJobBlueprintTemplates(
         i,
         baseConfig.title,
         baseConfig.department,
+        orgLocale,
       );
       const status = jobStatuses[i];
       const seedIdx = bp.orgIndex * 100 + i;
       const workplace = WORKPLACES[seedIdx % WORKPLACES.length];
-      const location = LOCATIONS[seedIdx % LOCATIONS.length];
+      const location = locations[seedIdx % locations.length];
       const type = JOB_TYPES[(seedIdx + 1) % JOB_TYPES.length];
       const experienceLevel = EXP_LEVELS[(seedIdx + 2) % EXP_LEVELS.length];
-      const salaryRange = SALARY_RANGES[(seedIdx + 3) % SALARY_RANGES.length];
+      const salaryRange = salaryRanges[(seedIdx + 3) % salaryRanges.length];
       const openings = OPENINGS_POOL[(seedIdx + 4) % OPENINGS_POOL.length];
       const applicationDeadline =
         seedIdx % 4 === 0
@@ -2179,7 +1411,7 @@ export async function runSeed(): Promise<void> {
         .filter(Boolean)
         .map((line) => `<li><p>${line}</p></li>`)
         .join("");
-      const richDescription = `<h2>Mô tả công việc</h2>${overviewParagraphs}<h2>Yêu cầu ứng viên</h2><ul>${requirementItems}</ul>`;
+      const richDescription = `<h2>${copy.jobDescriptionHeading}</h2>${overviewParagraphs}<h2>${copy.jobRequirementsHeading}</h2><ul>${requirementItems}</ul>`;
 
       const jobId =
         bp.orgIndex === 1 && i === 1
@@ -2239,7 +1471,7 @@ export async function runSeed(): Promise<void> {
     const pipelineStagesToInsert: Prisma.PipelineStageCreateManyInput[] = [];
     const stageIdByJobAndCategory = new Map<string, string>();
     createdJobIds.forEach((jobId, jobIdx) => {
-      SEED_PIPELINE_STAGES.forEach((stageDef, stageIdx) => {
+      pipelineStagesDef.forEach((stageDef, stageIdx) => {
         const stageId = detUuid(
           UUID_NS.PIPELINE_STAGE,
           bp.orgIndex,
@@ -2263,7 +1495,7 @@ export async function runSeed(): Promise<void> {
     await prisma.pipelineStage.createMany({ data: pipelineStagesToInsert });
 
     // 2. Seed Deterministic Tracking Links & Exact Click Counts
-    const selectedLinkTemplates = SEED_TRACKING_LINKS.slice(
+    const selectedLinkTemplates = trackingLinkTemplates.slice(
       0,
       bp.trackingLinkCount,
     );
@@ -2395,12 +1627,22 @@ export async function runSeed(): Promise<void> {
     const jobCountsList: number[] =
       bp.orgIndex === 1 ? [1, 1, ...nonPinnedJobCounts] : nonPinnedJobCounts;
 
-    // Ensure Demo 1's 8 AI scenario candidates (indices 2..9) each have >= 1 application
+    // Ensure Demo 1's AI scenario candidates (indices 2..9) and Demo 2's (indices 0..7) each have >= 1 application
     if (bp.orgIndex === 1) {
       for (let idx = 2; idx <= 9; idx++) {
         if (jobCountsList[idx] === 0) {
           const swapIdx = jobCountsList.findIndex((cnt, k) => k > 9 && cnt > 0);
           if (swapIdx > 9) {
+            jobCountsList[idx] = jobCountsList[swapIdx];
+            jobCountsList[swapIdx] = 0;
+          }
+        }
+      }
+    } else if (bp.orgIndex === 2) {
+      for (let idx = 0; idx <= 7; idx++) {
+        if (jobCountsList[idx] === 0) {
+          const swapIdx = jobCountsList.findIndex((cnt, k) => k > 7 && cnt > 0);
+          if (swapIdx > 7) {
             jobCountsList[idx] = jobCountsList[swapIdx];
             jobCountsList[swapIdx] = 0;
           }
@@ -2466,6 +1708,8 @@ export async function runSeed(): Promise<void> {
     );
 
     const orgCandidateCount = jobCountsList.length;
+    const orgCandidatePool: SeedCandidateTemplate[] =
+      buildCandidatePoolForLocale(orgLocale, orgCandidateCount);
     const candidatesToInsert: Array<
       Prisma.CandidateCreateManyInput & { id: string }
     > = [];
@@ -2494,7 +1738,7 @@ export async function runSeed(): Promise<void> {
       const isKanbanE2E = bp.orgIndex === 1 && cIdx === 0;
       const isTestApplicantE2E = bp.orgIndex === 1 && cIdx === 1;
 
-      const template = masterCandidatePool[bp.candidateNameOffset + cIdx];
+      const template = orgCandidatePool[cIdx];
       const candidateId = isKanbanE2E
         ? DEMO1_KANBAN_CANDIDATE_ID
         : isTestApplicantE2E
@@ -2507,19 +1751,19 @@ export async function runSeed(): Promise<void> {
           : detUuid(UUID_NS.STORED_FILE, bp.orgIndex, cIdx + 1);
 
       const fullName = isKanbanE2E
-        ? "Minh Kanban Tran"
+        ? "Trần Minh Khang"
         : isTestApplicantE2E
-          ? "Test Applicant Nguyen"
+          ? "Nguyễn Hoàng Nam"
           : template.name;
       const firstName = isKanbanE2E
-        ? "Minh Kanban"
+        ? "Minh Khang"
         : isTestApplicantE2E
-          ? "Test Applicant"
+          ? "Hoàng Nam"
           : template.firstName;
       const lastName = isKanbanE2E
-        ? "Tran"
+        ? "Trần"
         : isTestApplicantE2E
-          ? "Nguyen"
+          ? "Nguyễn"
           : template.lastName;
       const email = isKanbanE2E
         ? "kanban-candidate@tun.io.vn"
@@ -2567,12 +1811,15 @@ export async function runSeed(): Promise<void> {
       if (isKanbanE2E || isTestApplicantE2E) {
         selectedJobIndices.push(1); // Senior Backend Engineer (PUBLISHED)
       } else {
-        if (bp.orgIndex === 1 && cIdx >= 2 && cIdx <= 5 && jobCount > 0) {
+        if (
+          ((bp.orgIndex === 1 && cIdx >= 2 && cIdx <= 5) ||
+            (bp.orgIndex === 2 && cIdx >= 0 && cIdx <= 3)) &&
+          jobCount > 0
+        ) {
           selectedJobIndices.push(0); // Senior Full-Stack Engineer (PUBLISHED)
         } else if (
-          bp.orgIndex === 1 &&
-          cIdx >= 6 &&
-          cIdx <= 9 &&
+          ((bp.orgIndex === 1 && cIdx >= 6 && cIdx <= 9) ||
+            (bp.orgIndex === 2 && cIdx >= 4 && cIdx <= 7)) &&
           jobCount > 0
         ) {
           selectedJobIndices.push(1); // Senior Backend Engineer (PUBLISHED)
@@ -2595,8 +1842,8 @@ export async function runSeed(): Promise<void> {
       const primaryJobIdx = selectedJobIndices[0] ?? 0;
       const targetRole =
         selectedJobIndices.length > 0
-          ? BASE_JOB_CONFIGS[primaryJobIdx % BASE_JOB_CONFIGS.length].title
-          : "Software & Product Specialist";
+          ? baseJobConfigs[primaryJobIdx % baseJobConfigs.length].title
+          : copy.defaultTargetRole;
 
       const hasResumeFile = scenario !== "no_cv";
       if (hasResumeFile) {
@@ -2617,7 +1864,7 @@ export async function runSeed(): Promise<void> {
         });
       }
 
-      if (bp.orgIndex === 1 && scenario) {
+      if (scenario) {
         aiScenarioSummaryLines.push(
           `  • [${scenario.toUpperCase()}] ${fullName} <${email}> → ${targetRole}`,
         );
@@ -2655,12 +1902,12 @@ export async function runSeed(): Promise<void> {
         authorName: candNoteAuthor.displayName,
         authorRole: candNoteAuthor.role,
         content: isKanbanE2E
-          ? "Ứng viên mẫu cho Kanban drag & drop test."
+          ? copy.candidateNoteKanban
           : isTestApplicantE2E
-            ? "Ứng viên mẫu phục vụ automated tests."
+            ? copy.candidateNoteTestApp
             : scenario
-              ? `Hồ sơ kiểm thử AI Scoring kịch bản [${scenario.toUpperCase()}].`
-              : "Ứng viên tiềm năng trong Talent Pool.",
+              ? copy.candidateNoteScenario(scenario.toUpperCase())
+              : copy.candidateNoteDefault,
         isEdited: false,
         createdAt: candidateCreatedAt,
         updatedAt: candidateCreatedAt,
@@ -2778,22 +2025,22 @@ export async function runSeed(): Promise<void> {
 
       if (stage === "APPLIED" || stage === "SCREENING") {
         noteText = isKanban
-          ? "Đơn ứng tuyển phục vụ Kanban drag & drop E2E test."
+          ? copy.appNoteKanban
           : isTestApp
-            ? "Đơn ứng tuyển giai đoạn SCREENING phục vụ E2E test."
-            : "Hồ sơ nộp trực tuyến qua Cổng tuyển dụng ATS. Đánh giá sơ loại hồ sơ đạt chuẩn ứng tuyển.";
+            ? copy.appNoteTestApp
+            : copy.appNoteApplied;
       } else if (stage === "INTERVIEW") {
         noteText =
           interviewCount === 0
-            ? "Chờ lên lịch phỏng vấn chuyên sâu. Đã hoàn thành sơ vấn qua điện thoại."
-            : "Đang trong quy trình phỏng vấn.";
+            ? copy.appNoteInterviewPending
+            : copy.appNoteInterviewActive;
       } else if (stage === "OFFER" || stage === "HIRED") {
-        noteText = `Đánh giá xuất sắc qua ${interviewCount} vòng phỏng vấn. Đã gửi thư mời làm việc.`;
+        noteText = copy.appNoteOfferOrHired(interviewCount);
       } else if (stage === "REJECTED") {
         noteText =
           interviewCount === 0
-            ? "Từ chối từ vòng hồ sơ: Kỹ năng hoặc số năm kinh nghiệm chưa đáp ứng yêu cầu tối thiểu của vị trí."
-            : `Không đạt sau ${interviewCount} vòng phỏng vấn chuyên môn.`;
+            ? copy.appNoteRejectedScreen
+            : copy.appNoteRejectedAfterInterview(interviewCount);
       }
 
       for (let r = 1; r <= interviewCount; r++) {
@@ -2805,13 +2052,15 @@ export async function runSeed(): Promise<void> {
           isCompleted,
           bp.orgIndex * 1000 + appIdx,
           interviewerPool,
+          orgLocale,
+          copy,
         );
         const scorecard =
           stage === "OFFER" || stage === "HIRED"
             ? {
                 overallRating: 5,
                 recommendation: "STRONG_YES",
-                feedback: `Ứng viên hoàn thành xuất sắc vòng ${r}.`,
+                feedback: copy.scorecardFeedback(r),
               }
             : Prisma.DbNull;
 
@@ -2823,6 +2072,7 @@ export async function runSeed(): Promise<void> {
           type: intv.type,
           format: intv.format,
           linkOrLocation: intv.linkOrLocation,
+          locationMapUrl: intv.locationMapUrl,
           interviewerId: intv.interviewerId,
           interviewer: intv.interviewer,
           round: intv.round,
@@ -2866,7 +2116,7 @@ export async function runSeed(): Promise<void> {
         utmTerm = chosenLink.utmTerm;
         utmContent = chosenLink.utmContent;
       } else if (!pApp.isPinnedE2E) {
-        sourceDetails = "Ứng tuyển trực tiếp từ Career Site";
+        sourceDetails = copy.directSourceDetails;
         referrerDomain =
           (pApp.candidateIdx + pApp.jobIdx) % 2 === 0 ? "google.com" : null;
       }
@@ -2880,11 +2130,15 @@ export async function runSeed(): Promise<void> {
       );
       const formSubmission = jt
         ? buildApplicationFormSubmissionSeed({
-            candidateName: `${candRow.firstName} ${candRow.lastName}`,
+            candidateName: formatUserDisplayName(
+              { firstName: candRow.firstName, lastName: candRow.lastName },
+              bp.nameDisplayOrder,
+            ),
             jobTitle: jt.title,
             formConfig: jt.applicationFormConfig,
             scenario: candScenario,
             candidateIdx: pApp.candidateIdx,
+            locale: orgLocale,
           })
         : { coverLetter: null, screeningAnswers: [] };
 
@@ -3046,7 +2300,9 @@ export async function runSeed(): Promise<void> {
     await prisma.notification.createMany({ data: notificationsToInsert });
 
     if (aiScenarioSummaryLines.length > 0) {
-      console.log("\n🧪 AI Scoring Test Scenario Candidates in Demo 1:");
+      console.log(
+        `\n🧪 AI Scoring Test Scenario Candidates in ${bp.name} [${orgLocale}]:`,
+      );
       for (const line of aiScenarioSummaryLines) {
         console.log(line);
       }
@@ -3066,10 +2322,12 @@ export async function runSeed(): Promise<void> {
         candidateId: app.candidateId,
         applicationId: app.id,
         type: "APPLIED",
-        title: "Hồ sơ ứng tuyển mới",
-        description: `Ứng viên đã nộp hồ sơ (${app.sourceChannel}).`,
+        title: copy.activityAppliedTitle,
+        description: copy.activityAppliedDescription(
+          app.sourceChannel ?? SourcingChannel.DIRECT,
+        ),
         actorId: null,
-        actorName: "Career Site",
+        actorName: copy.activityCareerSiteActor,
         actorRole: null,
         metadata: { sourceChannel: app.sourceChannel },
         createdAt: app.createdAt,
@@ -3086,8 +2344,11 @@ export async function runSeed(): Promise<void> {
         candidateId: app.candidateId,
         applicationId: app.id,
         type: "INTERVIEW_SCHEDULED",
-        title: `Đặt lịch phỏng vấn Vòng ${iv.round}`,
-        description: `Phân công ${iv.interviewer} phỏng vấn (${iv.type}).`,
+        title: copy.activityInterviewTitle(iv.round ?? 1),
+        description: copy.activityInterviewDescription(
+          iv.interviewer,
+          iv.type ?? "TECHNICAL",
+        ),
         actorId: recruiterActor.id,
         actorName: recruiterActor.displayName,
         actorRole: recruiterActor.role,
@@ -3104,6 +2365,8 @@ export async function runSeed(): Promise<void> {
 
     summaryRows.push({
       slug: bp.slug,
+      locale: orgLocale,
+      emailTemplates: emailTemplatesToInsert.length,
       jobs: `${jobsToInsert.length} (${bp.jobStatusCounts.PUBLISHED}/${bp.jobStatusCounts.DRAFT}/${bp.jobStatusCounts.CLOSED})`,
       links: trackingLinksToInsert.length,
       clicks: clicksToInsert.length,
@@ -3114,7 +2377,7 @@ export async function runSeed(): Promise<void> {
     });
 
     console.log(
-      `✅ ${bp.name}: ${jobsToInsert.length} jobs, ${trackingLinksToInsert.length} links (${clicksToInsert.length} clicks), ${candidatesToInsert.length} candidates, ${applicationsToInsert.length} applications, ${interviewsToInsert.length} interviews, ${notificationsToInsert.length} notifications, 4 audit logs, ${activityLogsToInsert.length} activity logs.`,
+      `✅ ${bp.name} [${orgLocale}]: ${emailTemplatesToInsert.length} email templates, ${jobsToInsert.length} jobs, ${trackingLinksToInsert.length} links (${clicksToInsert.length} clicks), ${candidatesToInsert.length} candidates, ${applicationsToInsert.length} applications, ${interviewsToInsert.length} interviews, ${notificationsToInsert.length} notifications, 4 audit logs, ${activityLogsToInsert.length} activity logs.`,
     );
   }
 
@@ -3122,15 +2385,22 @@ export async function runSeed(): Promise<void> {
   console.log("📊 FINAL DETERMINISTIC MULTI-ORG SEED SUMMARY");
   console.log("==================================================");
   console.log(
-    `- Users seeded: 15 (Global Admin ${DEMO_ACCOUNTS.ADMIN.email} + 4 Org Owners admin1..4@tun.io.vn + 10 Team/Interviewers, Password: ${DEMO_PASSWORD})`,
+    `- Users seeded: ${ALL_SEED_USERS.length} (Global Admin ${DEMO_ACCOUNTS.ADMIN.email} + 2 Org Owners admin1..2@tun.io.vn + 10 VI & 10 EN team members, Password: ${DEMO_PASSWORD})`,
   );
-  console.log(`- Organizations: 4 (demo-1, demo-2, demo-3, demo-4)`);
+  console.log(`- Organizations: 2 (demo-1 [vi], demo-2 [en])`);
   console.log(
-    `- Memberships: 60 (15 users × 4 orgs covering all 5 RBAC roles)`,
+    `- Memberships: ${membershipsData.length} (13 users × 2 orgs covering all 5 RBAC roles)`,
+  );
+  console.log(
+    `- Default Email Delivery: ${
+      env.NODE_ENV === "development"
+        ? "SMTP 127.0.0.1:1025 (Mailpit -> http://localhost:8025)"
+        : "SIMULATED"
+    }`,
   );
   for (const row of summaryRows) {
     console.log(
-      `  • ${row.slug}: ${row.jobs} jobs | ${row.links} links / ${row.clicks} clicks | ${row.candidates} cands | ${row.applications} apps | ${row.interviews} ivs | ${row.notifications} notifs`,
+      `  • ${row.slug} [${row.locale}]: ${row.emailTemplates} templates | ${row.jobs} jobs | ${row.links} links / ${row.clicks} clicks | ${row.candidates} cands | ${row.applications} apps | ${row.interviews} ivs | ${row.notifications} notifs`,
     );
   }
   console.log("==================================================");

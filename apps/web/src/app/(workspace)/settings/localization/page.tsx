@@ -1,7 +1,6 @@
 "use client";
 
 import { type FormEvent, useMemo, useState } from "react";
-import { Globe } from "lucide-react";
 import {
   getTimezoneSelectOptions,
   normalizeOrgLocalization,
@@ -62,10 +61,13 @@ export default function LocalizationSettingsPage() {
     key: K,
     value: OrganizationLocalizationSettings[K],
   ) => {
-    setDraftOverride((prev) => ({
-      ...(prev ?? savedSettings),
-      [key]: value,
-    }));
+    setDraftOverride((prev) => {
+      const next = {
+        ...(prev ?? savedSettings),
+        [key]: value,
+      };
+      return settingsEqual(next, savedSettings) ? null : next;
+    });
   };
 
   const languageOptions = useMemo(
@@ -108,9 +110,11 @@ export default function LocalizationSettingsPage() {
     () => new Date(Date.now() - 5 * 60 * 1000),
   );
 
+  const isDisabled = !canEdit || isOrgLoading || updateOrgMutation.isPending;
+
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
-    if (!canEdit || !isDirty) return;
+    if (isDisabled || !isDirty) return;
 
     try {
       await updateOrgMutation.mutateAsync(draft);
@@ -127,22 +131,15 @@ export default function LocalizationSettingsPage() {
     setDraftOverride(null);
   };
 
-  const isDisabled = !canEdit || isOrgLoading || updateOrgMutation.isPending;
-
   if (!canView) {
     return (
-      <div className="w-full space-y-6 animate-in fade-in duration-200">
-        <PageHeader
-          title={t("settings.localization.title")}
-          subtitle={t("settings.localization.description")}
-          icon={Globe}
-          bordered
-        />
+      <div className="w-full space-y-4 animate-in fade-in duration-200">
+        <PageHeader title={t("settings.localization.title")} />
         <StatusState
           status="403"
           variant="card"
-          actionLabel={t("settings.backToSettings")}
-          actionHref="/settings"
+          actionLabel={t("common.dashboard")}
+          actionHref="/dashboard"
         />
       </div>
     );
@@ -153,17 +150,12 @@ export default function LocalizationSettingsPage() {
   }
 
   return (
-    <div className="w-full space-y-6 animate-in fade-in duration-200">
-      <PageHeader
-        title={t("settings.localization.title")}
-        subtitle={t("settings.localization.description")}
-        icon={Globe}
-        bordered
-      />
+    <div className="w-full min-w-0 space-y-4 animate-in fade-in duration-200">
+      <PageHeader title={t("settings.localization.title")} />
 
       {/* Main Responsive 2-Column Grid */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-        <div className="xl:col-span-7 space-y-6">
+        <div className="xl:col-span-7 min-w-0 space-y-6">
           <OrgRegionalSettingsForm
             draft={draft}
             updateDraft={updateDraft}
@@ -180,11 +172,13 @@ export default function LocalizationSettingsPage() {
           />
         </div>
 
-        <LocalizationPreviewCard
-          draft={draft}
-          previewDateIso={PREVIEW_DATE_ISO}
-          previewRelativeDate={previewRelativeDate}
-        />
+        <aside className="xl:col-span-5 xl:sticky xl:top-20 min-w-0">
+          <LocalizationPreviewCard
+            draft={draft}
+            previewDateIso={PREVIEW_DATE_ISO}
+            previewRelativeDate={previewRelativeDate}
+          />
+        </aside>
       </div>
     </div>
   );

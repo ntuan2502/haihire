@@ -79,14 +79,14 @@ export function NotificationRow({
         </div>
 
         {contextLine && (
-          <p className="text-xs sm:text-[13px] text-foreground/85 leading-relaxed">
+          <p className="text-sm text-foreground/85 leading-relaxed">
             {contextLine}
           </p>
         )}
 
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
           {item.scheduledAt && (
-            <div className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-border/70 bg-muted/50 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+            <div className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-border/70 bg-muted/50 px-2 py-0.5 text-xs font-medium text-muted-foreground">
               <Calendar
                 className="size-3 shrink-0 text-muted-foreground"
                 aria-hidden="true"
@@ -103,7 +103,7 @@ export function NotificationRow({
             </div>
           )}
 
-          <div className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+          <div className="inline-flex items-center gap-1 text-xs text-muted-foreground">
             <Clock
               className="size-3 shrink-0 text-muted-foreground"
               aria-hidden="true"

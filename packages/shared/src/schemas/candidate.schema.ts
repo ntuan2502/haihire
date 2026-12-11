@@ -1,9 +1,11 @@
 import { z } from "zod";
 import { Gender } from "../candidates";
 import {
+  CANDIDATE_DISPLAY_NAME_MAX_LENGTH,
   CANDIDATE_PHONE_MAX_DIGITS,
   CANDIDATE_PHONE_MAX_INPUT_LENGTH,
   CANDIDATE_PHONE_MIN_DIGITS,
+  USER_NAME_MAX_LENGTH,
 } from "../constants";
 import { emailSchema } from "./auth.schema";
 import { emptyToUndefined } from "./common.schema";
@@ -101,9 +103,22 @@ export const candidatePhoneSchema = z
 
 export const createCandidateSchema = z.object({
   organizationId: z.string().optional(),
-  firstName: z.string().trim().min(1, "First name is required"),
-  lastName: z.string().trim().min(1, "Last name is required"),
-  displayName: z.string().trim().nullable().optional(),
+  firstName: z
+    .string()
+    .trim()
+    .min(1, "First name is required")
+    .max(USER_NAME_MAX_LENGTH),
+  lastName: z
+    .string()
+    .trim()
+    .min(1, "Last name is required")
+    .max(USER_NAME_MAX_LENGTH),
+  displayName: z
+    .string()
+    .trim()
+    .max(CANDIDATE_DISPLAY_NAME_MAX_LENGTH)
+    .nullable()
+    .optional(),
   gender: z.nativeEnum(Gender).optional(),
   dateOfBirth: z.string().optional(),
   email: emailSchema,
@@ -114,7 +129,10 @@ export const createCandidateSchema = z.object({
 
 export type CreateCandidateSchema = z.infer<typeof createCandidateSchema>;
 
-export const updateCandidateSchema = createCandidateSchema.partial();
+export const updateCandidateSchema = createCandidateSchema.partial().extend({
+  gender: z.nativeEnum(Gender).nullable().optional(),
+  dateOfBirth: z.string().nullable().optional(),
+});
 export type UpdateCandidateSchema = z.infer<typeof updateCandidateSchema>;
 
 /**

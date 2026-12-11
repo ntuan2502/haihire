@@ -3,6 +3,10 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { WizardStepPublish } from "./wizard-step-publish";
 import type { Job } from "@/types";
 
+vi.mock("@/hooks/use-has-permission", () => ({
+  useHasPermission: () => true,
+}));
+
 // Mock i18n
 vi.mock("@/i18n", () => ({
   useI18n: () => ({
@@ -77,7 +81,9 @@ describe("WizardStepPublish Component Tests", () => {
       />,
     );
 
-    expect(screen.getByText("Sẵn sàng đăng tuyển")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Sẵn sàng đăng tuyển" }),
+    ).toBeInTheDocument();
     expect(screen.getAllByText("Đăng tin ngay").length).toBeGreaterThan(0);
     expect(screen.getByText("Lưu bản nháp")).toBeInTheDocument();
     expect(screen.getByText("Frontend Lead")).toBeInTheDocument();
@@ -193,5 +199,53 @@ describe("WizardStepPublish Component Tests", () => {
     fireEvent.click(backBtn);
 
     expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("hides Danger Zone when canDeleteJob is false and formats empty location accurately", () => {
+    const { rerender } = render(
+      <WizardStepPublish
+        mode="edit"
+        initialJob={mockJob}
+        publishMode="publish"
+        setPublishMode={vi.fn()}
+        jobTitle={mockJob.title}
+        location=""
+        workplace="ONSITE"
+        resumeSetting="required"
+        screeningQuestionsCount={0}
+        isSaving={false}
+        canDeleteJob={false}
+        onOpenDeleteConfirm={vi.fn()}
+        onCancel={vi.fn()}
+        onBack={vi.fn()}
+        onSaveJob={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByText("Vùng nguy hiểm")).not.toBeInTheDocument();
+    expect(screen.getByText("—")).toBeInTheDocument();
+
+    rerender(
+      <WizardStepPublish
+        mode="edit"
+        initialJob={mockJob}
+        publishMode="publish"
+        setPublishMode={vi.fn()}
+        jobTitle={mockJob.title}
+        location=""
+        workplace="REMOTE"
+        resumeSetting="required"
+        screeningQuestionsCount={0}
+        isSaving={false}
+        canDeleteJob={true}
+        onOpenDeleteConfirm={vi.fn()}
+        onCancel={vi.fn()}
+        onBack={vi.fn()}
+        onSaveJob={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("Vùng nguy hiểm")).toBeInTheDocument();
+    expect(screen.getByText("Từ xa")).toBeInTheDocument();
   });
 });

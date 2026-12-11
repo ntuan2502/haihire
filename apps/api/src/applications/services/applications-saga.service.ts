@@ -189,6 +189,8 @@ export class ApplicationsSagaService {
     file?: Express.Multer.File,
     currentUser?: {
       id?: string;
+      name?: string;
+      email?: string;
       role?: string;
       organizationId?: string | null;
       isOwner?: boolean;
@@ -1449,7 +1451,12 @@ export class ApplicationsSagaService {
       utmCampaign: string | null;
     };
     isRecruiterMode: boolean;
-    currentUser?: { id?: string } | null;
+    currentUser?: {
+      id?: string;
+      name?: string;
+      email?: string;
+      role?: string;
+    } | null;
     consent?: {
       privacyConsentVersion?: string | null;
       talentPoolConsent?: boolean;
@@ -1469,6 +1476,7 @@ export class ApplicationsSagaService {
     const { sourceChannel, sourceDetails, utmCampaign } = attribution;
 
     if (result.candidate) {
+      const isStaffCreated = Boolean(isRecruiterMode && currentUser);
       await this.activitiesService.createActivity({
         organizationId: orgId,
         candidateId: result.candidate.id,
@@ -1476,8 +1484,13 @@ export class ApplicationsSagaService {
         type: "APPLIED",
         title: "Application Submitted",
         description: `Applied for ${job.title}`,
-        actorName: result.candidateName || result.candidate.name,
-        actorRole: "CANDIDATE",
+        actorId: isStaffCreated ? currentUser?.id : undefined,
+        actorName: isStaffCreated
+          ? currentUser?.name || currentUser?.email || "HR Team"
+          : result.candidateName || result.candidate.name,
+        actorRole: isStaffCreated
+          ? currentUser?.role || "RECRUITER"
+          : "CANDIDATE",
         metadata: {
           jobId: job.id,
           jobTitle: job.title,

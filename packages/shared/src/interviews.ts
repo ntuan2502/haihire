@@ -31,6 +31,19 @@ export const INTERVIEW_RECOMMENDATIONS = [
 export type InterviewRecommendation =
   (typeof INTERVIEW_RECOMMENDATIONS)[number];
 
+export interface InterviewScorecardEditHistoryEntry {
+  editedAt: string;
+  editedById?: string | null;
+  editedByName?: string | null;
+  overallRating: number;
+  recommendation: InterviewRecommendation;
+  technicalScore?: number;
+  communicationScore?: number;
+  cultureScore?: number;
+  problemSolvingScore?: number;
+  feedback?: string;
+}
+
 export interface InterviewScorecard {
   overallRating: number;
   recommendation: InterviewRecommendation;
@@ -41,6 +54,11 @@ export interface InterviewScorecard {
   feedback?: string;
   evaluatedBy?: string;
   evaluatedAt?: string;
+  submittedById?: string | null;
+  submittedByName?: string | null;
+  submittedAt?: string;
+  updatedAt?: string;
+  editHistory?: InterviewScorecardEditHistoryEntry[];
 }
 
 export interface Interview {
@@ -50,6 +68,7 @@ export interface Interview {
   type: InterviewType;
   format: InterviewFormat;
   linkOrLocation: string;
+  locationMapUrl?: string | null;
   interviewer: string;
   interviewerId?: string | null;
   round: number;
@@ -71,6 +90,7 @@ export interface CreateInterviewInput {
   type: InterviewType;
   format?: InterviewFormat;
   linkOrLocation?: string;
+  locationMapUrl?: string | null;
   interviewer?: string;
   interviewerId?: string;
   round?: number;
@@ -85,11 +105,76 @@ export interface UpdateInterviewInput {
   type?: InterviewType;
   format?: InterviewFormat;
   linkOrLocation?: string;
+  locationMapUrl?: string | null;
   interviewer?: string;
   interviewerId?: string;
   round?: number;
   scorecard?: InterviewScorecard;
   notes?: string;
+  sendInvitationEmail?: boolean;
+  templateId?: string;
+}
+
+export const INTERVIEW_SCHEDULING_BLOCKED_STAGES = [
+  "OFFER",
+  "HIRED",
+  "REJECTED",
+] as const;
+
+export function isStageEligibleForInterview(stage?: string | null): boolean {
+  if (!stage) return true;
+  return !(INTERVIEW_SCHEDULING_BLOCKED_STAGES as readonly string[]).includes(
+    stage.toUpperCase(),
+  );
+}
+
+export const SCORECARD_LOCKED_STAGES = ["HIRED", "REJECTED"] as const;
+
+export function isScorecardLockedStage(stage?: string | null): boolean {
+  if (!stage) return false;
+  return (SCORECARD_LOCKED_STAGES as readonly string[]).includes(
+    stage.toUpperCase(),
+  );
+}
+
+export function canEditInterviewScorecard(params: {
+  userId?: string | null;
+  interviewerId?: string | null;
+  hasSubmitPermission: boolean;
+  applicationStage?: string | null;
+}): boolean {
+  return Boolean(
+    params.hasSubmitPermission &&
+    params.userId &&
+    params.interviewerId &&
+    params.userId === params.interviewerId &&
+    !isScorecardLockedStage(params.applicationStage),
+  );
+}
+
+export function canMutateInterviewSchedule(params: {
+  hasScorecard?: boolean;
+  applicationStage?: string | null;
+}): boolean {
+  return (
+    !params.hasScorecard && !isScorecardLockedStage(params.applicationStage)
+  );
+}
+
+export const INTERVIEW_RESCHEDULED_SUBJECT_PREFIX = "[Rescheduled] ";
+
+export function formatInterviewFormatLabel(format?: string | null): string {
+  switch (format) {
+    case "OFFICE":
+      return "In-Person (At Office)";
+    case "ZOOM":
+      return "Zoom";
+    case "TEAMS":
+      return "Microsoft Teams";
+    case "MEET":
+    default:
+      return "Google Meet";
+  }
 }
 
 function parseZonedWallParts(

@@ -1,5 +1,6 @@
 "use client";
 
+import { UserPlus } from "lucide-react";
 import { DocumentPreviewModal } from "@/components/applications/document-preview-modal";
 import { CandidateCvUploadZone } from "@/components/candidates/candidate-cv-upload-zone";
 import { CandidateFormLayout } from "@/components/candidates/candidate-form-layout";
@@ -57,12 +58,13 @@ export default function AddCandidatePage() {
       onDateOfBirthChange={form.onDateOfBirthChange}
       duplicateCheck={form.duplicateCheck}
       fieldErrors={form.fieldErrors}
-      errorMsg={form.errorMsg ?? ""}
+      errorMsg={form.isFileError ? "" : (form.errorMsg ?? "")}
       onSubmit={form.handleSubmit}
       onCancel={() => form.router.push("/candidates")}
       isSubmitting={form.isSubmitting}
       submitDisabled={!form.hasRequiredFields || form.isParsing}
       isDirty={form.isDirty}
+      submitIcon={<UserPlus className="h-3.5 w-3.5" aria-hidden="true" />}
       submitLabel={
         form.isSubmitting ? t("common.saving") : t("candidates.addCandidate")
       }

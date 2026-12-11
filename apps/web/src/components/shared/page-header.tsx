@@ -20,32 +20,39 @@ export function PageHeader({
   bordered = false,
   className,
 }: PageHeaderProps) {
+  const isCompact = !Icon && !subtitle;
+
   return (
     <div
       data-bordered={bordered ? "true" : undefined}
       className={cn(
-        !Icon && !subtitle
-          ? "flex flex-row items-center justify-between gap-3 flex-wrap min-h-9"
-          : "flex flex-col sm:flex-row sm:items-center justify-between gap-4",
+        isCompact
+          ? "flex flex-row items-center justify-between gap-2 sm:gap-3 min-h-9"
+          : "flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4",
         bordered && "pb-5 border-b border-border",
         className,
       )}
     >
-      <div className="flex items-start gap-3.5 min-w-0">
+      <div className="flex items-start gap-3 sm:gap-3.5 min-w-0 flex-1">
         {Icon && (
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/60 text-foreground">
             <Icon className="h-5 w-5" aria-hidden="true" />
           </div>
         )}
-        <div className="min-w-0">
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <h1 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap">
+            <h1
+              className={cn(
+                "text-lg sm:text-2xl font-bold text-foreground tracking-tight",
+                isCompact ? "truncate" : "break-words",
+              )}
+            >
               {title}
             </h1>
             {badge !== undefined &&
               badge !== null &&
               (typeof badge === "string" || typeof badge === "number" ? (
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-secondary text-secondary-foreground border border-border shrink-0">
+                <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs leading-none font-semibold tabular-nums bg-secondary text-secondary-foreground border border-border shrink-0">
                   {badge}
                 </span>
               ) : (
@@ -53,15 +60,18 @@ export function PageHeader({
               ))}
           </div>
           {subtitle && (
-            <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-              {subtitle}
-            </p>
+            <p className="text-sm text-muted-foreground mt-1">{subtitle}</p>
           )}
         </div>
       </div>
 
       {actions && (
-        <div className="flex items-center gap-2.5 flex-wrap shrink-0 max-w-full">
+        <div
+          className={cn(
+            "flex flex-wrap items-center justify-end gap-2 shrink-0 max-w-full",
+            !isCompact && "w-full sm:w-auto",
+          )}
+        >
           {actions}
         </div>
       )}

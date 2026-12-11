@@ -5,11 +5,11 @@ import {
   Brain,
   ClipboardPaste,
   Loader2,
-  Plus,
   RefreshCw,
   Sparkles,
 } from "lucide-react";
 import { FormModal, AppButton } from "@/components/shared";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
@@ -52,7 +52,7 @@ export function WizardPasteQuestionsModal({
         onChange={(e) => setPasteText(e.target.value)}
         aria-label={t("jobs.wizard.pasteModalTitle")}
         placeholder={t("jobs.wizard.pasteModalPlaceholder")}
-        className="text-xs bg-background"
+        className="bg-background"
         autoFocus
       />
     </FormModal>
@@ -87,6 +87,7 @@ export function WizardAiQuestionsModal({
   onRegenerate: () => void;
 }) {
   const { t } = useI18n();
+  const hasSuggestions = isQuestionsAiEnabled && aiSuggestions.length > 0;
 
   return (
     <FormModal
@@ -97,49 +98,38 @@ export function WizardAiQuestionsModal({
       description={t("jobs.wizard.aiModalDesc")}
       icon={<Sparkles className="h-4 w-4 text-primary" />}
       size="md"
-      footer={
-        isQuestionsAiEnabled && aiSuggestions.length > 0 ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 w-full">
-            <AppButton
-              type="button"
-              variant="outline"
-              size="sm"
-              icon={RefreshCw}
-              onClick={onRegenerate}
-              disabled={isGenerating}
-            >
-              {t("jobs.wizard.aiRegenerateBtn")}
-            </AppButton>
-            <div className="flex flex-wrap items-center gap-2 ml-auto">
-              <AppButton
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={onClose}
-              >
-                {t("common.cancel")}
-              </AppButton>
-              <AppButton
-                type="submit"
-                size="sm"
-                icon={Plus}
-                disabled={selectedAiIndices.length === 0}
-              >
-                {t("jobs.wizard.aiAddSelectedBtn", {
-                  count: selectedAiIndices.length,
-                })}
-              </AppButton>
-            </div>
-          </div>
-        ) : (
+      submitLabel={
+        hasSuggestions
+          ? t("jobs.wizard.aiAddSelectedBtn", {
+              count: selectedAiIndices.length,
+            })
+          : undefined
+      }
+      submitDisabled={!hasSuggestions || selectedAiIndices.length === 0}
+      cancelLabel={t("common.cancel")}
+      footerLeft={
+        hasSuggestions ? (
           <AppButton
             type="button"
             variant="outline"
-            size="sm"
-            onClick={onClose}
+            icon={RefreshCw}
+            responsiveIconOnly
+            onClick={onRegenerate}
+            disabled={isGenerating}
+            aria-label={t("jobs.wizard.aiRegenerateBtn")}
+            title={t("jobs.wizard.aiRegenerateBtn")}
           >
-            {t("common.close")}
+            {t("jobs.wizard.aiRegenerateBtn")}
           </AppButton>
+        ) : undefined
+      }
+      footer={
+        hasSuggestions ? undefined : (
+          <div className="flex justify-end w-full">
+            <AppButton type="button" variant="outline" onClick={onClose}>
+              {t("common.close")}
+            </AppButton>
+          </div>
         )
       }
     >
@@ -157,7 +147,7 @@ export function WizardAiQuestionsModal({
             </p>
           </div>
           {canManageIntegrations && (
-            <AppButton href="/settings/integrations/ai" size="sm">
+            <AppButton href="/settings/integrations/ai">
               {t("jobs.wizard.aiOpenSettingsBtn")}
             </AppButton>
           )}
@@ -176,7 +166,7 @@ export function WizardAiQuestionsModal({
         <div className="space-y-3">
           <div
             role="alert"
-            className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-700 dark:text-rose-300 text-xs"
+            className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-xs"
           >
             {aiError}
           </div>
@@ -184,7 +174,6 @@ export function WizardAiQuestionsModal({
             <AppButton
               type="button"
               variant="outline"
-              size="sm"
               icon={RefreshCw}
               onClick={onRegenerate}
             >
@@ -196,9 +185,11 @@ export function WizardAiQuestionsModal({
         <div className="space-y-2.5">
           {aiSuggestions.map((item, idx) => {
             const isChecked = selectedAiIndices.includes(idx);
+            const optionId = `ai-suggestion-${idx}`;
             return (
               <label
                 key={idx}
+                htmlFor={optionId}
                 className={cn(
                   "flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors",
                   isChecked
@@ -206,21 +197,21 @@ export function WizardAiQuestionsModal({
                     : "border-border bg-background hover:bg-muted/30",
                 )}
               >
-                <input
-                  type="checkbox"
+                <Checkbox
+                  id={optionId}
                   checked={isChecked}
-                  onChange={() => onToggleSuggestion(idx)}
-                  className="mt-0.5 h-4 w-4 rounded border-input accent-primary cursor-pointer shrink-0"
+                  onCheckedChange={() => onToggleSuggestion(idx)}
+                  className="mt-0.5 cursor-pointer"
                 />
                 <div className="min-w-0 space-y-1">
                   <p className="text-xs font-medium text-foreground leading-snug">
                     {item.text}
                   </p>
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="inline-flex px-2 py-0.5 rounded bg-muted text-[10px] font-medium text-muted-foreground">
+                    <span className="inline-flex px-2 py-0.5 rounded bg-muted text-xs font-medium text-muted-foreground">
                       {t(`jobs.wizard.questionTypes.${item.type}`)}
                     </span>
-                    <span className="inline-flex px-2 py-0.5 rounded bg-muted text-[10px] font-medium text-muted-foreground">
+                    <span className="inline-flex px-2 py-0.5 rounded bg-muted text-xs font-medium text-muted-foreground">
                       {item.required
                         ? t("jobs.wizard.mandatoryBadge")
                         : t("jobs.wizard.optionalBadge")}
@@ -231,7 +222,7 @@ export function WizardAiQuestionsModal({
                       {item.options.map((opt, optIdx) => (
                         <span
                           key={optIdx}
-                          className="px-1.5 py-0.5 rounded border border-border/70 bg-muted/30 text-[10px] text-muted-foreground"
+                          className="px-1.5 py-0.5 rounded border border-border/70 bg-muted/30 text-xs text-muted-foreground"
                         >
                           {opt}
                         </span>

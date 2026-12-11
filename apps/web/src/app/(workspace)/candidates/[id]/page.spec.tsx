@@ -7,6 +7,7 @@ const VALID_CANDIDATE_ID = "550e8400-e29b-41d4-a716-446655440000";
 const mockPush = vi.fn();
 const mockReplace = vi.fn();
 let currentCandidateId: string = VALID_CANDIDATE_ID;
+let currentSearchParamsString = "";
 let mockCanEdit = true;
 let mockUserRole = "ADMIN";
 
@@ -17,6 +18,7 @@ vi.mock("next/navigation", () => ({
   }),
   useParams: () => ({ id: currentCandidateId }),
   usePathname: () => `/candidates/${currentCandidateId}`,
+  useSearchParams: () => new URLSearchParams(currentSearchParamsString),
 }));
 
 const mockFetchAuthenticatedDocumentPreview = vi.fn().mockResolvedValue({
@@ -146,6 +148,10 @@ vi.mock("@/hooks/use-queries", async (importOriginal) => {
       data: { data: [] },
       isLoading: false,
     }),
+    useApplicationActivities: () => ({
+      data: { data: [] },
+      isLoading: false,
+    }),
     useCandidateNotes: () => ({
       data: [
         {
@@ -213,6 +219,8 @@ describe("CandidateDetailPage Component - Characterization Tests", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     currentCandidateId = VALID_CANDIDATE_ID;
+    currentSearchParamsString = "";
+    window.history.replaceState(null, "", `/candidates/${VALID_CANDIDATE_ID}`);
     mockCanEdit = true;
     mockUserRole = "ADMIN";
     currentCandidate = JSON.parse(JSON.stringify(defaultCandidateData));
@@ -231,9 +239,10 @@ describe("CandidateDetailPage Component - Characterization Tests", () => {
           "Mã định danh ứng viên không hợp lệ. Cần một mã UUID hợp lệ.",
         ),
       ).toBeInTheDocument();
-      expect(
-        screen.getByRole("button", { name: /Ứng viên/i }),
-      ).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: /Ứng viên/i })).toHaveAttribute(
+        "href",
+        "/candidates",
+      );
     });
 
     it("renders candidate detail when candidate ID is valid", () => {
@@ -283,13 +292,15 @@ describe("CandidateDetailPage Component - Characterization Tests", () => {
       expect(phoneLink).toHaveAttribute("href", "tel:0901234567");
     });
 
-    it("displays candidate personal details in the overview card and notes stream in the notes tab", () => {
+    it("displays candidate personal details in the unified header card and notes stream in the notes tab", () => {
       renderWithClient(<CandidateDetailPage />);
 
-      expect(screen.getByText("Tổng quan")).toBeInTheDocument();
+      expect(screen.getByText("Giới tính")).toBeInTheDocument();
       expect(screen.getByText("Nam")).toBeInTheDocument();
+      expect(screen.getByText("Ngày thêm")).toBeInTheDocument();
 
-      const notesTab = screen.getByRole("button", { name: /Ghi chú \(1\)/i });
+      const notesTab = screen.getByRole("tab", { name: /Ghi chú/i });
+      expect(notesTab).toHaveTextContent("1");
       fireEvent.click(notesTab);
       expect(
         screen.getByText("Experienced full-stack engineer"),
@@ -305,29 +316,24 @@ describe("CandidateDetailPage Component - Characterization Tests", () => {
 
   // A.1.3: Applications tab
   describe("A.1.3: Applications tab", () => {
-    it("lists candidate applications with job title and stage badge", () => {
+    it("lists candidate applications as clickable links to /applications/:id without embedded interview actions", () => {
       renderWithClient(<CandidateDetailPage />);
 
       expect(screen.getByText("Senior Frontend Engineer")).toBeInTheDocument();
       expect(screen.getAllByText(/Phỏng vấn/i).length).toBeGreaterThan(0);
-    });
-
-    it("allows opening schedule interview modal for an application", () => {
-      // Clear interviews on app-1 so the top schedule button appears
-      if (currentCandidate?.applications[0]) {
-        currentCandidate.applications[0].interviews = [];
-      }
-
-      renderWithClient(<CandidateDetailPage />);
-
-      const scheduleBtn = screen.getByRole("button", {
-        name: /Lên lịch phỏng vấn/i,
-      });
-      fireEvent.click(scheduleBtn);
+      expect(screen.getByText("1 vòng")).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", {
+          name: "Xem đơn ứng tuyển: Senior Frontend Engineer",
+        }),
+      ).toHaveAttribute("href", "/applications/app-1");
 
       expect(
-        screen.getByRole("heading", { name: /Lên lịch phỏng vấn/i }),
-      ).toBeInTheDocument();
+        screen.queryByRole("button", { name: /Lên lịch phỏng vấn/i }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: /Xóa lịch này/i }),
+      ).not.toBeInTheDocument();
     });
 
     it("shows empty state when candidate has no applications", () => {
@@ -348,7 +354,7 @@ describe("CandidateDetailPage Component - Characterization Tests", () => {
     it("lists candidate documents without filter dropdown or inline preview link", () => {
       renderWithClient(<CandidateDetailPage />);
 
-      const docsTab = screen.getByRole("button", { name: /Tài liệu/i });
+      const docsTab = screen.getByRole("tab", { name: /Tài liệu/i });
       fireEvent.click(docsTab);
 
       expect(screen.getByText("Nguyen_Van_A_Resume.pdf")).toBeInTheDocument();
@@ -359,16 +365,18 @@ describe("CandidateDetailPage Component - Characterization Tests", () => {
     it("opens DocumentPreviewModal dialog when clicking preview button", async () => {
       renderWithClient(<CandidateDetailPage />);
 
-      const docsTab = screen.getByRole("button", { name: /Tài liệu/i });
+      const docsTab = screen.getByRole("tab", { name: /Tài liệu/i });
       fireEvent.click(docsTab);
 
       const previewBtn = screen.getByRole("button", { name: "Xem trước" });
       fireEvent.click(previewBtn);
 
       expect(await screen.findByRole("dialog")).toBeInTheDocument();
-      expect(
-        await screen.findByTitle("Nguyen_Van_A_Resume.pdf"),
-      ).toBeInTheDocument();
+      await waitFor(() => {
+        expect(
+          document.querySelector('iframe[title="Nguyen_Van_A_Resume.pdf"]'),
+        ).toBeInTheDocument();
+      });
     });
 
     it("shows empty state when candidate has no documents", () => {
@@ -380,7 +388,7 @@ describe("CandidateDetailPage Component - Characterization Tests", () => {
 
       renderWithClient(<CandidateDetailPage />);
 
-      const docsTab = screen.getByRole("button", { name: /Tài liệu/i });
+      const docsTab = screen.getByRole("tab", { name: /Tài liệu/i });
       fireEvent.click(docsTab);
 
       expect(
@@ -394,7 +402,7 @@ describe("CandidateDetailPage Component - Characterization Tests", () => {
     it("renders iframe pointing to document URL inside preview modal", async () => {
       renderWithClient(<CandidateDetailPage />);
 
-      const docsTab = screen.getByRole("button", { name: /Tài liệu/i });
+      const docsTab = screen.getByRole("tab", { name: /Tài liệu/i });
       fireEvent.click(docsTab);
 
       const previewBtn = screen.getByRole("button", { name: "Xem trước" });
@@ -414,8 +422,13 @@ describe("CandidateDetailPage Component - Characterization Tests", () => {
         );
       });
 
-      const iframe = await screen.findByTitle("Nguyen_Van_A_Resume.pdf");
-      expect(iframe).toBeInTheDocument();
+      const iframe = await waitFor(() => {
+        const el = document.querySelector(
+          'iframe[title="Nguyen_Van_A_Resume.pdf"]',
+        );
+        expect(el).toBeInTheDocument();
+        return el as HTMLIFrameElement;
+      });
       expect(iframe).toHaveAttribute(
         "src",
         "blob:http://localhost/nguyen-van-a.pdf",
@@ -430,34 +443,60 @@ describe("CandidateDetailPage Component - Characterization Tests", () => {
     it("closes PDF preview modal when clicking close button", async () => {
       renderWithClient(<CandidateDetailPage />);
 
-      const docsTab = screen.getByRole("button", { name: /Tài liệu/i });
+      const docsTab = screen.getByRole("tab", { name: /Tài liệu/i });
       fireEvent.click(docsTab);
 
       const previewBtn = screen.getByRole("button", { name: "Xem trước" });
       fireEvent.click(previewBtn);
 
-      expect(
-        await screen.findByTitle("Nguyen_Van_A_Resume.pdf"),
-      ).toBeInTheDocument();
+      await waitFor(() => {
+        expect(
+          document.querySelector('iframe[title="Nguyen_Van_A_Resume.pdf"]'),
+        ).toBeInTheDocument();
+      });
 
       const closeBtn = screen.getByRole("button", { name: /Đóng|Close/i });
       fireEvent.click(closeBtn);
 
       await waitFor(() => {
         expect(
-          screen.queryByTitle("Nguyen_Van_A_Resume.pdf"),
+          document.querySelector('iframe[title="Nguyen_Van_A_Resume.pdf"]'),
         ).not.toBeInTheDocument();
       });
       expect(screen.getByText("Nguyen_Van_A_Resume.pdf")).toBeInTheDocument();
     });
   });
 
-  // A.1.6: Activity timeline
+  // A.1.6: Activity timeline tab
   describe("A.1.6: Activity timeline", () => {
-    it("renders activity timeline container", () => {
+    it("renders activity timeline inside the 4th tab rather than as a standalone bottom card", () => {
       renderWithClient(<CandidateDetailPage />);
 
-      expect(screen.getByText("Dòng thời gian hoạt động")).toBeInTheDocument();
+      expect(
+        screen.queryByTestId("candidate-timeline-section"),
+      ).not.toBeInTheDocument();
+
+      const timelineTab = screen.getByRole("tab", { name: "Dòng thời gian" });
+      fireEvent.click(timelineTab);
+
+      expect(
+        screen.getByTestId("candidate-timeline-section"),
+      ).toBeInTheDocument();
+      expect(window.location.search).toBe("?tab=timeline");
+
+      const appsTab = screen.getByRole("tab", { name: /Hồ sơ ứng tuyển/i });
+      fireEvent.click(appsTab);
+      expect(window.location.search).toBe("");
+    });
+
+    it("hydrates initial active tab from ?tab= URL query param", () => {
+      currentSearchParamsString = "tab=timeline";
+
+      renderWithClient(<CandidateDetailPage />);
+
+      expect(
+        screen.getByTestId("candidate-timeline-section"),
+      ).toBeInTheDocument();
     });
   });
 

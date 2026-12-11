@@ -12,6 +12,7 @@ import {
   OrganizationsMembersService,
   OrganizationsInvitesService,
   OrganizationsRolesService,
+  OrganizationsNavCountsService,
 } from "./services";
 
 import { CommonModule } from "../common/common.module";
@@ -39,6 +40,7 @@ import { MinioModule } from "../minio/minio.module";
     OrganizationsMembersService,
     OrganizationsInvitesService,
     OrganizationsRolesService,
+    OrganizationsNavCountsService,
     AuditLogRetentionProcessor,
   ],
   exports: [OrganizationsService, OrganizationsRolesService],

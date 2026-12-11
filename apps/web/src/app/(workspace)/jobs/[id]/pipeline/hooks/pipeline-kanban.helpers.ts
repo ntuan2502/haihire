@@ -58,8 +58,8 @@ export function filterAndSortPipelineApplications(
     })
     .sort((a, b) => {
       if (sortBy === "score") {
-        const scoreA = (a as unknown as { matchScore?: number }).matchScore;
-        const scoreB = (b as unknown as { matchScore?: number }).matchScore;
+        const scoreA = a.matchScore;
+        const scoreB = b.matchScore;
         if (
           scoreA !== undefined &&
           scoreA !== null &&

@@ -473,7 +473,13 @@ export function useCandidateImportFlow() {
 
   const handleDownloadErrorCsv = (rowsToExport: FailedCsvRow[]) => {
     const csvLines = [
-      ["Row", "Email", "Reason"].map((cell) => escapeCsvCell(cell)).join(","),
+      [
+        t("candidates.import.review.rowColumn"),
+        t("candidates.import.review.emailColumn"),
+        t("candidates.import.review.detailsColumn"),
+      ]
+        .map((cell) => escapeCsvCell(cell))
+        .join(","),
       ...rowsToExport.map((item) =>
         [item.rowNumber, item.email, item.reason]
           .map((cell) => escapeCsvCell(cell))

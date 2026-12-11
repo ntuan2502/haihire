@@ -18,7 +18,7 @@ export function FieldError({ id, message, className }: FieldErrorProps) {
       id={id}
       role="alert"
       className={cn(
-        "mt-1.5 text-[11px] font-medium leading-snug text-destructive",
+        "mt-1.5 text-xs font-medium leading-snug text-destructive",
         className,
       )}
     >

@@ -27,7 +27,7 @@ function PipelineStageRow({ item }: { item: PipelineStageBreakdown }) {
             {stageInfo.label}
           </span>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 tabular-nums">
           <span className="text-muted-foreground font-medium">
             {item.percentage}%
           </span>

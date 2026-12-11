@@ -144,7 +144,7 @@ export class ApplicationsDocumentsService {
     targetUrl?: string,
     targetName?: string,
     tenantOrgId?: string | null,
-    currentUser?: { id?: string; name?: string } | null,
+    _currentUser?: { id?: string; name?: string } | null,
   ) {
     const app = await this.query.findOne(id, tenantOrgId);
 
@@ -234,31 +234,6 @@ export class ApplicationsDocumentsService {
       matchedMimeType: matchedDocMimeType,
       organizationId: appOrgId,
     });
-
-    if (currentUser?.id && app.candidateId && this.activitiesService) {
-      const appOrgId =
-        app?.job?.organizationId || app?.candidate?.organizationId || "default";
-      this.activitiesService
-        .createActivity({
-          organizationId: appOrgId,
-          candidateId: app.candidateId,
-          applicationId: app.id,
-          type: "NOTE_ADDED",
-          title: "Document Downloaded",
-          description: `Document "${cleanFileName}" was downloaded by ${currentUser.name || "recruiter"}`,
-          actorId: currentUser.id,
-          actorName: currentUser.name || "Recruiter",
-          metadata: {
-            action: "DOWNLOAD_DOCUMENT",
-            subType: "DOCUMENT_DOWNLOADED",
-            fileName: cleanFileName,
-            userName: currentUser.name || "Recruiter",
-            documentUrl: downloadUrl,
-            applicationId: app.id,
-          },
-        })
-        .catch(() => {});
-    }
 
     return {
       app,

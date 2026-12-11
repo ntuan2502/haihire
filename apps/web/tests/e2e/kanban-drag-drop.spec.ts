@@ -224,14 +224,12 @@ test.describe("Kanban Drag and Drop E2E Flow", () => {
     );
 
     // 6. Verify toast error appears
-    const toastLocator = page.locator(
-      "[data-sonner-toast], [role='alert'], [role='status']",
-    );
-    await expect(toastLocator.first()).toBeVisible({ timeout: 5000 });
-    const toastText = await toastLocator.first().textContent();
-    expect(toastText).toMatch(
-      /Không thể chuyển|Cannot move|Cannot transition/i,
-    );
+    const errorToastLocator = page
+      .locator("[data-sonner-toast], [role='alert'], [role='status']")
+      .filter({
+        hasText: /Không thể chuyển|Cannot move|Cannot transition/i,
+      });
+    await expect(errorToastLocator.first()).toBeVisible({ timeout: 5000 });
 
     // 7. Verify API NOT called for invalid transition
     expect(apiStageUpdates.length).toBe(countBeforeInvalid);

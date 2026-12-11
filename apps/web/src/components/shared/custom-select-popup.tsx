@@ -73,7 +73,7 @@ export function CustomSelectPopup<T extends string = string>({
       side={direction === "up" ? "top" : "bottom"}
       sideOffset={6}
       avoidCollisions={direction === "auto"}
-      collisionPadding={8}
+      collisionPadding={16}
       id={listboxId}
       role="listbox"
       data-custom-select-popup="true"
@@ -109,8 +109,10 @@ export function CustomSelectPopup<T extends string = string>({
       }}
       onKeyDown={handleKeyDown}
       style={{
-        width: "max(var(--radix-popover-trigger-width, 0px), 180px)",
-        maxWidth: "calc(100vw - 16px)",
+        minWidth: "max(var(--radix-popover-trigger-width, 0px), 180px)",
+        width: "max-content",
+        maxWidth:
+          "min(calc(100vw - 32px), max(var(--radix-popover-trigger-width, 0px), 28rem))",
       }}
       className={cn(
         "pointer-events-auto flex flex-col overflow-hidden rounded-lg p-1 shadow-md",

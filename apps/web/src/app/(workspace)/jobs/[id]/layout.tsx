@@ -13,7 +13,7 @@ import {
   AppButton,
   LoadingSpinner,
   StatusState,
-  JobStatusBadge,
+  getJobStatusPresentation,
 } from "@/components/shared";
 import {
   ArrowLeft,
@@ -23,6 +23,7 @@ import {
   Settings,
 } from "lucide-react";
 import { getJobTypeLabel } from "@/lib/jobs";
+import { cn } from "@/lib/utils";
 import { useI18n } from "@/i18n";
 
 function JobDetailLayoutContent({ children }: { children: ReactNode }) {
@@ -93,6 +94,8 @@ function JobDetailLayoutContent({ children }: { children: ReactNode }) {
   }
 
   const jobTypeLabel = getJobTypeLabel(job.type, t);
+  const statusPresentation = getJobStatusPresentation(job.status);
+  const statusLabel = t(statusPresentation.labelKey);
   const subTabs = [
     ...(canViewApplications
       ? [
@@ -136,9 +139,8 @@ function JobDetailLayoutContent({ children }: { children: ReactNode }) {
     <div className="h-[calc(100dvh-4rem)] group-has-data-[collapsible=icon]/sidebar-wrapper:h-[calc(100dvh-3rem)] min-h-0 w-full flex flex-col bg-background text-foreground font-sans overflow-hidden transition-colors duration-200">
       {/* 1. Job Workspace Header: Two-tier Navigation */}
       <header className="shrink-0 border-b border-border bg-card text-card-foreground z-20">
-        {/* Tier 1: Context & Read-only Status Badge */}
-        <div className="flex items-center justify-between gap-2 sm:gap-4 px-4 py-2 sm:px-6 border-b border-border/60">
-          {/* Left: Back button & Job Title */}
+        {/* Tier 1: Back link & Status-tinted Job Title Badge */}
+        <div className="flex items-center px-4 py-2 sm:px-6 border-b border-border/60">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
             <AppButton
               href="/jobs"
@@ -155,21 +157,27 @@ function JobDetailLayoutContent({ children }: { children: ReactNode }) {
 
             <div className="hidden sm:block h-4 w-px bg-border shrink-0" />
 
-            <div className="flex items-center gap-2 min-w-0 flex-1">
-              <h1 className="text-sm sm:text-base font-semibold text-foreground truncate sm:max-w-md lg:max-w-xl">
-                {job.title}
-                {jobTypeLabel && (
-                  <span className="font-normal text-muted-foreground">
-                    {" "}
-                    ({jobTypeLabel})
-                  </span>
+            <div className="flex items-center min-w-0 flex-1">
+              <h1
+                title={`${job.title}${jobTypeLabel ? ` (${jobTypeLabel})` : ""} — ${statusLabel}`}
+                className={cn(
+                  "inline-flex items-center min-w-0 max-w-full px-2.5 py-0.5 rounded-md border text-sm font-semibold",
+                  statusPresentation.badgeClassName,
                 )}
+              >
+                <span className="truncate">
+                  {job.title}
+                  {jobTypeLabel && (
+                    <span className="font-normal opacity-80">
+                      {" "}
+                      ({jobTypeLabel})
+                    </span>
+                  )}
+                </span>
+                <span className="sr-only"> — {statusLabel}</span>
               </h1>
             </div>
           </div>
-
-          {/* Right: Read-only Status Badge (editable in Jobs list or Settings) */}
-          <JobStatusBadge status={job.status} className="shrink-0" />
         </div>
 
         {/* Tier 2: Feature Navigation Tabs (Dedicated horizontal scrollable bar) */}

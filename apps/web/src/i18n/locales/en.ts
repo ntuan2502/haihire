@@ -486,7 +486,7 @@ export const en: TranslationSchema = {
     stageCounts: "candidates",
     noCandidatesInStage: "No candidates in {stage}",
     switchStageHint: "Switch to another pipeline stage to review candidates.",
-    moveToStage: "Move to stage...",
+    moveToStage: "Move to stage",
     backToList: "Back to list",
     sortNewest: "Newest",
     sortOldest: "Oldest",

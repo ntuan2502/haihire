@@ -383,7 +383,10 @@ describe("JobPipelinePage - handleDownloadDoc (Caller #4)", () => {
         name: /applications\.aiEvaluation\.batchButton/i,
       }),
     ).not.toBeInTheDocument();
-    expect(screen.getByText("pipeline.backToList")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "pipeline.backToList" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("pipeline.backToList")).not.toBeInTheDocument();
     expect(
       screen.getByRole("heading", { level: 2, name: "Nguyen Van Pipeline" }),
     ).toBeInTheDocument();

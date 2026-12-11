@@ -151,4 +151,20 @@ describe("ApplicationStageBar", () => {
     expect(buttons.className).toContain("hidden");
     expect(buttons.className).toContain("@3xl:flex");
   });
+
+  it("renders leadingAction first inside the stage bar when provided", () => {
+    const { container } = render(
+      <ApplicationStageBar
+        app={sampleApp}
+        isUpdatingStage={false}
+        leadingAction={<button type="button">Back</button>}
+        onSelectStage={vi.fn()}
+        onOpenDeleteModal={vi.fn()}
+      />,
+    );
+
+    const bar = container.firstElementChild;
+    expect(bar?.firstElementChild?.tagName).toBe("BUTTON");
+    expect(bar?.firstElementChild?.textContent).toBe("Back");
+  });
 });

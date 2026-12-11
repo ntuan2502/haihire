@@ -487,7 +487,7 @@ export const vi: TranslationSchema = {
     stageCounts: "ứng viên",
     noCandidatesInStage: "Không có ứng viên nào trong giai đoạn {stage}",
     switchStageHint: "Chuyển sang giai đoạn tuyển dụng khác để xem ứng viên.",
-    moveToStage: "Chuyển giai đoạn...",
+    moveToStage: "Chuyển giai đoạn",
     backToList: "Quay lại danh sách",
     sortNewest: "Mới nhất",
     sortOldest: "Cũ nhất",

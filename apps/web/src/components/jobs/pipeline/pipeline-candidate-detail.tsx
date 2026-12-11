@@ -105,12 +105,12 @@ export function PipelineCandidateDetail({
           <AppButton
             type="button"
             variant="outline"
-            size="sm"
+            size="icon"
             icon={ArrowLeft}
             onClick={onCloseMobileDetail}
-          >
-            {t("pipeline.backToList")}
-          </AppButton>
+            aria-label={t("pipeline.backToList")}
+            title={t("pipeline.backToList")}
+          />
         </div>
         <div className="h-full flex flex-col items-center justify-center p-8 text-center space-y-2">
           <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-muted text-muted-foreground mb-2">
@@ -150,24 +150,23 @@ export function PipelineCandidateDetail({
       }`}
     >
       <div className="w-full space-y-4 pb-12">
-        {/* Mobile Back Button to return to list */}
-        <div className="md:hidden pb-1">
-          <AppButton
-            type="button"
-            variant="outline"
-            size="sm"
-            icon={ArrowLeft}
-            onClick={onCloseMobileDetail}
-          >
-            {t("pipeline.backToList")}
-          </AppButton>
-        </div>
-
         {/* Stage Action Pipeline Bar */}
         <ApplicationStageBar
           app={selectedCandidate}
           isUpdatingStage={isMovingStage}
           isDeleting={isDeletingApp}
+          leadingAction={
+            <AppButton
+              type="button"
+              variant="outline"
+              size="icon"
+              icon={ArrowLeft}
+              onClick={onCloseMobileDetail}
+              aria-label={t("pipeline.backToList")}
+              title={t("pipeline.backToList")}
+              className="md:hidden shrink-0"
+            />
+          }
           onSelectStage={onMoveStage}
           onOpenSendEmail={onOpenSendEmail}
           onOpenDeleteModal={onDeleteApplication}

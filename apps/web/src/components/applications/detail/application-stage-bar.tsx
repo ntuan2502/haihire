@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Mail, Trash2 } from "lucide-react";
 import {
   AppButton,
@@ -16,6 +17,7 @@ export interface ApplicationStageBarProps {
   app: Application | null | undefined;
   isUpdatingStage: boolean;
   isDeleting?: boolean;
+  leadingAction?: ReactNode;
   onSelectStage: (stage: ApplicationStage) => void;
   onOpenSendEmail?: () => void;
   onOpenDeleteModal: () => void;
@@ -29,6 +31,7 @@ export function ApplicationStageBar({
   app,
   isUpdatingStage,
   isDeleting = false,
+  leadingAction,
   onSelectStage,
   onOpenSendEmail,
   onOpenDeleteModal,
@@ -65,6 +68,7 @@ export function ApplicationStageBar({
 
   return (
     <div className="@container flex items-center justify-between gap-2 sm:gap-3 bg-card text-card-foreground p-3 rounded-xl border border-border shadow-xs">
+      {leadingAction}
       <div className="flex items-center gap-2 flex-wrap min-w-0 flex-1">
         {app && (
           <>

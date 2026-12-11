@@ -35,8 +35,6 @@ import { ActiveTenantGuard } from "../common/guards/active-tenant.guard";
 import { TenantGuard } from "../common/guards/tenant.guard";
 import {
   APP_ERROR_CODES,
-  hasPermission,
-  Role,
   createJobSchema,
   generateScoringCriteriaSchema,
   generateScreeningQuestionsSchema,

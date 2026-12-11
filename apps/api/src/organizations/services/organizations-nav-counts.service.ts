@@ -10,7 +10,6 @@ import { PermissionResolverService } from "../../auth/permission-resolver.servic
 import {
   buildApplicationScopeWhere,
   buildInterviewScopeWhere,
-  resolveUserWorkspacePermission,
   resolveWorkspaceReadScope,
 } from "../../auth/workspace-permission.util";
 import { AppForbiddenException } from "../../common/app-exception";

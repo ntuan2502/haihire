@@ -53,6 +53,10 @@ import { toInstant, toIsoDateKey } from "../common/date.util";
 import { isPrismaErrorCode } from "../common/prisma-error.util";
 import { formatInterviewRecord } from "../interviews/constants";
 
+import {
+  buildApplicationScopeWhere,
+  buildInterviewScopeWhere,
+} from "../auth/workspace-permission.util";
 import { EventsService } from "../events/events.service";
 import { AiGatewayService } from "../ai/ai-gateway.service";
 import { attachOrganizationLogoUrl } from "../organizations/organization-logo.util";
@@ -322,16 +326,9 @@ export class JobsService {
         : userOrgId
           ? { organizationId: userOrgId }
           : {}),
-      ...(filter?.assignedInterviewerId
-        ? {
-            interviews: {
-              some: {
-                interviewerId: filter.assignedInterviewerId,
-                deletedAt: null,
-              },
-            },
-          }
-        : {}),
+      ...buildApplicationScopeWhere({
+        assignedInterviewerId: filter?.assignedInterviewerId,
+      }),
       candidate: { deletedAt: null },
     };
 
@@ -649,16 +646,7 @@ export class JobsService {
       where: {
         jobId: id,
         deletedAt: null,
-        ...(assignedInterviewerId
-          ? {
-              interviews: {
-                some: {
-                  interviewerId: assignedInterviewerId,
-                  deletedAt: null,
-                },
-              },
-            }
-          : {}),
+        ...buildApplicationScopeWhere({ assignedInterviewerId }),
         candidate: { deletedAt: null },
       },
       select: {
@@ -713,9 +701,7 @@ export class JobsService {
             where: {
               applicationId: { in: appIds },
               deletedAt: null,
-              ...(interviewerFilterId
-                ? { interviewerId: interviewerFilterId }
-                : {}),
+              ...buildInterviewScopeWhere({ interviewerFilterId }),
             },
           })
         : [];

@@ -50,6 +50,11 @@ import {
   type UpsertPipelineStagesSchema,
 } from "@haihire/shared";
 import { PermissionResolverService } from "../auth/permission-resolver.service";
+import {
+  resolveUserWorkspacePermission,
+  resolveWorkspaceReadScope,
+  type WorkspacePermissionUser,
+} from "../auth/workspace-permission.util";
 
 @Controller("jobs")
 export class JobsController {
@@ -65,24 +70,15 @@ export class JobsController {
   ) {}
 
   private async hasWorkspacePermission(
-    user:
-      | {
-          role?: string;
-          isOwner?: boolean;
-          organizationId?: string | null;
-        }
-      | undefined,
+    user: WorkspacePermissionUser | undefined,
     permission: Permission,
   ): Promise<boolean> {
     if (!user?.organizationId) return false;
-    if (user.isOwner) return true;
-    return this.permissionResolver
-      ? this.permissionResolver.resolvePermission(
-          user.organizationId,
-          user.role as Role,
-          permission,
-        )
-      : hasPermission(user.role || "", permission);
+    return resolveUserWorkspacePermission(
+      this.permissionResolver,
+      user,
+      permission,
+    );
   }
 
   @Get()
@@ -118,19 +114,12 @@ export class JobsController {
           "Insufficient permissions to view organization jobs.",
         );
       }
-      const canViewAllApps = await this.hasWorkspacePermission(
+      const readScope = await resolveWorkspaceReadScope(
+        this.permissionResolver,
         req?.user,
-        "application:view",
       );
-      const canViewAssignedApps =
-        !canViewAllApps &&
-        Boolean(req?.user?.id) &&
-        (await this.hasWorkspacePermission(
-          req?.user,
-          "application:view_assigned",
-        ));
-      includeApplications = canViewAllApps || canViewAssignedApps;
-      assignedInterviewerId = canViewAssignedApps ? req?.user?.id : undefined;
+      includeApplications = readScope.canViewApplications;
+      assignedInterviewerId = readScope.assignedInterviewerId;
     }
 
     return this.jobsService.listPaginated({
@@ -196,22 +185,12 @@ export class JobsController {
         );
       }
     }
-    const canViewAllApps = tenantOrgId
-      ? await this.hasWorkspacePermission(user, "application:view")
-      : false;
-    const canViewAssignedApps =
-      Boolean(tenantOrgId && user?.id) &&
-      !canViewAllApps &&
-      (await this.hasWorkspacePermission(user, "application:view_assigned"));
-    const includeApplications = canViewAllApps || canViewAssignedApps;
-    const assignedInterviewerId = canViewAssignedApps ? user?.id : undefined;
-    const canViewAllInterviews = tenantOrgId
-      ? await this.hasWorkspacePermission(user, "interview:view")
-      : false;
-    const interviewerFilterId =
-      tenantOrgId && !canViewAllInterviews
-        ? (user?.id ?? "__none__")
-        : undefined;
+    const readScope = tenantOrgId
+      ? await resolveWorkspaceReadScope(this.permissionResolver, user)
+      : undefined;
+    const includeApplications = readScope?.canViewApplications ?? false;
+    const assignedInterviewerId = readScope?.assignedInterviewerId;
+    const interviewerFilterId = readScope?.interviewerFilterId;
     const includeSourcing = tenantOrgId
       ? await this.hasWorkspacePermission(user, "sourcing:view")
       : false;

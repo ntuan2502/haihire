@@ -7,6 +7,12 @@ import {
   type Permission,
 } from "@haihire/shared";
 import { PermissionResolverService } from "../../auth/permission-resolver.service";
+import {
+  buildApplicationScopeWhere,
+  buildInterviewScopeWhere,
+  resolveUserWorkspacePermission,
+  resolveWorkspaceReadScope,
+} from "../../auth/workspace-permission.util";
 import { AppForbiddenException } from "../../common/app-exception";
 import { PrismaService } from "../../prisma/prisma.service";
 
@@ -63,72 +69,42 @@ export class OrganizationsNavCountsService {
       );
     }
 
-    const [
-      canViewJobs,
-      canViewCandidates,
-      canViewAllApplications,
-      canViewAssignedApplications,
-      canViewAllInterviews,
-      canViewOwnInterviews,
-      canViewSourcing,
-    ] = await Promise.all([
-      this.hasWorkspacePermission(user, organizationId, "job:view"),
-      this.hasWorkspacePermission(user, organizationId, "candidate:view"),
-      this.hasWorkspacePermission(user, organizationId, "application:view"),
-      this.hasWorkspacePermission(
-        user,
-        organizationId,
-        "application:view_assigned",
-      ),
-      this.hasWorkspacePermission(user, organizationId, "interview:view"),
-      this.hasWorkspacePermission(user, organizationId, "interview:view_own"),
-      this.hasWorkspacePermission(user, organizationId, "sourcing:view"),
-    ]);
+    const [canViewJobs, canViewCandidates, canViewSourcing, readScope] =
+      await Promise.all([
+        this.hasWorkspacePermission(user, organizationId, "job:view"),
+        this.hasWorkspacePermission(user, organizationId, "candidate:view"),
+        this.hasWorkspacePermission(user, organizationId, "sourcing:view"),
+        resolveWorkspaceReadScope(
+          this.permissionResolver,
+          user,
+          organizationId,
+        ),
+      ]);
 
-    const appCountWhere = canViewAllApplications
+    const appCountWhere = readScope.canViewApplications
       ? {
           organizationId,
           deletedAt: null,
           job: { deletedAt: null },
           candidate: { deletedAt: null },
+          ...buildApplicationScopeWhere(readScope),
         }
-      : canViewAssignedApplications && user.id
-        ? {
-            organizationId,
-            deletedAt: null,
-            job: { deletedAt: null },
-            candidate: { deletedAt: null },
-            interviews: {
-              some: {
-                interviewerId: user.id,
-                deletedAt: null,
-              },
-            },
-          }
-        : undefined;
+      : undefined;
 
-    const interviewCountWhere = canViewAllInterviews
+    const interviewCountWhere = readScope.canViewInterviews
       ? {
           organizationId,
           deletedAt: null,
+          ...buildInterviewScopeWhere(
+            readScope.canViewAllInterviews ? undefined : readScope,
+          ),
           application: {
             deletedAt: null,
             candidate: { deletedAt: null },
             job: { deletedAt: null },
           },
         }
-      : canViewOwnInterviews && user.id
-        ? {
-            organizationId,
-            interviewerId: user.id,
-            deletedAt: null,
-            application: {
-              deletedAt: null,
-              candidate: { deletedAt: null },
-              job: { deletedAt: null },
-            },
-          }
-        : undefined;
+      : undefined;
 
     const [jobs, candidates, applications, interviews, sourcing] =
       await Promise.all([

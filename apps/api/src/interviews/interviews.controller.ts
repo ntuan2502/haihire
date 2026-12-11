@@ -21,7 +21,7 @@ import {
 } from "../auth/require-permission.decorator";
 import { PermissionResolverService } from "../auth/permission-resolver.service";
 import {
-  resolveUserWorkspacePermission,
+  resolveWorkspaceReadScope,
   type WorkspacePermissionUser,
 } from "../auth/workspace-permission.util";
 import {
@@ -60,13 +60,12 @@ export class InterviewsController {
     user: WorkspacePermissionUser | undefined,
     fallbackOrgId?: string | null,
   ): Promise<string | undefined> {
-    const canViewAll = await resolveUserWorkspacePermission(
+    const readScope = await resolveWorkspaceReadScope(
       this.permissionResolver,
       user,
-      "interview:view",
       fallbackOrgId,
     );
-    if (canViewAll) {
+    if (readScope.canViewAllInterviews) {
       return undefined;
     }
     if (!user?.id) {

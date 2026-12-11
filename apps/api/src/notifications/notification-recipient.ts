@@ -4,6 +4,7 @@ import {
   type NotificationKind,
 } from "@haihire/shared";
 import type { PermissionResolverService } from "../auth/permission-resolver.service";
+import { resolveWorkspaceReadScope } from "../auth/workspace-permission.util";
 import type { PrismaService } from "../prisma/prisma.service";
 
 export interface NotificationEvent {
@@ -43,22 +44,15 @@ export async function resolveNotificationRecipient(
   const application = kind === "applicationReceived";
   if (!user || !role) return null;
 
+  const readScope = await resolveWorkspaceReadScope(permissions, {
+    id: userId,
+    role,
+    isOwner: owned,
+    organizationId,
+  });
   const canReceive = application
-    ? await permissions.resolvePermission(
-        organizationId,
-        role,
-        "application:view",
-      )
-    : (await permissions.resolvePermission(
-        organizationId,
-        role,
-        "interview:view",
-      )) ||
-      (await permissions.resolvePermission(
-        organizationId,
-        role,
-        "interview:view_own",
-      ));
+    ? readScope.canViewAllApplications
+    : readScope.canViewInterviews;
   if (!canReceive) return null;
 
   const options = preferences ?? DEFAULT_NOTIFICATION_PREFERENCES;

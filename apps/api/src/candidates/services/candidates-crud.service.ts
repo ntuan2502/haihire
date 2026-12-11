@@ -84,6 +84,10 @@ export interface CandidateListOptions {
 }
 
 import { CANDIDATE_TAB_FILTERS } from "@haihire/shared";
+import {
+  buildApplicationScopeWhere,
+  type WorkspaceReadScope,
+} from "../../auth/workspace-permission.util";
 
 const VALID_CANDIDATE_TAB_FILTERS = new Set<string>(CANDIDATE_TAB_FILTERS);
 
@@ -135,11 +139,16 @@ export class CandidatesCrudService {
     };
   }
 
-  private async countOrgCandidateTabs(targetOrgId: string) {
+  private async countOrgCandidateTabs(
+    targetOrgId: string,
+    readScope?: WorkspaceReadScope,
+  ) {
+    const canViewApps = readScope ? readScope.canViewApplications : true;
     const activeAppWhere = {
       organizationId: targetOrgId,
       deletedAt: null,
       job: { deletedAt: null },
+      ...buildApplicationScopeWhere(readScope),
     };
     const [all, withResume, hasApplications, unassigned] = await Promise.all([
       this.prisma.candidate.count({
@@ -152,29 +161,39 @@ export class CandidatesCrudService {
           ...this.buildHasResumeWhere(),
         },
       }),
-      this.prisma.candidate.count({
-        where: {
-          organizationId: targetOrgId,
-          deletedAt: null,
-          applications: { some: activeAppWhere },
-        },
-      }),
-      this.prisma.candidate.count({
-        where: {
-          organizationId: targetOrgId,
-          deletedAt: null,
-          applications: { none: activeAppWhere },
-        },
-      }),
+      canViewApps
+        ? this.prisma.candidate.count({
+            where: {
+              organizationId: targetOrgId,
+              deletedAt: null,
+              applications: { some: activeAppWhere },
+            },
+          })
+        : Promise.resolve(0),
+      canViewApps
+        ? this.prisma.candidate.count({
+            where: {
+              organizationId: targetOrgId,
+              deletedAt: null,
+              applications: { none: activeAppWhere },
+            },
+          })
+        : Promise.resolve(0),
     ]);
 
-    return { all, withResume, hasApplications, unassigned };
+    return {
+      all,
+      withResume,
+      hasApplications,
+      unassigned: canViewApps ? unassigned : all,
+    };
   }
 
   async listPaginated(
     organizationId?: string,
     options?: CandidateListOptions,
     tenantOrgId?: string | null,
+    readScope?: WorkspaceReadScope,
   ) {
     if (organizationId && tenantOrgId && organizationId !== tenantOrgId) {
       throw new AppForbiddenException(
@@ -202,24 +221,31 @@ export class CandidatesCrudService {
       deletedAt: null,
     };
 
+    const canViewApps = readScope ? readScope.canViewApplications : true;
     const andClauses: Prisma.CandidateWhereInput[] = [];
     const activeAppWhere = {
       organizationId: targetOrgId,
       deletedAt: null,
       job: { deletedAt: null },
+      ...buildApplicationScopeWhere(readScope),
     };
 
     if (options?.jobId) {
-      andClauses.push({
-        applications: {
-          some: {
-            organizationId: targetOrgId,
-            deletedAt: null,
-            jobId: options.jobId,
-            job: { deletedAt: null },
-          },
-        },
-      });
+      andClauses.push(
+        canViewApps
+          ? {
+              applications: {
+                some: {
+                  organizationId: targetOrgId,
+                  deletedAt: null,
+                  jobId: options.jobId,
+                  job: { deletedAt: null },
+                  ...buildApplicationScopeWhere(readScope),
+                },
+              },
+            }
+          : { id: "__none__" },
+      );
     }
 
     const filterTokens = (options?.filter || "")
@@ -233,9 +259,15 @@ export class CandidatesCrudService {
         if (token === "WITH_RESUME") {
           tabClauses.push(this.buildHasResumeWhere());
         } else if (token === "HAS_APPLICATIONS") {
-          tabClauses.push({ applications: { some: activeAppWhere } });
+          tabClauses.push(
+            canViewApps
+              ? { applications: { some: activeAppWhere } }
+              : { id: "__none__" },
+          );
         } else if (token === "UNASSIGNED") {
-          tabClauses.push({ applications: { none: activeAppWhere } });
+          tabClauses.push(
+            canViewApps ? { applications: { none: activeAppWhere } } : {},
+          );
         }
       }
       if (tabClauses.length === 1) {
@@ -257,7 +289,7 @@ export class CandidatesCrudService {
         includeNotes: true,
       });
       if (matchedIds.length === 0) {
-        const counts = await this.countOrgCandidateTabs(targetOrgId);
+        const counts = await this.countOrgCandidateTabs(targetOrgId, readScope);
         return {
           ...buildPaginatedResult([], 0, page, limit, { minTotalPages: 1 }),
           counts,
@@ -319,7 +351,7 @@ export class CandidatesCrudService {
 
     const hasFilters = hasSearch || andClauses.length > 0;
     const [counts, filteredTotal, candidates] = await Promise.all([
-      this.countOrgCandidateTabs(targetOrgId),
+      this.countOrgCandidateTabs(targetOrgId, readScope),
       hasFilters ? this.prisma.candidate.count({ where }) : Promise.resolve(-1),
       this.prisma.candidate.findMany({
         where,
@@ -336,21 +368,24 @@ export class CandidatesCrudService {
     const [allApps, allNotes] =
       candidateIds.length > 0
         ? await Promise.all([
-            this.prisma.application.findMany({
-              where: {
-                candidateId: { in: candidateIds },
-                organizationId: targetOrgId,
-                deletedAt: null,
-                job: { deletedAt: null },
-              },
-              select: {
-                id: true,
-                candidateId: true,
-                jobId: true,
-                stage: true,
-                createdAt: true,
-              },
-            }),
+            canViewApps
+              ? this.prisma.application.findMany({
+                  where: {
+                    candidateId: { in: candidateIds },
+                    organizationId: targetOrgId,
+                    deletedAt: null,
+                    job: { deletedAt: null },
+                    ...buildApplicationScopeWhere(readScope),
+                  },
+                  select: {
+                    id: true,
+                    candidateId: true,
+                    jobId: true,
+                    stage: true,
+                    createdAt: true,
+                  },
+                })
+              : Promise.resolve([]),
             this.prisma.candidateNote.findMany({
               where: {
                 candidateId: { in: candidateIds },

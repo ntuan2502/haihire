@@ -48,3 +48,105 @@ export async function resolveUserWorkspacePermission(
 
   return hasPermission(user.role, permission);
 }
+
+export interface WorkspaceReadScope {
+  canViewAllApplications: boolean;
+  canViewAssignedApplications: boolean;
+  canViewApplications: boolean;
+  assignedInterviewerId?: string;
+  canViewAllInterviews: boolean;
+  canViewOwnInterviews: boolean;
+  canViewInterviews: boolean;
+  interviewerFilterId?: string;
+}
+
+/**
+ * Resolves the caller's two-tier read scope for applications and interviews
+ * (unrestricted vs assigned/own only) using a single centralized helper.
+ */
+export async function resolveWorkspaceReadScope(
+  permissionResolver: PermissionResolverService | undefined,
+  user: WorkspacePermissionUser | null | undefined,
+  fallbackOrgId?: string | null,
+): Promise<WorkspaceReadScope> {
+  const [
+    canViewAllApplications,
+    rawCanViewAssignedApplications,
+    canViewAllInterviews,
+    canViewOwnInterviews,
+  ] = await Promise.all([
+    resolveUserWorkspacePermission(
+      permissionResolver,
+      user,
+      "application:view",
+      fallbackOrgId,
+    ),
+    resolveUserWorkspacePermission(
+      permissionResolver,
+      user,
+      "application:view_assigned",
+      fallbackOrgId,
+    ),
+    resolveUserWorkspacePermission(
+      permissionResolver,
+      user,
+      "interview:view",
+      fallbackOrgId,
+    ),
+    resolveUserWorkspacePermission(
+      permissionResolver,
+      user,
+      "interview:view_own",
+      fallbackOrgId,
+    ),
+  ]);
+
+  const canViewAssignedApplications =
+    !canViewAllApplications &&
+    rawCanViewAssignedApplications &&
+    Boolean(user?.id);
+  const canViewApplications =
+    canViewAllApplications || canViewAssignedApplications;
+  const assignedInterviewerId = canViewAssignedApplications
+    ? user?.id
+    : undefined;
+
+  const canViewInterviews = canViewAllInterviews || canViewOwnInterviews;
+  const interviewerFilterId = !canViewAllInterviews
+    ? (user?.id ?? "__none__")
+    : undefined;
+
+  return {
+    canViewAllApplications,
+    canViewAssignedApplications,
+    canViewApplications,
+    assignedInterviewerId,
+    canViewAllInterviews,
+    canViewOwnInterviews,
+    canViewInterviews,
+    interviewerFilterId,
+  };
+}
+
+export function buildApplicationScopeWhere(
+  scope?: Pick<WorkspaceReadScope, "assignedInterviewerId">,
+) {
+  return scope?.assignedInterviewerId
+    ? {
+        interviews: {
+          some: {
+            interviewerId: scope.assignedInterviewerId,
+            deletedAt: null,
+          },
+        },
+      }
+    : {};
+}
+
+export function buildInterviewScopeWhere(
+  scope?: Pick<WorkspaceReadScope, "interviewerFilterId">,
+) {
+  return scope?.interviewerFilterId
+    ? { interviewerId: scope.interviewerFilterId }
+    : {};
+}

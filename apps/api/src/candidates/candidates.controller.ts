@@ -20,6 +20,8 @@ import { AuthGuard } from "@nestjs/passport";
 import { Throttle } from "@nestjs/throttler";
 import { RolesGuard } from "../auth/roles.guard";
 import { RequirePermission } from "../auth/require-permission.decorator";
+import { PermissionResolverService } from "../auth/permission-resolver.service";
+import { resolveWorkspaceReadScope } from "../auth/workspace-permission.util";
 import type { Response } from "express";
 import { FileInterceptor } from "@nestjs/platform-express";
 import { AiGenerationService } from "../ai/ai-generation.service";
@@ -65,12 +67,15 @@ export class CandidatesController {
     @Optional()
     @Inject(AiGenerationService)
     private readonly aiGenerationService?: AiGenerationService,
+    @Optional()
+    @Inject(PermissionResolverService)
+    private readonly permissionResolver?: PermissionResolverService,
   ) {}
 
   @Get()
   @UseGuards(RolesGuard)
   @RequirePermission("candidate:view")
-  listPaginated(
+  async listPaginated(
     @Request()
     req: {
       user?: {
@@ -82,6 +87,11 @@ export class CandidatesController {
     },
     @Query(DtoPipe(queryCandidatesSchema)) query?: QueryCandidatesSchema,
   ) {
+    const readScope = await resolveWorkspaceReadScope(
+      this.permissionResolver,
+      req?.user,
+      query?.organizationId,
+    );
     return this.candidatesService.listPaginated(
       query?.organizationId,
       {
@@ -94,6 +104,7 @@ export class CandidatesController {
         sortOrder: query?.sortOrder,
       },
       req?.user?.organizationId,
+      readScope,
     );
   }
 
@@ -204,17 +215,28 @@ export class CandidatesController {
   @Get(":id")
   @UseGuards(RolesGuard)
   @RequirePermission("candidate:view")
-  findOne(
+  async findOne(
     @Param("id", new ParseUUIDPipe()) id: string,
     @Request()
     req: {
-      user?: { id?: string; name?: string; organizationId?: string | null };
+      user?: {
+        id?: string;
+        name?: string;
+        role?: string;
+        isOwner?: boolean;
+        organizationId?: string | null;
+      };
     },
   ) {
+    const readScope = await resolveWorkspaceReadScope(
+      this.permissionResolver,
+      req?.user,
+    );
     return this.candidatesService.findOne(
       id,
       req?.user?.organizationId,
       req?.user,
+      readScope,
     );
   }
 

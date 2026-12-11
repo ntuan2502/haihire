@@ -72,6 +72,7 @@ import {
 import { PermissionResolverService } from "../auth/permission-resolver.service";
 import {
   resolveUserWorkspacePermission,
+  resolveWorkspaceReadScope,
   type WorkspacePermissionUser,
 } from "../auth/workspace-permission.util";
 
@@ -96,38 +97,26 @@ export class ApplicationsController {
     scope?: ApplicationViewScopeOptions;
   }> {
     const user = req?.user;
-    const [canViewAllApps, canViewCandidates, canViewAllInterviews] =
-      await Promise.all([
-        resolveUserWorkspacePermission(
-          this.permissionResolver,
-          user,
-          "application:view",
-          fallbackOrgId,
-        ),
-        resolveUserWorkspacePermission(
-          this.permissionResolver,
-          user,
-          "candidate:view",
-          fallbackOrgId,
-        ),
-        resolveUserWorkspacePermission(
-          this.permissionResolver,
-          user,
-          "interview:view",
-          fallbackOrgId,
-        ),
-      ]);
+    const [readScope, canViewCandidates] = await Promise.all([
+      resolveWorkspaceReadScope(this.permissionResolver, user, fallbackOrgId),
+      resolveUserWorkspacePermission(
+        this.permissionResolver,
+        user,
+        "candidate:view",
+        fallbackOrgId,
+      ),
+    ]);
 
-    if (!canViewAllApps && !user?.id) {
+    if (!readScope.canViewAllApplications && !user?.id) {
       throw new AppForbiddenException(
         APP_ERROR_CODES.FORBIDDEN,
         "Access denied: user identity required for scoped application access.",
       );
     }
 
-    const assignedInterviewerId = canViewAllApps ? undefined : user?.id;
-    const interviewerFilterId = canViewAllInterviews ? undefined : user?.id;
-    const fullCandidateAccess = canViewCandidates || !canViewAllApps;
+    const { assignedInterviewerId, interviewerFilterId } = readScope;
+    const fullCandidateAccess =
+      canViewCandidates || !readScope.canViewAllApplications;
     const scope =
       assignedInterviewerId || interviewerFilterId
         ? {
@@ -144,28 +133,19 @@ export class ApplicationsController {
     fallbackOrgId?: string,
     requireAssignedPermission = false,
   ): Promise<string | undefined> {
-    const canViewAllApps = await resolveUserWorkspacePermission(
+    const readScope = await resolveWorkspaceReadScope(
       this.permissionResolver,
       user,
-      "application:view",
       fallbackOrgId,
     );
-    if (canViewAllApps) {
+    if (readScope.canViewAllApplications) {
       return undefined;
     }
-    if (requireAssignedPermission) {
-      const canViewAssigned = await resolveUserWorkspacePermission(
-        this.permissionResolver,
-        user,
-        "application:view_assigned",
-        fallbackOrgId,
+    if (requireAssignedPermission && !readScope.canViewAssignedApplications) {
+      throw new AppForbiddenException(
+        APP_ERROR_CODES.FORBIDDEN,
+        "Access denied: insufficient permissions to access this application.",
       );
-      if (!canViewAssigned) {
-        throw new AppForbiddenException(
-          APP_ERROR_CODES.FORBIDDEN,
-          "Access denied: insufficient permissions to access this application.",
-        );
-      }
     }
     if (!user?.id) {
       throw new AppForbiddenException(

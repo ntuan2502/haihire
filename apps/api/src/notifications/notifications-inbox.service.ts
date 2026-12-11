@@ -8,6 +8,7 @@ import {
   type Role,
 } from "@haihire/shared";
 import { PermissionResolverService } from "../auth/permission-resolver.service";
+import { resolveWorkspaceReadScope } from "../auth/workspace-permission.util";
 import { resolveOrgNameDisplayOrder } from "../common/candidate-name.util";
 import { calculateTotalPages } from "../common/pagination.util";
 import { EventsService } from "../events/events.service";
@@ -47,36 +48,14 @@ export class NotificationsInboxService {
   }
 
   async list(user: NotificationActor, query: ListNotificationsQuery = {}) {
-    const [applications, interviews] = user.isOwner
-      ? [true, true]
-      : await Promise.all([
-          Promise.all([
-            this.permissions.resolvePermission(
-              user.organizationId,
-              user.role,
-              "application:view",
-            ),
-            this.permissions.resolvePermission(
-              user.organizationId,
-              user.role,
-              "application:view_assigned",
-            ),
-          ]).then(([allApps, assignedApps]) => allApps || assignedApps),
-          Promise.all([
-            this.permissions.resolvePermission(
-              user.organizationId,
-              user.role,
-              "interview:view",
-            ),
-            this.permissions.resolvePermission(
-              user.organizationId,
-              user.role,
-              "interview:view_own",
-            ),
-          ]).then(
-            ([allInterviews, ownInterviews]) => allInterviews || ownInterviews,
-          ),
-        ]);
+    const readScope = await resolveWorkspaceReadScope(this.permissions, {
+      id: user.id,
+      role: user.role,
+      isOwner: user.isOwner,
+      organizationId: user.organizationId,
+    });
+    const applications = readScope.canViewApplications;
+    const interviews = readScope.canViewInterviews;
     const allowedKinds = notificationKinds.filter((kind) =>
       kind === "applicationReceived" ? applications : interviews,
     );

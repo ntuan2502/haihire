@@ -30,7 +30,7 @@ import {
 } from "../auth/require-permission.decorator";
 import { PermissionResolverService } from "../auth/permission-resolver.service";
 import {
-  resolveUserWorkspacePermission,
+  resolveWorkspaceReadScope,
   type WorkspacePermissionUser,
 } from "../auth/workspace-permission.util";
 
@@ -70,19 +70,18 @@ export class ActivitiesController {
     @Request() req: { user?: WorkspacePermissionUser },
     @Query(DtoPipe(activitiesQuerySchema)) query?: ActivitiesQuerySchema,
   ) {
-    const canViewAllApplications = await resolveUserWorkspacePermission(
+    const readScope = await resolveWorkspaceReadScope(
       this.permissionResolver,
       req?.user,
-      "application:view",
       query?.organizationId,
     );
-    if (!canViewAllApplications && !req?.user?.id) {
+    if (!readScope.canViewAllApplications && !req?.user?.id) {
       throw new AppForbiddenException(
         APP_ERROR_CODES.FORBIDDEN,
         "Access denied: user identity required for scoped application timeline.",
       );
     }
-    return canViewAllApplications
+    return readScope.canViewAllApplications
       ? this.activitiesService.findByApplication(
           applicationId,
           query?.organizationId,

@@ -8,12 +8,12 @@ This inventory is generated from the Prisma schema, SQL migrations & RLS policie
 | ------------------------------------------------ | ---------------------: |
 | Prisma models                                    |                     34 |
 | Prisma enums                                     |                     25 |
-| Prisma SQL migrations                            |                     27 |
+| Prisma SQL migrations                            |                     28 |
 | PostgreSQL FORCE RLS tables                      |                     30 |
 | Project modules registered directly in AppModule |                     18 |
 | Tenant-scoped backend modules                    |                     12 |
 | Backend controllers                              |                     15 |
-| API endpoints                                    | 153 (152 REST + 1 SSE) |
+| API endpoints                                    | 154 (153 REST + 1 SSE) |
 | Shared APP_ERROR_CODES                           |                     78 |
 | RBAC permissions                                 |                     41 |
 | SSE AppEventTypes                                |                     20 |

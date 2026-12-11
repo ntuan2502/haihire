@@ -255,6 +255,7 @@ export class CandidatesCrudService {
 
     if (filterTokens.length > 0) {
       const tabClauses: Prisma.CandidateWhereInput[] = [];
+      let hasUnrestrictedTab = false;
       for (const token of filterTokens) {
         if (token === "WITH_RESUME") {
           tabClauses.push(this.buildHasResumeWhere());
@@ -265,15 +266,19 @@ export class CandidatesCrudService {
               : { id: "__none__" },
           );
         } else if (token === "UNASSIGNED") {
-          tabClauses.push(
-            canViewApps ? { applications: { none: activeAppWhere } } : {},
-          );
+          if (canViewApps) {
+            tabClauses.push({ applications: { none: activeAppWhere } });
+          } else {
+            hasUnrestrictedTab = true;
+          }
         }
       }
-      if (tabClauses.length === 1) {
-        andClauses.push(tabClauses[0]);
-      } else if (tabClauses.length > 1) {
-        andClauses.push({ OR: tabClauses });
+      if (!hasUnrestrictedTab) {
+        if (tabClauses.length === 1) {
+          andClauses.push(tabClauses[0]);
+        } else if (tabClauses.length > 1) {
+          andClauses.push({ OR: tabClauses });
+        }
       }
     }
 

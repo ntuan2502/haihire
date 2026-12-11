@@ -112,9 +112,11 @@ export async function resolveWorkspaceReadScope(
     : undefined;
 
   const canViewInterviews = canViewAllInterviews || canViewOwnInterviews;
-  const interviewerFilterId = !canViewAllInterviews
-    ? (user?.id ?? "__none__")
-    : undefined;
+  const interviewerFilterId = canViewAllInterviews
+    ? undefined
+    : canViewOwnInterviews
+      ? (user?.id ?? "__none__")
+      : "__none__";
 
   return {
     canViewAllApplications,

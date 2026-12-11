@@ -151,7 +151,10 @@ export function useAnyPermissionState(
   const ctx = usePermissionContext();
   const states = permissions.map((perm) => evaluatePermissionState(ctx, perm));
   const allowed = states.some((state) => state.allowed);
-  const isLoading = !allowed && states.some((state) => state.isLoading);
+  const hasSettledGrant = states.some(
+    (state) => state.allowed && !state.isLoading,
+  );
+  const isLoading = !hasSettledGrant && states.some((state) => state.isLoading);
   return { allowed, isLoading };
 }
 

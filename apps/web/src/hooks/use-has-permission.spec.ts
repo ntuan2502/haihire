@@ -291,5 +291,24 @@ describe("useHasPermission hook", () => {
         isLoading: false,
       });
     });
+
+    it("keeps isLoading true in useAnyPermissionState when grant is only provisional during query load", () => {
+      mockUserRole(Role.INTERVIEWER, false);
+      vi.spyOn(OrgQueriesModule, "useMyPermissions").mockReturnValue({
+        data: undefined,
+        isLoading: true,
+      } as ReturnType<typeof OrgQueriesModule.useMyPermissions>);
+
+      const { result } = renderHook(() =>
+        useAnyPermissionState([
+          "application:view",
+          "application:view_assigned",
+        ]),
+      );
+      expect(result.current).toEqual({
+        allowed: true,
+        isLoading: true,
+      });
+    });
   });
 });

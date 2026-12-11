@@ -8,7 +8,10 @@ import {
   type Role,
 } from "@haihire/shared";
 import { PermissionResolverService } from "../auth/permission-resolver.service";
-import { resolveWorkspaceReadScope } from "../auth/workspace-permission.util";
+import {
+  buildApplicationScopeWhere,
+  resolveWorkspaceReadScope,
+} from "../auth/workspace-permission.util";
 import { resolveOrgNameDisplayOrder } from "../common/candidate-name.util";
 import { calculateTotalPages } from "../common/pagination.util";
 import { EventsService } from "../events/events.service";
@@ -66,22 +69,6 @@ export class NotificationsInboxService {
           : []
         : allowedKinds;
 
-    const baseWhere = {
-      organizationId: user.organizationId,
-      userId: user.id,
-      kind: { in: allowedKinds },
-    };
-    const filteredWhere = {
-      organizationId: user.organizationId,
-      userId: user.id,
-      kind: { in: filteredKinds },
-      ...(query.status === "unread"
-        ? { readAt: null }
-        : query.status === "read"
-          ? { readAt: { not: null } }
-          : {}),
-    };
-
     const hasQueryParams =
       query.page !== undefined ||
       query.limit !== undefined ||
@@ -92,6 +79,71 @@ export class NotificationsInboxService {
     const skip = (page - 1) * limit;
 
     return this.prisma.withTenantRls(user.organizationId, async (tx) => {
+      const needsAppScope = readScope.canViewAssignedApplications;
+      const needsInterviewScope =
+        !readScope.canViewAllInterviews && readScope.canViewOwnInterviews;
+
+      const [scopedAppIds, scopedInterviewIds] = await Promise.all([
+        needsAppScope && tx.application?.findMany
+          ? tx.application
+              .findMany({
+                where: {
+                  organizationId: user.organizationId,
+                  deletedAt: null,
+                  ...buildApplicationScopeWhere(readScope),
+                },
+                select: { id: true },
+              })
+              .then((rows) => rows.map((r) => r.id))
+          : Promise.resolve<string[] | undefined>(undefined),
+        needsInterviewScope && tx.interview?.findMany
+          ? tx.interview
+              .findMany({
+                where: {
+                  organizationId: user.organizationId,
+                  deletedAt: null,
+                  interviewerId: user.id,
+                },
+                select: { id: true },
+              })
+              .then((rows) => rows.map((r) => r.id))
+          : Promise.resolve<string[] | undefined>(undefined),
+      ]);
+
+      const buildKindScopeOr = (kinds: readonly string[]) =>
+        kinds.map((kind) => {
+          if (kind === "applicationReceived" && scopedAppIds) {
+            return { kind, resourceId: { in: scopedAppIds } };
+          }
+          if (
+            (kind === "interviewScheduled" || kind === "interviewChanged") &&
+            scopedInterviewIds
+          ) {
+            return { kind, resourceId: { in: scopedInterviewIds } };
+          }
+          return { kind };
+        });
+
+      const baseWhere = {
+        organizationId: user.organizationId,
+        userId: user.id,
+        ...(allowedKinds.length > 0
+          ? { OR: buildKindScopeOr(allowedKinds) }
+          : { kind: { in: [] as string[] } }),
+      };
+      const filteredWhere = {
+        organizationId: user.organizationId,
+        userId: user.id,
+        ...(filteredKinds.length > 0
+          ? { OR: buildKindScopeOr(filteredKinds) }
+          : { kind: { in: [] as string[] } }),
+        ...(query.status === "unread"
+          ? { readAt: null }
+          : query.status === "read"
+            ? { readAt: { not: null } }
+            : {}),
+      };
+
       const [rawItems, unreadCount, total] = await Promise.all([
         tx.notification.findMany({
           where: filteredWhere,
@@ -158,6 +210,7 @@ export class NotificationsInboxService {
                 deletedAt: null,
                 candidate: { deletedAt: null },
                 job: { deletedAt: null },
+                ...buildApplicationScopeWhere(readScope),
               },
               select: {
                 id: true,
@@ -180,6 +233,9 @@ export class NotificationsInboxService {
                 id: { in: interviewIds },
                 organizationId: user.organizationId,
                 deletedAt: null,
+                ...(readScope.interviewerFilterId
+                  ? { interviewerId: readScope.interviewerFilterId }
+                  : {}),
                 application: {
                   deletedAt: null,
                   candidate: { deletedAt: null },

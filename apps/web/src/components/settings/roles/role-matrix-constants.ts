@@ -196,6 +196,7 @@ export const CATEGORIES: PermissionCategory[] = [
       "application:update",
       "application:update_stage",
       "application:delete",
+      "application:document_upload",
       "application:document_download",
       "application:document_delete",
     ],

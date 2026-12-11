@@ -213,6 +213,7 @@ test.describe("RBAC UI Route & Network 403 Sweep", () => {
       for (const route of permittedRoutes) {
         await page.goto(route, { waitUntil: "load" });
         await expect(page.locator("main")).toBeVisible({ timeout: 10000 });
+        await expect(page.getByRole("alert")).not.toBeVisible();
       }
 
       // Cross-check assigned-only count visible in /applications

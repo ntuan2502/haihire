@@ -258,10 +258,10 @@ describe("RolesPermissionsSettingsPage Component", () => {
       screen.queryByRole("checkbox", { name: /Transfer ownership/i }),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("checkbox", {
-        name: /Upload application documents/i,
+      screen.getByRole("checkbox", {
+        name: "Recruiter: Upload application documents",
       }),
-    ).not.toBeInTheDocument();
+    ).toBeInTheDocument();
 
     const adminJobViewCheckbox = screen.getByRole("checkbox", {
       name: "Admin: View jobs",

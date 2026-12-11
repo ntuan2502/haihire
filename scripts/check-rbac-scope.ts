@@ -95,16 +95,20 @@ function hasEnabledOption(
     (arg) =>
       ts.isObjectLiteralExpression(arg) &&
       arg.properties.some((prop) => {
-        if (
-          ts.isPropertyAssignment(prop) ||
-          ts.isShorthandPropertyAssignment(prop)
-        ) {
+        if (ts.isShorthandPropertyAssignment(prop)) {
+          return prop.name.text === "enabled";
+        }
+        if (ts.isPropertyAssignment(prop)) {
           const name = ts.isIdentifier(prop.name)
             ? prop.name.text
             : ts.isStringLiteral(prop.name)
               ? prop.name.text
               : prop.name.getText(sourceFile);
-          return name === "enabled";
+          if (name !== "enabled") return false;
+          const init = prop.initializer;
+          if (init.kind === ts.SyntaxKind.TrueKeyword) return false;
+          if (ts.isIdentifier(init) && init.text === "undefined") return false;
+          return true;
         }
         return false;
       }),

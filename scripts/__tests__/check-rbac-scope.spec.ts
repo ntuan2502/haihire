@@ -70,6 +70,7 @@ describe("check-rbac-scope static AST gate", () => {
     const goodWorkspace = `
       const { data: jobs = [] } = useAllJobs(user?.organizationId, { enabled: canViewJobs });
       const { data: members = [] } = useOrgMembers({ enabled: canManageMembers });
+      const { data: disabled = [] } = useOrgMembers({ enabled: false });
     `;
     expect(
       scanFrontendContent(
@@ -78,6 +79,20 @@ describe("check-rbac-scope static AST gate", () => {
         true,
       ),
     ).toEqual([]);
+
+    const unconditionalWorkspace = `
+      const { data: alwaysOn = [] } = useOrgMembers({ enabled: true });
+      const { data: undefOn = [] } = useOrgMembers({ enabled: undefined });
+    `;
+    const unconditionalViolations = scanFrontendContent(
+      "apps/web/src/app/(workspace)/example/page.tsx",
+      unconditionalWorkspace,
+      true,
+    );
+    expect(unconditionalViolations).toHaveLength(2);
+    expect(
+      unconditionalViolations.every((v) => v.rule === "frontend-query-gating"),
+    ).toBe(true);
   });
 
   it("passes cleanly across the entire haihire repository", () => {

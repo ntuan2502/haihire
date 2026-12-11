@@ -24,6 +24,8 @@ function setup(website: boolean, email: boolean, allowed = true) {
     },
     notificationPreference: {
       findUnique: vi.fn().mockResolvedValue({
+        applicationWebsite: website,
+        applicationEmail: email,
         interviewWebsite: website,
         interviewEmail: email,
       }),

@@ -460,4 +460,39 @@ describe("Vitest Integration: RBAC Cross-Endpoint Invariant Matrix", () => {
       expect(item).toEqual({ forbiddenUrl: item.forbiddenUrl, status: 403 });
     }
   });
+
+  it("Profile 5 (Assigned applications without interview read permissions): hides embedded interviews on GET /applications/:id and GET /jobs/:id", async () => {
+    await setMemberPermissions(
+      new Set<Permission>([
+        "org:view",
+        "job:view",
+        "candidate:view",
+        "application:view_assigned",
+      ]),
+    );
+
+    const [appDetailRes, jobDetailRes, interviewsRes] = await Promise.all([
+      memberAgent.get(`/applications/${appAssignedId}`),
+      memberAgent.get(`/jobs/${job1Id}`),
+      memberAgent.get("/interviews"),
+    ]);
+
+    expect(appDetailRes.status).toBe(200);
+    expect(jobDetailRes.status).toBe(200);
+    expect(interviewsRes.status).toBe(403);
+
+    const appDetail = (await appDetailRes.json()) as {
+      interviews: unknown[];
+    };
+    const jobDetail = (await jobDetailRes.json()) as {
+      applications: Array<{ id: string; interviews?: unknown[] }>;
+    };
+
+    expect(appDetail.interviews).toEqual([]);
+    const embeddedApp = jobDetail.applications.find(
+      (a) => a.id === appAssignedId,
+    );
+    expect(embeddedApp).toBeDefined();
+    expect(embeddedApp?.interviews ?? []).toEqual([]);
+  });
 });

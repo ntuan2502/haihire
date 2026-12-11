@@ -227,4 +227,147 @@ describe("JobsController public directory and detail privacy", () => {
     expect(allowedDetail.applicationsCount).toBe(1);
     expect(allowedDetail.trackingLinksCount).toBe(1);
   });
+
+  it("scopes GET /jobs stage counts and GET /jobs/:id applications to assigned interviews when caller only holds application:view_assigned", async () => {
+    const scopedService = new JobsService(
+      createMockPrismaService({
+        job: createMockTable([
+          {
+            id: "job-a",
+            organizationId: "org-a",
+            title: "Solutions Architect",
+            status: "PUBLISHED",
+            deletedAt: null,
+          },
+        ]),
+        organization: createMockTable([{ id: "org-a", name: "A", slug: "a" }]),
+        application: createMockTable([
+          {
+            id: "app-assigned",
+            organizationId: "org-a",
+            jobId: "job-a",
+            candidateId: "cand-1",
+            stage: "INTERVIEW",
+            deletedAt: null,
+          },
+          {
+            id: "app-other-interviewer",
+            organizationId: "org-a",
+            jobId: "job-a",
+            candidateId: "cand-2",
+            stage: "INTERVIEW",
+            deletedAt: null,
+          },
+          {
+            id: "app-unassigned",
+            organizationId: "org-a",
+            jobId: "job-a",
+            candidateId: "cand-3",
+            stage: "APPLIED",
+            deletedAt: null,
+          },
+        ]),
+        candidate: createMockTable([
+          {
+            id: "cand-1",
+            organizationId: "org-a",
+            firstName: "Ha",
+            lastName: "Nguyen",
+            deletedAt: null,
+          },
+          {
+            id: "cand-2",
+            organizationId: "org-a",
+            firstName: "Binh",
+            lastName: "Tran",
+            deletedAt: null,
+          },
+          {
+            id: "cand-3",
+            organizationId: "org-a",
+            firstName: "Chi",
+            lastName: "Le",
+            deletedAt: null,
+          },
+        ]),
+        interview: createMockTable([
+          {
+            id: "int-1",
+            applicationId: "app-assigned",
+            interviewerId: "user-member",
+            deletedAt: null,
+          },
+          {
+            id: "int-2",
+            applicationId: "app-assigned",
+            interviewerId: "user-other",
+            deletedAt: null,
+          },
+          {
+            id: "int-3",
+            applicationId: "app-other-interviewer",
+            interviewerId: "user-other",
+            deletedAt: null,
+          },
+        ]),
+      }) as unknown as PrismaService,
+    );
+
+    const resolvePermission = vi
+      .fn()
+      .mockImplementation(async (_orgId: string, _role: Role, perm: string) =>
+        [
+          "job:view",
+          "application:view_assigned",
+          "interview:view_own",
+        ].includes(perm),
+      );
+    const controller = new JobsController(scopedService, {
+      resolvePermission,
+    } as unknown as PermissionResolverService);
+
+    const req = {
+      user: {
+        id: "user-member",
+        organizationId: "org-a",
+        role: Role.MEMBER,
+        isOwner: false,
+      },
+    };
+
+    const listResult = await controller.listPaginated(req);
+    expect(listResult.data).toHaveLength(1);
+    expect(listResult.data[0].applicationsCount).toBe(1);
+    expect(listResult.data[0].applicationsByStage).toEqual({ INTERVIEW: 1 });
+
+    const detailResult = await controller.findOne("job-a", req);
+    expect(detailResult.applicationsCount).toBe(1);
+    expect(detailResult.applications).toHaveLength(1);
+    expect(detailResult.applications[0]).toMatchObject({
+      id: "app-assigned",
+      stage: "INTERVIEW",
+    });
+    expect(detailResult.applications[0].interviews).toEqual([]);
+
+    // With candidate:view also granted, assigned interviewer sees only their own interview record
+    const withCandResolver = {
+      resolvePermission: vi
+        .fn()
+        .mockImplementation(async (_orgId: string, _role: Role, perm: string) =>
+          [
+            "job:view",
+            "candidate:view",
+            "application:view_assigned",
+            "interview:view_own",
+          ].includes(perm),
+        ),
+    } as unknown as PermissionResolverService;
+    const withCandController = new JobsController(
+      scopedService,
+      withCandResolver,
+    );
+    const fullDetailResult = await withCandController.findOne("job-a", req);
+    expect(fullDetailResult.applications[0].interviews).toHaveLength(1);
+    expect(fullDetailResult.applications[0].interviews[0].id).toBe("int-1");
+  });
 });

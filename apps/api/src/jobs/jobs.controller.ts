@@ -106,6 +106,7 @@ export class JobsController {
       (!query?.organizationId || query.organizationId === tenantOrgId);
 
     let includeApplications = false;
+    let assignedInterviewerId: string | undefined;
     if (isWorkspaceQuery) {
       const canViewJobs = await this.hasWorkspacePermission(
         req?.user,
@@ -117,10 +118,19 @@ export class JobsController {
           "Insufficient permissions to view organization jobs.",
         );
       }
-      includeApplications = await this.hasWorkspacePermission(
+      const canViewAllApps = await this.hasWorkspacePermission(
         req?.user,
         "application:view",
       );
+      const canViewAssignedApps =
+        !canViewAllApps &&
+        Boolean(req?.user?.id) &&
+        (await this.hasWorkspacePermission(
+          req?.user,
+          "application:view_assigned",
+        ));
+      includeApplications = canViewAllApps || canViewAssignedApps;
+      assignedInterviewerId = canViewAssignedApps ? req?.user?.id : undefined;
     }
 
     return this.jobsService.listPaginated({
@@ -138,6 +148,7 @@ export class JobsController {
       limit: query?.limit,
       tenantOrgId,
       includeApplications,
+      assignedInterviewerId,
     });
   }
 
@@ -167,6 +178,7 @@ export class JobsController {
     @Request()
     req?: {
       user?: {
+        id?: string;
         role?: string;
         isOwner?: boolean;
         organizationId?: string | null;
@@ -184,9 +196,22 @@ export class JobsController {
         );
       }
     }
-    const includeApplications = tenantOrgId
+    const canViewAllApps = tenantOrgId
       ? await this.hasWorkspacePermission(user, "application:view")
       : false;
+    const canViewAssignedApps =
+      Boolean(tenantOrgId && user?.id) &&
+      !canViewAllApps &&
+      (await this.hasWorkspacePermission(user, "application:view_assigned"));
+    const includeApplications = canViewAllApps || canViewAssignedApps;
+    const assignedInterviewerId = canViewAssignedApps ? user?.id : undefined;
+    const canViewAllInterviews = tenantOrgId
+      ? await this.hasWorkspacePermission(user, "interview:view")
+      : false;
+    const interviewerFilterId =
+      tenantOrgId && !canViewAllInterviews
+        ? (user?.id ?? "__none__")
+        : undefined;
     const includeSourcing = tenantOrgId
       ? await this.hasWorkspacePermission(user, "sourcing:view")
       : false;
@@ -200,6 +225,8 @@ export class JobsController {
       Boolean(fullAccess),
       Boolean(includeApplications),
       Boolean(includeSourcing),
+      assignedInterviewerId,
+      interviewerFilterId,
     );
   }
 

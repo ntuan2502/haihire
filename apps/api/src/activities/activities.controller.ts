@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   Inject,
+  Optional,
   Param,
   ParseUUIDPipe,
   Post,
@@ -11,7 +12,9 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import { AuthGuard } from "@nestjs/passport";
+import { APP_ERROR_CODES } from "@haihire/shared";
 import { DtoPipe } from "../common/dto-validation.pipe";
+import { AppForbiddenException } from "../common/app-exception";
 import {
   activitiesQuerySchema,
   type ActivitiesQuerySchema,
@@ -21,7 +24,15 @@ import { CreateActivityRecordDto } from "./dto/create-activity-record.dto";
 import { ActiveTenantGuard } from "../common/guards/active-tenant.guard";
 import { TenantGuard } from "../common/guards/tenant.guard";
 import { RolesGuard } from "../auth/roles.guard";
-import { RequirePermission } from "../auth/require-permission.decorator";
+import {
+  RequireAnyPermission,
+  RequirePermission,
+} from "../auth/require-permission.decorator";
+import { PermissionResolverService } from "../auth/permission-resolver.service";
+import {
+  resolveWorkspaceReadScope,
+  type WorkspacePermissionUser,
+} from "../auth/workspace-permission.util";
 
 @Controller("activities")
 @UseGuards(AuthGuard("jwt"), ActiveTenantGuard, TenantGuard, RolesGuard)
@@ -29,6 +40,9 @@ export class ActivitiesController {
   constructor(
     @Inject(ActivitiesService)
     private readonly activitiesService: ActivitiesService,
+    @Optional()
+    @Inject(PermissionResolverService)
+    private readonly permissionResolver?: PermissionResolverService,
   ) {}
 
   @Get("candidate/:candidateId")
@@ -50,21 +64,43 @@ export class ActivitiesController {
   }
 
   @Get("application/:applicationId")
-  @RequirePermission("application:view")
-  findByApplication(
+  @RequireAnyPermission("application:view", "application:view_assigned")
+  async findByApplication(
     @Param("applicationId", new ParseUUIDPipe()) applicationId: string,
-    @Request() req: { user?: { organizationId?: string | null } },
+    @Request() req: { user?: WorkspacePermissionUser },
     @Query(DtoPipe(activitiesQuerySchema)) query?: ActivitiesQuerySchema,
   ) {
-    return this.activitiesService.findByApplication(
-      applicationId,
+    const readScope = await resolveWorkspaceReadScope(
+      this.permissionResolver,
+      req?.user,
       query?.organizationId,
-      {
-        page: query?.page,
-        limit: query?.limit,
-      },
-      req?.user?.organizationId,
     );
+    if (!readScope.canViewAllApplications && !req?.user?.id) {
+      throw new AppForbiddenException(
+        APP_ERROR_CODES.FORBIDDEN,
+        "Access denied: user identity required for scoped application timeline.",
+      );
+    }
+    return readScope.canViewAllApplications
+      ? this.activitiesService.findByApplication(
+          applicationId,
+          query?.organizationId,
+          {
+            page: query?.page,
+            limit: query?.limit,
+          },
+          req?.user?.organizationId,
+        )
+      : this.activitiesService.findByApplication(
+          applicationId,
+          query?.organizationId,
+          {
+            page: query?.page,
+            limit: query?.limit,
+          },
+          req?.user?.organizationId,
+          req?.user?.id,
+        );
   }
 
   @Post()

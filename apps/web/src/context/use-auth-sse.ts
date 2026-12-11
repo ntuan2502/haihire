@@ -118,6 +118,15 @@ export function useAuthSse({
               void queryClient.invalidateQueries({
                 queryKey: queryKeys.myOrgs(),
               });
+              for (const key of [
+                ["applications"],
+                ["interviews"],
+                ["candidates"],
+                ["jobs"],
+                ["notifications"],
+              ] as const) {
+                queryClient.removeQueries({ queryKey: [...key] });
+              }
             });
           }
         } else if (data.type === "MEMBER_REMOVED") {
@@ -156,6 +165,17 @@ export function useAuthSse({
             toast.info(tRef.current("auth.ssePermissionsChanged"), {
               toastId: "sse-permissions-changed",
             });
+            if (queryClient) {
+              for (const key of [
+                ["applications"],
+                ["interviews"],
+                ["candidates"],
+                ["jobs"],
+                ["notifications"],
+              ] as const) {
+                queryClient.removeQueries({ queryKey: [...key] });
+              }
+            }
           }
         } else if (data.type === "ORG_UPDATED") {
           const isSameOrgAlreadyActive = Boolean(

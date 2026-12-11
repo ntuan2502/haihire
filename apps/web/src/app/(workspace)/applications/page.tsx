@@ -12,25 +12,36 @@ import {
   buildStageCounts,
   useApplicationsUrlParams,
 } from "@/components/applications/applications-data-table/hooks/use-applications-url-params";
-import { LoadingSpinner, PageHeader } from "@/components/shared";
+import {
+  useAnyPermissionState,
+  useHasPermission,
+} from "@/hooks/use-has-permission";
+import { LoadingSpinner, PageHeader, StatusState } from "@/components/shared";
 import { useI18n } from "@/i18n";
 
 function ApplicationsPageContent() {
   const { user } = useAuth();
   const { t } = useI18n();
   const urlState = useApplicationsUrlParams();
+  const { allowed: canViewApplications, isLoading: permLoading } =
+    useAnyPermissionState(["application:view", "application:view_assigned"]);
+  const canViewJobs = useHasPermission("job:view");
 
   const { data: jobs = [], isLoading: jobsLoading } = useAllJobs(
     user?.organizationId,
+    { enabled: canViewApplications && canViewJobs },
   );
 
   const { data: applicationsData, isLoading: appsLoading } = useApplications({
     organizationId: user?.organizationId,
     ...urlState.queryParams,
     jobId: urlState.jobId || undefined,
+    enabled: canViewApplications,
   });
 
-  const { data: appStats } = useApplicationStats(user?.organizationId);
+  const { data: appStats } = useApplicationStats(user?.organizationId, {
+    enabled: canViewApplications,
+  });
 
   const stageCounts = useMemo(
     () =>
@@ -44,6 +55,23 @@ function ApplicationsPageContent() {
       ),
     [appStats],
   );
+
+  if (permLoading) {
+    return <LoadingSpinner />;
+  }
+
+  if (!canViewApplications) {
+    return (
+      <div className="flex-1 flex flex-col">
+        <StatusState
+          status="403"
+          variant="page"
+          actionLabel={t("common.dashboard")}
+          actionHref="/dashboard"
+        />
+      </div>
+    );
+  }
 
   if ((jobsLoading || appsLoading) && !applicationsData) {
     return <LoadingSpinner />;

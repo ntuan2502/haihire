@@ -4,6 +4,7 @@ import { useState, useMemo, useRef, useEffect } from "react";
 import { Building2, Check, Loader2 } from "lucide-react";
 import { useCreateApplicationMutation, useOpenJobs } from "@/hooks/use-queries";
 import { useAuth } from "@/context/auth-context";
+import { useHasPermission } from "@/hooks/use-has-permission";
 import { AppButton, DetailModal } from "@/components/shared";
 import { useI18n } from "@/i18n";
 import { getApiErrorMessage, type AppErrorSource } from "@/lib/api-error";
@@ -62,9 +63,12 @@ export function ApplyToJobModal({
     };
   }, []);
 
+  const canViewJobs = useHasPermission("job:view");
+
   // Query only open/active jobs (status=PUBLISHED) from the backend API
   const { data: openJobs = [], isLoading: jobsLoading } = useOpenJobs(
-    isOpen ? user?.organizationId : null,
+    isOpen && canViewJobs ? user?.organizationId : null,
+    { enabled: isOpen && canViewJobs },
   );
 
   // Set of job IDs candidate already applied to

@@ -102,6 +102,7 @@ export function useScheduleInterviewForm({
   const queryClient = useQueryClient();
   const canCreateInterviews = useHasPermission("interview:create");
   const canUpdateInterviews = useHasPermission("interview:update");
+  const canSendEmail = useHasPermission("email:send");
   const { data: members = [] } = useOrgInterviewers({
     enabled: isOpen && (canCreateInterviews || canUpdateInterviews),
   });
@@ -149,7 +150,7 @@ export function useScheduleInterviewForm({
     matchedFlow,
     defaultSendEnabled,
     defaultTemplateId,
-  } = useFlowTemplateSelection("INTERVIEW_SCHEDULED", isOpen);
+  } = useFlowTemplateSelection("INTERVIEW_SCHEDULED", isOpen && canSendEmail);
 
   const todayInOrgTz = extractDateTimeInTimezone(
     new Date().toISOString(),
@@ -203,7 +204,7 @@ export function useScheduleInterviewForm({
       }
       return;
     }
-    if (!canViewEmail && !hasTouchedEmailRef.current) {
+    if (!canSendEmail || (!canViewEmail && !hasTouchedEmailRef.current)) {
       setSendEmailInvite(false);
     } else if (matchedFlow !== undefined && !hasTouchedEmailRef.current) {
       setSendEmailInvite(defaultSendEnabled);
@@ -214,6 +215,7 @@ export function useScheduleInterviewForm({
   }, [
     isOpen,
     editingInterview,
+    canSendEmail,
     canViewEmail,
     matchedFlow,
     defaultSendEnabled,
@@ -442,10 +444,10 @@ export function useScheduleInterviewForm({
             locationMapUrl: normalizedMapUrl || null,
             interviewerId,
             notes: interviewNotes.trim(),
-            ...(canViewEmail && sendEmailInvite
+            ...(canSendEmail && sendEmailInvite
               ? {
                   sendInvitationEmail: true,
-                  ...(selectedTemplateId
+                  ...(canViewEmail && selectedTemplateId
                     ? { templateId: selectedTemplateId }
                     : {}),
                 }
@@ -470,8 +472,11 @@ export function useScheduleInterviewForm({
               (candidate.interviews?.length || 0) + 1,
             ),
           ),
-          sendInvitationEmail: canViewEmail ? sendEmailInvite : false,
-          ...(canViewEmail && sendEmailInvite && selectedTemplateId
+          sendInvitationEmail: canSendEmail ? sendEmailInvite : false,
+          ...(canSendEmail &&
+          sendEmailInvite &&
+          canViewEmail &&
+          selectedTemplateId
             ? { templateId: selectedTemplateId }
             : {}),
         });
@@ -562,6 +567,7 @@ export function useScheduleInterviewForm({
     interviewerId,
     interviewNotes,
     sendEmailInvite,
+    canSendEmail,
     canViewEmail,
     selectedTemplateId,
     activeTemplates,

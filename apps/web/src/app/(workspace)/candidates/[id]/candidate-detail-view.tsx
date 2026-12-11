@@ -29,11 +29,11 @@ import { CandidateDetailModals } from "./modals/candidate-detail-modals";
 export function CandidateDetailView() {
   const router = useRouter();
   const { t } = useI18n();
-  const canViewCandidates = useHasPermission("candidate:view");
   const canCreateApplication = useHasPermission("application:create");
   const canUploadDoc = useHasPermission("candidate:document_upload");
 
   const state = useCandidateDetailState();
+  const canViewCandidates = state.canViewCandidates;
   const { data: duplicateCheck } = useCandidateDuplicateCheck({
     phone: state.candidate?.phone || undefined,
     firstName: state.candidate?.firstName || undefined,
@@ -73,6 +73,10 @@ export function CandidateDetailView() {
       setIsDeletingCandidate(false);
     }
   };
+
+  if (state.permLoading) {
+    return <LoadingSpinner />;
+  }
 
   if (!canViewCandidates) {
     return (

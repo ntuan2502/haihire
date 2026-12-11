@@ -4,11 +4,13 @@ import { RejectApplicationModal } from "./reject-application-modal";
 import type { EmailFlowConfig, EmailTemplate } from "@/lib/email-templates";
 
 let mockCanViewEmail = false;
+let mockCanSendEmail = true;
 let mockTemplates: EmailTemplate[] = [];
 let mockFlows: EmailFlowConfig[] = [];
 
 vi.mock("@/hooks/use-has-permission", () => ({
-  useHasPermission: () => mockCanViewEmail,
+  useHasPermission: (permission?: string) =>
+    permission === "email:send" ? mockCanSendEmail : mockCanViewEmail,
 }));
 
 vi.mock("@/hooks/use-email-queries", () => ({
@@ -44,6 +46,7 @@ describe("RejectApplicationModal", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockCanViewEmail = false;
+    mockCanSendEmail = true;
     mockTemplates = [];
     mockFlows = [];
   });

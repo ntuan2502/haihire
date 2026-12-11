@@ -12,13 +12,16 @@ export interface PermissionCheckState {
   isLoading: boolean;
 }
 
-/**
- * Hook returning both resolved permission boolean and loading state so guarded
- * pages avoid premature redirects while custom role permissions load.
- */
-export function usePermissionState(
-  permission: Permission,
-): PermissionCheckState {
+interface ResolvedPermissionContext {
+  authContext: ReturnType<typeof useAuth>;
+  effectiveIsOwner: boolean;
+  isAdminOrOwner: boolean;
+  matrix: Record<Role, Record<Permission, boolean>> | undefined;
+  myPermissions: { permissions: Permission[] } | undefined;
+  isMyPermsLoading: boolean;
+}
+
+function usePermissionContext(): ResolvedPermissionContext {
   const authContext = useAuth();
   const { user, isOwner } = authContext;
   const effectiveIsOwner = Boolean(
@@ -53,6 +56,30 @@ export function usePermissionState(
     myPermissions = undefined;
     isMyPermsLoading = false;
   }
+
+  return {
+    authContext,
+    effectiveIsOwner,
+    isAdminOrOwner,
+    matrix,
+    myPermissions,
+    isMyPermsLoading,
+  };
+}
+
+function evaluatePermissionState(
+  ctx: ResolvedPermissionContext,
+  permission: Permission,
+): PermissionCheckState {
+  const {
+    authContext,
+    effectiveIsOwner,
+    isAdminOrOwner,
+    matrix,
+    myPermissions,
+    isMyPermsLoading,
+  } = ctx;
+  const { user } = authContext;
 
   // Fallback for tests running outside AuthProvider where user is null but canEdit is true
   if (!user && authContext.canEdit) {
@@ -104,10 +131,48 @@ export function usePermissionState(
 }
 
 /**
+ * Hook returning both resolved permission boolean and loading state so guarded
+ * pages avoid premature redirects while custom role permissions load.
+ */
+export function usePermissionState(
+  permission: Permission,
+): PermissionCheckState {
+  const ctx = usePermissionContext();
+  return evaluatePermissionState(ctx, permission);
+}
+
+/**
+ * Hook returning whether the caller holds at least one of the listed permissions,
+ * along with combined loading state.
+ */
+export function useAnyPermissionState(
+  permissions: readonly Permission[],
+): PermissionCheckState {
+  const ctx = usePermissionContext();
+  const states = permissions.map((perm) => evaluatePermissionState(ctx, perm));
+  const allowed = states.some((state) => state.allowed);
+  const hasSettledGrant = states.some(
+    (state) => state.allowed && !state.isLoading,
+  );
+  const isLoading = !hasSettledGrant && states.some((state) => state.isLoading);
+  return { allowed, isLoading };
+}
+
+/**
  * Hook to verify if the currently authenticated user possesses a given permission.
  * Automatically resolves dynamic isOwner bypass, dynamic organization role permissions,
  * and role-based permissions fallback.
  */
 export function useHasPermission(permission: Permission): boolean {
   return usePermissionState(permission).allowed;
+}
+
+/**
+ * Hook to verify if the currently authenticated user holds at least one of the
+ * provided permissions.
+ */
+export function useHasAnyPermission(
+  permissions: readonly Permission[],
+): boolean {
+  return useAnyPermissionState(permissions).allowed;
 }

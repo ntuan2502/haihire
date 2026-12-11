@@ -35,8 +35,6 @@ import { ActiveTenantGuard } from "../common/guards/active-tenant.guard";
 import { TenantGuard } from "../common/guards/tenant.guard";
 import {
   APP_ERROR_CODES,
-  hasPermission,
-  Role,
   createJobSchema,
   generateScoringCriteriaSchema,
   generateScreeningQuestionsSchema,
@@ -50,6 +48,11 @@ import {
   type UpsertPipelineStagesSchema,
 } from "@haihire/shared";
 import { PermissionResolverService } from "../auth/permission-resolver.service";
+import {
+  resolveUserWorkspacePermission,
+  resolveWorkspaceReadScope,
+  type WorkspacePermissionUser,
+} from "../auth/workspace-permission.util";
 
 @Controller("jobs")
 export class JobsController {
@@ -65,24 +68,15 @@ export class JobsController {
   ) {}
 
   private async hasWorkspacePermission(
-    user:
-      | {
-          role?: string;
-          isOwner?: boolean;
-          organizationId?: string | null;
-        }
-      | undefined,
+    user: WorkspacePermissionUser | undefined,
     permission: Permission,
   ): Promise<boolean> {
     if (!user?.organizationId) return false;
-    if (user.isOwner) return true;
-    return this.permissionResolver
-      ? this.permissionResolver.resolvePermission(
-          user.organizationId,
-          user.role as Role,
-          permission,
-        )
-      : hasPermission(user.role || "", permission);
+    return resolveUserWorkspacePermission(
+      this.permissionResolver,
+      user,
+      permission,
+    );
   }
 
   @Get()
@@ -106,6 +100,7 @@ export class JobsController {
       (!query?.organizationId || query.organizationId === tenantOrgId);
 
     let includeApplications = false;
+    let assignedInterviewerId: string | undefined;
     if (isWorkspaceQuery) {
       const canViewJobs = await this.hasWorkspacePermission(
         req?.user,
@@ -117,10 +112,12 @@ export class JobsController {
           "Insufficient permissions to view organization jobs.",
         );
       }
-      includeApplications = await this.hasWorkspacePermission(
+      const readScope = await resolveWorkspaceReadScope(
+        this.permissionResolver,
         req?.user,
-        "application:view",
       );
+      includeApplications = readScope.canViewApplications;
+      assignedInterviewerId = readScope.assignedInterviewerId;
     }
 
     return this.jobsService.listPaginated({
@@ -138,6 +135,7 @@ export class JobsController {
       limit: query?.limit,
       tenantOrgId,
       includeApplications,
+      assignedInterviewerId,
     });
   }
 
@@ -167,6 +165,7 @@ export class JobsController {
     @Request()
     req?: {
       user?: {
+        id?: string;
         role?: string;
         isOwner?: boolean;
         organizationId?: string | null;
@@ -184,9 +183,12 @@ export class JobsController {
         );
       }
     }
-    const includeApplications = tenantOrgId
-      ? await this.hasWorkspacePermission(user, "application:view")
-      : false;
+    const readScope = tenantOrgId
+      ? await resolveWorkspaceReadScope(this.permissionResolver, user)
+      : undefined;
+    const includeApplications = readScope?.canViewApplications ?? false;
+    const assignedInterviewerId = readScope?.assignedInterviewerId;
+    const interviewerFilterId = readScope?.interviewerFilterId;
     const includeSourcing = tenantOrgId
       ? await this.hasWorkspacePermission(user, "sourcing:view")
       : false;
@@ -200,6 +202,8 @@ export class JobsController {
       Boolean(fullAccess),
       Boolean(includeApplications),
       Boolean(includeSourcing),
+      assignedInterviewerId,
+      interviewerFilterId,
     );
   }
 

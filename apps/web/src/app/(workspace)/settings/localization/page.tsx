@@ -11,7 +11,10 @@ import {
 } from "@haihire/shared";
 import { LoadingSpinner, PageHeader, StatusState } from "@/components/shared";
 import { useAuth } from "@/context/auth-context";
-import { useHasPermission } from "@/hooks/use-has-permission";
+import {
+  useAnyPermissionState,
+  useHasPermission,
+} from "@/hooks/use-has-permission";
 import { useMyOrg, useUpdateMyOrgMutation } from "@/hooks/use-queries";
 import { useI18n } from "@/i18n";
 import { getApiErrorMessage } from "@/lib/api-error";
@@ -38,7 +41,10 @@ function settingsEqual(
 export default function LocalizationSettingsPage() {
   const { user } = useAuth();
   const { t } = useI18n();
-  const canView = useHasPermission("org:view");
+  const { allowed: canView, isLoading: permLoading } = useAnyPermissionState([
+    "org:view",
+    "org:update",
+  ]);
   const canEdit = useHasPermission("org:update");
 
   const { data: myOrg, isLoading: isOrgLoading } = useMyOrg({
@@ -130,6 +136,10 @@ export default function LocalizationSettingsPage() {
   const handleReset = () => {
     setDraftOverride(null);
   };
+
+  if (permLoading) {
+    return <LoadingSpinner />;
+  }
 
   if (!canView) {
     return (

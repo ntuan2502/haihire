@@ -16,6 +16,7 @@ vi.mock("@/context/auth-context", () => ({
 
 vi.mock("./use-has-permission", () => ({
   useHasPermission: () => mockHasPerm(),
+  useHasAnyPermission: () => mockHasPerm(),
 }));
 
 vi.mock("@/lib/api", () => ({

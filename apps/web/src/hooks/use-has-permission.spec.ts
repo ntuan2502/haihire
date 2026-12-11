@@ -1,6 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook } from "@testing-library/react";
-import { useHasPermission, usePermissionState } from "./use-has-permission";
+import {
+  useAnyPermissionState,
+  useHasAnyPermission,
+  useHasPermission,
+  usePermissionState,
+} from "./use-has-permission";
 import * as AuthContextModule from "@/context/auth-context";
 import * as OrgQueriesModule from "./use-organization-queries";
 import { Role, type User, type Permission } from "@haihire/shared";
@@ -260,6 +265,50 @@ describe("useHasPermission hook", () => {
       expect(matrixSpy).toHaveBeenCalledWith({ enabled: false });
       expect(myPermsSpy).toHaveBeenCalledWith({ enabled: false });
       expect(result.current.isLoading).toBe(false);
+    });
+
+    it("resolves scoped view permissions via useHasAnyPermission and useAnyPermissionState", () => {
+      mockUserRole(Role.INTERVIEWER, false);
+      const { result: appPerm } = renderHook(() =>
+        useHasAnyPermission(["application:view", "application:view_assigned"]),
+      );
+      expect(appPerm.current).toBe(true);
+
+      const { result: intvPerm } = renderHook(() =>
+        useHasAnyPermission(["interview:view", "interview:view_own"]),
+      );
+      expect(intvPerm.current).toBe(true);
+
+      mockUserRole(Role.MEMBER, false);
+      const { result: memberAppPerm } = renderHook(() =>
+        useAnyPermissionState([
+          "application:view",
+          "application:view_assigned",
+        ]),
+      );
+      expect(memberAppPerm.current).toEqual({
+        allowed: false,
+        isLoading: false,
+      });
+    });
+
+    it("keeps isLoading true in useAnyPermissionState when grant is only provisional during query load", () => {
+      mockUserRole(Role.INTERVIEWER, false);
+      vi.spyOn(OrgQueriesModule, "useMyPermissions").mockReturnValue({
+        data: undefined,
+        isLoading: true,
+      } as ReturnType<typeof OrgQueriesModule.useMyPermissions>);
+
+      const { result } = renderHook(() =>
+        useAnyPermissionState([
+          "application:view",
+          "application:view_assigned",
+        ]),
+      );
+      expect(result.current).toEqual({
+        allowed: true,
+        isLoading: true,
+      });
     });
   });
 });

@@ -8,7 +8,10 @@ import {
   EmptySectionState,
   StageBadge,
 } from "@/components/shared";
-import { useHasPermission } from "@/hooks/use-has-permission";
+import {
+  useHasAnyPermission,
+  useHasPermission,
+} from "@/hooks/use-has-permission";
 import { useI18n } from "@/i18n";
 import { getInterviewsFromApplication } from "@/lib/interviews";
 import { getJobTypeLabel } from "@/lib/jobs";
@@ -42,6 +45,10 @@ export function CandidateApplicationsList({
 }: CandidateApplicationsListProps) {
   const { t } = useI18n();
   const canCreateApplication = useHasPermission("application:create");
+  const canViewApplicationDetail = useHasAnyPermission([
+    "application:view",
+    "application:view_assigned",
+  ]);
 
   const isCompact = density === "compact";
   const allOptionLabel = isCompact
@@ -117,16 +124,14 @@ export function CandidateApplicationsList({
             const jobTypeLabel = getJobTypeLabel(job?.type, t);
             const allInterviews = getInterviewsFromApplication(app);
 
-            return (
-              <Link
-                key={app.id}
-                href={`/applications/${app.id}`}
-                aria-label={`${t("applications.viewApplication")}: ${jobTitle}`}
-                title={t("applications.viewApplication")}
-                className="group block py-3.5 px-2 -mx-2 rounded-lg hover:bg-muted/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring text-xs"
-              >
+            const itemContent = (
+              <>
                 <div className="space-y-0.5 min-w-0 leading-snug">
-                  <h4 className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors break-words">
+                  <h4
+                    className={`text-sm font-semibold text-foreground transition-colors break-words ${
+                      canViewApplicationDetail ? "group-hover:text-primary" : ""
+                    }`}
+                  >
                     {jobTitle}
                   </h4>
                   {jobTypeLabel && (
@@ -173,7 +178,23 @@ export function CandidateApplicationsList({
                 <div className="mt-2.5 flex items-center">
                   <StageBadge stage={app.stage} />
                 </div>
+              </>
+            );
+
+            return canViewApplicationDetail ? (
+              <Link
+                key={app.id}
+                href={`/applications/${app.id}`}
+                aria-label={`${t("applications.viewApplication")}: ${jobTitle}`}
+                title={t("applications.viewApplication")}
+                className="group block py-3.5 px-2 -mx-2 rounded-lg hover:bg-muted/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring text-xs"
+              >
+                {itemContent}
               </Link>
+            ) : (
+              <div key={app.id} className="block py-3.5 px-2 -mx-2 text-xs">
+                {itemContent}
+              </div>
             );
           })}
         </div>

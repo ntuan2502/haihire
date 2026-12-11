@@ -9,11 +9,17 @@ import type { ScheduledInterviewInfo } from "@/lib/interviews";
 import type { EmailFlowConfig, EmailTemplate } from "@/lib/email-templates";
 
 let mockCanViewEmail = false;
+let mockCanSendEmail = true;
 let mockEmailTemplates: EmailTemplate[] = [];
 let mockEmailFlows: EmailFlowConfig[] = [];
 
 vi.mock("@/hooks/use-has-permission", () => ({
-  useHasPermission: () => mockCanViewEmail,
+  useHasPermission: (permission?: string) =>
+    permission === "email:view"
+      ? mockCanViewEmail
+      : permission === "email:send"
+        ? mockCanSendEmail
+        : true,
 }));
 
 afterEach(() => {
@@ -117,6 +123,7 @@ describe("ScheduleInterviewModal Component", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockCanViewEmail = false;
+    mockCanSendEmail = true;
     mockEmailTemplates = [];
     mockEmailFlows = [];
     queryClient = new QueryClient({

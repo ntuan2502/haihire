@@ -50,7 +50,10 @@ import {
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import { OptionalJwtAuthGuard } from "../auth/optional-jwt-auth.guard";
 import { RolesGuard } from "../auth/roles.guard";
-import { RequirePermission } from "../auth/require-permission.decorator";
+import {
+  RequirePermission,
+  RequireAnyPermission,
+} from "../auth/require-permission.decorator";
 import { DtoPipe } from "../common/dto-validation.pipe";
 import { optionalQueryString } from "../common/query-schemas";
 import { ActiveTenantGuard } from "../common/guards/active-tenant.guard";
@@ -214,7 +217,7 @@ export class OrganizationsController {
   }
 
   @UseGuards(JwtAuthGuard, ActiveTenantGuard, RolesGuard)
-  @RequirePermission("interview:create")
+  @RequireAnyPermission("interview:create", "interview:update")
   @Get("my/interviewers")
   getInterviewers(
     @Request() req: { user: { id: string; organizationId?: string | null } },

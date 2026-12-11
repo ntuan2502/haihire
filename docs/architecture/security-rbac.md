@@ -21,7 +21,7 @@ HaiHire implements defense-in-depth security across network boundaries, authenti
 
 ---
 
-## 3. Dynamic Owner & 5-Role / 41-Permission RBAC
+## 3. Dynamic Owner & 5-Role / 43-Permission RBAC
 
 Definitions live in [packages/shared/src/permissions.ts](../../packages/shared/src/permissions.ts) and resolve dynamically via [apps/api/src/auth/permission-resolver.service.ts](../../apps/api/src/auth/permission-resolver.service.ts) and [apps/api/src/auth/roles.guard.ts](../../apps/api/src/auth/roles.guard.ts):
 
@@ -30,24 +30,24 @@ Definitions live in [packages/shared/src/permissions.ts](../../packages/shared/s
 - `ADMIN` (full organizational access; immutable in `OrganizationRolePermission`)
 - `RECRUITER` (requisitions, candidates, applications, documents, sourcing, email send)
 - `HIRING_MANAGER` (pipeline stage moves, interviews, scorecards, read-only sourcing/candidates)
-- `INTERVIEWER` (application/interview visibility, scorecard submission, read-only resume downloads)
-- `MEMBER` (read-only baseline view across core entities)
+- `INTERVIEWER` (scoped access to own interviews via `interview:view_own`, assigned applications + candidate CV/details via `application:view_assigned`, scorecard submission, and resume downloads)
+- `MEMBER` (organization & job baseline read-only view: `org:view`, `job:view`)
 
 ### Resolution Precedence
 
 1. **Dynamic Owner Bypass (`Organization.ownerId`):** If `user.isOwner` or `user.organization?.ownerId === user.id`, `RolesGuard` grants full privileges unconditionally; ownership transfers atomically via `POST /organizations/my/transfer-ownership`.
-2. **`ADMIN` Immutability:** `ADMIN` always resolves `true` for all `41` permissions (`ORG_ADMIN_PERMISSIONS_IMMUTABLE` blocks overrides).
+2. **`ADMIN` Immutability:** `ADMIN` always resolves `true` for all `43` permissions (`ORG_ADMIN_PERMISSIONS_IMMUTABLE` blocks overrides).
 3. **Per-Org Overrides (`OrganizationRolePermission`):** `PermissionResolverService` resolves role permissions using a 2-tier cache: L1 in-memory LRU (`60s` TTL) and L2 Valkey/Redis cache (`300s` TTL). When an admin updates or resets permissions (`POST /organizations/my/roles/permissions`), Redis pub/sub invalidation (`haihire:permissions:invalidate`) purges L1 and L2 caches instantly across all horizontal API replicas before falling back to `PERMISSIONS` defaults in `@haihire/shared`.
-4. **`candidate:view` PII Masking:** When a caller holds `job:view` or `application:view` (such as baseline `MEMBER`) without `candidate:view`, `GET /jobs/:id`, `GET /applications`, `GET /applications/job/:jobId`, and `GET /applications/:id` resolve `PermissionResolverService` (`"candidate:view"`) and redact candidate names to `"[Masked]"` while stripping email, phone, resume metadata, interviews, and candidate search matching.
+4. **Scoped Read Access & `candidate:view` PII Masking:** `application:view` and `interview:view` grant org-wide read access, whereas `application:view_assigned` and `interview:view_own` restrict queries, single-record endpoints, downloads, notes, activities, notifications, and sidebar nav-counts to records assigned to `user.id` (rejecting unassigned IDs with `403`). Callers accessing assigned applications via `application:view_assigned` receive unmasked candidate contact details and CV for those assigned applications; callers accessing org-wide `job:view` or `application:view` without `candidate:view` have candidate PII redacted to `"[Masked]"`.
 5. **PostgreSQL RLS & Cross-Org Invites:** All tenant-scoped tables (see [Project Metrics](../PROJECT_METRICS.md), including `organization_member` and `platform_audit_log`) enforce PostgreSQL Row-Level Security (`FORCE ROW LEVEL SECURITY` under `haihire_rls_user`). Cross-organization invite acceptance (`OrganizationsInvitesService.join` / `joinByToken`) enters `withSystemRlsBypass` so authenticated users belonging to Org A can resolve and accept pending `InviteLink` tokens issued by Org B cleanly, and initial organization creation scopes its transaction via `withTenantRls(organizationId)`.
 
-### 41 Permissions Inventory
+### 43 Permissions Inventory
 
 - **Organization (`8`):** `org:view`, `org:update`, `org:delete`, `org:manage_members`, `org:manage_roles`, `org:manage_billing`, `org:transfer_ownership`, `org:view_audit_log`
 - **Jobs (`4`):** `job:view`, `job:create`, `job:update`, `job:delete`
 - **Candidates (`7`):** `candidate:view`, `candidate:create`, `candidate:update`, `candidate:delete`, `candidate:document_upload`, `candidate:document_download`, `candidate:document_delete`
-- **Applications (`8`):** `application:view`, `application:create`, `application:update`, `application:update_stage`, `application:delete`, `application:document_upload`, `application:document_download`, `application:document_delete`
-- **Interviews (`5`):** `interview:view`, `interview:create`, `interview:update`, `interview:delete`, `interview:scorecard_submit`
+- **Applications (`9`):** `application:view`, `application:view_assigned`, `application:create`, `application:update`, `application:update_stage`, `application:delete`, `application:document_upload`, `application:document_download`, `application:document_delete`
+- **Interviews (`6`):** `interview:view`, `interview:view_own`, `interview:create`, `interview:update`, `interview:delete`, `interview:scorecard_submit`
 - **Sourcing (`4`):** `sourcing:view`, `sourcing:create`, `sourcing:update`, `sourcing:delete`
 - **Email (`4`):** `email:view`, `email:send`, `email:manage_templates`, `email:manage_settings`
 - **Settings (`1`):** `settings:manage_integrations`

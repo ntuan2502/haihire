@@ -21,6 +21,7 @@ interface ScheduleInterviewInterviewerFieldsProps {
   isEditing: boolean;
   sendEmailInvite: boolean;
   onSendEmailInviteChange: (val: boolean) => void;
+  canSendEmail: boolean;
   canViewEmail: boolean;
   selectedTemplateId: string;
   onSelectedTemplateIdChange: (val: string) => void;
@@ -38,6 +39,7 @@ export function ScheduleInterviewInterviewerFields({
   isEditing,
   sendEmailInvite,
   onSendEmailInviteChange,
+  canSendEmail,
   canViewEmail,
   selectedTemplateId,
   onSelectedTemplateIdChange,
@@ -124,27 +126,29 @@ export function ScheduleInterviewInterviewerFields({
       </div>
 
       {/* Send / Resend Email Invitation Checkbox + Template Override */}
-      <div className="sm:col-span-2">
-        <FlowEmailToggleField
-          hasEmail={true}
-          checkboxId="sendEmailInviteCheckbox"
-          checked={sendEmailInvite}
-          onCheckedChange={onSendEmailInviteChange}
-          sendLabel={
-            isEditing
-              ? t("email.resendInterviewScheduleCheckbox")
-              : t("email.sendEmailInviteCheckbox")
-          }
-          noEmailHint=""
-          canSelectTemplate={canViewEmail}
-          templateSelectId="interview-email-template-select"
-          templateLabel={t("email.interviewTemplateSelectLabel")}
-          templateValue={selectedTemplateId}
-          onTemplateChange={onSelectedTemplateIdChange}
-          activeTemplates={activeTemplates}
-          disabled={isSaving}
-        />
-      </div>
+      {canSendEmail && (
+        <div className="sm:col-span-2">
+          <FlowEmailToggleField
+            hasEmail={true}
+            checkboxId="sendEmailInviteCheckbox"
+            checked={sendEmailInvite}
+            onCheckedChange={onSendEmailInviteChange}
+            sendLabel={
+              isEditing
+                ? t("email.resendInterviewScheduleCheckbox")
+                : t("email.sendEmailInviteCheckbox")
+            }
+            noEmailHint=""
+            canSelectTemplate={canViewEmail}
+            templateSelectId="interview-email-template-select"
+            templateLabel={t("email.interviewTemplateSelectLabel")}
+            templateValue={selectedTemplateId}
+            onTemplateChange={onSelectedTemplateIdChange}
+            activeTemplates={activeTemplates}
+            disabled={isSaving}
+          />
+        </div>
+      )}
     </div>
   );
 }

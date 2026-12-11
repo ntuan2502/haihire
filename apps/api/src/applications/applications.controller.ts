@@ -20,10 +20,16 @@ import {
 import { AuthGuard } from "@nestjs/passport";
 import { Throttle } from "@nestjs/throttler";
 import { RolesGuard } from "../auth/roles.guard";
-import { RequirePermission } from "../auth/require-permission.decorator";
+import {
+  RequireAnyPermission,
+  RequirePermission,
+} from "../auth/require-permission.decorator";
 import type { Response } from "express";
 import { AnyFilesInterceptor, FileInterceptor } from "@nestjs/platform-express";
-import { ApplicationsService } from "./applications.service";
+import {
+  ApplicationsService,
+  type ApplicationViewScopeOptions,
+} from "./applications.service";
 import { AiScoringService } from "../ai/ai-scoring.service";
 import { streamDocumentToResponse } from "../common/document-storage.util";
 import { resumeFileFilter } from "../common/upload-utils";
@@ -41,18 +47,19 @@ import {
 import { ActiveTenantGuard } from "../common/guards/active-tenant.guard";
 import { TenantGuard } from "../common/guards/tenant.guard";
 import { OptionalJwtAuthGuard } from "../auth/optional-jwt-auth.guard";
-import { AppBadRequestException } from "../common/app-exception";
+import {
+  AppBadRequestException,
+  AppForbiddenException,
+} from "../common/app-exception";
 import { env } from "../config/env";
 import {
   APP_ERROR_CODES,
   batchAiScoreSchema,
-  hasPermission,
   MAX_APPLICATION_UPLOAD_FILES,
   MAX_RESUME_FILE_SIZE_BYTES,
   noteContentSchema,
   publicApplySchema,
   queryApplicationsSchema,
-  Role,
   updateApplicationCandidateSchema,
   updateApplicationStageSchema,
   type BatchAiScoreInput,
@@ -63,6 +70,11 @@ import {
   type UpdateApplicationStageSchema,
 } from "@haihire/shared";
 import { PermissionResolverService } from "../auth/permission-resolver.service";
+import {
+  resolveUserWorkspacePermission,
+  resolveWorkspaceReadScope,
+  type WorkspacePermissionUser,
+} from "../auth/workspace-permission.util";
 
 @Controller("applications")
 export class ApplicationsController {
@@ -77,108 +89,157 @@ export class ApplicationsController {
     private readonly aiScoringService?: AiScoringService,
   ) {}
 
-  private async resolveCandidateAccess(
-    req?: {
-      user?: {
-        id?: string;
-        role?: string;
-        isOwner?: boolean;
-        organizationId?: string | null;
-      };
-    },
+  private async resolveApplicationReadScope(
+    req?: { user?: WorkspacePermissionUser },
     fallbackOrgId?: string,
-  ): Promise<boolean> {
+  ): Promise<{
+    fullCandidateAccess: boolean;
+    scope?: ApplicationViewScopeOptions;
+  }> {
     const user = req?.user;
-    if (!user) return false;
-    if (user.isOwner) return true;
-    const tenantOrgId = user.organizationId || fallbackOrgId;
-    if (this.permissionResolver && tenantOrgId) {
-      return this.permissionResolver.resolvePermission(
-        tenantOrgId,
-        user.role as Role,
+    const [readScope, canViewCandidates] = await Promise.all([
+      resolveWorkspaceReadScope(this.permissionResolver, user, fallbackOrgId),
+      resolveUserWorkspacePermission(
+        this.permissionResolver,
+        user,
         "candidate:view",
+        fallbackOrgId,
+      ),
+    ]);
+
+    if (!readScope.canViewAllApplications && !user?.id) {
+      throw new AppForbiddenException(
+        APP_ERROR_CODES.FORBIDDEN,
+        "Access denied: user identity required for scoped application access.",
       );
     }
-    return hasPermission(user.role || "", "candidate:view");
+
+    const { assignedInterviewerId, interviewerFilterId } = readScope;
+    const fullCandidateAccess =
+      canViewCandidates || !readScope.canViewAllApplications;
+    const scope =
+      assignedInterviewerId || interviewerFilterId
+        ? {
+            ...(assignedInterviewerId ? { assignedInterviewerId } : {}),
+            ...(interviewerFilterId ? { interviewerFilterId } : {}),
+          }
+        : undefined;
+
+    return { fullCandidateAccess, scope };
+  }
+
+  private async resolveAssignedInterviewerId(
+    user: WorkspacePermissionUser | undefined,
+    fallbackOrgId?: string,
+    requireAssignedPermission = false,
+  ): Promise<string | undefined> {
+    const readScope = await resolveWorkspaceReadScope(
+      this.permissionResolver,
+      user,
+      fallbackOrgId,
+    );
+    if (readScope.canViewAllApplications) {
+      return undefined;
+    }
+    if (requireAssignedPermission && !readScope.canViewAssignedApplications) {
+      throw new AppForbiddenException(
+        APP_ERROR_CODES.FORBIDDEN,
+        "Access denied: insufficient permissions to access this application.",
+      );
+    }
+    if (!user?.id) {
+      throw new AppForbiddenException(
+        APP_ERROR_CODES.FORBIDDEN,
+        "Access denied: user identity required for scoped application access.",
+      );
+    }
+    return user.id;
   }
 
   @Get()
   @UseGuards(AuthGuard("jwt"), ActiveTenantGuard, TenantGuard, RolesGuard)
-  @RequirePermission("application:view")
+  @RequireAnyPermission("application:view", "application:view_assigned")
   async listPaginated(
-    @Request()
-    req: {
-      user?: {
-        id?: string;
-        role?: string;
-        isOwner?: boolean;
-        organizationId?: string | null;
-      };
-    },
+    @Request() req: { user?: WorkspacePermissionUser },
     @Query(DtoPipe(queryApplicationsSchema)) query?: QueryApplicationsSchema,
   ) {
-    const fullCandidateAccess = await this.resolveCandidateAccess(
-      req,
-      query?.organizationId,
-    );
-    return this.applicationsService.listPaginated(
-      query?.organizationId,
-      {
-        page: query?.page,
-        limit: query?.limit,
-        search: query?.search,
-        jobId: query?.jobId,
-        stage: query?.stage,
-        score: query?.score,
-        sortBy: query?.sortBy,
-        sortOrder: query?.sortOrder,
-      },
-      req?.user?.organizationId,
-      fullCandidateAccess,
-    );
+    const { fullCandidateAccess, scope } =
+      await this.resolveApplicationReadScope(req, query?.organizationId);
+    const listOptions = {
+      page: query?.page,
+      limit: query?.limit,
+      search: query?.search,
+      jobId: query?.jobId,
+      stage: query?.stage,
+      score: query?.score,
+      sortBy: query?.sortBy,
+      sortOrder: query?.sortOrder,
+    };
+    return scope
+      ? this.applicationsService.listPaginated(
+          query?.organizationId,
+          listOptions,
+          req?.user?.organizationId,
+          fullCandidateAccess,
+          scope,
+        )
+      : this.applicationsService.listPaginated(
+          query?.organizationId,
+          listOptions,
+          req?.user?.organizationId,
+          fullCandidateAccess,
+        );
   }
 
   @Get("stats")
   @UseGuards(AuthGuard("jwt"), ActiveTenantGuard, TenantGuard, RolesGuard)
-  @RequirePermission("application:view")
-  getStats(
-    @Request() req: { user?: { id?: string; organizationId?: string | null } },
+  @RequireAnyPermission("application:view", "application:view_assigned")
+  async getStats(
+    @Request() req: { user?: WorkspacePermissionUser },
     @Query("organizationId", DtoPipe(optionalUuidQuery))
     organizationId?: string,
   ) {
-    return this.applicationsService.getStats(
+    const assignedInterviewerId = await this.resolveAssignedInterviewerId(
+      req?.user,
       organizationId,
-      req?.user?.organizationId,
     );
+    return assignedInterviewerId
+      ? this.applicationsService.getStats(
+          organizationId,
+          req?.user?.organizationId,
+          assignedInterviewerId,
+        )
+      : this.applicationsService.getStats(
+          organizationId,
+          req?.user?.organizationId,
+        );
   }
 
   @Get("job/:jobId")
   @UseGuards(AuthGuard("jwt"), ActiveTenantGuard, RolesGuard)
-  @RequirePermission("application:view")
+  @RequireAnyPermission("application:view", "application:view_assigned")
   async findByJob(
     @Param("jobId", new ParseUUIDPipe()) jobId: string,
     @Query("limit", DtoPipe(optionalPositiveIntQuery)) limit?: number,
     @Query("offset", DtoPipe(optionalNonNegativeIntQuery)) offset?: number,
-    @Request()
-    req?: {
-      user?: {
-        id?: string;
-        role?: string;
-        isOwner?: boolean;
-        organizationId?: string | null;
-      };
-    },
+    @Request() req?: { user?: WorkspacePermissionUser },
   ) {
-    const fullCandidateAccess = await this.resolveCandidateAccess(req);
-    return this.applicationsService.findByJob(
-      jobId,
-      req?.user?.organizationId || undefined,
-      {
-        limit,
-        offset,
-      },
-      fullCandidateAccess,
-    );
+    const { fullCandidateAccess, scope } =
+      await this.resolveApplicationReadScope(req);
+    return scope
+      ? this.applicationsService.findByJob(
+          jobId,
+          req?.user?.organizationId || undefined,
+          { limit, offset },
+          fullCandidateAccess,
+          scope,
+        )
+      : this.applicationsService.findByJob(
+          jobId,
+          req?.user?.organizationId || undefined,
+          { limit, offset },
+          fullCandidateAccess,
+        );
   }
 
   @Post("job/:jobId/ai-score-batch")
@@ -224,25 +285,25 @@ export class ApplicationsController {
 
   @Get(":id")
   @UseGuards(AuthGuard("jwt"), ActiveTenantGuard, RolesGuard)
-  @RequirePermission("application:view")
+  @RequireAnyPermission("application:view", "application:view_assigned")
   async findOne(
     @Param("id", new ParseUUIDPipe()) id: string,
-    @Request()
-    req: {
-      user?: {
-        id?: string;
-        role?: string;
-        isOwner?: boolean;
-        organizationId?: string | null;
-      };
-    },
+    @Request() req: { user?: WorkspacePermissionUser },
   ) {
-    const fullCandidateAccess = await this.resolveCandidateAccess(req);
-    return this.applicationsService.findOne(
-      id,
-      req?.user?.organizationId,
-      fullCandidateAccess,
-    );
+    const { fullCandidateAccess, scope } =
+      await this.resolveApplicationReadScope(req);
+    return scope
+      ? this.applicationsService.findOne(
+          id,
+          req?.user?.organizationId,
+          fullCandidateAccess,
+          scope,
+        )
+      : this.applicationsService.findOne(
+          id,
+          req?.user?.organizationId,
+          fullCandidateAccess,
+        );
   }
 
   @Throttle({
@@ -381,18 +442,32 @@ export class ApplicationsController {
     @Res() res: Response,
     @Request()
     req: {
-      user?: { id?: string; name?: string; organizationId?: string | null };
+      user?: WorkspacePermissionUser & { name?: string };
     },
     @Query("disposition", DtoPipe(optionalDocumentDispositionQuery))
     disposition?: string,
   ) {
-    const payload = await this.applicationsService.prepareDocumentDownload(
-      id,
-      targetUrl,
-      targetName,
-      req?.user?.organizationId,
+    const assignedInterviewerId = await this.resolveAssignedInterviewerId(
       req?.user,
+      undefined,
+      true,
     );
+    const payload = assignedInterviewerId
+      ? await this.applicationsService.prepareDocumentDownload(
+          id,
+          targetUrl,
+          targetName,
+          req?.user?.organizationId,
+          req?.user,
+          assignedInterviewerId,
+        )
+      : await this.applicationsService.prepareDocumentDownload(
+          id,
+          targetUrl,
+          targetName,
+          req?.user?.organizationId,
+          req?.user,
+        );
     streamDocumentToResponse(res, payload, disposition);
   }
 
@@ -439,12 +514,21 @@ export class ApplicationsController {
   // ==========================================
   @Get(":id/notes")
   @UseGuards(AuthGuard("jwt"), ActiveTenantGuard, RolesGuard)
-  @RequirePermission("application:view")
-  findNotes(
+  @RequireAnyPermission("application:view", "application:view_assigned")
+  async findNotes(
     @Param("id", new ParseUUIDPipe()) id: string,
-    @Request() req?: { user?: { organizationId?: string | null } },
+    @Request() req?: { user?: WorkspacePermissionUser },
   ) {
-    return this.applicationsService.findNotes(id, req?.user?.organizationId);
+    const assignedInterviewerId = await this.resolveAssignedInterviewerId(
+      req?.user,
+    );
+    return assignedInterviewerId
+      ? this.applicationsService.findNotes(
+          id,
+          req?.user?.organizationId,
+          assignedInterviewerId,
+        )
+      : this.applicationsService.findNotes(id, req?.user?.organizationId);
   }
 
   @Post(":id/notes")

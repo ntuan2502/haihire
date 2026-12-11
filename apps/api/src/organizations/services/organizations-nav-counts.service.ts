@@ -7,6 +7,11 @@ import {
   type Permission,
 } from "@haihire/shared";
 import { PermissionResolverService } from "../../auth/permission-resolver.service";
+import {
+  buildApplicationScopeWhere,
+  buildInterviewScopeWhere,
+  resolveWorkspaceReadScope,
+} from "../../auth/workspace-permission.util";
 import { AppForbiddenException } from "../../common/app-exception";
 import { PrismaService } from "../../prisma/prisma.service";
 
@@ -63,19 +68,42 @@ export class OrganizationsNavCountsService {
       );
     }
 
-    const [
-      canViewJobs,
-      canViewCandidates,
-      canViewApplications,
-      canViewInterviews,
-      canViewSourcing,
-    ] = await Promise.all([
-      this.hasWorkspacePermission(user, organizationId, "job:view"),
-      this.hasWorkspacePermission(user, organizationId, "candidate:view"),
-      this.hasWorkspacePermission(user, organizationId, "application:view"),
-      this.hasWorkspacePermission(user, organizationId, "interview:view"),
-      this.hasWorkspacePermission(user, organizationId, "sourcing:view"),
-    ]);
+    const [canViewJobs, canViewCandidates, canViewSourcing, readScope] =
+      await Promise.all([
+        this.hasWorkspacePermission(user, organizationId, "job:view"),
+        this.hasWorkspacePermission(user, organizationId, "candidate:view"),
+        this.hasWorkspacePermission(user, organizationId, "sourcing:view"),
+        resolveWorkspaceReadScope(
+          this.permissionResolver,
+          user,
+          organizationId,
+        ),
+      ]);
+
+    const appCountWhere = readScope.canViewApplications
+      ? {
+          organizationId,
+          deletedAt: null,
+          job: { deletedAt: null },
+          candidate: { deletedAt: null },
+          ...buildApplicationScopeWhere(readScope),
+        }
+      : undefined;
+
+    const interviewCountWhere = readScope.canViewInterviews
+      ? {
+          organizationId,
+          deletedAt: null,
+          ...buildInterviewScopeWhere(
+            readScope.canViewAllInterviews ? undefined : readScope,
+          ),
+          application: {
+            deletedAt: null,
+            candidate: { deletedAt: null },
+            job: { deletedAt: null },
+          },
+        }
+      : undefined;
 
     const [jobs, candidates, applications, interviews, sourcing] =
       await Promise.all([
@@ -89,28 +117,11 @@ export class OrganizationsNavCountsService {
               where: { organizationId, deletedAt: null },
             })
           : Promise.resolve(undefined),
-        canViewApplications
-          ? this.prisma.application.count({
-              where: {
-                organizationId,
-                deletedAt: null,
-                job: { deletedAt: null },
-                candidate: { deletedAt: null },
-              },
-            })
+        appCountWhere
+          ? this.prisma.application.count({ where: appCountWhere })
           : Promise.resolve(undefined),
-        canViewInterviews
-          ? this.prisma.interview.count({
-              where: {
-                organizationId,
-                deletedAt: null,
-                application: {
-                  deletedAt: null,
-                  candidate: { deletedAt: null },
-                  job: { deletedAt: null },
-                },
-              },
-            })
+        interviewCountWhere
+          ? this.prisma.interview.count({ where: interviewCountWhere })
           : Promise.resolve(undefined),
         canViewSourcing
           ? this.prisma.trackingLink.count({

@@ -19,6 +19,7 @@ import type { AuthenticatedUser } from "./services/candidates-notes.service";
 
 import type { CandidateActorInput } from "./services/candidates-crud.service";
 import type { CandidateListOptions } from "./services/candidates-crud.service";
+import type { WorkspaceReadScope } from "../auth/workspace-permission.util";
 
 @Injectable()
 export class CandidatesService {
@@ -40,16 +41,23 @@ export class CandidatesService {
     organizationId?: string,
     options?: CandidateListOptions,
     tenantOrgId?: string | null,
+    readScope?: WorkspaceReadScope,
   ) {
-    return this.crud.listPaginated(organizationId, options, tenantOrgId);
+    return this.crud.listPaginated(
+      organizationId,
+      options,
+      tenantOrgId,
+      readScope,
+    );
   }
 
   async findOne(
     id: string,
     tenantOrgId?: string | null,
     currentUser?: { id?: string; name?: string } | null,
+    readScope?: WorkspaceReadScope,
   ) {
-    return this.profile.findOne(id, tenantOrgId, currentUser);
+    return this.profile.findOne(id, tenantOrgId, currentUser, readScope);
   }
 
   async create(

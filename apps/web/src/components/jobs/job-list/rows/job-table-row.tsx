@@ -10,7 +10,10 @@ import { buildCareerJobPath, getJobTypeLabel } from "@/lib/jobs";
 import { useAuth } from "@/context/auth-context";
 import type { JobStageCounts, VisibleColumns } from "../types";
 import { JobStageBadgeGroup } from "./job-stage-badge-group";
-import { useHasPermission } from "@/hooks/use-has-permission";
+import {
+  useHasAnyPermission,
+  useHasPermission,
+} from "@/hooks/use-has-permission";
 
 export interface JobTableRowProps {
   job: Job;
@@ -27,6 +30,12 @@ export function JobTableRow({
 }: JobTableRowProps) {
   const canUpdateJob = useHasPermission("job:update");
   const canDeleteJob = useHasPermission("job:delete");
+  const canOpenJobWorkspace = useHasAnyPermission([
+    "application:view",
+    "application:view_assigned",
+    "sourcing:view",
+    "job:update",
+  ]);
   const { user } = useAuth();
   const { t } = useI18n();
   const orgSlug = job.organization?.slug || user?.organization?.slug || "";
@@ -38,12 +47,18 @@ export function JobTableRow({
       {/* 1. Job Title & Meta (Always Visible) */}
       <TableCell className="py-4 px-5 whitespace-normal">
         <div className="space-y-1">
-          <Link
-            href={`/jobs/${job.id}/pipeline`}
-            className="text-sm font-semibold text-foreground group-hover:underline underline-offset-4 transition-colors block"
-          >
-            {job.title}
-          </Link>
+          {canOpenJobWorkspace ? (
+            <Link
+              href={`/jobs/${job.id}`}
+              className="text-sm font-semibold text-foreground group-hover:underline underline-offset-4 transition-colors block"
+            >
+              {job.title}
+            </Link>
+          ) : (
+            <span className="text-sm font-semibold text-foreground block">
+              {job.title}
+            </span>
+          )}
           <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">
             <span className="font-medium text-foreground/80">
               {job.department || t("jobs.wizard.generalDepartment")}
@@ -96,15 +111,17 @@ export function JobTableRow({
             className="text-muted-foreground hover:text-foreground"
           />
 
-          <AppButton
-            href={`/jobs/${job.id}/pipeline`}
-            variant="ghost"
-            size="icon-sm"
-            icon={Eye}
-            title={t("common.view")}
-            aria-label={`${t("common.view")}: ${job.title}`}
-            className="text-muted-foreground hover:text-foreground"
-          />
+          {canOpenJobWorkspace && (
+            <AppButton
+              href={`/jobs/${job.id}`}
+              variant="ghost"
+              size="icon-sm"
+              icon={Eye}
+              title={t("common.view")}
+              aria-label={`${t("common.view")}: ${job.title}`}
+              className="text-muted-foreground hover:text-foreground"
+            />
+          )}
 
           {canUpdateJob && (
             <AppButton

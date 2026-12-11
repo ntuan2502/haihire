@@ -24,6 +24,8 @@ function setup(website: boolean, email: boolean, allowed = true) {
     },
     notificationPreference: {
       findUnique: vi.fn().mockResolvedValue({
+        applicationWebsite: website,
+        applicationEmail: email,
         interviewWebsite: website,
         interviewEmail: email,
       }),
@@ -143,5 +145,21 @@ describe("NotificationsService", () => {
     expect(create).not.toHaveBeenCalled();
     expect(add).not.toHaveBeenCalled();
     expect(emit).not.toHaveBeenCalled();
+  });
+
+  it("delivers interview notifications when user holds interview:view_own without interview:view, and rejects applicationReceived without application:view", async () => {
+    const { service, create, add, resolvePermission } = setup(true, true);
+    resolvePermission.mockImplementation(
+      async (_orgId: string, _role: Role, perm: string) =>
+        perm === "interview:view_own" || perm === "application:view_assigned",
+    );
+
+    await service.publish("org-1", "user-1", "interviewScheduled", "intv-1");
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(add).toHaveBeenCalledTimes(1);
+
+    await service.publish("org-1", "user-1", "applicationReceived", "app-1");
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(add).toHaveBeenCalledTimes(1);
   });
 });

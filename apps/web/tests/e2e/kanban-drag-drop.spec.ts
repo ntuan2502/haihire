@@ -104,59 +104,71 @@ test.describe("Kanban Drag and Drop E2E Flow", () => {
     });
 
     // 3. Test VALID transition: APPLIED -> SCREENING via HTML5 drag-and-drop
-    await page.evaluate(
-      ({ cardId, fromStage, toStage }) => {
-        const source = document.querySelector(
-          `[data-testid="candidate-card-${cardId}"]`,
-        );
-        const target = document.querySelector(
-          `[data-testid="stage-pill-${toStage}"]`,
-        );
-        if (!source || !target) {
-          throw new Error(`Drag source or target not found: ${cardId}`);
-        }
+    const [stageRes] = await Promise.all([
+      page.waitForResponse(
+        (res) =>
+          res.url().includes("/stage") && res.request().method() === "PATCH",
+        { timeout: 10000 },
+      ),
+      page.evaluate(
+        ({ cardId, fromStage, toStage }) => {
+          const source = document.querySelector(
+            `[data-testid="candidate-card-${cardId}"]`,
+          );
+          const target = document.querySelector(
+            `[data-testid="stage-pill-${toStage}"]`,
+          );
+          if (!source || !target) {
+            throw new Error(`Drag source or target not found: ${cardId}`);
+          }
 
-        const dt = new DataTransfer();
-        dt.setData(
-          "application/json",
-          JSON.stringify({ id: cardId, stage: fromStage }),
-        );
-        dt.setData("text/plain", cardId);
+          const dt = new DataTransfer();
+          dt.setData(
+            "application/json",
+            JSON.stringify({ id: cardId, stage: fromStage }),
+          );
+          dt.setData("text/plain", cardId);
 
-        source.dispatchEvent(
-          new DragEvent("dragstart", {
-            bubbles: true,
-            cancelable: true,
-            dataTransfer: dt,
-          }),
-        );
-        target.dispatchEvent(
-          new DragEvent("dragover", {
-            bubbles: true,
-            cancelable: true,
-            dataTransfer: dt,
-          }),
-        );
-        target.dispatchEvent(
-          new DragEvent("drop", {
-            bubbles: true,
-            cancelable: true,
-            dataTransfer: dt,
-          }),
-        );
-        source.dispatchEvent(
-          new DragEvent("dragend", {
-            bubbles: true,
-            cancelable: true,
-            dataTransfer: dt,
-          }),
-        );
-      },
-      { cardId: candidateId, fromStage: "APPLIED", toStage: "SCREENING" },
-    );
+          source.dispatchEvent(
+            new DragEvent("dragstart", {
+              bubbles: true,
+              cancelable: true,
+              dataTransfer: dt,
+            }),
+          );
+          target.dispatchEvent(
+            new DragEvent("dragover", {
+              bubbles: true,
+              cancelable: true,
+              dataTransfer: dt,
+            }),
+          );
+          target.dispatchEvent(
+            new DragEvent("drop", {
+              bubbles: true,
+              cancelable: true,
+              dataTransfer: dt,
+            }),
+          );
+          source.dispatchEvent(
+            new DragEvent("dragend", {
+              bubbles: true,
+              cancelable: true,
+              dataTransfer: dt,
+            }),
+          );
+        },
+        { cardId: candidateId, fromStage: "APPLIED", toStage: "SCREENING" },
+      ),
+    ]);
+    expect(stageRes.ok()).toBe(true);
 
-    // Wait for the mutation to settle (URL changes or API request recorded)
+    // Wait for the mutation to settle and UI counts + success toast to update before next drag
     await expect.poll(() => apiStageUpdates.length).toBeGreaterThanOrEqual(1);
+    await expect(screeningPill).toContainText("1", { timeout: 10000 });
+    await expect(page.locator("[data-sonner-toast]").first()).toBeVisible({
+      timeout: 10000,
+    });
 
     // 4. Switch to SCREENING stage tab and find the moved candidate
     await screeningPill.click();

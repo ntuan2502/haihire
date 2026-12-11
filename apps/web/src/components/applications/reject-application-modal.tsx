@@ -8,6 +8,7 @@ import { FieldFooter, FormModal } from "@/components/shared";
 import { FlowEmailToggleField } from "@/components/email/flow-email-toggle-field";
 import { useFlowTemplateSelection } from "@/components/email/flow-template-selector";
 import { useI18n } from "@/i18n";
+import { useHasPermission } from "@/hooks/use-has-permission";
 import { normalizeEmailAddress } from "@/lib/utils";
 
 export interface RejectApplicationConfirmPayload {
@@ -43,8 +44,9 @@ export function RejectApplicationModal({
   const { t } = useI18n();
   const reasonId = useId();
   const templateSelectId = useId();
+  const canSendEmail = useHasPermission("email:send");
   const { canViewEmail, activeTemplates, defaultTemplateId } =
-    useFlowTemplateSelection("APPLICATION_REJECTED", isOpen);
+    useFlowTemplateSelection("APPLICATION_REJECTED", isOpen && canSendEmail);
 
   const [rejectionReason, setRejectionReason] = useState("");
   const [sendRejectionEmail, setSendRejectionEmail] = useState(false);
@@ -71,7 +73,7 @@ export function RejectApplicationModal({
     e.preventDefault();
     if (isSubmitting) return;
     const trimmedReason = rejectionReason.trim();
-    const effectiveSend = hasEmail ? sendRejectionEmail : false;
+    const effectiveSend = canSendEmail && hasEmail ? sendRejectionEmail : false;
     const effectiveTemplateId =
       effectiveSend && canViewEmail && selectedTemplateId
         ? selectedTemplateId
@@ -128,26 +130,28 @@ export function RejectApplicationModal({
         />
       </div>
 
-      <FlowEmailToggleField
-        hasEmail={hasEmail}
-        checked={sendRejectionEmail}
-        onCheckedChange={setSendRejectionEmail}
-        sendLabel={t("applications.rejectModal.sendEmailLabel", {
-          email: normalizedEmail,
-        })}
-        noEmailHint={t("applications.rejectModal.noEmailHint")}
-        canSelectTemplate={canViewEmail}
-        templateSelectId={templateSelectId}
-        templateLabel={t("applications.rejectModal.selectTemplateLabel")}
-        templateValue={selectedTemplateId}
-        onTemplateChange={(val) => {
-          hasTouchedTemplateRef.current = true;
-          setSelectedTemplateId(val);
-        }}
-        activeTemplates={activeTemplates}
-        disabled={isSubmitting}
-        accent="destructive"
-      />
+      {canSendEmail && (
+        <FlowEmailToggleField
+          hasEmail={hasEmail}
+          checked={sendRejectionEmail}
+          onCheckedChange={setSendRejectionEmail}
+          sendLabel={t("applications.rejectModal.sendEmailLabel", {
+            email: normalizedEmail,
+          })}
+          noEmailHint={t("applications.rejectModal.noEmailHint")}
+          canSelectTemplate={canViewEmail}
+          templateSelectId={templateSelectId}
+          templateLabel={t("applications.rejectModal.selectTemplateLabel")}
+          templateValue={selectedTemplateId}
+          onTemplateChange={(val) => {
+            hasTouchedTemplateRef.current = true;
+            setSelectedTemplateId(val);
+          }}
+          activeTemplates={activeTemplates}
+          disabled={isSubmitting}
+          accent="destructive"
+        />
+      )}
     </FormModal>
   );
 }

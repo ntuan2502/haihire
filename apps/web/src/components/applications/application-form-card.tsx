@@ -19,6 +19,7 @@ import {
 import { AppButton, EmptySectionState } from "@/components/shared";
 import { ApplicationSectionCard } from "@/components/applications/detail/application-section-card";
 import { useI18n } from "@/i18n";
+import { useHasPermission } from "@/hooks/use-has-permission";
 import { cn, formatFileSize } from "@/lib/utils";
 import type { Application, CandidateDocument } from "@/types";
 
@@ -105,6 +106,9 @@ export function ApplicationFormCard({
   showEmptyState = false,
 }: ApplicationFormCardProps) {
   const { t } = useI18n();
+  const canDownloadApplicationDoc = useHasPermission(
+    "application:document_download",
+  );
   const [expandedKeys, setExpandedKeys] = useState<string[]>([]);
   const [isCardCollapsed, setIsCardCollapsed] = useState(false);
 
@@ -290,56 +294,58 @@ export function ApplicationFormCard({
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-end gap-1.5 shrink-0">
-                        {onPreviewDoc && (
-                          <AppButton
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            icon={Eye}
-                            responsiveIconOnly
-                            onClick={() => {
-                              if (!isScreeningFileAnswer(entry.rawAnswer)) {
-                                return;
-                              }
-                              onPreviewDoc({
-                                id: `screening-${entry.key}`,
-                                name: entry.rawAnswer.fileName,
-                                url: entry.rawAnswer.url,
-                                mimeType: entry.rawAnswer.mimeType,
-                                size: entry.rawAnswer.size,
-                                createdAt:
-                                  application.createdAt ||
-                                  new Date(0).toISOString(),
-                                sourceApplicationId: application.id,
-                              });
-                            }}
-                          >
-                            {t("common.preview")}
-                          </AppButton>
-                        )}
-                        {onDownloadDoc && (
-                          <AppButton
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            icon={Download}
-                            responsiveIconOnly
-                            onClick={() => {
-                              if (!isScreeningFileAnswer(entry.rawAnswer)) {
-                                return;
-                              }
-                              onDownloadDoc(
-                                entry.rawAnswer.url,
-                                entry.rawAnswer.fileName,
-                                application.id,
-                              );
-                            }}
-                          >
-                            {t("common.download")}
-                          </AppButton>
-                        )}
-                      </div>
+                      {canDownloadApplicationDoc && (
+                        <div className="flex items-center justify-end gap-1.5 shrink-0">
+                          {onPreviewDoc && (
+                            <AppButton
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              icon={Eye}
+                              responsiveIconOnly
+                              onClick={() => {
+                                if (!isScreeningFileAnswer(entry.rawAnswer)) {
+                                  return;
+                                }
+                                onPreviewDoc({
+                                  id: `screening-${entry.key}`,
+                                  name: entry.rawAnswer.fileName,
+                                  url: entry.rawAnswer.url,
+                                  mimeType: entry.rawAnswer.mimeType,
+                                  size: entry.rawAnswer.size,
+                                  createdAt:
+                                    application.createdAt ||
+                                    new Date(0).toISOString(),
+                                  sourceApplicationId: application.id,
+                                });
+                              }}
+                            >
+                              {t("common.preview")}
+                            </AppButton>
+                          )}
+                          {onDownloadDoc && (
+                            <AppButton
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              icon={Download}
+                              responsiveIconOnly
+                              onClick={() => {
+                                if (!isScreeningFileAnswer(entry.rawAnswer)) {
+                                  return;
+                                }
+                                onDownloadDoc(
+                                  entry.rawAnswer.url,
+                                  entry.rawAnswer.fileName,
+                                  application.id,
+                                );
+                              }}
+                            >
+                              {t("common.download")}
+                            </AppButton>
+                          )}
+                        </div>
+                      )}
                     </div>
                   ) : entry.typeKey === "url" &&
                     typeof entry.rawAnswer === "string" &&

@@ -16,7 +16,10 @@ import {
 import { cn } from "@/lib/utils";
 import { useState, type FormEvent } from "react";
 import { useAuth } from "@/context/auth-context";
-import { useHasPermission } from "@/hooks/use-has-permission";
+import {
+  useAnyPermissionState,
+  useHasPermission,
+} from "@/hooks/use-has-permission";
 import { useClientHost } from "@/hooks/use-client-host";
 import { useMyOrg, useUpdateMyOrgMutation } from "@/hooks/use-queries";
 import { Input } from "@/components/ui/input";
@@ -34,7 +37,10 @@ import { toast } from "@/lib/toast";
 
 export default function GeneralSettingsPage() {
   const { user, updateUserOrg, isOwner } = useAuth();
-  const canView = useHasPermission("org:view");
+  const { allowed: canView, isLoading: permLoading } = useAnyPermissionState([
+    "org:view",
+    "org:update",
+  ]);
   const canEdit = useHasPermission("org:update");
   const { t } = useI18n();
   const { data: org, isLoading: isOrgLoading } = useMyOrg({
@@ -140,6 +146,10 @@ export default function GeneralSettingsPage() {
       }
     }
   };
+
+  if (permLoading) {
+    return <LoadingSpinner />;
+  }
 
   if (!canView) {
     return (

@@ -1774,7 +1774,6 @@ export const vi: TranslationSchema = {
     passwordMismatchError: "Mật khẩu xác nhận không khớp.",
     passwordTooShortError: "Mật khẩu mới phải có ít nhất {min} ký tự.",
     currentPasswordRequiredError: "Vui lòng nhập mật khẩu hiện tại.",
-    backToSettings: "Quay lại Cài đặt",
     generalProfileDesc:
       "Quản lý tên hiển thị, đường dẫn trang tuyển dụng và thông tin cơ bản của tổ chức.",
     logo: {
@@ -2279,7 +2278,8 @@ export const vi: TranslationSchema = {
         candidate_document_upload: "Tải lên tài liệu ứng viên",
         candidate_document_download: "Tải xuống tài liệu ứng viên",
         candidate_document_delete: "Xóa tài liệu ứng viên",
-        application_view: "Xem hồ sơ ứng tuyển",
+        application_view: "Xem tất cả hồ sơ ứng tuyển",
+        application_view_assigned: "Xem hồ sơ được phân công",
         application_create: "Tạo hồ sơ ứng tuyển",
         application_update: "Cập nhật hồ sơ ứng tuyển",
         application_update_stage: "Chuyển giai đoạn quy trình tuyển dụng",
@@ -2287,7 +2287,8 @@ export const vi: TranslationSchema = {
         application_document_upload: "Tải lên tài liệu ứng tuyển",
         application_document_download: "Tải xuống tài liệu ứng tuyển",
         application_document_delete: "Xóa tài liệu ứng tuyển",
-        interview_view: "Xem lịch phỏng vấn",
+        interview_view: "Xem tất cả lịch phỏng vấn",
+        interview_view_own: "Xem lịch phỏng vấn của mình",
         interview_create: "Lên lịch phỏng vấn",
         interview_update: "Cập nhật lịch phỏng vấn",
         interview_delete: "Xóa lịch phỏng vấn",

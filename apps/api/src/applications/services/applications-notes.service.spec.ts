@@ -22,6 +22,7 @@ describe("ApplicationsNotesService", () => {
   let jobTable: MockTable<Record<string, unknown>>;
   let candidateTable: MockTable<Record<string, unknown>>;
   let userTable: MockTable<Record<string, unknown>>;
+  let interviewTable: MockTable<Record<string, unknown>>;
   let mockPrisma: PrismaService;
   let mockActivities: Partial<ActivitiesService>;
 
@@ -136,12 +137,23 @@ describe("ApplicationsNotesService", () => {
       },
     ]);
 
+    interviewTable = createMockTable([
+      {
+        id: "intv-1",
+        applicationId: "app-1",
+        organizationId: "org-1",
+        interviewerId: "user-2",
+        deletedAt: null,
+      },
+    ]);
+
     mockPrisma = createMockPrismaService({
       job: jobTable,
       candidate: candidateTable,
       application: applicationTable,
       applicationNote: applicationNoteTable,
       user: userTable,
+      interview: interviewTable,
     });
 
     mockActivities = {
@@ -176,6 +188,15 @@ describe("ApplicationsNotesService", () => {
         );
         expect(body).not.toContain("org-2");
       }
+    });
+
+    it("enforces assignedInterviewerId scope on findNotes", async () => {
+      const allowedNotes = await service.findNotes("app-1", "org-1", "user-2");
+      expect(allowedNotes).toHaveLength(1);
+
+      await expect(
+        service.findNotes("app-1", "org-1", "unassigned-user"),
+      ).rejects.toThrow(AppForbiddenException);
     });
   });
 

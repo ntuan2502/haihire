@@ -1249,5 +1249,33 @@ describe("CandidatesService (Characterization Tests)", () => {
         }),
       );
     });
+
+    it("omits empty {} OR clause when UNASSIGNED is combined with WITH_RESUME and application view is denied", async () => {
+      const findManySpy = vi.spyOn(mockPrisma.candidate, "findMany");
+      await service.listPaginated(
+        "org-1",
+        { filter: "WITH_RESUME,UNASSIGNED" },
+        "org-1",
+        {
+          canViewAllApplications: false,
+          canViewAssignedApplications: false,
+          canViewApplications: false,
+          canViewAllInterviews: false,
+          canViewOwnInterviews: false,
+          canViewInterviews: false,
+        },
+      );
+
+      const lastCall = findManySpy.mock.calls.at(-1)?.[0] as
+        { where?: { AND?: Array<Record<string, unknown>> } } | undefined;
+      const andClauses = lastCall?.where?.AND ?? [];
+      expect(
+        andClauses.some(
+          (clause) =>
+            Array.isArray(clause.OR) &&
+            clause.OR.some((item) => Object.keys(item).length === 0),
+        ),
+      ).toBe(false);
+    });
   });
 });

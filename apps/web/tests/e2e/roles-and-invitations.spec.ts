@@ -7,13 +7,13 @@ test.describe("RBAC Roles Matrix & Member Invitations E2E Flow", () => {
   }) => {
     await page.goto("/settings/roles");
 
-    const adminCheckbox = page.locator("input[id^='perm-ADMIN-']").first();
+    const adminCheckbox = page.locator("[id^='perm-ADMIN-']").first();
     await expect(adminCheckbox).toBeVisible({ timeout: 10000 });
     await expect(adminCheckbox).toBeChecked();
     await expect(adminCheckbox).toBeDisabled();
 
     const interviewerCheckbox = page
-      .locator("input[id^='perm-INTERVIEWER-']:not([disabled])")
+      .locator("[id^='perm-INTERVIEWER-']:not([disabled])")
       .first();
     await expect(interviewerCheckbox).toBeVisible({ timeout: 10000 });
     const initialChecked = await interviewerCheckbox.isChecked();

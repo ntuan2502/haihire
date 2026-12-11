@@ -17,6 +17,11 @@ import { ActivitiesService } from "../../activities/activities.service";
 import { fixUtf8String } from "../../common/doc-utils";
 import { toTimestamp } from "../../common/date.util";
 import { formatInterviewRecord } from "../../interviews/constants";
+import {
+  buildApplicationScopeWhere,
+  buildInterviewScopeWhere,
+  type WorkspaceReadScope,
+} from "../../auth/workspace-permission.util";
 
 @Injectable()
 export class CandidatesProfileService {
@@ -32,6 +37,7 @@ export class CandidatesProfileService {
     id: string,
     tenantOrgId?: string | null,
     _currentUser?: { id?: string; name?: string } | null,
+    readScope?: WorkspaceReadScope,
   ) {
     const where: { id: string; organizationId?: string } = { id };
     if (tenantOrgId) {
@@ -87,28 +93,34 @@ export class CandidatesProfileService {
       );
     }
 
+    const canViewApps = readScope ? readScope.canViewApplications : true;
+    const canViewInterviews = readScope ? readScope.canViewInterviews : true;
+
     // Fetch all applications for this candidate (excluding soft-deleted jobs)
-    const rawApplications = await this.prisma.application.findMany({
-      where: {
-        candidateId: id,
-        ...(tenantOrgId ? { organizationId: tenantOrgId } : {}),
-        deletedAt: null,
-        job: { deletedAt: null },
-      },
-      select: {
-        id: true,
-        candidateId: true,
-        jobId: true,
-        stage: true,
-        resumeUrl: true,
-        resumeFileName: true,
-        resumeFileSize: true,
-        resumeMimeType: true,
-        orderIndex: true,
-        createdAt: true,
-        updatedAt: true,
-      },
-    });
+    const rawApplications = canViewApps
+      ? await this.prisma.application.findMany({
+          where: {
+            candidateId: id,
+            ...(tenantOrgId ? { organizationId: tenantOrgId } : {}),
+            deletedAt: null,
+            job: { deletedAt: null },
+            ...buildApplicationScopeWhere(readScope),
+          },
+          select: {
+            id: true,
+            candidateId: true,
+            jobId: true,
+            stage: true,
+            resumeUrl: true,
+            resumeFileName: true,
+            resumeFileSize: true,
+            resumeMimeType: true,
+            orderIndex: true,
+            createdAt: true,
+            updatedAt: true,
+          },
+        })
+      : [];
 
     // Fetch active jobs for each application
     const jobIds = [...new Set(rawApplications.map((a) => a.jobId))];
@@ -134,9 +146,15 @@ export class CandidatesProfileService {
     // Fetch interviews for each application
     const appIds = [...new Set(applications.map((a) => a.id))];
     const candidateInterviews =
-      appIds.length > 0
+      canViewInterviews && appIds.length > 0
         ? await this.prisma.interview.findMany({
-            where: { applicationId: { in: appIds }, deletedAt: null },
+            where: {
+              applicationId: { in: appIds },
+              deletedAt: null,
+              ...buildInterviewScopeWhere(
+                readScope?.canViewAllInterviews ? undefined : readScope,
+              ),
+            },
           })
         : [];
     const interviewsByApp = new Map<string, Array<Record<string, unknown>>>();

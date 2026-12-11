@@ -4,8 +4,8 @@ import type { ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { Mail, Sliders, History } from "lucide-react";
 import { useI18n } from "@/i18n";
-import { useHasPermission } from "@/hooks/use-has-permission";
-import { PageHeader, StatusState } from "@/components/shared";
+import { usePermissionState } from "@/hooks/use-has-permission";
+import { LoadingSpinner, PageHeader, StatusState } from "@/components/shared";
 import { SettingsSubTabs } from "@/components/settings/settings-sub-tabs";
 
 export default function EmailTemplatesLayout({
@@ -15,7 +15,8 @@ export default function EmailTemplatesLayout({
 }) {
   const pathname = usePathname();
   const { t } = useI18n();
-  const canViewEmail = useHasPermission("email:view");
+  const { allowed: canViewEmail, isLoading: permLoading } =
+    usePermissionState("email:view");
 
   const isTemplates = pathname === "/settings/email";
   const isSettings = pathname.startsWith("/settings/email/settings");
@@ -46,12 +47,14 @@ export default function EmailTemplatesLayout({
     <div className="flex flex-1 flex-col w-full space-y-4 animate-in fade-in duration-200 min-w-0">
       <PageHeader title={t("email.title")} />
 
-      {!canViewEmail ? (
+      {permLoading ? (
+        <LoadingSpinner />
+      ) : !canViewEmail ? (
         <StatusState
           status="403"
           variant="card"
-          actionLabel={t("settings.backToSettings")}
-          actionHref="/settings"
+          actionLabel={t("common.dashboard")}
+          actionHref="/dashboard"
         />
       ) : (
         <>

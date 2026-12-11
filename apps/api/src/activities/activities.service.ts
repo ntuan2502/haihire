@@ -211,6 +211,7 @@ export class ActivitiesService {
     organizationId?: string,
     pagination?: { page?: number; limit?: number },
     tenantOrgId?: string | null,
+    assignedInterviewerId?: string | null,
   ) {
     if (organizationId && tenantOrgId && organizationId !== tenantOrgId) {
       throw new AppForbiddenException(
@@ -236,7 +237,7 @@ export class ActivitiesService {
           candidate: { deletedAt: null },
           job: { deletedAt: null },
         },
-        select: { id: true },
+        select: { id: true, organizationId: true },
       });
       if (!activeApp) {
         throw new AppNotFoundException(
@@ -244,6 +245,28 @@ export class ActivitiesService {
           `Application with ID ${applicationId} not found`,
           { applicationId },
         );
+      }
+      if (
+        assignedInterviewerId &&
+        typeof this.prisma.interview?.findFirst === "function"
+      ) {
+        const scopedOrgId = targetOrgId || activeApp.organizationId;
+        const assignedInterview = await this.prisma.interview.findFirst({
+          where: {
+            applicationId,
+            interviewerId: assignedInterviewerId,
+            ...(scopedOrgId ? { organizationId: scopedOrgId } : {}),
+            deletedAt: null,
+          },
+          select: { id: true },
+        });
+        if (!assignedInterview) {
+          throw new AppForbiddenException(
+            APP_ERROR_CODES.FORBIDDEN,
+            "Access denied: you can only view timeline activities for applications assigned to your interviews.",
+            { applicationId },
+          );
+        }
       }
     }
 

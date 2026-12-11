@@ -18,14 +18,18 @@ import {
 import { usePipelineMutations } from "./use-pipeline-mutations";
 import { usePipelineUrlSync } from "./use-pipeline-url-sync";
 
-export function usePipelineKanban(jobId: string) {
+export function usePipelineKanban(
+  jobId: string,
+  options?: { enabled?: boolean },
+) {
+  const enabled = options?.enabled ?? true;
   const canEdit = useHasPermission("application:update_stage");
   const { t } = useI18n();
 
-  const { data: job, isLoading: jobLoading } = useJob(jobId);
+  const { data: job, isLoading: jobLoading } = useJob(enabled ? jobId : null);
   const pipelineStages = usePipelineStages();
   const { data: jobApplications = [], isLoading: appsLoading } =
-    useJobApplications(jobId);
+    useJobApplications(enabled ? jobId : null);
 
   const urlSync = usePipelineUrlSync({
     jobId,

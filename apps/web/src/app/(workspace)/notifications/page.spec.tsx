@@ -47,6 +47,10 @@ vi.mock("@/hooks/use-has-permission", () => ({
     if (mockPermissions.allowed === null) return true;
     return mockPermissions.allowed.has(permission);
   },
+  useHasAnyPermission: (permissions: readonly Permission[]) => {
+    if (mockPermissions.allowed === null) return true;
+    return permissions.some((p) => mockPermissions.allowed!.has(p));
+  },
 }));
 
 vi.mock("@/components/providers/localization-provider", () => ({

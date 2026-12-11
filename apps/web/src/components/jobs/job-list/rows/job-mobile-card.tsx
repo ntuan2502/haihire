@@ -41,7 +41,7 @@ export function JobMobileCard({
       id: "view",
       label: t("common.view"),
       icon: Eye,
-      href: `/jobs/${job.id}/pipeline`,
+      href: `/jobs/${job.id}`,
     },
     {
       id: "public",
@@ -79,7 +79,7 @@ export function JobMobileCard({
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <Link
-              href={`/jobs/${job.id}/pipeline`}
+              href={`/jobs/${job.id}`}
               className="text-sm font-semibold text-foreground hover:underline underline-offset-4 break-words"
             >
               {job.title}

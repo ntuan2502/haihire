@@ -1774,7 +1774,6 @@ export const vi: TranslationSchema = {
     passwordMismatchError: "Mật khẩu xác nhận không khớp.",
     passwordTooShortError: "Mật khẩu mới phải có ít nhất {min} ký tự.",
     currentPasswordRequiredError: "Vui lòng nhập mật khẩu hiện tại.",
-    backToSettings: "Quay lại Cài đặt",
     generalProfileDesc:
       "Quản lý tên hiển thị, đường dẫn trang tuyển dụng và thông tin cơ bản của tổ chức.",
     logo: {

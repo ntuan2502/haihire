@@ -33,7 +33,10 @@ import {
 } from "@/components/shared";
 import { Plus } from "lucide-react";
 import { SourcingChannel, type TimeRangeFilter } from "@haihire/shared";
-import { useHasPermission } from "@/hooks/use-has-permission";
+import {
+  useHasPermission,
+  usePermissionState,
+} from "@/hooks/use-has-permission";
 
 type TabKey = "overview" | "links" | "attribution";
 
@@ -41,7 +44,9 @@ function SourceTrackingContent() {
   const { user } = useAuth();
   const { t } = useI18n();
 
-  const canViewSourcing = useHasPermission("sourcing:view");
+  const { allowed: canViewSourcing, isLoading: permLoading } =
+    usePermissionState("sourcing:view");
+  const canViewJobs = useHasPermission("job:view");
   const canCreateLink = useHasPermission("sourcing:create");
   const canUpdateLink = useHasPermission("sourcing:update");
   const canDeleteLink = useHasPermission("sourcing:delete");
@@ -87,16 +92,21 @@ function SourceTrackingContent() {
     handleDeleteLink,
   } = useTrackingLinkActions();
 
-  const { data: rawJobs = [] } = useAllJobs(user?.organizationId);
+  const { data: rawJobs = [] } = useAllJobs(user?.organizationId, {
+    enabled: canViewSourcing && canViewJobs,
+  });
   const jobsList = useMemo(
     () => rawJobs.map((j) => ({ id: j.id, title: j.title })),
     [rawJobs],
   );
 
-  const { data: stats, isLoading: statsLoading } = useSourcingStatsQuery({
-    timeRange,
-    jobId: selectedJobId,
-  });
+  const { data: stats, isLoading: statsLoading } = useSourcingStatsQuery(
+    {
+      timeRange,
+      jobId: selectedJobId,
+    },
+    { enabled: canViewSourcing },
+  );
 
   const { data: linksData, isLoading: linksLoading } = useTrackingLinksQuery(
     {
@@ -105,7 +115,7 @@ function SourceTrackingContent() {
       search: activeTab === "links" ? search.trim() || undefined : undefined,
       jobId: selectedJobId,
     },
-    { enabled: activeTab === "links" },
+    { enabled: canViewSourcing && activeTab === "links" },
   );
 
   const { data: attributionData, isLoading: attributionLoading } =
@@ -119,7 +129,7 @@ function SourceTrackingContent() {
         source: selectedSource,
         timeRange,
       },
-      { enabled: activeTab === "attribution" },
+      { enabled: canViewSourcing && activeTab === "attribution" },
     );
 
   const hasLinksCount = linksData !== undefined || stats !== undefined;
@@ -144,6 +154,10 @@ function SourceTrackingContent() {
     ],
     [t, hasLinksCount, linksCount, hasAttributionCount, attributionCount],
   );
+
+  if (permLoading) {
+    return <LoadingSpinner />;
+  }
 
   if (!canViewSourcing) {
     return (

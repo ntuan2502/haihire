@@ -125,7 +125,10 @@ export function useAllJobs(
   });
 }
 
-export function useOpenJobs(organizationId?: string | null) {
+export function useOpenJobs(
+  organizationId?: string | null,
+  options?: { enabled?: boolean },
+) {
   const { user } = useAuth();
   const effectiveOrgId =
     organizationId !== undefined ? organizationId : user?.organizationId;
@@ -143,7 +146,7 @@ export function useOpenJobs(organizationId?: string | null) {
         }),
       );
     },
-    enabled: Boolean(effectiveOrgId),
+    enabled: (options?.enabled ?? true) && Boolean(effectiveOrgId),
   });
 }
 

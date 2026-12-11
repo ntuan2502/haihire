@@ -317,7 +317,22 @@ describe("OrganizationsController", () => {
         expect(result).toEqual(interviewers);
       });
 
-      it("rejects MEMBER without interview:create -> 403 Forbidden", () => {
+      it("allows user with custom interview:update permission without interview:create", async () => {
+        const customGuard = new RolesGuard(reflector, {
+          resolvePermission: async (
+            _orgId: string,
+            _role: Role,
+            perm: Permission,
+          ) => perm === "interview:update",
+        } as unknown as PermissionResolverService);
+        const context = createMockContext(
+          memberReq,
+          controller.getInterviewers,
+        );
+        await expect(customGuard.canActivate(context)).resolves.toBe(true);
+      });
+
+      it("rejects MEMBER without interview:create or interview:update -> 403 Forbidden", () => {
         const context = createMockContext(
           memberReq,
           controller.getInterviewers,

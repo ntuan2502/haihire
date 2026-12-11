@@ -1562,7 +1562,6 @@ export interface TranslationSchema {
     passwordMismatchError: string;
     passwordTooShortError: string;
     currentPasswordRequiredError: string;
-    backToSettings: string;
     generalProfileDesc: string;
     logo: {
       title: string;

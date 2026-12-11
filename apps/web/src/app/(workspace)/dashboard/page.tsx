@@ -236,12 +236,22 @@ function DashboardContent() {
 
   const showStartRecruiting =
     canViewJobs &&
+    canCreateJob &&
     !publishedJobsQuery.isLoading &&
     !draftJobsQuery.isLoading &&
     !navCountsQuery.isLoading &&
     !publishedJobsQuery.isError &&
     !draftJobsQuery.isError &&
-    totalJobsInOrg === 0;
+    totalJobsInOrg === 0 &&
+    (!canViewCandidates ||
+      (!candidatesQuery.isLoading && totalCandidatesCount === 0)) &&
+    (!canViewApplications ||
+      (!statsQuery.isLoading && totalApplicationsCount === 0)) &&
+    (!canViewInterviews ||
+      (!upcomingInterviewsQuery.isLoading &&
+        !awaitingInterviewsQuery.isLoading &&
+        upcomingInterviews.length === 0 &&
+        awaitingInterviews.length === 0));
 
   if (showStartRecruiting) {
     return (

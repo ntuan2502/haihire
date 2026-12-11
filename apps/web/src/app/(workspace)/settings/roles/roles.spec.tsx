@@ -17,6 +17,10 @@ let mockCanManageRoles = true;
 const mockIsMobile = vi.fn(() => false);
 vi.mock("@/hooks/use-has-permission", () => ({
   useHasPermission: () => mockCanManageRoles,
+  usePermissionState: () => ({
+    allowed: mockCanManageRoles,
+    isLoading: false,
+  }),
 }));
 vi.mock("@/hooks/use-mobile", () => ({
   useIsMobile: () => mockIsMobile(),
@@ -131,11 +135,26 @@ vi.mock("@/i18n", () => ({
         "settings.rolesMatrix.categorySettings": "Settings & Audit",
         "settings.rolesMatrix.permissions.org_view":
           "View organization details",
+        "settings.rolesMatrix.permissions.org_update":
+          "Update organization details",
         "settings.rolesMatrix.permissions.org_delete": "Delete organization",
+        "settings.rolesMatrix.permissions.org_manage_billing": "Manage billing",
+        "settings.rolesMatrix.permissions.org_transfer_ownership":
+          "Transfer ownership",
         "settings.rolesMatrix.permissions.org_manage_roles":
           "Manage role permissions",
         "settings.rolesMatrix.permissions.job_view": "View jobs",
+        "settings.rolesMatrix.permissions.job_create": "Create jobs",
+        "settings.rolesMatrix.permissions.job_update": "Update jobs",
         "settings.rolesMatrix.permissions.job_delete": "Delete jobs",
+        "settings.rolesMatrix.permissions.application_document_upload":
+          "Upload application documents",
+        "settings.rolesMatrix.permissions.interview_view":
+          "View all interviews",
+        "settings.rolesMatrix.permissions.interview_view_own":
+          "View own interviews",
+        "settings.rolesMatrix.permissions.interview_scorecard_submit":
+          "Submit interview scorecards",
       };
       return dict[key] || key;
     },
@@ -223,11 +242,26 @@ describe("RolesPermissionsSettingsPage Component", () => {
     expect(adminManageRolesCheckbox).toBeDisabled();
     expect(adminManageRolesCheckbox).toBeChecked();
 
-    const adminDeleteCheckbox = screen.getByRole("checkbox", {
-      name: "Admin: Delete organization",
+    const adminUpdateOrgCheckbox = screen.getByRole("checkbox", {
+      name: "Admin: Update organization details",
     });
-    expect(adminDeleteCheckbox).toBeDisabled();
-    expect(adminDeleteCheckbox).toBeChecked();
+    expect(adminUpdateOrgCheckbox).toBeDisabled();
+    expect(adminUpdateOrgCheckbox).toBeChecked();
+
+    expect(
+      screen.queryByRole("checkbox", { name: /Delete organization/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("checkbox", { name: /Manage billing/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("checkbox", { name: /Transfer ownership/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("checkbox", {
+        name: /Upload application documents/i,
+      }),
+    ).not.toBeInTheDocument();
 
     const adminJobViewCheckbox = screen.getByRole("checkbox", {
       name: "Admin: View jobs",
@@ -434,6 +468,57 @@ describe("RolesPermissionsSettingsPage Component", () => {
     expect(
       screen.queryByRole("button", { name: /Reset to Default/i }),
     ).not.toBeInTheDocument();
+  });
+
+  it("auto-enables parent view permission when enabling a child action permission", () => {
+    render(<RolesPermissionsSettingsPage />);
+
+    const hmJobCreate = screen.getByRole("checkbox", {
+      name: "Hiring Manager: Create jobs",
+    });
+    const memberJobView = screen.getByRole("checkbox", {
+      name: "Member: View jobs",
+    });
+    const memberJobCreate = screen.getByRole("checkbox", {
+      name: "Member: Create jobs",
+    });
+
+    expect(hmJobCreate).not.toBeChecked();
+    expect(memberJobView).not.toBeChecked();
+    expect(memberJobCreate).not.toBeChecked();
+
+    fireEvent.click(memberJobCreate);
+
+    expect(memberJobCreate).toBeChecked();
+    expect(memberJobView).toBeChecked();
+  });
+
+  it("auto-disables dependent child permissions only when the last required view permission is turned off", () => {
+    mockMatrixData.RECRUITER["interview:view"] = true;
+    mockMatrixData.RECRUITER["interview:view_own"] = true;
+    mockMatrixData.RECRUITER["interview:scorecard_submit"] = true;
+
+    render(<RolesPermissionsSettingsPage />);
+
+    const recruiterInterviewView = screen.getByRole("checkbox", {
+      name: "Recruiter: View all interviews",
+    });
+    const recruiterInterviewViewOwn = screen.getByRole("checkbox", {
+      name: "Recruiter: View own interviews",
+    });
+    const recruiterScorecard = screen.getByRole("checkbox", {
+      name: "Recruiter: Submit interview scorecards",
+    });
+
+    // Disabling interview:view while interview:view_own is still ON keeps scorecard_submit ON
+    fireEvent.click(recruiterInterviewView);
+    expect(recruiterInterviewView).not.toBeChecked();
+    expect(recruiterScorecard).toBeChecked();
+
+    // Disabling interview:view_own as well cascades to disable scorecard_submit
+    fireEvent.click(recruiterInterviewViewOwn);
+    expect(recruiterInterviewViewOwn).not.toBeChecked();
+    expect(recruiterScorecard).not.toBeChecked();
   });
 
   it("renders loading skeleton while fetching data", () => {

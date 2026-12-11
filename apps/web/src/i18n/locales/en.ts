@@ -1770,7 +1770,6 @@ export const en: TranslationSchema = {
     passwordMismatchError: "New passwords do not match.",
     passwordTooShortError: "Password must be at least {min} characters.",
     currentPasswordRequiredError: "Current password is required.",
-    backToSettings: "Back to Settings",
     generalProfileDesc:
       "Manage your organization's display name, public careers URL, and basic workspace details.",
     logo: {

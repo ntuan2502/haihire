@@ -39,7 +39,7 @@ export function JobTableRow({
       <TableCell className="py-4 px-5 whitespace-normal">
         <div className="space-y-1">
           <Link
-            href={`/jobs/${job.id}/pipeline`}
+            href={`/jobs/${job.id}`}
             className="text-sm font-semibold text-foreground group-hover:underline underline-offset-4 transition-colors block"
           >
             {job.title}
@@ -97,7 +97,7 @@ export function JobTableRow({
           />
 
           <AppButton
-            href={`/jobs/${job.id}/pipeline`}
+            href={`/jobs/${job.id}`}
             variant="ghost"
             size="icon-sm"
             icon={Eye}

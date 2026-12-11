@@ -14,12 +14,12 @@ import {
 import { partitionOrgInvites } from "@/components/settings/members/invite-format";
 import { useMembersAccess } from "@/components/settings/members/use-members-access";
 import { useMembersInviteActions } from "@/components/settings/members/use-members-invites";
-import { AppButton, StatusState } from "@/components/shared";
+import { AppButton, LoadingSpinner, StatusState } from "@/components/shared";
 import { AlertTriangle, RefreshCw } from "lucide-react";
 
 export default function MemberInviteLinksPage() {
   const { t } = useI18n();
-  const { canManageMembers, inviteRoleOptions, getRoleLabel } =
+  const { canManageMembers, permLoading, inviteRoleOptions, getRoleLabel } =
     useMembersAccess();
 
   const {
@@ -58,13 +58,17 @@ export default function MemberInviteLinksPage() {
     [shareableLinks, usageDrawerLinkId],
   );
 
+  if (permLoading) {
+    return <LoadingSpinner />;
+  }
+
   if (!canManageMembers) {
     return (
       <StatusState
         status="403"
         variant="card"
-        actionLabel={t("settings.backToSettings")}
-        actionHref="/settings"
+        actionLabel={t("common.dashboard")}
+        actionHref="/dashboard"
       />
     );
   }

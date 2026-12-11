@@ -193,41 +193,43 @@ function JobDetailLayoutContent({ children }: { children: ReactNode }) {
         </div>
 
         {/* Tier 2: Feature Navigation Tabs (Dedicated horizontal scrollable bar) */}
-        <nav
-          aria-label={t("jobs.title")}
-          className="flex items-center gap-1 px-4 py-1.5 sm:px-6 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden bg-muted/30 text-xs font-medium text-muted-foreground"
-        >
-          {subTabs.map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeNavTab === tab.id;
-            return (
-              <Link
-                key={tab.id}
-                href={tab.href}
-                aria-current={isActive ? "page" : undefined}
-                className={`px-3 py-1.5 rounded-md flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
-                  isActive
-                    ? "bg-background text-foreground font-semibold shadow-2xs border border-border"
-                    : "hover:bg-accent hover:text-accent-foreground"
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>{tab.label}</span>
-                {typeof tab.count === "number" && (
-                  <span
-                    className={`inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1.5 text-xs leading-none font-semibold tabular-nums ${
-                      isActive
-                        ? "bg-primary/10 text-primary"
-                        : "bg-muted text-muted-foreground"
-                    }`}
-                  >
-                    {tab.count}
-                  </span>
-                )}
-              </Link>
-            );
-          })}
-        </nav>
+        {subTabs.length > 0 && (
+          <nav
+            aria-label={t("jobs.title")}
+            className="flex items-center gap-1 px-4 py-1.5 sm:px-6 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden bg-muted/30 text-xs font-medium text-muted-foreground"
+          >
+            {subTabs.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeNavTab === tab.id;
+              return (
+                <Link
+                  key={tab.id}
+                  href={tab.href}
+                  aria-current={isActive ? "page" : undefined}
+                  className={`px-3 py-1.5 rounded-md flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
+                    isActive
+                      ? "bg-background text-foreground font-semibold shadow-2xs border border-border"
+                      : "hover:bg-accent hover:text-accent-foreground"
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>{tab.label}</span>
+                  {typeof tab.count === "number" && (
+                    <span
+                      className={`inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1.5 text-xs leading-none font-semibold tabular-nums ${
+                        isActive
+                          ? "bg-primary/10 text-primary"
+                          : "bg-muted text-muted-foreground"
+                      }`}
+                    >
+                      {tab.count}
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
+          </nav>
+        )}
       </header>
 
       {/* Main Workspace Area (Sub-pages render here) */}

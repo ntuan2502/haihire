@@ -12,7 +12,10 @@ import { CandidateDrawer } from "@/components/candidates/candidate-drawer";
 import { ApplyToJobModal } from "@/components/candidates/apply-to-job-modal";
 import { DeleteCandidateModal } from "@/components/candidates/delete-candidate-modal";
 import { useAuth } from "@/context/auth-context";
-import { useHasPermission } from "@/hooks/use-has-permission";
+import {
+  useHasPermission,
+  usePermissionState,
+} from "@/hooks/use-has-permission";
 import { useAllJobs } from "@/hooks/use-queries";
 import { usePersistedColumns } from "@/hooks/use-persisted-columns";
 import { useI18n } from "@/i18n";
@@ -27,11 +30,14 @@ import type { CandidateVisibleColumns } from "./toolbar/candidates-column-picker
 export function CandidatesView() {
   const { user, canEdit } = useAuth();
   const { t } = useI18n();
-  const canViewCandidates = useHasPermission("candidate:view");
+  const { allowed: canViewCandidates, isLoading: permLoading } =
+    usePermissionState("candidate:view");
+  const canViewJobs = useHasPermission("job:view");
   const canCreateCandidate = useHasPermission("candidate:create");
 
   const { data: jobs = [], isLoading: jobsLoading } = useAllJobs(
     user?.organizationId,
+    { enabled: canViewCandidates && canViewJobs },
   );
 
   const filterSort = useCandidatesFilterSort(user?.organizationId, {
@@ -57,6 +63,10 @@ export function CandidatesView() {
     );
 
   const loading = jobsLoading || filterSort.candidatesLoading;
+
+  if (permLoading) {
+    return <LoadingSpinner />;
+  }
 
   if (!canViewCandidates) {
     return (

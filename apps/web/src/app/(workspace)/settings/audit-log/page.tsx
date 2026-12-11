@@ -4,7 +4,10 @@ import { Suspense, useMemo, useState } from "react";
 import { Download, History, Settings2 } from "lucide-react";
 import { useTableParams } from "@/hooks/use-table-params";
 import { useI18n } from "@/i18n";
-import { useHasPermission } from "@/hooks/use-has-permission";
+import {
+  useHasPermission,
+  usePermissionState,
+} from "@/hooks/use-has-permission";
 import { useAuditLogsQuery, useOrgMembers } from "@/hooks/use-queries";
 import { organizationsApi, type OrganizationAuditLogRecord } from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/api-error";
@@ -41,7 +44,8 @@ const DATE_PRESET_MS: Record<Exclude<AuditDateRangePreset, "all">, number> = {
 
 function AuditLogPageContent() {
   const { t } = useI18n();
-  const canViewAuditLog = useHasPermission("org:view_audit_log");
+  const { allowed: canViewAuditLog, isLoading: permLoading } =
+    usePermissionState("org:view_audit_log");
   const canManageMembers = useHasPermission("org:manage_members");
   const canUpdateOrg = useHasPermission("org:update");
   const {
@@ -145,6 +149,10 @@ function AuditLogPageContent() {
     }
   };
 
+  if (permLoading) {
+    return <LoadingSpinner />;
+  }
+
   if (!canViewAuditLog) {
     return (
       <div className="w-full space-y-4 animate-in fade-in duration-200">
@@ -152,8 +160,8 @@ function AuditLogPageContent() {
         <StatusState
           status="403"
           variant="card"
-          actionLabel={t("settings.backToSettings")}
-          actionHref="/settings"
+          actionLabel={t("common.dashboard")}
+          actionHref="/dashboard"
         />
       </div>
     );

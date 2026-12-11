@@ -1,7 +1,11 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from "react";
+import axios from "axios";
 import { useParams, usePathname, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/auth-context";
-import { useHasPermission } from "@/hooks/use-has-permission";
+import {
+  useAnyPermissionState,
+  useHasPermission,
+} from "@/hooks/use-has-permission";
 import {
   useApplication,
   useApplicationNotes,
@@ -43,24 +47,34 @@ export function useApplicationDetailState() {
   const { t, locale } = useI18n();
   const { localization, isConfigured } = useLocalization();
 
+  const { allowed: canViewApplications, isLoading: permLoading } =
+    useAnyPermissionState(["application:view", "application:view_assigned"]);
+  const canViewJobs = useHasPermission("job:view");
+
   const appIdStr = Array.isArray(params?.id) ? params.id[0] : params?.id;
   const isAppIdValid = isValidUuid(appIdStr);
 
-  const { data: app, isLoading: appLoading } = useApplication(
-    isAppIdValid ? appIdStr : null,
-  );
+  const {
+    data: app,
+    isLoading: appLoading,
+    error: appError,
+  } = useApplication(canViewApplications && isAppIdValid ? appIdStr : null);
   const { data: fetchedJob, isLoading: jobLoading } = useJob(
-    app?.job ? null : (app?.jobId ?? null),
+    canViewJobs && !app?.job ? (app?.jobId ?? null) : null,
   );
   const { data: applicationNotes = [] } = useApplicationNotes(
-    isAppIdValid ? appIdStr : null,
+    canViewApplications && isAppIdValid ? appIdStr : null,
   );
+
+  const isForbiddenError =
+    axios.isAxiosError(appError) && appError.response?.status === 403;
 
   const job = (app?.job ?? fetchedJob) as Job | undefined;
   const jobs = useMemo(() => (job ? [job as unknown as Job] : []), [job]);
 
   const loading =
-    appLoading || (!app?.job && Boolean(app?.jobId) && jobLoading);
+    appLoading ||
+    (canViewJobs && !app?.job && Boolean(app?.jobId) && jobLoading);
 
   const [activeTab, setActiveTabState] = useState<string>(() =>
     parseDetailTabParam(searchParams.get("tab")),
@@ -152,6 +166,9 @@ export function useApplicationDetailState() {
   return {
     appIdStr,
     isAppIdValid,
+    permLoading,
+    canViewApplications,
+    isForbiddenError,
     app,
     jobs,
     job,

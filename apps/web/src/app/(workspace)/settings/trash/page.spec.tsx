@@ -303,7 +303,7 @@ describe("TrashSettingsPage", () => {
     expect(screen.queryByText("TECHNICAL • 2")).not.toBeInTheDocument();
   });
 
-  it("renders PageHeader and Back to Settings link on 403 empty allowedTypes", () => {
+  it("renders PageHeader and Back to Dashboard link on 403 empty allowedTypes", () => {
     mockTrashData.current = {
       allowedTypes: [],
       counts: {
@@ -319,7 +319,7 @@ describe("TrashSettingsPage", () => {
     renderWithProviders(<TrashSettingsPage />);
 
     expect(
-      screen.getByRole("link", { name: /Quay lại Cài đặt/i }),
-    ).toHaveAttribute("href", "/settings");
+      screen.getByRole("link", { name: /Bảng điều khiển/i }),
+    ).toHaveAttribute("href", "/dashboard");
   });
 });

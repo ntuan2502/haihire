@@ -107,8 +107,8 @@ export default function TrashSettingsPage() {
           variant="card"
           title={t("settings.trash.noAccessTitle")}
           description={t("settings.trash.noAccessDesc")}
-          actionLabel={t("settings.backToSettings")}
-          actionHref="/settings"
+          actionLabel={t("common.dashboard")}
+          actionHref="/dashboard"
         />
       </div>
     );

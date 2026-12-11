@@ -6,6 +6,7 @@ import {
   parseFormattedNumber,
 } from "@haihire/shared";
 import { useAuth } from "@/context/auth-context";
+import { useHasPermission } from "@/hooks/use-has-permission";
 import { useI18n } from "@/i18n";
 import { toast } from "@/lib/toast";
 import { getApiErrorMessage } from "@/lib/api-error";
@@ -45,6 +46,7 @@ export function useJobWizardSubmit({
   const { t } = useI18n();
   const router = useRouter();
   const { user } = useAuth();
+  const canViewJobs = useHasPermission("job:view");
   const createJobMutation = useCreateJobMutation();
   const updateJobMutation = useUpdateJobMutation();
   const deleteJobMutation = useDeleteJobMutation();
@@ -155,7 +157,7 @@ export function useJobWizardSubmit({
 
         clearStorageDraft();
         toast.success(t("jobs.wizard.createSuccess"));
-        router.push("/jobs");
+        router.push(canViewJobs ? "/jobs" : "/dashboard");
       } else if (mode === "edit" && initialJob) {
         const updatedJob = await updateJobMutation.mutateAsync({
           id: initialJob.id,

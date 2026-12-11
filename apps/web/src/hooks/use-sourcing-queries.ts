@@ -55,6 +55,7 @@ export function useTrackingLinksQuery(
 export function useTrackingLinkDetailQuery(
   id: string,
   params?: { timeRange?: TimeRangeFilter },
+  options?: { enabled?: boolean },
 ) {
   const { user } = useAuth();
   return useQuery({
@@ -63,7 +64,7 @@ export function useTrackingLinkDetailQuery(
       orgId: user?.organizationId,
     }),
     queryFn: () => sourcingApi.getLinkDetails(id, params),
-    enabled: Boolean(id && user?.organizationId),
+    enabled: Boolean(id && user?.organizationId) && (options?.enabled ?? true),
     staleTime: 30 * 1000,
   });
 }

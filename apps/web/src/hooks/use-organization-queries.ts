@@ -18,12 +18,23 @@ import type {
   Permission,
   OrganizationLocalizationSettings,
   DeletedOrganizationItem,
+  OrganizationNavCounts,
 } from "@haihire/shared";
 import {
   clearTenantQueries,
   keepPreviousDataForSameOrg,
   queryKeys,
 } from "./query-keys";
+
+export function useOrgNavCounts(options?: { enabled?: boolean }) {
+  const { user } = useAuth();
+  return useQuery<OrganizationNavCounts>({
+    queryKey: queryKeys.orgNavCounts(user?.organizationId),
+    queryFn: () => organizationsApi.getNavCounts(),
+    enabled: Boolean(user?.organizationId) && (options?.enabled ?? true),
+    staleTime: 30_000,
+  });
+}
 
 export function useMyOrg(options?: { enabled?: boolean }) {
   const { user } = useAuth();

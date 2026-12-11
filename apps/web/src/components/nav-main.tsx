@@ -21,6 +21,7 @@ import {
   SidebarGroup,
   SidebarGroupLabel,
   SidebarMenu,
+  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarMenuSub,
@@ -43,6 +44,7 @@ export interface NavMainItem {
   url: string;
   icon?: LucideIcon;
   isActive?: boolean;
+  count?: number;
   items?: NavMainSubItem[];
 }
 
@@ -71,6 +73,9 @@ export function NavMain({
                   asChild
                   isActive={item.isActive}
                   tooltip={item.title}
+                  className={
+                    typeof item.count === "number" ? "pr-10" : undefined
+                  }
                 >
                   <Link
                     href={item.url}
@@ -81,6 +86,11 @@ export function NavMain({
                     <span>{item.title}</span>
                   </Link>
                 </SidebarMenuButton>
+                {typeof item.count === "number" && (
+                  <SidebarMenuBadge className="text-muted-foreground">
+                    {item.count}
+                  </SidebarMenuBadge>
+                )}
               </SidebarMenuItem>
             );
           }

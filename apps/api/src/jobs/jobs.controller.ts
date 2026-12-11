@@ -187,6 +187,9 @@ export class JobsController {
     const includeApplications = tenantOrgId
       ? await this.hasWorkspacePermission(user, "application:view")
       : false;
+    const includeSourcing = tenantOrgId
+      ? await this.hasWorkspacePermission(user, "sourcing:view")
+      : false;
     const fullAccess = tenantOrgId
       ? await this.hasWorkspacePermission(user, "candidate:view")
       : false;
@@ -196,6 +199,7 @@ export class JobsController {
       !tenantOrgId,
       Boolean(fullAccess),
       Boolean(includeApplications),
+      Boolean(includeSourcing),
     );
   }
 

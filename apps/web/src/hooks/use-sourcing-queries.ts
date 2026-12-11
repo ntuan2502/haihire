@@ -96,6 +96,10 @@ export function useCreateTrackingLinkMutation() {
     onSuccess: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: ["sourcing"] }),
+        queryClient.invalidateQueries({ queryKey: ["jobs"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["organization", "nav-counts"],
+        }),
         queryClient.invalidateQueries({
           queryKey: ["organization", "audit-logs"],
         }),
@@ -129,7 +133,11 @@ export function useDeleteTrackingLinkMutation() {
     onSuccess: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: ["sourcing"] }),
+        queryClient.invalidateQueries({ queryKey: ["jobs"] }),
         queryClient.invalidateQueries({ queryKey: ["trash"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["organization", "nav-counts"],
+        }),
         queryClient.invalidateQueries({
           queryKey: ["organization", "audit-logs"],
         }),

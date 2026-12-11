@@ -96,7 +96,13 @@ function JobDetailLayoutContent({ children }: { children: ReactNode }) {
   const jobTypeLabel = getJobTypeLabel(job.type, t);
   const statusPresentation = getJobStatusPresentation(job.status);
   const statusLabel = t(statusPresentation.labelKey);
-  const subTabs = [
+  const subTabs: Array<{
+    id: string;
+    href: string;
+    label: string;
+    icon: typeof Columns3;
+    count?: number;
+  }> = [
     ...(canViewApplications
       ? [
           {
@@ -110,6 +116,7 @@ function JobDetailLayoutContent({ children }: { children: ReactNode }) {
             href: `/jobs/${jobId}/applications`,
             label: t("jobs.tabs.applications"),
             icon: FileText,
+            count: job.applicationsCount,
           },
         ]
       : []),
@@ -120,6 +127,7 @@ function JobDetailLayoutContent({ children }: { children: ReactNode }) {
             href: `/jobs/${jobId}/source-tracking`,
             label: t("jobs.tabs.sourceTracking"),
             icon: BarChart2,
+            count: job.trackingLinksCount,
           },
         ]
       : []),
@@ -201,6 +209,17 @@ function JobDetailLayoutContent({ children }: { children: ReactNode }) {
               >
                 <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>{tab.label}</span>
+                {typeof tab.count === "number" && (
+                  <span
+                    className={`inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1.5 text-xs leading-none font-semibold tabular-nums ${
+                      isActive
+                        ? "bg-primary/10 text-primary"
+                        : "bg-muted text-muted-foreground"
+                    }`}
+                  >
+                    {tab.count}
+                  </span>
+                )}
               </Link>
             );
           })}

@@ -104,6 +104,9 @@ export function useCreateInterviewMutation() {
         queryClient.invalidateQueries({ queryKey: ["activities"] }),
         queryClient.invalidateQueries({ queryKey: ["notifications"] }),
         queryClient.invalidateQueries({
+          queryKey: ["organization", "nav-counts"],
+        }),
+        queryClient.invalidateQueries({
           queryKey: ["organization", "audit-logs"],
         }),
       ]),
@@ -209,6 +212,9 @@ export function useDeleteInterviewMutation() {
         queryClient.invalidateQueries({ queryKey: ["activities"] }),
         queryClient.invalidateQueries({ queryKey: ["notifications"] }),
         queryClient.invalidateQueries({ queryKey: ["trash"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["organization", "nav-counts"],
+        }),
         queryClient.invalidateQueries({
           queryKey: ["organization", "audit-logs"],
         }),

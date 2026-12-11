@@ -6,7 +6,9 @@ import {
   OrganizationsInvitesService,
   OrganizationsRolesService,
   OrganizationsAuditLogService,
+  OrganizationsNavCountsService,
   type InviteLinkRecord,
+  type NavCountsUserContext,
   type OrgAuditLogFilter,
 } from "./services";
 import {
@@ -33,6 +35,8 @@ export class OrganizationsService {
     private readonly roles: OrganizationsRolesService,
     @Inject(OrganizationsAuditLogService)
     private readonly auditLog: OrganizationsAuditLogService,
+    @Inject(OrganizationsNavCountsService)
+    private readonly navCounts: OrganizationsNavCountsService,
   ) {}
 
   // ==========================================
@@ -100,6 +104,10 @@ export class OrganizationsService {
 
   preparePublicOrgLogo(orgId: string) {
     return this.core.preparePublicOrgLogo(orgId);
+  }
+
+  getNavCounts(user: NavCountsUserContext) {
+    return this.navCounts.getNavCounts(user);
   }
 
   // ==========================================

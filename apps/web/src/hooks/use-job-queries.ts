@@ -214,6 +214,9 @@ export function useCreateJobMutation() {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: ["jobs"] }),
         queryClient.invalidateQueries({
+          queryKey: ["organization", "nav-counts"],
+        }),
+        queryClient.invalidateQueries({
           queryKey: ["organization", "audit-logs"],
         }),
       ]),
@@ -233,6 +236,9 @@ export function useDeleteJobMutation() {
         queryClient.invalidateQueries({ queryKey: ["interviews"] }),
         queryClient.invalidateQueries({ queryKey: ["sourcing"] }),
         queryClient.invalidateQueries({ queryKey: ["trash"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["organization", "nav-counts"],
+        }),
         queryClient.invalidateQueries({
           queryKey: ["organization", "audit-logs"],
         }),

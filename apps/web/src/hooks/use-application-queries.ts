@@ -160,6 +160,9 @@ export function useCreateApplicationMutation() {
         queryClient.invalidateQueries({ queryKey: ["notifications"] }),
         queryClient.invalidateQueries({ queryKey: ["candidates"] }),
         queryClient.invalidateQueries({ queryKey: ["activities"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["organization", "nav-counts"],
+        }),
       ]),
     onError: () =>
       queryClient.invalidateQueries({ queryKey: ["applications"] }),
@@ -290,6 +293,9 @@ export function useDeleteApplicationMutation() {
         queryClient.invalidateQueries({ queryKey: ["sourcing"] }),
         queryClient.invalidateQueries({ queryKey: ["notifications"] }),
         queryClient.invalidateQueries({ queryKey: ["trash"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["organization", "nav-counts"],
+        }),
         queryClient.invalidateQueries({
           queryKey: ["organization", "audit-logs"],
         }),

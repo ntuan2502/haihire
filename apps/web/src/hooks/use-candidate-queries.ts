@@ -196,6 +196,9 @@ export function useCreateCandidateMutation() {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: ["candidates"] }),
         queryClient.invalidateQueries({
+          queryKey: ["organization", "nav-counts"],
+        }),
+        queryClient.invalidateQueries({
           queryKey: ["organization", "audit-logs"],
         }),
       ]),
@@ -225,6 +228,9 @@ export function useCommitCandidateImportMutation() {
       queryClient.invalidateQueries({ queryKey: ["applications"] }),
       queryClient.invalidateQueries({ queryKey: ["jobs"] }),
       queryClient.invalidateQueries({ queryKey: ["sourcing"] }),
+      queryClient.invalidateQueries({
+        queryKey: ["organization", "nav-counts"],
+      }),
       queryClient.invalidateQueries({
         queryKey: ["organization", "audit-logs"],
       }),
@@ -289,6 +295,9 @@ export function useDeleteCandidateMutation() {
         queryClient.invalidateQueries({ queryKey: ["sourcing"] }),
         queryClient.invalidateQueries({ queryKey: ["activities"] }),
         queryClient.invalidateQueries({ queryKey: ["trash"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["organization", "nav-counts"],
+        }),
         queryClient.invalidateQueries({
           queryKey: ["organization", "audit-logs"],
         }),

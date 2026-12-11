@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
-import type { Permission } from "@haihire/shared";
+import type { OrganizationNavCounts, Permission } from "@haihire/shared";
 import type { Organization, User } from "@/types";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { AppSidebar } from "./app-sidebar";
@@ -11,12 +11,14 @@ const {
   mockPermissions,
   mockLogout,
   mockSwitchMutate,
+  mockNavCounts,
 } = vi.hoisted(() => ({
   mockPush: vi.fn(),
   mockPathname: { current: "/dashboard" },
   mockPermissions: { allowed: null as Set<Permission> | null },
   mockLogout: vi.fn().mockResolvedValue(undefined),
   mockSwitchMutate: vi.fn().mockResolvedValue({}),
+  mockNavCounts: { data: undefined as OrganizationNavCounts | undefined },
 }));
 
 const mockOrganization: Organization = {
@@ -70,6 +72,9 @@ vi.mock("@/hooks/use-organization-queries", () => ({
   useMyOrgs: () => ({
     data: [mockOrganization],
   }),
+  useOrgNavCounts: () => ({
+    data: mockNavCounts.data,
+  }),
   useSwitchOrgMutation: () => ({
     mutateAsync: mockSwitchMutate,
     isPending: false,
@@ -89,6 +94,7 @@ describe("AppSidebar", () => {
     vi.clearAllMocks();
     mockPathname.current = "/dashboard";
     mockPermissions.allowed = null;
+    mockNavCounts.data = undefined;
   });
 
   it("renders all permitted ATS main routes with active state and removes placeholders", () => {
@@ -216,5 +222,26 @@ describe("AppSidebar", () => {
 
     fireEvent.click(generalItem);
     expect(mockPush).toHaveBeenCalledWith("/settings");
+  });
+
+  it("renders domain navigation count badges while preserving link accessible names", () => {
+    mockNavCounts.data = {
+      jobs: 5,
+      candidates: 12,
+      applications: 28,
+      interviews: 3,
+      sourcing: 4,
+    };
+
+    renderAppSidebar();
+
+    expect(
+      screen.getByRole("link", { name: "Tin tuyển dụng" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("5")).toBeInTheDocument();
+    expect(screen.getByText("12")).toBeInTheDocument();
+    expect(screen.getByText("28")).toBeInTheDocument();
+    expect(screen.getByText("3")).toBeInTheDocument();
+    expect(screen.getByText("4")).toBeInTheDocument();
   });
 });

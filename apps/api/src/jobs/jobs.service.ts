@@ -448,6 +448,7 @@ export class JobsService {
     isPublic = false,
     fullCandidateAccess = true,
     includeApplications = true,
+    includeSourcing = false,
   ) {
     const queryJob = (client: PrismaService) =>
       client.job.findFirst({
@@ -598,8 +599,19 @@ export class JobsService {
         organization,
         applications: [],
         applicationsCount: 0,
+        ...({} as { trackingLinksCount?: number }),
       };
     }
+
+    const trackingLinksCount = includeSourcing
+      ? await this.prisma.trackingLink.count({
+          where: {
+            organizationId: job.organizationId,
+            jobId: id,
+            deletedAt: null,
+          },
+        })
+      : undefined;
 
     if (!includeApplications) {
       return {
@@ -613,6 +625,9 @@ export class JobsService {
         organization,
         applications: [],
         applicationsCount: 0,
+        ...(trackingLinksCount !== undefined
+          ? { trackingLinksCount }
+          : ({} as { trackingLinksCount?: number })),
       };
     }
 
@@ -745,6 +760,9 @@ export class JobsService {
       organization,
       applications: populatedApps,
       applicationsCount: populatedApps.length,
+      ...(trackingLinksCount !== undefined
+        ? { trackingLinksCount }
+        : ({} as { trackingLinksCount?: number })),
     };
   }
 

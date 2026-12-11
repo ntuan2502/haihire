@@ -13,6 +13,7 @@ import {
   OrganizationsInvitesService,
   OrganizationsRolesService,
   OrganizationsAuditLogService,
+  OrganizationsNavCountsService,
 } from "../../organizations/services";
 import {
   EmailDispatchService,
@@ -109,5 +110,6 @@ export function createTestOrganizationsService(
     new OrganizationsInvitesService(prisma, permissionResolver),
     new OrganizationsRolesService(prisma, permissionResolver, auditLog, events),
     auditLog,
+    new OrganizationsNavCountsService(prisma, permissionResolver),
   );
 }

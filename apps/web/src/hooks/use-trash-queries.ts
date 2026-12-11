@@ -41,7 +41,7 @@ const ENTITY_INVALIDATION_KEYS: Record<
   candidate: [["candidates"], ["applications"], ["interviews"], ["sourcing"]],
   application: [["applications"], ["interviews"], ["jobs"], ["sourcing"]],
   interview: [["interviews"], ["applications"]],
-  tracking_link: [["sourcing"]],
+  tracking_link: [["sourcing"], ["jobs"]],
 };
 
 export function useRestoreTrashItemMutation() {
@@ -57,6 +57,9 @@ export function useRestoreTrashItemMutation() {
       const entityPrefixes = ENTITY_INVALIDATION_KEYS[variables.entityType];
       return Promise.all([
         queryClient.invalidateQueries({ queryKey: ["trash"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["organization", "nav-counts"],
+        }),
         queryClient.invalidateQueries({
           queryKey: ["organization", "audit-logs"],
         }),

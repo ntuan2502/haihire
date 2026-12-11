@@ -35,6 +35,7 @@ import {
   SidebarRail,
 } from "@/components/ui/sidebar";
 import { useHasPermission } from "@/hooks/use-has-permission";
+import { useOrgNavCounts } from "@/hooks/use-queries";
 import { useI18n } from "@/i18n";
 
 function isPathMatch(pathname: string, href: string): boolean {
@@ -50,6 +51,15 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const canViewApplications = useHasPermission("application:view");
   const canViewInterviews = useHasPermission("interview:view");
   const canViewSourcing = useHasPermission("sourcing:view");
+
+  const { data: navCounts } = useOrgNavCounts({
+    enabled:
+      canViewJobs ||
+      canViewCandidates ||
+      canViewApplications ||
+      canViewInterviews ||
+      canViewSourcing,
+  });
 
   const canViewGeneral = useHasPermission("org:view");
   const canViewEmailTemplates = useHasPermission("email:view");
@@ -174,6 +184,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             url: "/jobs",
             icon: Briefcase,
             isActive: isPathMatch(pathname, "/jobs"),
+            count: navCounts?.jobs,
           },
         ]
       : []),
@@ -185,6 +196,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             url: "/candidates",
             icon: Users,
             isActive: isPathMatch(pathname, "/candidates"),
+            count: navCounts?.candidates,
           },
         ]
       : []),
@@ -196,6 +208,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             url: "/applications",
             icon: FileText,
             isActive: isPathMatch(pathname, "/applications"),
+            count: navCounts?.applications,
           },
         ]
       : []),
@@ -207,6 +220,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             url: "/interviews",
             icon: Calendar,
             isActive: isPathMatch(pathname, "/interviews"),
+            count: navCounts?.interviews,
           },
         ]
       : []),
@@ -218,6 +232,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             url: "/source-tracking",
             icon: Radio,
             isActive: isPathMatch(pathname, "/source-tracking"),
+            count: navCounts?.sourcing,
           },
         ]
       : []),

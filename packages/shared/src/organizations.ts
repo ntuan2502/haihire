@@ -99,3 +99,11 @@ export interface PublicInvitePreview {
   code?: string;
   message?: string;
 }
+
+export interface OrganizationNavCounts {
+  jobs?: number;
+  candidates?: number;
+  applications?: number;
+  interviews?: number;
+  sourcing?: number;
+}

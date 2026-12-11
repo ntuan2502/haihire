@@ -42,6 +42,7 @@ describe("OrganizationsController", () => {
     resendInviteLink: vi.fn(),
     getInviteLinkUsages: vi.fn(),
     getPublicInvite: vi.fn(),
+    getNavCounts: vi.fn(),
   };
 
   const mockAuthService = {
@@ -969,6 +970,24 @@ describe("OrganizationsController", () => {
         null,
         "sess-owner-99",
       );
+    });
+  });
+
+  describe("GET /organizations/my/nav-counts", () => {
+    it("delegates to organizationsService.getNavCounts with current user", async () => {
+      const expectedCounts = {
+        jobs: 2,
+        candidates: 8,
+        applications: 14,
+        interviews: 3,
+        sourcing: 5,
+      };
+      mockService.getNavCounts.mockResolvedValueOnce(expectedCounts);
+
+      const result = await controller.getNavCounts(ownerReq);
+
+      expect(mockService.getNavCounts).toHaveBeenCalledWith(ownerReq.user);
+      expect(result).toEqual(expectedCounts);
     });
   });
 });

@@ -152,9 +152,9 @@ export function WizardStepForm({
   return (
     <div className="space-y-6">
       <div>
-        <span className="text-xs font-semibold text-muted-foreground">
+        <h1 className="text-xl font-semibold text-foreground">
           {t("jobs.wizard.customizeFormTitle")}
-        </span>
+        </h1>
         <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
           {t("jobs.wizard.customizeFormDesc")}
         </p>
@@ -306,8 +306,8 @@ export function WizardStepForm({
         <AppButton type="button" variant="outline" onClick={onCancel}>
           {t("common.cancel")}
         </AppButton>
-        <AppButton type="button" onClick={onContinue} className="px-6">
-          {t("jobs.wizard.continueToPublish")}
+        <AppButton type="button" onClick={onContinue}>
+          {t("jobs.wizard.continueToScoring")}
         </AppButton>
       </div>
 

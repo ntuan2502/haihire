@@ -1,5 +1,11 @@
-import { useState } from "react";
-import { extractPlainTextFromHtml } from "@haihire/shared";
+import { useCallback, useState } from "react";
+import {
+  JOB_OPENINGS_MAX,
+  JOB_OPENINGS_MIN,
+  JOB_SALARY_MAX_AMOUNT,
+  extractPlainTextFromHtml,
+  parseFormattedNumber,
+} from "@haihire/shared";
 import type { JobType, WorkplaceType, ExperienceLevel } from "@/types";
 import type { Step1TouchedState } from "../wizard-step-details";
 
@@ -15,6 +21,8 @@ interface UseJobWizardValidationProps {
   maxSalary: string;
   currency: string | null;
   salaryPer: string | null;
+  applicationDeadline?: string;
+  startDate?: string;
   openings?: string;
 }
 
@@ -30,6 +38,8 @@ export function useJobWizardValidation({
   maxSalary,
   currency,
   salaryPer,
+  applicationDeadline = "",
+  startDate = "",
   openings = "1",
 }: UseJobWizardValidationProps) {
   const [touched, setTouched] = useState<Step1TouchedState>({
@@ -55,16 +65,38 @@ export function useJobWizardValidation({
   const isOpeningsValid =
     trimmedOpenings === "" ||
     (/^\d+$/.test(trimmedOpenings) &&
-      Number(trimmedOpenings) >= 1 &&
-      Number(trimmedOpenings) <= 10000);
+      Number(trimmedOpenings) >= JOB_OPENINGS_MIN &&
+      Number(trimmedOpenings) <= JOB_OPENINGS_MAX);
+
+  const isScheduleDatesValid =
+    !applicationDeadline || !startDate || startDate >= applicationDeadline;
+
+  const parsedMin = !payNegotiable ? parseFormattedNumber(minSalary) : null;
+  const parsedMax = !payNegotiable ? parseFormattedNumber(maxSalary) : null;
 
   const hasSalaryData =
     !payNegotiable &&
-    (minSalary.trim().length > 0 ||
-      maxSalary.trim().length > 0 ||
-      salaryPer !== null);
+    (minSalary.trim().length > 0 || maxSalary.trim().length > 0);
   const isCurrencyValid = !hasSalaryData || Boolean(currency);
   const isSalaryPerValid = !hasSalaryData || Boolean(salaryPer);
+  const isSalaryLimitValid =
+    payNegotiable ||
+    ((parsedMin === null ||
+      (parsedMin >= 0 && parsedMin <= JOB_SALARY_MAX_AMOUNT)) &&
+      (parsedMax === null ||
+        (parsedMax >= 0 && parsedMax <= JOB_SALARY_MAX_AMOUNT)));
+  const isSalaryRangeValid =
+    payNegotiable ||
+    parsedMin === null ||
+    parsedMax === null ||
+    parsedMin <= parsedMax;
+
+  const hasScheduleErrors = !isOpeningsValid || !isScheduleDatesValid;
+  const hasCompensationErrors =
+    !isCurrencyValid ||
+    !isSalaryPerValid ||
+    !isSalaryLimitValid ||
+    !isSalaryRangeValid;
 
   const isStep1Valid =
     isTitleValid &&
@@ -73,9 +105,8 @@ export function useJobWizardValidation({
     isEmploymentTypeValid &&
     isExperienceLevelValid &&
     isWorkplaceValid &&
-    isCurrencyValid &&
-    isSalaryPerValid &&
-    isOpeningsValid;
+    !hasScheduleErrors &&
+    !hasCompensationErrors;
 
   const showTitleError = touched.title && !isTitleValid;
   const showLocationError = touched.location && !isLocationValid;
@@ -89,9 +120,12 @@ export function useJobWizardValidation({
     hasSalaryData && touched.currency && !isCurrencyValid;
   const showSalaryPerError =
     hasSalaryData && touched.salaryPer && !isSalaryPerValid;
+  const showSalaryLimitError = !payNegotiable && !isSalaryLimitValid;
+  const showSalaryRangeError = !payNegotiable && !isSalaryRangeValid;
+  const showStartDateError = !isScheduleDatesValid;
   const showOpeningsError = touched.openings && !isOpeningsValid;
 
-  const touchAllStep1 = () => {
+  const touchAllStep1 = useCallback(() => {
     setTouched({
       title: true,
       location: true,
@@ -103,9 +137,9 @@ export function useJobWizardValidation({
       salaryPer: true,
       openings: true,
     });
-  };
+  }, []);
 
-  const resetTouched = () => {
+  const resetTouched = useCallback(() => {
     setTouched({
       title: false,
       location: false,
@@ -117,7 +151,7 @@ export function useJobWizardValidation({
       salaryPer: false,
       openings: false,
     });
-  };
+  }, []);
 
   return {
     touched,
@@ -131,9 +165,14 @@ export function useJobWizardValidation({
     isExperienceLevelValid,
     isWorkplaceValid,
     isOpeningsValid,
+    isScheduleDatesValid,
     hasSalaryData,
     isCurrencyValid,
     isSalaryPerValid,
+    isSalaryLimitValid,
+    isSalaryRangeValid,
+    hasScheduleErrors,
+    hasCompensationErrors,
     isStep1Valid,
     showTitleError,
     showLocationError,
@@ -143,6 +182,9 @@ export function useJobWizardValidation({
     showWorkplaceError,
     showCurrencyError,
     showSalaryPerError,
+    showSalaryLimitError,
+    showSalaryRangeError,
+    showStartDateError,
     showOpeningsError,
   };
 }

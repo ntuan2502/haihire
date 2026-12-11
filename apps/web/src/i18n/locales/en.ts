@@ -675,7 +675,7 @@ export const en: TranslationSchema = {
       },
       charsCount: "chars",
       // Step 2 & 3
-      customizeFormTitle: "CUSTOMIZE YOUR APPLICATION FORM",
+      customizeFormTitle: "Customize your application form",
       customizeFormDesc:
         "Edit the form on the left and watch the candidate's view update live. Locked fields are always collected and cannot be turned off.",
       personalInfoTitle: "Personal information",
@@ -753,8 +753,16 @@ export const en: TranslationSchema = {
       scoringDesc:
         "Every applicant is ranked against the criteria below. Generate criteria from your job description with AI or customize weights to fit your role.",
       scoringConfiguredBadge: "Configured",
-      backToFormOptions: "Back to form options",
       clearAllCriteria: "Clear all",
+      salaryRangeError:
+        "Maximum salary must be greater than or equal to minimum salary",
+      salaryMaxLimitError: "Salary exceeds the maximum supported value",
+      startDateBeforeDeadlineError:
+        "Start date must be on or after the application deadline",
+      questionCapTruncated:
+        "Only added {added} of {total} questions because the maximum limit of {max} was reached.",
+      defaultCriterionDesc:
+        "Evaluate how well the candidate meets this criterion.",
       generateCriteriaAiBtn: "Generate criteria with AI",
       generatingCriteria: "Generating criteria...",
       noCriteriaTitle: "No custom criteria configured yet",

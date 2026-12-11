@@ -17,7 +17,6 @@ import { useI18n } from "@/i18n";
 import { useLocalization } from "@/components/providers";
 import type {
   ApplicationFormFieldMode,
-  Job,
   JobType,
   WorkplaceType,
   ExperienceLevel,
@@ -27,7 +26,6 @@ import type { ScreeningQuestion } from "./types";
 interface WizardPreviewModalProps {
   isOpen: boolean;
   onClose: () => void;
-  initialJob?: Job | null;
   previewDevice: "desktop" | "tablet" | "mobile";
   setPreviewDevice: (d: "desktop" | "tablet" | "mobile") => void;
   jobTitle: string;
@@ -58,7 +56,6 @@ interface WizardPreviewModalProps {
 export function WizardPreviewModal({
   isOpen,
   onClose,
-  initialJob: _initialJob,
   previewDevice,
   setPreviewDevice,
   jobTitle,

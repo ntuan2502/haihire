@@ -58,15 +58,16 @@ export function WizardScoringCriterionCard({
           </span>
         </div>
 
-        <button
+        <AppButton
           type="button"
+          variant="ghost"
+          size="icon-sm"
+          icon={Trash2}
           onClick={() => onRemoveCriterion(criterion.id)}
-          className="text-muted-foreground hover:text-destructive p-1 rounded-sm transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 shrink-0"
           title={t("jobs.wizard.deleteCriterion")}
           aria-label={`${t("jobs.wizard.deleteCriterion")}: ${criterion.title}`}
-        >
-          <Trash2 className="h-4 w-4" aria-hidden="true" />
-        </button>
+        />
       </div>
 
       <p className="text-xs text-muted-foreground leading-relaxed">
@@ -75,7 +76,9 @@ export function WizardScoringCriterionCard({
 
       <div className="space-y-2">
         <div className="flex items-center justify-between text-xs font-medium text-foreground">
-          <span>{t("jobs.wizard.weightLabel")}</span>
+          <label htmlFor={`criterion-weight-${criterion.id}`}>
+            {t("jobs.wizard.weightLabel")}
+          </label>
           <span className="font-semibold font-mono tabular-nums text-foreground">
             {criterion.weight} ({sharePct}%)
           </span>

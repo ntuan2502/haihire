@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { AppButton } from "@/components/shared";
 import { useI18n } from "@/i18n";
 import { cn } from "cn";
@@ -13,7 +12,7 @@ interface WizardHeaderProps {
   mode: "create" | "edit";
   initialJob?: Job | null;
   currentStep: StepId;
-  steps: Array<{ id: StepId; label: string; implemented: boolean }>;
+  steps: Array<{ id: StepId; label: string }>;
   draftSavedAt: string | null;
   isSaving: boolean;
   isDirty?: boolean;
@@ -37,11 +36,9 @@ export function WizardHeader({
   onSaveJob,
 }: WizardHeaderProps) {
   const { t } = useI18n();
-  const router = useRouter();
-  const visibleSteps = steps.filter((s) => s.implemented);
   const currentStepIndex = Math.max(
     1,
-    visibleSteps.findIndex((s) => s.id === currentStep) + 1,
+    steps.findIndex((s) => s.id === currentStep) + 1,
   );
 
   return (
@@ -58,23 +55,22 @@ export function WizardHeader({
               <span>{t("jobs.title")}</span>
             </Link>
           ) : (
-            <button
-              type="button"
-              onClick={() => router.push(`/jobs/${initialJob?.id}/pipeline`)}
+            <Link
+              href={`/jobs/${initialJob?.id}/pipeline`}
               aria-label={t("jobs.wizard.backToPipeline")}
               title={t("jobs.wizard.backToPipeline")}
-              className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
             >
               <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
               <span className="hidden sm:inline">
                 {t("jobs.wizard.backToPipeline")}
               </span>
-            </button>
+            </Link>
           )}
 
           {/* Stepper Wizard Bar (Desktop) */}
           <div className="hidden sm:flex items-center gap-2 sm:gap-3 flex-wrap">
-            {visibleSteps.map((step, index) => {
+            {steps.map((step, index) => {
               const displayNumber = index + 1;
               const isActive = step.id === currentStep;
               const isPassed = step.id < currentStep;
@@ -116,7 +112,7 @@ export function WizardHeader({
           {/* Stepper Wizard (Mobile Compact) */}
           <div className="flex sm:hidden items-center gap-2">
             <div className="flex items-center gap-1">
-              {visibleSteps.map((s) => {
+              {steps.map((s) => {
                 const isCurrent = s.id === currentStep;
                 const isPassed = s.id < currentStep;
                 return (
@@ -135,14 +131,14 @@ export function WizardHeader({
               })}
             </div>
             <span className="text-xs font-semibold text-foreground">
-              {currentStepIndex}/{visibleSteps.length}:{" "}
-              {visibleSteps.find((s) => s.id === currentStep)?.label}
+              {currentStepIndex}/{steps.length}:{" "}
+              {steps.find((s) => s.id === currentStep)?.label}
             </span>
           </div>
         </div>
 
         {/* Right: Preview & Save Controls */}
-        <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 sm:gap-2.5">
+        <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-2.5">
           {mode === "create" && draftSavedAt && (
             <span className="text-xs text-muted-foreground hidden lg:flex items-center gap-1">
               <Check className="h-3 w-3 text-emerald-500" />
@@ -153,14 +149,13 @@ export function WizardHeader({
             type="button"
             variant="ghost"
             icon={Eye}
+            responsiveIconOnly
             onClick={onOpenPreview}
             aria-label={t("jobs.wizard.candidatePreview")}
             title={t("jobs.wizard.candidatePreview")}
             className="text-muted-foreground hover:text-foreground"
           >
-            <span className="hidden sm:inline whitespace-nowrap">
-              {t("jobs.wizard.candidatePreview")}
-            </span>
+            {t("jobs.wizard.candidatePreview")}
           </AppButton>
           {mode === "edit" && (
             <AppButton
@@ -169,6 +164,9 @@ export function WizardHeader({
               pending={isSaving}
               onClick={onSaveJob}
               disabled={!isDirty || !isStep1Valid}
+              className={
+                currentStep === 4 ? "hidden sm:inline-flex" : undefined
+              }
             >
               {isSaving ? t("common.saving") : t("common.saveChanges")}
             </AppButton>

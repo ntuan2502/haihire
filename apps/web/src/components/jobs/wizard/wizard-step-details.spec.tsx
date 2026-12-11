@@ -3,7 +3,6 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import {
   WizardStepDetails,
   type WizardStepDetailsProps,
-  type Step1TouchedState,
 } from "./wizard-step-details";
 
 // Mock i18n
@@ -51,6 +50,12 @@ vi.mock("@/i18n", () => ({
         "jobs.wizard.openingsHint": "Số lượng nhân sự dự kiến tuyển.",
         "jobs.wizard.openingsError":
           "Số lượng tuyển phải là số nguyên từ 1 trở lên.",
+        "jobs.wizard.salaryRangeError":
+          "Mức lương tối đa phải lớn hơn hoặc bằng mức lương tối thiểu",
+        "jobs.wizard.salaryMaxLimitError":
+          "Mức lương vượt quá giới hạn hệ thống cho phép",
+        "jobs.wizard.startDateBeforeDeadlineError":
+          "Ngày dự kiến bắt đầu phải từ hạn nộp hồ sơ trở về sau",
         "jobs.wizard.charsCount": "ký tự",
         "jobs.wizard.continueToStep2": "Lưu & tiếp tục",
         "jobs.wizard.continueToPublish": "Tiếp tục sang bước xuất bản",
@@ -73,18 +78,6 @@ vi.mock("@/i18n", () => ({
 }));
 
 describe("WizardStepDetails Component Tests", () => {
-  const defaultTouched: Step1TouchedState = {
-    title: false,
-    location: false,
-    description: false,
-    employmentType: false,
-    experienceLevel: false,
-    workplace: false,
-    currency: false,
-    salaryPer: false,
-    openings: false,
-  };
-
   const createProps = (
     overrides: Partial<WizardStepDetailsProps> = {},
   ): WizardStepDetailsProps => ({
@@ -111,6 +104,7 @@ describe("WizardStepDetails Component Tests", () => {
     openings: "1",
     setOpenings: vi.fn(),
     showOpeningsError: false,
+    showStartDateError: false,
     compensationOpen: false,
     setCompensationOpen: vi.fn(),
     payNegotiable: false,
@@ -125,7 +119,6 @@ describe("WizardStepDetails Component Tests", () => {
     setSalaryPer: vi.fn(),
     description: "",
     setDescription: vi.fn(),
-    touched: defaultTouched,
     setTouched: vi.fn(),
     showTitleError: false,
     showLocationError: false,
@@ -135,9 +128,10 @@ describe("WizardStepDetails Component Tests", () => {
     hasSalaryData: false,
     showCurrencyError: false,
     showSalaryPerError: false,
+    showSalaryLimitError: false,
+    showSalaryRangeError: false,
     showDescriptionError: false,
     isDescriptionValid: false,
-    isStep1Valid: false,
     onContinue: vi.fn(),
     onCancel: vi.fn(),
     ...overrides,
@@ -221,9 +215,9 @@ describe("WizardStepDetails Component Tests", () => {
     expect(screen.getByText("Lương tối đa")).toBeInTheDocument();
   });
 
-  it("calls onContinue when continue button is clicked and form is valid", () => {
+  it("calls onContinue when continue button is clicked", () => {
     const onContinue = vi.fn();
-    const props = createProps({ isStep1Valid: true, onContinue });
+    const props = createProps({ onContinue });
     render(<WizardStepDetails {...props} />);
 
     const continueBtn = screen.getByText("Lưu & tiếp tục");
@@ -233,12 +227,39 @@ describe("WizardStepDetails Component Tests", () => {
     expect(onContinue).toHaveBeenCalledTimes(1);
   });
 
-  it("disables continue button when form is invalid", () => {
-    const props = createProps({ isStep1Valid: false });
-    render(<WizardStepDetails {...props} />);
+  it("renders schedule date error, salary range error, and salary max limit error via FieldError", () => {
+    render(
+      <WizardStepDetails
+        {...createProps({
+          scheduleOpen: true,
+          showStartDateError: true,
+          compensationOpen: true,
+          showSalaryRangeError: true,
+        })}
+      />,
+    );
 
-    const continueBtn = screen.getByText("Lưu & tiếp tục");
-    expect(continueBtn).toBeDisabled();
+    expect(
+      screen.getByText("Ngày dự kiến bắt đầu phải từ hạn nộp hồ sơ trở về sau"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Mức lương tối đa phải lớn hơn hoặc bằng mức lương tối thiểu",
+      ),
+    ).toBeInTheDocument();
+
+    render(
+      <WizardStepDetails
+        {...createProps({
+          compensationOpen: true,
+          showSalaryLimitError: true,
+          showSalaryRangeError: true,
+        })}
+      />,
+    );
+    expect(
+      screen.getByText("Mức lương vượt quá giới hạn hệ thống cho phép"),
+    ).toBeInTheDocument();
   });
 
   it("calls onCancel when cancel button is clicked", () => {

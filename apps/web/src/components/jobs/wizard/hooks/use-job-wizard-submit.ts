@@ -79,18 +79,23 @@ export function useJobWizardSubmit({
       : parseFormattedNumber(form.maxSalary);
     const salaryMin = parsedMinRaw !== null ? Math.round(parsedMinRaw) : null;
     const salaryMax = parsedMaxRaw !== null ? Math.round(parsedMaxRaw) : null;
+    const hasNumericSalary = salaryMin !== null || salaryMax !== null;
     const salaryCurrency =
-      form.payNegotiable || (!salaryMin && !salaryMax && !form.salaryPer)
-        ? null
-        : form.currency || null;
+      form.payNegotiable || !hasNumericSalary ? null : form.currency || null;
     const salaryPeriod =
-      form.payNegotiable || (!salaryMin && !salaryMax && !form.salaryPer)
+      form.payNegotiable || !hasNumericSalary
         ? null
         : normalizeSalaryPeriod(form.salaryPer);
     const salaryNegotiable = form.payNegotiable;
 
     if (!validation.isStep1Valid) {
       validation.touchAllStep1();
+      if (validation.hasScheduleErrors) {
+        form.setScheduleOpen(true);
+      }
+      if (validation.hasCompensationErrors) {
+        form.setCompensationOpen(true);
+      }
       setCurrentStep(1);
       form.setFormError(t("jobs.fillRequiredFields"));
       return;
@@ -124,10 +129,10 @@ export function useJobWizardSubmit({
 
       if (mode === "create") {
         await createJobMutation.mutateAsync({
-          title: form.jobTitle || "Senior Full-Stack Engineer",
-          department: form.department || "General",
-          location: form.location || "Remote",
-          postalCode: form.postalCode || undefined,
+          title: form.jobTitle.trim(),
+          department: form.department.trim(),
+          location: form.location.trim(),
+          postalCode: form.postalCode.trim() || undefined,
           experienceLevel:
             (form.experienceLevel as ExperienceLevel) || undefined,
           workplace: (form.workplace as WorkplaceType) || undefined,
@@ -135,9 +140,7 @@ export function useJobWizardSubmit({
           applicationDeadline: form.applicationDeadline || undefined,
           startDate: form.startDate || undefined,
           openings: parsedOpenings,
-          description:
-            form.description ||
-            "We are seeking a talented professional to join our team.",
+          description: form.description,
           salaryRange: salaryRange || undefined,
           salaryMin: salaryMin ?? undefined,
           salaryMax: salaryMax ?? undefined,
@@ -154,22 +157,20 @@ export function useJobWizardSubmit({
         toast.success(t("jobs.wizard.createSuccess"));
         router.push("/jobs");
       } else if (mode === "edit" && initialJob) {
-        await updateJobMutation.mutateAsync({
+        const updatedJob = await updateJobMutation.mutateAsync({
           id: initialJob.id,
           data: {
-            title: form.jobTitle || "Senior Full-Stack Engineer",
-            department: form.department || "General",
-            location: form.location || "Remote",
-            postalCode: form.postalCode || null,
+            title: form.jobTitle.trim(),
+            department: form.department.trim(),
+            location: form.location.trim(),
+            postalCode: form.postalCode.trim() || null,
             experienceLevel: (form.experienceLevel as ExperienceLevel) || null,
             workplace: (form.workplace as WorkplaceType) || null,
             type: typeMapped,
             applicationDeadline: form.applicationDeadline || null,
             startDate: form.startDate || null,
             openings: parsedOpenings,
-            description:
-              form.description ||
-              "We are seeking a talented professional to join our team.",
+            description: form.description,
             salaryRange: salaryRange || null,
             salaryMin,
             salaryMax,
@@ -182,6 +183,9 @@ export function useJobWizardSubmit({
           },
         });
 
+        if (updatedJob) {
+          form.syncFromSavedJob(updatedJob);
+        }
         toast.success(t("jobs.wizard.saveSuccess"));
       }
     } catch (err) {

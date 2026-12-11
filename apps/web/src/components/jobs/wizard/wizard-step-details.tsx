@@ -9,7 +9,7 @@ import {
   JOB_TITLE_MAX_LENGTH,
   extractPlainTextFromHtml,
 } from "@haihire/shared";
-import { AppButton } from "@/components/shared";
+import { AppButton, FieldError } from "@/components/shared";
 import { RichTextEditor } from "@/components/shared/rich-text-editor";
 import { Input } from "@/components/ui/input";
 import { cn } from "cn";
@@ -56,6 +56,7 @@ export interface WizardStepDetailsProps {
   openings: string;
   setOpenings: (val: string) => void;
   showOpeningsError: boolean;
+  showStartDateError: boolean;
   compensationOpen: boolean;
   setCompensationOpen: (val: boolean) => void;
   payNegotiable: boolean;
@@ -70,7 +71,6 @@ export interface WizardStepDetailsProps {
   setSalaryPer: (val: string) => void;
   description: string;
   setDescription: (val: string) => void;
-  touched: Step1TouchedState;
   setTouched: React.Dispatch<React.SetStateAction<Step1TouchedState>>;
   showTitleError: boolean;
   showLocationError: boolean;
@@ -80,9 +80,10 @@ export interface WizardStepDetailsProps {
   hasSalaryData: boolean;
   showCurrencyError: boolean;
   showSalaryPerError: boolean;
+  showSalaryLimitError: boolean;
+  showSalaryRangeError: boolean;
   showDescriptionError: boolean;
   isDescriptionValid: boolean;
-  isStep1Valid: boolean;
   onContinue: () => void;
   onCancel: () => void;
 }
@@ -111,6 +112,7 @@ export function WizardStepDetails({
   openings,
   setOpenings,
   showOpeningsError,
+  showStartDateError,
   compensationOpen,
   setCompensationOpen,
   payNegotiable,
@@ -134,9 +136,10 @@ export function WizardStepDetails({
   hasSalaryData,
   showCurrencyError,
   showSalaryPerError,
+  showSalaryLimitError,
+  showSalaryRangeError,
   showDescriptionError,
   isDescriptionValid,
-  isStep1Valid,
   onContinue,
   onCancel,
 }: WizardStepDetailsProps) {
@@ -173,18 +176,24 @@ export function WizardStepDetails({
               value={jobTitle}
               onChange={(e) => setJobTitle(e.target.value)}
               onBlur={() => setTouched((prev) => ({ ...prev, title: true }))}
+              aria-invalid={showTitleError}
+              aria-describedby={
+                showTitleError ? "wizard-job-title-error" : undefined
+              }
               className={cn(
-                "h-10 transition-colors",
+                "h-9 transition-colors",
                 showTitleError &&
                   "border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20",
               )}
               required
             />
-            {showTitleError && (
-              <p className="text-xs text-destructive font-medium mt-1">
-                {t("jobs.wizard.errors.titleRequired")}
-              </p>
-            )}
+            <FieldError
+              id="wizard-job-title-error"
+              message={
+                showTitleError ? t("jobs.wizard.errors.titleRequired") : null
+              }
+              className="mt-1"
+            />
           </div>
 
           <div className="sm:col-span-4">
@@ -192,7 +201,10 @@ export function WizardStepDetails({
               htmlFor="wizard-job-department"
               className="block text-xs font-medium text-foreground mb-1.5"
             >
-              {t("jobs.wizard.departmentLabel")}
+              {t("jobs.wizard.departmentLabel")}{" "}
+              <span className="text-muted-foreground font-normal">
+                ({t("common.optional")})
+              </span>
             </label>
             <Input
               id="wizard-job-department"
@@ -201,7 +213,7 @@ export function WizardStepDetails({
               placeholder={t("jobs.wizard.placeholders.department")}
               value={department}
               onChange={(e) => setDepartment(e.target.value)}
-              className="h-10"
+              className="h-9"
             />
             <p className="text-xs text-muted-foreground mt-1">
               {t("jobs.wizard.departmentHint")}
@@ -221,7 +233,7 @@ export function WizardStepDetails({
             </label>
             <div className="relative">
               <Search
-                className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground"
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"
                 aria-hidden="true"
               />
               <Input
@@ -234,8 +246,12 @@ export function WizardStepDetails({
                 onBlur={() =>
                   setTouched((prev) => ({ ...prev, location: true }))
                 }
+                aria-invalid={showLocationError}
+                aria-describedby={
+                  showLocationError ? "wizard-job-location-error" : undefined
+                }
                 className={cn(
-                  "h-10 pl-9 transition-colors",
+                  "h-9 pl-9 transition-colors",
                   showLocationError &&
                     "border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20",
                 )}
@@ -243,9 +259,11 @@ export function WizardStepDetails({
               />
             </div>
             {showLocationError ? (
-              <p className="text-xs text-destructive font-medium mt-1">
-                {t("jobs.wizard.locationErrorHelp")}
-              </p>
+              <FieldError
+                id="wizard-job-location-error"
+                message={t("jobs.wizard.locationErrorHelp")}
+                className="mt-1"
+              />
             ) : (
               <p className="text-xs text-muted-foreground mt-1">
                 {t("jobs.wizard.locationDesc")}
@@ -270,7 +288,7 @@ export function WizardStepDetails({
               placeholder={t("jobs.wizard.placeholders.postalCode")}
               value={postalCode}
               onChange={(e) => setPostalCode(e.target.value)}
-              className="h-10"
+              className="h-9"
             />
             <p className="text-xs text-muted-foreground mt-1">
               {t("jobs.wizard.pickLocationFirst")}
@@ -303,6 +321,7 @@ export function WizardStepDetails({
           openings={openings}
           setOpenings={setOpenings}
           showOpeningsError={showOpeningsError}
+          showStartDateError={showStartDateError}
           setTouched={setTouched}
         />
 
@@ -323,6 +342,8 @@ export function WizardStepDetails({
           hasSalaryData={hasSalaryData}
           showCurrencyError={showCurrencyError}
           showSalaryPerError={showSalaryPerError}
+          showSalaryLimitError={showSalaryLimitError}
+          showSalaryRangeError={showSalaryRangeError}
           setTouched={setTouched}
         />
 
@@ -347,9 +368,11 @@ export function WizardStepDetails({
           />
           <div className="flex items-center justify-between text-xs mt-1">
             {showDescriptionError ? (
-              <span className="text-destructive font-medium">
-                {t("jobs.wizard.errors.descRequired")}
-              </span>
+              <FieldError
+                id="wizard-description-error"
+                message={t("jobs.wizard.errors.descRequired")}
+                className="mt-0"
+              />
             ) : (
               <span className="text-muted-foreground">
                 {t("jobs.wizard.descriptionHelpText")}
@@ -378,12 +401,7 @@ export function WizardStepDetails({
           {t("common.cancel")}
         </AppButton>
 
-        <AppButton
-          type="button"
-          onClick={onContinue}
-          disabled={!isStep1Valid}
-          className="px-6"
-        >
+        <AppButton type="button" onClick={onContinue}>
           {t("jobs.wizard.continueToStep2")}
         </AppButton>
       </div>

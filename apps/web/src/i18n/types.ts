@@ -647,8 +647,12 @@ export interface TranslationSchema {
       scoringTitle: string;
       scoringDesc: string;
       scoringConfiguredBadge: string;
-      backToFormOptions: string;
       clearAllCriteria: string;
+      salaryRangeError: string;
+      salaryMaxLimitError: string;
+      startDateBeforeDeadlineError: string;
+      questionCapTruncated: string;
+      defaultCriterionDesc: string;
       generateCriteriaAiBtn: string;
       generatingCriteria: string;
       noCriteriaTitle: string;

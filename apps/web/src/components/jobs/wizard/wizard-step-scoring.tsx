@@ -9,9 +9,12 @@ import {
   MAX_JOB_SCORING_CRITERIA,
   extractPlainTextFromHtml,
 } from "@haihire/shared";
-import { ArrowLeft, Plus, Settings, Sparkles } from "lucide-react";
-import { AppButton, ConfirmDestructiveModal } from "@/components/shared";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Plus, Settings, Sparkles } from "lucide-react";
+import {
+  AppButton,
+  ConfirmDestructiveModal,
+  ToggleSwitch,
+} from "@/components/shared";
 import {
   useAiStatusQuery,
   useGenerateScoringCriteriaMutation,
@@ -198,31 +201,20 @@ export function WizardStepScoring({
         </div>
       </div>
 
-      {/* Sub-bar: Back, Count & Clear All */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-        <button
-          type="button"
-          onClick={onBack}
-          className="flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>{t("jobs.wizard.backToFormOptions")}</span>
-        </button>
-
-        <div className="flex items-center gap-3">
-          <span className="text-xs font-semibold text-foreground">
-            {criteria.length} {t("jobs.wizard.criteriaConfiguredCount")}
-          </span>
-          {criteria.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setIsClearConfirmOpen(true)}
-              className="text-xs font-medium text-destructive hover:underline cursor-pointer"
-            >
-              {t("jobs.wizard.clearAllCriteria")}
-            </button>
-          )}
-        </div>
+      {/* Sub-bar: Count & Clear All */}
+      <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
+        <span className="text-xs font-semibold text-foreground">
+          {criteria.length} {t("jobs.wizard.criteriaConfiguredCount")}
+        </span>
+        {criteria.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setIsClearConfirmOpen(true)}
+            className="text-xs font-medium text-destructive hover:underline cursor-pointer"
+          >
+            {t("jobs.wizard.clearAllCriteria")}
+          </button>
+        )}
       </div>
 
       {/* Criteria Cards List or Empty State */}
@@ -300,30 +292,28 @@ export function WizardStepScoring({
       )}
 
       {/* Automatically Score Card */}
-      <div className="rounded-xl border border-border bg-card text-card-foreground p-4 sm:p-5 shadow-xs">
+      <div className="rounded-xl border border-border bg-card text-card-foreground p-4 sm:p-5 shadow-xs flex items-start justify-between gap-4">
         <label
-          htmlFor="auto-score-applicants-checkbox"
-          className="flex items-start gap-3 cursor-pointer"
+          htmlFor="auto-score-applicants-toggle"
+          className="space-y-1 cursor-pointer flex-1 min-w-0"
         >
-          <Checkbox
-            id="auto-score-applicants-checkbox"
-            name="autoScoreApplicants"
-            aria-label={t("jobs.wizard.autoScoreTitle")}
-            checked={autoScoreApplicants}
-            onCheckedChange={(checked) =>
-              setAutoScoreApplicants(checked === true)
-            }
-            className="mt-0.5 cursor-pointer"
-          />
-          <div className="space-y-1">
-            <span className="text-xs font-semibold text-foreground">
-              {t("jobs.wizard.autoScoreTitle")}
-            </span>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              {t("jobs.wizard.autoScoreDesc")}
-            </p>
-          </div>
+          <span
+            id="auto-score-applicants-label"
+            className="text-xs font-semibold text-foreground block"
+          >
+            {t("jobs.wizard.autoScoreTitle")}
+          </span>
+          <p className="text-xs text-muted-foreground leading-relaxed">
+            {t("jobs.wizard.autoScoreDesc")}
+          </p>
         </label>
+        <ToggleSwitch
+          id="auto-score-applicants-toggle"
+          checked={autoScoreApplicants}
+          onCheckedChange={setAutoScoreApplicants}
+          ariaLabelledBy="auto-score-applicants-label"
+          className="mt-0.5"
+        />
       </div>
 
       {/* Bottom Step 3 Actions */}
@@ -339,7 +329,7 @@ export function WizardStepScoring({
         <AppButton type="button" variant="outline" onClick={onCancel}>
           {t("common.cancel")}
         </AppButton>
-        <AppButton type="button" onClick={onContinue} className="px-6">
+        <AppButton type="button" onClick={onContinue}>
           {t("jobs.wizard.continueToPublish")}
         </AppButton>
       </div>
@@ -353,7 +343,7 @@ export function WizardStepScoring({
         confirmButtonLabel={t("jobs.wizard.aiScoringReplaceAction")}
         cancelButtonLabel={t("common.cancel")}
         isLoading={generateMutation.isPending}
-        variant="warning"
+        variant="danger"
       />
 
       <ConfirmDestructiveModal

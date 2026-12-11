@@ -50,16 +50,16 @@ export function WizardStepFormStandardFields({
   return (
     <>
       {/* Section 1: Personal Information */}
-      <div className="space-y-4 bg-card text-card-foreground p-4 sm:p-6 rounded-xl border border-border shadow-xs">
+      <div className="space-y-3 bg-card text-card-foreground p-4 sm:p-6 rounded-xl border border-border shadow-xs">
         <h3 className="text-xs font-semibold text-foreground">
           {t("jobs.wizard.personalInfoTitle")}
         </h3>
 
-        <div className="space-y-2.5">
+        <div className="divide-y divide-border">
           {nameFieldRows.map((row) => (
             <div
               key={row.key}
-              className="flex items-center justify-between p-3 rounded-lg border border-border bg-muted/40"
+              className="flex items-center justify-between py-3 first:pt-1"
             >
               <div className="flex items-center gap-2 text-xs font-medium text-foreground">
                 <span>{row.label}</span>
@@ -74,7 +74,7 @@ export function WizardStepFormStandardFields({
             </div>
           ))}
 
-          <div className="flex items-center justify-between p-3 rounded-lg border border-border bg-muted/40">
+          <div className="flex items-center justify-between py-3">
             <div className="flex items-center gap-2 text-xs font-medium text-foreground">
               <span>{t("jobs.wizard.emailLabel")}</span>
               <Lock
@@ -87,7 +87,7 @@ export function WizardStepFormStandardFields({
             </span>
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-lg border border-border bg-background">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3.5 pb-0.5">
             <div>
               <span className="text-xs font-semibold text-foreground">
                 {t("jobs.wizard.phoneLabel")}
@@ -108,13 +108,13 @@ export function WizardStepFormStandardFields({
       </div>
 
       {/* Section 2: Documents */}
-      <div className="space-y-4 bg-card text-card-foreground p-4 sm:p-6 rounded-xl border border-border shadow-xs">
+      <div className="space-y-3 bg-card text-card-foreground p-4 sm:p-6 rounded-xl border border-border shadow-xs">
         <h3 className="text-xs font-semibold text-foreground">
           {t("jobs.wizard.documentsTitle")}
         </h3>
 
-        <div className="space-y-3">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-lg border border-border bg-background">
+        <div className="divide-y divide-border">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3.5 first:pt-1">
             <div className="flex items-center gap-3">
               <div className="flex h-8 w-8 items-center justify-center rounded-md bg-muted text-muted-foreground shrink-0">
                 <FileUp className="h-4 w-4" aria-hidden="true" />
@@ -139,7 +139,7 @@ export function WizardStepFormStandardFields({
             />
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-lg border border-border bg-background">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3.5 pb-0.5">
             <div className="flex items-center gap-3">
               <div className="flex h-8 w-8 items-center justify-center rounded-md bg-muted text-muted-foreground shrink-0">
                 <FileText className="h-4 w-4" aria-hidden="true" />

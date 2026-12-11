@@ -19,6 +19,7 @@ import {
   useGenerateScreeningQuestionsMutation,
 } from "@/hooks/use-queries";
 import { getApiErrorMessage } from "@/lib/api-error";
+import { toast } from "@/lib/toast";
 import { useI18n } from "@/i18n";
 import type { ScreeningQuestion, ScreeningQuestionType } from "../types";
 
@@ -204,8 +205,18 @@ export function useWizardQuestionEditor({
   const handleImportPaste = (e: FormEvent) => {
     e.preventDefault();
     if (parsedPasteLines.length === 0 || remainingQuestionSlots === 0) return;
+    const toImport = parsedPasteLines.slice(0, remainingQuestionSlots);
+    if (parsedPasteLines.length > toImport.length) {
+      toast.warning(
+        t("jobs.wizard.questionCapTruncated", {
+          added: toImport.length,
+          total: parsedPasteLines.length,
+          max: MAX_SCREENING_QUESTIONS,
+        }),
+      );
+    }
     onBulkAddQuestions(
-      parsedPasteLines.slice(0, remainingQuestionSlots).map((line) => ({
+      toImport.map((line) => ({
         text: line,
         type: "short_text",
         required: true,
@@ -286,7 +297,17 @@ export function useWizardQuestionEditor({
       .map((i) => aiSuggestions[i])
       .filter(Boolean);
     if (chosen.length === 0) return;
-    onBulkAddQuestions(chosen);
+    const accepted = chosen.slice(0, remainingQuestionSlots);
+    if (chosen.length > accepted.length) {
+      toast.warning(
+        t("jobs.wizard.questionCapTruncated", {
+          added: accepted.length,
+          total: chosen.length,
+          max: MAX_SCREENING_QUESTIONS,
+        }),
+      );
+    }
+    onBulkAddQuestions(accepted);
     setIsAiModalOpen(false);
     setAiSuggestions([]);
     setSelectedAiIndices([]);

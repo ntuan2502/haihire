@@ -23,11 +23,13 @@ import { useJobWizardFormState } from "./hooks/use-job-wizard-form-state";
 import { useJobWizardValidation } from "./hooks/use-job-wizard-validation";
 import { useJobWizardDraft } from "./hooks/use-job-wizard-draft";
 import { useJobWizardSubmit } from "./hooks/use-job-wizard-submit";
+import { useHasPermission } from "@/hooks/use-has-permission";
 import { useUnsavedChangesWarning } from "@/hooks/use-unsaved-changes-warning";
 
 export function JobWizardEditor({ mode, initialJob }: JobWizardEditorProps) {
   const { t } = useI18n();
   const { user } = useAuth();
+  const canDeleteJob = useHasPermission("job:delete");
 
   const [currentStep, setCurrentStep] = useState<StepId>(1);
   const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
@@ -50,15 +52,19 @@ export function JobWizardEditor({ mode, initialJob }: JobWizardEditorProps) {
     maxSalary: form.maxSalary,
     currency: form.currency,
     salaryPer: form.salaryPer,
+    applicationDeadline: form.applicationDeadline,
+    startDate: form.startDate,
     openings: form.openings,
   });
 
   const draft = useJobWizardDraft({
     mode,
     initialJob,
+    organizationId: user?.organizationId,
     currentStep,
     setCurrentStep,
     form,
+    onResetValidation: validation.resetTouched,
   });
 
   const submit = useJobWizardSubmit({
@@ -76,17 +82,14 @@ export function JobWizardEditor({ mode, initialJob }: JobWizardEditorProps) {
     {
       id: 1 as StepId,
       label: t("jobs.wizard.steps.details"),
-      implemented: true,
     },
     {
       id: 2 as StepId,
       label: t("jobs.wizard.steps.applicationForm"),
-      implemented: true,
     },
     {
       id: 3 as StepId,
       label: t("jobs.wizard.steps.scoring"),
-      implemented: true,
     },
     {
       id: 4 as StepId,
@@ -94,15 +97,22 @@ export function JobWizardEditor({ mode, initialJob }: JobWizardEditorProps) {
         mode === "create"
           ? t("jobs.wizard.steps.publishDistribute")
           : t("jobs.wizard.steps.publishStatus"),
-      implemented: true,
     },
   ];
 
+  const expandInvalidStep1Accordions = () => {
+    if (validation.hasScheduleErrors) {
+      form.setScheduleOpen(true);
+    }
+    if (validation.hasCompensationErrors) {
+      form.setCompensationOpen(true);
+    }
+  };
+
   const handleStepClick = (stepId: StepId) => {
-    const targetStep = steps.find((s) => s.id === stepId);
-    if (!targetStep?.implemented) return;
     if (stepId !== 1 && !validation.isStep1Valid) {
       validation.touchAllStep1();
+      expandInvalidStep1Accordions();
       setCurrentStep(1);
       return;
     }
@@ -112,6 +122,7 @@ export function JobWizardEditor({ mode, initialJob }: JobWizardEditorProps) {
   const handleStep1Continue = () => {
     if (!validation.isStep1Valid) {
       validation.touchAllStep1();
+      expandInvalidStep1Accordions();
       return;
     }
     form.setFormError(null);
@@ -134,7 +145,7 @@ export function JobWizardEditor({ mode, initialJob }: JobWizardEditorProps) {
         onSaveJob={submit.handleSaveJob}
       />
 
-      <div className="flex-1 w-full p-4 sm:p-6 space-y-6 pb-28 sm:pb-20">
+      <div className="flex-1 w-full p-4 sm:p-6 space-y-6 pb-28 sm:pb-8">
         {mode === "create" &&
           draft.hasRestoredDraft &&
           !draft.draftBannerDismissed && (
@@ -177,6 +188,7 @@ export function JobWizardEditor({ mode, initialJob }: JobWizardEditorProps) {
             openings={form.openings}
             setOpenings={form.setOpenings}
             showOpeningsError={validation.showOpeningsError}
+            showStartDateError={validation.showStartDateError}
             compensationOpen={form.compensationOpen}
             setCompensationOpen={form.setCompensationOpen}
             payNegotiable={form.payNegotiable}
@@ -193,7 +205,6 @@ export function JobWizardEditor({ mode, initialJob }: JobWizardEditorProps) {
             }
             description={form.description}
             setDescription={form.setDescription}
-            touched={validation.touched}
             setTouched={validation.setTouched}
             showTitleError={validation.showTitleError}
             showLocationError={validation.showLocationError}
@@ -203,9 +214,10 @@ export function JobWizardEditor({ mode, initialJob }: JobWizardEditorProps) {
             hasSalaryData={validation.hasSalaryData}
             showCurrencyError={validation.showCurrencyError}
             showSalaryPerError={validation.showSalaryPerError}
+            showSalaryLimitError={validation.showSalaryLimitError}
+            showSalaryRangeError={validation.showSalaryRangeError}
             showDescriptionError={validation.showDescriptionError}
             isDescriptionValid={validation.isDescriptionValid}
-            isStep1Valid={validation.isStep1Valid}
             onContinue={handleStep1Continue}
             onCancel={submit.handleCancel}
           />
@@ -259,7 +271,9 @@ export function JobWizardEditor({ mode, initialJob }: JobWizardEditorProps) {
             onRemoveCriterion={form.handleRemoveCriterion}
             onClearCriteria={form.handleClearCriteria}
             onReplaceCriteria={form.handleReplaceCriteria}
-            onAddCriterion={form.handleAddCriterion}
+            onAddCriterion={() =>
+              form.handleAddCriterion(t("jobs.wizard.defaultCriterionDesc"))
+            }
             onCancel={submit.handleCancel}
             onBack={() => setCurrentStep(2)}
             onSkip={() => setCurrentStep(4)}
@@ -275,10 +289,12 @@ export function JobWizardEditor({ mode, initialJob }: JobWizardEditorProps) {
             setPublishMode={form.setPublishMode}
             jobTitle={form.jobTitle}
             location={form.location}
+            workplace={(form.workplace as WorkplaceType) || null}
             resumeSetting={form.resumeSetting}
             screeningQuestionsCount={form.screeningQuestions.length}
             isSaving={submit.isSaving}
             isStep1Valid={validation.isStep1Valid}
+            canDeleteJob={canDeleteJob}
             onOpenDeleteConfirm={() => setDeleteConfirmOpen(true)}
             onCancel={submit.handleCancel}
             onBack={() => setCurrentStep(3)}
@@ -287,7 +303,7 @@ export function JobWizardEditor({ mode, initialJob }: JobWizardEditorProps) {
         )}
 
         <WizardDeleteModal
-          isOpen={Boolean(deleteConfirmOpen && initialJob)}
+          isOpen={Boolean(canDeleteJob && deleteConfirmOpen && initialJob)}
           onClose={() => setDeleteConfirmOpen(false)}
           onConfirm={submit.handleDeleteJob}
           jobTitle={initialJob?.title || ""}
@@ -297,7 +313,6 @@ export function JobWizardEditor({ mode, initialJob }: JobWizardEditorProps) {
         <WizardPreviewModal
           isOpen={isPreviewModalOpen}
           onClose={() => setIsPreviewModalOpen(false)}
-          initialJob={initialJob}
           previewDevice={previewDevice}
           setPreviewDevice={setPreviewDevice}
           jobTitle={form.jobTitle}

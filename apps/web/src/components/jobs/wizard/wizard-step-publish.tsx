@@ -2,6 +2,7 @@
 
 import { SOFT_DELETE_RECOVERY_DAYS } from "@haihire/shared";
 import { AppButton } from "@/components/shared";
+import { useHasPermission } from "@/hooks/use-has-permission";
 import { useI18n } from "@/i18n";
 import {
   Send,
@@ -15,7 +16,7 @@ import {
   AlertTriangle,
   Trash2,
 } from "lucide-react";
-import type { ApplicationFormFieldMode, Job } from "@/types";
+import type { ApplicationFormFieldMode, Job, WorkplaceType } from "@/types";
 
 interface WizardStepPublishProps {
   mode: "create" | "edit";
@@ -24,10 +25,12 @@ interface WizardStepPublishProps {
   setPublishMode: (m: "publish" | "draft" | "closed") => void;
   jobTitle: string;
   location: string;
+  workplace?: WorkplaceType | null;
   resumeSetting: ApplicationFormFieldMode;
   screeningQuestionsCount: number;
   isSaving: boolean;
   isStep1Valid?: boolean;
+  canDeleteJob?: boolean;
   onOpenDeleteConfirm: () => void;
   onCancel: () => void;
   onBack: () => void;
@@ -41,16 +44,20 @@ export function WizardStepPublish({
   setPublishMode,
   jobTitle,
   location,
+  workplace,
   resumeSetting,
   screeningQuestionsCount,
   isSaving,
   isStep1Valid = true,
+  canDeleteJob,
   onOpenDeleteConfirm,
   onCancel,
   onBack,
   onSaveJob,
 }: WizardStepPublishProps) {
   const { t } = useI18n();
+  const hasDeletePermission = useHasPermission("job:delete");
+  const allowDeleteJob = canDeleteJob ?? hasDeletePermission;
 
   return (
     <div className="w-full space-y-6">
@@ -69,98 +76,21 @@ export function WizardStepPublish({
       </div>
 
       {/* Selection Cards */}
-      <div
-        className={`grid grid-cols-1 ${
-          mode === "edit" ? "sm:grid-cols-3" : "sm:grid-cols-2"
-        } gap-4`}
-      >
-        {/* Card 1: Publish Now */}
-        <label
-          className={`w-full block text-left relative p-5 rounded-xl border transition-colors cursor-pointer shadow-xs space-y-3 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:border-primary ${
-            publishMode === "publish"
-              ? "border-primary bg-accent/40 ring-1 ring-ring/30"
-              : "border-border bg-card hover:bg-accent/20"
-          }`}
+      <fieldset>
+        <legend className="sr-only">
+          {mode === "create"
+            ? t("jobs.wizard.readyToGo")
+            : t("jobs.wizard.publishDistributionTitle")}
+        </legend>
+        <div
+          className={`grid grid-cols-1 ${
+            mode === "edit" ? "sm:grid-cols-3" : "sm:grid-cols-2"
+          } gap-4`}
         >
-          <input
-            type="radio"
-            name="publishMode"
-            value="publish"
-            checked={publishMode === "publish"}
-            onChange={() => setPublishMode("publish")}
-            className="sr-only"
-            aria-label={
-              mode === "create"
-                ? t("jobs.wizard.publishNow")
-                : t("jobs.wizard.openPublished")
-            }
-          />
-          <div className="flex items-center justify-between">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-              <Send className="h-4 w-4" />
-            </div>
-            {publishMode === "publish" && (
-              <div className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                <Check className="h-3 w-3 stroke-[3]" />
-              </div>
-            )}
-          </div>
-
-          <div>
-            <h3 className="text-sm font-semibold text-foreground">
-              {mode === "create"
-                ? t("jobs.wizard.publishNow")
-                : t("jobs.wizard.openPublished")}
-            </h3>
-            <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-              {t("jobs.wizard.publishNowDesc")}
-            </p>
-          </div>
-        </label>
-
-        {/* Card 2: Save as draft */}
-        <label
-          className={`w-full block text-left relative p-5 rounded-xl border transition-colors cursor-pointer shadow-xs space-y-3 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:border-primary ${
-            publishMode === "draft"
-              ? "border-primary bg-accent/40 ring-1 ring-ring/30"
-              : "border-border bg-card hover:bg-accent/20"
-          }`}
-        >
-          <input
-            type="radio"
-            name="publishMode"
-            value="draft"
-            checked={publishMode === "draft"}
-            onChange={() => setPublishMode("draft")}
-            className="sr-only"
-            aria-label={t("jobs.wizard.saveDraft")}
-          />
-          <div className="flex items-center justify-between">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-              <FileEdit className="h-4 w-4" />
-            </div>
-            {publishMode === "draft" && (
-              <div className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                <Check className="h-3 w-3 stroke-[3]" />
-              </div>
-            )}
-          </div>
-
-          <div>
-            <h3 className="text-sm font-semibold text-foreground">
-              {t("jobs.wizard.saveDraft")}
-            </h3>
-            <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-              {t("jobs.wizard.saveDraftDesc")}
-            </p>
-          </div>
-        </label>
-
-        {/* Card 3: Closed (Edit mode only) */}
-        {mode === "edit" && (
+          {/* Card 1: Publish Now */}
           <label
             className={`w-full block text-left relative p-5 rounded-xl border transition-colors cursor-pointer shadow-xs space-y-3 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:border-primary ${
-              publishMode === "closed"
+              publishMode === "publish"
                 ? "border-primary bg-accent/40 ring-1 ring-ring/30"
                 : "border-border bg-card hover:bg-accent/20"
             }`}
@@ -168,17 +98,21 @@ export function WizardStepPublish({
             <input
               type="radio"
               name="publishMode"
-              value="closed"
-              checked={publishMode === "closed"}
-              onChange={() => setPublishMode("closed")}
+              value="publish"
+              checked={publishMode === "publish"}
+              onChange={() => setPublishMode("publish")}
               className="sr-only"
-              aria-label={t("jobs.wizard.closeJob")}
+              aria-label={
+                mode === "create"
+                  ? t("jobs.wizard.publishNow")
+                  : t("jobs.wizard.openPublished")
+              }
             />
             <div className="flex items-center justify-between">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
-                <Lock className="h-4 w-4" />
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                <Send className="h-4 w-4" />
               </div>
-              {publishMode === "closed" && (
+              {publishMode === "publish" && (
                 <div className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
                   <Check className="h-3 w-3 stroke-[3]" />
                 </div>
@@ -187,15 +121,95 @@ export function WizardStepPublish({
 
             <div>
               <h3 className="text-sm font-semibold text-foreground">
-                {t("jobs.wizard.closeJob")}
+                {mode === "create"
+                  ? t("jobs.wizard.publishNow")
+                  : t("jobs.wizard.openPublished")}
               </h3>
               <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                {t("jobs.wizard.closeJobDesc")}
+                {t("jobs.wizard.publishNowDesc")}
               </p>
             </div>
           </label>
-        )}
-      </div>
+
+          {/* Card 2: Save as draft */}
+          <label
+            className={`w-full block text-left relative p-5 rounded-xl border transition-colors cursor-pointer shadow-xs space-y-3 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:border-primary ${
+              publishMode === "draft"
+                ? "border-primary bg-accent/40 ring-1 ring-ring/30"
+                : "border-border bg-card hover:bg-accent/20"
+            }`}
+          >
+            <input
+              type="radio"
+              name="publishMode"
+              value="draft"
+              checked={publishMode === "draft"}
+              onChange={() => setPublishMode("draft")}
+              className="sr-only"
+              aria-label={t("jobs.wizard.saveDraft")}
+            />
+            <div className="flex items-center justify-between">
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                <FileEdit className="h-4 w-4" />
+              </div>
+              {publishMode === "draft" && (
+                <div className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                  <Check className="h-3 w-3 stroke-[3]" />
+                </div>
+              )}
+            </div>
+
+            <div>
+              <h3 className="text-sm font-semibold text-foreground">
+                {t("jobs.wizard.saveDraft")}
+              </h3>
+              <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+                {t("jobs.wizard.saveDraftDesc")}
+              </p>
+            </div>
+          </label>
+
+          {/* Card 3: Closed (Edit mode only) */}
+          {mode === "edit" && (
+            <label
+              className={`w-full block text-left relative p-5 rounded-xl border transition-colors cursor-pointer shadow-xs space-y-3 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:border-primary ${
+                publishMode === "closed"
+                  ? "border-primary bg-accent/40 ring-1 ring-ring/30"
+                  : "border-border bg-card hover:bg-accent/20"
+              }`}
+            >
+              <input
+                type="radio"
+                name="publishMode"
+                value="closed"
+                checked={publishMode === "closed"}
+                onChange={() => setPublishMode("closed")}
+                className="sr-only"
+                aria-label={t("jobs.wizard.closeJob")}
+              />
+              <div className="flex items-center justify-between">
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                  <Lock className="h-4 w-4" />
+                </div>
+                {publishMode === "closed" && (
+                  <div className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                    <Check className="h-3 w-3 stroke-[3]" />
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <h3 className="text-sm font-semibold text-foreground">
+                  {t("jobs.wizard.closeJob")}
+                </h3>
+                <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+                  {t("jobs.wizard.closeJobDesc")}
+                </p>
+              </div>
+            </label>
+          )}
+        </div>
+      </fieldset>
 
       {/* Job Summary Card */}
       <div className="rounded-xl border border-border bg-card text-card-foreground p-4 sm:p-6 shadow-xs space-y-4">
@@ -227,7 +241,8 @@ export function WizardStepPublish({
                 {t("jobs.wizard.locationSub")}
               </span>
               <span className="font-semibold text-foreground break-words">
-                {location.trim() || t("jobs.workplace.remote")}
+                {location.trim() ||
+                  (workplace === "REMOTE" ? t("jobs.workplace.remote") : "—")}
               </span>
             </div>
           </div>
@@ -266,8 +281,8 @@ export function WizardStepPublish({
         </div>
       </div>
 
-      {/* Danger Zone (Edit mode only) */}
-      {mode === "edit" && initialJob && (
+      {/* Danger Zone (Edit mode only, requires job:delete permission) */}
+      {mode === "edit" && initialJob && allowDeleteJob && (
         <div className="rounded-xl border border-destructive/30 bg-card text-card-foreground p-4 sm:p-6 shadow-xs space-y-4">
           <div>
             <h3 className="text-sm font-semibold text-destructive flex items-center gap-2">
@@ -321,7 +336,6 @@ export function WizardStepPublish({
             pending={isSaving}
             onClick={onSaveJob}
             disabled={!isStep1Valid}
-            className="px-6"
           >
             {isSaving
               ? t("common.saving")

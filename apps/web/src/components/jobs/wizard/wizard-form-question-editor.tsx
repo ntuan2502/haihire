@@ -84,25 +84,29 @@ export function WizardQuestionEditorCard({
 
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-medium text-muted-foreground">
+            <span
+              id={`${questionInputId}-required-label`}
+              className="text-xs font-medium text-muted-foreground"
+            >
               {t("jobs.wizard.questionRequiredToggle")}
             </span>
             <ToggleSwitch
               checked={draftRequired}
               onCheckedChange={(next) => setDraftRequired(() => next)}
-              ariaLabel={t("jobs.wizard.questionRequiredToggle")}
+              ariaLabelledBy={`${questionInputId}-required-label`}
             />
           </div>
 
-          <button
+          <AppButton
             type="button"
+            variant="ghost"
+            size="icon-sm"
+            icon={X}
             onClick={onCancel}
             aria-label={t("common.cancel")}
             title={t("common.cancel")}
-            className="h-6 w-6 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
-          >
-            <X className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
+            className="text-muted-foreground hover:text-foreground"
+          />
         </div>
       </div>
 
@@ -128,14 +132,19 @@ export function WizardQuestionEditorCard({
         </div>
 
         <div>
-          <span className="block text-xs font-medium text-foreground mb-1.5">
+          <label
+            htmlFor={`${questionInputId}-type-trigger`}
+            className="block text-xs font-medium text-foreground mb-1.5"
+          >
             {t("jobs.wizard.questionTypeLabel")}
-          </span>
+          </label>
           <CustomSelect
+            id={`${questionInputId}-type`}
             value={draftType}
             onChange={(val) => onSelectDraftType(val as ScreeningQuestionType)}
             options={questionTypeOptions}
             aria-label={t("jobs.wizard.questionTypeLabel")}
+            className="w-full"
           />
           {draftType === "file_upload" && (
             <p className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -194,15 +203,16 @@ export function WizardQuestionEditorCard({
                       className="h-8 bg-background"
                     />
                     {draftOptions.length > SCREENING_QUESTION_MIN_OPTIONS && (
-                      <button
+                      <AppButton
                         type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        icon={X}
                         onClick={() => onRemoveOptionRow(idx)}
                         aria-label={t("jobs.wizard.removeOption")}
                         title={t("jobs.wizard.removeOption")}
-                        className="h-8 w-8 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors shrink-0 cursor-pointer"
-                      >
-                        <X className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
+                        className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 shrink-0"
+                      />
                     )}
                   </div>
                 );

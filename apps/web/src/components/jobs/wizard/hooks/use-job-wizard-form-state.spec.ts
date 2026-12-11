@@ -144,4 +144,55 @@ describe("useJobWizardFormState caps", () => {
     );
     expect(unchangedTextQuestion?.type).toBe("short_text");
   });
+
+  it("normalizes Vietnamese diacritics and deduplicates criterion keys", () => {
+    const { result } = renderHook(() => useJobWizardFormState(null));
+
+    act(() => {
+      result.current.setNewCriterionTitle("Kỹ năng giao tiếp");
+    });
+    act(() => {
+      result.current.handleAddCriterion("Desc");
+    });
+    act(() => {
+      result.current.setNewCriterionTitle("Kỹ năng giao tiếp");
+    });
+    act(() => {
+      result.current.handleAddCriterion("Desc");
+    });
+
+    expect(result.current.criteria).toHaveLength(2);
+    expect(result.current.criteria[0].key).toBe("ky_nang_giao_tiep");
+    expect(result.current.criteria[1].key).toBe("ky_nang_giao_tiep_2");
+  });
+
+  it("resets isDirty when synced from saved job response in edit mode", () => {
+    const initialJob = {
+      id: "job-1",
+      title: "Frontend",
+      department: "",
+      location: "Hanoi",
+      type: "FULL_TIME" as const,
+      status: "PUBLISHED" as const,
+      description: "<p>Initial</p>",
+      createdAt: "2026-01-01T00:00:00.000Z",
+      updatedAt: "2026-01-01T00:00:00.000Z",
+    };
+
+    const { result } = renderHook(() => useJobWizardFormState(initialJob));
+    expect(result.current.isDirty).toBe(false);
+
+    act(() => {
+      result.current.setDepartment("Engineering");
+    });
+    expect(result.current.isDirty).toBe(true);
+
+    act(() => {
+      result.current.syncFromSavedJob({
+        ...initialJob,
+        department: "Engineering",
+      });
+    });
+    expect(result.current.isDirty).toBe(false);
+  });
 });

@@ -2,6 +2,7 @@
 
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { JOB_OPENINGS_MIN } from "@haihire/shared";
+import { FieldError } from "@/components/shared";
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/i18n";
 import { cn } from "cn";
@@ -17,6 +18,7 @@ interface WizardStepScheduleHeadcountAccordionProps {
   openings: string;
   setOpenings: (val: string) => void;
   showOpeningsError: boolean;
+  showStartDateError: boolean;
   setTouched: React.Dispatch<React.SetStateAction<Step1TouchedState>>;
 }
 
@@ -30,6 +32,7 @@ export function WizardStepScheduleHeadcountAccordion({
   openings,
   setOpenings,
   showOpeningsError,
+  showStartDateError,
   setTouched,
 }: WizardStepScheduleHeadcountAccordionProps) {
   const { t } = useI18n();
@@ -38,6 +41,7 @@ export function WizardStepScheduleHeadcountAccordion({
     <div className="rounded-lg border border-border bg-muted/30 transition-colors">
       <button
         type="button"
+        aria-expanded={scheduleOpen}
         onClick={() => setScheduleOpen(!scheduleOpen)}
         className={cn(
           "w-full flex items-center justify-between p-4 text-left cursor-pointer hover:bg-accent/50 transition-colors",
@@ -78,7 +82,7 @@ export function WizardStepScheduleHeadcountAccordion({
                 type="date"
                 value={applicationDeadline}
                 onChange={(e) => setApplicationDeadline(e.target.value)}
-                className="h-9"
+                className="h-9 bg-background"
               />
               <p className="text-xs text-muted-foreground mt-1">
                 {t("jobs.wizard.applicationDeadlineHint")}
@@ -96,12 +100,28 @@ export function WizardStepScheduleHeadcountAccordion({
                 id="job-start-date"
                 type="date"
                 value={startDate}
+                aria-invalid={showStartDateError}
+                aria-describedby={
+                  showStartDateError ? "job-start-date-error" : undefined
+                }
                 onChange={(e) => setStartDate(e.target.value)}
-                className="h-9"
+                className={cn(
+                  "h-9 bg-background",
+                  showStartDateError &&
+                    "border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20",
+                )}
               />
-              <p className="text-xs text-muted-foreground mt-1">
-                {t("jobs.wizard.startDateHint")}
-              </p>
+              {showStartDateError ? (
+                <FieldError
+                  id="job-start-date-error"
+                  message={t("jobs.wizard.startDateBeforeDeadlineError")}
+                  className="mt-1"
+                />
+              ) : (
+                <p className="text-xs text-muted-foreground mt-1">
+                  {t("jobs.wizard.startDateHint")}
+                </p>
+              )}
             </div>
           </div>
 
@@ -119,18 +139,26 @@ export function WizardStepScheduleHeadcountAccordion({
               max={10000}
               step={1}
               value={openings}
+              aria-invalid={showOpeningsError}
+              aria-describedby={
+                showOpeningsError ? "job-openings-error" : undefined
+              }
               onChange={(e) => setOpenings(e.target.value)}
               onBlur={() => setTouched((prev) => ({ ...prev, openings: true }))}
               className={cn(
-                "h-9",
+                "h-9 bg-background",
                 showOpeningsError &&
                   "border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20",
               )}
             />
             {showOpeningsError ? (
-              <p className="text-xs text-destructive font-medium mt-1">
-                {t("jobs.wizard.openingsError", { min: JOB_OPENINGS_MIN })}
-              </p>
+              <FieldError
+                id="job-openings-error"
+                message={t("jobs.wizard.openingsError", {
+                  min: JOB_OPENINGS_MIN,
+                })}
+                className="mt-1"
+              />
             ) : (
               <p className="text-xs text-muted-foreground mt-1">
                 {t("jobs.wizard.openingsHint")}

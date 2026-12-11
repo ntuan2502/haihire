@@ -677,7 +677,7 @@ export const vi: TranslationSchema = {
       },
       charsCount: "ký tự",
       // Step 2 & 3
-      customizeFormTitle: "TÙY CHỈNH BIỂU MẪU ỨNG TUYỂN",
+      customizeFormTitle: "Tùy chỉnh biểu mẫu ứng tuyển",
       customizeFormDesc:
         "Chỉnh sửa biểu mẫu bên trái và theo dõi bản xem trước cập nhật trực tiếp. Các trường bị khóa là bắt buộc và không thể tắt.",
       personalInfoTitle: "Thông tin cá nhân",
@@ -754,8 +754,15 @@ export const vi: TranslationSchema = {
       scoringDesc:
         "Mỗi ứng viên sẽ được chấm theo từng tiêu chí bên dưới. Bạn có thể tạo tự động từ mô tả công việc bằng AI hoặc tự thêm tiêu chí và chỉnh trọng số.",
       scoringConfiguredBadge: "Đã cấu hình",
-      backToFormOptions: "Quay lại tùy chọn biểu mẫu",
       clearAllCriteria: "Xóa tất cả",
+      salaryRangeError:
+        "Mức lương tối đa phải lớn hơn hoặc bằng mức lương tối thiểu",
+      salaryMaxLimitError: "Mức lương vượt quá giới hạn hệ thống cho phép",
+      startDateBeforeDeadlineError:
+        "Ngày dự kiến bắt đầu phải từ hạn nộp hồ sơ trở về sau",
+      questionCapTruncated:
+        "Chỉ thêm được {added}/{total} câu hỏi do đã đạt giới hạn tối đa {max} câu.",
+      defaultCriterionDesc: "Đánh giá mức độ đáp ứng yêu cầu của tiêu chí này.",
       generateCriteriaAiBtn: "Tạo tiêu chí bằng AI",
       generatingCriteria: "Đang tạo tiêu chí...",
       noCriteriaTitle: "Chưa thiết lập tiêu chí chấm điểm riêng",

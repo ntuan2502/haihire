@@ -1,13 +1,12 @@
 "use client";
 
-import { CustomSelect } from "@/components/shared";
+import { CustomSelect, FieldError } from "@/components/shared";
 import { useI18n } from "@/i18n";
 import {
   getExperienceLevelOptions,
   getJobTypeOptions,
   getWorkplaceOptions,
 } from "@/lib/jobs";
-import { cn } from "cn";
 import type { JobType, ExperienceLevel, WorkplaceType } from "@/types";
 import type { Step1TouchedState } from "../wizard-step-details";
 
@@ -51,6 +50,10 @@ export function WizardStepClassificationFields({
         <CustomSelect
           id="wizard-employment-type"
           aria-label={t("jobs.wizard.employmentTypeLabel")}
+          aria-describedby={
+            showEmploymentTypeError ? "wizard-employment-type-error" : undefined
+          }
+          invalid={showEmploymentTypeError}
           value={employmentType || ""}
           onChange={(val) => {
             setEmploymentType(val as JobType);
@@ -59,17 +62,17 @@ export function WizardStepClassificationFields({
           placeholder={t("jobs.wizard.selectEmploymentType")}
           options={getJobTypeOptions(t)}
           className="w-full"
-          triggerClassName={cn(
-            "w-full h-10 font-normal",
-            showEmploymentTypeError &&
-              "border-destructive ring-1 ring-destructive/30",
-          )}
+          triggerClassName="w-full h-9 font-normal"
         />
-        {showEmploymentTypeError && (
-          <p className="text-xs text-destructive mt-1 font-medium">
-            {t("jobs.wizard.employmentTypeError")}
-          </p>
-        )}
+        <FieldError
+          id="wizard-employment-type-error"
+          message={
+            showEmploymentTypeError
+              ? t("jobs.wizard.employmentTypeError")
+              : null
+          }
+          className="mt-1"
+        />
       </div>
 
       <div>
@@ -83,6 +86,12 @@ export function WizardStepClassificationFields({
         <CustomSelect
           id="wizard-experience-level"
           aria-label={t("jobs.wizard.experienceLevelLabel")}
+          aria-describedby={
+            showExperienceLevelError
+              ? "wizard-experience-level-error"
+              : undefined
+          }
+          invalid={showExperienceLevelError}
           value={experienceLevel || ""}
           onChange={(val) => {
             setExperienceLevel(val as ExperienceLevel);
@@ -91,17 +100,17 @@ export function WizardStepClassificationFields({
           placeholder={t("jobs.wizard.selectExperienceLevel")}
           options={getExperienceLevelOptions(t)}
           className="w-full"
-          triggerClassName={cn(
-            "w-full h-10 font-normal",
-            showExperienceLevelError &&
-              "border-destructive ring-1 ring-destructive/30",
-          )}
+          triggerClassName="w-full h-9 font-normal"
         />
-        {showExperienceLevelError && (
-          <p className="text-xs text-destructive mt-1 font-medium">
-            {t("jobs.wizard.experienceLevelError")}
-          </p>
-        )}
+        <FieldError
+          id="wizard-experience-level-error"
+          message={
+            showExperienceLevelError
+              ? t("jobs.wizard.experienceLevelError")
+              : null
+          }
+          className="mt-1"
+        />
       </div>
 
       <div>
@@ -115,6 +124,10 @@ export function WizardStepClassificationFields({
         <CustomSelect
           id="wizard-workplace"
           aria-label={t("jobs.wizard.workplaceLabel")}
+          aria-describedby={
+            showWorkplaceError ? "wizard-workplace-error" : undefined
+          }
+          invalid={showWorkplaceError}
           value={workplace || ""}
           onChange={(val) => {
             setWorkplace(val as WorkplaceType);
@@ -123,17 +136,13 @@ export function WizardStepClassificationFields({
           placeholder={t("jobs.wizard.selectWorkplace")}
           options={getWorkplaceOptions(t)}
           className="w-full"
-          triggerClassName={cn(
-            "w-full h-10 font-normal",
-            showWorkplaceError &&
-              "border-destructive ring-1 ring-destructive/30",
-          )}
+          triggerClassName="w-full h-9 font-normal"
         />
-        {showWorkplaceError && (
-          <p className="text-xs text-destructive mt-1 font-medium">
-            {t("jobs.wizard.workplaceError")}
-          </p>
-        )}
+        <FieldError
+          id="wizard-workplace-error"
+          message={showWorkplaceError ? t("jobs.wizard.workplaceError") : null}
+          className="mt-1"
+        />
       </div>
     </div>
   );

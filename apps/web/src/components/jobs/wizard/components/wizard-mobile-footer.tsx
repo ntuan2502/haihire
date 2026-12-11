@@ -46,11 +46,7 @@ export function WizardMobileFooter({
           <AppButton type="button" variant="outline" onClick={onCancel}>
             {t("common.cancel")}
           </AppButton>
-          <AppButton
-            type="button"
-            onClick={onStep1Continue}
-            disabled={!isStep1Valid}
-          >
+          <AppButton type="button" onClick={onStep1Continue}>
             {t("jobs.wizard.continueToStep2")}
           </AppButton>
         </>
@@ -65,16 +61,33 @@ export function WizardMobileFooter({
         </>
       ) : currentStep === 3 ? (
         <>
-          <AppButton type="button" variant="outline" onClick={onBackToStep2}>
+          <AppButton
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onBackToStep2}
+            className="whitespace-nowrap shrink-0"
+          >
             {t("common.back")}
           </AppButton>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 min-w-0">
             {mode === "create" && onStep3Skip && (
-              <AppButton type="button" variant="ghost" onClick={onStep3Skip}>
+              <AppButton
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={onStep3Skip}
+                className="whitespace-nowrap"
+              >
                 {t("jobs.wizard.skipForNow")}
               </AppButton>
             )}
-            <AppButton type="button" onClick={onStep3Continue}>
+            <AppButton
+              type="button"
+              size="sm"
+              onClick={onStep3Continue}
+              className="whitespace-nowrap shrink-0"
+            >
               {t("jobs.wizard.continueToPublish")}
             </AppButton>
           </div>

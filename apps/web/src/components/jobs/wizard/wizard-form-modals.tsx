@@ -5,7 +5,6 @@ import {
   Brain,
   ClipboardPaste,
   Loader2,
-  Plus,
   RefreshCw,
   Sparkles,
 } from "lucide-react";
@@ -88,6 +87,7 @@ export function WizardAiQuestionsModal({
   onRegenerate: () => void;
 }) {
   const { t } = useI18n();
+  const hasSuggestions = isQuestionsAiEnabled && aiSuggestions.length > 0;
 
   return (
     <FormModal
@@ -98,37 +98,38 @@ export function WizardAiQuestionsModal({
       description={t("jobs.wizard.aiModalDesc")}
       icon={<Sparkles className="h-4 w-4 text-primary" />}
       size="md"
-      footer={
-        isQuestionsAiEnabled && aiSuggestions.length > 0 ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 w-full">
-            <AppButton
-              type="button"
-              variant="outline"
-              icon={RefreshCw}
-              onClick={onRegenerate}
-              disabled={isGenerating}
-            >
-              {t("jobs.wizard.aiRegenerateBtn")}
-            </AppButton>
-            <div className="flex flex-wrap items-center gap-2 ml-auto">
-              <AppButton type="button" variant="ghost" onClick={onClose}>
-                {t("common.cancel")}
-              </AppButton>
-              <AppButton
-                type="submit"
-                icon={Plus}
-                disabled={selectedAiIndices.length === 0}
-              >
-                {t("jobs.wizard.aiAddSelectedBtn", {
-                  count: selectedAiIndices.length,
-                })}
-              </AppButton>
-            </div>
-          </div>
-        ) : (
-          <AppButton type="button" variant="outline" onClick={onClose}>
-            {t("common.close")}
+      submitLabel={
+        hasSuggestions
+          ? t("jobs.wizard.aiAddSelectedBtn", {
+              count: selectedAiIndices.length,
+            })
+          : undefined
+      }
+      submitDisabled={!hasSuggestions || selectedAiIndices.length === 0}
+      cancelLabel={t("common.cancel")}
+      footerLeft={
+        hasSuggestions ? (
+          <AppButton
+            type="button"
+            variant="outline"
+            icon={RefreshCw}
+            responsiveIconOnly
+            onClick={onRegenerate}
+            disabled={isGenerating}
+            aria-label={t("jobs.wizard.aiRegenerateBtn")}
+            title={t("jobs.wizard.aiRegenerateBtn")}
+          >
+            {t("jobs.wizard.aiRegenerateBtn")}
           </AppButton>
+        ) : undefined
+      }
+      footer={
+        hasSuggestions ? undefined : (
+          <div className="flex justify-end w-full">
+            <AppButton type="button" variant="outline" onClick={onClose}>
+              {t("common.close")}
+            </AppButton>
+          </div>
         )
       }
     >
@@ -165,7 +166,7 @@ export function WizardAiQuestionsModal({
         <div className="space-y-3">
           <div
             role="alert"
-            className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-700 dark:text-rose-300 text-xs"
+            className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-xs"
           >
             {aiError}
           </div>

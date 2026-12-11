@@ -17,6 +17,7 @@ import {
   ToggleLeft,
   Trash2,
 } from "lucide-react";
+import { AppButton } from "@/components/shared";
 import { cn } from "@/lib/utils";
 import type {
   ApplicationFormFieldMode,
@@ -222,24 +223,26 @@ export function SortableScreeningQuestionItem({
       </div>
 
       <div className="flex items-center gap-1 shrink-0">
-        <button
+        <AppButton
           type="button"
+          variant="ghost"
+          size="icon-sm"
+          icon={Pencil}
           onClick={onEdit}
           aria-label={editLabel}
           title={editLabel}
-          className="h-8 w-8 sm:h-7 sm:w-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
-        >
-          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-        </button>
-        <button
+          className="text-muted-foreground hover:text-foreground"
+        />
+        <AppButton
           type="button"
+          variant="ghost"
+          size="icon-sm"
+          icon={Trash2}
           onClick={onDelete}
           aria-label={deleteLabel}
           title={deleteLabel}
-          className="h-8 w-8 sm:h-7 sm:w-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer"
-        >
-          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-        </button>
+          className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+        />
       </div>
     </div>
   );

@@ -61,10 +61,10 @@
     "@playwright/test": "^1.65.2",
     "eslint": "catalog:",
     "husky": "^9.1.7",
-    "lint-staged": "^17.6.3",
+    "lint-staged": "^17.7.0",
     "prettier": "catalog:",
     "tsx": "catalog:",
-    "turbo": "^2.11.13",
+    "turbo": "^2.11.14",
     "typescript": "catalog:",
     "yaml": "^2.9.1"
   },

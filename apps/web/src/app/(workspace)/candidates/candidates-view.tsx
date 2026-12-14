@@ -103,7 +103,6 @@ export function CandidatesView() {
               <AppButton
                 href="/candidates/import"
                 variant="outline"
-                size="sm"
                 icon={Upload}
                 className="hidden sm:inline-flex"
               >
@@ -123,7 +122,6 @@ export function CandidatesView() {
               <AppButton
                 href="/candidates/new"
                 icon={UserPlus}
-                size="sm"
                 responsiveIconOnly
                 className="shrink-0"
               >
@@ -189,7 +187,7 @@ export function CandidatesView() {
           ) : (
             canCreateCandidate && (
               <div className="mt-6">
-                <AppButton href="/candidates/new" icon={UserPlus} size="sm">
+                <AppButton href="/candidates/new" icon={UserPlus}>
                   {t("candidates.addCandidate")}
                 </AppButton>
               </div>

@@ -147,7 +147,7 @@ export function InviteLinksCard({
             </span>
             <AppButton
               variant="ghost"
-              size="icon-sm"
+              size="icon"
               type="button"
               icon={X}
               disabled={createInviteMutation.isPending}
@@ -390,7 +390,6 @@ export function InviteLinksCard({
                     <AppButton
                       type="button"
                       variant="outline"
-                      size="sm"
                       icon={isCopied ? Check : Copy}
                       onClick={() => handleCopyLink(link)}
                       className={
@@ -406,7 +405,6 @@ export function InviteLinksCard({
                   <AppButton
                     type="button"
                     variant="outline"
-                    size="sm"
                     icon={Trash2}
                     pending={revokingId === link.id}
                     disabled={revokingId === link.id}

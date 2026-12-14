@@ -339,7 +339,6 @@ export function AiRoutingSection({
                   <AppButton
                     type="button"
                     variant="outline"
-                    size="sm"
                     icon={SlidersHorizontal}
                     disabled={disabled || !route.isEnabled}
                     onClick={() => {

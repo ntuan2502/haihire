@@ -132,7 +132,7 @@ export function TrackingLinksTab({
       <div className="flex items-center justify-end gap-1">
         <AppButton
           type="button"
-          size="icon-sm"
+          size="icon"
           variant="ghost"
           onClick={() => handleCopyLink(link)}
           aria-label={
@@ -164,7 +164,7 @@ export function TrackingLinksTab({
           rel="noopener noreferrer"
           prefetch={false}
           variant="ghost"
-          size="icon-sm"
+          size="icon"
           icon={ExternalLink}
           className="text-muted-foreground hover:text-foreground"
           title={t("sourcing.modal.previewLabel")}
@@ -174,7 +174,7 @@ export function TrackingLinksTab({
         {onEditLink && (
           <AppButton
             type="button"
-            size="icon-sm"
+            size="icon"
             variant="ghost"
             icon={Pencil}
             onClick={() => onEditLink(link)}
@@ -187,7 +187,7 @@ export function TrackingLinksTab({
         {onToggleStatus && (
           <AppButton
             type="button"
-            size="icon-sm"
+            size="icon"
             variant="ghost"
             icon={Power}
             onClick={() => onToggleStatus(link.id, link.isActive)}
@@ -200,7 +200,7 @@ export function TrackingLinksTab({
         {onDeleteLink && (
           <AppButton
             type="button"
-            size="icon-sm"
+            size="icon"
             variant="ghost"
             icon={Trash2}
             onClick={() => {

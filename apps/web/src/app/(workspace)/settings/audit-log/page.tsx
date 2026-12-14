@@ -178,7 +178,6 @@ function AuditLogPageContent() {
                 <AppButton
                   type="button"
                   variant="outline"
-                  size="sm"
                   icon={Settings2}
                   onClick={() => setIsRetentionModalOpen(true)}
                 >
@@ -190,7 +189,6 @@ function AuditLogPageContent() {
                   <AppButton
                     type="button"
                     variant="outline"
-                    size="sm"
                     icon={Download}
                     pending={isExporting}
                     disabled={isExporting}

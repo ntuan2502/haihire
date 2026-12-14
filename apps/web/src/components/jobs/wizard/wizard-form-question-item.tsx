@@ -226,7 +226,7 @@ export function SortableScreeningQuestionItem({
         <AppButton
           type="button"
           variant="ghost"
-          size="icon-sm"
+          size="icon"
           icon={Pencil}
           onClick={onEdit}
           aria-label={editLabel}
@@ -236,7 +236,7 @@ export function SortableScreeningQuestionItem({
         <AppButton
           type="button"
           variant="ghost"
-          size="icon-sm"
+          size="icon"
           icon={Trash2}
           onClick={onDelete}
           aria-label={deleteLabel}

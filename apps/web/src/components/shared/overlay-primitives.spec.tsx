@@ -97,7 +97,7 @@ describe("overlay-primitives", () => {
     );
 
     const closeBtn = screen.getByRole("button", { name: "common.close" });
-    expect(closeBtn).toHaveAttribute("data-size", "icon-sm");
+    expect(closeBtn).toHaveAttribute("data-size", "icon");
     expect(closeBtn.className).toContain("absolute");
     expect(closeBtn).not.toBeDisabled();
 

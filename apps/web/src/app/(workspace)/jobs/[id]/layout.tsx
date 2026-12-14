@@ -157,7 +157,6 @@ function JobDetailLayoutContent({ children }: { children: ReactNode }) {
             <AppButton
               href="/jobs"
               variant="ghost"
-              size="sm"
               icon={ArrowLeft}
               responsiveIconOnly
               aria-label={t("jobs.allJobs")}

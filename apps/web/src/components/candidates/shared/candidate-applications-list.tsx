@@ -91,7 +91,6 @@ export function CandidateApplicationsList({
           <AppButton
             type="button"
             variant="outline"
-            size="sm"
             icon={Plus}
             responsiveIconOnly
             onClick={onApplyToJob}

@@ -232,7 +232,7 @@ export function AuditLogDetailDrawer({
                   <AppButton
                     type="button"
                     variant="ghost"
-                    size="icon-sm"
+                    size="icon"
                     icon={copiedKey === "targetId" ? Check : Copy}
                     onClick={() => handleCopy("targetId", log.targetId!)}
                     aria-label={targetIdCopyLabel}
@@ -283,7 +283,7 @@ export function AuditLogDetailDrawer({
                   <AppButton
                     type="button"
                     variant="ghost"
-                    size="icon-sm"
+                    size="icon"
                     icon={copiedKey === "requestId" ? Check : Copy}
                     onClick={() => handleCopy("requestId", log.requestId!)}
                     aria-label={requestIdCopyLabel}

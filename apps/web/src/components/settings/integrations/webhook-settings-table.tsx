@@ -72,7 +72,7 @@ export function WebhookSettingsTable({
         <AppButton
           type="button"
           variant="ghost"
-          size="icon-sm"
+          size="icon"
           icon={Send}
           onClick={() => onTest(item)}
           title={t("settings.integrations.webhooks.modal.testButton")}
@@ -83,7 +83,7 @@ export function WebhookSettingsTable({
         <AppButton
           type="button"
           variant="ghost"
-          size="icon-sm"
+          size="icon"
           icon={Pencil}
           onClick={() => onOpenEdit(item)}
           title={t("common.edit")}
@@ -93,7 +93,7 @@ export function WebhookSettingsTable({
         <AppButton
           type="button"
           variant="ghost"
-          size="icon-sm"
+          size="icon"
           icon={Trash2}
           onClick={() => onDelete(item.id)}
           title={t("common.delete")}

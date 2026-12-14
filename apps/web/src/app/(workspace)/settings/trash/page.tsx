@@ -298,7 +298,6 @@ export default function TrashSettingsPage() {
                     <AppButton
                       type="button"
                       variant="outline"
-                      size="sm"
                       icon={RotateCcw}
                       disabled={isBlocked || restoreMutation.isPending}
                       pending={isRestoring}

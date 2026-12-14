@@ -159,7 +159,6 @@ export function CandidateDetailView() {
                 <AppButton
                   type="button"
                   variant="outline"
-                  size="sm"
                   icon={Plus}
                   responsiveIconOnly
                   onClick={() => setApplyModalOpen(true)}
@@ -198,7 +197,6 @@ export function CandidateDetailView() {
                 <AppButton
                   type="button"
                   variant="outline"
-                  size="sm"
                   icon={Upload}
                   responsiveIconOnly
                   pending={docActions.isUploadingDoc}

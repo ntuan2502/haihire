@@ -295,12 +295,7 @@ function DashboardContent() {
             <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span className="font-medium">{t("dashboard.loadErrorTitle")}</span>
           </div>
-          <AppButton
-            size="sm"
-            variant="outline"
-            icon={RefreshCw}
-            onClick={handleRetry}
-          >
+          <AppButton variant="outline" icon={RefreshCw} onClick={handleRetry}>
             {t("dashboard.reloadData")}
           </AppButton>
         </div>

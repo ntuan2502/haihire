@@ -252,7 +252,6 @@ export function AuditLogList({
                 >
                   <AppButton
                     variant="ghost"
-                    size="sm"
                     type="button"
                     icon={Eye}
                     onClick={() => onInspect(log)}

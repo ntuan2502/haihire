@@ -246,7 +246,6 @@ export function ApplyToJobModal({
                     <AppButton
                       type="button"
                       variant="outline"
-                      size="sm"
                       pending={isSubmittingThis}
                       disabled={isActionLocked}
                       onClick={() => handleApply(job)}

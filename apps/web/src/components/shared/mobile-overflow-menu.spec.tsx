@@ -57,7 +57,7 @@ describe("MobileOverflowMenu component", () => {
 
     const trigger = screen.getByRole("button", { name: "common.actions" });
     expect(trigger.className).toContain("sm:hidden");
-    expect(trigger).toHaveAttribute("data-size", "icon-sm");
+    expect(trigger).toHaveAttribute("data-size", "icon");
 
     openDropdown(trigger);
 

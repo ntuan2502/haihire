@@ -313,7 +313,6 @@ export function EmailInvitesCard({
                         <AppButton
                           type="button"
                           variant="outline"
-                          size="sm"
                           icon={Send}
                           pending={resendingId === invite.id}
                           disabled={isRowBusy}
@@ -327,7 +326,6 @@ export function EmailInvitesCard({
                         <AppButton
                           type="button"
                           variant="outline"
-                          size="sm"
                           icon={Trash2}
                           pending={revokingId === invite.id}
                           disabled={isRowBusy}

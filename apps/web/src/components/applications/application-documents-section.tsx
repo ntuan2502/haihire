@@ -74,7 +74,6 @@ export function ApplicationDocumentsSection({
                   <AppButton
                     type="button"
                     variant="outline"
-                    size="sm"
                     icon={Eye}
                     responsiveIconOnly
                     onClick={() => onPreview(doc)}
@@ -85,7 +84,6 @@ export function ApplicationDocumentsSection({
                   <AppButton
                     type="button"
                     variant="outline"
-                    size="sm"
                     icon={Download}
                     responsiveIconOnly
                     onClick={() =>

@@ -281,7 +281,7 @@ export function AiConnectionsSection({
                     <AppButton
                       type="button"
                       variant="ghost"
-                      size="icon-sm"
+                      size="icon"
                       icon={PlugZap}
                       pending={isTesting}
                       disabled={disabled}
@@ -293,7 +293,7 @@ export function AiConnectionsSection({
                     <AppButton
                       type="button"
                       variant="ghost"
-                      size="icon-sm"
+                      size="icon"
                       icon={Pencil}
                       disabled={disabled}
                       onClick={() => {
@@ -308,7 +308,7 @@ export function AiConnectionsSection({
                     <AppButton
                       type="button"
                       variant="ghost"
-                      size="icon-sm"
+                      size="icon"
                       icon={Trash2}
                       disabled={disabled}
                       onClick={() => {

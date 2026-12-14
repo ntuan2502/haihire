@@ -140,7 +140,7 @@ export function PreviewModal({
               <AppButton
                 type="button"
                 variant="ghost"
-                size="icon-sm"
+                size="icon"
                 icon={isMaximized ? Minimize2 : Maximize2}
                 onClick={toggleMaximize}
                 className={cn(
@@ -157,7 +157,7 @@ export function PreviewModal({
             <AppButton
               type="button"
               variant="ghost"
-              size="icon-sm"
+              size="icon"
               icon={X}
               onClick={() => handleOpenChange(false)}
               className="text-muted-foreground hover:text-foreground shrink-0"

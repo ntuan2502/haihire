@@ -290,7 +290,7 @@ export function MembersListCard({
                       <DropdownMenuTrigger asChild>
                         <AppButton
                           variant="ghost"
-                          size="icon-sm"
+                          size="icon"
                           type="button"
                           icon={MoreHorizontal}
                           pending={actionLoadingId === m.id}

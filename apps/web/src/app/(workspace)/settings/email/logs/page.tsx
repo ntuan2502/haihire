@@ -283,7 +283,6 @@ function EmailLogsPageContent() {
                         <AppButton
                           type="button"
                           variant="ghost"
-                          size="sm"
                           icon={Eye}
                           onClick={() => setViewingLog(log)}
                         >

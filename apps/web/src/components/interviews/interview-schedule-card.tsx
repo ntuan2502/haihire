@@ -158,7 +158,7 @@ export function InterviewScheduleCard({
           <AppButton
             type="button"
             variant="ghost"
-            size="icon-sm"
+            size="icon"
             icon={isCollapsed ? ChevronDown : ChevronUp}
             onClick={() => setIsCollapsed((prev) => !prev)}
             aria-expanded={!isCollapsed}
@@ -273,7 +273,6 @@ export function InterviewScheduleCard({
               {canCancel && (
                 <AppButton
                   type="button"
-                  size="sm"
                   variant="ghost"
                   icon={Trash2}
                   onClick={() => onRequestCancel(interview)}
@@ -285,7 +284,6 @@ export function InterviewScheduleCard({
               {canResend && (
                 <AppButton
                   type="button"
-                  size="sm"
                   variant="outline"
                   icon={Mail}
                   onClick={() => onRequestResend(interview)}
@@ -296,7 +294,6 @@ export function InterviewScheduleCard({
               {canUpdate && (
                 <AppButton
                   type="button"
-                  size="sm"
                   variant="outline"
                   icon={Pencil}
                   onClick={() => onRequestEdit(interview)}
@@ -307,7 +304,6 @@ export function InterviewScheduleCard({
               {canOpenScorecard && (
                 <AppButton
                   type="button"
-                  size="sm"
                   variant={interview.scorecard ? "outline" : "default"}
                   icon={Star}
                   onClick={() => onRequestScorecard(interview)}

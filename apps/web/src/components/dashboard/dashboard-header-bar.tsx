@@ -29,7 +29,6 @@ export function DashboardHeaderBar({
               <AppButton
                 href="/candidates/new"
                 icon={UserPlus}
-                size="sm"
                 variant="outline"
                 responsiveIconOnly
               >
@@ -40,7 +39,6 @@ export function DashboardHeaderBar({
               <AppButton
                 href="/interviews"
                 icon={CalendarPlus}
-                size="sm"
                 variant="outline"
                 responsiveIconOnly
               >
@@ -48,12 +46,7 @@ export function DashboardHeaderBar({
               </AppButton>
             )}
             {canCreateJob && (
-              <AppButton
-                href="/jobs/new"
-                icon={Plus}
-                size="sm"
-                responsiveIconOnly
-              >
+              <AppButton href="/jobs/new" icon={Plus} responsiveIconOnly>
                 {t("jobs.createJob")}
               </AppButton>
             )}

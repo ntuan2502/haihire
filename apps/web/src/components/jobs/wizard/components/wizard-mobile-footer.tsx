@@ -64,7 +64,6 @@ export function WizardMobileFooter({
           <AppButton
             type="button"
             variant="outline"
-            size="sm"
             onClick={onBackToStep2}
             className="whitespace-nowrap shrink-0"
           >
@@ -75,7 +74,6 @@ export function WizardMobileFooter({
               <AppButton
                 type="button"
                 variant="ghost"
-                size="sm"
                 onClick={onStep3Skip}
                 className="whitespace-nowrap"
               >
@@ -84,7 +82,6 @@ export function WizardMobileFooter({
             )}
             <AppButton
               type="button"
-              size="sm"
               onClick={onStep3Continue}
               className="whitespace-nowrap shrink-0"
             >

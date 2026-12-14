@@ -154,7 +154,6 @@ function JobsPageContent() {
                 <AppButton
                   href="/jobs/new"
                   icon={Plus}
-                  size="sm"
                   responsiveIconOnly
                   className="shrink-0"
                 >

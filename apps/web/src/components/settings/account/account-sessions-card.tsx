@@ -170,7 +170,6 @@ export function AccountSessionsCard() {
                     <div className="flex justify-end sm:block shrink-0">
                       <AppButton
                         variant="outline"
-                        size="sm"
                         icon={LogOut}
                         onClick={() => setSessionToRevoke(session)}
                       >

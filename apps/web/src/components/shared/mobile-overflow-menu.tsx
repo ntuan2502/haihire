@@ -39,7 +39,6 @@ export interface MobileOverflowMenuProps {
  */
 export function MobileOverflowMenu({
   actions,
-  size = "default",
   variant = "outline",
   visibility = "mobile",
   ariaLabel,
@@ -56,7 +55,7 @@ export function MobileOverflowMenu({
         <AppButton
           type="button"
           variant={variant}
-          size={size === "sm" ? "icon-sm" : "icon"}
+          size="icon"
           icon={MoreVertical}
           aria-label={resolvedAriaLabel}
           title={resolvedAriaLabel}

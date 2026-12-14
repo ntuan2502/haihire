@@ -75,7 +75,7 @@ export function CalendarWeekView({
                   {canEdit && day.dateStr >= todayYmd && (
                     <AppButton
                       type="button"
-                      size="icon-sm"
+                      size="icon"
                       variant="ghost"
                       icon={CalendarPlus}
                       onClick={() => onScheduleDate(day.dateStr)}

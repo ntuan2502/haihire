@@ -12,7 +12,7 @@ describe("AppButton component", () => {
     expect(button).toHaveAttribute("data-slot", "button");
     expect(button).not.toHaveAttribute("aria-busy");
     expect(button.className).toContain("cursor-pointer");
-    expect(button.className).toContain("h-9");
+    expect(button.className).toContain("h-8");
 
     const svg = button.querySelector("svg");
     expect(svg).toBeInTheDocument();
@@ -77,7 +77,7 @@ describe("AppButton component", () => {
   it("supports tone overrides and forwards native click events", () => {
     const onClick = vi.fn();
     render(
-      <AppButton tone="emerald" size="sm" onClick={onClick}>
+      <AppButton tone="emerald" onClick={onClick}>
         Approve
       </AppButton>,
     );
@@ -109,7 +109,7 @@ describe("AppButton component", () => {
     );
 
     const button = screen.getByRole("button", { name: "Create Job" });
-    expect(button.className).toContain("w-9");
+    expect(button.className).toContain("w-8");
     expect(button.className).toContain("px-0");
     expect(button.className).toContain("has-[>svg]:px-0");
     expect(button).toHaveAttribute("title", "Create Job");

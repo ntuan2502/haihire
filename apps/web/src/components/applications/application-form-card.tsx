@@ -196,7 +196,6 @@ export function ApplicationFormCard({
           <AppButton
             type="button"
             variant="ghost"
-            size="sm"
             icon={ChevronsUpDown}
             responsiveIconOnly
             onClick={toggleExpandAll}
@@ -300,7 +299,6 @@ export function ApplicationFormCard({
                             <AppButton
                               type="button"
                               variant="outline"
-                              size="sm"
                               icon={Eye}
                               responsiveIconOnly
                               onClick={() => {
@@ -327,7 +325,6 @@ export function ApplicationFormCard({
                             <AppButton
                               type="button"
                               variant="outline"
-                              size="sm"
                               icon={Download}
                               responsiveIconOnly
                               onClick={() => {

@@ -178,7 +178,7 @@ export function SortableTargetRow({
               <AppButton
                 type="button"
                 variant="ghost"
-                size="icon-sm"
+                size="icon"
                 icon={ArrowUp}
                 disabled={disabled || index === 0}
                 onClick={() => onMove(-1)}
@@ -189,7 +189,7 @@ export function SortableTargetRow({
               <AppButton
                 type="button"
                 variant="ghost"
-                size="icon-sm"
+                size="icon"
                 icon={ArrowDown}
                 disabled={disabled || index >= totalTargets - 1}
                 onClick={() => onMove(1)}
@@ -203,7 +203,7 @@ export function SortableTargetRow({
           <AppButton
             type="button"
             variant="ghost"
-            size="icon-sm"
+            size="icon"
             icon={Trash2}
             disabled={disabled}
             onClick={() => {

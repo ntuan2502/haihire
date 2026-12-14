@@ -120,7 +120,6 @@ function JobPipelinePageContent() {
             <AppButton
               type="button"
               variant="outline"
-              size="sm"
               responsiveIconOnly
               icon={Sparkles}
               pending={batchAiMutation.isPending}

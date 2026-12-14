@@ -10,18 +10,17 @@ import { Button, buttonVariants } from "@/components/ui/button";
 export type AppButtonVariant = NonNullable<
   VariantProps<typeof buttonVariants>["variant"]
 >;
-export type AppButtonSize = NonNullable<
-  VariantProps<typeof buttonVariants>["size"]
+export type AppButtonSize = Exclude<
+  NonNullable<VariantProps<typeof buttonVariants>["size"]>,
+  "sm" | "icon-sm"
 >;
 export type AppButtonTone = "emerald" | "amber";
 
 const SIZE_CLASSES: Record<AppButtonSize, string> = {
-  default: "h-9 px-4 gap-1.5 text-sm [&_svg]:size-3.5",
-  sm: "h-8 px-3 gap-1.5 text-xs font-medium [&_svg]:size-3.5",
+  default: "h-8 px-3.5 gap-1.5 text-sm [&_svg]:size-3.5",
   xs: "h-7 px-2.5 gap-1 text-xs font-medium [&_svg]:size-3",
   lg: "h-10 px-5 gap-2 text-sm font-semibold [&_svg]:size-4",
-  icon: "size-9 [&_svg]:size-4",
-  "icon-sm": "size-8 [&_svg]:size-3.5",
+  icon: "size-8 [&_svg]:size-3.5",
   "icon-xs": "size-6 [&_svg]:size-3",
   "icon-lg": "size-10 [&_svg]:size-4",
 };
@@ -34,8 +33,7 @@ const TONE_CLASSES: Record<AppButtonTone, string> = {
 
 const RESPONSIVE_ICON_ONLY_CLASSES: Partial<Record<AppButtonSize, string>> = {
   default:
-    "w-9 px-0 has-[>svg]:px-0 gap-0 sm:w-auto sm:px-4 sm:has-[>svg]:px-3 sm:gap-1.5",
-  sm: "w-8 px-0 has-[>svg]:px-0 gap-0 sm:w-auto sm:px-3 sm:has-[>svg]:px-2.5 sm:gap-1.5",
+    "w-8 px-0 has-[>svg]:px-0 gap-0 sm:w-auto sm:px-3.5 sm:has-[>svg]:px-3 sm:gap-1.5",
   xs: "w-7 px-0 has-[>svg]:px-0 gap-0 sm:w-auto sm:px-2.5 sm:has-[>svg]:px-1.5 sm:gap-1",
   lg: "w-10 px-0 has-[>svg]:px-0 gap-0 sm:w-auto sm:px-5 sm:has-[>svg]:px-4 sm:gap-2",
 };
@@ -97,7 +95,11 @@ export function appButtonVariants({
   );
 }
 
-export type AppButtonProps = Omit<ComponentProps<typeof Button>, "children"> & {
+export type AppButtonProps = Omit<
+  ComponentProps<typeof Button>,
+  "children" | "size"
+> & {
+  size?: AppButtonSize | null;
   icon?: ElementType;
   pending?: boolean;
   tone?: AppButtonTone;
@@ -112,7 +114,7 @@ export type AppButtonProps = Omit<ComponentProps<typeof Button>, "children"> & {
 
 function getIconSizeClass(size: AppButtonSize): string {
   if (size === "xs" || size === "icon-xs") return "size-3";
-  if (size === "lg" || size === "icon" || size === "icon-lg") return "size-4";
+  if (size === "lg" || size === "icon-lg") return "size-4";
   return "size-3.5";
 }
 

@@ -159,7 +159,6 @@ export function CandidateCvUploadZone({
           <AppButton
             type="button"
             variant="ghost"
-            size="sm"
             icon={RotateCcw}
             data-testid="undo-parse-cv-btn"
             onClick={onUndoParse}

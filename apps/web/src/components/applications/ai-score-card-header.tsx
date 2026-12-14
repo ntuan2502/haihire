@@ -35,7 +35,7 @@ export function AiScoreTriggerButton({
   label,
   icon,
   variant = "outline",
-  size = "sm",
+  size = "default",
   canScore,
   isAiEnabled,
   isPending,
@@ -156,7 +156,6 @@ export function AiScoreCardHeader({
             <AppButton
               type="button"
               variant="ghost"
-              size="sm"
               icon={ChevronsUpDown}
               responsiveIconOnly
               onClick={onToggleExpandAll}
@@ -174,7 +173,6 @@ export function AiScoreCardHeader({
               <AppButton
                 href="/settings/integrations/ai"
                 variant="outline"
-                size="sm"
                 icon={Settings}
                 responsiveIconOnly
                 className="shrink-0"
@@ -199,7 +197,7 @@ export function AiScoreCardHeader({
           <AppButton
             type="button"
             variant="ghost"
-            size="icon-sm"
+            size="icon"
             icon={isCardCollapsed ? ChevronDown : ChevronUp}
             onClick={onToggleCardCollapse}
             aria-expanded={!isCardCollapsed}

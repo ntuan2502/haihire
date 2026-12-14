@@ -100,7 +100,7 @@ export function WizardQuestionEditorCard({
           <AppButton
             type="button"
             variant="ghost"
-            size="icon-sm"
+            size="icon"
             icon={X}
             onClick={onCancel}
             aria-label={t("common.cancel")}
@@ -206,7 +206,7 @@ export function WizardQuestionEditorCard({
                       <AppButton
                         type="button"
                         variant="ghost"
-                        size="icon-sm"
+                        size="icon"
                         icon={X}
                         onClick={() => onRemoveOptionRow(idx)}
                         aria-label={t("jobs.wizard.removeOption")}
@@ -223,7 +223,6 @@ export function WizardQuestionEditorCard({
               <AppButton
                 type="button"
                 variant="ghost"
-                size="sm"
                 icon={Plus}
                 onClick={onAddOptionRow}
                 className="text-primary hover:text-primary hover:bg-primary/8 px-2.5"

@@ -8,7 +8,9 @@ export interface TypographyViolation {
   rule:
     | "arbitrary-font-size"
     | "control-font-override"
-    | "select-trigger-font-override";
+    | "select-trigger-font-override"
+    | "search-input-height-override"
+    | "workspace-raw-search-input";
   detail: string;
 }
 
@@ -27,6 +29,14 @@ export interface TypographyCheckResult {
 const ARBITRARY_FONT_SIZE_RE = /\btext-\[\d+(?:\.\d+)?(?:px|rem)\]/g;
 const FONT_SIZE_TOKEN_RE =
   /(?:^|[\s"'`])((?:(?:sm|md|lg|xl|2xl):)?text-(?:xs|sm|base|lg|xl|[2-9]xl|\[\d+(?:\.\d+)?(?:px|rem)\]))(?=$|[\s"'`])/;
+const HEIGHT_TOKEN_RE =
+  /(?:^|[\s"'`])((?:(?:sm|md|lg|xl|2xl):)?h-(?:\d+|\[[^\]]+\]))(?=$|[\s"'`])/;
+
+const RAW_SEARCH_EXCLUDED_PREFIXES = [
+  "apps/web/src/components/shared/",
+  "apps/web/src/components/careers/",
+  "apps/web/src/components/jobs/wizard/",
+];
 
 const ALLOWLISTED_MONOGRAM_FILES = new Set([
   "apps/web/src/components/shared/organization-logo.tsx",
@@ -135,9 +145,14 @@ function checkControlAttributeOverrides(
   source: string,
   relPath: string,
   tagNames: readonly string[],
-  attrName: "className" | "triggerClassName",
-  rule: "control-font-override" | "select-trigger-font-override",
+  attrName: "className" | "triggerClassName" | "inputClassName",
+  rule:
+    | "control-font-override"
+    | "select-trigger-font-override"
+    | "search-input-height-override",
   violations: TypographyViolation[],
+  tokenRe: RegExp = FONT_SIZE_TOKEN_RE,
+  label = "font size",
 ): void {
   const tagRe = new RegExp(`<(${tagNames.join("|")})(?=[\\s<>/])`, "g");
   let match: RegExpExecArray | null;
@@ -163,13 +178,13 @@ function checkControlAttributeOverrides(
     if (valEnd <= valStart) continue;
 
     const attrValue = tagSlice.slice(valStart, valEnd);
-    const fontMatch = FONT_SIZE_TOKEN_RE.exec(attrValue);
-    if (fontMatch) {
+    const tokenMatch = tokenRe.exec(attrValue);
+    if (tokenMatch) {
       violations.push({
         file: relPath,
         line: getLineNumber(source, match.index + attrMatch.index),
         rule,
-        detail: `<${tagName}> must not override font size via ${attrName} ("${fontMatch[1]}")`,
+        detail: `<${tagName}> must not override ${label} via ${attrName} ("${tokenMatch[1]}")`,
       });
     }
   }
@@ -212,6 +227,38 @@ export function checkTypographySource(
     "select-trigger-font-override",
     violations,
   );
+
+  checkControlAttributeOverrides(
+    source,
+    normalizedRel,
+    ["SearchInput"],
+    "inputClassName",
+    "search-input-height-override",
+    violations,
+    HEIGHT_TOKEN_RE,
+    "height",
+  );
+
+  const isWorkspaceSearchTarget =
+    (normalizedRel.startsWith("apps/web/src/app/(workspace)/") ||
+      normalizedRel.startsWith("apps/web/src/components/")) &&
+    !RAW_SEARCH_EXCLUDED_PREFIXES.some((prefix) =>
+      normalizedRel.startsWith(prefix),
+    );
+  if (
+    isWorkspaceSearchTarget &&
+    /<Search\b/.test(source) &&
+    /<Input\b/.test(source)
+  ) {
+    const searchMatch = /<Search\b/.exec(source);
+    violations.push({
+      file: normalizedRel,
+      line: getLineNumber(source, searchMatch?.index ?? 0),
+      rule: "workspace-raw-search-input",
+      detail:
+        "Use <SearchInput> from '@/components/shared' instead of combining <Search> and <Input> manually.",
+    });
+  }
 
   return violations;
 }

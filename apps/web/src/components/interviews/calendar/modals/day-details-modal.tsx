@@ -7,17 +7,26 @@ import { AppButton, DetailModal } from "@/components/shared";
 import {
   InterviewFormatBadge,
   InterviewLocationLine,
+  InterviewRateButton,
   InterviewRatingBadge,
   InterviewRoundBadge,
 } from "@/components/interviews/shared";
+import { useAuth } from "@/context/auth-context";
+import { useHasPermission } from "@/hooks/use-has-permission";
+import {
+  canEditInterviewScorecard,
+  type ScheduledInterviewInfo,
+} from "@/lib/interviews";
 import { useLocalization } from "@/components/providers";
 import {
+  cn,
   formatDate,
   formatTime,
   getCandidateDisplayName,
   resolveEffectiveTimezone,
 } from "@/lib/utils";
 import { useI18n } from "@/i18n";
+import type { Application } from "@/types";
 import type { CalendarEventItem, DayDetailsInfo } from "../types";
 
 export interface DayDetailsModalProps {
@@ -27,6 +36,10 @@ export interface DayDetailsModalProps {
   onClose: () => void;
   onSelectEvent: (event: CalendarEventItem) => void;
   onScheduleDate: (dateStr: string) => void;
+  onOpenScorecard?: (
+    app: Application,
+    interview: ScheduledInterviewInfo,
+  ) => void;
   canEdit?: boolean;
 }
 
@@ -37,9 +50,12 @@ export function DayDetailsModal({
   onClose,
   onSelectEvent,
   onScheduleDate,
+  onOpenScorecard,
   canEdit = true,
 }: DayDetailsModalProps) {
   const { t, locale } = useI18n();
+  const { user } = useAuth();
+  const canSubmitScorecard = useHasPermission("interview:scorecard_submit");
   const { localization, isConfigured } = useLocalization();
   const locOverrides = isConfigured ? localization : undefined;
   const effectiveTimezone = resolveEffectiveTimezone(
@@ -132,6 +148,20 @@ export function DayDetailsModal({
               locOverrides,
             );
             const hasScorecard = Boolean(evt.interview.scorecard);
+            const isMine = Boolean(
+              user?.id &&
+              evt.interview.interviewerId &&
+              evt.interview.interviewerId === user.id,
+            );
+            const canRate =
+              !hasScorecard &&
+              Boolean(onOpenScorecard) &&
+              canEditInterviewScorecard({
+                userId: user?.id,
+                interviewerId: evt.interview.interviewerId,
+                hasSubmitPermission: canSubmitScorecard,
+                applicationStage: evt.application.stage,
+              });
             const formattedTime = formatTime(
               evt.interview.scheduledAt,
               locOverrides,
@@ -183,8 +213,8 @@ export function DayDetailsModal({
                   <InterviewFormatBadge interview={evt.interview} />
                 </div>
 
-                {/* Row 3: Interviewer on left, Rating badge on right */}
-                {(evt.interview.interviewer || hasScorecard) && (
+                {/* Row 3: Interviewer on left, Rating badge or Rate button on right */}
+                {(evt.interview.interviewer || hasScorecard || canRate) && (
                   <div className="flex items-center justify-between gap-2 min-w-0">
                     <div className="flex items-center gap-1.5 text-xs text-muted-foreground min-w-0">
                       {evt.interview.interviewer && (
@@ -193,17 +223,45 @@ export function DayDetailsModal({
                             className="h-3 w-3 shrink-0"
                             aria-hidden="true"
                           />
-                          <span className="truncate">
+                          <span
+                            className={cn(
+                              "truncate",
+                              isMine && "font-medium text-foreground",
+                            )}
+                          >
                             {evt.interview.interviewer}
                           </span>
                         </>
                       )}
+                      {isMine && (
+                        <span className="text-muted-foreground font-normal shrink-0">
+                          {t("dashboard.assignedToYou")}
+                        </span>
+                      )}
                     </div>
-                    {evt.interview.scorecard && (
+                    {evt.interview.scorecard ? (
                       <InterviewRatingBadge
                         rating={evt.interview.scorecard.overallRating}
+                        onClick={
+                          onOpenScorecard
+                            ? () => {
+                                onClose();
+                                onOpenScorecard(evt.application, evt.interview);
+                              }
+                            : undefined
+                        }
+                        title={t("interviews.scorecardTooltip")}
+                        ariaLabel={`${t("interviews.scorecardTooltip")} - ${candidateName}`}
                       />
-                    )}
+                    ) : canRate ? (
+                      <InterviewRateButton
+                        onClick={() => {
+                          onClose();
+                          onOpenScorecard?.(evt.application, evt.interview);
+                        }}
+                        ariaLabel={`${t("interviews.rateNow")} - ${candidateName}`}
+                      />
+                    ) : null}
                   </div>
                 )}
 

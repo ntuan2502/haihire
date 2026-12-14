@@ -91,6 +91,7 @@ function EmailLogsPageContent() {
 
           <CustomSelect
             id="email-logs-status-filter"
+            size="sm"
             aria-label={`${t("common.status")}: ${
               logStatusFilter === "SENT"
                 ? t("email.statusSent")

@@ -26,6 +26,7 @@ export function TimeRangeSelect({
   return (
     <CustomSelect
       id={id}
+      size="sm"
       aria-label={t("sourcing.timeRangeLabel")}
       value={value}
       onChange={(val) => onChange(val as TimeRangeFilter)}
@@ -36,7 +37,7 @@ export function TimeRangeSelect({
         { value: "all", label: t("sourcing.timeAll") },
       ]}
       className={className}
-      triggerClassName="w-full h-9 font-medium bg-background border border-input rounded-md px-3"
+      triggerClassName="w-full font-medium bg-background"
     />
   );
 }

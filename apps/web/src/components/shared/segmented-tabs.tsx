@@ -58,7 +58,8 @@ export function SegmentedTabs<T extends string = string>({
         role="group"
         aria-label={t("common.filterStatusTabs")}
         className={cn(
-          "inline-flex items-stretch p-1 bg-muted rounded-lg border border-border max-w-full overflow-x-auto scrollbar-none shrink-0 gap-1",
+          "inline-flex items-center p-0.5 bg-muted rounded-lg border border-border max-w-full overflow-x-auto scrollbar-none shrink-0 gap-1",
+          size === "sm" ? "h-8" : "h-9",
           className,
         )}
       >
@@ -81,10 +82,8 @@ export function SegmentedTabs<T extends string = string>({
               aria-pressed={isActive}
               onClick={handleClick}
               className={cn(
-                "flex items-center gap-1.5 rounded-md whitespace-nowrap transition-colors duration-150 cursor-pointer shrink-0 select-none",
-                size === "sm"
-                  ? "px-3 py-1.5 text-xs"
-                  : "px-3.5 py-2 text-xs sm:text-sm",
+                "flex h-full items-center gap-1.5 rounded-md whitespace-nowrap transition-colors duration-150 cursor-pointer shrink-0 select-none",
+                size === "sm" ? "px-2.5 text-xs" : "px-3 text-xs sm:text-sm",
                 isActive
                   ? "bg-background text-foreground shadow-xs font-semibold"
                   : "text-muted-foreground font-medium hover:text-foreground hover:bg-background/50",
@@ -97,7 +96,7 @@ export function SegmentedTabs<T extends string = string>({
               {tab.count !== undefined && (
                 <span
                   className={cn(
-                    "inline-flex h-4 min-w-4 items-center justify-center px-1.5 rounded-sm text-xs font-semibold transition-colors leading-none tabular-nums",
+                    "inline-flex h-4 min-w-4 items-center justify-center px-1.5 rounded-full text-xs font-semibold transition-colors leading-none tabular-nums",
                     isActive
                       ? "bg-secondary text-secondary-foreground"
                       : "bg-background/70 text-muted-foreground",

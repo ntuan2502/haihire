@@ -233,6 +233,7 @@ function SourceTrackingContent() {
 
           <CustomSelect
             id="sourcing-job-filter"
+            size="sm"
             aria-label={t("sourcing.allJobs")}
             value={selectedJobId || "ALL"}
             onChange={(val) => {
@@ -244,12 +245,13 @@ function SourceTrackingContent() {
             ]}
             placeholder={t("sourcing.allJobs")}
             className="flex-1 min-w-[140px] sm:flex-initial sm:w-48 shrink-0"
-            triggerClassName="w-full h-9 font-medium bg-background border border-input rounded-md px-3"
+            triggerClassName="w-full font-medium bg-background"
           />
 
           {activeTab === "attribution" && (
             <CustomSelect
               id="sourcing-source-filter"
+              size="sm"
               aria-label={t("sourcing.allSources")}
               value={selectedSource || "ALL"}
               onChange={(val) => {
@@ -264,7 +266,7 @@ function SourceTrackingContent() {
               ]}
               placeholder={t("sourcing.allSources")}
               className="flex-1 min-w-[140px] sm:flex-initial sm:w-44 shrink-0"
-              triggerClassName="w-full h-9 font-medium bg-background border border-input rounded-md px-3"
+              triggerClassName="w-full font-medium bg-background"
             />
           )}
 

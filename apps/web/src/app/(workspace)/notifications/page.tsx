@@ -315,6 +315,7 @@ function NotificationsPageContent() {
             {allowedKindList.length > 0 && (
               <CustomSelect
                 icon={Filter}
+                size="sm"
                 aria-label={t("notificationInbox.filterKindAll")}
                 value={kind}
                 onChange={(nextKind) =>

@@ -146,6 +146,7 @@ export default function TrashSettingsPage() {
         <div className="flex justify-end sm:justify-start">
           <CustomSelect<TrashEntityType | "all">
             id="trash-entity-type-filter"
+            size="sm"
             aria-label={t("settings.trash.title")}
             value={selectedType}
             onChange={(val) => handleTypeChange(val)}

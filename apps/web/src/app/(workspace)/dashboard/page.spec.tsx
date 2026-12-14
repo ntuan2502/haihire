@@ -467,7 +467,7 @@ describe("DashboardPage", () => {
 
     fireEvent.click(screen.getByRole("tab", { name: /Chờ đánh giá/i }));
     expect(screen.getByText("Tran Thi B")).toBeInTheDocument();
-    expect(screen.getByText("Của bạn")).toBeInTheDocument();
+    expect(screen.getByText("(Bạn)")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Tran Thi B/i })).toHaveAttribute(
       "href",
       "/applications/app-99?tab=interviews",

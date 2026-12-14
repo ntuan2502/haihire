@@ -479,7 +479,7 @@ export const vi: TranslationSchema = {
     tabAwaiting: "Chờ đánh giá",
     noUpcomingInterviews: "Không có lịch phỏng vấn nào sắp tới",
     noAwaitingInterviews: "Không có buổi phỏng vấn nào chờ đánh giá",
-    assignedToYou: "Của bạn",
+    assignedToYou: "(Bạn)",
     funnelTitle: "Phễu tuyển dụng",
     funnelHireRate: "Tỷ lệ tuyển {rate}%",
     funnelConversion: "Chuyển tiếp {rate}%",

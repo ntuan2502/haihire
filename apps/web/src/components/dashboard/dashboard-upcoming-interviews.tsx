@@ -3,9 +3,9 @@
 import { useId, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Calendar, CalendarPlus, User } from "lucide-react";
-import { SegmentedTabs, StatusBadge, ToggleSwitch } from "@/components/shared";
+import { SegmentedTabs, ToggleSwitch } from "@/components/shared";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getCandidateDisplayName } from "@/lib/utils";
+import { cn, getCandidateDisplayName } from "@/lib/utils";
 import {
   canEditInterviewScorecard,
   type ScheduledInterviewInfo,
@@ -14,6 +14,7 @@ import {
   InterviewDateTime,
   InterviewFormatBadge,
   InterviewRateButton,
+  InterviewRatingBadge,
   InterviewRoundBadge,
 } from "@/components/interviews/shared";
 import { useLocalization } from "@/components/providers";
@@ -205,8 +206,8 @@ export function DashboardUpcomingInterviews({
               intv.interviewerId &&
               intv.interviewerId === currentUserId,
             );
+            const hasScorecard = Boolean(intv.scorecard && onOpenScorecard);
             const canRate =
-              !isUpcoming &&
               !intv.scorecard &&
               Boolean(onOpenScorecard) &&
               canEditInterviewScorecard({
@@ -215,6 +216,7 @@ export function DashboardUpcomingInterviews({
                 hasSubmitPermission: canSubmitScorecard,
                 applicationStage: app.stage,
               });
+            const showSelfSuffix = isMine && !onlyMine;
 
             return (
               <div
@@ -245,7 +247,10 @@ export function DashboardUpcomingInterviews({
                   <InterviewFormatBadge interview={intv} />
                 </div>
 
-                {(intv.interviewer || isMine || canRate) && (
+                {(intv.interviewer ||
+                  showSelfSuffix ||
+                  hasScorecard ||
+                  canRate) && (
                   <div className="flex items-center justify-between gap-2 min-w-0">
                     <div className="flex items-center gap-1.5 text-xs text-muted-foreground min-w-0">
                       {intv.interviewer && (
@@ -254,21 +259,35 @@ export function DashboardUpcomingInterviews({
                             className="h-3 w-3 shrink-0"
                             aria-hidden="true"
                           />
-                          <span className="truncate">{intv.interviewer}</span>
+                          <span
+                            className={cn(
+                              "truncate",
+                              isMine && "font-medium text-foreground",
+                            )}
+                          >
+                            {intv.interviewer}
+                          </span>
                         </>
                       )}
-                      {isMine && (
-                        <StatusBadge tone="primary">
+                      {showSelfSuffix && (
+                        <span className="text-muted-foreground font-normal shrink-0">
                           {t("dashboard.assignedToYou")}
-                        </StatusBadge>
+                        </span>
                       )}
                     </div>
-                    {canRate && (
+                    {hasScorecard && intv.scorecard ? (
+                      <InterviewRatingBadge
+                        rating={intv.scorecard.overallRating}
+                        onClick={() => onOpenScorecard?.(app, intv)}
+                        title={t("interviews.scorecardTooltip")}
+                        ariaLabel={`${t("interviews.scorecardTooltip")} - ${candidateDisplay}`}
+                      />
+                    ) : canRate ? (
                       <InterviewRateButton
                         onClick={() => onOpenScorecard?.(app, intv)}
                         ariaLabel={`${t("interviews.rateNow")} - ${candidateDisplay}`}
                       />
-                    )}
+                    ) : null}
                   </div>
                 )}
               </div>

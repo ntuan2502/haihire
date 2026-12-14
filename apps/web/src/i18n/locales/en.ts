@@ -478,7 +478,7 @@ export const en: TranslationSchema = {
     tabAwaiting: "Awaiting feedback",
     noUpcomingInterviews: "No upcoming interviews",
     noAwaitingInterviews: "No interviews awaiting feedback",
-    assignedToYou: "Assigned to you",
+    assignedToYou: "(You)",
     funnelTitle: "Hiring Funnel",
     funnelHireRate: "Hire rate {rate}%",
     funnelConversion: "{rate}% conversion",

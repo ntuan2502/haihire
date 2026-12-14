@@ -182,6 +182,10 @@ function DashboardContent() {
   const draftJobsCount = draftJobsQuery.data?.total ?? 0;
   const totalJobsInOrg =
     navCountsQuery.data?.jobs ?? openJobsCount + draftJobsCount;
+  const closedJobsCount = Math.max(
+    0,
+    totalJobsInOrg - openJobsCount - draftJobsCount,
+  );
 
   const totalCandidatesCount = candidatesQuery.data?.total ?? 0;
   const totalApplicationsCount = statsQuery.data?.totalApplications ?? 0;
@@ -310,6 +314,7 @@ function DashboardContent() {
           <DashboardMetrics
             openJobsCount={openJobsCount}
             draftJobsCount={draftJobsCount}
+            closedJobsCount={closedJobsCount}
             totalCandidatesCount={totalCandidatesCount}
             totalApplicationsCount={totalApplicationsCount}
             toReviewCount={toReviewCount}

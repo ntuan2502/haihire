@@ -374,6 +374,7 @@ export interface TranslationSchema {
     applicationsUpper: string;
     toReviewUpper: string;
     draftsCount: string;
+    draftsAndClosedCount: string;
     talentPoolSubtitle: string;
     totalReceived: string;
     youHaventViewed: string;
@@ -398,9 +399,11 @@ export interface TranslationSchema {
     funnelTitle: string;
     funnelHireRate: string;
     funnelConversion: string;
+    funnelCumulativeNote: string;
     funnelEmpty: string;
     sourcingTitle: string;
     sourcingTrackedRate: string;
+    sourcingOtherChannels: string;
     sourcingEmpty: string;
     startRecruitingTitle: string;
     startRecruitingSubtitle: string;

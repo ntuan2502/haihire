@@ -89,10 +89,51 @@ describe("DashboardPipeline", () => {
     expect(screen.getByText("60")).toBeInTheDocument();
     expect(screen.getByText("40")).toBeInTheDocument();
     expect(screen.getByText("25")).toBeInTheDocument();
-    expect(
-      screen.getByText('dashboard.hiredTarget:{"hired":8,"openings":12}'),
-    ).toBeInTheDocument();
+    const hiredTargetBadge = screen.getByText(
+      'dashboard.hiredTarget:{"hired":8,"openings":12}',
+    );
+    expect(hiredTargetBadge).toBeInTheDocument();
+    expect(hiredTargetBadge).toHaveClass("bg-secondary");
     expect(screen.getByText(/dashboard\.deadlineSoon/)).toBeInTheDocument();
+  });
+
+  it("highlights hiredTarget badge with success tone when hired >= openings", () => {
+    const jobs: Job[] = [
+      {
+        id: "job-2",
+        title: "Senior Backend Engineer",
+        department: "Engineering",
+        location: "Remote",
+        type: "FULL_TIME",
+        organizationId: "org-1",
+        description: "Backend",
+        status: "PUBLISHED",
+        openings: 2,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      },
+    ];
+
+    const statsByJob: ApplicationStats["byJob"] = {
+      "job-2": {
+        total: 10,
+        byStage: {
+          APPLIED: 2,
+          SCREENING: 2,
+          INTERVIEW: 1,
+          OFFER: 1,
+          HIRED: 4,
+          REJECTED: 0,
+        },
+      },
+    };
+
+    render(<DashboardPipeline pipelineJobs={jobs} statsByJob={statsByJob} />);
+
+    const badge = screen.getByText(
+      'dashboard.hiredTarget:{"hired":4,"openings":2}',
+    );
+    expect(badge).toHaveClass("bg-emerald-50");
   });
 
   it("links empty pipeline CTA directly to /jobs/new when canCreateJob is true", () => {

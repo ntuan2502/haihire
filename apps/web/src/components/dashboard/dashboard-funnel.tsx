@@ -28,8 +28,10 @@ export function DashboardFunnel({
   const stageCounts = stats?.byStage;
   const totalApplications = stats?.totalApplications ?? 0;
 
-  // Cumulative count of applications that reached at least each stage
+  // Cumulative count of applications that reached at least each stage.
+  // Index 0 (APPLIED) equals totalApplications so rejected applications are included.
   const reachedCounts = progressiveStages.map((_, index) => {
+    if (index === 0) return totalApplications;
     if (!stageCounts) return 0;
     let sum = 0;
     for (let j = index; j < progressiveStages.length; j += 1) {
@@ -38,7 +40,7 @@ export function DashboardFunnel({
     return sum;
   });
 
-  const maxReached = Math.max(1, reachedCounts[0] ?? 0);
+  const maxReached = Math.max(1, totalApplications);
   const hiredCount = stageCounts?.HIRED ?? 0;
   const rejectedCount = stageCounts?.REJECTED ?? 0;
   const hireRate =
@@ -169,6 +171,10 @@ export function DashboardFunnel({
               </span>
             </div>
           )}
+
+          <p className="text-xs text-muted-foreground pt-1">
+            {t("dashboard.funnelCumulativeNote")}
+          </p>
         </div>
       )}
     </div>

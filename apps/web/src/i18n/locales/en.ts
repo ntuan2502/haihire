@@ -458,6 +458,7 @@ export const en: TranslationSchema = {
     applicationsUpper: "Applications",
     toReviewUpper: "To review",
     draftsCount: "{count} drafts",
+    draftsAndClosedCount: "{drafts} drafts · {closed} closed",
     talentPoolSubtitle: "Talent pool",
     totalReceived: "Total received",
     youHaventViewed: "In applied stage",
@@ -482,9 +483,12 @@ export const en: TranslationSchema = {
     funnelTitle: "Hiring Funnel",
     funnelHireRate: "Hire rate {rate}%",
     funnelConversion: "{rate}% conversion",
+    funnelCumulativeNote:
+      "Cumulative counts by stage reached (Applied includes rejected applications)",
     funnelEmpty: "No hiring funnel data yet",
     sourcingTitle: "Top Sources ({days}d)",
     sourcingTrackedRate: "{rate}% attributed",
+    sourcingOtherChannels: "+{count} other channels",
     sourcingEmpty: "No sourcing data in the last {days} days",
     startRecruitingTitle: "Start recruiting",
     startRecruitingSubtitle:

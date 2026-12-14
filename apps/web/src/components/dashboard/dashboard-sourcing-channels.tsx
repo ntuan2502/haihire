@@ -22,9 +22,17 @@ export function DashboardSourcingChannels({
 }: DashboardSourcingChannelsProps) {
   const { t } = useI18n();
 
-  const topChannels = [...(stats?.channelBreakdown ?? [])]
-    .sort((a, b) => b.count - a.count)
-    .slice(0, 5);
+  const sortedChannels = [...(stats?.channelBreakdown ?? [])].sort(
+    (a, b) => b.count - a.count,
+  );
+  const topChannels = sortedChannels.slice(0, 5);
+  const otherChannels = sortedChannels.slice(5);
+  const otherCount = otherChannels.reduce((sum, item) => sum + item.count, 0);
+  const totalSourcingApps = stats?.totalApplications ?? 0;
+  const otherPercentage =
+    totalSourcingApps > 0
+      ? Math.round((otherCount / totalSourcingApps) * 100)
+      : 0;
   const attributionRate = stats ? Math.round(stats.attributionRate) : 0;
 
   return (
@@ -39,8 +47,13 @@ export function DashboardSourcingChannels({
           <h2 className="text-sm font-bold text-foreground truncate">
             {t("dashboard.sourcingTitle", { days })}
           </h2>
+          {!isLoading && totalSourcingApps > 0 && (
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold tabular-nums bg-secondary text-secondary-foreground border border-border shrink-0">
+              {totalSourcingApps}
+            </span>
+          )}
         </div>
-        {!isLoading && stats && stats.totalApplications > 0 && (
+        {!isLoading && stats && totalSourcingApps > 0 && (
           <div className="order-3 basis-full sm:order-2 sm:basis-auto">
             <StatusBadge tone="primary" className="tabular-nums">
               {t("dashboard.sourcingTrackedRate", { rate: attributionRate })}
@@ -117,6 +130,24 @@ export function DashboardSourcingChannels({
               </Link>
             );
           })}
+          {otherCount > 0 && (
+            <Link
+              href="/source-tracking?tab=attribution"
+              className="pt-2 border-t border-border/60 flex items-center justify-between gap-2 text-xs text-muted-foreground hover:text-foreground transition-colors"
+            >
+              <span className="truncate">
+                {t("dashboard.sourcingOtherChannels", {
+                  count: otherChannels.length,
+                })}
+              </span>
+              <div className="flex items-center gap-2.5 shrink-0 tabular-nums">
+                <span>{otherPercentage}%</span>
+                <span className="font-mono font-semibold min-w-[24px] text-right">
+                  {otherCount}
+                </span>
+              </div>
+            </Link>
+          )}
         </div>
       )}
     </div>

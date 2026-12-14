@@ -195,7 +195,14 @@ export function DashboardPipeline({
                 {(hasOpeningsTarget || deadlineBadge) && (
                   <div className="flex flex-wrap items-center gap-1.5">
                     {hasOpeningsTarget && (
-                      <StatusBadge tone="neutral" className="tabular-nums">
+                      <StatusBadge
+                        tone={
+                          stageCounts.HIRED >= (job.openings ?? 0)
+                            ? "success"
+                            : "neutral"
+                        }
+                        className="tabular-nums"
+                      >
                         {t("dashboard.hiredTarget", {
                           hired: stageCounts.HIRED,
                           openings: job.openings ?? 0,

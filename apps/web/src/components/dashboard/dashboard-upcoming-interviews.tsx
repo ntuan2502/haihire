@@ -214,9 +214,13 @@ export function DashboardUpcomingInterviews({
                     {!isUpcoming && (
                       <Link
                         href={detailHref}
-                        className="text-xs font-semibold text-primary hover:underline shrink-0"
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline shrink-0"
                       >
-                        {t("dashboard.evaluateNow")} →
+                        <ArrowRight
+                          className="h-3 w-3 shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span>{t("dashboard.evaluateNow")}</span>
                       </Link>
                     )}
                   </div>

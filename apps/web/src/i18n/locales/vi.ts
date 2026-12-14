@@ -459,6 +459,7 @@ export const vi: TranslationSchema = {
     applicationsUpper: "Hồ sơ ứng tuyển",
     toReviewUpper: "Chờ xem xét",
     draftsCount: "{count} bản nháp",
+    draftsAndClosedCount: "{drafts} bản nháp · {closed} đã đóng",
     talentPoolSubtitle: "Nguồn nhân tài",
     totalReceived: "Tổng số nhận được",
     youHaventViewed: "Đang ở vòng ứng tuyển",
@@ -483,9 +484,12 @@ export const vi: TranslationSchema = {
     funnelTitle: "Phễu tuyển dụng",
     funnelHireRate: "Tỷ lệ tuyển {rate}%",
     funnelConversion: "Chuyển tiếp {rate}%",
+    funnelCumulativeNote:
+      "Số liệu cộng dồn theo vòng đã đạt (Ứng tuyển gồm cả hồ sơ bị từ chối)",
     funnelEmpty: "Chưa có dữ liệu phễu tuyển dụng",
     sourcingTitle: "Nguồn ứng viên ({days} ngày)",
     sourcingTrackedRate: "Ghi nhận nguồn {rate}%",
+    sourcingOtherChannels: "+{count} kênh khác",
     sourcingEmpty: "Chưa có dữ liệu nguồn ứng viên trong {days} ngày qua",
     startRecruitingTitle: "Bắt đầu tuyển dụng",
     startRecruitingSubtitle:

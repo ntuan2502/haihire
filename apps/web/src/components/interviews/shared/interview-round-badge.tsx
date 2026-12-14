@@ -31,7 +31,7 @@ export function InterviewRoundBadge({
   if (!label) return null;
 
   const baseClassName = cn(
-    "inline-flex items-center gap-1 rounded-md bg-primary/10 text-primary border border-primary/20 font-bold whitespace-nowrap",
+    "inline-flex items-center gap-1 rounded-md bg-primary/10 text-primary border border-primary/20 font-medium whitespace-nowrap",
     compact ? "px-1.5 py-0.5 text-xs" : "px-2 py-0.5 text-xs",
     className,
   );

@@ -53,7 +53,7 @@ export function DashboardRecentApplications({
             {t("dashboard.recentApplications")}
           </h2>
           {!isLoading && badgeCount > 0 && (
-            <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-primary/10 text-primary border border-primary/20 shrink-0 tabular-nums">
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold tabular-nums bg-secondary text-secondary-foreground border border-border shrink-0">
               {badgeCount}
             </span>
           )}

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { ArrowRight, Radio } from "lucide-react";
+import { StatusBadge } from "@/components/shared";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getChannelColor } from "@/components/sourcing/channel-badge";
 import { getChannelLabel } from "@/components/sourcing/sourcing-utils";
@@ -41,9 +42,9 @@ export function DashboardSourcingChannels({
         </div>
         {!isLoading && stats && stats.totalApplications > 0 && (
           <div className="order-3 basis-full sm:order-2 sm:basis-auto">
-            <span className="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20 tabular-nums">
+            <StatusBadge tone="primary" className="tabular-nums">
               {t("dashboard.sourcingTrackedRate", { rate: attributionRate })}
-            </span>
+            </StatusBadge>
           </div>
         )}
         <Link

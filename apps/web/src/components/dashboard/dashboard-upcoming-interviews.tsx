@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Calendar, CalendarPlus, User } from "lucide-react";
+import { SegmentedTabs, StatusBadge } from "@/components/shared";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getCandidateDisplayName } from "@/lib/utils";
 import type { ScheduledInterviewInfo } from "@/lib/interviews";
@@ -13,7 +14,6 @@ import {
 } from "@/components/interviews/shared";
 import { useLocalization } from "@/components/providers";
 import { useI18n } from "@/i18n";
-import { cn } from "cn";
 import type { Application, Job } from "@/types";
 
 export interface DashboardInterviewItem {
@@ -88,55 +88,24 @@ export function DashboardUpcomingInterviews({
       </div>
 
       {/* Upcoming / Awaiting Feedback Switcher */}
-      <div
-        className="flex items-center gap-1.5 pt-3 pb-2 shrink-0"
-        role="tablist"
-        aria-label={t("dashboard.interviewsTitle")}
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={isUpcoming}
-          onClick={() => setActiveTab("UPCOMING")}
-          className={cn(
-            "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer",
-            isUpcoming
-              ? "bg-primary/10 text-primary border border-primary/20"
-              : "text-muted-foreground hover:bg-muted hover:text-foreground border border-transparent",
-          )}
-        >
-          <span>{t("dashboard.tabUpcoming")}</span>
-          {!upcomingLoading && (
-            <span className="tabular-nums">{upcomingBadgeCount}</span>
-          )}
-        </button>
-
-        <button
-          type="button"
-          role="tab"
-          aria-selected={!isUpcoming}
-          onClick={() => setActiveTab("AWAITING")}
-          className={cn(
-            "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer",
-            !isUpcoming
-              ? "bg-amber-50 text-amber-700 border border-amber-200/80 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-900/60"
-              : "text-muted-foreground hover:bg-muted hover:text-foreground border border-transparent",
-          )}
-        >
-          <span>{t("dashboard.tabAwaiting")}</span>
-          {!awaitingLoading && (
-            <span
-              className={cn(
-                "tabular-nums",
-                awaitingBadgeCount > 0 && isUpcoming
-                  ? "px-1.5 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/60 dark:text-amber-300"
-                  : "",
-              )}
-            >
-              {awaitingBadgeCount}
-            </span>
-          )}
-        </button>
+      <div className="pt-3 pb-2 shrink-0">
+        <SegmentedTabs
+          size="sm"
+          activeTab={activeTab}
+          onChange={setActiveTab}
+          tabs={[
+            {
+              id: "UPCOMING",
+              label: t("dashboard.tabUpcoming"),
+              count: upcomingLoading ? undefined : upcomingBadgeCount,
+            },
+            {
+              id: "AWAITING",
+              label: t("dashboard.tabAwaiting"),
+              count: awaitingLoading ? undefined : awaitingBadgeCount,
+            },
+          ]}
+        />
       </div>
 
       {/* Content */}
@@ -237,9 +206,9 @@ export function DashboardUpcomingInterviews({
                         </>
                       )}
                       {isMine && (
-                        <span className="px-1.5 py-0.5 rounded-full text-xs font-semibold bg-primary/10 text-primary shrink-0">
+                        <StatusBadge tone="primary">
                           {t("dashboard.assignedToYou")}
-                        </span>
+                        </StatusBadge>
                       )}
                     </div>
                     {!isUpcoming && (

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { ArrowRight, Filter } from "lucide-react";
+import { StatusBadge } from "@/components/shared";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePipelineStages } from "@/lib/stages";
 import { useI18n } from "@/i18n";
@@ -60,9 +61,9 @@ export function DashboardFunnel({
         </div>
         {!isLoading && totalApplications > 0 && (
           <div className="order-3 basis-full sm:order-2 sm:basis-auto">
-            <span className="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-900/60 tabular-nums">
+            <StatusBadge tone="success" className="tabular-nums">
               {t("dashboard.funnelHireRate", { rate: hireRate })}
-            </span>
+            </StatusBadge>
           </div>
         )}
         <Link

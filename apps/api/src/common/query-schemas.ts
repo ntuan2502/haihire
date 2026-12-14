@@ -90,6 +90,7 @@ export const interviewsListQuerySchema = z.strictObject({
   search: optionalQueryString,
   tab: optionalQueryString,
   sortBy: optionalQueryString,
+  mine: z.preprocess((v) => v === "true" || v === true, z.boolean()).optional(),
 });
 export type InterviewsListQuerySchema = z.infer<
   typeof interviewsListQuerySchema

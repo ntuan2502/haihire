@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, RefreshCw } from "lucide-react";
 import {
@@ -14,6 +14,7 @@ import {
   StartRecruiting,
   type DashboardInterviewItem,
 } from "@/components/dashboard";
+import { InterviewScorecardModal } from "@/components/interviews/interview-scorecard-modal";
 import { AppButton } from "@/components/shared";
 import { useAuth } from "@/context/auth-context";
 import {
@@ -119,6 +120,15 @@ function DashboardContent() {
   const canCreateJob = useHasPermission("job:create");
   const canCreateCandidate = useHasPermission("candidate:create");
   const canCreateInterview = useHasPermission("interview:create");
+  // rbac-scope-allow: Show "My interviews only" toggle exclusively to users with full interview:view scope
+  const canViewAllInterviews = useHasPermission("interview:view");
+  const canSubmitScorecard = useHasPermission("interview:scorecard_submit");
+
+  const [onlyMyInterviews, setOnlyMyInterviews] = useState(false);
+  const [scorecardTarget, setScorecardTarget] = useState<{
+    app: Application;
+    interview: ScheduledInterviewInfo;
+  } | null>(null);
 
   const publishedJobsQuery = useJobs(orgId, {
     status: "PUBLISHED",
@@ -153,12 +163,14 @@ function DashboardContent() {
     organizationId: orgId,
     tab: "UPCOMING",
     limit: 25,
+    mine: canViewAllInterviews && onlyMyInterviews ? true : undefined,
     enabled: canViewInterviews,
   });
   const awaitingInterviewsQuery = useInterviews({
     organizationId: orgId,
     tab: "AWAITING",
     limit: 25,
+    mine: canViewAllInterviews && onlyMyInterviews ? true : undefined,
     enabled: canViewInterviews,
   });
   const sourcingStatsQuery = useSourcingStatsQuery(
@@ -372,6 +384,13 @@ function DashboardContent() {
                   currentUserId={user?.id}
                   canCreateInterview={canCreateInterview}
                   canViewApplications={canViewApplications}
+                  canSubmitScorecard={canSubmitScorecard}
+                  onOpenScorecard={(app, interview) =>
+                    setScorecardTarget({ app, interview })
+                  }
+                  showMineToggle={canViewAllInterviews}
+                  onlyMine={onlyMyInterviews}
+                  onToggleOnlyMine={setOnlyMyInterviews}
                 />
               )}
             </div>
@@ -399,6 +418,15 @@ function DashboardContent() {
                 />
               )}
             </div>
+          )}
+          {scorecardTarget && (
+            <InterviewScorecardModal
+              isOpen
+              onClose={() => setScorecardTarget(null)}
+              application={scorecardTarget.app}
+              interview={scorecardTarget.interview}
+              job={jobsById.get(scorecardTarget.app.jobId)}
+            />
           )}
         </>
       )}

@@ -480,7 +480,6 @@ export const vi: TranslationSchema = {
     noUpcomingInterviews: "Không có lịch phỏng vấn nào sắp tới",
     noAwaitingInterviews: "Không có buổi phỏng vấn nào chờ đánh giá",
     assignedToYou: "Của bạn",
-    evaluateNow: "Đánh giá",
     funnelTitle: "Phễu tuyển dụng",
     funnelHireRate: "Tỷ lệ tuyển {rate}%",
     funnelConversion: "Chuyển tiếp {rate}%",
@@ -1359,7 +1358,7 @@ export const vi: TranslationSchema = {
     scorecardNoPermission:
       "Bạn không có quyền nộp hoặc chỉnh sửa đánh giá phỏng vấn.",
     scorecardAssignedOnly:
-      "Chỉ người phỏng vấn được phân công mới có quyền chấm điểm và chỉnh sửa phiếu đánh giá này.",
+      "Chỉ người phỏng vấn được phân công mới có quyền đánh giá và chỉnh sửa phiếu đánh giá này.",
     scorecardStageLocked:
       "Hồ sơ đã ở giai đoạn kết thúc, phiếu đánh giá đã được khóa chỉ xem.",
     scorecardEditHistory: "Lịch sử chỉnh sửa ({count})",
@@ -1386,7 +1385,7 @@ export const vi: TranslationSchema = {
       good: "Tốt",
       excellent: "Xuất sắc",
     },
-    rateNow: "Chấm điểm",
+    rateNow: "Đánh giá",
     scheduleNew: "Lên lịch phỏng vấn",
     kpiScheduled: "Sắp diễn ra",
     kpiAwaiting: "Chờ đánh giá",
@@ -1409,7 +1408,9 @@ export const vi: TranslationSchema = {
     onlineFormat: "Trực tuyến ({format})",
     onlineMeeting: "Trực tuyến",
     joinOnlineMeeting: "Vào phòng họp trực tuyến",
-    scorecardAction: "Chấm điểm phỏng vấn",
+    scorecardAction: "Đánh giá phỏng vấn",
+    myInterviewsOnly: "Chỉ lịch của tôi",
+    myInterviewsOnlyDesc: "Chỉ hiển thị lịch phỏng vấn được phân công cho bạn",
     previousRoundsCount: "Đã qua {count} vòng trước đó",
     updateSchedule: "Cập nhật lịch",
     scheduleNow: "Lên lịch ngay",

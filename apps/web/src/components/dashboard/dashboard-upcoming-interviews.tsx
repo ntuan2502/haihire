@@ -1,15 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Calendar, CalendarPlus, User } from "lucide-react";
-import { SegmentedTabs, StatusBadge } from "@/components/shared";
+import { SegmentedTabs, StatusBadge, ToggleSwitch } from "@/components/shared";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getCandidateDisplayName } from "@/lib/utils";
-import type { ScheduledInterviewInfo } from "@/lib/interviews";
+import {
+  canEditInterviewScorecard,
+  type ScheduledInterviewInfo,
+} from "@/lib/interviews";
 import {
   InterviewDateTime,
   InterviewFormatBadge,
+  InterviewRateButton,
   InterviewRoundBadge,
 } from "@/components/interviews/shared";
 import { useLocalization } from "@/components/providers";
@@ -35,6 +39,14 @@ interface DashboardUpcomingInterviewsProps {
   currentUserId?: string | null;
   canCreateInterview?: boolean;
   canViewApplications?: boolean;
+  canSubmitScorecard?: boolean;
+  onOpenScorecard?: (
+    app: Application,
+    interview: ScheduledInterviewInfo,
+  ) => void;
+  showMineToggle?: boolean;
+  onlyMine?: boolean;
+  onToggleOnlyMine?: (checked: boolean) => void;
 }
 
 export function DashboardUpcomingInterviews({
@@ -47,11 +59,17 @@ export function DashboardUpcomingInterviews({
   currentUserId,
   canCreateInterview = true,
   canViewApplications = true,
+  canSubmitScorecard = false,
+  onOpenScorecard,
+  showMineToggle = false,
+  onlyMine = false,
+  onToggleOnlyMine,
 }: DashboardUpcomingInterviewsProps) {
   const { t } = useI18n();
   const { localization, isConfigured } = useLocalization();
   const locOverrides = isConfigured ? localization : undefined;
   const [activeTab, setActiveTab] = useState<InterviewWidgetTab>("UPCOMING");
+  const mineToggleId = useId();
 
   const upcomingBadgeCount = totalCount ?? upcomingInterviews.length;
   const awaitingBadgeCount = awaitingTotalCount ?? awaitingInterviews.length;
@@ -59,7 +77,13 @@ export function DashboardUpcomingInterviews({
   const isUpcoming = activeTab === "UPCOMING";
   const activeItems = isUpcoming ? upcomingInterviews : awaitingInterviews;
   const activeLoading = isUpcoming ? upcomingLoading : awaitingLoading;
-  const viewAllHref = isUpcoming ? "/interviews" : "/interviews?tab=AWAITING";
+  const viewAllParams = new URLSearchParams();
+  if (!isUpcoming) viewAllParams.set("tab", "AWAITING");
+  if (showMineToggle && onlyMine) viewAllParams.set("mine", "true");
+  const viewAllQuery = viewAllParams.toString();
+  const viewAllHref = viewAllQuery
+    ? `/interviews?${viewAllQuery}`
+    : "/interviews";
 
   return (
     <div className="flex flex-col h-auto max-h-[460px] lg:h-[600px] lg:max-h-none rounded-xl border border-border bg-card p-4 sm:p-5 text-card-foreground shadow-xs">
@@ -87,8 +111,8 @@ export function DashboardUpcomingInterviews({
         </Link>
       </div>
 
-      {/* Upcoming / Awaiting Feedback Switcher */}
-      <div className="pt-3 pb-2 shrink-0">
+      {/* Upcoming / Awaiting Feedback Switcher + Only Mine Toggle */}
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-3 pb-2 shrink-0">
         <SegmentedTabs
           size="sm"
           activeTab={activeTab}
@@ -106,6 +130,24 @@ export function DashboardUpcomingInterviews({
             },
           ]}
         />
+
+        {showMineToggle && onToggleOnlyMine && (
+          <div className="flex items-center gap-1.5 shrink-0">
+            <ToggleSwitch
+              id={mineToggleId}
+              size="sm"
+              checked={onlyMine}
+              onCheckedChange={onToggleOnlyMine}
+              ariaLabel={t("interviews.myInterviewsOnly")}
+            />
+            <label
+              htmlFor={mineToggleId}
+              className="text-xs font-medium text-muted-foreground cursor-pointer select-none whitespace-nowrap"
+            >
+              {t("interviews.myInterviewsOnly")}
+            </label>
+          </div>
+        )}
       </div>
 
       {/* Content */}
@@ -163,6 +205,16 @@ export function DashboardUpcomingInterviews({
               intv.interviewerId &&
               intv.interviewerId === currentUserId,
             );
+            const canRate =
+              !isUpcoming &&
+              !intv.scorecard &&
+              Boolean(onOpenScorecard) &&
+              canEditInterviewScorecard({
+                userId: currentUserId,
+                interviewerId: intv.interviewerId,
+                hasSubmitPermission: canSubmitScorecard,
+                applicationStage: app.stage,
+              });
 
             return (
               <div
@@ -193,7 +245,7 @@ export function DashboardUpcomingInterviews({
                   <InterviewFormatBadge interview={intv} />
                 </div>
 
-                {(intv.interviewer || isMine || !isUpcoming) && (
+                {(intv.interviewer || isMine || canRate) && (
                   <div className="flex items-center justify-between gap-2 min-w-0">
                     <div className="flex items-center gap-1.5 text-xs text-muted-foreground min-w-0">
                       {intv.interviewer && (
@@ -211,17 +263,11 @@ export function DashboardUpcomingInterviews({
                         </StatusBadge>
                       )}
                     </div>
-                    {!isUpcoming && (
-                      <Link
-                        href={detailHref}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline shrink-0"
-                      >
-                        <ArrowRight
-                          className="h-3 w-3 shrink-0"
-                          aria-hidden="true"
-                        />
-                        <span>{t("dashboard.evaluateNow")}</span>
-                      </Link>
+                    {canRate && (
+                      <InterviewRateButton
+                        onClick={() => onOpenScorecard?.(app, intv)}
+                        ariaLabel={`${t("interviews.rateNow")} - ${candidateDisplay}`}
+                      />
                     )}
                   </div>
                 )}

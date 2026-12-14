@@ -52,6 +52,8 @@ function InterviewsPageContent() {
   const canCreateInterview = useHasPermission("interview:create");
   const canUpdateInterview = useHasPermission("interview:update");
   const canDeleteInterview = useHasPermission("interview:delete");
+  // rbac-scope-allow: Show "My interviews only" toggle exclusively to users with full interview:view scope
+  const canViewAllInterviews = useHasPermission("interview:view");
 
   const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
   const [selectedAppForSchedule, setSelectedAppForSchedule] = useState<
@@ -120,6 +122,7 @@ function InterviewsPageContent() {
   const rawSortBy = getParam("sortBy", "upcoming");
   const sortBy: SortOption =
     rawSortBy === "newest" || rawSortBy === "name" ? rawSortBy : "upcoming";
+  const onlyMine = canViewAllInterviews && getParam("mine", "") === "true";
 
   const searchParamsString = searchParams.toString();
   useEffect(() => {
@@ -162,9 +165,9 @@ function InterviewsPageContent() {
 
   const handleResetFilters = () => {
     if (viewMode === "calendar") {
-      setParam("jobId", null, false);
+      setParams({ jobId: null, mine: null }, false);
     } else {
-      setParams({ jobId: null, sortBy: null, tab: null }, true);
+      setParams({ jobId: null, sortBy: null, tab: null, mine: null }, true);
     }
   };
 
@@ -230,6 +233,7 @@ function InterviewsPageContent() {
     jobId: selectedJobFilter !== "ALL" ? selectedJobFilter : undefined,
     tab: activeTab,
     sortBy,
+    mine: onlyMine ? true : undefined,
     enabled: canViewInterviews && !focusedInterviewId && viewMode === "table",
   });
 
@@ -241,6 +245,7 @@ function InterviewsPageContent() {
       endDate: calendarRange.endDate,
       search: searchQuery.trim() || undefined,
       jobId: selectedJobFilter !== "ALL" ? selectedJobFilter : undefined,
+      mine: onlyMine ? true : undefined,
       enabled:
         canViewInterviews &&
         viewMode === "calendar" &&
@@ -252,18 +257,21 @@ function InterviewsPageContent() {
     organizationId: user?.organizationId,
     tab: "UPCOMING",
     limit: 1,
+    mine: onlyMine ? true : undefined,
     enabled: canViewInterviews,
   });
   const { data: awaitingData } = useInterviews({
     organizationId: user?.organizationId,
     tab: "AWAITING",
     limit: 1,
+    mine: onlyMine ? true : undefined,
     enabled: canViewInterviews,
   });
   const { data: allData } = useInterviews({
     organizationId: user?.organizationId,
     tab: "ALL",
     limit: 1,
+    mine: onlyMine ? true : undefined,
     enabled: canViewInterviews,
   });
 
@@ -406,6 +414,10 @@ function InterviewsPageContent() {
           setParam("jobId", null, viewMode !== "calendar")
         }
         onClearSortFilter={() => setParam("sortBy", null)}
+        onlyMine={onlyMine}
+        onClearMineFilter={() =>
+          setParam("mine", null, viewMode !== "calendar")
+        }
       />
 
       {/* Content Section */}
@@ -511,6 +523,11 @@ function InterviewsPageContent() {
         onSortByChange={(val) => setParam("sortBy", val)}
         onResetFilters={handleResetFilters}
         viewMode={viewMode}
+        showMineToggle={canViewAllInterviews}
+        onlyMine={onlyMine}
+        onToggleOnlyMine={(checked) =>
+          setParam("mine", checked ? "true" : null, viewMode !== "calendar")
+        }
       />
     </div>
   );

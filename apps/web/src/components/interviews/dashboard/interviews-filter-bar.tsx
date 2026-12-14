@@ -51,6 +51,8 @@ export interface InterviewsFilterBarProps {
   onResetFilters: () => void;
   onClearJobFilter: () => void;
   onClearSortFilter: () => void;
+  onlyMine?: boolean;
+  onClearMineFilter?: () => void;
 }
 
 export function InterviewsFilterBar({
@@ -70,12 +72,15 @@ export function InterviewsFilterBar({
   onResetFilters,
   onClearJobFilter,
   onClearSortFilter,
+  onlyMine = false,
+  onClearMineFilter,
 }: InterviewsFilterBarProps) {
   const { t } = useI18n();
 
   const isCalendar = viewMode === "calendar";
   const secondaryFiltersCount =
     (selectedJobFilter !== "ALL" ? 1 : 0) +
+    (onlyMine ? 1 : 0) +
     (!isCalendar && sortBy !== "upcoming" ? 1 : 0);
   const hasSecondaryFilters = secondaryFiltersCount > 0;
 
@@ -197,6 +202,17 @@ export function InterviewsFilterBar({
       {hasSecondaryFilters &&
         (() => {
           const chips: ActiveFilterChipItem[] = [];
+          if (onlyMine && onClearMineFilter) {
+            const mineLabel = t("interviews.myInterviewsOnly");
+            chips.push({
+              id: "mine-only",
+              label: mineLabel,
+              removeAriaLabel: t("common.removeSpecificFilter", {
+                label: mineLabel,
+              }),
+              onRemove: onClearMineFilter,
+            });
+          }
           if (selectedJobFilter !== "ALL") {
             const jobLabel =
               jobs.find((j) => j.id === selectedJobFilter)?.title ||

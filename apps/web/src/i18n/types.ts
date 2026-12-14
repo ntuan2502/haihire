@@ -395,7 +395,6 @@ export interface TranslationSchema {
     noUpcomingInterviews: string;
     noAwaitingInterviews: string;
     assignedToYou: string;
-    evaluateNow: string;
     funnelTitle: string;
     funnelHireRate: string;
     funnelConversion: string;
@@ -1230,6 +1229,8 @@ export interface TranslationSchema {
     onlineMeeting: string;
     joinOnlineMeeting: string;
     scorecardAction: string;
+    myInterviewsOnly: string;
+    myInterviewsOnlyDesc: string;
     previousRoundsCount: string;
     updateSchedule: string;
     scheduleNow: string;

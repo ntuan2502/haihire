@@ -23,6 +23,7 @@ export function useInterviews(params?: {
   search?: string;
   tab?: string;
   sortBy?: string;
+  mine?: boolean;
   enabled?: boolean;
 }) {
   const { user } = useAuth();
@@ -43,6 +44,7 @@ export function useInterviews(params?: {
       search: params?.search,
       tab: params?.tab,
       sortBy: params?.sortBy,
+      ...(params?.mine ? { mine: true } : {}),
     }),
     queryFn: () => {
       if (!effectiveOrgId) {
@@ -65,6 +67,7 @@ export function useInterviews(params?: {
         search: params?.search,
         tab: params?.tab,
         sortBy: params?.sortBy,
+        ...(params?.mine ? { mine: true } : {}),
       });
     },
     enabled: Boolean(effectiveOrgId) && (params?.enabled ?? true),

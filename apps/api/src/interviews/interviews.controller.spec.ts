@@ -258,5 +258,16 @@ describe("Scorecard endpoint field isolation", () => {
     };
     await controller.findOne("intv-1", { user: recruiterUser });
     expect(findOne).toHaveBeenLastCalledWith("intv-1", "org-1");
+
+    await controller.listPaginated(
+      { user: recruiterUser },
+      { page: 1, mine: true },
+    );
+    expect(listPaginated).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        tenantOrgId: "org-1",
+        interviewerUserId: "recruiter-1",
+      }),
+    );
   });
 });

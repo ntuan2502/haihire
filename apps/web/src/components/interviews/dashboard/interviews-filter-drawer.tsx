@@ -1,11 +1,13 @@
 "use client";
 
+import { useId } from "react";
 import { useI18n } from "@/i18n";
 import { ArrowUpDown } from "lucide-react";
 import {
   FilterDrawer,
   FilterPillGroup,
   CustomSelect,
+  ToggleSwitch,
 } from "@/components/shared";
 import type { Job } from "@/types";
 import type { SortOption, ViewMode } from "./interviews-filter-bar";
@@ -25,6 +27,9 @@ export interface InterviewsFilterDrawerProps {
   onSortByChange: (sort: SortOption) => void;
   onResetFilters: () => void;
   viewMode?: ViewMode;
+  showMineToggle?: boolean;
+  onlyMine?: boolean;
+  onToggleOnlyMine?: (checked: boolean) => void;
 }
 
 export function InterviewsFilterDrawer({
@@ -42,11 +47,16 @@ export function InterviewsFilterDrawer({
   onSortByChange,
   onResetFilters,
   viewMode = "table",
+  showMineToggle = false,
+  onlyMine = false,
+  onToggleOnlyMine,
 }: InterviewsFilterDrawerProps) {
   const { t } = useI18n();
+  const mineSwitchId = useId();
 
   const hasActiveFilters =
     selectedJobFilter !== "ALL" ||
+    Boolean(showMineToggle && onlyMine) ||
     (viewMode !== "calendar" && (activeTab !== "ALL" || sortBy !== "upcoming"));
 
   return (
@@ -60,6 +70,28 @@ export function InterviewsFilterDrawer({
       resetLabel={t("jobs.resetAll")}
       doneLabel={t("jobs.done")}
     >
+      {showMineToggle && onToggleOnlyMine && (
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 px-3 py-2.5">
+          <div className="min-w-0 space-y-0.5">
+            <label
+              htmlFor={mineSwitchId}
+              className="text-xs font-semibold text-foreground cursor-pointer block"
+            >
+              {t("interviews.myInterviewsOnly")}
+            </label>
+            <p className="text-xs text-muted-foreground">
+              {t("interviews.myInterviewsOnlyDesc")}
+            </p>
+          </div>
+          <ToggleSwitch
+            id={mineSwitchId}
+            checked={onlyMine}
+            onCheckedChange={onToggleOnlyMine}
+            ariaLabel={t("interviews.myInterviewsOnly")}
+          />
+        </div>
+      )}
+
       {/* 1. FILTER BY JOB */}
       <div className="space-y-2.5">
         <h4 className="text-xs font-semibold text-foreground">

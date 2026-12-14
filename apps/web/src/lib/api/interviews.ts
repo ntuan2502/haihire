@@ -19,6 +19,7 @@ export const interviewsApi = {
     search?: string;
     tab?: string;
     sortBy?: string;
+    mine?: boolean;
   }): Promise<PaginatedResult<Interview>> => {
     const response = await api.get<PaginatedResult<Interview>>("/interviews", {
       params,

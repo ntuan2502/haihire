@@ -253,7 +253,7 @@ export function DashboardPipeline({
                         aria-label={`${stage.label}: ${count}`}
                       >
                         <span
-                          className={`text-xs font-medium ${stage.textColor} truncate mr-1`}
+                          className={`text-xs font-semibold ${stage.textColor} opacity-85 truncate mr-1`}
                         >
                           {stage.label}
                         </span>

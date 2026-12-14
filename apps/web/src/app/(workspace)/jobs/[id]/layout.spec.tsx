@@ -21,7 +21,9 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("@/hooks/use-has-permission", () => ({
   usePermissionState: () => ({ allowed: true, isLoading: false }),
+  useAnyPermissionState: () => ({ allowed: true, isLoading: false }),
   useHasPermission: () => true,
+  useHasAnyPermission: () => true,
 }));
 
 vi.mock("@/hooks/use-queries", () => ({

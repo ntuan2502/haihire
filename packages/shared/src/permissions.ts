@@ -47,6 +47,7 @@ export type Permission =
   | "candidate:document_delete"
   // Application Pipeline Management
   | "application:view"
+  | "application:view_assigned"
   | "application:create"
   | "application:update"
   | "application:update_stage"
@@ -56,6 +57,7 @@ export type Permission =
   | "application:document_delete"
   // Interview Lifecycle Management
   | "interview:view"
+  | "interview:view_own"
   | "interview:create"
   | "interview:update"
   | "interview:delete"
@@ -117,12 +119,12 @@ export const PERMISSIONS: Record<Permission, Role[]> = {
   "candidate:document_delete": [Role.ADMIN, Role.RECRUITER],
 
   // Applications
-  "application:view": [
+  "application:view": [Role.ADMIN, Role.RECRUITER, Role.HIRING_MANAGER],
+  "application:view_assigned": [
     Role.ADMIN,
     Role.RECRUITER,
     Role.HIRING_MANAGER,
     Role.INTERVIEWER,
-    Role.MEMBER,
   ],
   "application:create": [Role.ADMIN, Role.RECRUITER],
   "application:update": [Role.ADMIN, Role.RECRUITER],
@@ -138,12 +140,12 @@ export const PERMISSIONS: Record<Permission, Role[]> = {
   "application:document_delete": [Role.ADMIN, Role.RECRUITER],
 
   // Interviews
-  "interview:view": [
+  "interview:view": [Role.ADMIN, Role.RECRUITER, Role.HIRING_MANAGER],
+  "interview:view_own": [
     Role.ADMIN,
     Role.RECRUITER,
     Role.HIRING_MANAGER,
     Role.INTERVIEWER,
-    Role.MEMBER,
   ],
   "interview:create": [Role.ADMIN, Role.RECRUITER, Role.HIRING_MANAGER],
   "interview:update": [Role.ADMIN, Role.RECRUITER, Role.HIRING_MANAGER],

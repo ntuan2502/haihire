@@ -7,9 +7,13 @@ import {
   AppButton,
   ConfirmDestructiveModal,
   LoadingSpinner,
+  StatusState,
 } from "@/components/shared";
 import { useAiStatusQuery, useBatchAiScoreMutation } from "@/hooks/use-queries";
-import { useHasPermission } from "@/hooks/use-has-permission";
+import {
+  useAnyPermissionState,
+  useHasPermission,
+} from "@/hooks/use-has-permission";
 import { toast } from "@/lib/toast";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { DeleteApplicationModal } from "@/components/applications/delete-application-modal";
@@ -34,12 +38,31 @@ function JobPipelinePageContent() {
   const jobId = Array.isArray(rawJobId) ? rawJobId[0] : (rawJobId as string);
   const { t } = useI18n();
   const { user } = useAuth();
+  const { allowed: canViewApplications, isLoading: permLoading } =
+    useAnyPermissionState(["application:view", "application:view_assigned"]);
 
-  const pipeline = usePipelineKanban(jobId);
-  const { data: aiStatus } = useAiStatusQuery();
+  const pipeline = usePipelineKanban(jobId, { enabled: canViewApplications });
+  const { data: aiStatus } = useAiStatusQuery({ enabled: canViewApplications });
   const canUpdateApplication = useHasPermission("application:update");
   const batchAiMutation = useBatchAiScoreMutation();
   const [isBatchConfirmOpen, setIsBatchConfirmOpen] = useState(false);
+
+  if (permLoading) {
+    return <LoadingSpinner />;
+  }
+
+  if (!canViewApplications) {
+    return (
+      <div className="flex-1 flex flex-col">
+        <StatusState
+          status="403"
+          variant="page"
+          actionLabel={t("jobs.allJobs")}
+          actionHref="/jobs"
+        />
+      </div>
+    );
+  }
 
   if (pipeline.jobLoading || pipeline.appsLoading) {
     return <LoadingSpinner />;

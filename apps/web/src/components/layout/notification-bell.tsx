@@ -25,7 +25,7 @@ import {
 import { useLocalization } from "@/components/providers";
 import { useI18n } from "@/i18n";
 import { formatDate, formatRelativeTime, formatTime } from "@/lib/utils";
-import { useHasPermission } from "@/hooks/use-has-permission";
+import { useHasAnyPermission } from "@/hooks/use-has-permission";
 import {
   useMarkAllNotificationsReadMutation,
   useMarkNotificationReadMutation,
@@ -56,8 +56,14 @@ export function NotificationBell({
       }
     : undefined;
   const router = useRouter();
-  const canViewApplications = useHasPermission("application:view");
-  const canViewInterviews = useHasPermission("interview:view");
+  const canViewApplications = useHasAnyPermission([
+    "application:view",
+    "application:view_assigned",
+  ]);
+  const canViewInterviews = useHasAnyPermission([
+    "interview:view",
+    "interview:view_own",
+  ]);
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState<InboxFilter>("all");
 

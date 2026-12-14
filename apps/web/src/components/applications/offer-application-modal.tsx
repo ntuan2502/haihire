@@ -6,6 +6,7 @@ import { FormModal } from "@/components/shared";
 import { FlowEmailToggleField } from "@/components/email/flow-email-toggle-field";
 import { useFlowTemplateSelection } from "@/components/email/flow-template-selector";
 import { useI18n } from "@/i18n";
+import { useHasPermission } from "@/hooks/use-has-permission";
 import { normalizeEmailAddress } from "@/lib/utils";
 
 export interface OfferApplicationConfirmPayload {
@@ -38,13 +39,14 @@ export function OfferApplicationModal({
 }: OfferApplicationModalProps) {
   const { t } = useI18n();
   const templateSelectId = useId();
+  const canSendEmail = useHasPermission("email:send");
   const {
     canViewEmail,
     activeTemplates,
     matchedFlow,
     defaultSendEnabled,
     defaultTemplateId,
-  } = useFlowTemplateSelection("APPLICATION_OFFER", isOpen);
+  } = useFlowTemplateSelection("APPLICATION_OFFER", isOpen && canSendEmail);
 
   const [sendOfferEmail, setSendOfferEmail] = useState(false);
   const [selectedTemplateId, setSelectedTemplateId] = useState("");
@@ -62,7 +64,7 @@ export function OfferApplicationModal({
       setSelectedTemplateId("");
       return;
     }
-    if (!canViewEmail && !hasTouchedEmailRef.current) {
+    if (!canSendEmail || (!canViewEmail && !hasTouchedEmailRef.current)) {
       setSendOfferEmail(false);
     } else if (matchedFlow !== undefined && !hasTouchedEmailRef.current) {
       setSendOfferEmail(defaultSendEnabled);
@@ -72,6 +74,7 @@ export function OfferApplicationModal({
     }
   }, [
     isOpen,
+    canSendEmail,
     canViewEmail,
     matchedFlow,
     defaultSendEnabled,
@@ -81,7 +84,7 @@ export function OfferApplicationModal({
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
-    const effectiveSend = hasEmail ? sendOfferEmail : false;
+    const effectiveSend = canSendEmail && hasEmail ? sendOfferEmail : false;
     const effectiveTemplateId =
       effectiveSend && canViewEmail && selectedTemplateId
         ? selectedTemplateId
@@ -114,29 +117,31 @@ export function OfferApplicationModal({
       cancelLabel={t("common.cancel")}
       bodyClassName="py-4 space-y-4"
     >
-      <FlowEmailToggleField
-        hasEmail={hasEmail}
-        checked={sendOfferEmail}
-        onCheckedChange={(checked) => {
-          hasTouchedEmailRef.current = true;
-          setSendOfferEmail(checked);
-        }}
-        sendLabel={t("applications.offerModal.sendEmailLabel", {
-          email: normalizedEmail,
-        })}
-        noEmailHint={t("applications.offerModal.noEmailHint")}
-        canSelectTemplate={canViewEmail}
-        templateSelectId={templateSelectId}
-        templateLabel={t("applications.offerModal.selectTemplateLabel")}
-        templateValue={selectedTemplateId}
-        onTemplateChange={(val) => {
-          hasTouchedTemplateRef.current = true;
-          setSelectedTemplateId(val);
-        }}
-        activeTemplates={activeTemplates}
-        disabled={isSubmitting}
-        accent="emerald"
-      />
+      {canSendEmail && (
+        <FlowEmailToggleField
+          hasEmail={hasEmail}
+          checked={sendOfferEmail}
+          onCheckedChange={(checked) => {
+            hasTouchedEmailRef.current = true;
+            setSendOfferEmail(checked);
+          }}
+          sendLabel={t("applications.offerModal.sendEmailLabel", {
+            email: normalizedEmail,
+          })}
+          noEmailHint={t("applications.offerModal.noEmailHint")}
+          canSelectTemplate={canViewEmail}
+          templateSelectId={templateSelectId}
+          templateLabel={t("applications.offerModal.selectTemplateLabel")}
+          templateValue={selectedTemplateId}
+          onTemplateChange={(val) => {
+            hasTouchedTemplateRef.current = true;
+            setSelectedTemplateId(val);
+          }}
+          activeTemplates={activeTemplates}
+          disabled={isSubmitting}
+          accent="emerald"
+        />
+      )}
     </FormModal>
   );
 }

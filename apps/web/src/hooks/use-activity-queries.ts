@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { activitiesApi } from "@/lib/api";
 import { useAuth } from "@/context/auth-context";
-import { useHasPermission } from "./use-has-permission";
+import { useHasAnyPermission, useHasPermission } from "./use-has-permission";
 import type { ActivityEvent } from "@/lib/email-templates";
 import { queryKeys } from "./query-keys";
 
@@ -60,7 +60,10 @@ export function useApplicationActivities(
   },
 ) {
   const { user } = useAuth();
-  const canViewApplication = useHasPermission("application:view");
+  const canViewApplication = useHasAnyPermission([
+    "application:view",
+    "application:view_assigned",
+  ]);
   const effectiveOrgId =
     params?.organizationId !== undefined
       ? params.organizationId

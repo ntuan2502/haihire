@@ -29,7 +29,12 @@ vi.mock("@/hooks/use-has-permission", () => ({
     allowed: mockCanViewApplications,
     isLoading: false,
   }),
+  useAnyPermissionState: () => ({
+    allowed: mockCanViewApplications,
+    isLoading: false,
+  }),
   useHasPermission: () => mockCanViewApplications,
+  useHasAnyPermission: () => mockCanViewApplications,
 }));
 
 vi.mock("@/hooks/use-queries", () => ({

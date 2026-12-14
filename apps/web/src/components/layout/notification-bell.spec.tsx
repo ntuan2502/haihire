@@ -9,7 +9,10 @@ const { mockPush } = vi.hoisted(() => ({
 }));
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mockPush }) }));
-vi.mock("@/hooks/use-has-permission", () => ({ useHasPermission: () => true }));
+vi.mock("@/hooks/use-has-permission", () => ({
+  useHasPermission: () => true,
+  useHasAnyPermission: () => true,
+}));
 vi.mock("@/i18n", () => ({
   useI18n: () => ({
     t: (key: string, params?: Record<string, string | number>) => {

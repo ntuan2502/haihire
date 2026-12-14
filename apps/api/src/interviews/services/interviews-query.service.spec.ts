@@ -210,4 +210,32 @@ describe("InterviewsQueryService", () => {
       }),
     );
   });
+
+  it("scopes listPaginated by interviewerUserId and enforces ownership on findOne", async () => {
+    await interviewTable.update({
+      where: { id: "intv-past-today" },
+      data: { interviewerId: "user-a" },
+    });
+    await interviewTable.update({
+      where: { id: "intv-future-today" },
+      data: { interviewerId: "user-b" },
+    });
+
+    const list = await service.listPaginated({
+      organizationId: "org-1",
+      interviewerUserId: "user-a",
+    });
+    expect(list.data.map((item) => item.id)).toEqual(["intv-past-today"]);
+
+    const ownInterview = await service.findOne(
+      "intv-past-today",
+      "org-1",
+      "user-a",
+    );
+    expect(ownInterview.id).toBe("intv-past-today");
+
+    await expect(
+      service.findOne("intv-future-today", "org-1", "user-a"),
+    ).rejects.toMatchObject({ status: 403 });
+  });
 });

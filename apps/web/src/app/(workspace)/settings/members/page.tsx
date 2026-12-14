@@ -23,6 +23,7 @@ import { useMembersAccess } from "@/components/settings/members/use-members-acce
 import {
   AppButton,
   ConfirmDestructiveModal,
+  LoadingSpinner,
   StatusState,
 } from "@/components/shared";
 import { AlertTriangle, RefreshCw } from "lucide-react";
@@ -35,6 +36,7 @@ export default function MembersSettingsPage() {
     isOwner,
     refreshUser,
     canManageMembers,
+    permLoading,
     canManageAdminTargets,
     roleOptions,
     inviteRoleOptions,
@@ -179,13 +181,17 @@ export default function MembersSettingsPage() {
     });
   };
 
+  if (permLoading) {
+    return <LoadingSpinner />;
+  }
+
   if (!canManageMembers) {
     return (
       <StatusState
         status="403"
         variant="card"
-        actionLabel={t("settings.backToSettings")}
-        actionHref="/settings"
+        actionLabel={t("common.dashboard")}
+        actionHref="/dashboard"
       />
     );
   }

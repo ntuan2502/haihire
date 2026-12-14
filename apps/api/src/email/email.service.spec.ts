@@ -548,12 +548,22 @@ describe("EmailService", () => {
     });
 
     it("should reject updating email settings with localhost", async () => {
-      await expect(
-        service.updateSettings("org-1", {
-          provider: "SMTP",
-          smtpHost: "localhost",
-        }),
-      ).rejects.toThrow("Invalid SMTP host");
+      const originalAllowed = env.SMTP_ALLOWED_PRIVATE_HOSTS;
+      (
+        env as { SMTP_ALLOWED_PRIVATE_HOSTS: string | undefined }
+      ).SMTP_ALLOWED_PRIVATE_HOSTS = "";
+      try {
+        await expect(
+          service.updateSettings("org-1", {
+            provider: "SMTP",
+            smtpHost: "localhost",
+          }),
+        ).rejects.toThrow("Invalid SMTP host");
+      } finally {
+        (
+          env as { SMTP_ALLOWED_PRIVATE_HOSTS: string | undefined }
+        ).SMTP_ALLOWED_PRIVATE_HOSTS = originalAllowed;
+      }
     });
 
     it("should reject updating email settings with cloud metadata IP (169.254.169.254)", async () => {
@@ -1486,6 +1496,10 @@ describe("EmailService", () => {
 
     it("allows localhost:1025 Mailpit in org settings only when NODE_ENV is development and rejects port changes", async () => {
       const originalEnv = env.NODE_ENV;
+      const originalAllowed = env.SMTP_ALLOWED_PRIVATE_HOSTS;
+      (
+        env as { SMTP_ALLOWED_PRIVATE_HOSTS: string | undefined }
+      ).SMTP_ALLOWED_PRIVATE_HOSTS = "";
       try {
         // Non-development environments reject loopback SMTP even on port 1025
         await expect(
@@ -1539,6 +1553,9 @@ describe("EmailService", () => {
       } finally {
         (env as { NODE_ENV: "development" | "production" | "test" }).NODE_ENV =
           originalEnv;
+        (
+          env as { SMTP_ALLOWED_PRIVATE_HOSTS: string | undefined }
+        ).SMTP_ALLOWED_PRIVATE_HOSTS = originalAllowed;
       }
     });
 

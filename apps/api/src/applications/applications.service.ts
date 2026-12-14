@@ -16,9 +16,13 @@ import {
 } from "./services";
 import { fixUtf8String } from "../common/doc-utils";
 
-import type { ApplicationListOptions } from "./services/applications-query.service";
+import type {
+  ApplicationListOptions,
+  ApplicationViewScopeOptions,
+} from "./services/applications-query.service";
 
 export { fixUtf8String };
+export type { ApplicationListOptions, ApplicationViewScopeOptions };
 export {
   ApplicationsQueryService,
   ApplicationsSagaService,
@@ -50,12 +54,14 @@ export class ApplicationsService {
     organizationId?: string,
     options?: { limit?: number; offset?: number },
     fullCandidateAccess = true,
+    scope?: ApplicationViewScopeOptions,
   ) {
     return this.query.findByJob(
       jobId,
       organizationId,
       options,
       fullCandidateAccess,
+      scope,
     );
   }
 
@@ -64,21 +70,36 @@ export class ApplicationsService {
     options?: ApplicationListOptions,
     tenantOrgId?: string | null,
     fullCandidateAccess = true,
+    scope?: ApplicationViewScopeOptions,
   ) {
     return this.query.listPaginated(
       organizationId,
       options,
       tenantOrgId,
       fullCandidateAccess,
+      scope,
     );
   }
 
-  getStats(organizationId?: string, tenantOrgId?: string | null) {
-    return this.query.getStats(organizationId, tenantOrgId);
+  getStats(
+    organizationId?: string,
+    tenantOrgId?: string | null,
+    assignedInterviewerId?: string | null,
+  ) {
+    return this.query.getStats(
+      organizationId,
+      tenantOrgId,
+      assignedInterviewerId,
+    );
   }
 
-  findOne(id: string, tenantOrgId?: string | null, fullCandidateAccess = true) {
-    return this.query.findOne(id, tenantOrgId, fullCandidateAccess);
+  findOne(
+    id: string,
+    tenantOrgId?: string | null,
+    fullCandidateAccess = true,
+    scope?: ApplicationViewScopeOptions,
+  ) {
+    return this.query.findOne(id, tenantOrgId, fullCandidateAccess, scope);
   }
 
   updateCandidate(
@@ -151,6 +172,7 @@ export class ApplicationsService {
     targetName?: string,
     tenantOrgId?: string | null,
     currentUser?: { id?: string; name?: string } | null,
+    assignedInterviewerId?: string | null,
   ) {
     return this.documents.prepareDocumentDownload(
       id,
@@ -158,6 +180,7 @@ export class ApplicationsService {
       targetName,
       tenantOrgId,
       currentUser,
+      assignedInterviewerId,
     );
   }
 
@@ -176,8 +199,16 @@ export class ApplicationsService {
   // ==========================================
   // 4. NOTE OPERATIONS (Trello-style Comments)
   // ==========================================
-  findNotes(applicationId: string, tenantOrgId?: string | null) {
-    return this.notes.findNotes(applicationId, tenantOrgId);
+  findNotes(
+    applicationId: string,
+    tenantOrgId?: string | null,
+    assignedInterviewerId?: string | null,
+  ) {
+    return this.notes.findNotes(
+      applicationId,
+      tenantOrgId,
+      assignedInterviewerId,
+    );
   }
 
   createNote(

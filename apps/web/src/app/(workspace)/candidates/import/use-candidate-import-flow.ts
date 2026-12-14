@@ -127,6 +127,7 @@ export function useCandidateImportFlow() {
     canCreateCandidateState.isLoading || canViewCandidateState.isLoading;
   const canUpdateCandidate = usePermissionState("candidate:update").allowed;
   const canCreateApplication = usePermissionState("application:create").allowed;
+  const canViewJobs = usePermissionState("job:view").allowed;
 
   useEffect(() => {
     if (
@@ -138,7 +139,9 @@ export function useCandidateImportFlow() {
     }
   }, [authLoading, permLoading, canCreateCandidate, canViewCandidate, router]);
 
-  const { data: jobs = [] } = useAllJobs(user?.organizationId);
+  const { data: jobs = [] } = useAllJobs(user?.organizationId, {
+    enabled: canCreateCandidate && canViewCandidate && canViewJobs,
+  });
   const previewMutation = usePreviewCandidateImportMutation();
   const commitMutation = useCommitCandidateImportMutation();
 

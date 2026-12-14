@@ -10,6 +10,10 @@ vi.mock("next/navigation", () => ({
 let mockCanManageMembers = true;
 vi.mock("@/hooks/use-has-permission", () => ({
   useHasPermission: () => mockCanManageMembers,
+  usePermissionState: () => ({
+    allowed: mockCanManageMembers,
+    isLoading: false,
+  }),
 }));
 
 vi.mock("@/context/auth-context", () => ({

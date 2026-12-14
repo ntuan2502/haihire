@@ -1770,7 +1770,6 @@ export const en: TranslationSchema = {
     passwordMismatchError: "New passwords do not match.",
     passwordTooShortError: "Password must be at least {min} characters.",
     currentPasswordRequiredError: "Current password is required.",
-    backToSettings: "Back to Settings",
     generalProfileDesc:
       "Manage your organization's display name, public careers URL, and basic workspace details.",
     logo: {
@@ -2276,7 +2275,8 @@ export const en: TranslationSchema = {
         candidate_document_upload: "Upload candidate documents",
         candidate_document_download: "Download candidate documents",
         candidate_document_delete: "Delete candidate documents",
-        application_view: "View applications",
+        application_view: "View all applications",
+        application_view_assigned: "View assigned applications",
         application_create: "Create applications",
         application_update: "Update application details",
         application_update_stage: "Move pipeline stages",
@@ -2284,7 +2284,8 @@ export const en: TranslationSchema = {
         application_document_upload: "Upload application documents",
         application_document_download: "Download application documents",
         application_document_delete: "Delete application documents",
-        interview_view: "View interviews",
+        interview_view: "View all interviews",
+        interview_view_own: "View own interviews",
         interview_create: "Schedule interviews",
         interview_update: "Reschedule or edit interviews",
         interview_delete: "Delete interviews",

@@ -6,9 +6,9 @@ import { usePathname } from "next/navigation";
 import { Users, Mail, Link2 } from "lucide-react";
 import { useAuth } from "@/context/auth-context";
 import { useI18n } from "@/i18n";
-import { useHasPermission } from "@/hooks/use-has-permission";
+import { usePermissionState } from "@/hooks/use-has-permission";
 import { useOrgMembers, useInviteLinks } from "@/hooks/use-queries";
-import { PageHeader, StatusState } from "@/components/shared";
+import { LoadingSpinner, PageHeader, StatusState } from "@/components/shared";
 import {
   SettingsSubTabs,
   type SettingsSubTabLinkItem,
@@ -23,7 +23,9 @@ export default function MembersSettingsLayout({
   const pathname = usePathname();
   const { t } = useI18n();
   const { user } = useAuth();
-  const canManageMembers = useHasPermission("org:manage_members");
+  const canManageMembersState = usePermissionState("org:manage_members");
+  const canManageMembers = canManageMembersState.allowed;
+  const permLoading = canManageMembersState.isLoading;
 
   const {
     data: members = [],
@@ -87,12 +89,14 @@ export default function MembersSettingsLayout({
     <div className="flex flex-1 flex-col w-full space-y-4 animate-in fade-in duration-200 min-w-0">
       <PageHeader title={t("members.title")} />
 
-      {!canManageMembers ? (
+      {permLoading ? (
+        <LoadingSpinner />
+      ) : !canManageMembers ? (
         <StatusState
           status="403"
           variant="card"
-          actionLabel={t("settings.backToSettings")}
-          actionHref="/settings"
+          actionLabel={t("common.dashboard")}
+          actionHref="/dashboard"
         />
       ) : (
         <>

@@ -26,11 +26,24 @@ export function ApplicationDetailView() {
     setIsDeleteModalOpen: state.setIsDeleteModalOpen,
   });
 
-  if (state.loading) {
+  if (state.permLoading || state.loading) {
     return <LoadingSpinner />;
   }
 
-  if ((!state.isAppIdValid || !state.app) && !state.loading) {
+  if (!state.canViewApplications || state.isForbiddenError) {
+    return (
+      <div className="flex-1 flex flex-col">
+        <StatusState
+          status="403"
+          variant="page"
+          actionLabel={t("common.dashboard")}
+          actionHref="/dashboard"
+        />
+      </div>
+    );
+  }
+
+  if (!state.isAppIdValid || !state.app) {
     return (
       <div className="flex-1 flex flex-col">
         <StatusState

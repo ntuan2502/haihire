@@ -37,7 +37,9 @@ test.describe("Notifications Center & Preferences E2E Flow", () => {
     await page.goto("/account/notifications");
 
     const firstCheckbox = page
-      .locator("#notifications input[type='checkbox']")
+      .locator(
+        "#notifications [role='switch'], #notifications [role='checkbox'], #notifications input[type='checkbox']:not([aria-hidden='true'])",
+      )
       .first();
     await expect(firstCheckbox).toBeVisible({ timeout: 10000 });
     const initialChecked = await firstCheckbox.isChecked();

@@ -9,7 +9,10 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import GeneralSettingsPage from "./page";
 import * as AuthContextModule from "@/context/auth-context";
-import { useHasPermission } from "@/hooks/use-has-permission";
+import {
+  useAnyPermissionState,
+  useHasPermission,
+} from "@/hooks/use-has-permission";
 import { Role, type Permission, type User } from "@haihire/shared";
 import { toast } from "@/lib/toast";
 
@@ -44,6 +47,7 @@ vi.mock("@/lib/toast", () => ({
 
 vi.mock("@/hooks/use-has-permission", () => ({
   useHasPermission: vi.fn(),
+  useAnyPermissionState: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -90,6 +94,10 @@ describe("GeneralSettingsPage - Ownership Controls", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(useHasPermission).mockReturnValue(true);
+    vi.mocked(useAnyPermissionState).mockReturnValue({
+      allowed: true,
+      isLoading: false,
+    });
     mockOrgState.current = {
       id: "org-1",
       name: "Acme Corp",
@@ -106,6 +114,10 @@ describe("GeneralSettingsPage - Ownership Controls", () => {
   ) => {
     const permSet = new Set(grantedPermissions);
     vi.mocked(useHasPermission).mockImplementation((perm) => permSet.has(perm));
+    vi.mocked(useAnyPermissionState).mockImplementation((perms) => ({
+      allowed: perms.some((perm) => permSet.has(perm)),
+      isLoading: false,
+    }));
     const user: User = {
       id: isOwner ? "owner-1" : "admin-2",
       name: isOwner ? "Owner User" : "Admin User",

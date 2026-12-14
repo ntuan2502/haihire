@@ -68,7 +68,15 @@ export class AiSettingsController {
   }
 
   @Get("status")
-  @RequireAnyPermission("job:view", "candidate:create")
+  @RequireAnyPermission(
+    "job:view",
+    "job:create",
+    "job:update",
+    "candidate:create",
+    "application:view",
+    "application:view_assigned",
+    "application:update",
+  )
   getStatus(@Request() req: AuthenticatedRequest) {
     const orgId = this.getOrgId(req);
     return this.aiSettingsService.getStatus(orgId);

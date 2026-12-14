@@ -134,6 +134,16 @@ describe("Vitest Integration: Tier 1 Feature Coverage (16 Core Features)", () =>
       },
     });
 
+    // Grant application:view without candidate:view to verify PII masking on GET /jobs/:id
+    await ctx.prisma.organizationRolePermission.create({
+      data: {
+        organizationId: org.id,
+        role: Role.MEMBER,
+        permission: "application:view",
+        granted: true,
+      },
+    });
+
     const agent = ctx.createAgent();
     const cookie = generateTestAuthCookie(jwtService, member, org.id);
     agent.setCookie("haihire_token", cookie.replace("haihire_token=", ""));

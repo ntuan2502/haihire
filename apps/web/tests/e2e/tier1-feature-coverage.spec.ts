@@ -1,4 +1,6 @@
+import { randomUUID } from "node:crypto";
 import { test, expect } from "./fixtures/auth-fixtures";
+import { createScopedBetaMember } from "./fixtures/seed-helpers";
 import { LoginPage } from "./pages/LoginPage";
 import { PublicCareerPage } from "./pages/PublicCareerPage";
 
@@ -41,50 +43,95 @@ test.describe("Tier 1: Feature Coverage (E2E Web)", () => {
   });
 
   test("T1-E2E-03 [F03]: Candidate PII is masked in job view for callers lacking candidate:view", async ({
-    memberPage,
+    betaTenant,
+    browser,
+    request,
+    baseURL,
   }) => {
-    // Deterministic Job 1 in seed (Senior Backend Engineer) has seeded applications
-    const seededJobId = "00000000-0000-4000-8000-000000000101";
-
-    // 1. API Verification: member lacks candidate:view, receives masked candidate PII
-    const jobRes = await memberPage.request.get(`/api/jobs/${seededJobId}`);
-    expect(jobRes.ok()).toBe(true);
-    const jobData = (await jobRes.json()) as {
-      applications: Array<{
-        candidateName: string;
-        candidateEmail: string;
-        candidatePhone: string | null;
-        candidate?: { name: string; email: string };
-      }>;
+    const unique = randomUUID().slice(0, 8);
+    const candidateEmail = `masked-t1-${unique}@example.com`;
+    const ownerHeaders = {
+      Cookie: betaTenant.cookieHeader,
+      Authorization: `Bearer ${betaTenant.accessToken}`,
     };
 
-    expect(jobData.applications.length).toBeGreaterThan(0);
-    const app = jobData.applications[0];
-    expect(app.candidateName).toBe("[Masked]");
-    expect(app.candidateEmail).toBe("");
-    expect(app.candidatePhone).toBeNull();
-    if (app.candidate) {
-      expect(app.candidate.name).toBe("[Masked]");
-      expect(app.candidate.email).toBe("");
-    }
-
-    // 2. UI Verification: member visits job pipeline, clicks candidate card, and PII remains masked in detail view
-    await memberPage.goto(`/jobs/${seededJobId}/pipeline`);
-    const candidateCard = memberPage
-      .locator("[data-testid^='candidate-card-']")
-      .first();
-    await expect(candidateCard).toBeVisible({ timeout: 10000 });
-    await candidateCard.click();
-
-    await expect(memberPage.getByText("[Masked]").first()).toBeVisible({
-      timeout: 8000,
+    const jobCreateRes = await request.post("/api/jobs", {
+      headers: ownerHeaders,
+      data: {
+        title: `Masked PII Job ${unique}`,
+        department: "Engineering",
+        location: "Remote",
+        description: "E2E masked PII job",
+        status: "PUBLISHED",
+      },
     });
+    expect(jobCreateRes.status()).toBe(201);
+    const job = (await jobCreateRes.json()) as { id: string };
 
-    const pipelineContent = await memberPage.content();
-    expect(pipelineContent).not.toContain("test-applicant@tun.io.vn");
-    expect(pipelineContent).not.toContain("kanban-candidate@tun.io.vn");
-    expect(pipelineContent).not.toContain("Test Applicant Nguyen");
-    expect(pipelineContent).toContain("[Masked]");
+    const applyRes = await request.post("/api/applications/apply", {
+      headers: { Cookie: "" },
+      data: {
+        jobId: job.id,
+        firstName: "Masked",
+        lastName: `Candidate-${unique}`,
+        email: candidateEmail,
+        privacyConsent: true,
+      },
+    });
+    expect(applyRes.status()).toBe(201);
+
+    const scopedMember = await createScopedBetaMember(
+      request,
+      betaTenant,
+      ["org:view", "job:view", "application:view"],
+      baseURL,
+    );
+    const memberContext = await browser.newContext({ baseURL });
+    await memberContext.addCookies(scopedMember.cookies);
+    const memberPage = await memberContext.newPage();
+
+    try {
+      // 1. API Verification: member lacks candidate:view, receives masked candidate PII
+      const jobRes = await memberPage.request.get(`/api/jobs/${job.id}`);
+      expect(jobRes.ok()).toBe(true);
+      const jobData = (await jobRes.json()) as {
+        applications: Array<{
+          candidateName: string;
+          candidateEmail: string;
+          candidatePhone: string | null;
+          candidate?: { name: string; email: string };
+        }>;
+      };
+
+      expect(jobData.applications.length).toBeGreaterThan(0);
+      const app = jobData.applications[0];
+      expect(app.candidateName).toBe("[Masked]");
+      expect(app.candidateEmail).toBe("");
+      expect(app.candidatePhone).toBeNull();
+      if (app.candidate) {
+        expect(app.candidate.name).toBe("[Masked]");
+        expect(app.candidate.email).toBe("");
+      }
+
+      // 2. UI Verification: member visits job pipeline, clicks candidate card, and PII remains masked in detail view
+      await memberPage.goto(`/jobs/${job.id}/pipeline`);
+      const candidateCard = memberPage
+        .locator("[data-testid^='candidate-card-']")
+        .first();
+      await expect(candidateCard).toBeVisible({ timeout: 10000 });
+      await candidateCard.click();
+
+      await expect(memberPage.getByText("[Masked]").first()).toBeVisible({
+        timeout: 8000,
+      });
+
+      const pipelineContent = await memberPage.content();
+      expect(pipelineContent).not.toContain(candidateEmail);
+      expect(pipelineContent).not.toContain(`Candidate-${unique}`);
+      expect(pipelineContent).toContain("[Masked]");
+    } finally {
+      await memberContext.close();
+    }
   });
 
   test("T1-E2E-04 [F16]: Dashboard layout and navigation persist across routes", async ({

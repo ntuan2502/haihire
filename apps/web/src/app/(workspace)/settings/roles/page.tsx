@@ -6,7 +6,8 @@ import {
   useUpdateRolePermissionsMutation,
   useResetRolePermissionsMutation,
 } from "@/hooks/use-queries";
-import { useHasPermission } from "@/hooks/use-has-permission";
+import { usePermissionState } from "@/hooks/use-has-permission";
+import { applyPermissionToggleWithDependencies } from "@/components/settings/roles/role-matrix-constants";
 import { useI18n } from "@/i18n";
 import { Role, type Permission } from "@haihire/shared";
 import { ShieldCheck, RefreshCw, AlertTriangle } from "lucide-react";
@@ -24,7 +25,8 @@ import { RolesMatrixTable } from "@/components/settings/roles/roles-matrix-table
 
 export default function RolesPermissionsPage() {
   const { t } = useI18n();
-  const canManageRoles = useHasPermission("org:manage_roles");
+  const { allowed: canManageRoles, isLoading: permLoading } =
+    usePermissionState("org:manage_roles");
 
   const {
     data: serverMatrix,
@@ -82,17 +84,29 @@ export default function RolesPermissionsPage() {
     if (isCellDisabled(role, permission)) {
       return;
     }
-    const key = `${role}:${permission}`;
     const currentValue = isCellChecked(role, permission);
     const newValue = !currentValue;
-    const serverValue = Boolean(serverMatrix?.[role]?.[permission]);
 
     setOverrides((prev) => {
       const next = { ...prev };
-      if (newValue === serverValue) {
-        delete next[key];
-      } else {
-        next[key] = newValue;
+      const getCurrentChecked = (perm: Permission): boolean => {
+        const k = `${role}:${perm}`;
+        if (k in prev) return prev[k];
+        return Boolean(serverMatrix?.[role]?.[perm]);
+      };
+      const changes = applyPermissionToggleWithDependencies(
+        permission,
+        newValue,
+        getCurrentChecked,
+      );
+      for (const { permission: changedPerm, granted } of changes) {
+        const key = `${role}:${changedPerm}`;
+        const serverValue = Boolean(serverMatrix?.[role]?.[changedPerm]);
+        if (granted === serverValue) {
+          delete next[key];
+        } else {
+          next[key] = granted;
+        }
       }
       return next;
     });
@@ -181,6 +195,10 @@ export default function RolesPermissionsPage() {
     </AppButton>
   );
 
+  if (permLoading) {
+    return <LoadingSpinner />;
+  }
+
   if (!canManageRoles) {
     return (
       <div className="flex-1 w-full min-w-0 space-y-4 animate-in fade-in duration-200">
@@ -188,8 +206,8 @@ export default function RolesPermissionsPage() {
         <StatusState
           status="403"
           variant="card"
-          actionLabel={t("settings.backToSettings")}
-          actionHref="/settings"
+          actionLabel={t("common.dashboard")}
+          actionHref="/dashboard"
         />
       </div>
     );

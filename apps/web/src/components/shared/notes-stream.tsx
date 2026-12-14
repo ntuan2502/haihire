@@ -222,12 +222,12 @@ export function NotesStream({
   };
 
   const canEditNote = (note: NotesStreamItem) => {
-    if (!user) return false;
+    if (!user || !canCreateNote) return false;
     return note.authorId === user.id;
   };
 
   const canDeleteNote = (note: NotesStreamItem) => {
-    if (!user) return false;
+    if (!user || !canCreateNote) return false;
     return Boolean(
       note.authorId === user.id || user.role === "ADMIN" || user.isOwner,
     );

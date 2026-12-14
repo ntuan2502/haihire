@@ -34,7 +34,10 @@ import {
   SidebarHeader,
   SidebarRail,
 } from "@/components/ui/sidebar";
-import { useHasPermission } from "@/hooks/use-has-permission";
+import {
+  useHasAnyPermission,
+  useHasPermission,
+} from "@/hooks/use-has-permission";
 import { useOrgNavCounts } from "@/hooks/use-queries";
 import { useI18n } from "@/i18n";
 
@@ -48,8 +51,14 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
   const canViewJobs = useHasPermission("job:view");
   const canViewCandidates = useHasPermission("candidate:view");
-  const canViewApplications = useHasPermission("application:view");
-  const canViewInterviews = useHasPermission("interview:view");
+  const canViewApplications = useHasAnyPermission([
+    "application:view",
+    "application:view_assigned",
+  ]);
+  const canViewInterviews = useHasAnyPermission([
+    "interview:view",
+    "interview:view_own",
+  ]);
   const canViewSourcing = useHasPermission("sourcing:view");
 
   const { data: navCounts } = useOrgNavCounts({

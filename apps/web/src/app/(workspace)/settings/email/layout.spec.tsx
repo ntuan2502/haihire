@@ -10,6 +10,7 @@ vi.mock("next/navigation", () => ({
 let mockCanViewEmail = true;
 vi.mock("@/hooks/use-has-permission", () => ({
   useHasPermission: () => mockCanViewEmail,
+  usePermissionState: () => ({ allowed: mockCanViewEmail, isLoading: false }),
 }));
 
 vi.mock("@/i18n", () => ({

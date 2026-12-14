@@ -26,7 +26,10 @@ import { ArrowLeft } from "lucide-react";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import { toast } from "@/lib/toast";
 import type { TimeRangeFilter } from "@haihire/shared";
-import { useHasPermission } from "@/hooks/use-has-permission";
+import {
+  useHasPermission,
+  usePermissionState,
+} from "@/hooks/use-has-permission";
 
 function TrackingLinkDetailContent() {
   const params = useParams();
@@ -35,7 +38,9 @@ function TrackingLinkDetailContent() {
   const { user } = useAuth();
   const { t } = useI18n();
 
-  const canViewSourcing = useHasPermission("sourcing:view");
+  const { allowed: canViewSourcing, isLoading: permLoading } =
+    usePermissionState("sourcing:view");
+  const canViewJobs = useHasPermission("job:view");
   const canUpdateLink = useHasPermission("sourcing:update");
 
   const rawId = params?.id;
@@ -67,7 +72,9 @@ function TrackingLinkDetailContent() {
   const orgSlug =
     myOrg?.slug || user?.organization?.slug || user?.organizationId || "demo";
 
-  const { data: rawJobs = [] } = useAllJobs(user?.organizationId);
+  const { data: rawJobs = [] } = useAllJobs(user?.organizationId, {
+    enabled: canViewSourcing && canViewJobs,
+  });
   const jobsList = useMemo(
     () => rawJobs.map((j) => ({ id: j.id, title: j.title })),
     [rawJobs],
@@ -77,7 +84,11 @@ function TrackingLinkDetailContent() {
     data: detail,
     isLoading,
     isError,
-  } = useTrackingLinkDetailQuery(linkId, { timeRange });
+  } = useTrackingLinkDetailQuery(
+    linkId,
+    { timeRange },
+    { enabled: canViewSourcing },
+  );
 
   const trackingUrl = useMemo(() => {
     if (!detail?.link?.token) return "";
@@ -96,6 +107,10 @@ function TrackingLinkDetailContent() {
       toast.success(t("sourcing.links.linkCopied"));
     }
   };
+
+  if (permLoading) {
+    return <LoadingSpinner />;
+  }
 
   if (!canViewSourcing) {
     return (

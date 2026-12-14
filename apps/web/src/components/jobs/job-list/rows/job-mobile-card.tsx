@@ -9,7 +9,10 @@ import {
   type MobileOverflowAction,
 } from "@/components/shared";
 import { useAuth } from "@/context/auth-context";
-import { useHasPermission } from "@/hooks/use-has-permission";
+import {
+  useHasAnyPermission,
+  useHasPermission,
+} from "@/hooks/use-has-permission";
 import { useI18n } from "@/i18n";
 import { buildCareerJobPath, getJobTypeLabel } from "@/lib/jobs";
 import type { JobStageCounts, VisibleColumns } from "../types";
@@ -30,6 +33,12 @@ export function JobMobileCard({
 }: JobMobileCardProps) {
   const canUpdateJob = useHasPermission("job:update");
   const canDeleteJob = useHasPermission("job:delete");
+  const canOpenJobWorkspace = useHasAnyPermission([
+    "application:view",
+    "application:view_assigned",
+    "sourcing:view",
+    "job:update",
+  ]);
   const { user } = useAuth();
   const { t } = useI18n();
   const orgSlug = job.organization?.slug || user?.organization?.slug || "";
@@ -37,12 +46,16 @@ export function JobMobileCard({
   const jobTypeLabel = getJobTypeLabel(job.type, t);
 
   const actions: MobileOverflowAction[] = [
-    {
-      id: "view",
-      label: t("common.view"),
-      icon: Eye,
-      href: `/jobs/${job.id}/pipeline`,
-    },
+    ...(canOpenJobWorkspace
+      ? [
+          {
+            id: "view",
+            label: t("common.view"),
+            icon: Eye,
+            href: `/jobs/${job.id}`,
+          },
+        ]
+      : []),
     {
       id: "public",
       label: t("jobs.viewPublicPage"),
@@ -78,12 +91,18 @@ export function JobMobileCard({
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <Link
-              href={`/jobs/${job.id}/pipeline`}
-              className="text-sm font-semibold text-foreground hover:underline underline-offset-4 break-words"
-            >
-              {job.title}
-            </Link>
+            {canOpenJobWorkspace ? (
+              <Link
+                href={`/jobs/${job.id}`}
+                className="text-sm font-semibold text-foreground hover:underline underline-offset-4 break-words"
+              >
+                {job.title}
+              </Link>
+            ) : (
+              <span className="text-sm font-semibold text-foreground break-words">
+                {job.title}
+              </span>
+            )}
             {visibleColumns.status && <JobStatusBadge status={job.status} />}
           </div>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">

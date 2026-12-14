@@ -12,7 +12,7 @@ import {
   useDeleteInterviewMutation,
   useInterview,
 } from "@/hooks/use-queries";
-import { LoadingSpinner } from "@/components/shared";
+import { LoadingSpinner, StatusState } from "@/components/shared";
 import { type ScheduledInterviewInfo } from "@/lib/interviews";
 import { resolveEffectiveTimezone } from "@/lib/utils";
 import {
@@ -25,7 +25,11 @@ import { InterviewsContentView } from "@/components/interviews/dashboard/intervi
 import { InterviewsModalsBundle } from "@/components/interviews/dashboard/interviews-modals-bundle";
 import { useLocalization } from "@/components/providers";
 import { useI18n } from "@/i18n";
-import { useHasPermission } from "@/hooks/use-has-permission";
+import {
+  useAnyPermissionState,
+  useHasAnyPermission,
+  useHasPermission,
+} from "@/hooks/use-has-permission";
 import type { Application } from "@/types";
 
 function InterviewsPageContent() {
@@ -38,6 +42,13 @@ function InterviewsPageContent() {
     isConfigured,
   );
 
+  const { allowed: canViewInterviews, isLoading: permLoading } =
+    useAnyPermissionState(["interview:view", "interview:view_own"]);
+  const canViewJobs = useHasPermission("job:view");
+  const canViewApplications = useHasAnyPermission([
+    "application:view",
+    "application:view_assigned",
+  ]);
   const canCreateInterview = useHasPermission("interview:create");
   const canUpdateInterview = useHasPermission("interview:update");
   const canDeleteInterview = useHasPermission("interview:delete");
@@ -89,7 +100,7 @@ function InterviewsPageContent() {
 
   const focusedInterviewId = getParam("interviewId", "");
   const focusedInterview = useInterview(
-    focusedInterviewId,
+    canViewInterviews ? focusedInterviewId : null,
     user?.organizationId,
   );
   const selectedJobFilter = getParam("jobId", "ALL");
@@ -185,6 +196,7 @@ function InterviewsPageContent() {
 
   const { data: jobs = [], isLoading: jobsLoading } = useAllJobs(
     user?.organizationId,
+    { enabled: canViewInterviews && canViewJobs },
   );
 
   // Lazy-load applications only when the schedule modal is open (scoped to selected job to avoid tenant scan)
@@ -195,7 +207,7 @@ function InterviewsPageContent() {
     organizationId: user?.organizationId,
     jobId: effectiveScheduleJobId || undefined,
     limit: 1000,
-    enabled: scheduleModalOpen,
+    enabled: canViewInterviews && canViewApplications && scheduleModalOpen,
   });
 
   const modalApplications = useMemo(() => {
@@ -218,7 +230,7 @@ function InterviewsPageContent() {
     jobId: selectedJobFilter !== "ALL" ? selectedJobFilter : undefined,
     tab: activeTab,
     sortBy,
-    enabled: !focusedInterviewId && viewMode === "table",
+    enabled: canViewInterviews && !focusedInterviewId && viewMode === "table",
   });
 
   // Range-scoped interviews query for Calendar view (wait until date bounds are known)
@@ -230,6 +242,7 @@ function InterviewsPageContent() {
       search: searchQuery.trim() || undefined,
       jobId: selectedJobFilter !== "ALL" ? selectedJobFilter : undefined,
       enabled:
+        canViewInterviews &&
         viewMode === "calendar" &&
         Boolean(calendarRange.startDate && calendarRange.endDate),
     });
@@ -239,16 +252,19 @@ function InterviewsPageContent() {
     organizationId: user?.organizationId,
     tab: "UPCOMING",
     limit: 1,
+    enabled: canViewInterviews,
   });
   const { data: awaitingData } = useInterviews({
     organizationId: user?.organizationId,
     tab: "AWAITING",
     limit: 1,
+    enabled: canViewInterviews,
   });
   const { data: allData } = useInterviews({
     organizationId: user?.organizationId,
     tab: "ALL",
     limit: 1,
+    enabled: canViewInterviews,
   });
 
   const totalItems = interviewsData?.total ?? 0;
@@ -339,6 +355,23 @@ function InterviewsPageContent() {
           (Boolean(focusedInterviewId) && focusedInterview.isLoading)) &&
         !interviewsData &&
         !focusedInterview.data;
+
+  if (permLoading) {
+    return <LoadingSpinner />;
+  }
+
+  if (!canViewInterviews) {
+    return (
+      <div className="flex-1 flex flex-col">
+        <StatusState
+          status="403"
+          variant="page"
+          actionLabel={t("common.dashboard")}
+          actionHref="/dashboard"
+        />
+      </div>
+    );
+  }
 
   if (isInitialLoading) {
     return <LoadingSpinner />;

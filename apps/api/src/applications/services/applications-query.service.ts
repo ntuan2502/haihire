@@ -119,6 +119,11 @@ export interface ApplicationListOptions {
   sortOrder?: "asc" | "desc";
 }
 
+export interface ApplicationViewScopeOptions {
+  assignedInterviewerId?: string | null;
+  interviewerFilterId?: string | null;
+}
+
 @Injectable()
 export class ApplicationsQueryService {
   private readonly logger = new Logger(ApplicationsQueryService.name);
@@ -141,6 +146,7 @@ export class ApplicationsQueryService {
     organizationId?: string,
     options?: { limit?: number; offset?: number },
     fullCandidateAccess = true,
+    scope?: ApplicationViewScopeOptions,
   ) {
     const job = await this.prisma.job.findFirst({
       where: { id: jobId, deletedAt: null },
@@ -183,6 +189,16 @@ export class ApplicationsQueryService {
         jobId,
         deletedAt: null,
         ...(job.organizationId ? { organizationId: job.organizationId } : {}),
+        ...(scope?.assignedInterviewerId
+          ? {
+              interviews: {
+                some: {
+                  interviewerId: scope.assignedInterviewerId,
+                  deletedAt: null,
+                },
+              },
+            }
+          : {}),
         candidate: {
           deletedAt: null,
         },
@@ -190,7 +206,12 @@ export class ApplicationsQueryService {
       include: {
         candidate: true,
         interviews: {
-          where: { deletedAt: null },
+          where: {
+            deletedAt: null,
+            ...(scope?.interviewerFilterId
+              ? { interviewerId: scope.interviewerFilterId }
+              : {}),
+          },
         },
         applicationNotes: true,
       },
@@ -282,7 +303,13 @@ export class ApplicationsQueryService {
           "Unknown"
         : fallbackCand?.name || "Unknown";
       const interviews = (app.interviews || [])
-        .filter((intv) => !(intv as { deletedAt?: Date | null }).deletedAt)
+        .filter(
+          (intv) =>
+            !(intv as { deletedAt?: Date | null }).deletedAt &&
+            (!scope?.interviewerFilterId ||
+              (intv as { interviewerId?: string | null }).interviewerId ===
+                scope.interviewerFilterId),
+        )
         .map((intv) => formatInterviewRecord(intv));
       return {
         ...app,
@@ -326,6 +353,7 @@ export class ApplicationsQueryService {
     options?: ApplicationListOptions,
     tenantOrgId?: string | null,
     fullCandidateAccess = true,
+    scope?: ApplicationViewScopeOptions,
   ) {
     if (organizationId && tenantOrgId && organizationId !== tenantOrgId) {
       throw new AppForbiddenException(
@@ -350,6 +378,16 @@ export class ApplicationsQueryService {
       deletedAt: null,
       job: { deletedAt: null },
       candidate: { deletedAt: null },
+      ...(scope?.assignedInterviewerId
+        ? {
+            interviews: {
+              some: {
+                interviewerId: scope.assignedInterviewerId,
+                deletedAt: null,
+              },
+            },
+          }
+        : {}),
     };
 
     if (options?.jobId) {
@@ -531,7 +569,14 @@ export class ApplicationsQueryService {
           : Promise.resolve([]),
         fullCandidateAccess && appIds.length > 0
           ? this.prisma.interview.findMany({
-              where: { applicationId: { in: appIds }, deletedAt: null },
+              where: {
+                applicationId: { in: appIds },
+                organizationId: targetOrgId,
+                deletedAt: null,
+                ...(scope?.interviewerFilterId
+                  ? { interviewerId: scope.interviewerFilterId }
+                  : {}),
+              },
             })
           : Promise.resolve([]),
         fullCandidateAccess &&
@@ -621,6 +666,7 @@ export class ApplicationsQueryService {
   async getStats(
     organizationId?: string,
     tenantOrgId?: string | null,
+    assignedInterviewerId?: string | null,
   ): Promise<ApplicationStats> {
     if (organizationId && tenantOrgId && organizationId !== tenantOrgId) {
       throw new AppForbiddenException(
@@ -647,6 +693,16 @@ export class ApplicationsQueryService {
         deletedAt: null,
         job: { deletedAt: null },
         candidate: { deletedAt: null },
+        ...(assignedInterviewerId
+          ? {
+              interviews: {
+                some: {
+                  interviewerId: assignedInterviewerId,
+                  deletedAt: null,
+                },
+              },
+            }
+          : {}),
       },
       _count: { _all: true },
     });
@@ -683,6 +739,7 @@ export class ApplicationsQueryService {
     id: string,
     tenantOrgId?: string | null,
     fullCandidateAccess = true,
+    scope?: ApplicationViewScopeOptions,
   ) {
     const where: { id: string; organizationId?: string; deletedAt: null } = {
       id,
@@ -781,6 +838,27 @@ export class ApplicationsQueryService {
       );
     }
 
+    const resolvedOrgId = appOrgId || tenantOrgId || app.organizationId;
+
+    if (scope?.assignedInterviewerId) {
+      const assignedInterview = await this.prisma.interview.findFirst({
+        where: {
+          applicationId: id,
+          interviewerId: scope.assignedInterviewerId,
+          ...(resolvedOrgId ? { organizationId: resolvedOrgId } : {}),
+          deletedAt: null,
+        },
+        select: { id: true },
+      });
+      if (!assignedInterview) {
+        throw new AppForbiddenException(
+          APP_ERROR_CODES.FORBIDDEN,
+          "Access denied: you can only view applications assigned to your interviews.",
+          { id },
+        );
+      }
+    }
+
     if (!fullCandidateAccess) {
       return {
         ...maskApplicationFields(app, candidate, null),
@@ -788,10 +866,16 @@ export class ApplicationsQueryService {
       };
     }
 
-    const resolvedOrgId = appOrgId || tenantOrgId || app.organizationId;
     const [appInterviewsRaw, nameOrder, aiEvalRow] = await Promise.all([
       this.prisma.interview.findMany({
-        where: { applicationId: id, deletedAt: null },
+        where: {
+          applicationId: id,
+          ...(resolvedOrgId ? { organizationId: resolvedOrgId } : {}),
+          ...(scope?.interviewerFilterId
+            ? { interviewerId: scope.interviewerFilterId }
+            : {}),
+          deletedAt: null,
+        },
       }),
       resolveOrgNameDisplayOrder(this.prisma, appOrgId || tenantOrgId),
       resolvedOrgId &&

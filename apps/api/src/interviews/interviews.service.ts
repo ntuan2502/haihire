@@ -74,8 +74,12 @@ export class InterviewsService {
     return this.queryService.listPaginated(options);
   }
 
-  async findOne(id: string, tenantOrgId?: string | null) {
-    return this.queryService.findOne(id, tenantOrgId);
+  async findOne(
+    id: string,
+    tenantOrgId?: string | null,
+    interviewerUserId?: string | null,
+  ) {
+    return this.queryService.findOne(id, tenantOrgId, interviewerUserId);
   }
 
   async create(

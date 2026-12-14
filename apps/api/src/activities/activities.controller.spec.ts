@@ -7,7 +7,10 @@ import { ActivitiesController } from "./activities.controller";
 import type { ActivitiesService } from "./activities.service";
 import { RolesGuard } from "../auth/roles.guard";
 import { AppForbiddenException } from "../common/app-exception";
-import { PERMISSION_KEY } from "../auth/require-permission.decorator";
+import {
+  ANY_PERMISSIONS_KEY,
+  PERMISSION_KEY,
+} from "../auth/require-permission.decorator";
 
 describe("ActivitiesController RBAC & Guard Authorization", () => {
   let rolesGuard: RolesGuard;
@@ -88,12 +91,15 @@ describe("ActivitiesController RBAC & Guard Authorization", () => {
     expect(rolesGuard.canActivate(context)).toBe(true);
   });
 
-  it("BUG-13: GET /activities/application/:applicationId requires application:view and allows INTERVIEWER and MEMBER", () => {
-    const requiredPermission = Reflect.getMetadata(
-      PERMISSION_KEY,
+  it("BUG-13: GET /activities/application/:applicationId requires application:view or application:view_assigned (allows INTERVIEWER, rejects MEMBER)", async () => {
+    const requiredAnyPermissions = Reflect.getMetadata(
+      ANY_PERMISSIONS_KEY,
       ActivitiesController.prototype.findByApplication,
     );
-    expect(requiredPermission).toBe("application:view");
+    expect(requiredAnyPermissions).toEqual([
+      "application:view",
+      "application:view_assigned",
+    ]);
 
     const interviewerCtx = createMockContext(
       { id: "intv-1", role: Role.INTERVIEWER, organizationId: "org-1" },
@@ -104,7 +110,55 @@ describe("ActivitiesController RBAC & Guard Authorization", () => {
       ActivitiesController.prototype.findByApplication,
     );
     expect(rolesGuard.canActivate(interviewerCtx)).toBe(true);
-    expect(rolesGuard.canActivate(memberCtx)).toBe(true);
+    expect(() => rolesGuard.canActivate(memberCtx)).toThrow(
+      AppForbiddenException,
+    );
+
+    mockActivitiesService.findByApplication.mockResolvedValue({
+      data: [],
+      total: 0,
+      page: 1,
+      limit: 20,
+      totalPages: 1,
+    });
+    const controller = new ActivitiesController(
+      mockActivitiesService as unknown as ActivitiesService,
+    );
+    await controller.findByApplication(
+      "00000000-0000-4000-8000-000000000010",
+      {
+        user: { id: "intv-1", role: Role.INTERVIEWER, organizationId: "org-1" },
+      },
+      { page: 1, limit: 20 },
+    );
+    expect(mockActivitiesService.findByApplication).toHaveBeenCalledWith(
+      "00000000-0000-4000-8000-000000000010",
+      undefined,
+      { page: 1, limit: 20 },
+      "org-1",
+      "intv-1",
+    );
+  });
+
+  it("ActivitiesService.findByApplication blocks unassigned interviewer with 403", async () => {
+    const { ActivitiesService } = await import("./activities.service");
+    const mockPrisma = {
+      application: {
+        findFirst: vi.fn().mockResolvedValue({
+          id: "app-1",
+          organizationId: "org-1",
+        }),
+      },
+      interview: {
+        findFirst: vi.fn().mockResolvedValue(null),
+      },
+      activityLog: { count: vi.fn(), findMany: vi.fn() },
+    };
+    const svc = new ActivitiesService(mockPrisma as never);
+
+    await expect(
+      svc.findByApplication("app-1", undefined, undefined, "org-1", "intv-2"),
+    ).rejects.toThrow(AppForbiddenException);
   });
 
   it("POST /activities validates candidateId ownership when verifyTargets is enabled", async () => {

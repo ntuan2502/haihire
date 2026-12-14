@@ -117,4 +117,55 @@ describe("OrganizationsNavCountsService", () => {
     expect(mockPrisma.application.count).not.toHaveBeenCalled();
     expect(mockPrisma.interview.count).not.toHaveBeenCalled();
   });
+
+  it("uses interviewer-scoped queries when caller holds application:view_assigned and interview:view_own", async () => {
+    const allowed = new Set<Permission>([
+      "job:view",
+      "application:view_assigned",
+      "interview:view_own",
+    ]);
+    resolvePermission.mockImplementation(
+      async (_orgId: string, _role: string, permission: Permission) =>
+        allowed.has(permission),
+    );
+
+    const counts = await service.getNavCounts({
+      id: "user-interviewer",
+      role: Role.INTERVIEWER,
+      isOwner: false,
+      organizationId: "org-1",
+    });
+
+    expect(counts).toEqual({
+      jobs: 4,
+      applications: 19,
+      interviews: 3,
+    });
+    expect(mockPrisma.application.count).toHaveBeenCalledWith({
+      where: {
+        organizationId: "org-1",
+        deletedAt: null,
+        job: { deletedAt: null },
+        candidate: { deletedAt: null },
+        interviews: {
+          some: {
+            interviewerId: "user-interviewer",
+            deletedAt: null,
+          },
+        },
+      },
+    });
+    expect(mockPrisma.interview.count).toHaveBeenCalledWith({
+      where: {
+        organizationId: "org-1",
+        interviewerId: "user-interviewer",
+        deletedAt: null,
+        application: {
+          deletedAt: null,
+          candidate: { deletedAt: null },
+          job: { deletedAt: null },
+        },
+      },
+    });
+  });
 });

@@ -3,7 +3,7 @@
 import { useMemo, useCallback } from "react";
 import { useAuth } from "@/context/auth-context";
 import { useI18n } from "@/i18n";
-import { useHasPermission } from "@/hooks/use-has-permission";
+import { usePermissionState } from "@/hooks/use-has-permission";
 import { getOrgRoleLabel, getOrgRoleOptions } from "@/lib/roles";
 
 /**
@@ -13,7 +13,8 @@ import { getOrgRoleLabel, getOrgRoleOptions } from "@/lib/roles";
 export function useMembersAccess() {
   const { user, isOwner, refreshUser } = useAuth();
   const { t } = useI18n();
-  const canManageMembers = useHasPermission("org:manage_members");
+  const { allowed: canManageMembers, isLoading: permLoading } =
+    usePermissionState("org:manage_members");
   const canManageAdminTargets = Boolean(isOwner || user?.role === "ADMIN");
 
   const roleOptions = useMemo(() => getOrgRoleOptions(t), [t]);
@@ -32,6 +33,7 @@ export function useMembersAccess() {
     isOwner,
     refreshUser,
     canManageMembers,
+    permLoading,
     canManageAdminTargets,
     roleOptions,
     inviteRoleOptions,

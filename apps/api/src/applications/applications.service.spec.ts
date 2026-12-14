@@ -93,6 +93,8 @@ describe("ApplicationsService - Multi-Tenant Candidate & Application Management"
   let mockJobs: MockJob[] = [];
   let mockCandidates: MockCandidate[] = [];
   let mockApps: MockApp[] = [];
+  let appTable: ReturnType<typeof createMockTable>;
+  let interviewTable: ReturnType<typeof createMockTable>;
   let mockCandidateDocs: Array<Record<string, unknown>> = [];
 
   beforeEach(() => {
@@ -240,10 +242,10 @@ describe("ApplicationsService - Multi-Tenant Candidate & Application Management"
     };
 
     const jobTable = createMockTable(mockJobs);
-    const appTable = createMockTable(mockApps);
+    appTable = createMockTable(mockApps);
     const candidateTable = createMockTable(mockCandidates);
     const candidateDocTable = createMockTable(mockCandidateDocs);
-    const interviewTable = createMockTable();
+    interviewTable = createMockTable();
     const trackingLinkTable = createMockTable();
     const orgTable = createMockTable([
       { id: "org-1", name: "Org 1", slug: "org-1" },
@@ -1700,6 +1702,112 @@ describe("ApplicationsService - Multi-Tenant Candidate & Application Management"
           type: "APPLIED",
           actorId: undefined,
           actorRole: "CANDIDATE",
+        }),
+      );
+    });
+  });
+
+  describe("Scoped view access (application:view_assigned & interviewerFilterId)", () => {
+    it("allows assigned interviewer unmasked findOne & document download while filtering interviews to own rounds, and blocks unassigned interviewer with 403", async () => {
+      await interviewTable.create({
+        data: {
+          id: "intv-round-1",
+          organizationId: "org-1",
+          applicationId: "app-1",
+          interviewerId: "intv-1",
+          interviewer: "Interviewer One",
+          round: 1,
+          scheduledAt: new Date(),
+          type: "TECHNICAL",
+          format: "MEET",
+          deletedAt: null,
+        },
+      });
+      await interviewTable.create({
+        data: {
+          id: "intv-round-2",
+          organizationId: "org-1",
+          applicationId: "app-1",
+          interviewerId: "intv-2",
+          interviewer: "Interviewer Two",
+          round: 2,
+          scheduledAt: new Date(),
+          type: "HR_SCREENING",
+          format: "MEET",
+          deletedAt: null,
+        },
+      });
+
+      const appForOne = await service.findOne("app-1", "org-1", true, {
+        assignedInterviewerId: "intv-1",
+        interviewerFilterId: "intv-1",
+      });
+      expect(appForOne.candidateName).toBe("Alice Nguyen");
+      expect(appForOne.candidateEmail).toBe("alice@gmail.com");
+      expect(appForOne.interviews.map((i) => i.id)).toEqual(["intv-round-1"]);
+
+      await expect(
+        service.findOne("app-2", "org-1", true, {
+          assignedInterviewerId: "intv-1",
+          interviewerFilterId: "intv-1",
+        }),
+      ).rejects.toThrow(AppForbiddenException);
+
+      await expect(
+        service.prepareDocumentDownload(
+          "app-2",
+          "tenants/org-1/resumes/bob.pdf",
+          "bob.pdf",
+          "org-1",
+          { id: "intv-1" },
+          "intv-1",
+        ),
+      ).rejects.toThrow(AppForbiddenException);
+    });
+
+    it("passes interviewer relation filter to listPaginated, findByJob, and getStats when scoped", async () => {
+      await service.listPaginated(
+        "org-1",
+        { page: 1, limit: 10 },
+        "org-1",
+        true,
+        {
+          assignedInterviewerId: "intv-1",
+          interviewerFilterId: "intv-1",
+        },
+      );
+      expect(appTable.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            interviews: {
+              some: { interviewerId: "intv-1", deletedAt: null },
+            },
+          }),
+        }),
+      );
+
+      await service.findByJob("job-org1-a", "org-1", undefined, true, {
+        assignedInterviewerId: "intv-1",
+        interviewerFilterId: "intv-1",
+      });
+      expect(appTable.findMany).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            interviews: {
+              some: { interviewerId: "intv-1", deletedAt: null },
+            },
+          }),
+        }),
+      );
+
+      await service.getStats("org-1", "org-1", "intv-1");
+      expect(appTable.groupBy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            interviews: {
+              some: { interviewerId: "intv-1", deletedAt: null },
+            },
+          }),
         }),
       );
     });

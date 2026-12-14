@@ -51,9 +51,9 @@ describe("roles and document localization helpers", () => {
     expect(getOrgRoleBadgeClass("UNKNOWN")).toContain("bg-secondary");
   });
 
-  it("resolves localized labels for all 41 permissions without raw keys", () => {
+  it("resolves localized labels for all 43 permissions without raw keys", () => {
     const allPermissions = Object.keys(PERMISSIONS) as Permission[];
-    expect(allPermissions).toHaveLength(41);
+    expect(allPermissions).toHaveLength(43);
 
     for (const permission of allPermissions) {
       const label = getPermissionLabel(permission, viT);

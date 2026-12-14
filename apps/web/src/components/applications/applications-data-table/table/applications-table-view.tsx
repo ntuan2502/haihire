@@ -86,6 +86,7 @@ export function ApplicationsTableView({
   const { t, locale } = useI18n();
   const isMobile = useIsMobile();
   const canDeleteApplication = useHasPermission("application:delete");
+  const canViewJobs = useHasPermission("job:view");
 
   if (paginatedApps.length === 0) {
     const showFilteredEmpty = hasActiveFilters && Boolean(onResetFilters);
@@ -113,9 +114,11 @@ export function ApplicationsTableView({
             {t("jobs.resetAll")}
           </AppButton>
         ) : (
-          <AppButton type="button" onClick={() => router.push("/jobs")}>
-            {t("applications.viewActiveJobs")}
-          </AppButton>
+          canViewJobs && (
+            <AppButton type="button" onClick={() => router.push("/jobs")}>
+              {t("applications.viewActiveJobs")}
+            </AppButton>
+          )
         )}
       </div>
     );

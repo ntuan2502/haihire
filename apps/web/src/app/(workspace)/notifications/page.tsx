@@ -24,7 +24,7 @@ import {
 } from "@/components/shared";
 import { useLocalization } from "@/components/providers";
 import { useAuth } from "@/context/auth-context";
-import { useHasPermission } from "@/hooks/use-has-permission";
+import { useHasAnyPermission } from "@/hooks/use-has-permission";
 import {
   useMarkAllNotificationsReadMutation,
   useMarkNotificationReadMutation,
@@ -63,8 +63,14 @@ function NotificationsPageContent() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  const canViewApplications = useHasPermission("application:view");
-  const canViewInterviews = useHasPermission("interview:view");
+  const canViewApplications = useHasAnyPermission([
+    "application:view",
+    "application:view_assigned",
+  ]);
+  const canViewInterviews = useHasAnyPermission([
+    "interview:view",
+    "interview:view_own",
+  ]);
 
   const effectiveTimezone = resolveEffectiveTimezone(
     localization.timezone,

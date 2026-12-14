@@ -11,6 +11,10 @@ vi.mock("next/navigation", () => ({
 let mockCanManageIntegrations = true;
 vi.mock("@/hooks/use-has-permission", () => ({
   useHasPermission: () => mockCanManageIntegrations,
+  usePermissionState: () => ({
+    allowed: mockCanManageIntegrations,
+    isLoading: false,
+  }),
 }));
 
 let capturedWebhookQueryOptions: { enabled?: boolean } | undefined;

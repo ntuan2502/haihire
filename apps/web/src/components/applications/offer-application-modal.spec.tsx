@@ -4,11 +4,13 @@ import { OfferApplicationModal } from "./offer-application-modal";
 import type { EmailFlowConfig, EmailTemplate } from "@/lib/email-templates";
 
 let mockCanViewEmail = true;
+let mockCanSendEmail = true;
 let mockTemplates: EmailTemplate[] = [];
 let mockFlows: EmailFlowConfig[] = [];
 
 vi.mock("@/hooks/use-has-permission", () => ({
-  useHasPermission: () => mockCanViewEmail,
+  useHasPermission: (permission?: string) =>
+    permission === "email:send" ? mockCanSendEmail : mockCanViewEmail,
 }));
 
 vi.mock("@/hooks/use-email-queries", () => ({
@@ -45,6 +47,7 @@ describe("OfferApplicationModal", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockCanViewEmail = true;
+    mockCanSendEmail = true;
     mockTemplates = [
       {
         id: "tpl-offer-std",
@@ -250,6 +253,34 @@ describe("OfferApplicationModal", () => {
 
     const emailSwitch = screen.getByRole("switch");
     expect(emailSwitch).not.toBeChecked();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Xác nhận chuyển giai đoạn" }),
+    );
+
+    await waitFor(() => {
+      expect(onConfirm).toHaveBeenCalledWith({
+        sendOfferEmail: false,
+      });
+    });
+  });
+
+  it("hides email toggle and forces sendOfferEmail=false when email:send is disabled", async () => {
+    mockCanSendEmail = false;
+    const onConfirm = vi.fn().mockResolvedValueOnce(undefined);
+
+    render(
+      <OfferApplicationModal
+        isOpen={true}
+        onClose={vi.fn()}
+        onConfirm={onConfirm}
+        candidateName="Nguyen Van A"
+        candidateEmail="vana@example.com"
+        jobTitle="Backend Engineer"
+      />,
+    );
+
+    expect(screen.queryByRole("switch")).not.toBeInTheDocument();
 
     fireEvent.click(
       screen.getByRole("button", { name: "Xác nhận chuyển giai đoạn" }),

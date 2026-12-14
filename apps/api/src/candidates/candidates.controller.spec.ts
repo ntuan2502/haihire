@@ -134,6 +134,10 @@ describe("CandidatesController", () => {
           sortOrder: undefined,
         },
         "org-1",
+        expect.objectContaining({
+          canViewAllApplications: true,
+          canViewApplications: true,
+        }),
       );
     });
   });
@@ -368,6 +372,10 @@ describe("CandidatesController", () => {
         "cand-1",
         "org-1",
         recruiterReq.user,
+        expect.objectContaining({
+          canViewAllApplications: true,
+          canViewApplications: true,
+        }),
       );
       expect(result).toEqual({ id: "cand-1", name: "Test Candidate" });
     });
@@ -616,6 +624,74 @@ describe("CandidatesController", () => {
         "org-1",
         commitBody,
         recruiterReq.user,
+      );
+    });
+  });
+
+  describe("Workspace readScope forwarding for assigned-only / no-app roles", () => {
+    it("passes assignedInterviewerId for user with application:view_assigned without application:view", async () => {
+      const resolver = {
+        resolvePermission: vi
+          .fn()
+          .mockImplementation(
+            async (_orgId: string, _role: Role, perm: string) =>
+              perm === "candidate:view" ||
+              perm === "application:view_assigned" ||
+              perm === "interview:view_own",
+          ),
+      };
+      const scopedController = new CandidatesController(
+        mockService as unknown as CandidatesService,
+        undefined,
+        resolver as unknown as never,
+      );
+      mockService.listPaginated.mockResolvedValueOnce({
+        data: [],
+        total: 0,
+        page: 1,
+        limit: 20,
+        totalPages: 1,
+      });
+      mockService.findOne.mockResolvedValueOnce({
+        id: "cand-1",
+        applications: [],
+        applicationsCount: 0,
+      });
+
+      const userReq = {
+        user: {
+          id: "user-member-1",
+          role: Role.MEMBER,
+          organizationId: "org-1",
+        },
+      };
+
+      await scopedController.listPaginated(userReq);
+      expect(mockService.listPaginated).toHaveBeenCalledWith(
+        undefined,
+        expect.any(Object),
+        "org-1",
+        expect.objectContaining({
+          canViewAllApplications: false,
+          canViewAssignedApplications: true,
+          canViewApplications: true,
+          assignedInterviewerId: "user-member-1",
+          canViewAllInterviews: false,
+          canViewInterviews: true,
+          interviewerFilterId: "user-member-1",
+        }),
+      );
+
+      await scopedController.findOne("cand-1", userReq);
+      expect(mockService.findOne).toHaveBeenCalledWith(
+        "cand-1",
+        "org-1",
+        userReq.user,
+        expect.objectContaining({
+          canViewAllApplications: false,
+          assignedInterviewerId: "user-member-1",
+          interviewerFilterId: "user-member-1",
+        }),
       );
     });
   });

@@ -137,20 +137,32 @@ describe("CandidateDocumentsList download permissions", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "common.delete" }));
     expect(onDeleteDoc).toHaveBeenCalledWith(sampleDocs[0]);
 
-    // Application-owned doc should not show download in mobile overflow without application:document_download
-    const appTrigger = screen.getByRole("button", {
+    // Application-owned doc should hide preview, download, and delete without application:document_* permissions
+    const appTrigger = screen.queryByRole("button", {
       name: "common.actions: Application CV.pdf",
     });
-    fireEvent.pointerDown(appTrigger, { button: 0, ctrlKey: false });
-    fireEvent.click(appTrigger);
-    expect(
-      screen.getByRole("menuitem", { name: "common.preview" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("menuitem", { name: "common.download" }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("menuitem", { name: "common.delete" }),
-    ).toBeInTheDocument();
+    expect(appTrigger).not.toBeInTheDocument();
+  });
+
+  it("gates application-owned document delete with application:document_delete", () => {
+    const onDeleteDoc = vi.fn();
+    grantedPermissions.add("application:document_delete");
+
+    render(
+      <CandidateDocumentsList
+        documents={sampleDocs}
+        isUploading={false}
+        onPreviewDoc={vi.fn()}
+        onDownloadDoc={vi.fn()}
+        onDeleteDoc={onDeleteDoc}
+      />,
+    );
+
+    const deleteButtons = screen.getAllByRole("button", {
+      name: "common.delete",
+    });
+    expect(deleteButtons).toHaveLength(1);
+    fireEvent.click(deleteButtons[0]);
+    expect(onDeleteDoc).toHaveBeenCalledWith(sampleDocs[1]);
   });
 });

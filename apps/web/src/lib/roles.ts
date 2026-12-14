@@ -59,6 +59,8 @@ const PERMISSION_LABEL_KEYS: Record<Permission, string> = {
   "candidate:document_delete":
     "settings.rolesMatrix.permissions.candidate_document_delete",
   "application:view": "settings.rolesMatrix.permissions.application_view",
+  "application:view_assigned":
+    "settings.rolesMatrix.permissions.application_view_assigned",
   "application:create": "settings.rolesMatrix.permissions.application_create",
   "application:update": "settings.rolesMatrix.permissions.application_update",
   "application:update_stage":
@@ -71,6 +73,7 @@ const PERMISSION_LABEL_KEYS: Record<Permission, string> = {
   "application:document_delete":
     "settings.rolesMatrix.permissions.application_document_delete",
   "interview:view": "settings.rolesMatrix.permissions.interview_view",
+  "interview:view_own": "settings.rolesMatrix.permissions.interview_view_own",
   "interview:create": "settings.rolesMatrix.permissions.interview_create",
   "interview:update": "settings.rolesMatrix.permissions.interview_update",
   "interview:delete": "settings.rolesMatrix.permissions.interview_delete",

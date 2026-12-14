@@ -116,6 +116,7 @@ export function ScheduleInterviewModal({
         isEditing={Boolean(editingInterview)}
         sendEmailInvite={form.sendEmailInvite}
         onSendEmailInviteChange={form.handleSendEmailInviteChange}
+        canSendEmail={form.canSendEmail}
         canViewEmail={form.canViewEmail}
         selectedTemplateId={form.selectedTemplateId}
         onSelectedTemplateIdChange={form.handleSelectedTemplateIdChange}

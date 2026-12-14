@@ -53,6 +53,10 @@ import { toInstant, toIsoDateKey } from "../common/date.util";
 import { isPrismaErrorCode } from "../common/prisma-error.util";
 import { formatInterviewRecord } from "../interviews/constants";
 
+import {
+  buildApplicationScopeWhere,
+  buildInterviewScopeWhere,
+} from "../auth/workspace-permission.util";
 import { EventsService } from "../events/events.service";
 import { AiGatewayService } from "../ai/ai-gateway.service";
 import { attachOrganizationLogoUrl } from "../organizations/organization-logo.util";
@@ -91,6 +95,7 @@ export class JobsService {
     limit?: number;
     tenantOrgId?: string | null;
     includeApplications?: boolean;
+    assignedInterviewerId?: string;
   }) {
     const { page, limit, skip } = normalizePagination(
       filter?.page,
@@ -321,12 +326,16 @@ export class JobsService {
         : userOrgId
           ? { organizationId: userOrgId }
           : {}),
+      ...buildApplicationScopeWhere({
+        assignedInterviewerId: filter?.assignedInterviewerId,
+      }),
       candidate: { deletedAt: null },
     };
 
-    // Use SQL GROUP BY aggregation instead of loading all application & candidate rows
+    // Use SQL GROUP BY aggregation for unrestricted views, or scoped findMany when filtered by interviewer
     if (
       includeApplications &&
+      !filter?.assignedInterviewerId &&
       jobIds.length > 0 &&
       typeof this.prisma.application.groupBy === "function"
     ) {
@@ -449,6 +458,8 @@ export class JobsService {
     fullCandidateAccess = true,
     includeApplications = true,
     includeSourcing = false,
+    assignedInterviewerId?: string,
+    interviewerFilterId?: string,
   ) {
     const queryJob = (client: PrismaService) =>
       client.job.findFirst({
@@ -635,6 +646,7 @@ export class JobsService {
       where: {
         jobId: id,
         deletedAt: null,
+        ...buildApplicationScopeWhere({ assignedInterviewerId }),
         candidate: { deletedAt: null },
       },
       select: {
@@ -686,7 +698,11 @@ export class JobsService {
     const jobInterviews =
       appIds.length > 0
         ? await this.prisma.interview.findMany({
-            where: { applicationId: { in: appIds }, deletedAt: null },
+            where: {
+              applicationId: { in: appIds },
+              deletedAt: null,
+              ...buildInterviewScopeWhere({ interviewerFilterId }),
+            },
           })
         : [];
     const interviewsByApp = new Map<string, Array<Record<string, unknown>>>();

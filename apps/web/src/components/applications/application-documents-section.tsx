@@ -6,6 +6,7 @@ import type { CandidateDocument } from "@/types";
 import { formatDate } from "@/lib/utils";
 import { getDocumentTypeLabel } from "@/lib/roles";
 import { useI18n } from "@/i18n";
+import { useHasPermission } from "@/hooks/use-has-permission";
 import { useLocalization } from "@/components/providers";
 import { ApplicationSectionCard } from "@/components/applications/detail/application-section-card";
 
@@ -26,67 +27,82 @@ export function ApplicationDocumentsSection({
 }: ApplicationDocumentsSectionProps) {
   const { t, locale } = useI18n();
   const { localization } = useLocalization();
+  const canDownloadApplicationDoc = useHasPermission(
+    "application:document_download",
+  );
+  const canDownloadCandidateDoc = useHasPermission(
+    "candidate:document_download",
+  );
 
   const content =
     documents.length > 0 ? (
       <div className="divide-y divide-border rounded-xl border border-border bg-background/40 overflow-hidden">
-        {documents.map((doc) => (
-          <div
-            key={doc.id || doc.url}
-            className="px-4 py-3 flex items-center justify-between gap-3 hover:bg-accent/30 transition-colors"
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <FileText className="h-4 w-4" aria-hidden="true" />
-              </div>
-              <div className="min-w-0 space-y-0.5">
-                <h4
-                  className="text-xs sm:text-sm font-semibold text-foreground truncate"
-                  title={doc.name}
-                >
-                  {doc.name}
-                </h4>
-                <p className="text-xs text-muted-foreground tabular-nums">
-                  {getDocumentTypeLabel(doc.type, t)} •{" "}
-                  {formatDate(doc.createdAt, "short", {
-                    ...localization,
-                    defaultLanguage: locale,
-                  })}
-                </p>
-              </div>
-            </div>
+        {documents.map((doc) => {
+          const canAccessDoc =
+            doc.sourceApplicationId || appId
+              ? canDownloadApplicationDoc
+              : canDownloadCandidateDoc;
 
-            <div className="flex items-center justify-end gap-1.5 sm:gap-2 shrink-0">
-              <AppButton
-                type="button"
-                variant="outline"
-                size="sm"
-                icon={Eye}
-                responsiveIconOnly
-                onClick={() => onPreview(doc)}
-              >
-                {t("common.preview")}
-              </AppButton>
+          return (
+            <div
+              key={doc.id || doc.url}
+              className="px-4 py-3 flex items-center justify-between gap-3 hover:bg-accent/30 transition-colors"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <FileText className="h-4 w-4" aria-hidden="true" />
+                </div>
+                <div className="min-w-0 space-y-0.5">
+                  <h4
+                    className="text-xs sm:text-sm font-semibold text-foreground truncate"
+                    title={doc.name}
+                  >
+                    {doc.name}
+                  </h4>
+                  <p className="text-xs text-muted-foreground tabular-nums">
+                    {getDocumentTypeLabel(doc.type, t)} •{" "}
+                    {formatDate(doc.createdAt, "short", {
+                      ...localization,
+                      defaultLanguage: locale,
+                    })}
+                  </p>
+                </div>
+              </div>
 
-              <AppButton
-                type="button"
-                variant="outline"
-                size="sm"
-                icon={Download}
-                responsiveIconOnly
-                onClick={() =>
-                  onDownload(
-                    doc.url,
-                    doc.name,
-                    doc.sourceApplicationId || appId,
-                  )
-                }
-              >
-                {t("common.download")}
-              </AppButton>
+              {canAccessDoc && (
+                <div className="flex items-center justify-end gap-1.5 sm:gap-2 shrink-0">
+                  <AppButton
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    icon={Eye}
+                    responsiveIconOnly
+                    onClick={() => onPreview(doc)}
+                  >
+                    {t("common.preview")}
+                  </AppButton>
+
+                  <AppButton
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    icon={Download}
+                    responsiveIconOnly
+                    onClick={() =>
+                      onDownload(
+                        doc.url,
+                        doc.name,
+                        doc.sourceApplicationId || appId,
+                      )
+                    }
+                  >
+                    {t("common.download")}
+                  </AppButton>
+                </div>
+              )}
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     ) : (
       <EmptySectionState icon={FileText} title={t("candidates.noDocuments")} />

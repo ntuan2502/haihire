@@ -2,7 +2,10 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import LocalizationSettingsPage from "./page";
 import { useAuth } from "@/context/auth-context";
-import { useHasPermission } from "@/hooks/use-has-permission";
+import {
+  useAnyPermissionState,
+  useHasPermission,
+} from "@/hooks/use-has-permission";
 import { useMyOrg, useUpdateMyOrgMutation } from "@/hooks/use-queries";
 import { useI18n } from "@/i18n";
 import { authApi } from "@/lib/api";
@@ -27,6 +30,7 @@ vi.mock("@/lib/api/auth", () => ({
 
 vi.mock("@/hooks/use-has-permission", () => ({
   useHasPermission: vi.fn(),
+  useAnyPermissionState: vi.fn(),
 }));
 
 vi.mock("@/hooks/use-organization-queries", () => ({
@@ -91,6 +95,10 @@ describe("LocalizationSettingsPage", () => {
     });
 
     vi.mocked(useHasPermission).mockReturnValue(true);
+    vi.mocked(useAnyPermissionState).mockReturnValue({
+      allowed: true,
+      isLoading: false,
+    });
 
     vi.mocked(useMyOrg).mockReturnValue({
       data: defaultOrg,
@@ -172,6 +180,10 @@ describe("LocalizationSettingsPage", () => {
     vi.mocked(useHasPermission).mockImplementation(
       (perm) => perm === "org:view",
     );
+    vi.mocked(useAnyPermissionState).mockImplementation((perms) => ({
+      allowed: perms.includes("org:view"),
+      isLoading: false,
+    }));
     vi.mocked(authApi.updatePreferences).mockResolvedValueOnce({
       id: "user-1",
       email: "admin@acme.com",
@@ -201,6 +213,10 @@ describe("LocalizationSettingsPage", () => {
 
   it("blocks access and renders 403 StatusState when user lacks org:view", () => {
     vi.mocked(useHasPermission).mockReturnValue(false);
+    vi.mocked(useAnyPermissionState).mockReturnValue({
+      allowed: false,
+      isLoading: false,
+    });
 
     render(<LocalizationSettingsPage />);
 

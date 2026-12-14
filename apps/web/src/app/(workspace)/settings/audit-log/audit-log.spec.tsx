@@ -36,6 +36,13 @@ let mockIsMobile = false;
 vi.mock("@/hooks/use-has-permission", () => ({
   useHasPermission: (perm?: string) =>
     perm === "org:manage_members" ? mockCanManageMembers : mockCanViewAuditLog,
+  usePermissionState: (perm?: string) => ({
+    allowed:
+      perm === "org:manage_members"
+        ? mockCanManageMembers
+        : mockCanViewAuditLog,
+    isLoading: false,
+  }),
 }));
 
 vi.mock("@/hooks/use-mobile", () => ({
@@ -217,7 +224,7 @@ vi.mock("@/i18n", () => ({
         "settings.rolesMatrix.permissions.job_create": "Create jobs",
         "jobs.openStatus": "Published",
         "jobs.closed": "Closed",
-        "settings.backToSettings": "Back to Settings",
+        "common.dashboard": "Dashboard",
         "errors.forbidden.title": "Access Denied",
         "common.copy": "Copy",
         "common.actions": "Actions",

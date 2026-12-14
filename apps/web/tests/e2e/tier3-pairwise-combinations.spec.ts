@@ -1,6 +1,9 @@
 import { test, expect } from "./fixtures/auth-fixtures";
 import { PublicCareerPage } from "./pages/PublicCareerPage";
-import { createIsolatedTenant } from "./fixtures/seed-helpers";
+import {
+  createIsolatedTenant,
+  createScopedBetaMember,
+} from "./fixtures/seed-helpers";
 import { randomUUID } from "node:crypto";
 
 test.describe("Tier 3: Pairwise Combinations (E2E Web)", () => {
@@ -254,32 +257,79 @@ test.describe("Tier 3: Pairwise Combinations (E2E Web)", () => {
   });
 
   test("T3-E2E-07 [F03 x F16]: Masked candidate detail view does not render email for member role", async ({
-    memberPage,
+    betaTenant,
+    browser,
+    request,
+    baseURL,
   }) => {
-    const seededJobId = "00000000-0000-4000-8000-000000000101";
-    await memberPage.goto(`/jobs/${seededJobId}/pipeline`);
-    const candidateCard = memberPage
-      .locator("[data-testid^='candidate-card-']")
-      .first();
-    await expect(candidateCard).toBeVisible({ timeout: 10000 });
-    await candidateCard.click();
+    const unique = randomUUID().slice(0, 8);
+    const candidateEmail = `masked-t3-${unique}@example.com`;
+    const ownerHeaders = {
+      Cookie: betaTenant.cookieHeader,
+      Authorization: `Bearer ${betaTenant.accessToken}`,
+    };
 
-    const maskedText = memberPage.getByText("[Masked]").first();
-    await expect(maskedText).toBeVisible({
-      timeout: 8000,
+    const jobCreateRes = await request.post("/api/jobs", {
+      headers: ownerHeaders,
+      data: {
+        title: `Masked T3 Job ${unique}`,
+        department: "Engineering",
+        location: "Remote",
+        description: "E2E T3 masked PII job",
+        status: "PUBLISHED",
+      },
     });
+    expect(jobCreateRes.status()).toBe(201);
+    const job = (await jobCreateRes.json()) as { id: string };
 
-    const drawerText =
-      (await memberPage
-        .locator('[role="dialog"], aside, main')
-        .first()
-        .textContent()) ?? "";
-    const mainText = (await memberPage.locator("main").textContent()) ?? "";
-    const combinedVisibleText = `${mainText}\n${drawerText}`;
-    expect(combinedVisibleText).toContain("[Masked]");
-    expect(combinedVisibleText).not.toContain("test-applicant@tun.io.vn");
-    expect(combinedVisibleText).not.toContain("kanban-candidate@tun.io.vn");
-    expect(combinedVisibleText).not.toContain("candidate@");
+    const applyRes = await request.post("/api/applications/apply", {
+      headers: { Cookie: "" },
+      data: {
+        jobId: job.id,
+        firstName: "Masked",
+        lastName: `T3-${unique}`,
+        email: candidateEmail,
+        privacyConsent: true,
+      },
+    });
+    expect(applyRes.status()).toBe(201);
+
+    const scopedMember = await createScopedBetaMember(
+      request,
+      betaTenant,
+      ["org:view", "job:view", "application:view"],
+      baseURL,
+    );
+    const memberContext = await browser.newContext({ baseURL });
+    await memberContext.addCookies(scopedMember.cookies);
+    const memberPage = await memberContext.newPage();
+
+    try {
+      await memberPage.goto(`/jobs/${job.id}/pipeline`);
+      const candidateCard = memberPage
+        .locator("[data-testid^='candidate-card-']")
+        .first();
+      await expect(candidateCard).toBeVisible({ timeout: 10000 });
+      await candidateCard.click();
+
+      const maskedText = memberPage.getByText("[Masked]").first();
+      await expect(maskedText).toBeVisible({
+        timeout: 8000,
+      });
+
+      const drawerText =
+        (await memberPage
+          .locator('[role="dialog"], aside, main')
+          .first()
+          .textContent()) ?? "";
+      const mainText = (await memberPage.locator("main").textContent()) ?? "";
+      const combinedVisibleText = `${mainText}\n${drawerText}`;
+      expect(combinedVisibleText).toContain("[Masked]");
+      expect(combinedVisibleText).not.toContain(candidateEmail);
+      expect(combinedVisibleText).not.toContain("candidate@");
+    } finally {
+      await memberContext.close();
+    }
   });
 
   test("T3-E2E-08 [F05 x F09]: Switching organizations in UI updates workspace context", async ({

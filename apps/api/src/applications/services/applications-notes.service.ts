@@ -44,6 +44,7 @@ export class ApplicationsNotesService {
   async findNotes(
     applicationId: string,
     tenantOrgOrUser?: string | AuthenticatedUser | null,
+    assignedInterviewerId?: string | null,
   ) {
     const tenantOrgId =
       typeof tenantOrgOrUser === "object" && tenantOrgOrUser !== null
@@ -84,6 +85,25 @@ export class ApplicationsNotesService {
     }
 
     const targetOrgId = tenantOrgId || appOrgId || "";
+
+    if (assignedInterviewerId) {
+      const assignedInterview = await this.prisma.interview.findFirst({
+        where: {
+          applicationId,
+          interviewerId: assignedInterviewerId,
+          ...(targetOrgId ? { organizationId: targetOrgId } : {}),
+          deletedAt: null,
+        },
+        select: { id: true },
+      });
+      if (!assignedInterview) {
+        throw new AppForbiddenException(
+          APP_ERROR_CODES.FORBIDDEN,
+          "Access denied: you can only view notes for applications assigned to your interviews.",
+          { applicationId },
+        );
+      }
+    }
 
     const notes = await this.prisma.applicationNote.findMany({
       where: {

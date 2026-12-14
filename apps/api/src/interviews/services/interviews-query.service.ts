@@ -34,6 +34,7 @@ export interface ListPaginatedInterviewsOptions {
   tab?: string;
   sortBy?: string;
   tenantOrgId?: string | null;
+  interviewerUserId?: string | null;
 }
 
 @Injectable()
@@ -63,6 +64,9 @@ export class InterviewsQueryService {
     };
     if (targetOrgId) {
       interviewWhere.organizationId = targetOrgId;
+    }
+    if (options?.interviewerUserId) {
+      interviewWhere.interviewerId = options.interviewerUserId;
     }
     if (options?.applicationId) {
       interviewWhere.applicationId = options.applicationId;
@@ -217,7 +221,11 @@ export class InterviewsQueryService {
     });
   }
 
-  async findOne(id: string, tenantOrgId?: string | null) {
+  async findOne(
+    id: string,
+    tenantOrgId?: string | null,
+    interviewerUserId?: string | null,
+  ) {
     const where: { id: string; organizationId?: string } = { id };
     if (tenantOrgId) {
       where.organizationId = tenantOrgId;
@@ -282,6 +290,13 @@ export class InterviewsQueryService {
       throw new AppForbiddenException(
         APP_ERROR_CODES.INTERVIEW_INVALID_ORGANIZATION,
         "Access denied: interview belongs to another organization.",
+        { id },
+      );
+    }
+    if (interviewerUserId && intv.interviewerId !== interviewerUserId) {
+      throw new AppForbiddenException(
+        APP_ERROR_CODES.FORBIDDEN,
+        "Access denied: you can only view interviews assigned to you.",
         { id },
       );
     }

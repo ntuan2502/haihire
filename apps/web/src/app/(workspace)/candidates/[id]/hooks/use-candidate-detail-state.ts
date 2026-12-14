@@ -2,6 +2,10 @@ import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { useParams, usePathname, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/auth-context";
 import {
+  useHasPermission,
+  usePermissionState,
+} from "@/hooks/use-has-permission";
+import {
   useAllJobs,
   useCandidate,
   useCandidateNotes,
@@ -36,15 +40,20 @@ export function useCandidateDetailState() {
   const { localization, isConfigured } = useLocalization();
   const candidateIdStr = Array.isArray(params?.id) ? params.id[0] : params?.id;
 
+  const { allowed: canViewCandidates, isLoading: permLoading } =
+    usePermissionState("candidate:view");
+  const canViewJobs = useHasPermission("job:view");
+
   const isCandidateIdValid = isValidUuid(candidateIdStr);
   const { data: candidate, isLoading: candidateLoading } = useCandidate(
-    isCandidateIdValid ? candidateIdStr : null,
+    canViewCandidates && isCandidateIdValid ? candidateIdStr : null,
   );
   const { data: candidateNotesList } = useCandidateNotes(
-    isCandidateIdValid ? candidateIdStr : undefined,
+    canViewCandidates && isCandidateIdValid ? candidateIdStr : undefined,
   );
   const { data: jobs = [], isLoading: jobsLoading } = useAllJobs(
     user?.organizationId,
+    { enabled: canViewCandidates && canViewJobs },
   );
 
   const [activeTab, setActiveTabState] = useState<CandidateDetailTab>(() =>
@@ -187,6 +196,8 @@ export function useCandidateDetailState() {
   return {
     candidateIdStr,
     isCandidateIdValid,
+    permLoading,
+    canViewCandidates,
     candidate,
     jobs,
     canEdit,

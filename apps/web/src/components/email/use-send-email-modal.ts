@@ -111,7 +111,7 @@ export function useSendEmailModal({
   const interviewInterviewer = interviewDetails?.interviewer;
 
   const { data: remoteTemplates } = useEmailTemplates(undefined, {
-    enabled: isOpen,
+    enabled: isOpen && canViewEmail,
   });
   const { data: remoteFlows } = useEmailFlows(undefined, {
     enabled: isOpen && canViewEmail && Boolean(defaultFlowKey),

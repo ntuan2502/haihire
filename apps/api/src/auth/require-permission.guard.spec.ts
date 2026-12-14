@@ -195,8 +195,22 @@ describe("RequirePermissionGuard (RolesGuard RBAC 5-Role Matrix)", () => {
       setRequiredPermission("interview:scorecard_submit");
       expect(guard.canActivate(interviewerContext)).toBe(true);
 
-      setRequiredPermission("interview:view");
+      setRequiredPermission("interview:view_own");
       expect(guard.canActivate(interviewerContext)).toBe(true);
+
+      setRequiredPermission("application:view_assigned");
+      expect(guard.canActivate(interviewerContext)).toBe(true);
+
+      // Boundary: Cannot view all org interviews/applications, delete jobs, or update stage
+      setRequiredPermission("interview:view");
+      expect(() => guard.canActivate(interviewerContext)).toThrow(
+        AppForbiddenException,
+      );
+
+      setRequiredPermission("application:view");
+      expect(() => guard.canActivate(interviewerContext)).toThrow(
+        AppForbiddenException,
+      );
 
       // Boundary: Cannot delete jobs, cannot update stage, cannot view candidates
       setRequiredPermission("job:delete");
@@ -224,13 +238,22 @@ describe("RequirePermissionGuard (RolesGuard RBAC 5-Role Matrix)", () => {
       });
 
       // Read access allowed
+      setRequiredPermission("org:view");
+      expect(guard.canActivate(memberContext)).toBe(true);
+
       setRequiredPermission("job:view");
       expect(guard.canActivate(memberContext)).toBe(true);
 
-      setRequiredPermission("application:view");
-      expect(guard.canActivate(memberContext)).toBe(true);
-
       // Restricted / write operations forbidden
+      setRequiredPermission("application:view");
+      expect(() => guard.canActivate(memberContext)).toThrow(
+        AppForbiddenException,
+      );
+
+      setRequiredPermission("interview:view");
+      expect(() => guard.canActivate(memberContext)).toThrow(
+        AppForbiddenException,
+      );
       setRequiredPermission("candidate:view");
       expect(() => guard.canActivate(memberContext)).toThrow(
         AppForbiddenException,

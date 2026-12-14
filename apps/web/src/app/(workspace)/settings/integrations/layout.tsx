@@ -3,9 +3,9 @@
 import type { ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { Brain, Plug } from "lucide-react";
-import { PageHeader, StatusState } from "@/components/shared";
+import { LoadingSpinner, PageHeader, StatusState } from "@/components/shared";
 import { SettingsSubTabs } from "@/components/settings/settings-sub-tabs";
-import { useHasPermission } from "@/hooks/use-has-permission";
+import { usePermissionState } from "@/hooks/use-has-permission";
 import { useI18n } from "@/i18n";
 
 export default function IntegrationsLayout({
@@ -15,9 +15,8 @@ export default function IntegrationsLayout({
 }) {
   const pathname = usePathname();
   const { t } = useI18n();
-  const canManageIntegrations = useHasPermission(
-    "settings:manage_integrations",
-  );
+  const { allowed: canManageIntegrations, isLoading: permLoading } =
+    usePermissionState("settings:manage_integrations");
 
   const isWebhooks = pathname.startsWith("/settings/integrations/webhooks");
   const isAi =
@@ -43,12 +42,14 @@ export default function IntegrationsLayout({
     <div className="w-full space-y-4 animate-in fade-in duration-200">
       <PageHeader title={t("settings.integrations.title")} />
 
-      {!canManageIntegrations ? (
+      {permLoading ? (
+        <LoadingSpinner />
+      ) : !canManageIntegrations ? (
         <StatusState
           status="403"
           variant="card"
-          actionLabel={t("settings.backToSettings")}
-          actionHref="/settings"
+          actionLabel={t("common.dashboard")}
+          actionHref="/dashboard"
         />
       ) : (
         <>

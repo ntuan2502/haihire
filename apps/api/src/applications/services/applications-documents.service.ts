@@ -145,8 +145,14 @@ export class ApplicationsDocumentsService {
     targetName?: string,
     tenantOrgId?: string | null,
     _currentUser?: { id?: string; name?: string } | null,
+    assignedInterviewerId?: string | null,
   ) {
-    const app = await this.query.findOne(id, tenantOrgId);
+    const app = await this.query.findOne(
+      id,
+      tenantOrgId,
+      true,
+      assignedInterviewerId ? { assignedInterviewerId } : undefined,
+    );
 
     const downloadUrl = targetUrl || app.resumeUrl;
     if (!downloadUrl) {

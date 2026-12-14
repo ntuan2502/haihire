@@ -16,7 +16,10 @@ import {
 } from "@/components/dashboard";
 import { AppButton } from "@/components/shared";
 import { useAuth } from "@/context/auth-context";
-import { useHasPermission } from "@/hooks/use-has-permission";
+import {
+  useHasAnyPermission,
+  useHasPermission,
+} from "@/hooks/use-has-permission";
 import {
   useApplications,
   useApplicationStats,
@@ -103,8 +106,14 @@ function DashboardContent() {
 
   const canViewJobs = useHasPermission("job:view");
   const canViewCandidates = useHasPermission("candidate:view");
-  const canViewApplications = useHasPermission("application:view");
-  const canViewInterviews = useHasPermission("interview:view");
+  const canViewApplications = useHasAnyPermission([
+    "application:view",
+    "application:view_assigned",
+  ]);
+  const canViewInterviews = useHasAnyPermission([
+    "interview:view",
+    "interview:view_own",
+  ]);
   const canViewSourcing = useHasPermission("sourcing:view");
 
   const canCreateJob = useHasPermission("job:create");
@@ -227,12 +236,22 @@ function DashboardContent() {
 
   const showStartRecruiting =
     canViewJobs &&
+    canCreateJob &&
     !publishedJobsQuery.isLoading &&
     !draftJobsQuery.isLoading &&
     !navCountsQuery.isLoading &&
     !publishedJobsQuery.isError &&
     !draftJobsQuery.isError &&
-    totalJobsInOrg === 0;
+    totalJobsInOrg === 0 &&
+    (!canViewCandidates ||
+      (!candidatesQuery.isLoading && totalCandidatesCount === 0)) &&
+    (!canViewApplications ||
+      (!statsQuery.isLoading && totalApplicationsCount === 0)) &&
+    (!canViewInterviews ||
+      (!upcomingInterviewsQuery.isLoading &&
+        !awaitingInterviewsQuery.isLoading &&
+        upcomingInterviews.length === 0 &&
+        awaitingInterviews.length === 0));
 
   if (showStartRecruiting) {
     return (

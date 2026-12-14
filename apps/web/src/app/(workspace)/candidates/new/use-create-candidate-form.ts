@@ -59,6 +59,7 @@ export function useCreateCandidateForm() {
   const canCreateCandidateState = usePermissionState("candidate:create");
   const canCreateCandidate = canCreateCandidateState.allowed;
   const permLoading = canCreateCandidateState.isLoading;
+  const canViewCandidates = usePermissionState("candidate:view").allowed;
   const canManageAiSettings = usePermissionState(
     "settings:manage_integrations",
   ).allowed;
@@ -406,7 +407,7 @@ export function useCreateCandidateForm() {
 
       await createCandidateMutation.mutateAsync(formData);
       toast.success(t("candidates.createSuccessToast"));
-      router.push("/candidates");
+      router.push(canViewCandidates ? "/candidates" : "/dashboard");
     } catch (err: unknown) {
       const apiFieldErrors = mapCandidateApiErrors(err, t);
       const currentValues = formValuesRef.current;

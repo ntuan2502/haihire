@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { PERMISSION_LIST, type Permission } from "@haihire/shared";
 import type { APIRequestContext, Cookie } from "@playwright/test";
 
 /**
@@ -269,6 +270,106 @@ export async function createIsolatedTenant(
     orgId,
     orgName: orgBody.organization?.name || orgName,
     orgSlug: orgBody.organization?.slug || slug,
+    cookies: toPlaywrightCookies(parsed, baseURL, true),
+  };
+}
+
+export async function createScopedBetaMember(
+  request: APIRequestContext,
+  betaTenant: IsolatedTenantSession,
+  grantedPermissions: ReadonlyArray<Permission>,
+  baseURL?: string,
+): Promise<{
+  userId: string;
+  parsed: ParsedAuthCookies;
+  cookies: Cookie[];
+}> {
+  const unique = randomUUID().slice(0, 8);
+  const memberEmail = `scoped-member-${unique}@example.com`;
+  const ownerHeaders = {
+    Cookie: betaTenant.cookieHeader,
+    Authorization: `Bearer ${betaTenant.accessToken}`,
+  };
+
+  const regRes = await request.post("/api/auth/register", {
+    data: {
+      firstName: "Scoped",
+      lastName: "Member",
+      email: memberEmail,
+      password: "E2EIsolatedPassword2026!",
+      acceptLegalTerms: true,
+    },
+  });
+  if (!regRes.ok()) {
+    throw new Error(
+      `Failed to register scoped member ${memberEmail}: ${regRes.status()} ${await regRes.text()}`,
+    );
+  }
+  const regBody = (await regRes.json()) as {
+    accessToken: string;
+    user: { id: string };
+  };
+  let parsed = extractAuthCookies(regRes.headersArray(), regBody.accessToken);
+
+  const inviteRes = await request.post("/api/organizations/my/invite-links", {
+    headers: ownerHeaders,
+    data: { role: "MEMBER" },
+  });
+  if (!inviteRes.ok()) {
+    throw new Error(
+      `Failed to create invite link: ${inviteRes.status()} ${await inviteRes.text()}`,
+    );
+  }
+  const { token: inviteToken } = (await inviteRes.json()) as { token: string };
+
+  const joinRes = await request.post(
+    `/api/organizations/invite-links/join/${inviteToken}`,
+    {
+      headers: {
+        Cookie: parsed.cookieHeader,
+        Authorization: `Bearer ${parsed.accessToken}`,
+      },
+    },
+  );
+  if (!joinRes.ok()) {
+    throw new Error(
+      `Failed to join invite link: ${joinRes.status()} ${await joinRes.text()}`,
+    );
+  }
+  const joinParsed = extractAuthCookies(
+    joinRes.headersArray(),
+    parsed.accessToken,
+  );
+  parsed = {
+    ...parsed,
+    ...joinParsed,
+    accessToken: joinParsed.accessToken || parsed.accessToken,
+    refreshToken: joinParsed.refreshToken || parsed.refreshToken,
+    hasOrg: true,
+  };
+
+  const granted = new Set<Permission>(grantedPermissions);
+  const permRes = await request.patch(
+    "/api/organizations/my/roles/MEMBER/permissions",
+    {
+      headers: ownerHeaders,
+      data: {
+        permissions: PERMISSION_LIST.map((permission) => ({
+          permission,
+          granted: granted.has(permission),
+        })),
+      },
+    },
+  );
+  if (!permRes.ok()) {
+    throw new Error(
+      `Failed to update MEMBER permissions: ${permRes.status()} ${await permRes.text()}`,
+    );
+  }
+
+  return {
+    userId: regBody.user.id,
+    parsed,
     cookies: toPlaywrightCookies(parsed, baseURL, true),
   };
 }

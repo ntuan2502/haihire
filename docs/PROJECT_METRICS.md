@@ -15,11 +15,11 @@ This inventory is generated from the Prisma schema, SQL migrations & RLS policie
 | Backend controllers                              |                     15 |
 | API endpoints                                    | 154 (153 REST + 1 SSE) |
 | Shared APP_ERROR_CODES                           |                     78 |
-| RBAC permissions                                 |                     41 |
+| RBAC permissions                                 |                     43 |
 | SSE AppEventTypes                                |                     20 |
-| Playwright spec files                            |                     19 |
-| Playwright test declarations                     |                     89 |
-| CI gates defined in check-all                    |                     20 |
+| Playwright spec files                            |                     20 |
+| Playwright test declarations                     |                     90 |
+| CI gates defined in check-all                    |                     21 |
 | Prometheus alert rules                           |                     20 |
 | Keys in the local environment template           |                     24 |
 | HaiHire agent skills                             |                     13 |

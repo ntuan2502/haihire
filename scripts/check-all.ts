@@ -119,6 +119,14 @@ export function buildVerificationSteps(
         "Assert 100% of permission-guarded routes have JwtAuthGuard & RolesGuard",
     },
     {
+      id: "lint:rbac-scope",
+      name: "CI Gate 9c: RBAC Scope & Query Gating Audit",
+      command: "pnpm lint:rbac-scope",
+      category: "gate",
+      description:
+        "Assert centralized backend read scope, two-tier FE permission hooks, and gated workspace queries",
+    },
+    {
       id: "lint:doc-links",
       name: "CI Gate 10: Documentation Markdown Link Integrity",
       command: "pnpm lint:doc-links",

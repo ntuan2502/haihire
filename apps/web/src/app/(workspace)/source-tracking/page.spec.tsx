@@ -22,6 +22,7 @@ vi.mock("@/context/auth-context", () => ({
 
 vi.mock("@/hooks/use-has-permission", () => ({
   useHasPermission: () => mockHasPerm(),
+  usePermissionState: () => ({ allowed: mockHasPerm(), isLoading: false }),
 }));
 
 vi.mock("@/hooks/use-queries", async (importOriginal) => {

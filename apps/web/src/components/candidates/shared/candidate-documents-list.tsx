@@ -61,6 +61,9 @@ export function CandidateDocumentsList({
     "application:document_download",
   );
   const canDeleteDoc = useHasPermission("candidate:document_delete");
+  const canDeleteApplicationDoc = useHasPermission(
+    "application:document_delete",
+  );
 
   const isCompact = density === "compact";
 
@@ -132,15 +135,18 @@ export function CandidateDocumentsList({
             const canDownloadThisDoc = doc.sourceApplicationId
               ? canDownloadApplicationDoc
               : canDownloadCandidateDoc;
+            const canDeleteThisDoc = doc.sourceApplicationId
+              ? canDeleteApplicationDoc
+              : canDeleteDoc;
             const mobileActions: MobileOverflowAction[] = [
-              {
-                id: "preview",
-                label: t("common.preview"),
-                icon: Eye,
-                onSelect: () => onPreviewDoc(doc),
-              },
               ...(canDownloadThisDoc
                 ? [
+                    {
+                      id: "preview",
+                      label: t("common.preview"),
+                      icon: Eye,
+                      onSelect: () => onPreviewDoc(doc),
+                    },
                     {
                       id: "download",
                       label: t("common.download"),
@@ -154,7 +160,7 @@ export function CandidateDocumentsList({
                     },
                   ]
                 : []),
-              ...(canDeleteDoc
+              ...(canDeleteThisDoc
                 ? [
                     {
                       id: "delete",
@@ -212,37 +218,39 @@ export function CandidateDocumentsList({
                       isCompact ? "gap-0.5" : "gap-1"
                     }`}
                   >
-                    <AppButton
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      icon={Eye}
-                      onClick={() => onPreviewDoc(doc)}
-                      className="text-muted-foreground hover:text-foreground"
-                      aria-label={t("common.preview")}
-                      title={t("common.preview")}
-                    />
-
                     {canDownloadThisDoc && (
-                      <AppButton
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        icon={Download}
-                        onClick={() =>
-                          onDownloadDoc(
-                            doc.url,
-                            doc.name,
-                            doc.sourceApplicationId,
-                          )
-                        }
-                        className="text-muted-foreground hover:text-foreground"
-                        aria-label={t("common.download")}
-                        title={t("common.download")}
-                      />
+                      <>
+                        <AppButton
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          icon={Eye}
+                          onClick={() => onPreviewDoc(doc)}
+                          className="text-muted-foreground hover:text-foreground"
+                          aria-label={t("common.preview")}
+                          title={t("common.preview")}
+                        />
+
+                        <AppButton
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          icon={Download}
+                          onClick={() =>
+                            onDownloadDoc(
+                              doc.url,
+                              doc.name,
+                              doc.sourceApplicationId,
+                            )
+                          }
+                          className="text-muted-foreground hover:text-foreground"
+                          aria-label={t("common.download")}
+                          title={t("common.download")}
+                        />
+                      </>
                     )}
 
-                    {canDeleteDoc && (
+                    {canDeleteThisDoc && (
                       <AppButton
                         type="button"
                         variant="ghost"
@@ -256,11 +264,13 @@ export function CandidateDocumentsList({
                     )}
                   </div>
 
-                  <MobileOverflowMenu
-                    size="sm"
-                    ariaLabel={`${t("common.actions")}: ${doc.name}`}
-                    actions={mobileActions}
-                  />
+                  {mobileActions.length > 0 && (
+                    <MobileOverflowMenu
+                      size="sm"
+                      ariaLabel={`${t("common.actions")}: ${doc.name}`}
+                      actions={mobileActions}
+                    />
+                  )}
                 </div>
               </div>
             );

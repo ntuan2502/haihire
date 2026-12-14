@@ -29,17 +29,145 @@ export interface PermissionCategory {
   permissions: Permission[];
 }
 
+export interface PermissionDependencyRule {
+  requiresAny: readonly Permission[];
+  autoEnable: Permission;
+}
+
+export const PERMISSION_DEPENDENCY_RULES: Partial<
+  Record<Permission, PermissionDependencyRule>
+> = {
+  "org:update": { requiresAny: ["org:view"], autoEnable: "org:view" },
+  "job:create": { requiresAny: ["job:view"], autoEnable: "job:view" },
+  "job:update": { requiresAny: ["job:view"], autoEnable: "job:view" },
+  "job:delete": { requiresAny: ["job:view"], autoEnable: "job:view" },
+  "candidate:create": {
+    requiresAny: ["candidate:view"],
+    autoEnable: "candidate:view",
+  },
+  "candidate:update": {
+    requiresAny: ["candidate:view"],
+    autoEnable: "candidate:view",
+  },
+  "candidate:delete": {
+    requiresAny: ["candidate:view"],
+    autoEnable: "candidate:view",
+  },
+  "candidate:document_upload": {
+    requiresAny: ["candidate:view"],
+    autoEnable: "candidate:view",
+  },
+  "candidate:document_download": {
+    requiresAny: ["candidate:view"],
+    autoEnable: "candidate:view",
+  },
+  "candidate:document_delete": {
+    requiresAny: ["candidate:view"],
+    autoEnable: "candidate:view",
+  },
+  "application:create": {
+    requiresAny: ["application:view", "application:view_assigned"],
+    autoEnable: "application:view",
+  },
+  "application:update": {
+    requiresAny: ["application:view", "application:view_assigned"],
+    autoEnable: "application:view",
+  },
+  "application:update_stage": {
+    requiresAny: ["application:view", "application:view_assigned"],
+    autoEnable: "application:view",
+  },
+  "application:delete": {
+    requiresAny: ["application:view", "application:view_assigned"],
+    autoEnable: "application:view",
+  },
+  "application:document_download": {
+    requiresAny: ["application:view", "application:view_assigned"],
+    autoEnable: "application:view_assigned",
+  },
+  "application:document_delete": {
+    requiresAny: ["application:view", "application:view_assigned"],
+    autoEnable: "application:view",
+  },
+  "interview:create": {
+    requiresAny: ["interview:view", "interview:view_own"],
+    autoEnable: "interview:view",
+  },
+  "interview:update": {
+    requiresAny: ["interview:view", "interview:view_own"],
+    autoEnable: "interview:view",
+  },
+  "interview:delete": {
+    requiresAny: ["interview:view", "interview:view_own"],
+    autoEnable: "interview:view",
+  },
+  "interview:scorecard_submit": {
+    requiresAny: ["interview:view", "interview:view_own"],
+    autoEnable: "interview:view_own",
+  },
+  "sourcing:create": {
+    requiresAny: ["sourcing:view"],
+    autoEnable: "sourcing:view",
+  },
+  "sourcing:update": {
+    requiresAny: ["sourcing:view"],
+    autoEnable: "sourcing:view",
+  },
+  "sourcing:delete": {
+    requiresAny: ["sourcing:view"],
+    autoEnable: "sourcing:view",
+  },
+  "email:manage_templates": {
+    requiresAny: ["email:view"],
+    autoEnable: "email:view",
+  },
+  "email:manage_settings": {
+    requiresAny: ["email:view"],
+    autoEnable: "email:view",
+  },
+};
+
+export function applyPermissionToggleWithDependencies(
+  permission: Permission,
+  newValue: boolean,
+  isChecked: (perm: Permission) => boolean,
+): Array<{ permission: Permission; granted: boolean }> {
+  const updates = new Map<Permission, boolean>([[permission, newValue]]);
+
+  if (newValue) {
+    const rule = PERMISSION_DEPENDENCY_RULES[permission];
+    if (rule && !rule.requiresAny.some((req) => isChecked(req))) {
+      updates.set(rule.autoEnable, true);
+    }
+  } else {
+    for (const [depPerm, rule] of Object.entries(
+      PERMISSION_DEPENDENCY_RULES,
+    ) as Array<[Permission, PermissionDependencyRule]>) {
+      if (!rule.requiresAny.includes(permission)) continue;
+      if (!isChecked(depPerm)) continue;
+      const stillSatisfied = rule.requiresAny.some((req) =>
+        updates.has(req) ? Boolean(updates.get(req)) : isChecked(req),
+      );
+      if (!stillSatisfied) {
+        updates.set(depPerm, false);
+      }
+    }
+  }
+
+  return Array.from(updates.entries()).map(([perm, granted]) => ({
+    permission: perm,
+    granted,
+  }));
+}
+
 export const CATEGORIES: PermissionCategory[] = [
   {
     categoryKey: "categoryOrg",
     permissions: [
       "org:view",
       "org:update",
-      "org:delete",
       "org:manage_members",
       "org:manage_roles",
-      "org:manage_billing",
-      "org:transfer_ownership",
       "org:view_audit_log",
     ],
   },
@@ -63,6 +191,7 @@ export const CATEGORIES: PermissionCategory[] = [
     categoryKey: "categoryApplication",
     permissions: [
       "application:view",
+      "application:view_assigned",
       "application:create",
       "application:update",
       "application:update_stage",
@@ -76,6 +205,7 @@ export const CATEGORIES: PermissionCategory[] = [
     categoryKey: "categoryInterview",
     permissions: [
       "interview:view",
+      "interview:view_own",
       "interview:create",
       "interview:update",
       "interview:delete",

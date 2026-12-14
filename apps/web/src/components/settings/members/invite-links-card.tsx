@@ -7,11 +7,11 @@ import {
   type CustomSelectOption,
   LoadingSpinner,
   UserAvatar,
+  StatusBadge,
 } from "@/components/shared";
 import { useState } from "react";
 import { Role } from "@haihire/shared";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
-import { Badge } from "@/components/ui/badge";
 import { Link2, Plus, X, Shield, Copy, Check, Trash2 } from "lucide-react";
 import { useI18n } from "@/i18n";
 import { toast } from "@/lib/toast";
@@ -333,21 +333,21 @@ export function InviteLinksCard({
                       </span>
 
                       {!isInactive ? (
-                        <Badge
+                        <StatusBadge
                           variant="outline"
                           className="border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-xs px-1.5 py-0 h-4"
                         >
                           {t("common.active")}
-                        </Badge>
+                        </StatusBadge>
                       ) : (
-                        <Badge
+                        <StatusBadge
                           variant="secondary"
                           className="text-xs px-1.5 py-0 h-4 text-muted-foreground"
                         >
                           {isLimitReached
                             ? t("members.linkLimitReached")
                             : t("members.linkExpired")}
-                        </Badge>
+                        </StatusBadge>
                       )}
 
                       {usageCount > 0 && onViewUsagesClick && (

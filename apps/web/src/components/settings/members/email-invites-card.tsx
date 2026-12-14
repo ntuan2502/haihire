@@ -7,8 +7,8 @@ import {
   CustomSelect,
   LoadingSpinner,
   UserAvatar,
+  StatusBadge,
 } from "@/components/shared";
-import { Badge } from "@/components/ui/badge";
 import { useI18n } from "@/i18n";
 import { useLocalization } from "@/components/providers";
 import { getOrgRoleLabel } from "@/lib/roles";
@@ -109,43 +109,43 @@ export function EmailInvitesCard({
   const renderStatusBadge = (derived: DerivedInviteStatus) => {
     if (derived === "ACCEPTED") {
       return (
-        <Badge
+        <StatusBadge
           variant="outline"
           className="border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-xs px-1.5 py-0 h-4 gap-1"
         >
           <CheckCircle2 className="h-2.5 w-2.5" aria-hidden="true" />
           <span>{t("members.statusAccepted")}</span>
-        </Badge>
+        </StatusBadge>
       );
     }
     if (derived === "PENDING") {
       return (
-        <Badge
+        <StatusBadge
           variant="outline"
           className="border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300 text-xs px-1.5 py-0 h-4 gap-1"
         >
           <Clock className="h-2.5 w-2.5" aria-hidden="true" />
           <span>{t("members.statusPending")}</span>
-        </Badge>
+        </StatusBadge>
       );
     }
     if (derived === "REVOKED") {
       return (
-        <Badge
+        <StatusBadge
           variant="secondary"
           className="text-xs px-1.5 py-0 h-4 text-muted-foreground"
         >
           {t("members.statusRevoked")}
-        </Badge>
+        </StatusBadge>
       );
     }
     return (
-      <Badge
+      <StatusBadge
         variant="secondary"
         className="text-xs px-1.5 py-0 h-4 text-muted-foreground"
       >
         {t("members.linkExpired")}
-      </Badge>
+      </StatusBadge>
     );
   };
 
@@ -261,13 +261,13 @@ export function EmailInvitesCard({
                       <span className="text-xs font-semibold text-foreground break-all sm:truncate">
                         {invite.invitedEmail}
                       </span>
-                      <Badge
+                      <StatusBadge
                         variant="secondary"
                         className="text-xs px-1.5 py-0 h-4 gap-1"
                       >
                         <Shield className="h-2.5 w-2.5" aria-hidden="true" />
                         <span>{resolveRoleLabel(invite.role)}</span>
-                      </Badge>
+                      </StatusBadge>
                       {renderStatusBadge(derived)}
                     </div>
 

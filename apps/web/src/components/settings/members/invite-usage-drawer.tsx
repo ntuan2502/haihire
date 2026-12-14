@@ -12,8 +12,8 @@ import {
   createOverlayDismissGuard,
   LoadingSpinner,
   UserAvatar,
+  StatusBadge,
 } from "@/components/shared";
-import { Badge } from "@/components/ui/badge";
 import { useI18n } from "@/i18n";
 import { useLocalization } from "@/components/providers";
 import { useInviteLinkUsages } from "@/hooks/use-queries";
@@ -79,16 +79,16 @@ export function InviteUsageDrawer({
 
           {link && (
             <div className="flex flex-wrap items-center gap-2 pt-2">
-              <Badge variant="secondary" className="gap-1 text-xs">
+              <StatusBadge variant="secondary" className="gap-1 text-xs">
                 <Shield className="h-3 w-3" aria-hidden="true" />
                 <span>{resolveRoleLabel(link.role)}</span>
-              </Badge>
-              <Badge variant="outline" className="text-xs tabular-nums">
+              </StatusBadge>
+              <StatusBadge variant="outline" className="text-xs tabular-nums">
                 {t("members.usesCount", {
                   used: link.usesCount,
                   max: link.maxUses !== null ? link.maxUses : "∞",
                 })}
-              </Badge>
+              </StatusBadge>
             </div>
           )}
         </SheetHeader>

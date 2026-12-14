@@ -68,7 +68,7 @@ export function AuditLogList({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                     <span
-                      className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border ${badge.className}`}
+                      className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium border ${badge.className}`}
                     >
                       {badge.label}
                     </span>
@@ -232,7 +232,7 @@ export function AuditLogList({
                 <TableCell className="py-3.5 px-4 whitespace-nowrap">
                   <div className="space-y-1">
                     <span
-                      className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border ${badge.className}`}
+                      className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium border ${badge.className}`}
                     >
                       {badge.label}
                     </span>

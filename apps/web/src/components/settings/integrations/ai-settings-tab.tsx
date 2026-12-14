@@ -7,9 +7,9 @@ import {
   ConfirmDestructiveModal,
   LoadingSpinner,
   ToggleSwitch,
+  StatusBadge,
 } from "@/components/shared";
 import { SettingsCard } from "@/components/settings/settings-card";
-import { Badge } from "@/components/ui/badge";
 import {
   useAiOverviewQuery,
   useUpdateAiPolicyMutation,
@@ -121,12 +121,12 @@ export function AiSettingsTab() {
               <h2 className="text-sm font-semibold text-foreground">
                 {t("settings.integrations.ai.title")}
               </h2>
-              <Badge variant="secondary" className="text-xs font-medium">
+              <StatusBadge variant="secondary" className="text-xs font-medium">
                 {t("settings.integrations.ai.activeConnectionsBadge", {
                   active: activeCount,
                   total: totalCount,
                 })}
-              </Badge>
+              </StatusBadge>
             </div>
           </div>
 

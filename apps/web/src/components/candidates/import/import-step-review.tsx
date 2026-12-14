@@ -353,7 +353,7 @@ export function ImportStepReview({
                     </TableCell>
                     <TableCell className="px-3 py-2 whitespace-nowrap">
                       {row.status === "READY" && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                        <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200/80 dark:border-emerald-900/60 bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
                           <CheckCircle2
                             className="h-3 w-3"
                             aria-hidden="true"
@@ -364,19 +364,19 @@ export function ImportStepReview({
                         </span>
                       )}
                       {row.status === "DUPLICATE_EXISTING" && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                        <span className="inline-flex items-center gap-1 rounded-md border border-amber-200/80 dark:border-amber-900/60 bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
                           {t(
                             "candidates.import.review.statusDuplicateExisting",
                           )}
                         </span>
                       )}
                       {row.status === "DUPLICATE_IN_FILE" && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                        <span className="inline-flex items-center gap-1 rounded-md border border-amber-200/80 dark:border-amber-900/60 bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
                           {t("candidates.import.review.statusDuplicateInFile")}
                         </span>
                       )}
                       {row.status === "ERROR" && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-xs font-medium text-rose-800 dark:bg-rose-950/60 dark:text-rose-300">
+                        <span className="inline-flex items-center gap-1 rounded-md border border-rose-200/80 dark:border-rose-900/60 bg-rose-100 px-2 py-0.5 text-xs font-medium text-rose-800 dark:bg-rose-950/60 dark:text-rose-300">
                           {t("candidates.import.review.statusError")}
                         </span>
                       )}

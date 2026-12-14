@@ -1,8 +1,9 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { Prisma } from "@prisma/client";
+import { type ApplicationStage, Prisma } from "@prisma/client";
 import {
   APP_ERROR_CODES,
   formatCandidateDisplayName,
+  SCORECARD_LOCKED_STAGES,
   type NameDisplayOrder,
 } from "@haihire/shared";
 import {
@@ -105,6 +106,10 @@ export class InterviewsQueryService {
         lt: now,
       };
       interviewWhere.scorecard = { equals: Prisma.DbNull };
+      interviewWhere.application = {
+        ...interviewWhere.application,
+        stage: { notIn: [...SCORECARD_LOCKED_STAGES] as ApplicationStage[] },
+      };
     }
 
     if (options?.search && options.search.trim()) {

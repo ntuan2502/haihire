@@ -35,12 +35,10 @@ export interface InterviewsFilterBarProps {
     job: boolean;
     schedule: boolean;
     interviewer: boolean;
-    status: boolean;
     rating: boolean;
   };
   onToggleColumn: (
-    columnId:
-      "candidate" | "job" | "schedule" | "interviewer" | "status" | "rating",
+    columnId: "candidate" | "job" | "schedule" | "interviewer" | "rating",
   ) => void;
 
   // Filter Drawer & Chips
@@ -166,11 +164,6 @@ export function InterviewsFilterBar({
                   key: "interviewer",
                   label: t("interviews.columns.interviewer"),
                   checked: visibleColumns.interviewer,
-                },
-                {
-                  key: "status",
-                  label: t("interviews.roundType"),
-                  checked: visibleColumns.status,
                 },
                 {
                   key: "rating",

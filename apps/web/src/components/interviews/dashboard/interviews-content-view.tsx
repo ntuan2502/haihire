@@ -38,7 +38,6 @@ interface InterviewsContentViewProps {
     job: boolean;
     schedule: boolean;
     interviewer: boolean;
-    status: boolean;
     rating: boolean;
   };
   currentPage: number;

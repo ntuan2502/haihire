@@ -158,7 +158,6 @@ function InterviewsPageContent() {
       job: true,
       schedule: true,
       interviewer: true,
-      status: true,
       rating: true,
     },
   );

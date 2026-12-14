@@ -123,8 +123,13 @@ describe("InterviewsTableView", () => {
       expect(errorSpy).not.toHaveBeenCalled();
       expect(screen.getAllByText("Alice Nguyen")).toHaveLength(2);
       expect(
-        screen.getByRole("columnheader", { name: "interviews.roundType" }),
+        screen.getByRole("columnheader", {
+          name: "interviews.tableHeaders.interviewer",
+        }),
       ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("columnheader", { name: "interviews.roundType" }),
+      ).not.toBeInTheDocument();
       expect(
         screen.queryByRole("columnheader", { name: "common.status" }),
       ).not.toBeInTheDocument();

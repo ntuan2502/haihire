@@ -46,7 +46,6 @@ interface InterviewsTableRowProps {
     job?: boolean;
     schedule?: boolean;
     interviewer?: boolean;
-    status?: boolean;
     rating?: boolean;
   };
   onOpenScheduleModal: (
@@ -210,45 +209,38 @@ export function InterviewsTableRow({
         </td>
       )}
 
-      {/* 4. Interviewer */}
+      {/* 4. Interviewer & Round */}
       {visibleColumns?.interviewer !== false && (
-        <td className="py-3.5 px-4 align-middle max-w-[160px]">
-          <div className="pr-2 min-w-0">
+        <td className="py-3.5 px-4 align-middle max-w-[220px]">
+          <div className="pr-2 min-w-0 space-y-1">
             {currentInterview ? (
-              <div
-                className="flex items-center gap-1.5 text-foreground font-medium min-w-0"
-                title={currentInterview.interviewer}
-              >
-                <User
-                  className="h-3.5 w-3.5 text-muted-foreground shrink-0"
-                  aria-hidden="true"
+              <>
+                <div
+                  className="flex items-center gap-1.5 text-foreground font-medium text-xs min-w-0"
+                  title={currentInterview.interviewer}
+                >
+                  <User
+                    className="h-3.5 w-3.5 text-muted-foreground shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span className="truncate">
+                    {currentInterview.interviewer}
+                  </span>
+                </div>
+                <InterviewRoundBadge
+                  interview={currentInterview}
+                  expandable={
+                    allInterviews.length > 1
+                      ? {
+                          count: allInterviews.length,
+                          isExpanded,
+                          onToggle: onToggleExpand,
+                        }
+                      : undefined
+                  }
+                  className="text-muted-foreground"
                 />
-                <span className="truncate">{currentInterview.interviewer}</span>
-              </div>
-            ) : (
-              <span className="text-muted-foreground">—</span>
-            )}
-          </div>
-        </td>
-      )}
-
-      {/* 5. Interview Round (Combined Round + Type badge) */}
-      {visibleColumns?.status !== false && (
-        <td className="py-3.5 px-4 text-left align-middle">
-          <div className="flex flex-col items-start justify-center gap-1.5">
-            {currentInterview ? (
-              <InterviewRoundBadge
-                interview={currentInterview}
-                expandable={
-                  allInterviews.length > 1
-                    ? {
-                        count: allInterviews.length,
-                        isExpanded,
-                        onToggle: onToggleExpand,
-                      }
-                    : undefined
-                }
-              />
+              </>
             ) : (
               <InterviewAwaitingBadge />
             )}

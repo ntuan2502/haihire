@@ -124,19 +124,23 @@ export class NotificationsInboxService {
           return { kind };
         });
 
+      const hasScopedResourceFilter = Boolean(
+        scopedAppIds || scopedInterviewIds,
+      );
+      const buildKindScopeWhere = (kinds: string[]) =>
+        hasScopedResourceFilter && kinds.length > 0
+          ? { OR: buildKindScopeOr(kinds) }
+          : { kind: { in: kinds } };
+
       const baseWhere = {
         organizationId: user.organizationId,
         userId: user.id,
-        ...(allowedKinds.length > 0
-          ? { OR: buildKindScopeOr(allowedKinds) }
-          : { kind: { in: [] as string[] } }),
+        ...buildKindScopeWhere(allowedKinds),
       };
       const filteredWhere = {
         organizationId: user.organizationId,
         userId: user.id,
-        ...(filteredKinds.length > 0
-          ? { OR: buildKindScopeOr(filteredKinds) }
-          : { kind: { in: [] as string[] } }),
+        ...buildKindScopeWhere(filteredKinds),
         ...(query.status === "unread"
           ? { readAt: null }
           : query.status === "read"

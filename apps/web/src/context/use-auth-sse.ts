@@ -125,7 +125,14 @@ export function useAuthSse({
                 ["jobs"],
                 ["notifications"],
               ] as const) {
-                queryClient.removeQueries({ queryKey: [...key] });
+                void queryClient.resetQueries({
+                  queryKey: [...key],
+                  type: "active",
+                });
+                queryClient.removeQueries({
+                  queryKey: [...key],
+                  type: "inactive",
+                });
               }
             });
           }
@@ -173,7 +180,14 @@ export function useAuthSse({
                 ["jobs"],
                 ["notifications"],
               ] as const) {
-                queryClient.removeQueries({ queryKey: [...key] });
+                void queryClient.resetQueries({
+                  queryKey: [...key],
+                  type: "active",
+                });
+                queryClient.removeQueries({
+                  queryKey: [...key],
+                  type: "inactive",
+                });
               }
             }
           }

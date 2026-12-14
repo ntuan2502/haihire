@@ -26,6 +26,7 @@ export function InterviewsHeader({
           <AppButton
             type="button"
             icon={CalendarPlus}
+            size="sm"
             responsiveIconOnly
             onClick={onOpenScheduleModal}
             className="shrink-0"

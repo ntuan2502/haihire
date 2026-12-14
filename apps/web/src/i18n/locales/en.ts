@@ -448,8 +448,6 @@ export const en: TranslationSchema = {
   },
   dashboard: {
     title: "Dashboard",
-    subtitle: "Hiring activity overview for {org}",
-    subtitleDefault: "Workspace hiring activity overview",
     addCandidate: "Add candidate",
     loadErrorTitle: "Unable to load some dashboard data",
     reloadData: "Reload data",

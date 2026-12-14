@@ -281,7 +281,6 @@ function DashboardContent() {
   return (
     <div className="flex flex-1 flex-col gap-6 p-4 sm:p-6">
       <DashboardHeaderBar
-        organizationName={user?.organization?.name}
         canCreateJob={canCreateJob}
         canCreateCandidate={canCreateCandidate}
         canCreateInterview={canCreateInterview}

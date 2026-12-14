@@ -449,8 +449,6 @@ export const vi: TranslationSchema = {
   },
   dashboard: {
     title: "Bảng điều khiển",
-    subtitle: "Tổng quan hoạt động tuyển dụng của {org}",
-    subtitleDefault: "Tổng quan hoạt động tuyển dụng của không gian làm việc",
     addCandidate: "Thêm ứng viên",
     loadErrorTitle: "Không thể tải một số dữ liệu tổng quan",
     reloadData: "Tải lại dữ liệu",

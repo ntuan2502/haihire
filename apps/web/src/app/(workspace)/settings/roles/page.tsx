@@ -185,6 +185,7 @@ export default function RolesPermissionsPage() {
   const headerActions = (
     <AppButton
       variant="outline"
+      size="sm"
       onClick={() => setIsResetConfirmOpen(true)}
       disabled={isMutating}
       icon={RefreshCw}

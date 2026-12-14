@@ -365,8 +365,6 @@ export interface TranslationSchema {
   };
   dashboard: {
     title: string;
-    subtitle: string;
-    subtitleDefault: string;
     addCandidate: string;
     loadErrorTitle: string;
     reloadData: string;

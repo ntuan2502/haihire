@@ -245,6 +245,7 @@ function NotificationsPageContent() {
                 <AppButton
                   type="button"
                   variant="outline"
+                  size="sm"
                   icon={CheckCheck}
                   pending={markAllRead.isPending}
                   disabled={unreadCount === 0 || isMutating}
@@ -255,6 +256,7 @@ function NotificationsPageContent() {
                 <AppButton
                   type="button"
                   variant="outline"
+                  size="sm"
                   icon={Settings}
                   onClick={() => router.push("/account/notifications")}
                 >
@@ -262,6 +264,7 @@ function NotificationsPageContent() {
                 </AppButton>
               </div>
               <MobileOverflowMenu
+                size="sm"
                 actions={[
                   {
                     id: "read-all",

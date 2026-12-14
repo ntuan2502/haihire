@@ -1,6 +1,6 @@
 ---
 name: haihire-devops-release
-description: Governs HaiHire pnpm 12 catalog and security overrides, Turborepo pipelines, Husky/commitlint hooks, 19 CI architecture gates, Node 26 Dockerfiles, 3-tier Caddy/Nginx routing, production backups, version bumping, and GitHub Actions release workflows. Use when editing CI workflows, Dockerfiles, scripts, env vars, or docs in HaiHire.
+description: Governs HaiHire pnpm 12 catalog and security overrides, Turborepo pipelines, Husky/commitlint hooks, 20 CI architecture gates, Node 26 Dockerfiles, 3-tier Caddy/Nginx routing, production backups, version bumping, and GitHub Actions release workflows. Use when editing CI workflows, Dockerfiles, scripts, env vars, or docs in HaiHire.
 ---
 
 # HaiHire DevOps, CI Gates, Git Hooks & Release Skill
@@ -12,9 +12,9 @@ Stack baselines verified in `package.json`, `pnpm-workspace.yaml`, `turbo.json`,
 
 ---
 
-## 1. Comprehensive 19 CI Architecture Gates (`pnpm check:all`)
+## 1. Comprehensive 20 CI Architecture Gates (`pnpm check:all`)
 
-`scripts/check-all.ts` defines **19 gates** (`18` run by default; `--fast` runs fast gates, `--e2e`/`--with-e2e` includes Playwright, `--no-build` skips build):
+`scripts/check-all.ts` defines **20 default gates** (`--fast` runs fast gates, `--e2e`/`--with-e2e` includes Playwright, `--no-build` skips build):
 1. `lint:env-sync`: `.env*` active & commented-optional parity, 3 `docker-compose*.yml` coverage, local port/URL coherence, 2-way `process.env` scan.
 2. `lint:i18n`: TS AST 2-way `types.ts` / `vi.ts` / `en.ts` parity, zero hardcoded JSX strings/attributes, zero English leaks in `vi.ts`.
 3. `lint`: Turborepo ESLint (`api`, `web` including `no-restricted-imports` on `@/components/ui/button`).
@@ -25,6 +25,7 @@ Stack baselines verified in `package.json`, `pnpm-workspace.yaml`, `turbo.json`,
 8. `lint:prometheus-rules`: `monitoring/prometheus/alert-rules.yml` YAML/PromQL/severity/SRE team validation.
 9. `lint:tenant-scope`: TS AST multi-tenant audit across all `12` tenant-scoped backend modules (`scripts/tenant-scoping.config.ts`).
 9b. `lint:permissions`: TS AST controller check for `@RequirePermission`/`@RequireAnyPermission` literals and strict guard ordering (`JwtAuthGuard` -> `TenantGuard`/`ActiveTenantGuard` -> `RolesGuard`).
+9c. `lint:rbac-scope`: TS AST check enforcing centralized `resolveWorkspaceReadScope`, two-tier view permission hooks (`useAnyPermissionState`/`useHasAnyPermission`), and unconditional `enabled` query gating across `(workspace)` routes.
 10. `lint:doc-links`: Relative link check across `docs/` (excluding `archive/`), root `.md`, and package `README.md` (no `file://`, `\`, or dead targets).
 11. `lint:doc-sync`: Verifies code paths referenced in docs exist, env vars match `.env.example`, `docs/PROJECT_METRICS.md` matches live stats, and any pre-release deps are documented in `docs/decisions/DECISIONS.md`.
 12. `check:prod-email-provider`: Blocks `SYSTEM_EMAIL_PROVIDER=SIMULATED` in runtime prod env AND `.env.production.example` / `.env.staging.example`.

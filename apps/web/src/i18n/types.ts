@@ -1223,7 +1223,6 @@ export interface TranslationSchema {
     awaitingScheduleBadge: string;
     roundBadge: string;
     interviewer: string;
-    role: string;
     atOffice: string;
     onlineFormat: string;
     onlineMeeting: string;
@@ -1303,7 +1302,6 @@ export interface TranslationSchema {
     selectYear: string;
     noScheduleForDay: string;
     candidateInterviewsMultiple: string;
-    timeLabel: string;
     notesAttached: string;
     cancelThisSchedule: string;
     editScheduleBtn: string;

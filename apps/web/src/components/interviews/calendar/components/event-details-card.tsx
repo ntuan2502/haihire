@@ -1,6 +1,6 @@
 "use client";
 
-import { Star } from "lucide-react";
+import { Star, User } from "lucide-react";
 import {
   InterviewDateTime,
   InterviewFormatBadge,
@@ -8,69 +8,69 @@ import {
   InterviewRecommendationBadge,
   InterviewRoundBadge,
 } from "@/components/interviews/shared";
+import { cn } from "@/lib/utils";
 import { useI18n } from "@/i18n";
 import type { CalendarEventItem } from "../types";
 
 export interface EventDetailsCardProps {
   event: CalendarEventItem;
+  currentUserId?: string | null;
 }
 
-export function EventDetailsCard({ event }: EventDetailsCardProps) {
+export function EventDetailsCard({
+  event,
+  currentUserId,
+}: EventDetailsCardProps) {
   const { t } = useI18n();
+  const isMine = Boolean(
+    currentUserId &&
+    event.interview.interviewerId &&
+    event.interview.interviewerId === currentUserId,
+  );
 
   return (
     <>
       <div className="p-3.5 sm:p-4 rounded-xl bg-card text-card-foreground border border-border space-y-2.5 text-xs shadow-2xs">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 sm:gap-3">
-          <span className="text-muted-foreground shrink-0">
-            {t("interviews.role")}:
-          </span>
-          <span className="font-bold text-foreground min-w-0 sm:truncate sm:text-right break-words">
+        {/* Row 1: Job title on left, Round label on right */}
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <span className="text-xs sm:text-sm font-bold text-foreground min-w-0 break-words">
             {event.job?.title || t("interviews.defaultJob")}
           </span>
-        </div>
-
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 sm:gap-3">
-          <span className="text-muted-foreground shrink-0">
-            {t("interviews.timeLabel")}:
-          </span>
-          <InterviewDateTime
-            scheduledAt={event.interview.scheduledAt}
-            showIcon={false}
-            showRelativeBadge
-            className="text-primary sm:justify-end"
+          <InterviewRoundBadge
+            interview={event.interview}
+            className="shrink-0"
           />
         </div>
 
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-3">
-          <span className="text-muted-foreground shrink-0">
-            {t("interviews.roundType")}:
-          </span>
-          <div className="sm:flex sm:justify-end">
-            <InterviewRoundBadge
-              interview={event.interview}
-              className="whitespace-normal break-words"
-            />
-          </div>
+        {/* Row 2: Time with clock icon + relative badge on left, Format badge on right */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <InterviewDateTime
+            scheduledAt={event.interview.scheduledAt}
+            showIcon
+            showRelativeBadge
+          />
+          <InterviewFormatBadge interview={event.interview} size="sm" />
         </div>
 
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 sm:gap-3">
-          <span className="text-muted-foreground shrink-0">
-            {t("interviews.tableHeaders.interviewer")}:
-          </span>
-          <span className="font-semibold text-foreground min-w-0 sm:truncate sm:text-right">
-            {event.interview.interviewer}
-          </span>
-        </div>
-
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-3">
-          <span className="text-muted-foreground shrink-0">
-            {t("interviews.formatLabel")}:
-          </span>
-          <div className="sm:flex sm:justify-end">
-            <InterviewFormatBadge interview={event.interview} size="sm" />
+        {/* Row 3: Interviewer */}
+        {event.interview.interviewer && (
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground min-w-0">
+            <User className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span
+              className={cn(
+                "truncate",
+                isMine && "font-medium text-foreground",
+              )}
+            >
+              {event.interview.interviewer}
+            </span>
+            {isMine && (
+              <span className="text-muted-foreground font-normal shrink-0">
+                {t("dashboard.assignedToYou")}
+              </span>
+            )}
           </div>
-        </div>
+        )}
 
         <InterviewLocationLine
           interview={event.interview}

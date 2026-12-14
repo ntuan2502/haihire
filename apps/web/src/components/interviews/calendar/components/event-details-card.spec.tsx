@@ -173,7 +173,7 @@ describe("EventDetailsCard recommendation badge semantics", () => {
     ).toHaveAttribute("href", "https://maps.google.com/?q=landmark81");
   });
 
-  it("renders round badge as the 3rd row between timeLabel and interviewer", () => {
+  it("renders unified 3-row layout with job title, round, date-time, format, and interviewer", () => {
     const base = buildEventWithRecommendation("YES");
     const { container } = render(
       <EventDetailsCard
@@ -190,14 +190,12 @@ describe("EventDetailsCard recommendation badge semantics", () => {
 
     const card = container.firstElementChild as HTMLElement;
     const rows = Array.from(card.children) as HTMLElement[];
-    expect(rows[0]).toHaveTextContent("interviews.role:");
-    expect(rows[1]).toHaveTextContent("interviews.timeLabel:");
-    expect(rows[2]).toHaveTextContent("interviews.roundType:");
-    expect(rows[2]).toHaveTextContent(
+    expect(rows[0]).toHaveTextContent("Backend Engineer");
+    expect(rows[0]).toHaveTextContent(
       "interviews.roundBadge - interviews.types.hrScreening",
     );
-    expect(rows[3]).toHaveTextContent("interviews.tableHeaders.interviewer:");
-    expect(rows[4]).toHaveTextContent("interviews.formatLabel:");
+    expect(rows[1]).toHaveTextContent("interviews.onlineFormat");
+    expect(rows[2]).toHaveTextContent("Tran B");
   });
 
   it("renders internal interview notes when provided", () => {

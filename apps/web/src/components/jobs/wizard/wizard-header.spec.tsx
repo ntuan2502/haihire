@@ -237,8 +237,8 @@ describe("WizardHeader Component Tests", () => {
     );
 
     expect(
-      screen.getByRole("link", { name: "Quay lại Pipeline" }),
-    ).toHaveAttribute("href", "/jobs/job-77/pipeline");
+      screen.queryByRole("link", { name: "Quay lại Pipeline" }),
+    ).not.toBeInTheDocument();
     const saveBtn = screen.getByRole("button", { name: "Lưu thay đổi" });
     expect(saveBtn.className).toContain("hidden");
     expect(saveBtn.className).toContain("sm:inline-flex");

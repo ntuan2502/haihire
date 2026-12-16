@@ -443,7 +443,6 @@ function OnboardingContent() {
                 </div>
                 <AppButton
                   type="submit"
-                  size="lg"
                   pending={submitting}
                   disabled={!inviteCodeOrSlug.trim()}
                   className="w-full sm:w-auto shrink-0"

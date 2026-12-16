@@ -24,7 +24,6 @@ interface WizardHeaderProps {
 
 export function WizardHeader({
   mode,
-  initialJob,
   currentStep,
   steps,
   draftSavedAt,
@@ -46,25 +45,13 @@ export function WizardHeader({
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 sm:gap-4 w-full">
         {/* Left: Back Link & Stepper */}
         <div className="flex items-center gap-3 sm:gap-6 flex-wrap min-w-0">
-          {mode === "create" ? (
+          {mode === "create" && (
             <Link
               href="/jobs"
               className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>{t("jobs.title")}</span>
-            </Link>
-          ) : (
-            <Link
-              href={`/jobs/${initialJob?.id}/pipeline`}
-              aria-label={t("jobs.wizard.backToPipeline")}
-              title={t("jobs.wizard.backToPipeline")}
-              className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
-            >
-              <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
-              <span className="hidden sm:inline">
-                {t("jobs.wizard.backToPipeline")}
-              </span>
             </Link>
           )}
 

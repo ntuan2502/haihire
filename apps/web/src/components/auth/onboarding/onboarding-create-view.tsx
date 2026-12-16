@@ -126,7 +126,7 @@ export function OnboardingCreateView({
               value={slug}
               onChange={onSlugChange}
               onBlur={onSlugBlur}
-              className="h-10 w-full min-w-0 flex-1 bg-background px-3 text-sm font-mono outline-hidden"
+              className="h-8 w-full min-w-0 sm:flex-1 bg-background px-3 text-sm font-mono outline-hidden"
             />
           </div>
           <FieldError

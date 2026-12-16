@@ -8,7 +8,6 @@ import { OrgDangerZoneCard } from "@/components/settings/general/org-danger-zone
 import {
   FormActionBar,
   LoadingSpinner,
-  OrganizationLogo,
   PageHeader,
   StatusState,
   FieldError,
@@ -170,28 +169,20 @@ export default function GeneralSettingsPage() {
   }
 
   return (
-    <div className="w-full min-w-0 space-y-4 animate-in fade-in duration-200">
+    <div className="w-full max-w-6xl min-w-0 space-y-4 animate-in fade-in duration-200">
       <PageHeader title={t("settings.tabs.general")} />
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         {/* CARD 1: Organization profile */}
         <SettingsCard className="xl:col-span-7 space-y-5">
           {/* Card Header */}
-          <div className="flex items-start gap-3 pb-4 border-b border-border">
-            <OrganizationLogo
-              name={savedOrg?.name}
-              logoUrl={savedOrg?.logoUrl}
-              size="lg"
-              decorative
-            />
-            <div className="min-w-0 flex-1">
-              <h2 className="text-sm font-semibold text-foreground">
-                {t("settings.tabs.generalSub")}
-              </h2>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                {t("settings.generalProfileDesc")}
-              </p>
-            </div>
+          <div className="pb-4 border-b border-border">
+            <h2 className="text-sm font-semibold text-foreground">
+              {t("settings.tabs.generalSub")}
+            </h2>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              {t("settings.generalProfileDesc")}
+            </p>
           </div>
 
           {!canEdit && <SettingsReadOnlyBanner />}
@@ -263,7 +254,7 @@ export default function GeneralSettingsPage() {
                     : "border-input focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50",
                 )}
               >
-                <span className="h-9 px-3 inline-flex items-center bg-muted text-muted-foreground text-xs font-medium select-none border-b sm:border-b-0 sm:border-r border-input sm:shrink-0 sm:max-w-[55%]">
+                <span className="h-8 px-3 inline-flex items-center bg-muted text-muted-foreground text-xs font-medium select-none border-b sm:border-b-0 sm:border-r border-input sm:shrink-0 sm:max-w-[55%]">
                   <span className="truncate">{displayHost}/</span>
                 </span>
                 <input
@@ -297,7 +288,7 @@ export default function GeneralSettingsPage() {
                       );
                     }
                   }}
-                  className="w-full min-w-0 sm:flex-1 h-9 px-3 text-sm bg-transparent text-foreground placeholder:text-muted-foreground outline-none disabled:cursor-not-allowed"
+                  className="w-full min-w-0 sm:flex-1 h-8 px-3 text-sm bg-transparent text-foreground placeholder:text-muted-foreground outline-none disabled:cursor-not-allowed"
                   required
                   disabled={
                     !canEdit || isOrgLoading || updateOrgMutation.isPending

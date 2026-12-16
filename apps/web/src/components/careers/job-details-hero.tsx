@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  ArrowDown,
   Briefcase,
   Calendar,
   Clock,
@@ -9,7 +10,7 @@ import {
   MapPin,
   Users,
 } from "lucide-react";
-import { OrganizationLogo } from "@/components/shared";
+import { AppButton, OrganizationLogo } from "@/components/shared";
 import { useLocalization } from "@/components/providers";
 import { useI18n } from "@/i18n";
 import {
@@ -65,6 +66,7 @@ interface JobDetailsHeroProps {
   orgName: string;
   orgLogoUrl?: string | null;
   statusBadge?: JobDetailsHeroStatusBadge;
+  applyHref?: string;
 }
 
 export function JobDetailsHero({
@@ -72,6 +74,7 @@ export function JobDetailsHero({
   orgName,
   orgLogoUrl,
   statusBadge,
+  applyHref,
 }: JobDetailsHeroProps) {
   const { t, locale } = useI18n();
   const { localization } = useLocalization();
@@ -102,6 +105,38 @@ export function JobDetailsHero({
 
   return (
     <section className="p-5 @sm:p-8 rounded-xl bg-card text-card-foreground border border-border space-y-5">
+      {/* Job Title, Organization & Above-the-Fold Apply CTA */}
+      <div className="flex flex-col @sm:flex-row @sm:items-start justify-between gap-4">
+        <div className="space-y-2.5 min-w-0 flex-1">
+          <h1 className="text-xl @sm:text-3xl font-semibold text-foreground tracking-tight leading-snug break-words">
+            {displayTitle}
+          </h1>
+          {orgName && (
+            <div className="flex items-center gap-2 text-xs @sm:text-sm text-muted-foreground font-medium">
+              <OrganizationLogo
+                name={orgName}
+                logoUrl={orgLogoUrl}
+                size="xs"
+                decorative
+              />
+              <span>{orgName}</span>
+            </div>
+          )}
+        </div>
+
+        {applyHref && (
+          <AppButton
+            href={applyHref}
+            size="lg"
+            icon={ArrowDown}
+            iconPosition="right"
+            className="w-full @sm:w-auto shrink-0 rounded-lg"
+          >
+            {t("careers.applyNow")}
+          </AppButton>
+        )}
+      </div>
+
       {/* Classification Badges */}
       {(job.department ||
         job.workplace ||
@@ -150,24 +185,6 @@ export function JobDetailsHero({
           )}
         </div>
       )}
-
-      {/* Full-Width Job Title & Organization */}
-      <div className="space-y-2.5">
-        <h1 className="text-xl @sm:text-3xl font-semibold text-foreground tracking-tight leading-snug break-words">
-          {displayTitle}
-        </h1>
-        {orgName && (
-          <div className="flex items-center gap-2 text-xs @sm:text-sm text-muted-foreground font-medium">
-            <OrganizationLogo
-              name={orgName}
-              logoUrl={orgLogoUrl}
-              size="xs"
-              decorative
-            />
-            <span>{orgName}</span>
-          </div>
-        )}
-      </div>
 
       {/* Structured Overview Metadata Grid */}
       <div className="grid grid-cols-1 @sm:grid-cols-2 gap-x-8 gap-y-3 p-4 rounded-xl bg-muted/40 border border-border/60 text-xs @sm:text-sm text-muted-foreground">

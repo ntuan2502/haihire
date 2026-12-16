@@ -95,7 +95,7 @@ export default async function OrgCareersPage({ params }: PageProps) {
     <>
       {/* Semantic server-rendered content for Search Engines & Robots */}
       <div className="sr-only" aria-hidden="true">
-        <h1>{`Careers at ${org.name || orgSlug}`}</h1>
+        <p>{`Careers at ${org.name || orgSlug}`}</p>
         <p>{`Explore open job opportunities at ${org.name || orgSlug}. We are hiring talented professionals.`}</p>
         <ul>
           {jobs.map((job) => (

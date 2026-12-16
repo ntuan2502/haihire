@@ -193,7 +193,7 @@ export default async function CareerJobSlugPage({ params }: PageProps) {
 
       {/* Semantic server-rendered content for crawlers & robots */}
       <div className="sr-only" aria-hidden="true">
-        <h1>{`${job.title} at ${orgName}`}</h1>
+        <p>{`${job.title} at ${orgName}`}</p>
         <p>{`Department: ${job.department} | Location: ${job.location} | Type: ${job.type}`}</p>
         <div>
           <h2>Job Description</h2>

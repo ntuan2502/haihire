@@ -133,10 +133,9 @@ export function OrgLogoCard({
         }}
         onDrop={handleLogoDrop}
         className={cn(
-          "rounded-xl border p-4 transition-colors",
-          isDraggingLogo
-            ? "border-primary bg-primary/5"
-            : "border-border bg-muted/30",
+          "pb-5 border-b border-border transition-colors",
+          isDraggingLogo &&
+            "rounded-lg bg-primary/5 ring-2 ring-primary/30 p-3 -mx-3",
         )}
       >
         <div className="flex flex-col sm:flex-row sm:items-center gap-4">

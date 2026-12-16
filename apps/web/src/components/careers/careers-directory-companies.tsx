@@ -45,7 +45,13 @@ export function CareersDirectoryCompanies({
   }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <div
+      className={
+        companies.length <= 2
+          ? "grid grid-cols-1 md:grid-cols-2 gap-6"
+          : "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+      }
+    >
       {companies.map((company) => {
         return (
           <div

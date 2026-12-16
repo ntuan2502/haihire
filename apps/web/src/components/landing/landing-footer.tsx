@@ -77,7 +77,7 @@ export const LandingFooter: React.FC = () => {
               </li>
               <li>
                 <Link
-                  href="/careers"
+                  href="/roadmap"
                   className="text-muted-foreground hover:text-primary transition-colors"
                 >
                   {t("landing.footerApiDocs")}

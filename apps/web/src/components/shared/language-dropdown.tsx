@@ -28,15 +28,15 @@ export function LanguageDropdown({
     <DropdownMenu>
       <DropdownMenuTrigger
         className={cn(
-          "flex items-center justify-center rounded-md border border-input bg-background text-foreground shadow-xs transition-colors outline-none select-none hover:bg-accent hover:text-accent-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 cursor-pointer",
-          size === "sm" ? "h-7 w-7 text-xs" : "h-8 w-8 text-xs",
+          "flex items-center justify-center rounded-md text-muted-foreground transition-colors outline-none select-none hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer",
+          size === "sm" ? "size-7" : "size-8",
           className,
         )}
         title={current.label}
         aria-label={current.label}
       >
         <Globe
-          className="h-3.5 w-3.5 text-muted-foreground"
+          className={size === "sm" ? "size-3.5" : "size-4"}
           aria-hidden="true"
         />
       </DropdownMenuTrigger>
@@ -55,7 +55,7 @@ export function LanguageDropdown({
               key={locKey}
               onClick={() => setLocale(locKey)}
               className={cn(
-                "flex items-center justify-between text-xs cursor-pointer",
+                "flex items-center justify-between cursor-pointer",
                 isSelected && "bg-accent text-accent-foreground font-medium",
               )}
             >

@@ -60,7 +60,7 @@ export function ColumnPicker({
             disabled={col.disabled}
             onSelect={(e) => e.preventDefault()}
             onCheckedChange={() => onToggle(col.key)}
-            className="text-xs font-medium cursor-pointer"
+            className="font-medium cursor-pointer"
           >
             {col.label}
           </DropdownMenuCheckboxItem>

@@ -74,7 +74,7 @@ export function NavMain({
                   isActive={item.isActive}
                   tooltip={item.title}
                   className={
-                    typeof item.count === "number" ? "pr-10" : undefined
+                    typeof item.count === "number" ? "pr-11" : undefined
                   }
                 >
                   <Link
@@ -87,8 +87,8 @@ export function NavMain({
                   </Link>
                 </SidebarMenuButton>
                 {typeof item.count === "number" && (
-                  <SidebarMenuBadge className="text-muted-foreground">
-                    {item.count}
+                  <SidebarMenuBadge className="text-muted-foreground tabular-nums">
+                    {item.count > 999 ? "999+" : item.count}
                   </SidebarMenuBadge>
                 )}
               </SidebarMenuItem>
@@ -100,7 +100,11 @@ export function NavMain({
               <SidebarMenuItem key={item.id}>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <SidebarMenuButton isActive={item.isActive}>
+                    <SidebarMenuButton
+                      isActive={item.isActive}
+                      tooltip={item.title}
+                      aria-label={item.title}
+                    >
                       {item.icon && <item.icon aria-hidden="true" />}
                       <span>{item.title}</span>
                     </SidebarMenuButton>
@@ -140,7 +144,7 @@ export function NavMain({
 
           return (
             <Collapsible
-              key={`${item.id}-${Boolean(item.isActive)}`}
+              key={item.id}
               asChild
               defaultOpen={item.isActive}
               className="group/collapsible"

@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { ChevronLeft } from "lucide-react";
 
 import { LanguageDropdown, ThemeToggle } from "@/components/shared";
 import { NotificationBell } from "@/components/layout/notification-bell";
@@ -204,17 +205,34 @@ export function DashboardHeader() {
   const { t } = useI18n();
   const { user, isAuthenticated } = useAuth();
   const breadcrumbs = buildWorkspaceBreadcrumbs(pathname, t);
+  const mobileParentCrumb =
+    breadcrumbs.length > 1
+      ? [...breadcrumbs.slice(0, -1)].reverse().find((c) => Boolean(c.href))
+      : undefined;
 
   return (
-    <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-2 border-b bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/60 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
-      <div className="flex min-w-0 items-center gap-2">
-        <SidebarTrigger className="-ml-1 size-9 sm:size-7 shrink-0" />
+    <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-2 border-b bg-background/95 px-4 backdrop-blur-md supports-[backdrop-filter]:bg-background/85">
+      <div className="flex flex-1 min-w-0 items-center gap-2">
+        <SidebarTrigger
+          aria-label={t("common.toggleNavigationMenu")}
+          className="-ml-1 size-8 shrink-0"
+        />
         <Separator
           orientation="vertical"
-          className="mr-2 data-[orientation=vertical]:h-4"
+          className="mr-1 data-[orientation=vertical]:h-4"
         />
-        <Breadcrumb className="min-w-0">
-          <BreadcrumbList className="flex-nowrap min-w-0">
+        {mobileParentCrumb?.href && (
+          <Link
+            href={mobileParentCrumb.href}
+            aria-label={`${t("common.back")}: ${mobileParentCrumb.label}`}
+            title={mobileParentCrumb.label}
+            className="inline-flex md:hidden size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
+          >
+            <ChevronLeft className="size-4" aria-hidden="true" />
+          </Link>
+        )}
+        <Breadcrumb className="min-w-0 overflow-hidden">
+          <BreadcrumbList className="flex-nowrap min-w-0 overflow-hidden">
             {breadcrumbs.map((crumb, index) => {
               const isLast = index === breadcrumbs.length - 1;
               return (

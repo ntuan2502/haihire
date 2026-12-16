@@ -16,12 +16,14 @@ export function LoadingSpinner({
 
   return (
     <div
+      role="status"
+      aria-live="polite"
       className={`flex flex-1 flex-col items-center justify-center w-full ${
         fullScreen ? "min-h-screen bg-background" : "min-h-[240px]"
       }`}
     >
       <div className="flex flex-col items-center gap-3">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent shadow-xs" />
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-muted-foreground/20 border-t-primary shadow-xs" />
         <p className="text-xs text-muted-foreground font-medium animate-pulse">
           {displayText}
         </p>

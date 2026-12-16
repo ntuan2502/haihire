@@ -66,7 +66,7 @@ function getAppOverrideClasses({
   const resolvedVariant = variant ?? "default";
   const resolvedSize = size ?? "default";
   return cn(
-    "cursor-pointer",
+    "cursor-pointer active:scale-[0.985]",
     SIZE_CLASSES[resolvedSize],
     getWeightClass(resolvedVariant, resolvedSize),
     tone && TONE_CLASSES[tone],
@@ -101,6 +101,7 @@ export type AppButtonProps = Omit<
 > & {
   size?: AppButtonSize | null;
   icon?: ElementType;
+  iconPosition?: "left" | "right";
   pending?: boolean;
   tone?: AppButtonTone;
   responsiveIconOnly?: boolean;
@@ -129,6 +130,7 @@ export function AppButton({
   variant = "default",
   size = "default",
   icon: Icon,
+  iconPosition = "left",
   pending = false,
   tone,
   responsiveIconOnly = false,
@@ -207,8 +209,9 @@ export function AppButton({
 
   const content = (
     <>
-      {iconNode}
+      {(pending || iconPosition === "left") && iconNode}
       {renderedLabel}
+      {!pending && iconPosition === "right" && iconNode}
     </>
   );
 

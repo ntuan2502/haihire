@@ -102,7 +102,7 @@ export function SlideOver({
         {title ? (
           <SheetHeader className="px-4 sm:px-6 py-4 border-b border-border shrink-0 text-left flex-row items-start justify-between gap-3 space-y-0">
             <div className="min-w-0 flex-1 space-y-0.5">
-              <SheetTitle className="text-sm font-semibold text-foreground leading-snug">
+              <SheetTitle className="text-base font-semibold text-foreground leading-snug">
                 {title}
               </SheetTitle>
               {description && (

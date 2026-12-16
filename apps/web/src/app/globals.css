@@ -28,6 +28,7 @@
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -50,7 +51,7 @@
 }
 
 :root {
-  --background: oklch(0.985 0.003 80);
+  --background: oklch(0.978 0.003 80);
   --foreground: oklch(0.175 0.006 75);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.175 0.006 75);
@@ -65,56 +66,58 @@
   --accent: oklch(0.945 0.005 80);
   --accent-foreground: oklch(0.175 0.006 75);
   --destructive: oklch(0.56 0.21 27);
-  --border: oklch(0.175 0.006 75 / 9%);
-  --input: oklch(0.175 0.006 75 / 12%);
+  --destructive-foreground: oklch(0.99 0.002 27);
+  --border: oklch(0.175 0.006 75 / 12%);
+  --input: oklch(0.175 0.006 75 / 16%);
   --ring: oklch(0.51 0.008 75);
-  --chart-1: oklch(0.24 0.006 75);
-  --chart-2: oklch(0.38 0.006 75);
-  --chart-3: oklch(0.52 0.005 75);
-  --chart-4: oklch(0.66 0.004 75);
-  --chart-5: oklch(0.78 0.003 75);
+  --chart-1: oklch(0.55 0.16 255);
+  --chart-2: oklch(0.58 0.15 158);
+  --chart-3: oklch(0.68 0.15 72);
+  --chart-4: oklch(0.56 0.16 295);
+  --chart-5: oklch(0.58 0.17 18);
   --radius: 0.5rem;
-  --sidebar: oklch(0.975 0.004 80);
+  --sidebar: oklch(0.962 0.004 80);
   --sidebar-foreground: oklch(0.175 0.006 75);
   --sidebar-primary: oklch(0.215 0.008 75);
   --sidebar-primary-foreground: oklch(0.988 0.002 80);
   --sidebar-accent: oklch(0.945 0.005 80);
   --sidebar-accent-foreground: oklch(0.175 0.006 75);
-  --sidebar-border: oklch(0.175 0.006 75 / 9%);
+  --sidebar-border: oklch(0.175 0.006 75 / 11%);
   --sidebar-ring: oklch(0.51 0.008 75);
 }
 
 .dark {
-  --background: oklch(0.19 0.004 265);
+  --background: oklch(0.17 0.005 265);
   --foreground: oklch(0.94 0.003 80);
-  --card: oklch(0.22 0.004 265);
+  --card: oklch(0.205 0.006 265);
   --card-foreground: oklch(0.94 0.003 80);
-  --popover: oklch(0.22 0.004 265);
+  --popover: oklch(0.24 0.007 265);
   --popover-foreground: oklch(0.94 0.003 80);
   --primary: oklch(0.93 0.004 80);
   --primary-foreground: oklch(0.19 0.004 265);
-  --secondary: oklch(0.26 0.005 265);
+  --secondary: oklch(0.25 0.006 265);
   --secondary-foreground: oklch(0.94 0.003 80);
-  --muted: oklch(0.25 0.004 265);
+  --muted: oklch(0.23 0.006 265);
   --muted-foreground: oklch(0.67 0.006 265);
-  --accent: oklch(0.26 0.005 265);
+  --accent: oklch(0.265 0.006 265);
   --accent-foreground: oklch(0.94 0.003 80);
   --destructive: oklch(0.66 0.18 23);
-  --border: oklch(0.94 0.003 80 / 8%);
-  --input: oklch(0.94 0.003 80 / 12%);
+  --destructive-foreground: oklch(0.99 0.002 27);
+  --border: oklch(0.94 0.004 265 / 13%);
+  --input: oklch(0.94 0.004 265 / 18%);
   --ring: oklch(0.55 0.006 265);
-  --chart-1: oklch(0.88 0.004 80);
-  --chart-2: oklch(0.74 0.004 80);
-  --chart-3: oklch(0.6 0.004 265);
-  --chart-4: oklch(0.46 0.004 265);
-  --chart-5: oklch(0.34 0.004 265);
-  --sidebar: oklch(0.165 0.004 265);
+  --chart-1: oklch(0.68 0.15 255);
+  --chart-2: oklch(0.7 0.14 158);
+  --chart-3: oklch(0.76 0.14 75);
+  --chart-4: oklch(0.7 0.15 295);
+  --chart-5: oklch(0.7 0.16 18);
+  --sidebar: oklch(0.145 0.005 265);
   --sidebar-foreground: oklch(0.94 0.003 80);
   --sidebar-primary: oklch(0.93 0.004 80);
   --sidebar-primary-foreground: oklch(0.19 0.004 265);
   --sidebar-accent: oklch(0.25 0.004 265);
   --sidebar-accent-foreground: oklch(0.94 0.003 80);
-  --sidebar-border: oklch(0.94 0.003 80 / 8%);
+  --sidebar-border: oklch(0.94 0.004 265 / 11%);
   --sidebar-ring: oklch(0.55 0.006 265);
 }
 
@@ -155,4 +158,14 @@
 [data-slot="button"]:disabled {
   pointer-events: auto;
   cursor: not-allowed;
+}
+
+/* Uniform 32px default control height for stock shadcn Input without altering components/ui/ */
+[data-slot="input"].h-9 {
+  height: 2rem;
+}
+
+/* Improve unchecked checkbox border legibility on dark surfaces (e.g., Roles Matrix) */
+.dark [data-slot="checkbox"]:not([data-state="checked"]) {
+  border-color: oklch(0.94 0.004 265 / 28%);
 }

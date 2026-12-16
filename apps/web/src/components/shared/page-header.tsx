@@ -27,7 +27,7 @@ export function PageHeader({
       data-bordered={bordered ? "true" : undefined}
       className={cn(
         isCompact
-          ? "flex flex-row items-center justify-between gap-2 sm:gap-3 min-h-9"
+          ? "flex flex-row items-center justify-between gap-2 sm:gap-3 min-h-8"
           : "flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4",
         bordered && "pb-5 border-b border-border",
         className,
@@ -40,7 +40,12 @@ export function PageHeader({
           </div>
         )}
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap">
+          <div
+            className={cn(
+              "flex items-center gap-2 sm:gap-2.5",
+              isCompact ? "flex-nowrap min-w-0" : "flex-wrap",
+            )}
+          >
             <h1
               className={cn(
                 "text-lg sm:text-2xl font-bold text-foreground tracking-tight",

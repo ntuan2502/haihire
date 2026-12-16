@@ -65,7 +65,7 @@ export function SegmentedTabs<T extends string = string>({
   const containerClasses = cn(
     fullWidthOnMobile
       ? "grid grid-flow-col auto-cols-fr w-full sm:w-auto sm:inline-flex items-center"
-      : "inline-flex items-center max-w-full overflow-x-auto scrollbar-none shrink-0",
+      : "inline-flex items-center max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden min-w-0",
     "p-0.5 bg-muted rounded-lg border border-border gap-1",
     size === "sm" ? "h-8" : "h-9",
     className,
@@ -102,11 +102,12 @@ export function SegmentedTabs<T extends string = string>({
               aria-pressed={isActive}
               onClick={handleClick}
               className={cn(
-                "flex h-full items-center justify-center gap-1.5 rounded-md whitespace-nowrap transition-colors duration-150 cursor-pointer shrink-0 select-none",
+                "flex h-full items-center justify-center gap-1.5 rounded-md whitespace-nowrap transition-colors duration-150 cursor-pointer shrink-0 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                fullWidthOnMobile && "min-w-0",
                 size === "sm" ? "px-2.5 text-xs" : "px-3 text-xs sm:text-sm",
                 isActive
-                  ? "bg-background text-foreground shadow-xs font-semibold"
-                  : "text-muted-foreground font-medium hover:text-foreground hover:bg-background/50",
+                  ? "bg-card dark:bg-popover text-foreground shadow-xs ring-1 ring-border/50 font-semibold"
+                  : "text-muted-foreground font-medium hover:text-foreground hover:bg-card/60 dark:hover:bg-popover/60",
               )}
             >
               {!isAllTab && isActive ? (
@@ -115,9 +116,10 @@ export function SegmentedTabs<T extends string = string>({
                 <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               ) : null}
               <span
-                className={
-                  tab.hideLabelOnMobile ? "hidden sm:inline" : undefined
-                }
+                className={cn(
+                  tab.hideLabelOnMobile && "hidden sm:inline",
+                  fullWidthOnMobile && "truncate",
+                )}
               >
                 {tab.label}
               </span>
@@ -158,18 +160,22 @@ export function SegmentedTabs<T extends string = string>({
             aria-controls={isGroupMode ? undefined : panelId}
             onClick={() => onChange?.(tab.id)}
             className={cn(
-              "flex h-full items-center justify-center gap-1.5 rounded-md whitespace-nowrap transition-colors duration-150 cursor-pointer shrink-0 select-none",
+              "flex h-full items-center justify-center gap-1.5 rounded-md whitespace-nowrap transition-colors duration-150 cursor-pointer shrink-0 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              fullWidthOnMobile && "min-w-0",
               size === "sm" ? "px-2.5 text-xs" : "px-3 text-xs sm:text-sm",
               isActive
-                ? "bg-background text-foreground shadow-xs font-semibold"
-                : "text-muted-foreground font-medium hover:text-foreground hover:bg-background/50",
+                ? "bg-card dark:bg-popover text-foreground shadow-xs ring-1 ring-border/50 font-semibold"
+                : "text-muted-foreground font-medium hover:text-foreground hover:bg-card/60 dark:hover:bg-popover/60",
             )}
           >
             {Icon && (
               <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             )}
             <span
-              className={tab.hideLabelOnMobile ? "hidden sm:inline" : undefined}
+              className={cn(
+                tab.hideLabelOnMobile && "hidden sm:inline",
+                fullWidthOnMobile && "truncate",
+              )}
             >
               {tab.label}
             </span>

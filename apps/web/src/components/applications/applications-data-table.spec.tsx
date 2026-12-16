@@ -331,7 +331,12 @@ describe("ApplicationsDataTable Component", () => {
     it("displays total count and pagination footer", () => {
       renderTable({ totalCount: 3 });
       expect(
-        screen.getByText(/Showing 1–3 of 3 applications/i),
+        screen.getByText(
+          (_, element) =>
+            element?.tagName === "SPAN" &&
+            element.classList.contains("text-foreground") &&
+            /Showing 1–3 of 3 applications/i.test(element.textContent ?? ""),
+        ),
       ).toBeInTheDocument();
     });
 

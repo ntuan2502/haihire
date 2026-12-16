@@ -153,7 +153,7 @@ export function SearchInput({
           type="button"
           onClick={handleClear}
           aria-label={clearLabel ?? t("common.clearSearch")}
-          className="absolute right-1.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer p-1 rounded-sm hover:bg-accent transition-colors"
+          className="absolute right-1.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer p-1 rounded-sm hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
         >
           <X className="h-3.5 w-3.5" aria-hidden="true" />
         </button>

@@ -72,7 +72,7 @@ export function TeamSwitcher() {
                 <span className="truncate font-medium">
                   {activeOrganization?.name ?? t("nav.organizationFallback")}
                 </span>
-                <span className="truncate text-xs">
+                <span className="truncate text-xs text-muted-foreground">
                   {getOrgRoleLabel(isOwner ? "OWNER" : user?.role, t)}
                 </span>
               </div>
@@ -101,7 +101,9 @@ export function TeamSwitcher() {
                   size="sm"
                   decorative
                 />
-                {organization.name}
+                <span className="truncate flex-1 min-w-0">
+                  {organization.name}
+                </span>
                 {organization.id === user?.organizationId && (
                   <DropdownMenuShortcut>
                     <Check

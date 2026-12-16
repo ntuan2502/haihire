@@ -17,7 +17,7 @@ const JOB_STATUS_PRESENTATIONS: Record<string, JobStatusPresentation> = {
   PUBLISHED: {
     labelKey: "jobs.openStatus",
     badgeClassName:
-      "bg-emerald-50 text-emerald-600 border-emerald-200/80 dark:bg-emerald-950/60 dark:text-emerald-400 dark:border-emerald-900/60",
+      "bg-emerald-50 text-emerald-700 border-emerald-200/80 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/70",
   },
   CLOSED: {
     labelKey: "jobs.closed",
@@ -30,7 +30,7 @@ const JOB_STATUS_PRESENTATIONS: Record<string, JobStatusPresentation> = {
   DRAFT: {
     labelKey: "jobs.draftStatus",
     badgeClassName:
-      "bg-amber-50 text-amber-600 border-amber-200/80 dark:bg-amber-950/60 dark:text-amber-400 dark:border-amber-900/60",
+      "bg-amber-50 text-amber-700 border-amber-200/80 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/70",
   },
 };
 

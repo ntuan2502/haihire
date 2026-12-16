@@ -101,7 +101,7 @@ export function NotificationBell({
             ? `${t("settings.tabs.notifications")} (${unread > 99 ? "99+" : unread})`
             : t("settings.tabs.notifications")
         }
-        className="relative flex size-8 cursor-pointer items-center justify-center rounded-lg hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
+        className="relative flex size-8 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
       >
         <Bell className="size-4" aria-hidden />
         {unread > 0 && (
@@ -109,7 +109,7 @@ export function NotificationBell({
             count={unread}
             max={99}
             tone="danger"
-            className="absolute -right-0.5 -top-0.5 h-[18px] min-w-[18px] px-1 font-bold text-white ring-2 ring-background"
+            className="absolute -right-0.5 -top-0.5 h-[18px] min-w-[18px] px-1 font-bold ring-2 ring-background"
           />
         )}
       </DropdownMenuTrigger>

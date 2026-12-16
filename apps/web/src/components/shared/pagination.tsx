@@ -70,7 +70,9 @@ export function Pagination({
         {totalItems > 0 ? (
           <span className="font-medium text-foreground">
             {t("common.showing")} {start}–{end} {t("common.of")} {totalItems}
-            {itemLabel ? ` ${itemLabel}` : ""}
+            {itemLabel ? (
+              <span className="hidden sm:inline">{` ${itemLabel}`}</span>
+            ) : null}
           </span>
         ) : (
           <span>{t("common.noData")}</span>
@@ -78,7 +80,7 @@ export function Pagination({
 
         {showPageSizeSelector && onPageSizeChange && (
           <div className="flex items-center gap-1.5">
-            <label htmlFor="pagination-page-size-trigger">
+            <label htmlFor="pagination-page-size-trigger" className="shrink-0">
               {t("common.rows")}
             </label>
             <CustomSelect
@@ -97,7 +99,7 @@ export function Pagination({
               }))}
               size="sm"
               direction="up"
-              triggerClassName="h-7 px-2 rounded-md min-w-[60px]"
+              triggerClassName="h-8 sm:h-7 px-2 rounded-md min-w-[60px]"
             />
           </div>
         )}
@@ -116,7 +118,7 @@ export function Pagination({
             type="button"
             disabled={clampedCurrentPage <= 1}
             onClick={() => onPageChange(Math.max(1, clampedCurrentPage - 1))}
-            className="h-9 w-9 sm:h-7 sm:w-7 rounded-md border border-input bg-background flex items-center justify-center text-foreground hover:bg-accent hover:text-accent-foreground disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors shadow-xs"
+            className="h-8 w-8 sm:h-7 sm:w-7 rounded-md border border-input bg-background flex items-center justify-center text-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors shadow-xs"
             title={t("common.previous")}
             aria-label={t("common.previous")}
           >
@@ -140,7 +142,7 @@ export function Pagination({
                         clampedCurrentPage === p ? "page" : undefined
                       }
                       aria-label={`${t("common.page")} ${p}`}
-                      className={`h-7 min-w-[28px] px-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                      className={`h-7 min-w-[28px] px-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                         clampedCurrentPage === p
                           ? "bg-primary text-primary-foreground shadow-xs"
                           : "hover:bg-accent hover:text-accent-foreground text-muted-foreground"
@@ -161,7 +163,7 @@ export function Pagination({
             onClick={() =>
               onPageChange(Math.min(clampedTotalPages, clampedCurrentPage + 1))
             }
-            className="h-9 w-9 sm:h-7 sm:w-7 rounded-md border border-input bg-background flex items-center justify-center text-foreground hover:bg-accent hover:text-accent-foreground disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors shadow-xs"
+            className="h-8 w-8 sm:h-7 sm:w-7 rounded-md border border-input bg-background flex items-center justify-center text-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors shadow-xs"
             title={t("common.next")}
             aria-label={t("common.next")}
           >

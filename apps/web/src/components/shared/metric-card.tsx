@@ -80,9 +80,9 @@ export function MetricCard({
           {label}
         </p>
         <div className="flex items-baseline gap-2 mt-1">
-          <span className="text-2xl sm:text-3xl font-semibold font-sans tabular-nums text-foreground tracking-tight">
+          <div className="text-2xl sm:text-3xl font-semibold font-sans tabular-nums text-foreground tracking-tight">
             {value}
-          </span>
+          </div>
           {badge && (
             <span
               className={cn(
@@ -101,9 +101,9 @@ export function MetricCard({
           )}
         </div>
         {subtext && (
-          <p className="text-xs text-muted-foreground mt-0.5 truncate">
+          <div className="text-xs text-muted-foreground mt-0.5 truncate">
             {subtext}
-          </p>
+          </div>
         )}
       </div>
 

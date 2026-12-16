@@ -148,7 +148,7 @@ function JobDetailLayoutContent({ children }: { children: ReactNode }) {
   return (
     <div className="h-[calc(100dvh-3.5rem)] min-h-0 w-full flex flex-col bg-background text-foreground font-sans overflow-hidden transition-colors duration-200">
       {/* 1. Job Workspace Header: Single Compact Desktop Row */}
-      <header className="shrink-0 border-b border-border bg-card text-card-foreground z-20 px-4 py-2 sm:px-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
+      <header className="shrink-0 border-b border-border bg-card text-card-foreground z-20 px-4 py-2 sm:px-6 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2">
         {/* Left: Back link, clean job title & explicit status badge */}
         <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
           <AppButton

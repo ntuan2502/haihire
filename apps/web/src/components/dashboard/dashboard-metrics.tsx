@@ -38,7 +38,7 @@ const GRID_COLUMNS_BY_COUNT: Record<number, string> = {
   1: "grid-cols-1",
   2: "grid-cols-2",
   3: "grid-cols-2 sm:grid-cols-3",
-  4: "grid-cols-2 lg:grid-cols-4",
+  4: "grid-cols-2 xl:grid-cols-4",
 };
 
 export function DashboardMetrics({
@@ -132,7 +132,7 @@ export function DashboardMetrics({
     <div
       className={cn(
         "grid gap-2.5 sm:gap-4",
-        GRID_COLUMNS_BY_COUNT[cards.length] ?? "grid-cols-2 lg:grid-cols-4",
+        GRID_COLUMNS_BY_COUNT[cards.length] ?? "grid-cols-2 xl:grid-cols-4",
       )}
     >
       {cards.map((card) => (

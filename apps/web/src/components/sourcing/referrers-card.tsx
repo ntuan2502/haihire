@@ -2,6 +2,7 @@
 
 import type { TopReferrerItem } from "@haihire/shared";
 import { Globe } from "lucide-react";
+import { SectionCard } from "@/components/shared";
 import { cn } from "@/lib/utils";
 
 export interface ReferrersCardProps {
@@ -19,25 +20,11 @@ export function ReferrersCard({
   referrers,
   title,
   emptyText,
-  iconVariant = "plain",
+  iconVariant: _iconVariant = "plain",
   domainMono = false,
 }: ReferrersCardProps) {
   return (
-    <div className="p-5 sm:p-6 rounded-xl bg-card text-card-foreground border border-border shadow-2xs space-y-4">
-      <div className="flex items-center gap-2">
-        {iconVariant === "tinted" ? (
-          <div className="h-7 w-7 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0">
-            <Globe className="h-4 w-4" aria-hidden="true" />
-          </div>
-        ) : (
-          <Globe
-            className="h-4 w-4 text-muted-foreground shrink-0"
-            aria-hidden="true"
-          />
-        )}
-        <h2 className="text-sm font-bold text-foreground">{title}</h2>
-      </div>
-
+    <SectionCard icon={Globe} title={title}>
       {referrers.length === 0 ? (
         <div className="py-6 text-center text-xs text-muted-foreground">
           {emptyText}
@@ -71,6 +58,6 @@ export function ReferrersCard({
           ))}
         </div>
       )}
-    </div>
+    </SectionCard>
   );
 }

@@ -242,7 +242,7 @@ export function AiConnectionProviderFields({
               ? `••••••••••••••••${editingConnection?.apiKeyLast4 || ""}`
               : t("settings.integrations.ai.apiKeyPlaceholder")
           }
-          className="h-9 font-mono"
+          className="font-mono"
           autoComplete="off"
         />
         <FieldError
@@ -280,7 +280,7 @@ export function AiConnectionProviderFields({
             }}
             onBlur={handleBaseUrlBlur}
             placeholder={t("settings.integrations.ai.baseUrlPlaceholder")}
-            className="h-9 font-mono"
+            className="font-mono"
           />
           <FieldError
             id={`${baseUrlInputId}-error`}
@@ -331,7 +331,7 @@ export function AiConnectionProviderFields({
                 }}
                 onBlur={handleBaseUrlBlur}
                 placeholder={t("settings.integrations.ai.baseUrlPlaceholder")}
-                className="h-9 font-mono"
+                className="font-mono"
               />
               <FieldError
                 id={`${baseUrlInputId}-error`}

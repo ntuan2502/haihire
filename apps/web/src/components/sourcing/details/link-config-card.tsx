@@ -6,6 +6,7 @@ import type { TrackingLinkItem } from "@haihire/shared";
 import { getChannelColor } from "../channel-badge";
 import { getChannelLabel } from "../sourcing-utils";
 import { Sliders } from "lucide-react";
+import { SectionCard } from "@/components/shared";
 
 interface LinkConfigCardProps {
   link: TrackingLinkItem;
@@ -55,16 +56,12 @@ export function LinkConfigCard({ link }: LinkConfigCardProps) {
   const utmContent = link.utmContent || null;
 
   return (
-    <div className="rounded-xl bg-card text-card-foreground border border-border shadow-2xs p-5 space-y-5">
-      <div className="flex items-center gap-2">
-        <div className="h-7 w-7 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0">
-          <Sliders className="h-4 w-4" aria-hidden="true" />
-        </div>
-        <h3 className="text-sm font-bold text-foreground">
-          {t("sourcing.details.configTitle")}
-        </h3>
-      </div>
-
+    <SectionCard
+      icon={Sliders}
+      title={t("sourcing.details.configTitle")}
+      padding="sm"
+      className="sm:p-5 space-y-5"
+    >
       <div className="space-y-3 text-xs">
         <ConfigRow label={t("sourcing.details.configChannel")}>
           <div className="flex items-center gap-1.5 font-bold text-foreground min-w-0">
@@ -123,6 +120,6 @@ export function LinkConfigCard({ link }: LinkConfigCardProps) {
           </ConfigRow>
         </div>
       </div>
-    </div>
+    </SectionCard>
   );
 }

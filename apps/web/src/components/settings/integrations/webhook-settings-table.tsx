@@ -131,11 +131,11 @@ export function WebhookSettingsTable({
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-border/60">
               <div className="flex flex-wrap items-center gap-2 min-w-0">
-                <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-secondary text-secondary-foreground">
+                <StatusBadge tone="neutral">
                   {t(
                     `settings.integrations.webhooks.providers.${item.provider}`,
                   )}
-                </span>
+                </StatusBadge>
                 <span className="text-xs text-muted-foreground font-mono tabular-nums">
                   {formatDateTime(
                     item.updatedAt,
@@ -199,11 +199,11 @@ export function WebhookSettingsTable({
                   </div>
                 </TableCell>
                 <TableCell className="py-3.5 px-4 whitespace-nowrap">
-                  <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-secondary text-secondary-foreground">
+                  <StatusBadge tone="neutral">
                     {t(
                       `settings.integrations.webhooks.providers.${item.provider}`,
                     )}
-                  </span>
+                  </StatusBadge>
                 </TableCell>
                 <TableCell className="py-3.5 px-4 whitespace-nowrap">
                   {renderStatusBadge(item.isEnabled)}

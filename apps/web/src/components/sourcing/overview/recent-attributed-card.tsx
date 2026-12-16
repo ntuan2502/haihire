@@ -5,6 +5,7 @@ import type { RecentAttributedCandidateItem } from "@haihire/shared";
 import { ChannelBadge } from "../channel-badge";
 import { Clock } from "lucide-react";
 import { getCandidateDisplayName } from "@/lib/utils";
+import { SectionCard } from "@/components/shared";
 import Link from "next/link";
 
 interface RecentAttributedCardProps {
@@ -19,16 +20,11 @@ export function RecentAttributedCard({
   const { t } = useI18n();
 
   return (
-    <div className="p-5 sm:p-6 rounded-xl bg-card text-card-foreground border border-border shadow-2xs space-y-4">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Clock className="h-4 w-4 text-muted-foreground" />
-          <h2 className="text-sm font-bold text-foreground">
-            {t("sourcing.overview.recentAttributed")}
-          </h2>
-        </div>
-        {onViewAll && (
+    <SectionCard
+      icon={Clock}
+      title={t("sourcing.overview.recentAttributed")}
+      actions={
+        onViewAll && (
           <button
             type="button"
             onClick={onViewAll}
@@ -36,9 +32,9 @@ export function RecentAttributedCard({
           >
             {t("common.viewAll")}
           </button>
-        )}
-      </div>
-
+        )
+      }
+    >
       {/* Candidates List */}
       {candidates.length === 0 ? (
         <div className="py-6 text-center text-xs text-muted-foreground">
@@ -74,6 +70,6 @@ export function RecentAttributedCard({
           })}
         </div>
       )}
-    </div>
+    </SectionCard>
   );
 }

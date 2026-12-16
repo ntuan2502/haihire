@@ -20,6 +20,7 @@ import {
 import {
   AppButton,
   ConfirmDestructiveModal,
+  EmptySectionState,
   ToggleSwitch,
   StatusBadge,
 } from "@/components/shared";
@@ -193,19 +194,11 @@ export function AiConnectionsSection({
       </div>
 
       {connections.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-border bg-muted/20 p-6 text-center space-y-2.5">
-          <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
-            <KeyRound className="h-5 w-5" aria-hidden="true" />
-          </div>
-          <div className="space-y-1">
-            <p className="text-xs font-semibold text-foreground">
-              {t("settings.integrations.ai.emptyConnectionsTitle")}
-            </p>
-            <p className="text-xs text-muted-foreground max-w-md mx-auto leading-relaxed">
-              {t("settings.integrations.ai.emptyConnectionsDesc")}
-            </p>
-          </div>
-        </div>
+        <EmptySectionState
+          icon={KeyRound}
+          title={t("settings.integrations.ai.emptyConnectionsTitle")}
+          description={t("settings.integrations.ai.emptyConnectionsDesc")}
+        />
       ) : (
         <div className="rounded-lg border border-border divide-y divide-border bg-background/40 overflow-hidden">
           {connections.map((conn) => {

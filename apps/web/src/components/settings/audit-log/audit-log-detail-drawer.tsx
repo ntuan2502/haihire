@@ -15,7 +15,12 @@ import type { OrganizationAuditLogRecord } from "@/lib/api";
 import { useI18n } from "@/i18n";
 import { useLocalization } from "@/components/providers";
 import { formatDateTime } from "@/lib/utils";
-import { AppButton, SlideOver, UserAvatar } from "@/components/shared";
+import {
+  AppButton,
+  SlideOver,
+  StatusBadge,
+  UserAvatar,
+} from "@/components/shared";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import {
   formatAuditFieldLabel,
@@ -102,14 +107,10 @@ export function AuditLogDetailDrawer({
         {/* Header Summary Block */}
         <div className="rounded-xl border border-border bg-muted/30 p-4 space-y-2.5">
           <div className="flex flex-wrap items-center gap-2">
-            <span
-              className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium border ${badge.className}`}
-            >
-              {badge.label}
-            </span>
-            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-card border border-border text-foreground">
+            <StatusBadge className={badge.className}>{badge.label}</StatusBadge>
+            <StatusBadge tone="outline" className="bg-card">
               {getAuditResourceLabel(log.resource, t)}
-            </span>
+            </StatusBadge>
           </div>
           <p className="text-sm font-medium text-foreground leading-relaxed">
             {formatAuditSummary(log, t)}

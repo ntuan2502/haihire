@@ -9,7 +9,7 @@ import { useAuth } from "@/context/auth-context";
 import { useNotificationsQuery } from "@/hooks/use-queries";
 import { useI18n } from "@/i18n";
 import { getUserDisplayName } from "@/lib/utils";
-import { UserAvatar } from "@/components/shared";
+import { CountBadge, UserAvatar } from "@/components/shared";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -38,9 +38,12 @@ function NavUserUnreadBadge({
   if (unread <= 0) return null;
 
   return (
-    <span className="ml-auto inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary/10 px-1.5 text-xs font-semibold text-primary tabular-nums">
-      {unread > 99 ? "99+" : unread}
-    </span>
+    <CountBadge
+      count={unread}
+      max={99}
+      tone="primary"
+      className="ml-auto h-[18px] min-w-[18px]"
+    />
   );
 }
 

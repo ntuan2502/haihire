@@ -7,6 +7,7 @@ import {
   AppButton,
   ConfirmDestructiveModal,
   LoadingSpinner,
+  StatusBadge,
 } from "@/components/shared";
 import { useLocalization } from "@/components/providers";
 import { parseUserAgent } from "@/components/settings/audit-log/audit-log-formatters";
@@ -147,9 +148,9 @@ export function AccountSessionsCard() {
                           {deviceLabel}
                         </span>
                         {session.isCurrent && (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
+                          <StatusBadge tone="success">
                             {t("settings.accountSecurity.currentSessionBadge")}
-                          </span>
+                          </StatusBadge>
                         )}
                       </div>
                       <p className="text-xs text-muted-foreground">

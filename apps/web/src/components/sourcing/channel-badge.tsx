@@ -4,6 +4,7 @@ import { SourcingChannel } from "@haihire/shared";
 import { useI18n } from "@/i18n";
 import { cn } from "cn";
 import { getChannelLabel } from "./sourcing-utils";
+import { StatusBadge } from "@/components/shared";
 
 interface ChannelBadgeProps {
   channel: SourcingChannel | string;
@@ -47,10 +48,10 @@ const CHANNEL_STYLES: Record<
     dot: "bg-amber-600",
   },
   [SourcingChannel.HANDSHAKE]: {
-    bg: "bg-stone-100 dark:bg-stone-900/60",
-    text: "text-stone-700 dark:text-stone-300",
-    border: "border-stone-200/70 dark:border-stone-800/70",
-    dot: "bg-stone-600",
+    bg: "bg-secondary",
+    text: "text-secondary-foreground",
+    border: "border-border",
+    dot: "bg-muted-foreground",
   },
   [SourcingChannel.EMAIL]: {
     bg: "bg-emerald-50 dark:bg-emerald-950/60",
@@ -125,10 +126,10 @@ export function ChannelBadge({
   const translatedName = getChannelLabel(t, channel, customLabel);
 
   return (
-    <span
+    <StatusBadge
       className={cn(
-        "inline-flex items-center gap-1.5 font-medium rounded-md border transition-colors select-none",
-        size === "sm" ? "px-2 py-0.5 text-xs" : "px-2.5 py-1 text-xs",
+        "gap-1.5 select-none transition-colors",
+        size === "sm" ? "px-2 py-0.5" : "px-2.5 py-1",
         style.bg,
         style.text,
         style.border,
@@ -137,6 +138,6 @@ export function ChannelBadge({
     >
       <span className={cn("h-1.5 w-1.5 rounded-full shrink-0", style.dot)} />
       <span className="truncate max-w-[220px]">{translatedName}</span>
-    </span>
+    </StatusBadge>
   );
 }

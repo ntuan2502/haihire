@@ -42,12 +42,12 @@ export function ConnectionIssueBadge({ conn }: { conn: AiConnectionResponse }) {
 
   if (issue === "cooldown") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-1.5 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-300 shrink-0 tabular-nums">
+      <StatusBadge tone="warning" className="gap-1 px-1.5 tabular-nums">
         <Clock className="h-3 w-3" aria-hidden="true" />
         {t("settings.integrations.ai.cooldownBadge", {
           sec: conn.cooldownRemainingSec,
         })}
-      </span>
+      </StatusBadge>
     );
   }
 
@@ -272,7 +272,7 @@ export function SortableTargetRow({
                       : AI_ROUTE_WEIGHT_MIN,
                   });
                 }}
-                className="h-9 w-16 text-center tabular-nums"
+                className="w-16 text-center tabular-nums"
               />
             </div>
           )}

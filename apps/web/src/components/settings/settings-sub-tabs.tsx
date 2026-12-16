@@ -3,6 +3,7 @@
 import { useRef, type KeyboardEvent } from "react";
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
+import { CountBadge } from "@/components/shared";
 import { cn } from "@/lib/utils";
 
 interface SettingsSubTabBase {
@@ -39,16 +40,10 @@ function SettingsSubTabContent({ item }: { item: SettingsSubTabItem }) {
       <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
       <span>{item.label}</span>
       {typeof item.count === "number" && (
-        <span
-          className={cn(
-            "inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1.5 text-xs leading-none font-semibold tabular-nums",
-            item.isActive
-              ? "bg-primary/10 text-primary"
-              : "bg-muted text-muted-foreground",
-          )}
-        >
-          {item.count}
-        </span>
+        <CountBadge
+          count={item.count}
+          tone={item.isActive ? "primary" : "muted"}
+        />
       )}
     </>
   );

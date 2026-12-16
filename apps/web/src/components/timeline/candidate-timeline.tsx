@@ -21,7 +21,7 @@ import { getStageInfo } from "@/lib/stages";
 import { cn, formatDate, formatDateTime, formatTime } from "@/lib/utils";
 import { useI18n } from "@/i18n";
 import { useLocalization } from "@/components/providers";
-import { AppButton, EmptySectionState } from "@/components/shared";
+import { AppButton, CountBadge, EmptySectionState } from "@/components/shared";
 import { ApplicationSectionCard } from "@/components/applications/detail/application-section-card";
 import {
   useApplicationActivities,
@@ -349,16 +349,11 @@ export function CandidateTimeline({
           >
             <span>{option.label}</span>
             {count > 0 && (
-              <span
-                className={cn(
-                  "inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-xs leading-none font-semibold tabular-nums",
-                  isActive
-                    ? "bg-primary-foreground/20 text-primary-foreground"
-                    : "bg-background/80 text-muted-foreground",
-                )}
-              >
-                {count}
-              </span>
+              <CountBadge
+                count={count}
+                tone={isActive ? "inverted" : "muted"}
+                className="px-1"
+              />
             )}
           </button>
         );

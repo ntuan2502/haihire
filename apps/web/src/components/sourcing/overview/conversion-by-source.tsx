@@ -5,6 +5,7 @@ import type { ConversionBySourceItem } from "@haihire/shared";
 import { getChannelColor } from "../channel-badge";
 import { getChannelLabel } from "../sourcing-utils";
 import { TrendingUp } from "lucide-react";
+import { SectionCard } from "@/components/shared";
 import {
   Table,
   TableBody,
@@ -22,17 +23,10 @@ export function ConversionBySource({ data }: ConversionBySourceProps) {
   const { t } = useI18n();
 
   return (
-    <div className="p-5 sm:p-6 rounded-xl bg-card text-card-foreground border border-border shadow-2xs space-y-4">
-      <div className="flex items-center gap-2">
-        <TrendingUp
-          className="h-4 w-4 text-muted-foreground"
-          aria-hidden="true"
-        />
-        <h2 className="text-sm font-bold text-foreground">
-          {t("sourcing.overview.conversionBySource")}
-        </h2>
-      </div>
-
+    <SectionCard
+      icon={TrendingUp}
+      title={t("sourcing.overview.conversionBySource")}
+    >
       {data.length === 0 ? (
         <div className="py-8 text-center text-xs text-muted-foreground">
           {t("sourcing.overview.noConversionData")}
@@ -113,6 +107,6 @@ export function ConversionBySource({ data }: ConversionBySourceProps) {
           </TableBody>
         </Table>
       )}
-    </div>
+    </SectionCard>
   );
 }

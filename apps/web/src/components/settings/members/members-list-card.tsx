@@ -8,6 +8,7 @@ import {
   type CustomSelectOption,
   LoadingSpinner,
   SearchInput,
+  StatusBadge,
   UserAvatar,
 } from "@/components/shared";
 import {
@@ -230,13 +231,16 @@ export function MembersListCard({
                 {/* Right side role badge & actions */}
                 <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 shrink-0 pl-12 sm:pl-0">
                   {isMemberOwner && (
-                    <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 border border-amber-500/20 px-2.5 py-1 text-xs font-semibold text-amber-700 dark:text-amber-300 whitespace-nowrap shrink-0">
+                    <StatusBadge
+                      tone="warning"
+                      className="gap-1 px-2.5 py-1 font-semibold"
+                    >
                       <Crown
                         className="h-3 w-3 text-amber-500 fill-amber-500"
                         aria-hidden="true"
                       />
                       <span>{t("members.roleOwner")}</span>
-                    </span>
+                    </StatusBadge>
                   )}
 
                   {canManageMembers ? (
@@ -254,13 +258,13 @@ export function MembersListCard({
                     />
                   ) : (
                     !isMemberOwner && (
-                      <span className="inline-flex items-center gap-1 rounded-md bg-secondary px-2.5 py-1 text-xs font-medium text-secondary-foreground whitespace-nowrap shrink-0">
+                      <StatusBadge tone="neutral" className="gap-1 px-2.5 py-1">
                         <Shield
                           className="h-3 w-3 text-muted-foreground"
                           aria-hidden="true"
                         />
                         <span>{getRoleLabel(m.role)}</span>
-                      </span>
+                      </StatusBadge>
                     )
                   )}
 

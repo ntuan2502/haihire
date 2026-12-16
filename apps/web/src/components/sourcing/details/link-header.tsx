@@ -4,7 +4,11 @@ import { useI18n } from "@/i18n";
 import type { TrackingLinkItem, TimeRangeFilter } from "@haihire/shared";
 import { ChannelBadge } from "../channel-badge";
 import { TimeRangeSelect } from "../time-range-select";
-import { AppButton, MobileOverflowMenu } from "@/components/shared";
+import {
+  AppButton,
+  MobileOverflowMenu,
+  StatusBadge,
+} from "@/components/shared";
 import {
   ArrowLeft,
   Calendar,
@@ -83,12 +87,9 @@ export function LinkHeader({
               customLabel={link.customSource}
               size="sm"
             />
-            <span
-              className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium border shrink-0 ${
-                link.isActive
-                  ? "bg-emerald-50 text-emerald-700 border-emerald-200/80 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/80"
-                  : "bg-secondary text-muted-foreground border-border"
-              }`}
+            <StatusBadge
+              tone={link.isActive ? "success" : "neutral"}
+              className="gap-1.5"
             >
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
@@ -96,7 +97,7 @@ export function LinkHeader({
                 }`}
               />
               {link.isActive ? t("common.active") : t("common.inactive")}
-            </span>
+            </StatusBadge>
           </div>
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-medium text-muted-foreground">

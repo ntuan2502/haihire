@@ -10,7 +10,6 @@ import {
 } from "@/lib/stages";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
-import { CountBadge } from "@/components/shared";
 
 export interface StageSelectorProps {
   currentStage: ApplicationStage;
@@ -110,18 +109,13 @@ export function StageSelector({
               title={stage.reason || stage.actionLabel}
               onClick={() => handleStageClick(stage.id)}
               className={cn(
-                "h-9 px-3.5 rounded-md text-sm font-semibold shadow-xs inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
+                "h-8 px-3 rounded-md text-sm font-semibold shadow-xs inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
                 stage.allowed
                   ? `${stage.btnBg} ${stage.btnHover} text-white cursor-pointer disabled:opacity-50`
                   : "bg-muted text-muted-foreground cursor-not-allowed opacity-50 shadow-none border border-border",
               )}
             >
               <span>{stage.actionLabel}</span>
-              <CountBadge
-                count={stage.stepNumber}
-                tone={stage.allowed ? "inverted" : "muted"}
-                className="px-1"
-              />
             </button>
           );
         })}

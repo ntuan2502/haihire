@@ -50,8 +50,8 @@ export function PipelineCandidatesSidebar({
           aria-label={t("candidates.searchCandidates")}
         />
 
-        {/* Sort toolbar */}
-        <div className="flex items-center justify-between text-xs text-muted-foreground pt-0.5">
+        {/* Sort toolbar & candidate count */}
+        <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground pt-0.5">
           <CustomSelect
             value={sortBy}
             onChange={(val) =>
@@ -67,14 +67,14 @@ export function PipelineCandidatesSidebar({
               { value: "oldest", label: t("pipeline.sortOldest") },
               { value: "name", label: t("candidates.candidateName") },
             ]}
-            className="w-auto"
+            className="w-auto shrink-0"
             triggerClassName="font-semibold"
           />
-        </div>
 
-        <p className="text-xs text-muted-foreground font-medium pt-0.5">
-          {candidateCountText}
-        </p>
+          <span className="text-xs text-muted-foreground font-medium tabular-nums truncate text-right">
+            {candidateCountText}
+          </span>
+        </div>
       </div>
 
       {/* Candidates List Container */}

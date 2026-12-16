@@ -1,6 +1,8 @@
 "use client";
 
-import Link from "next/link";
+import type { ComponentType, SVGProps } from "react";
+import { Briefcase, FileText, Inbox, Users } from "lucide-react";
+import { MetricCard, type MetricCardColor } from "@/components/shared";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useI18n } from "@/i18n";
 import { cn } from "cn";
@@ -26,6 +28,8 @@ interface MetricCardItem {
   title: string;
   value: number;
   subtitle: string;
+  icon: ComponentType<SVGProps<SVGSVGElement>>;
+  color: MetricCardColor;
   loading: boolean;
   highlightAmber?: boolean;
 }
@@ -68,6 +72,8 @@ export function DashboardMetrics({
                     closed: closedJobsCount,
                   })
                 : t("dashboard.draftsCount", { count: draftJobsCount }),
+            icon: Briefcase,
+            color: "blue" as const,
             loading: jobsLoading,
           },
         ]
@@ -80,6 +86,8 @@ export function DashboardMetrics({
             title: t("dashboard.candidatesUpper"),
             value: totalCandidatesCount,
             subtitle: t("dashboard.talentPoolSubtitle"),
+            icon: Users,
+            color: "indigo" as const,
             loading: candidatesLoading,
           },
         ]
@@ -92,6 +100,8 @@ export function DashboardMetrics({
             title: t("dashboard.applicationsUpper"),
             value: totalApplicationsCount,
             subtitle: t("dashboard.totalReceived"),
+            icon: FileText,
+            color: "slate" as const,
             loading: statsLoading,
           },
           {
@@ -103,6 +113,10 @@ export function DashboardMetrics({
               toReviewCount > 0
                 ? t("dashboard.youHaventViewed")
                 : t("dashboard.allViewed"),
+            icon: Inbox,
+            color: (!statsLoading && toReviewCount > 0
+              ? "amber"
+              : "slate") as MetricCardColor,
             loading: statsLoading,
             highlightAmber: !statsLoading && toReviewCount > 0,
           },
@@ -122,58 +136,32 @@ export function DashboardMetrics({
       )}
     >
       {cards.map((card) => (
-        <Link
+        <MetricCard
           key={card.id}
           href={card.href}
+          label={card.title}
+          icon={card.icon}
+          color={card.color}
+          value={
+            card.loading ? (
+              <Skeleton className="h-7 sm:h-8 w-14 sm:w-16 inline-block align-middle" />
+            ) : (
+              card.value
+            )
+          }
+          subtext={
+            card.loading ? (
+              <Skeleton className="h-3.5 w-24 sm:w-28 inline-block align-middle" />
+            ) : (
+              card.subtitle
+            )
+          }
           className={cn(
-            "relative overflow-hidden rounded-xl border bg-card p-3.5 sm:p-5 text-card-foreground transition-colors hover:border-primary/40 hover:bg-accent/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
             cards.length === 3 && "last:col-span-2 sm:last:col-span-1",
-            card.highlightAmber
-              ? "border-amber-200/90 dark:border-amber-900/50"
-              : "border-border",
+            card.highlightAmber &&
+              "border-amber-300/80 dark:border-amber-800/70",
           )}
-        >
-          <div
-            className={cn(
-              "text-xs font-medium truncate",
-              card.highlightAmber
-                ? "text-amber-600 dark:text-amber-400"
-                : "text-muted-foreground",
-            )}
-          >
-            {card.title}
-          </div>
-
-          {card.loading ? (
-            <div className="mt-2 space-y-2">
-              <Skeleton className="h-7 sm:h-8 w-14 sm:w-16" />
-              <Skeleton className="h-3.5 w-24 sm:w-28" />
-            </div>
-          ) : (
-            <>
-              <div
-                className={cn(
-                  "mt-1 text-2xl sm:text-3xl font-medium font-mono tracking-tight tabular-nums",
-                  card.highlightAmber
-                    ? "text-amber-600 dark:text-amber-400"
-                    : "text-foreground",
-                )}
-              >
-                {card.value}
-              </div>
-              <div
-                className={cn(
-                  "mt-1 text-xs truncate",
-                  card.highlightAmber
-                    ? "text-amber-600/80 dark:text-amber-400/80"
-                    : "text-muted-foreground",
-                )}
-              >
-                {card.subtitle}
-              </div>
-            </>
-          )}
-        </Link>
+        />
       ))}
     </div>
   );

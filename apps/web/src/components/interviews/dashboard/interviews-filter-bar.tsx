@@ -84,10 +84,10 @@ export function InterviewsFilterBar({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        {/* Left: Quick Status Tabs using SegmentedTabs */}
+      <div className="flex flex-col 2xl:flex-row 2xl:items-center justify-between gap-3">
+        {/* Left: Quick Stage/Status Tabs using SegmentedTabs */}
         {!isCalendar && (
-          <div className="overflow-x-auto max-w-full">
+          <div className="overflow-x-auto max-w-full min-w-0">
             <SegmentedTabs
               tabs={tabs}
               activeTab={activeTab}
@@ -97,7 +97,7 @@ export function InterviewsFilterBar({
         )}
 
         {/* Right: View Mode Switcher + Search Box + Columns Dropdown + Filters Button */}
-        <div className="flex items-center gap-2 sm:gap-2.5 w-full lg:w-auto lg:ml-auto">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-2.5 w-full 2xl:w-auto 2xl:ml-auto">
           {/* View Mode Switcher (Table / Calendar) */}
           <SegmentedTabs<ViewMode>
             tabs={[
@@ -122,7 +122,7 @@ export function InterviewsFilterBar({
           />
 
           {/* Search Input */}
-          <div className="flex-1 min-w-0 lg:flex-none lg:w-64 xl:w-72">
+          <div className="flex-1 min-w-0 2xl:flex-none 2xl:w-64">
             <SearchInput
               placeholder={t("interviews.searchPlaceholder")}
               aria-label={t("interviews.searchPlaceholder")}

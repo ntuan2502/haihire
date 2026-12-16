@@ -13,9 +13,9 @@ import { useJob } from "@/hooks/use-queries";
 import {
   AppButton,
   CountBadge,
+  JobStatusBadge,
   LoadingSpinner,
   StatusState,
-  getJobStatusPresentation,
 } from "@/components/shared";
 import {
   ArrowLeft,
@@ -25,7 +25,6 @@ import {
   Settings,
 } from "lucide-react";
 import { getJobTypeLabel } from "@/lib/jobs";
-import { cn } from "@/lib/utils";
 import { useI18n } from "@/i18n";
 
 function JobDetailLayoutContent({ children }: { children: ReactNode }) {
@@ -99,8 +98,6 @@ function JobDetailLayoutContent({ children }: { children: ReactNode }) {
   }
 
   const jobTypeLabel = getJobTypeLabel(job.type, t);
-  const statusPresentation = getJobStatusPresentation(job.status);
-  const statusLabel = t(statusPresentation.labelKey);
   const subTabs: Array<{
     id: string;
     href: string;
@@ -149,54 +146,46 @@ function JobDetailLayoutContent({ children }: { children: ReactNode }) {
   ];
 
   return (
-    <div className="h-[calc(100dvh-4rem)] group-has-data-[collapsible=icon]/sidebar-wrapper:h-[calc(100dvh-3rem)] min-h-0 w-full flex flex-col bg-background text-foreground font-sans overflow-hidden transition-colors duration-200">
-      {/* 1. Job Workspace Header: Two-tier Navigation */}
-      <header className="shrink-0 border-b border-border bg-card text-card-foreground z-20">
-        {/* Tier 1: Back link & Status-tinted Job Title Badge */}
-        <div className="flex items-center px-4 py-2 sm:px-6 border-b border-border/60">
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
-            <AppButton
-              href="/jobs"
-              variant="ghost"
-              icon={ArrowLeft}
-              responsiveIconOnly
-              aria-label={t("jobs.allJobs")}
-              title={t("jobs.allJobs")}
-              className="shrink-0 -ml-2 sm:ml-0 text-muted-foreground hover:text-foreground"
-            >
-              {t("jobs.allJobs")}
-            </AppButton>
+    <div className="h-[calc(100dvh-3.5rem)] min-h-0 w-full flex flex-col bg-background text-foreground font-sans overflow-hidden transition-colors duration-200">
+      {/* 1. Job Workspace Header: Single Compact Desktop Row */}
+      <header className="shrink-0 border-b border-border bg-card text-card-foreground z-20 px-4 py-2 sm:px-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
+        {/* Left: Back link, clean job title & explicit status badge */}
+        <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
+          <AppButton
+            href="/jobs"
+            variant="ghost"
+            icon={ArrowLeft}
+            responsiveIconOnly
+            aria-label={t("jobs.allJobs")}
+            title={t("jobs.allJobs")}
+            className="shrink-0 -ml-2 sm:ml-0 text-muted-foreground hover:text-foreground"
+          >
+            {t("jobs.allJobs")}
+          </AppButton>
 
-            <div className="hidden sm:block h-4 w-px bg-border shrink-0" />
+          <div className="hidden sm:block h-4 w-px bg-border shrink-0" />
 
-            <div className="flex items-center min-w-0 flex-1">
-              <h1
-                title={`${job.title}${jobTypeLabel ? ` (${jobTypeLabel})` : ""} — ${statusLabel}`}
-                className={cn(
-                  "inline-flex items-center min-w-0 max-w-full px-2.5 py-0.5 rounded-md border text-sm font-semibold",
-                  statusPresentation.badgeClassName,
-                )}
-              >
-                <span className="truncate">
-                  {job.title}
-                  {jobTypeLabel && (
-                    <span className="font-normal opacity-80">
-                      {" "}
-                      ({jobTypeLabel})
-                    </span>
-                  )}
-                </span>
-                <span className="sr-only"> — {statusLabel}</span>
-              </h1>
-            </div>
-          </div>
+          <h1
+            title={`${job.title}${jobTypeLabel ? ` (${jobTypeLabel})` : ""}`}
+            className="text-sm sm:text-base font-bold text-foreground truncate min-w-0"
+          >
+            {job.title}
+            {jobTypeLabel && (
+              <span className="font-normal text-muted-foreground">
+                {" "}
+                ({jobTypeLabel})
+              </span>
+            )}
+          </h1>
+
+          <JobStatusBadge status={job.status} />
         </div>
 
-        {/* Tier 2: Feature Navigation Tabs (Dedicated horizontal scrollable bar) */}
+        {/* Right: Feature Navigation Tabs */}
         {subTabs.length > 0 && (
           <nav
             aria-label={t("jobs.title")}
-            className="flex items-center gap-1 px-4 py-1.5 sm:px-6 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden bg-muted/30 text-xs font-medium text-muted-foreground"
+            className="flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden text-xs font-medium text-muted-foreground shrink-0 max-w-full"
           >
             {subTabs.map((tab) => {
               const Icon = tab.icon;
@@ -206,9 +195,9 @@ function JobDetailLayoutContent({ children }: { children: ReactNode }) {
                   key={tab.id}
                   href={tab.href}
                   aria-current={isActive ? "page" : undefined}
-                  className={`px-3 py-1.5 rounded-md flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
+                  className={`px-2.5 py-1.5 rounded-md flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
                     isActive
-                      ? "bg-background text-foreground font-semibold shadow-2xs border border-border"
+                      ? "bg-muted text-foreground font-semibold shadow-2xs border border-border"
                       : "hover:bg-accent hover:text-accent-foreground"
                   }`}
                 >

@@ -30,7 +30,7 @@ export function PipelineStageSelector({
   );
 
   return (
-    <div className="shrink-0 border-b border-border bg-card/80 backdrop-blur-xs px-4 py-2 sm:px-6 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-4 z-10">
+    <div className="shrink-0 border-b border-border bg-card/80 backdrop-blur-xs px-4 py-1.5 sm:px-6 flex flex-wrap xl:flex-nowrap items-center justify-between gap-2 sm:gap-3 z-10">
       {/* Stage Pills */}
       <div className="flex-1 min-w-0 flex items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {stages.map((stage) => {
@@ -68,7 +68,7 @@ export function PipelineStageSelector({
                   // Ignore
                 }
               }}
-              className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-2 border transition-colors cursor-pointer whitespace-nowrap ${
+              className={`px-2.5 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 border transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 ${
                 isSelected
                   ? stage.activePill
                   : isDragOver

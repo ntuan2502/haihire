@@ -304,10 +304,11 @@ export function ApplicationsTableView({
                   isSorted={sortField === col.id}
                   sortDirection={sortDirection}
                   onSort={() => handleSort(col.id)}
+                  className="px-3 sm:px-4"
                 />
               );
             })}
-            <TableHead className="px-4 sm:px-5 text-right min-w-[100px]">
+            <TableHead className="px-3 sm:px-4 text-right min-w-[84px]">
               {t("common.actions")}
             </TableHead>
           </TableRow>

@@ -37,8 +37,8 @@ import { cn } from "cn";
 
 const OPERATIONAL_GRID_COLS: Record<number, string> = {
   1: "grid-cols-1",
-  2: "grid-cols-1 lg:grid-cols-2",
-  3: "grid-cols-1 lg:grid-cols-3",
+  2: "grid-cols-1 xl:grid-cols-2",
+  3: "grid-cols-1 xl:grid-cols-2 2xl:grid-cols-3",
 };
 
 function mapInterviewsToDashboardItems(
@@ -345,7 +345,7 @@ function DashboardContent() {
               className={cn(
                 "grid gap-6 items-stretch",
                 OPERATIONAL_GRID_COLS[operationalColumnsCount] ??
-                  "grid-cols-1 lg:grid-cols-3",
+                  "grid-cols-1 xl:grid-cols-2 2xl:grid-cols-3",
               )}
             >
               {canViewJobs && (
@@ -368,30 +368,38 @@ function DashboardContent() {
                 />
               )}
               {canViewInterviews && (
-                <DashboardUpcomingInterviews
-                  upcomingInterviews={upcomingInterviews}
-                  totalCount={
-                    upcomingInterviewsQuery.data?.total ??
-                    upcomingInterviews.length
+                <div
+                  className={
+                    operationalColumnsCount === 3
+                      ? "xl:col-span-2 2xl:col-span-1 min-w-0"
+                      : "min-w-0"
                   }
-                  upcomingLoading={upcomingInterviewsQuery.isLoading}
-                  awaitingInterviews={awaitingInterviews}
-                  awaitingTotalCount={
-                    awaitingInterviewsQuery.data?.total ??
-                    awaitingInterviews.length
-                  }
-                  awaitingLoading={awaitingInterviewsQuery.isLoading}
-                  currentUserId={user?.id}
-                  canCreateInterview={canCreateInterview}
-                  canViewApplications={canViewApplications}
-                  canSubmitScorecard={canSubmitScorecard}
-                  onOpenScorecard={(app, interview) =>
-                    setScorecardTarget({ app, interview })
-                  }
-                  showMineToggle={canViewAllInterviews}
-                  onlyMine={onlyMyInterviews}
-                  onToggleOnlyMine={setOnlyMyInterviews}
-                />
+                >
+                  <DashboardUpcomingInterviews
+                    upcomingInterviews={upcomingInterviews}
+                    totalCount={
+                      upcomingInterviewsQuery.data?.total ??
+                      upcomingInterviews.length
+                    }
+                    upcomingLoading={upcomingInterviewsQuery.isLoading}
+                    awaitingInterviews={awaitingInterviews}
+                    awaitingTotalCount={
+                      awaitingInterviewsQuery.data?.total ??
+                      awaitingInterviews.length
+                    }
+                    awaitingLoading={awaitingInterviewsQuery.isLoading}
+                    currentUserId={user?.id}
+                    canCreateInterview={canCreateInterview}
+                    canViewApplications={canViewApplications}
+                    canSubmitScorecard={canSubmitScorecard}
+                    onOpenScorecard={(app, interview) =>
+                      setScorecardTarget({ app, interview })
+                    }
+                    showMineToggle={canViewAllInterviews}
+                    onlyMine={onlyMyInterviews}
+                    onToggleOnlyMine={setOnlyMyInterviews}
+                  />
+                </div>
               )}
             </div>
           )}

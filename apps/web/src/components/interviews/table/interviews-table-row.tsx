@@ -137,7 +137,7 @@ export function InterviewsTableRow({
   return (
     <tr className="hover:bg-muted/50 transition-colors">
       {/* 1. Candidate Info */}
-      <td className="py-3.5 px-4 align-middle max-w-[200px]">
+      <td className="py-3.5 px-3 sm:px-4 align-middle max-w-[175px]">
         <button
           type="button"
           className="flex items-center pr-2 min-w-0 w-full cursor-pointer group/cand text-left"
@@ -162,7 +162,7 @@ export function InterviewsTableRow({
 
       {/* 2. Job Position */}
       {visibleColumns?.job !== false && (
-        <td className="py-3.5 px-4 align-middle max-w-[220px]">
+        <td className="py-3.5 px-3 sm:px-4 align-middle max-w-[180px]">
           <div className="pr-2 min-w-0">
             <div
               className="flex items-center gap-1.5 font-semibold text-foreground min-w-0"
@@ -182,7 +182,7 @@ export function InterviewsTableRow({
 
       {/* 3. Schedule & Format */}
       {visibleColumns?.schedule !== false && (
-        <td className="py-3.5 px-4 align-middle max-w-[260px]">
+        <td className="py-3.5 px-3 sm:px-4 align-middle max-w-[220px]">
           <div className="pr-2 min-w-0">
             {currentInterview ? (
               <div className="space-y-1">
@@ -211,7 +211,7 @@ export function InterviewsTableRow({
 
       {/* 4. Interviewer & Round */}
       {visibleColumns?.interviewer !== false && (
-        <td className="py-3.5 px-4 align-middle max-w-[220px]">
+        <td className="py-3.5 px-3 sm:px-4 align-middle max-w-[175px]">
           <div className="pr-2 min-w-0 space-y-1">
             {currentInterview ? (
               <>
@@ -250,7 +250,7 @@ export function InterviewsTableRow({
 
       {/* 6. Rating / Scorecard */}
       {visibleColumns?.rating !== false && (
-        <td className="py-3.5 px-4 text-left align-middle">
+        <td className="py-3.5 px-3 sm:px-4 text-left align-middle">
           {currentInterview?.scorecard ? (
             <div className="flex flex-col items-start justify-center gap-1">
               <InterviewRatingBadge
@@ -281,7 +281,7 @@ export function InterviewsTableRow({
       )}
 
       {/* 7. Actions */}
-      <td className="py-3.5 px-4 text-right align-middle whitespace-nowrap">
+      <td className="py-3.5 px-3 sm:px-4 text-right align-middle whitespace-nowrap">
         {canResendCurrent || canMutateSchedule || canCancelCurrent ? (
           <div className="flex items-center justify-end gap-1.5">
             {canResendCurrent && currentInterview && onResendInvitation && (

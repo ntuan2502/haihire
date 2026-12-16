@@ -68,7 +68,7 @@ export function JobFiltersBar({
   return (
     <div className="space-y-3">
       {/* Modern Unified Responsive Toolbar */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
         {/* Left: Quick Status Tabs */}
         <SegmentedTabs
           multiSelect
@@ -79,8 +79,8 @@ export function JobFiltersBar({
         />
 
         {/* Right: Search Box + Columns Dropdown + Filters Button */}
-        <div className="flex items-center gap-2 sm:gap-2.5 w-full lg:w-auto">
-          <div className="flex-1 min-w-0 lg:flex-none lg:w-72">
+        <div className="flex items-center gap-2 sm:gap-2.5 w-full xl:w-auto">
+          <div className="flex-1 min-w-0 xl:flex-none xl:w-64 2xl:w-72">
             <SearchInput
               placeholder={t("jobs.searchJobs")}
               aria-label={t("jobs.searchJobs")}

@@ -73,11 +73,11 @@ export function DashboardFunnel({
           title={t("common.viewAll")}
           className="order-2 ml-auto sm:order-3 text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1 transition-colors shrink-0 p-1 -mr-1 sm:p-0 sm:mr-0"
         >
+          <span className="sr-only sm:not-sr-only">{t("common.viewAll")}</span>
           <ArrowRight
             className="h-3.5 w-3.5 sm:h-3 sm:w-3"
             aria-hidden="true"
           />
-          <span className="sr-only sm:not-sr-only">{t("common.viewAll")}</span>
         </Link>
       </div>
 

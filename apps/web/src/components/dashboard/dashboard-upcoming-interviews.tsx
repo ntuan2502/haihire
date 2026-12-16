@@ -89,7 +89,7 @@ export function DashboardUpcomingInterviews({
   return (
     <SectionCard
       padding="sm"
-      className="flex flex-col h-auto max-h-[460px] lg:h-[600px] lg:max-h-none sm:p-5"
+      className="flex flex-col h-auto max-h-[460px] xl:h-[520px] xl:max-h-[520px] sm:p-5"
     >
       {/* Header */}
       <div className="flex items-center justify-between gap-2 shrink-0 pb-3 border-b border-border">
@@ -107,11 +107,11 @@ export function DashboardUpcomingInterviews({
           title={t("common.viewAll")}
           className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1 transition-colors shrink-0 p-1 -mr-1 sm:p-0 sm:mr-0"
         >
+          <span className="sr-only sm:not-sr-only">{t("common.viewAll")}</span>
           <ArrowRight
             className="h-3.5 w-3.5 sm:h-3 sm:w-3"
             aria-hidden="true"
           />
-          <span className="sr-only sm:not-sr-only">{t("common.viewAll")}</span>
         </Link>
       </div>
 

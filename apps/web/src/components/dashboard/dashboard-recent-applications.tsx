@@ -43,7 +43,7 @@ export function DashboardRecentApplications({
   return (
     <SectionCard
       padding="sm"
-      className="flex flex-col h-auto max-h-[460px] lg:h-[600px] lg:max-h-none sm:p-5"
+      className="flex flex-col h-auto max-h-[460px] xl:h-[520px] xl:max-h-[520px] sm:p-5"
     >
       {/* Header */}
       <div className="flex items-center justify-between gap-2 shrink-0 pb-3 border-b border-border">
@@ -68,11 +68,11 @@ export function DashboardRecentApplications({
           title={t("common.viewAll")}
           className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1 transition-colors shrink-0 p-1 -mr-1 sm:p-0 sm:mr-0"
         >
+          <span className="sr-only sm:not-sr-only">{t("common.viewAll")}</span>
           <ArrowRight
             className="h-3.5 w-3.5 sm:h-3 sm:w-3"
             aria-hidden="true"
           />
-          <span className="sr-only sm:not-sr-only">{t("common.viewAll")}</span>
         </Link>
       </div>
 
@@ -119,19 +119,19 @@ export function DashboardRecentApplications({
                 href={`/applications/${app.id}`}
                 className="flex items-center justify-between py-3 px-2 rounded-xl hover:bg-accent/50 transition-colors cursor-pointer group gap-3"
               >
-                <div className="flex items-center gap-2.5 min-w-0">
+                <div className="flex items-center gap-2.5 min-w-0 flex-1">
                   {/* Avatar with Initials */}
                   <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-xs">
                     {getInitials(candidateDisplay)}
                   </div>
 
                   {/* Name + Status + Role */}
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="text-xs font-bold text-foreground group-hover:text-primary transition-colors truncate max-w-[140px]">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="text-xs font-bold text-foreground group-hover:text-primary transition-colors truncate min-w-0">
                         {candidateDisplay}
                       </span>
-                      <StageBadge stage={app.stage} />
+                      <StageBadge stage={app.stage} className="shrink-0" />
                     </div>
                     <p className="text-xs text-muted-foreground truncate mt-0.5">
                       {jobTitle}

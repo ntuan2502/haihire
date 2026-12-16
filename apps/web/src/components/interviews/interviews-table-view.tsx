@@ -136,23 +136,35 @@ export function InterviewsTableView({
 
   return (
     <DataTableCard footer={footer} className="transition-colors">
-      <Table className="min-w-[760px] border-collapse">
+      <Table className="border-collapse">
         <TableHeader>
           <TableRow>
-            <TableHead>{t("interviews.tableHeaders.candidate")}</TableHead>
+            <TableHead className="px-3 sm:px-4">
+              {t("interviews.tableHeaders.candidate")}
+            </TableHead>
             {visibleColumns?.job !== false && (
-              <TableHead>{t("interviews.tableHeaders.job")}</TableHead>
+              <TableHead className="px-3 sm:px-4">
+                {t("interviews.tableHeaders.job")}
+              </TableHead>
             )}
             {visibleColumns?.schedule !== false && (
-              <TableHead>{t("interviews.tableHeaders.schedule")}</TableHead>
+              <TableHead className="px-3 sm:px-4">
+                {t("interviews.tableHeaders.schedule")}
+              </TableHead>
             )}
             {visibleColumns?.interviewer !== false && (
-              <TableHead>{t("interviews.tableHeaders.interviewer")}</TableHead>
+              <TableHead className="px-3 sm:px-4">
+                {t("interviews.tableHeaders.interviewer")}
+              </TableHead>
             )}
             {visibleColumns?.rating !== false && (
-              <TableHead>{t("interviews.tableHeaders.rating")}</TableHead>
+              <TableHead className="px-3 sm:px-4">
+                {t("interviews.tableHeaders.rating")}
+              </TableHead>
             )}
-            <TableHead className="text-right">{t("common.actions")}</TableHead>
+            <TableHead className="px-3 sm:px-4 text-right">
+              {t("common.actions")}
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>

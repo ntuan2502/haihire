@@ -45,7 +45,7 @@ export function ApplicationDetailHeader({
 
   return (
     <div className="@container">
-      <div className="rounded-xl border border-border bg-card text-card-foreground p-5 sm:p-6 shadow-xs flex flex-col @xl:flex-row @xl:items-center justify-between gap-4">
+      <div className="rounded-xl border border-border bg-card text-card-foreground p-4 sm:p-5 shadow-xs flex flex-col @xl:flex-row @xl:items-center justify-between gap-3">
         <div className="space-y-1 min-w-0 flex-1">
           <div className="flex items-center gap-2 flex-wrap">
             {headingLevel === "h2" ? (
@@ -87,31 +87,33 @@ export function ApplicationDetailHeader({
             )}
           </div>
 
-          {jobTitle && (
-            <div className="flex items-start gap-1.5 text-xs pt-0.5 min-w-0">
-              <Building2
-                className="h-3.5 w-3.5 mt-0.5 text-muted-foreground shrink-0"
-                aria-hidden="true"
-              />
-              <div className="min-w-0 leading-snug">
-                <p className="text-foreground font-semibold break-words">
-                  {jobTitle}
-                </p>
-                {jobTypeLabel && (
-                  <p className="text-muted-foreground font-normal">
-                    {jobTypeLabel}
-                  </p>
-                )}
-              </div>
+          {(jobTitle || appliedDate) && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs pt-0.5 min-w-0">
+              {jobTitle && (
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <Building2
+                    className="h-3.5 w-3.5 text-muted-foreground shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span className="text-foreground font-semibold break-words">
+                    {jobTitle}
+                  </span>
+                  {jobTypeLabel && (
+                    <span className="text-muted-foreground font-normal shrink-0">
+                      <span aria-hidden="true">· </span>
+                      <span>{jobTypeLabel}</span>
+                    </span>
+                  )}
+                </div>
+              )}
+              <span className="text-muted-foreground flex items-center gap-1 tabular-nums shrink-0">
+                <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
+                <span>
+                  {t("applications.applied")} {appliedDate}
+                </span>
+              </span>
             </div>
           )}
-
-          <p className="text-xs text-muted-foreground flex items-center gap-1 pt-0.5 tabular-nums">
-            <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
-            <span>
-              {t("applications.applied")} {appliedDate}
-            </span>
-          </p>
 
           {stage === "REJECTED" && rejectionReason && (
             <div className="mt-2 rounded-lg border border-rose-200/80 dark:border-rose-900/50 bg-rose-50/70 dark:bg-rose-950/30 px-2.5 py-1.5 text-xs text-rose-700 dark:text-rose-300 break-words [overflow-wrap:anywhere]">

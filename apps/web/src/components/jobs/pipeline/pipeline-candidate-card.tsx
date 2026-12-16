@@ -1,7 +1,7 @@
 "use client";
 
 import type { DragEvent } from "react";
-import { Loader2, MessageSquare } from "lucide-react";
+import { GripVertical, Loader2, MessageSquare } from "lucide-react";
 import {
   formatRelativeTime,
   getInitials,
@@ -62,7 +62,7 @@ export function PipelineCandidateCard({
         name: displayName,
         stage: getStageLabel(candidate.stage, t),
       })}
-      className={`p-3.5 flex items-start gap-3 ${
+      className={`group p-3.5 flex items-start gap-2.5 ${
         canDrag ? "cursor-grab active:cursor-grabbing" : "cursor-pointer"
       } transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset ${
         isSelected
@@ -70,6 +70,12 @@ export function PipelineCandidateCard({
           : "hover:bg-muted/50"
       }`}
     >
+      {canDrag && (
+        <GripVertical
+          className="h-3.5 w-3.5 mt-2.5 -ml-1 text-muted-foreground/45 opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
+          aria-hidden="true"
+        />
+      )}
       {/* Initials circle */}
       <div
         className={`h-9 w-9 rounded-full flex items-center justify-center font-semibold text-xs shrink-0 ${
@@ -97,7 +103,7 @@ export function PipelineCandidateCard({
             matchScore !== undefined &&
             matchScore !== null && (
               <span
-                className={`text-xs font-bold shrink-0 ${getScoreTextColorClass(matchScore)}`}
+                className={`text-xs font-bold tabular-nums shrink-0 ${getScoreTextColorClass(matchScore)}`}
               >
                 {matchScore}%
               </span>
@@ -120,9 +126,20 @@ export function PipelineCandidateCard({
             candidate.applicationNotes.length > 0 && (
               <>
                 <span>•</span>
-                <span className="flex items-center gap-0.5">
-                  <MessageSquare className="h-2.5 w-2.5" />
-                  <span>{t("candidates.columns.quickNotes")}</span>
+                <span
+                  className="inline-flex items-center gap-1"
+                  title={t("candidates.columns.quickNotes")}
+                >
+                  <MessageSquare
+                    className="h-3 w-3 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span className="tabular-nums">
+                    {candidate.applicationNotes.length}
+                  </span>
+                  <span className="sr-only">
+                    {t("candidates.columns.quickNotes")}
+                  </span>
                 </span>
               </>
             )}

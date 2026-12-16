@@ -78,7 +78,7 @@ function ApplicationsPageContent() {
   }
 
   return (
-    <div className="flex-1 w-full max-w-[1440px] mx-auto p-4 sm:p-6 space-y-4">
+    <div className="flex-1 w-full p-4 sm:p-6 space-y-4">
       {/* Clean, Non-redundant Header Row */}
       <PageHeader
         title={t("applications.title")}

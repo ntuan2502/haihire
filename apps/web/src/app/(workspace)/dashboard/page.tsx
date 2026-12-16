@@ -295,7 +295,7 @@ function DashboardContent() {
   ).length;
 
   return (
-    <div className="flex flex-1 flex-col w-full max-w-[1440px] mx-auto gap-6 p-4 sm:p-6">
+    <div className="flex flex-1 flex-col gap-6 p-4 sm:p-6">
       <DashboardHeaderBar
         canCreateJob={canCreateJob}
         canCreateCandidate={canCreateCandidate}

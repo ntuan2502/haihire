@@ -65,7 +65,7 @@ export function ApplicationDetailView() {
   }
 
   return (
-    <div className="flex-1 w-full max-w-6xl mx-auto p-4 sm:p-6 space-y-4">
+    <div className="flex-1 w-full p-4 sm:p-6 space-y-4">
       {/* Back Link */}
       <div>
         <Link

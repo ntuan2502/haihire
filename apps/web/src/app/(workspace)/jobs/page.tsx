@@ -144,7 +144,7 @@ function JobsPageContent() {
       {(jobsLoading && !jobsData) || allJobsLoading ? (
         <LoadingSpinner />
       ) : (
-        <div className="w-full max-w-[1440px] mx-auto p-4 sm:p-6 space-y-4">
+        <div className="w-full p-4 sm:p-6 space-y-4">
           {/* Clean, Non-redundant Header Row with Primary CTA */}
           <PageHeader
             title={t("jobs.title")}

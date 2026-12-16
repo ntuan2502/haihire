@@ -137,7 +137,7 @@ export function WizardStepCompensationAccordion({
                       }
                     }}
                     className={cn(
-                      "h-9 bg-background font-mono tabular-nums",
+                      "bg-background font-mono tabular-nums",
                       showSalaryLimitError &&
                         "border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20",
                     )}
@@ -172,7 +172,7 @@ export function WizardStepCompensationAccordion({
                       }
                     }}
                     className={cn(
-                      "h-9 bg-background font-mono tabular-nums",
+                      "bg-background font-mono tabular-nums",
                       (showSalaryLimitError || showSalaryRangeError) &&
                         "border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20",
                     )}
@@ -212,7 +212,7 @@ export function WizardStepCompensationAccordion({
                       { value: "GBP", label: "GBP (£)" },
                     ]}
                     className="w-full"
-                    triggerClassName="w-full h-9 font-normal bg-background"
+                    triggerClassName="w-full font-normal bg-background"
                   />
                   <FieldError
                     id="wizard-currency-error"
@@ -248,7 +248,7 @@ export function WizardStepCompensationAccordion({
                     placeholder={t("jobs.wizard.selectSalaryPer")}
                     options={getSalaryPeriodOptions(t)}
                     className="w-full"
-                    triggerClassName="w-full h-9 font-normal bg-background"
+                    triggerClassName="w-full font-normal bg-background"
                   />
                   <FieldError
                     id="wizard-salary-per-error"

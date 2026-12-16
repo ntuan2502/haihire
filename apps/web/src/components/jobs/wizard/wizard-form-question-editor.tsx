@@ -126,7 +126,7 @@ export function WizardQuestionEditorCard({
             placeholder={t("jobs.wizard.placeholders.screeningQuestion")}
             value={draftText}
             onChange={(e) => setDraftText(e.target.value)}
-            className="h-9 bg-background"
+            className="bg-background"
             autoFocus
           />
         </div>
@@ -200,7 +200,7 @@ export function WizardQuestionEditorCard({
                       placeholder={t("jobs.wizard.optionPlaceholder", {
                         index: idx + 1,
                       })}
-                      className="h-8 bg-background"
+                      className="bg-background"
                     />
                     {draftOptions.length > SCREENING_QUESTION_MIN_OPTIONS && (
                       <AppButton

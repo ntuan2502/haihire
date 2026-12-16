@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowRight, Clock, FileText } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLocalization } from "@/components/providers";
-import { StageBadge } from "@/components/shared";
+import { CountBadge, SectionCard, StageBadge } from "@/components/shared";
 import {
   formatRelativeTime,
   getCandidateDisplayName,
@@ -41,7 +41,10 @@ export function DashboardRecentApplications({
   }, [jobs]);
 
   return (
-    <div className="flex flex-col h-auto max-h-[460px] lg:h-[600px] lg:max-h-none rounded-xl border border-border bg-card p-4 sm:p-5 text-card-foreground shadow-xs">
+    <SectionCard
+      padding="sm"
+      className="flex flex-col h-auto max-h-[460px] lg:h-[600px] lg:max-h-none sm:p-5"
+    >
       {/* Header */}
       <div className="flex items-center justify-between gap-2 shrink-0 pb-3 border-b border-border">
         <div className="flex items-center gap-2 min-w-0">
@@ -53,9 +56,11 @@ export function DashboardRecentApplications({
             {t("dashboard.recentApplications")}
           </h2>
           {!isLoading && badgeCount > 0 && (
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold tabular-nums bg-secondary text-secondary-foreground border border-border shrink-0">
-              {badgeCount}
-            </span>
+            <CountBadge
+              count={badgeCount}
+              size="sm"
+              className="border border-border"
+            />
           )}
         </div>
         <Link
@@ -145,6 +150,6 @@ export function DashboardRecentApplications({
           })}
         </div>
       )}
-    </div>
+    </SectionCard>
   );
 }

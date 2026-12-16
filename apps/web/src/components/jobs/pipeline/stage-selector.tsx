@@ -10,6 +10,7 @@ import {
 } from "@/lib/stages";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
+import { CountBadge } from "@/components/shared";
 
 export interface StageSelectorProps {
   currentStage: ApplicationStage;
@@ -116,16 +117,11 @@ export function StageSelector({
               )}
             >
               <span>{stage.actionLabel}</span>
-              <span
-                className={cn(
-                  "inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full px-1 text-xs leading-none tabular-nums",
-                  stage.allowed
-                    ? "bg-white/20"
-                    : "bg-background/80 text-muted-foreground",
-                )}
-              >
-                {stage.stepNumber}
-              </span>
+              <CountBadge
+                count={stage.stepNumber}
+                tone={stage.allowed ? "inverted" : "muted"}
+                className="px-1"
+              />
             </button>
           );
         })}

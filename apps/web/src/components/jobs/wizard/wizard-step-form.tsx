@@ -19,9 +19,15 @@ import {
   MAX_SCREENING_QUESTIONS,
   SCREENING_QUESTION_TYPES,
 } from "@haihire/shared";
-import { ClipboardPaste, Plus, ShieldCheck, Sparkles } from "lucide-react";
+import {
+  ClipboardPaste,
+  HelpCircle,
+  Plus,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
 import { useLocalization } from "@/components/providers";
-import { AppButton } from "@/components/shared";
+import { AppButton, EmptySectionState } from "@/components/shared";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import { useI18n } from "@/i18n";
 import { useWizardQuestionEditor } from "./hooks/use-wizard-question-editor";
@@ -213,19 +219,20 @@ export function WizardStepForm({
         </div>
 
         {screeningQuestions.length === 0 && !editor.isEditorOpen ? (
-          <div className="py-6 border-2 border-dashed border-border rounded-xl flex flex-col items-center justify-center text-center px-4 space-y-2">
-            <p className="text-xs text-muted-foreground">
-              {t("jobs.wizard.noScreeningQuestions")}
-            </p>
-            <AppButton
-              type="button"
-              variant="outline"
-              icon={Plus}
-              onClick={editor.openAddEditor}
-            >
-              {t("jobs.wizard.addFirstQuestion")}
-            </AppButton>
-          </div>
+          <EmptySectionState
+            icon={HelpCircle}
+            title={t("jobs.wizard.noScreeningQuestions")}
+            action={
+              <AppButton
+                type="button"
+                variant="outline"
+                icon={Plus}
+                onClick={editor.openAddEditor}
+              >
+                {t("jobs.wizard.addFirstQuestion")}
+              </AppButton>
+            }
+          />
         ) : (
           screeningQuestions.length > 0 && (
             <DndContext

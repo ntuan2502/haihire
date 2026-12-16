@@ -65,7 +65,6 @@ export function EmailProviderCredentialsFields({
                 }));
               }}
               placeholder={t("email.smtpHostPlaceholder")}
-              className="h-9"
             />
             <FieldError
               id="email-smtp-host-error"
@@ -104,7 +103,7 @@ export function EmailProviderCredentialsFields({
                 }));
               }}
               placeholder="587"
-              className="h-9 tabular-nums"
+              className="tabular-nums"
             />
             <FieldError
               id="email-smtp-port-error"
@@ -137,7 +136,6 @@ export function EmailProviderCredentialsFields({
                 }));
               }}
               placeholder="user@example.com"
-              className="h-9"
             />
             <FieldError
               id="email-smtp-user-error"
@@ -168,7 +166,6 @@ export function EmailProviderCredentialsFields({
                 }));
               }}
               placeholder="••••••••••••"
-              className="h-9"
             />
             <FieldError
               id="email-smtp-pass-error"
@@ -205,7 +202,7 @@ export function EmailProviderCredentialsFields({
             }));
           }}
           placeholder="re_••••••••••••••••••••••••"
-          className="h-9 font-mono"
+          className="font-mono"
         />
         <FieldError
           id="email-resend-api-key-error"
@@ -242,7 +239,7 @@ export function EmailProviderCredentialsFields({
             }));
           }}
           placeholder="SG.••••••••••••••••••••••••"
-          className="h-9 font-mono"
+          className="font-mono"
         />
         <FieldError
           id="email-sendgrid-api-key-error"

@@ -62,7 +62,7 @@ export function WizardStepClassificationFields({
           placeholder={t("jobs.wizard.selectEmploymentType")}
           options={getJobTypeOptions(t)}
           className="w-full"
-          triggerClassName="w-full h-9 font-normal"
+          triggerClassName="w-full font-normal"
         />
         <FieldError
           id="wizard-employment-type-error"
@@ -100,7 +100,7 @@ export function WizardStepClassificationFields({
           placeholder={t("jobs.wizard.selectExperienceLevel")}
           options={getExperienceLevelOptions(t)}
           className="w-full"
-          triggerClassName="w-full h-9 font-normal"
+          triggerClassName="w-full font-normal"
         />
         <FieldError
           id="wizard-experience-level-error"
@@ -136,7 +136,7 @@ export function WizardStepClassificationFields({
           placeholder={t("jobs.wizard.selectWorkplace")}
           options={getWorkplaceOptions(t)}
           className="w-full"
-          triggerClassName="w-full h-9 font-normal"
+          triggerClassName="w-full font-normal"
         />
         <FieldError
           id="wizard-workplace-error"

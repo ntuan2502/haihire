@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ArrowRight, Radio } from "lucide-react";
-import { StatusBadge } from "@/components/shared";
+import { CountBadge, SectionCard, StatusBadge } from "@/components/shared";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getChannelColor } from "@/components/sourcing/channel-badge";
 import { getChannelLabel } from "@/components/sourcing/sourcing-utils";
@@ -36,7 +36,7 @@ export function DashboardSourcingChannels({
   const attributionRate = stats ? Math.round(stats.attributionRate) : 0;
 
   return (
-    <div className="flex flex-col rounded-xl border border-border bg-card p-4 sm:p-5 text-card-foreground shadow-xs space-y-4">
+    <SectionCard padding="sm" className="flex flex-col sm:p-5 space-y-4">
       {/* Header */}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 pb-3 border-b border-border">
         <div className="order-1 flex items-center gap-2 min-w-0 flex-1 sm:flex-initial">
@@ -48,9 +48,11 @@ export function DashboardSourcingChannels({
             {t("dashboard.sourcingTitle", { days })}
           </h2>
           {!isLoading && totalSourcingApps > 0 && (
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold tabular-nums bg-secondary text-secondary-foreground border border-border shrink-0">
-              {totalSourcingApps}
-            </span>
+            <CountBadge
+              count={totalSourcingApps}
+              size="sm"
+              className="border border-border"
+            />
           )}
         </div>
         {!isLoading && stats && totalSourcingApps > 0 && (
@@ -150,6 +152,6 @@ export function DashboardSourcingChannels({
           )}
         </div>
       )}
-    </div>
+    </SectionCard>
   );
 }

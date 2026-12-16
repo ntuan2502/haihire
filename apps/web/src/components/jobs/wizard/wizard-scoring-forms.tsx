@@ -158,7 +158,7 @@ export function WizardAddCriterionForm({
             placeholder={t("jobs.wizard.placeholders.criterionTitle")}
             value={newCriterionTitle}
             onChange={(e) => setNewCriterionTitle(e.target.value)}
-            className="h-9 bg-background"
+            className="bg-background"
             autoFocus
           />
         </div>
@@ -197,7 +197,7 @@ export function WizardAddCriterionForm({
               },
             ]}
             className="w-full"
-            triggerClassName="w-full h-9 font-normal bg-background"
+            triggerClassName="w-full font-normal bg-background"
           />
         </div>
       </div>

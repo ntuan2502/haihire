@@ -434,7 +434,7 @@ function OnboardingContent() {
                       setInviteCodeOrSlug(e.target.value);
                       clearFieldError("inviteCodeOrSlug");
                     }}
-                    className="h-10 rounded-md border-input bg-background"
+                    className="rounded-md border-input bg-background"
                   />
                   <FieldError
                     id="onboarding-invite-code-error"

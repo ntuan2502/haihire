@@ -84,7 +84,7 @@ export function ScheduleInterviewInterviewerFields({
           }))}
           disabled={isSaving}
           className="w-full"
-          triggerClassName="h-10 font-medium"
+          triggerClassName="font-medium"
         />
         <FieldError
           id="primary-interviewer-error"

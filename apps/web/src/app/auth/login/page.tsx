@@ -293,7 +293,7 @@ function LoginForm() {
                 }));
               }
             }}
-            className="mt-1 h-10 rounded-md bg-background"
+            className="mt-1 rounded-md bg-background"
             required
           />
           <FieldError id="login-email-error" message={fieldErrors.email} />
@@ -327,7 +327,7 @@ function LoginForm() {
               setPassword(e.target.value);
               clearFieldError("password");
             }}
-            className="h-10 rounded-md bg-background"
+            className="rounded-md bg-background"
             required
           />
           <FieldError

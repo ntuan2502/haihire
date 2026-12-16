@@ -84,7 +84,7 @@ export function OnboardingCreateView({
             placeholder={t("onboarding.orgNamePlaceholder")}
             value={orgName}
             onChange={onNameChange}
-            className="h-10 rounded-md border-input bg-background"
+            className="rounded-md border-input bg-background"
           />
           <FieldError
             id="onboarding-org-name-error"

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { AppButton, CustomSelect } from "@/components/shared";
+import { AppButton, CustomSelect, SegmentedTabs } from "@/components/shared";
 import { useI18n } from "@/i18n";
 import type { CalendarViewMode } from "../types";
 
@@ -111,7 +111,7 @@ export function CalendarHeader({
             }
             options={monthOptions}
             className="flex-1 min-w-0 lg:flex-initial lg:w-32"
-            triggerClassName="font-semibold h-9 sm:h-8"
+            triggerClassName="font-semibold"
           />
           <CustomSelect
             size="sm"
@@ -122,40 +122,24 @@ export function CalendarHeader({
             }
             options={yearOptions}
             className="w-24 lg:w-22 shrink-0"
-            triggerClassName="font-semibold h-9 sm:h-8 tabular-nums"
+            triggerClassName="font-semibold tabular-nums"
           />
         </div>
       )}
 
       {/* View Mode Switcher */}
-      <div
-        className={`order-2 lg:order-4 h-8 flex items-center p-0.5 gap-1 rounded-lg bg-muted border border-border shrink-0 ${
+      <SegmentedTabs<CalendarViewMode>
+        tabs={[
+          { id: "month", label: t("interviews.month") },
+          { id: "week", label: t("interviews.week") },
+        ]}
+        activeTab={calendarMode}
+        onChange={setCalendarMode}
+        roleMode="group"
+        className={`order-2 lg:order-4 ${
           calendarMode === "week" ? "lg:ml-auto" : ""
         }`}
-      >
-        <button
-          type="button"
-          onClick={() => setCalendarMode("month")}
-          className={`h-full px-2.5 rounded-md flex items-center text-xs transition-colors cursor-pointer ${
-            calendarMode === "month"
-              ? "bg-background text-foreground shadow-xs font-semibold"
-              : "text-muted-foreground font-medium hover:text-foreground hover:bg-background/50"
-          }`}
-        >
-          {t("interviews.month")}
-        </button>
-        <button
-          type="button"
-          onClick={() => setCalendarMode("week")}
-          className={`h-full px-2.5 rounded-md flex items-center text-xs transition-colors cursor-pointer ${
-            calendarMode === "week"
-              ? "bg-background text-foreground shadow-xs font-semibold"
-              : "text-muted-foreground font-medium hover:text-foreground hover:bg-background/50"
-          }`}
-        >
-          {t("interviews.week")}
-        </button>
-      </div>
+      />
     </div>
   );
 }

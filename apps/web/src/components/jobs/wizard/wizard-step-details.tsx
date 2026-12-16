@@ -181,7 +181,7 @@ export function WizardStepDetails({
                 showTitleError ? "wizard-job-title-error" : undefined
               }
               className={cn(
-                "h-9 transition-colors",
+                "transition-colors",
                 showTitleError &&
                   "border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20",
               )}
@@ -213,7 +213,6 @@ export function WizardStepDetails({
               placeholder={t("jobs.wizard.placeholders.department")}
               value={department}
               onChange={(e) => setDepartment(e.target.value)}
-              className="h-9"
             />
             <p className="text-xs text-muted-foreground mt-1">
               {t("jobs.wizard.departmentHint")}
@@ -251,7 +250,7 @@ export function WizardStepDetails({
                   showLocationError ? "wizard-job-location-error" : undefined
                 }
                 className={cn(
-                  "h-9 pl-9 transition-colors",
+                  "pl-9 transition-colors",
                   showLocationError &&
                     "border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20",
                 )}
@@ -288,7 +287,6 @@ export function WizardStepDetails({
               placeholder={t("jobs.wizard.placeholders.postalCode")}
               value={postalCode}
               onChange={(e) => setPostalCode(e.target.value)}
-              className="h-9"
             />
             <p className="text-xs text-muted-foreground mt-1">
               {t("jobs.wizard.pickLocationFirst")}
@@ -383,7 +381,7 @@ export function WizardStepDetails({
                 showDescriptionError
                   ? "text-destructive font-semibold shrink-0 ml-2"
                   : isDescriptionValid
-                    ? "text-emerald-600 font-semibold shrink-0 ml-2"
+                    ? "text-emerald-600 dark:text-emerald-400 font-semibold shrink-0 ml-2"
                     : "text-muted-foreground font-medium shrink-0 ml-2"
               }
             >

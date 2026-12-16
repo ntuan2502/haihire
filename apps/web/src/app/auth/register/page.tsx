@@ -308,7 +308,7 @@ function RegisterForm() {
                   placeholder={field.placeholder}
                   value={field.value}
                   onChange={(e) => field.onChange(e.target.value)}
-                  className="mt-1 h-10 rounded-md bg-background"
+                  className="mt-1 rounded-md bg-background"
                   required
                 />
                 <FieldError id={errId} message={errText} />
@@ -353,7 +353,7 @@ function RegisterForm() {
                 }));
               }
             }}
-            className="mt-1 h-10 rounded-md bg-background"
+            className="mt-1 rounded-md bg-background"
             required
           />
           <FieldError id="register-email-error" message={fieldErrors.email} />
@@ -403,7 +403,7 @@ function RegisterForm() {
                 }));
               }
             }}
-            className="h-10 rounded-md bg-background"
+            className="rounded-md bg-background"
             required
             minLength={PASSWORD_MIN_LENGTH}
           />

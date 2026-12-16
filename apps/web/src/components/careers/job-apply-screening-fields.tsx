@@ -329,7 +329,7 @@ export function JobApplyScreeningFields({
                       [q.id]: formatted,
                     }));
                   }}
-                  className="h-10 @sm:max-w-xs rounded-md bg-background font-mono tabular-nums disabled:cursor-not-allowed disabled:opacity-80"
+                  className="@sm:max-w-xs rounded-md bg-background font-mono tabular-nums disabled:cursor-not-allowed disabled:opacity-80"
                 />
               ) : q.type === "date" ? (
                 <Input
@@ -348,7 +348,7 @@ export function JobApplyScreeningFields({
                       [q.id]: e.target.value,
                     }));
                   }}
-                  className="h-10 @sm:max-w-xs rounded-md bg-background disabled:cursor-not-allowed disabled:opacity-80"
+                  className="@sm:max-w-xs rounded-md bg-background disabled:cursor-not-allowed disabled:opacity-80"
                 />
               ) : q.type === "url" ? (
                 <Input
@@ -369,7 +369,7 @@ export function JobApplyScreeningFields({
                       [q.id]: e.target.value,
                     }));
                   }}
-                  className="h-10 rounded-md bg-background disabled:cursor-not-allowed disabled:opacity-80"
+                  className="rounded-md bg-background disabled:cursor-not-allowed disabled:opacity-80"
                 />
               ) : q.type === "file_upload" ? (
                 <div className="space-y-1.5">
@@ -460,7 +460,7 @@ export function JobApplyScreeningFields({
                       [q.id]: e.target.value,
                     }));
                   }}
-                  className="h-10 rounded-md bg-background disabled:cursor-not-allowed disabled:opacity-80"
+                  className="rounded-md bg-background disabled:cursor-not-allowed disabled:opacity-80"
                 />
               )}
               {q.type !== "file_upload" && q.type !== "long_text" && (

@@ -12,6 +12,7 @@ import {
 import { useJob } from "@/hooks/use-queries";
 import {
   AppButton,
+  CountBadge,
   LoadingSpinner,
   StatusState,
   getJobStatusPresentation,
@@ -214,15 +215,10 @@ function JobDetailLayoutContent({ children }: { children: ReactNode }) {
                   <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>{tab.label}</span>
                   {typeof tab.count === "number" && (
-                    <span
-                      className={`inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1.5 text-xs leading-none font-semibold tabular-nums ${
-                        isActive
-                          ? "bg-primary/10 text-primary"
-                          : "bg-muted text-muted-foreground"
-                      }`}
-                    >
-                      {tab.count}
-                    </span>
+                    <CountBadge
+                      count={tab.count}
+                      tone={isActive ? "primary" : "muted"}
+                    />
                   )}
                 </Link>
               );

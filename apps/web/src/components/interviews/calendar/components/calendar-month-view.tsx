@@ -1,5 +1,6 @@
 import { Plus } from "lucide-react";
 import { extractDateTimeInTimezone } from "@haihire/shared";
+import { CountBadge } from "@/components/shared";
 import { useLocalization } from "@/components/providers";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { formatDate, resolveEffectiveTimezone } from "@/lib/utils";
@@ -102,15 +103,15 @@ export function CalendarMonthView({
                 </span>
 
                 {events.length > 0 ? (
-                  <span
-                    className={`mt-1 px-1.5 py-0.5 rounded-full text-xs font-bold leading-none tabular-nums ${
+                  <CountBadge
+                    count={events.length}
+                    tone={allScored ? "muted" : "primary"}
+                    className={
                       allScored
-                        ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                        : "bg-primary/15 text-primary"
-                    }`}
-                  >
-                    {events.length}
-                  </span>
+                        ? "mt-1 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-bold"
+                        : "mt-1 bg-primary/15 font-bold"
+                    }
+                  />
                 ) : (
                   <span className="h-4" aria-hidden="true" />
                 )}

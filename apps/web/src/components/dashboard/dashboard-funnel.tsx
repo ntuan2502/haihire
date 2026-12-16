@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ArrowRight, Filter } from "lucide-react";
-import { StatusBadge } from "@/components/shared";
+import { SectionCard, StatusBadge } from "@/components/shared";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePipelineStages } from "@/lib/stages";
 import { useI18n } from "@/i18n";
@@ -49,7 +49,7 @@ export function DashboardFunnel({
       : 0;
 
   return (
-    <div className="flex flex-col rounded-xl border border-border bg-card p-4 sm:p-5 text-card-foreground shadow-xs space-y-4">
+    <SectionCard padding="sm" className="flex flex-col sm:p-5 space-y-4">
       {/* Header */}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 pb-3 border-b border-border">
         <div className="order-1 flex items-center gap-2 min-w-0 flex-1 sm:flex-initial">
@@ -177,6 +177,6 @@ export function DashboardFunnel({
           </p>
         </div>
       )}
-    </div>
+    </SectionCard>
   );
 }

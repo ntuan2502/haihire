@@ -1,7 +1,7 @@
 "use client";
 
 import { Mail, Phone, Eye, Pencil, Trash2 } from "lucide-react";
-import { AppButton } from "@/components/shared";
+import { AppButton, CountBadge } from "@/components/shared";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import {
@@ -110,14 +110,13 @@ export function CandidateTableRow({
                 {candidate.latestNote.content}
               </span>
               {(candidate.notesCount ?? 0) > 1 && (
-                <span
+                <CountBadge
+                  count={`+${candidate.notesCount! - 1}`}
+                  size="sm"
                   title={t("applications.notesStream.notesCount", {
                     count: candidate.notesCount!,
                   })}
-                  className="inline-flex items-center rounded-full bg-secondary px-1.5 py-0.5 text-xs font-semibold tabular-nums text-secondary-foreground shrink-0"
-                >
-                  +{candidate.notesCount! - 1}
-                </span>
+                />
               )}
             </div>
           ) : (

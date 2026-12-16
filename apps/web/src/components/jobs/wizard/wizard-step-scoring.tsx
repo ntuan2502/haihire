@@ -13,6 +13,7 @@ import { Plus, Settings, Sparkles } from "lucide-react";
 import {
   AppButton,
   ConfirmDestructiveModal,
+  EmptySectionState,
   ToggleSwitch,
 } from "@/components/shared";
 import {
@@ -219,20 +220,11 @@ export function WizardStepScoring({
 
       {/* Criteria Cards List or Empty State */}
       {criteria.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-border bg-card/50 p-6 text-center space-y-3">
-          <Sparkles
-            className="h-6 w-6 text-primary mx-auto"
-            aria-hidden="true"
-          />
-          <div className="space-y-1 max-w-md mx-auto">
-            <h3 className="text-sm font-semibold text-foreground">
-              {t("jobs.wizard.noCriteriaTitle")}
-            </h3>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              {t("jobs.wizard.noCriteriaDesc")}
-            </p>
-          </div>
-        </div>
+        <EmptySectionState
+          icon={Sparkles}
+          title={t("jobs.wizard.noCriteriaTitle")}
+          description={t("jobs.wizard.noCriteriaDesc")}
+        />
       ) : (
         <div className="space-y-3.5">
           {criteria.map((crit) => {

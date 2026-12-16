@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Calendar, CalendarPlus, User } from "lucide-react";
-import { SegmentedTabs, ToggleSwitch } from "@/components/shared";
+import { SectionCard, SegmentedTabs, ToggleSwitch } from "@/components/shared";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn, getCandidateDisplayName } from "@/lib/utils";
 import {
@@ -87,7 +87,10 @@ export function DashboardUpcomingInterviews({
     : "/interviews";
 
   return (
-    <div className="flex flex-col h-auto max-h-[460px] lg:h-[600px] lg:max-h-none rounded-xl border border-border bg-card p-4 sm:p-5 text-card-foreground shadow-xs">
+    <SectionCard
+      padding="sm"
+      className="flex flex-col h-auto max-h-[460px] lg:h-[600px] lg:max-h-none sm:p-5"
+    >
       {/* Header */}
       <div className="flex items-center justify-between gap-2 shrink-0 pb-3 border-b border-border">
         <div className="flex items-center gap-2 min-w-0">
@@ -295,6 +298,6 @@ export function DashboardUpcomingInterviews({
           })}
         </div>
       )}
-    </div>
+    </SectionCard>
   );
 }

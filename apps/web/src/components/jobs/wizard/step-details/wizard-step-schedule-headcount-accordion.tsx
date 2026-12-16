@@ -82,7 +82,7 @@ export function WizardStepScheduleHeadcountAccordion({
                 type="date"
                 value={applicationDeadline}
                 onChange={(e) => setApplicationDeadline(e.target.value)}
-                className="h-9 bg-background"
+                className="bg-background"
               />
               <p className="text-xs text-muted-foreground mt-1">
                 {t("jobs.wizard.applicationDeadlineHint")}
@@ -106,7 +106,7 @@ export function WizardStepScheduleHeadcountAccordion({
                 }
                 onChange={(e) => setStartDate(e.target.value)}
                 className={cn(
-                  "h-9 bg-background",
+                  "bg-background",
                   showStartDateError &&
                     "border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20",
                 )}
@@ -146,7 +146,7 @@ export function WizardStepScheduleHeadcountAccordion({
               onChange={(e) => setOpenings(e.target.value)}
               onBlur={() => setTouched((prev) => ({ ...prev, openings: true }))}
               className={cn(
-                "h-9 bg-background",
+                "bg-background",
                 showOpeningsError &&
                   "border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20",
               )}

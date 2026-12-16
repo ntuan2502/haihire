@@ -118,7 +118,6 @@ export function EmailTemplateEditorPanel({
               )
             }
             placeholder={t("email.templateTitlePlaceholder")}
-            className="h-9"
           />
         </div>
 
@@ -165,7 +164,6 @@ export function EmailTemplateEditorPanel({
             )
           }
           placeholder={t("email.subjectPlaceholder")}
-          className="h-9"
         />
       </div>
 

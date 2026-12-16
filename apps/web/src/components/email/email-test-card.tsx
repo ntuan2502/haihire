@@ -73,7 +73,6 @@ export function EmailTestCard({ canSendTest }: EmailTestCardProps) {
             value={testEmailAddress}
             onChange={(e) => setTestEmailAddress(e.target.value)}
             placeholder={t("email.testEmailPlaceholder")}
-            className="h-9"
           />
         </div>
         {canSendTest && (

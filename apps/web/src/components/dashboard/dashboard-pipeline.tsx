@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Activity, ArrowRight, Briefcase, Clock } from "lucide-react";
-import { StatusBadge } from "@/components/shared";
+import { CountBadge, SectionCard, StatusBadge } from "@/components/shared";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePipelineStages } from "@/lib/stages";
 import { useI18n } from "@/i18n";
@@ -79,7 +79,10 @@ export function DashboardPipeline({
   const headerCount = totalActiveJobs ?? pipelineJobs.length;
 
   return (
-    <div className="flex flex-col h-auto max-h-[460px] lg:h-[600px] lg:max-h-none rounded-xl border border-border bg-card p-4 sm:p-5 text-card-foreground shadow-xs">
+    <SectionCard
+      padding="sm"
+      className="flex flex-col h-auto max-h-[460px] lg:h-[600px] lg:max-h-none sm:p-5"
+    >
       {/* Header */}
       <div className="flex items-center justify-between gap-2 shrink-0 pb-3 border-b border-border">
         <div className="flex items-center gap-2 min-w-0">
@@ -91,9 +94,11 @@ export function DashboardPipeline({
             {t("dashboard.hiringPipeline")}
           </h2>
           {!isLoading && (
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold tabular-nums bg-secondary text-secondary-foreground border border-border shrink-0">
-              {headerCount}
-            </span>
+            <CountBadge
+              count={headerCount}
+              size="sm"
+              className="border border-border"
+            />
           )}
         </div>
         <Link
@@ -278,6 +283,6 @@ export function DashboardPipeline({
           })}
         </div>
       )}
-    </div>
+    </SectionCard>
   );
 }

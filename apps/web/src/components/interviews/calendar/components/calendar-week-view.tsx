@@ -1,6 +1,6 @@
 import { CalendarPlus } from "lucide-react";
 import { extractDateTimeInTimezone } from "@haihire/shared";
-import { AppButton } from "@/components/shared";
+import { AppButton, CountBadge } from "@/components/shared";
 import { useLocalization } from "@/components/providers";
 import { resolveEffectiveTimezone } from "@/lib/utils";
 import { useI18n } from "@/i18n";
@@ -65,9 +65,7 @@ export function CalendarWeekView({
                         {day.displayDate}
                       </span>
                       {events.length > 0 && (
-                        <span className="inline-flex items-center justify-center rounded-full bg-secondary px-1.5 py-0.5 text-xs font-semibold text-secondary-foreground tabular-nums">
-                          {events.length}
-                        </span>
+                        <CountBadge count={events.length} size="sm" />
                       )}
                     </div>
                   </div>

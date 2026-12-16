@@ -2,6 +2,7 @@
 
 import { AlertCircle, CheckCircle2 } from "lucide-react";
 import { cn } from "cn";
+import { StatusBadge } from "@/components/shared";
 import { useI18n } from "@/i18n";
 import type { EmailDeliveryStatus } from "@/lib/email-templates";
 
@@ -23,19 +24,15 @@ export function EmailDeliveryStatusBadge({
   const isMd = size === "md";
   const iconClass = isMd ? "h-3.5 w-3.5 shrink-0" : "h-3 w-3 shrink-0";
 
+  const tone =
+    status === "SENT" ? "success" : status === "FAILED" ? "danger" : "neutral";
+
   return (
-    <span
+    <StatusBadge
+      tone={tone}
       className={cn(
-        "inline-flex items-center rounded-full shrink-0 border",
-        isMd
-          ? "gap-1.5 px-2.5 py-0.5 text-xs font-bold shadow-2xs"
-          : "gap-1 px-2 py-0.5 text-xs",
-        status === "SENT" &&
-          "font-bold bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/70 dark:border-emerald-800 dark:text-emerald-300",
-        status === "SIMULATED" &&
-          "font-semibold bg-secondary text-secondary-foreground border-border",
-        status === "FAILED" &&
-          "font-bold bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/70 dark:border-rose-800 dark:text-rose-300",
+        isMd ? "gap-1.5 px-2.5 font-bold shadow-2xs" : "gap-1",
+        status === "SIMULATED" ? "font-semibold" : "font-bold",
         className,
       )}
     >
@@ -52,6 +49,6 @@ export function EmailDeliveryStatusBadge({
             ? t("email.statusSimulated")
             : t("email.statusFailed")}
       </span>
-    </span>
+    </StatusBadge>
   );
 }

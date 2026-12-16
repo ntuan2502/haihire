@@ -17,7 +17,7 @@ import {
   ToggleLeft,
   Trash2,
 } from "lucide-react";
-import { AppButton } from "@/components/shared";
+import { AppButton, CountBadge, SegmentedTabs } from "@/components/shared";
 import { cn } from "@/lib/utils";
 import type {
   ApplicationFormFieldMode,
@@ -57,40 +57,19 @@ export function FieldModeSegmentedControl({
   ariaLabel,
   labels,
 }: FieldModeSegmentedControlProps) {
-  const options: Array<{ value: ApplicationFormFieldMode; label: string }> = [
-    { value: "hidden", label: labels.hidden },
-    { value: "optional", label: labels.optional },
-    { value: "required", label: labels.required },
-  ];
-
   return (
-    <div
-      role="group"
-      aria-label={ariaLabel}
-      className="grid grid-cols-3 w-full sm:w-auto sm:inline-flex rounded-lg bg-muted p-0.5 border border-border shrink-0"
-    >
-      {options.map((opt) => {
-        const isActive = value === opt.value;
-        return (
-          <button
-            key={opt.value}
-            type="button"
-            aria-pressed={isActive}
-            onClick={() => onChange(opt.value)}
-            className={cn(
-              "px-3 py-1 rounded-md text-xs font-medium text-center transition-colors cursor-pointer",
-              isActive
-                ? opt.value === "required"
-                  ? "bg-primary text-primary-foreground shadow-xs font-semibold"
-                  : "bg-background text-foreground shadow-xs font-semibold"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {opt.label}
-          </button>
-        );
-      })}
-    </div>
+    <SegmentedTabs<ApplicationFormFieldMode>
+      tabs={[
+        { id: "hidden", label: labels.hidden },
+        { id: "optional", label: labels.optional },
+        { id: "required", label: labels.required },
+      ]}
+      activeTab={value}
+      onChange={onChange}
+      fullWidthOnMobile
+      roleMode="group"
+      ariaLabel={ariaLabel}
+    />
   );
 }
 
@@ -175,9 +154,7 @@ export function SortableScreeningQuestionItem({
         >
           <GripVertical className="h-4 w-4" aria-hidden="true" />
         </button>
-        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground tabular-nums">
-          {index + 1}
-        </span>
+        <CountBadge count={index + 1} tone="muted" size="sm" />
       </div>
 
       <div className="flex-1 min-w-0 space-y-1.5">

@@ -62,7 +62,7 @@ function LinkStatusPill({
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border shrink-0 ${
+      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium border shrink-0 ${
         isActive
           ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-800/80"
           : "bg-secondary text-muted-foreground border-border"
@@ -132,7 +132,7 @@ export function TrackingLinksTab({
       <div className="flex items-center justify-end gap-1">
         <AppButton
           type="button"
-          size="icon-sm"
+          size="icon"
           variant="ghost"
           onClick={() => handleCopyLink(link)}
           aria-label={
@@ -164,7 +164,7 @@ export function TrackingLinksTab({
           rel="noopener noreferrer"
           prefetch={false}
           variant="ghost"
-          size="icon-sm"
+          size="icon"
           icon={ExternalLink}
           className="text-muted-foreground hover:text-foreground"
           title={t("sourcing.modal.previewLabel")}
@@ -174,7 +174,7 @@ export function TrackingLinksTab({
         {onEditLink && (
           <AppButton
             type="button"
-            size="icon-sm"
+            size="icon"
             variant="ghost"
             icon={Pencil}
             onClick={() => onEditLink(link)}
@@ -187,7 +187,7 @@ export function TrackingLinksTab({
         {onToggleStatus && (
           <AppButton
             type="button"
-            size="icon-sm"
+            size="icon"
             variant="ghost"
             icon={Power}
             onClick={() => onToggleStatus(link.id, link.isActive)}
@@ -200,7 +200,7 @@ export function TrackingLinksTab({
         {onDeleteLink && (
           <AppButton
             type="button"
-            size="icon-sm"
+            size="icon"
             variant="ghost"
             icon={Trash2}
             onClick={() => {

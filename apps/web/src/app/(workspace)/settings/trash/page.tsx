@@ -20,13 +20,13 @@ import {
   Pagination,
   StageBadge,
   StatusState,
+  StatusBadge,
 } from "@/components/shared";
 import {
   InterviewDateTime,
   InterviewFormatBadge,
   InterviewRoundBadge,
 } from "@/components/interviews/shared";
-import { Badge } from "@/components/ui/badge";
 import {
   useRestoreTrashItemMutation,
   useTrashItems,
@@ -146,6 +146,7 @@ export default function TrashSettingsPage() {
         <div className="flex justify-end sm:justify-start">
           <CustomSelect<TrashEntityType | "all">
             id="trash-entity-type-filter"
+            size="sm"
             aria-label={t("settings.trash.title")}
             value={selectedType}
             onChange={(val) => handleTypeChange(val)}
@@ -209,10 +210,10 @@ export default function TrashSettingsPage() {
                 >
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant="secondary" className="text-xs">
+                      <StatusBadge variant="secondary" className="text-xs">
                         {t(ENTITY_TYPE_LABELS[item.entityType])}
-                      </Badge>
-                      <Badge
+                      </StatusBadge>
+                      <StatusBadge
                         variant={
                           item.daysRemaining <= TRASH_EXPIRING_SOON_DAYS
                             ? "destructive"
@@ -223,7 +224,7 @@ export default function TrashSettingsPage() {
                         {t("settings.trash.daysRemaining", {
                           days: item.daysRemaining,
                         })}
-                      </Badge>
+                      </StatusBadge>
                     </div>
 
                     <p className="break-words sm:truncate text-sm font-semibold text-foreground">
@@ -298,7 +299,6 @@ export default function TrashSettingsPage() {
                     <AppButton
                       type="button"
                       variant="outline"
-                      size="sm"
                       icon={RotateCcw}
                       disabled={isBlocked || restoreMutation.isPending}
                       pending={isRestoring}

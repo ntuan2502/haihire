@@ -75,4 +75,27 @@ describe("check-typography CI gate", () => {
     expect(result.passed).toBe(true);
     expect(result.violations).toEqual([]);
   });
+
+  it("rejects SearchInput height overrides and ad-hoc <Search>+<Input> combos in workspace files", () => {
+    const heightViolations = checkTypographySource(
+      "apps/web/src/components/toolbar.tsx",
+      `<SearchInput inputClassName="h-9 bg-background" />`,
+    );
+    expect(heightViolations).toHaveLength(1);
+    expect(heightViolations[0]?.rule).toBe("search-input-height-override");
+
+    const rawSearchViolations = checkTypographySource(
+      "apps/web/src/app/(workspace)/members/page.tsx",
+      `<div><Search className="h-3.5 w-3.5" /><Input placeholder="Search..." /></div>`,
+    );
+    expect(rawSearchViolations).toHaveLength(1);
+    expect(rawSearchViolations[0]?.rule).toBe("workspace-raw-search-input");
+
+    expect(
+      checkTypographySource(
+        "apps/web/src/app/(workspace)/members/page.tsx",
+        `<SearchInput value={q} onChange={setQ} className="sm:w-64" />`,
+      ),
+    ).toEqual([]);
+  });
 });

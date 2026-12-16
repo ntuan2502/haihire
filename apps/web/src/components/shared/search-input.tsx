@@ -30,6 +30,8 @@ export interface SearchInputProps {
   inputClassName?: string;
   /** Auto focus on mount */
   autoFocus?: boolean;
+  /** Accessible label for clear button */
+  clearLabel?: string;
   /** Accessible label */
   ariaLabel?: string;
   "aria-label"?: string;
@@ -44,6 +46,7 @@ export function SearchInput({
   className,
   inputClassName,
   autoFocus,
+  clearLabel,
   ariaLabel,
   "aria-label": ariaLabelKebab,
 }: SearchInputProps) {
@@ -128,7 +131,7 @@ export function SearchInput({
   return (
     <div className={cn("relative flex-1 min-w-0 w-full", className)}>
       <Search
-        className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none"
+        className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none"
         aria-hidden="true"
       />
       <Input
@@ -141,7 +144,7 @@ export function SearchInput({
         autoFocus={autoFocus}
         aria-label={resolvedAriaLabel}
         className={cn(
-          "h-9 pl-9 pr-9 bg-background border-input rounded-md shadow-xs w-full transition-colors",
+          "h-8 pl-8 pr-8 bg-background border-input rounded-md shadow-xs w-full transition-colors",
           inputClassName,
         )}
       />
@@ -149,8 +152,8 @@ export function SearchInput({
         <button
           type="button"
           onClick={handleClear}
-          aria-label={t("common.clearSearch")}
-          className="absolute right-1.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer p-1.5 rounded-sm hover:bg-accent transition-colors"
+          aria-label={clearLabel ?? t("common.clearSearch")}
+          className="absolute right-1.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer p-1 rounded-sm hover:bg-accent transition-colors"
         >
           <X className="h-3.5 w-3.5" aria-hidden="true" />
         </button>

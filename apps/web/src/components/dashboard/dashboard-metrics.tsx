@@ -8,6 +8,7 @@ import { cn } from "cn";
 interface DashboardMetricsProps {
   openJobsCount: number;
   draftJobsCount: number;
+  closedJobsCount?: number;
   totalCandidatesCount: number;
   totalApplicationsCount: number;
   toReviewCount: number;
@@ -39,6 +40,7 @@ const GRID_COLUMNS_BY_COUNT: Record<number, string> = {
 export function DashboardMetrics({
   openJobsCount,
   draftJobsCount,
+  closedJobsCount = 0,
   totalCandidatesCount,
   totalApplicationsCount,
   toReviewCount,
@@ -59,7 +61,13 @@ export function DashboardMetrics({
             href: "/jobs?status=PUBLISHED",
             title: t("dashboard.openJobsUpper"),
             value: openJobsCount,
-            subtitle: t("dashboard.draftsCount", { count: draftJobsCount }),
+            subtitle:
+              closedJobsCount > 0
+                ? t("dashboard.draftsAndClosedCount", {
+                    drafts: draftJobsCount,
+                    closed: closedJobsCount,
+                  })
+                : t("dashboard.draftsCount", { count: draftJobsCount }),
             loading: jobsLoading,
           },
         ]

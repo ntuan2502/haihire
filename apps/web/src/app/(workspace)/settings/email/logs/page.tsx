@@ -91,6 +91,7 @@ function EmailLogsPageContent() {
 
           <CustomSelect
             id="email-logs-status-filter"
+            size="sm"
             aria-label={`${t("common.status")}: ${
               logStatusFilter === "SENT"
                 ? t("email.statusSent")
@@ -283,7 +284,6 @@ function EmailLogsPageContent() {
                         <AppButton
                           type="button"
                           variant="ghost"
-                          size="sm"
                           icon={Eye}
                           onClick={() => setViewingLog(log)}
                         >

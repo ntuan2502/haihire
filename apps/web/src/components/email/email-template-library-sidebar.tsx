@@ -154,7 +154,7 @@ export function EmailTemplateLibrarySidebar({
                 {canManageTemplates && !tpl.id.startsWith("tpl-") && (
                   <AppButton
                     variant="ghost"
-                    size="icon-sm"
+                    size="icon"
                     type="button"
                     onClick={() => void onDuplicateTemplate(tpl)}
                     title={t("email.duplicateBtn")}

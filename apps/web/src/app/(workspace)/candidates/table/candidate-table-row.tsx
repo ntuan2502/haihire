@@ -131,7 +131,7 @@ export function CandidateTableRow({
         <div className="flex items-center justify-end gap-1">
           <AppButton
             variant="ghost"
-            size="icon-sm"
+            size="icon"
             icon={Eye}
             href={`/candidates/${candidate.id}`}
             onClick={(e) => e.stopPropagation()}
@@ -143,7 +143,7 @@ export function CandidateTableRow({
           {canUpdateCandidate && (
             <AppButton
               variant="ghost"
-              size="icon-sm"
+              size="icon"
               icon={Pencil}
               href={`/candidates/${candidate.id}/edit`}
               onClick={(e) => e.stopPropagation()}
@@ -157,7 +157,7 @@ export function CandidateTableRow({
             <AppButton
               type="button"
               variant="ghost"
-              size="icon-sm"
+              size="icon"
               icon={Trash2}
               onClick={(e) => {
                 e.stopPropagation();

@@ -84,10 +84,13 @@ export class InterviewsController {
     @Query(DtoPipe(interviewsListQuerySchema))
     query?: InterviewsListQuerySchema,
   ) {
-    const interviewerUserId = await this.resolveScopedInterviewerId(
+    const scopedInterviewerId = await this.resolveScopedInterviewerId(
       req?.user,
       query?.organizationId,
     );
+    const interviewerUserId =
+      scopedInterviewerId ??
+      (query?.mine && req?.user?.id ? req.user.id : undefined);
     return this.interviewsService.listPaginated({
       organizationId: query?.organizationId,
       jobId: query?.jobId,

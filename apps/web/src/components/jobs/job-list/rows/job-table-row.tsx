@@ -104,7 +104,7 @@ export function JobTableRow({
             rel="noopener noreferrer"
             prefetch={false}
             variant="ghost"
-            size="icon-sm"
+            size="icon"
             icon={ExternalLink}
             title={t("jobs.viewPublicPage")}
             aria-label={`${t("jobs.viewPublicPage")}: ${job.title}`}
@@ -115,7 +115,7 @@ export function JobTableRow({
             <AppButton
               href={`/jobs/${job.id}`}
               variant="ghost"
-              size="icon-sm"
+              size="icon"
               icon={Eye}
               title={t("common.view")}
               aria-label={`${t("common.view")}: ${job.title}`}
@@ -127,7 +127,7 @@ export function JobTableRow({
             <AppButton
               href={`/jobs/${job.id}/settings`}
               variant="ghost"
-              size="icon-sm"
+              size="icon"
               icon={Pencil}
               title={t("common.edit")}
               aria-label={`${t("common.edit")}: ${job.title}`}
@@ -139,7 +139,7 @@ export function JobTableRow({
             <AppButton
               type="button"
               variant="ghost"
-              size="icon-sm"
+              size="icon"
               icon={Trash2}
               onClick={() => onDeleteJob(job.id)}
               title={t("common.delete")}

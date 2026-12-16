@@ -16,8 +16,7 @@ import {
   type TestAiRouteResponse,
 } from "@haihire/shared";
 import { CheckCircle2, PlugZap, Save } from "lucide-react";
-import { AppButton, SlideOver } from "@/components/shared";
-import { Badge } from "@/components/ui/badge";
+import { AppButton, SlideOver, StatusBadge } from "@/components/shared";
 import {
   useTestAiRouteMutation,
   useUpdateAiPolicyMutation,
@@ -292,7 +291,7 @@ export function AiRouteConfigDrawer({
                       (c) => c.id === tgt.connectionId,
                     );
                     return (
-                      <Badge
+                      <StatusBadge
                         key={tgt.connectionId}
                         variant="secondary"
                         className="text-xs font-normal"
@@ -301,7 +300,7 @@ export function AiRouteConfigDrawer({
                           ? `#${idx + 1} `
                           : ""}
                         {conn ? conn.name : tgt.connectionId}
-                      </Badge>
+                      </StatusBadge>
                     );
                   })}
                 </div>

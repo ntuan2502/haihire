@@ -2,8 +2,7 @@
 
 import { Building2, LogOut } from "lucide-react";
 import { SettingsCard } from "@/components/settings/settings-card";
-import { AppButton, OrganizationLogo } from "@/components/shared";
-import { Badge } from "@/components/ui/badge";
+import { AppButton, OrganizationLogo, StatusBadge } from "@/components/shared";
 import { useI18n } from "@/i18n";
 import { getOrgRoleLabel } from "@/lib/roles";
 import type { Organization, User } from "@/types";
@@ -51,9 +50,12 @@ export function AccountCurrentOrgCard({
             <p className="text-xs font-semibold text-foreground truncate">
               {organization.name}
             </p>
-            <Badge variant="secondary" className="mt-1 text-xs px-1.5 py-0 h-4">
+            <StatusBadge
+              variant="secondary"
+              className="mt-1 text-xs px-1.5 py-0 h-4"
+            >
               {getOrgRoleLabel(isOwner ? "OWNER" : role, t)}
-            </Badge>
+            </StatusBadge>
           </div>
         </div>
 

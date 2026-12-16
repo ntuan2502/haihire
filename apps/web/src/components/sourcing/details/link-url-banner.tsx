@@ -27,7 +27,6 @@ export function LinkUrlBanner({ url, onCopy, isCopied }: LinkUrlBannerProps) {
       <AppButton
         type="button"
         variant="ghost"
-        size="sm"
         icon={isCopied ? Check : Copy}
         onClick={onCopy}
         className={

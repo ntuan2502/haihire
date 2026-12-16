@@ -606,7 +606,7 @@ describe("InterviewsCalendarView Component Tests", () => {
       fireEvent.click(eventChip);
 
       const scorecardBtn = screen.getByRole("button", {
-        name: "interviews.scorecardAction",
+        name: "interviews.rateNow",
       });
       fireEvent.click(scorecardBtn);
 

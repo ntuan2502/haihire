@@ -129,17 +129,17 @@ export function CalendarHeader({
 
       {/* View Mode Switcher */}
       <div
-        className={`order-2 lg:order-4 flex items-center p-1 rounded-lg bg-muted border border-border shrink-0 ${
+        className={`order-2 lg:order-4 h-8 flex items-center p-0.5 gap-1 rounded-lg bg-muted border border-border shrink-0 ${
           calendarMode === "week" ? "lg:ml-auto" : ""
         }`}
       >
         <button
           type="button"
           onClick={() => setCalendarMode("month")}
-          className={`px-3 py-1 rounded-md text-xs font-bold transition-colors cursor-pointer ${
+          className={`h-full px-2.5 rounded-md flex items-center text-xs transition-colors cursor-pointer ${
             calendarMode === "month"
-              ? "bg-card text-primary shadow-2xs"
-              : "text-muted-foreground hover:text-foreground"
+              ? "bg-background text-foreground shadow-xs font-semibold"
+              : "text-muted-foreground font-medium hover:text-foreground hover:bg-background/50"
           }`}
         >
           {t("interviews.month")}
@@ -147,10 +147,10 @@ export function CalendarHeader({
         <button
           type="button"
           onClick={() => setCalendarMode("week")}
-          className={`px-3 py-1 rounded-md text-xs font-bold transition-colors cursor-pointer ${
+          className={`h-full px-2.5 rounded-md flex items-center text-xs transition-colors cursor-pointer ${
             calendarMode === "week"
-              ? "bg-card text-primary shadow-2xs"
-              : "text-muted-foreground hover:text-foreground"
+              ? "bg-background text-foreground shadow-xs font-semibold"
+              : "text-muted-foreground font-medium hover:text-foreground hover:bg-background/50"
           }`}
         >
           {t("interviews.week")}

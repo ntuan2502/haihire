@@ -122,6 +122,7 @@ export function InterviewsCalendarView({
         onClose={() => setOpenDayDetails(null)}
         onSelectEvent={setSelectedEvent}
         onScheduleDate={onScheduleDate}
+        onOpenScorecard={onOpenScorecard}
         canEdit={effectiveCanCreate}
       />
 

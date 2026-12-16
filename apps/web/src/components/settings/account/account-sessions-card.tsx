@@ -147,7 +147,7 @@ export function AccountSessionsCard() {
                           {deviceLabel}
                         </span>
                         {session.isCurrent && (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
                             {t("settings.accountSecurity.currentSessionBadge")}
                           </span>
                         )}
@@ -170,7 +170,6 @@ export function AccountSessionsCard() {
                     <div className="flex justify-end sm:block shrink-0">
                       <AppButton
                         variant="outline"
-                        size="sm"
                         icon={LogOut}
                         onClick={() => setSessionToRevoke(session)}
                       >

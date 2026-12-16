@@ -111,7 +111,7 @@ export function OverlayCloseButton({
       <AppButton
         type="button"
         variant="ghost"
-        size="icon-sm"
+        size="icon"
         icon={XIcon}
         disabled={disabled}
         aria-label={t("common.close")}

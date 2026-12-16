@@ -162,7 +162,7 @@ export function ApplicationsTableRow({
           {/* Quick View */}
           <AppButton
             variant="ghost"
-            size="icon-sm"
+            size="icon"
             icon={Eye}
             href={`/applications/${application.id}`}
             onClick={(e) => e.stopPropagation()}
@@ -174,7 +174,7 @@ export function ApplicationsTableRow({
             <AppButton
               type="button"
               variant="ghost"
-              size="icon-sm"
+              size="icon"
               icon={Trash2}
               onClick={(e) => {
                 e.stopPropagation();

@@ -1,9 +1,8 @@
 "use client";
 
 import { useI18n } from "@/i18n";
-import { Search, ArrowUpDown, User } from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { CustomSelect } from "@/components/shared";
+import { ArrowUpDown, User } from "lucide-react";
+import { CustomSelect, SearchInput } from "@/components/shared";
 import { PipelineCandidateCard } from "@/components/jobs/pipeline/pipeline-candidate-card";
 import type { Application } from "@/types";
 
@@ -42,21 +41,14 @@ export function PipelineCandidatesSidebar({
     >
       {/* Search box & Toolbar */}
       <div className="shrink-0 p-3 border-b border-border space-y-2">
-        <div className="relative">
-          <Search
-            className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <Input
-            type="text"
-            name="candidates-search"
-            placeholder={t("candidates.searchCandidates")}
-            aria-label={t("candidates.searchCandidates")}
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-            className="h-8 pl-8 pr-3 bg-background border-input rounded-md"
-          />
-        </div>
+        <SearchInput
+          value={searchQuery}
+          onInputChange={onSearchChange}
+          onChange={onSearchChange}
+          debounceMs={0}
+          placeholder={t("candidates.searchCandidates")}
+          aria-label={t("candidates.searchCandidates")}
+        />
 
         {/* Sort toolbar */}
         <div className="flex items-center justify-between text-xs text-muted-foreground pt-0.5">

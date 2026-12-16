@@ -438,7 +438,6 @@ export function CandidateTimeline({
             <AppButton
               type="button"
               variant="outline"
-              size="sm"
               onClick={() =>
                 setVisibleCount((prev) => prev + TIMELINE_PAGE_SIZE)
               }

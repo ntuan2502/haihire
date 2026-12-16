@@ -89,7 +89,7 @@ export function ApplicationSectionCard({
               <AppButton
                 type="button"
                 variant="ghost"
-                size="icon-sm"
+                size="icon"
                 icon={isCollapsed ? ChevronDown : ChevronUp}
                 onClick={handleToggleCollapse}
                 aria-expanded={!isCollapsed}

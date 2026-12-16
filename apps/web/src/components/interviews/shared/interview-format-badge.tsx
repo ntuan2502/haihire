@@ -31,15 +31,14 @@ export function InterviewFormatBadge({
     ? getInterviewOnlineMeetingUrl(interview)
     : null;
 
-  const sizeClass =
-    size === "sm" ? "px-2 py-0.5 text-xs" : "px-1.5 py-0.5 text-xs";
+  const sizeClass = "px-2 py-0.5 text-xs";
   const iconClass = size === "sm" ? "h-3 w-3" : "h-2.5 w-2.5";
 
   if (isOffice) {
     return (
       <span
         className={cn(
-          "inline-flex items-center gap-1 rounded font-semibold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/50 border border-rose-200/70 dark:border-rose-800/60 whitespace-nowrap",
+          "inline-flex items-center gap-1 rounded-md font-medium text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/50 border border-rose-200/70 dark:border-rose-800/60 whitespace-nowrap",
           sizeClass,
           className,
         )}
@@ -59,7 +58,7 @@ export function InterviewFormatBadge({
         onClick={(e) => e.stopPropagation()}
         title={t("interviews.joinOnlineMeeting")}
         className={cn(
-          "inline-flex items-center gap-1 rounded font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/70 dark:border-emerald-800/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 hover:underline transition-colors whitespace-nowrap",
+          "inline-flex items-center gap-1 rounded-md font-medium text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/70 dark:border-emerald-800/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 hover:underline transition-colors whitespace-nowrap",
           sizeClass,
           className,
         )}
@@ -74,7 +73,7 @@ export function InterviewFormatBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/70 dark:border-emerald-800/60 whitespace-nowrap",
+        "inline-flex items-center gap-1 rounded-md font-medium text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/70 dark:border-emerald-800/60 whitespace-nowrap",
         sizeClass,
         className,
       )}

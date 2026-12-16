@@ -17,8 +17,7 @@ import {
   GripVertical,
   Trash2,
 } from "lucide-react";
-import { AppButton, CustomSelect } from "@/components/shared";
-import { Badge } from "@/components/ui/badge";
+import { AppButton, CustomSelect, StatusBadge } from "@/components/shared";
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
@@ -35,9 +34,9 @@ export function ConnectionIssueBadge({ conn }: { conn: AiConnectionResponse }) {
 
   if (issue === "disabled") {
     return (
-      <Badge variant="secondary" className="text-xs h-5 shrink-0">
+      <StatusBadge variant="secondary" className="text-xs h-5 shrink-0">
         {t("settings.integrations.ai.disabledBadge")}
-      </Badge>
+      </StatusBadge>
     );
   }
 
@@ -148,12 +147,12 @@ export function SortableTargetRow({
           )}
 
           {mode === "FAILOVER" && (
-            <Badge
+            <StatusBadge
               variant="outline"
               className="text-xs font-mono tabular-nums h-5 shrink-0"
             >
               #{index + 1}
-            </Badge>
+            </StatusBadge>
           )}
 
           <span className="text-xs font-medium text-foreground truncate">
@@ -161,12 +160,12 @@ export function SortableTargetRow({
           </span>
 
           {conn && (
-            <Badge
+            <StatusBadge
               variant="outline"
               className="text-xs font-medium h-5 shrink-0"
             >
               {getAiProviderShortLabel(conn.provider, t)}
-            </Badge>
+            </StatusBadge>
           )}
 
           {conn && <ConnectionIssueBadge conn={conn} />}
@@ -178,7 +177,7 @@ export function SortableTargetRow({
               <AppButton
                 type="button"
                 variant="ghost"
-                size="icon-sm"
+                size="icon"
                 icon={ArrowUp}
                 disabled={disabled || index === 0}
                 onClick={() => onMove(-1)}
@@ -189,7 +188,7 @@ export function SortableTargetRow({
               <AppButton
                 type="button"
                 variant="ghost"
-                size="icon-sm"
+                size="icon"
                 icon={ArrowDown}
                 disabled={disabled || index >= totalTargets - 1}
                 onClick={() => onMove(1)}
@@ -203,7 +202,7 @@ export function SortableTargetRow({
           <AppButton
             type="button"
             variant="ghost"
-            size="icon-sm"
+            size="icon"
             icon={Trash2}
             disabled={disabled}
             onClick={() => {

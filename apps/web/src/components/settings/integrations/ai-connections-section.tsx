@@ -21,9 +21,9 @@ import {
   AppButton,
   ConfirmDestructiveModal,
   ToggleSwitch,
+  StatusBadge,
 } from "@/components/shared";
 import { SettingsCard } from "@/components/settings/settings-card";
-import { Badge } from "@/components/ui/badge";
 import {
   useDeleteAiConnectionMutation,
   useTestAiConnectionMutation,
@@ -169,9 +169,9 @@ export function AiConnectionsSection({
           <h3 className="text-sm font-semibold text-foreground">
             {t("settings.integrations.ai.connectionsTitle")}
           </h3>
-          <Badge variant="secondary" className="text-xs font-medium">
+          <StatusBadge variant="secondary" className="text-xs font-medium">
             {connections.length}/{MAX_AI_CONNECTIONS_PER_ORG}
-          </Badge>
+          </StatusBadge>
         </div>
 
         <AppButton
@@ -224,12 +224,12 @@ export function AiConnectionsSection({
                   <span className="text-xs font-medium text-foreground truncate max-w-[200px]">
                     {conn.name}
                   </span>
-                  <Badge
+                  <StatusBadge
                     variant="outline"
                     className="text-xs font-medium h-5 shrink-0"
                   >
                     {getAiProviderShortLabel(conn.provider, t)}
-                  </Badge>
+                  </StatusBadge>
                   <span className="text-xs font-mono text-muted-foreground truncate">
                     {conn.defaultModelId}
                   </span>
@@ -240,14 +240,14 @@ export function AiConnectionsSection({
                   )}
 
                   {!conn.isEnabled ? (
-                    <Badge
+                    <StatusBadge
                       variant="secondary"
                       className="text-xs font-medium h-5 shrink-0"
                     >
                       {t("settings.integrations.ai.disabledBadge")}
-                    </Badge>
+                    </StatusBadge>
                   ) : conn.cooldownRemainingSec > 0 ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-300 shrink-0">
+                    <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/20 bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-300 shrink-0">
                       <Clock className="h-3 w-3" aria-hidden="true" />
                       {t("settings.integrations.ai.cooldownBadge", {
                         sec: conn.cooldownRemainingSec,
@@ -281,7 +281,7 @@ export function AiConnectionsSection({
                     <AppButton
                       type="button"
                       variant="ghost"
-                      size="icon-sm"
+                      size="icon"
                       icon={PlugZap}
                       pending={isTesting}
                       disabled={disabled}
@@ -293,7 +293,7 @@ export function AiConnectionsSection({
                     <AppButton
                       type="button"
                       variant="ghost"
-                      size="icon-sm"
+                      size="icon"
                       icon={Pencil}
                       disabled={disabled}
                       onClick={() => {
@@ -308,7 +308,7 @@ export function AiConnectionsSection({
                     <AppButton
                       type="button"
                       variant="ghost"
-                      size="icon-sm"
+                      size="icon"
                       icon={Trash2}
                       disabled={disabled}
                       onClick={() => {

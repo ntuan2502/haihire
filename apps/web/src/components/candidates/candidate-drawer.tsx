@@ -119,7 +119,6 @@ export function CandidateDrawer({
                     <AppButton
                       type="button"
                       variant="outline"
-                      size="sm"
                       icon={Plus}
                       responsiveIconOnly
                       onClick={() => onApplyToJob(candidate)}
@@ -160,7 +159,6 @@ export function CandidateDrawer({
                     <AppButton
                       type="button"
                       variant="outline"
-                      size="sm"
                       icon={Upload}
                       responsiveIconOnly
                       pending={isUploadingDrawerDoc}

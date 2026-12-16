@@ -12,9 +12,8 @@ import {
   sanitizeOrganizationSlugInput,
   type DeletedOrganizationItem,
 } from "@haihire/shared";
-import { AppButton, OrganizationLogo } from "@/components/shared";
+import { AppButton, OrganizationLogo, StatusBadge } from "@/components/shared";
 import { SettingsCard } from "@/components/settings/settings-card";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { useDeletedOrgs, useRestoreOrgMutation } from "@/hooks/use-queries";
 import { useI18n } from "@/i18n";
@@ -150,7 +149,7 @@ export function DeletedOrganizationsCard({
                       <p className="truncate text-sm font-semibold text-foreground">
                         {org.name}
                       </p>
-                      <Badge
+                      <StatusBadge
                         variant={
                           org.daysRemaining <= TRASH_EXPIRING_SOON_DAYS
                             ? "destructive"
@@ -161,7 +160,7 @@ export function DeletedOrganizationsCard({
                         {t("settings.trash.daysRemaining", {
                           days: org.daysRemaining,
                         })}
-                      </Badge>
+                      </StatusBadge>
                     </div>
                     <p className="truncate text-xs text-muted-foreground">
                       {`/${org.slug}`}

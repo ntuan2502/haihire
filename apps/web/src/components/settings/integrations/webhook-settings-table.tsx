@@ -13,7 +13,6 @@ import {
   CheckCircle2,
   PauseCircle,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import {
   Table,
   TableBody,
@@ -22,7 +21,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { AppButton, DataTableCard, LoadingSpinner } from "@/components/shared";
+import {
+  AppButton,
+  DataTableCard,
+  LoadingSpinner,
+  StatusBadge,
+} from "@/components/shared";
 
 export interface WebhookSettingsTableProps {
   webhookSettings: WebhookSettingResponse[];
@@ -49,21 +53,21 @@ export function WebhookSettingsTable({
 
   const renderStatusBadge = (isEnabled: boolean) =>
     isEnabled ? (
-      <Badge
+      <StatusBadge
         variant="outline"
         className="border-emerald-300 text-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800 flex items-center gap-1 w-fit shrink-0"
       >
         <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
         {t("common.active")}
-      </Badge>
+      </StatusBadge>
     ) : (
-      <Badge
+      <StatusBadge
         variant="outline"
         className="border-border text-muted-foreground bg-muted/50 flex items-center gap-1 w-fit shrink-0"
       >
         <PauseCircle className="h-3 w-3" aria-hidden="true" />
         {t("settings.integrations.webhooks.disabled")}
-      </Badge>
+      </StatusBadge>
     );
 
   const renderRowActions = (item: WebhookSettingResponse) =>
@@ -72,7 +76,7 @@ export function WebhookSettingsTable({
         <AppButton
           type="button"
           variant="ghost"
-          size="icon-sm"
+          size="icon"
           icon={Send}
           onClick={() => onTest(item)}
           title={t("settings.integrations.webhooks.modal.testButton")}
@@ -83,7 +87,7 @@ export function WebhookSettingsTable({
         <AppButton
           type="button"
           variant="ghost"
-          size="icon-sm"
+          size="icon"
           icon={Pencil}
           onClick={() => onOpenEdit(item)}
           title={t("common.edit")}
@@ -93,7 +97,7 @@ export function WebhookSettingsTable({
         <AppButton
           type="button"
           variant="ghost"
-          size="icon-sm"
+          size="icon"
           icon={Trash2}
           onClick={() => onDelete(item.id)}
           title={t("common.delete")}

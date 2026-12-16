@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Activity, ArrowRight, Briefcase, Clock } from "lucide-react";
+import { StatusBadge } from "@/components/shared";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePipelineStages } from "@/lib/stages";
 import { useI18n } from "@/i18n";
+import { cn } from "@/lib/utils";
 import type { ApplicationStage, Job } from "@/types";
 import type { ApplicationStats } from "@haihire/shared";
 
@@ -89,7 +91,7 @@ export function DashboardPipeline({
             {t("dashboard.hiringPipeline")}
           </h2>
           {!isLoading && (
-            <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-900/60 shrink-0 tabular-nums">
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold tabular-nums bg-secondary text-secondary-foreground border border-border shrink-0">
               {headerCount}
             </span>
           )}
@@ -182,34 +184,41 @@ export function DashboardPipeline({
                   >
                     {job.title}
                   </Link>
-                  <span className="text-xs font-semibold text-muted-foreground shrink-0 bg-background px-2 py-0.5 rounded-full border border-border tabular-nums">
+                  <StatusBadge tone="neutral" className="tabular-nums">
                     {t("dashboard.pipelineApplicationsCount", {
                       count: totalPipeline,
                     })}
-                  </span>
+                  </StatusBadge>
                 </div>
 
                 {/* Hiring Target & Deadline Meta */}
                 {(hasOpeningsTarget || deadlineBadge) && (
                   <div className="flex flex-wrap items-center gap-1.5">
                     {hasOpeningsTarget && (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-background text-muted-foreground border border-border tabular-nums">
+                      <StatusBadge
+                        tone={
+                          stageCounts.HIRED >= (job.openings ?? 0)
+                            ? "success"
+                            : "neutral"
+                        }
+                        className="tabular-nums"
+                      >
                         {t("dashboard.hiredTarget", {
                           hired: stageCounts.HIRED,
                           openings: job.openings ?? 0,
                         })}
-                      </span>
+                      </StatusBadge>
                     )}
                     {deadlineBadge && (
-                      <span
-                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border ${deadlineBadge.className}`}
+                      <StatusBadge
+                        className={cn("gap-1", deadlineBadge.className)}
                       >
                         <Clock
                           className="h-3 w-3 shrink-0"
                           aria-hidden="true"
                         />
                         <span>{deadlineBadge.label}</span>
-                      </span>
+                      </StatusBadge>
                     )}
                   </div>
                 )}

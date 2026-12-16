@@ -28,7 +28,6 @@ export interface InterviewsTableViewProps {
     job?: boolean;
     schedule?: boolean;
     interviewer?: boolean;
-    status?: boolean;
     rating?: boolean;
   };
   onOpenScheduleModal: (
@@ -84,7 +83,6 @@ export function InterviewsTableView({
     (visibleColumns?.job !== false ? 1 : 0) +
     (visibleColumns?.schedule !== false ? 1 : 0) +
     (visibleColumns?.interviewer !== false ? 1 : 0) +
-    (visibleColumns?.status !== false ? 1 : 0) +
     (visibleColumns?.rating !== false ? 1 : 0) +
     1;
 
@@ -150,9 +148,6 @@ export function InterviewsTableView({
             )}
             {visibleColumns?.interviewer !== false && (
               <TableHead>{t("interviews.tableHeaders.interviewer")}</TableHead>
-            )}
-            {visibleColumns?.status !== false && (
-              <TableHead>{t("interviews.roundType")}</TableHead>
             )}
             {visibleColumns?.rating !== false && (
               <TableHead>{t("interviews.tableHeaders.rating")}</TableHead>

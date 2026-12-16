@@ -104,7 +104,7 @@ export function AuditLogEntityTimeline({
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border ${badge.className}`}
+                        className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium border ${badge.className}`}
                       >
                         {badge.label}
                       </span>

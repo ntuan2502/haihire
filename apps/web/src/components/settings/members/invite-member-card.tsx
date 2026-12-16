@@ -156,7 +156,7 @@ export function InviteMemberCard({
         </div>
         <AppButton
           variant="ghost"
-          size="icon-sm"
+          size="icon"
           type="button"
           icon={X}
           disabled={isInviting}

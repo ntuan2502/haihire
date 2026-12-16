@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Clock } from "lucide-react";
 import { cn } from "cn";
+import { StatusBadge } from "@/components/shared";
 import { useLocalization } from "@/components/providers";
 import { useI18n } from "@/i18n";
 import { formatDate, formatTime, resolveEffectiveTimezone } from "@/lib/utils";
@@ -25,26 +26,16 @@ export function InterviewRelativeDayBadge({
 
   if (relativeDay === "today") {
     return (
-      <span
-        className={cn(
-          "px-1.5 py-0.5 rounded text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 border border-emerald-300/80 dark:border-emerald-800 whitespace-nowrap",
-          className,
-        )}
-      >
+      <StatusBadge tone="success" className={className}>
         {t("dashboard.today")}
-      </span>
+      </StatusBadge>
     );
   }
 
   return (
-    <span
-      className={cn(
-        "px-1.5 py-0.5 rounded text-xs font-semibold bg-primary/10 text-primary border border-primary/20 whitespace-nowrap",
-        className,
-      )}
-    >
+    <StatusBadge tone="info" className={className}>
       {t("dashboard.tomorrow")}
-    </span>
+    </StatusBadge>
   );
 }
 

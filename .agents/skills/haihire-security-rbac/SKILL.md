@@ -1,6 +1,6 @@
 ---
 name: haihire-security-rbac
-description: Governs HttpOnly cookie JWT sessions, multi-tenant guards, 5-role/41-permission dynamic RBAC, owner-scoped UI permissions, SSRF defense, AES-256-GCM encryption, and CWE hardening across apps/api, apps/web, and packages/shared. Use when implementing or auditing auth, guards, permissions, uploads/downloads, outbound HTTP/SMTP/AI calls, secrets, or security fixes.
+description: Governs HttpOnly cookie JWT sessions, multi-tenant guards, 5-role/43-permission dynamic RBAC, owner-scoped UI permissions, SSRF defense, AES-256-GCM encryption, and CWE hardening across apps/api, apps/web, and packages/shared. Use when implementing or auditing auth, guards, permissions, uploads/downloads, outbound HTTP/SMTP/AI calls, secrets, or security fixes.
 ---
 
 # HaiHire Security, Auth, RBAC & CWE Hardening Skill
@@ -23,7 +23,7 @@ End-to-end security controls enforced across `apps/api`, `apps/web`, and `packag
 
 ## 2. Multi-Layer Dynamic RBAC (Backend & Frontend)
 
-- **Role & Permission Model (`packages/shared/src/permissions.ts`):** `5` roles (`ADMIN`, `RECRUITER`, `HIRING_MANAGER`, `INTERVIEWER`, `MEMBER`) and `41` permissions (`PROJECT_METRICS.md`).
+- **Role & Permission Model (`packages/shared/src/permissions.ts`):** `5` roles (`ADMIN`, `RECRUITER`, `HIRING_MANAGER`, `INTERVIEWER`, `MEMBER`) and `43` permissions (`PROJECT_METRICS.md`), including scoped view tiers (`application:view_assigned`, `interview:view_own`) resolved via `resolveWorkspaceReadScope` (`apps/api/src/auth/workspace-permission.util.ts`) and audited by `pnpm lint:rbac-scope`.
 - **Resolution Precedence (`PermissionResolverService`):** Org Owner (`Organization.ownerId`) & `ADMIN` -> per-org `OrganizationRolePermission` override (L1 in-memory `60s` + L2 Valkey/Redis `haihire:permissions:<orgId>` `60s` + Pub/Sub `haihire:permissions:invalidate`) -> static `@haihire/shared` `PERMISSIONS` defaults. Non-Owner/non-ADMIN callers can never grant/revoke permissions or modify `ADMIN` accounts.
 - **Frontend Permission Discipline:**
   - Use `usePermissionState(perm)` (`{ allowed, isLoading }`) for page-level guards so custom-role lookups finish before rendering `403` (`StatusState`) or redirecting; use `useHasPermission(perm)` for controls.

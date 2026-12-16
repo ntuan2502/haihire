@@ -61,7 +61,7 @@ export function WizardScoringCriterionCard({
         <AppButton
           type="button"
           variant="ghost"
-          size="icon-sm"
+          size="icon"
           icon={Trash2}
           onClick={() => onRemoveCriterion(criterion.id)}
           className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 shrink-0"

@@ -365,8 +365,6 @@ export interface TranslationSchema {
   };
   dashboard: {
     title: string;
-    subtitle: string;
-    subtitleDefault: string;
     addCandidate: string;
     loadErrorTitle: string;
     reloadData: string;
@@ -376,6 +374,7 @@ export interface TranslationSchema {
     applicationsUpper: string;
     toReviewUpper: string;
     draftsCount: string;
+    draftsAndClosedCount: string;
     talentPoolSubtitle: string;
     totalReceived: string;
     youHaventViewed: string;
@@ -396,13 +395,14 @@ export interface TranslationSchema {
     noUpcomingInterviews: string;
     noAwaitingInterviews: string;
     assignedToYou: string;
-    evaluateNow: string;
     funnelTitle: string;
     funnelHireRate: string;
     funnelConversion: string;
+    funnelCumulativeNote: string;
     funnelEmpty: string;
     sourcingTitle: string;
     sourcingTrackedRate: string;
+    sourcingOtherChannels: string;
     sourcingEmpty: string;
     startRecruitingTitle: string;
     startRecruitingSubtitle: string;
@@ -1223,12 +1223,13 @@ export interface TranslationSchema {
     awaitingScheduleBadge: string;
     roundBadge: string;
     interviewer: string;
-    role: string;
     atOffice: string;
     onlineFormat: string;
     onlineMeeting: string;
     joinOnlineMeeting: string;
     scorecardAction: string;
+    myInterviewsOnly: string;
+    myInterviewsOnlyDesc: string;
     previousRoundsCount: string;
     updateSchedule: string;
     scheduleNow: string;
@@ -1301,7 +1302,6 @@ export interface TranslationSchema {
     selectYear: string;
     noScheduleForDay: string;
     candidateInterviewsMultiple: string;
-    timeLabel: string;
     notesAttached: string;
     cancelThisSchedule: string;
     editScheduleBtn: string;

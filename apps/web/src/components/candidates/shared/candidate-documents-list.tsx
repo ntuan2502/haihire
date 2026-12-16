@@ -105,7 +105,6 @@ export function CandidateDocumentsList({
               <AppButton
                 type="button"
                 variant="outline"
-                size="sm"
                 icon={Upload}
                 responsiveIconOnly
                 pending={isUploading}
@@ -223,7 +222,7 @@ export function CandidateDocumentsList({
                         <AppButton
                           type="button"
                           variant="ghost"
-                          size="icon-sm"
+                          size="icon"
                           icon={Eye}
                           onClick={() => onPreviewDoc(doc)}
                           className="text-muted-foreground hover:text-foreground"
@@ -234,7 +233,7 @@ export function CandidateDocumentsList({
                         <AppButton
                           type="button"
                           variant="ghost"
-                          size="icon-sm"
+                          size="icon"
                           icon={Download}
                           onClick={() =>
                             onDownloadDoc(
@@ -254,7 +253,7 @@ export function CandidateDocumentsList({
                       <AppButton
                         type="button"
                         variant="ghost"
-                        size="icon-sm"
+                        size="icon"
                         icon={Trash2}
                         onClick={() => onDeleteDoc(doc)}
                         className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"

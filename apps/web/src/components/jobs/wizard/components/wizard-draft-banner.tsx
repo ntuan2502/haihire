@@ -26,7 +26,6 @@ export function WizardDraftBanner({
         <AppButton
           type="button"
           variant="ghost"
-          size="sm"
           onClick={onDiscard}
           className="text-destructive hover:text-destructive hover:bg-destructive/10"
         >
@@ -34,7 +33,6 @@ export function WizardDraftBanner({
         </AppButton>
         <AppButton
           type="button"
-          size="sm"
           onClick={onDismiss}
           className="bg-amber-600 hover:bg-amber-700 text-white"
         >

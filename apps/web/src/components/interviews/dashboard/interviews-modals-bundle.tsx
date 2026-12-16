@@ -57,6 +57,9 @@ interface InterviewsModalsBundleProps {
   onSortByChange: (val: string) => void;
   onResetFilters: () => void;
   viewMode: ViewMode;
+  showMineToggle?: boolean;
+  onlyMine?: boolean;
+  onToggleOnlyMine?: (checked: boolean) => void;
 }
 
 /**
@@ -96,6 +99,9 @@ export function InterviewsModalsBundle({
   onSortByChange,
   onResetFilters,
   viewMode,
+  showMineToggle,
+  onlyMine,
+  onToggleOnlyMine,
 }: InterviewsModalsBundleProps) {
   const { t } = useI18n();
   const { localization, isConfigured } = useLocalization();
@@ -197,6 +203,9 @@ export function InterviewsModalsBundle({
         onSortByChange={onSortByChange}
         onResetFilters={onResetFilters}
         viewMode={viewMode}
+        showMineToggle={showMineToggle}
+        onlyMine={onlyMine}
+        onToggleOnlyMine={onToggleOnlyMine}
       />
     </>
   );

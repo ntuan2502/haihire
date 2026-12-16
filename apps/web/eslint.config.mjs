@@ -8,6 +8,12 @@ const BUTTON_RESTRICTION_PATH = {
     "Import AppButton or appButtonVariants from '@/components/shared' instead of '@/components/ui/button'.",
 };
 
+const BADGE_RESTRICTION_PATH = {
+  name: "@/components/ui/badge",
+  message:
+    "Import StatusBadge from '@/components/shared' instead of '@/components/ui/badge'.",
+};
+
 const BARREL_IMPORT_PATTERNS = [
   {
     group: [
@@ -71,7 +77,7 @@ const eslintConfig = defineConfig([
       "no-restricted-imports": [
         "error",
         {
-          paths: [BUTTON_RESTRICTION_PATH],
+          paths: [BUTTON_RESTRICTION_PATH, BADGE_RESTRICTION_PATH],
           patterns: BARREL_IMPORT_PATTERNS,
         },
       ],
@@ -90,15 +96,16 @@ const eslintConfig = defineConfig([
       "no-restricted-imports": [
         "error",
         {
-          paths: [BUTTON_RESTRICTION_PATH],
+          paths: [BUTTON_RESTRICTION_PATH, BADGE_RESTRICTION_PATH],
         },
       ],
     },
   },
   {
-    // AppButton wraps vanilla shadcn Button; upstream src/components/ui stays untouched.
+    // AppButton/StatusBadge wrap vanilla shadcn primitives; upstream src/components/ui stays untouched.
     files: [
       "src/components/shared/app-button.tsx",
+      "src/components/shared/status-badge.tsx",
       "src/components/ui/**/*.{ts,tsx}",
     ],
     rules: {

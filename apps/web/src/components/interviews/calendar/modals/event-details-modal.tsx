@@ -83,8 +83,7 @@ export function EventDetailsModal({
     canMutateEvent,
   );
 
-  const secondaryActionCount =
-    Number(canCancelEvent) + Number(canResendEvent) + Number(canEditEvent);
+  const hasSecondaryActions = canResendEvent || canEditEvent || canCancelEvent;
 
   return (
     <DetailModal
@@ -93,88 +92,79 @@ export function EventDetailsModal({
       title={title}
       footer={
         selectedEvent ? (
-          <div className="w-full flex flex-col-reverse sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2">
-            <AppButton
-              type="button"
-              variant="outline"
-              onClick={onClose}
-              className="w-full sm:w-auto whitespace-nowrap shrink-0"
-            >
-              {t("common.close")}
-            </AppButton>
-
-            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center sm:justify-end gap-2 w-full sm:w-auto sm:ml-auto">
-              <div className="grid grid-cols-2 gap-2 w-full sm:w-auto sm:flex sm:flex-wrap sm:items-center sm:justify-end sm:gap-1.5">
-                <AppButton
-                  href={`/applications/${selectedEvent.application.id}`}
-                  variant="outline"
-                  icon={FileText}
-                  onClick={onClose}
-                  className="col-span-2 sm:col-span-1 w-full sm:w-auto justify-center whitespace-nowrap shrink-0"
-                >
-                  {t("applications.viewApplication")}
-                </AppButton>
-
+          <div className="w-full flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2">
+            {hasSecondaryActions && (
+              <div className="flex items-center gap-1.5 shrink-0">
                 {canResendEvent && selectedEvent && onResendInvitation && (
                   <AppButton
                     type="button"
                     variant="outline"
+                    size="icon"
                     icon={Mail}
+                    title={t("interviews.resendInvitation")}
+                    aria-label={t("interviews.resendInvitation")}
                     onClick={() => {
                       const evt = selectedEvent;
                       onClose();
                       onResendInvitation(evt.application, evt.interview);
                     }}
-                    className={`w-full sm:w-auto justify-center whitespace-nowrap shrink-0 ${
-                      secondaryActionCount === 1
-                        ? "col-span-2 sm:col-span-1"
-                        : ""
-                    }`}
-                  >
-                    {t("interviews.resendInvitation")}
-                  </AppButton>
+                  />
                 )}
 
                 {canEditEvent && (
                   <AppButton
                     type="button"
                     variant="outline"
+                    size="icon"
                     icon={Pencil}
+                    title={t("interviews.editSchedule")}
+                    aria-label={t("interviews.editSchedule")}
                     onClick={() => {
                       const evt = selectedEvent;
                       onClose();
                       onEditSchedule(evt.application, evt.interview);
                     }}
-                    className={`w-full sm:w-auto justify-center whitespace-nowrap shrink-0 ${
-                      secondaryActionCount === 1
-                        ? "col-span-2 sm:col-span-1"
-                        : ""
-                    }`}
-                  >
-                    {t("interviews.editSchedule")}
-                  </AppButton>
+                  />
                 )}
 
                 {canCancelEvent && onCancelInterview && (
                   <AppButton
                     type="button"
                     variant="outline"
+                    size="icon"
                     icon={Trash2}
+                    title={t("interviews.cancelThisSchedule")}
+                    aria-label={t("interviews.cancelThisSchedule")}
                     onClick={() => {
                       const evt = selectedEvent;
                       onClose();
                       onCancelInterview(evt.application, evt.interview);
                     }}
-                    className={`w-full sm:w-auto justify-center sm:order-first text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive whitespace-nowrap shrink-0 ${
-                      secondaryActionCount === 1 || secondaryActionCount === 3
-                        ? "col-span-2 sm:col-span-1"
-                        : ""
-                    }`}
-                  >
-                    {t("interviews.cancelThisSchedule")}
-                  </AppButton>
+                    className="text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive"
+                  />
                 )}
               </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-end gap-2 sm:ml-auto">
+              <AppButton
+                type="button"
+                variant="outline"
+                onClick={onClose}
+                className="whitespace-nowrap shrink-0"
+              >
+                {t("common.close")}
+              </AppButton>
+
+              <AppButton
+                href={`/applications/${selectedEvent.application.id}`}
+                variant="outline"
+                icon={FileText}
+                onClick={onClose}
+                className="whitespace-nowrap shrink-0"
+              >
+                {t("applications.viewApplication")}
+              </AppButton>
 
               {(Boolean(selectedEvent.interview.scorecard) ||
                 canEditInterviewScorecard({
@@ -191,11 +181,11 @@ export function EventDetailsModal({
                     onClose();
                     onOpenScorecard(evt.application, evt.interview);
                   }}
-                  className="order-first sm:order-last w-full sm:w-auto justify-center shadow-xs whitespace-nowrap shrink-0"
+                  className="shadow-xs whitespace-nowrap shrink-0"
                 >
                   {selectedEvent.interview.scorecard
                     ? t("interviews.viewEvaluation")
-                    : t("interviews.scorecardAction")}
+                    : t("interviews.rateNow")}
                 </AppButton>
               )}
             </div>
@@ -207,7 +197,9 @@ export function EventDetailsModal({
       footerClassName="px-4 sm:px-5 py-3.5"
       bodyClassName="p-4 sm:p-5 bg-background space-y-4"
     >
-      {selectedEvent && <EventDetailsCard event={selectedEvent} />}
+      {selectedEvent && (
+        <EventDetailsCard event={selectedEvent} currentUserId={user?.id} />
+      )}
     </DetailModal>
   );
 }

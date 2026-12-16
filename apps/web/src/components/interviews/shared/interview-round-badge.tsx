@@ -31,8 +31,7 @@ export function InterviewRoundBadge({
   if (!label) return null;
 
   const baseClassName = cn(
-    "inline-flex items-center gap-1 rounded-md bg-primary/10 text-primary border border-primary/20 font-bold whitespace-nowrap",
-    compact ? "px-1.5 py-0.5 text-xs" : "px-2 py-0.5 text-xs",
+    "inline-flex items-center gap-1 text-xs font-medium text-foreground/80 whitespace-nowrap",
     className,
   );
 
@@ -49,7 +48,7 @@ export function InterviewRoundBadge({
         })}
         className={cn(
           baseClassName,
-          "hover:bg-primary/20 transition-colors cursor-pointer",
+          "hover:text-primary transition-colors cursor-pointer rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         )}
       >
         <span>{label}</span>
@@ -82,7 +81,7 @@ export function InterviewAwaitingBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 text-xs font-bold border border-amber-200/80 dark:border-amber-900/60 whitespace-nowrap",
+        "inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 text-xs font-medium border border-amber-200/80 dark:border-amber-900/60 whitespace-nowrap",
         className,
       )}
     >

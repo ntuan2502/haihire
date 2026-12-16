@@ -7,9 +7,9 @@ import {
   CustomSelect,
   type CustomSelectOption,
   LoadingSpinner,
+  SearchInput,
   UserAvatar,
 } from "@/components/shared";
-import { Input } from "@/components/ui/input";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,15 +18,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Role } from "@haihire/shared";
-import {
-  Users,
-  Crown,
-  Shield,
-  MoreHorizontal,
-  Trash2,
-  Search,
-  X,
-} from "lucide-react";
+import { Users, Crown, Shield, MoreHorizontal, Trash2 } from "lucide-react";
 import { useI18n } from "@/i18n";
 import { useLocalization } from "@/components/providers";
 import { formatDate, getUserDisplayName } from "@/lib/utils";
@@ -135,32 +127,19 @@ export function MembersListCard({
 
         {!isLoading && members.length > 0 && (
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 min-w-0">
-            <div className="relative sm:w-56">
-              <Search
-                className="h-3.5 w-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                aria-hidden="true"
-              />
-              <Input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={t("members.searchPlaceholder")}
-                aria-label={t("members.searchPlaceholder")}
-                className="h-9 pl-8 pr-7"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery("")}
-                  aria-label={t("common.clearSearch")}
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 p-0.5 rounded-sm text-muted-foreground hover:text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <X className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              )}
-            </div>
+            <SearchInput
+              value={searchQuery}
+              onInputChange={setSearchQuery}
+              onChange={setSearchQuery}
+              debounceMs={0}
+              placeholder={t("members.searchPlaceholder")}
+              aria-label={t("members.searchPlaceholder")}
+              clearLabel={t("common.clearSearch")}
+              className="sm:w-56 sm:flex-initial"
+            />
 
             <CustomSelect<RoleFilterValue>
+              size="sm"
               value={roleFilter}
               onChange={(val) => setRoleFilter(val)}
               options={roleFilterSelectOptions}
@@ -290,7 +269,7 @@ export function MembersListCard({
                       <DropdownMenuTrigger asChild>
                         <AppButton
                           variant="ghost"
-                          size="icon-sm"
+                          size="icon"
                           type="button"
                           icon={MoreHorizontal}
                           pending={actionLoadingId === m.id}

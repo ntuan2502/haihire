@@ -35,12 +35,10 @@ export interface InterviewsFilterBarProps {
     job: boolean;
     schedule: boolean;
     interviewer: boolean;
-    status: boolean;
     rating: boolean;
   };
   onToggleColumn: (
-    columnId:
-      "candidate" | "job" | "schedule" | "interviewer" | "status" | "rating",
+    columnId: "candidate" | "job" | "schedule" | "interviewer" | "rating",
   ) => void;
 
   // Filter Drawer & Chips
@@ -51,6 +49,8 @@ export interface InterviewsFilterBarProps {
   onResetFilters: () => void;
   onClearJobFilter: () => void;
   onClearSortFilter: () => void;
+  onlyMine?: boolean;
+  onClearMineFilter?: () => void;
 }
 
 export function InterviewsFilterBar({
@@ -70,12 +70,15 @@ export function InterviewsFilterBar({
   onResetFilters,
   onClearJobFilter,
   onClearSortFilter,
+  onlyMine = false,
+  onClearMineFilter,
 }: InterviewsFilterBarProps) {
   const { t } = useI18n();
 
   const isCalendar = viewMode === "calendar";
   const secondaryFiltersCount =
     (selectedJobFilter !== "ALL" ? 1 : 0) +
+    (onlyMine ? 1 : 0) +
     (!isCalendar && sortBy !== "upcoming" ? 1 : 0);
   const hasSecondaryFilters = secondaryFiltersCount > 0;
 
@@ -96,14 +99,14 @@ export function InterviewsFilterBar({
         {/* Right: View Mode Switcher + Search Box + Columns Dropdown + Filters Button */}
         <div className="flex items-center gap-2 sm:gap-2.5 w-full lg:w-auto lg:ml-auto">
           {/* View Mode Switcher (Table / Calendar) */}
-          <div className="h-9 flex items-center p-0.5 rounded-lg bg-muted border border-border shrink-0">
+          <div className="h-8 flex items-center p-0.5 gap-1 rounded-lg bg-muted border border-border shrink-0">
             <button
               type="button"
               onClick={() => onViewModeChange("table")}
-              className={`h-full px-2.5 rounded-md flex items-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+              className={`h-full px-2.5 rounded-md flex items-center gap-1.5 text-xs transition-colors cursor-pointer ${
                 viewMode === "table"
-                  ? "bg-card text-primary shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
+                  ? "bg-background text-foreground shadow-xs font-semibold"
+                  : "text-muted-foreground font-medium hover:text-foreground hover:bg-background/50"
               }`}
               title={t("interviews.tableTitle")}
             >
@@ -113,10 +116,10 @@ export function InterviewsFilterBar({
             <button
               type="button"
               onClick={() => onViewModeChange("calendar")}
-              className={`h-full px-2.5 rounded-md flex items-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+              className={`h-full px-2.5 rounded-md flex items-center gap-1.5 text-xs transition-colors cursor-pointer ${
                 viewMode === "calendar"
-                  ? "bg-card text-primary shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
+                  ? "bg-background text-foreground shadow-xs font-semibold"
+                  : "text-muted-foreground font-medium hover:text-foreground hover:bg-background/50"
               }`}
               title={t("interviews.calendarTitle")}
             >
@@ -163,11 +166,6 @@ export function InterviewsFilterBar({
                   checked: visibleColumns.interviewer,
                 },
                 {
-                  key: "status",
-                  label: t("interviews.roundType"),
-                  checked: visibleColumns.status,
-                },
-                {
                   key: "rating",
                   label: t("interviews.columns.rating"),
                   checked: visibleColumns.rating,
@@ -197,6 +195,17 @@ export function InterviewsFilterBar({
       {hasSecondaryFilters &&
         (() => {
           const chips: ActiveFilterChipItem[] = [];
+          if (onlyMine && onClearMineFilter) {
+            const mineLabel = t("interviews.myInterviewsOnly");
+            chips.push({
+              id: "mine-only",
+              label: mineLabel,
+              removeAriaLabel: t("common.removeSpecificFilter", {
+                label: mineLabel,
+              }),
+              onRemove: onClearMineFilter,
+            });
+          }
           if (selectedJobFilter !== "ALL") {
             const jobLabel =
               jobs.find((j) => j.id === selectedJobFilter)?.title ||

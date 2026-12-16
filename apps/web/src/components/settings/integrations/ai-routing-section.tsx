@@ -12,9 +12,8 @@ import {
   type TestAiRouteResponse,
 } from "@haihire/shared";
 import { AlertTriangle, PlugZap, SlidersHorizontal } from "lucide-react";
-import { AppButton, ToggleSwitch } from "@/components/shared";
+import { AppButton, ToggleSwitch, StatusBadge } from "@/components/shared";
 import { SettingsCard } from "@/components/settings/settings-card";
-import { Badge } from "@/components/ui/badge";
 import {
   useTestAiRouteMutation,
   useUpdateAiRoutesMutation,
@@ -155,11 +154,11 @@ export function AiRoutingSection({
               <h4 className="text-xs font-semibold text-foreground">
                 {t("settings.integrations.ai.globalDefaultTitle")}
               </h4>
-              <Badge variant="secondary" className="text-xs font-medium">
+              <StatusBadge variant="secondary" className="text-xs font-medium">
                 {t(
                   `settings.integrations.ai.modesShort.${policy.defaultRouteMode}`,
                 )}
-              </Badge>
+              </StatusBadge>
             </div>
 
             {policy.defaultRouteTargets.length === 0 ? (
@@ -293,11 +292,14 @@ export function AiRoutingSection({
 
               <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 shrink-0">
                 {route.mode === "INHERIT_DEFAULT" ? (
-                  <Badge variant="secondary" className="text-xs font-normal">
+                  <StatusBadge
+                    variant="secondary"
+                    className="text-xs font-normal"
+                  >
                     {t("settings.integrations.ai.inheritBadge")}
-                  </Badge>
+                  </StatusBadge>
                 ) : route.mode === "SINGLE" ? (
-                  <Badge
+                  <StatusBadge
                     variant="outline"
                     className="text-xs font-normal max-w-[200px] inline-flex items-center gap-1"
                   >
@@ -312,9 +314,9 @@ export function AiRoutingSection({
                         aria-hidden="true"
                       />
                     )}
-                  </Badge>
+                  </StatusBadge>
                 ) : (
-                  <Badge
+                  <StatusBadge
                     variant="outline"
                     className="text-xs font-normal inline-flex items-center gap-1"
                   >
@@ -332,14 +334,13 @@ export function AiRoutingSection({
                         aria-hidden="true"
                       />
                     )}
-                  </Badge>
+                  </StatusBadge>
                 )}
 
                 <div className="flex items-center gap-2 ml-auto shrink-0">
                   <AppButton
                     type="button"
                     variant="outline"
-                    size="sm"
                     icon={SlidersHorizontal}
                     disabled={disabled || !route.isEnabled}
                     onClick={() => {

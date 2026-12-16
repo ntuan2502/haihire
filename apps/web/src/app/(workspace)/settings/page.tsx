@@ -169,7 +169,7 @@ export default function GeneralSettingsPage() {
   }
 
   return (
-    <div className="w-full max-w-6xl min-w-0 space-y-4 animate-in fade-in duration-200">
+    <div className="w-full min-w-0 space-y-4 animate-in fade-in duration-200">
       <PageHeader title={t("settings.tabs.general")} />
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">

@@ -38,7 +38,7 @@ import { cn } from "cn";
 const OPERATIONAL_GRID_COLS: Record<number, string> = {
   1: "grid-cols-1",
   2: "grid-cols-1 xl:grid-cols-2",
-  3: "grid-cols-1 xl:grid-cols-2 2xl:grid-cols-3",
+  3: "grid-cols-1 xl:grid-cols-2 min-[1680px]:grid-cols-3",
 };
 
 function mapInterviewsToDashboardItems(
@@ -295,7 +295,7 @@ function DashboardContent() {
   ).length;
 
   return (
-    <div className="flex flex-1 flex-col gap-6 p-4 sm:p-6">
+    <div className="flex flex-1 flex-col w-full max-w-[1440px] mx-auto gap-6 p-4 sm:p-6">
       <DashboardHeaderBar
         canCreateJob={canCreateJob}
         canCreateCandidate={canCreateCandidate}
@@ -345,7 +345,7 @@ function DashboardContent() {
               className={cn(
                 "grid gap-6 items-stretch",
                 OPERATIONAL_GRID_COLS[operationalColumnsCount] ??
-                  "grid-cols-1 xl:grid-cols-2 2xl:grid-cols-3",
+                  "grid-cols-1 xl:grid-cols-2 min-[1680px]:grid-cols-3",
               )}
             >
               {canViewJobs && (
@@ -371,7 +371,7 @@ function DashboardContent() {
                 <div
                   className={
                     operationalColumnsCount === 3
-                      ? "xl:col-span-2 2xl:col-span-1 min-w-0"
+                      ? "xl:col-span-2 min-[1680px]:col-span-1 min-w-0"
                       : "min-w-0"
                   }
                 >

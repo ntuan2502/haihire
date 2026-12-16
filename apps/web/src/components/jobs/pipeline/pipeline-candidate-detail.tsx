@@ -149,7 +149,7 @@ export function PipelineCandidateDetail({
         mobileDetailOpen ? "block" : "hidden md:block"
       }`}
     >
-      <div className="w-full space-y-4 pb-12">
+      <div className="w-full max-w-5xl mx-auto space-y-4 pb-12">
         {/* Stage Action Pipeline Bar */}
         <ApplicationStageBar
           app={selectedCandidate}

@@ -8,9 +8,11 @@ export default function SettingsLayout({ children }: { children: ReactNode }) {
     >
       <section
         data-testid="settings-content"
-        className="flex flex-1 flex-col w-full min-w-0 p-4 sm:p-6 space-y-4"
+        className="flex flex-1 flex-col w-full min-w-0 p-4 sm:p-6"
       >
-        {children}
+        <div className="flex flex-1 flex-col w-full max-w-6xl mx-auto min-w-0 space-y-4">
+          {children}
+        </div>
       </section>
     </div>
   );

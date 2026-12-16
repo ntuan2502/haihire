@@ -175,6 +175,14 @@ export function buildVerificationSteps(
         "Enforce uniform font sizes across controls and prohibit micro arbitrary font sizes",
     },
     {
+      id: "lint:ui-consistency",
+      name: "CI Gate 15c: Frontend UI Design System Consistency Audit",
+      command: "pnpm lint:ui-consistency",
+      category: "gate",
+      description:
+        "Enforce control height parity, dark-mode color pairing, and shared UI primitive usage",
+    },
+    {
       id: "lint:github-action-versions",
       name: "CI Gate 15: GitHub Action Minimum Versions Audit",
       command: "pnpm lint:github-action-versions",

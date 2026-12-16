@@ -50,7 +50,7 @@ export const STAGE_CONFIG_MAP: Record<ApplicationStage, StageConfig> = {
       "bg-sky-50/70 text-sky-600 border-sky-100 dark:bg-sky-950/40 dark:text-sky-400 dark:border-sky-900/40",
     textColor: "text-sky-600 dark:text-sky-400",
     cardBg: "bg-sky-50/70 dark:bg-sky-950/40",
-    cardHover: "hover:bg-sky-100/70",
+    cardHover: "hover:bg-sky-100/70 dark:hover:bg-sky-950/60",
     cardBorder: "border-sky-100 dark:border-sky-900/40",
     activePill:
       "bg-sky-50 text-sky-700 border-sky-300 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800",
@@ -69,7 +69,7 @@ export const STAGE_CONFIG_MAP: Record<ApplicationStage, StageConfig> = {
       "bg-purple-50/70 text-purple-600 border-purple-100 dark:bg-purple-950/40 dark:text-purple-400 dark:border-purple-900/40",
     textColor: "text-purple-600 dark:text-purple-400",
     cardBg: "bg-purple-50/70 dark:bg-purple-950/40",
-    cardHover: "hover:bg-purple-100/70",
+    cardHover: "hover:bg-purple-100/70 dark:hover:bg-purple-950/60",
     cardBorder: "border-purple-100 dark:border-purple-900/40",
     activePill:
       "bg-purple-50 text-purple-700 border-purple-300 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-800",
@@ -89,7 +89,7 @@ export const STAGE_CONFIG_MAP: Record<ApplicationStage, StageConfig> = {
       "bg-amber-50/70 text-amber-600 border-amber-100 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-900/40",
     textColor: "text-amber-600 dark:text-amber-400",
     cardBg: "bg-amber-50/70 dark:bg-amber-950/40",
-    cardHover: "hover:bg-amber-100/70",
+    cardHover: "hover:bg-amber-100/70 dark:hover:bg-amber-950/60",
     cardBorder: "border-amber-100 dark:border-amber-900/40",
     activePill:
       "bg-amber-50 text-amber-700 border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800",
@@ -109,7 +109,7 @@ export const STAGE_CONFIG_MAP: Record<ApplicationStage, StageConfig> = {
       "bg-indigo-50/70 text-indigo-600 border-indigo-100 dark:bg-indigo-950/40 dark:text-indigo-400 dark:border-indigo-900/40",
     textColor: "text-indigo-600 dark:text-indigo-400",
     cardBg: "bg-indigo-50/70 dark:bg-indigo-950/40",
-    cardHover: "hover:bg-indigo-100/70",
+    cardHover: "hover:bg-indigo-100/70 dark:hover:bg-indigo-950/60",
     cardBorder: "border-indigo-100 dark:border-indigo-900/40",
     activePill:
       "bg-indigo-50 text-indigo-700 border-indigo-300 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800",
@@ -129,7 +129,7 @@ export const STAGE_CONFIG_MAP: Record<ApplicationStage, StageConfig> = {
       "bg-emerald-50/70 text-emerald-600 border-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-900/40",
     textColor: "text-emerald-600 dark:text-emerald-400",
     cardBg: "bg-emerald-50/70 dark:bg-emerald-950/40",
-    cardHover: "hover:bg-emerald-100/70",
+    cardHover: "hover:bg-emerald-100/70 dark:hover:bg-emerald-950/60",
     cardBorder: "border-emerald-100 dark:border-emerald-900/40",
     activePill:
       "bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800",
@@ -149,7 +149,7 @@ export const STAGE_CONFIG_MAP: Record<ApplicationStage, StageConfig> = {
       "bg-rose-50/70 text-rose-600 border-rose-100 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-900/40",
     textColor: "text-rose-600 dark:text-rose-400",
     cardBg: "bg-rose-50/70 dark:bg-rose-950/40",
-    cardHover: "hover:bg-rose-100/70",
+    cardHover: "hover:bg-rose-100/70 dark:hover:bg-rose-950/60",
     cardBorder: "border-rose-100 dark:border-rose-900/40",
     activePill:
       "bg-rose-50 text-rose-700 border-rose-300 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800",

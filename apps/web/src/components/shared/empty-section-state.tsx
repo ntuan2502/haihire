@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -7,17 +8,19 @@ export interface EmptySectionStateProps {
   icon: LucideIcon;
   title: string;
   description?: string;
+  action?: ReactNode;
   className?: string;
 }
 
 /**
- * Unified dashed empty state for Candidate and Application detail sections
+ * Unified dashed empty state for Candidate, Application, Wizard, and Settings sections
  * (drawer and full-page views).
  */
 export function EmptySectionState({
   icon: Icon,
   title,
   description,
+  action,
   className,
 }: EmptySectionStateProps) {
   return (
@@ -36,6 +39,7 @@ export function EmptySectionState({
           {description}
         </p>
       )}
+      {action && <div className="pt-1.5">{action}</div>}
     </div>
   );
 }

@@ -718,7 +718,6 @@ export interface TranslationSchema {
       deleteCriterion: string;
       weightLabel: string;
       maxScoreLabel: string;
-      keyLabel: string;
       addCustomCriterionTitle: string;
       criterionTitleLabel: string;
       categoryLabel: string;

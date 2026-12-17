@@ -293,6 +293,7 @@ export function JobWizardEditor({ mode, initialJob }: JobWizardEditorProps) {
             resumeSetting={form.resumeSetting}
             screeningQuestionsCount={form.screeningQuestions.length}
             isSaving={submit.isSaving}
+            isDirty={form.isDirty}
             isStep1Valid={validation.isStep1Valid}
             canDeleteJob={canDeleteJob}
             onOpenDeleteConfirm={() => setDeleteConfirmOpen(true)}

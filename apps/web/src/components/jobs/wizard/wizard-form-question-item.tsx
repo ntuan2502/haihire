@@ -162,17 +162,18 @@ export function SortableScreeningQuestionItem({
           {question.text}
         </p>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-muted text-xs font-medium text-muted-foreground">
-            <TypeIcon className="h-3 w-3" aria-hidden="true" />
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+          <span className="inline-flex items-center gap-1 font-medium text-muted-foreground">
+            <TypeIcon className="h-3 w-3 shrink-0" aria-hidden="true" />
             {typeLabel}
+          </span>
+          <span aria-hidden="true" className="text-muted-foreground/50">
+            •
           </span>
           <span
             className={cn(
-              "inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold",
-              question.required
-                ? "bg-primary/10 text-primary"
-                : "bg-muted text-muted-foreground",
+              "font-medium",
+              question.required ? "text-primary" : "text-muted-foreground",
             )}
           >
             {question.required ? mandatoryLabel : optionalLabel}

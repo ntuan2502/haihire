@@ -831,7 +831,6 @@ export const en: TranslationSchema = {
       deleteCriterion: "Delete criterion",
       weightLabel: "Weight",
       maxScoreLabel: "Max score",
-      keyLabel: "Key",
       addCustomCriterionTitle: "Add Custom Scoring Criterion",
       criterionTitleLabel: "Criterion Title",
       categoryLabel: "Category",

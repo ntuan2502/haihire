@@ -30,6 +30,14 @@ import {
   WizardScoringCriterionCard,
 } from "./wizard-scoring-forms";
 
+const WEIGHT_SEGMENT_COLORS = [
+  "bg-sky-500 dark:bg-sky-400",
+  "bg-violet-500 dark:bg-violet-400",
+  "bg-amber-500 dark:bg-amber-400",
+  "bg-emerald-500 dark:bg-emerald-400",
+  "bg-rose-500 dark:bg-rose-400",
+] as const;
+
 interface WizardStepScoringProps {
   mode: "create" | "edit";
   jobTitle: string;
@@ -158,14 +166,16 @@ export function WizardStepScoring({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
         <div>
-          <div className="flex flex-wrap items-center gap-2 mb-1">
+          <div className="flex flex-wrap items-baseline gap-2 mb-1">
             <h1 className="text-xl font-semibold text-foreground">
               {t("jobs.wizard.scoringTitle")}
             </h1>
-            <span className="rounded-md bg-secondary px-2 py-0.5 text-xs font-semibold text-secondary-foreground shrink-0">
+            <span className="text-xs font-medium text-muted-foreground shrink-0">
+              (
               {mode === "create"
                 ? t("jobs.wizard.compensationOptional")
                 : t("jobs.wizard.scoringConfiguredBadge")}
+              )
             </span>
           </div>
           <p className="text-xs text-muted-foreground leading-relaxed">
@@ -202,110 +212,177 @@ export function WizardStepScoring({
         </div>
       </div>
 
-      {/* Sub-bar: Count & Clear All */}
-      <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
-        <span className="text-xs font-semibold text-foreground">
-          {criteria.length} {t("jobs.wizard.criteriaConfiguredCount")}
-        </span>
-        {criteria.length > 0 && (
-          <button
-            type="button"
-            onClick={() => setIsClearConfirmOpen(true)}
-            className="text-xs font-medium text-destructive hover:underline cursor-pointer"
-          >
-            {t("jobs.wizard.clearAllCriteria")}
-          </button>
-        )}
-      </div>
-
-      {/* Criteria Cards List or Empty State */}
-      {criteria.length === 0 ? (
-        <EmptySectionState
-          icon={Sparkles}
-          title={t("jobs.wizard.noCriteriaTitle")}
-          description={t("jobs.wizard.noCriteriaDesc")}
-        />
-      ) : (
-        <div className="space-y-3.5">
-          {criteria.map((crit) => {
-            const sharePct =
-              totalWeight > 0
-                ? Math.round((Math.max(0, crit.weight) / totalWeight) * 100)
-                : Math.round(100 / criteria.length);
-            return (
-              <WizardScoringCriterionCard
-                key={crit.id}
-                criterion={crit}
-                sharePct={sharePct}
-                onUpdateWeight={onUpdateWeight}
-                onRemoveCriterion={onRemoveCriterion}
-              />
-            );
-          })}
-        </div>
-      )}
-
-      {/* Add Criterion Inline Form */}
-      {isAddingCriterion ? (
-        <WizardAddCriterionForm
-          newCriterionTitle={newCriterionTitle}
-          setNewCriterionTitle={setNewCriterionTitle}
-          newCriterionDesc={newCriterionDesc}
-          setNewCriterionDesc={setNewCriterionDesc}
-          newCriterionCategory={newCriterionCategory}
-          setNewCriterionCategory={setNewCriterionCategory}
-          onAddCriterion={onAddCriterion}
-          onCancelAdd={() => {
-            setIsAddingCriterion(false);
-            setNewCriterionTitle("");
-            setNewCriterionDesc("");
-          }}
-        />
-      ) : (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <AppButton
-            type="button"
-            variant="outline"
-            icon={Plus}
-            disabled={criteria.length >= MAX_JOB_SCORING_CRITERIA}
-            onClick={() => setIsAddingCriterion(true)}
-            className="border-dashed w-full sm:w-auto"
-          >
-            {t("jobs.wizard.addCriterionAction")}
-          </AppButton>
-          {criteria.length >= MAX_JOB_SCORING_CRITERIA && (
-            <span className="text-xs text-amber-600 dark:text-amber-400">
-              {t("validation.scoringMaxCriteria", {
-                max: MAX_JOB_SCORING_CRITERIA,
+      {/* Main 2-column Scoring Workspace (8/4 on desktop) */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+        {/* Left: Criteria List & Add Criterion Form */}
+        <div className="xl:col-span-8 space-y-4">
+          {criteria.length === 0 ? (
+            <EmptySectionState
+              icon={Sparkles}
+              title={t("jobs.wizard.noCriteriaTitle")}
+              description={t("jobs.wizard.noCriteriaDesc")}
+            />
+          ) : (
+            <div className="space-y-3.5">
+              {criteria.map((crit) => {
+                const sharePct =
+                  totalWeight > 0
+                    ? Math.round((Math.max(0, crit.weight) / totalWeight) * 100)
+                    : Math.round(100 / criteria.length);
+                return (
+                  <WizardScoringCriterionCard
+                    key={crit.id}
+                    criterion={crit}
+                    sharePct={sharePct}
+                    onUpdateWeight={onUpdateWeight}
+                    onRemoveCriterion={onRemoveCriterion}
+                  />
+                );
               })}
-            </span>
+            </div>
+          )}
+
+          {/* Add Criterion Inline Form */}
+          {isAddingCriterion ? (
+            <WizardAddCriterionForm
+              newCriterionTitle={newCriterionTitle}
+              setNewCriterionTitle={setNewCriterionTitle}
+              newCriterionDesc={newCriterionDesc}
+              setNewCriterionDesc={setNewCriterionDesc}
+              newCriterionCategory={newCriterionCategory}
+              setNewCriterionCategory={setNewCriterionCategory}
+              onAddCriterion={onAddCriterion}
+              onCancelAdd={() => {
+                setIsAddingCriterion(false);
+                setNewCriterionTitle("");
+                setNewCriterionDesc("");
+              }}
+            />
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <AppButton
+                type="button"
+                variant="outline"
+                icon={Plus}
+                disabled={criteria.length >= MAX_JOB_SCORING_CRITERIA}
+                onClick={() => setIsAddingCriterion(true)}
+                className="border-dashed w-full sm:w-auto"
+              >
+                {t("jobs.wizard.addCriterionAction")}
+              </AppButton>
+              {criteria.length >= MAX_JOB_SCORING_CRITERIA && (
+                <span className="text-xs text-amber-600 dark:text-amber-400">
+                  {t("validation.scoringMaxCriteria", {
+                    max: MAX_JOB_SCORING_CRITERIA,
+                  })}
+                </span>
+              )}
+            </div>
           )}
         </div>
-      )}
 
-      {/* Automatically Score Card */}
-      <div className="rounded-xl border border-border bg-card text-card-foreground p-4 sm:p-5 shadow-xs flex items-start justify-between gap-4">
-        <label
-          htmlFor="auto-score-applicants-toggle"
-          className="space-y-1 cursor-pointer flex-1 min-w-0"
-        >
-          <span
-            id="auto-score-applicants-label"
-            className="text-xs font-semibold text-foreground block"
-          >
-            {t("jobs.wizard.autoScoreTitle")}
-          </span>
-          <p className="text-xs text-muted-foreground leading-relaxed">
-            {t("jobs.wizard.autoScoreDesc")}
-          </p>
-        </label>
-        <ToggleSwitch
-          id="auto-score-applicants-toggle"
-          checked={autoScoreApplicants}
-          onCheckedChange={setAutoScoreApplicants}
-          ariaLabelledBy="auto-score-applicants-label"
-          className="mt-0.5"
-        />
+        {/* Sticky Sidebar: Weight Summary & Auto-Score */}
+        <aside className="xl:col-span-4 space-y-4 xl:sticky xl:top-6">
+          <div className="rounded-xl border border-border bg-card text-card-foreground p-4 sm:p-5 shadow-xs space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-foreground tabular-nums">
+                {criteria.length} {t("jobs.wizard.criteriaConfiguredCount")}
+              </span>
+              {criteria.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setIsClearConfirmOpen(true)}
+                  className="text-xs font-medium text-destructive hover:underline cursor-pointer shrink-0"
+                >
+                  {t("jobs.wizard.clearAllCriteria")}
+                </button>
+              )}
+            </div>
+
+            {criteria.length > 0 && (
+              <div className="space-y-3">
+                <div
+                  className="h-2 w-full rounded-full overflow-hidden flex gap-0.5 bg-muted"
+                  aria-hidden="true"
+                >
+                  {criteria.map((crit, idx) => {
+                    const rawWeight =
+                      totalWeight > 0 ? Math.max(0, crit.weight) : 1;
+                    if (rawWeight <= 0) return null;
+                    return (
+                      <div
+                        key={crit.id}
+                        style={{ flexGrow: rawWeight }}
+                        className={
+                          WEIGHT_SEGMENT_COLORS[
+                            idx % WEIGHT_SEGMENT_COLORS.length
+                          ]
+                        }
+                      />
+                    );
+                  })}
+                </div>
+
+                <ul className="space-y-1.5">
+                  {criteria.map((crit, idx) => {
+                    const sharePct =
+                      totalWeight > 0
+                        ? Math.round(
+                            (Math.max(0, crit.weight) / totalWeight) * 100,
+                          )
+                        : Math.round(100 / criteria.length);
+                    return (
+                      <li
+                        key={crit.id}
+                        className="flex items-center justify-between gap-2 text-xs min-w-0"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span
+                            className={`h-2 w-2 rounded-full shrink-0 ${
+                              WEIGHT_SEGMENT_COLORS[
+                                idx % WEIGHT_SEGMENT_COLORS.length
+                              ]
+                            }`}
+                          />
+                          <span className="truncate text-muted-foreground">
+                            {crit.title}
+                          </span>
+                        </div>
+                        <span className="font-mono tabular-nums font-medium text-foreground shrink-0">
+                          {sharePct}%
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
+
+            <div className="pt-4 border-t border-border flex items-start justify-between gap-4">
+              <label
+                htmlFor="auto-score-applicants-toggle"
+                className="space-y-1 cursor-pointer flex-1 min-w-0"
+              >
+                <span
+                  id="auto-score-applicants-label"
+                  className="text-xs font-semibold text-foreground block"
+                >
+                  {t("jobs.wizard.autoScoreTitle")}
+                </span>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  {t("jobs.wizard.autoScoreDesc")}
+                </p>
+              </label>
+              <ToggleSwitch
+                id="auto-score-applicants-toggle"
+                checked={autoScoreApplicants}
+                onCheckedChange={setAutoScoreApplicants}
+                ariaLabelledBy="auto-score-applicants-label"
+                className="mt-0.5 shrink-0"
+              />
+            </div>
+          </div>
+        </aside>
       </div>
 
       {/* Bottom Step 3 Actions */}

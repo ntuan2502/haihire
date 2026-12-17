@@ -833,7 +833,6 @@ export const vi: TranslationSchema = {
       deleteCriterion: "Xóa tiêu chí",
       weightLabel: "Trọng số",
       maxScoreLabel: "Điểm tối đa",
-      keyLabel: "Mã",
       addCustomCriterionTitle: "Thêm tiêu chí chấm điểm tùy chỉnh",
       criterionTitleLabel: "Tên tiêu chí",
       categoryLabel: "Phân loại",

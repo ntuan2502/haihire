@@ -480,11 +480,9 @@ describe("JobWizardEditor Component - Characterization Tests", () => {
     it("updates salary negotiable state when negotiable toggle is clicked", () => {
       render(<JobWizardEditor mode="create" />);
 
-      // Open compensation accordion
-      const compToggle = screen.getByText("Chế độ đãi ngộ & Mức lương");
-      fireEvent.click(compToggle);
-
+      // Compensation card is expanded by default in the 2-column Step 1 layout
       const negotiableCheck = screen.getByLabelText(/Mức lương thỏa thuận/i);
+      expect(negotiableCheck).toBeInTheDocument();
       fireEvent.click(negotiableCheck);
 
       expect(negotiableCheck).toBeChecked();

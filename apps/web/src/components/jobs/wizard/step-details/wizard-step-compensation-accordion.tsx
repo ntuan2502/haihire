@@ -54,27 +54,27 @@ export function WizardStepCompensationAccordion({
   const { t } = useI18n();
 
   return (
-    <div className="rounded-lg border border-border bg-muted/30 transition-colors">
+    <div className="rounded-xl border border-border bg-card text-card-foreground shadow-xs transition-colors">
       <button
         type="button"
         aria-expanded={compensationOpen}
         onClick={() => setCompensationOpen(!compensationOpen)}
         className={cn(
-          "w-full flex items-center justify-between p-4 text-left cursor-pointer hover:bg-accent/50 transition-colors",
-          !compensationOpen ? "rounded-lg" : "rounded-t-lg",
+          "w-full flex items-center justify-between p-4 text-left cursor-pointer hover:bg-accent/40 transition-colors",
+          !compensationOpen ? "rounded-xl" : "rounded-t-xl",
         )}
       >
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 min-w-0">
           {compensationOpen ? (
-            <ChevronDown className="h-4 w-4 text-muted-foreground" />
+            <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
           ) : (
-            <ChevronRight className="h-4 w-4 text-muted-foreground" />
+            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
           )}
           <span className="text-xs font-semibold text-foreground">
             {t("jobs.wizard.compensationTitle")}
           </span>
-          <span className="rounded-md bg-secondary px-1.5 py-0.5 text-xs font-semibold text-secondary-foreground">
-            {t("jobs.wizard.compensationOptional")}
+          <span className="text-xs font-normal text-muted-foreground shrink-0">
+            ({t("jobs.wizard.compensationOptional")})
           </span>
         </div>
       </button>
@@ -108,7 +108,7 @@ export function WizardStepCompensationAccordion({
 
           {!payNegotiable && (
             <div className="space-y-2 pt-1">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label
                     htmlFor="wizard-min-salary"

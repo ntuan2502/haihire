@@ -173,24 +173,44 @@ export function DashboardRecentApplications({
 
           {/* Desktop Scannable Activity Table */}
           <div className="hidden md:block overflow-x-auto">
-            <Table>
+            <Table className="table-fixed w-full">
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
-                  <TableHead className="text-xs">
+                  <TableHead
+                    className={cn(
+                      "text-xs",
+                      hasAnyMatchScore ? "w-[28%]" : "w-[32%]",
+                    )}
+                  >
                     {t("dashboard.recentColCandidate")}
                   </TableHead>
-                  <TableHead className="text-xs">
+                  <TableHead
+                    className={cn(
+                      "text-xs",
+                      hasAnyMatchScore ? "w-[34%]" : "w-[38%]",
+                    )}
+                  >
                     {t("dashboard.recentColRole")}
                   </TableHead>
-                  <TableHead className="text-xs">
+                  <TableHead
+                    className={cn(
+                      "text-xs",
+                      hasAnyMatchScore ? "w-[14%]" : "w-[15%]",
+                    )}
+                  >
                     {t("dashboard.recentColStage")}
                   </TableHead>
                   {hasAnyMatchScore && (
-                    <TableHead className="text-xs text-right">
+                    <TableHead className="text-xs text-right w-[10%]">
                       {t("dashboard.recentColMatch")}
                     </TableHead>
                   )}
-                  <TableHead className="text-xs text-right">
+                  <TableHead
+                    className={cn(
+                      "text-xs text-right",
+                      hasAnyMatchScore ? "w-[14%]" : "w-[15%]",
+                    )}
+                  >
                     {t("dashboard.recentColApplied")}
                   </TableHead>
                 </TableRow>
@@ -216,12 +236,19 @@ export function DashboardRecentApplications({
                           <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-xs">
                             {getInitials(candidateDisplay)}
                           </div>
-                          <span className="text-xs font-semibold text-foreground group-hover:text-primary truncate max-w-[240px]">
-                            {candidateDisplay}
-                          </span>
+                          <div className="min-w-0 flex-1">
+                            <span className="text-xs font-semibold text-foreground group-hover:text-primary truncate block">
+                              {candidateDisplay}
+                            </span>
+                            {app.candidateEmail && (
+                              <span className="text-xs text-muted-foreground truncate block">
+                                {app.candidateEmail}
+                              </span>
+                            )}
+                          </div>
                         </Link>
                       </TableCell>
-                      <TableCell className="py-2.5 text-xs text-muted-foreground max-w-[280px] truncate">
+                      <TableCell className="py-2.5 text-xs text-muted-foreground truncate">
                         {jobTitle}
                       </TableCell>
                       <TableCell className="py-2.5">

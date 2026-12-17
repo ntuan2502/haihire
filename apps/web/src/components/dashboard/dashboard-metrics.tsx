@@ -1,7 +1,6 @@
 "use client";
 
 import type { ComponentType, SVGProps } from "react";
-import type { ApplicationPeriodComparison } from "@haihire/shared";
 import { Briefcase, FileText, Inbox, Users } from "lucide-react";
 import { MetricCard, type MetricCardColor } from "@/components/shared";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -17,8 +16,7 @@ interface DashboardMetricsProps {
   totalCandidatesCount: number;
   upcomingTodayCount?: number;
   totalApplicationsCount: number;
-  periodApplicationsCount?: number;
-  periodComparison?: ApplicationPeriodComparison;
+  liveHiredCount?: number;
   toReviewCount: number;
   awaitingFeedbackCount?: number;
   canViewJobs?: boolean;
@@ -38,7 +36,6 @@ interface MetricCardItem {
   icon: ComponentType<SVGProps<SVGSVGElement>>;
   color: MetricCardColor;
   loading: boolean;
-  highlightAmber?: boolean;
   badge?: {
     text: string;
     variant?: "success" | "warning" | "danger" | "info" | "neutral";
@@ -61,8 +58,7 @@ export function DashboardMetrics({
   totalCandidatesCount,
   upcomingTodayCount = 0,
   totalApplicationsCount,
-  periodApplicationsCount,
-  periodComparison,
+  liveHiredCount = 0,
   toReviewCount,
   awaitingFeedbackCount = 0,
   canViewJobs = true,
@@ -74,44 +70,15 @@ export function DashboardMetrics({
 }: DashboardMetricsProps) {
   const { t } = useI18n();
 
-  const displayedApplications =
-    periodApplicationsCount !== undefined
-      ? periodApplicationsCount
-      : totalApplicationsCount;
-
-  const deltaPercent = periodComparison?.deltaPercent ?? null;
-  const deltaBadge =
-    !statsLoading && deltaPercent !== null
-      ? {
-          text: `${deltaPercent > 0 ? "+" : ""}${deltaPercent}%`,
-          variant: (deltaPercent > 0
-            ? "success"
-            : deltaPercent < 0
-              ? "danger"
-              : "neutral") as "success" | "danger" | "neutral",
-        }
-      : undefined;
-
   const fillRatePercent =
     totalOpeningsCount > 0
       ? Math.min(100, Math.round((hiredCount / totalOpeningsCount) * 100))
       : 0;
 
-  const hireRate =
-    displayedApplications > 0
-      ? Math.round(
-          ((periodComparison?.currentHired ?? hiredCount) /
-            displayedApplications) *
-            100,
-        )
+  const overallHireRate =
+    totalApplicationsCount > 0
+      ? Math.round((liveHiredCount / totalApplicationsCount) * 100)
       : 0;
-
-  const applicationsSubtext =
-    periodComparison?.avgTimeToHireDays != null
-      ? `${t("dashboard.funnelHireRate", { rate: hireRate })} · ${t("dashboard.avgTimeToHireDays", { days: periodComparison.avgTimeToHireDays })}`
-      : displayedApplications > 0
-        ? t("dashboard.funnelHireRate", { rate: hireRate })
-        : t("dashboard.totalReceived");
 
   const cards: MetricCardItem[] = [
     ...(canViewJobs
@@ -175,9 +142,11 @@ export function DashboardMetrics({
             id: "applications",
             href: "/applications",
             title: t("dashboard.applicationsUpper"),
-            value: displayedApplications,
-            subtitle: applicationsSubtext,
-            badge: deltaBadge,
+            value: totalApplicationsCount,
+            subtitle:
+              totalApplicationsCount > 0
+                ? t("dashboard.funnelHireRate", { rate: overallHireRate })
+                : t("dashboard.totalReceived"),
             icon: FileText,
             color: "slate" as const,
             loading: statsLoading,
@@ -200,7 +169,6 @@ export function DashboardMetrics({
               ? "amber"
               : "slate") as MetricCardColor,
             loading: statsLoading,
-            highlightAmber: !statsLoading && toReviewCount > 0,
           },
         ]
       : []),
@@ -241,10 +209,6 @@ export function DashboardMetrics({
               card.subtitle
             )
           }
-          className={cn(
-            card.highlightAmber &&
-              "border-amber-300/80 dark:border-amber-800/70",
-          )}
         />
       ))}
     </div>

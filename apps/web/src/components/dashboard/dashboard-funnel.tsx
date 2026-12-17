@@ -76,35 +76,40 @@ export function DashboardFunnel({
 
   return (
     <SectionCard padding="sm" className="h-full flex flex-col sm:p-5 space-y-4">
-      {/* Header */}
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 pb-3 border-b border-border">
-        <div className="order-1 flex items-center gap-2 min-w-0 flex-1 sm:flex-initial">
-          <Filter
-            className="h-4 w-4 text-muted-foreground shrink-0"
-            aria-hidden="true"
-          />
-          <h3 className="text-sm font-bold text-foreground truncate">
-            {t("dashboard.funnelTitle")}
-          </h3>
+      {/* Unified 2-row header matching Trend and Sourcing cards */}
+      <div className="space-y-2 pb-3 border-b border-border shrink-0">
+        <div className="flex items-center justify-between gap-2 min-h-6">
+          <div className="flex items-center gap-2 min-w-0">
+            <Filter
+              className="h-4 w-4 text-muted-foreground shrink-0"
+              aria-hidden="true"
+            />
+            <h3 className="text-sm font-bold text-foreground truncate">
+              {t("dashboard.funnelTitle")}
+            </h3>
+          </div>
+          <Link
+            href="/applications"
+            title={t("common.viewAll")}
+            className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1 transition-colors shrink-0 p-1 -mr-1 sm:p-0 sm:mr-0"
+          >
+            <span className="sr-only sm:not-sr-only">
+              {t("common.viewAll")}
+            </span>
+            <ArrowRight
+              className="h-3.5 w-3.5 sm:h-3 sm:w-3"
+              aria-hidden="true"
+            />
+          </Link>
         </div>
-        {!isLoading && totalApplications > 0 && (
-          <div className="order-3 basis-full sm:order-2 sm:basis-auto">
+
+        <div className="min-h-6 flex flex-wrap items-center gap-1.5">
+          {!isLoading && totalApplications > 0 && (
             <StatusBadge tone="success" className="tabular-nums">
               {t("dashboard.funnelHireRate", { rate: hireRate })}
             </StatusBadge>
-          </div>
-        )}
-        <Link
-          href="/applications"
-          title={t("common.viewAll")}
-          className="order-2 ml-auto sm:order-3 text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1 transition-colors shrink-0 p-1 -mr-1 sm:p-0 sm:mr-0"
-        >
-          <span className="sr-only sm:not-sr-only">{t("common.viewAll")}</span>
-          <ArrowRight
-            className="h-3.5 w-3.5 sm:h-3 sm:w-3"
-            aria-hidden="true"
-          />
-        </Link>
+          )}
+        </div>
       </div>
 
       {/* Content */}

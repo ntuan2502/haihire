@@ -14,8 +14,6 @@ import {
 } from "@/components/shared";
 import {
   ChartContainer,
-  ChartLegend,
-  ChartLegendContent,
   ChartTooltip,
   ChartTooltipContent,
   type ChartConfig,
@@ -24,6 +22,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useI18n } from "@/i18n";
 
 interface DashboardTrendChartProps {
+  periodTotalApplications?: number;
   dailyTrend?: ApplicationDailyTrendPoint[];
   periodComparison?: ApplicationPeriodComparison;
   isLoading?: boolean;
@@ -42,22 +41,16 @@ function aggregateTrendForChart(
     return points.map((p) => ({ ...p, shortDate: formatAxisDate(p.date) }));
   }
 
-  // Group multi-week ranges into ~10-13 readable buckets so grouped bars remain crisp
+  // Group multi-week ranges into ~10-13 buckets with compact start-date axis ticks
   const bucketSize = points.length <= 35 ? 3 : 7;
   const result: Array<ApplicationDailyTrendPoint & { shortDate: string }> = [];
 
   for (let i = 0; i < points.length; i += bucketSize) {
     const slice = points.slice(i, i + bucketSize);
     const first = slice[0];
-    const last = slice[slice.length - 1];
-    const shortDate =
-      slice.length > 1
-        ? `${formatAxisDate(first.date)}-${formatAxisDate(last.date)}`
-        : formatAxisDate(first.date);
-
     result.push({
       date: first.date,
-      shortDate,
+      shortDate: formatAxisDate(first.date),
       applications: slice.reduce((s, p) => s + p.applications, 0),
       interviews: slice.reduce((s, p) => s + p.interviews, 0),
       hired: slice.reduce((s, p) => s + p.hired, 0),
@@ -68,6 +61,7 @@ function aggregateTrendForChart(
 }
 
 export function DashboardTrendChart({
+  periodTotalApplications,
   dailyTrend = [],
   periodComparison,
   isLoading = false,
@@ -100,58 +94,64 @@ export function DashboardTrendChart({
   const hasActivity = chartData.some((pt) => pt.applications > 0);
   const deltaPercent = periodComparison?.deltaPercent ?? null;
   const avgTimeToHireDays = periodComparison?.avgTimeToHireDays ?? null;
-  const hasMetaBadges =
-    !isLoading && (deltaPercent !== null || avgTimeToHireDays !== null);
 
   return (
     <SectionCard padding="sm" className="h-full flex flex-col sm:p-5 space-y-4">
+      {/* Unified 2-row header matching Funnel and Sourcing cards */}
       <div className="space-y-2 pb-3 border-b border-border shrink-0">
-        <div className="flex items-center gap-2 min-w-0">
-          <TrendingUp
-            className="h-4 w-4 text-muted-foreground shrink-0"
-            aria-hidden="true"
-          />
-          <h3 className="text-sm font-bold text-foreground truncate">
-            {t("dashboard.trendTitle")}
-          </h3>
+        <div className="flex items-center justify-between gap-2 min-h-6">
+          <div className="flex items-center gap-2 min-w-0">
+            <TrendingUp
+              className="h-4 w-4 text-muted-foreground shrink-0"
+              aria-hidden="true"
+            />
+            <h3 className="text-sm font-bold text-foreground truncate">
+              {t("dashboard.trendTitle")}
+            </h3>
+          </div>
         </div>
 
-        {hasMetaBadges && (
-          <div className="flex flex-wrap items-center gap-1.5">
-            {deltaPercent !== null && (
-              <StatusBadge
-                tone={
-                  deltaPercent > 0
-                    ? "success"
-                    : deltaPercent < 0
-                      ? "danger"
-                      : "neutral"
-                }
-                className="tabular-nums"
-              >
-                {t("dashboard.trendVsPrevious", {
-                  delta: `${deltaPercent > 0 ? "+" : ""}${deltaPercent}%`,
+        <div className="min-h-6 flex flex-wrap items-center gap-1.5">
+          {!isLoading && periodTotalApplications !== undefined && (
+            <StatusBadge tone="neutral" className="tabular-nums">
+              {t("dashboard.pipelineApplicationsCount", {
+                count: periodTotalApplications,
+              })}
+            </StatusBadge>
+          )}
+          {!isLoading && deltaPercent !== null && (
+            <StatusBadge
+              tone={
+                deltaPercent > 0
+                  ? "success"
+                  : deltaPercent < 0
+                    ? "danger"
+                    : "neutral"
+              }
+              className="tabular-nums"
+            >
+              {t("dashboard.trendVsPrevious", {
+                delta: `${deltaPercent > 0 ? "+" : ""}${deltaPercent}%`,
+              })}
+            </StatusBadge>
+          )}
+          {!isLoading && avgTimeToHireDays !== null && (
+            <StatusBadge tone="neutral" className="gap-1 tabular-nums">
+              <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span>{t("dashboard.avgTimeToHire")}</span>
+              <span className="font-semibold text-foreground">
+                {t("dashboard.avgTimeToHireDays", {
+                  days: avgTimeToHireDays,
                 })}
-              </StatusBadge>
-            )}
-            {avgTimeToHireDays !== null && (
-              <StatusBadge tone="neutral" className="gap-1 tabular-nums">
-                <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
-                <span>{t("dashboard.avgTimeToHire")}</span>
-                <span className="font-semibold text-foreground">
-                  {t("dashboard.avgTimeToHireDays", {
-                    days: avgTimeToHireDays,
-                  })}
-                </span>
-              </StatusBadge>
-            )}
-          </div>
-        )}
+              </span>
+            </StatusBadge>
+          )}
+        </div>
       </div>
 
       {isLoading ? (
-        <div className="space-y-3 py-2">
-          <Skeleton className="h-[220px] w-full rounded-lg" />
+        <div className="space-y-3 py-2 flex-1">
+          <Skeleton className="h-[260px] w-full rounded-lg" />
           <div className="flex justify-start gap-4">
             <Skeleton className="h-3 w-16" />
             <Skeleton className="h-3 w-16" />
@@ -162,57 +162,80 @@ export function DashboardTrendChart({
         <EmptySectionState
           icon={TrendingUp}
           title={t("dashboard.trendEmpty")}
-          className="min-h-[240px] flex-1"
+          className="min-h-[260px] flex-1"
         />
       ) : (
-        <ChartContainer
-          config={chartConfig}
-          className="h-[240px] w-full aspect-auto"
-        >
-          <BarChart
-            data={chartData}
-            margin={{ top: 8, right: 6, left: -18, bottom: 0 }}
-            barGap={2}
-            barCategoryGap="24%"
+        <div className="flex-1 flex flex-col justify-between gap-3">
+          <ChartContainer
+            config={chartConfig}
+            className="h-[280px] w-full aspect-auto"
           >
-            <CartesianGrid vertical={false} strokeDasharray="3 3" />
-            <XAxis
-              dataKey="shortDate"
-              tickLine={false}
-              axisLine={false}
-              tickMargin={8}
-              minTickGap={20}
-            />
-            <YAxis tickLine={false} axisLine={false} allowDecimals={false} />
-            <ChartTooltip
-              cursor={false}
-              content={<ChartTooltipContent indicator="dot" />}
-            />
-            <Bar
-              dataKey="applications"
-              fill="var(--color-applications)"
-              radius={[3, 3, 0, 0]}
-              maxBarSize={18}
-            />
-            <Bar
-              dataKey="interviews"
-              fill="var(--color-interviews)"
-              radius={[3, 3, 0, 0]}
-              maxBarSize={18}
-            />
-            <Bar
-              dataKey="hired"
-              fill="var(--color-hired)"
-              radius={[3, 3, 0, 0]}
-              maxBarSize={18}
-            />
-            <ChartLegend
-              content={
-                <ChartLegendContent className="flex-wrap justify-start gap-x-4 gap-y-1 pt-2" />
-              }
-            />
-          </BarChart>
-        </ChartContainer>
+            <BarChart
+              data={chartData}
+              margin={{ top: 8, right: 8, left: -18, bottom: 0 }}
+              barGap={2}
+              barCategoryGap="24%"
+            >
+              <CartesianGrid vertical={false} strokeDasharray="3 3" />
+              <XAxis
+                dataKey="shortDate"
+                tickLine={false}
+                axisLine={false}
+                tickMargin={8}
+                interval={0}
+                padding={{ left: 10, right: 10 }}
+              />
+              <YAxis tickLine={false} axisLine={false} allowDecimals={false} />
+              <ChartTooltip
+                cursor={false}
+                content={<ChartTooltipContent indicator="dot" />}
+              />
+              <Bar
+                dataKey="applications"
+                fill="var(--color-applications)"
+                radius={[3, 3, 0, 0]}
+                maxBarSize={18}
+              />
+              <Bar
+                dataKey="interviews"
+                fill="var(--color-interviews)"
+                radius={[3, 3, 0, 0]}
+                maxBarSize={18}
+              />
+              <Bar
+                dataKey="hired"
+                fill="var(--color-hired)"
+                radius={[3, 3, 0, 0]}
+                maxBarSize={18}
+              />
+            </BarChart>
+          </ChartContainer>
+
+          {/* Funnel-ordered Legend Strip (Applications -> Interviewed -> Hired) */}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                className="h-2.5 w-2.5 rounded-xs shrink-0 bg-[var(--chart-1)]"
+                aria-hidden="true"
+              />
+              <span>{t("dashboard.trendApplications")}</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                className="h-2.5 w-2.5 rounded-xs shrink-0 bg-[var(--chart-3)]"
+                aria-hidden="true"
+              />
+              <span>{t("dashboard.trendInterviewed")}</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                className="h-2.5 w-2.5 rounded-xs shrink-0 bg-[var(--chart-2)]"
+                aria-hidden="true"
+              />
+              <span>{t("dashboard.trendHired")}</span>
+            </span>
+          </div>
+        </div>
       )}
     </SectionCard>
   );

@@ -40,7 +40,7 @@ export interface DashboardInterviewItem {
 
 type InterviewWidgetTab = "UPCOMING" | "AWAITING";
 
-const MAX_VISIBLE_INTERVIEWS = 5;
+const MAX_VISIBLE_INTERVIEWS = 4;
 
 interface DashboardUpcomingInterviewsProps {
   upcomingInterviews: DashboardInterviewItem[];
@@ -326,25 +326,27 @@ export function DashboardUpcomingInterviews({
           </div>
         </div>
 
-        {/* Dedicated 1-Row Upcoming / Awaiting Switcher */}
-        <SegmentedTabs
-          size="sm"
-          fullWidthOnMobile
-          activeTab={activeTab}
-          onChange={setActiveTab}
-          tabs={[
-            {
-              id: "UPCOMING",
-              label: t("dashboard.tabUpcoming"),
-              count: upcomingLoading ? undefined : upcomingBadgeCount,
-            },
-            {
-              id: "AWAITING",
-              label: t("dashboard.tabAwaiting"),
-              count: awaitingLoading ? undefined : awaitingBadgeCount,
-            },
-          ]}
-        />
+        {/* Dedicated Segmented Switcher hugging its tabs on desktop */}
+        <div className="w-full sm:w-fit">
+          <SegmentedTabs
+            size="sm"
+            fullWidthOnMobile
+            activeTab={activeTab}
+            onChange={setActiveTab}
+            tabs={[
+              {
+                id: "UPCOMING",
+                label: t("dashboard.tabUpcoming"),
+                count: upcomingLoading ? undefined : upcomingBadgeCount,
+              },
+              {
+                id: "AWAITING",
+                label: t("dashboard.tabAwaiting"),
+                count: awaitingLoading ? undefined : awaitingBadgeCount,
+              },
+            ]}
+          />
+        </div>
 
         {/* Content */}
         {activeLoading ? (

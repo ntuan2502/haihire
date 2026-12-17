@@ -126,9 +126,9 @@ export function DashboardSourcingChannels({
 
   return (
     <SectionCard padding="sm" className="h-full flex flex-col sm:p-5 space-y-4">
-      {/* Header */}
-      <div className="space-y-2 pb-3 border-b border-border">
-        <div className="flex items-center justify-between gap-2">
+      {/* Unified 2-row header matching Trend and Funnel cards */}
+      <div className="space-y-2 pb-3 border-b border-border shrink-0">
+        <div className="flex items-center justify-between gap-2 min-h-6">
           <div className="flex items-center gap-2 min-w-0">
             <Radio
               className="h-4 w-4 text-muted-foreground shrink-0"
@@ -160,13 +160,13 @@ export function DashboardSourcingChannels({
           </Link>
         </div>
 
-        {!isLoading && stats && totalSourcingApps > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5">
+        <div className="min-h-6 flex flex-wrap items-center gap-1.5">
+          {!isLoading && stats && totalSourcingApps > 0 && (
             <StatusBadge tone="primary" className="tabular-nums">
               {t("dashboard.sourcingTrackedRate", { rate: attributionRate })}
             </StatusBadge>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       {/* Content */}

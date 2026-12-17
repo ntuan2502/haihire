@@ -266,6 +266,7 @@ function DashboardContent() {
   const totalCandidatesCount = candidatesQuery.data?.total ?? 0;
   const totalApplicationsCount = statsQuery.data?.totalApplications ?? 0;
   const toReviewCount = statsQuery.data?.byStage.APPLIED ?? 0;
+  const liveHiredCount = statsQuery.data?.byStage.HIRED ?? 0;
 
   const recentApplications = useMemo(() => {
     return (recentAppsQuery.data?.data ?? []).filter((app) =>
@@ -410,8 +411,7 @@ function DashboardContent() {
             totalCandidatesCount={totalCandidatesCount}
             upcomingTodayCount={upcomingTodayCount}
             totalApplicationsCount={totalApplicationsCount}
-            periodApplicationsCount={periodStatsQuery.data?.totalApplications}
-            periodComparison={periodStatsQuery.data?.periodComparison}
+            liveHiredCount={liveHiredCount}
             toReviewCount={toReviewCount}
             awaitingFeedbackCount={
               canViewInterviews
@@ -426,10 +426,10 @@ function DashboardContent() {
               publishedJobsQuery.isLoading || draftJobsQuery.isLoading
             }
             candidatesLoading={candidatesQuery.isLoading}
-            statsLoading={statsQuery.isLoading || periodStatsQuery.isLoading}
+            statsLoading={statsQuery.isLoading}
           />
 
-          {/* Tier 2: Time-Scoped Analytics Section (unified 12-col grid on xl/2xl) */}
+          {/* Tier 2: Time-Scoped Analytics Section (Swiss 25/50/75 alignment on 2xl) */}
           {hasPeriodAnalytics && (
             <section className="space-y-3">
               <div className="flex items-center justify-between gap-3">
@@ -445,7 +445,7 @@ function DashboardContent() {
 
               <div
                 className={cn(
-                  "grid gap-6 items-stretch",
+                  "grid gap-4 sm:gap-6 items-stretch",
                   canViewApplications && canViewSourcing
                     ? "grid-cols-1 xl:grid-cols-12"
                     : canViewApplications
@@ -457,10 +457,13 @@ function DashboardContent() {
                   <div
                     className={cn(
                       "min-w-0 flex",
-                      canViewSourcing && "xl:col-span-12 2xl:col-span-5",
+                      canViewSourcing && "xl:col-span-12 2xl:col-span-6",
                     )}
                   >
                     <DashboardTrendChart
+                      periodTotalApplications={
+                        resolvedPeriodStats?.totalApplications
+                      }
                       dailyTrend={resolvedPeriodStats?.dailyTrend}
                       periodComparison={resolvedPeriodStats?.periodComparison}
                       isLoading={periodStatsQuery.isLoading}
@@ -471,7 +474,7 @@ function DashboardContent() {
                   <div
                     className={cn(
                       "min-w-0 flex",
-                      canViewSourcing && "xl:col-span-6 2xl:col-span-4",
+                      canViewSourcing && "xl:col-span-6 2xl:col-span-3",
                     )}
                   >
                     <DashboardFunnel
@@ -500,11 +503,11 @@ function DashboardContent() {
             </section>
           )}
 
-          {/* Tier 3: Operational Command Center (Active Jobs Health + Interviews Agenda) */}
+          {/* Tier 3: Operational Command Center (50% / 50% Swiss split on xl+) */}
           {hasOperationalCommand && (
             <div
               className={cn(
-                "grid gap-6 items-stretch",
+                "grid gap-4 sm:gap-6 items-stretch",
                 canViewJobs && canViewInterviews
                   ? "grid-cols-1 xl:grid-cols-12"
                   : "grid-cols-1",
@@ -514,7 +517,7 @@ function DashboardContent() {
                 <div
                   className={cn(
                     "min-w-0 flex",
-                    canViewInterviews && "xl:col-span-7",
+                    canViewInterviews && "xl:col-span-6",
                   )}
                 >
                   <DashboardPipeline
@@ -528,7 +531,7 @@ function DashboardContent() {
               )}
               {canViewInterviews && (
                 <div
-                  className={cn("min-w-0 flex", canViewJobs && "xl:col-span-5")}
+                  className={cn("min-w-0 flex", canViewJobs && "xl:col-span-6")}
                 >
                   <DashboardUpcomingInterviews
                     upcomingInterviews={upcomingInterviews}

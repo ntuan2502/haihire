@@ -37,8 +37,8 @@ vi.mock("@/i18n", () => ({
         "jobs.wizard.categories.softSkills": "Kỹ năng mềm",
         "jobs.wizard.categories.custom": "Tùy chỉnh",
         "jobs.wizard.skipForNow": "Bỏ qua bước này",
-        "jobs.wizard.continueToPublish": "Lưu & tiếp tục",
         "common.back": "Quay lại",
+        "common.next": "Tiếp theo",
         "common.cancel": "Hủy bỏ",
       };
       return translations[key] || key;

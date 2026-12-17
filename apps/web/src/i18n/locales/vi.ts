@@ -809,8 +809,6 @@ export const vi: TranslationSchema = {
       aiMissingJobDetails:
         "Vui lòng nhập chức danh và mô tả công việc ở Bước 1 trước khi tạo câu hỏi bằng AI.",
       optionalBadge: "Tùy chọn",
-      continueToStep2: "Lưu & tiếp tục",
-      continueToScoring: "Lưu & tiếp tục",
       scoringTitle: "Tiêu chí chấm điểm AI",
       scoringDesc:
         "Mỗi ứng viên sẽ được chấm theo từng tiêu chí bên dưới. Bạn có thể tạo tự động từ mô tả công việc bằng AI hoặc tự thêm tiêu chí và chỉnh trọng số.",
@@ -873,7 +871,13 @@ export const vi: TranslationSchema = {
       deletePermanentDesc:
         "Vị trí này sẽ được chuyển vào Thùng rác và có thể khôi phục trong vòng {days} ngày mà không làm mất dữ liệu ứng viên.",
       deleteJobAction: "Xóa vị trí",
-      continueToPublish: "Lưu & tiếp tục",
+      // Unsaved-changes cancel confirmation modal
+      cancelUnsavedTitle: "Hủy thay đổi chưa lưu?",
+      cancelUnsavedCreateDesc:
+        "Bạn đã nhập thông tin cho tin tuyển dụng mới nhưng chưa lưu. Nếu rời khỏi bây giờ, dữ liệu chưa lưu sẽ bị bỏ qua.",
+      cancelUnsavedEditDesc:
+        "Bạn có thay đổi chưa được lưu trong cài đặt tin tuyển dụng. Nếu rời khỏi bây giờ, mọi chỉnh sửa sẽ bị mất.",
+      confirmLeaveAction: "Rời khỏi trang",
       // Delete confirmation modal
       deleteConfirmTitle: "Xóa vị trí tuyển dụng",
       deleteConfirmQuestion: 'Bạn có chắc chắn muốn xóa "{title}" không?',

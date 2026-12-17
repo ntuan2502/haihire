@@ -57,8 +57,6 @@ vi.mock("@/i18n", () => ({
         "jobs.wizard.startDateBeforeDeadlineError":
           "Ngày dự kiến bắt đầu phải từ hạn nộp hồ sơ trở về sau",
         "jobs.wizard.charsCount": "ký tự",
-        "jobs.wizard.continueToStep2": "Lưu & tiếp tục",
-        "jobs.wizard.continueToPublish": "Tiếp tục sang bước xuất bản",
         "jobs.wizard.errors.titleRequired":
           "Tiêu đề công việc không được để trống",
         "jobs.wizard.errors.descRequired":
@@ -69,6 +67,7 @@ vi.mock("@/i18n", () => ({
         "jobs.wizard.currencyError": "Vui lòng chọn loại tiền tệ",
         "jobs.wizard.salaryPerError": "Vui lòng chọn kỳ hạn lương",
         "common.cancel": "Hủy bỏ",
+        "common.next": "Tiếp theo",
         "common.required": "Bắt buộc",
         "common.optional": "Tùy chọn",
       };
@@ -220,7 +219,7 @@ describe("WizardStepDetails Component Tests", () => {
     const props = createProps({ onContinue });
     render(<WizardStepDetails {...props} />);
 
-    const continueBtn = screen.getByText("Lưu & tiếp tục");
+    const continueBtn = screen.getByText("Tiếp theo");
     expect(continueBtn).not.toBeDisabled();
     fireEvent.click(continueBtn);
 

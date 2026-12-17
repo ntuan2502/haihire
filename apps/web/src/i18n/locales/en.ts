@@ -806,8 +806,6 @@ export const en: TranslationSchema = {
       aiMissingJobDetails:
         "Please enter a job title and description in Step 1 before generating questions with AI.",
       optionalBadge: "Optional",
-      continueToStep2: "Save & continue",
-      continueToScoring: "Save & continue",
       scoringTitle: "Candidate scoring",
       scoringDesc:
         "Every applicant is ranked against the criteria below. Generate criteria from your job description with AI or customize weights to fit your role.",
@@ -870,7 +868,13 @@ export const en: TranslationSchema = {
       deletePermanentDesc:
         "This job will be moved to Trash and can be restored within {days} days without losing candidate applications.",
       deleteJobAction: "Delete Job",
-      continueToPublish: "Save & continue",
+      // Unsaved-changes cancel confirmation modal
+      cancelUnsavedTitle: "Discard unsaved changes?",
+      cancelUnsavedCreateDesc:
+        "You have entered details for this new job without saving it. Leaving now will discard your unsaved changes.",
+      cancelUnsavedEditDesc:
+        "You have unsaved changes in this job's settings. Leaving now will lose your edits.",
+      confirmLeaveAction: "Leave without saving",
       // Delete confirmation modal
       deleteConfirmTitle: "Delete Job Opening",
       deleteConfirmQuestion: 'Are you sure you want to delete "{title}"?',

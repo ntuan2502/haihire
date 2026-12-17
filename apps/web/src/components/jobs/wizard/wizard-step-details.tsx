@@ -397,14 +397,21 @@ export function WizardStepDetails({
       </div>
 
       {/* Bottom Step 1 Actions */}
-      <div className="hidden sm:flex flex-wrap items-center justify-end gap-2.5 pt-2">
-        <AppButton type="button" variant="outline" onClick={onCancel}>
+      <div className="hidden sm:flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-border">
+        <AppButton
+          type="button"
+          variant="ghost"
+          onClick={onCancel}
+          className="text-muted-foreground hover:text-foreground"
+        >
           {t("common.cancel")}
         </AppButton>
 
-        <AppButton type="button" onClick={onContinue}>
-          {t("jobs.wizard.continueToStep2")}
-        </AppButton>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <AppButton type="button" onClick={onContinue}>
+            {t("common.next")}
+          </AppButton>
+        </div>
       </div>
     </div>
   );

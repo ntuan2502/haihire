@@ -1,11 +1,10 @@
 "use client";
 
 import { Fragment } from "react";
-import Link from "next/link";
 import { AppButton } from "@/components/shared";
 import { useI18n } from "@/i18n";
 import { cn } from "cn";
-import { ArrowLeft, Eye, Check, CheckCircle2, Save } from "lucide-react";
+import { Eye, Check, CheckCircle2, Save } from "lucide-react";
 import type { Job } from "@/types";
 import type { StepId } from "./types";
 
@@ -51,18 +50,8 @@ export function WizardHeader({
       )}
     >
       <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-2 xl:gap-4 w-full">
-        {/* Left: Back Link & Stepper */}
+        {/* Left: Stepper */}
         <div className="flex items-center gap-x-4 gap-y-1.5 flex-wrap min-w-0 flex-1">
-          {mode === "create" && (
-            <Link
-              href="/jobs"
-              className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors whitespace-nowrap shrink-0"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span>{t("jobs.title")}</span>
-            </Link>
-          )}
-
           {/* Stepper Wizard Bar (Desktop) */}
           <div className="hidden sm:flex items-center gap-x-2.5 gap-y-1.5 flex-wrap min-w-0">
             {steps.map((step, index) => {

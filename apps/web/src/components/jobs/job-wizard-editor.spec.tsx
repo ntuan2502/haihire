@@ -106,7 +106,7 @@ describe("JobWizardEditor Component - Characterization Tests", () => {
 
   // A.1.1: Rendering
   describe("A.1.1: Rendering", () => {
-    it("renders wizard header with implemented steps and back navigation", () => {
+    it("renders wizard header steps without redundant back link", () => {
       render(<JobWizardEditor mode="create" />);
 
       // Implemented wizard header steps (1-4)
@@ -115,8 +115,8 @@ describe("JobWizardEditor Component - Characterization Tests", () => {
       expect(screen.getByText("Tiêu chí chấm điểm AI")).toBeInTheDocument();
       expect(screen.getByText("Xuất bản & Phân phối")).toBeInTheDocument();
 
-      // Back navigation link to jobs list
-      expect(screen.getByText("Tin tuyển dụng")).toBeInTheDocument();
+      // Redundant back link removed (handled by top workspace breadcrumbs)
+      expect(screen.queryByText("Tin tuyển dụng")).not.toBeInTheDocument();
     });
 
     it("displays current step indicator on step 1 with form fields", () => {
@@ -148,24 +148,18 @@ describe("JobWizardEditor Component - Characterization Tests", () => {
       render(<JobWizardEditor mode="create" initialJob={mockInitialJob} />);
 
       // Step 1 -> Step 2
-      fireEvent.click(
-        screen.getAllByRole("button", { name: /Lưu & tiếp tục/i })[0],
-      );
+      fireEvent.click(screen.getAllByRole("button", { name: /Tiếp theo/i })[0]);
       await waitFor(() => {
         expect(screen.getByText("Thông tin cá nhân")).toBeInTheDocument();
       });
 
       // Step 2 -> Step 3 -> Step 4
-      fireEvent.click(
-        screen.getAllByRole("button", { name: /Lưu & tiếp tục/i })[0],
-      );
+      fireEvent.click(screen.getAllByRole("button", { name: /Tiếp theo/i })[0]);
       await waitFor(() => {
         expect(screen.getByText("0 tiêu chí đã cấu hình")).toBeInTheDocument();
       });
 
-      fireEvent.click(
-        screen.getAllByRole("button", { name: /Lưu & tiếp tục/i })[0],
-      );
+      fireEvent.click(screen.getAllByRole("button", { name: /Tiếp theo/i })[0]);
       await waitFor(() => {
         expect(
           screen.getByRole("heading", {
@@ -210,23 +204,17 @@ describe("JobWizardEditor Component - Characterization Tests", () => {
       render(<JobWizardEditor mode="create" initialJob={mockInitialJob} />);
 
       // Step 1 -> Step 2 -> Step 3 -> Step 4
-      fireEvent.click(
-        screen.getAllByRole("button", { name: /Lưu & tiếp tục/i })[0],
-      );
+      fireEvent.click(screen.getAllByRole("button", { name: /Tiếp theo/i })[0]);
       await waitFor(() => {
         expect(screen.getByText("Thông tin cá nhân")).toBeInTheDocument();
       });
 
-      fireEvent.click(
-        screen.getAllByRole("button", { name: /Lưu & tiếp tục/i })[0],
-      );
+      fireEvent.click(screen.getAllByRole("button", { name: /Tiếp theo/i })[0]);
       await waitFor(() => {
         expect(screen.getByText("0 tiêu chí đã cấu hình")).toBeInTheDocument();
       });
 
-      fireEvent.click(
-        screen.getAllByRole("button", { name: /Lưu & tiếp tục/i })[0],
-      );
+      fireEvent.click(screen.getAllByRole("button", { name: /Tiếp theo/i })[0]);
       await waitFor(() => {
         expect(
           screen.getByRole("heading", {
@@ -497,23 +485,17 @@ describe("JobWizardEditor Component - Characterization Tests", () => {
       render(<JobWizardEditor mode="create" initialJob={mockInitialJob} />);
 
       // Navigate through step 2 and step 3 to step 4
-      fireEvent.click(
-        screen.getAllByRole("button", { name: /Lưu & tiếp tục/i })[0],
-      );
+      fireEvent.click(screen.getAllByRole("button", { name: /Tiếp theo/i })[0]);
       await waitFor(() => {
         expect(screen.getByText("Thông tin cá nhân")).toBeInTheDocument();
       });
 
-      fireEvent.click(
-        screen.getAllByRole("button", { name: /Lưu & tiếp tục/i })[0],
-      );
+      fireEvent.click(screen.getAllByRole("button", { name: /Tiếp theo/i })[0]);
       await waitFor(() => {
         expect(screen.getByText("0 tiêu chí đã cấu hình")).toBeInTheDocument();
       });
 
-      fireEvent.click(
-        screen.getAllByRole("button", { name: /Lưu & tiếp tục/i })[0],
-      );
+      fireEvent.click(screen.getAllByRole("button", { name: /Tiếp theo/i })[0]);
       await waitFor(() => {
         expect(
           screen.getByRole("heading", {
@@ -564,23 +546,17 @@ describe("JobWizardEditor Component - Characterization Tests", () => {
       render(<JobWizardEditor mode="create" initialJob={mockInitialJob} />);
 
       // Navigate through step 2 and step 3 to step 4
-      fireEvent.click(
-        screen.getAllByRole("button", { name: /Lưu & tiếp tục/i })[0],
-      );
+      fireEvent.click(screen.getAllByRole("button", { name: /Tiếp theo/i })[0]);
       await waitFor(() => {
         expect(screen.getByText("Thông tin cá nhân")).toBeInTheDocument();
       });
 
-      fireEvent.click(
-        screen.getAllByRole("button", { name: /Lưu & tiếp tục/i })[0],
-      );
+      fireEvent.click(screen.getAllByRole("button", { name: /Tiếp theo/i })[0]);
       await waitFor(() => {
         expect(screen.getByText("0 tiêu chí đã cấu hình")).toBeInTheDocument();
       });
 
-      fireEvent.click(
-        screen.getAllByRole("button", { name: /Lưu & tiếp tục/i })[0],
-      );
+      fireEvent.click(screen.getAllByRole("button", { name: /Tiếp theo/i })[0]);
       await waitFor(() => {
         expect(
           screen.getByRole("heading", {
@@ -679,23 +655,17 @@ describe("JobWizardEditor Component - Characterization Tests", () => {
       render(<JobWizardEditor mode="create" initialJob={mockInitialJob} />);
 
       // Navigate through step 2 and step 3 to step 4
-      fireEvent.click(
-        screen.getAllByRole("button", { name: /Lưu & tiếp tục/i })[0],
-      );
+      fireEvent.click(screen.getAllByRole("button", { name: /Tiếp theo/i })[0]);
       await waitFor(() => {
         expect(screen.getByText("Thông tin cá nhân")).toBeInTheDocument();
       });
 
-      fireEvent.click(
-        screen.getAllByRole("button", { name: /Lưu & tiếp tục/i })[0],
-      );
+      fireEvent.click(screen.getAllByRole("button", { name: /Tiếp theo/i })[0]);
       await waitFor(() => {
         expect(screen.getByText("0 tiêu chí đã cấu hình")).toBeInTheDocument();
       });
 
-      fireEvent.click(
-        screen.getAllByRole("button", { name: /Lưu & tiếp tục/i })[0],
-      );
+      fireEvent.click(screen.getAllByRole("button", { name: /Tiếp theo/i })[0]);
       await waitFor(() => {
         expect(
           screen.getByRole("heading", {
@@ -729,23 +699,17 @@ describe("JobWizardEditor Component - Characterization Tests", () => {
       render(<JobWizardEditor mode="edit" initialJob={mockInitialJob} />);
 
       // Navigate through step 2 and step 3 to step 4
-      fireEvent.click(
-        screen.getAllByRole("button", { name: /Lưu & tiếp tục/i })[0],
-      );
+      fireEvent.click(screen.getAllByRole("button", { name: /Tiếp theo/i })[0]);
       await waitFor(() => {
         expect(screen.getByText("Thông tin cá nhân")).toBeInTheDocument();
       });
 
-      fireEvent.click(
-        screen.getAllByRole("button", { name: /Lưu & tiếp tục/i })[0],
-      );
+      fireEvent.click(screen.getAllByRole("button", { name: /Tiếp theo/i })[0]);
       await waitFor(() => {
         expect(screen.getByText("0 tiêu chí đã cấu hình")).toBeInTheDocument();
       });
 
-      fireEvent.click(
-        screen.getAllByRole("button", { name: /Lưu & tiếp tục/i })[0],
-      );
+      fireEvent.click(screen.getAllByRole("button", { name: /Tiếp theo/i })[0]);
       await waitFor(() => {
         expect(screen.getByText("Xóa vị trí")).toBeInTheDocument();
       });
@@ -775,6 +739,47 @@ describe("JobWizardEditor Component - Characterization Tests", () => {
         expect(mockDeleteMutateAsync).toHaveBeenCalledWith("job-101");
         expect(mockPush).toHaveBeenCalledWith("/jobs");
       });
+    });
+
+    it("cancels immediately without prompting when form has no unsaved changes", () => {
+      render(<JobWizardEditor mode="create" />);
+
+      fireEvent.click(screen.getAllByRole("button", { name: /^Hủy$/i })[0]);
+      expect(
+        screen.queryByText("Hủy thay đổi chưa lưu?"),
+      ).not.toBeInTheDocument();
+      expect(mockPush).toHaveBeenCalledWith("/jobs");
+    });
+
+    it("prompts before canceling when form has unsaved changes", async () => {
+      render(<JobWizardEditor mode="create" />);
+
+      fireEvent.change(
+        screen.getByPlaceholderText("VD: Kỹ sư Frontend React"),
+        {
+          target: { value: "Unsaved Draft Role" },
+        },
+      );
+
+      fireEvent.click(screen.getAllByRole("button", { name: /^Hủy$/i })[0]);
+      expect(screen.getByText("Hủy thay đổi chưa lưu?")).toBeInTheDocument();
+      expect(mockPush).not.toHaveBeenCalled();
+
+      // Staying keeps user in the editor
+      fireEvent.click(
+        screen.getByRole("button", { name: "Tiếp tục chỉnh sửa" }),
+      );
+      await waitFor(() => {
+        expect(
+          screen.queryByText("Hủy thay đổi chưa lưu?"),
+        ).not.toBeInTheDocument();
+      });
+      expect(mockPush).not.toHaveBeenCalled();
+
+      // Confirming leave navigates away
+      fireEvent.click(screen.getAllByRole("button", { name: /^Hủy$/i })[0]);
+      fireEvent.click(screen.getByRole("button", { name: "Rời khỏi trang" }));
+      expect(mockPush).toHaveBeenCalledWith("/jobs");
     });
   });
 });

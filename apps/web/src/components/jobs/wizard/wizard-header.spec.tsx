@@ -36,7 +36,7 @@ describe("WizardHeader Component Tests", () => {
     { id: 4 as StepId, label: "Xuất bản" },
   ];
 
-  it("renders back link and steps in create mode", () => {
+  it("renders steps without redundant back link in create mode", () => {
     render(
       <WizardHeader
         mode="create"
@@ -51,7 +51,7 @@ describe("WizardHeader Component Tests", () => {
       />,
     );
 
-    expect(screen.getByText("Danh sách việc làm")).toBeInTheDocument();
+    expect(screen.queryByText("Danh sách việc làm")).not.toBeInTheDocument();
     expect(screen.getByText("Chi tiết")).toBeInTheDocument();
     expect(screen.getByText("Xuất bản")).toBeInTheDocument();
   });

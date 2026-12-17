@@ -47,7 +47,7 @@ export function WizardMobileFooter({
             {t("common.cancel")}
           </AppButton>
           <AppButton type="button" onClick={onStep1Continue}>
-            {t("jobs.wizard.continueToStep2")}
+            {t("common.next")}
           </AppButton>
         </>
       ) : currentStep === 2 ? (
@@ -56,7 +56,7 @@ export function WizardMobileFooter({
             {t("common.back")}
           </AppButton>
           <AppButton type="button" onClick={onStep2Continue}>
-            {t("jobs.wizard.continueToScoring")}
+            {t("common.next")}
           </AppButton>
         </>
       ) : currentStep === 3 ? (
@@ -85,7 +85,7 @@ export function WizardMobileFooter({
               onClick={onStep3Continue}
               className="whitespace-nowrap shrink-0"
             >
-              {t("jobs.wizard.continueToPublish")}
+              {t("common.next")}
             </AppButton>
           </div>
         </>

@@ -21,7 +21,6 @@ import {
   StatusState,
 } from "@/components/shared";
 import {
-  ArrowLeft,
   BarChart2,
   Briefcase,
   Building2,
@@ -207,20 +206,8 @@ function JobDetailLayoutContent({ children }: { children: ReactNode }) {
     <div className="h-[calc(100dvh-3.5rem)] min-h-0 w-full flex flex-col bg-background text-foreground font-sans overflow-hidden transition-colors duration-200">
       {/* 1. Job Workspace Header: Context + Quick Career Actions + Navigation Tabs */}
       <header className="shrink-0 border-b border-border bg-card text-card-foreground z-20 px-4 py-2 sm:px-6 flex flex-col 2xl:flex-row 2xl:items-center 2xl:justify-between gap-2">
-        {/* Left: Back icon, job title/status, public links & secondary operational context */}
+        {/* Left: job title/status, public links & secondary operational context */}
         <div className="flex items-center gap-2 min-w-0 flex-1">
-          <AppButton
-            href="/jobs"
-            variant="ghost"
-            size="icon"
-            icon={ArrowLeft}
-            aria-label={t("jobs.allJobs")}
-            title={t("jobs.allJobs")}
-            className="shrink-0 -ml-1.5 text-muted-foreground hover:text-foreground"
-          />
-
-          <div className="hidden sm:block h-5 w-px bg-border shrink-0" />
-
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 min-w-0 flex-wrap sm:flex-nowrap">
               <h1

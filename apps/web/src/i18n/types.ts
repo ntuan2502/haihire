@@ -699,8 +699,6 @@ export interface TranslationSchema {
       aiOpenSettingsBtn: string;
       aiMissingJobDetails: string;
       optionalBadge: string;
-      continueToStep2: string;
-      continueToScoring: string;
       scoringTitle: string;
       scoringDesc: string;
       scoringConfiguredBadge: string;
@@ -750,7 +748,11 @@ export interface TranslationSchema {
       deletePermanentTitle: string;
       deletePermanentDesc: string;
       deleteJobAction: string;
-      continueToPublish: string;
+      // Unsaved-changes cancel confirmation modal
+      cancelUnsavedTitle: string;
+      cancelUnsavedCreateDesc: string;
+      cancelUnsavedEditDesc: string;
+      confirmLeaveAction: string;
       // Delete confirmation modal
       deleteConfirmTitle: string;
       deleteConfirmQuestion: string;

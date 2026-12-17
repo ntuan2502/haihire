@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Briefcase, Plus, Search } from "lucide-react";
 import {
   AppButton,
@@ -28,6 +28,26 @@ import { JobMobileCard } from "./rows/job-mobile-card";
 import { JobTableRow } from "./rows/job-table-row";
 import { JobFilterDrawer } from "./drawer/job-filter-drawer";
 
+function useIsBelowLg(): boolean {
+  const [belowLg, setBelowLg] = useState(false);
+
+  useEffect(() => {
+    if (
+      typeof window === "undefined" ||
+      typeof window.matchMedia !== "function"
+    ) {
+      return;
+    }
+    const mql = window.matchMedia("(max-width: 1023px)");
+    const onChange = () => setBelowLg(window.innerWidth < 1024);
+    mql.addEventListener("change", onChange);
+    setBelowLg(window.innerWidth < 1024);
+    return () => mql.removeEventListener("change", onChange);
+  }, []);
+
+  return belowLg;
+}
+
 export function JobList(props: JobListProps) {
   const {
     jobs,
@@ -44,6 +64,8 @@ export function JobList(props: JobListProps) {
 
   const { t } = useI18n();
   const isMobile = useIsMobile();
+  const isBelowLg = useIsBelowLg();
+  const useCardLayout = isMobile || isBelowLg;
   const [isFilterOpen, setIsFilterOpen] = useState(false);
 
   // Column Visibility Toggle State persisted in localStorage
@@ -172,7 +194,7 @@ export function JobList(props: JobListProps) {
             </AppButton>
           ) : null}
         </div>
-      ) : isMobile ? (
+      ) : useCardLayout ? (
         <DataTableCard footer={paginationFooter}>
           <div
             aria-busy={loading}
@@ -202,10 +224,10 @@ export function JobList(props: JobListProps) {
                   isSorted={sortBy === "title"}
                   sortDirection={sortOrder}
                   onSort={() => handleHeaderSort("title")}
-                  className="px-5 min-w-[260px]"
+                  className="px-4 min-w-[220px] xl:min-w-[240px]"
                 />
                 {visibleColumns.hiringTarget && (
-                  <TableHead className="min-w-[165px] whitespace-nowrap">
+                  <TableHead className="px-3 min-w-[125px] whitespace-nowrap">
                     {t("jobs.columns.hiringTarget")}
                   </TableHead>
                 )}
@@ -215,15 +237,15 @@ export function JobList(props: JobListProps) {
                     isSorted={sortBy === "applicants"}
                     sortDirection={sortOrder}
                     onSort={() => handleHeaderSort("applicants")}
-                    className="min-w-[320px]"
+                    className="px-3 min-w-[240px] 2xl:min-w-[340px]"
                   />
                 )}
                 {visibleColumns.status && (
-                  <TableHead className="min-w-[110px]">
+                  <TableHead className="px-3 min-w-[96px] whitespace-nowrap">
                     {t("common.status")}
                   </TableHead>
                 )}
-                <TableHead className="px-5 text-right min-w-[140px]">
+                <TableHead className="px-4 text-right min-w-[148px] whitespace-nowrap">
                   {t("common.actions")}
                 </TableHead>
               </TableRow>

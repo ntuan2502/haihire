@@ -98,10 +98,10 @@ export function PipelineCandidateDetail({
     return (
       <section
         className={`flex-1 min-h-0 h-full overflow-y-auto bg-background p-4 sm:p-6 ${
-          mobileDetailOpen ? "block" : "hidden md:block"
+          mobileDetailOpen ? "block" : "hidden lg:block"
         }`}
       >
-        <div className="md:hidden pb-2">
+        <div className="lg:hidden pb-2">
           <AppButton
             type="button"
             variant="outline"
@@ -146,7 +146,7 @@ export function PipelineCandidateDetail({
   return (
     <section
       className={`flex-1 min-h-0 h-full overflow-y-auto bg-background p-4 sm:p-6 ${
-        mobileDetailOpen ? "block" : "hidden md:block"
+        mobileDetailOpen ? "block" : "hidden lg:block"
       }`}
     >
       <div className="w-full space-y-4 pb-12">
@@ -164,7 +164,7 @@ export function PipelineCandidateDetail({
               onClick={onCloseMobileDetail}
               aria-label={t("pipeline.backToList")}
               title={t("pipeline.backToList")}
-              className="md:hidden shrink-0"
+              className="lg:hidden shrink-0"
             />
           }
           onSelectStage={onMoveStage}

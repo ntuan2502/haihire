@@ -23,6 +23,7 @@ import {
 import {
   ArrowLeft,
   BarChart2,
+  Briefcase,
   Building2,
   Check,
   Clock,
@@ -205,22 +206,20 @@ function JobDetailLayoutContent({ children }: { children: ReactNode }) {
   return (
     <div className="h-[calc(100dvh-3.5rem)] min-h-0 w-full flex flex-col bg-background text-foreground font-sans overflow-hidden transition-colors duration-200">
       {/* 1. Job Workspace Header: Context + Quick Career Actions + Navigation Tabs */}
-      <header className="shrink-0 border-b border-border bg-card text-card-foreground z-20 px-4 py-2 sm:px-6 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2">
-        {/* Left: Back link, job title/status, public links & secondary operational context */}
-        <div className="flex items-start gap-2 sm:gap-2.5 min-w-0 flex-1">
+      <header className="shrink-0 border-b border-border bg-card text-card-foreground z-20 px-4 py-2 sm:px-6 flex flex-col 2xl:flex-row 2xl:items-center 2xl:justify-between gap-2">
+        {/* Left: Back icon, job title/status, public links & secondary operational context */}
+        <div className="flex items-center gap-2 min-w-0 flex-1">
           <AppButton
             href="/jobs"
             variant="ghost"
+            size="icon"
             icon={ArrowLeft}
-            responsiveIconOnly
             aria-label={t("jobs.allJobs")}
             title={t("jobs.allJobs")}
-            className="shrink-0 -ml-2 sm:ml-0 text-muted-foreground hover:text-foreground"
-          >
-            {t("jobs.allJobs")}
-          </AppButton>
+            className="shrink-0 -ml-1.5 text-muted-foreground hover:text-foreground"
+          />
 
-          <div className="hidden sm:block h-4 w-px bg-border shrink-0 mt-2" />
+          <div className="hidden sm:block h-5 w-px bg-border shrink-0" />
 
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 min-w-0 flex-wrap sm:flex-nowrap">
@@ -273,7 +272,7 @@ function JobDetailLayoutContent({ children }: { children: ReactNode }) {
             </div>
 
             {hasMetaRow && (
-              <div className="hidden sm:flex items-center flex-wrap gap-x-2.5 gap-y-1 text-xs text-muted-foreground mt-0.5">
+              <div className="hidden sm:flex items-center flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground mt-0.5">
                 {job.department && (
                   <span className="inline-flex items-center gap-1">
                     <Building2
@@ -283,7 +282,15 @@ function JobDetailLayoutContent({ children }: { children: ReactNode }) {
                     <span>{job.department}</span>
                   </span>
                 )}
-                {workplaceLabel && <span>{workplaceLabel}</span>}
+                {workplaceLabel && (
+                  <span className="inline-flex items-center gap-1">
+                    <Briefcase
+                      className="h-3 w-3 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span>{workplaceLabel}</span>
+                  </span>
+                )}
                 {job.location && (
                   <span className="inline-flex items-center gap-1">
                     <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
@@ -318,7 +325,7 @@ function JobDetailLayoutContent({ children }: { children: ReactNode }) {
         {subTabs.length > 0 && (
           <nav
             aria-label={t("jobs.title")}
-            className="flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden text-xs font-medium text-muted-foreground shrink-0 max-w-full"
+            className="flex items-center gap-1 overflow-x-auto sm:flex-wrap sm:overflow-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden text-xs font-medium text-muted-foreground shrink-0 max-w-full"
           >
             {subTabs.map((tab) => {
               const Icon = tab.icon;

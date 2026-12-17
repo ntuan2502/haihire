@@ -29,7 +29,6 @@ import { useI18n } from "@/i18n";
 import {
   buildCareerJobPath,
   formatDateOnlyDisplay,
-  formatLocalizedSalary,
   getJobDeadlineBadgeInfo,
   getJobTypeLabel,
   getWorkplaceLabel,
@@ -69,7 +68,6 @@ export function JobMobileCard({
   const publicJobHref = orgSlug ? buildCareerJobPath(orgSlug, job) : "/careers";
   const jobTypeLabel = getJobTypeLabel(job.type, t);
   const workplaceLabel = getWorkplaceLabel(job.workplace, t);
-  const salaryLabel = formatLocalizedSalary(job, t);
 
   const hasOpeningsTarget =
     typeof job.openings === "number" && job.openings > 0;
@@ -142,43 +140,36 @@ export function JobMobileCard({
       : []),
   ];
 
+  const showBadgeRow =
+    visibleColumns.status ||
+    (visibleColumns.hiringTarget &&
+      (hasOpeningsTarget ||
+        Boolean(deadlineBadge) ||
+        Boolean(formattedDeadline)));
+
   return (
     <div className="p-3.5 space-y-2.5 bg-card text-card-foreground">
       <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0 flex-1 space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            {canOpenJobWorkspace ? (
-              <Link
-                href={`/jobs/${job.id}`}
-                className="text-sm font-semibold text-foreground hover:underline underline-offset-4 break-words"
-              >
-                {job.title}
-              </Link>
-            ) : (
-              <span className="text-sm font-semibold text-foreground break-words">
-                {job.title}
-              </span>
-            )}
-            {visibleColumns.status && <JobStatusBadge status={job.status} />}
-          </div>
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+        <div className="min-w-0 flex-1 space-y-1.5">
+          {canOpenJobWorkspace ? (
+            <Link
+              href={`/jobs/${job.id}`}
+              className="text-sm font-semibold text-foreground hover:underline underline-offset-4 break-words block"
+            >
+              {job.title}
+            </Link>
+          ) : (
+            <span className="text-sm font-semibold text-foreground break-words block">
+              {job.title}
+            </span>
+          )}
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-muted-foreground">
             <span className="font-medium text-foreground/80">
               {job.department || t("jobs.wizard.generalDepartment")}
             </span>
-            {jobTypeLabel && (
-              <>
-                <span aria-hidden="true">•</span>
-                <span>{jobTypeLabel}</span>
-              </>
-            )}
-            {workplaceLabel && (
-              <>
-                <span aria-hidden="true">•</span>
-                <span>{workplaceLabel}</span>
-              </>
-            )}
-            <span aria-hidden="true">•</span>
-            <span className="inline-flex items-center gap-0.5">
+            {jobTypeLabel && <span>{jobTypeLabel}</span>}
+            {workplaceLabel && <span>{workplaceLabel}</span>}
+            <span className="inline-flex items-center gap-1">
               <MapPin
                 className="h-3 w-3 text-muted-foreground shrink-0"
                 aria-hidden="true"
@@ -186,28 +177,24 @@ export function JobMobileCard({
               <span>{job.location || t("jobs.defaultLocation")}</span>
             </span>
           </div>
-          {salaryLabel && (
-            <div className="text-xs text-muted-foreground">{salaryLabel}</div>
-          )}
-          {visibleColumns.hiringTarget &&
-            (hasOpeningsTarget || deadlineBadge || formattedDeadline) && (
-              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                {hasOpeningsTarget && (
-                  <StatusBadge
-                    tone={
-                      counts.hired >= (job.openings ?? 0)
-                        ? "success"
-                        : "neutral"
-                    }
-                    className="tabular-nums"
-                  >
-                    {t("dashboard.hiredTarget", {
-                      hired: counts.hired,
-                      openings: job.openings ?? 0,
-                    })}
-                  </StatusBadge>
-                )}
-                {deadlineBadge ? (
+          {showBadgeRow && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {visibleColumns.status && <JobStatusBadge status={job.status} />}
+              {visibleColumns.hiringTarget && hasOpeningsTarget && (
+                <StatusBadge
+                  tone={
+                    counts.hired >= (job.openings ?? 0) ? "success" : "neutral"
+                  }
+                  className="tabular-nums"
+                >
+                  {t("dashboard.hiredTarget", {
+                    hired: counts.hired,
+                    openings: job.openings ?? 0,
+                  })}
+                </StatusBadge>
+              )}
+              {visibleColumns.hiringTarget &&
+                (deadlineBadge ? (
                   <StatusBadge className={cn("gap-1", deadlineBadge.className)}>
                     <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
                     <span>{deadlineBadge.label}</span>
@@ -217,9 +204,9 @@ export function JobMobileCard({
                     <Calendar className="h-3 w-3 shrink-0" aria-hidden="true" />
                     <span>{formattedDeadline}</span>
                   </span>
-                ) : null}
-              </div>
-            )}
+                ) : null)}
+            </div>
+          )}
         </div>
 
         <MobileOverflowMenu

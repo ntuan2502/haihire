@@ -623,8 +623,9 @@ describe("JobList Component - Characterization Tests", () => {
       );
 
       const rowText = container.querySelector("tbody")?.textContent || "";
-      expect(rowText).toContain("Engineering•Hanoi");
-      expect(rowText).not.toContain("••");
+      expect(rowText).toContain("Engineering");
+      expect(rowText).toContain("Hanoi");
+      expect(rowText).not.toContain("•");
     });
   });
 });

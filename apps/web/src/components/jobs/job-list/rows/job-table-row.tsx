@@ -24,7 +24,6 @@ import { useI18n } from "@/i18n";
 import {
   buildCareerJobPath,
   formatDateOnlyDisplay,
-  formatLocalizedSalary,
   getJobDeadlineBadgeInfo,
   getJobTypeLabel,
   getWorkplaceLabel,
@@ -65,7 +64,6 @@ export function JobTableRow({
   const publicJobHref = orgSlug ? buildCareerJobPath(orgSlug, job) : "/careers";
   const jobTypeLabel = getJobTypeLabel(job.type, t);
   const workplaceLabel = getWorkplaceLabel(job.workplace, t);
-  const salaryLabel = formatLocalizedSalary(job, t);
 
   const hasOpeningsTarget =
     typeof job.openings === "number" && job.openings > 0;
@@ -92,7 +90,7 @@ export function JobTableRow({
   return (
     <TableRow className="hover:bg-muted/40 transition-colors group">
       {/* 1. Job Title & Meta (Always Visible) */}
-      <TableCell className="py-4 px-5 whitespace-normal">
+      <TableCell className="py-3.5 px-4 align-top whitespace-normal">
         <div className="space-y-1">
           {canOpenJobWorkspace ? (
             <Link
@@ -106,24 +104,13 @@ export function JobTableRow({
               {job.title}
             </span>
           )}
-          <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">
+          <div className="flex items-center flex-wrap gap-x-2.5 gap-y-0.5 text-xs text-muted-foreground">
             <span className="font-medium text-foreground/80">
               {job.department || t("jobs.wizard.generalDepartment")}
             </span>
-            {jobTypeLabel && (
-              <>
-                <span aria-hidden="true">•</span>
-                <span>{jobTypeLabel}</span>
-              </>
-            )}
-            {workplaceLabel && (
-              <>
-                <span aria-hidden="true">•</span>
-                <span>{workplaceLabel}</span>
-              </>
-            )}
-            <span aria-hidden="true">•</span>
-            <span className="inline-flex items-center gap-0.5">
+            {jobTypeLabel && <span>{jobTypeLabel}</span>}
+            {workplaceLabel && <span>{workplaceLabel}</span>}
+            <span className="inline-flex items-center gap-1">
               <MapPin
                 className="h-3 w-3 text-muted-foreground shrink-0"
                 aria-hidden="true"
@@ -131,15 +118,12 @@ export function JobTableRow({
               <span>{job.location || t("jobs.defaultLocation")}</span>
             </span>
           </div>
-          {salaryLabel && (
-            <div className="text-xs text-muted-foreground">{salaryLabel}</div>
-          )}
         </div>
       </TableCell>
 
       {/* 2. Target & Deadline */}
       {visibleColumns.hiringTarget && (
-        <TableCell className="py-4 px-4 whitespace-nowrap align-top">
+        <TableCell className="py-3.5 px-3 align-top whitespace-nowrap">
           {!hasOpeningsTarget && !deadlineBadge && !formattedDeadline ? (
             <span className="text-xs text-muted-foreground">—</span>
           ) : (
@@ -175,21 +159,21 @@ export function JobTableRow({
 
       {/* 3. Pipeline Funnel Progress Bar & Stage Dots */}
       {visibleColumns.pipeline && (
-        <TableCell className="py-4 px-4 whitespace-normal">
+        <TableCell className="py-3.5 px-3 align-top whitespace-normal">
           <JobStageBadgeGroup jobId={job.id} counts={counts} />
         </TableCell>
       )}
 
       {/* 4. Status Badge */}
       {visibleColumns.status && (
-        <TableCell className="py-4 px-4 whitespace-nowrap">
+        <TableCell className="py-3.5 px-3 align-top whitespace-nowrap">
           <JobStatusBadge status={job.status} />
         </TableCell>
       )}
 
       {/* 5. Actions */}
-      <TableCell className="py-4 px-5 text-right whitespace-nowrap">
-        <div className="flex items-center justify-end gap-1.5">
+      <TableCell className="py-3.5 px-4 align-top text-right whitespace-nowrap">
+        <div className="flex items-center justify-end gap-0.5">
           <AppButton
             type="button"
             variant="ghost"

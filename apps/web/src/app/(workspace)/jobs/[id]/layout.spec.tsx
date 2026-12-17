@@ -19,6 +19,20 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/jobs/job-1/applications",
 }));
 
+vi.mock("@/context/auth-context", () => ({
+  useAuth: () => ({
+    user: {
+      id: "user-1",
+      organizationId: "org-1",
+      organization: {
+        id: "org-1",
+        name: "Acme Corp",
+        slug: "acme-corp",
+      },
+    },
+  }),
+}));
+
 vi.mock("@/hooks/use-has-permission", () => ({
   usePermissionState: () => ({ allowed: true, isLoading: false }),
   useAnyPermissionState: () => ({ allowed: true, isLoading: false }),
@@ -93,5 +107,44 @@ describe("JobDetailLayout", () => {
 
     expect(applicationsTab.textContent?.trim()).toBe("Hồ sơ ứng tuyển");
     expect(sourcingTab.textContent?.trim()).toBe("Theo dõi nguồn");
+  });
+
+  it("renders department, location, openings target, copy link button, and active pipeline badge", () => {
+    mockJob.data = {
+      id: "job-1",
+      title: "Senior Frontend Engineer",
+      status: "PUBLISHED",
+      department: "Engineering",
+      location: "Ho Chi Minh City",
+      openings: 3,
+      applicationsCount: 14,
+      applicationsByStage: {
+        APPLIED: 4,
+        SCREENING: 3,
+        INTERVIEW: 2,
+        OFFER: 1,
+        HIRED: 1,
+        REJECTED: 3,
+      },
+      trackingLinksCount: 3,
+    };
+
+    render(
+      <JobDetailLayout>
+        <div data-testid="job-tab-content">Content</div>
+      </JobDetailLayout>,
+    );
+
+    expect(screen.getByText("Engineering")).toBeInTheDocument();
+    expect(screen.getByText("Ho Chi Minh City")).toBeInTheDocument();
+    expect(screen.getByText("Tuyển 1/3")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: /Sao chép liên kết ứng tuyển: Senior Frontend Engineer/i,
+      }),
+    ).toBeInTheDocument();
+
+    const pipelineTab = screen.getByRole("link", { name: /Quy trình/i });
+    expect(pipelineTab).toHaveTextContent("10");
   });
 });

@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { render, screen, fireEvent, within, act } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { JobList } from "./job-list";
 import type { Job } from "@/types";
@@ -312,11 +312,51 @@ describe("JobList Component - Characterization Tests", () => {
         .map((th) => th.textContent);
       expect(headers).toEqual([
         en.jobs.jobTitle,
+        en.jobs.columns.hiringTarget,
         en.dashboard.hiringPipeline,
         en.common.status,
         en.common.actions,
       ]);
       expect(screen.queryByText(/5 new/i)).toBeNull();
+    });
+
+    it("shows empty applications placeholder for 0-applicant draft jobs", () => {
+      render(<JobList jobs={mockJobs} loading={false} onDeleteJob={vi.fn()} />);
+
+      expect(screen.getByText(en.jobs.noApplicationsInJob)).toBeInTheDocument();
+    });
+
+    it("renders hiring target progress and deadline urgency badges when set", () => {
+      const soonDate = new Date(Date.now() + 3 * 86_400_000).toISOString();
+      const jobWithTarget: Job = {
+        ...mockJobs[0],
+        openings: 3,
+        applicationDeadline: soonDate,
+      };
+      render(
+        <JobList
+          jobs={[jobWithTarget]}
+          loading={false}
+          onDeleteJob={vi.fn()}
+        />,
+      );
+
+      expect(screen.getByText("Hired 1/3")).toBeInTheDocument();
+      expect(screen.getByText("3d left")).toBeInTheDocument();
+    });
+
+    it("renders Create Job CTA in unfiltered empty state when canCreateJob is true", () => {
+      render(
+        <JobList
+          jobs={[]}
+          loading={false}
+          canCreateJob
+          onDeleteJob={vi.fn()}
+        />,
+      );
+
+      const createLink = screen.getByRole("link", { name: en.jobs.createJob });
+      expect(createLink).toHaveAttribute("href", "/jobs/new");
     });
   });
 
@@ -454,13 +494,27 @@ describe("JobList Component - Characterization Tests", () => {
       expect(handleDelete).toHaveBeenCalledWith("job-1");
     });
 
-    it("renders link to public job recruitment page instead of copy link button", () => {
+    it("renders view public job page link and copy public link action", async () => {
+      const writeTextMock = vi.fn().mockResolvedValue(undefined);
+      Object.defineProperty(navigator, "clipboard", {
+        value: { writeText: writeTextMock },
+        configurable: true,
+      });
+
       render(<JobList jobs={mockJobs} loading={false} onDeleteJob={vi.fn()} />);
 
       const publicLinks = screen.getAllByTitle(en.jobs.viewPublicPage);
       expect(publicLinks.length).toBeGreaterThan(0);
       expect(publicLinks[0].getAttribute("href")).toContain("/careers/");
-      expect(screen.queryByTitle("Copy public application link")).toBeNull();
+
+      const copyButtons = screen.getAllByTitle(en.jobs.copyPublicLink);
+      expect(copyButtons.length).toBe(mockJobs.length);
+      await act(async () => {
+        fireEvent.click(copyButtons[0]);
+      });
+      expect(writeTextMock).toHaveBeenCalledWith(
+        expect.stringContaining("/careers/acme-corp/"),
+      );
     });
   });
 
@@ -562,6 +616,7 @@ describe("JobList Component - Characterization Tests", () => {
         id: "job-no-type",
         title: "No Type Role",
         type: "" as Job["type"],
+        workplace: undefined,
       };
       const { container } = render(
         <JobList jobs={[noTypeJob]} loading={false} onDeleteJob={vi.fn()} />,

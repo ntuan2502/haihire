@@ -592,6 +592,9 @@ export const vi: TranslationSchema = {
       settings: "Cài đặt",
     },
     viewPublicPage: "Xem trang ứng tuyển công khai",
+    copyPublicLink: "Sao chép liên kết ứng tuyển",
+    linkCopiedToast: "Đã sao chép liên kết ứng tuyển",
+    noApplicationsInJob: "Chưa có hồ sơ",
     fillRequiredFields:
       "Vui lòng điền đầy đủ các trường bắt buộc (Tiêu đề, Phòng ban, Mô tả công việc).",
     filterJobs: "Lọc tin tuyển dụng",
@@ -608,6 +611,7 @@ export const vi: TranslationSchema = {
     done: "Xong",
     columns: {
       title: "Tin tuyển dụng",
+      hiringTarget: "Chỉ tiêu & Hạn nộp",
       pipeline: "Quy trình tuyển dụng",
     },
     experience: {

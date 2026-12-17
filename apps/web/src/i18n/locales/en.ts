@@ -589,6 +589,9 @@ export const en: TranslationSchema = {
       settings: "Settings",
     },
     viewPublicPage: "View public job page",
+    copyPublicLink: "Copy public application link",
+    linkCopiedToast: "Application link copied",
+    noApplicationsInJob: "No applicants",
     fillRequiredFields:
       "Please fill in all required fields (Title, Department, Description).",
     filterJobs: "Filter jobs",
@@ -605,6 +608,7 @@ export const en: TranslationSchema = {
     done: "Done",
     columns: {
       title: "Job Title",
+      hiringTarget: "Target & Deadline",
       pipeline: "Hiring Pipeline",
     },
     experience: {

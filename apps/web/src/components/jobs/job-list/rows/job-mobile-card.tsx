@@ -1,20 +1,41 @@
 "use client";
 
 import Link from "next/link";
-import { ExternalLink, Eye, MapPin, Pencil, Trash2 } from "lucide-react";
+import {
+  Calendar,
+  Clock,
+  Copy,
+  ExternalLink,
+  Eye,
+  MapPin,
+  Pencil,
+  Trash2,
+} from "lucide-react";
 import type { Job } from "@/types";
 import {
   JobStatusBadge,
   MobileOverflowMenu,
+  StatusBadge,
   type MobileOverflowAction,
 } from "@/components/shared";
+import { useLocalization } from "@/components/providers";
 import { useAuth } from "@/context/auth-context";
+import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import {
   useHasAnyPermission,
   useHasPermission,
 } from "@/hooks/use-has-permission";
 import { useI18n } from "@/i18n";
-import { buildCareerJobPath, getJobTypeLabel } from "@/lib/jobs";
+import {
+  buildCareerJobPath,
+  formatDateOnlyDisplay,
+  formatLocalizedSalary,
+  getJobDeadlineBadgeInfo,
+  getJobTypeLabel,
+  getWorkplaceLabel,
+} from "@/lib/jobs";
+import { toast } from "@/lib/toast";
+import { cn } from "@/lib/utils";
 import type { JobStageCounts, VisibleColumns } from "../types";
 import { JobStageBadgeGroup } from "./job-stage-badge-group";
 
@@ -40,10 +61,37 @@ export function JobMobileCard({
     "job:update",
   ]);
   const { user } = useAuth();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const { localization } = useLocalization();
+  const { copy } = useCopyToClipboard();
+
   const orgSlug = job.organization?.slug || user?.organization?.slug || "";
   const publicJobHref = orgSlug ? buildCareerJobPath(orgSlug, job) : "/careers";
   const jobTypeLabel = getJobTypeLabel(job.type, t);
+  const workplaceLabel = getWorkplaceLabel(job.workplace, t);
+  const salaryLabel = formatLocalizedSalary(job, t);
+
+  const hasOpeningsTarget =
+    typeof job.openings === "number" && job.openings > 0;
+  const deadlineBadge = getJobDeadlineBadgeInfo(job.applicationDeadline, t);
+  const formattedDeadline = job.applicationDeadline
+    ? formatDateOnlyDisplay(
+        job.applicationDeadline,
+        localization,
+        locale ?? "vi",
+      )
+    : "";
+
+  const handleCopyPublicLink = async () => {
+    const url =
+      typeof window !== "undefined"
+        ? `${window.location.origin}${publicJobHref}`
+        : publicJobHref;
+    const ok = await copy(url);
+    if (ok) {
+      toast.success(t("jobs.linkCopiedToast"));
+    }
+  };
 
   const actions: MobileOverflowAction[] = [
     ...(canOpenJobWorkspace
@@ -56,6 +104,14 @@ export function JobMobileCard({
           },
         ]
       : []),
+    {
+      id: "copy",
+      label: t("jobs.copyPublicLink"),
+      icon: Copy,
+      onSelect: () => {
+        void handleCopyPublicLink();
+      },
+    },
     {
       id: "public",
       label: t("jobs.viewPublicPage"),
@@ -115,6 +171,12 @@ export function JobMobileCard({
                 <span>{jobTypeLabel}</span>
               </>
             )}
+            {workplaceLabel && (
+              <>
+                <span aria-hidden="true">•</span>
+                <span>{workplaceLabel}</span>
+              </>
+            )}
             <span aria-hidden="true">•</span>
             <span className="inline-flex items-center gap-0.5">
               <MapPin
@@ -124,6 +186,40 @@ export function JobMobileCard({
               <span>{job.location || t("jobs.defaultLocation")}</span>
             </span>
           </div>
+          {salaryLabel && (
+            <div className="text-xs text-muted-foreground">{salaryLabel}</div>
+          )}
+          {visibleColumns.hiringTarget &&
+            (hasOpeningsTarget || deadlineBadge || formattedDeadline) && (
+              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                {hasOpeningsTarget && (
+                  <StatusBadge
+                    tone={
+                      counts.hired >= (job.openings ?? 0)
+                        ? "success"
+                        : "neutral"
+                    }
+                    className="tabular-nums"
+                  >
+                    {t("dashboard.hiredTarget", {
+                      hired: counts.hired,
+                      openings: job.openings ?? 0,
+                    })}
+                  </StatusBadge>
+                )}
+                {deadlineBadge ? (
+                  <StatusBadge className={cn("gap-1", deadlineBadge.className)}>
+                    <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    <span>{deadlineBadge.label}</span>
+                  </StatusBadge>
+                ) : formattedDeadline ? (
+                  <span className="inline-flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
+                    <Calendar className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    <span>{formattedDeadline}</span>
+                  </span>
+                ) : null}
+              </div>
+            )}
         </div>
 
         <MobileOverflowMenu

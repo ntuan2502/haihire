@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Briefcase, Search } from "lucide-react";
+import { Briefcase, Plus, Search } from "lucide-react";
 import {
   AppButton,
   DataTableCard,
@@ -38,6 +38,7 @@ export function JobList(props: JobListProps) {
     pageSize = 20,
     onPageChange,
     onPageSizeChange,
+    canCreateJob = false,
     onDeleteJob,
   } = props;
 
@@ -47,9 +48,10 @@ export function JobList(props: JobListProps) {
 
   // Column Visibility Toggle State persisted in localStorage
   const { columns: visibleColumns, toggleColumn } = usePersistedColumns(
-    "haihire_jobs_columns_v1",
+    "haihire_jobs_columns_v2",
     {
       title: true,
+      hiringTarget: true,
       pipeline: true,
       status: true,
     },
@@ -152,7 +154,7 @@ export function JobList(props: JobListProps) {
           >
             {hasActiveFilters ? t("jobs.noJobsDesc") : t("jobs.noJobsYetDesc")}
           </p>
-          {hasActiveFilters && (
+          {hasActiveFilters ? (
             <AppButton
               type="button"
               onClick={() => {
@@ -164,7 +166,11 @@ export function JobList(props: JobListProps) {
             >
               {t("jobs.resetAll")}
             </AppButton>
-          )}
+          ) : canCreateJob ? (
+            <AppButton href="/jobs/new" icon={Plus} className="mt-5">
+              {t("jobs.createJob")}
+            </AppButton>
+          ) : null}
         </div>
       ) : isMobile ? (
         <DataTableCard footer={paginationFooter}>
@@ -196,15 +202,20 @@ export function JobList(props: JobListProps) {
                   isSorted={sortBy === "title"}
                   sortDirection={sortOrder}
                   onSort={() => handleHeaderSort("title")}
-                  className="px-5 min-w-[280px]"
+                  className="px-5 min-w-[260px]"
                 />
+                {visibleColumns.hiringTarget && (
+                  <TableHead className="min-w-[165px] whitespace-nowrap">
+                    {t("jobs.columns.hiringTarget")}
+                  </TableHead>
+                )}
                 {visibleColumns.pipeline && (
                   <SortableTableHead
                     label={t("dashboard.hiringPipeline")}
                     isSorted={sortBy === "applicants"}
                     sortDirection={sortOrder}
                     onSort={() => handleHeaderSort("applicants")}
-                    className="min-w-[340px]"
+                    className="min-w-[320px]"
                   />
                 )}
                 {visibleColumns.status && (

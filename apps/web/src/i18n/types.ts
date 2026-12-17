@@ -501,6 +501,9 @@ export interface TranslationSchema {
       settings: string;
     };
     viewPublicPage: string;
+    copyPublicLink: string;
+    linkCopiedToast: string;
+    noApplicationsInJob: string;
     fillRequiredFields: string;
     filterJobs: string;
     filterJobsDesc: string;
@@ -516,6 +519,7 @@ export interface TranslationSchema {
     done: string;
     columns: {
       title: string;
+      hiringTarget: string;
       pipeline: string;
     };
     experience: {

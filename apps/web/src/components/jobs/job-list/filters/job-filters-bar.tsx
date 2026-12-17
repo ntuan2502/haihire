@@ -98,6 +98,11 @@ export function JobFiltersBar({
                 disabled: true,
               },
               {
+                key: "hiringTarget",
+                label: t("jobs.columns.hiringTarget"),
+                checked: visibleColumns.hiringTarget,
+              },
+              {
                 key: "pipeline",
                 label: t("jobs.columns.pipeline"),
                 checked: visibleColumns.pipeline,

@@ -165,6 +165,53 @@ export function formatDateOnlyDisplay(
   });
 }
 
+export function getJobDeadlineBadgeInfo(
+  applicationDeadline: string | null | undefined,
+  t: (
+    key:
+      | "dashboard.deadlineExpired"
+      | "dashboard.deadlineToday"
+      | "dashboard.deadlineSoon",
+    params?: Record<string, string | number>,
+  ) => string,
+): { label: string; className: string } | null {
+  if (!applicationDeadline) return null;
+  const parsed = new Date(applicationDeadline);
+  if (Number.isNaN(parsed.getTime())) return null;
+
+  const now = new Date();
+  const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const deadlineUtc = Date.UTC(
+    parsed.getFullYear(),
+    parsed.getMonth(),
+    parsed.getDate(),
+  );
+  const diffDays = Math.round((deadlineUtc - todayUtc) / 86_400_000);
+
+  if (diffDays < 0) {
+    return {
+      label: t("dashboard.deadlineExpired"),
+      className:
+        "bg-rose-50 text-rose-700 border-rose-200/80 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-900/60",
+    };
+  }
+  if (diffDays === 0) {
+    return {
+      label: t("dashboard.deadlineToday"),
+      className:
+        "bg-amber-50 text-amber-700 border-amber-200/80 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-900/60",
+    };
+  }
+  if (diffDays <= 7) {
+    return {
+      label: t("dashboard.deadlineSoon", { days: diffDays }),
+      className:
+        "bg-amber-50 text-amber-700 border-amber-200/80 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-900/60",
+    };
+  }
+  return null;
+}
+
 /**
  * Formats rich HTML job descriptions into clean single-line card previews by
  * separating non-empty HTML headings from following body copy with a colon.

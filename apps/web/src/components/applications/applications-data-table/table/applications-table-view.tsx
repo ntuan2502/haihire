@@ -31,6 +31,7 @@ import { ApplicationsTableRow } from "./applications-table-row";
 import type { Application, Job } from "@/types";
 import type { SortField, SortDirection } from "../types";
 import { useHasPermission } from "@/hooks/use-has-permission";
+import { useIsBelowLg } from "@/hooks/use-below-lg";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { getJobTypeLabel } from "@/lib/jobs";
 import { formatRelativeTime, getCandidateDisplayName } from "@/lib/utils";
@@ -90,6 +91,8 @@ export function ApplicationsTableView({
   const router = useRouter();
   const { t, locale } = useI18n();
   const isMobile = useIsMobile();
+  const isBelowLg = useIsBelowLg();
+  const useCardLayout = isMobile || isBelowLg;
   const canDeleteApplication = useHasPermission("application:delete");
   const canViewJobs = useHasPermission("job:view");
 
@@ -144,7 +147,7 @@ export function ApplicationsTableView({
     />
   );
 
-  if (isMobile) {
+  if (useCardLayout) {
     return (
       <div className="space-y-3">
         <div className="space-y-2.5">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, Suspense, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import axios from "axios";
 import { useParams, usePathname } from "next/navigation";
@@ -75,6 +75,14 @@ function JobDetailLayoutContent({ children }: { children: ReactNode }) {
     if (pathname.includes("/source-tracking")) return "source-tracking";
     return "pipeline";
   }, [pathname]);
+
+  const activeTabRef = useRef<HTMLAnchorElement | null>(null);
+  useEffect(() => {
+    activeTabRef.current?.scrollIntoView?.({
+      inline: "nearest",
+      block: "nearest",
+    });
+  }, [activeNavTab, job?.id]);
 
   const isForbiddenError =
     axios.isAxiosError(jobError) && jobError.response?.status === 403;
@@ -322,6 +330,7 @@ function JobDetailLayoutContent({ children }: { children: ReactNode }) {
               return (
                 <Link
                   key={tab.id}
+                  ref={isActive ? activeTabRef : undefined}
                   href={tab.href}
                   aria-current={isActive ? "page" : undefined}
                   className={`px-2.5 py-1.5 rounded-md flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${

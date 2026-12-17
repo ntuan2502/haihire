@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Briefcase, Plus, Search } from "lucide-react";
 import {
   AppButton,
@@ -16,6 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useIsBelowLg } from "@/hooks/use-below-lg";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { usePersistedColumns } from "@/hooks/use-persisted-columns";
 import { useI18n } from "@/i18n";
@@ -27,26 +28,6 @@ import { JobFiltersBar } from "./filters/job-filters-bar";
 import { JobMobileCard } from "./rows/job-mobile-card";
 import { JobTableRow } from "./rows/job-table-row";
 import { JobFilterDrawer } from "./drawer/job-filter-drawer";
-
-function useIsBelowLg(): boolean {
-  const [belowLg, setBelowLg] = useState(false);
-
-  useEffect(() => {
-    if (
-      typeof window === "undefined" ||
-      typeof window.matchMedia !== "function"
-    ) {
-      return;
-    }
-    const mql = window.matchMedia("(max-width: 1023px)");
-    const onChange = () => setBelowLg(window.innerWidth < 1024);
-    mql.addEventListener("change", onChange);
-    setBelowLg(window.innerWidth < 1024);
-    return () => mql.removeEventListener("change", onChange);
-  }, []);
-
-  return belowLg;
-}
 
 export function JobList(props: JobListProps) {
   const {

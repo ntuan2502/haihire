@@ -49,7 +49,7 @@ export function WizardHeader({
           : "z-20 bg-card/95 py-2.5 sm:py-3",
       )}
     >
-      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-2 xl:gap-4 w-full">
+      <div className="flex flex-row sm:flex-col xl:flex-row items-center sm:items-stretch xl:items-center justify-between gap-2 xl:gap-4 w-full">
         {/* Left: Stepper */}
         <div className="flex items-center gap-x-4 gap-y-1.5 flex-wrap min-w-0 flex-1">
           {/* Stepper Wizard Bar (Desktop) */}
@@ -101,8 +101,8 @@ export function WizardHeader({
           </div>
 
           {/* Stepper Wizard (Mobile Compact) */}
-          <div className="flex sm:hidden items-center gap-2">
-            <div className="flex items-center gap-1">
+          <div className="flex sm:hidden items-center gap-2 min-w-0 flex-1">
+            <div className="flex items-center gap-1 shrink-0">
               {steps.map((s) => {
                 const isCurrent = s.id === currentStep;
                 const isPassed = s.id < currentStep;
@@ -121,7 +121,7 @@ export function WizardHeader({
                 );
               })}
             </div>
-            <span className="text-xs font-semibold text-foreground">
+            <span className="text-xs font-semibold text-foreground truncate">
               {currentStepIndex}/{steps.length}:{" "}
               {steps.find((s) => s.id === currentStep)?.label}
             </span>

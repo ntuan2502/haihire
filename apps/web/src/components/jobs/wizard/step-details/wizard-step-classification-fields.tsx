@@ -38,7 +38,7 @@ export function WizardStepClassificationFields({
   const { t } = useI18n();
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 pt-1">
       <div>
         <label
           htmlFor="wizard-employment-type-trigger"

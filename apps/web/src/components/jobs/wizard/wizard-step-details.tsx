@@ -160,8 +160,8 @@ export function WizardStepDetails({
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         <div className="xl:col-span-8 space-y-5 bg-card text-card-foreground p-4 sm:p-6 rounded-xl border border-border shadow-xs">
           {/* Field 1 & 1.5: Job Title & Department */}
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
-            <div className="sm:col-span-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div className="lg:col-span-8">
               <label
                 htmlFor="wizard-job-title"
                 className="block text-xs font-medium text-foreground mb-1.5"
@@ -197,7 +197,7 @@ export function WizardStepDetails({
               />
             </div>
 
-            <div className="sm:col-span-4">
+            <div className="lg:col-span-4">
               <label
                 htmlFor="wizard-job-department"
                 className="block text-xs font-medium text-foreground mb-1.5"
@@ -222,8 +222,8 @@ export function WizardStepDetails({
           </div>
 
           {/* Field 2 & 3: Location & Postal Code */}
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
-            <div className="sm:col-span-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div className="lg:col-span-8">
               <label
                 htmlFor="wizard-job-location"
                 className="block text-xs font-medium text-foreground mb-1.5"
@@ -271,7 +271,7 @@ export function WizardStepDetails({
               )}
             </div>
 
-            <div className="sm:col-span-4">
+            <div className="lg:col-span-4">
               <label
                 htmlFor="wizard-job-postal-code"
                 className="block text-xs font-medium text-foreground mb-1.5"

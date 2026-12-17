@@ -136,7 +136,7 @@ export function ApplicationsTableToolbar({
             label={t("common.columns")}
             menuTitle={t("common.toggleColumns")}
             align="end"
-            className="hidden md:inline-flex"
+            className="hidden lg:inline-flex"
           />
 
           {/* Filters Button */}

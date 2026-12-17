@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Brain, KeyRound, Lock } from "lucide-react";
+import { AlertCircle, Brain, KeyRound, Lock } from "lucide-react";
 import {
   AppButton,
   ConfirmDestructiveModal,
@@ -44,9 +44,14 @@ export function AiSettingsTab() {
       <SettingsCard>
         <div
           role="alert"
-          className="flex flex-col items-start gap-3 py-2 text-sm text-destructive"
+          className="flex flex-col items-center justify-center gap-3 py-6 text-center"
         >
-          <p>{t("settings.integrations.ai.overviewLoadError")}</p>
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-destructive/10 text-destructive">
+            <AlertCircle className="h-5 w-5" aria-hidden="true" />
+          </div>
+          <p className="text-xs font-medium text-destructive max-w-sm">
+            {t("settings.integrations.ai.overviewLoadError")}
+          </p>
           <AppButton
             type="button"
             variant="outline"

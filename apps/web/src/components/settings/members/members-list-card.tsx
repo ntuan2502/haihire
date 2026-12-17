@@ -208,11 +208,13 @@ export function MembersListCard({
                         </span>
                       )}
                     </div>
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+                    <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
                       <span className="break-all sm:truncate">{m.email}</span>
                       {m.createdAt && (
                         <>
-                          <span aria-hidden="true">•</span>
+                          <span className="hidden sm:inline" aria-hidden="true">
+                            •
+                          </span>
                           <span className="tabular-nums">
                             {t("members.joinedOn", {
                               date: formatDate(

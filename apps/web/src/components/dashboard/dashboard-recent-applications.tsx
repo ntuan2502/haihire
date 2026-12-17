@@ -5,7 +5,12 @@ import Link from "next/link";
 import { ArrowRight, Clock, FileText } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLocalization } from "@/components/providers";
-import { CountBadge, SectionCard, StageBadge } from "@/components/shared";
+import {
+  CountBadge,
+  EmptySectionState,
+  SectionCard,
+  StageBadge,
+} from "@/components/shared";
 import {
   formatRelativeTime,
   getCandidateDisplayName,
@@ -96,14 +101,11 @@ export function DashboardRecentApplications({
           ))}
         </div>
       ) : applications.length === 0 ? (
-        <div className="flex flex-1 flex-col items-center justify-center py-10 text-center space-y-2">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-muted text-muted-foreground mb-1">
-            <FileText className="h-5 w-5" aria-hidden="true" />
-          </div>
-          <h3 className="text-xs font-semibold text-foreground">
-            {t("dashboard.noApplicationsYet")}
-          </h3>
-        </div>
+        <EmptySectionState
+          icon={FileText}
+          title={t("dashboard.noApplicationsYet")}
+          className="flex-1 mt-3"
+        />
       ) : (
         <div className="flex-1 overflow-y-auto pt-1 pr-1.5 -mr-1.5 divide-y divide-border/60">
           {applications.map((app) => {

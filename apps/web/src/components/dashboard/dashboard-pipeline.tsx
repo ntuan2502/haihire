@@ -3,7 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Activity, ArrowRight, Briefcase, Clock } from "lucide-react";
-import { CountBadge, SectionCard, StatusBadge } from "@/components/shared";
+import {
+  CountBadge,
+  EmptySectionState,
+  SectionCard,
+  StatusBadge,
+} from "@/components/shared";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePipelineStages } from "@/lib/stages";
 import { useI18n } from "@/i18n";
@@ -138,23 +143,21 @@ export function DashboardPipeline({
           ))}
         </div>
       ) : pipelineJobs.length === 0 ? (
-        <div className="flex flex-1 flex-col items-center justify-center py-8 text-center space-y-2">
-          <Briefcase
-            className="h-8 w-8 text-muted-foreground/50"
-            aria-hidden="true"
-          />
-          <p className="text-xs text-muted-foreground font-medium">
-            {t("dashboard.noActiveJobs")}
-          </p>
-          {canCreateJob && (
-            <Link
-              href="/jobs/new"
-              className="text-xs font-semibold text-primary hover:underline"
-            >
-              {t("jobs.createJob")}
-            </Link>
-          )}
-        </div>
+        <EmptySectionState
+          icon={Briefcase}
+          title={t("dashboard.noActiveJobs")}
+          action={
+            canCreateJob ? (
+              <Link
+                href="/jobs/new"
+                className="text-xs font-semibold text-primary hover:underline"
+              >
+                {t("jobs.createJob")}
+              </Link>
+            ) : undefined
+          }
+          className="flex-1 mt-3"
+        />
       ) : (
         <div className="flex-1 overflow-y-auto pt-3 pr-1.5 -mr-1.5 space-y-3">
           {pipelineJobs.map((job) => {

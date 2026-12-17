@@ -1,6 +1,5 @@
-import type { ComponentProps } from "react";
-import { SectionCard } from "@/components/shared";
+import { SectionCard, type SectionCardProps } from "@/components/shared";
 
-export function SettingsCard({ className, ...props }: ComponentProps<"div">) {
+export function SettingsCard({ className, ...props }: SectionCardProps) {
   return <SectionCard className={className} {...props} />;
 }

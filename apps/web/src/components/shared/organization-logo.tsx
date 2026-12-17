@@ -55,10 +55,7 @@ export function OrganizationLogo({
   const resolvedSrc = resolveOrganizationLogoUrl(logoUrl);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const showImage = Boolean(resolvedSrc) && failedSrc !== resolvedSrc;
-  const initials = getOrganizationInitials(
-    name,
-    variant === "gradient" || size === "xs",
-  );
+  const initials = getOrganizationInitials(name, size === "xs");
 
   return (
     <div

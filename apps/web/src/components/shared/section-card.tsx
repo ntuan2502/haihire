@@ -16,6 +16,7 @@ const PADDING_CLASSES: Record<SectionCardPadding, string> = {
 
 export interface SectionCardProps extends Omit<ComponentProps<"div">, "title"> {
   title?: ReactNode;
+  headingAs?: "h2" | "h3";
   description?: ReactNode;
   icon?: LucideIcon;
   badge?: ReactNode;
@@ -59,6 +60,7 @@ function resolveBodyClassName(
  */
 export function SectionCard({
   title,
+  headingAs = "h3",
   description,
   icon: Icon,
   badge,
@@ -85,6 +87,7 @@ export function SectionCard({
   const isControlled = typeof collapsed === "boolean";
   const isCollapsed = isControlled ? collapsed : internalCollapsed;
 
+  const HeadingTag = headingAs;
   const hasHeader = Boolean(
     title || description || Icon || badge || actions || collapsible,
   );
@@ -134,9 +137,9 @@ export function SectionCard({
               <div className="flex items-center gap-2 min-w-0">
                 {title &&
                   (typeof title === "string" ? (
-                    <h3 className="text-sm font-semibold text-foreground min-w-0 truncate">
+                    <HeadingTag className="text-sm font-semibold text-foreground min-w-0 truncate">
                       {title}
-                    </h3>
+                    </HeadingTag>
                   ) : (
                     title
                   ))}

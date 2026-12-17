@@ -3,7 +3,12 @@
 import { useId, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Calendar, CalendarPlus, User } from "lucide-react";
-import { SectionCard, SegmentedTabs, ToggleSwitch } from "@/components/shared";
+import {
+  EmptySectionState,
+  SectionCard,
+  SegmentedTabs,
+  ToggleSwitch,
+} from "@/components/shared";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn, getCandidateDisplayName } from "@/lib/utils";
 import {
@@ -174,25 +179,26 @@ export function DashboardUpcomingInterviews({
           ))}
         </div>
       ) : activeItems.length === 0 ? (
-        <div className="flex flex-1 flex-col items-center justify-center py-10 text-center space-y-2">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-muted text-muted-foreground mb-1">
-            <Calendar className="h-5 w-5" aria-hidden="true" />
-          </div>
-          <h3 className="text-xs font-bold text-foreground">
-            {isUpcoming
+        <EmptySectionState
+          icon={Calendar}
+          title={
+            isUpcoming
               ? t("dashboard.noUpcomingInterviews")
-              : t("dashboard.noAwaitingInterviews")}
-          </h3>
-          {isUpcoming && canCreateInterview && (
-            <Link
-              href="/interviews"
-              className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline cursor-pointer"
-            >
-              <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{t("dashboard.scheduleNew")}</span>
-            </Link>
-          )}
-        </div>
+              : t("dashboard.noAwaitingInterviews")
+          }
+          action={
+            isUpcoming && canCreateInterview ? (
+              <Link
+                href="/interviews"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline cursor-pointer"
+              >
+                <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{t("dashboard.scheduleNew")}</span>
+              </Link>
+            ) : undefined
+          }
+          className="flex-1 mt-1"
+        />
       ) : (
         <div className="flex-1 overflow-y-auto pt-1 pr-1.5 -mr-1.5 divide-y divide-border/60">
           {activeItems.map((item, idx) => {

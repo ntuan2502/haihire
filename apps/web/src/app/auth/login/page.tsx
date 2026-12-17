@@ -212,7 +212,7 @@ function LoginForm() {
                           </span>
                         </div>
                         <p className="text-xs text-muted-foreground leading-snug break-words line-clamp-2">
-                          {account.email} &bull; {account.description}
+                          {account.email} &bull; {t(account.descriptionKey)}
                         </p>
                       </div>
                     </div>
@@ -341,7 +341,7 @@ function LoginForm() {
           size="lg"
           pending={loading}
           disabled={Boolean(demoLoadingEmail) || !email.trim() || !password}
-          className="w-full"
+          className="w-full disabled:opacity-40"
         >
           {loading ? t("auth.signingIn") : t("auth.signInButton")}
         </AppButton>

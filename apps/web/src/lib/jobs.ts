@@ -5,6 +5,7 @@ import {
   WORKPLACE_TYPE_ORDER,
   buildCareerJobPath,
   buildCareerJobSlug,
+  extractPlainTextFromHtml,
   formatSalaryDescriptor,
   parseSalaryDescriptor,
   toDateOnlyString,
@@ -162,6 +163,26 @@ export function formatDateOnlyDisplay(
     timezone: "UTC",
     defaultLanguage: locale,
   });
+}
+
+/**
+ * Formats rich HTML job descriptions into clean single-line card previews by
+ * separating non-empty HTML headings from following body copy with a colon.
+ */
+export function formatJobDescriptionPreview(
+  html: string | null | undefined,
+): string {
+  if (!html) return "";
+  const withHeadingColons = html.replace(
+    /<h[1-6]\b[^>]*>([\s\S]*?)<\/h[1-6]>(?=\s*\S)/gi,
+    (_match, inner: string) => {
+      const headingText = extractPlainTextFromHtml(inner)
+        .replace(/[.:;!?]+$/, "")
+        .trim();
+      return headingText ? `<p>${headingText}:</p> ` : " ";
+    },
+  );
+  return extractPlainTextFromHtml(withHeadingColons);
 }
 
 export { buildCareerJobPath, buildCareerJobSlug };

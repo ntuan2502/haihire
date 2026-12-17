@@ -2,7 +2,12 @@
 
 import Link from "next/link";
 import { ArrowRight, Radio } from "lucide-react";
-import { CountBadge, SectionCard, StatusBadge } from "@/components/shared";
+import {
+  CountBadge,
+  EmptySectionState,
+  SectionCard,
+  StatusBadge,
+} from "@/components/shared";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getChannelColor } from "@/components/sourcing/channel-badge";
 import { getChannelLabel } from "@/components/sourcing/sourcing-utils";
@@ -89,9 +94,11 @@ export function DashboardSourcingChannels({
           ))}
         </div>
       ) : topChannels.length === 0 ? (
-        <div className="flex flex-1 items-center justify-center py-8 text-xs text-muted-foreground text-center">
-          {t("dashboard.sourcingEmpty", { days })}
-        </div>
+        <EmptySectionState
+          icon={Radio}
+          title={t("dashboard.sourcingEmpty", { days })}
+          className="flex-1"
+        />
       ) : (
         <div className="space-y-3.5">
           {topChannels.map((item) => {

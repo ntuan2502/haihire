@@ -303,6 +303,9 @@ export const en: TranslationSchema = {
     loginLink: "Sign in",
     quickLoginDev: "1-Click Demo Accounts:",
     alreadySignedIn: "Already signed in. Redirecting to workspace...",
+    demoAdminDesc: "ADMIN across both organizations (demo-1 VI, demo-2 EN)",
+    demoAdmin1Desc: "Owner demo-1 (VI) • Recruiter in demo-2 (EN)",
+    demoAdmin2Desc: "Owner demo-2 (EN) • Hiring Manager in demo-1 (VI)",
     recruiterSignIn: "Recruiter Sign In",
     recruiterSignUp: "Recruiter Sign Up",
     orEmail: "Or sign in with email",
@@ -372,8 +375,7 @@ export const en: TranslationSchema = {
     bentoScorecardTitle: "Standardized Interview Scorecards",
     bentoScorecardDesc:
       "Objective evaluation criteria (Technical, Culture, Problem Solving) empowering confident hiring consensus.",
-    bentoScorecardCriteria:
-      "5-Star Rubrics • Transparent Hire/No-Hire Consensus",
+    bentoScorecardCriteria: "5-Star Rubrics • Clear Hiring Consensus",
     bentoCareersEyebrow: "Employer Brand",
     bentoCareersTitle: "Instant Branded Career Portals",
     bentoCareersDesc:
@@ -2611,8 +2613,7 @@ export const en: TranslationSchema = {
     heroTitleHighlight: "actively hiring",
     heroDesc:
       "Find exciting job opportunities from top companies using the {brand} platform. Apply directly with a single CV upload.",
-    searchPlaceholder:
-      "Search by company name, job title, skills, or department...",
+    searchPlaceholder: "Search companies, roles, or departments...",
     clearSearch: "Clear",
     allDeptsLabel: "Department:",
     metricsCompanies: "hiring companies",
@@ -2733,7 +2734,8 @@ export const en: TranslationSchema = {
     },
     applicationDeadline: "Apply by {date}",
     startDate: "Starts {date}",
-    openingsCount: "{count} opening(s)",
+    openingsCount: "{count} openings",
+    openingsCountOne: "{count} opening",
   },
   email: {
     title: "Email",

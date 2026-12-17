@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import {
+  ArrowRight,
   Briefcase,
   Clock,
   DollarSign,
@@ -112,17 +113,24 @@ export function CareersDirectoryJobs({ jobs }: CareersDirectoryJobsProps) {
             <div className="flex items-center justify-between pt-3 border-t border-border">
               <Link
                 href={`/careers/${orgSlug}`}
-                className="text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
+                className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
               >
-                {t("careers.companyPage")} &rarr;
+                <span>{t("careers.companyPage")}</span>
+                <ArrowRight
+                  className="h-3.5 w-3.5 shrink-0"
+                  aria-hidden="true"
+                />
               </Link>
 
               <Link
                 href={jobHref}
                 className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-medium transition-colors cursor-pointer"
               >
-                <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{t("careers.applyNow")}</span>
+                <ChevronRight
+                  className="h-3.5 w-3.5 shrink-0"
+                  aria-hidden="true"
+                />
               </Link>
             </div>
           </div>

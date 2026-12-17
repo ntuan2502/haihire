@@ -227,7 +227,11 @@ export function JobDetailsHero({
                 className="h-4 w-4 text-muted-foreground stroke-[1.5] shrink-0 mt-0.5"
                 aria-hidden="true"
               />
-              <span>{t("careers.openingsCount", { count: job.openings })}</span>
+              <span>
+                {job.openings === 1
+                  ? t("careers.openingsCountOne", { count: job.openings })
+                  : t("careers.openingsCount", { count: job.openings })}
+              </span>
             </div>
           )}
 

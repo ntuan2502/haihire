@@ -22,6 +22,7 @@ import { extractPlainTextFromHtml } from "@haihire/shared";
 import { useI18n } from "@/i18n";
 import {
   buildCareerJobSlug,
+  formatJobDescriptionPreview,
   formatLocalizedSalary,
   getJobTypeLabel,
   getJobTypeOptions,
@@ -350,7 +351,7 @@ export function OrgCareersClient({
                     </div>
 
                     <p className="text-xs text-muted-foreground line-clamp-3 leading-relaxed pt-1">
-                      {extractPlainTextFromHtml(job.description)}
+                      {formatJobDescriptionPreview(job.description)}
                     </p>
                   </div>
 

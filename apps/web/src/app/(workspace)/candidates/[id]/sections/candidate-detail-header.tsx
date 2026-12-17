@@ -53,9 +53,7 @@ export function CandidateDetailHeader({
           className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>
-            {t("common.back")}: {t("candidates.title")}
-          </span>
+          <span>{t("candidates.import.backToCandidates")}</span>
         </Link>
       </div>
 

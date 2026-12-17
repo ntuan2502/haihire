@@ -18,7 +18,7 @@ export const LandingCta: React.FC = () => {
             {t("landing.ctaBadge")}
           </p>
 
-          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-medium text-foreground tracking-tight leading-tight">
+          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-medium text-foreground tracking-tight leading-tight text-balance">
             {t("landing.ctaTitle")}
           </h2>
 

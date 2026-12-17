@@ -303,6 +303,10 @@ export const vi: TranslationSchema = {
     loginLink: "Đăng nhập",
     quickLoginDev: "Tài khoản mẫu trải nghiệm nhanh:",
     alreadySignedIn: "Đã đăng nhập thành công. Đang chuyển hướng...",
+    demoAdminDesc: "Quản trị viên cả 2 tổ chức (demo-1 VI, demo-2 EN)",
+    demoAdmin1Desc: "Chủ sở hữu demo-1 (VI) • Tuyển dụng tại demo-2 (EN)",
+    demoAdmin2Desc:
+      "Chủ sở hữu demo-2 (EN) • Quản lý tuyển dụng tại demo-1 (VI)",
     recruiterSignIn: "Đăng nhập Tuyển dụng",
     recruiterSignUp: "Đăng ký Tuyển dụng",
     orEmail: "Hoặc đăng nhập với email",
@@ -363,7 +367,7 @@ export const vi: TranslationSchema = {
     bentoDesc:
       "Được thiết kế từ đầu để loại bỏ hoàn toàn các bảng tính Excel rời rạc và email thất lạc.",
     bentoAiBadge: "Trí tuệ Nhân tạo",
-    bentoAiTitle: "Trí tuệ nhân tạo Sàng lọc CV chuyên sâu",
+    bentoAiTitle: "Sàng lọc CV chuyên sâu bằng AI",
     bentoAiDesc:
       "Tự động phân tích hồ sơ PDF, trích xuất điểm mạnh và so khớp theo từng tiêu chí tuyển dụng cụ thể.",
     bentoAiMatch: "Điểm tương thích",
@@ -2613,8 +2617,7 @@ export const vi: TranslationSchema = {
     heroTitleHighlight: "mở tuyển dụng",
     heroDesc:
       "Tìm kiếm cơ hội việc làm hấp dẫn từ các công ty hàng đầu đang sử dụng nền tảng {brand}. Nộp đơn trực tiếp chỉ với 1 bước tải lên CV.",
-    searchPlaceholder:
-      "Tìm theo tên công ty, vị trí ứng tuyển, kỹ năng hoặc phòng ban...",
+    searchPlaceholder: "Tìm công ty, vị trí hoặc phòng ban...",
     clearSearch: "Xóa",
     allDeptsLabel: "Phòng ban:",
     metricsCompanies: "công ty đang tuyển dụng",
@@ -2736,6 +2739,7 @@ export const vi: TranslationSchema = {
     applicationDeadline: "Hạn nộp: {date}",
     startDate: "Bắt đầu: {date}",
     openingsCount: "Tuyển {count} vị trí",
+    openingsCountOne: "Tuyển {count} vị trí",
   },
   email: {
     title: "Email",

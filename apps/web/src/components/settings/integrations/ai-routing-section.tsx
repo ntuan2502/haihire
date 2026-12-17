@@ -180,7 +180,13 @@ export function AiRoutingSection({
                           #{idx + 1}
                         </span>
                       )}
-                      <span className="truncate max-w-[160px]">
+                      {!issue && (
+                        <span
+                          className="h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span className="font-medium truncate max-w-[160px]">
                         {conn ? conn.name : tgt.connectionId}
                       </span>
                       {policy.defaultRouteMode === "LOAD_BALANCE" &&
@@ -268,7 +274,7 @@ export function AiRoutingSection({
                 </div>
 
                 {route.feature === "APPLICATION_SCORING" && (
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 pl-3 border-l-2 border-border/70 mt-1.5">
                     <ToggleSwitch
                       size="sm"
                       checked={autoScoreApplications}

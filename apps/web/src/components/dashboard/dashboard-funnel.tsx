@@ -2,7 +2,11 @@
 
 import Link from "next/link";
 import { ArrowRight, Filter } from "lucide-react";
-import { SectionCard, StatusBadge } from "@/components/shared";
+import {
+  EmptySectionState,
+  SectionCard,
+  StatusBadge,
+} from "@/components/shared";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePipelineStages } from "@/lib/stages";
 import { useI18n } from "@/i18n";
@@ -95,9 +99,11 @@ export function DashboardFunnel({
           ))}
         </div>
       ) : totalApplications === 0 ? (
-        <div className="flex flex-1 items-center justify-center py-8 text-xs text-muted-foreground">
-          {t("dashboard.funnelEmpty")}
-        </div>
+        <EmptySectionState
+          icon={Filter}
+          title={t("dashboard.funnelEmpty")}
+          className="flex-1"
+        />
       ) : (
         <div className="space-y-3">
           {progressiveStages.map((stage, index) => {

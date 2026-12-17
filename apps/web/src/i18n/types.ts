@@ -250,6 +250,9 @@ export interface TranslationSchema {
     loginLink: string;
     quickLoginDev: string;
     alreadySignedIn: string;
+    demoAdminDesc: string;
+    demoAdmin1Desc: string;
+    demoAdmin2Desc: string;
     recruiterSignIn: string;
     recruiterSignUp: string;
     orEmail: string;
@@ -2437,6 +2440,7 @@ export interface TranslationSchema {
     applicationDeadline: string;
     startDate: string;
     openingsCount: string;
+    openingsCountOne: string;
   };
   email: {
     title: string;

@@ -24,7 +24,7 @@ export const LandingBentoGrid: React.FC = () => {
         <p className="text-xs font-mono text-muted-foreground mb-2">
           {t("landing.bentoEyebrow")}
         </p>
-        <h2 className="text-2xl sm:text-3xl lg:text-4xl font-medium text-foreground tracking-tight">
+        <h2 className="text-2xl sm:text-3xl lg:text-4xl font-medium text-foreground tracking-tight text-balance">
           {t("landing.bentoTitle")}
         </h2>
         <p className="mt-4 text-sm sm:text-base text-muted-foreground leading-relaxed font-normal">
@@ -80,15 +80,19 @@ export const LandingBentoGrid: React.FC = () => {
         {/* Card 2: Standardized Scorecards (Spans 1 col) */}
         <div className="rounded-xl border border-border bg-card text-card-foreground p-6 sm:p-8 relative overflow-hidden group hover:border-foreground/20 transition-colors flex flex-col justify-between">
           <div>
-            <div className="p-2.5 rounded-lg bg-secondary text-foreground border border-border w-fit mb-4">
-              <Award className="h-5 w-5 stroke-[1.5]" />
+            <div className="flex items-center gap-3 mb-4">
+              <div className="p-2.5 rounded-lg bg-secondary text-foreground border border-border shrink-0">
+                <Award className="h-5 w-5 stroke-[1.5]" />
+              </div>
+              <div>
+                <span className="text-xs font-mono text-muted-foreground">
+                  {t("landing.bentoScorecardBadge")}
+                </span>
+                <h3 className="text-lg sm:text-xl font-medium text-foreground">
+                  {t("landing.bentoScorecardTitle")}
+                </h3>
+              </div>
             </div>
-            <span className="text-xs font-mono text-muted-foreground">
-              {t("landing.bentoScorecardBadge")}
-            </span>
-            <h3 className="text-lg sm:text-xl font-medium text-foreground mt-1 mb-2">
-              {t("landing.bentoScorecardTitle")}
-            </h3>
             <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed mb-6 font-normal">
               {t("landing.bentoScorecardDesc")}
             </p>
@@ -107,15 +111,19 @@ export const LandingBentoGrid: React.FC = () => {
         {/* Card 3: Instant Branded Careers (Spans 1 col) */}
         <div className="rounded-xl border border-border bg-card text-card-foreground p-6 sm:p-8 relative overflow-hidden group hover:border-foreground/20 transition-colors flex flex-col justify-between">
           <div>
-            <div className="p-2.5 rounded-lg bg-secondary text-foreground border border-border w-fit mb-4">
-              <Globe2 className="h-5 w-5 stroke-[1.5]" />
+            <div className="flex items-center gap-3 mb-4">
+              <div className="p-2.5 rounded-lg bg-secondary text-foreground border border-border shrink-0">
+                <Globe2 className="h-5 w-5 stroke-[1.5]" />
+              </div>
+              <div>
+                <span className="text-xs font-mono text-muted-foreground">
+                  {t("landing.bentoCareersEyebrow")}
+                </span>
+                <h3 className="text-lg sm:text-xl font-medium text-foreground">
+                  {t("landing.bentoCareersTitle")}
+                </h3>
+              </div>
             </div>
-            <span className="text-xs font-mono text-muted-foreground">
-              {t("landing.bentoCareersEyebrow")}
-            </span>
-            <h3 className="text-lg sm:text-xl font-medium text-foreground mt-1 mb-2">
-              {t("landing.bentoCareersTitle")}
-            </h3>
             <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed mb-6 font-normal">
               {t("landing.bentoCareersDesc")}
             </p>

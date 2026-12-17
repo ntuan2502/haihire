@@ -79,10 +79,8 @@ export function PipelineStageSelector({
               <span className={`h-2 w-2 rounded-full ${stage.dotColor}`} />
               <span>{stage.label}</span>
               <span
-                className={`text-xs px-1.5 py-0.5 rounded-full font-semibold ${
-                  isSelected
-                    ? stage.pillBadge
-                    : "bg-muted text-muted-foreground"
+                className={`text-xs font-mono tabular-nums font-semibold ${
+                  isSelected ? "opacity-100" : "opacity-75"
                 }`}
               >
                 {count}

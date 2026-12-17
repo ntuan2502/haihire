@@ -114,17 +114,23 @@ export function useApplicationsTable({
     [stageFilter, localStageFilters],
   );
 
-  // Column Visibility Toggle State (Persisted in localStorage)
-  const { columns: visibleColumns, toggleColumn } = usePersistedColumns(
-    "haihire_applications_columns_v1",
+  // Column Visibility Toggle State (Persisted in localStorage, isolated when scoped to a job)
+  const { columns: persistedColumns, toggleColumn } = usePersistedColumns(
+    fixedJobId
+      ? "haihire_job_applications_columns_v1"
+      : "haihire_applications_columns_v1",
     {
       candidate: true,
       email: true,
-      job: true,
+      job: !fixedJobId,
       status: true,
       score: true,
       applied: true,
     },
+  );
+  const visibleColumns = useMemo(
+    () => (fixedJobId ? { ...persistedColumns, job: false } : persistedColumns),
+    [fixedJobId, persistedColumns],
   );
 
   // Job Map for Fast Lookup

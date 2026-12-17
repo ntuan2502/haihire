@@ -503,6 +503,8 @@ export interface TranslationSchema {
     viewPublicPage: string;
     copyPublicLink: string;
     linkCopiedToast: string;
+    directApplyLinkLabel: string;
+    directApplyLinkDesc: string;
     noApplicationsInJob: string;
     fillRequiredFields: string;
     filterJobs: string;

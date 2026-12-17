@@ -99,7 +99,7 @@ describe("JobTrackingPage", () => {
     capturedTrackingOptions = undefined;
   });
 
-  it("renders search input, new link button, and tracking links table", () => {
+  it("renders search input, new link button, KPI cards, direct link card, and hides redundant job column", () => {
     render(<JobTrackingPage />);
 
     expect(
@@ -113,6 +113,17 @@ describe("JobTrackingPage", () => {
     expect(screen.getByText("LinkedIn Hiring Campaign")).toBeDefined();
     expect(screen.getByText("?ref=lnk-linkedin-1")).toBeDefined();
     expect(screen.getByText("11.11%")).toBeDefined();
+    // 4 job-scoped KPI cards
+    expect(screen.getByText("Liên kết đang hoạt động")).toBeDefined();
+    expect(screen.getAllByText("Lượt nhấp").length).toBeGreaterThanOrEqual(2);
+    expect(
+      screen.getAllByText("Tỷ lệ chuyển đổi").length,
+    ).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText("11.1%")).toBeDefined();
+    // Redundant Job column header is hidden in job-scoped view
+    expect(
+      screen.queryByRole("columnheader", { name: "Tin tuyển dụng" }),
+    ).toBeNull();
   });
 
   it("opens create link modal with locked job when clicking new link button", () => {

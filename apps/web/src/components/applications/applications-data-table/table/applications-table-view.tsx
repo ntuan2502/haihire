@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
   Building2,
@@ -39,6 +40,8 @@ interface ApplicationsTableViewProps {
   baseApplications: Application[];
   paginatedApps: Application[];
   jobMap: Map<string, Job>;
+  fixedJobId?: string;
+  emptyStateAction?: ReactNode;
   visibleColumns: {
     candidate: boolean;
     email: boolean;
@@ -66,6 +69,8 @@ interface ApplicationsTableViewProps {
 export function ApplicationsTableView({
   paginatedApps,
   jobMap,
+  fixedJobId,
+  emptyStateAction,
   visibleColumns,
   sortField,
   sortDirection,
@@ -113,6 +118,8 @@ export function ApplicationsTableView({
           <AppButton type="button" variant="outline" onClick={onResetFilters}>
             {t("jobs.resetAll")}
           </AppButton>
+        ) : emptyStateAction ? (
+          emptyStateAction
         ) : (
           canViewJobs && (
             <AppButton type="button" onClick={() => router.push("/jobs")}>
@@ -201,7 +208,7 @@ export function ApplicationsTableView({
                 </div>
 
                 <div className="space-y-1 text-xs text-muted-foreground">
-                  {job && (
+                  {!fixedJobId && job && (
                     <div className="flex items-start gap-1.5">
                       <Building2
                         className="h-3.5 w-3.5 mt-0.5 text-muted-foreground shrink-0"

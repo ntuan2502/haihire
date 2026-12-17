@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import {
   ActiveFilterChipsBar,
   FilterTriggerButton,
@@ -39,6 +40,7 @@ interface ApplicationsTableToolbarProps {
   scoreFilter: string;
   setScoreFilter: (val: string) => void;
   handleResetFilters: () => void;
+  extraActions?: ReactNode;
 }
 
 export function ApplicationsTableToolbar({
@@ -60,6 +62,7 @@ export function ApplicationsTableToolbar({
   scoreFilter,
   setScoreFilter,
   handleResetFilters,
+  extraActions,
 }: ApplicationsTableToolbarProps) {
   const { t } = useI18n();
 
@@ -100,11 +103,15 @@ export function ApplicationsTableToolbar({
                 label: t("applications.columns.email"),
                 checked: visibleColumns.email,
               },
-              {
-                key: "job",
-                label: t("applications.columns.job"),
-                checked: visibleColumns.job,
-              },
+              ...(!fixedJobId
+                ? [
+                    {
+                      key: "job",
+                      label: t("applications.columns.job"),
+                      checked: visibleColumns.job,
+                    },
+                  ]
+                : []),
               {
                 key: "status",
                 label: t("common.status"),
@@ -137,6 +144,7 @@ export function ApplicationsTableToolbar({
             onClick={() => setIsFilterOpen(true)}
             activeCount={secondaryFiltersCount}
           />
+          {extraActions}
         </div>
       </div>
 

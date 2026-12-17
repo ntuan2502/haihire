@@ -37,6 +37,7 @@ export function usePipelineUrlSync({
   const searchParamsString = searchParams.toString();
 
   const handledTargetAppIdRef = useRef<string | null>(null);
+  const hasAutoSelectedStageRef = useRef<boolean>(false);
   const lastSyncedSearchRef = useRef<string>(searchParamsString);
   const selfWrittenSearchesRef = useRef<Set<string>>(new Set());
   const scrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -109,6 +110,41 @@ export function usePipelineUrlSync({
     parseCandidateTabParam(searchParams.get("tab")),
   );
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
+
+  // Auto-select the first non-empty stage if user didn't pass stage/appId and APPLIED is empty
+  useEffect(() => {
+    if (appsLoading || hasAutoSelectedStageRef.current) return;
+    if (jobApplications.length === 0) return;
+
+    hasAutoSelectedStageRef.current = true;
+    const paramsSnapshot = new URLSearchParams(searchParamsString);
+    const hasExplicitStage = Boolean(paramsSnapshot.get("stage"));
+    const hasTargetId = Boolean(
+      paramsSnapshot.get("applicationId") || paramsSnapshot.get("candidateId"),
+    );
+    if (hasExplicitStage || hasTargetId || selectedStage !== "APPLIED") {
+      return;
+    }
+
+    const appliedCount = jobApplications.filter(
+      (app) => app.stage === "APPLIED",
+    ).length;
+    if (appliedCount > 0) return;
+
+    const firstNonEmpty = PIPELINE_STAGES.find((stage) =>
+      jobApplications.some((app) => app.stage === stage.id),
+    );
+    if (firstNonEmpty && firstNonEmpty.id !== "APPLIED") {
+      setSelectedStage(firstNonEmpty.id);
+      updatePipelineUrl({ stage: firstNonEmpty.id });
+    }
+  }, [
+    appsLoading,
+    jobApplications,
+    searchParamsString,
+    selectedStage,
+    updatePipelineUrl,
+  ]);
 
   // Sync only when Next.js searchParams string genuinely changes externally
   useEffect(() => {

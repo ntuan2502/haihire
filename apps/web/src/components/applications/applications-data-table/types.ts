@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Job, Application, ApplicationStage } from "@/types";
 import type { ApplicationDetailTab } from "@/components/applications/detail/application-detail-tabs";
 
@@ -10,6 +11,8 @@ export interface ApplicationsDataTableProps {
   jobs: Job[];
   loading?: boolean;
   fixedJobId?: string;
+  extraActions?: ReactNode;
+  emptyStateAction?: ReactNode;
   onViewInPipeline?: (appId: string, stage: ApplicationStage) => void;
   totalCount?: number;
   totalPages?: number;

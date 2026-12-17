@@ -942,5 +942,30 @@ describe("ApplicationsDataTable Component", () => {
         screen.getByRole("menuitem", { name: "Delete" }),
       ).toBeInTheDocument();
     });
+
+    it("hides the Job column header when fixedJobId is provided", () => {
+      renderTable({ fixedJobId: "job-1" });
+      const table = screen.getByRole("table");
+      expect(within(table).getByText("Candidate")).toBeInTheDocument();
+      expect(within(table).queryByText("Job")).not.toBeInTheDocument();
+    });
+
+    it("renders custom emptyStateAction and extraActions when provided", () => {
+      renderTable({
+        applications: [],
+        fixedJobId: "job-1",
+        extraActions: <button type="button">Batch Score Action</button>,
+        emptyStateAction: <button type="button">Copy Apply Link</button>,
+      });
+      expect(
+        screen.getByRole("button", { name: "Batch Score Action" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Copy Apply Link" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "View Active Jobs" }),
+      ).not.toBeInTheDocument();
+    });
   });
 });

@@ -591,6 +591,9 @@ export const en: TranslationSchema = {
     viewPublicPage: "View public job page",
     copyPublicLink: "Copy public application link",
     linkCopiedToast: "Application link copied",
+    directApplyLinkLabel: "Direct application link",
+    directApplyLinkDesc:
+      "Share this default career link or create tracking links below to measure each channel.",
     noApplicationsInJob: "No applicants",
     fillRequiredFields:
       "Please fill in all required fields (Title, Department, Description).",

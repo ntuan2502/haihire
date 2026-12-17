@@ -594,6 +594,9 @@ export const vi: TranslationSchema = {
     viewPublicPage: "Xem trang ứng tuyển công khai",
     copyPublicLink: "Sao chép liên kết ứng tuyển",
     linkCopiedToast: "Đã sao chép liên kết ứng tuyển",
+    directApplyLinkLabel: "Liên kết ứng tuyển trực tiếp",
+    directApplyLinkDesc:
+      "Chia sẻ liên kết mặc định này hoặc tạo liên kết theo dõi bên dưới để đo hiệu quả từng kênh.",
     noApplicationsInJob: "Chưa có hồ sơ",
     fillRequiredFields:
       "Vui lòng điền đầy đủ các trường bắt buộc (Tiêu đề, Phòng ban, Mô tả công việc).",

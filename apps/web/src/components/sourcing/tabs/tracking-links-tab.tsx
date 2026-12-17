@@ -49,6 +49,7 @@ interface TrackingLinksTabProps {
   onPageChange: (newPage: number) => void;
   onPageSizeChange?: (newPageSize: number) => void;
   orgSlug: string;
+  hideJobColumn?: boolean;
   onToggleStatus?: (id: string, currentActive: boolean) => Promise<void> | void;
   onDeleteLink?: (id: string) => Promise<void> | void;
   onEditLink?: (link: TrackingLinkItem) => void;
@@ -81,6 +82,7 @@ export function TrackingLinksTab({
   onPageChange,
   onPageSizeChange,
   orgSlug,
+  hideJobColumn = false,
   onToggleStatus,
   onDeleteLink,
   onEditLink,
@@ -324,15 +326,17 @@ export function TrackingLinksTab({
                     />
                   </div>
 
-                  <div className="flex items-start gap-1.5 text-xs text-muted-foreground">
-                    <Briefcase
-                      className="h-3.5 w-3.5 shrink-0 mt-0.5"
-                      aria-hidden="true"
-                    />
-                    <span className="min-w-0 flex-1 break-words leading-snug">
-                      {jobLabel}
-                    </span>
-                  </div>
+                  {!hideJobColumn && (
+                    <div className="flex items-start gap-1.5 text-xs text-muted-foreground">
+                      <Briefcase
+                        className="h-3.5 w-3.5 shrink-0 mt-0.5"
+                        aria-hidden="true"
+                      />
+                      <span className="min-w-0 flex-1 break-words leading-snug">
+                        {jobLabel}
+                      </span>
+                    </div>
+                  )}
 
                   <div className="grid grid-cols-3 gap-2 rounded-lg bg-muted/40 px-3 py-2 text-xs">
                     <div>
@@ -365,14 +369,16 @@ export function TrackingLinksTab({
             })}
           </div>
         ) : (
-          <Table className="min-w-[820px]">
+          <Table className={hideJobColumn ? "min-w-[680px]" : "min-w-[820px]"}>
             <TableHeader>
               <TableRow>
                 <TableHead className="px-5">
                   {t("sourcing.links.name")}
                 </TableHead>
                 <TableHead>{t("sourcing.links.source")}</TableHead>
-                <TableHead>{t("sourcing.links.job")}</TableHead>
+                {!hideJobColumn && (
+                  <TableHead>{t("sourcing.links.job")}</TableHead>
+                )}
                 <TableHead className="text-center">
                   {t("sourcing.links.clicks")}
                 </TableHead>
@@ -426,11 +432,13 @@ export function TrackingLinksTab({
                       />
                     </TableCell>
 
-                    <TableCell className="py-3.5 px-4 max-w-[200px] text-muted-foreground">
-                      <span className="block truncate" title={jobLabel}>
-                        {jobLabel}
-                      </span>
-                    </TableCell>
+                    {!hideJobColumn && (
+                      <TableCell className="py-3.5 px-4 max-w-[200px] text-muted-foreground">
+                        <span className="block truncate" title={jobLabel}>
+                          {jobLabel}
+                        </span>
+                      </TableCell>
+                    )}
 
                     <TableCell className="py-3.5 px-4 text-center font-bold text-foreground tabular-nums">
                       {link.clicksCount}

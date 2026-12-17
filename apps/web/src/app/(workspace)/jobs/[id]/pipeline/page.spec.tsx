@@ -260,8 +260,9 @@ describe("JobPipelinePage - handleDownloadDoc (Caller #4)", () => {
 
     render(<JobPipelinePage />);
 
-    expect(screen.getByText("Frontend Engineer")).toBeInTheDocument();
-    expect(screen.getByText("jobs.fullTime")).toBeInTheDocument();
+    // Shared /jobs/[id] layout header already displays jobTitle and jobType
+    expect(screen.queryByText("Frontend Engineer")).not.toBeInTheDocument();
+    expect(screen.queryByText("jobs.fullTime")).not.toBeInTheDocument();
 
     const overviewTab = screen.getByRole("tab", {
       name: "applications.tabs.overview",

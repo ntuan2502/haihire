@@ -129,17 +129,19 @@ export function JobTableRow({
           ) : (
             <div className="flex flex-col items-start gap-1.5">
               {hasOpeningsTarget && (
-                <StatusBadge
-                  tone={
-                    counts.hired >= (job.openings ?? 0) ? "success" : "neutral"
-                  }
-                  className="tabular-nums"
+                <span
+                  className={cn(
+                    "text-xs font-medium tabular-nums",
+                    counts.hired >= (job.openings ?? 0)
+                      ? "text-emerald-700 dark:text-emerald-400"
+                      : "text-foreground",
+                  )}
                 >
                   {t("dashboard.hiredTarget", {
                     hired: counts.hired,
                     openings: job.openings ?? 0,
                   })}
-                </StatusBadge>
+                </span>
               )}
               {deadlineBadge ? (
                 <StatusBadge className={cn("gap-1", deadlineBadge.className)}>

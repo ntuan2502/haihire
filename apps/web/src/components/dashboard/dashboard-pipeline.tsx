@@ -172,28 +172,25 @@ export function DashboardPipeline({
                         </StatusBadge>
                       )}
                       {hasOpeningsTarget && (
-                        <StatusBadge
-                          tone={
+                        <span
+                          className={cn(
+                            "text-xs font-medium tabular-nums @[520px]:min-w-[68px] @[520px]:text-right",
                             stageCounts.HIRED >= (job.openings ?? 0)
-                              ? "success"
-                              : "neutral"
-                          }
-                          className="tabular-nums @[520px]:min-w-[78px] @[520px]:justify-center"
+                              ? "text-emerald-700 dark:text-emerald-400"
+                              : "text-muted-foreground",
+                          )}
                         >
                           {t("dashboard.hiredTarget", {
                             hired: stageCounts.HIRED,
                             openings: job.openings ?? 0,
                           })}
-                        </StatusBadge>
+                        </span>
                       )}
-                      <StatusBadge
-                        tone="neutral"
-                        className="tabular-nums @[520px]:min-w-[68px] @[520px]:justify-center"
-                      >
+                      <span className="text-xs font-medium text-foreground tabular-nums @[520px]:min-w-[56px] @[520px]:text-right">
                         {t("dashboard.pipelineApplicationsCount", {
                           count: totalPipeline,
                         })}
-                      </StatusBadge>
+                      </span>
                     </div>
                   </div>
 

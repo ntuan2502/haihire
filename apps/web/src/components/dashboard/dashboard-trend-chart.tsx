@@ -124,13 +124,13 @@ export function DashboardTrendChart({
           </div>
         </div>
 
-        <div className="min-h-6 flex flex-wrap items-center gap-1.5">
+        <div className="min-h-6 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
           {!isLoading && periodTotalApplications !== undefined && (
-            <StatusBadge tone="neutral" className="tabular-nums">
+            <span className="font-semibold text-foreground tabular-nums">
               {t("dashboard.pipelineApplicationsCount", {
                 count: periodTotalApplications,
               })}
-            </StatusBadge>
+            </span>
           )}
           {!isLoading && deltaPercent !== null && (
             <StatusBadge
@@ -149,7 +149,7 @@ export function DashboardTrendChart({
             </StatusBadge>
           )}
           {!isLoading && avgTimeToHireDays !== null && (
-            <StatusBadge tone="neutral" className="gap-1 tabular-nums">
+            <span className="inline-flex items-center gap-1 tabular-nums">
               <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
               <span>{t("dashboard.avgTimeToHire")}</span>
               <span className="font-semibold text-foreground">
@@ -159,7 +159,7 @@ export function DashboardTrendChart({
                       days: avgTimeToHireDays,
                     })}
               </span>
-            </StatusBadge>
+            </span>
           )}
         </div>
       </div>

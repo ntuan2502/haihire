@@ -298,17 +298,19 @@ function JobDetailLayoutContent({ children }: { children: ReactNode }) {
                   </span>
                 )}
                 {hasOpeningsProgress && (
-                  <StatusBadge
-                    tone={
-                      hiredCount >= (job.openings ?? 0) ? "success" : "neutral"
-                    }
-                    className="tabular-nums"
+                  <span
+                    className={cn(
+                      "font-medium tabular-nums",
+                      hiredCount >= (job.openings ?? 0)
+                        ? "text-emerald-700 dark:text-emerald-400"
+                        : "text-foreground",
+                    )}
                   >
                     {t("dashboard.hiredTarget", {
                       hired: hiredCount,
                       openings: job.openings ?? 0,
                     })}
-                  </StatusBadge>
+                  </span>
                 )}
                 {deadlineBadge && (
                   <StatusBadge className={cn("gap-1", deadlineBadge.className)}>

@@ -93,7 +93,7 @@ describe("DashboardPipeline", () => {
       'dashboard.hiredTarget:{"hired":8,"openings":12}',
     );
     expect(hiredTargetBadge).toBeInTheDocument();
-    expect(hiredTargetBadge).toHaveClass("bg-secondary");
+    expect(hiredTargetBadge).toHaveClass("text-muted-foreground");
     expect(screen.getByText(/dashboard\.deadlineSoon/)).toBeInTheDocument();
   });
 
@@ -133,7 +133,7 @@ describe("DashboardPipeline", () => {
     const badge = screen.getByText(
       'dashboard.hiredTarget:{"hired":4,"openings":2}',
     );
-    expect(badge).toHaveClass("bg-emerald-50");
+    expect(badge).toHaveClass("text-emerald-700");
   });
 
   it("links empty pipeline CTA directly to /jobs/new when canCreateJob is true", () => {

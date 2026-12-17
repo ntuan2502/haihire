@@ -2,11 +2,7 @@
 
 import Link from "next/link";
 import { AlertTriangle, ArrowRight, Filter } from "lucide-react";
-import {
-  EmptySectionState,
-  SectionCard,
-  StatusBadge,
-} from "@/components/shared";
+import { EmptySectionState, SectionCard } from "@/components/shared";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePipelineStages } from "@/lib/stages";
 import { useI18n } from "@/i18n";
@@ -105,9 +101,9 @@ export function DashboardFunnel({
 
         <div className="min-h-6 flex flex-wrap items-center gap-1.5">
           {!isLoading && totalApplications > 0 && (
-            <StatusBadge tone="success" className="tabular-nums">
+            <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">
               {t("dashboard.funnelHireRate", { rate: hireRate })}
-            </StatusBadge>
+            </span>
           )}
         </div>
       </div>
@@ -167,7 +163,7 @@ export function DashboardFunnel({
 
                     <div className="flex items-center gap-2 shrink-0 tabular-nums">
                       {conversionRate !== null && (
-                        <span className="text-xs text-muted-foreground rounded bg-muted/70 px-1.5 py-0.5">
+                        <span className="text-xs text-muted-foreground">
                           {t("dashboard.funnelConversion", {
                             rate: conversionRate,
                           })}

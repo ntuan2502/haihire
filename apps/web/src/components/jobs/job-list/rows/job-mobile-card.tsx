@@ -181,17 +181,19 @@ export function JobMobileCard({
             <div className="flex flex-wrap items-center gap-1.5">
               {visibleColumns.status && <JobStatusBadge status={job.status} />}
               {visibleColumns.hiringTarget && hasOpeningsTarget && (
-                <StatusBadge
-                  tone={
-                    counts.hired >= (job.openings ?? 0) ? "success" : "neutral"
-                  }
-                  className="tabular-nums"
+                <span
+                  className={cn(
+                    "text-xs font-medium tabular-nums",
+                    counts.hired >= (job.openings ?? 0)
+                      ? "text-emerald-700 dark:text-emerald-400"
+                      : "text-muted-foreground",
+                  )}
                 >
                   {t("dashboard.hiredTarget", {
                     hired: counts.hired,
                     openings: job.openings ?? 0,
                   })}
-                </StatusBadge>
+                </span>
               )}
               {visibleColumns.hiringTarget &&
                 (deadlineBadge ? (

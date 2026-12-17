@@ -8,7 +8,6 @@ import {
   CountBadge,
   EmptySectionState,
   SectionCard,
-  StatusBadge,
 } from "@/components/shared";
 import {
   ChartContainer,
@@ -186,9 +185,9 @@ export function DashboardSourcingChannels({
 
         <div className="min-h-6 flex flex-wrap items-center gap-1.5">
           {!isLoading && stats && totalSourcingApps > 0 && (
-            <StatusBadge tone="primary" className="tabular-nums">
+            <span className="text-xs font-medium text-muted-foreground tabular-nums">
               {t("dashboard.sourcingTrackedRate", { rate: attributionRate })}
-            </StatusBadge>
+            </span>
           )}
         </div>
       </div>
@@ -276,11 +275,19 @@ export function DashboardSourcingChannels({
                       {channelName}
                     </span>
                     {conv && conv.hired > 0 && (
-                      <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400 shrink-0 tabular-nums">
-                        {t("dashboard.sourcingHireRate", {
-                          rate: conv.hireRate,
-                        })}
-                      </span>
+                      <>
+                        <span
+                          className="text-muted-foreground/50 shrink-0"
+                          aria-hidden="true"
+                        >
+                          ·
+                        </span>
+                        <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400 shrink-0 tabular-nums">
+                          {t("dashboard.sourcingHireRate", {
+                            rate: conv.hireRate,
+                          })}
+                        </span>
+                      </>
                     )}
                   </div>
                   <div className="flex items-center gap-2 text-muted-foreground shrink-0 tabular-nums">

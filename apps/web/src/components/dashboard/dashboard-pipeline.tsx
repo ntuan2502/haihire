@@ -24,8 +24,6 @@ interface DashboardPipelineProps {
   isLoading?: boolean;
 }
 
-const MAX_VISIBLE_PIPELINE_JOBS = 6;
-
 function getDeadlineBadgeInfo(
   applicationDeadline: string | null | undefined,
   t: (
@@ -84,7 +82,6 @@ export function DashboardPipeline({
   const { t } = useI18n();
   const pipelineStages = usePipelineStages();
   const headerCount = totalActiveJobs ?? pipelineJobs.length;
-  const visibleJobs = pipelineJobs.slice(0, MAX_VISIBLE_PIPELINE_JOBS);
 
   return (
     <SectionCard
@@ -146,7 +143,7 @@ export function DashboardPipeline({
               </div>
             ))}
           </div>
-        ) : visibleJobs.length === 0 ? (
+        ) : pipelineJobs.length === 0 ? (
           <EmptySectionState
             icon={Briefcase}
             title={t("dashboard.noActiveJobs")}
@@ -163,8 +160,8 @@ export function DashboardPipeline({
             className="flex-1"
           />
         ) : (
-          <div className="divide-y divide-border/70">
-            {visibleJobs.map((job) => {
+          <div className="@container divide-y divide-border/70 max-h-[520px] overflow-y-auto pr-2">
+            {pipelineJobs.map((job) => {
               const jobStats = statsByJob?.[job.id];
               const stageCounts: Record<ApplicationStage, number> = {
                 APPLIED: jobStats?.byStage.APPLIED ?? 0,
@@ -192,16 +189,16 @@ export function DashboardPipeline({
                   className="py-3 first:pt-0.5 last:pb-0.5 space-y-2"
                 >
                   {/* Row 1: Job Title + Compact Status Pills */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2">
+                  <div className="flex flex-col @[520px]:flex-row @[520px]:items-center justify-between gap-1.5 @[520px]:gap-2">
                     <Link
                       href={`/jobs/${job.id}/pipeline`}
-                      className="text-xs font-bold text-foreground hover:text-primary transition-colors truncate min-w-0 sm:flex-1"
+                      className="text-xs font-bold text-foreground hover:text-primary transition-colors truncate min-w-0 @[520px]:flex-1"
                       title={job.title}
                     >
                       {job.title}
                     </Link>
 
-                    <div className="flex flex-wrap items-center sm:justify-end gap-1.5 shrink-0">
+                    <div className="flex flex-wrap items-center @[520px]:justify-end gap-1.5 shrink-0">
                       {stageCounts.APPLIED > 0 && (
                         <StatusBadge tone="warning" className="tabular-nums">
                           {t("dashboard.pipelineNewCount", {
@@ -227,7 +224,7 @@ export function DashboardPipeline({
                               ? "success"
                               : "neutral"
                           }
-                          className="tabular-nums sm:min-w-[78px] sm:justify-center"
+                          className="tabular-nums @[520px]:min-w-[78px] @[520px]:justify-center"
                         >
                           {t("dashboard.hiredTarget", {
                             hired: stageCounts.HIRED,
@@ -237,7 +234,7 @@ export function DashboardPipeline({
                       )}
                       <StatusBadge
                         tone="neutral"
-                        className="tabular-nums sm:min-w-[68px] sm:justify-center"
+                        className="tabular-nums @[520px]:min-w-[68px] @[520px]:justify-center"
                       >
                         {t("dashboard.pipelineApplicationsCount", {
                           count: totalPipeline,
@@ -264,7 +261,7 @@ export function DashboardPipeline({
                     })}
                   </div>
 
-                  <div className="grid grid-cols-3 gap-x-1.5 gap-y-1 sm:flex sm:flex-wrap sm:items-center">
+                  <div className="grid grid-cols-2 gap-x-2 gap-y-1 sm:flex sm:flex-wrap sm:items-center">
                     {activeStages.map((stage) => {
                       const count = stageCounts[stage.id] || 0;
                       return (

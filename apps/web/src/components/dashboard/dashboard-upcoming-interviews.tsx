@@ -40,8 +40,6 @@ export interface DashboardInterviewItem {
 
 type InterviewWidgetTab = "UPCOMING" | "AWAITING";
 
-const MAX_VISIBLE_INTERVIEWS = 4;
-
 interface DashboardUpcomingInterviewsProps {
   upcomingInterviews: DashboardInterviewItem[];
   totalCount?: number;
@@ -102,7 +100,6 @@ export function DashboardUpcomingInterviews({
 
   const isUpcoming = activeTab === "UPCOMING";
   const allActiveItems = isUpcoming ? upcomingInterviews : awaitingInterviews;
-  const visibleItems = allActiveItems.slice(0, MAX_VISIBLE_INTERVIEWS);
   const activeLoading = isUpcoming ? upcomingLoading : awaitingLoading;
 
   const viewAllParams = new URLSearchParams();
@@ -124,7 +121,7 @@ export function DashboardUpcomingInterviews({
     const tomorrowItems: DashboardInterviewItem[] = [];
     const laterItems: DashboardInterviewItem[] = [];
 
-    for (const item of visibleItems) {
+    for (const item of allActiveItems) {
       const itemYmd = item.interview.scheduledAt
         ? extractDateTimeInTimezone(
             item.interview.scheduledAt,
@@ -173,7 +170,7 @@ export function DashboardUpcomingInterviews({
       });
     }
     return groups;
-  }, [visibleItems, effectiveTimezone, t]);
+  }, [allActiveItems, effectiveTimezone, t]);
 
   const renderInterviewRow = (item: DashboardInterviewItem, idx: number) => {
     const { application: app, interview: intv, job, jobTitle } = item;
@@ -365,7 +362,7 @@ export function DashboardUpcomingInterviews({
               </div>
             ))}
           </div>
-        ) : visibleItems.length === 0 ? (
+        ) : allActiveItems.length === 0 ? (
           <EmptySectionState
             icon={Calendar}
             title={
@@ -387,7 +384,7 @@ export function DashboardUpcomingInterviews({
             className="flex-1"
           />
         ) : isUpcoming ? (
-          <div className="space-y-3">
+          <div className="space-y-3 max-h-[472px] overflow-y-auto pr-2">
             {groupedUpcoming.map((group) => (
               <div key={group.id} className="space-y-1">
                 <div className="px-2 py-1 text-xs font-semibold text-muted-foreground bg-muted/40 rounded-md">
@@ -402,8 +399,8 @@ export function DashboardUpcomingInterviews({
             ))}
           </div>
         ) : (
-          <div className="divide-y divide-border/60">
-            {visibleItems.map((item, idx) => renderInterviewRow(item, idx))}
+          <div className="divide-y divide-border/60 max-h-[472px] overflow-y-auto pr-2">
+            {allActiveItems.map((item, idx) => renderInterviewRow(item, idx))}
           </div>
         )}
       </div>

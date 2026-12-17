@@ -19,12 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  cn,
-  formatRelativeTime,
-  getCandidateDisplayName,
-  getInitials,
-} from "@/lib/utils";
+import { cn, formatRelativeTime, getCandidateDisplayName } from "@/lib/utils";
 import { useI18n } from "@/i18n";
 import type { Application, Job } from "@/types";
 
@@ -148,17 +143,12 @@ export function DashboardRecentApplications({
                   className="block py-3 px-1.5 rounded-xl hover:bg-accent/50 transition-colors cursor-pointer group space-y-1.5"
                 >
                   <div className="flex items-center justify-between gap-2 min-w-0">
-                    <div className="flex items-center gap-2 min-w-0 flex-1">
-                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-xs">
-                        {getInitials(candidateDisplay)}
-                      </div>
-                      <span className="text-xs font-bold text-foreground group-hover:text-primary transition-colors truncate min-w-0">
-                        {candidateDisplay}
-                      </span>
-                    </div>
+                    <span className="text-xs font-bold text-foreground group-hover:text-primary transition-colors truncate min-w-0 flex-1">
+                      {candidateDisplay}
+                    </span>
                     <StageBadge stage={app.stage} className="shrink-0" />
                   </div>
-                  <div className="flex items-center justify-between gap-2 pl-9 text-xs text-muted-foreground">
+                  <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                     <span className="truncate min-w-0 flex-1">{jobTitle}</span>
                     <span className="shrink-0 tabular-nums whitespace-nowrap">
                       {formatRelativeTime(app.createdAt, {
@@ -231,21 +221,16 @@ export function DashboardRecentApplications({
                       <TableCell className="py-2.5">
                         <Link
                           href={`/applications/${app.id}`}
-                          className="flex items-center gap-2.5 min-w-0 group-hover:text-primary transition-colors"
+                          className="block min-w-0 group-hover:text-primary transition-colors"
                         >
-                          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-xs">
-                            {getInitials(candidateDisplay)}
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <span className="text-xs font-semibold text-foreground group-hover:text-primary truncate block">
-                              {candidateDisplay}
+                          <span className="text-xs font-semibold text-foreground group-hover:text-primary truncate block">
+                            {candidateDisplay}
+                          </span>
+                          {app.candidateEmail && (
+                            <span className="text-xs text-muted-foreground truncate block">
+                              {app.candidateEmail}
                             </span>
-                            {app.candidateEmail && (
-                              <span className="text-xs text-muted-foreground truncate block">
-                                {app.candidateEmail}
-                              </span>
-                            )}
-                          </div>
+                          )}
                         </Link>
                       </TableCell>
                       <TableCell className="py-2.5 text-xs text-muted-foreground truncate">

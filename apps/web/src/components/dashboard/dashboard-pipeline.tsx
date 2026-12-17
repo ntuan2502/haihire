@@ -85,7 +85,6 @@ export function DashboardPipeline({
   const pipelineStages = usePipelineStages();
   const headerCount = totalActiveJobs ?? pipelineJobs.length;
   const visibleJobs = pipelineJobs.slice(0, MAX_VISIBLE_PIPELINE_JOBS);
-  const hasMoreJobs = headerCount > visibleJobs.length;
 
   return (
     <SectionCard
@@ -202,26 +201,11 @@ export function DashboardPipeline({
                       {job.title}
                     </Link>
 
-                    <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                    <div className="flex flex-wrap items-center sm:justify-end gap-1.5 shrink-0">
                       {stageCounts.APPLIED > 0 && (
                         <StatusBadge tone="warning" className="tabular-nums">
                           {t("dashboard.pipelineNewCount", {
                             count: stageCounts.APPLIED,
-                          })}
-                        </StatusBadge>
-                      )}
-                      {hasOpeningsTarget && (
-                        <StatusBadge
-                          tone={
-                            stageCounts.HIRED >= (job.openings ?? 0)
-                              ? "success"
-                              : "neutral"
-                          }
-                          className="tabular-nums"
-                        >
-                          {t("dashboard.hiredTarget", {
-                            hired: stageCounts.HIRED,
-                            openings: job.openings ?? 0,
                           })}
                         </StatusBadge>
                       )}
@@ -236,7 +220,25 @@ export function DashboardPipeline({
                           <span>{deadlineBadge.label}</span>
                         </StatusBadge>
                       )}
-                      <StatusBadge tone="neutral" className="tabular-nums">
+                      {hasOpeningsTarget && (
+                        <StatusBadge
+                          tone={
+                            stageCounts.HIRED >= (job.openings ?? 0)
+                              ? "success"
+                              : "neutral"
+                          }
+                          className="tabular-nums sm:min-w-[78px] sm:justify-center"
+                        >
+                          {t("dashboard.hiredTarget", {
+                            hired: stageCounts.HIRED,
+                            openings: job.openings ?? 0,
+                          })}
+                        </StatusBadge>
+                      )}
+                      <StatusBadge
+                        tone="neutral"
+                        className="tabular-nums sm:min-w-[68px] sm:justify-center"
+                      >
                         {t("dashboard.pipelineApplicationsCount", {
                           count: totalPipeline,
                         })}
@@ -262,7 +264,7 @@ export function DashboardPipeline({
                     })}
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+                  <div className="grid grid-cols-3 gap-x-1.5 gap-y-1 sm:flex sm:flex-wrap sm:items-center">
                     {activeStages.map((stage) => {
                       const count = stageCounts[stage.id] || 0;
                       return (
@@ -275,7 +277,7 @@ export function DashboardPipeline({
                             )
                           }
                           className={cn(
-                            "inline-flex items-center gap-1 rounded px-1 py-0.5 text-xs transition-colors cursor-pointer hover:bg-accent/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                            "inline-flex items-center gap-1 rounded px-1 py-0.5 text-xs min-w-0 transition-colors cursor-pointer hover:bg-accent/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                             count === 0 && "opacity-60",
                           )}
                           title={`${stage.label}: ${count}`}
@@ -288,10 +290,10 @@ export function DashboardPipeline({
                             )}
                             aria-hidden="true"
                           />
-                          <span className="text-muted-foreground">
+                          <span className="text-muted-foreground truncate">
                             {stage.label}
                           </span>
-                          <span className="font-mono font-semibold tabular-nums text-foreground">
+                          <span className="font-mono font-semibold tabular-nums text-foreground shrink-0">
                             {count}
                           </span>
                         </button>
@@ -304,18 +306,6 @@ export function DashboardPipeline({
           </div>
         )}
       </div>
-
-      {hasMoreJobs && (
-        <div className="pt-2 border-t border-border flex justify-end">
-          <Link
-            href="/jobs"
-            className="text-xs font-medium text-primary hover:underline inline-flex items-center gap-1"
-          >
-            <span>{t("dashboard.allJobs")}</span>
-            <ArrowRight className="h-3 w-3" aria-hidden="true" />
-          </Link>
-        </div>
-      )}
     </SectionCard>
   );
 }

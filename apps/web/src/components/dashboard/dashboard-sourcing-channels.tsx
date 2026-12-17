@@ -36,6 +36,11 @@ const CHART_PALETTE = [
   "var(--chart-5)",
 ] as const;
 
+const NEUTRAL_CHANNEL_COLORS: Record<string, string> = {
+  DIRECT: "color-mix(in oklch, var(--muted-foreground) 72%, transparent)",
+  OTHER: "color-mix(in oklch, var(--muted-foreground) 45%, transparent)",
+};
+
 export function DashboardSourcingChannels({
   stats,
   isLoading = false,
@@ -74,6 +79,23 @@ export function DashboardSourcingChannels({
     return map;
   }, [stats?.conversionBySource]);
 
+  const colorByChannel = useMemo(() => {
+    const map = new Map<string, string>();
+    let chromaticIdx = 0;
+    for (const item of topChannels) {
+      if (item.channel in NEUTRAL_CHANNEL_COLORS) {
+        map.set(item.channel, NEUTRAL_CHANNEL_COLORS[item.channel]);
+      } else {
+        map.set(
+          item.channel,
+          CHART_PALETTE[chromaticIdx % CHART_PALETTE.length],
+        );
+        chromaticIdx += 1;
+      }
+    }
+    return map;
+  }, [topChannels]);
+
   const { donutData, chartConfig } = useMemo(() => {
     const slices: Array<{
       key: string;
@@ -85,7 +107,9 @@ export function DashboardSourcingChannels({
 
     topChannels.forEach((item, idx) => {
       const label = getChannelLabel(t, item.channel);
-      const color = CHART_PALETTE[idx % CHART_PALETTE.length];
+      const color =
+        colorByChannel.get(item.channel) ??
+        CHART_PALETTE[idx % CHART_PALETTE.length];
       slices.push({
         key: item.channel,
         name: label,
@@ -112,7 +136,7 @@ export function DashboardSourcingChannels({
     }
 
     return { donutData: slices, chartConfig: config };
-  }, [topChannels, otherCount, otherChannels.length, t]);
+  }, [topChannels, otherCount, otherChannels.length, colorByChannel, t]);
 
   const headerTitle = isAllTime
     ? t("dashboard.sourcingTitleAll")
@@ -187,12 +211,12 @@ export function DashboardSourcingChannels({
           className="flex-1 min-h-[220px]"
         />
       ) : (
-        <div className="flex-1 flex flex-col justify-between gap-4">
+        <div className="flex-1 flex flex-col justify-between gap-3">
           {/* Donut Summary Visualization (generous inner hole, zero ring/text overlap) */}
           <div className="relative mx-auto w-full max-w-[200px]">
             <ChartContainer
               config={chartConfig}
-              className="h-[168px] w-full aspect-auto"
+              className="h-[156px] w-full aspect-auto"
             >
               <PieChart>
                 <ChartTooltip
@@ -203,8 +227,8 @@ export function DashboardSourcingChannels({
                   data={donutData}
                   dataKey="value"
                   nameKey="name"
-                  innerRadius={52}
-                  outerRadius={72}
+                  innerRadius={48}
+                  outerRadius={68}
                   paddingAngle={2}
                   strokeWidth={2}
                 >
@@ -231,14 +255,16 @@ export function DashboardSourcingChannels({
           <div className="divide-y divide-border/60">
             {topChannels.map((item, idx) => {
               const channelName = getChannelLabel(t, item.channel);
-              const sliceColor = CHART_PALETTE[idx % CHART_PALETTE.length];
+              const sliceColor =
+                colorByChannel.get(item.channel) ??
+                CHART_PALETTE[idx % CHART_PALETTE.length];
               const conv = conversionByChannel.get(item.channel);
 
               return (
                 <Link
                   key={item.channel}
                   href={`/source-tracking?tab=attribution&source=${item.channel}${timeRange ? `&timeRange=${timeRange}` : ""}`}
-                  className="flex items-center justify-between gap-2 py-2 px-1 -mx-1 rounded-md hover:bg-accent/40 transition-colors text-xs group"
+                  className="flex items-center justify-between gap-2 py-1.5 px-1 -mx-1 rounded-md hover:bg-accent/40 transition-colors text-xs group"
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <span
@@ -250,7 +276,7 @@ export function DashboardSourcingChannels({
                       {channelName}
                     </span>
                     {conv && conv.hired > 0 && (
-                      <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400 shrink-0 tabular-nums">
+                      <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400 shrink-0 tabular-nums">
                         {t("dashboard.sourcingHireRate", {
                           rate: conv.hireRate,
                         })}

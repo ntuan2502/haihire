@@ -103,8 +103,6 @@ export function DashboardUpcomingInterviews({
   const isUpcoming = activeTab === "UPCOMING";
   const allActiveItems = isUpcoming ? upcomingInterviews : awaitingInterviews;
   const visibleItems = allActiveItems.slice(0, MAX_VISIBLE_INTERVIEWS);
-  const activeTotalCount = isUpcoming ? upcomingBadgeCount : awaitingBadgeCount;
-  const hasMoreItems = activeTotalCount > visibleItems.length;
   const activeLoading = isUpcoming ? upcomingLoading : awaitingLoading;
 
   const viewAllParams = new URLSearchParams();
@@ -409,18 +407,6 @@ export function DashboardUpcomingInterviews({
           </div>
         )}
       </div>
-
-      {hasMoreItems && (
-        <div className="pt-2 border-t border-border flex justify-end">
-          <Link
-            href={viewAllHref}
-            className="text-xs font-medium text-primary hover:underline inline-flex items-center gap-1"
-          >
-            <span>{t("common.viewAll")}</span>
-            <ArrowRight className="h-3 w-3" aria-hidden="true" />
-          </Link>
-        </div>
-      )}
     </SectionCard>
   );
 }

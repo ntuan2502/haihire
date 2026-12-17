@@ -44,9 +44,9 @@ interface MetricCardItem {
 
 const GRID_COLUMNS_BY_COUNT: Record<number, string> = {
   1: "grid-cols-1",
-  2: "grid-cols-1 sm:grid-cols-2",
-  3: "grid-cols-1 sm:grid-cols-3",
-  4: "grid-cols-1 sm:grid-cols-2 xl:grid-cols-4",
+  2: "grid-cols-2",
+  3: "grid-cols-2 sm:grid-cols-3",
+  4: "grid-cols-2 xl:grid-cols-4",
 };
 
 export function DashboardMetrics({
@@ -181,9 +181,8 @@ export function DashboardMetrics({
   return (
     <div
       className={cn(
-        "grid gap-3 sm:gap-4",
-        GRID_COLUMNS_BY_COUNT[cards.length] ??
-          "grid-cols-1 sm:grid-cols-2 xl:grid-cols-4",
+        "grid gap-3 sm:gap-6",
+        GRID_COLUMNS_BY_COUNT[cards.length] ?? "grid-cols-2 xl:grid-cols-4",
       )}
     >
       {cards.map((card) => (

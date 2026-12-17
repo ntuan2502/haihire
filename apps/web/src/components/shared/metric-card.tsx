@@ -90,17 +90,21 @@ export function MetricCard({
 
   const compactContent = (
     <div className="flex w-full flex-col justify-between gap-2 min-w-0">
-      <div className="flex items-center justify-between gap-2 min-w-0">
-        <div className="flex items-center gap-2 min-w-0">
-          {Icon && (
-            <Icon
-              className={cn("h-4 w-4 shrink-0", styles.iconColor)}
-              aria-hidden="true"
-            />
-          )}
-          <p className="text-xs font-medium text-muted-foreground truncate">
-            {label}
-          </p>
+      <div className="flex items-center gap-2 min-w-0">
+        {Icon && (
+          <Icon
+            className={cn("h-4 w-4 shrink-0", styles.iconColor)}
+            aria-hidden="true"
+          />
+        )}
+        <p className="text-xs font-medium text-muted-foreground truncate">
+          {label}
+        </p>
+      </div>
+
+      <div className="flex flex-wrap items-baseline justify-between gap-x-1.5 gap-y-0.5">
+        <div className="text-2xl sm:text-3xl font-semibold font-sans tabular-nums text-foreground tracking-tight leading-none">
+          {value}
         </div>
         {badge && (
           <span
@@ -112,10 +116,6 @@ export function MetricCard({
             {badge.text}
           </span>
         )}
-      </div>
-
-      <div className="text-2xl sm:text-3xl font-semibold font-sans tabular-nums text-foreground tracking-tight leading-none">
-        {value}
       </div>
 
       {subtext && (
@@ -171,8 +171,11 @@ export function MetricCard({
 
   const content = isCompact ? compactContent : defaultContent;
 
+  const paddingClass = isCompact ? "p-3.5 sm:p-5" : "p-4 sm:p-5";
+
   const interactiveClasses = cn(
-    "w-full text-left p-4 sm:p-5 rounded-xl bg-card text-card-foreground border border-border flex transition-colors cursor-pointer hover:border-ring/40 hover:bg-accent/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    "w-full text-left rounded-xl bg-card text-card-foreground border border-border flex transition-colors cursor-pointer hover:border-ring/40 hover:bg-accent/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    paddingClass,
     isCompact
       ? "flex-col items-stretch justify-between"
       : "items-center justify-between",
@@ -201,7 +204,8 @@ export function MetricCard({
   return (
     <div
       className={cn(
-        "p-4 sm:p-5 rounded-xl bg-card text-card-foreground border border-border flex transition-colors",
+        "rounded-xl bg-card text-card-foreground border border-border flex transition-colors",
+        paddingClass,
         isCompact
           ? "flex-col items-stretch justify-between"
           : "items-center justify-between",

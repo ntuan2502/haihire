@@ -422,6 +422,7 @@ export interface TranslationSchema {
     trendVsPrevious: string;
     avgTimeToHire: string;
     avgTimeToHireDays: string;
+    avgTimeToHireUnderOneDay: string;
     openingsProgress: string;
     awaitingCountInline: string;
     funnelDropOffHighlight: string;

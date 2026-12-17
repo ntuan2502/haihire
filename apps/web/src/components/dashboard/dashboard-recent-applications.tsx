@@ -179,7 +179,7 @@ export function DashboardRecentApplications({
                   <TableHead
                     className={cn(
                       "text-xs",
-                      hasAnyMatchScore ? "w-[28%]" : "w-[32%]",
+                      hasAnyMatchScore ? "w-[24%]" : "w-[26%]",
                     )}
                   >
                     {t("dashboard.recentColCandidate")}
@@ -187,7 +187,7 @@ export function DashboardRecentApplications({
                   <TableHead
                     className={cn(
                       "text-xs",
-                      hasAnyMatchScore ? "w-[34%]" : "w-[38%]",
+                      hasAnyMatchScore ? "w-[38%]" : "w-[44%]",
                     )}
                   >
                     {t("dashboard.recentColRole")}

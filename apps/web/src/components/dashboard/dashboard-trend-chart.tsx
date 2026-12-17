@@ -41,8 +41,8 @@ function aggregateTrendForChart(
     return points.map((p) => ({ ...p, shortDate: formatAxisDate(p.date) }));
   }
 
-  // Group multi-week ranges into ~10-13 buckets with compact start-date axis ticks
-  const bucketSize = points.length <= 35 ? 3 : 7;
+  // Group multi-week ranges into ~9-12 buckets with sturdy bars and readable ticks
+  const bucketSize = points.length <= 35 ? 3 : 10;
   const result: Array<ApplicationDailyTrendPoint & { shortDate: string }> = [];
 
   for (let i = 0; i < points.length; i += bucketSize) {
@@ -88,6 +88,19 @@ export function DashboardTrendChart({
 
   const chartData = useMemo(
     () => aggregateTrendForChart(dailyTrend),
+    [dailyTrend],
+  );
+
+  const seriesTotals = useMemo(
+    () =>
+      dailyTrend.reduce(
+        (acc, pt) => ({
+          applications: acc.applications + pt.applications,
+          interviews: acc.interviews + pt.interviews,
+          hired: acc.hired + pt.hired,
+        }),
+        { applications: 0, interviews: 0, hired: 0 },
+      ),
     [dailyTrend],
   );
 
@@ -140,9 +153,11 @@ export function DashboardTrendChart({
               <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
               <span>{t("dashboard.avgTimeToHire")}</span>
               <span className="font-semibold text-foreground">
-                {t("dashboard.avgTimeToHireDays", {
-                  days: avgTimeToHireDays,
-                })}
+                {avgTimeToHireDays < 1
+                  ? t("dashboard.avgTimeToHireUnderOneDay", { days: 1 })
+                  : t("dashboard.avgTimeToHireDays", {
+                      days: avgTimeToHireDays,
+                    })}
               </span>
             </StatusBadge>
           )}
@@ -152,7 +167,7 @@ export function DashboardTrendChart({
       {isLoading ? (
         <div className="space-y-3 py-2 flex-1">
           <Skeleton className="h-[260px] w-full rounded-lg" />
-          <div className="flex justify-start gap-4">
+          <div className="flex justify-center gap-4">
             <Skeleton className="h-3 w-16" />
             <Skeleton className="h-3 w-16" />
             <Skeleton className="h-3 w-16" />
@@ -165,60 +180,70 @@ export function DashboardTrendChart({
           className="min-h-[260px] flex-1"
         />
       ) : (
-        <div className="flex-1 flex flex-col justify-between gap-3">
-          <ChartContainer
-            config={chartConfig}
-            className="h-[280px] w-full aspect-auto"
-          >
-            <BarChart
-              data={chartData}
-              margin={{ top: 8, right: 8, left: -18, bottom: 0 }}
-              barGap={2}
-              barCategoryGap="24%"
+        <div className="flex-1 flex flex-col gap-3">
+          <div className="relative flex-1 min-h-[240px] sm:min-h-[270px] 2xl:min-h-[300px]">
+            <ChartContainer
+              config={chartConfig}
+              className="absolute inset-0 h-full w-full aspect-auto"
             >
-              <CartesianGrid vertical={false} strokeDasharray="3 3" />
-              <XAxis
-                dataKey="shortDate"
-                tickLine={false}
-                axisLine={false}
-                tickMargin={8}
-                interval={0}
-                padding={{ left: 10, right: 10 }}
-              />
-              <YAxis tickLine={false} axisLine={false} allowDecimals={false} />
-              <ChartTooltip
-                cursor={false}
-                content={<ChartTooltipContent indicator="dot" />}
-              />
-              <Bar
-                dataKey="applications"
-                fill="var(--color-applications)"
-                radius={[3, 3, 0, 0]}
-                maxBarSize={18}
-              />
-              <Bar
-                dataKey="interviews"
-                fill="var(--color-interviews)"
-                radius={[3, 3, 0, 0]}
-                maxBarSize={18}
-              />
-              <Bar
-                dataKey="hired"
-                fill="var(--color-hired)"
-                radius={[3, 3, 0, 0]}
-                maxBarSize={18}
-              />
-            </BarChart>
-          </ChartContainer>
+              <BarChart
+                data={chartData}
+                margin={{ top: 8, right: 8, left: -18, bottom: 0 }}
+                barGap={1}
+                barCategoryGap="18%"
+              >
+                <CartesianGrid vertical={false} strokeDasharray="3 3" />
+                <XAxis
+                  dataKey="shortDate"
+                  tickLine={false}
+                  axisLine={false}
+                  tickMargin={8}
+                  interval="preserveStartEnd"
+                  minTickGap={28}
+                  padding={{ left: 10, right: 10 }}
+                />
+                <YAxis
+                  tickLine={false}
+                  axisLine={false}
+                  allowDecimals={false}
+                />
+                <ChartTooltip
+                  cursor={false}
+                  content={<ChartTooltipContent indicator="dot" />}
+                />
+                <Bar
+                  dataKey="applications"
+                  fill="var(--color-applications)"
+                  radius={[3, 3, 0, 0]}
+                  maxBarSize={20}
+                />
+                <Bar
+                  dataKey="interviews"
+                  fill="var(--color-interviews)"
+                  radius={[3, 3, 0, 0]}
+                  maxBarSize={20}
+                />
+                <Bar
+                  dataKey="hired"
+                  fill="var(--color-hired)"
+                  radius={[3, 3, 0, 0]}
+                  maxBarSize={20}
+                />
+              </BarChart>
+            </ChartContainer>
+          </div>
 
-          {/* Funnel-ordered Legend Strip (Applications -> Interviewed -> Hired) */}
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+          {/* Centered Funnel-ordered Legend & Period Totals Strip */}
+          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 pt-2.5 border-t border-border/60 text-xs text-muted-foreground shrink-0">
             <span className="inline-flex items-center gap-1.5">
               <span
                 className="h-2.5 w-2.5 rounded-xs shrink-0 bg-[var(--chart-1)]"
                 aria-hidden="true"
               />
               <span>{t("dashboard.trendApplications")}</span>
+              <span className="font-mono font-semibold text-foreground tabular-nums">
+                {seriesTotals.applications}
+              </span>
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span
@@ -226,6 +251,9 @@ export function DashboardTrendChart({
                 aria-hidden="true"
               />
               <span>{t("dashboard.trendInterviewed")}</span>
+              <span className="font-mono font-semibold text-foreground tabular-nums">
+                {seriesTotals.interviews}
+              </span>
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span
@@ -233,6 +261,9 @@ export function DashboardTrendChart({
                 aria-hidden="true"
               />
               <span>{t("dashboard.trendHired")}</span>
+              <span className="font-mono font-semibold text-foreground tabular-nums">
+                {seriesTotals.hired}
+              </span>
             </span>
           </div>
         </div>

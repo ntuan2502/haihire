@@ -510,6 +510,7 @@ export const vi: TranslationSchema = {
     trendVsPrevious: "{delta} so với kỳ trước",
     avgTimeToHire: "Thời gian tuyển TB",
     avgTimeToHireDays: "{days} ngày",
+    avgTimeToHireUnderOneDay: "< {days} ngày",
     openingsProgress: "{hired}/{openings} chỉ tiêu",
     awaitingCountInline: "{count} chờ đánh giá",
     funnelDropOffHighlight: "Điểm nghẽn lớn nhất: {from} -> {to} (-{rate}%)",

@@ -507,6 +507,7 @@ export const en: TranslationSchema = {
     trendVsPrevious: "{delta} vs prev period",
     avgTimeToHire: "Avg time to hire",
     avgTimeToHireDays: "{days}d",
+    avgTimeToHireUnderOneDay: "< {days}d",
     openingsProgress: "{hired}/{openings} filled",
     awaitingCountInline: "{count} awaiting feedback",
     funnelDropOffHighlight: "Biggest drop: {from} -> {to} (-{rate}%)",

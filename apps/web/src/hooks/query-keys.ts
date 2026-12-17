@@ -79,8 +79,14 @@ export const queryKeys = {
     ["applications", "detail", id, { orgId: orgId ?? null }] as const,
   applicationNotes: (applicationId?: string | null, orgId?: string | null) =>
     ["applications", "notes", applicationId, { orgId: orgId ?? null }] as const,
-  applicationStats: (orgId?: string | null) =>
-    ["applications", "stats", { orgId: orgId ?? null }] as const,
+  applicationStats: (orgId?: string | null, timeRange?: string) =>
+    timeRange
+      ? ([
+          "applications",
+          "stats",
+          { orgId: orgId ?? null, timeRange },
+        ] as const)
+      : (["applications", "stats", { orgId: orgId ?? null }] as const),
   paginatedApplications: (params?: Record<string, unknown>) =>
     [
       "applications",

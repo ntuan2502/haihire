@@ -6,6 +6,7 @@ import type {
   ApplicationStats,
   BatchAiScoreResponse,
   PaginatedResult,
+  TimeRangeFilter,
   UpdateApplicationStageInput,
 } from "@/types";
 
@@ -28,9 +29,15 @@ export const applicationsApi = {
     return response.data;
   },
 
-  getStats: async (organizationId?: string): Promise<ApplicationStats> => {
+  getStats: async (
+    organizationId?: string,
+    timeRange?: TimeRangeFilter,
+  ): Promise<ApplicationStats> => {
+    const params: { organizationId?: string; timeRange?: TimeRangeFilter } = {};
+    if (organizationId) params.organizationId = organizationId;
+    if (timeRange) params.timeRange = timeRange;
     const response = await api.get<ApplicationStats>("/applications/stats", {
-      params: organizationId ? { organizationId } : undefined,
+      params: Object.keys(params).length > 0 ? params : undefined,
     });
     return response.data;
   },

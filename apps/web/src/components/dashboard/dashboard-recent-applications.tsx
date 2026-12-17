@@ -12,6 +12,15 @@ import {
   StageBadge,
 } from "@/components/shared";
 import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  cn,
   formatRelativeTime,
   getCandidateDisplayName,
   getInitials,
@@ -26,6 +35,16 @@ interface DashboardRecentApplicationsProps {
   isLoading?: boolean;
 }
 
+function getScoreBadgeClasses(score: number): string {
+  if (score >= 80) {
+    return "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20";
+  }
+  if (score >= 60) {
+    return "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/20";
+  }
+  return "bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/20";
+}
+
 export function DashboardRecentApplications({
   applications,
   jobs = [],
@@ -36,6 +55,7 @@ export function DashboardRecentApplications({
   const { localization, isConfigured } = useLocalization();
   const locOverrides = isConfigured ? localization : undefined;
   const badgeCount = totalCount ?? applications.length;
+  const visibleApps = useMemo(() => applications.slice(0, 8), [applications]);
 
   const jobsById = useMemo(() => {
     const map = new Map<string, Job>();
@@ -46,10 +66,7 @@ export function DashboardRecentApplications({
   }, [jobs]);
 
   return (
-    <SectionCard
-      padding="sm"
-      className="flex flex-col h-auto max-h-[460px] xl:h-[520px] xl:max-h-[520px] sm:p-5"
-    >
+    <SectionCard padding="sm" className="flex flex-col sm:p-5 space-y-3">
       {/* Header */}
       <div className="flex items-center justify-between gap-2 shrink-0 pb-3 border-b border-border">
         <div className="flex items-center gap-2 min-w-0">
@@ -81,10 +98,10 @@ export function DashboardRecentApplications({
         </Link>
       </div>
 
-      {/* Applications List */}
+      {/* Applications Content */}
       {isLoading ? (
-        <div className="flex-1 pt-2 space-y-3 overflow-hidden">
-          {[1, 2, 3, 4, 5].map((item) => (
+        <div className="space-y-3 py-1">
+          {[1, 2, 3, 4].map((item) => (
             <div
               key={item}
               className="flex items-center justify-between gap-3 py-2"
@@ -92,65 +109,148 @@ export function DashboardRecentApplications({
               <div className="flex items-center gap-2.5 min-w-0">
                 <Skeleton className="h-8 w-8 rounded-full shrink-0" />
                 <div className="space-y-1.5">
-                  <Skeleton className="h-3.5 w-32" />
-                  <Skeleton className="h-3 w-24" />
+                  <Skeleton className="h-3.5 w-36" />
+                  <Skeleton className="h-3 w-28" />
                 </div>
               </div>
-              <Skeleton className="h-3 w-12 shrink-0" />
+              <Skeleton className="h-5 w-16 rounded-md shrink-0" />
             </div>
           ))}
         </div>
-      ) : applications.length === 0 ? (
+      ) : visibleApps.length === 0 ? (
         <EmptySectionState
           icon={FileText}
           title={t("dashboard.noApplicationsYet")}
-          className="flex-1 mt-3"
+          className="flex-1 mt-1"
         />
       ) : (
-        <div className="flex-1 overflow-y-auto pt-1 pr-1.5 -mr-1.5 divide-y divide-border/60">
-          {applications.map((app) => {
-            const jobTitle =
-              app.job?.title ||
-              jobsById.get(app.jobId)?.title ||
-              t("common.openRoleFallback");
-            const candidateDisplay = getCandidateDisplayName(app, locOverrides);
+        <>
+          {/* Mobile Compact Feed */}
+          <div className="divide-y divide-border/60 md:hidden">
+            {visibleApps.map((app) => {
+              const jobTitle =
+                app.job?.title ||
+                jobsById.get(app.jobId)?.title ||
+                t("common.openRoleFallback");
+              const candidateDisplay = getCandidateDisplayName(
+                app,
+                locOverrides,
+              );
 
-            return (
-              <Link
-                key={app.id}
-                href={`/applications/${app.id}`}
-                className="flex items-center justify-between py-3 px-2 rounded-xl hover:bg-accent/50 transition-colors cursor-pointer group gap-3"
-              >
-                <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                  {/* Avatar with Initials */}
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-xs">
-                    {getInitials(candidateDisplay)}
-                  </div>
-
-                  {/* Name + Status + Role */}
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <span className="text-xs font-bold text-foreground group-hover:text-primary transition-colors truncate min-w-0">
-                        {candidateDisplay}
-                      </span>
-                      <StageBadge stage={app.stage} className="shrink-0" />
+              return (
+                <Link
+                  key={app.id}
+                  href={`/applications/${app.id}`}
+                  className="flex items-center justify-between py-3 px-1.5 rounded-xl hover:bg-accent/50 transition-colors cursor-pointer group gap-3"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-xs">
+                      {getInitials(candidateDisplay)}
                     </div>
-                    <p className="text-xs text-muted-foreground truncate mt-0.5">
-                      {jobTitle}
-                    </p>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="text-xs font-bold text-foreground group-hover:text-primary transition-colors truncate min-w-0">
+                          {candidateDisplay}
+                        </span>
+                        <StageBadge stage={app.stage} className="shrink-0" />
+                      </div>
+                      <p className="text-xs text-muted-foreground truncate mt-0.5">
+                        {jobTitle}
+                      </p>
+                    </div>
                   </div>
-                </div>
+                  <span className="text-xs text-muted-foreground shrink-0 tabular-nums">
+                    {formatRelativeTime(app.createdAt, {
+                      defaultLanguage: locale,
+                    })}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
 
-                {/* Timestamp */}
-                <span className="text-xs text-muted-foreground shrink-0">
-                  {formatRelativeTime(app.createdAt, {
-                    defaultLanguage: locale,
-                  })}
-                </span>
-              </Link>
-            );
-          })}
-        </div>
+          {/* Desktop Scannable Activity Table */}
+          <div className="hidden md:block overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="text-xs">
+                    {t("dashboard.recentColCandidate")}
+                  </TableHead>
+                  <TableHead className="text-xs">
+                    {t("dashboard.recentColRole")}
+                  </TableHead>
+                  <TableHead className="text-xs">
+                    {t("dashboard.recentColStage")}
+                  </TableHead>
+                  <TableHead className="text-xs text-right">
+                    {t("dashboard.recentColMatch")}
+                  </TableHead>
+                  <TableHead className="text-xs text-right">
+                    {t("dashboard.recentColApplied")}
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {visibleApps.map((app) => {
+                  const jobTitle =
+                    app.job?.title ||
+                    jobsById.get(app.jobId)?.title ||
+                    t("common.openRoleFallback");
+                  const candidateDisplay = getCandidateDisplayName(
+                    app,
+                    locOverrides,
+                  );
+
+                  return (
+                    <TableRow key={app.id} className="group">
+                      <TableCell className="py-2.5">
+                        <Link
+                          href={`/applications/${app.id}`}
+                          className="flex items-center gap-2.5 min-w-0 group-hover:text-primary transition-colors"
+                        >
+                          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-xs">
+                            {getInitials(candidateDisplay)}
+                          </div>
+                          <span className="text-xs font-semibold text-foreground group-hover:text-primary truncate max-w-[220px]">
+                            {candidateDisplay}
+                          </span>
+                        </Link>
+                      </TableCell>
+                      <TableCell className="py-2.5 text-xs text-muted-foreground max-w-[260px] truncate">
+                        {jobTitle}
+                      </TableCell>
+                      <TableCell className="py-2.5">
+                        <StageBadge stage={app.stage} />
+                      </TableCell>
+                      <TableCell className="py-2.5 text-right tabular-nums">
+                        {typeof app.matchScore === "number" ? (
+                          <span
+                            className={cn(
+                              "inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-mono font-semibold",
+                              getScoreBadgeClasses(app.matchScore),
+                            )}
+                          >
+                            {app.matchScore}%
+                          </span>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">
+                            —
+                          </span>
+                        )}
+                      </TableCell>
+                      <TableCell className="py-2.5 text-right text-xs text-muted-foreground tabular-nums whitespace-nowrap">
+                        {formatRelativeTime(app.createdAt, {
+                          defaultLanguage: locale,
+                        })}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
+        </>
       )}
     </SectionCard>
   );

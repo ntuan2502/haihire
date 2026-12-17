@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Filter } from "lucide-react";
+import { AlertTriangle, ArrowRight, Filter } from "lucide-react";
 import {
   EmptySectionState,
   SectionCard,
@@ -52,6 +52,28 @@ export function DashboardFunnel({
       ? Math.round((hiredCount / totalApplications) * 100)
       : 0;
 
+  // Identify the sharpest stage-to-stage drop-off for actionable insight
+  let biggestDrop: {
+    from: string;
+    to: string;
+    dropRate: number;
+  } | null = null;
+  if (totalApplications > 0) {
+    for (let i = 1; i < progressiveStages.length; i += 1) {
+      const prev = reachedCounts[i - 1] ?? 0;
+      const curr = reachedCounts[i] ?? 0;
+      if (prev <= 0) continue;
+      const dropRate = Math.round(((prev - curr) / prev) * 100);
+      if (dropRate > 0 && (!biggestDrop || dropRate > biggestDrop.dropRate)) {
+        biggestDrop = {
+          from: progressiveStages[i - 1].label,
+          to: progressiveStages[i].label,
+          dropRate,
+        };
+      }
+    }
+  }
+
   return (
     <SectionCard padding="sm" className="flex flex-col sm:p-5 space-y-4">
       {/* Header */}
@@ -94,7 +116,7 @@ export function DashboardFunnel({
                 <Skeleton className="h-3.5 w-24" />
                 <Skeleton className="h-3.5 w-16" />
               </div>
-              <Skeleton className="h-2 w-full rounded-full" />
+              <Skeleton className="h-2.5 w-full rounded-full" />
             </div>
           ))}
         </div>
@@ -102,85 +124,105 @@ export function DashboardFunnel({
         <EmptySectionState
           icon={Filter}
           title={t("dashboard.funnelEmpty")}
-          className="flex-1"
+          className="flex-1 min-h-[220px]"
         />
       ) : (
-        <div className="space-y-3">
-          {progressiveStages.map((stage, index) => {
-            const reached = reachedCounts[index] ?? 0;
-            const prevReached = index > 0 ? (reachedCounts[index - 1] ?? 0) : 0;
-            const conversionRate =
-              index > 0 && prevReached > 0
-                ? Math.round((reached / prevReached) * 100)
-                : null;
-            const barWidth =
-              reached > 0
-                ? Math.min(
-                    100,
-                    Math.max(Math.round((reached / maxReached) * 100), 3),
-                  )
-                : 0;
+        <div className="space-y-3 flex-1 flex flex-col justify-between">
+          <div className="space-y-2.5">
+            {progressiveStages.map((stage, index) => {
+              const reached = reachedCounts[index] ?? 0;
+              const prevReached =
+                index > 0 ? (reachedCounts[index - 1] ?? 0) : 0;
+              const conversionRate =
+                index > 0 && prevReached > 0
+                  ? Math.round((reached / prevReached) * 100)
+                  : null;
+              const overallPct =
+                totalApplications > 0
+                  ? Math.round((reached / maxReached) * 100)
+                  : 0;
+              const barWidth =
+                reached > 0 ? Math.min(100, Math.max(overallPct, 4)) : 0;
 
-            return (
-              <Link
-                key={stage.id}
-                href={`/applications?stage=${stage.id}`}
-                className="block group space-y-1.5 rounded-lg p-1 -mx-1 hover:bg-accent/40 transition-colors"
-              >
-                <div className="flex items-center justify-between gap-2 text-xs">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span
-                      className={`h-2 w-2 rounded-full shrink-0 ${stage.dotColor}`}
-                    />
-                    <span className="font-semibold text-foreground group-hover:text-primary transition-colors truncate">
-                      {stage.label}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-2.5 shrink-0 tabular-nums">
-                    {conversionRate !== null && (
-                      <span className="text-xs text-muted-foreground">
-                        {t("dashboard.funnelConversion", {
-                          rate: conversionRate,
-                        })}
+              return (
+                <Link
+                  key={stage.id}
+                  href={`/applications?stage=${stage.id}`}
+                  className="block group space-y-1 rounded-lg p-1.5 -mx-1.5 hover:bg-accent/40 transition-colors"
+                >
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span
+                        className={`h-2 w-2 rounded-full shrink-0 ${stage.dotColor}`}
+                      />
+                      <span className="font-semibold text-foreground group-hover:text-primary transition-colors truncate">
+                        {stage.label}
                       </span>
-                    )}
-                    <span className="font-bold font-mono text-foreground min-w-[24px] text-right">
-                      {reached}
-                    </span>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0 tabular-nums">
+                      {conversionRate !== null && (
+                        <span className="text-xs text-muted-foreground rounded bg-muted/70 px-1.5 py-0.5">
+                          {t("dashboard.funnelConversion", {
+                            rate: conversionRate,
+                          })}
+                        </span>
+                      )}
+                      <span className="font-bold font-mono text-foreground min-w-[24px] text-right">
+                        {reached}
+                      </span>
+                    </div>
                   </div>
-                </div>
 
-                <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-all ${stage.barColor}`}
-                    style={{ width: `${barWidth}%` }}
-                  />
-                </div>
-              </Link>
-            );
-          })}
+                  <div className="h-2.5 w-full rounded-full bg-muted overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all ${stage.barColor}`}
+                      style={{ width: `${barWidth}%` }}
+                    />
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
 
-          {rejectedStage && (
-            <div className="pt-2 border-t border-border/60 flex items-center justify-between text-xs">
-              <Link
-                href="/applications?stage=REJECTED"
-                className="inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors"
-              >
-                <span
-                  className={`h-2 w-2 rounded-full shrink-0 ${rejectedStage.dotColor}`}
+          <div className="space-y-2 pt-1">
+            {biggestDrop && (
+              <div className="flex items-center gap-2 rounded-lg border border-amber-500/25 bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-800 dark:text-amber-300">
+                <AlertTriangle
+                  className="h-3.5 w-3.5 shrink-0"
+                  aria-hidden="true"
                 />
-                <span>{rejectedStage.label}</span>
-              </Link>
-              <span className="font-mono font-semibold text-muted-foreground tabular-nums">
-                {rejectedCount}
-              </span>
-            </div>
-          )}
+                <span className="truncate font-medium">
+                  {t("dashboard.funnelDropOffHighlight", {
+                    from: biggestDrop.from,
+                    to: biggestDrop.to,
+                    rate: biggestDrop.dropRate,
+                  })}
+                </span>
+              </div>
+            )}
 
-          <p className="text-xs text-muted-foreground pt-1">
-            {t("dashboard.funnelCumulativeNote")}
-          </p>
+            {rejectedStage && (
+              <div className="pt-2 border-t border-border/60 flex items-center justify-between text-xs">
+                <Link
+                  href="/applications?stage=REJECTED"
+                  className="inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  <span
+                    className={`h-2 w-2 rounded-full shrink-0 ${rejectedStage.dotColor}`}
+                  />
+                  <span>{rejectedStage.label}</span>
+                </Link>
+                <span className="font-mono font-semibold text-muted-foreground tabular-nums">
+                  {rejectedCount}
+                </span>
+              </div>
+            )}
+
+            <p className="text-xs text-muted-foreground">
+              {t("dashboard.funnelCumulativeNote")}
+            </p>
+          </div>
         </div>
       )}
     </SectionCard>

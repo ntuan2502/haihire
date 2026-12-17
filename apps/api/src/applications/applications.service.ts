@@ -4,6 +4,7 @@ import type {
   CreateApplicationSchema,
   NoteContentSchema,
   PublicApplySchema,
+  TimeRangeFilter,
   UpdateApplicationCandidateSchema,
   UpdateApplicationStageSchema,
 } from "@haihire/shared";
@@ -85,11 +86,13 @@ export class ApplicationsService {
     organizationId?: string,
     tenantOrgId?: string | null,
     assignedInterviewerId?: string | null,
+    timeRange?: TimeRangeFilter,
   ) {
     return this.query.getStats(
       organizationId,
       tenantOrgId,
       assignedInterviewerId,
+      timeRange,
     );
   }
 

@@ -14,9 +14,10 @@ export interface MetricCardProps {
   href?: string;
   onClick?: () => void;
   className?: string;
+  footer?: ReactNode;
   badge?: {
     text: string;
-    variant?: "success" | "warning" | "info" | "neutral";
+    variant?: "success" | "warning" | "danger" | "info" | "neutral";
   };
 }
 
@@ -69,13 +70,14 @@ export function MetricCard({
   href,
   onClick,
   className,
+  footer,
   badge,
 }: MetricCardProps) {
   const styles = COLOR_STYLES[color] || COLOR_STYLES.blue;
 
   const content = (
     <>
-      <div className="min-w-0 pr-3">
+      <div className="min-w-0 flex-1 pr-3">
         <p className="text-xs font-medium text-muted-foreground truncate">
           {label}
         </p>
@@ -86,11 +88,13 @@ export function MetricCard({
           {badge && (
             <span
               className={cn(
-                "text-xs font-semibold",
+                "text-xs font-semibold tabular-nums",
                 badge.variant === "success" &&
                   "text-emerald-700 dark:text-emerald-400",
                 badge.variant === "warning" &&
                   "text-amber-700 dark:text-amber-400",
+                badge.variant === "danger" &&
+                  "text-rose-700 dark:text-rose-400",
                 badge.variant === "info" && "text-primary",
                 (!badge.variant || badge.variant === "neutral") &&
                   "text-muted-foreground",
@@ -105,6 +109,7 @@ export function MetricCard({
             {subtext}
           </div>
         )}
+        {footer && <div className="mt-2">{footer}</div>}
       </div>
 
       {Icon && (

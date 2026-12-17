@@ -1,8 +1,9 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Calendar, CalendarPlus, User } from "lucide-react";
+import { extractDateTimeInTimezone } from "@haihire/shared";
 import {
   EmptySectionState,
   SectionCard,
@@ -10,7 +11,11 @@ import {
   ToggleSwitch,
 } from "@/components/shared";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn, getCandidateDisplayName } from "@/lib/utils";
+import {
+  cn,
+  getCandidateDisplayName,
+  resolveEffectiveTimezone,
+} from "@/lib/utils";
 import {
   canEditInterviewScorecard,
   type ScheduledInterviewInfo,
@@ -55,6 +60,15 @@ interface DashboardUpcomingInterviewsProps {
   onToggleOnlyMine?: (checked: boolean) => void;
 }
 
+function shiftYmd(ymd: string, deltaDays: number): string {
+  const [y, m, d] = ymd.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));
+  const yy = String(dt.getUTCFullYear()).padStart(4, "0");
+  const mm = String(dt.getUTCMonth() + 1).padStart(2, "0");
+  const dd = String(dt.getUTCDate()).padStart(2, "0");
+  return `${yy}-${mm}-${dd}`;
+}
+
 export function DashboardUpcomingInterviews({
   upcomingInterviews,
   totalCount,
@@ -74,6 +88,10 @@ export function DashboardUpcomingInterviews({
   const { t } = useI18n();
   const { localization, isConfigured } = useLocalization();
   const locOverrides = isConfigured ? localization : undefined;
+  const effectiveTimezone = resolveEffectiveTimezone(
+    localization.timezone,
+    isConfigured,
+  );
   const [activeTab, setActiveTab] = useState<InterviewWidgetTab>("UPCOMING");
   const mineToggleId = useId();
 
@@ -90,6 +108,161 @@ export function DashboardUpcomingInterviews({
   const viewAllHref = viewAllQuery
     ? `/interviews?${viewAllQuery}`
     : "/interviews";
+
+  const groupedUpcoming = useMemo(() => {
+    const todayYmd = extractDateTimeInTimezone(
+      new Date().toISOString(),
+      effectiveTimezone,
+    ).date;
+    const tomorrowYmd = shiftYmd(todayYmd, 1);
+
+    const todayItems: DashboardInterviewItem[] = [];
+    const tomorrowItems: DashboardInterviewItem[] = [];
+    const laterItems: DashboardInterviewItem[] = [];
+
+    for (const item of upcomingInterviews) {
+      const itemYmd = item.interview.scheduledAt
+        ? extractDateTimeInTimezone(
+            item.interview.scheduledAt,
+            effectiveTimezone,
+          ).date
+        : "";
+      if (itemYmd === todayYmd) {
+        todayItems.push(item);
+      } else if (itemYmd === tomorrowYmd) {
+        tomorrowItems.push(item);
+      } else {
+        laterItems.push(item);
+      }
+    }
+
+    const groups: Array<{
+      id: string;
+      label: string;
+      items: DashboardInterviewItem[];
+    }> = [];
+    if (todayItems.length > 0) {
+      groups.push({
+        id: "today",
+        label: t("dashboard.interviewsGroupToday", {
+          count: todayItems.length,
+        }),
+        items: todayItems,
+      });
+    }
+    if (tomorrowItems.length > 0) {
+      groups.push({
+        id: "tomorrow",
+        label: t("dashboard.interviewsGroupTomorrow", {
+          count: tomorrowItems.length,
+        }),
+        items: tomorrowItems,
+      });
+    }
+    if (laterItems.length > 0) {
+      groups.push({
+        id: "upcoming",
+        label: t("dashboard.interviewsGroupUpcoming", {
+          count: laterItems.length,
+        }),
+        items: laterItems,
+      });
+    }
+    return groups;
+  }, [upcomingInterviews, effectiveTimezone, t]);
+
+  const renderInterviewRow = (item: DashboardInterviewItem, idx: number) => {
+    const { application: app, interview: intv, job, jobTitle } = item;
+    const candidateDisplay = getCandidateDisplayName(app, locOverrides);
+    const resolvedJobTitle =
+      job?.title || jobTitle || app.job?.title || t("jobs.title");
+    const detailHref =
+      canViewApplications && app.id
+        ? `/applications/${app.id}?tab=interviews`
+        : "/interviews";
+    const isMine = Boolean(
+      currentUserId &&
+      intv.interviewerId &&
+      intv.interviewerId === currentUserId,
+    );
+    const hasScorecard = Boolean(intv.scorecard && onOpenScorecard);
+    const canRate =
+      !intv.scorecard &&
+      Boolean(onOpenScorecard) &&
+      canEditInterviewScorecard({
+        userId: currentUserId,
+        interviewerId: intv.interviewerId,
+        hasSubmitPermission: canSubmitScorecard,
+        applicationStage: app.stage,
+      });
+    const showSelfSuffix = isMine && !onlyMine;
+
+    return (
+      <div
+        key={intv.id || `${app.id}-${intv.scheduledAt}-${idx}`}
+        className="py-2.5 px-2 space-y-1.5 group hover:bg-accent/50 rounded-xl transition-colors"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <Link
+              href={detailHref}
+              className="text-xs font-bold text-foreground group-hover:text-primary hover:underline transition-colors truncate block"
+            >
+              {candidateDisplay}
+            </Link>
+            <p className="text-xs text-muted-foreground truncate">
+              {resolvedJobTitle}
+            </p>
+          </div>
+
+          <InterviewRoundBadge interview={intv} className="shrink-0" />
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <InterviewDateTime scheduledAt={intv.scheduledAt} showRelativeBadge />
+          <InterviewFormatBadge interview={intv} />
+        </div>
+
+        {(intv.interviewer || showSelfSuffix || hasScorecard || canRate) && (
+          <div className="flex items-center justify-between gap-2 min-w-0">
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground min-w-0">
+              {intv.interviewer && (
+                <>
+                  <User className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  <span
+                    className={cn(
+                      "truncate",
+                      isMine && "font-medium text-foreground",
+                    )}
+                  >
+                    {intv.interviewer}
+                  </span>
+                </>
+              )}
+              {showSelfSuffix && (
+                <span className="text-muted-foreground font-normal shrink-0">
+                  {t("dashboard.assignedToYou")}
+                </span>
+              )}
+            </div>
+            {hasScorecard && intv.scorecard ? (
+              <InterviewRatingBadge
+                rating={intv.scorecard.overallRating}
+                onClick={() => onOpenScorecard?.(app, intv)}
+                title={t("interviews.scorecardTooltip")}
+                ariaLabel={`${t("interviews.scorecardTooltip")} - ${candidateDisplay}`}
+              />
+            ) : canRate ? (
+              <InterviewRateButton
+                onClick={() => onOpenScorecard?.(app, intv)}
+                ariaLabel={`${t("interviews.rateNow")} - ${candidateDisplay}`}
+              />
+            ) : null}
+          </div>
+        )}
+      </div>
+    );
+  };
 
   return (
     <SectionCard
@@ -199,109 +372,22 @@ export function DashboardUpcomingInterviews({
           }
           className="flex-1 mt-1"
         />
+      ) : isUpcoming ? (
+        <div className="flex-1 overflow-y-auto pt-1 pr-1.5 -mr-1.5 space-y-3">
+          {groupedUpcoming.map((group) => (
+            <div key={group.id} className="space-y-1">
+              <div className="px-2 py-1 text-xs font-semibold text-muted-foreground bg-muted/40 rounded-md">
+                {group.label}
+              </div>
+              <div className="divide-y divide-border/60">
+                {group.items.map((item, idx) => renderInterviewRow(item, idx))}
+              </div>
+            </div>
+          ))}
+        </div>
       ) : (
         <div className="flex-1 overflow-y-auto pt-1 pr-1.5 -mr-1.5 divide-y divide-border/60">
-          {activeItems.map((item, idx) => {
-            const { application: app, interview: intv, job, jobTitle } = item;
-            const candidateDisplay = getCandidateDisplayName(app, locOverrides);
-            const resolvedJobTitle =
-              job?.title || jobTitle || app.job?.title || t("jobs.title");
-            const detailHref =
-              canViewApplications && app.id
-                ? `/applications/${app.id}?tab=interviews`
-                : "/interviews";
-            const isMine = Boolean(
-              currentUserId &&
-              intv.interviewerId &&
-              intv.interviewerId === currentUserId,
-            );
-            const hasScorecard = Boolean(intv.scorecard && onOpenScorecard);
-            const canRate =
-              !intv.scorecard &&
-              Boolean(onOpenScorecard) &&
-              canEditInterviewScorecard({
-                userId: currentUserId,
-                interviewerId: intv.interviewerId,
-                hasSubmitPermission: canSubmitScorecard,
-                applicationStage: app.stage,
-              });
-            const showSelfSuffix = isMine && !onlyMine;
-
-            return (
-              <div
-                key={intv.id || `${app.id}-${intv.scheduledAt}-${idx}`}
-                className="py-3 px-2 space-y-2 group hover:bg-accent/50 rounded-xl transition-colors"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="min-w-0 flex-1 space-y-0.5">
-                    <Link
-                      href={detailHref}
-                      className="text-xs font-bold text-foreground group-hover:text-primary hover:underline transition-colors truncate block"
-                    >
-                      {candidateDisplay}
-                    </Link>
-                    <p className="text-xs text-muted-foreground truncate">
-                      {resolvedJobTitle}
-                    </p>
-                  </div>
-
-                  <InterviewRoundBadge interview={intv} className="shrink-0" />
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <InterviewDateTime
-                    scheduledAt={intv.scheduledAt}
-                    showRelativeBadge
-                  />
-                  <InterviewFormatBadge interview={intv} />
-                </div>
-
-                {(intv.interviewer ||
-                  showSelfSuffix ||
-                  hasScorecard ||
-                  canRate) && (
-                  <div className="flex items-center justify-between gap-2 min-w-0">
-                    <div className="flex items-center gap-1.5 text-xs text-muted-foreground min-w-0">
-                      {intv.interviewer && (
-                        <>
-                          <User
-                            className="h-3 w-3 shrink-0"
-                            aria-hidden="true"
-                          />
-                          <span
-                            className={cn(
-                              "truncate",
-                              isMine && "font-medium text-foreground",
-                            )}
-                          >
-                            {intv.interviewer}
-                          </span>
-                        </>
-                      )}
-                      {showSelfSuffix && (
-                        <span className="text-muted-foreground font-normal shrink-0">
-                          {t("dashboard.assignedToYou")}
-                        </span>
-                      )}
-                    </div>
-                    {hasScorecard && intv.scorecard ? (
-                      <InterviewRatingBadge
-                        rating={intv.scorecard.overallRating}
-                        onClick={() => onOpenScorecard?.(app, intv)}
-                        title={t("interviews.scorecardTooltip")}
-                        ariaLabel={`${t("interviews.scorecardTooltip")} - ${candidateDisplay}`}
-                      />
-                    ) : canRate ? (
-                      <InterviewRateButton
-                        onClick={() => onOpenScorecard?.(app, intv)}
-                        ariaLabel={`${t("interviews.rateNow")} - ${candidateDisplay}`}
-                      />
-                    ) : null}
-                  </div>
-                )}
-              </div>
-            );
-          })}
+          {activeItems.map((item, idx) => renderInterviewRow(item, idx))}
         </div>
       )}
     </SectionCard>

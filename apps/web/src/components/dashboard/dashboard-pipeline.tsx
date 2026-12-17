@@ -124,20 +124,20 @@ export function DashboardPipeline({
       {/* Content */}
       {isLoading ? (
         <div className="flex-1 pt-3 space-y-3 overflow-hidden">
-          {[1, 2, 3].map((item) => (
+          {[1, 2, 3, 4].map((item) => (
             <div
               key={item}
-              className="p-3.5 rounded-lg border border-border/80 bg-muted/20 space-y-2.5"
+              className="p-3 rounded-lg border border-border/80 bg-muted/20 space-y-2"
             >
               <div className="flex items-center justify-between gap-2">
-                <Skeleton className="h-4 w-40" />
+                <Skeleton className="h-4 w-44" />
                 <Skeleton className="h-5 w-16 rounded-full" />
               </div>
-              <Skeleton className="h-1.5 w-full rounded-full" />
-              <div className="grid grid-cols-3 gap-1.5">
-                <Skeleton className="h-7 rounded-md" />
-                <Skeleton className="h-7 rounded-md" />
-                <Skeleton className="h-7 rounded-md" />
+              <Skeleton className="h-2 w-full rounded-full" />
+              <div className="flex gap-2">
+                <Skeleton className="h-4 w-16" />
+                <Skeleton className="h-4 w-16" />
+                <Skeleton className="h-4 w-16" />
               </div>
             </div>
           ))}
@@ -159,7 +159,7 @@ export function DashboardPipeline({
           className="flex-1 mt-3"
         />
       ) : (
-        <div className="flex-1 overflow-y-auto pt-3 pr-1.5 -mr-1.5 space-y-3">
+        <div className="flex-1 overflow-y-auto pt-3 pr-1.5 -mr-1.5 divide-y divide-border/70">
           {pipelineJobs.map((job) => {
             const jobStats = statsByJob?.[job.id];
             const stageCounts: Record<ApplicationStage, number> = {
@@ -181,27 +181,25 @@ export function DashboardPipeline({
             return (
               <div
                 key={job.id}
-                className="@container p-3.5 rounded-lg border border-border/80 bg-muted/30 space-y-2.5 transition-colors hover:border-border"
+                className="@container py-3 first:pt-1 last:pb-1 space-y-2"
               >
-                {/* Job Title & Total Applications */}
-                <div className="flex items-start justify-between gap-2">
-                  <Link
-                    href={`/jobs/${job.id}/pipeline`}
-                    className="text-xs font-bold text-foreground hover:text-primary transition-colors truncate min-w-0"
-                    title={job.title}
-                  >
-                    {job.title}
-                  </Link>
-                  <StatusBadge tone="neutral" className="tabular-nums">
-                    {t("dashboard.pipelineApplicationsCount", {
-                      count: totalPipeline,
-                    })}
-                  </StatusBadge>
-                </div>
-
-                {/* Hiring Target & Deadline Meta */}
-                {(hasOpeningsTarget || deadlineBadge) && (
-                  <div className="flex flex-wrap items-center gap-1.5">
+                {/* Row 1: Title + Target / Deadline + Totals */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0 flex-1 flex flex-wrap items-center gap-1.5">
+                    <Link
+                      href={`/jobs/${job.id}/pipeline`}
+                      className="text-xs font-bold text-foreground hover:text-primary transition-colors truncate max-w-full"
+                      title={job.title}
+                    >
+                      {job.title}
+                    </Link>
+                    {stageCounts.APPLIED > 0 && (
+                      <StatusBadge tone="warning" className="tabular-nums">
+                        {t("dashboard.pipelineNewCount", {
+                          count: stageCounts.APPLIED,
+                        })}
+                      </StatusBadge>
+                    )}
                     {hasOpeningsTarget && (
                       <StatusBadge
                         tone={
@@ -229,10 +227,16 @@ export function DashboardPipeline({
                       </StatusBadge>
                     )}
                   </div>
-                )}
 
-                {/* Multi-segment Progress Bar */}
-                <div className="h-1.5 w-full rounded-full bg-muted flex overflow-hidden">
+                  <StatusBadge tone="neutral" className="tabular-nums shrink-0">
+                    {t("dashboard.pipelineApplicationsCount", {
+                      count: totalPipeline,
+                    })}
+                  </StatusBadge>
+                </div>
+
+                {/* Row 2: Unified Multi-Segment Stacked Pipeline Bar */}
+                <div className="h-2 w-full rounded-full bg-muted flex overflow-hidden">
                   {pipelineStages.map((stage) => {
                     const count = stageCounts[stage.id] || 0;
                     const pct =
@@ -242,18 +246,17 @@ export function DashboardPipeline({
                       <div
                         key={stage.id}
                         style={{ width: `${pct}%` }}
-                        className={`${stage.barColor} h-full`}
+                        className={`${stage.barColor} h-full transition-all`}
                         title={`${stage.label}: ${count}`}
                       />
                     );
                   })}
                 </div>
 
-                {/* Stage Metric Pills */}
-                <div className="grid grid-cols-2 @xs:grid-cols-3 gap-1.5 pt-0.5">
+                {/* Row 3: Lightweight Interactive Dot + Count Strip */}
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   {pipelineStages.map((stage) => {
                     const count = stageCounts[stage.id] || 0;
-
                     return (
                       <button
                         type="button"
@@ -263,18 +266,24 @@ export function DashboardPipeline({
                             `/jobs/${job.id}/pipeline?stage=${stage.id}`,
                           )
                         }
-                        className={`flex items-center justify-between px-2 py-1 rounded-md ${stage.cardBg} border ${stage.cardBorder} cursor-pointer ${stage.cardHover} transition-colors text-left`}
+                        className={cn(
+                          "inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs transition-colors cursor-pointer hover:bg-accent/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                          count === 0 && "opacity-60",
+                        )}
                         title={`${stage.label}: ${count}`}
                         aria-label={`${stage.label}: ${count}`}
                       >
                         <span
-                          className={`text-xs font-semibold ${stage.textColor} opacity-85 truncate mr-1`}
-                        >
+                          className={cn(
+                            "h-1.5 w-1.5 rounded-full shrink-0",
+                            stage.dotColor,
+                          )}
+                          aria-hidden="true"
+                        />
+                        <span className="text-muted-foreground">
                           {stage.label}
                         </span>
-                        <span
-                          className={`text-xs font-semibold font-mono tabular-nums ${stage.textColor} shrink-0`}
-                        >
+                        <span className="font-mono font-semibold tabular-nums text-foreground">
                           {count}
                         </span>
                       </button>

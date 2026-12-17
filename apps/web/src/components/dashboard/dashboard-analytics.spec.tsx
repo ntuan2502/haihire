@@ -101,12 +101,26 @@ describe("Dashboard analytics & metrics clarity", () => {
         { channel: SourcingChannel.GOOGLE_JOBS, count: 1, percentage: 8 },
         { channel: SourcingChannel.REFERRAL, count: 1, percentage: 8 },
       ],
-      conversionBySource: [],
+      conversionBySource: [
+        {
+          source: SourcingChannel.LINKEDIN,
+          new: 1,
+          screening: 0,
+          interview: 0,
+          offer: 0,
+          hired: 1,
+          rejected: 0,
+          hireRate: 50,
+        },
+      ],
     };
 
     render(<DashboardSourcingChannels stats={stats} days={30} />);
 
     expect(screen.getByText("13")).toBeInTheDocument();
+    expect(
+      screen.getByText('dashboard.sourcingHireRate:{"rate":50}'),
+    ).toBeInTheDocument();
     expect(
       screen.getByText('dashboard.sourcingOtherChannels:{"count":2}'),
     ).toBeInTheDocument();

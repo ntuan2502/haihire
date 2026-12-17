@@ -32,12 +32,15 @@ const {
   mockDraftJobs,
   mockNavCounts,
   mockStats,
+  mockPeriodStats,
   mockApps,
   mockCandidates,
   mockUpcomingInterviews,
   mockAwaitingInterviews,
   mockSourcingStats,
   capturedEnabledFlags,
+  capturedSourcingTimeRanges,
+  capturedStatsTimeRanges,
 } = vi.hoisted(() => ({
   mockPush: vi.fn(),
   mockPermissions: { allowed: null as Set<Permission> | null },
@@ -76,6 +79,34 @@ const {
     isError: false,
     refetch: vi.fn(),
   } as MockQueryState<ApplicationStats>,
+  mockPeriodStats: {
+    data: {
+      totalApplications: 0,
+      byStage: {
+        APPLIED: 0,
+        SCREENING: 0,
+        INTERVIEW: 0,
+        OFFER: 0,
+        HIRED: 0,
+        REJECTED: 0,
+      },
+      byJob: {},
+      timeRange: "30d",
+      dailyTrend: [],
+      periodComparison: {
+        timeRange: "30d",
+        currentApplications: 0,
+        previousApplications: 0,
+        deltaPercent: null,
+        currentHired: 0,
+        previousHired: 0,
+        avgTimeToHireDays: null,
+      },
+    },
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  } as MockQueryState<ApplicationStats>,
   mockApps: {
     data: { data: [], total: 0, page: 1, limit: 25, totalPages: 0 },
     isLoading: false,
@@ -107,6 +138,8 @@ const {
     refetch: vi.fn(),
   } as MockQueryState<SourcingStats | undefined>,
   capturedEnabledFlags: {} as Record<string, boolean | undefined>,
+  capturedSourcingTimeRanges: [] as string[],
+  capturedStatsTimeRanges: [] as Array<string | undefined>,
 }));
 
 const mockOrganization: Organization = {
@@ -187,8 +220,13 @@ vi.mock("@/hooks/use-queries", async (importOriginal) => {
     },
     useApplicationStats: (
       _orgId?: string | null,
-      options?: { enabled?: boolean },
+      options?: { enabled?: boolean; timeRange?: string },
     ) => {
+      capturedStatsTimeRanges.push(options?.timeRange);
+      if (options?.timeRange) {
+        capturedEnabledFlags.periodStats = options?.enabled;
+        return mockPeriodStats;
+      }
       capturedEnabledFlags.stats = options?.enabled;
       return mockStats;
     },
@@ -212,9 +250,12 @@ vi.mock("@/hooks/use-queries", async (importOriginal) => {
       return mockUpcomingInterviews;
     },
     useSourcingStatsQuery: (
-      _params?: unknown,
+      params?: { timeRange?: string },
       options?: { enabled?: boolean },
     ) => {
+      if (params?.timeRange) {
+        capturedSourcingTimeRanges.push(params.timeRange);
+      }
       capturedEnabledFlags.sourcingStats = options?.enabled;
       return mockSourcingStats;
     },
@@ -232,6 +273,8 @@ describe("DashboardPage", () => {
     for (const key of Object.keys(capturedEnabledFlags)) {
       delete capturedEnabledFlags[key];
     }
+    capturedSourcingTimeRanges.length = 0;
+    capturedStatsTimeRanges.length = 0;
     mockPublishedJobs.data = {
       data: [],
       total: 0,
@@ -272,6 +315,30 @@ describe("DashboardPage", () => {
       byJob: {},
     };
     mockStats.isError = false;
+    mockPeriodStats.data = {
+      totalApplications: 0,
+      byStage: {
+        APPLIED: 0,
+        SCREENING: 0,
+        INTERVIEW: 0,
+        OFFER: 0,
+        HIRED: 0,
+        REJECTED: 0,
+      },
+      byJob: {},
+      timeRange: "30d",
+      dailyTrend: [],
+      periodComparison: {
+        timeRange: "30d",
+        currentApplications: 0,
+        previousApplications: 0,
+        deltaPercent: null,
+        currentHired: 0,
+        previousHired: 0,
+        avgTimeToHireDays: null,
+      },
+    };
+    mockPeriodStats.isError = false;
     mockApps.data = { data: [], total: 0, page: 1, limit: 25, totalPages: 0 };
     mockApps.isError = false;
     mockCandidates.data = {
@@ -379,6 +446,23 @@ describe("DashboardPage", () => {
         },
       },
     };
+    mockPeriodStats.data = {
+      ...mockStats.data,
+      timeRange: "30d",
+      dailyTrend: [
+        { date: "2026-01-01", applications: 10, interviews: 3, hired: 1 },
+        { date: "2026-01-02", applications: 12, interviews: 4, hired: 1 },
+      ],
+      periodComparison: {
+        timeRange: "30d",
+        currentApplications: 22,
+        previousApplications: 10,
+        deltaPercent: 120,
+        currentHired: 2,
+        previousHired: 1,
+        avgTimeToHireDays: 4.5,
+      },
+    };
     mockApps.data = {
       data: [
         {
@@ -460,10 +544,20 @@ describe("DashboardPage", () => {
     expect(
       screen.getByRole("link", { name: "Senior Frontend Engineer" }),
     ).toHaveAttribute("href", "/jobs/job-1/pipeline");
-    expect(screen.getByText("Nguyen Van A")).toBeInTheDocument();
+    expect(screen.getAllByText("Nguyen Van A").length).toBeGreaterThanOrEqual(
+      1,
+    );
+    expect(
+      screen.getByText("Xu hướng hoạt động tuyển dụng"),
+    ).toBeInTheDocument();
     expect(screen.getByText("Phễu tuyển dụng")).toBeInTheDocument();
     expect(screen.getByText("Nguồn ứng viên (30 ngày)")).toBeInTheDocument();
     expect(screen.getByText("LinkedIn")).toBeInTheDocument();
+
+    // Switching global timeframe synchronizes both period application stats and sourcing stats
+    fireEvent.click(screen.getByRole("tab", { name: "7 ngày" }));
+    expect(capturedStatsTimeRanges).toContain("7d");
+    expect(capturedSourcingTimeRanges).toContain("7d");
 
     fireEvent.click(screen.getByRole("tab", { name: /Chờ đánh giá/i }));
     expect(screen.getByText("Tran Thi B")).toBeInTheDocument();

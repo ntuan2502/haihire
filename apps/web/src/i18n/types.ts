@@ -414,6 +414,31 @@ export interface TranslationSchema {
     today: string;
     tomorrow: string;
     scheduleNew: string;
+    trendTitle: string;
+    trendApplications: string;
+    trendInterviewed: string;
+    trendHired: string;
+    trendEmpty: string;
+    trendVsPrevious: string;
+    avgTimeToHire: string;
+    avgTimeToHireDays: string;
+    openingsProgress: string;
+    awaitingCountInline: string;
+    funnelDropOffHighlight: string;
+    sourcingTitleAll: string;
+    sourcingEmptyAll: string;
+    sourcingHireRate: string;
+    sourcingTrackedLabel: string;
+    pipelineNewCount: string;
+    interviewsGroupToday: string;
+    interviewsGroupTomorrow: string;
+    interviewsGroupUpcoming: string;
+    interviewsTodayBadge: string;
+    recentColCandidate: string;
+    recentColRole: string;
+    recentColStage: string;
+    recentColMatch: string;
+    recentColApplied: string;
   };
   pipeline: {
     stages: {

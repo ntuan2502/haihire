@@ -93,7 +93,6 @@ describe("WizardStepScoring Component Tests", () => {
         onClearCriteria={vi.fn()}
         onReplaceCriteria={vi.fn()}
         onAddCriterion={vi.fn()}
-        onCancel={vi.fn()}
         onBack={vi.fn()}
         onContinue={vi.fn()}
       />,

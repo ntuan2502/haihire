@@ -132,7 +132,6 @@ describe("WizardStepDetails Component Tests", () => {
     showDescriptionError: false,
     isDescriptionValid: false,
     onContinue: vi.fn(),
-    onCancel: vi.fn(),
     ...overrides,
   });
 
@@ -261,14 +260,14 @@ describe("WizardStepDetails Component Tests", () => {
     ).toBeInTheDocument();
   });
 
-  it("calls onCancel when cancel button is clicked", () => {
-    const onCancel = vi.fn();
-    const props = createProps({ onCancel });
-    render(<WizardStepDetails {...props} />);
+  it("renders only the Next action in the step 1 desktop footer", () => {
+    render(<WizardStepDetails {...createProps()} />);
 
-    const cancelBtn = screen.getByText("Hủy bỏ");
-    fireEvent.click(cancelBtn);
-
-    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(
+      screen.queryByRole("button", { name: "Hủy bỏ" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Tiếp theo" }),
+    ).toBeInTheDocument();
   });
 });

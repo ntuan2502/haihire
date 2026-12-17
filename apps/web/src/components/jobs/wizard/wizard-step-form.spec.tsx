@@ -169,7 +169,6 @@ describe("WizardStepForm Component", () => {
       onBulkAddQuestions: vi.fn(),
       onReorderQuestions: vi.fn(),
       onRemoveQuestion: vi.fn(),
-      onCancel: vi.fn(),
       onBack: vi.fn(),
       onContinue: vi.fn(),
       ...overrides,
@@ -420,7 +419,6 @@ describe("WizardStepForm Component", () => {
         onBulkAddQuestions={vi.fn()}
         onReorderQuestions={vi.fn()}
         onRemoveQuestion={vi.fn()}
-        onCancel={vi.fn()}
         onBack={vi.fn()}
         onContinue={vi.fn()}
       />,

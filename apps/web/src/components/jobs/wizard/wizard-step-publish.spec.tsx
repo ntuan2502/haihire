@@ -76,7 +76,6 @@ describe("WizardStepPublish Component Tests", () => {
         screeningQuestionsCount={3}
         isSaving={false}
         onOpenDeleteConfirm={vi.fn()}
-        onCancel={vi.fn()}
         onBack={vi.fn()}
         onSaveJob={vi.fn()}
       />,
@@ -104,7 +103,6 @@ describe("WizardStepPublish Component Tests", () => {
         screeningQuestionsCount={0}
         isSaving={false}
         onOpenDeleteConfirm={vi.fn()}
-        onCancel={vi.fn()}
         onBack={vi.fn()}
         onSaveJob={vi.fn()}
       />,
@@ -132,7 +130,6 @@ describe("WizardStepPublish Component Tests", () => {
         isSaving={false}
         isDirty={true}
         onOpenDeleteConfirm={onOpenDeleteConfirm}
-        onCancel={vi.fn()}
         onBack={vi.fn()}
         onSaveJob={onSaveJob}
       />,
@@ -168,7 +165,6 @@ describe("WizardStepPublish Component Tests", () => {
         isSaving={false}
         isDirty={false}
         onOpenDeleteConfirm={onOpenDeleteConfirm}
-        onCancel={vi.fn()}
         onBack={vi.fn()}
         onSaveJob={onSaveJob}
       />,
@@ -190,7 +186,6 @@ describe("WizardStepPublish Component Tests", () => {
         screeningQuestionsCount={1}
         isSaving={false}
         onOpenDeleteConfirm={vi.fn()}
-        onCancel={vi.fn()}
         onBack={vi.fn()}
         onSaveJob={onSaveJob}
       />,
@@ -218,7 +213,6 @@ describe("WizardStepPublish Component Tests", () => {
         screeningQuestionsCount={0}
         isSaving={false}
         onOpenDeleteConfirm={vi.fn()}
-        onCancel={vi.fn()}
         onBack={onBack}
         onSaveJob={vi.fn()}
       />,
@@ -245,7 +239,6 @@ describe("WizardStepPublish Component Tests", () => {
         isSaving={false}
         canDeleteJob={false}
         onOpenDeleteConfirm={vi.fn()}
-        onCancel={vi.fn()}
         onBack={vi.fn()}
         onSaveJob={vi.fn()}
       />,
@@ -268,7 +261,6 @@ describe("WizardStepPublish Component Tests", () => {
         isSaving={false}
         canDeleteJob={true}
         onOpenDeleteConfirm={vi.fn()}
-        onCancel={vi.fn()}
         onBack={vi.fn()}
         onSaveJob={vi.fn()}
       />,

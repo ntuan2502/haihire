@@ -34,7 +34,6 @@ interface WizardStepPublishProps {
   isStep1Valid?: boolean;
   canDeleteJob?: boolean;
   onOpenDeleteConfirm: () => void;
-  onCancel: () => void;
   onBack: () => void;
   onSaveJob: () => void;
 }
@@ -54,7 +53,6 @@ export function WizardStepPublish({
   isStep1Valid = true,
   canDeleteJob,
   onOpenDeleteConfirm,
-  onCancel,
   onBack,
   onSaveJob,
 }: WizardStepPublishProps) {
@@ -335,45 +333,35 @@ export function WizardStepPublish({
       </div>
 
       {/* Bottom Step 4 Actions */}
-      <div className="hidden sm:flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-border">
-        <AppButton
-          type="button"
-          variant="ghost"
-          onClick={onCancel}
-          className="text-muted-foreground hover:text-foreground"
-        >
-          {t("common.cancel")}
+      <div className="hidden sm:flex flex-wrap items-center justify-end gap-2.5 pt-4 border-t border-border">
+        <AppButton type="button" variant="outline" onClick={onBack}>
+          {t("common.back")}
         </AppButton>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <AppButton type="button" variant="outline" onClick={onBack}>
-            {t("common.back")}
+        {mode === "create" ? (
+          <AppButton
+            type="button"
+            icon={publishMode === "publish" ? Send : FileEdit}
+            pending={isSaving}
+            onClick={onSaveJob}
+            disabled={!isStep1Valid}
+          >
+            {isSaving
+              ? t("common.saving")
+              : publishMode === "publish"
+                ? t("jobs.wizard.publishNow")
+                : t("jobs.wizard.saveDraft")}
           </AppButton>
-          {mode === "create" ? (
-            <AppButton
-              type="button"
-              icon={publishMode === "publish" ? Send : FileEdit}
-              pending={isSaving}
-              onClick={onSaveJob}
-              disabled={!isStep1Valid}
-            >
-              {isSaving
-                ? t("common.saving")
-                : publishMode === "publish"
-                  ? t("jobs.wizard.publishNow")
-                  : t("jobs.wizard.saveDraft")}
-            </AppButton>
-          ) : (
-            <AppButton
-              type="button"
-              icon={Save}
-              pending={isSaving}
-              onClick={onSaveJob}
-              disabled={!isDirty || !isStep1Valid}
-            >
-              {isSaving ? t("common.saving") : t("common.saveChanges")}
-            </AppButton>
-          )}
-        </div>
+        ) : (
+          <AppButton
+            type="button"
+            icon={Save}
+            pending={isSaving}
+            onClick={onSaveJob}
+            disabled={!isDirty || !isStep1Valid}
+          >
+            {isSaving ? t("common.saving") : t("common.saveChanges")}
+          </AppButton>
+        )}
       </div>
     </div>
   );

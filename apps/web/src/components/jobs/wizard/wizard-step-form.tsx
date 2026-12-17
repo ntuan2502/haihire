@@ -61,7 +61,6 @@ interface WizardStepFormProps {
   onBulkAddQuestions: (items: Array<Omit<ScreeningQuestion, "id">>) => void;
   onReorderQuestions: (activeId: string, overId: string) => void;
   onRemoveQuestion: (id: string) => void;
-  onCancel: () => void;
   onBack: () => void;
   onContinue: () => void;
 }
@@ -84,7 +83,6 @@ export function WizardStepForm({
   onBulkAddQuestions,
   onReorderQuestions,
   onRemoveQuestion,
-  onCancel,
   onBack,
   onContinue,
 }: WizardStepFormProps) {
@@ -310,23 +308,13 @@ export function WizardStepForm({
       </div>
 
       {/* Bottom Step 2 Actions */}
-      <div className="hidden sm:flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-border">
-        <AppButton
-          type="button"
-          variant="ghost"
-          onClick={onCancel}
-          className="text-muted-foreground hover:text-foreground"
-        >
-          {t("common.cancel")}
+      <div className="hidden sm:flex flex-wrap items-center justify-end gap-2.5 pt-4 border-t border-border">
+        <AppButton type="button" variant="outline" onClick={onBack}>
+          {t("common.back")}
         </AppButton>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <AppButton type="button" variant="outline" onClick={onBack}>
-            {t("common.back")}
-          </AppButton>
-          <AppButton type="button" onClick={onContinue}>
-            {t("common.next")}
-          </AppButton>
-        </div>
+        <AppButton type="button" onClick={onContinue}>
+          {t("common.next")}
+        </AppButton>
       </div>
 
       <WizardPasteQuestionsModal

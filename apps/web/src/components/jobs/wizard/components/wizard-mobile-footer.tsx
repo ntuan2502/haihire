@@ -9,7 +9,6 @@ interface WizardMobileFooterProps {
   isStep1Valid: boolean;
   isSaving: boolean;
   isDirty?: boolean;
-  onCancel: () => void;
   onStep1Continue: () => void;
   onBackToStep1: () => void;
   onStep2Continue: () => void;
@@ -27,7 +26,6 @@ export function WizardMobileFooter({
   isStep1Valid,
   isSaving,
   isDirty = true,
-  onCancel,
   onStep1Continue,
   onBackToStep1,
   onStep2Continue,
@@ -42,14 +40,9 @@ export function WizardMobileFooter({
   return (
     <div className="sm:hidden fixed bottom-0 left-0 right-0 z-30 bg-card/95 backdrop-blur-md border-t border-border px-4 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] shadow-lg flex items-center justify-between gap-2">
       {currentStep === 1 ? (
-        <>
-          <AppButton type="button" variant="outline" onClick={onCancel}>
-            {t("common.cancel")}
-          </AppButton>
-          <AppButton type="button" onClick={onStep1Continue}>
-            {t("common.next")}
-          </AppButton>
-        </>
+        <AppButton type="button" onClick={onStep1Continue} className="w-full">
+          {t("common.next")}
+        </AppButton>
       ) : currentStep === 2 ? (
         <>
           <AppButton type="button" variant="outline" onClick={onBackToStep1}>

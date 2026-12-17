@@ -4,7 +4,7 @@ import { Fragment } from "react";
 import { AppButton } from "@/components/shared";
 import { useI18n } from "@/i18n";
 import { cn } from "cn";
-import { Eye, Check, CheckCircle2, Save } from "lucide-react";
+import { Eye, Check, CheckCircle2 } from "lucide-react";
 import type { Job } from "@/types";
 import type { StepId } from "./types";
 
@@ -14,12 +14,8 @@ interface WizardHeaderProps {
   currentStep: StepId;
   steps: Array<{ id: StepId; label: string }>;
   draftSavedAt: string | null;
-  isSaving: boolean;
-  isDirty?: boolean;
-  isStep1Valid: boolean;
   onStepClick: (stepId: StepId) => void;
   onOpenPreview: () => void;
-  onSaveJob: () => void;
 }
 
 export function WizardHeader({
@@ -27,12 +23,8 @@ export function WizardHeader({
   currentStep,
   steps,
   draftSavedAt,
-  isSaving,
-  isDirty = true,
-  isStep1Valid,
   onStepClick,
   onOpenPreview,
-  onSaveJob,
 }: WizardHeaderProps) {
   const { t } = useI18n();
   const currentStepIndex = Math.max(
@@ -128,7 +120,7 @@ export function WizardHeader({
           </div>
         </div>
 
-        {/* Right: Preview & Save Controls */}
+        {/* Right: Preview Control */}
         <div className="flex items-center justify-end gap-2 shrink-0 flex-wrap sm:flex-nowrap">
           {mode === "create" && draftSavedAt && (
             <span className="text-xs text-muted-foreground hidden lg:flex items-center gap-1">
@@ -148,20 +140,6 @@ export function WizardHeader({
           >
             {t("jobs.wizard.candidatePreview")}
           </AppButton>
-          {mode === "edit" && (
-            <AppButton
-              type="button"
-              icon={Save}
-              pending={isSaving}
-              onClick={onSaveJob}
-              disabled={!isDirty || !isStep1Valid}
-              className={
-                currentStep === 4 ? "hidden sm:inline-flex" : undefined
-              }
-            >
-              {isSaving ? t("common.saving") : t("common.saveChanges")}
-            </AppButton>
-          )}
         </div>
       </div>
     </header>

@@ -6,6 +6,7 @@ import {
   waitFor,
   act,
 } from "@testing-library/react";
+import Link from "next/link";
 import { JobWizardEditor } from "./job-wizard-editor";
 import type { Job } from "@/types";
 
@@ -585,18 +586,40 @@ describe("JobWizardEditor Component - Characterization Tests", () => {
       });
     });
 
-    it("calls useUpdateJobMutation when saving changes in edit mode", async () => {
+    it("calls useUpdateJobMutation when saving changes on step 4 in edit mode", async () => {
       mockUpdateMutateAsync.mockResolvedValueOnce({ id: "job-101" });
 
       render(<JobWizardEditor mode="edit" initialJob={mockInitialJob} />);
 
-      // Save Changes in header stays disabled until user modifies a field
-      const saveBtn = screen.getByRole("button", { name: /Lưu thay đổi/i });
-      expect(saveBtn).toBeDisabled();
+      expect(
+        screen.queryByRole("button", { name: /Lưu thay đổi/i }),
+      ).not.toBeInTheDocument();
 
       fireEvent.change(screen.getByDisplayValue("Senior Frontend Engineer"), {
         target: { value: "Staff Frontend Engineer" },
       });
+
+      // Navigate to Step 4 to save
+      fireEvent.click(screen.getAllByRole("button", { name: /Tiếp theo/i })[0]);
+      await waitFor(() => {
+        expect(screen.getByText("Thông tin cá nhân")).toBeInTheDocument();
+      });
+
+      fireEvent.click(screen.getAllByRole("button", { name: /Tiếp theo/i })[0]);
+      await waitFor(() => {
+        expect(screen.getByText("0 tiêu chí đã cấu hình")).toBeInTheDocument();
+      });
+
+      fireEvent.click(screen.getAllByRole("button", { name: /Tiếp theo/i })[0]);
+      await waitFor(() => {
+        expect(
+          screen.getAllByRole("button", { name: /Lưu thay đổi/i }).length,
+        ).toBeGreaterThan(0);
+      });
+
+      const saveBtn = screen.getAllByRole("button", {
+        name: /Lưu thay đổi/i,
+      })[0];
       expect(saveBtn).toBeEnabled();
       fireEvent.click(saveBtn);
 
@@ -741,18 +764,31 @@ describe("JobWizardEditor Component - Characterization Tests", () => {
       });
     });
 
-    it("cancels immediately without prompting when form has no unsaved changes", () => {
-      render(<JobWizardEditor mode="create" />);
+    it("does not prompt on outside link click when form has no unsaved changes", () => {
+      render(
+        <div>
+          <Link href="/jobs">Outside Jobs Link</Link>
+          <JobWizardEditor mode="create" />
+        </div>,
+      );
 
-      fireEvent.click(screen.getAllByRole("button", { name: /^Hủy$/i })[0]);
+      expect(
+        screen.queryByRole("button", { name: /^Hủy$/i }),
+      ).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("link", { name: "Outside Jobs Link" }));
       expect(
         screen.queryByText("Hủy thay đổi chưa lưu?"),
       ).not.toBeInTheDocument();
-      expect(mockPush).toHaveBeenCalledWith("/jobs");
     });
 
-    it("prompts before canceling when form has unsaved changes", async () => {
-      render(<JobWizardEditor mode="create" />);
+    it("prompts before leaving via outside link when form has unsaved changes", async () => {
+      render(
+        <div>
+          <Link href="/jobs">Outside Jobs Link</Link>
+          <JobWizardEditor mode="create" />
+        </div>,
+      );
 
       fireEvent.change(
         screen.getByPlaceholderText("VD: Kỹ sư Frontend React"),
@@ -761,7 +797,7 @@ describe("JobWizardEditor Component - Characterization Tests", () => {
         },
       );
 
-      fireEvent.click(screen.getAllByRole("button", { name: /^Hủy$/i })[0]);
+      fireEvent.click(screen.getByRole("link", { name: "Outside Jobs Link" }));
       expect(screen.getByText("Hủy thay đổi chưa lưu?")).toBeInTheDocument();
       expect(mockPush).not.toHaveBeenCalled();
 
@@ -776,8 +812,8 @@ describe("JobWizardEditor Component - Characterization Tests", () => {
       });
       expect(mockPush).not.toHaveBeenCalled();
 
-      // Confirming leave navigates away
-      fireEvent.click(screen.getAllByRole("button", { name: /^Hủy$/i })[0]);
+      // Confirming leave navigates to clicked target
+      fireEvent.click(screen.getByRole("link", { name: "Outside Jobs Link" }));
       fireEvent.click(screen.getByRole("button", { name: "Rời khỏi trang" }));
       expect(mockPush).toHaveBeenCalledWith("/jobs");
     });

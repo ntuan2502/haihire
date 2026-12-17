@@ -439,6 +439,7 @@ export interface TranslationSchema {
     recentColStage: string;
     recentColMatch: string;
     recentColApplied: string;
+    analyticsSectionTitle: string;
   };
   pipeline: {
     stages: {

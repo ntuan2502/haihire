@@ -5,7 +5,7 @@ import type {
   ApplicationDailyTrendPoint,
   ApplicationPeriodComparison,
 } from "@haihire/shared";
-import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { Clock, TrendingUp } from "lucide-react";
 import {
   EmptySectionState,
@@ -35,6 +35,38 @@ function formatAxisDate(dateStr: string): string {
   return `${parts[2]}/${parts[1]}`;
 }
 
+function aggregateTrendForChart(
+  points: ApplicationDailyTrendPoint[],
+): Array<ApplicationDailyTrendPoint & { shortDate: string }> {
+  if (points.length <= 14) {
+    return points.map((p) => ({ ...p, shortDate: formatAxisDate(p.date) }));
+  }
+
+  // Group multi-week ranges into ~10-13 readable buckets so grouped bars remain crisp
+  const bucketSize = points.length <= 35 ? 3 : 7;
+  const result: Array<ApplicationDailyTrendPoint & { shortDate: string }> = [];
+
+  for (let i = 0; i < points.length; i += bucketSize) {
+    const slice = points.slice(i, i + bucketSize);
+    const first = slice[0];
+    const last = slice[slice.length - 1];
+    const shortDate =
+      slice.length > 1
+        ? `${formatAxisDate(first.date)}-${formatAxisDate(last.date)}`
+        : formatAxisDate(first.date);
+
+    result.push({
+      date: first.date,
+      shortDate,
+      applications: slice.reduce((s, p) => s + p.applications, 0),
+      interviews: slice.reduce((s, p) => s + p.interviews, 0),
+      hired: slice.reduce((s, p) => s + p.hired, 0),
+    });
+  }
+
+  return result;
+}
+
 export function DashboardTrendChart({
   dailyTrend = [],
   periodComparison,
@@ -61,33 +93,31 @@ export function DashboardTrendChart({
   );
 
   const chartData = useMemo(
-    () =>
-      dailyTrend.map((point) => ({
-        ...point,
-        shortDate: formatAxisDate(point.date),
-      })),
+    () => aggregateTrendForChart(dailyTrend),
     [dailyTrend],
   );
 
   const hasActivity = chartData.some((pt) => pt.applications > 0);
   const deltaPercent = periodComparison?.deltaPercent ?? null;
   const avgTimeToHireDays = periodComparison?.avgTimeToHireDays ?? null;
+  const hasMetaBadges =
+    !isLoading && (deltaPercent !== null || avgTimeToHireDays !== null);
 
   return (
-    <SectionCard padding="sm" className="flex flex-col sm:p-5 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border">
+    <SectionCard padding="sm" className="h-full flex flex-col sm:p-5 space-y-4">
+      <div className="space-y-2 pb-3 border-b border-border shrink-0">
         <div className="flex items-center gap-2 min-w-0">
           <TrendingUp
             className="h-4 w-4 text-muted-foreground shrink-0"
             aria-hidden="true"
           />
-          <h2 className="text-sm font-bold text-foreground truncate">
+          <h3 className="text-sm font-bold text-foreground truncate">
             {t("dashboard.trendTitle")}
-          </h2>
+          </h3>
         </div>
 
-        {!isLoading && (
-          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+        {hasMetaBadges && (
+          <div className="flex flex-wrap items-center gap-1.5">
             {deltaPercent !== null && (
               <StatusBadge
                 tone={
@@ -107,8 +137,8 @@ export function DashboardTrendChart({
             {avgTimeToHireDays !== null && (
               <StatusBadge tone="neutral" className="gap-1 tabular-nums">
                 <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
-                <span>
-                  {t("dashboard.avgTimeToHire")}:{" "}
+                <span>{t("dashboard.avgTimeToHire")}</span>
+                <span className="font-semibold text-foreground">
                   {t("dashboard.avgTimeToHireDays", {
                     days: avgTimeToHireDays,
                   })}
@@ -122,9 +152,9 @@ export function DashboardTrendChart({
       {isLoading ? (
         <div className="space-y-3 py-2">
           <Skeleton className="h-[220px] w-full rounded-lg" />
-          <div className="flex justify-center gap-4">
-            <Skeleton className="h-3 w-20" />
-            <Skeleton className="h-3 w-20" />
+          <div className="flex justify-start gap-4">
+            <Skeleton className="h-3 w-16" />
+            <Skeleton className="h-3 w-16" />
             <Skeleton className="h-3 w-16" />
           </div>
         </div>
@@ -132,109 +162,56 @@ export function DashboardTrendChart({
         <EmptySectionState
           icon={TrendingUp}
           title={t("dashboard.trendEmpty")}
-          className="flex-1 min-h-[220px]"
+          className="min-h-[240px] flex-1"
         />
       ) : (
         <ChartContainer
           config={chartConfig}
           className="h-[240px] w-full aspect-auto"
         >
-          <AreaChart
+          <BarChart
             data={chartData}
-            margin={{ top: 8, right: 8, left: -18, bottom: 0 }}
+            margin={{ top: 8, right: 6, left: -18, bottom: 0 }}
+            barGap={2}
+            barCategoryGap="24%"
           >
-            <defs>
-              <linearGradient
-                id="dashboardFillApps"
-                x1="0"
-                y1="0"
-                x2="0"
-                y2="1"
-              >
-                <stop
-                  offset="5%"
-                  stopColor="var(--color-applications)"
-                  stopOpacity={0.32}
-                />
-                <stop
-                  offset="95%"
-                  stopColor="var(--color-applications)"
-                  stopOpacity={0.02}
-                />
-              </linearGradient>
-              <linearGradient
-                id="dashboardFillInterviews"
-                x1="0"
-                y1="0"
-                x2="0"
-                y2="1"
-              >
-                <stop
-                  offset="5%"
-                  stopColor="var(--color-interviews)"
-                  stopOpacity={0.28}
-                />
-                <stop
-                  offset="95%"
-                  stopColor="var(--color-interviews)"
-                  stopOpacity={0.02}
-                />
-              </linearGradient>
-              <linearGradient
-                id="dashboardFillHired"
-                x1="0"
-                y1="0"
-                x2="0"
-                y2="1"
-              >
-                <stop
-                  offset="5%"
-                  stopColor="var(--color-hired)"
-                  stopOpacity={0.32}
-                />
-                <stop
-                  offset="95%"
-                  stopColor="var(--color-hired)"
-                  stopOpacity={0.02}
-                />
-              </linearGradient>
-            </defs>
             <CartesianGrid vertical={false} strokeDasharray="3 3" />
             <XAxis
               dataKey="shortDate"
               tickLine={false}
               axisLine={false}
               tickMargin={8}
-              minTickGap={24}
+              minTickGap={20}
             />
             <YAxis tickLine={false} axisLine={false} allowDecimals={false} />
             <ChartTooltip
               cursor={false}
               content={<ChartTooltipContent indicator="dot" />}
             />
-            <Area
+            <Bar
               dataKey="applications"
-              type="monotone"
-              fill="url(#dashboardFillApps)"
-              stroke="var(--color-applications)"
-              strokeWidth={2}
+              fill="var(--color-applications)"
+              radius={[3, 3, 0, 0]}
+              maxBarSize={18}
             />
-            <Area
+            <Bar
               dataKey="interviews"
-              type="monotone"
-              fill="url(#dashboardFillInterviews)"
-              stroke="var(--color-interviews)"
-              strokeWidth={1.75}
+              fill="var(--color-interviews)"
+              radius={[3, 3, 0, 0]}
+              maxBarSize={18}
             />
-            <Area
+            <Bar
               dataKey="hired"
-              type="monotone"
-              fill="url(#dashboardFillHired)"
-              stroke="var(--color-hired)"
-              strokeWidth={1.75}
+              fill="var(--color-hired)"
+              radius={[3, 3, 0, 0]}
+              maxBarSize={18}
             />
-            <ChartLegend content={<ChartLegendContent />} />
-          </AreaChart>
+            <ChartLegend
+              content={
+                <ChartLegendContent className="flex-wrap justify-start gap-x-4 gap-y-1 pt-2" />
+              }
+            />
+          </BarChart>
         </ChartContainer>
       )}
     </SectionCard>

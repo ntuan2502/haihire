@@ -75,7 +75,7 @@ export function DashboardFunnel({
   }
 
   return (
-    <SectionCard padding="sm" className="flex flex-col sm:p-5 space-y-4">
+    <SectionCard padding="sm" className="h-full flex flex-col sm:p-5 space-y-4">
       {/* Header */}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 pb-3 border-b border-border">
         <div className="order-1 flex items-center gap-2 min-w-0 flex-1 sm:flex-initial">
@@ -83,9 +83,9 @@ export function DashboardFunnel({
             className="h-4 w-4 text-muted-foreground shrink-0"
             aria-hidden="true"
           />
-          <h2 className="text-sm font-bold text-foreground truncate">
+          <h3 className="text-sm font-bold text-foreground truncate">
             {t("dashboard.funnelTitle")}
-          </h2>
+          </h3>
         </div>
         {!isLoading && totalApplications > 0 && (
           <div className="order-3 basis-full sm:order-2 sm:basis-auto">
@@ -109,7 +109,7 @@ export function DashboardFunnel({
 
       {/* Content */}
       {isLoading ? (
-        <div className="space-y-3 py-1">
+        <div className="space-y-3 py-1 flex-1">
           {[1, 2, 3, 4, 5].map((item) => (
             <div key={item} className="space-y-1.5">
               <div className="flex items-center justify-between">
@@ -187,12 +187,12 @@ export function DashboardFunnel({
 
           <div className="space-y-2 pt-1">
             {biggestDrop && (
-              <div className="flex items-center gap-2 rounded-lg border border-amber-500/25 bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-800 dark:text-amber-300">
+              <div className="flex items-start gap-2 rounded-lg border border-amber-500/25 bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-800 dark:text-amber-300">
                 <AlertTriangle
-                  className="h-3.5 w-3.5 shrink-0"
+                  className="h-3.5 w-3.5 shrink-0 mt-0.5"
                   aria-hidden="true"
                 />
-                <span className="truncate font-medium">
+                <span className="font-medium leading-snug">
                   {t("dashboard.funnelDropOffHighlight", {
                     from: biggestDrop.from,
                     to: biggestDrop.to,

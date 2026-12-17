@@ -1,10 +1,7 @@
 "use client";
 
-import type { ComponentType, ReactNode, SVGProps } from "react";
-import type {
-  ApplicationDailyTrendPoint,
-  ApplicationPeriodComparison,
-} from "@haihire/shared";
+import type { ComponentType, SVGProps } from "react";
+import type { ApplicationPeriodComparison } from "@haihire/shared";
 import { Briefcase, FileText, Inbox, Users } from "lucide-react";
 import { MetricCard, type MetricCardColor } from "@/components/shared";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -22,7 +19,6 @@ interface DashboardMetricsProps {
   totalApplicationsCount: number;
   periodApplicationsCount?: number;
   periodComparison?: ApplicationPeriodComparison;
-  dailyTrend?: ApplicationDailyTrendPoint[];
   toReviewCount: number;
   awaitingFeedbackCount?: number;
   canViewJobs?: boolean;
@@ -47,43 +43,14 @@ interface MetricCardItem {
     text: string;
     variant?: "success" | "warning" | "danger" | "info" | "neutral";
   };
-  footer?: ReactNode;
 }
 
 const GRID_COLUMNS_BY_COUNT: Record<number, string> = {
   1: "grid-cols-1",
-  2: "grid-cols-2",
-  3: "grid-cols-2 sm:grid-cols-3",
-  4: "grid-cols-2 xl:grid-cols-4",
+  2: "grid-cols-1 sm:grid-cols-2",
+  3: "grid-cols-1 sm:grid-cols-3",
+  4: "grid-cols-1 sm:grid-cols-2 xl:grid-cols-4",
 };
-
-function renderSparklineBars(points: ApplicationDailyTrendPoint[] | undefined) {
-  if (!points || points.length === 0) return null;
-  const recent = points.slice(-14);
-  const maxVal = Math.max(1, ...recent.map((p) => p.applications));
-  return (
-    <div className="flex items-end gap-0.5 h-5 pt-0.5" aria-hidden="true">
-      {recent.map((pt) => {
-        const pct =
-          pt.applications > 0
-            ? Math.max(18, Math.round((pt.applications / maxVal) * 100))
-            : 8;
-        return (
-          <span
-            key={pt.date}
-            className={cn(
-              "flex-1 rounded-xs transition-all",
-              pt.applications > 0
-                ? "bg-sky-500/75 dark:bg-sky-400/75"
-                : "bg-muted",
-            )}
-            style={{ height: `${pct}%` }}
-          />
-        );
-      })}
-    </div>
-  );
-}
 
 export function DashboardMetrics({
   openJobsCount,
@@ -96,7 +63,6 @@ export function DashboardMetrics({
   totalApplicationsCount,
   periodApplicationsCount,
   periodComparison,
-  dailyTrend,
   toReviewCount,
   awaitingFeedbackCount = 0,
   canViewJobs = true,
@@ -174,18 +140,6 @@ export function DashboardMetrics({
                       : "neutral") as "success" | "neutral",
                   }
                 : undefined,
-            footer:
-              !jobsLoading && totalOpeningsCount > 0 ? (
-                <div
-                  className="h-1.5 w-full rounded-full bg-muted overflow-hidden"
-                  aria-hidden="true"
-                >
-                  <div
-                    className="h-full rounded-full bg-sky-600 dark:bg-sky-400 transition-all"
-                    style={{ width: `${fillRatePercent}%` }}
-                  />
-                </div>
-              ) : undefined,
             icon: Briefcase,
             color: "blue" as const,
             loading: jobsLoading,
@@ -224,7 +178,6 @@ export function DashboardMetrics({
             value: displayedApplications,
             subtitle: applicationsSubtext,
             badge: deltaBadge,
-            footer: !statsLoading ? renderSparklineBars(dailyTrend) : undefined,
             icon: FileText,
             color: "slate" as const,
             loading: statsLoading,
@@ -260,19 +213,20 @@ export function DashboardMetrics({
   return (
     <div
       className={cn(
-        "grid gap-2.5 sm:gap-4",
-        GRID_COLUMNS_BY_COUNT[cards.length] ?? "grid-cols-2 xl:grid-cols-4",
+        "grid gap-3 sm:gap-4",
+        GRID_COLUMNS_BY_COUNT[cards.length] ??
+          "grid-cols-1 sm:grid-cols-2 xl:grid-cols-4",
       )}
     >
       {cards.map((card) => (
         <MetricCard
           key={card.id}
+          variant="compact"
           href={card.href}
           label={card.title}
           icon={card.icon}
           color={card.color}
           badge={card.badge}
-          footer={card.footer}
           value={
             card.loading ? (
               <Skeleton className="h-7 sm:h-8 w-14 sm:w-16 inline-block align-middle" />
@@ -288,7 +242,6 @@ export function DashboardMetrics({
             )
           }
           className={cn(
-            cards.length === 3 && "last:col-span-2 sm:last:col-span-1",
             card.highlightAmber &&
               "border-amber-300/80 dark:border-amber-800/70",
           )}

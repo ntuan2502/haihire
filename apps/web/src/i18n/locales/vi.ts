@@ -458,7 +458,7 @@ export const vi: TranslationSchema = {
     reloadData: "Tải lại dữ liệu",
     noPermittedWidgets:
       "Bạn chưa được cấp quyền xem các mục thống kê trên bảng điều khiển.",
-    openJobsUpper: "Tin tuyển dụng đang mở",
+    openJobsUpper: "Tin đang mở",
     candidatesUpper: "Ứng viên",
     applicationsUpper: "Hồ sơ ứng tuyển",
     toReviewUpper: "Chờ xem xét",
@@ -503,9 +503,9 @@ export const vi: TranslationSchema = {
     tomorrow: "Ngày mai",
     scheduleNew: "Lên lịch phỏng vấn",
     trendTitle: "Xu hướng hoạt động tuyển dụng",
-    trendApplications: "Hồ sơ ứng tuyển",
-    trendInterviewed: "Vào vòng phỏng vấn",
-    trendHired: "Đã tuyển",
+    trendApplications: "Hồ sơ",
+    trendInterviewed: "Phỏng vấn",
+    trendHired: "Trúng tuyển",
     trendEmpty: "Chưa có hoạt động tuyển dụng trong khoảng thời gian này",
     trendVsPrevious: "{delta} so với kỳ trước",
     avgTimeToHire: "Thời gian tuyển TB",
@@ -516,7 +516,7 @@ export const vi: TranslationSchema = {
     sourcingTitleAll: "Nguồn ứng viên (Tất cả)",
     sourcingEmptyAll: "Chưa có dữ liệu nguồn ứng viên",
     sourcingHireRate: "{rate}% trúng tuyển",
-    sourcingTrackedLabel: "Ghi nhận nguồn",
+    sourcingTrackedLabel: "Có nguồn",
     pipelineNewCount: "{count} mới",
     interviewsGroupToday: "Hôm nay ({count})",
     interviewsGroupTomorrow: "Ngày mai ({count})",
@@ -527,6 +527,7 @@ export const vi: TranslationSchema = {
     recentColStage: "Giai đoạn",
     recentColMatch: "Điểm AI",
     recentColApplied: "Thời gian",
+    analyticsSectionTitle: "Phân tích tuyển dụng",
   },
   pipeline: {
     stages: {

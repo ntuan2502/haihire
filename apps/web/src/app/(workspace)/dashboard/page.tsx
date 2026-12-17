@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useMemo, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   extractDateTimeInTimezone,
+  SOURCING_TIME_RANGES,
   type TimeRangeFilter,
 } from "@haihire/shared";
 import { AlertCircle, RefreshCw } from "lucide-react";
@@ -21,7 +22,8 @@ import {
 } from "@/components/dashboard";
 import { InterviewScorecardModal } from "@/components/interviews/interview-scorecard-modal";
 import { useLocalization } from "@/components/providers";
-import { AppButton } from "@/components/shared";
+import { AppButton, LoadingSpinner } from "@/components/shared";
+import { TimeRangeSelect } from "@/components/sourcing";
 import { useAuth } from "@/context/auth-context";
 import {
   useHasAnyPermission,
@@ -41,6 +43,13 @@ import type { ScheduledInterviewInfo } from "@/lib/interviews";
 import { resolveEffectiveTimezone } from "@/lib/utils";
 import type { Application, Interview, Job } from "@/types";
 import { cn } from "cn";
+
+function isValidTimeRange(value: string | null): value is TimeRangeFilter {
+  return (
+    typeof value === "string" &&
+    (SOURCING_TIME_RANGES as readonly string[]).includes(value)
+  );
+}
 
 function mapInterviewsToDashboardItems(
   interviews: Interview[],
@@ -102,6 +111,8 @@ function mapInterviewsToDashboardItems(
 
 function DashboardContent() {
   const router = useRouter();
+  const pathname = usePathname() || "/dashboard";
+  const searchParams = useSearchParams();
   const { user } = useAuth();
   const { t } = useI18n();
   const { localization, isConfigured } = useLocalization();
@@ -130,7 +141,25 @@ function DashboardContent() {
   const canViewAllInterviews = useHasPermission("interview:view");
   const canSubmitScorecard = useHasPermission("interview:scorecard_submit");
 
-  const [timeRange, setTimeRange] = useState<TimeRangeFilter>("30d");
+  const urlTimeRange = searchParams?.get("timeRange") ?? null;
+  const [fallbackTimeRange, setFallbackTimeRange] =
+    useState<TimeRangeFilter>("30d");
+  const timeRange: TimeRangeFilter = isValidTimeRange(urlTimeRange)
+    ? urlTimeRange
+    : fallbackTimeRange;
+
+  const handleTimeRangeChange = (next: TimeRangeFilter) => {
+    setFallbackTimeRange(next);
+    const params = new URLSearchParams(searchParams?.toString() ?? "");
+    if (next === "30d") {
+      params.delete("timeRange");
+    } else {
+      params.set("timeRange", next);
+    }
+    const qs = params.toString();
+    router.replace?.(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  };
+
   const [onlyMyInterviews, setOnlyMyInterviews] = useState(false);
   const [scorecardTarget, setScorecardTarget] = useState<{
     app: Application;
@@ -340,7 +369,6 @@ function DashboardContent() {
 
   const hasPeriodAnalytics = canViewApplications || canViewSourcing;
   const hasOperationalCommand = canViewJobs || canViewInterviews;
-  const showAnalyticsTimeControls = canViewApplications || canViewSourcing;
   const resolvedPeriodStats = periodStatsQuery.data ?? statsQuery.data;
 
   return (
@@ -349,8 +377,6 @@ function DashboardContent() {
         canCreateJob={canCreateJob}
         canCreateCandidate={canCreateCandidate}
         canCreateInterview={canCreateInterview}
-        timeRange={showAnalyticsTimeControls ? timeRange : undefined}
-        onTimeRangeChange={showAnalyticsTimeControls ? setTimeRange : undefined}
       />
 
       {hasAnyError && (
@@ -374,7 +400,7 @@ function DashboardContent() {
         </div>
       ) : (
         <>
-          {/* Tier 1: High-Signal KPI Row */}
+          {/* Tier 1: Live KPI Overview Strip */}
           <DashboardMetrics
             openJobsCount={openJobsCount}
             draftJobsCount={draftJobsCount}
@@ -386,7 +412,6 @@ function DashboardContent() {
             totalApplicationsCount={totalApplicationsCount}
             periodApplicationsCount={periodStatsQuery.data?.totalApplications}
             periodComparison={periodStatsQuery.data?.periodComparison}
-            dailyTrend={periodStatsQuery.data?.dailyTrend}
             toReviewCount={toReviewCount}
             awaitingFeedbackCount={
               canViewInterviews
@@ -404,62 +429,75 @@ function DashboardContent() {
             statsLoading={statsQuery.isLoading || periodStatsQuery.isLoading}
           />
 
-          {/* Tier 2: Visual Analytics Row (Trend Chart + Stepped Funnel + Sourcing Donut) */}
+          {/* Tier 2: Time-Scoped Analytics Section (unified 12-col grid on xl/2xl) */}
           {hasPeriodAnalytics && (
-            <div
-              className={cn(
-                "grid gap-6",
-                canViewApplications && canViewSourcing
-                  ? "grid-cols-1 lg:grid-cols-2 min-[1680px]:grid-cols-12"
-                  : canViewApplications
-                    ? "grid-cols-1 lg:grid-cols-2"
-                    : "grid-cols-1",
-              )}
-            >
-              {canViewApplications && (
-                <div
-                  className={cn(
-                    "min-w-0",
-                    canViewSourcing && "lg:col-span-2 min-[1680px]:col-span-5",
-                  )}
-                >
-                  <DashboardTrendChart
-                    dailyTrend={resolvedPeriodStats?.dailyTrend}
-                    periodComparison={resolvedPeriodStats?.periodComparison}
-                    isLoading={periodStatsQuery.isLoading}
-                  />
-                </div>
-              )}
-              {canViewApplications && (
-                <div
-                  className={cn(
-                    "min-w-0",
-                    canViewSourcing && "min-[1680px]:col-span-4",
-                  )}
-                >
-                  <DashboardFunnel
-                    stats={resolvedPeriodStats}
-                    isLoading={
-                      periodStatsQuery.isLoading && statsQuery.isLoading
-                    }
-                  />
-                </div>
-              )}
-              {canViewSourcing && (
-                <div
-                  className={cn(
-                    "min-w-0",
-                    canViewApplications && "min-[1680px]:col-span-3",
-                  )}
-                >
-                  <DashboardSourcingChannels
-                    stats={sourcingStatsQuery.data}
-                    isLoading={sourcingStatsQuery.isLoading}
-                    timeRange={timeRange}
-                  />
-                </div>
-              )}
-            </div>
+            <section className="space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="text-sm font-semibold text-foreground">
+                  {t("dashboard.analyticsSectionTitle")}
+                </h2>
+                <TimeRangeSelect
+                  id="dashboard-time-range"
+                  value={timeRange}
+                  onChange={handleTimeRangeChange}
+                />
+              </div>
+
+              <div
+                className={cn(
+                  "grid gap-6 items-stretch",
+                  canViewApplications && canViewSourcing
+                    ? "grid-cols-1 xl:grid-cols-12"
+                    : canViewApplications
+                      ? "grid-cols-1 xl:grid-cols-2"
+                      : "grid-cols-1",
+                )}
+              >
+                {canViewApplications && (
+                  <div
+                    className={cn(
+                      "min-w-0 flex",
+                      canViewSourcing && "xl:col-span-12 2xl:col-span-5",
+                    )}
+                  >
+                    <DashboardTrendChart
+                      dailyTrend={resolvedPeriodStats?.dailyTrend}
+                      periodComparison={resolvedPeriodStats?.periodComparison}
+                      isLoading={periodStatsQuery.isLoading}
+                    />
+                  </div>
+                )}
+                {canViewApplications && (
+                  <div
+                    className={cn(
+                      "min-w-0 flex",
+                      canViewSourcing && "xl:col-span-6 2xl:col-span-4",
+                    )}
+                  >
+                    <DashboardFunnel
+                      stats={resolvedPeriodStats}
+                      isLoading={
+                        periodStatsQuery.isLoading && statsQuery.isLoading
+                      }
+                    />
+                  </div>
+                )}
+                {canViewSourcing && (
+                  <div
+                    className={cn(
+                      "min-w-0 flex",
+                      canViewApplications && "xl:col-span-6 2xl:col-span-3",
+                    )}
+                  >
+                    <DashboardSourcingChannels
+                      stats={sourcingStatsQuery.data}
+                      isLoading={sourcingStatsQuery.isLoading}
+                      timeRange={timeRange}
+                    />
+                  </div>
+                )}
+              </div>
+            </section>
           )}
 
           {/* Tier 3: Operational Command Center (Active Jobs Health + Interviews Agenda) */}
@@ -475,7 +513,7 @@ function DashboardContent() {
               {canViewJobs && (
                 <div
                   className={cn(
-                    "min-w-0",
+                    "min-w-0 flex",
                     canViewInterviews && "xl:col-span-7",
                   )}
                 >
@@ -489,7 +527,9 @@ function DashboardContent() {
                 </div>
               )}
               {canViewInterviews && (
-                <div className={cn("min-w-0", canViewJobs && "xl:col-span-5")}>
+                <div
+                  className={cn("min-w-0 flex", canViewJobs && "xl:col-span-5")}
+                >
                   <DashboardUpcomingInterviews
                     upcomingInterviews={upcomingInterviews}
                     totalCount={
@@ -547,5 +587,9 @@ function DashboardContent() {
 }
 
 export default function DashboardPage() {
-  return <DashboardContent />;
+  return (
+    <Suspense fallback={<LoadingSpinner />}>
+      <DashboardContent />
+    </Suspense>
+  );
 }

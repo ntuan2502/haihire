@@ -17,7 +17,6 @@ import {
   type ChartConfig,
 } from "@/components/ui/chart";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getChannelColor } from "@/components/sourcing/channel-badge";
 import { getChannelLabel } from "@/components/sourcing/sourcing-utils";
 import { useI18n } from "@/i18n";
 import type { SourcingStats, TimeRangeFilter } from "@haihire/shared";
@@ -126,56 +125,58 @@ export function DashboardSourcingChannels({
     : "/source-tracking";
 
   return (
-    <SectionCard padding="sm" className="flex flex-col sm:p-5 space-y-4">
+    <SectionCard padding="sm" className="h-full flex flex-col sm:p-5 space-y-4">
       {/* Header */}
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 pb-3 border-b border-border">
-        <div className="order-1 flex items-center gap-2 min-w-0 flex-1 sm:flex-initial">
-          <Radio
-            className="h-4 w-4 text-muted-foreground shrink-0"
-            aria-hidden="true"
-          />
-          <h2 className="text-sm font-bold text-foreground truncate">
-            {headerTitle}
-          </h2>
-          {!isLoading && totalSourcingApps > 0 && (
-            <CountBadge
-              count={totalSourcingApps}
-              size="sm"
-              className="border border-border"
+      <div className="space-y-2 pb-3 border-b border-border">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <Radio
+              className="h-4 w-4 text-muted-foreground shrink-0"
+              aria-hidden="true"
             />
-          )}
+            <h3 className="text-sm font-bold text-foreground truncate">
+              {headerTitle}
+            </h3>
+            {!isLoading && totalSourcingApps > 0 && (
+              <CountBadge
+                count={totalSourcingApps}
+                size="sm"
+                className="border border-border"
+              />
+            )}
+          </div>
+          <Link
+            href={viewAllHref}
+            title={t("common.viewAll")}
+            className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1 transition-colors shrink-0 p-1 -mr-1 sm:p-0 sm:mr-0"
+          >
+            <span className="sr-only sm:not-sr-only">
+              {t("common.viewAll")}
+            </span>
+            <ArrowRight
+              className="h-3.5 w-3.5 sm:h-3 sm:w-3"
+              aria-hidden="true"
+            />
+          </Link>
         </div>
+
         {!isLoading && stats && totalSourcingApps > 0 && (
-          <div className="order-3 basis-full sm:order-2 sm:basis-auto">
+          <div className="flex flex-wrap items-center gap-1.5">
             <StatusBadge tone="primary" className="tabular-nums">
               {t("dashboard.sourcingTrackedRate", { rate: attributionRate })}
             </StatusBadge>
           </div>
         )}
-        <Link
-          href={viewAllHref}
-          title={t("common.viewAll")}
-          className="order-2 ml-auto sm:order-3 text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1 transition-colors shrink-0 p-1 -mr-1 sm:p-0 sm:mr-0"
-        >
-          <span className="sr-only sm:not-sr-only">{t("common.viewAll")}</span>
-          <ArrowRight
-            className="h-3.5 w-3.5 sm:h-3 sm:w-3"
-            aria-hidden="true"
-          />
-        </Link>
       </div>
 
       {/* Content */}
       {isLoading ? (
-        <div className="space-y-4 py-1">
-          <Skeleton className="h-[140px] w-[140px] rounded-full mx-auto" />
+        <div className="space-y-4 py-1 flex-1">
+          <Skeleton className="h-[150px] w-[150px] rounded-full mx-auto" />
           {[1, 2, 3].map((item) => (
-            <div key={item} className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <Skeleton className="h-3.5 w-28" />
-                <Skeleton className="h-3.5 w-14" />
-              </div>
-              <Skeleton className="h-1.5 w-full rounded-full" />
+            <div key={item} className="flex items-center justify-between gap-2">
+              <Skeleton className="h-3.5 w-28" />
+              <Skeleton className="h-3.5 w-14" />
             </div>
           ))}
         </div>
@@ -186,12 +187,12 @@ export function DashboardSourcingChannels({
           className="flex-1 min-h-[220px]"
         />
       ) : (
-        <div className="space-y-3">
-          {/* Donut Summary Visualization */}
+        <div className="flex-1 flex flex-col justify-between gap-4">
+          {/* Donut Summary Visualization (generous inner hole, zero ring/text overlap) */}
           <div className="relative mx-auto w-full max-w-[200px]">
             <ChartContainer
               config={chartConfig}
-              className="h-[152px] w-full aspect-auto"
+              className="h-[168px] w-full aspect-auto"
             >
               <PieChart>
                 <ChartTooltip
@@ -202,8 +203,8 @@ export function DashboardSourcingChannels({
                   data={donutData}
                   dataKey="value"
                   nameKey="name"
-                  innerRadius={44}
-                  outerRadius={66}
+                  innerRadius={52}
+                  outerRadius={72}
                   paddingAngle={2}
                   strokeWidth={2}
                 >
@@ -215,67 +216,52 @@ export function DashboardSourcingChannels({
             </ChartContainer>
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center"
+              className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-6"
             >
               <span className="text-base font-bold font-mono tabular-nums text-foreground leading-none">
                 {attributionRate}%
               </span>
-              <span className="text-xs text-muted-foreground mt-0.5">
+              <span className="text-xs text-muted-foreground mt-1 leading-tight">
                 {t("dashboard.sourcingTrackedLabel")}
               </span>
             </div>
           </div>
 
-          {/* Ranked Channels + Conversion Hire Rate */}
-          <div className="space-y-2.5">
+          {/* Ranked Channel Legend (1:1 color sync with Donut slices, zero redundant bars) */}
+          <div className="divide-y divide-border/60">
             {topChannels.map((item, idx) => {
               const channelName = getChannelLabel(t, item.channel);
-              const dotColor = getChannelColor(item.channel);
+              const sliceColor = CHART_PALETTE[idx % CHART_PALETTE.length];
               const conv = conversionByChannel.get(item.channel);
-              const barWidth =
-                item.count > 0
-                  ? Math.min(100, Math.max(item.percentage, 3))
-                  : 0;
 
               return (
                 <Link
                   key={item.channel}
                   href={`/source-tracking?tab=attribution&source=${item.channel}${timeRange ? `&timeRange=${timeRange}` : ""}`}
-                  className="block group space-y-1 rounded-lg p-1 -mx-1 hover:bg-accent/40 transition-colors"
+                  className="flex items-center justify-between gap-2 py-2 px-1 -mx-1 rounded-md hover:bg-accent/40 transition-colors text-xs group"
                 >
-                  <div className="flex items-center justify-between gap-2 text-xs">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span
-                        className="h-2 w-2 rounded-full shrink-0"
-                        style={{
-                          backgroundColor:
-                            CHART_PALETTE[idx % CHART_PALETTE.length],
-                        }}
-                      />
-                      <span className="font-semibold text-foreground group-hover:text-primary transition-colors truncate">
-                        {channelName}
-                      </span>
-                      {conv && conv.hired > 0 && (
-                        <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400 shrink-0 tabular-nums">
-                          {t("dashboard.sourcingHireRate", {
-                            rate: conv.hireRate,
-                          })}
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2 text-muted-foreground shrink-0 tabular-nums">
-                      <span>{item.percentage}%</span>
-                      <span className="font-bold font-mono text-foreground min-w-[24px] text-right">
-                        {item.count}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
-                    <div
-                      className={`h-full rounded-full ${dotColor}`}
-                      style={{ width: `${barWidth}%` }}
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span
+                      className="h-2.5 w-2.5 rounded-full shrink-0"
+                      style={{ backgroundColor: sliceColor }}
+                      aria-hidden="true"
                     />
+                    <span className="font-medium text-foreground group-hover:text-primary transition-colors truncate">
+                      {channelName}
+                    </span>
+                    {conv && conv.hired > 0 && (
+                      <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400 shrink-0 tabular-nums">
+                        {t("dashboard.sourcingHireRate", {
+                          rate: conv.hireRate,
+                        })}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2 text-muted-foreground shrink-0 tabular-nums">
+                    <span>{item.percentage}%</span>
+                    <span className="font-semibold font-mono text-foreground min-w-[20px] text-right">
+                      {item.count}
+                    </span>
                   </div>
                 </Link>
               );
@@ -283,16 +269,22 @@ export function DashboardSourcingChannels({
             {otherCount > 0 && (
               <Link
                 href={`/source-tracking?tab=attribution${timeRange ? `&timeRange=${timeRange}` : ""}`}
-                className="pt-2 border-t border-border/60 flex items-center justify-between gap-2 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                className="flex items-center justify-between gap-2 pt-2.5 pb-0.5 px-1 -mx-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
               >
-                <span className="truncate">
-                  {t("dashboard.sourcingOtherChannels", {
-                    count: otherChannels.length,
-                  })}
-                </span>
-                <div className="flex items-center gap-2.5 shrink-0 tabular-nums">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span
+                    className="h-2.5 w-2.5 rounded-full shrink-0 bg-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  <span className="truncate">
+                    {t("dashboard.sourcingOtherChannels", {
+                      count: otherChannels.length,
+                    })}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 shrink-0 tabular-nums">
                   <span>{otherPercentage}%</span>
-                  <span className="font-mono font-semibold min-w-[24px] text-right">
+                  <span className="font-mono font-semibold text-foreground min-w-[20px] text-right">
                     {otherCount}
                   </span>
                 </div>

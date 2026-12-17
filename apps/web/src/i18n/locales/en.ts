@@ -501,7 +501,7 @@ export const en: TranslationSchema = {
     scheduleNew: "Schedule Interview",
     trendTitle: "Recruitment Activity Trend",
     trendApplications: "Applications",
-    trendInterviewed: "Interviewed+",
+    trendInterviewed: "Interviewed",
     trendHired: "Hired",
     trendEmpty: "No recruitment activity recorded in this period",
     trendVsPrevious: "{delta} vs prev period",
@@ -524,6 +524,7 @@ export const en: TranslationSchema = {
     recentColStage: "Stage",
     recentColMatch: "AI Match",
     recentColApplied: "Applied",
+    analyticsSectionTitle: "Hiring Analytics",
   },
   pipeline: {
     stages: {

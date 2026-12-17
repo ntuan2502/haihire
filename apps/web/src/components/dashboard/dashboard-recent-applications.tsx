@@ -56,6 +56,10 @@ export function DashboardRecentApplications({
   const locOverrides = isConfigured ? localization : undefined;
   const badgeCount = totalCount ?? applications.length;
   const visibleApps = useMemo(() => applications.slice(0, 8), [applications]);
+  const hasAnyMatchScore = useMemo(
+    () => visibleApps.some((app) => typeof app.matchScore === "number"),
+    [visibleApps],
+  );
 
   const jobsById = useMemo(() => {
     const map = new Map<string, Job>();
@@ -125,7 +129,7 @@ export function DashboardRecentApplications({
         />
       ) : (
         <>
-          {/* Mobile Compact Feed */}
+          {/* Mobile 2-Row Feed (preserves full candidate name & stage) */}
           <div className="divide-y divide-border/60 md:hidden">
             {visibleApps.map((app) => {
               const jobTitle =
@@ -141,29 +145,27 @@ export function DashboardRecentApplications({
                 <Link
                   key={app.id}
                   href={`/applications/${app.id}`}
-                  className="flex items-center justify-between py-3 px-1.5 rounded-xl hover:bg-accent/50 transition-colors cursor-pointer group gap-3"
+                  className="block py-3 px-1.5 rounded-xl hover:bg-accent/50 transition-colors cursor-pointer group space-y-1.5"
                 >
-                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-xs">
-                      {getInitials(candidateDisplay)}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="text-xs font-bold text-foreground group-hover:text-primary transition-colors truncate min-w-0">
-                          {candidateDisplay}
-                        </span>
-                        <StageBadge stage={app.stage} className="shrink-0" />
+                  <div className="flex items-center justify-between gap-2 min-w-0">
+                    <div className="flex items-center gap-2 min-w-0 flex-1">
+                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-xs">
+                        {getInitials(candidateDisplay)}
                       </div>
-                      <p className="text-xs text-muted-foreground truncate mt-0.5">
-                        {jobTitle}
-                      </p>
+                      <span className="text-xs font-bold text-foreground group-hover:text-primary transition-colors truncate min-w-0">
+                        {candidateDisplay}
+                      </span>
                     </div>
+                    <StageBadge stage={app.stage} className="shrink-0" />
                   </div>
-                  <span className="text-xs text-muted-foreground shrink-0 tabular-nums">
-                    {formatRelativeTime(app.createdAt, {
-                      defaultLanguage: locale,
-                    })}
-                  </span>
+                  <div className="flex items-center justify-between gap-2 pl-9 text-xs text-muted-foreground">
+                    <span className="truncate min-w-0 flex-1">{jobTitle}</span>
+                    <span className="shrink-0 tabular-nums whitespace-nowrap">
+                      {formatRelativeTime(app.createdAt, {
+                        defaultLanguage: locale,
+                      })}
+                    </span>
+                  </div>
                 </Link>
               );
             })}
@@ -183,9 +185,11 @@ export function DashboardRecentApplications({
                   <TableHead className="text-xs">
                     {t("dashboard.recentColStage")}
                   </TableHead>
-                  <TableHead className="text-xs text-right">
-                    {t("dashboard.recentColMatch")}
-                  </TableHead>
+                  {hasAnyMatchScore && (
+                    <TableHead className="text-xs text-right">
+                      {t("dashboard.recentColMatch")}
+                    </TableHead>
+                  )}
                   <TableHead className="text-xs text-right">
                     {t("dashboard.recentColApplied")}
                   </TableHead>
@@ -212,33 +216,35 @@ export function DashboardRecentApplications({
                           <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-xs">
                             {getInitials(candidateDisplay)}
                           </div>
-                          <span className="text-xs font-semibold text-foreground group-hover:text-primary truncate max-w-[220px]">
+                          <span className="text-xs font-semibold text-foreground group-hover:text-primary truncate max-w-[240px]">
                             {candidateDisplay}
                           </span>
                         </Link>
                       </TableCell>
-                      <TableCell className="py-2.5 text-xs text-muted-foreground max-w-[260px] truncate">
+                      <TableCell className="py-2.5 text-xs text-muted-foreground max-w-[280px] truncate">
                         {jobTitle}
                       </TableCell>
                       <TableCell className="py-2.5">
                         <StageBadge stage={app.stage} />
                       </TableCell>
-                      <TableCell className="py-2.5 text-right tabular-nums">
-                        {typeof app.matchScore === "number" ? (
-                          <span
-                            className={cn(
-                              "inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-mono font-semibold",
-                              getScoreBadgeClasses(app.matchScore),
-                            )}
-                          >
-                            {app.matchScore}%
-                          </span>
-                        ) : (
-                          <span className="text-xs text-muted-foreground">
-                            —
-                          </span>
-                        )}
-                      </TableCell>
+                      {hasAnyMatchScore && (
+                        <TableCell className="py-2.5 text-right tabular-nums">
+                          {typeof app.matchScore === "number" ? (
+                            <span
+                              className={cn(
+                                "inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-mono font-semibold",
+                                getScoreBadgeClasses(app.matchScore),
+                              )}
+                            >
+                              {app.matchScore}%
+                            </span>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">
+                              —
+                            </span>
+                          )}
+                        </TableCell>
+                      )}
                       <TableCell className="py-2.5 text-right text-xs text-muted-foreground tabular-nums whitespace-nowrap">
                         {formatRelativeTime(app.createdAt, {
                           defaultLanguage: locale,

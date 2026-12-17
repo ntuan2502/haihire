@@ -11,6 +11,7 @@ export interface MetricCardProps {
   subtext?: ReactNode;
   icon?: ComponentType<SVGProps<SVGSVGElement>>;
   color?: MetricCardColor;
+  variant?: "default" | "compact";
   href?: string;
   onClick?: () => void;
   className?: string;
@@ -61,12 +62,23 @@ const COLOR_STYLES: Record<
   },
 };
 
+function getBadgeVariantClasses(
+  variant?: "success" | "warning" | "danger" | "info" | "neutral",
+) {
+  if (variant === "success") return "text-emerald-700 dark:text-emerald-400";
+  if (variant === "warning") return "text-amber-700 dark:text-amber-400";
+  if (variant === "danger") return "text-rose-700 dark:text-rose-400";
+  if (variant === "info") return "text-primary";
+  return "text-muted-foreground";
+}
+
 export function MetricCard({
   label,
   value,
   subtext,
   icon: Icon,
   color = "blue",
+  variant = "default",
   href,
   onClick,
   className,
@@ -74,8 +86,46 @@ export function MetricCard({
   badge,
 }: MetricCardProps) {
   const styles = COLOR_STYLES[color] || COLOR_STYLES.blue;
+  const isCompact = variant === "compact";
 
-  const content = (
+  const compactContent = (
+    <div className="flex w-full flex-col justify-between gap-2 min-w-0">
+      <div className="flex items-center justify-between gap-2 min-w-0">
+        <div className="flex items-center gap-2 min-w-0">
+          {Icon && (
+            <Icon
+              className={cn("h-4 w-4 shrink-0", styles.iconColor)}
+              aria-hidden="true"
+            />
+          )}
+          <p className="text-xs font-medium text-muted-foreground truncate">
+            {label}
+          </p>
+        </div>
+        {badge && (
+          <span
+            className={cn(
+              "text-xs font-semibold tabular-nums shrink-0 whitespace-nowrap",
+              getBadgeVariantClasses(badge.variant),
+            )}
+          >
+            {badge.text}
+          </span>
+        )}
+      </div>
+
+      <div className="text-2xl sm:text-3xl font-semibold font-sans tabular-nums text-foreground tracking-tight leading-none">
+        {value}
+      </div>
+
+      {subtext && (
+        <div className="text-xs text-muted-foreground truncate">{subtext}</div>
+      )}
+      {footer && <div className="mt-1">{footer}</div>}
+    </div>
+  );
+
+  const defaultContent = (
     <>
       <div className="min-w-0 flex-1 pr-3">
         <p className="text-xs font-medium text-muted-foreground truncate">
@@ -89,15 +139,7 @@ export function MetricCard({
             <span
               className={cn(
                 "text-xs font-semibold tabular-nums",
-                badge.variant === "success" &&
-                  "text-emerald-700 dark:text-emerald-400",
-                badge.variant === "warning" &&
-                  "text-amber-700 dark:text-amber-400",
-                badge.variant === "danger" &&
-                  "text-rose-700 dark:text-rose-400",
-                badge.variant === "info" && "text-primary",
-                (!badge.variant || badge.variant === "neutral") &&
-                  "text-muted-foreground",
+                getBadgeVariantClasses(badge.variant),
               )}
             >
               {badge.text}
@@ -127,8 +169,14 @@ export function MetricCard({
     </>
   );
 
-  const interactiveClasses =
-    "w-full text-left p-4 sm:p-5 rounded-xl bg-card text-card-foreground border border-border flex items-center justify-between transition-colors cursor-pointer hover:border-ring/40 hover:bg-accent/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  const content = isCompact ? compactContent : defaultContent;
+
+  const interactiveClasses = cn(
+    "w-full text-left p-4 sm:p-5 rounded-xl bg-card text-card-foreground border border-border flex transition-colors cursor-pointer hover:border-ring/40 hover:bg-accent/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    isCompact
+      ? "flex-col items-stretch justify-between"
+      : "items-center justify-between",
+  );
 
   if (href) {
     return (
@@ -153,7 +201,10 @@ export function MetricCard({
   return (
     <div
       className={cn(
-        "p-4 sm:p-5 rounded-xl bg-card text-card-foreground border border-border flex items-center justify-between transition-colors",
+        "p-4 sm:p-5 rounded-xl bg-card text-card-foreground border border-border flex transition-colors",
+        isCompact
+          ? "flex-col items-stretch justify-between"
+          : "items-center justify-between",
         className,
       )}
     >

@@ -165,8 +165,10 @@ const mockUser: User = {
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/dashboard",
+  useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({
     push: mockPush,
+    replace: vi.fn(),
   }),
 }));
 
@@ -533,9 +535,10 @@ describe("DashboardPage", () => {
       </DashboardFrame>,
     );
 
-    expect(
-      screen.getByRole("link", { name: /Tin tuyển dụng đang mở/i }),
-    ).toHaveAttribute("href", "/jobs?status=PUBLISHED");
+    expect(screen.getByRole("link", { name: /Tin đang mở/i })).toHaveAttribute(
+      "href",
+      "/jobs?status=PUBLISHED",
+    );
     expect(screen.getByRole("link", { name: /Chờ xem xét/i })).toHaveAttribute(
       "href",
       "/applications?stage=APPLIED",
@@ -554,8 +557,10 @@ describe("DashboardPage", () => {
     expect(screen.getByText("Nguồn ứng viên (30 ngày)")).toBeInTheDocument();
     expect(screen.getByText("LinkedIn")).toBeInTheDocument();
 
-    // Switching global timeframe synchronizes both period application stats and sourcing stats
-    fireEvent.click(screen.getByRole("tab", { name: "7 ngày" }));
+    // Switching Analytics timeframe via TimeRangeSelect synchronizes period application stats & sourcing stats
+    expect(screen.getByText("Phân tích tuyển dụng")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("combobox", { name: "Khoảng thời gian" }));
+    fireEvent.click(screen.getByRole("option", { name: "7 ngày" }));
     expect(capturedStatsTimeRanges).toContain("7d");
     expect(capturedSourcingTimeRanges).toContain("7d");
 

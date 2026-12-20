@@ -232,10 +232,12 @@ describe("seed overhaul invariants", () => {
     expect(new Set(invites.links.map((l) => l.status))).toEqual(
       new Set(["ACTIVE", "EXPIRED", "REVOKED"]),
     );
+    const openLinks = invites.links.filter((l) => l.invitedEmail === null);
+    expect(new Set(openLinks.map((l) => l.status))).toEqual(
+      new Set(["ACTIVE", "EXPIRED", "REVOKED"]),
+    );
     expect(
-      invites.links.some(
-        (l) => l.maxUses !== null && l.usesCount === l.maxUses,
-      ),
+      openLinks.some((l) => l.maxUses !== null && l.usesCount === l.maxUses),
     ).toBe(true);
 
     const overrides = buildRolePermissionOverridesSeed(

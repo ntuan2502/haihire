@@ -32,6 +32,8 @@ export function buildInviteLinksSeed(
   const limitLinkId = detUuid("1101", orgIdx, 3);
   const expiredLinkId = detUuid("1101", orgIdx, 4);
   const revokedLinkId = detUuid("1101", orgIdx, 5);
+  const expiredOpenLinkId = detUuid("1101", orgIdx, 6);
+  const revokedOpenLinkId = detUuid("1101", orgIdx, 7);
 
   const links: Prisma.InviteLinkCreateManyInput[] = [
     {
@@ -106,6 +108,34 @@ export function buildInviteLinksSeed(
       createdById: creatorId,
       createdAt: clock.daysAgo(10),
       updatedAt: clock.daysAgo(3),
+    },
+    {
+      id: expiredOpenLinkId,
+      token: `${tokenPrefix}-expired-link`,
+      role: "INTERVIEWER",
+      invitedEmail: null,
+      expiresAt: clock.daysAgo(4),
+      maxUses: 5,
+      usesCount: 1,
+      status: "EXPIRED",
+      organizationId,
+      createdById: creatorId,
+      createdAt: clock.daysAgo(19),
+      updatedAt: clock.daysAgo(4),
+    },
+    {
+      id: revokedOpenLinkId,
+      token: `${tokenPrefix}-revoked-link`,
+      role: "RECRUITER",
+      invitedEmail: null,
+      expiresAt: clock.daysFromNow(12),
+      maxUses: 5,
+      usesCount: 0,
+      status: "REVOKED",
+      organizationId,
+      createdById: creatorId,
+      createdAt: clock.daysAgo(11),
+      updatedAt: clock.daysAgo(2),
     },
   ];
 

@@ -465,36 +465,56 @@ class InterviewSlotManager {
   ] as const;
 
   private usedSlots = new Set<string>();
+  private todayInstants: Date[] = [];
   private upcomingSlots: Array<{ date: string; time: string }> = [];
   private pastTier1Slots: Array<{ date: string; time: string }> = [];
   private pastTier2Slots: Array<{ date: string; time: string }> = [];
   private pastTier3Slots: Array<{ date: string; time: string }> = [];
   private fallbackCounter = 180;
+  private readonly utcOffsetMinutes: number;
 
-  constructor() {
+  constructor(utcOffsetMinutes = 0) {
+    this.utcOffsetMinutes = utcOffsetMinutes;
     this.initQueues();
   }
 
   private initQueues() {
     const now = seedClock.now();
+    const realNowMs = Date.now();
+    const offsetMs = this.utcOffsetMinutes * MINUTE_MS;
 
-    // Today slots: schedule up to 4 interviews later today (UTC / VN friendly) so Dashboard "Hôm nay" lights up
-    const todayStr = now.toISOString().split("T")[0];
-    const currentHour = now.getUTCHours();
-    const todayHours = [
-      Math.min(22, currentHour + 1),
-      Math.min(22, currentHour + 2),
-      Math.min(23, currentHour + 3),
-      Math.min(23, currentHour + 4),
-    ];
-    for (const hr of todayHours) {
-      this.upcomingSlots.push({
-        date: todayStr,
-        time: `${hr.toString().padStart(2, "0")}:15`,
-      });
+    // Guarantee 3 upcoming "Today" instants strictly inside the org's local calendar day AND > Date.now()
+    const localNow = new Date(realNowMs + offsetMs);
+    const localEndOfDayMs =
+      Date.UTC(
+        localNow.getUTCFullYear(),
+        localNow.getUTCMonth(),
+        localNow.getUTCDate(),
+        23,
+        55,
+        0,
+        0,
+      ) - offsetMs;
+    const remainingMs = localEndOfDayMs - realNowMs;
+    if (remainingMs >= 90 * MINUTE_MS) {
+      this.todayInstants = [20, 50, 80].map((m) =>
+        toInstant(
+          new Date(Math.min(localEndOfDayMs, realNowMs + m * MINUTE_MS)),
+        ),
+      );
+    } else if (remainingMs >= 12 * MINUTE_MS) {
+      const startMs = realNowMs + 3 * MINUTE_MS;
+      const stepMs = Math.floor((localEndOfDayMs - startMs) / 2);
+      this.todayInstants = [0, 1, 2].map((i) =>
+        toInstant(new Date(Math.min(localEndOfDayMs, startMs + i * stepMs))),
+      );
+    } else {
+      this.todayInstants = [6, 4, 2].map((m) =>
+        toInstant(new Date(localEndOfDayMs - m * MINUTE_MS)),
+      );
     }
 
-    // Upcoming slots: Day +1 onward (1200+ weekday slots)
+    // Upcoming slots: Day +1 onward in org local day (1200+ weekday slots)
     let upDay = 1;
     while (this.upcomingSlots.length < 1200) {
       const d = new Date(now);
@@ -607,7 +627,13 @@ class InterviewSlotManager {
     locale: OrgLanguage,
     copy: SeedLocaleCopy,
   ) {
-    const slot = this.allocateSlot(round, totalRounds, isCompleted);
+    const explicitTodayInstant =
+      !isCompleted && this.todayInstants.length > 0
+        ? this.todayInstants.shift()
+        : undefined;
+    const slot = explicitTodayInstant
+      ? null
+      : this.allocateSlot(round, totalRounds, isCompleted);
 
     const roundTypes = [
       "HR_SCREENING",
@@ -627,7 +653,10 @@ class InterviewSlotManager {
     const format = formats[(seedIndex + round) % formats.length];
 
     const assigned =
-      interviewers[(seedIndex * 2 + round) % interviewers.length];
+      explicitTodayInstant && this.todayInstants.length === 0
+        ? (interviewers.find((u) => u.id === GLOBAL_ADMIN_ID) ??
+          interviewers[(seedIndex * 2 + round) % interviewers.length])
+        : interviewers[(seedIndex * 2 + round) % interviewers.length];
 
     const linkOrLocation =
       format === "OFFICE"
@@ -639,13 +668,12 @@ class InterviewSlotManager {
         : null;
 
     const scheduledAt =
-      slot.date === seedClock.now().toISOString().split("T")[0]
-        ? toInstant(new Date(`${slot.date}T${slot.time}:00Z`))
-        : toInstant(
-            new Date(
-              `${slot.date}T${slot.time}:00${locale === "vi" ? "+07:00" : "Z"}`,
-            ),
-          );
+      explicitTodayInstant ??
+      toInstant(
+        new Date(
+          `${slot!.date}T${slot!.time}:00${locale === "vi" ? "+07:00" : "Z"}`,
+        ),
+      );
 
     return {
       scheduledAt,
@@ -1112,8 +1140,6 @@ export async function runSeed(): Promise<void> {
   await prisma.organizationMember.createMany({ data: membershipsData });
   await prisma.notificationPreference.createMany({ data: notifPrefsData });
 
-  const sharedSlotManager = new InterviewSlotManager();
-
   const summaryRows: Array<{
     slug: string;
     locale: OrgLanguage;
@@ -1128,6 +1154,9 @@ export async function runSeed(): Promise<void> {
   }> = [];
 
   for (const bp of ORG_BLUEPRINTS) {
+    const orgSlotManager = new InterviewSlotManager(
+      bp.orgIndex === 1 ? 420 : 0,
+    );
     const orgLocale = bp.defaultLanguage;
     const copy = SEED_COPY_BY_LOCALE[orgLocale];
     const baseJobConfigs = BASE_JOB_CONFIGS_BY_LOCALE[orgLocale];
@@ -2141,7 +2170,7 @@ export async function runSeed(): Promise<void> {
       for (let r = 1; r <= interviewCount; r++) {
         interviewSeq++;
         const isCompleted = stage === "INTERVIEW" ? r < interviewCount : true;
-        const intv = sharedSlotManager.generateInterviewObject(
+        const intv = orgSlotManager.generateInterviewObject(
           r,
           interviewCount,
           isCompleted,
@@ -2710,18 +2739,19 @@ export async function runSeed(): Promise<void> {
           createdAt: a.createdAt,
         };
       });
+    const emailLogsData = buildEmailLogsSeed(
+      bp.orgIndex,
+      bp.id,
+      bp.fromName,
+      bp.fromEmail,
+      orgLocale,
+      emailTemplatesToInsert,
+      emailLogRefs,
+      seedClock,
+      detUuid,
+    );
     await prisma.emailLog.createMany({
-      data: buildEmailLogsSeed(
-        bp.orgIndex,
-        bp.id,
-        bp.fromName,
-        bp.fromEmail,
-        orgLocale,
-        emailTemplatesToInsert,
-        emailLogRefs,
-        seedClock,
-        detUuid,
-      ),
+      data: emailLogsData,
     });
 
     // Seed OrganizationAuditLog covering ALL 13 AUDIT_RESOURCES
@@ -2918,15 +2948,16 @@ export async function runSeed(): Promise<void> {
       }
     }
 
-    // 5. Seed ActivityLog covering ALL 7 ActivityTypes with causal timestamps & structured metadata
+    // 5. Seed rich causal ActivityLog timeline covering 100% of applications and all 7 ActivityTypes
     const recruiterActor =
       orgUsers.find((u) => u.role === "RECRUITER") ?? orgUsers[0];
     const activityLogsToInsert: Prisma.ActivityLogCreateManyInput[] = [];
     let actSeq = 0;
     const isVi = orgLocale === "vi";
 
-    for (let aIdx = 0; aIdx < 5; aIdx++) {
-      const app = recentApps[aIdx];
+    // 5.1 APPLIED event for every active application
+    for (let aIdx = 0; aIdx < applicationsToInsert.length; aIdx++) {
+      const app = applicationsToInsert[aIdx];
       activityLogsToInsert.push({
         id: detUuid(UUID_NS.ACTIVITY_LOG, bp.orgIndex, ++actSeq),
         organizationId: bp.id,
@@ -2944,14 +2975,103 @@ export async function runSeed(): Promise<void> {
         createdAt: app.createdAt,
         updatedAt: app.createdAt,
       });
+
+      // 5.2 STAGE_CHANGED event for every application beyond APPLIED
+      if (app.stage && app.stage !== "APPLIED") {
+        const appUpdated =
+          app.updatedAt instanceof Date ? app.updatedAt : seedClock.now();
+        const stageAt = seedClock.clampBetween(
+          new Date(app.createdAt.getTime() + HOUR_MS),
+          app.createdAt,
+          appUpdated,
+        );
+        activityLogsToInsert.push({
+          id: detUuid(UUID_NS.ACTIVITY_LOG, bp.orgIndex, ++actSeq),
+          organizationId: bp.id,
+          candidateId: app.candidateId,
+          applicationId: app.id,
+          type: "STAGE_CHANGED",
+          title: isVi ? "Chuyển giai đoạn tuyển dụng" : "Stage Updated",
+          description: isVi
+            ? `Đã chuyển hồ sơ sang giai đoạn ${app.stage}.`
+            : `Application moved to ${app.stage}.`,
+          actorId: recruiterActor.id,
+          actorName: recruiterActor.displayName,
+          actorRole: recruiterActor.role,
+          metadata: { fromStage: "APPLIED", toStage: app.stage },
+          createdAt: stageAt,
+          updatedAt: stageAt,
+        });
+      }
+
+      // 5.3 NOTE_ADDED event for the first 60 applications (includes pinned E2E & AI scenarios)
+      if (aIdx < 60) {
+        const noteAt = seedClock.clampBetween(
+          new Date(app.createdAt.getTime() + 2 * HOUR_MS),
+          app.createdAt,
+          seedClock.now(),
+        );
+        activityLogsToInsert.push({
+          id: detUuid(UUID_NS.ACTIVITY_LOG, bp.orgIndex, ++actSeq),
+          organizationId: bp.id,
+          candidateId: app.candidateId,
+          applicationId: app.id,
+          type: "NOTE_ADDED",
+          title: isVi ? "Đã thêm ghi chú nội bộ" : "Internal Note Added",
+          description: isVi
+            ? "Ghi nhận nhận xét sơ bộ sau khi rà soát CV."
+            : "Recorded initial screening summary after CV review.",
+          actorId: recruiterActor.id,
+          actorName: recruiterActor.displayName,
+          actorRole: recruiterActor.role,
+          metadata: { applicationId: app.id },
+          createdAt: noteAt,
+          updatedAt: noteAt,
+        });
+      }
     }
 
-    for (let ivIdx = 0; ivIdx < 4; ivIdx++) {
-      const iv = orderedIvs[ivIdx];
+    // 5.4 EMAIL_SENT event for every organization email log linked to an application
+    for (const log of emailLogsData) {
+      if (
+        log.scope !== "ORGANIZATION" ||
+        !log.applicationId ||
+        !log.candidateId
+      ) {
+        continue;
+      }
+      const sentAt = log.sentAt instanceof Date ? log.sentAt : seedClock.now();
+      const clampedSentAt = seedClock.clampBetween(
+        sentAt,
+        appById.get(log.applicationId)?.createdAt ?? sentAt,
+        seedClock.now(),
+      );
+      activityLogsToInsert.push({
+        id: detUuid(UUID_NS.ACTIVITY_LOG, bp.orgIndex, ++actSeq),
+        organizationId: bp.id,
+        candidateId: log.candidateId,
+        applicationId: log.applicationId,
+        type: "EMAIL_SENT",
+        title: isVi ? "Đã gửi email cho ứng viên" : "Email Sent to Candidate",
+        description: log.subject,
+        actorId: recruiterActor.id,
+        actorName: recruiterActor.displayName,
+        actorRole: recruiterActor.role,
+        metadata: { templateType: log.templateType, status: log.status },
+        createdAt: clampedSentAt,
+        updatedAt: clampedSentAt,
+      });
+    }
+
+    // 5.5 INTERVIEW_SCHEDULED, INTERVIEW_UPDATED (every 5th upcoming), and SCORECARD_SUBMITTED
+    let upcomingCounter = 0;
+    for (const iv of interviewsToInsert) {
       const app = appById.get(iv.applicationId);
       if (!app) continue;
-      const actAt = seedClock.clampBetween(
-        new Date(app.createdAt.getTime() + 3 * HOUR_MS),
+      const ivCreatedAt =
+        iv.createdAt instanceof Date ? iv.createdAt : app.createdAt;
+      const schedActAt = seedClock.clampBetween(
+        ivCreatedAt,
         app.createdAt,
         seedClock.now(),
       );
@@ -2970,106 +3090,67 @@ export async function runSeed(): Promise<void> {
         actorName: recruiterActor.displayName,
         actorRole: recruiterActor.role,
         metadata: { interviewId: iv.id, interviewerId: iv.interviewerId },
-        createdAt: actAt,
-        updatedAt: actAt,
+        createdAt: schedActAt,
+        updatedAt: schedActAt,
       });
-    }
 
-    // Cover remaining 5 ActivityTypes: STAGE_CHANGED, EMAIL_SENT, INTERVIEW_UPDATED, SCORECARD_SUBMITTED, NOTE_ADDED
-    const extraTargetApp =
-      applicationsToInsert.find((a) => a.stage !== "APPLIED") ??
-      applicationsToInsert[0];
-    const extraIv =
-      interviewsToInsert.find((iv) => iv.scorecard !== Prisma.DbNull) ??
-      orderedIvs[0];
-    const extraIvApp = appById.get(extraIv.applicationId) ?? extraTargetApp;
+      const isUpcoming = new Date(iv.scheduledAt).getTime() > nowSlotAnchorMs;
+      if (isUpcoming) {
+        upcomingCounter++;
+        if (upcomingCounter % 5 === 0) {
+          const updAt = seedClock.clampBetween(
+            new Date(schedActAt.getTime() + HOUR_MS),
+            schedActAt,
+            seedClock.now(),
+          );
+          activityLogsToInsert.push({
+            id: detUuid(UUID_NS.ACTIVITY_LOG, bp.orgIndex, ++actSeq),
+            organizationId: bp.id,
+            candidateId: app.candidateId,
+            applicationId: app.id,
+            type: "INTERVIEW_UPDATED",
+            title: isVi ? "Cập nhật lịch phỏng vấn" : "Interview Updated",
+            description: isVi
+              ? "Đã cập nhật link họp và người phỏng vấn."
+              : "Updated meeting link and interviewer assignment.",
+            actorId: recruiterActor.id,
+            actorName: recruiterActor.displayName,
+            actorRole: recruiterActor.role,
+            metadata: { interviewId: iv.id, format: iv.format },
+            createdAt: updAt,
+            updatedAt: updAt,
+          });
+        }
+      }
 
-    const extraActivities: Array<{
-      type:
-        | "STAGE_CHANGED"
-        | "EMAIL_SENT"
-        | "INTERVIEW_UPDATED"
-        | "SCORECARD_SUBMITTED"
-        | "NOTE_ADDED";
-      app: (typeof applicationsToInsert)[number];
-      title: string;
-      description: string;
-      metadata: Prisma.InputJsonValue;
-      hoursOffset: number;
-    }> = [
-      {
-        type: "STAGE_CHANGED",
-        app: extraTargetApp,
-        title: isVi ? "Chuyển giai đoạn tuyển dụng" : "Stage Updated",
-        description: isVi
-          ? `Đã chuyển hồ sơ sang giai đoạn ${extraTargetApp.stage}.`
-          : `Application moved to ${extraTargetApp.stage}.`,
-        metadata: { fromStage: "APPLIED", toStage: extraTargetApp.stage },
-        hoursOffset: 10,
-      },
-      {
-        type: "EMAIL_SENT",
-        app: extraTargetApp,
-        title: isVi ? "Đã gửi email cho ứng viên" : "Email Sent to Candidate",
-        description: isVi
-          ? "Đã gửi email xác nhận nhận hồ sơ thành công."
-          : "Sent application confirmation email successfully.",
-        metadata: { templateType: "APPLICATION_CONFIRMATION", status: "SENT" },
-        hoursOffset: 8,
-      },
-      {
-        type: "INTERVIEW_UPDATED",
-        app: extraIvApp,
-        title: isVi ? "Cập nhật lịch phỏng vấn" : "Interview Updated",
-        description: isVi
-          ? "Đã cập nhật link họp và người phỏng vấn."
-          : "Updated meeting link and interviewer assignment.",
-        metadata: { interviewId: extraIv.id, format: extraIv.format },
-        hoursOffset: 6,
-      },
-      {
-        type: "SCORECARD_SUBMITTED",
-        app: extraIvApp,
-        title: isVi ? "Đã nộp phiếu đánh giá phỏng vấn" : "Scorecard Submitted",
-        description: isVi
-          ? `${extraIv.interviewer} đã hoàn tất đánh giá vòng ${extraIv.round ?? 1}.`
-          : `${extraIv.interviewer} submitted feedback for round ${extraIv.round ?? 1}.`,
-        metadata: { interviewId: extraIv.id, round: extraIv.round ?? 1 },
-        hoursOffset: 4,
-      },
-      {
-        type: "NOTE_ADDED",
-        app: extraTargetApp,
-        title: isVi ? "Đã thêm ghi chú nội bộ" : "Internal Note Added",
-        description: isVi
-          ? "Ghi nhận nhận xét sơ bộ sau khi rà soát CV."
-          : "Recorded initial screening summary after CV review.",
-        metadata: { applicationId: extraTargetApp.id },
-        hoursOffset: 2,
-      },
-    ];
-
-    for (const ex of extraActivities) {
-      const ts = seedClock.clampBetween(
-        seedClock.hoursAgo(ex.hoursOffset),
-        ex.app.createdAt,
-        seedClock.now(),
-      );
-      activityLogsToInsert.push({
-        id: detUuid(UUID_NS.ACTIVITY_LOG, bp.orgIndex, ++actSeq),
-        organizationId: bp.id,
-        candidateId: ex.app.candidateId,
-        applicationId: ex.app.id,
-        type: ex.type,
-        title: ex.title,
-        description: ex.description,
-        actorId: recruiterActor.id,
-        actorName: recruiterActor.displayName,
-        actorRole: recruiterActor.role,
-        metadata: ex.metadata,
-        createdAt: ts,
-        updatedAt: ts,
-      });
+      if (iv.scorecard !== Prisma.DbNull && iv.scorecard !== null) {
+        const evalAt =
+          iv.updatedAt instanceof Date ? iv.updatedAt : seedClock.now();
+        const scAt = seedClock.clampBetween(
+          evalAt,
+          schedActAt,
+          seedClock.now(),
+        );
+        activityLogsToInsert.push({
+          id: detUuid(UUID_NS.ACTIVITY_LOG, bp.orgIndex, ++actSeq),
+          organizationId: bp.id,
+          candidateId: app.candidateId,
+          applicationId: app.id,
+          type: "SCORECARD_SUBMITTED",
+          title: isVi
+            ? "Đã nộp phiếu đánh giá phỏng vấn"
+            : "Scorecard Submitted",
+          description: isVi
+            ? `${iv.interviewer} đã hoàn tất đánh giá vòng ${iv.round ?? 1}.`
+            : `${iv.interviewer} submitted feedback for round ${iv.round ?? 1}.`,
+          actorId: iv.interviewerId ?? recruiterActor.id,
+          actorName: iv.interviewer,
+          actorRole: "INTERVIEWER",
+          metadata: { interviewId: iv.id, round: iv.round ?? 1 },
+          createdAt: scAt,
+          updatedAt: scAt,
+        });
+      }
     }
     await prisma.activityLog.createMany({ data: activityLogsToInsert });
 

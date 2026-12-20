@@ -50,12 +50,12 @@ export function AccountSecurityLogCard() {
 
   return (
     <SettingsCard className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-border">
-        <div className="flex items-start gap-3">
+      <div className="flex flex-col 2xl:flex-row 2xl:items-center justify-between gap-3 pb-4 border-b border-border">
+        <div className="flex items-start gap-3 min-w-0">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-muted/60 text-foreground shrink-0">
             <ShieldCheck className="h-5 w-5" aria-hidden="true" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h3 className="text-sm font-semibold text-foreground">
               {t("settings.accountSecurity.logsTitle")}
             </h3>
@@ -77,7 +77,8 @@ export function AccountSecurityLogCard() {
           }}
           ariaLabel={t("settings.accountSecurity.logsTitle")}
           roleMode="group"
-          className="self-end sm:self-auto"
+          wrap
+          className="self-start 2xl:self-auto max-w-full"
         />
       </div>
       {isLoading && <LoadingSpinner />}

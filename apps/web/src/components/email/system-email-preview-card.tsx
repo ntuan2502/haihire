@@ -82,7 +82,7 @@ export function SystemEmailPreviewCard({
       aria-labelledby="system-email-previews-heading"
       className="rounded-xl border border-border bg-card text-card-foreground p-5 sm:p-6 shadow-xs space-y-4"
     >
-      <div className="flex items-start gap-3 pb-4 border-b border-border">
+      <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-border">
         <div className="min-w-0">
           <h2 className="text-sm font-semibold text-foreground">
             {t("email.systemPreviewSectionTitle")}
@@ -97,7 +97,7 @@ export function SystemEmailPreviewCard({
         </StatusBadge>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
         {SYSTEM_EMAIL_CARDS.map((card) => {
           const IconComp = card.icon;
           const preview = cardPreviews[card.key];
@@ -105,7 +105,7 @@ export function SystemEmailPreviewCard({
           return (
             <div
               key={card.key}
-              className="rounded-lg border border-border bg-background p-4 flex flex-col justify-between gap-4"
+              className="rounded-lg border border-border bg-background p-4 flex flex-col justify-between gap-4 min-w-0"
             >
               <div className="space-y-2.5">
                 <div className="flex items-start justify-between gap-2">

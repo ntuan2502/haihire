@@ -159,25 +159,30 @@ export function AiSettingsTab() {
         )}
       </SettingsCard>
 
-      {/* Section 1: Multi-API Keys */}
-      <AiConnectionsSection
-        connections={overview.connections}
-        policy={overview.policy}
-        routes={overview.routes}
-        disabled={isLocked}
-      />
+      {/* Sections: Multi-API Keys + Per-feature & Proxy Routing */}
+      <div className="grid grid-cols-1 2xl:grid-cols-12 gap-4 items-start min-w-0">
+        <div className="2xl:col-span-5 min-w-0">
+          <AiConnectionsSection
+            connections={overview.connections}
+            policy={overview.policy}
+            routes={overview.routes}
+            disabled={isLocked}
+          />
+        </div>
 
-      {/* Section 2: Per-feature & Proxy Routing */}
-      <AiRoutingSection
-        connections={overview.connections}
-        policy={overview.policy}
-        routes={overview.routes}
-        masterEnabled={isEnabled}
-        autoScoreApplications={autoScoreApplications}
-        onToggleAutoScore={handleToggleAutoScore}
-        isUpdatingAutoScore={updatePolicyMutation.isPending}
-        disabled={isLocked}
-      />
+        <div className="2xl:col-span-7 min-w-0">
+          <AiRoutingSection
+            connections={overview.connections}
+            policy={overview.policy}
+            routes={overview.routes}
+            masterEnabled={isEnabled}
+            autoScoreApplications={autoScoreApplications}
+            onToggleAutoScore={handleToggleAutoScore}
+            isUpdatingAutoScore={updatePolicyMutation.isPending}
+            disabled={isLocked}
+          />
+        </div>
+      </div>
 
       {/* Security Footer */}
       <div className="flex items-center gap-2 text-xs text-muted-foreground">

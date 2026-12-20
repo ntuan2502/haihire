@@ -206,28 +206,32 @@ export default function TrashSettingsPage() {
                 <div
                   key={itemKey}
                   data-testid={`trash-item-${item.id}`}
-                  className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6"
+                  className="flex flex-col gap-3 px-5 py-4 lg:flex-row lg:items-center lg:justify-between sm:px-6"
                 >
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <StatusBadge variant="secondary" className="text-xs">
                         {t(ENTITY_TYPE_LABELS[item.entityType])}
                       </StatusBadge>
-                      <StatusBadge
-                        variant={
-                          item.daysRemaining <= TRASH_EXPIRING_SOON_DAYS
-                            ? "destructive"
-                            : "outline"
-                        }
-                        className="text-xs tabular-nums"
-                      >
-                        {t("settings.trash.daysRemaining", {
-                          days: item.daysRemaining,
-                        })}
-                      </StatusBadge>
+                      {item.daysRemaining <= TRASH_EXPIRING_SOON_DAYS ? (
+                        <StatusBadge
+                          variant="destructive"
+                          className="text-xs tabular-nums"
+                        >
+                          {t("settings.trash.daysRemaining", {
+                            days: item.daysRemaining,
+                          })}
+                        </StatusBadge>
+                      ) : (
+                        <span className="text-xs text-muted-foreground tabular-nums">
+                          {t("settings.trash.daysRemaining", {
+                            days: item.daysRemaining,
+                          })}
+                        </span>
+                      )}
                     </div>
 
-                    <p className="break-words sm:truncate text-sm font-semibold text-foreground">
+                    <p className="break-words lg:truncate text-sm font-semibold text-foreground">
                       {item.title}
                     </p>
 
@@ -249,7 +253,7 @@ export default function TrashSettingsPage() {
                               className="h-3 w-3 shrink-0"
                               aria-hidden="true"
                             />
-                            <span className="break-words sm:truncate">
+                            <span className="break-words lg:truncate">
                               {item.interviewMeta.interviewer}
                             </span>
                           </span>
@@ -261,7 +265,7 @@ export default function TrashSettingsPage() {
                       </div>
                     ) : (
                       item.subtitle && (
-                        <p className="break-words sm:truncate text-xs text-muted-foreground">
+                        <p className="break-words lg:truncate text-xs text-muted-foreground">
                           {item.subtitle}
                         </p>
                       )
@@ -295,7 +299,7 @@ export default function TrashSettingsPage() {
                     )}
                   </div>
 
-                  <div className="flex justify-end pt-2 border-t border-border/60 sm:border-t-0 sm:pt-0 shrink-0">
+                  <div className="flex justify-end pt-2 border-t border-border/60 lg:border-t-0 lg:pt-0 shrink-0">
                     <AppButton
                       type="button"
                       variant="outline"

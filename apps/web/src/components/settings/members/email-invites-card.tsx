@@ -152,7 +152,7 @@ export function EmailInvitesCard({
   return (
     <SettingsCard className="space-y-4">
       <div className="flex flex-wrap items-start sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0 flex-1">
+        <div className="flex items-center gap-3 min-w-[200px] flex-1">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-muted/60 text-foreground shrink-0">
             <Mail className="h-5 w-5" aria-hidden="true" />
           </div>
@@ -241,7 +241,7 @@ export function EmailInvitesCard({
             return (
               <div
                 key={invite.id}
-                className={`py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 transition-opacity ${
+                className={`py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 transition-opacity ${
                   isMutedRow ? "opacity-65" : ""
                 }`}
               >
@@ -258,7 +258,7 @@ export function EmailInvitesCard({
 
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-xs font-semibold text-foreground break-all sm:truncate">
+                      <span className="text-xs font-semibold text-foreground break-all lg:truncate">
                         {invite.invitedEmail}
                       </span>
                       <StatusBadge
@@ -308,7 +308,7 @@ export function EmailInvitesCard({
                   if (!showResend && !showRevoke) return null;
 
                   return (
-                    <div className="flex flex-wrap items-center justify-end gap-2 w-full sm:w-auto shrink-0 pt-2 border-t border-border/60 sm:pt-0 sm:border-t-0">
+                    <div className="flex flex-wrap items-center justify-end gap-2 w-full lg:w-auto shrink-0 pt-2 border-t border-border/60 lg:pt-0 lg:border-t-0">
                       {showResend && (
                         <AppButton
                           type="button"

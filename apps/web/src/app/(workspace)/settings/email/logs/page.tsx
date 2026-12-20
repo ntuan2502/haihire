@@ -11,6 +11,7 @@ import {
 import { useI18n } from "@/i18n";
 import { formatDateTime } from "@/lib/utils";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useIsBelowLg } from "@/hooks/use-below-lg";
 import {
   Table,
   TableBody,
@@ -34,6 +35,8 @@ import { useTableParams } from "@/hooks/use-table-params";
 function EmailLogsPageContent() {
   const { t } = useI18n();
   const isMobile = useIsMobile();
+  const isBelowLg = useIsBelowLg();
+  const useCardView = isMobile || isBelowLg;
 
   // Synchronized URL Query State for Outbox / Logs pagination & filtering
   const {
@@ -134,7 +137,7 @@ function EmailLogsPageContent() {
             </AppButton>
           </div>
         </SettingsCard>
-      ) : isMobile ? (
+      ) : useCardView ? (
         <div className="space-y-3">
           {logsLoading && logs.length === 0 ? (
             <LoadingSpinner />
@@ -164,7 +167,7 @@ function EmailLogsPageContent() {
 
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-border/60">
                     <div className="flex flex-wrap items-center gap-2 min-w-0">
-                      <span className="px-2 py-0.5 rounded-md text-xs font-semibold bg-secondary text-secondary-foreground border border-border">
+                      <span className="text-xs font-medium text-foreground/85">
                         {log.templateName ||
                           getEmailTemplateTypeLabel(log.templateType, t)}
                       </span>
@@ -269,7 +272,7 @@ function EmailLogsPageContent() {
                         </div>
                       </TableCell>
                       <TableCell className="px-4 py-3">
-                        <span className="px-2 py-0.5 rounded-md text-xs font-semibold bg-secondary text-secondary-foreground border border-border">
+                        <span className="text-xs font-medium text-foreground/85">
                           {log.templateName ||
                             getEmailTemplateTypeLabel(log.templateType, t)}
                         </span>

@@ -91,7 +91,7 @@ export function NotificationRow({
                 className="size-3 shrink-0 text-muted-foreground"
                 aria-hidden="true"
               />
-              <span className="truncate">
+              <span className="break-words sm:truncate">
                 {formatDate(item.scheduledAt, "numeric", locOverrides)}{" "}
                 {formatTime(item.scheduledAt, locOverrides)}
                 {item.round

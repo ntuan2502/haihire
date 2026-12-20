@@ -127,10 +127,10 @@ export function EmailFlowsCard({
                 <div className="inline-flex items-center gap-2 shrink-0">
                   <span
                     className={cn(
-                      "text-xs font-semibold px-2 py-0.5 rounded-full border",
+                      "text-xs font-medium whitespace-nowrap",
                       isFlowEnabled && !isTemplateDisabled
-                        ? "bg-emerald-50 border-emerald-200 text-emerald-700 dark:bg-emerald-950/50 dark:border-emerald-800 dark:text-emerald-300"
-                        : "bg-secondary border-border text-muted-foreground",
+                        ? "text-emerald-700 dark:text-emerald-400"
+                        : "text-muted-foreground",
                     )}
                   >
                     {isFlowEnabled && !isTemplateDisabled

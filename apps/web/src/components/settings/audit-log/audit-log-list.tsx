@@ -5,6 +5,7 @@ import type { OrganizationAuditLogRecord } from "@/lib/api";
 import { useI18n } from "@/i18n";
 import { useLocalization } from "@/components/providers";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useIsBelowLg } from "@/hooks/use-below-lg";
 import { formatDateTime } from "@/lib/utils";
 import {
   Table,
@@ -53,10 +54,12 @@ export function AuditLogList({
   const { t } = useI18n();
   const { localization } = useLocalization();
   const isMobile = useIsMobile();
+  const isBelowLg = useIsBelowLg();
+  const useCardView = isMobile || isBelowLg;
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
-  if (isMobile) {
+  if (useCardView) {
     return (
       <div className="space-y-3">
         <div className="space-y-2.5">

@@ -173,7 +173,7 @@ function AuditLogPageContent() {
         title={t("settings.auditLog.title")}
         actions={
           <>
-            <div className="hidden sm:flex items-center gap-2">
+            <div className="hidden lg:flex items-center gap-2">
               {canUpdateOrg && (
                 <AppButton
                   type="button"
@@ -207,6 +207,8 @@ function AuditLogPageContent() {
               </DropdownMenu>
             </div>
             <MobileOverflowMenu
+              visibility="always"
+              className="lg:hidden"
               actions={[
                 ...(canUpdateOrg
                   ? [

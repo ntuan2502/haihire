@@ -185,7 +185,7 @@ export function MembersListCard({
             return (
               <div
                 key={m.id || index}
-                className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4"
+                className="py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3 lg:gap-4"
               >
                 <div className="flex items-center gap-3 min-w-0 flex-1">
                   {/* Avatar */}
@@ -199,7 +199,7 @@ export function MembersListCard({
                   {/* Name, Email and Join Date */}
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-xs font-semibold text-foreground break-words sm:truncate">
+                      <span className="text-xs font-semibold text-foreground break-words lg:truncate">
                         {displayName}
                       </span>
                       {m.isCurrent && (
@@ -208,11 +208,11 @@ export function MembersListCard({
                         </span>
                       )}
                     </div>
-                    <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
-                      <span className="break-all sm:truncate">{m.email}</span>
+                    <div className="flex flex-col lg:flex-row lg:flex-wrap lg:items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+                      <span className="break-all lg:truncate">{m.email}</span>
                       {m.createdAt && (
                         <>
-                          <span className="hidden sm:inline" aria-hidden="true">
+                          <span className="hidden lg:inline" aria-hidden="true">
                             •
                           </span>
                           <span className="tabular-nums">
@@ -231,7 +231,7 @@ export function MembersListCard({
                 </div>
 
                 {/* Right side role badge & actions */}
-                <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 shrink-0 pl-12 sm:pl-0">
+                <div className="flex flex-wrap items-center justify-between lg:justify-end gap-2 shrink-0">
                   {isMemberOwner && (
                     <StatusBadge
                       tone="warning"
@@ -256,7 +256,7 @@ export function MembersListCard({
                       }
                       disabled={isRoleLocked || actionLoadingId === m.id}
                       aria-label={t("members.roleLabel")}
-                      className="flex-1 min-w-0 sm:flex-none sm:w-44 lg:w-48"
+                      className="flex-1 min-w-[180px] lg:flex-none lg:w-52"
                     />
                   ) : (
                     !isMemberOwner && (
@@ -328,7 +328,7 @@ export function MembersListCard({
                     canEdit && (
                       <span
                         aria-hidden="true"
-                        className="hidden sm:inline-block size-8 shrink-0"
+                        className="hidden lg:inline-block size-8 shrink-0"
                       />
                     )
                   )}

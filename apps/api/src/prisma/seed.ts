@@ -2958,6 +2958,7 @@ export async function runSeed(): Promise<void> {
     // 5.1 APPLIED event for every active application
     for (let aIdx = 0; aIdx < applicationsToInsert.length; aIdx++) {
       const app = applicationsToInsert[aIdx];
+      const appJobTitle = jobTitleById.get(app.jobId) ?? "";
       activityLogsToInsert.push({
         id: detUuid(UUID_NS.ACTIVITY_LOG, bp.orgIndex, ++actSeq),
         organizationId: bp.id,
@@ -2971,7 +2972,10 @@ export async function runSeed(): Promise<void> {
         actorId: null,
         actorName: copy.activityCareerSiteActor,
         actorRole: null,
-        metadata: { sourceChannel: app.sourceChannel },
+        metadata: {
+          sourceChannel: app.sourceChannel,
+          jobTitle: appJobTitle,
+        },
         createdAt: app.createdAt,
         updatedAt: app.createdAt,
       });
@@ -2998,7 +3002,12 @@ export async function runSeed(): Promise<void> {
           actorId: recruiterActor.id,
           actorName: recruiterActor.displayName,
           actorRole: recruiterActor.role,
-          metadata: { fromStage: "APPLIED", toStage: app.stage },
+          metadata: {
+            fromStage: "APPLIED",
+            toStage: app.stage,
+            userName: recruiterActor.displayName,
+            jobTitle: appJobTitle,
+          },
           createdAt: stageAt,
           updatedAt: stageAt,
         });
@@ -3024,7 +3033,10 @@ export async function runSeed(): Promise<void> {
           actorId: recruiterActor.id,
           actorName: recruiterActor.displayName,
           actorRole: recruiterActor.role,
-          metadata: { applicationId: app.id },
+          metadata: {
+            applicationId: app.id,
+            userName: recruiterActor.displayName,
+          },
           createdAt: noteAt,
           updatedAt: noteAt,
         });
@@ -3057,7 +3069,14 @@ export async function runSeed(): Promise<void> {
         actorId: recruiterActor.id,
         actorName: recruiterActor.displayName,
         actorRole: recruiterActor.role,
-        metadata: { templateType: log.templateType, status: log.status },
+        metadata: {
+          templateType: log.templateType,
+          status: log.status,
+          subject: log.subject,
+          recipientName: log.recipientName,
+          recipientEmail: log.recipientEmail,
+          userName: recruiterActor.displayName,
+        },
         createdAt: clampedSentAt,
         updatedAt: clampedSentAt,
       });
@@ -3075,6 +3094,7 @@ export async function runSeed(): Promise<void> {
         app.createdAt,
         seedClock.now(),
       );
+      const scheduledAtIso = new Date(iv.scheduledAt).toISOString();
       activityLogsToInsert.push({
         id: detUuid(UUID_NS.ACTIVITY_LOG, bp.orgIndex, ++actSeq),
         organizationId: bp.id,
@@ -3089,7 +3109,14 @@ export async function runSeed(): Promise<void> {
         actorId: recruiterActor.id,
         actorName: recruiterActor.displayName,
         actorRole: recruiterActor.role,
-        metadata: { interviewId: iv.id, interviewerId: iv.interviewerId },
+        metadata: {
+          interviewId: iv.id,
+          interviewerId: iv.interviewerId,
+          interviewer: iv.interviewer,
+          round: iv.round ?? 1,
+          scheduledAt: scheduledAtIso,
+          userName: recruiterActor.displayName,
+        },
         createdAt: schedActAt,
         updatedAt: schedActAt,
       });
@@ -3116,7 +3143,14 @@ export async function runSeed(): Promise<void> {
             actorId: recruiterActor.id,
             actorName: recruiterActor.displayName,
             actorRole: recruiterActor.role,
-            metadata: { interviewId: iv.id, format: iv.format },
+            metadata: {
+              interviewId: iv.id,
+              interviewer: iv.interviewer,
+              round: iv.round ?? 1,
+              scheduledAt: scheduledAtIso,
+              format: iv.format,
+              userName: recruiterActor.displayName,
+            },
             createdAt: updAt,
             updatedAt: updAt,
           });
@@ -3146,7 +3180,12 @@ export async function runSeed(): Promise<void> {
           actorId: iv.interviewerId ?? recruiterActor.id,
           actorName: iv.interviewer,
           actorRole: "INTERVIEWER",
-          metadata: { interviewId: iv.id, round: iv.round ?? 1 },
+          metadata: {
+            interviewId: iv.id,
+            round: iv.round ?? 1,
+            interviewer: iv.interviewer,
+            userName: iv.interviewer,
+          },
           createdAt: scAt,
           updatedAt: scAt,
         });

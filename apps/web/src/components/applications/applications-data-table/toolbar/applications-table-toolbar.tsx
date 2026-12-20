@@ -73,6 +73,7 @@ export function ApplicationsTableToolbar({
         {/* Left: Quick Stage Tabs with MultiSelect */}
         <SegmentedTabs
           multiSelect
+          wrap
           tabs={stageTabs}
           activeTabs={stageFilters}
           onToggleTab={toggleStage}

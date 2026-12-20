@@ -32,6 +32,7 @@ export interface ApplicationFormCardProps {
     targetAppId?: string,
   ) => void;
   showEmptyState?: boolean;
+  collapsible?: boolean;
 }
 
 interface FormAccordionEntry {
@@ -104,6 +105,7 @@ export function ApplicationFormCard({
   onPreviewDoc,
   onDownloadDoc,
   showEmptyState = false,
+  collapsible = true,
 }: ApplicationFormCardProps) {
   const { t } = useI18n();
   const canDownloadApplicationDoc = useHasPermission(
@@ -156,7 +158,7 @@ export function ApplicationFormCard({
       <ApplicationSectionCard
         icon={ClipboardList}
         title={t("applications.formCard.title")}
-        collapsible
+        collapsible={collapsible}
         collapsed={isCardCollapsed}
         onToggleCollapse={() => setIsCardCollapsed((prev) => !prev)}
         testId="application-form-card"
@@ -207,7 +209,7 @@ export function ApplicationFormCard({
           </AppButton>
         ) : null
       }
-      collapsible
+      collapsible={collapsible}
       collapsed={isCardCollapsed}
       onToggleCollapse={() => setIsCardCollapsed((prev) => !prev)}
       testId="application-form-card"
@@ -244,10 +246,7 @@ export function ApplicationFormCard({
                   )}
                 </div>
 
-                <div className="flex items-center gap-2.5 shrink-0">
-                  <span className="hidden sm:inline-flex items-center rounded-full border border-border bg-card px-2 py-0.5 text-xs font-medium text-muted-foreground">
-                    {getTypeLabel(entry.typeKey, t)}
-                  </span>
+                <div className="flex items-center gap-2 shrink-0">
                   {isOpen ? (
                     <ChevronUp
                       className="h-4 w-4 text-muted-foreground"
@@ -268,7 +267,7 @@ export function ApplicationFormCard({
                     <p className="text-xs font-semibold text-muted-foreground">
                       {t("applications.formCard.answerLabel")}
                     </p>
-                    <span className="sm:hidden inline-flex items-center rounded-full border border-border bg-card px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                    <span className="text-xs text-muted-foreground">
                       {getTypeLabel(entry.typeKey, t)}
                     </span>
                   </div>

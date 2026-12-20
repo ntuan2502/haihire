@@ -16,6 +16,7 @@ interface ApplicationDocumentsSectionProps {
   onPreview: (doc: CandidateDocument) => void;
   onDownload: (url: string, filename?: string, appId?: string) => void;
   showHeader?: boolean;
+  collapsible?: boolean;
 }
 
 export function ApplicationDocumentsSection({
@@ -24,6 +25,7 @@ export function ApplicationDocumentsSection({
   onPreview,
   onDownload,
   showHeader = true,
+  collapsible = true,
 }: ApplicationDocumentsSectionProps) {
   const { t, locale } = useI18n();
   const { localization } = useLocalization();
@@ -36,7 +38,7 @@ export function ApplicationDocumentsSection({
 
   const content =
     documents.length > 0 ? (
-      <div className="divide-y divide-border rounded-xl border border-border bg-background/40 overflow-hidden">
+      <div className="@container divide-y divide-border rounded-xl border border-border bg-background/40 overflow-hidden">
         {documents.map((doc) => {
           const canAccessDoc =
             doc.sourceApplicationId || appId
@@ -46,20 +48,20 @@ export function ApplicationDocumentsSection({
           return (
             <div
               key={doc.id || doc.url}
-              className="px-4 py-3 flex items-center justify-between gap-3 hover:bg-accent/30 transition-colors"
+              className="px-4 py-3 flex flex-col @md:flex-row @md:items-center justify-between gap-2.5 @md:gap-3 hover:bg-accent/30 transition-colors"
             >
               <div className="flex items-center gap-3 min-w-0">
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                   <FileText className="h-4 w-4" aria-hidden="true" />
                 </div>
-                <div className="min-w-0 space-y-0.5">
+                <div className="min-w-0 flex-1 space-y-0.5">
                   <h4
                     className="text-xs sm:text-sm font-semibold text-foreground truncate"
                     title={doc.name}
                   >
                     {doc.name}
                   </h4>
-                  <p className="text-xs text-muted-foreground tabular-nums">
+                  <p className="text-xs text-muted-foreground tabular-nums truncate">
                     {getDocumentTypeLabel(doc.type, t)} •{" "}
                     {formatDate(doc.createdAt, "short", {
                       ...localization,
@@ -70,12 +72,11 @@ export function ApplicationDocumentsSection({
               </div>
 
               {canAccessDoc && (
-                <div className="flex items-center justify-end gap-1.5 sm:gap-2 shrink-0">
+                <div className="flex items-center justify-start @md:justify-end gap-1.5 sm:gap-2 shrink-0 pl-11 @md:pl-0">
                   <AppButton
                     type="button"
                     variant="outline"
                     icon={Eye}
-                    responsiveIconOnly
                     onClick={() => onPreview(doc)}
                   >
                     {t("common.preview")}
@@ -85,7 +86,6 @@ export function ApplicationDocumentsSection({
                     type="button"
                     variant="outline"
                     icon={Download}
-                    responsiveIconOnly
                     onClick={() =>
                       onDownload(
                         doc.url,
@@ -118,7 +118,7 @@ export function ApplicationDocumentsSection({
     <ApplicationSectionCard
       icon={FileText}
       title={t("applications.documents")}
-      collapsible
+      collapsible={collapsible}
       testId="application-documents-section"
     >
       {content}

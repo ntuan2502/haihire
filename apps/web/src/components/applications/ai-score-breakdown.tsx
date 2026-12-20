@@ -32,7 +32,7 @@ export function AiScoreCriteriaAccordion({
   const { t } = useI18n();
 
   return (
-    <div className="divide-y divide-border rounded-xl border border-border bg-background/40 overflow-hidden">
+    <div className="@container divide-y divide-border rounded-xl border border-border bg-background/40 overflow-hidden">
       {criteriaResults.map((item) => {
         const isOpen = expandedKeys.includes(item.key);
         const pct =
@@ -53,15 +53,15 @@ export function AiScoreCriteriaAccordion({
             >
               <span
                 className={cn(
-                  "text-xs sm:text-sm font-semibold text-foreground min-w-0 text-left",
-                  !isOpen ? "truncate" : "break-words",
+                  "text-xs sm:text-sm font-semibold text-foreground min-w-0 flex-1 text-left leading-snug",
+                  !isOpen ? "line-clamp-2" : "break-words",
                 )}
               >
                 {item.title}
               </span>
 
               <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
-                <span className="hidden sm:inline-flex px-2 py-0.5 rounded-full border border-border bg-card text-xs font-medium text-muted-foreground">
+                <span className="hidden @2xl:inline text-xs font-normal text-muted-foreground">
                   {formatCategoryBadge(item.category, t)}
                 </span>
                 <div
@@ -69,7 +69,7 @@ export function AiScoreCriteriaAccordion({
                   aria-valuenow={Math.max(0, Math.min(100, pct))}
                   aria-valuemin={0}
                   aria-valuemax={100}
-                  className="h-2 w-14 sm:w-24 bg-muted rounded-full overflow-hidden"
+                  className="hidden @md:block h-2 w-16 @lg:w-24 bg-muted rounded-full overflow-hidden"
                 >
                   <div
                     className={cn(
@@ -106,7 +106,7 @@ export function AiScoreCriteriaAccordion({
             {isOpen && (
               <div className="px-4 pb-4 pt-2 space-y-3 bg-card/50 border-t border-border/60">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
-                  <span className="sm:hidden inline-flex px-2 py-0.5 rounded-full border border-border bg-card text-xs font-medium text-muted-foreground">
+                  <span className="@2xl:hidden text-xs font-medium text-muted-foreground">
                     {formatCategoryBadge(item.category, t)}
                   </span>
                   <span>

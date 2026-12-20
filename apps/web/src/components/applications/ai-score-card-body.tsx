@@ -171,9 +171,13 @@ export function AiScoreCardBody({
       {!isCardCollapsed && (
         <>
           {evaluation?.isStale && !isInFlight && (
-            <p className="text-xs text-amber-700 dark:text-amber-300">
-              {t("applications.aiEvaluation.staleHint")}
-            </p>
+            <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-xs text-amber-800 dark:text-amber-200">
+              <AlertTriangle
+                className="h-3.5 w-3.5 shrink-0 mt-0.5"
+                aria-hidden="true"
+              />
+              <span>{t("applications.aiEvaluation.staleHint")}</span>
+            </div>
           )}
 
           {warningText && (

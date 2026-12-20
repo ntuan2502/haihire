@@ -19,7 +19,7 @@ import { useLocalization } from "@/components/providers";
 import { useAuth } from "@/context/auth-context";
 import { useI18n } from "@/i18n";
 import { getApiErrorMessage } from "@/lib/api-error";
-import { getOrgRoleBadgeClass, getOrgRoleLabel } from "@/lib/roles";
+import { getOrgRoleLabel } from "@/lib/roles";
 import { toast } from "@/lib/toast";
 import { formatDate, formatRelativeTime } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -352,7 +352,6 @@ export function NotesStream({
             const userCanDelete = canDeleteNote(note);
             const parsedHistory = parseNoteEditHistory(note.editHistory);
             const roleLabel = getOrgRoleLabel(note.authorRole, t);
-            const roleBadgeClass = getOrgRoleBadgeClass(note.authorRole);
 
             return (
               <div
@@ -377,10 +376,9 @@ export function NotesStream({
                       <span className="text-xs font-semibold text-foreground truncate">
                         {note.authorName}
                       </span>
-                      <span
-                        className={`text-xs font-bold px-1.5 py-0.5 rounded-md border ${roleBadgeClass}`}
-                      >
-                        {roleLabel}
+                      <span className="text-xs text-muted-foreground">
+                        <span aria-hidden="true">· </span>
+                        <span>{roleLabel}</span>
                       </span>
                     </div>
                   </div>

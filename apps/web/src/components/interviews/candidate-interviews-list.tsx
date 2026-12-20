@@ -52,6 +52,8 @@ export interface CandidateInterviewsListProps {
   canEdit?: boolean;
   title?: string;
   showSectionHeader?: boolean;
+  collapsible?: boolean;
+  collapseOlderRounds?: boolean;
   className?: string;
   hideIfEmpty?: boolean;
 }
@@ -67,6 +69,8 @@ export function CandidateInterviewsList({
   canEdit = true,
   title,
   showSectionHeader = true,
+  collapsible = true,
+  collapseOlderRounds = false,
   className = "",
   hideIfEmpty = false,
 }: CandidateInterviewsListProps) {
@@ -209,6 +213,7 @@ export function CandidateInterviewsList({
             canResend={canResendThis}
             canUpdate={canUpdateThis}
             canOpenScorecard={canOpenScorecard}
+            defaultCollapsed={collapseOlderRounds && idx > 0}
             onRequestCancel={(target) => setInterviewToCancel(target)}
             onRequestResend={(target) => setInterviewToResend(target)}
             onRequestEdit={(target) => onSchedule?.(target)}
@@ -271,7 +276,7 @@ export function CandidateInterviewsList({
       icon={Calendar}
       title={title || t("applications.sections.interviews")}
       headerActions={scheduleButton}
-      collapsible
+      collapsible={collapsible}
       testId="candidate-interviews-section"
       className={className}
     >

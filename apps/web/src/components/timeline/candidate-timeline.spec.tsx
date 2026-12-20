@@ -269,12 +269,12 @@ describe("CandidateTimeline", () => {
     expect(screen.queryByText("Plain note")).not.toBeInTheDocument();
 
     expect(screen.getByText("Chuyển giai đoạn: Phỏng vấn")).toHaveClass(
-      "text-amber-700",
-      "bg-amber-50",
+      "font-semibold",
+      "text-foreground",
     );
     expect(screen.getByText("Chuyển giai đoạn: Tuyển dụng")).toHaveClass(
-      "text-emerald-700",
-      "bg-emerald-50",
+      "font-semibold",
+      "text-foreground",
     );
     expect(screen.getByText("10/12/2026 13:37:45")).toBeInTheDocument();
     expect(screen.getByText("10/12/2026 15:05:09")).toBeInTheDocument();

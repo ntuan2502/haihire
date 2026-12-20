@@ -16,6 +16,7 @@ interface ApplicationNotesStreamProps {
   applicationId: string;
   compact?: boolean;
   showHeader?: boolean;
+  collapsible?: boolean;
   maxHeight?: string;
   placeholder?: string;
 }
@@ -24,6 +25,7 @@ export function ApplicationNotesStream({
   applicationId,
   compact = false,
   showHeader = true,
+  collapsible = true,
   maxHeight,
   placeholder,
 }: ApplicationNotesStreamProps) {
@@ -72,7 +74,7 @@ export function ApplicationNotesStream({
     <ApplicationSectionCard
       icon={MessageSquare}
       title={t("applications.notesStream.title")}
-      collapsible
+      collapsible={collapsible}
       keepMounted
       testId="application-notes-section"
     >

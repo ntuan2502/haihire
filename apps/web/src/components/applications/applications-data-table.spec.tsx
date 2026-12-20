@@ -829,16 +829,19 @@ describe("ApplicationsDataTable Component", () => {
 
   // B.3.10: Stage Transition (2 tests)
   describe("10. Stage Transitions", () => {
-    it("updates stage via StageSelector in drawer and calls updateStageMutation", async () => {
+    it("updates stage via StageSelector dropdown in drawer and calls updateStageMutation", async () => {
       renderTable();
       fireEvent.click(screen.getByText("Nguyen Van An"));
 
       const drawer = screen.getByRole("dialog");
-      // Valid transition from APPLIED -> SCREENING
-      const screeningBtn = within(drawer).getByRole("button", {
+      const stageTrigger = within(drawer).getByRole("combobox", {
+        name: /move to stage/i,
+      });
+      fireEvent.click(stageTrigger);
+      const screeningOption = await screen.findByRole("option", {
         name: /screening/i,
       });
-      fireEvent.click(screeningBtn);
+      fireEvent.click(screeningOption);
 
       await waitFor(() => {
         expect(mockUpdateStage).toHaveBeenCalledWith({
@@ -848,16 +851,20 @@ describe("ApplicationsDataTable Component", () => {
       });
     });
 
-    it("prevents invalid stage transition when button is disabled", async () => {
+    it("excludes invalid stage transitions from StageSelector dropdown", async () => {
       renderTable();
       fireEvent.click(screen.getByText("Nguyen Van An"));
 
       const drawer = screen.getByRole("dialog");
-      // Direct transition from APPLIED -> HIRED is disallowed by recruitment workflow
-      const hiredBtn = within(drawer).getByRole("button", { name: /hired/i });
-      expect(hiredBtn).toBeDisabled();
+      const stageTrigger = within(drawer).getByRole("combobox", {
+        name: /move to stage/i,
+      });
+      fireEvent.click(stageTrigger);
 
-      fireEvent.click(hiredBtn);
+      // Direct transition from APPLIED -> HIRED is disallowed by recruitment workflow
+      expect(
+        screen.queryByRole("option", { name: /hired/i }),
+      ).not.toBeInTheDocument();
       expect(mockUpdateStage).not.toHaveBeenCalledWith(
         expect.objectContaining({ stage: "HIRED" }),
       );

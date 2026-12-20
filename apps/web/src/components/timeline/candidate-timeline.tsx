@@ -44,6 +44,7 @@ interface CandidateTimelineProps {
   candidateName?: string;
   candidateEmail?: string;
   initialEvents?: ActivityEvent[];
+  collapsible?: boolean;
   className?: string;
 }
 
@@ -53,6 +54,7 @@ export function CandidateTimeline({
   candidateName,
   candidateEmail: _candidateEmail,
   initialEvents,
+  collapsible = true,
   className = "",
 }: CandidateTimelineProps) {
   const { t, locale } = useI18n();
@@ -179,45 +181,6 @@ export function CandidateTimeline({
     }
   };
 
-  const getBadgeClass = (event: ActivityEvent) => {
-    const actionKey = getEventActionKey(event);
-    switch (actionKey) {
-      case "CANDIDATE_CREATED":
-      case "CANDIDATE_RESTORED":
-      case "APPLICATION_RESTORED":
-        return "bg-emerald-50 border-emerald-200 text-emerald-700 dark:bg-emerald-950/50 dark:border-emerald-900/50 dark:text-emerald-300";
-      case "CANDIDATE_UPDATED":
-        return "bg-sky-50 border-sky-200 text-sky-700 dark:bg-sky-950/50 dark:border-sky-900/50 dark:text-sky-300";
-      case "CANDIDATE_DOCUMENT_UPLOADED":
-        return "bg-indigo-50 border-indigo-200 text-indigo-700 dark:bg-indigo-950/50 dark:border-indigo-900/50 dark:text-indigo-300";
-      case "CANDIDATE_DOCUMENT_DELETED":
-      case "APPLICATION_DELETED":
-        return "bg-rose-50 border-rose-200 text-rose-700 dark:bg-rose-950/50 dark:border-rose-900/50 dark:text-rose-300";
-      default:
-        break;
-    }
-
-    switch (event.type) {
-      case "APPLIED":
-        return getStageInfo("APPLIED").badgeBg;
-      case "STAGE_CHANGED": {
-        const targetStage = getStageChangedTarget(event);
-        return targetStage
-          ? getStageInfo(targetStage).badgeBg
-          : "bg-purple-50 border-purple-200 text-purple-700 dark:bg-purple-950/50 dark:border-purple-900/50 dark:text-purple-300";
-      }
-      case "EMAIL_SENT":
-        return "bg-emerald-50 border-emerald-200 text-emerald-700 dark:bg-emerald-950/50 dark:border-emerald-900/50 dark:text-emerald-300";
-      case "INTERVIEW_SCHEDULED":
-      case "INTERVIEW_UPDATED":
-        return "bg-amber-50 border-amber-200 text-amber-700 dark:bg-amber-950/50 dark:border-amber-900/50 dark:text-amber-300";
-      case "SCORECARD_SUBMITTED":
-        return "bg-violet-50 border-violet-200 text-violet-700 dark:bg-violet-950/50 dark:border-violet-900/50 dark:text-violet-300";
-      default:
-        return "bg-secondary border-border text-secondary-foreground";
-    }
-  };
-
   const getFormattedTimestamp = (event: ActivityEvent): string => {
     const rawCreatedAt = (event as { createdAt?: string }).createdAt;
     if (rawCreatedAt) {
@@ -336,7 +299,7 @@ export function CandidateTimeline({
   }, [events]);
 
   const filterChips = (
-    <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto max-w-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <div className="flex flex-wrap items-center gap-1.5 max-w-full">
       {filterOptions.map((option) => {
         const isActive = filter === option.id;
         const count = filterCounts[option.id];
@@ -379,11 +342,7 @@ export function CandidateTimeline({
                 <div className="rounded-xl border border-border bg-background/40 text-card-foreground p-3 sm:p-4 hover:border-ring/40 transition-colors">
                   <div className="space-y-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span
-                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold border ${getBadgeClass(
-                          event,
-                        )}`}
-                      >
+                      <span className="text-xs sm:text-sm font-semibold text-foreground">
                         {title}
                       </span>
                       {formattedTimestamp && (
@@ -448,7 +407,7 @@ export function CandidateTimeline({
     <ApplicationSectionCard
       icon={Clock}
       title={t("timeline.title")}
-      collapsible
+      collapsible={collapsible}
       testId="candidate-timeline-section"
       className={className}
     >

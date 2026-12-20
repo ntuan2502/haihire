@@ -23,6 +23,7 @@ export interface AiScoreCardProps {
   application: Application;
   canScore: boolean;
   variant?: "full" | "compact";
+  collapsible?: boolean;
 }
 
 interface ScoreRunTrigger {
@@ -45,6 +46,7 @@ function AiScoreCardInner({
   application,
   canScore,
   variant = "full",
+  collapsible = true,
 }: AiScoreCardProps) {
   const { t } = useI18n();
   const { localization, isConfigured } = useLocalization();
@@ -236,6 +238,7 @@ function AiScoreCardInner({
     >
       <AiScoreCardHeader
         isCompact={isCompact}
+        collapsible={collapsible}
         isUnscored={isUnscored}
         hasScore={hasScore}
         effectiveScore={effectiveScore}

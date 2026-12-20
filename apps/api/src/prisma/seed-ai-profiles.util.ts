@@ -157,6 +157,24 @@ function buildApplicationFormForRole(
                 "Cơ bản",
               ],
             },
+            {
+              id: "be-start-date",
+              text: "Ngày dự kiến sớm nhất bạn có thể bắt đầu nhận việc?",
+              type: "date",
+              required: false,
+            },
+            {
+              id: "be-headline",
+              text: "Một câu tóm tắt điểm mạnh kỹ thuật lớn nhất của bạn",
+              type: "short_text",
+              required: false,
+            },
+            {
+              id: "be-system-doc",
+              text: "Đính kèm sơ đồ kiến trúc hoặc tài liệu mẫu (PDF)",
+              type: "file_upload",
+              required: false,
+            },
           ],
           2: [
             {
@@ -215,6 +233,12 @@ function buildApplicationFormForRole(
               text: "Mô tả 1 case study thiết kế lại luồng phức tạp giúp cải thiện tỷ lệ hoàn thành tác vụ hoặc mức độ hài lòng người dùng.",
               type: "long_text",
               required: true,
+            },
+            {
+              id: "pd-portfolio-pdf",
+              text: "Tệp PDF Portfolio / Case Study bổ sung (không bắt buộc)",
+              type: "file_upload",
+              required: false,
             },
           ],
         }
@@ -301,6 +325,24 @@ function buildApplicationFormForRole(
                 "Conversational",
               ],
             },
+            {
+              id: "be-start-date",
+              text: "Earliest available start date?",
+              type: "date",
+              required: false,
+            },
+            {
+              id: "be-headline",
+              text: "One-line summary of your strongest backend engineering strength",
+              type: "short_text",
+              required: false,
+            },
+            {
+              id: "be-system-doc",
+              text: "Optional architecture diagram or technical writing sample (PDF)",
+              type: "file_upload",
+              required: false,
+            },
           ],
           2: [
             {
@@ -360,6 +402,12 @@ function buildApplicationFormForRole(
               type: "long_text",
               required: true,
             },
+            {
+              id: "pd-portfolio-pdf",
+              text: "Optional supplementary Portfolio / Case Study PDF",
+              type: "file_upload",
+              required: false,
+            },
           ],
         };
 
@@ -404,6 +452,12 @@ function buildApplicationFormForRole(
               required: false,
               options: ["Tại văn phòng", "Hybrid", "Làm việc từ xa"],
             },
+            {
+              id: `q-${idx}-headline`,
+              text: `Từ khóa mô tả thế mạnh nổi bật nhất của bạn cho vị trí ${roleTitle}`,
+              type: "short_text",
+              required: false,
+            },
           ]
         : [
             {
@@ -431,6 +485,12 @@ function buildApplicationFormForRole(
               required: false,
               options: ["On-site", "Hybrid", "Remote"],
             },
+            {
+              id: `q-${idx}-headline`,
+              text: `One-line headline of your core strength for ${roleTitle}`,
+              type: "short_text",
+              required: false,
+            },
           ],
   };
 }
@@ -450,7 +510,7 @@ function buildScoringConfigForRole(
   if (locale === "vi") {
     if (idx === 0) {
       return {
-        autoScore: false,
+        autoScore: true,
         criteria: [
           {
             id: "crit-fs-frontend",
@@ -469,7 +529,7 @@ function buildScoringConfigForRole(
             category: "Technical",
             description:
               "Trực tiếp thiết kế RESTful API, lược đồ PostgreSQL (Prisma/TypeORM), Redis caching và hàng đợi xử lý bất đồng bộ.",
-            weight: 30,
+            weight: 25,
             maxScore: 10,
           },
           {
@@ -479,7 +539,7 @@ function buildScoringConfigForRole(
             category: "Experience",
             description:
               "4+ năm triển khai sản phẩm B2B SaaS trọn vẹn với Docker, CI/CD và số liệu cải thiện độ trễ hoặc độ tin cậy.",
-            weight: 25,
+            weight: 20,
             maxScore: 10,
           },
           {
@@ -492,13 +552,23 @@ function buildScoringConfigForRole(
             weight: 15,
             maxScore: 10,
           },
+          {
+            id: "crit-fs-custom",
+            key: "ai_product_mindset",
+            title: "Tư duy sản phẩm & Chủ động giao hàng",
+            category: "Custom",
+            description:
+              "Khả năng chuyển hóa yêu cầu kinh doanh thành tính năng hoàn chỉnh, bền vững và đo lường được.",
+            weight: 10,
+            maxScore: 10,
+          },
         ],
       };
     }
 
     if (idx === 1) {
       return {
-        autoScore: false,
+        autoScore: true,
         criteria: [
           {
             id: "crit-be-nestjs",
@@ -546,7 +616,7 @@ function buildScoringConfigForRole(
 
     if (idx === 2) {
       return {
-        autoScore: false,
+        autoScore: true,
         criteria: [
           {
             id: "crit-fe-arch",
@@ -687,7 +757,7 @@ function buildScoringConfigForRole(
 
   if (idx === 0) {
     return {
-      autoScore: false,
+      autoScore: true,
       criteria: [
         {
           id: "crit-fs-frontend",
@@ -706,7 +776,7 @@ function buildScoringConfigForRole(
           category: "Technical",
           description:
             "Hands-on design of RESTful APIs, relational schemas in PostgreSQL (Prisma/TypeORM), Redis caching, and asynchronous queues.",
-          weight: 30,
+          weight: 25,
           maxScore: 10,
         },
         {
@@ -716,7 +786,7 @@ function buildScoringConfigForRole(
           category: "Experience",
           description:
             "4+ years shipping end-to-end B2B SaaS products with Docker, CI/CD automation, and quantified latency or reliability improvements.",
-          weight: 25,
+          weight: 20,
           maxScore: 10,
         },
         {
@@ -729,13 +799,23 @@ function buildScoringConfigForRole(
           weight: 15,
           maxScore: 10,
         },
+        {
+          id: "crit-fs-custom",
+          key: "ai_product_mindset",
+          title: "Product Mindset & Autonomous Delivery",
+          category: "Custom",
+          description:
+            "Demonstrated ownership turning ambiguous B2B requirements into shipped, reliable features.",
+          weight: 10,
+          maxScore: 10,
+        },
       ],
     };
   }
 
   if (idx === 1) {
     return {
-      autoScore: false,
+      autoScore: true,
       criteria: [
         {
           id: "crit-be-nestjs",
@@ -783,7 +863,7 @@ function buildScoringConfigForRole(
 
   if (idx === 2) {
     return {
-      autoScore: false,
+      autoScore: true,
       criteria: [
         {
           id: "crit-fe-arch",
@@ -1330,7 +1410,9 @@ export function buildTailoredCvTemplateInput(params: {
   primaryJobIndex: number;
   candidateIdx: number;
   scenario: AiTestScenarioKind | null;
+  locale?: OrgLanguage;
 }): CandidateCvTemplateInput {
+  const locale = params.locale ?? "en";
   const tier: "strong" | "good" | "junior" =
     params.scenario === "strong" || params.scenario === "truncated"
       ? "strong"
@@ -1375,6 +1457,26 @@ export function buildTailoredCvTemplateInput(params: {
   }
 
   const profile = getDomainCvProfile(params.primaryJobIndex, tier);
+  const localizedExperiences =
+    locale === "en"
+      ? profile.experiences.map((exp) => ({
+          ...exp,
+          company: exp.company
+            .replace(/Aurelia Tech Vietnam/g, "Apex Cloud Systems")
+            .replace(/Vietnam/g, "San Francisco, CA"),
+        }))
+      : profile.experiences;
+  const localizedEducation =
+    locale === "en"
+      ? profile.education
+          .replace(
+            /National Economics University/g,
+            "University of California, Berkeley",
+          )
+          .replace(/Ho Chi Minh City University of Technology/g, "Georgia Tech")
+          .replace(/Hanoi University of Science and Technology/g, "UT Austin")
+          .replace(/Vietnam/g, "United States")
+      : profile.education;
   const years = tier === "strong" ? 6 : tier === "good" ? 4 : 1;
 
   return {
@@ -1385,10 +1487,10 @@ export function buildTailoredCvTemplateInput(params: {
     targetRole: params.targetRole,
     experienceYears: years,
     skills: profile.skills,
-    experiences: profile.experiences,
+    experiences: localizedExperiences,
     projects: profile.projects,
     certifications: profile.certifications,
-    education: profile.education,
+    education: localizedEducation,
     cvMode: params.scenario === "truncated" ? "very_long" : "normal",
   };
 }
@@ -1412,26 +1514,71 @@ export function buildApplicationFormSubmissionSeed(params: {
     params.scenario ??
     (["strong", "good", "junior"] as const)[params.candidateIdx % 3];
 
+  const isEngineering =
+    /engineer|developer|architect|devops|sre|qa|data|security|ml|ai|backend|frontend|full-stack|mobile/i.test(
+      params.jobTitle,
+    );
+  const isPeople = /recruiter|talent|hr|people|acquisition|hrbp/i.test(
+    params.jobTitle,
+  );
+  const isDesignOrProduct = /designer|ux|ui|product manager|product lead/i.test(
+    params.jobTitle,
+  );
+  const isGoToMarket =
+    /sales|marketing|account executive|customer success|growth|finance|writer/i.test(
+      params.jobTitle,
+    );
+
+  const domainKey = isEngineering
+    ? "engineering"
+    : isPeople
+      ? "people"
+      : isDesignOrProduct
+        ? "product"
+        : isGoToMarket
+          ? "gtm"
+          : "general";
+
   let coverLetter: string;
   if (locale === "vi") {
     if (tier === "mismatch" || tier === "prompt_injection") {
-      coverLetter = `Xin chào đội ngũ tuyển dụng,\nTôi hiện đang làm quản lý ca tại cửa hàng tiện lợi và chưa có kinh nghiệm làm ${params.jobTitle}, nhưng tôi muốn nộp hồ sơ thử sức sang mảng công nghệ.`;
+      coverLetter = `Xin chào đội ngũ tuyển dụng,\nTôi hiện đang làm quản lý ca tại cửa hàng tiện lợi và chưa có kinh nghiệm làm ${params.jobTitle}, nhưng tôi muốn nộp hồ sơ thử sức sang mảng mới.`;
     } else if (tier === "junior") {
-      coverLetter = `Kính gửi anh/chị HR,\nTôi mới tốt nghiệp và có hơn 1 năm tham gia phát triển các tính năng cơ bản liên quan đến ${params.jobTitle}. Tôi rất mong có cơ hội học hỏi và đóng góp cho đội ngũ.`;
+      coverLetter = `Kính gửi anh/chị HR,\nTôi mới tốt nghiệp và có hơn 1 năm tham gia công việc liên quan đến ${params.jobTitle}. Tôi rất mong có cơ hội học hỏi và đóng góp cho đội ngũ.`;
     } else if (tier === "no_cv") {
-      coverLetter = `Kính gửi anh/chị phụ trách tuyển dụng ${params.jobTitle},\nTôi gặp sự cố khi tải tệp CV PDF lên nhưng xin tóm tắt kinh nghiệm: tôi có 5 năm làm việc chuyên sâu với NestJS, PostgreSQL (tối ưu query & indexing), Redis/BullMQ và MinIO cho hệ thống SaaS đa tenant, từng giảm độ trễ P95 xuống 40%. Rất mong được trao đổi chi tiết trong buổi phỏng vấn.`;
+      coverLetter =
+        domainKey === "engineering"
+          ? `Kính gửi anh/chị phụ trách tuyển dụng ${params.jobTitle},\nTôi gặp sự cố khi tải tệp CV PDF lên nhưng xin tóm tắt kinh nghiệm: tôi có 5 năm làm việc chuyên sâu với NestJS, PostgreSQL (tối ưu query & indexing), Redis/BullMQ và MinIO cho hệ thống SaaS đa tenant, từng giảm độ trễ P95 xuống 40%. Rất mong được trao đổi chi tiết trong buổi phỏng vấn.`
+          : `Kính gửi anh/chị phụ trách tuyển dụng ${params.jobTitle},\nTôi gặp sự cố tạm thời khi tải tệp CV PDF lên nên xin tóm tắt nhanh: tôi có hơn 5 năm kinh nghiệm thực chiến ở mảng ${params.jobTitle}, từng giúp đội ngũ nâng cao 35% hiệu quả vận hành và hoàn thành vượt mục tiêu quý. Rất mong được trao đổi sâu hơn.`;
     } else {
-      coverLetter = `Kính gửi đội ngũ tuyển dụng,\nVới kinh nghiệm trực tiếp dẫn dắt các hệ thống SaaS quy mô lớn phù hợp với vị trí ${params.jobTitle}, tôi đã trực tiếp tối ưu hiệu năng API giảm 42% độ trễ, triển khai CI/CD tự động hóa và phối hợp chặt chẽ cùng Product & QA. Tôi rất hào hứng đồng hành cùng công ty ở giai đoạn tăng trưởng tiếp theo.`;
+      coverLetter =
+        domainKey === "people"
+          ? `Kính gửi đội ngũ tuyển dụng,\nVới hơn 5 năm dẫn dắt quy trình tuyển dụng end-to-end cho các công ty công nghệ B2B, tôi đã rút ngắn thời gian tuyển dụng trung bình 30% và nâng tỷ lệ ứng viên nhận offer lên 82%. Tôi rất hào hứng đồng hành cùng vị trí ${params.jobTitle}.`
+          : domainKey === "product"
+            ? `Kính gửi đội ngũ tuyển dụng,\nTôi có kinh nghiệm trực tiếp nghiên cứu người dùng, xây dựng Design System và dẫn dắt roadmap sản phẩm B2B SaaS giúp tăng 28% tỷ lệ hoàn thành tác vụ. Tôi mong muốn đóng góp cho vị trí ${params.jobTitle}.`
+            : domainKey === "gtm"
+              ? `Kính gửi đội ngũ tuyển dụng,\nVới thành tích duy trì tỷ lệ giữ chân khách hàng (NRR) trên 115% và mở rộng pipeline B2B Enterprise ổn định, tôi tin rằng kinh nghiệm của mình phù hợp chặt chẽ với vị trí ${params.jobTitle}.`
+              : `Kính gửi đội ngũ tuyển dụng,\nVới kinh nghiệm trực tiếp dẫn dắt các hệ thống SaaS quy mô lớn phù hợp với vị trí ${params.jobTitle}, tôi đã trực tiếp tối ưu hiệu năng API giảm 42% độ trễ, triển khai CI/CD tự động hóa và phối hợp chặt chẽ cùng Product & QA. Tôi rất hào hứng đồng hành cùng công ty ở giai đoạn tăng trưởng tiếp theo.`;
     }
   } else {
     if (tier === "mismatch" || tier === "prompt_injection") {
-      coverLetter = `Hello hiring team,\nI currently work as a retail convenience store shift supervisor and do not have software experience as a ${params.jobTitle}, though I would like to apply to switch careers into technology.`;
+      coverLetter = `Hello hiring team,\nI currently work as a retail convenience store shift supervisor and do not have prior experience as a ${params.jobTitle}, though I would like to apply to pivot into this field.`;
     } else if (tier === "junior") {
-      coverLetter = `Dear recruiting team,\nI recently graduated and have over 1 year of experience contributing to web features relevant to ${params.jobTitle}. I am eager to learn quickly and grow with your engineering team.`;
+      coverLetter = `Dear recruiting team,\nI recently graduated and have over 1 year of hands-on experience supporting initiatives relevant to ${params.jobTitle}. I am eager to learn quickly and grow with your team.`;
     } else if (tier === "no_cv") {
-      coverLetter = `Dear ${params.jobTitle} hiring team,\nI ran into a temporary PDF upload issue, so here is a brief summary: I have 5 years of production backend experience with NestJS, PostgreSQL query tuning/indexing, Redis/BullMQ, and S3/MinIO multi-tenant SaaS pipelines, cutting P95 latency by 40%.`;
+      coverLetter =
+        domainKey === "engineering"
+          ? `Dear ${params.jobTitle} hiring team,\nI ran into a temporary PDF upload issue, so here is a brief summary: I have 5 years of production backend experience with NestJS, PostgreSQL query tuning/indexing, Redis/BullMQ, and S3/MinIO multi-tenant SaaS pipelines, cutting P95 latency by 40%.`
+          : `Dear ${params.jobTitle} hiring team,\nI ran into a temporary PDF upload issue, so here is a concise summary: I bring 5+ years delivering measurable outcomes in ${params.jobTitle}, improving team efficiency by 35% and consistently exceeding quarterly KPIs.`;
     } else {
-      coverLetter = `Dear hiring team,\nWith deep experience leading scalable B2B SaaS architectures aligned with ${params.jobTitle}, I have cut API latency by 42%, shipped automated CI/CD gates, and partnered closely with Product and QA. I would love to help scale your platform.`;
+      coverLetter =
+        domainKey === "people"
+          ? `Dear hiring team,\nWith 5+ years leading full-cycle technical recruiting for B2B SaaS organizations, I reduced average time-to-hire by 30% and raised offer acceptance to 82%. I am excited to apply for ${params.jobTitle}.`
+          : domainKey === "product"
+            ? `Dear hiring team,\nI bring deep experience leading user research, scalable Design Systems, and B2B SaaS product roadmaps that boosted task completion by 28%. I would love to bring this impact to ${params.jobTitle}.`
+            : domainKey === "gtm"
+              ? `Dear hiring team,\nWith a track record sustaining 115%+ net revenue retention and growing enterprise pipelines quarter over quarter, I am thrilled to apply for ${params.jobTitle}.`
+              : `Dear hiring team,\nWith deep experience leading scalable B2B SaaS architectures aligned with ${params.jobTitle}, I have cut API latency by 42%, shipped automated CI/CD gates, and partnered closely with Product and QA. I would love to help scale your platform.`;
     }
   }
 
@@ -1440,7 +1587,7 @@ export function buildApplicationFormSubmissionSeed(params: {
       questionId: q.id,
       questionText: q.text,
       questionType: q.type,
-      answer: pickRealisticScreeningAnswer(q, tier, locale),
+      answer: pickRealisticScreeningAnswer(q, tier, locale, domainKey),
     }));
 
   return { coverLetter, screeningAnswers };
@@ -1450,6 +1597,8 @@ function pickRealisticScreeningAnswer(
   q: ScreeningQuestion,
   tier: AiTestScenarioKind | "strong" | "good" | "junior",
   locale: OrgLanguage,
+  domain:
+    "engineering" | "people" | "product" | "gtm" | "general" = "engineering",
 ): ScreeningAnswerItem["answer"] {
   const isWeak = tier === "mismatch" || tier === "prompt_injection";
   const isStrong =
@@ -1481,11 +1630,28 @@ function pickRealisticScreeningAnswer(
         ? "https://example.com/no-portfolio"
         : "https://github.com/haihire-demo/enterprise-portfolio";
     case "date":
-      return "2026-12-01";
+      return "2027-01-15";
+    case "file_upload":
+      return null;
     case "long_text":
       if (locale === "vi") {
         if (isWeak) {
-          return "Tôi chưa từng làm qua hệ thống phần mềm hay cơ sở dữ liệu trước đây, chủ yếu quản lý thu ngân tại cửa hàng.";
+          return "Tôi chưa từng làm qua lĩnh vực này trước đây, chủ yếu quản lý thu ngân tại cửa hàng.";
+        }
+        if (domain === "people") {
+          return isStrong
+            ? "Tôi đã trực tiếp xây dựng nguồn ứng viên chủ động, chuẩn hóa rubric phỏng vấn và rút ngắn thời gian tuyển dụng trung bình từ 48 xuống 28 ngày cho 45+ vị trí kỹ thuật & kinh doanh."
+            : "Tôi từng phụ trách sourcing trên LinkedIn/TopDev, điều phối lịch phỏng vấn và chăm sóc trải nghiệm ứng viên xuyên suốt quy trình tuyển dụng.";
+        }
+        if (domain === "product") {
+          return isStrong
+            ? "Tôi đã dẫn dắt quá trình nghiên cứu người dùng và thiết kế lại luồng onboarding B2B SaaS trên Figma với Design Tokens, giúp tăng 28% tỷ lệ hoàn thành tác vụ và giảm 35% ticket hỗ trợ."
+            : "Tôi đã phối hợp cùng đội ngũ Product & Engineering thiết kế wireframe, prototype và tài liệu bàn giao cho các tính năng trọng tâm.";
+        }
+        if (domain === "gtm") {
+          return isStrong
+            ? "Tôi đã mở rộng pipeline khách hàng Enterprise tăng 40% YoY, tối ưu quy trình onboarding sau bán hàng và duy trì Net Revenue Retention (NRR) ổn định ở mức 118%."
+            : "Tôi từng quản lý danh sách khách hàng B2B, theo dõi KPI chuyển đổi và phối hợp các chiến dịch growth cùng Marketing & CS.";
         }
         if (isStrong) {
           return "Tôi đã trực tiếp thiết kế kiến trúc multi-tenant với PostgreSQL Row-Level Security, tạo composite index giảm thời gian truy vấn từ 1.2s xuống 45ms, kết hợp BullMQ + Redis xử lý bất đồng bộ hàng chục nghìn tác vụ mỗi ngày với zero-downtime migration.";
@@ -1496,7 +1662,22 @@ function pickRealisticScreeningAnswer(
         return "Tôi từng làm bài toán CRUD và tối ưu phân trang cơ bản cho website nội bộ quy mô nhỏ trong nhóm 3 người.";
       }
       if (isWeak) {
-        return "I have no prior software engineering or database experience; my background is in retail store shift supervision.";
+        return "I have no prior experience in this domain; my background is in retail store shift supervision.";
+      }
+      if (domain === "people") {
+        return isStrong
+          ? "I scaled outbound engineering sourcing, standardized structured scorecards, and cut average time-to-fill from 48 to 28 days across 45+ technical and GTM hires."
+          : "I managed LinkedIn sourcing pipelines, coordinated multi-round interview loops, and maintained high candidate satisfaction scores.";
+      }
+      if (domain === "product") {
+        return isStrong
+          ? "I led user research and redesigned our B2B SaaS onboarding flow using tokenized Figma systems, boosting task completion by 28% and cutting support tickets by 35%."
+          : "I partnered with PMs and engineers on discovery interviews, interactive prototypes, and detailed handoff specs.";
+      }
+      if (domain === "gtm") {
+        return isStrong
+          ? "I expanded our enterprise pipeline by 40% YoY, streamlined post-sale onboarding playbooks, and sustained 118% net revenue retention."
+          : "I owned B2B account portfolios, tracked funnel conversion KPIs, and partnered with Marketing on demand-gen campaigns.";
       }
       if (isStrong) {
         return "I architected multi-tenant PostgreSQL schemas with Row-Level Security, added composite B-tree indexes cutting query time from 1.2s to 45ms, and operated BullMQ + Redis async pipelines with zero-downtime migrations.";
@@ -1511,13 +1692,13 @@ function pickRealisticScreeningAnswer(
         return isWeak
           ? "Chưa có kinh nghiệm trong lĩnh vực này."
           : isStrong
-            ? "6 năm kinh nghiệm Production, sẵn sàng dẫn dắt kỹ thuật."
+            ? "6 năm kinh nghiệm thực chiến, sẵn sàng dẫn dắt."
             : "Có kinh nghiệm triển khai thực tế và sẵn sàng trao đổi chi tiết.";
       }
       return isWeak
-        ? "No prior experience in this technical domain."
+        ? "No prior experience in this domain."
         : isStrong
-          ? "6 years of production experience, ready to lead architecture."
-          : "Hands-on production delivery experience and happy to walk through details.";
+          ? "6 years of production experience, ready to lead."
+          : "Hands-on delivery experience and happy to walk through details.";
   }
 }

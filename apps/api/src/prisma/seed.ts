@@ -1,19 +1,11 @@
 import crypto from "node:crypto";
 import { env } from "../config/env";
 import bcrypt from "bcryptjs";
-import {
-  EmailFlowKey as PrismaEmailFlowKey,
-  EmailTemplateType as PrismaEmailTemplateType,
-  PrismaClient,
-  Prisma,
-} from "@prisma/client";
+import { PrismaClient, Prisma } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { DEMO_ACCOUNTS, DEMO_PASSWORD } from "../auth/constants.ts";
 import { toInstant } from "../common/date.util.ts";
 import {
-  EMAIL_FLOW_DEFINITIONS,
-  EMAIL_FLOW_KEYS,
-  DEFAULT_TEMPLATES,
   formatUserDisplayName,
   parseSalaryDescriptor,
   SourcingChannel,
@@ -29,7 +21,6 @@ import {
 import {
   BASE_JOB_CONFIGS_BY_LOCALE,
   LOCATIONS_BY_LOCALE,
-  SALARY_RANGES_BY_LOCALE,
   SEED_COPY_BY_LOCALE,
   SEED_PIPELINE_STAGES_BY_LOCALE,
   SEED_TRACKING_LINKS_BY_LOCALE,
@@ -50,12 +41,39 @@ import {
   type AiTestScenarioKind,
   type SeedJobBlueprintTemplates,
 } from "./seed-ai-profiles.util.ts";
+import {
+  createSeedClock,
+  DAY_MS,
+  HOUR_MS,
+  MINUTE_MS,
+} from "./seed/seed-time.util.ts";
+import { buildSeedJobSpecs, resolveJobDates } from "./seed/seed-jobs.util.ts";
+import {
+  buildApplicationAiEvaluation,
+  buildDemo1DisabledSampleAiConfig,
+  type SeedAiEvalDisposition,
+} from "./seed/seed-ai-evaluations.util.ts";
+import {
+  buildEmailFlowConfigsSeed,
+  buildEmailLogsSeed,
+  buildLocalizedEmailTemplates,
+  type EmailLogSeedRef,
+} from "./seed/seed-engagement.util.ts";
+import {
+  buildDeletedOrganizationsSeed,
+  buildInviteLinksSeed,
+  buildOrgAuditLogsSeed,
+  buildPlatformAuditLogsSeed,
+  buildRolePermissionOverridesSeed,
+  buildUserSessionsAndLogsSeed,
+  buildWebhookSettingsSeed,
+} from "./seed/seed-governance.util.ts";
 
 const adapter = new PrismaPg({ connectionString: env.DATABASE_URL });
 export const prisma = new PrismaClient({ adapter });
 
 const defaultPasswordHash = bcrypt.hashSync(DEMO_PASSWORD, 10);
-const FIXED_SEED_EPOCH_MS = Date.parse("2026-11-19T06:00:00.000Z");
+const seedClock = createSeedClock();
 
 /**
  * Generates a deterministic RFC 4122 v4 UUID from structural numeric indices
@@ -86,11 +104,14 @@ const UUID_NS = {
   CANDIDATE: "4001",
   STORED_FILE: "4002",
   CANDIDATE_NOTE: "4003",
+  CANDIDATE_DOC: "4004",
   APPLICATION: "5001",
   APPLICATION_NOTE: "5002",
+  AI_EVAL: "5003",
   INTERVIEW: "6001",
   NOTIFICATION: "7001",
   ACTIVITY_LOG: "8001",
+  TRASH: "9001",
 } as const;
 
 function parseSalaryRangeSeed(salaryRange: string): {
@@ -162,7 +183,7 @@ const ALL_SEED_USERS: readonly SeedUserSpec[] = [
     rolesByOrg: { 1: "ADMIN", 2: "ADMIN" },
   },
   {
-    id: "00000000-0000-4000-8000-000000000101",
+    id: "00000000-0000-4000-8000-000000000002",
     email: "admin1@tun.io.vn",
     firstName: "Admin 1",
     lastName: "Demo",
@@ -170,7 +191,7 @@ const ALL_SEED_USERS: readonly SeedUserSpec[] = [
     rolesByOrg: { 1: "ADMIN", 2: "RECRUITER" },
   },
   {
-    id: "00000000-0000-4000-8000-000000000102",
+    id: "00000000-0000-4000-8000-000000000003",
     email: "admin2@tun.io.vn",
     firstName: "Admin 2",
     lastName: "Demo",
@@ -371,7 +392,7 @@ const ORG_BLUEPRINTS: readonly OrgBlueprint[] = [
     id: "00000000-0000-4000-8000-000000000010",
     name: "Demo 1",
     slug: "demo-1",
-    ownerId: "00000000-0000-4000-8000-000000000101",
+    ownerId: "00000000-0000-4000-8000-000000000002",
     defaultLanguage: "vi",
     timezone: "Asia/Ho_Chi_Minh",
     dateFormat: "DD/MM/YYYY",
@@ -380,7 +401,7 @@ const ORG_BLUEPRINTS: readonly OrgBlueprint[] = [
     defaultCurrency: "VND",
     fromName: "Đội ngũ Tuyển dụng Demo 1",
     fromEmail: "careers-demo1@tun.io.vn",
-    jobStatusCounts: { PUBLISHED: 8, DRAFT: 6, CLOSED: 6 },
+    jobStatusCounts: { PUBLISHED: 9, DRAFT: 5, CLOSED: 4 },
     trackingLinkCount: 24,
     totalTrackingClickRows: 780,
     candidateJobCountDist: { 0: 14, 1: 46, 2: 24, 3: 18, 4: 10, 5: 5, 6: 3 },
@@ -389,8 +410,8 @@ const ORG_BLUEPRINTS: readonly OrgBlueprint[] = [
       SCREENING: 39,
       INTERVIEW: 42,
       OFFER: 34,
-      HIRED: 35,
-      REJECTED: 36,
+      HIRED: 18,
+      REJECTED: 53,
     },
     totalInterviews: 248,
     adminNotifications: { total: 12, unread: 7 },
@@ -401,7 +422,7 @@ const ORG_BLUEPRINTS: readonly OrgBlueprint[] = [
     id: "00000000-0000-4000-8000-000000000020",
     name: "Demo 2",
     slug: "demo-2",
-    ownerId: "00000000-0000-4000-8000-000000000102",
+    ownerId: "00000000-0000-4000-8000-000000000003",
     defaultLanguage: "en",
     timezone: "UTC",
     dateFormat: "MM/DD/YYYY",
@@ -410,7 +431,7 @@ const ORG_BLUEPRINTS: readonly OrgBlueprint[] = [
     defaultCurrency: "USD",
     fromName: "Demo 2 Recruitment Team",
     fromEmail: "careers-demo2@tun.io.vn",
-    jobStatusCounts: { PUBLISHED: 7, DRAFT: 5, CLOSED: 4 },
+    jobStatusCounts: { PUBLISHED: 7, DRAFT: 4, CLOSED: 3 },
     trackingLinkCount: 20,
     totalTrackingClickRows: 610,
     candidateJobCountDist: { 0: 10, 1: 35, 2: 18, 3: 13, 4: 8, 5: 4, 6: 2 },
@@ -419,8 +440,8 @@ const ORG_BLUEPRINTS: readonly OrgBlueprint[] = [
       SCREENING: 29,
       INTERVIEW: 31,
       OFFER: 26,
-      HIRED: 27,
-      REJECTED: 27,
+      HIRED: 14,
+      REJECTED: 40,
     },
     totalInterviews: 186,
     adminNotifications: { total: 14, unread: 8 },
@@ -455,7 +476,23 @@ class InterviewSlotManager {
   }
 
   private initQueues() {
-    const now = new Date();
+    const now = seedClock.now();
+
+    // Today slots: schedule up to 4 interviews later today (UTC / VN friendly) so Dashboard "Hôm nay" lights up
+    const todayStr = now.toISOString().split("T")[0];
+    const currentHour = now.getUTCHours();
+    const todayHours = [
+      Math.min(22, currentHour + 1),
+      Math.min(22, currentHour + 2),
+      Math.min(23, currentHour + 3),
+      Math.min(23, currentHour + 4),
+    ];
+    for (const hr of todayHours) {
+      this.upcomingSlots.push({
+        date: todayStr,
+        time: `${hr.toString().padStart(2, "0")}:15`,
+      });
+    }
 
     // Upcoming slots: Day +1 onward (1200+ weekday slots)
     let upDay = 1;
@@ -575,10 +612,16 @@ class InterviewSlotManager {
     const roundTypes = [
       "HR_SCREENING",
       "TECHNICAL",
+      "ASSESSMENT",
       "CULTURE_FIT",
       "FINAL_ROUND",
     ] as const;
-    const type = roundTypes[Math.min(round - 1, roundTypes.length - 1)];
+    const type =
+      round === totalRounds && totalRounds >= 2
+        ? "FINAL_ROUND"
+        : round === 2 && seedIndex % 3 === 0
+          ? "ASSESSMENT"
+          : roundTypes[Math.min(round - 1, roundTypes.length - 1)];
 
     const formats = ["MEET", "ZOOM", "TEAMS", "OFFICE"] as const;
     const format = formats[(seedIndex + round) % formats.length];
@@ -595,10 +638,14 @@ class InterviewSlotManager {
         ? copy.officeMapUrl
         : null;
 
-    const tzSuffix = locale === "vi" ? "+07:00" : "Z";
-    const scheduledAt = toInstant(
-      new Date(`${slot.date}T${slot.time}:00${tzSuffix}`),
-    );
+    const scheduledAt =
+      slot.date === seedClock.now().toISOString().split("T")[0]
+        ? toInstant(new Date(`${slot.date}T${slot.time}:00Z`))
+        : toInstant(
+            new Date(
+              `${slot.date}T${slot.time}:00${locale === "vi" ? "+07:00" : "Z"}`,
+            ),
+          );
 
     return {
       scheduledAt,
@@ -653,46 +700,6 @@ function getDomainForChannel(channel: SourcingChannel): string {
 }
 
 /**
- * Deterministically assigns fixed statuses to N jobs matching exact statusCounts,
- * preserving critical E2E statuses at indices 1, 8, 13, 14.
- */
-function buildDeterministicJobStatuses(
-  counts: Record<JobStatusName, number>,
-): JobStatusName[] {
-  const total = counts.PUBLISHED + counts.DRAFT + counts.CLOSED;
-  const result = new Array<JobStatusName>(total);
-  const remaining = { ...counts };
-
-  const pinStatus = (idx: number, status: JobStatusName) => {
-    if (idx < total && remaining[status] > 0) {
-      result[idx] = status;
-      remaining[status]--;
-    }
-  };
-
-  pinStatus(1, "PUBLISHED");
-  pinStatus(8, "PUBLISHED");
-  pinStatus(13, "CLOSED");
-  pinStatus(14, "DRAFT");
-
-  const rotation: JobStatusName[] = ["PUBLISHED", "DRAFT", "CLOSED"];
-  let rotIdx = 0;
-  for (let i = 0; i < total; i++) {
-    if (result[i]) continue;
-    for (let attempt = 0; attempt < 3; attempt++) {
-      const candidateStatus = rotation[(rotIdx + attempt) % 3];
-      if (remaining[candidateStatus] > 0) {
-        result[i] = candidateStatus;
-        remaining[candidateStatus]--;
-        rotIdx = (rotIdx + attempt + 1) % 3;
-        break;
-      }
-    }
-  }
-  return result;
-}
-
-/**
  * Deterministically expands count distributions into an evenly interleaved array
  * of exact length = sum(counts) without Math.random().
  */
@@ -716,36 +723,6 @@ function buildInterleavedList<T extends string | number>(
     }
   }
   return result;
-}
-
-/**
- * Splits an exact integer total across weighted buckets deterministically.
- */
-function allocateExactIntegers(
-  total: number,
-  weights: readonly number[],
-): number[] {
-  const weightSum = weights.reduce((a, b) => a + b, 0);
-  if (weightSum === 0) return weights.map(() => 0);
-
-  const exacts = weights.map((w) => (w * total) / weightSum);
-  const alloc = exacts.map((v) => Math.floor(v));
-  let remainder = total - alloc.reduce((a, b) => a + b, 0);
-
-  const rankedIndices = exacts
-    .map((v, idx) => ({ idx, frac: v - Math.floor(v) }))
-    .sort((a, b) => b.frac - a.frac || a.idx - b.idx);
-
-  let ptr = 0;
-  while (remainder > 0 && rankedIndices.length > 0) {
-    const target = rankedIndices[ptr % rankedIndices.length];
-    if (weights[target.idx] > 0) {
-      alloc[target.idx]++;
-      remainder--;
-    }
-    ptr++;
-  }
-  return alloc;
 }
 
 /**
@@ -935,7 +912,10 @@ export async function runSeed(): Promise<void> {
   console.log("==================================================");
 
   // 2.1 Seed all 23 users
-  for (const u of ALL_SEED_USERS) {
+  for (let uIdx = 0; uIdx < ALL_SEED_USERS.length; uIdx++) {
+    const u = ALL_SEED_USERS[uIdx];
+    const isDemo2Only =
+      u.rolesByOrg[2] !== undefined && u.rolesByOrg[1] === undefined;
     await prisma.user.upsert({
       where: { id: u.id },
       create: {
@@ -944,19 +924,25 @@ export async function runSeed(): Promise<void> {
         firstName: u.firstName,
         lastName: u.lastName,
         password: defaultPasswordHash,
-        createdAt: toInstant(new Date(FIXED_SEED_EPOCH_MS - 30 * 86400000)),
-        updatedAt: toInstant(new Date(FIXED_SEED_EPOCH_MS)),
+        preferredLanguage: isDemo2Only ? "en" : "vi",
+        preferredTimezone: isDemo2Only ? "UTC" : "Asia/Ho_Chi_Minh",
+        avatarSource: uIdx % 3 === 1 ? "GRAVATAR" : "NONE",
+        createdAt: seedClock.daysAgo(120),
+        updatedAt: seedClock.daysAgo(2),
       },
       update: {
         email: u.email,
         firstName: u.firstName,
         lastName: u.lastName,
         password: defaultPasswordHash,
+        preferredLanguage: isDemo2Only ? "en" : "vi",
+        preferredTimezone: isDemo2Only ? "UTC" : "Asia/Ho_Chi_Minh",
+        avatarSource: uIdx % 3 === 1 ? "GRAVATAR" : "NONE",
       },
     });
   }
 
-  // 2.2 Seed the 2 organizations (demo-1 [vi] & demo-2 [en]) with synced localization settings
+  // 2.2 Seed the 2 active organizations (demo-1 [vi] & demo-2 [en]) + 2 soft-deleted orgs for /account recovery
   for (const bp of ORG_BLUEPRINTS) {
     await prisma.organization.upsert({
       where: { id: bp.id },
@@ -971,8 +957,9 @@ export async function runSeed(): Promise<void> {
         timeFormat: bp.timeFormat,
         nameDisplayOrder: bp.nameDisplayOrder,
         defaultCurrency: bp.defaultCurrency,
-        createdAt: toInstant(new Date(FIXED_SEED_EPOCH_MS - 25 * 86400000)),
-        updatedAt: toInstant(new Date(FIXED_SEED_EPOCH_MS)),
+        auditLogRetentionDays: bp.orgIndex === 1 ? 90 : 180,
+        createdAt: seedClock.daysAgo(110),
+        updatedAt: seedClock.daysAgo(1),
       },
       update: {
         name: bp.name,
@@ -984,9 +971,20 @@ export async function runSeed(): Promise<void> {
         timeFormat: bp.timeFormat,
         nameDisplayOrder: bp.nameDisplayOrder,
         defaultCurrency: bp.defaultCurrency,
+        auditLogRetentionDays: bp.orgIndex === 1 ? 90 : 180,
       },
     });
   }
+
+  const deletedOrgsData = buildDeletedOrganizationsSeed(
+    GLOBAL_ADMIN_ID,
+    seedClock,
+  );
+  await prisma.organization.createMany({ data: deletedOrgsData });
+
+  const demo1HasSavedAi =
+    savedAiConnections.some((c) => c.organization?.slug === "demo-1") ||
+    savedAiSettings.some((s) => s.organization?.slug === "demo-1");
 
   for (const conn of savedAiConnections) {
     const matchedBp = ORG_BLUEPRINTS.find(
@@ -1046,7 +1044,43 @@ export async function runSeed(): Promise<void> {
     });
   }
 
-  // 2.3 Seed 26 deterministic memberships (13 users per org) & NotificationPreferences
+  // On a clean DB where Demo 1 has no saved real AI settings, seed disabled sample connections & routing
+  // so /settings/integrations/ai shows UNTESTED/ERROR/FAILOVER states with zero outbound runtime calls.
+  if (!demo1HasSavedAi) {
+    const sampleAi = buildDemo1DisabledSampleAiConfig(
+      ORG_BLUEPRINTS[0].id,
+      seedClock,
+    );
+    await prisma.organizationAiSetting.create({ data: sampleAi.setting });
+    for (const c of sampleAi.connections) {
+      await prisma.organizationAiConnection.create({ data: c });
+    }
+    for (const r of sampleAi.routes) {
+      await prisma.organizationAiFeatureRoute.create({ data: r });
+    }
+  }
+
+  // Platform audit logs + User sessions & security logs
+  await prisma.platformAuditLog.createMany({
+    data: buildPlatformAuditLogsSeed(
+      GLOBAL_ADMIN_ID,
+      ORG_BLUEPRINTS[0].id,
+      ORG_BLUEPRINTS[1].id,
+      seedClock,
+    ),
+  });
+  const secSeed = buildUserSessionsAndLogsSeed(
+    [
+      GLOBAL_ADMIN_ID,
+      "00000000-0000-4000-8000-000000000002",
+      "00000000-0000-4000-8000-000000000003",
+    ],
+    seedClock,
+  );
+  await prisma.userSession.createMany({ data: secSeed.sessions });
+  await prisma.userSecurityLog.createMany({ data: secSeed.securityLogs });
+
+  // 2.3 Seed 26 deterministic memberships (13 users per org) & varied NotificationPreferences
   const membershipsData: Prisma.OrganizationMemberCreateManyInput[] = [];
   const notifPrefsData: Prisma.NotificationPreferenceCreateManyInput[] = [];
 
@@ -1061,16 +1095,16 @@ export async function runSeed(): Promise<void> {
         organizationId: bp.id,
         userId: u.id,
         role,
-        createdAt: toInstant(new Date(FIXED_SEED_EPOCH_MS - 20 * 86400000)),
-        updatedAt: toInstant(new Date(FIXED_SEED_EPOCH_MS)),
+        createdAt: seedClock.daysAgo(105),
+        updatedAt: seedClock.daysAgo(2),
       });
       notifPrefsData.push({
         organizationId: bp.id,
         userId: u.id,
-        applicationWebsite: true,
+        applicationWebsite: role !== "INTERVIEWER",
         interviewWebsite: true,
-        applicationEmail: false,
-        interviewEmail: false,
+        applicationEmail: u.id === GLOBAL_ADMIN_ID || userIdx % 4 === 1,
+        interviewEmail: u.id === bp.ownerId || userIdx % 3 === 0,
       });
     });
   }
@@ -1079,32 +1113,6 @@ export async function runSeed(): Promise<void> {
   await prisma.notificationPreference.createMany({ data: notifPrefsData });
 
   const sharedSlotManager = new InterviewSlotManager();
-
-  const WORKPLACES = ["ON_SITE", "HYBRID", "REMOTE", "FIELD"] as const;
-  const JOB_TYPES = [
-    "FULL_TIME",
-    "PART_TIME",
-    "CONTRACT",
-    "TEMPORARY",
-    "SEASONAL",
-    "FREELANCE",
-    "INTERNSHIP",
-    "APPRENTICESHIP",
-    "PER_DIEM",
-    "VOLUNTEER",
-  ] as const;
-  const EXP_LEVELS = [
-    "INTERN",
-    "ENTRY_LEVEL",
-    "JUNIOR",
-    "MID_LEVEL",
-    "SENIOR_LEVEL",
-    "LEAD",
-    "MANAGER",
-    "DIRECTOR",
-    "EXECUTIVE",
-  ] as const;
-  const OPENINGS_POOL = [1, 2, 3, 1, 5, 2, 1, 4] as const;
 
   const summaryRows: Array<{
     slug: string;
@@ -1124,7 +1132,6 @@ export async function runSeed(): Promise<void> {
     const copy = SEED_COPY_BY_LOCALE[orgLocale];
     const baseJobConfigs = BASE_JOB_CONFIGS_BY_LOCALE[orgLocale];
     const locations = LOCATIONS_BY_LOCALE[orgLocale];
-    const salaryRanges = SALARY_RANGES_BY_LOCALE[orgLocale];
     const pipelineStagesDef = SEED_PIPELINE_STAGES_BY_LOCALE[orgLocale];
     const trackingLinkTemplates = SEED_TRACKING_LINKS_BY_LOCALE[orgLocale];
 
@@ -1201,179 +1208,95 @@ export async function runSeed(): Promise<void> {
           shouldRestoreEmail && savedEmail ? savedEmail.resendApiKey : null,
         sendgridApiKey:
           shouldRestoreEmail && savedEmail ? savedEmail.sendgridApiKey : null,
-        updatedAt: toInstant(new Date(FIXED_SEED_EPOCH_MS)),
+        updatedAt: seedClock.daysAgo(2),
       },
     });
 
-    // Email templates (5 English system templates + 4 EmailFlowConfigs)
-    const emailTemplatesToInsert: Prisma.EmailTemplateCreateManyInput[] =
-      DEFAULT_TEMPLATES.map((def, idx) => ({
-        id: detUuid(UUID_NS.EMAIL_TEMPLATE, bp.orgIndex, idx + 1),
-        organizationId: bp.id,
-        type: def.type as PrismaEmailTemplateType,
-        name: def.name,
-        subject: def.subject,
-        body: def.body,
-        enabled: true,
-        isSystem: true,
-        variables: def.variables as unknown as Prisma.InputJsonValue,
-        createdAt: toInstant(
-          new Date(FIXED_SEED_EPOCH_MS - 20 * 86400000 + idx * 60000),
-        ),
-        updatedAt: toInstant(new Date(FIXED_SEED_EPOCH_MS)),
-      }));
-
+    // Email templates (localized VI/EN system + custom + disabled) & enabled EmailFlowConfigs
+    const emailTemplatesToInsert = buildLocalizedEmailTemplates(
+      bp.orgIndex,
+      bp.id,
+      orgLocale,
+      seedClock,
+      detUuid,
+      UUID_NS.EMAIL_TEMPLATE,
+    );
     await prisma.emailTemplate.createMany({ data: emailTemplatesToInsert });
 
-    const emailFlowsToInsert: Prisma.EmailFlowConfigCreateManyInput[] =
-      EMAIL_FLOW_KEYS.map((flowKey, idx) => {
-        const defaultType = EMAIL_FLOW_DEFINITIONS[flowKey].defaultTemplateType;
-        const matchedSystemTemplate = emailTemplatesToInsert.find(
-          (t) => t.isSystem && t.type === defaultType,
-        );
-        return {
-          id: detUuid(UUID_NS.EMAIL_FLOW, bp.orgIndex, idx + 1),
-          organizationId: bp.id,
-          flowKey: flowKey as PrismaEmailFlowKey,
-          templateId: matchedSystemTemplate?.id ?? null,
-          enabled: false,
-          createdAt: toInstant(new Date(FIXED_SEED_EPOCH_MS - 20 * 86400000)),
-          updatedAt: toInstant(new Date(FIXED_SEED_EPOCH_MS)),
-        };
-      });
-
+    const emailFlowsToInsert = buildEmailFlowConfigsSeed(
+      bp.orgIndex,
+      bp.id,
+      emailTemplatesToInsert,
+      seedClock,
+      detUuid,
+      UUID_NS.EMAIL_FLOW,
+    );
     await prisma.emailFlowConfig.createMany({ data: emailFlowsToInsert });
 
-    // Audit Logs (4 deterministic entries per org)
+    // Team Invite Links & Usages (ACTIVE open, ACTIVE email-bound, limit-reached, EXPIRED, REVOKED)
     const ownerUser = orgUsers.find((u) => u.id === bp.ownerId) ?? orgUsers[0];
     const secondaryAdmin =
       orgUsers.find(
         (u) =>
           u.role === "ADMIN" && u.id !== bp.ownerId && u.id !== GLOBAL_ADMIN_ID,
       ) ?? orgUsers[0];
-    await prisma.organizationAuditLog.createMany({
-      data: [
-        {
-          id: detUuid(UUID_NS.AUDIT_LOG, bp.orgIndex, 1),
-          organizationId: bp.id,
-          actorId: GLOBAL_ADMIN_ID,
-          action: "ORG_LOCALIZATION_UPDATED",
-          resource: "ORGANIZATION",
-          targetId: bp.id,
-          targetLabel: bp.name,
-          changes: [
-            {
-              field: "defaultLanguage",
-              before: bp.defaultLanguage === "vi" ? "en" : "vi",
-              after: bp.defaultLanguage,
-            },
-            {
-              field: "timezone",
-              before: bp.timezone === "UTC" ? "Asia/Ho_Chi_Minh" : "UTC",
-              after: bp.timezone,
-            },
-            {
-              field: "nameDisplayOrder",
-              before:
-                bp.nameDisplayOrder === "FIRST_LAST"
-                  ? "LAST_FIRST"
-                  : "FIRST_LAST",
-              after: bp.nameDisplayOrder,
-            },
-            {
-              field: "defaultCurrency",
-              before: bp.defaultCurrency === "USD" ? "VND" : "USD",
-              after: bp.defaultCurrency,
-            },
-          ] as unknown as Prisma.InputJsonValue,
-          metadata: {
-            defaultLanguage: bp.defaultLanguage,
-            timezone: bp.timezone,
-            dateFormat: bp.dateFormat,
-            timeFormat: bp.timeFormat,
-            nameDisplayOrder: bp.nameDisplayOrder,
-            defaultCurrency: bp.defaultCurrency,
-          },
-          createdAt: toInstant(new Date(FIXED_SEED_EPOCH_MS - 6 * 86400000)),
-        },
-        {
-          id: detUuid(UUID_NS.AUDIT_LOG, bp.orgIndex, 2),
-          organizationId: bp.id,
-          actorId: ownerUser.id,
-          action: "MEMBER_ROLE_CHANGED",
-          resource: "MEMBER",
-          targetId: orgUsers[5].id,
-          targetLabel: orgUsers[5].displayName,
-          changes: [
-            {
-              field: "role",
-              before: "INTERVIEWER",
-              after: orgUsers[5].role,
-            },
-          ] as unknown as Prisma.InputJsonValue,
-          metadata: {
-            targetEmail: orgUsers[5].email,
-            oldRole: "INTERVIEWER",
-            newRole: orgUsers[5].role,
-          },
-          createdAt: toInstant(new Date(FIXED_SEED_EPOCH_MS - 4 * 86400000)),
-        },
-        {
-          id: detUuid(UUID_NS.AUDIT_LOG, bp.orgIndex, 3),
-          organizationId: bp.id,
-          actorId: secondaryAdmin.id,
-          action: "MEMBER_ROLE_CHANGED",
-          resource: "MEMBER",
-          targetId: orgUsers[6].id,
-          targetLabel: orgUsers[6].displayName,
-          changes: [
-            {
-              field: "role",
-              before: "MEMBER",
-              after: orgUsers[6].role,
-            },
-          ] as unknown as Prisma.InputJsonValue,
-          metadata: {
-            targetEmail: orgUsers[6].email,
-            oldRole: "MEMBER",
-            newRole: orgUsers[6].role,
-          },
-          createdAt: toInstant(new Date(FIXED_SEED_EPOCH_MS - 2 * 86400000)),
-        },
-        {
-          id: detUuid(UUID_NS.AUDIT_LOG, bp.orgIndex, 4),
-          organizationId: bp.id,
-          actorId: ownerUser.id,
-          action: "ROLE_PERMISSIONS_UPDATED",
-          resource: "ROLE_PERMISSIONS",
-          targetId: "INTERVIEWER",
-          targetLabel: "INTERVIEWER",
-          changes: [
-            {
-              field: "interview:submit_scorecard",
-              before: false,
-              after: true,
-            },
-          ] as unknown as Prisma.InputJsonValue,
-          metadata: {
-            role: "INTERVIEWER",
-            changesCount: 1,
-          },
-          createdAt: toInstant(new Date(FIXED_SEED_EPOCH_MS - 1 * 86400000)),
-        },
-      ],
+
+    const inviteSeed = buildInviteLinksSeed(
+      bp.orgIndex,
+      bp.id,
+      ownerUser.id,
+      orgUsers
+        .filter((u) => u.role !== "ADMIN")
+        .slice(0, 3)
+        .map((u) => ({ id: u.id, email: u.email })),
+      seedClock,
+      detUuid,
+    );
+    await prisma.inviteLink.createMany({ data: inviteSeed.links });
+    await prisma.inviteLinkUsage.createMany({ data: inviteSeed.usages });
+
+    // Safe OrganizationRolePermission overrides (never MEMBER or ADMIN)
+    await prisma.organizationRolePermission.createMany({
+      data: buildRolePermissionOverridesSeed(
+        bp.orgIndex,
+        bp.id,
+        seedClock,
+        detUuid,
+      ),
     });
 
-    // 1. Seed Deterministic Jobs
-    const jobStatuses = buildDeterministicJobStatuses(bp.jobStatusCounts);
+    // Webhook Settings covering all 3 providers (TELEGRAM, DISCORD, GENERIC) × 3 events
+    await prisma.organizationWebhookSetting.createMany({
+      data: buildWebhookSettingsSeed(
+        bp.orgIndex,
+        bp.id,
+        ownerUser.id,
+        seedClock,
+        detUuid,
+      ),
+    });
+
+    // 1. Seed Deterministic, Realistic Jobs (all 4 statuses, 10 types, 4 workplaces, 9 levels, 3 salary periods)
+    const totalJobsForOrg = bp.orgIndex === 1 ? 20 : 16;
+    const jobSpecs = buildSeedJobSpecs(bp.orgIndex, orgLocale, totalJobsForOrg);
     const createdJobIds: string[] = [];
+    const jobCreatedAtById = new Map<string, Date>();
+    const jobStatusById = new Map<string, string>();
+    const jobOpeningsById = new Map<string, number>();
+    const jobTitleById = new Map<string, string>();
     const jobsToInsert: Prisma.JobCreateManyInput[] = [];
     const jobTemplatesById = new Map<
       string,
-      { title: string } & SeedJobBlueprintTemplates
+      {
+        title: string;
+        description: string;
+        experienceLevel: string;
+        workplace: string;
+      } & SeedJobBlueprintTemplates
     >();
 
-    for (let i = 0; i < jobStatuses.length; i++) {
+    for (let i = 0; i < jobSpecs.length; i++) {
+      const spec = jobSpecs[i];
       const baseConfig = baseJobConfigs[i % baseJobConfigs.length];
       const jobTemplates = buildJobBlueprintTemplates(
         i,
@@ -1381,24 +1304,20 @@ export async function runSeed(): Promise<void> {
         baseConfig.department,
         orgLocale,
       );
-      const status = jobStatuses[i];
+      const status = spec.status;
       const seedIdx = bp.orgIndex * 100 + i;
-      const workplace = WORKPLACES[seedIdx % WORKPLACES.length];
+      const workplace = spec.workplace;
       const location = locations[seedIdx % locations.length];
-      const type = JOB_TYPES[(seedIdx + 1) % JOB_TYPES.length];
-      const experienceLevel = EXP_LEVELS[(seedIdx + 2) % EXP_LEVELS.length];
-      const salaryRange = salaryRanges[(seedIdx + 3) % salaryRanges.length];
-      const openings = OPENINGS_POOL[(seedIdx + 4) % OPENINGS_POOL.length];
-      const applicationDeadline =
-        seedIdx % 4 === 0
-          ? null
-          : new Date(Date.UTC(2027, (seedIdx % 6) + 1, 10 + (seedIdx % 18)));
-      const startDate =
-        seedIdx % 3 === 0
-          ? null
-          : new Date(
-              Date.UTC(2027, ((seedIdx + 1) % 6) + 2, 1 + (seedIdx % 15)),
-            );
+      const type = spec.type;
+      const experienceLevel = spec.experienceLevel;
+      const salaryRange = spec.salaryRange;
+      const openings = spec.openings;
+      const {
+        createdAt: jobCreatedAt,
+        updatedAt: jobUpdatedAt,
+        applicationDeadline,
+        startDate,
+      } = resolveJobDates(spec, seedClock);
       const overviewParagraphs = baseConfig.description
         .split(/\r?\n+/)
         .map((line) => line.trim())
@@ -1420,16 +1339,11 @@ export async function runSeed(): Promise<void> {
             ? DEMO1_RECRUITER_JOB_ID
             : detUuid(UUID_NS.JOB, bp.orgIndex, i + 1);
 
-      const jobAgeDays = 5 + ((i * 3 + bp.orgIndex * 2) % 45);
-      const jobCreatedAt = toInstant(
-        new Date(FIXED_SEED_EPOCH_MS - jobAgeDays * 86400000),
-      );
       const creatorId =
         bp.orgIndex === 1 && (i === 1 || i === 8)
           ? GLOBAL_ADMIN_ID
           : jobCreatorPool[i % jobCreatorPool.length].id;
 
-      const jobCreatorIdx = i;
       const salaryParsed = parseSalaryRangeSeed(salaryRange);
 
       jobsToInsert.push({
@@ -1437,6 +1351,7 @@ export async function runSeed(): Promise<void> {
         title: baseConfig.title,
         department: baseConfig.department,
         location,
+        postalCode: spec.postalCode,
         workplace,
         type,
         experienceLevel,
@@ -1458,15 +1373,29 @@ export async function runSeed(): Promise<void> {
         organizationId: bp.id,
         createdById: creatorId,
         createdAt: jobCreatedAt,
-        updatedAt: jobCreatedAt,
+        updatedAt: jobUpdatedAt,
       });
       jobTemplatesById.set(jobId, {
         title: baseConfig.title,
+        description: richDescription,
+        experienceLevel,
+        workplace,
         ...jobTemplates,
       });
+      jobCreatedAtById.set(jobId, jobCreatedAt);
+      jobStatusById.set(jobId, status);
+      jobOpeningsById.set(jobId, openings);
+      jobTitleById.set(jobId, baseConfig.title);
       createdJobIds.push(jobId);
-      void jobCreatorIdx;
     }
+
+    const eligibleAppJobIndices = createdJobIds
+      .map((id, idx) => ({ id, idx, status: jobStatusById.get(id) }))
+      .filter((j) => j.status === "PUBLISHED" || j.status === "CLOSED")
+      .map((j) => j.idx);
+    const publishedJobIds = createdJobIds.filter(
+      (id) => jobStatusById.get(id) === "PUBLISHED",
+    );
 
     const pipelineStagesToInsert: Prisma.PipelineStageCreateManyInput[] = [];
     const stageIdByJobAndCategory = new Map<string, string>();
@@ -1486,6 +1415,7 @@ export async function runSeed(): Promise<void> {
           orderIndex: stageDef.orderIndex,
           color: stageDef.color,
           isTerminal: stageDef.isTerminal,
+          isDefault: true,
         });
         stageIdByJobAndCategory.set(`${jobId}:${stageDef.category}`, stageId);
       });
@@ -1494,20 +1424,15 @@ export async function runSeed(): Promise<void> {
     await prisma.job.createMany({ data: jobsToInsert });
     await prisma.pipelineStage.createMany({ data: pipelineStagesToInsert });
 
-    // 2. Seed Deterministic Tracking Links & Exact Click Counts
+    // 2. Seed Deterministic Tracking Links (exact clicksCount === COUNT(TrackingClick), active links on PUBLISHED jobs)
     const selectedLinkTemplates = trackingLinkTemplates.slice(
       0,
       bp.trackingLinkCount,
     );
-    const clickWeights = selectedLinkTemplates.map((l) => l.clicksCount);
-    const exactClickRowCounts = allocateExactIntegers(
-      bp.totalTrackingClickRows,
-      clickWeights,
-    );
-
     const createdTrackingLinks: Array<{
       id: string;
       name: string;
+      token: string;
       source: SourcingChannel;
       customSource: string | null;
       jobId: string | null;
@@ -1517,6 +1442,7 @@ export async function runSeed(): Promise<void> {
       utmTerm: string | null;
       utmContent: string | null;
       isActive: boolean;
+      createdAt: Date;
     }> = [];
     const trackingLinksToInsert: Prisma.TrackingLinkCreateManyInput[] = [];
     const clicksToInsert: Prisma.TrackingClickCreateManyInput[] = [];
@@ -1524,15 +1450,34 @@ export async function runSeed(): Promise<void> {
     for (let li = 0; li < selectedLinkTemplates.length; li++) {
       const item = selectedLinkTemplates[li];
       const linkId = detUuid(UUID_NS.TRACKING_LINK, bp.orgIndex, li + 1);
-      const assignedJobId =
-        item.jobIndex !== null && createdJobIds[item.jobIndex]
-          ? createdJobIds[item.jobIndex]
-          : null;
-      const linkCreatedAt = toInstant(
-        new Date(FIXED_SEED_EPOCH_MS - item.ageDays * 86400000),
-      );
       const token =
         bp.orgIndex === 1 ? item.token : `${item.token}-d${bp.orgIndex}`;
+      const isFreshZeroPinned = token === "lnk-x-fresh-zero";
+      const isTechInAsiaPinned = token === "lnk-techinasia-fair";
+
+      let assignedJobId: string | null = null;
+      if (isFreshZeroPinned && bp.orgIndex === 1) {
+        assignedJobId = DEMO1_BACKEND_JOB_ID;
+      } else if (isTechInAsiaPinned && bp.orgIndex === 1) {
+        assignedJobId = DEMO1_RECRUITER_JOB_ID;
+      } else if (item.jobIndex !== null && createdJobIds[item.jobIndex]) {
+        const candidateJobId = createdJobIds[item.jobIndex];
+        const candidateStatus = jobStatusById.get(candidateJobId);
+        // Keep active links strictly pointing to PUBLISHED jobs (or null for general careers link)
+        assignedJobId =
+          item.isActive && candidateStatus !== "PUBLISHED"
+            ? (publishedJobIds[li % publishedJobIds.length] ?? null)
+            : candidateJobId;
+      }
+
+      const jobCreated = assignedJobId
+        ? (jobCreatedAtById.get(assignedJobId) ?? seedClock.daysAgo(60))
+        : seedClock.daysAgo(75);
+      const linkCreatedAt = seedClock.clampBetween(
+        seedClock.daysAgo(Math.min(item.ageDays, 65)),
+        jobCreated,
+        seedClock.daysAgo(1),
+      );
       const creatorId = jobCreatorPool[li % jobCreatorPool.length].id;
 
       trackingLinksToInsert.push({
@@ -1551,8 +1496,8 @@ export async function runSeed(): Promise<void> {
         utmCampaign: item.utmCampaign ?? null,
         utmTerm: item.utmTerm ?? null,
         utmContent: item.utmContent ?? null,
-        clicksCount: item.clicksCount,
-        isActive: item.isActive,
+        clicksCount: 0, // Backfilled below to EXACTLY match persisted TrackingClick rows
+        isActive: isFreshZeroPinned ? true : item.isActive,
         createdAt: linkCreatedAt,
         updatedAt: linkCreatedAt,
       });
@@ -1560,6 +1505,7 @@ export async function runSeed(): Promise<void> {
       createdTrackingLinks.push({
         id: linkId,
         name: item.name,
+        token,
         source: item.source,
         customSource: item.customSource ?? null,
         jobId: assignedJobId,
@@ -1568,34 +1514,9 @@ export async function runSeed(): Promise<void> {
         utmCampaign: item.utmCampaign ?? null,
         utmTerm: item.utmTerm ?? null,
         utmContent: item.utmContent ?? null,
-        isActive: item.isActive,
+        isActive: isFreshZeroPinned ? true : item.isActive,
+        createdAt: linkCreatedAt,
       });
-
-      const sampleCount = exactClickRowCounts[li];
-      const domain = getDomainForChannel(item.source);
-      for (let c = 0; c < sampleCount; c++) {
-        const clickOffsetMs = Math.floor(
-          (((c * 17 + li * 5) % 997) / 997) * item.ageDays * 86400000,
-        );
-        const clickDate = toInstant(
-          new Date(FIXED_SEED_EPOCH_MS - clickOffsetMs),
-        );
-        clicksToInsert.push({
-          id: detUuid(UUID_NS.TRACKING_CLICK, bp.orgIndex, c + 1, li + 1),
-          organizationId: bp.id,
-          trackingLinkId: linkId,
-          referrer: `https://${domain}/jobs/feed?ref=${token}`,
-          referrerDomain: domain,
-          ipHash: crypto
-            .createHash("sha256")
-            .update(`ip-${bp.orgIndex}-${li}-${c}-${token}`)
-            .digest("hex")
-            .slice(0, 16),
-          userAgent:
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
-          createdAt: clickDate,
-        });
-      }
     }
 
     await prisma.trackingLink.createMany({ data: trackingLinksToInsert });
@@ -1711,15 +1632,21 @@ export async function runSeed(): Promise<void> {
     const orgCandidatePool: SeedCandidateTemplate[] =
       buildCandidatePoolForLocale(orgLocale, orgCandidateCount);
     const candidatesToInsert: Array<
-      Prisma.CandidateCreateManyInput & { id: string }
+      Prisma.CandidateCreateManyInput & {
+        id: string;
+        displayName: string;
+        createdAt: Date;
+      }
     > = [];
     const storedFilesToInsert: Prisma.StoredFileCreateManyInput[] = [];
     const applicationsToInsert: Array<
-      Prisma.ApplicationCreateManyInput & { id: string }
+      Prisma.ApplicationCreateManyInput & { id: string; createdAt: Date }
     > = [];
     const candidateNotesToInsert: Prisma.CandidateNoteCreateManyInput[] = [];
+    const candidateDocsToInsert: Prisma.CandidateDocumentCreateManyInput[] = [];
     const applicationNotesToInsert: Prisma.ApplicationNoteCreateManyInput[] =
       [];
+    const aiEvalsToInsert: Prisma.ApplicationAiEvaluationCreateManyInput[] = [];
     const interviewsToInsert: Array<
       Prisma.InterviewCreateManyInput & { id: string }
     > = [];
@@ -1733,6 +1660,7 @@ export async function runSeed(): Promise<void> {
 
     const jobStageOrderCounter: Record<string, number> = {};
     const plannedApps: PlannedApp[] = [];
+    let duplicatePhoneAnchor: string | null = null;
 
     for (let cIdx = 0; cIdx < orgCandidateCount; cIdx++) {
       const isKanbanE2E = bp.orgIndex === 1 && cIdx === 0;
@@ -1770,13 +1698,28 @@ export async function runSeed(): Promise<void> {
         : isTestApplicantE2E
           ? "test-applicant@tun.io.vn"
           : template.email;
-      const phone = isKanbanE2E
+      // Record phone of candidate #2 and intentionally reuse it on candidate #12
+      // to exercise the WARNING PHONE duplicate detection banner without violating unique email.
+      const basePhone = isKanbanE2E
         ? "0908765432"
         : isTestApplicantE2E
           ? "0901234567"
           : template.phone;
+      if (cIdx === 2) {
+        duplicatePhoneAnchor = basePhone;
+      }
+      const phone =
+        cIdx === 12 && duplicatePhoneAnchor ? duplicatePhoneAnchor : basePhone;
       const gender =
-        isKanbanE2E || isTestApplicantE2E ? "MALE" : template.gender;
+        isKanbanE2E || isTestApplicantE2E
+          ? "MALE"
+          : cIdx % 11 === 4
+            ? "OTHER"
+            : template.gender;
+      const displayName = formatUserDisplayName(
+        { firstName, lastName },
+        bp.nameDisplayOrder,
+      );
       const dateOfBirth = isKanbanE2E
         ? new Date("1996-08-20T00:00:00Z")
         : isTestApplicantE2E
@@ -1793,20 +1736,26 @@ export async function runSeed(): Promise<void> {
         ? "sample-resume-kanban.pdf"
         : isTestApplicantE2E
           ? "sample-resume-test-applicant.pdf"
-          : `CV_${candidateId.slice(0, 8)}_${asciiBase || "Candidate"}.pdf`;
+          : `CV_${asciiBase || "Candidate"}_${(cIdx + 1).toString().padStart(2, "0")}.pdf`;
 
       const daysAgo = isKanbanE2E
-        ? 5
+        ? 4
         : isTestApplicantE2E
-          ? 10
-          : 2 + ((cIdx * 3) % 58);
-      const candidateCreatedAt = toInstant(
-        new Date(FIXED_SEED_EPOCH_MS - daysAgo * 86400000),
-      );
+          ? 9
+          : cIdx % 14 === 0
+            ? 0
+            : 1 + ((cIdx * 3) % 58);
+      const candidateCreatedAt =
+        daysAgo === 0
+          ? seedClock.hoursAgo(2 + (cIdx % 5))
+          : seedClock.daysAgo(daysAgo);
 
       const scenario: AiTestScenarioKind | null =
         resolveAiTestScenarioForCandidate(bp.orgIndex, cIdx);
-      const jobCount = jobCountsList[cIdx];
+      const jobCount = Math.min(
+        jobCountsList[cIdx],
+        eligibleAppJobIndices.length,
+      );
       const selectedJobIndices: number[] = [];
       if (isKanbanE2E || isTestApplicantE2E) {
         selectedJobIndices.push(1); // Senior Backend Engineer (PUBLISHED)
@@ -1824,17 +1773,27 @@ export async function runSeed(): Promise<void> {
         ) {
           selectedJobIndices.push(1); // Senior Backend Engineer (PUBLISHED)
         }
+        // Strictly select only PUBLISHED or CLOSED jobs (0 applications on DRAFT/ARCHIVED!)
         for (let k = selectedJobIndices.length; k < jobCount; k++) {
-          const picked =
-            (cIdx * 5 + k * 3 + bp.orgIndex) % createdJobIds.length;
+          const pickedPos =
+            (cIdx * 5 + k * 3 + bp.orgIndex) % eligibleAppJobIndices.length;
+          let picked = eligibleAppJobIndices[pickedPos];
           if (!selectedJobIndices.includes(picked)) {
             selectedJobIndices.push(picked);
           } else {
-            let alt = (picked + 1) % createdJobIds.length;
-            while (selectedJobIndices.includes(alt)) {
-              alt = (alt + 1) % createdJobIds.length;
+            let offset = 1;
+            while (offset < eligibleAppJobIndices.length) {
+              const alt =
+                eligibleAppJobIndices[
+                  (pickedPos + offset) % eligibleAppJobIndices.length
+                ];
+              if (!selectedJobIndices.includes(alt)) {
+                picked = alt;
+                selectedJobIndices.push(alt);
+                break;
+              }
+              offset++;
             }
-            selectedJobIndices.push(alt);
           }
         }
       }
@@ -1860,6 +1819,7 @@ export async function runSeed(): Promise<void> {
             primaryJobIndex: primaryJobIdx,
             candidateIdx: cIdx,
             scenario,
+            locale: orgLocale,
           }),
         });
       }
@@ -1875,6 +1835,7 @@ export async function runSeed(): Promise<void> {
         organizationId: bp.id,
         firstName,
         lastName,
+        displayName,
         gender,
         dateOfBirth: toInstant(dateOfBirth),
         email,
@@ -1894,6 +1855,15 @@ export async function runSeed(): Promise<void> {
         isKanbanE2E || isTestApplicantE2E
           ? orgUsers[0]
           : noteAuthorPool[cIdx % noteAuthorPool.length];
+      const isCandNoteEdited =
+        !isKanbanE2E && !isTestApplicantE2E && cIdx % 5 === 1;
+      const candNoteContent = isKanbanE2E
+        ? copy.candidateNoteKanban
+        : isTestApplicantE2E
+          ? copy.candidateNoteTestApp
+          : scenario
+            ? copy.candidateNoteScenario(scenario.toUpperCase())
+            : copy.candidateNoteDefault;
       candidateNotesToInsert.push({
         id: detUuid(UUID_NS.CANDIDATE_NOTE, bp.orgIndex, cIdx + 1),
         organizationId: bp.id,
@@ -1901,40 +1871,59 @@ export async function runSeed(): Promise<void> {
         authorId: candNoteAuthor.id,
         authorName: candNoteAuthor.displayName,
         authorRole: candNoteAuthor.role,
-        content: isKanbanE2E
-          ? copy.candidateNoteKanban
-          : isTestApplicantE2E
-            ? copy.candidateNoteTestApp
-            : scenario
-              ? copy.candidateNoteScenario(scenario.toUpperCase())
-              : copy.candidateNoteDefault,
-        isEdited: false,
+        content: isCandNoteEdited
+          ? `${candNoteContent} (${orgLocale === "vi" ? "Đã cập nhật sau khi xác minh tham chiếu." : "Updated after reference check."})`
+          : candNoteContent,
+        isEdited: isCandNoteEdited,
+        editHistory: isCandNoteEdited
+          ? ([
+              {
+                content: candNoteContent,
+                editedAt: candidateCreatedAt.toISOString(),
+              },
+            ] as unknown as Prisma.InputJsonValue)
+          : Prisma.DbNull,
         createdAt: candidateCreatedAt,
-        updatedAt: candidateCreatedAt,
+        updatedAt: isCandNoteEdited
+          ? seedClock.clampBetween(
+              new Date(candidateCreatedAt.getTime() + 6 * HOUR_MS),
+              candidateCreatedAt,
+              seedClock.now(),
+            )
+          : candidateCreatedAt,
       });
 
       for (let j = 0; j < selectedJobIndices.length; j++) {
         const appIdx = plannedApps.length;
         const jobIdx = selectedJobIndices[j];
-        const stage = allStagesList[appIdx];
+        const stage = allStagesList[appIdx] ?? "APPLIED";
         const appId = isKanbanE2E
           ? DEMO1_KANBAN_APP_ID
           : isTestApplicantE2E
             ? DEMO1_TEST_APP_ID
             : detUuid(UUID_NS.APPLICATION, bp.orgIndex, appIdx + 1);
+        const jobCreatedAt =
+          jobCreatedAtById.get(createdJobIds[jobIdx]) ?? seedClock.daysAgo(60);
 
         const appCreatedAt = isKanbanE2E
-          ? toInstant(new Date(FIXED_SEED_EPOCH_MS - 5 * 86400000))
+          ? seedClock.clampBetween(
+              seedClock.daysAgo(4),
+              jobCreatedAt,
+              seedClock.hoursAgo(2),
+            )
           : isTestApplicantE2E
-            ? toInstant(new Date(FIXED_SEED_EPOCH_MS - 6 * 86400000))
-            : toInstant(
+            ? seedClock.clampBetween(
+                seedClock.daysAgo(6),
+                jobCreatedAt,
+                seedClock.hoursAgo(2),
+              )
+            : seedClock.clampBetween(
                 new Date(
-                  Math.min(
-                    FIXED_SEED_EPOCH_MS - 1800000,
-                    candidateCreatedAt.getTime() +
-                      (1 + ((cIdx + j * 7) % 36)) * 3600000,
-                  ),
+                  candidateCreatedAt.getTime() +
+                    (1 + ((cIdx + j * 7) % 18)) * HOUR_MS,
                 ),
+                jobCreatedAt,
+                seedClock.hoursAgo(1),
               );
 
         plannedApps.push({
@@ -1947,6 +1936,19 @@ export async function runSeed(): Promise<void> {
           isPinnedE2E: isKanbanE2E || isTestApplicantE2E,
           createdAt: appCreatedAt,
         });
+      }
+    }
+
+    // Enforce strict invariant: hiredCount <= job.openings for EVERY job across both orgs
+    const hiredCountByJob = new Map<string, number>();
+    for (const pApp of plannedApps) {
+      if (pApp.stage !== "HIRED") continue;
+      const cap = jobOpeningsById.get(pApp.jobId) ?? 1;
+      const current = hiredCountByJob.get(pApp.jobId) ?? 0;
+      if (current < cap) {
+        hiredCountByJob.set(pApp.jobId, current + 1);
+      } else {
+        pApp.stage = "REJECTED";
       }
     }
 
@@ -1998,9 +2000,102 @@ export async function runSeed(): Promise<void> {
       }
     }
 
-    // Build Applications, ApplicationNotes, & Interviews deterministically
+    // Seed CandidateDocument rows (Portfolio / Certificate / Reference Letter) on 12 active candidates per org
+    const docTypes = ["Portfolio", "Certificate", "Reference Letter"] as const;
+    for (let dIdx = 0; dIdx < Math.min(12, candidatesToInsert.length); dIdx++) {
+      const cand = candidatesToInsert[dIdx];
+      const docType = docTypes[dIdx % docTypes.length];
+      const docFileId = detUuid(
+        UUID_NS.STORED_FILE,
+        bp.orgIndex,
+        500 + dIdx + 1,
+      );
+      const docFileName = `${docType.replace(/\s+/g, "_")}_${bp.orgIndex}_${dIdx + 1}.pdf`;
+      const uploadedDoc = await cvStorage.uploadAuxiliaryPdf(
+        bp.id,
+        "documents",
+        docFileName,
+        `${docType} - ${cand.displayName ?? cand.firstName}`,
+        [
+          `Supporting ${docType} document uploaded for ${cand.displayName ?? cand.firstName}.`,
+        ],
+      );
+      storedFilesToInsert.push({
+        id: docFileId,
+        organizationId: bp.id,
+        objectKey: uploadedDoc.objectKey,
+        originalName: uploadedDoc.fileName,
+        mimeType: "application/pdf",
+        sizeBytes: uploadedDoc.sizeBytes,
+        checksum: uploadedDoc.checksum,
+      });
+      candidateDocsToInsert.push({
+        id: detUuid(UUID_NS.CANDIDATE_DOC, bp.orgIndex, dIdx + 1),
+        candidateId: cand.id,
+        organizationId: bp.id,
+        name: uploadedDoc.fileName,
+        url: uploadedDoc.resumeUrl,
+        size: uploadedDoc.sizeBytes,
+        mimeType: "application/pdf",
+        type: docType,
+        storedFileId: docFileId,
+        createdAt: cand.createdAt,
+        updatedAt: cand.createdAt,
+      });
+    }
+
+    // Upload a reusable screening sample PDF per org for `file_upload` screening questions
+    const sampleScreeningPdf = await cvStorage.uploadAuxiliaryPdf(
+      bp.id,
+      "screening-files",
+      `System_Architecture_Sample_D${bp.orgIndex}.pdf`,
+      "Architecture Diagram & Case Study",
+      [
+        "Sample supplementary PDF attached to a file_upload screening question.",
+      ],
+    );
+    const screeningStoredFileId = detUuid(
+      UUID_NS.STORED_FILE,
+      bp.orgIndex,
+      999,
+    );
+    storedFilesToInsert.push({
+      id: screeningStoredFileId,
+      organizationId: bp.id,
+      objectKey: sampleScreeningPdf.objectKey,
+      originalName: sampleScreeningPdf.fileName,
+      mimeType: "application/pdf",
+      sizeBytes: sampleScreeningPdf.sizeBytes,
+      checksum: sampleScreeningPdf.checksum,
+    });
+
+    // Build Applications, ApplicationNotes, AI Evaluations & Interviews deterministically
     let interviewSeq = 0;
-    const activeLinks = createdTrackingLinks.filter((l) => l.isActive);
+    const activeLinks = createdTrackingLinks.filter(
+      (l) => l.isActive && l.token !== "lnk-x-fresh-zero",
+    );
+    const attributedAppDatesByLink = new Map<string, Date[]>();
+    const REJECTION_REASONS =
+      orgLocale === "vi"
+        ? [
+            "Kinh nghiệm chưa phù hợp với yêu cầu chuyên môn",
+            "Mức lương kỳ vọng vượt quá ngân sách vị trí",
+            "Ứng viên nhận offer từ công ty khác",
+            "Chưa đạt yêu cầu ở vòng phỏng vấn kỹ thuật",
+          ]
+        : [
+            "Skills and seniority do not match core requirements",
+            "Compensation expectations exceed approved band",
+            "Candidate accepted another offer",
+            "Did not meet technical bar during interviews",
+          ];
+    const RECOMMENDATION_CYCLE = [
+      "STRONG_YES",
+      "YES",
+      "NEUTRAL",
+      "NO",
+      "STRONG_NO",
+    ] as const;
 
     for (let appIdx = 0; appIdx < plannedApps.length; appIdx++) {
       const pApp = plannedApps[appIdx];
@@ -2055,14 +2150,106 @@ export async function runSeed(): Promise<void> {
           orgLocale,
           copy,
         );
-        const scorecard =
+        // Causal ordering: interview createdAt >= application.createdAt and <= scheduledAt
+        const ivCreatedAt = seedClock.clampBetween(
+          new Date(
+            Math.min(
+              intv.scheduledAt.getTime() - HOUR_MS,
+              pApp.createdAt.getTime() + 2 * HOUR_MS,
+            ),
+          ),
+          pApp.createdAt,
+          seedClock.now(),
+        );
+        const shouldEvaluate =
+          isCompleted &&
+          (stage === "OFFER" ||
+            stage === "HIRED" ||
+            (stage === "REJECTED" &&
+              r === interviewCount &&
+              interviewSeq % 2 === 0) ||
+            (stage === "INTERVIEW" && interviewSeq % 3 === 0));
+        const rec =
           stage === "OFFER" || stage === "HIRED"
-            ? {
-                overallRating: 5,
-                recommendation: "STRONG_YES",
-                feedback: copy.scorecardFeedback(r),
-              }
-            : Prisma.DbNull;
+            ? r % 2 === 1
+              ? "STRONG_YES"
+              : "YES"
+            : stage === "REJECTED"
+              ? interviewSeq % 4 === 0
+                ? "STRONG_NO"
+                : "NO"
+              : RECOMMENDATION_CYCLE[
+                  interviewSeq % RECOMMENDATION_CYCLE.length
+                ];
+        const rating =
+          rec === "STRONG_YES"
+            ? 5
+            : rec === "YES"
+              ? 4
+              : rec === "NEUTRAL"
+                ? 3
+                : rec === "NO"
+                  ? 2
+                  : 1;
+        const evalAt = seedClock.clampBetween(
+          new Date(intv.scheduledAt.getTime() + 3 * HOUR_MS),
+          ivCreatedAt,
+          seedClock.now(),
+        );
+        const isScorecardEdited = shouldEvaluate && interviewSeq % 5 === 0;
+        const scorecard = shouldEvaluate
+          ? {
+              overallRating: rating,
+              recommendation: rec,
+              technicalScore: Math.max(1, Math.min(5, rating)),
+              communicationScore: Math.max(
+                1,
+                Math.min(5, rating === 1 ? 2 : rating),
+              ),
+              cultureScore: Math.max(
+                1,
+                Math.min(5, rating === 5 ? 5 : Math.min(5, rating + 1)),
+              ),
+              problemSolvingScore: Math.max(1, Math.min(5, rating)),
+              feedback: copy.scorecardFeedback(r),
+              evaluatedBy: intv.interviewer,
+              evaluatedAt: evalAt.toISOString(),
+              submittedById: intv.interviewerId,
+              submittedByName: intv.interviewer,
+              submittedAt: evalAt.toISOString(),
+              updatedAt: evalAt.toISOString(),
+              ...(isScorecardEdited
+                ? {
+                    editHistory: [
+                      {
+                        editedAt: new Date(
+                          evalAt.getTime() - HOUR_MS,
+                        ).toISOString(),
+                        editedById: intv.interviewerId,
+                        editedByName: intv.interviewer,
+                        overallRating: Math.max(
+                          1,
+                          Math.min(5, rating === 5 ? 4 : rating + 1),
+                        ),
+                        recommendation:
+                          rec === "STRONG_YES" ? "YES" : "NEUTRAL",
+                        technicalScore: Math.max(
+                          1,
+                          Math.min(5, rating === 5 ? 4 : rating),
+                        ),
+                        communicationScore: 3,
+                        cultureScore: 4,
+                        problemSolvingScore: 3,
+                        feedback:
+                          orgLocale === "vi"
+                            ? "Đánh giá ban đầu ngay sau buổi phỏng vấn."
+                            : "Initial draft feedback right after the interview.",
+                      },
+                    ],
+                  }
+                : {}),
+            }
+          : Prisma.DbNull;
 
         interviewsToInsert.push({
           id: detUuid(UUID_NS.INTERVIEW, bp.orgIndex, interviewSeq),
@@ -2078,8 +2265,8 @@ export async function runSeed(): Promise<void> {
           round: intv.round,
           scorecard,
           notes: intv.notes,
-          createdAt: toInstant(new Date(FIXED_SEED_EPOCH_MS - 3 * 86400000)),
-          updatedAt: toInstant(new Date(FIXED_SEED_EPOCH_MS)),
+          createdAt: ivCreatedAt,
+          updatedAt: shouldEvaluate ? evalAt : ivCreatedAt,
         });
       }
 
@@ -2115,6 +2302,10 @@ export async function runSeed(): Promise<void> {
         utmCampaign = chosenLink.utmCampaign;
         utmTerm = chosenLink.utmTerm;
         utmContent = chosenLink.utmContent;
+
+        const existingDates = attributedAppDatesByLink.get(chosenLink.id) ?? [];
+        existingDates.push(pApp.createdAt);
+        attributedAppDatesByLink.set(chosenLink.id, existingDates);
       } else if (!pApp.isPinnedE2E) {
         sourceDetails = copy.directSourceDetails;
         referrerDomain =
@@ -2142,6 +2333,95 @@ export async function runSeed(): Promise<void> {
           })
         : { coverLetter: null, screeningAnswers: [] };
 
+      // Attach real PDF payload on `file_upload` screening questions
+      const enrichedScreeningAnswers = formSubmission.screeningAnswers.map(
+        (ans) =>
+          ans.questionType === "file_upload" && appIdx % 2 === 0
+            ? {
+                ...ans,
+                answer: {
+                  url: sampleScreeningPdf.resumeUrl,
+                  fileName: sampleScreeningPdf.fileName,
+                  mimeType: "application/pdf",
+                  size: sampleScreeningPdf.sizeBytes,
+                },
+              }
+            : ans,
+      );
+
+      // Compute AI evaluation & matchScore (leave jobs 6 & 7 and some fresh APPLIED apps unscored)
+      let evalDisposition: SeedAiEvalDisposition = "UNSCORED";
+      if (jt && jt.scoringConfig.criteria.length > 0) {
+        if (candScenario === "no_cv") evalDisposition = "NO_CV";
+        else if (candScenario === "scanned") evalDisposition = "SCANNED";
+        else if (candScenario === "truncated") evalDisposition = "TRUNCATED";
+        else if (candScenario === "strong") evalDisposition = "STRONG";
+        else if (candScenario === "good") evalDisposition = "MEDIUM";
+        else if (candScenario === "junior" || candScenario === "mismatch")
+          evalDisposition = "LOW";
+        else if (appIdx % 31 === 13) evalDisposition = "STALE";
+        else if (appIdx % 29 === 11) evalDisposition = "FAILED";
+        else if (appIdx % 41 === 17) evalDisposition = "PENDING";
+        else if (stage === "APPLIED" && appIdx % 3 === 0)
+          evalDisposition = "UNSCORED";
+        else if (stage === "HIRED" || stage === "OFFER")
+          evalDisposition = "STRONG";
+        else if (stage === "REJECTED")
+          evalDisposition = appIdx % 2 === 0 ? "LOW" : "MEDIUM";
+        else
+          evalDisposition =
+            appIdx % 3 === 0 ? "STRONG" : appIdx % 3 === 1 ? "MEDIUM" : "LOW";
+      }
+      // Guarantee at least 1 STALE evaluation on DEMO1_BACKEND_JOB_ID for immediate inspection
+      if (isTestApp) {
+        evalDisposition = "STALE";
+      }
+
+      const builtEval = jt
+        ? buildApplicationAiEvaluation({
+            id: detUuid(UUID_NS.AI_EVAL, bp.orgIndex, appIdx + 1),
+            organizationId: bp.id,
+            applicationId: pApp.id,
+            jobTitle: jt.title,
+            jobDescription: jt.description,
+            experienceLevel: jt.experienceLevel,
+            workplace: jt.workplace,
+            scoringConfig: jt.scoringConfig,
+            resumeUrl: fileMeta?.resumeUrl ?? null,
+            resumeFileName: fileMeta?.fileName ?? null,
+            coverLetter: formSubmission.coverLetter,
+            screeningAnswers: enrichedScreeningAnswers,
+            locale: orgLocale,
+            disposition: evalDisposition,
+            scoredAt: seedClock.clampBetween(
+              new Date(pApp.createdAt.getTime() + 4 * HOUR_MS),
+              pApp.createdAt,
+              seedClock.now(),
+            ),
+            seedIndex: bp.orgIndex * 1000 + appIdx,
+          })
+        : null;
+
+      if (builtEval) {
+        aiEvalsToInsert.push(builtEval.evaluationRow);
+      }
+
+      const isRejected = stage === "REJECTED";
+      const stageUpdatedAt =
+        stage === "APPLIED"
+          ? null
+          : seedClock.clampBetween(
+              new Date(pApp.createdAt.getTime() + 2 * DAY_MS),
+              pApp.createdAt,
+              seedClock.now(),
+            );
+      const rejectedAt = isRejected ? (stageUpdatedAt ?? pApp.createdAt) : null;
+      const rejectionReason = isRejected
+        ? REJECTION_REASONS[appIdx % REJECTION_REASONS.length]
+        : null;
+      const consentGiven = isAttributed;
+      const consentAt = consentGiven ? pApp.createdAt : null;
+
       applicationsToInsert.push({
         id: pApp.id,
         organizationId: bp.id,
@@ -2149,7 +2429,7 @@ export async function runSeed(): Promise<void> {
         jobId: pApp.jobId,
         stage,
         stageId: stageIdByJobAndCategory.get(`${pApp.jobId}:${stage}`) ?? null,
-        matchScore: null,
+        matchScore: builtEval?.matchScore ?? null,
         resumeUrl: fileMeta?.resumeUrl ?? null,
         resumeFileName: fileMeta?.fileName ?? null,
         resumeFileSize: fileMeta?.sizeBytes ?? null,
@@ -2157,7 +2437,12 @@ export async function runSeed(): Promise<void> {
         resumeFileId: fileMeta ? (candRow.resumeFileId ?? null) : null,
         coverLetter: formSubmission.coverLetter,
         screeningAnswers:
-          formSubmission.screeningAnswers as unknown as Prisma.InputJsonValue,
+          enrichedScreeningAnswers as unknown as Prisma.InputJsonValue,
+        privacyConsentAcceptedAt: consentAt,
+        privacyConsentVersion: consentGiven ? "2026-01" : null,
+        talentPoolConsent: consentGiven && appIdx % 3 !== 0,
+        rejectedAt,
+        rejectionReason,
         orderIndex,
         trackingLinkId,
         sourceChannel,
@@ -2169,12 +2454,13 @@ export async function runSeed(): Promise<void> {
         utmTerm,
         utmContent,
         createdAt: pApp.createdAt,
-        updatedAt: pApp.createdAt,
+        updatedAt: stageUpdatedAt ?? pApp.createdAt,
       });
 
       const appNoteAuthor = pApp.isPinnedE2E
         ? orgUsers[0]
         : noteAuthorPool[appIdx % noteAuthorPool.length];
+      const isAppNoteEdited = !pApp.isPinnedE2E && appIdx % 6 === 2;
       applicationNotesToInsert.push({
         id: detUuid(UUID_NS.APPLICATION_NOTE, bp.orgIndex, appIdx + 1),
         organizationId: bp.id,
@@ -2182,24 +2468,298 @@ export async function runSeed(): Promise<void> {
         authorId: appNoteAuthor.id,
         authorName: appNoteAuthor.displayName,
         authorRole: appNoteAuthor.role,
-        content: noteText,
-        isEdited: false,
+        content: isAppNoteEdited
+          ? `${noteText} (${orgLocale === "vi" ? "Cập nhật sau buổi trao đổi nội bộ." : "Updated after internal debrief."})`
+          : noteText,
+        isEdited: isAppNoteEdited,
+        editHistory: isAppNoteEdited
+          ? ([
+              {
+                content: noteText,
+                editedAt: pApp.createdAt.toISOString(),
+              },
+            ] as unknown as Prisma.InputJsonValue)
+          : Prisma.DbNull,
         createdAt: pApp.createdAt,
-        updatedAt: pApp.createdAt,
+        updatedAt: isAppNoteEdited
+          ? seedClock.clampBetween(
+              new Date(pApp.createdAt.getTime() + 5 * HOUR_MS),
+              pApp.createdAt,
+              seedClock.now(),
+            )
+          : pApp.createdAt,
+      });
+    }
+
+    // Generate exact TrackingClick rows so clicksCount === COUNT(TrackingClick) and CVR <= 100%
+    const USER_AGENTS = [
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_7) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15",
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) Mobile/15E148 Safari/604.1",
+      "Mozilla/5.0 (Linux; Android 14; Pixel 8) Chrome/131.0.0.0 Mobile Safari/537.36",
+    ] as const;
+
+    const clickCountByLinkId = new Map<string, number>();
+    for (let li = 0; li < createdTrackingLinks.length; li++) {
+      const link = createdTrackingLinks[li];
+      if (link.token === "lnk-x-fresh-zero") {
+        clickCountByLinkId.set(link.id, 0);
+        continue;
+      }
+      const attrDates = attributedAppDatesByLink.get(link.id) ?? [];
+      const exactClicks = Math.max(
+        attrDates.length * 3 + 4,
+        link.isActive ? 8 : 5,
+      );
+      clickCountByLinkId.set(link.id, exactClicks);
+      const domain = getDomainForChannel(link.source);
+      const maxSpanMs = Math.max(
+        HOUR_MS,
+        seedClock.anchorMs - link.createdAt.getTime(),
+      );
+
+      for (let c = 0; c < exactClicks; c++) {
+        // Ensure at least the first attrDates.length clicks occur strictly BEFORE each attributed app
+        const rawClickDate =
+          c < attrDates.length
+            ? seedClock.clampBetween(
+                new Date(attrDates[c].getTime() - (2 + (c % 5)) * HOUR_MS),
+                link.createdAt,
+                attrDates[c],
+              )
+            : seedClock.clampBetween(
+                new Date(
+                  link.createdAt.getTime() +
+                    Math.floor((((c * 17 + li * 5) % 997) / 997) * maxSpanMs),
+                ),
+                link.createdAt,
+                seedClock.now(),
+              );
+        const includeReferrer = c % 5 !== 0;
+        clicksToInsert.push({
+          id: detUuid(UUID_NS.TRACKING_CLICK, bp.orgIndex, c + 1, li + 1),
+          organizationId: bp.id,
+          trackingLinkId: link.id,
+          referrer: includeReferrer
+            ? `https://${domain}/jobs/feed?ref=${link.token}`
+            : null,
+          referrerDomain: includeReferrer ? domain : null,
+          ipHash: crypto
+            .createHash("sha256")
+            .update(`ip-${bp.orgIndex}-${li}-${c}-${link.token}`)
+            .digest("hex")
+            .slice(0, 16),
+          userAgent: USER_AGENTS[(c + li) % USER_AGENTS.length],
+          createdAt: rawClickDate,
+        });
+      }
+    }
+
+    // Add 3 soft-deleted (cancelled) interviews per org so interviewCancelled notifications & Trash reference real rows
+    const cancelledInterviews: Array<
+      Prisma.InterviewCreateManyInput & { id: string }
+    > = [];
+    for (let ci = 0; ci < 3; ci++) {
+      const sampleApp =
+        applicationsToInsert[(ci * 7 + 3) % applicationsToInsert.length];
+      const ivOwner = interviewerPool[ci % interviewerPool.length];
+      const deletedAt =
+        ci === 0 ? seedClock.daysAgo(26) : seedClock.daysAgo(4 + ci * 2);
+      const cancelledId = detUuid(UUID_NS.INTERVIEW, bp.orgIndex, 900 + ci + 1);
+      cancelledInterviews.push({
+        id: cancelledId,
+        organizationId: bp.id,
+        applicationId: sampleApp.id,
+        scheduledAt: seedClock.daysFromNow(2 + ci),
+        type:
+          ci === 0 ? "HR_SCREENING" : ci === 1 ? "TECHNICAL" : "FINAL_ROUND",
+        format: ci === 1 ? "ZOOM" : "MEET",
+        linkOrLocation: `https://meet.google.com/cancelled-demo-${bp.orgIndex}-${ci}`,
+        interviewerId: ivOwner.id,
+        interviewer: ivOwner.displayName,
+        round: 1,
+        scorecard: Prisma.DbNull,
+        notes:
+          orgLocale === "vi"
+            ? "Buổi phỏng vấn đã hủy theo yêu cầu của ứng viên."
+            : "Interview cancelled per candidate request.",
+        createdAt: seedClock.clampBetween(
+          seedClock.daysAgo(28),
+          sampleApp.createdAt,
+          deletedAt,
+        ),
+        updatedAt: deletedAt,
+        deletedAt,
+        deletedById: ownerUser.id,
       });
     }
 
     await prisma.storedFile.createMany({ data: storedFilesToInsert });
     await prisma.candidate.createMany({ data: candidatesToInsert });
+    await prisma.candidateDocument.createMany({ data: candidateDocsToInsert });
     await prisma.application.createMany({ data: applicationsToInsert });
+    await prisma.applicationAiEvaluation.createMany({ data: aiEvalsToInsert });
     await prisma.applicationNote.createMany({ data: applicationNotesToInsert });
     await prisma.candidateNote.createMany({ data: candidateNotesToInsert });
-    await prisma.interview.createMany({ data: interviewsToInsert });
+    await prisma.interview.createMany({
+      data: [...interviewsToInsert, ...cancelledInterviews],
+    });
     await prisma.trackingClick.createMany({ data: clicksToInsert });
 
-    // 4. Seed Deterministic Notifications (all 4 kinds) for Global Admin, Org Owner & Other Members
-    const minMs = 60 * 1000;
-    const nowSlotAnchorMs = Date.now();
+    // Backfill exact clicksCount on every TrackingLink
+    for (const [linkId, count] of clickCountByLinkId.entries()) {
+      await prisma.trackingLink.update({
+        where: { id: linkId },
+        data: { clicksCount: count },
+      });
+    }
+
+    // Seed Trash Recovery items covering ALL 5 entity types (Job, Candidate, Application, Interview, TrackingLink)
+    // including 1 expiring-soon item (26d ago = 4d remaining) and 1 parent-child blocked pair (Job + Application)!
+    const trashJobId = detUuid(UUID_NS.TRASH, bp.orgIndex, 1);
+    const trashCandId = detUuid(UUID_NS.TRASH, bp.orgIndex, 2);
+    const trashBlockedAppId = detUuid(UUID_NS.TRASH, bp.orgIndex, 3);
+    const trashLinkId = detUuid(UUID_NS.TRASH, bp.orgIndex, 4);
+
+    await prisma.job.create({
+      data: {
+        id: trashJobId,
+        organizationId: bp.id,
+        title:
+          orgLocale === "vi"
+            ? "[Đã xóa] Chuyên viên Phân tích Dữ liệu (Cũ)"
+            : "[Deleted] Legacy Data Analyst Role",
+        department: "Data",
+        location: locations[0],
+        postalCode: bp.orgIndex === 1 ? "700000" : "94105",
+        workplace: "HYBRID",
+        type: "FULL_TIME",
+        experienceLevel: "MID_LEVEL",
+        openings: 1,
+        description: "<p>Soft-deleted job for trash recovery testing.</p>",
+        status: "CLOSED",
+        createdById: ownerUser.id,
+        createdAt: seedClock.daysAgo(45),
+        updatedAt: seedClock.daysAgo(12),
+        deletedAt: seedClock.daysAgo(12),
+        deletedById: ownerUser.id,
+      },
+    });
+    await prisma.candidate.create({
+      data: {
+        id: trashCandId,
+        organizationId: bp.id,
+        firstName: orgLocale === "vi" ? "Tâm" : "Jordan",
+        lastName: orgLocale === "vi" ? "Lưu trữ" : "Archive",
+        displayName: orgLocale === "vi" ? "Lưu trữ Tâm" : "Jordan Archive",
+        gender: "OTHER",
+        email: `archived-cand-d${bp.orgIndex}@tun.io.vn`,
+        phone: bp.orgIndex === 1 ? "0909998877" : "+14155559988",
+        createdAt: seedClock.daysAgo(50),
+        updatedAt: seedClock.daysAgo(26),
+        deletedAt: seedClock.daysAgo(26), // 4 days left — triggers expiring-soon red warning badge
+        deletedById: ownerUser.id,
+      },
+    });
+    await prisma.application.create({
+      data: {
+        id: trashBlockedAppId,
+        organizationId: bp.id,
+        candidateId: trashCandId,
+        jobId: trashJobId,
+        stage: "SCREENING",
+        sourceChannel: SourcingChannel.DIRECT,
+        createdAt: seedClock.daysAgo(30),
+        updatedAt: seedClock.daysAgo(12),
+        deletedAt: seedClock.daysAgo(12), // Blocked by deleted parent job!
+        deletedById: ownerUser.id,
+      },
+    });
+    await prisma.trackingLink.create({
+      data: {
+        id: trashLinkId,
+        organizationId: bp.id,
+        createdById: ownerUser.id,
+        name:
+          orgLocale === "vi"
+            ? "[Đã xóa] Chiến dịch cũ Q1"
+            : "[Deleted] Legacy Q1 Campaign",
+        token: `deleted-q1-d${bp.orgIndex}`,
+        source: SourcingChannel.LINKEDIN,
+        clicksCount: 0,
+        isActive: false,
+        createdAt: seedClock.daysAgo(40),
+        updatedAt: seedClock.daysAgo(26),
+        deletedAt: seedClock.daysAgo(26), // 4 days left
+        deletedById: ownerUser.id,
+      },
+    });
+
+    // Seed Email Logs (SENT, SIMULATED, FAILED + 2 SYSTEM logs)
+    const candById = new Map(candidatesToInsert.map((c) => [c.id, c]));
+    const emailLogRefs: EmailLogSeedRef[] = applicationsToInsert
+      .slice(0, 18)
+      .map((a) => {
+        const c = candById.get(a.candidateId);
+        return {
+          applicationId: a.id,
+          candidateId: a.candidateId,
+          candidateName: c?.displayName ?? c?.firstName ?? "Candidate",
+          candidateEmail: c?.email ?? "candidate@tun.io.vn",
+          jobTitle: jobTitleById.get(a.jobId) ?? "Role",
+          createdAt: a.createdAt,
+        };
+      });
+    await prisma.emailLog.createMany({
+      data: buildEmailLogsSeed(
+        bp.orgIndex,
+        bp.id,
+        bp.fromName,
+        bp.fromEmail,
+        orgLocale,
+        emailTemplatesToInsert,
+        emailLogRefs,
+        seedClock,
+        detUuid,
+      ),
+    });
+
+    // Seed OrganizationAuditLog covering ALL 13 AUDIT_RESOURCES
+    const sampleApp = applicationsToInsert[0];
+    const sampleCand =
+      candById.get(sampleApp.candidateId) ?? candidatesToInsert[0];
+    await prisma.organizationAuditLog.createMany({
+      data: buildOrgAuditLogsSeed(
+        bp.orgIndex,
+        bp.id,
+        orgLocale,
+        {
+          id: ownerUser.id,
+          name: ownerUser.displayName,
+          email: ownerUser.email,
+        },
+        {
+          id: secondaryAdmin.id,
+          name: secondaryAdmin.displayName,
+          email: secondaryAdmin.email,
+        },
+        {
+          jobId: createdJobIds[0],
+          jobTitle: jobTitleById.get(createdJobIds[0]) ?? "Job",
+          candidateId: sampleCand.id,
+          candidateName: sampleCand.displayName ?? sampleCand.firstName,
+          appId: sampleApp.id,
+          interviewId: interviewsToInsert[0]?.id ?? cancelledInterviews[0].id,
+          linkId: createdTrackingLinks[0]?.id ?? trashLinkId,
+        },
+        seedClock,
+        detUuid,
+      ),
+    });
+
+    // 4. Seed Deterministic Notifications (all 4 kinds, metadata, RBAC-accurate, cancelled pointing to soft-deleted rows)
+    const minMs = MINUTE_MS;
+    const nowSlotAnchorMs = seedClock.anchorMs;
     const upcomingIvs = interviewsToInsert.filter(
       (iv) => new Date(iv.scheduledAt).getTime() > nowSlotAnchorMs,
     );
@@ -2215,6 +2775,7 @@ export async function runSeed(): Promise<void> {
       ),
       ...applicationsToInsert,
     ];
+    const appById = new Map(applicationsToInsert.map((a) => [a.id, a]));
 
     const KIND_CYCLE: readonly NotificationKind[] = [
       "applicationReceived",
@@ -2230,15 +2791,36 @@ export async function runSeed(): Promise<void> {
     const notificationsToInsert: Prisma.NotificationCreateManyInput[] = [];
     let notifSeq = 0;
 
+    const buildNotifMetadata = (
+      kind: NotificationKind,
+      appId: string,
+      iv?: (typeof interviewsToInsert)[number],
+    ): Prisma.InputJsonValue => {
+      const app = appById.get(appId);
+      const cand = app ? candById.get(app.candidateId) : undefined;
+      return {
+        candidateName: cand?.displayName ?? cand?.firstName ?? "Candidate",
+        jobTitle: app ? (jobTitleById.get(app.jobId) ?? "Role") : "Role",
+        scheduledAt: iv ? new Date(iv.scheduledAt).toISOString() : null,
+        round: iv?.round ?? null,
+      } as unknown as Prisma.InputJsonValue;
+    };
+
     const pushAdminInbox = (targetUserId: string) => {
       const { total, unread } = bp.adminNotifications;
       for (let i = 0; i < total; i++) {
         notifSeq++;
         const kind = KIND_CYCLE[i % KIND_CYCLE.length];
-        const resourceId =
+        const targetIv =
+          kind === "interviewCancelled"
+            ? cancelledInterviews[i % cancelledInterviews.length]
+            : orderedIvs[(i * 2 + bp.orgIndex) % orderedIvs.length];
+        const targetAppId =
           kind === "applicationReceived"
             ? recentApps[(i + bp.orgIndex) % recentApps.length].id
-            : orderedIvs[(i * 2 + bp.orgIndex) % orderedIvs.length].id;
+            : targetIv.applicationId;
+        const resourceId =
+          kind === "applicationReceived" ? targetAppId : targetIv.id;
         const createdAt = toInstant(
           new Date(nowSlotAnchorMs - MINUTES_STEPS[i] * minMs),
         );
@@ -2253,6 +2835,11 @@ export async function runSeed(): Promise<void> {
           userId: targetUserId,
           kind,
           resourceId,
+          metadata: buildNotifMetadata(
+            kind,
+            targetAppId,
+            kind === "applicationReceived" ? undefined : targetIv,
+          ),
           createdAt,
           readAt,
         });
@@ -2263,7 +2850,7 @@ export async function runSeed(): Promise<void> {
     pushAdminInbox(GLOBAL_ADMIN_ID);
     pushAdminInbox(bp.ownerId);
 
-    // 12 deterministic notifications distributed across other members in this org (scoped to their RBAC permissions)
+    // 12 deterministic notifications distributed across other members (INTERVIEWER strictly receives own interviews!)
     const otherMembers = orgUsers.filter(
       (u) =>
         u.id !== GLOBAL_ADMIN_ID && u.id !== bp.ownerId && u.role !== "MEMBER",
@@ -2271,15 +2858,33 @@ export async function runSeed(): Promise<void> {
     for (let m = 0; m < bp.otherMemberNotifications; m++) {
       notifSeq++;
       const target = otherMembers[m % otherMembers.length];
+      const ownLiveIvs = orderedIvs.filter(
+        (iv) => iv.interviewerId === target.id,
+      );
+      const ownCancelledIvs = cancelledInterviews.filter(
+        (iv) => iv.interviewerId === target.id,
+      );
       const allowedKinds: readonly NotificationKind[] =
         target.role === "INTERVIEWER"
-          ? ["interviewScheduled", "interviewChanged", "interviewCancelled"]
+          ? ownCancelledIvs.length > 0
+            ? ["interviewScheduled", "interviewChanged", "interviewCancelled"]
+            : ["interviewScheduled", "interviewChanged"]
           : KIND_CYCLE;
       const kind = allowedKinds[m % allowedKinds.length];
-      const resourceId =
+      const targetIv =
+        kind === "interviewCancelled"
+          ? target.role === "INTERVIEWER" && ownCancelledIvs.length > 0
+            ? ownCancelledIvs[0]
+            : cancelledInterviews[m % cancelledInterviews.length]
+          : target.role === "INTERVIEWER" && ownLiveIvs.length > 0
+            ? ownLiveIvs[m % ownLiveIvs.length]
+            : orderedIvs[(m + 5) % orderedIvs.length];
+      const targetAppId =
         kind === "applicationReceived"
           ? recentApps[(m + 3) % recentApps.length].id
-          : orderedIvs[(m + 5) % orderedIvs.length].id;
+          : targetIv.applicationId;
+      const resourceId =
+        kind === "applicationReceived" ? targetAppId : targetIv.id;
       const createdAt = toInstant(
         new Date(nowSlotAnchorMs - (30 + m * 120) * minMs),
       );
@@ -2289,6 +2894,11 @@ export async function runSeed(): Promise<void> {
         userId: target.id,
         kind,
         resourceId,
+        metadata: buildNotifMetadata(
+          kind,
+          targetAppId,
+          kind === "applicationReceived" ? undefined : targetIv,
+        ),
         createdAt,
         readAt:
           m % 3 === 2
@@ -2308,16 +2918,17 @@ export async function runSeed(): Promise<void> {
       }
     }
 
-    // 5. Seed 10 deterministic ActivityLog entries per org
-    const appById = new Map(applicationsToInsert.map((a) => [a.id, a]));
+    // 5. Seed ActivityLog covering ALL 7 ActivityTypes with causal timestamps & structured metadata
     const recruiterActor =
       orgUsers.find((u) => u.role === "RECRUITER") ?? orgUsers[0];
     const activityLogsToInsert: Prisma.ActivityLogCreateManyInput[] = [];
+    let actSeq = 0;
+    const isVi = orgLocale === "vi";
 
     for (let aIdx = 0; aIdx < 5; aIdx++) {
       const app = recentApps[aIdx];
       activityLogsToInsert.push({
-        id: detUuid(UUID_NS.ACTIVITY_LOG, bp.orgIndex, aIdx + 1),
+        id: detUuid(UUID_NS.ACTIVITY_LOG, bp.orgIndex, ++actSeq),
         organizationId: bp.id,
         candidateId: app.candidateId,
         applicationId: app.id,
@@ -2334,12 +2945,18 @@ export async function runSeed(): Promise<void> {
         updatedAt: app.createdAt,
       });
     }
-    for (let ivIdx = 0; ivIdx < 5; ivIdx++) {
+
+    for (let ivIdx = 0; ivIdx < 4; ivIdx++) {
       const iv = orderedIvs[ivIdx];
       const app = appById.get(iv.applicationId);
       if (!app) continue;
+      const actAt = seedClock.clampBetween(
+        new Date(app.createdAt.getTime() + 3 * HOUR_MS),
+        app.createdAt,
+        seedClock.now(),
+      );
       activityLogsToInsert.push({
-        id: detUuid(UUID_NS.ACTIVITY_LOG, bp.orgIndex, 6 + ivIdx),
+        id: detUuid(UUID_NS.ACTIVITY_LOG, bp.orgIndex, ++actSeq),
         organizationId: bp.id,
         candidateId: app.candidateId,
         applicationId: app.id,
@@ -2353,21 +2970,122 @@ export async function runSeed(): Promise<void> {
         actorName: recruiterActor.displayName,
         actorRole: recruiterActor.role,
         metadata: { interviewId: iv.id, interviewerId: iv.interviewerId },
-        createdAt: toInstant(
-          new Date(FIXED_SEED_EPOCH_MS - (ivIdx + 1) * 3 * 3600000),
-        ),
-        updatedAt: toInstant(
-          new Date(FIXED_SEED_EPOCH_MS - (ivIdx + 1) * 3 * 3600000),
-        ),
+        createdAt: actAt,
+        updatedAt: actAt,
+      });
+    }
+
+    // Cover remaining 5 ActivityTypes: STAGE_CHANGED, EMAIL_SENT, INTERVIEW_UPDATED, SCORECARD_SUBMITTED, NOTE_ADDED
+    const extraTargetApp =
+      applicationsToInsert.find((a) => a.stage !== "APPLIED") ??
+      applicationsToInsert[0];
+    const extraIv =
+      interviewsToInsert.find((iv) => iv.scorecard !== Prisma.DbNull) ??
+      orderedIvs[0];
+    const extraIvApp = appById.get(extraIv.applicationId) ?? extraTargetApp;
+
+    const extraActivities: Array<{
+      type:
+        | "STAGE_CHANGED"
+        | "EMAIL_SENT"
+        | "INTERVIEW_UPDATED"
+        | "SCORECARD_SUBMITTED"
+        | "NOTE_ADDED";
+      app: (typeof applicationsToInsert)[number];
+      title: string;
+      description: string;
+      metadata: Prisma.InputJsonValue;
+      hoursOffset: number;
+    }> = [
+      {
+        type: "STAGE_CHANGED",
+        app: extraTargetApp,
+        title: isVi ? "Chuyển giai đoạn tuyển dụng" : "Stage Updated",
+        description: isVi
+          ? `Đã chuyển hồ sơ sang giai đoạn ${extraTargetApp.stage}.`
+          : `Application moved to ${extraTargetApp.stage}.`,
+        metadata: { fromStage: "APPLIED", toStage: extraTargetApp.stage },
+        hoursOffset: 10,
+      },
+      {
+        type: "EMAIL_SENT",
+        app: extraTargetApp,
+        title: isVi ? "Đã gửi email cho ứng viên" : "Email Sent to Candidate",
+        description: isVi
+          ? "Đã gửi email xác nhận nhận hồ sơ thành công."
+          : "Sent application confirmation email successfully.",
+        metadata: { templateType: "APPLICATION_CONFIRMATION", status: "SENT" },
+        hoursOffset: 8,
+      },
+      {
+        type: "INTERVIEW_UPDATED",
+        app: extraIvApp,
+        title: isVi ? "Cập nhật lịch phỏng vấn" : "Interview Updated",
+        description: isVi
+          ? "Đã cập nhật link họp và người phỏng vấn."
+          : "Updated meeting link and interviewer assignment.",
+        metadata: { interviewId: extraIv.id, format: extraIv.format },
+        hoursOffset: 6,
+      },
+      {
+        type: "SCORECARD_SUBMITTED",
+        app: extraIvApp,
+        title: isVi ? "Đã nộp phiếu đánh giá phỏng vấn" : "Scorecard Submitted",
+        description: isVi
+          ? `${extraIv.interviewer} đã hoàn tất đánh giá vòng ${extraIv.round ?? 1}.`
+          : `${extraIv.interviewer} submitted feedback for round ${extraIv.round ?? 1}.`,
+        metadata: { interviewId: extraIv.id, round: extraIv.round ?? 1 },
+        hoursOffset: 4,
+      },
+      {
+        type: "NOTE_ADDED",
+        app: extraTargetApp,
+        title: isVi ? "Đã thêm ghi chú nội bộ" : "Internal Note Added",
+        description: isVi
+          ? "Ghi nhận nhận xét sơ bộ sau khi rà soát CV."
+          : "Recorded initial screening summary after CV review.",
+        metadata: { applicationId: extraTargetApp.id },
+        hoursOffset: 2,
+      },
+    ];
+
+    for (const ex of extraActivities) {
+      const ts = seedClock.clampBetween(
+        seedClock.hoursAgo(ex.hoursOffset),
+        ex.app.createdAt,
+        seedClock.now(),
+      );
+      activityLogsToInsert.push({
+        id: detUuid(UUID_NS.ACTIVITY_LOG, bp.orgIndex, ++actSeq),
+        organizationId: bp.id,
+        candidateId: ex.app.candidateId,
+        applicationId: ex.app.id,
+        type: ex.type,
+        title: ex.title,
+        description: ex.description,
+        actorId: recruiterActor.id,
+        actorName: recruiterActor.displayName,
+        actorRole: recruiterActor.role,
+        metadata: ex.metadata,
+        createdAt: ts,
+        updatedAt: ts,
       });
     }
     await prisma.activityLog.createMany({ data: activityLogsToInsert });
 
+    const archivedJobCount = jobSpecs.filter(
+      (s) => s.status === "ARCHIVED",
+    ).length;
+    const publishedJobCount = jobSpecs.filter(
+      (s) => s.status === "PUBLISHED",
+    ).length;
+    const draftJobCount = jobSpecs.filter((s) => s.status === "DRAFT").length;
+    const closedJobCount = jobSpecs.filter((s) => s.status === "CLOSED").length;
     summaryRows.push({
       slug: bp.slug,
       locale: orgLocale,
       emailTemplates: emailTemplatesToInsert.length,
-      jobs: `${jobsToInsert.length} (${bp.jobStatusCounts.PUBLISHED}/${bp.jobStatusCounts.DRAFT}/${bp.jobStatusCounts.CLOSED})`,
+      jobs: `${jobsToInsert.length} (${publishedJobCount}/${draftJobCount}/${closedJobCount}/${archivedJobCount})`,
       links: trackingLinksToInsert.length,
       clicks: clicksToInsert.length,
       candidates: candidatesToInsert.length,
@@ -2377,7 +3095,7 @@ export async function runSeed(): Promise<void> {
     });
 
     console.log(
-      `✅ ${bp.name} [${orgLocale}]: ${emailTemplatesToInsert.length} email templates, ${jobsToInsert.length} jobs, ${trackingLinksToInsert.length} links (${clicksToInsert.length} clicks), ${candidatesToInsert.length} candidates, ${applicationsToInsert.length} applications, ${interviewsToInsert.length} interviews, ${notificationsToInsert.length} notifications, 4 audit logs, ${activityLogsToInsert.length} activity logs.`,
+      `✅ ${bp.name} [${orgLocale}]: ${emailTemplatesToInsert.length} email templates, ${jobsToInsert.length} jobs (${publishedJobCount} pub / ${draftJobCount} draft / ${closedJobCount} closed / ${archivedJobCount} arch), ${trackingLinksToInsert.length} links (${clicksToInsert.length} clicks), ${candidatesToInsert.length} candidates (${candidateDocsToInsert.length} docs), ${applicationsToInsert.length} applications (${aiEvalsToInsert.length} AI evals), ${interviewsToInsert.length} interviews (+${cancelledInterviews.length} cancelled), ${notificationsToInsert.length} notifications, 13 audit logs, ${activityLogsToInsert.length} activity logs.`,
     );
   }
 

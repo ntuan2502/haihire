@@ -80,7 +80,6 @@ export async function ensureDefaultDemoAccounts(
     update: {
       name: demoOrgName,
       slug: demoOrgSlug,
-      ownerId: adminUser.id,
       deletedAt: null,
       deletedById: null,
       updatedAt: toInstant(),

@@ -459,4 +459,49 @@ export class SeedCvStorage {
       checksum,
     };
   }
+
+  async uploadAuxiliaryPdf(
+    organizationId: string,
+    folder: "documents" | "screening-files",
+    fileName: string,
+    title: string,
+    lines: readonly string[],
+  ): Promise<UploadedSeedCv> {
+    await this.init();
+    const cleanFileName = fileName.replace(/[^a-zA-Z0-9._-]/g, "_");
+    const objectKey = `tenants/${organizationId}/${folder}/${cleanFileName}`;
+    const pdfBuffer = buildCandidateCvPdf({
+      fullName: title,
+      email: "artifacts@haihire.demo",
+      phone: "000-000-0000",
+      gender: "OTHER",
+      targetRole: title,
+      summary: lines.join(" "),
+      cvMode: "normal",
+    });
+    const checksum = crypto
+      .createHash("sha256")
+      .update(pdfBuffer)
+      .digest("hex");
+
+    if (this.minioAvailable) {
+      await this.client.send(
+        new PutObjectCommand({
+          Bucket: this.bucket,
+          Key: objectKey,
+          Body: pdfBuffer,
+          ContentLength: pdfBuffer.length,
+          ContentType: "application/pdf",
+        }),
+      );
+    }
+
+    return {
+      objectKey,
+      resumeUrl: `/${this.bucket}/${objectKey}`,
+      fileName: cleanFileName,
+      sizeBytes: pdfBuffer.length,
+      checksum,
+    };
+  }
 }

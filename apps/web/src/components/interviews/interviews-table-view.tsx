@@ -6,6 +6,7 @@ import {
   type ScheduledInterviewInfo,
 } from "@/lib/interviews";
 import { DataTableCard } from "@/components/shared";
+import { useIsBelowLg } from "@/hooks/use-below-lg";
 import { useIsMobile } from "@/hooks/use-mobile";
 import {
   Table,
@@ -76,6 +77,8 @@ export function InterviewsTableView({
 }: InterviewsTableViewProps) {
   const { t } = useI18n();
   const isMobile = useIsMobile();
+  const isBelowLg = useIsBelowLg();
+  const useCardLayout = isMobile || isBelowLg;
   const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
 
   const visibleColumnCount =
@@ -93,7 +96,7 @@ export function InterviewsTableView({
     }));
   };
 
-  if (isMobile) {
+  if (useCardLayout) {
     return (
       <DataTableCard footer={footer} className="transition-colors">
         <div className="divide-y divide-border">
@@ -139,30 +142,30 @@ export function InterviewsTableView({
       <Table className="border-collapse">
         <TableHeader>
           <TableRow>
-            <TableHead className="px-3 sm:px-4">
+            <TableHead className="px-2.5 2xl:px-4">
               {t("interviews.tableHeaders.candidate")}
             </TableHead>
             {visibleColumns?.job !== false && (
-              <TableHead className="px-3 sm:px-4">
+              <TableHead className="px-2.5 2xl:px-4">
                 {t("interviews.tableHeaders.job")}
               </TableHead>
             )}
             {visibleColumns?.schedule !== false && (
-              <TableHead className="px-3 sm:px-4">
+              <TableHead className="px-2.5 2xl:px-4">
                 {t("interviews.tableHeaders.schedule")}
               </TableHead>
             )}
             {visibleColumns?.interviewer !== false && (
-              <TableHead className="px-3 sm:px-4">
+              <TableHead className="px-2.5 2xl:px-4">
                 {t("interviews.tableHeaders.interviewer")}
               </TableHead>
             )}
             {visibleColumns?.rating !== false && (
-              <TableHead className="px-3 sm:px-4">
+              <TableHead className="px-2.5 2xl:px-4">
                 {t("interviews.tableHeaders.rating")}
               </TableHead>
             )}
-            <TableHead className="px-3 sm:px-4 text-right">
+            <TableHead className="px-2 2xl:px-4 text-right whitespace-nowrap w-[116px] 2xl:w-[132px]">
               {t("common.actions")}
             </TableHead>
           </TableRow>

@@ -84,20 +84,19 @@ export function InterviewsFilterBar({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-col 2xl:flex-row 2xl:items-center justify-between gap-3">
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
         {/* Left: Quick Stage/Status Tabs using SegmentedTabs */}
         {!isCalendar && (
-          <div className="overflow-x-auto max-w-full min-w-0">
-            <SegmentedTabs
-              tabs={tabs}
-              activeTab={activeTab}
-              onChange={onTabChange}
-            />
-          </div>
+          <SegmentedTabs
+            wrap
+            tabs={tabs}
+            activeTab={activeTab}
+            onChange={onTabChange}
+          />
         )}
 
         {/* Right: View Mode Switcher + Search Box + Columns Dropdown + Filters Button */}
-        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-2.5 w-full 2xl:w-auto 2xl:ml-auto">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-2.5 w-full xl:w-auto xl:ml-auto">
           {/* View Mode Switcher (Table / Calendar) */}
           <SegmentedTabs<ViewMode>
             tabs={[
@@ -122,7 +121,7 @@ export function InterviewsFilterBar({
           />
 
           {/* Search Input */}
-          <div className="flex-1 min-w-0 2xl:flex-none 2xl:w-64">
+          <div className="flex-1 min-w-0 xl:flex-none xl:w-56 2xl:w-72">
             <SearchInput
               placeholder={t("interviews.searchPlaceholder")}
               aria-label={t("interviews.searchPlaceholder")}
@@ -170,7 +169,7 @@ export function InterviewsFilterBar({
               label={t("common.columns")}
               menuTitle={t("common.toggleColumns")}
               align="end"
-              className="hidden md:inline-flex"
+              className="hidden lg:inline-flex"
             />
           )}
 

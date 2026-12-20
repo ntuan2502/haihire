@@ -101,7 +101,7 @@ export function ScorecardRecommendationPicker({
       <div
         role="radiogroup"
         aria-label={t("interviews.hiringRecommendation")}
-        className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2"
+        className="grid grid-cols-2 md:grid-cols-5 gap-2"
       >
         {RECOMMENDATION_OPTIONS.map((option) => {
           const isSelected = value === option.value;
@@ -113,7 +113,7 @@ export function ScorecardRecommendationPicker({
               disabled={disabled}
               aria-pressed={isSelected}
               onClick={() => onChange(option.value)}
-              className={`last:col-span-2 sm:last:col-span-1 p-2.5 sm:p-3 rounded-xl border text-left transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
+              className={`last:col-span-2 md:last:col-span-1 h-full flex flex-col justify-start p-2.5 sm:p-3 rounded-xl border text-left transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
                 !disabled ? "cursor-pointer" : "cursor-default opacity-80"
               } ${
                 isSelected

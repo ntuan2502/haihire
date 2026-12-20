@@ -7,6 +7,7 @@ import {
   InterviewRoundBadge,
 } from "@/components/interviews/shared";
 import { useLocalization } from "@/components/providers";
+import { useIsBelowLg } from "@/hooks/use-below-lg";
 import { useIsMobile } from "@/hooks/use-mobile";
 import {
   formatDate,
@@ -43,6 +44,8 @@ export function CalendarMonthView({
 }: CalendarMonthViewProps) {
   const { t } = useI18n();
   const isMobile = useIsMobile();
+  const isBelowLg = useIsBelowLg();
+  const useCompactLayout = isMobile || isBelowLg;
   const { localization, isConfigured } = useLocalization();
   const locOverrides = isConfigured ? localization : undefined;
   const effectiveTimezone = resolveEffectiveTimezone(
@@ -79,7 +82,7 @@ export function CalendarMonthView({
       ? mobileSelection.dateStr
       : defaultMobileDate;
 
-  if (isMobile) {
+  if (useCompactLayout) {
     const selectedDayEvents = eventsByDate.get(selectedMobileDate) || [];
     const selectedDayNumber = Number(selectedMobileDate.slice(-2)) || 1;
     const formattedSelectedDate = formatDate(
@@ -257,8 +260,8 @@ export function CalendarMonthView({
                     })}
                     className="w-full text-left px-3.5 py-2.5 hover:bg-muted/40 transition-colors cursor-pointer space-y-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0 flex-1">
+                    <div className="space-y-1">
+                      <div className="min-w-0">
                         <span className="text-xs font-semibold text-foreground truncate block">
                           {candidateName}
                         </span>
@@ -268,7 +271,7 @@ export function CalendarMonthView({
                       </div>
                       <InterviewRoundBadge
                         interview={evt.interview}
-                        className="shrink-0"
+                        className="whitespace-normal break-words text-muted-foreground"
                       />
                     </div>
                     <div className="flex items-center justify-between gap-2">

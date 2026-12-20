@@ -1,6 +1,7 @@
 "use client";
 
 import { useI18n } from "@/i18n";
+import { useIsBelowLg } from "@/hooks/use-below-lg";
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { AttributedApplicationDetailItem } from "@haihire/shared";
 import { DataTableCard, StageBadge } from "@/components/shared";
@@ -23,6 +24,8 @@ interface LinkAttributedTableProps {
 export function LinkAttributedTable({ items }: LinkAttributedTableProps) {
   const { t, locale } = useI18n();
   const isMobile = useIsMobile();
+  const isBelowLg = useIsBelowLg();
+  const useCardLayout = isMobile || isBelowLg;
 
   return (
     <DataTableCard>
@@ -46,7 +49,7 @@ export function LinkAttributedTable({ items }: LinkAttributedTableProps) {
             {t("sourcing.details.noCandidates")}
           </p>
         </div>
-      ) : isMobile ? (
+      ) : useCardLayout ? (
         <div className="divide-y divide-border">
           {items.map((item) => {
             const displayName = getCandidateDisplayName(item);
@@ -94,25 +97,25 @@ export function LinkAttributedTable({ items }: LinkAttributedTableProps) {
           })}
         </div>
       ) : (
-        <Table className="min-w-[680px]">
+        <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="py-3 px-5">
+              <TableHead className="py-3 px-2.5 2xl:px-5">
                 {t("sourcing.details.colCandidate")}
               </TableHead>
-              <TableHead className="py-3">
+              <TableHead className="py-3 px-2 2xl:px-4">
                 {t("sourcing.details.colJob")}
               </TableHead>
-              <TableHead className="py-3">
+              <TableHead className="py-3 px-2 2xl:px-4">
                 {t("sourcing.details.colReferrer")}
               </TableHead>
-              <TableHead className="py-3">
+              <TableHead className="py-3 px-2 2xl:px-4">
                 {t("sourcing.details.colCampaign")}
               </TableHead>
-              <TableHead className="py-3 text-center">
+              <TableHead className="py-3 px-2 2xl:px-4 text-center whitespace-nowrap">
                 {t("common.status")}
               </TableHead>
-              <TableHead className="py-3 px-5 text-right">
+              <TableHead className="py-3 px-2.5 2xl:px-5 text-right whitespace-nowrap">
                 {t("sourcing.details.colApplied")}
               </TableHead>
             </TableRow>
@@ -126,8 +129,8 @@ export function LinkAttributedTable({ items }: LinkAttributedTableProps) {
 
               return (
                 <TableRow key={item.applicationId}>
-                  <TableCell className="py-3.5 px-5 max-w-[200px]">
-                    <div className="min-w-0">
+                  <TableCell className="py-3 px-2.5 2xl:px-5">
+                    <div className="min-w-0 max-w-[180px] 2xl:max-w-[260px] overflow-hidden">
                       <Link
                         href={`/candidates/${item.candidateId}`}
                         className="font-bold text-foreground hover:text-primary transition-colors truncate block"
@@ -144,39 +147,45 @@ export function LinkAttributedTable({ items }: LinkAttributedTableProps) {
                     </div>
                   </TableCell>
 
-                  <TableCell className="py-3.5 px-4 max-w-[160px] text-foreground font-medium">
-                    <span className="block truncate" title={item.jobTitle}>
-                      {item.jobTitle}
-                    </span>
-                  </TableCell>
-
-                  <TableCell className="py-3.5 px-4 max-w-[160px] text-muted-foreground font-mono text-xs">
-                    <span
-                      className="block truncate"
-                      title={item.referrer || undefined}
-                    >
-                      {item.referrer || "—"}
-                    </span>
-                  </TableCell>
-
-                  <TableCell className="py-3.5 px-4 max-w-[140px]">
-                    {item.campaign ? (
-                      <span
-                        className="font-mono text-xs text-muted-foreground block truncate"
-                        title={item.campaign}
-                      >
-                        {item.campaign}
+                  <TableCell className="py-3 px-2 2xl:px-4 text-foreground font-medium">
+                    <div className="max-w-[160px] 2xl:max-w-[260px] overflow-hidden">
+                      <span className="block truncate" title={item.jobTitle}>
+                        {item.jobTitle}
                       </span>
-                    ) : (
-                      <span className="text-muted-foreground">—</span>
-                    )}
+                    </div>
                   </TableCell>
 
-                  <TableCell className="py-3.5 px-4 text-center">
+                  <TableCell className="py-3 px-2 2xl:px-4 text-muted-foreground font-mono text-xs">
+                    <div className="max-w-[150px] 2xl:max-w-[240px] overflow-hidden">
+                      <span
+                        className="block truncate"
+                        title={item.referrer || undefined}
+                      >
+                        {item.referrer || "—"}
+                      </span>
+                    </div>
+                  </TableCell>
+
+                  <TableCell className="py-3 px-2 2xl:px-4">
+                    <div className="max-w-[125px] 2xl:max-w-[200px] overflow-hidden">
+                      {item.campaign ? (
+                        <span
+                          className="font-mono text-xs text-muted-foreground block truncate"
+                          title={item.campaign}
+                        >
+                          {item.campaign}
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
+                    </div>
+                  </TableCell>
+
+                  <TableCell className="py-3 px-2 2xl:px-4 text-center whitespace-nowrap">
                     <StageBadge stage={item.stage} />
                   </TableCell>
 
-                  <TableCell className="py-3.5 px-5 text-right text-muted-foreground font-medium whitespace-nowrap tabular-nums">
+                  <TableCell className="py-3 px-2.5 2xl:px-5 text-right text-muted-foreground font-medium whitespace-nowrap tabular-nums">
                     {appliedTime}
                   </TableCell>
                 </TableRow>

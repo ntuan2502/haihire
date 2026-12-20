@@ -128,7 +128,7 @@ export function ChannelBadge({
   return (
     <StatusBadge
       className={cn(
-        "gap-1.5 select-none transition-colors",
+        "gap-1.5 select-none transition-colors min-w-0 max-w-full",
         size === "sm" ? "px-2 py-0.5" : "px-2.5 py-1",
         style.bg,
         style.text,
@@ -137,7 +137,7 @@ export function ChannelBadge({
       )}
     >
       <span className={cn("h-1.5 w-1.5 rounded-full shrink-0", style.dot)} />
-      <span className="truncate max-w-[220px]">{translatedName}</span>
+      <span className="truncate min-w-0 max-w-[220px]">{translatedName}</span>
     </StatusBadge>
   );
 }

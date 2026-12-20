@@ -372,33 +372,33 @@ export function TrackingLinksTab({
             })}
           </div>
         ) : (
-          <Table className={hideJobColumn ? "w-full" : "min-w-[820px]"}>
+          <Table className="w-full">
             <TableHeader>
               <TableRow>
-                <TableHead className="px-3 2xl:px-5">
+                <TableHead className="px-2.5 2xl:px-5">
                   {t("sourcing.links.name")}
                 </TableHead>
-                <TableHead className="px-2 2xl:px-4">
+                <TableHead className="px-1.5 2xl:px-4 whitespace-nowrap">
                   {t("sourcing.links.source")}
                 </TableHead>
                 {!hideJobColumn && (
-                  <TableHead className="px-2 2xl:px-4">
+                  <TableHead className="px-1.5 2xl:px-4 whitespace-nowrap">
                     {t("sourcing.links.job")}
                   </TableHead>
                 )}
-                <TableHead className="px-2 2xl:px-4 text-center">
+                <TableHead className="px-1.5 2xl:px-4 text-center whitespace-nowrap">
                   {t("sourcing.links.clicks")}
                 </TableHead>
-                <TableHead className="px-2 2xl:px-4 text-center">
+                <TableHead className="px-1.5 2xl:px-4 text-center whitespace-nowrap">
                   {t("sourcing.links.apps")}
                 </TableHead>
-                <TableHead className="px-2 2xl:px-4 text-center">
+                <TableHead className="px-1.5 2xl:px-4 text-center whitespace-nowrap">
                   {t("sourcing.links.cvr")}
                 </TableHead>
-                <TableHead className="px-2 2xl:px-4 text-center">
+                <TableHead className="px-1.5 2xl:px-4 text-center whitespace-nowrap">
                   {t("common.status")}
                 </TableHead>
-                <TableHead className="px-3 2xl:px-5 text-right">
+                <TableHead className="px-2 2xl:px-5 text-right whitespace-nowrap">
                   {t("common.actions")}
                 </TableHead>
               </TableRow>
@@ -413,8 +413,8 @@ export function TrackingLinksTab({
 
                 return (
                   <TableRow key={link.id}>
-                    <TableCell className="py-3.5 px-3 2xl:px-5 max-w-[180px] 2xl:max-w-[240px]">
-                      <div className="space-y-0.5 min-w-0">
+                    <TableCell className="py-3 px-2.5 2xl:px-5">
+                      <div className="space-y-0.5 min-w-0 max-w-[135px] 2xl:max-w-[240px] overflow-hidden">
                         <Link
                           href={`/source-tracking/${link.id}`}
                           className="font-bold text-foreground hover:text-primary transition-colors block truncate"
@@ -431,42 +431,45 @@ export function TrackingLinksTab({
                       </div>
                     </TableCell>
 
-                    <TableCell className="py-3.5 px-2 2xl:px-4">
+                    <TableCell className="py-3 px-1.5 2xl:px-4">
                       <ChannelBadge
                         channel={link.source}
                         customLabel={link.customSource}
                         size="sm"
+                        className="max-w-[108px] 2xl:max-w-none"
                       />
                     </TableCell>
 
                     {!hideJobColumn && (
-                      <TableCell className="py-3.5 px-2 2xl:px-4 max-w-[200px] text-muted-foreground">
-                        <span className="block truncate" title={jobLabel}>
-                          {jobLabel}
-                        </span>
+                      <TableCell className="py-3 px-1.5 2xl:px-4 text-muted-foreground">
+                        <div className="max-w-[120px] 2xl:max-w-[220px] overflow-hidden">
+                          <span className="block truncate" title={jobLabel}>
+                            {jobLabel}
+                          </span>
+                        </div>
                       </TableCell>
                     )}
 
-                    <TableCell className="py-3.5 px-2 2xl:px-4 text-center font-bold text-foreground tabular-nums">
+                    <TableCell className="py-3 px-1.5 2xl:px-4 text-center font-bold text-foreground tabular-nums whitespace-nowrap">
                       {link.clicksCount}
                     </TableCell>
 
-                    <TableCell className="py-3.5 px-2 2xl:px-4 text-center font-bold text-foreground tabular-nums">
+                    <TableCell className="py-3 px-1.5 2xl:px-4 text-center font-bold text-foreground tabular-nums whitespace-nowrap">
                       {link.applicationsCount}
                     </TableCell>
 
-                    <TableCell className="py-3.5 px-2 2xl:px-4 text-center font-bold text-primary tabular-nums">
+                    <TableCell className="py-3 px-1.5 2xl:px-4 text-center font-bold text-primary tabular-nums whitespace-nowrap">
                       {link.conversionRate}%
                     </TableCell>
 
-                    <TableCell className="py-3.5 px-2 2xl:px-4 text-center">
+                    <TableCell className="py-3 px-1.5 2xl:px-4 text-center whitespace-nowrap">
                       <LinkStatusPill
                         isActive={link.isActive}
                         label={statusLabel}
                       />
                     </TableCell>
 
-                    <TableCell className="py-3.5 px-3 2xl:px-5 text-right">
+                    <TableCell className="py-3 px-2 2xl:px-5 text-right whitespace-nowrap">
                       {renderRowActions(link)}
                     </TableCell>
                   </TableRow>

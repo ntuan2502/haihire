@@ -969,7 +969,6 @@ export const vi: TranslationSchema = {
     import: {
       button: "Nhập CSV / Excel",
       title: "Nhập ứng viên",
-      backToCandidates: "Quay lại danh sách ứng viên",
       steps: {
         upload: "Tải tệp",
         map: "Ghép cột",

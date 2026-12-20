@@ -67,7 +67,7 @@ export function SegmentedTabs<T extends string = string>({
 
   const containerClasses = cn(
     wrap
-      ? "flex flex-wrap items-center h-auto py-1 gap-1 w-full 2xl:w-auto 2xl:inline-flex 2xl:flex-nowrap 2xl:h-8 2xl:py-0.5"
+      ? "inline-flex flex-wrap items-center h-auto py-0.5 gap-1 max-w-full 2xl:flex-nowrap 2xl:h-8"
       : fullWidthOnMobile
         ? "grid grid-flow-col auto-cols-fr w-full sm:w-auto sm:inline-flex items-center"
         : "inline-flex items-center max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden min-w-0",
@@ -166,7 +166,8 @@ export function SegmentedTabs<T extends string = string>({
             aria-controls={isGroupMode ? undefined : panelId}
             onClick={() => onChange?.(tab.id)}
             className={cn(
-              "flex h-full items-center justify-center gap-1.5 rounded-md whitespace-nowrap transition-colors duration-150 cursor-pointer shrink-0 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "flex items-center justify-center gap-1.5 rounded-md whitespace-nowrap transition-colors duration-150 cursor-pointer shrink-0 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              wrap ? "h-7 2xl:h-full" : "h-full",
               fullWidthOnMobile && "min-w-0",
               size === "sm" ? "px-2.5 text-xs" : "px-3 text-xs sm:text-sm",
               isActive

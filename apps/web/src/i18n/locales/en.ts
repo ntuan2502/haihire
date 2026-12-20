@@ -964,7 +964,6 @@ export const en: TranslationSchema = {
     import: {
       button: "Import CSV / Excel",
       title: "Import Candidates",
-      backToCandidates: "Back to Candidates",
       steps: {
         upload: "Upload",
         map: "Map columns",

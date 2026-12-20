@@ -66,6 +66,7 @@ export function CandidateDetailTabs({
       ariaLabel={t("candidates.candidateDetail")}
       idPrefix={idPrefix}
       panelIdSegment="panel"
+      wrap
     />
   );
 }

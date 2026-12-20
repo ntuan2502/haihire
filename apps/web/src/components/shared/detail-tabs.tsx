@@ -23,6 +23,7 @@ export interface DetailTabsProps<T extends string = string> {
   ariaLabel: string;
   idPrefix: string;
   panelIdSegment?: "tabpanel" | "panel";
+  wrap?: boolean;
 }
 
 /**
@@ -36,6 +37,7 @@ export function DetailTabs<T extends string = string>({
   ariaLabel,
   idPrefix,
   panelIdSegment = "tabpanel",
+  wrap = false,
 }: DetailTabsProps<T>) {
   const tablistRef = useRef<HTMLDivElement | null>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -123,7 +125,7 @@ export function DetailTabs<T extends string = string>({
 
   return (
     <div className="flex items-stretch border-b border-border">
-      {scrollState.canScrollLeft && (
+      {!wrap && scrollState.canScrollLeft && (
         <button
           type="button"
           tabIndex={-1}
@@ -140,7 +142,11 @@ export function DetailTabs<T extends string = string>({
         role="tablist"
         aria-label={ariaLabel}
         onScroll={updateScrollState}
-        className="flex flex-1 min-w-0 flex-nowrap items-stretch gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className={
+          wrap
+            ? "flex flex-1 min-w-0 flex-wrap items-stretch gap-x-1 gap-y-0.5"
+            : "flex flex-1 min-w-0 flex-nowrap items-stretch gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        }
       >
         {tabs.map((tab, index) => {
           const selected = activeTab === tab.id;
@@ -183,7 +189,7 @@ export function DetailTabs<T extends string = string>({
         })}
       </div>
 
-      {scrollState.canScrollRight && (
+      {!wrap && scrollState.canScrollRight && (
         <button
           type="button"
           tabIndex={-1}

@@ -128,7 +128,6 @@ export function CandidateDrawer({
                     </AppButton>
                   ) : undefined
                 }
-                collapsible
               >
                 <CandidateDrawerApplicationsTab
                   candidate={candidate}
@@ -171,7 +170,6 @@ export function CandidateDrawer({
                     </AppButton>
                   ) : undefined
                 }
-                collapsible
               >
                 <CandidateDrawerDocumentsTab
                   documents={drawerCandidateDocuments}
@@ -197,7 +195,6 @@ export function CandidateDrawer({
             <ApplicationSectionCard
               icon={MessageSquare}
               title={t("candidates.notes")}
-              collapsible
               keepMounted
             >
               <CandidateNotesStream
@@ -220,6 +217,7 @@ export function CandidateDrawer({
                 candidateId={candidate.id}
                 candidateName={selectedCandidateDetails.displayName}
                 candidateEmail={candidate.email}
+                collapsible={false}
               />
             </div>
           )}

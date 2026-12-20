@@ -25,6 +25,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useHasPermission } from "@/hooks/use-has-permission";
+import { useIsBelowLg } from "@/hooks/use-below-lg";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useI18n } from "@/i18n";
 import {
@@ -74,6 +75,8 @@ export function CandidatesTable({
 }: CandidatesTableProps) {
   const { t } = useI18n();
   const isMobile = useIsMobile();
+  const isBelowLg = useIsBelowLg();
+  const useCardLayout = isMobile || isBelowLg;
   const canUpdateCandidate = useHasPermission("candidate:update");
   const canDeleteCandidate = useHasPermission("candidate:delete");
 
@@ -90,7 +93,7 @@ export function CandidatesTable({
     />
   );
 
-  if (isMobile) {
+  if (useCardLayout) {
     return (
       <div className="space-y-3">
         <div className="space-y-2.5">
@@ -250,17 +253,18 @@ export function CandidatesTable({
                   isSorted={sortField === col.id}
                   sortDirection={sortDirection}
                   onSort={() => onSort(col.id)}
+                  className="px-1.5 2xl:px-3.5"
                 />
               );
             })}
 
             {visibleColumns.quickNotes && (
-              <TableHead className="px-4 sm:px-5 whitespace-normal">
+              <TableHead className="px-1.5 2xl:px-3.5 whitespace-nowrap">
                 {t("candidates.columns.quickNotes")}
               </TableHead>
             )}
 
-            <TableHead className="px-4 sm:px-5 text-right min-w-[120px]">
+            <TableHead className="px-1.5 2xl:px-3 text-right min-w-[96px] 2xl:min-w-[116px]">
               {t("common.actions")}
             </TableHead>
           </TableRow>

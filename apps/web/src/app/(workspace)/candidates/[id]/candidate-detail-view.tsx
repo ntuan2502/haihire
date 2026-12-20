@@ -116,147 +116,151 @@ export function CandidateDetailView() {
   }
 
   return (
-    <div className="flex-1 w-full p-4 sm:p-6 space-y-4">
-      <CandidateDetailHeader
-        candidateId={state.candidate?.id || state.candidateIdStr || ""}
-        candidateName={state.candidateName}
-        candidateEmail={state.candidateEmail}
-        candidatePhone={state.candidatePhone}
-        firstName={state.parsedNotes.firstName}
-        lastName={state.parsedNotes.lastName}
-        gender={state.gender}
-        dob={state.dob}
-        candidateCreated={state.candidateCreated}
-        candidateUpdated={state.candidateUpdated}
-        canEdit={state.canEdit}
-        isDeleting={isDeletingCandidate}
-        onOpenDeleteModal={() => setIsDeleteModalOpen(true)}
-      />
-
-      <CandidateDuplicateAlert result={duplicateCheck} mode="detail" />
-
-      {/* Navigation Tabs */}
-      <CandidateDetailTabs
-        activeTab={state.activeTab}
-        onSelectTab={state.setActiveTab}
-        applicationsCount={state.candidateApps.length}
-        documentsCount={state.candidateDocuments.length}
-        notesCount={state.notesCount}
-        idPrefix="candidate-detail"
-      />
-
-      {state.activeTab === "applications" && (
-        <div
-          role="tabpanel"
-          id="candidate-detail-panel-applications"
-          aria-labelledby="candidate-detail-tab-applications"
-        >
-          <ApplicationSectionCard
-            icon={Briefcase}
-            title={t("candidates.applicationsTab")}
-            headerActions={
-              canCreateApplication ? (
-                <AppButton
-                  type="button"
-                  variant="outline"
-                  icon={Plus}
-                  responsiveIconOnly
-                  onClick={() => setApplyModalOpen(true)}
-                  className="shrink-0 whitespace-nowrap"
-                >
-                  {t("candidates.applyToJob")}
-                </AppButton>
-              ) : undefined
-            }
-            collapsible
-          >
-            <CandidateApplicationsTab
-              jobs={state.jobs}
-              stageFilter={state.stageFilter}
-              setStageFilter={state.setStageFilter}
-              filteredCandidateApps={state.filteredCandidateApps}
-              totalApplicationsCount={state.candidateApps.length}
-              onOpenApplyModal={() => setApplyModalOpen(true)}
-              hideApplyButton
-            />
-          </ApplicationSectionCard>
-        </div>
-      )}
-
-      {state.activeTab === "documents" && (
-        <div
-          role="tabpanel"
-          id="candidate-detail-panel-documents"
-          aria-labelledby="candidate-detail-tab-documents"
-        >
-          <ApplicationSectionCard
-            icon={FileText}
-            title={t("candidates.documentsTab")}
-            headerActions={
-              canUploadDoc ? (
-                <AppButton
-                  type="button"
-                  variant="outline"
-                  icon={Upload}
-                  responsiveIconOnly
-                  pending={docActions.isUploadingDoc}
-                  onClick={() => docActions.docInputRef.current?.click()}
-                  aria-label={t("candidates.uploadDoc")}
-                  title={t("candidates.uploadDoc")}
-                  className="shrink-0 whitespace-nowrap"
-                >
-                  {t("candidates.uploadDoc")}
-                </AppButton>
-              ) : undefined
-            }
-            collapsible
-          >
-            <CandidateDocumentsTab
-              documents={state.candidateDocuments}
-              isUploadingDoc={docActions.isUploadingDoc}
-              docInputRef={docActions.docInputRef}
-              onDocumentUpload={docActions.handleDocumentUpload}
-              onPreviewDoc={(doc) => docActions.setPreviewDoc(doc)}
-              onDownloadDoc={docActions.handleDownloadDoc}
-              onDeleteDoc={(doc) => docActions.setDocToDelete(doc)}
-              hideUploadButton
-            />
-          </ApplicationSectionCard>
-        </div>
-      )}
-
-      <div
-        role="tabpanel"
-        id="candidate-detail-panel-notes"
-        aria-labelledby="candidate-detail-tab-notes"
-        hidden={state.activeTab !== "notes"}
-      >
-        <ApplicationSectionCard
-          icon={MessageSquare}
-          title={t("candidates.notes")}
-          collapsible
-          keepMounted
-        >
-          <CandidateNotesStream
+    <div className="flex-1 w-full p-4 sm:p-6">
+      <div className="grid grid-cols-1 xl:grid-cols-[320px_minmax(0,1fr)] 2xl:grid-cols-[380px_minmax(0,1fr)] gap-5 items-start">
+        <aside className="xl:sticky xl:top-20 space-y-4">
+          <CandidateDetailHeader
             candidateId={state.candidate?.id || state.candidateIdStr || ""}
-            showHeader={false}
-          />
-        </ApplicationSectionCard>
-      </div>
-
-      {state.activeTab === "timeline" && (
-        <div
-          role="tabpanel"
-          id="candidate-detail-panel-timeline"
-          aria-labelledby="candidate-detail-tab-timeline"
-        >
-          <CandidateTimeline
-            candidateId={state.candidate?.id || state.candidateIdStr}
             candidateName={state.candidateName}
             candidateEmail={state.candidateEmail}
+            candidatePhone={state.candidatePhone}
+            firstName={state.parsedNotes.firstName}
+            lastName={state.parsedNotes.lastName}
+            gender={state.gender}
+            dob={state.dob}
+            candidateCreated={state.candidateCreated}
+            candidateUpdated={state.candidateUpdated}
+            canEdit={state.canEdit}
+            isDeleting={isDeletingCandidate}
+            onOpenDeleteModal={() => setIsDeleteModalOpen(true)}
           />
+        </aside>
+
+        <div className="min-w-0 space-y-4">
+          <CandidateDuplicateAlert result={duplicateCheck} mode="detail" />
+
+          {/* Navigation Tabs */}
+          <CandidateDetailTabs
+            activeTab={state.activeTab}
+            onSelectTab={state.setActiveTab}
+            applicationsCount={state.candidateApps.length}
+            documentsCount={state.candidateDocuments.length}
+            notesCount={state.notesCount}
+            idPrefix="candidate-detail"
+          />
+
+          {state.activeTab === "applications" && (
+            <div
+              role="tabpanel"
+              id="candidate-detail-panel-applications"
+              aria-labelledby="candidate-detail-tab-applications"
+            >
+              <ApplicationSectionCard
+                icon={Briefcase}
+                title={t("candidates.applicationsTab")}
+                headerActions={
+                  canCreateApplication ? (
+                    <AppButton
+                      type="button"
+                      variant="outline"
+                      icon={Plus}
+                      responsiveIconOnly
+                      onClick={() => setApplyModalOpen(true)}
+                      className="shrink-0 whitespace-nowrap"
+                    >
+                      {t("candidates.applyToJob")}
+                    </AppButton>
+                  ) : undefined
+                }
+              >
+                <CandidateApplicationsTab
+                  jobs={state.jobs}
+                  stageFilter={state.stageFilter}
+                  setStageFilter={state.setStageFilter}
+                  filteredCandidateApps={state.filteredCandidateApps}
+                  totalApplicationsCount={state.candidateApps.length}
+                  onOpenApplyModal={() => setApplyModalOpen(true)}
+                  hideApplyButton
+                />
+              </ApplicationSectionCard>
+            </div>
+          )}
+
+          {state.activeTab === "documents" && (
+            <div
+              role="tabpanel"
+              id="candidate-detail-panel-documents"
+              aria-labelledby="candidate-detail-tab-documents"
+            >
+              <ApplicationSectionCard
+                icon={FileText}
+                title={t("candidates.documentsTab")}
+                headerActions={
+                  canUploadDoc ? (
+                    <AppButton
+                      type="button"
+                      variant="outline"
+                      icon={Upload}
+                      responsiveIconOnly
+                      pending={docActions.isUploadingDoc}
+                      onClick={() => docActions.docInputRef.current?.click()}
+                      aria-label={t("candidates.uploadDoc")}
+                      title={t("candidates.uploadDoc")}
+                      className="shrink-0 whitespace-nowrap"
+                    >
+                      {t("candidates.uploadDoc")}
+                    </AppButton>
+                  ) : undefined
+                }
+              >
+                <CandidateDocumentsTab
+                  documents={state.candidateDocuments}
+                  isUploadingDoc={docActions.isUploadingDoc}
+                  docInputRef={docActions.docInputRef}
+                  onDocumentUpload={docActions.handleDocumentUpload}
+                  onPreviewDoc={(doc) => docActions.setPreviewDoc(doc)}
+                  onDownloadDoc={docActions.handleDownloadDoc}
+                  onDeleteDoc={(doc) => docActions.setDocToDelete(doc)}
+                  hideUploadButton
+                />
+              </ApplicationSectionCard>
+            </div>
+          )}
+
+          <div
+            role="tabpanel"
+            id="candidate-detail-panel-notes"
+            aria-labelledby="candidate-detail-tab-notes"
+            hidden={state.activeTab !== "notes"}
+          >
+            <ApplicationSectionCard
+              icon={MessageSquare}
+              title={t("candidates.notes")}
+              keepMounted
+            >
+              <CandidateNotesStream
+                candidateId={state.candidate?.id || state.candidateIdStr || ""}
+                showHeader={false}
+              />
+            </ApplicationSectionCard>
+          </div>
+
+          {state.activeTab === "timeline" && (
+            <div
+              role="tabpanel"
+              id="candidate-detail-panel-timeline"
+              aria-labelledby="candidate-detail-tab-timeline"
+            >
+              <CandidateTimeline
+                candidateId={state.candidate?.id || state.candidateIdStr}
+                candidateName={state.candidateName}
+                candidateEmail={state.candidateEmail}
+                collapsible={false}
+              />
+            </div>
+          )}
         </div>
-      )}
+      </div>
 
       <CandidateDetailModals
         candidate={state.candidate}

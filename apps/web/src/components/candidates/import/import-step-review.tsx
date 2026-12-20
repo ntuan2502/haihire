@@ -276,6 +276,7 @@ export function ImportStepReview({
         {/* Filter Tabs + Download Errors */}
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
           <SegmentedTabs
+            wrap
             tabs={tabs}
             activeTab={activeTab}
             onChange={setActiveTab}

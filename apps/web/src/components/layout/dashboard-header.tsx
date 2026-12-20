@@ -86,6 +86,12 @@ export function buildWorkspaceBreadcrumbs(
         { label: t("common.create") },
       ];
     }
+    if (segments[1] === "import") {
+      return [
+        { label: t("nav.candidates"), href: "/candidates" },
+        { label: t("candidates.import.button") },
+      ];
+    }
     if (segments[2] === "edit") {
       return [
         { label: t("nav.candidates"), href: "/candidates" },

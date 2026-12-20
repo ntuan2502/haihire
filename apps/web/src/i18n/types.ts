@@ -836,7 +836,6 @@ export interface TranslationSchema {
     import: {
       button: string;
       title: string;
-      backToCandidates: string;
       steps: {
         upload: string;
         map: string;

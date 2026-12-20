@@ -54,9 +54,10 @@ export function CandidatesToolbar({
   return (
     <div className="space-y-3">
       <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-        {/* Left: Quick Filter Tabs (Swipeable horizontally on mobile/tablet) */}
+        {/* Left: Quick Filter Tabs (Wrap cleanly on narrow viewports) */}
         <SegmentedTabs
           multiSelect
+          wrap
           tabs={candidateTabs}
           activeTabs={candidateFilter}
           onToggleTab={onToggleTab}
@@ -65,7 +66,7 @@ export function CandidatesToolbar({
 
         {/* Right: Search Box + Columns Dropdown + Filter Button */}
         <div className="flex items-center gap-2 sm:gap-2.5 w-full xl:w-auto">
-          <div className="flex-1 min-w-0 xl:flex-none xl:w-64 2xl:w-72">
+          <div className="flex-1 min-w-0 xl:flex-none xl:w-72 2xl:w-80">
             <SearchInput
               placeholder={t("candidates.searchCandidates")}
               aria-label={t("candidates.searchCandidates")}
@@ -78,7 +79,7 @@ export function CandidatesToolbar({
           <CandidatesColumnPicker
             visibleColumns={visibleColumns}
             toggleColumn={toggleColumn}
-            className="hidden md:inline-flex"
+            className="hidden lg:inline-flex"
           />
 
           {/* Filters Button */}

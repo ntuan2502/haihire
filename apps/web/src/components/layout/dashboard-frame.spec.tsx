@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, within, fireEvent } from "@testing-library/react";
+import { act, render, screen, within, fireEvent } from "@testing-library/react";
 import type { Organization, User } from "@/types";
 import { DashboardFrame } from "./dashboard-frame";
 
@@ -193,5 +193,44 @@ describe("DashboardFrame", () => {
 
     fireEvent.keyDown(document.body, { key: "b", ctrlKey: true });
     expect(sidebar).toHaveAttribute("data-state", "collapsed");
+  });
+
+  it("auto-collapses the sidebar when viewport height matches (max-height: 480px)", () => {
+    const originalMatchMedia = window.matchMedia;
+    let matches = true;
+    let changeHandler: (() => void) | null = null;
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      get matches() {
+        return query.includes("max-height: 480px") ? matches : false;
+      },
+      media: query,
+      onchange: null,
+      addEventListener: (_event: string, cb: () => void) => {
+        if (query.includes("max-height: 480px")) changeHandler = cb;
+      },
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+
+    try {
+      render(
+        <DashboardFrame defaultSidebarOpen={true}>
+          <div>Content</div>
+        </DashboardFrame>,
+      );
+
+      const sidebar = document.querySelector('[data-slot="sidebar"]');
+      expect(sidebar).toHaveAttribute("data-state", "collapsed");
+
+      act(() => {
+        matches = false;
+        changeHandler?.();
+      });
+      expect(sidebar).toHaveAttribute("data-state", "expanded");
+    } finally {
+      window.matchMedia = originalMatchMedia;
+    }
   });
 });

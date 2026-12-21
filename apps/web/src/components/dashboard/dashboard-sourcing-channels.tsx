@@ -139,7 +139,7 @@ export function DashboardSourcingChannels({
 
   const headerTitle = isAllTime
     ? t("dashboard.sourcingTitleAll")
-    : t("dashboard.sourcingTitle", { days: resolvedDays });
+    : t("dashboard.sourcingTitle");
   const emptyTitle = isAllTime
     ? t("dashboard.sourcingEmptyAll")
     : t("dashboard.sourcingEmpty", { days: resolvedDays });
@@ -150,7 +150,7 @@ export function DashboardSourcingChannels({
   return (
     <SectionCard padding="sm" className="h-full flex flex-col sm:p-5 space-y-4">
       {/* Unified 2-row header matching Trend and Funnel cards */}
-      <div className="space-y-2 pb-3 border-b border-border shrink-0">
+      <div className="@container space-y-2 pb-3 border-b border-border shrink-0">
         <div className="flex items-center justify-between gap-2 min-h-6">
           <div className="flex items-center gap-2 min-w-0">
             <Radio
@@ -171,13 +171,13 @@ export function DashboardSourcingChannels({
           <Link
             href={viewAllHref}
             title={t("common.viewAll")}
-            className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1 transition-colors shrink-0 p-1 -mr-1 sm:p-0 sm:mr-0"
+            className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1 transition-colors shrink-0 p-1 -mr-1 @[320px]:p-0 @[320px]:mr-0"
           >
-            <span className="sr-only sm:not-sr-only">
+            <span className="sr-only @[320px]:not-sr-only">
               {t("common.viewAll")}
             </span>
             <ArrowRight
-              className="h-3.5 w-3.5 sm:h-3 sm:w-3"
+              className="h-3.5 w-3.5 @[320px]:h-3 @[320px]:w-3"
               aria-hidden="true"
             />
           </Link>

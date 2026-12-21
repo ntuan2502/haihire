@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { AppSidebar } from "@/components/app-sidebar";
 import { DashboardHeader } from "@/components/layout/dashboard-header";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { useAuth } from "@/context/auth-context";
+
+const SHORT_VIEWPORT_MAX_HEIGHT = 480;
 
 export function DashboardFrame({
   children,
@@ -14,6 +16,32 @@ export function DashboardFrame({
   defaultSidebarOpen?: boolean;
 }) {
   const { user } = useAuth();
+  const [sidebarOpen, setSidebarOpen] = useState(defaultSidebarOpen);
+
+  // Auto-collapse the desktop sidebar on short landscape phone viewports without affecting shared useIsMobile().
+  useEffect(() => {
+    if (
+      typeof window === "undefined" ||
+      typeof window.matchMedia !== "function"
+    ) {
+      return;
+    }
+    const mql = window.matchMedia(
+      `(max-height: ${SHORT_VIEWPORT_MAX_HEIGHT}px)`,
+    );
+    const syncHeightMode = () => {
+      if (mql.matches) {
+        setSidebarOpen(false);
+      } else {
+        setSidebarOpen(defaultSidebarOpen);
+      }
+    };
+    syncHeightMode();
+    mql.addEventListener("change", syncHeightMode);
+    return () => {
+      mql.removeEventListener("change", syncHeightMode);
+    };
+  }, [defaultSidebarOpen]);
 
   // Keep Ctrl/Cmd+B out of stock SidebarProvider while typing or while any dialog is open.
   useEffect(() => {
@@ -41,7 +69,7 @@ export function DashboardFrame({
   }, []);
 
   return (
-    <SidebarProvider defaultOpen={defaultSidebarOpen}>
+    <SidebarProvider open={sidebarOpen} onOpenChange={setSidebarOpen}>
       <AppSidebar />
       <SidebarInset id="main-content" className="min-w-0">
         <DashboardHeader />

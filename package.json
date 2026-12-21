@@ -37,6 +37,7 @@
     "check:all": "tsx scripts/check-all.ts",
     "check:all:fast": "tsx scripts/check-all.ts --fast",
     "check:all:e2e": "tsx scripts/check-all.ts --build --e2e",
+    "audit:device-layouts": "tsx scripts/audit-device-layouts.ts",
     "test": "turbo run test",
     "test:api": "pnpm --filter api run test",
     "test:web": "pnpm --filter web run test",

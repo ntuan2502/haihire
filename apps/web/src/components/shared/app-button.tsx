@@ -21,7 +21,8 @@ const SIZE_CLASSES: Record<AppButtonSize, string> = {
   xs: "h-7 px-2.5 gap-1 text-xs font-medium [&_svg]:size-3",
   lg: "h-10 px-5 gap-2 text-sm font-semibold [&_svg]:size-4",
   icon: "size-8 [&_svg]:size-3.5",
-  "icon-xs": "size-6 [&_svg]:size-3",
+  "icon-xs":
+    "size-6 [@media(pointer:coarse)]:size-7 relative [@media(pointer:coarse)]:after:content-[''] [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-y-1 [@media(pointer:coarse)]:after:inset-x-0 [&_svg]:size-3",
   "icon-lg": "size-10 [&_svg]:size-4",
 };
 

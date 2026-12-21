@@ -554,7 +554,7 @@ describe("DashboardPage", () => {
       screen.getByText("Xu hướng hoạt động tuyển dụng"),
     ).toBeInTheDocument();
     expect(screen.getByText("Phễu tuyển dụng")).toBeInTheDocument();
-    expect(screen.getByText("Nguồn ứng viên (30 ngày)")).toBeInTheDocument();
+    expect(screen.getByText("Nguồn ứng viên")).toBeInTheDocument();
     expect(screen.getByText("LinkedIn")).toBeInTheDocument();
 
     // Switching Analytics timeframe via TimeRangeSelect synchronizes period application stats & sourcing stats

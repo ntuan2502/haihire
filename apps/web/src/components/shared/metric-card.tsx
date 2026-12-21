@@ -97,7 +97,7 @@ export function MetricCard({
             aria-hidden="true"
           />
         )}
-        <p className="text-xs font-medium text-muted-foreground truncate">
+        <p className="text-xs font-medium text-muted-foreground line-clamp-2 leading-snug">
           {label}
         </p>
       </div>

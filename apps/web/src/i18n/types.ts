@@ -18,6 +18,8 @@ export interface TranslationSchema {
     back: string;
     next: string;
     previous: string;
+    scrollLeft: string;
+    scrollRight: string;
     pagination: string;
     confirm: string;
     noData: string;

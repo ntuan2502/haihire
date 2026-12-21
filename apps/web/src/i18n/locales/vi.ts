@@ -20,6 +20,8 @@ export const vi: TranslationSchema = {
     back: "Quay lại",
     next: "Tiếp theo",
     previous: "Trang trước",
+    scrollLeft: "Cuộn sang trái",
+    scrollRight: "Cuộn sang phải",
     pagination: "Phân trang",
     confirm: "Xác nhận",
     noData: "Chưa có dữ liệu",
@@ -490,7 +492,7 @@ export const vi: TranslationSchema = {
     funnelCumulativeNote:
       "Số liệu cộng dồn theo vòng đã đạt (Ứng tuyển gồm cả hồ sơ bị từ chối)",
     funnelEmpty: "Chưa có dữ liệu phễu tuyển dụng",
-    sourcingTitle: "Nguồn ứng viên ({days} ngày)",
+    sourcingTitle: "Nguồn ứng viên",
     sourcingTrackedRate: "Ghi nhận nguồn {rate}%",
     sourcingOtherChannels: "+{count} kênh khác",
     sourcingEmpty: "Chưa có dữ liệu nguồn ứng viên trong {days} ngày qua",
@@ -514,7 +516,7 @@ export const vi: TranslationSchema = {
     openingsProgress: "{hired}/{openings} chỉ tiêu",
     awaitingCountInline: "{count} chờ đánh giá",
     funnelDropOffHighlight: "Điểm nghẽn lớn nhất: {from} -> {to} (-{rate}%)",
-    sourcingTitleAll: "Nguồn ứng viên (Tất cả)",
+    sourcingTitleAll: "Nguồn ứng viên",
     sourcingEmptyAll: "Chưa có dữ liệu nguồn ứng viên",
     sourcingHireRate: "{rate}% trúng tuyển",
     sourcingTrackedLabel: "Có nguồn",
@@ -3080,7 +3082,7 @@ export const vi: TranslationSchema = {
       emptyTitle: "Chưa có liên kết theo dõi nào",
       emptyDesc:
         "Tạo các liên kết tùy chỉnh để chia sẻ trên LinkedIn, Indeed, Facebook và theo dõi hiệu quả tuyển dụng.",
-      searchPlaceholder: "Tìm kiếm theo tên liên kết, token, chiến dịch...",
+      searchPlaceholder: "Tìm theo tên liên kết, token, chiến dịch...",
       toggleStatus: "Bật/Tắt hoạt động",
       deleteConfirm:
         "Bạn có chắc chắn muốn xóa liên kết này không? Liên kết sẽ được lưu trong Thùng rác {days} ngày để khôi phục.",

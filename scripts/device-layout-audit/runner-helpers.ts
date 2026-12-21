@@ -5,13 +5,54 @@ import type {
   Page,
   Response,
 } from "@playwright/test";
-import type { DynamicAuditIds, LocaleCode, ThemeMode } from "./profiles.ts";
+import type {
+  DeviceProfile,
+  DynamicAuditIds,
+  LocaleCode,
+  ThemeMode,
+} from "./profiles.ts";
 import type { AuditHealthTelemetry } from "./reporter.ts";
 
 export interface AuthConfig {
   baseUrl: string;
   email: string;
   password: string;
+}
+
+export interface DeviceCapabilityGroup {
+  key: "desktop" | "tablet" | "mobile";
+  isMobile: boolean;
+  hasTouch: boolean;
+  defaultScaleFactor: number;
+  defaultViewport: { width: number; height: number };
+  profiles: DeviceProfile[];
+}
+
+export function groupProfilesByCapability(
+  profiles: readonly DeviceProfile[],
+): DeviceCapabilityGroup[] {
+  const map = new Map<DeviceCapabilityGroup["key"], DeviceCapabilityGroup>();
+  for (const p of profiles) {
+    const key: DeviceCapabilityGroup["key"] = p.isMobile
+      ? "mobile"
+      : p.hasTouch
+        ? "tablet"
+        : "desktop";
+    const existing = map.get(key);
+    if (existing) {
+      existing.profiles.push(p);
+    } else {
+      map.set(key, {
+        key,
+        isMobile: p.isMobile,
+        hasTouch: p.hasTouch,
+        defaultScaleFactor: p.deviceScaleFactor,
+        defaultViewport: { width: p.width, height: p.height },
+        profiles: [p],
+      });
+    }
+  }
+  return Array.from(map.values());
 }
 
 export function parseSetCookies(headers: string[], url: string): Cookie[] {
@@ -110,28 +151,27 @@ export async function loginAndDiscoverIds(
     }>;
   }>(`${auth.baseUrl}/api/jobs/public?limit=20`, "");
 
-  const firstJob = jobs?.data?.[0];
-  const orgSlug = me?.organization?.slug || "demo-1";
+  const firstJob = jobs?.data?.[0] ?? null;
+  const orgSlug = me?.organization?.slug ?? null;
   const publicJobs = Array.isArray(publicJobsResp?.data)
     ? publicJobsResp.data
     : [];
   const matchingPub =
-    publicJobs.find((j) => j.organization?.slug === orgSlug) ?? publicJobs[0];
-  const fallbackPublicSlug =
-    matchingPub?.slug || matchingPub?.id || firstJob?.id || "sample-job";
+    (orgSlug
+      ? publicJobs.find((j) => j.organization?.slug === orgSlug)
+      : undefined) ??
+    publicJobs[0] ??
+    null;
 
   return {
     authCookies,
     ids: {
-      jobId: firstJob?.id || "00000000-0000-0000-0000-000000000001",
-      candidateId:
-        candidates?.data?.[0]?.id || "00000000-0000-0000-0000-000000000001",
-      applicationId:
-        applications?.data?.[0]?.id || "00000000-0000-0000-0000-000000000001",
-      trackingLinkId:
-        links?.data?.[0]?.id || "00000000-0000-0000-0000-000000000001",
+      jobId: firstJob?.id ?? null,
+      candidateId: candidates?.data?.[0]?.id ?? null,
+      applicationId: applications?.data?.[0]?.id ?? null,
+      trackingLinkId: links?.data?.[0]?.id ?? null,
       orgSlug,
-      publicJobSlug: fallbackPublicSlug,
+      publicJobSlug: matchingPub?.slug || matchingPub?.id || null,
     },
   };
 }
@@ -176,15 +216,19 @@ export function makePrefCookies(
   ];
 }
 
-export async function createLocaleContext(
+export async function createCapabilityContext(
   browser: Browser,
   baseUrl: string,
   locale: LocaleCode,
   initialTheme: ThemeMode,
+  group: DeviceCapabilityGroup,
   extraCookies: Cookie[],
 ): Promise<BrowserContext> {
   const context = await browser.newContext({
-    viewport: { width: 1536, height: 840 },
+    viewport: group.defaultViewport,
+    deviceScaleFactor: group.defaultScaleFactor,
+    isMobile: group.isMobile,
+    hasTouch: group.hasTouch,
     colorScheme: initialTheme,
     locale: locale === "vi" ? "vi-VN" : "en-US",
   });
@@ -210,6 +254,26 @@ export async function createLocaleContext(
   return context;
 }
 
+export async function applyDeviceMetrics(
+  ctx: BrowserContext,
+  page: Page,
+  device: DeviceProfile,
+): Promise<void> {
+  await page.setViewportSize({ width: device.width, height: device.height });
+  try {
+    const cdp = await ctx.newCDPSession(page);
+    await cdp.send("Emulation.setDeviceMetricsOverride", {
+      width: device.width,
+      height: device.height,
+      deviceScaleFactor: device.deviceScaleFactor,
+      mobile: device.isMobile,
+    });
+    await cdp.detach();
+  } catch {
+    // Non-Chromium or CDP-restricted environments keep viewport-only emulation.
+  }
+}
+
 export async function waitForPageReady(page: Page): Promise<void> {
   await page
     .waitForLoadState("domcontentloaded", { timeout: 15000 })
@@ -229,6 +293,7 @@ export async function waitForPageReady(page: Page): Promise<void> {
         );
         return skeletons.length === 0;
       },
+      undefined,
       { timeout: 6000 },
     )
     .catch(() => {});
@@ -308,9 +373,7 @@ export async function navigateWithGuards(
     await page.waitForTimeout(30000);
     res = await attemptLoad();
   }
-  if (res.saw5xx) {
-    opts.health.http5xxCount += 1;
-  }
+  if (res.saw5xx) opts.health.http5xxCount += 1;
 
   if (opts.expectAuth && !opts.allowOnboarding) {
     let curPath = "";

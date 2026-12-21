@@ -335,9 +335,8 @@ function JobDetailLayoutContent({ children }: { children: ReactNode }) {
             {canScrollLeft && (
               <button
                 type="button"
-                tabIndex={-1}
-                aria-hidden="true"
                 data-scroll-cue="left"
+                aria-label={t("common.scrollLeft")}
                 onClick={() => scrollTabsBy(-160)}
                 className="sm:hidden inline-flex w-6 h-7 shrink-0 items-center justify-center rounded-md border border-border/70 bg-card text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
               >
@@ -380,9 +379,8 @@ function JobDetailLayoutContent({ children }: { children: ReactNode }) {
             {canScrollRight && (
               <button
                 type="button"
-                tabIndex={-1}
-                aria-hidden="true"
                 data-scroll-cue="right"
+                aria-label={t("common.scrollRight")}
                 onClick={() => scrollTabsBy(160)}
                 className="sm:hidden inline-flex w-6 h-7 shrink-0 items-center justify-center rounded-md border border-border/70 bg-card text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
               >

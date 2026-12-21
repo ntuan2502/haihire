@@ -20,6 +20,8 @@ export const vi: TranslationSchema = {
     back: "Quay lại",
     next: "Tiếp theo",
     previous: "Trang trước",
+    scrollLeft: "Cuộn sang trái",
+    scrollRight: "Cuộn sang phải",
     pagination: "Phân trang",
     confirm: "Xác nhận",
     noData: "Chưa có dữ liệu",

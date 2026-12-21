@@ -2,6 +2,64 @@ export type LocaleCode = "vi" | "en";
 export type ThemeMode = "light" | "dark";
 export type Severity = "P0" | "P1" | "P2";
 
+export interface RawFinding {
+  severity: Severity;
+  type:
+    | "horizontal-page-overflow"
+    | "table-overflow"
+    | "clipped-tab"
+    | "dialog-overflow"
+    | "clipped-control"
+    | "heading-truncated"
+    | "sticky-chrome-heavy"
+    | "header-overlap"
+    | "dark-mode-white-surface"
+    | "ultrawide-input-stretch"
+    | "small-touch-target"
+    | "chart-axis-overlap"
+    | "runtime-error";
+  detail: string;
+  measurePx?: number;
+  selectorHint?: string;
+}
+
+export interface AuditOccurrence {
+  routeId: string;
+  path: string;
+  scenario: string;
+  testCase: string;
+  deviceId: string;
+  deviceLabel: string;
+  viewport: string;
+  locale: LocaleCode;
+  theme: ThemeMode;
+  finding: RawFinding;
+  screenshotPath?: string;
+}
+
+export interface GroupedFinding {
+  key: string;
+  severity: Severity;
+  type: RawFinding["type"];
+  routeId: string;
+  path: string;
+  scenario: string;
+  testCase: string;
+  worstMeasurePx: number;
+  sampleDetail: string;
+  sampleSelector?: string;
+  affectedDevices: string[];
+  affectedCombos: string[];
+  occurrenceCount: number;
+  screenshotPath?: string;
+}
+
+export interface EvalContext {
+  device: DeviceProfile;
+  theme: ThemeMode;
+  isKanbanScrollExpected: boolean;
+}
+
 export interface DeviceProfile {
   id: string;
   label: string;
@@ -123,12 +181,12 @@ export const LOCALES: readonly LocaleCode[] = ["vi", "en"];
 export const THEMES: readonly ThemeMode[] = ["light", "dark"];
 
 export interface DynamicAuditIds {
-  jobId: string;
-  candidateId: string;
-  applicationId: string;
-  trackingLinkId: string;
-  orgSlug: string;
-  publicJobSlug: string;
+  jobId: string | null;
+  candidateId: string | null;
+  applicationId: string | null;
+  trackingLinkId: string | null;
+  orgSlug: string | null;
+  publicJobSlug: string | null;
 }
 
 export interface RouteSpec {
@@ -139,9 +197,11 @@ export interface RouteSpec {
   testCase: string;
 }
 
-export function buildRouteCatalog(ids: DynamicAuditIds): RouteSpec[] {
-  return [
-    // Public & Info
+export function buildRouteCatalog(ids: DynamicAuditIds): {
+  routes: RouteSpec[];
+  skippedRoutes: string[];
+} {
+  const routes: RouteSpec[] = [
     {
       id: "landing",
       path: "/",
@@ -152,20 +212,6 @@ export function buildRouteCatalog(ids: DynamicAuditIds): RouteSpec[] {
     {
       id: "careers-dir",
       path: "/careers",
-      auth: "unauthenticated",
-      group: "public",
-      testCase: "TC-11",
-    },
-    {
-      id: "careers-org",
-      path: `/careers/${ids.orgSlug}`,
-      auth: "unauthenticated",
-      group: "public",
-      testCase: "TC-11",
-    },
-    {
-      id: "careers-job",
-      path: `/careers/${ids.orgSlug}/${ids.publicJobSlug}`,
       auth: "unauthenticated",
       group: "public",
       testCase: "TC-11",
@@ -192,7 +238,6 @@ export function buildRouteCatalog(ids: DynamicAuditIds): RouteSpec[] {
       testCase: "TC-11",
     },
 
-    // Auth
     {
       id: "auth-login",
       path: "/auth/login",
@@ -222,7 +267,6 @@ export function buildRouteCatalog(ids: DynamicAuditIds): RouteSpec[] {
       testCase: "TC-12",
     },
 
-    // Workspace Core
     {
       id: "dashboard",
       path: "/dashboard",
@@ -244,43 +288,7 @@ export function buildRouteCatalog(ids: DynamicAuditIds): RouteSpec[] {
       group: "jobs",
       testCase: "TC-03",
     },
-    {
-      id: "jobs-detail",
-      path: `/jobs/${ids.jobId}`,
-      auth: "authenticated",
-      group: "jobs",
-      testCase: "TC-03",
-    },
-    {
-      id: "jobs-apps",
-      path: `/jobs/${ids.jobId}/applications`,
-      auth: "authenticated",
-      group: "jobs",
-      testCase: "TC-03",
-    },
-    {
-      id: "jobs-pipeline",
-      path: `/jobs/${ids.jobId}/pipeline`,
-      auth: "authenticated",
-      group: "jobs",
-      testCase: "TC-03",
-    },
-    {
-      id: "jobs-settings",
-      path: `/jobs/${ids.jobId}/settings`,
-      auth: "authenticated",
-      group: "jobs",
-      testCase: "TC-03",
-    },
-    {
-      id: "jobs-sourcing",
-      path: `/jobs/${ids.jobId}/source-tracking`,
-      auth: "authenticated",
-      group: "jobs",
-      testCase: "TC-03",
-    },
 
-    // Candidates
     {
       id: "candidates",
       path: "/candidates",
@@ -302,22 +310,7 @@ export function buildRouteCatalog(ids: DynamicAuditIds): RouteSpec[] {
       group: "candidates",
       testCase: "TC-04",
     },
-    {
-      id: "candidates-detail",
-      path: `/candidates/${ids.candidateId}`,
-      auth: "authenticated",
-      group: "candidates",
-      testCase: "TC-04",
-    },
-    {
-      id: "candidates-edit",
-      path: `/candidates/${ids.candidateId}/edit`,
-      auth: "authenticated",
-      group: "candidates",
-      testCase: "TC-04",
-    },
 
-    // Applications
     {
       id: "applications",
       path: "/applications",
@@ -325,15 +318,6 @@ export function buildRouteCatalog(ids: DynamicAuditIds): RouteSpec[] {
       group: "applications",
       testCase: "TC-05",
     },
-    {
-      id: "applications-detail",
-      path: `/applications/${ids.applicationId}`,
-      auth: "authenticated",
-      group: "applications",
-      testCase: "TC-05",
-    },
-
-    // Interviews & Source Tracking
     {
       id: "interviews",
       path: "/interviews",
@@ -348,15 +332,7 @@ export function buildRouteCatalog(ids: DynamicAuditIds): RouteSpec[] {
       group: "sourcing",
       testCase: "TC-07",
     },
-    {
-      id: "source-tracking-detail",
-      path: `/source-tracking/${ids.trackingLinkId}`,
-      auth: "authenticated",
-      group: "sourcing",
-      testCase: "TC-07",
-    },
 
-    // Settings
     {
       id: "settings",
       path: "/settings",
@@ -456,7 +432,6 @@ export function buildRouteCatalog(ids: DynamicAuditIds): RouteSpec[] {
       testCase: "TC-09",
     },
 
-    // Account & Notifications
     {
       id: "account",
       path: "/account",
@@ -486,4 +461,123 @@ export function buildRouteCatalog(ids: DynamicAuditIds): RouteSpec[] {
       testCase: "TC-10",
     },
   ];
+
+  const skippedRoutes: string[] = [];
+
+  if (ids.orgSlug) {
+    routes.push({
+      id: "careers-org",
+      path: `/careers/${ids.orgSlug}`,
+      auth: "unauthenticated",
+      group: "public",
+      testCase: "TC-11",
+    });
+  } else {
+    skippedRoutes.push("careers-org (missing orgSlug)");
+  }
+
+  if (ids.orgSlug && ids.publicJobSlug) {
+    routes.push({
+      id: "careers-job",
+      path: `/careers/${ids.orgSlug}/${ids.publicJobSlug}`,
+      auth: "unauthenticated",
+      group: "public",
+      testCase: "TC-11",
+    });
+  } else {
+    skippedRoutes.push("careers-job (missing orgSlug or publicJobSlug)");
+  }
+
+  if (ids.jobId) {
+    routes.push(
+      {
+        id: "jobs-detail",
+        path: `/jobs/${ids.jobId}`,
+        auth: "authenticated",
+        group: "jobs",
+        testCase: "TC-03",
+      },
+      {
+        id: "jobs-apps",
+        path: `/jobs/${ids.jobId}/applications`,
+        auth: "authenticated",
+        group: "jobs",
+        testCase: "TC-03",
+      },
+      {
+        id: "jobs-pipeline",
+        path: `/jobs/${ids.jobId}/pipeline`,
+        auth: "authenticated",
+        group: "jobs",
+        testCase: "TC-03",
+      },
+      {
+        id: "jobs-settings",
+        path: `/jobs/${ids.jobId}/settings`,
+        auth: "authenticated",
+        group: "jobs",
+        testCase: "TC-03",
+      },
+      {
+        id: "jobs-sourcing",
+        path: `/jobs/${ids.jobId}/source-tracking`,
+        auth: "authenticated",
+        group: "jobs",
+        testCase: "TC-03",
+      },
+    );
+  } else {
+    skippedRoutes.push(
+      "jobs-detail, jobs-apps, jobs-pipeline, jobs-settings, jobs-sourcing (missing jobId)",
+    );
+  }
+
+  if (ids.candidateId) {
+    routes.push(
+      {
+        id: "candidates-detail",
+        path: `/candidates/${ids.candidateId}`,
+        auth: "authenticated",
+        group: "candidates",
+        testCase: "TC-04",
+      },
+      {
+        id: "candidates-edit",
+        path: `/candidates/${ids.candidateId}/edit`,
+        auth: "authenticated",
+        group: "candidates",
+        testCase: "TC-04",
+      },
+    );
+  } else {
+    skippedRoutes.push(
+      "candidates-detail, candidates-edit (missing candidateId)",
+    );
+  }
+
+  if (ids.applicationId) {
+    routes.push({
+      id: "applications-detail",
+      path: `/applications/${ids.applicationId}`,
+      auth: "authenticated",
+      group: "applications",
+      testCase: "TC-05",
+    });
+  } else {
+    skippedRoutes.push("applications-detail (missing applicationId)");
+  }
+
+  if (ids.trackingLinkId) {
+    routes.push({
+      id: "source-tracking-detail",
+      path: `/source-tracking/${ids.trackingLinkId}`,
+      auth: "authenticated",
+      group: "sourcing",
+      testCase: "TC-07",
+    });
+  } else {
+    skippedRoutes.push("source-tracking-detail (missing trackingLinkId)");
+  }
+
+  return { routes, skippedRoutes };
 }

@@ -88,9 +88,12 @@ export function buildDeviceSummary(
 export interface AuditHealthTelemetry {
   rateLimitRetries: number;
   authRedirects: number;
+  navigationFailures: number;
   http5xxCount: number;
   scenariosActivated: number;
   scenariosTotal: number;
+  skippedRoutes: string[];
+  skippedScenarios: string[];
 }
 
 export function writeMarkdownSummary(
@@ -119,7 +122,15 @@ export function writeMarkdownSummary(
     `- **Unique Grouped Findings:** ${p0Groups.length} P0 | ${p1Groups.length} P1 | ${p2Groups.length} P2`,
     ...(meta.health
       ? [
-          `- **Health Telemetry:** \`rateLimitRetries=${meta.health.rateLimitRetries}\`, \`authRedirects=${meta.health.authRedirects}\`, \`http5xxCount=${meta.health.http5xxCount}\`, \`scenariosActivated=${meta.health.scenariosActivated}/${meta.health.scenariosTotal}\``,
+          `- **Health Telemetry:** \`rateLimitRetries=${meta.health.rateLimitRetries}\`, \`authRedirects=${meta.health.authRedirects}\`, \`navigationFailures=${meta.health.navigationFailures}\`, \`http5xxCount=${meta.health.http5xxCount}\`, \`scenariosActivated=${meta.health.scenariosActivated}/${meta.health.scenariosTotal}\``,
+          ...(meta.health.skippedRoutes.length > 0
+            ? [`- **Skipped Routes:** ${meta.health.skippedRoutes.join("; ")}`]
+            : []),
+          ...(meta.health.skippedScenarios.length > 0
+            ? [
+                `- **Skipped Scenarios:** ${meta.health.skippedScenarios.join("; ")}`,
+              ]
+            : []),
         ]
       : []),
     "",

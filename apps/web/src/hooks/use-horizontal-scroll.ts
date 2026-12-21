@@ -14,7 +14,8 @@ export interface HorizontalScrollState<T extends HTMLElement> {
 
 /**
  * Tracks horizontal overflow edges of a scrollable container via callback ref,
- * ResizeObserver, and window resize listeners so lazily mounted bars update too.
+ * ResizeObserver, MutationObserver, and window resize listeners so lazily
+ * mounted bars and dynamic label/count updates stay synchronized.
  */
 export function useHorizontalScroll<
   T extends HTMLElement,
@@ -53,15 +54,26 @@ export function useHorizontalScroll<
     const handleResize = () => updateScrollState();
     window.addEventListener("resize", handleResize);
 
-    let observer: ResizeObserver | null = null;
+    let resizeObserver: ResizeObserver | null = null;
     if (typeof ResizeObserver !== "undefined") {
-      observer = new ResizeObserver(updateScrollState);
-      observer.observe(node);
+      resizeObserver = new ResizeObserver(updateScrollState);
+      resizeObserver.observe(node);
+    }
+
+    let mutationObserver: MutationObserver | null = null;
+    if (typeof MutationObserver !== "undefined") {
+      mutationObserver = new MutationObserver(updateScrollState);
+      mutationObserver.observe(node, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+      });
     }
 
     return () => {
       window.removeEventListener("resize", handleResize);
-      observer?.disconnect();
+      resizeObserver?.disconnect();
+      mutationObserver?.disconnect();
     };
   }, [node, updateScrollState]);
 

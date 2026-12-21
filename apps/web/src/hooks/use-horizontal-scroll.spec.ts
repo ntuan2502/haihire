@@ -43,4 +43,32 @@ describe("useHorizontalScroll", () => {
       behavior: "smooth",
     });
   });
+
+  it("recalculates overflow when child content mutates without container resize", async () => {
+    const { result } = renderHook(() => useHorizontalScroll<HTMLDivElement>());
+    const el = document.createElement("div");
+    let scrollWidth = 200;
+
+    Object.defineProperties(el, {
+      scrollLeft: { value: 0, writable: true, configurable: true },
+      clientWidth: { value: 200, configurable: true },
+      scrollWidth: { get: () => scrollWidth, configurable: true },
+    });
+
+    act(() => {
+      result.current.ref(el);
+    });
+
+    expect(result.current.canScrollRight).toBe(false);
+
+    await act(async () => {
+      scrollWidth = 360;
+      const pill = document.createElement("span");
+      pill.textContent = "Long translated label";
+      el.appendChild(pill);
+      await Promise.resolve();
+    });
+
+    expect(result.current.canScrollRight).toBe(true);
+  });
 });

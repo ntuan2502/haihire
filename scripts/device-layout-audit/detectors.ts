@@ -1,68 +1,12 @@
 import type { Page } from "@playwright/test";
 import type {
-  DeviceProfile,
-  LocaleCode,
-  Severity,
-  ThemeMode,
+  AuditOccurrence,
+  EvalContext,
+  GroupedFinding,
+  RawFinding,
 } from "./profiles.ts";
 
-export interface RawFinding {
-  severity: Severity;
-  type:
-    | "horizontal-page-overflow"
-    | "table-overflow"
-    | "clipped-tab"
-    | "dialog-overflow"
-    | "clipped-control"
-    | "heading-truncated"
-    | "sticky-chrome-heavy"
-    | "header-overlap"
-    | "dark-mode-white-surface"
-    | "ultrawide-input-stretch"
-    | "small-touch-target"
-    | "chart-axis-overlap"
-    | "runtime-error";
-  detail: string;
-  measurePx?: number;
-  selectorHint?: string;
-}
-
-export interface AuditOccurrence {
-  routeId: string;
-  path: string;
-  scenario: string;
-  testCase: string;
-  deviceId: string;
-  deviceLabel: string;
-  viewport: string;
-  locale: LocaleCode;
-  theme: ThemeMode;
-  finding: RawFinding;
-  screenshotPath?: string;
-}
-
-export interface GroupedFinding {
-  key: string;
-  severity: Severity;
-  type: RawFinding["type"];
-  routeId: string;
-  path: string;
-  scenario: string;
-  testCase: string;
-  worstMeasurePx: number;
-  sampleDetail: string;
-  sampleSelector?: string;
-  affectedDevices: string[];
-  affectedCombos: string[];
-  occurrenceCount: number;
-  screenshotPath?: string;
-}
-
-export interface EvalContext {
-  device: DeviceProfile;
-  theme: ThemeMode;
-  isKanbanScrollExpected: boolean;
-}
+export type { AuditOccurrence, EvalContext, GroupedFinding, RawFinding };
 
 export async function evaluatePageLayout(
   page: Page,
@@ -70,26 +14,7 @@ export async function evaluatePageLayout(
 ): Promise<RawFinding[]> {
   return page.evaluate(
     ({ hasTouch, width, isDarkExpected, isKanbanScrollExpected }) => {
-      const findings: Array<{
-        severity: "P0" | "P1" | "P2";
-        type:
-          | "horizontal-page-overflow"
-          | "table-overflow"
-          | "clipped-tab"
-          | "dialog-overflow"
-          | "clipped-control"
-          | "heading-truncated"
-          | "sticky-chrome-heavy"
-          | "header-overlap"
-          | "dark-mode-white-surface"
-          | "ultrawide-input-stretch"
-          | "small-touch-target"
-          | "chart-axis-overlap"
-          | "runtime-error";
-        detail: string;
-        measurePx?: number;
-        selectorHint?: string;
-      }> = [];
+      const findings: RawFinding[] = [];
 
       const vw = window.innerWidth;
       const vh = window.innerHeight;
@@ -301,7 +226,14 @@ export async function evaluatePageLayout(
         if (ctrl.hasAttribute("data-radix-focus-guard")) continue;
         const r = ctrl.getBoundingClientRect();
         if (r.width <= 1 || r.height <= 1) continue;
-        if (isKanbanScrollExpected) continue;
+        // Limit Kanban exemption strictly to horizontally scrollable controls inside main (never header actions)
+        if (
+          isKanbanScrollExpected &&
+          !ctrl.closest("header") &&
+          isInsideScrollableX(ctrl)
+        ) {
+          continue;
+        }
         const inScrollableNav = Boolean(ctrl.closest('[role="tablist"], nav'));
         if (inScrollableNav && isInsideScrollableX(ctrl)) continue;
         // Skip pill strips that visibly advertise horizontal scrolling with a fade cue

@@ -25,10 +25,12 @@ async function clickFirstVisible(
   return false;
 }
 
-export function buildInteractiveScenarios(
-  ids: DynamicAuditIds,
-): InteractiveScenario[] {
-  return [
+export function buildInteractiveScenarios(ids: DynamicAuditIds): {
+  scenarios: InteractiveScenario[];
+  skippedScenarios: string[];
+} {
+  const skippedScenarios: string[] = [];
+  const scenarios: InteractiveScenario[] = [
     {
       id: "sidebar-collapsed",
       routeId: "dashboard",
@@ -82,14 +84,18 @@ export function buildInteractiveScenarios(
         return (await page.locator('[role="dialog"]').count()) > 0;
       },
     },
-    {
-      id: "pipeline-kanban-board",
-      routeId: "jobs-pipeline",
-      path: `/jobs/${ids.jobId}/pipeline`,
-      testCase: "TC-03",
-      isKanbanScrollExpected: true,
-      setup: async () => true,
-    },
+    ...(ids.jobId
+      ? [
+          {
+            id: "pipeline-kanban-board",
+            routeId: "jobs-pipeline",
+            path: `/jobs/${ids.jobId}/pipeline`,
+            testCase: "TC-03",
+            isKanbanScrollExpected: true,
+            setup: async () => true,
+          },
+        ]
+      : []),
     {
       id: "applications-quick-drawer",
       routeId: "applications",
@@ -111,31 +117,37 @@ export function buildInteractiveScenarios(
     {
       id: "interviews-calendar-month",
       routeId: "interviews",
-      path: "/interviews?view=calendar",
+      path: "/interviews?viewMode=calendar&calendarMode=month",
       testCase: "TC-06",
       setup: async (page) => {
         await page.waitForTimeout(250);
-        await clickFirstVisible(page, [
-          'button[role="tab"]:has-text("Lịch")',
-          'button[role="tab"]:has-text("Calendar")',
-        ]);
-        return true;
+        const calendarBtn = page
+          .locator('[role="group"] button[aria-pressed="true"]')
+          .filter({ hasText: /Lịch|Calendar/i });
+        const monthBtn = page
+          .locator(
+            '[role="group"] button[aria-pressed="true"], button[aria-selected="true"]',
+          )
+          .filter({ hasText: /Tháng|Month/i });
+        return (await calendarBtn.count()) > 0 && (await monthBtn.count()) > 0;
       },
     },
     {
       id: "interviews-calendar-week",
       routeId: "interviews",
-      path: "/interviews?view=calendar",
+      path: "/interviews?viewMode=calendar&calendarMode=week",
       testCase: "TC-06",
       setup: async (page) => {
-        await clickFirstVisible(page, [
-          'button[role="tab"]:has-text("Lịch")',
-          'button[role="tab"]:has-text("Calendar")',
-        ]);
-        return clickFirstVisible(page, [
-          'button:has-text("Tuần")',
-          'button:has-text("Week")',
-        ]);
+        await page.waitForTimeout(250);
+        const calendarBtn = page
+          .locator('[role="group"] button[aria-pressed="true"]')
+          .filter({ hasText: /Lịch|Calendar/i });
+        const weekBtn = page
+          .locator(
+            '[role="group"] button[aria-pressed="true"], button[aria-selected="true"]',
+          )
+          .filter({ hasText: /Tuần|Week/i });
+        return (await calendarBtn.count()) > 0 && (await weekBtn.count()) > 0;
       },
     },
     {
@@ -164,9 +176,17 @@ export function buildInteractiveScenarios(
     {
       id: "sourcing-log-tab",
       routeId: "source-tracking",
-      path: "/source-tracking?tab=attributions",
+      path: "/source-tracking?tab=attribution",
       testCase: "TC-07",
-      setup: async () => true,
+      setup: async (page) => {
+        await page.waitForTimeout(200);
+        const activeTab = page
+          .locator(
+            'button[role="tab"][aria-selected="true"], [role="group"] button[aria-pressed="true"]',
+          )
+          .filter({ hasText: /Nhật ký|Attribution/i });
+        return (await activeTab.count()) > 0;
+      },
     },
     {
       id: "audit-log-detail-drawer",
@@ -212,4 +232,8 @@ export function buildInteractiveScenarios(
       },
     },
   ];
+  if (!ids.jobId) {
+    skippedScenarios.push("pipeline-kanban-board (missing jobId)");
+  }
+  return { scenarios, skippedScenarios };
 }

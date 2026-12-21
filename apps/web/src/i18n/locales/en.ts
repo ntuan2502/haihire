@@ -20,6 +20,8 @@ export const en: TranslationSchema = {
     back: "Back",
     next: "Next",
     previous: "Previous",
+    scrollLeft: "Scroll left",
+    scrollRight: "Scroll right",
     pagination: "Pagination",
     confirm: "Confirm",
     noData: "No data available",

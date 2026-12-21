@@ -3,8 +3,7 @@
 import { useState } from "react";
 import { useI18n } from "@/i18n";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
-import { useIsBelowLg } from "@/hooks/use-below-lg";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useCardTableView } from "@/hooks/use-below-lg";
 import {
   SOFT_DELETE_RECOVERY_DAYS,
   type TrackingLinkItem,
@@ -89,9 +88,7 @@ export function TrackingLinksTab({
   onEditLink,
 }: TrackingLinksTabProps) {
   const { t } = useI18n();
-  const isMobile = useIsMobile();
-  const isBelowLg = useIsBelowLg();
-  const useCardLayout = isMobile || isBelowLg;
+  const useCardLayout = useCardTableView();
   const { copiedKey: copiedId, copy } = useCopyToClipboard({
     errorMessage: t("sourcing.links.copyError"),
   });

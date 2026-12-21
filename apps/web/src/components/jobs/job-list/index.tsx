@@ -16,8 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useIsBelowLg } from "@/hooks/use-below-lg";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useCardTableView } from "@/hooks/use-below-lg";
 import { usePersistedColumns } from "@/hooks/use-persisted-columns";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
@@ -44,9 +43,7 @@ export function JobList(props: JobListProps) {
   } = props;
 
   const { t } = useI18n();
-  const isMobile = useIsMobile();
-  const isBelowLg = useIsBelowLg();
-  const useCardLayout = isMobile || isBelowLg;
+  const useCardLayout = useCardTableView();
   const [isFilterOpen, setIsFilterOpen] = useState(false);
 
   // Column Visibility Toggle State persisted in localStorage

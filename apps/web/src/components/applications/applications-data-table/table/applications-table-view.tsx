@@ -31,8 +31,7 @@ import { ApplicationsTableRow } from "./applications-table-row";
 import type { Application, Job } from "@/types";
 import type { SortField, SortDirection } from "../types";
 import { useHasPermission } from "@/hooks/use-has-permission";
-import { useIsBelowLg } from "@/hooks/use-below-lg";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useCardTableView } from "@/hooks/use-below-lg";
 import { getJobTypeLabel } from "@/lib/jobs";
 import { formatRelativeTime, getCandidateDisplayName } from "@/lib/utils";
 import { useI18n } from "@/i18n";
@@ -90,9 +89,7 @@ export function ApplicationsTableView({
 }: ApplicationsTableViewProps) {
   const router = useRouter();
   const { t, locale } = useI18n();
-  const isMobile = useIsMobile();
-  const isBelowLg = useIsBelowLg();
-  const useCardLayout = isMobile || isBelowLg;
+  const useCardLayout = useCardTableView();
   const canDeleteApplication = useHasPermission("application:delete");
   const canViewJobs = useHasPermission("job:view");
 

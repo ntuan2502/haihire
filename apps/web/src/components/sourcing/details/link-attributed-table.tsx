@@ -1,8 +1,7 @@
 "use client";
 
 import { useI18n } from "@/i18n";
-import { useIsBelowLg } from "@/hooks/use-below-lg";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useCardTableView } from "@/hooks/use-below-lg";
 import type { AttributedApplicationDetailItem } from "@haihire/shared";
 import { DataTableCard, StageBadge } from "@/components/shared";
 import {
@@ -23,9 +22,7 @@ interface LinkAttributedTableProps {
 
 export function LinkAttributedTable({ items }: LinkAttributedTableProps) {
   const { t, locale } = useI18n();
-  const isMobile = useIsMobile();
-  const isBelowLg = useIsBelowLg();
-  const useCardLayout = isMobile || isBelowLg;
+  const useCardLayout = useCardTableView();
 
   return (
     <DataTableCard>

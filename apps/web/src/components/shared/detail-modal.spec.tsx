@@ -102,7 +102,7 @@ describe("DetailModal component", () => {
     );
 
     const dialog = screen.getByRole("dialog");
-    expect(dialog.className).toContain("sm:max-w-4xl");
+    expect(dialog.className).toContain("lg:max-w-4xl");
     expect(dialog).not.toHaveAttribute("aria-describedby");
   });
 });

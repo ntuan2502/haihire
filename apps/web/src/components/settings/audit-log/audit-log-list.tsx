@@ -4,8 +4,7 @@ import { Eye } from "lucide-react";
 import type { OrganizationAuditLogRecord } from "@/lib/api";
 import { useI18n } from "@/i18n";
 import { useLocalization } from "@/components/providers";
-import { useIsMobile } from "@/hooks/use-mobile";
-import { useIsBelowLg } from "@/hooks/use-below-lg";
+import { useCardTableView } from "@/hooks/use-below-lg";
 import { formatDateTime } from "@/lib/utils";
 import {
   Table,
@@ -53,9 +52,7 @@ export function AuditLogList({
 }: AuditLogListProps) {
   const { t } = useI18n();
   const { localization } = useLocalization();
-  const isMobile = useIsMobile();
-  const isBelowLg = useIsBelowLg();
-  const useCardView = isMobile || isBelowLg;
+  const useCardView = useCardTableView();
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 

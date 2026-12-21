@@ -1,8 +1,7 @@
 "use client";
 
 import { useI18n } from "@/i18n";
-import { useIsBelowLg } from "@/hooks/use-below-lg";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useCardTableView } from "@/hooks/use-below-lg";
 import type { ConversionBySourceItem } from "@haihire/shared";
 import { getChannelColor } from "../channel-badge";
 import { getChannelLabel } from "../sourcing-utils";
@@ -23,9 +22,7 @@ interface ConversionBySourceProps {
 
 export function ConversionBySource({ data }: ConversionBySourceProps) {
   const { t } = useI18n();
-  const isMobile = useIsMobile();
-  const isBelowLg = useIsBelowLg();
-  const useCardLayout = isMobile || isBelowLg;
+  const useCardLayout = useCardTableView();
 
   return (
     <SectionCard

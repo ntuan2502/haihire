@@ -7,8 +7,7 @@ import {
   InterviewRoundBadge,
 } from "@/components/interviews/shared";
 import { useLocalization } from "@/components/providers";
-import { useIsBelowLg } from "@/hooks/use-below-lg";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useCardTableView } from "@/hooks/use-below-lg";
 import {
   formatDate,
   formatTime,
@@ -43,9 +42,7 @@ export function CalendarMonthView({
   canEdit = true,
 }: CalendarMonthViewProps) {
   const { t } = useI18n();
-  const isMobile = useIsMobile();
-  const isBelowLg = useIsBelowLg();
-  const useCompactLayout = isMobile || isBelowLg;
+  const useCompactLayout = useCardTableView();
   const { localization, isConfigured } = useLocalization();
   const locOverrides = isConfigured ? localization : undefined;
   const effectiveTimezone = resolveEffectiveTimezone(

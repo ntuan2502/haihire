@@ -3,6 +3,11 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import ApplicationDetailPage from "./page";
 
+function openDropdown(trigger: HTMLElement) {
+  fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
+  fireEvent.click(trigger);
+}
+
 const VALID_APP_ID = "550e8400-e29b-41d4-a716-446655440001";
 const mockPush = vi.fn();
 const mockReplace = vi.fn();
@@ -269,42 +274,48 @@ describe("ApplicationDetailPage Component - Characterization Tests", () => {
       expect(screen.getAllByText("Ứng tuyển").length).toBeGreaterThan(0);
     });
 
-    it("enables valid transition buttons from current stage APPLIED", () => {
+    it("enables valid transition options from current stage APPLIED", () => {
       renderWithClient(<ApplicationDetailPage />);
 
-      const screeningBtn = screen.getByRole("button", {
+      const stageCombobox = screen.getByRole("combobox", {
+        name: /Chuyển giai đoạn/i,
+      });
+      fireEvent.click(stageCombobox);
+
+      const screeningOpt = screen.getByRole("option", {
         name: /Sơ loại/i,
       });
-      expect(screeningBtn).not.toBeDisabled();
+      expect(screeningOpt).toBeInTheDocument();
 
-      const rejectedBtn = screen.getByRole("button", {
+      const rejectedOpt = screen.getByRole("option", {
         name: /Từ chối/i,
       });
-      expect(rejectedBtn).not.toBeDisabled();
+      expect(rejectedOpt).toBeInTheDocument();
     });
 
-    it("disables invalid transitions with descriptive reason tooltip", () => {
+    it("omits invalid transitions from dropdown options when current stage is APPLIED", () => {
       renderWithClient(<ApplicationDetailPage />);
 
-      const offerBtn = screen.getByRole("button", {
-        name: /Đề nghị/i,
+      const stageCombobox = screen.getByRole("combobox", {
+        name: /Chuyển giai đoạn/i,
       });
-      expect(offerBtn).toBeDisabled();
-      expect(offerBtn).toHaveAttribute("title");
-      expect(offerBtn.getAttribute("title")).toContain(
-        "Không thể chuyển từ Ứng tuyển sang Đề nghị",
-      );
+      fireEvent.click(stageCombobox);
+
+      expect(
+        screen.queryByRole("option", { name: /Đề nghị/i }),
+      ).not.toBeInTheDocument();
     });
 
-    it("dispatches stage update mutation when a valid transition is clicked", async () => {
+    it("dispatches stage update mutation when a valid transition is selected", async () => {
       mockUpdateStageMutateAsync.mockResolvedValueOnce({ success: true });
 
       renderWithClient(<ApplicationDetailPage />);
 
-      const screeningBtn = screen.getByRole("button", {
-        name: /Sơ loại/i,
+      const stageCombobox = screen.getByRole("combobox", {
+        name: /Chuyển giai đoạn/i,
       });
-      fireEvent.click(screeningBtn);
+      fireEvent.click(stageCombobox);
+      fireEvent.click(screen.getByRole("option", { name: /Sơ loại/i }));
 
       await waitFor(() => {
         expect(mockUpdateStageMutateAsync).toHaveBeenCalledWith({
@@ -321,10 +332,11 @@ describe("ApplicationDetailPage Component - Characterization Tests", () => {
 
       renderWithClient(<ApplicationDetailPage />);
 
-      const screeningBtn = screen.getByRole("button", {
-        name: /Sơ loại/i,
+      const stageCombobox = screen.getByRole("combobox", {
+        name: /Chuyển giai đoạn/i,
       });
-      fireEvent.click(screeningBtn);
+      fireEvent.click(stageCombobox);
+      fireEvent.click(screen.getByRole("option", { name: /Sơ loại/i }));
 
       await waitFor(() => {
         expect(mockUpdateStageMutateAsync).toHaveBeenCalled();
@@ -552,10 +564,10 @@ describe("ApplicationDetailPage Component - Characterization Tests", () => {
 
       renderWithClient(<ApplicationDetailPage />);
 
-      const deleteBtn = screen.getByRole("button", {
-        name: "Xóa hồ sơ ứng tuyển",
-      });
-      fireEvent.click(deleteBtn);
+      openDropdown(screen.getByRole("button", { name: "Thao tác" }));
+      fireEvent.click(
+        screen.getByRole("menuitem", { name: "Xóa hồ sơ ứng tuyển" }),
+      );
 
       expect(
         screen.getByRole("heading", { name: "Xóa hồ sơ ứng tuyển" }),
@@ -579,10 +591,10 @@ describe("ApplicationDetailPage Component - Characterization Tests", () => {
 
       renderWithClient(<ApplicationDetailPage />);
 
-      const deleteBtn = screen.getByRole("button", {
-        name: "Xóa hồ sơ ứng tuyển",
-      });
-      fireEvent.click(deleteBtn);
+      openDropdown(screen.getByRole("button", { name: "Thao tác" }));
+      fireEvent.click(
+        screen.getByRole("menuitem", { name: "Xóa hồ sơ ứng tuyển" }),
+      );
 
       const confirmInput = screen.getByRole("textbox") as HTMLInputElement;
       fireEvent.change(confirmInput, { target: { value: "Tran Van B" } });
@@ -624,10 +636,10 @@ describe("ApplicationDetailPage Component - Characterization Tests", () => {
 
       renderWithClient(<ApplicationDetailPage />);
 
-      const deleteBtn = screen.getByRole("button", {
-        name: "Xóa hồ sơ ứng tuyển",
-      });
-      fireEvent.click(deleteBtn);
+      openDropdown(screen.getByRole("button", { name: "Thao tác" }));
+      fireEvent.click(
+        screen.getByRole("menuitem", { name: "Xóa hồ sơ ứng tuyển" }),
+      );
 
       const confirmInput = screen.getByRole("textbox") as HTMLInputElement;
       fireEvent.change(confirmInput, { target: { value: "Tran Van B" } });

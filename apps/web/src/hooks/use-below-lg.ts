@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useIsMobile } from "./use-mobile";
 
 const LG_BREAKPOINT = 1024;
 
@@ -26,4 +27,14 @@ export function useIsBelowLg(): boolean {
   }, []);
 
   return belowLg;
+}
+
+/**
+ * Returns true when dense data tables should switch to their responsive card layout
+ * (mobile `<768px` or tablet `<1024px` where the desktop sidebar stays pinned).
+ */
+export function useCardTableView(): boolean {
+  const isMobile = useIsMobile();
+  const isBelowLg = useIsBelowLg();
+  return isMobile || isBelowLg;
 }

@@ -25,8 +25,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useHasPermission } from "@/hooks/use-has-permission";
-import { useIsBelowLg } from "@/hooks/use-below-lg";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useCardTableView } from "@/hooks/use-below-lg";
 import { useI18n } from "@/i18n";
 import {
   formatDate,
@@ -74,9 +73,7 @@ export function CandidatesTable({
   onPageSizeChange,
 }: CandidatesTableProps) {
   const { t } = useI18n();
-  const isMobile = useIsMobile();
-  const isBelowLg = useIsBelowLg();
-  const useCardLayout = isMobile || isBelowLg;
+  const useCardLayout = useCardTableView();
   const canUpdateCandidate = useHasPermission("candidate:update");
   const canDeleteCandidate = useHasPermission("candidate:delete");
 

@@ -10,8 +10,7 @@ import {
 } from "@/lib/email-templates";
 import { useI18n } from "@/i18n";
 import { formatDateTime } from "@/lib/utils";
-import { useIsMobile } from "@/hooks/use-mobile";
-import { useIsBelowLg } from "@/hooks/use-below-lg";
+import { useCardTableView } from "@/hooks/use-below-lg";
 import {
   Table,
   TableBody,
@@ -34,9 +33,7 @@ import { useTableParams } from "@/hooks/use-table-params";
 
 function EmailLogsPageContent() {
   const { t } = useI18n();
-  const isMobile = useIsMobile();
-  const isBelowLg = useIsBelowLg();
-  const useCardView = isMobile || isBelowLg;
+  const useCardView = useCardTableView();
 
   // Synchronized URL Query State for Outbox / Logs pagination & filtering
   const {

@@ -1,8 +1,7 @@
 "use client";
 
 import { useI18n } from "@/i18n";
-import { useIsBelowLg } from "@/hooks/use-below-lg";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useCardTableView } from "@/hooks/use-below-lg";
 import type { AttributionLogItem, PaginatedResult } from "@haihire/shared";
 import type { ApplicationStage } from "@/types";
 import { ChannelBadge } from "../channel-badge";
@@ -42,9 +41,7 @@ export function AttributionLogTab({
   onPageSizeChange,
 }: AttributionLogTabProps) {
   const { t, locale } = useI18n();
-  const isMobile = useIsMobile();
-  const isBelowLg = useIsBelowLg();
-  const useCardLayout = isMobile || isBelowLg;
+  const useCardLayout = useCardTableView();
 
   const logs = data?.data ?? [];
   const total = data?.total ?? 0;

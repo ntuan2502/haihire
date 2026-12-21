@@ -4,26 +4,23 @@ import { Suspense, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   extractDateTimeInTimezone,
-  SOURCING_TIME_RANGES,
   type TimeRangeFilter,
 } from "@haihire/shared";
 import { AlertCircle, RefreshCw } from "lucide-react";
 import {
-  DashboardFunnel,
+  DashboardAnalyticsSection,
   DashboardHeaderBar,
   DashboardMetrics,
   DashboardPipeline,
   DashboardRecentApplications,
-  DashboardSourcingChannels,
-  DashboardTrendChart,
   DashboardUpcomingInterviews,
+  isValidTimeRange,
+  mapInterviewsToDashboardItems,
   StartRecruiting,
-  type DashboardInterviewItem,
 } from "@/components/dashboard";
 import { InterviewScorecardModal } from "@/components/interviews/interview-scorecard-modal";
 import { useLocalization } from "@/components/providers";
 import { AppButton, LoadingSpinner } from "@/components/shared";
-import { TimeRangeSelect } from "@/components/sourcing";
 import { useAuth } from "@/context/auth-context";
 import {
   useHasAnyPermission,
@@ -41,73 +38,8 @@ import {
 import { useI18n } from "@/i18n";
 import type { ScheduledInterviewInfo } from "@/lib/interviews";
 import { resolveEffectiveTimezone } from "@/lib/utils";
-import type { Application, Interview, Job } from "@/types";
+import type { Application, Job } from "@/types";
 import { cn } from "cn";
-
-function isValidTimeRange(value: string | null): value is TimeRangeFilter {
-  return (
-    typeof value === "string" &&
-    (SOURCING_TIME_RANGES as readonly string[]).includes(value)
-  );
-}
-
-function mapInterviewsToDashboardItems(
-  interviews: Interview[],
-  jobsById: Map<string, Job>,
-  sortOrder: "asc" | "desc",
-): DashboardInterviewItem[] {
-  const results: DashboardInterviewItem[] = interviews.map((intv) => {
-    const app: Application = intv.application ?? {
-      id: intv.applicationId,
-      candidateId: "",
-      jobId: intv.jobId || "",
-      candidateName: intv.candidateName || "",
-      candidateEmail: intv.candidateEmail || "",
-      resumeUrl: "",
-      resumeFileName: "",
-      stage: "INTERVIEW",
-      orderIndex: 0,
-      createdAt: intv.createdAt,
-      updatedAt: intv.updatedAt,
-    };
-    const resolvedJobId = app.jobId || intv.jobId || "";
-    const job = resolvedJobId ? jobsById.get(resolvedJobId) : undefined;
-
-    const scheduledInfo: ScheduledInterviewInfo = {
-      id: intv.id,
-      applicationId: intv.applicationId,
-      scheduledAt: intv.scheduledAt,
-      type: intv.type,
-      format: intv.format,
-      linkOrLocation: intv.linkOrLocation,
-      locationMapUrl: intv.locationMapUrl ?? undefined,
-      interviewer: intv.interviewer,
-      interviewerId: intv.interviewerId ?? undefined,
-      notes: intv.notes ?? undefined,
-      round: intv.round,
-      scorecard: intv.scorecard ?? undefined,
-    };
-
-    return {
-      application: app,
-      interview: scheduledInfo,
-      job,
-      jobTitle: intv.jobTitle,
-    };
-  });
-
-  results.sort((a, b) => {
-    const msA = a.interview.scheduledAt
-      ? new Date(a.interview.scheduledAt).getTime()
-      : 0;
-    const msB = b.interview.scheduledAt
-      ? new Date(b.interview.scheduledAt).getTime()
-      : 0;
-    return sortOrder === "asc" ? msA - msB : msB - msA;
-  });
-
-  return results;
-}
 
 function DashboardContent() {
   const router = useRouter();
@@ -368,7 +300,6 @@ function DashboardContent() {
     canViewInterviews ||
     canViewSourcing;
 
-  const hasPeriodAnalytics = canViewApplications || canViewSourcing;
   const hasOperationalCommand = canViewJobs || canViewInterviews;
   const resolvedPeriodStats = periodStatsQuery.data ?? statsQuery.data;
 
@@ -430,78 +361,17 @@ function DashboardContent() {
           />
 
           {/* Tier 2: Time-Scoped Analytics Section (Swiss 25/50/75 alignment on 2xl) */}
-          {hasPeriodAnalytics && (
-            <section className="space-y-3">
-              <div className="flex items-center justify-between gap-3">
-                <h2 className="text-sm font-semibold text-foreground">
-                  {t("dashboard.analyticsSectionTitle")}
-                </h2>
-                <TimeRangeSelect
-                  id="dashboard-time-range"
-                  value={timeRange}
-                  onChange={handleTimeRangeChange}
-                />
-              </div>
-
-              <div
-                className={cn(
-                  "grid gap-4 sm:gap-6 items-stretch",
-                  canViewApplications && canViewSourcing
-                    ? "grid-cols-1 xl:grid-cols-12"
-                    : canViewApplications
-                      ? "grid-cols-1 xl:grid-cols-2"
-                      : "grid-cols-1",
-                )}
-              >
-                {canViewApplications && (
-                  <div
-                    className={cn(
-                      "min-w-0 flex",
-                      canViewSourcing && "xl:col-span-12 2xl:col-span-6",
-                    )}
-                  >
-                    <DashboardTrendChart
-                      periodTotalApplications={
-                        resolvedPeriodStats?.totalApplications
-                      }
-                      dailyTrend={resolvedPeriodStats?.dailyTrend}
-                      periodComparison={resolvedPeriodStats?.periodComparison}
-                      isLoading={periodStatsQuery.isLoading}
-                    />
-                  </div>
-                )}
-                {canViewApplications && (
-                  <div
-                    className={cn(
-                      "min-w-0 flex",
-                      canViewSourcing && "xl:col-span-6 2xl:col-span-3",
-                    )}
-                  >
-                    <DashboardFunnel
-                      stats={resolvedPeriodStats}
-                      isLoading={
-                        periodStatsQuery.isLoading && statsQuery.isLoading
-                      }
-                    />
-                  </div>
-                )}
-                {canViewSourcing && (
-                  <div
-                    className={cn(
-                      "min-w-0 flex",
-                      canViewApplications && "xl:col-span-6 2xl:col-span-3",
-                    )}
-                  >
-                    <DashboardSourcingChannels
-                      stats={sourcingStatsQuery.data}
-                      isLoading={sourcingStatsQuery.isLoading}
-                      timeRange={timeRange}
-                    />
-                  </div>
-                )}
-              </div>
-            </section>
-          )}
+          <DashboardAnalyticsSection
+            canViewApplications={canViewApplications}
+            canViewSourcing={canViewSourcing}
+            timeRange={timeRange}
+            onTimeRangeChange={handleTimeRangeChange}
+            periodStats={resolvedPeriodStats}
+            periodStatsLoading={periodStatsQuery.isLoading}
+            funnelLoading={periodStatsQuery.isLoading && statsQuery.isLoading}
+            sourcingStats={sourcingStatsQuery.data}
+            sourcingLoading={sourcingStatsQuery.isLoading}
+          />
 
           {/* Tier 3: Operational Command Center (50% / 50% Swiss split on xl+) */}
           {hasOperationalCommand && (

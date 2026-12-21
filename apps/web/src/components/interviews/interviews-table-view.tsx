@@ -6,8 +6,7 @@ import {
   type ScheduledInterviewInfo,
 } from "@/lib/interviews";
 import { DataTableCard } from "@/components/shared";
-import { useIsBelowLg } from "@/hooks/use-below-lg";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useCardTableView } from "@/hooks/use-below-lg";
 import {
   Table,
   TableBody,
@@ -76,9 +75,7 @@ export function InterviewsTableView({
   footer,
 }: InterviewsTableViewProps) {
   const { t } = useI18n();
-  const isMobile = useIsMobile();
-  const isBelowLg = useIsBelowLg();
-  const useCardLayout = isMobile || isBelowLg;
+  const useCardLayout = useCardTableView();
   const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
 
   const visibleColumnCount =

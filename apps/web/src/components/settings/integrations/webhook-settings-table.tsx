@@ -1,8 +1,7 @@
 "use client";
 
 import { useLocalization } from "@/components/providers";
-import { useIsMobile } from "@/hooks/use-mobile";
-import { useIsBelowLg } from "@/hooks/use-below-lg";
+import { useCardTableView } from "@/hooks/use-below-lg";
 import { useI18n } from "@/i18n";
 import { formatDateTime } from "@/lib/utils";
 import type { WebhookSettingResponse } from "@haihire/shared";
@@ -50,9 +49,7 @@ export function WebhookSettingsTable({
 }: WebhookSettingsTableProps) {
   const { t } = useI18n();
   const { localization, isConfigured } = useLocalization();
-  const isMobile = useIsMobile();
-  const isBelowLg = useIsBelowLg();
-  const useCardView = isMobile || isBelowLg;
+  const useCardView = useCardTableView();
 
   const renderStatusBadge = (isEnabled: boolean) =>
     isEnabled ? (

@@ -13,8 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useIsMobile } from "@/hooks/use-mobile";
-import { useIsBelowLg } from "@/hooks/use-below-lg";
+import { useCardTableView } from "@/hooks/use-below-lg";
 import { useI18n } from "@/i18n";
 import { getPermissionLabel } from "@/lib/roles";
 import { ROLES, CATEGORIES } from "./role-matrix-constants";
@@ -31,9 +30,7 @@ export function RolesMatrixTable({
   onToggle,
 }: RolesMatrixTableProps) {
   const { t } = useI18n();
-  const isMobile = useIsMobile();
-  const isBelowLg = useIsBelowLg();
-  const useCardView = isMobile || isBelowLg;
+  const useCardView = useCardTableView();
   const [mobileRole, setMobileRole] = useState<Role>(Role.RECRUITER);
 
   if (useCardView) {

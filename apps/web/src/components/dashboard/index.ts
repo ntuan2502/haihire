@@ -1,4 +1,5 @@
 export * from "./start-recruiting";
+export * from "./dashboard-analytics-section";
 export * from "./dashboard-header-bar";
 export * from "./dashboard-metrics";
 export * from "./dashboard-trend-chart";
@@ -7,3 +8,4 @@ export * from "./dashboard-recent-applications";
 export * from "./dashboard-upcoming-interviews";
 export * from "./dashboard-funnel";
 export * from "./dashboard-sourcing-channels";
+export * from "./dashboard-utils";

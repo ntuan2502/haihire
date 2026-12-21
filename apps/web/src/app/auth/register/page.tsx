@@ -259,9 +259,9 @@ function RegisterForm() {
         <div className="inline-flex items-center gap-1.5 rounded-md bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary mb-2">
           <Building2 className="h-3.5 w-3.5" /> {t("auth.recruiterSignUp")}
         </div>
-        <h2 className="text-2xl font-bold tracking-tight text-foreground">
+        <h1 className="text-2xl font-bold tracking-tight text-foreground">
           {t("auth.registerTitle")}
-        </h2>
+        </h1>
         <p className="text-xs text-muted-foreground mt-1">
           {t("auth.registerSubtitle")}
         </p>

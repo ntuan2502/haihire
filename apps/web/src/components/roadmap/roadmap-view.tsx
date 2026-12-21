@@ -191,7 +191,7 @@ export function RoadmapView() {
             onChange={setActiveStatus}
             panelId={ROADMAP_PANEL_ID}
             tabIdPrefix={ROADMAP_TAB_ID_PREFIX}
-            className="flex-wrap h-auto py-1 sm:flex-nowrap sm:h-8 sm:py-0.5"
+            wrap
           />
 
           <div

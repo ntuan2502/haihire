@@ -161,9 +161,9 @@ export default function JoinOrganizationPage() {
           <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-destructive/10 text-destructive">
             <AlertCircle className="h-5 w-5" />
           </div>
-          <h3 className="text-xs font-bold text-foreground">
+          <h2 className="text-xs font-bold text-foreground">
             {t("join.unableToJoin")}
-          </h3>
+          </h2>
           <p className="text-xs text-destructive leading-relaxed">{error}</p>
           <div className="pt-2 flex flex-wrap items-center justify-center gap-2">
             {isAuthenticated &&
@@ -205,10 +205,10 @@ export default function JoinOrganizationPage() {
                 decorative
               />
               <div className="min-w-0">
-                <h3 className="text-sm font-bold text-foreground truncate">
+                <h2 className="text-sm font-bold text-foreground truncate">
                   {inviteData.organization?.name ||
                     t("common.organizationFallback")}
-                </h3>
+                </h2>
                 <p className="text-xs text-muted-foreground truncate">
                   {inviteData.organization?.slug || "org"}
                 </p>
@@ -279,9 +279,9 @@ export default function JoinOrganizationPage() {
                 <AlertCircle className="h-4 w-4" />
               </div>
               <div className="space-y-1">
-                <h3 className="text-xs font-bold text-foreground">
+                <h2 className="text-xs font-bold text-foreground">
                   {t("join.emailMismatchTitle")}
-                </h3>
+                </h2>
                 <p className="text-xs text-muted-foreground leading-relaxed break-words">
                   {t("join.emailMismatchDesc", {
                     currentEmail: user?.email || "",

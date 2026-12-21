@@ -210,7 +210,7 @@ export function OrgCareersClient({
         className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8"
       >
         {/* Search & Filter Bar */}
-        <div className="p-4 sm:p-5 rounded-xl bg-card border border-border shadow-xs flex flex-col md:flex-row items-center gap-3">
+        <div className="p-4 sm:p-5 rounded-xl bg-card border border-border shadow-xs flex flex-col lg:flex-row items-center gap-3">
           <SearchInput
             placeholder={t("careers.searchInCompany")}
             aria-label={t("careers.searchInCompany")}
@@ -221,7 +221,7 @@ export function OrgCareersClient({
             className="flex-1 w-full"
           />
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full md:w-auto">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full lg:w-auto">
             {departments.length > 0 && (
               <CustomSelect
                 id="org-careers-dept-filter"
@@ -235,7 +235,7 @@ export function OrgCareersClient({
                     label: dept,
                   })),
                 ]}
-                className="w-full md:w-52"
+                className="w-full sm:flex-1 lg:flex-none lg:w-52"
                 triggerClassName="font-semibold"
               />
             )}
@@ -249,7 +249,7 @@ export function OrgCareersClient({
                 { value: "all", label: t("careers.allTypesOption") },
                 ...getJobTypeOptions(t),
               ]}
-              className="w-full md:w-52"
+              className="w-full sm:flex-1 lg:flex-none lg:w-52"
               triggerClassName="font-semibold"
             />
           </div>
@@ -315,7 +315,7 @@ export function OrgCareersClient({
                       {job.title}
                     </h2>
 
-                    <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground font-medium">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground font-medium">
                       <div className="flex items-center gap-1">
                         <MapPin className="h-3.5 w-3.5 text-muted-foreground stroke-[1.5]" />
                         <span>{job.location}</span>
@@ -324,24 +324,26 @@ export function OrgCareersClient({
                         <Clock className="h-3.5 w-3.5 text-muted-foreground stroke-[1.5]" />
                         <span>{getJobTypeLabel(job.type, t)}</span>
                       </div>
+                      {job.workplace && (
+                        <div className="flex items-center gap-1">
+                          <Globe2 className="h-3.5 w-3.5 text-muted-foreground stroke-[1.5]" />
+                          <span>{getWorkplaceLabel(job.workplace, t)}</span>
+                        </div>
+                      )}
+                      {job.experienceLevel && (
+                        <div className="flex items-center gap-1">
+                          <Briefcase className="h-3.5 w-3.5 text-muted-foreground stroke-[1.5]" />
+                          <span>
+                            {getExperienceLevelLabel(job.experienceLevel, t)}
+                          </span>
+                        </div>
+                      )}
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-secondary text-foreground border border-border">
                         {job.department}
                       </span>
-                      {job.workplace && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-secondary text-secondary-foreground">
-                          <Globe2 className="h-3 w-3 text-muted-foreground stroke-[1.5]" />
-                          {getWorkplaceLabel(job.workplace, t)}
-                        </span>
-                      )}
-                      {job.experienceLevel && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-secondary text-secondary-foreground">
-                          <Briefcase className="h-3 w-3 text-muted-foreground stroke-[1.5]" />
-                          {getExperienceLevelLabel(job.experienceLevel, t)}
-                        </span>
-                      )}
                       {displaySalary && (
                         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium font-mono tabular-nums bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 break-words">
                           <DollarSign className="h-3 w-3 shrink-0 text-emerald-600 dark:text-emerald-400 stroke-[1.5]" />

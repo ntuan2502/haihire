@@ -33,9 +33,9 @@ export const LandingBentoGrid: React.FC = () => {
       </div>
 
       {/* Bento Grid layout */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Card 1: AI Resume Screening (Spans 2 cols) */}
-        <div className="md:col-span-2 rounded-xl border border-border bg-card text-card-foreground p-6 sm:p-8 relative overflow-hidden group hover:border-foreground/20 transition-colors">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {/* Card 1: AI Resume Screening (Spans 2 cols on lg+) */}
+        <div className="lg:col-span-2 rounded-xl border border-border bg-card text-card-foreground p-6 sm:p-8 relative overflow-hidden group hover:border-foreground/20 transition-colors">
           <div className="flex items-center gap-3 mb-4">
             <div className="p-2.5 rounded-lg bg-secondary text-foreground border border-border">
               <Cpu className="h-5 w-5 stroke-[1.5]" />
@@ -137,8 +137,8 @@ export const LandingBentoGrid: React.FC = () => {
           </div>
         </div>
 
-        {/* Card 4: Automated Comms & Calendar Sync (Spans 2 cols) */}
-        <div className="md:col-span-2 rounded-xl border border-border bg-card text-card-foreground p-6 sm:p-8 relative overflow-hidden group hover:border-foreground/20 transition-colors">
+        {/* Card 4: Automated Comms & Calendar Sync (Spans 2 cols on lg+) */}
+        <div className="lg:col-span-2 rounded-xl border border-border bg-card text-card-foreground p-6 sm:p-8 relative overflow-hidden group hover:border-foreground/20 transition-colors">
           <div className="flex items-center gap-3 mb-4">
             <div className="p-2.5 rounded-lg bg-secondary text-foreground border border-border">
               <CalendarCheck className="h-5 w-5 stroke-[1.5]" />

@@ -159,7 +159,7 @@ function LoginForm() {
     : "/auth/register";
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div>
         <div className="inline-flex items-center gap-1.5 rounded-md bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary mb-2">
           <Building2 className="h-3.5 w-3.5" /> {t("auth.recruiterSignIn")}
@@ -175,7 +175,7 @@ function LoginForm() {
       {/* 1-Click Demo Accounts: Admin & Member */}
       {showDemoLogin && (
         <>
-          <div className="space-y-2.5 pt-1">
+          <div className="space-y-2">
             <p className="text-xs font-medium text-muted-foreground">
               {t("auth.quickLoginDev")}
             </p>
@@ -190,7 +190,7 @@ function LoginForm() {
                     type="button"
                     disabled={Boolean(demoLoadingEmail) || loading}
                     onClick={() => handleQuickLogin(account)}
-                    className="w-full p-2.5 rounded-xl border text-left transition-colors cursor-pointer flex items-center justify-between gap-2 border-border bg-card hover:bg-accent/50 hover:border-primary/40 shadow-2xs group"
+                    className="w-full p-2 rounded-xl border text-left transition-colors cursor-pointer flex items-center justify-between gap-2 border-border bg-card hover:bg-accent/50 hover:border-primary/40 shadow-2xs group"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <div
@@ -211,7 +211,7 @@ function LoginForm() {
                             {account.badge}
                           </span>
                         </div>
-                        <p className="text-xs text-muted-foreground leading-snug break-words line-clamp-2">
+                        <p className="text-xs text-muted-foreground leading-snug break-words line-clamp-1">
                           {account.email} &bull; {t(account.descriptionKey)}
                         </p>
                       </div>

@@ -74,8 +74,7 @@ export function AuditLogDetailDrawer({
   const badge = getAuditActionBadge(log.action, t);
   const entityHref = getAuditEntityHref(log);
   const changes = Array.isArray(log.changes) ? log.changes : [];
-  const legacyLines =
-    changes.length === 0 ? formatAuditMetadataLines(log, t) : [];
+  const metadataLines = formatAuditMetadataLines(log, t);
   const actor = resolveAuditActor(log, localization);
   const actorName = actor.name;
   const actorEmail = actor.email;
@@ -158,9 +157,9 @@ export function AuditLogDetailDrawer({
                 </div>
               ))}
             </div>
-          ) : legacyLines.length > 0 ? (
+          ) : metadataLines.length > 0 ? (
             <ul className="space-y-1.5 p-3.5 rounded-xl bg-card border border-border text-xs text-foreground list-disc list-inside">
-              {legacyLines.map((line, index) => (
+              {metadataLines.map((line, index) => (
                 <li key={`${log.id}-legacy-${index}`}>{line}</li>
               ))}
             </ul>
@@ -169,6 +168,13 @@ export function AuditLogDetailDrawer({
               <Info className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>{t("settings.auditLog.noChangesRecorded")}</span>
             </div>
+          )}
+          {changes.length > 0 && metadataLines.length > 0 && (
+            <ul className="space-y-1 p-3 rounded-xl bg-muted/30 border border-border text-xs text-muted-foreground list-disc list-inside">
+              {metadataLines.map((line, index) => (
+                <li key={`${log.id}-meta-${index}`}>{line}</li>
+              ))}
+            </ul>
           )}
         </section>
 

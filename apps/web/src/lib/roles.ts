@@ -1,7 +1,7 @@
 import { Role, ROLE_LIST, type Permission } from "@haihire/shared";
 import type { CustomSelectOption } from "@/components/shared";
 
-export type OrgDisplayRole = Role | "OWNER";
+export type OrgDisplayRole = Role | "OWNER" | "CANDIDATE";
 
 type RoleTranslationKey =
   | "members.roleOwner"
@@ -9,10 +9,12 @@ type RoleTranslationKey =
   | "members.roleRecruiter"
   | "members.roleHiringManager"
   | "members.roleInterviewer"
-  | "members.roleMember";
+  | "members.roleMember"
+  | "members.roleCandidate";
 
 const ROLE_LABEL_KEYS: Record<OrgDisplayRole, RoleTranslationKey> = {
   OWNER: "members.roleOwner",
+  CANDIDATE: "members.roleCandidate",
   [Role.ADMIN]: "members.roleAdmin",
   [Role.RECRUITER]: "members.roleRecruiter",
   [Role.HIRING_MANAGER]: "members.roleHiringManager",
@@ -23,6 +25,7 @@ const ROLE_LABEL_KEYS: Record<OrgDisplayRole, RoleTranslationKey> = {
 const ROLE_BADGE_CLASSES: Record<OrgDisplayRole, string> = {
   OWNER:
     "bg-amber-50 text-amber-700 border-amber-200/70 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900/50",
+  CANDIDATE: "bg-secondary text-secondary-foreground border-border",
   [Role.ADMIN]:
     "bg-rose-50 text-rose-700 border-rose-200/70 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-900/50",
   [Role.RECRUITER]:

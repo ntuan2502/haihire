@@ -109,8 +109,14 @@ export class ApplicationsService {
     id: string,
     dto: UpdateApplicationCandidateSchema,
     tenantOrgId?: string | null,
+    actor?: {
+      id?: string;
+      name?: string;
+      email?: string;
+      role?: string;
+    } | null,
   ) {
-    return this.query.updateCandidate(id, dto, tenantOrgId);
+    return this.query.updateCandidate(id, dto, tenantOrgId, actor);
   }
 
   remove(

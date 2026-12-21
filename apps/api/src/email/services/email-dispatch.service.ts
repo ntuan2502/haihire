@@ -5,6 +5,8 @@ import { InjectQueue } from "@nestjs/bullmq";
 import { Queue } from "bullmq";
 import {
   APP_ERROR_CODES,
+  AUDIT_ACTIONS,
+  AUDIT_RESOURCES,
   type EmailTemplateType,
   applyInterviewMapHref,
   htmlToPlainText,
@@ -24,6 +26,7 @@ import { toInstant } from "../../common/date.util";
 import { env } from "../../config/env";
 import type { GetLogsOptions } from "./email-system.service";
 import { EventsService } from "../../events/events.service";
+import { OrganizationsAuditLogService } from "../../organizations/services/organizations-audit-log.service";
 
 @Injectable()
 export class EmailDispatchService {
@@ -40,6 +43,9 @@ export class EmailDispatchService {
     @Optional()
     @Inject(EventsService)
     private readonly eventsService?: EventsService,
+    @Optional()
+    @Inject(OrganizationsAuditLogService)
+    private readonly auditLog?: OrganizationsAuditLogService,
   ) {}
 
   private async verifyTargetEntities(
@@ -334,6 +340,33 @@ export class EmailDispatchService {
       data: { emailLogId: logId, status: sendResult.status },
     });
 
+    if (!dto.isAutomated && senderUser?.id) {
+      try {
+        await this.auditLog?.logOrg(
+          organizationId,
+          senderUser.id,
+          AUDIT_ACTIONS.EMAIL_SENT,
+          AUDIT_RESOURCES.EMAIL,
+          {
+            to: dto.to,
+            recipientName: dto.recipientName,
+            subject: renderedSubject,
+            templateId: dto.templateId || null,
+            status: sendResult.status,
+            candidateId: dto.candidateId || null,
+            applicationId: dto.applicationId || null,
+          },
+          undefined,
+          {
+            targetId: logId || null,
+            targetLabel: dto.to,
+          },
+        );
+      } catch {
+        // Fail-open audit logging
+      }
+    }
+
     return log;
   }
 
@@ -363,7 +396,7 @@ export class EmailDispatchService {
       fromName: settings.fromName,
       fromEmail: settings.fromEmail,
     });
-    return this.sendEmail(
+    const result = await this.sendEmail(
       {
         to: dto.to,
         recipientName: "Test Recipient",
@@ -376,6 +409,27 @@ export class EmailDispatchService {
       targetOrgId,
       senderUser,
     );
+    try {
+      await this.auditLog?.logOrg(
+        targetOrgId,
+        senderUser?.id ?? null,
+        AUDIT_ACTIONS.EMAIL_TEST_SENT,
+        AUDIT_RESOURCES.EMAIL,
+        {
+          to: dto.to,
+          subject: rendered.subject,
+          status: (result as { status?: string } | null)?.status ?? "SENT",
+        },
+        undefined,
+        {
+          targetId: (result as { id?: string } | null)?.id ?? null,
+          targetLabel: dto.to,
+        },
+      );
+    } catch {
+      // Fail-open audit logging
+    }
+    return result;
   }
 
   async getLogs(

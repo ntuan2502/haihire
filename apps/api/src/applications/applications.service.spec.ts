@@ -1544,7 +1544,7 @@ describe("ApplicationsService - Multi-Tenant Candidate & Application Management"
         expect.objectContaining({
           organizationId: "org-1",
           candidateId: "cand-1",
-          applicationId: null,
+          applicationId: "app-1",
           actorId: "rec-99",
           actorName: "Jane Recruiter",
           actorRole: "RECRUITER",

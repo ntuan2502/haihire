@@ -431,10 +431,11 @@ describe("OrganizationsAuditLogService", () => {
         },
       });
 
-      expect(result.resource).toBe("AI");
-      expect(result.targetId).toBe("conn-1");
-      expect(result.targetLabel).toBe("Gemini Primary");
-      expect(result.changes).toEqual([
+      expect(result).not.toBeNull();
+      expect(result!.resource).toBe("AI");
+      expect(result!.targetId).toBe("conn-1");
+      expect(result!.targetLabel).toBe("Gemini Primary");
+      expect(result!.changes).toEqual([
         {
           field: "defaultModelId",
           before: "gemini-4-hydrogen",
@@ -498,6 +499,63 @@ describe("OrganizationsAuditLogService", () => {
         "evt-recent-proc",
         "evt-pending",
       ]);
+    });
+  });
+
+  describe("auto-SSE, skipIfEmptyChanges, SYSTEM actor filter, and getAuditActors", () => {
+    it("emits AUDIT_LOGS_CHANGED by default, skips when skipSse is true, and skips empty diffs", async () => {
+      const emit = vi.fn();
+      const orgAuditLogs: Array<Record<string, unknown>> = [];
+      const prisma = createMockPrismaService({
+        organizationAuditLog: orgAuditLogs,
+        user: [
+          {
+            id: "u-1",
+            email: "alice@haihire.local",
+            firstName: "Alice",
+            lastName: "Admin",
+          },
+        ],
+      }) as unknown as PrismaService;
+      const svc = new OrganizationsAuditLogService(prisma, { emit } as never);
+
+      await svc.logOrg("org-1", "u-1", "JOB_CREATED", "JOB", { title: "BE" });
+      expect(emit).toHaveBeenCalledTimes(1);
+      expect(emit).toHaveBeenCalledWith({
+        type: "AUDIT_LOGS_CHANGED",
+        organizationId: "org-1",
+      });
+
+      await svc.logOrg(
+        "org-1",
+        null,
+        "APPLICATION_AI_SCORED",
+        "APPLICATION",
+        { overallScore: 88 },
+        undefined,
+        { skipSse: true },
+      );
+      expect(emit).toHaveBeenCalledTimes(1);
+
+      const skipped = await svc.logOrgChange({
+        organizationId: "org-1",
+        actorId: "u-1",
+        action: "AI_POLICY_UPDATED",
+        before: { isEnabled: true },
+        after: { isEnabled: true },
+        skipIfEmptyChanges: true,
+      });
+      expect(skipped).toBeNull();
+      expect(orgAuditLogs).toHaveLength(2);
+
+      const systemFiltered = await svc.findAllOrg("org-1", {
+        actorId: "SYSTEM",
+      });
+      expect(systemFiltered.data).toHaveLength(1);
+      expect(systemFiltered.data[0].actorId).toBeNull();
+
+      const actors = await svc.getAuditActors("org-1");
+      expect(actors.some((a) => a.id === "u-1")).toBe(true);
     });
   });
 });

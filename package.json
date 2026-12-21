@@ -26,6 +26,7 @@
     "lint:tenant-scope": "tsx scripts/check-tenant-scoping.ts",
     "lint:permissions": "tsx scripts/audit-permissions.ts",
     "lint:rbac-scope": "tsx scripts/check-rbac-scope.ts",
+    "lint:audit-coverage": "tsx scripts/check-audit-coverage.ts",
     "lint:doc-links": "tsx scripts/verify-doc-links.ts",
     "lint:doc-sync": "tsx scripts/check-doc-sync.ts",
     "lint:nextjs-conventions": "tsx scripts/check-nextjs-conventions.ts",

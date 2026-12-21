@@ -679,6 +679,7 @@ export class CandidatesCrudService {
       gender: existing.gender ?? null,
       dateOfBirth: toIsoDateKey(existing.dateOfBirth),
       resumeFileName: existing.resumeFileName ?? null,
+      resumeUrl: existing.resumeUrl ?? null,
     };
 
     const updatePayload: Record<string, unknown> = {};
@@ -810,6 +811,7 @@ export class CandidatesCrudService {
         gender: updated.gender ?? null,
         dateOfBirth: toIsoDateKey(updated.dateOfBirth),
         resumeFileName: updated.resumeFileName ?? null,
+        resumeUrl: updated.resumeUrl ?? null,
       };
       const changes = computeAuditDiff(beforeSnapshot, afterSnapshot);
       if (changes.length > 0) {

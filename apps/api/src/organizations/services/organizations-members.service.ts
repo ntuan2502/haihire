@@ -406,35 +406,32 @@ export class OrganizationsMembersService {
       data: { memberId: targetMemberId, role: newRole },
     });
 
-    const memberTargetLabel = await this.resolveMemberLabel(
-      this.prisma,
-      targetMemberId,
-    );
+    if (oldRole !== newRole) {
+      const memberTargetLabel = await this.resolveMemberLabel(
+        this.prisma,
+        targetMemberId,
+      );
 
-    await this.auditLog?.logOrg(
-      targetOrgId,
-      callerId,
-      "MEMBER_ROLE_CHANGED",
-      "MEMBER",
-      { memberId: targetMemberId, oldRole, newRole },
-      undefined,
-      {
-        targetId: targetMemberId,
-        targetLabel: memberTargetLabel,
-        changes: [
-          {
-            field: "role",
-            before: oldRole,
-            after: newRole,
-          },
-        ],
-      },
-    );
-
-    this.eventsService?.emit({
-      type: "AUDIT_LOGS_CHANGED",
-      organizationId: targetOrgId,
-    });
+      await this.auditLog?.logOrg(
+        targetOrgId,
+        callerId,
+        "MEMBER_ROLE_CHANGED",
+        "MEMBER",
+        { memberId: targetMemberId, oldRole, newRole },
+        undefined,
+        {
+          targetId: targetMemberId,
+          targetLabel: memberTargetLabel,
+          changes: [
+            {
+              field: "role",
+              before: oldRole,
+              after: newRole,
+            },
+          ],
+        },
+      );
+    }
 
     return {
       success: true,

@@ -16,12 +16,15 @@ import {
 } from "../../common/authenticated-user.type";
 import {
   APP_ERROR_CODES,
+  AUDIT_ACTIONS,
+  AUDIT_RESOURCES,
   NOTE_EDIT_HISTORY_MAX_ENTRIES,
   parseNoteEditHistory,
   type NoteContentSchema,
   type NoteEditHistoryEntry,
 } from "@haihire/shared";
 import { EventsService } from "../../events/events.service";
+import { OrganizationsAuditLogService } from "../../organizations/services/organizations-audit-log.service";
 
 export type { AuthenticatedUser };
 
@@ -36,6 +39,9 @@ export class CandidatesNotesService {
     @Optional()
     @Inject(EventsService)
     private readonly eventsService?: EventsService,
+    @Optional()
+    @Inject(OrganizationsAuditLogService)
+    private readonly auditLog?: OrganizationsAuditLogService,
   ) {}
 
   async findNotes(
@@ -141,6 +147,19 @@ export class CandidatesNotesService {
         organizationId: targetOrgId,
         data: { candidateId },
       });
+      try {
+        await this.auditLog?.logOrg(
+          targetOrgId,
+          user.id,
+          AUDIT_ACTIONS.CANDIDATE_NOTE_CREATED,
+          AUDIT_RESOURCES.CANDIDATE,
+          { noteId: note.id, contentLength: note.content.length },
+          undefined,
+          { targetId: candidateId, targetLabel: candidateId },
+        );
+      } catch {
+        // Fail-open audit logging
+      }
     }
 
     if (user.avatarUrl !== undefined) {
@@ -267,6 +286,23 @@ export class CandidatesNotesService {
         organizationId: noteOrgId,
         data: { candidateId },
       });
+      try {
+        await this.auditLog?.logOrg(
+          noteOrgId,
+          user.id,
+          AUDIT_ACTIONS.CANDIDATE_NOTE_UPDATED,
+          AUDIT_RESOURCES.CANDIDATE,
+          {
+            noteId,
+            previousLength: note.content.length,
+            newLength: trimmedContent.length,
+          },
+          undefined,
+          { targetId: candidateId, targetLabel: candidateId },
+        );
+      } catch {
+        // Fail-open audit logging
+      }
     }
 
     const [enrichedUpdated] = await attachNoteAuthorAvatars(this.prisma, [
@@ -315,6 +351,19 @@ export class CandidatesNotesService {
         organizationId: noteOrgId,
         data: { candidateId },
       });
+      try {
+        await this.auditLog?.logOrg(
+          noteOrgId,
+          user.id,
+          AUDIT_ACTIONS.CANDIDATE_NOTE_DELETED,
+          AUDIT_RESOURCES.CANDIDATE,
+          { noteId },
+          undefined,
+          { targetId: candidateId, targetLabel: candidateId },
+        );
+      } catch {
+        // Fail-open audit logging
+      }
     }
 
     return { success: true, message: "Note deleted successfully" };

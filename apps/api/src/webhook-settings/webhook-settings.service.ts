@@ -430,32 +430,30 @@ export class WebhookSettingsService {
       redactFields: ["secretToken"],
     });
 
-    await this.auditLog?.logOrg(
-      organizationId,
-      userId,
-      "WEBHOOK_UPDATED",
-      "WEBHOOK",
-      {
-        webhookId: updated.id,
-        provider: updated.provider,
-        eventType: updated.eventType,
-      },
-      undefined,
-      {
-        targetId: updated.id,
-        targetLabel: `${updated.provider} (${updated.eventType})`,
-        changes: webhookChanges.length > 0 ? webhookChanges : null,
-      },
-    );
+    if (webhookChanges.length > 0) {
+      await this.auditLog?.logOrg(
+        organizationId,
+        userId,
+        "WEBHOOK_UPDATED",
+        "WEBHOOK",
+        {
+          webhookId: updated.id,
+          provider: updated.provider,
+          eventType: updated.eventType,
+        },
+        undefined,
+        {
+          targetId: updated.id,
+          targetLabel: `${updated.provider} (${updated.eventType})`,
+          changes: webhookChanges,
+        },
+      );
+    }
 
     this.eventsService?.emit({
       type: "WEBHOOKS_CHANGED",
       organizationId,
       data: { webhookId: updated.id },
-    });
-    this.eventsService?.emit({
-      type: "AUDIT_LOGS_CHANGED",
-      organizationId,
     });
 
     return this.mapToResponse(updated);

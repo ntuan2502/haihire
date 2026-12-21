@@ -195,9 +195,9 @@ export class OrderAndPermController {
 
     expect(result.violations).toHaveLength(0);
     expect(result.controllersScanned).toBe(15);
-    expect(result.endpoints.length).toBe(154);
-    expect(result.permissionProtectedCount).toBe(107);
-    expect(result.methodExplicitCount).toBe(107);
+    expect(result.endpoints.length).toBe(155);
+    expect(result.permissionProtectedCount).toBe(108);
+    expect(result.methodExplicitCount).toBe(108);
     expect(result.classInheritedCount).toBe(0);
   });
 

@@ -12,7 +12,11 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import { AuthGuard } from "@nestjs/passport";
-import { APP_ERROR_CODES } from "@haihire/shared";
+import {
+  APP_ERROR_CODES,
+  AUDIT_ACTIONS,
+  AUDIT_RESOURCES,
+} from "@haihire/shared";
 import { DtoPipe } from "../common/dto-validation.pipe";
 import { AppForbiddenException } from "../common/app-exception";
 import {
@@ -21,6 +25,8 @@ import {
 } from "../common/query-schemas";
 import { ActivitiesService } from "./activities.service";
 import { CreateActivityRecordDto } from "./dto/create-activity-record.dto";
+import { EventsService } from "../events/events.service";
+import { OrganizationsAuditLogService } from "../organizations/services/organizations-audit-log.service";
 import { ActiveTenantGuard } from "../common/guards/active-tenant.guard";
 import { TenantGuard } from "../common/guards/tenant.guard";
 import { RolesGuard } from "../auth/roles.guard";
@@ -43,6 +49,12 @@ export class ActivitiesController {
     @Optional()
     @Inject(PermissionResolverService)
     private readonly permissionResolver?: PermissionResolverService,
+    @Optional()
+    @Inject(EventsService)
+    private readonly eventsService?: EventsService,
+    @Optional()
+    @Inject(OrganizationsAuditLogService)
+    private readonly auditLog?: OrganizationsAuditLogService,
   ) {}
 
   @Get("candidate/:candidateId")
@@ -105,7 +117,7 @@ export class ActivitiesController {
 
   @Post()
   @RequirePermission("candidate:update")
-  create(
+  async create(
     @Body(DtoPipe(CreateActivityRecordDto)) dto: CreateActivityRecordDto,
     @Request()
     req: {
@@ -117,15 +129,47 @@ export class ActivitiesController {
       };
     },
   ) {
-    return this.activitiesService.createActivity(
+    const orgId = req.user.organizationId || "";
+    const created = await this.activitiesService.createActivity(
       {
         ...dto,
-        organizationId: req.user.organizationId || "",
+        organizationId: orgId,
         actorId: req.user.id,
         actorName: req.user.name || "System User",
         actorRole: req.user.role || "MEMBER",
       },
       { verifyTargets: true },
     );
+    if (orgId) {
+      this.eventsService?.emit({
+        type: "ACTIVITIES_CHANGED",
+        organizationId: orgId,
+        data: {
+          candidateId: dto.candidateId,
+          applicationId: dto.applicationId ?? undefined,
+        },
+      });
+      try {
+        await this.auditLog?.logOrg(
+          orgId,
+          req.user.id,
+          dto.applicationId
+            ? AUDIT_ACTIONS.APPLICATION_NOTE_CREATED
+            : AUDIT_ACTIONS.CANDIDATE_NOTE_CREATED,
+          dto.applicationId
+            ? AUDIT_RESOURCES.APPLICATION
+            : AUDIT_RESOURCES.CANDIDATE,
+          { activityId: created.id, activityType: dto.type },
+          undefined,
+          {
+            targetId: dto.applicationId || dto.candidateId,
+            targetLabel: dto.title,
+          },
+        );
+      } catch {
+        // Fail-open audit logging
+      }
+    }
+    return created;
   }
 }

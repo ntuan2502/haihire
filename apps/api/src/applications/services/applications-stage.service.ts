@@ -233,11 +233,14 @@ export class ApplicationsStageService {
     const orgId =
       updated.job?.organizationId || updated.candidate?.organizationId;
     const isOffering = nextStage === "OFFER";
-    if (
-      orgId &&
-      updated.candidate &&
-      (oldStage !== nextStage || Boolean(resolvedPipelineStage))
-    ) {
+    const stageCategoryChanged = oldStage !== nextStage;
+    const subStageChanged = Boolean(
+      resolvedPipelineStage &&
+      resolvedPipelineStage.id !==
+        (existing as { stageId?: string | null }).stageId,
+    );
+    const didStageActuallyChange = stageCategoryChanged || subStageChanged;
+    if (orgId && updated.candidate && didStageActuallyChange) {
       const callerCanSendEmail =
         !currentUser?.role ||
         currentUser.isOwner ||
@@ -326,7 +329,7 @@ export class ApplicationsStageService {
         organizationId: orgId,
         data: { applicationId: updated.id },
       });
-      if (oldStage !== updated.stage) {
+      if (didStageActuallyChange) {
         this.eventsService?.emit({
           type: "ACTIVITIES_CHANGED",
           organizationId: orgId,
@@ -337,14 +340,24 @@ export class ApplicationsStageService {
         });
       }
 
-      if (oldStage !== nextStage) {
-        const changes: AuditChangeEntry[] = [
-          {
+      if (didStageActuallyChange) {
+        const changes: AuditChangeEntry[] = [];
+        if (stageCategoryChanged) {
+          changes.push({
             field: "stage",
             before: oldStage,
             after: nextStage,
-          },
-        ];
+          });
+        }
+        const prevStageId =
+          (existing as { stageId?: string | null }).stageId ?? null;
+        if (subStageChanged && resolvedPipelineStage) {
+          changes.push({
+            field: "stageName",
+            before: prevStageId,
+            after: resolvedPipelineStage.name,
+          });
+        }
         const beforeReason =
           (existing as { rejectionReason?: string | null }).rejectionReason ??
           null;

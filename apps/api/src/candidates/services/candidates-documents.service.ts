@@ -1,6 +1,10 @@
 import { Inject, Injectable, Optional } from "@nestjs/common";
 import crypto from "node:crypto";
-import { APP_ERROR_CODES } from "@haihire/shared";
+import {
+  APP_ERROR_CODES,
+  AUDIT_ACTIONS,
+  AUDIT_RESOURCES,
+} from "@haihire/shared";
 import {
   AppForbiddenException,
   AppNotFoundException,
@@ -16,6 +20,7 @@ import {
 import { toInstant } from "../../common/date.util";
 import { hasRemainingDocumentUrlReference } from "../../common/document-ref";
 import { EventsService } from "../../events/events.service";
+import { OrganizationsAuditLogService } from "../../organizations/services/organizations-audit-log.service";
 
 @Injectable()
 export class CandidatesDocumentsService {
@@ -32,6 +37,9 @@ export class CandidatesDocumentsService {
     @Optional()
     @Inject(EventsService)
     private readonly eventsService?: EventsService,
+    @Optional()
+    @Inject(OrganizationsAuditLogService)
+    private readonly auditLog?: OrganizationsAuditLogService,
   ) {}
 
   async uploadDocument(
@@ -146,6 +154,30 @@ export class CandidatesDocumentsService {
         organizationId: candidate.organizationId,
         data: { candidateId: id },
       });
+      try {
+        await this.auditLog?.logOrg(
+          candidate.organizationId,
+          currentUser?.id ?? null,
+          AUDIT_ACTIONS.CANDIDATE_DOCUMENT_UPLOADED,
+          AUDIT_RESOURCES.CANDIDATE,
+          {
+            documentId: newDocId,
+            fileName: cleanDocName,
+            documentType: normalizedType,
+          },
+          undefined,
+          {
+            targetId: id,
+            targetLabel:
+              candidate.displayName ||
+              `${candidate.lastName ?? ""} ${candidate.firstName ?? ""}`.trim() ||
+              candidate.email ||
+              id,
+          },
+        );
+      } catch {
+        // Fail-open audit logging
+      }
     }
 
     return this.profileService.findOne(id, candidate.organizationId);
@@ -416,6 +448,31 @@ export class CandidatesDocumentsService {
         });
       } catch {
         // Fail-open activity logging
+      }
+    }
+    if (candidate.organizationId) {
+      try {
+        await this.auditLog?.logOrg(
+          candidate.organizationId,
+          currentUser?.id ?? null,
+          AUDIT_ACTIONS.CANDIDATE_DOCUMENT_DELETED,
+          AUDIT_RESOURCES.CANDIDATE,
+          {
+            documentId: opts?.documentId ?? null,
+            fileName: deletedDocName,
+          },
+          undefined,
+          {
+            targetId: id,
+            targetLabel:
+              candidate.displayName ||
+              `${candidate.lastName ?? ""} ${candidate.firstName ?? ""}`.trim() ||
+              candidate.email ||
+              id,
+          },
+        );
+      } catch {
+        // Fail-open audit logging
       }
     }
 

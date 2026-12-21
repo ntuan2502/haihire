@@ -386,6 +386,7 @@ export class AiSettingsService {
           defaultRouteMode: dto.defaultRouteMode,
           targetCount: cleanTargets.length,
         },
+        skipIfEmptyChanges: true,
       })
       .catch(() => {});
 
@@ -592,6 +593,7 @@ export class AiSettingsService {
           provider: nextProvider,
           isEnabled: updated.isEnabled,
         },
+        skipIfEmptyChanges: true,
       })
       .catch(() => {});
 
@@ -811,6 +813,18 @@ export class AiSettingsService {
     const allTargets = dto.routes.flatMap((r) => r.targets);
     await this.validateTargetConnectionIds(orgId, allTargets);
 
+    const existingRoutes =
+      await this.prisma.organizationAiFeatureRoute.findMany({
+        where: { organizationId: orgId },
+        orderBy: { feature: "asc" },
+      });
+    const beforeRoutes = existingRoutes.map((r) => ({
+      feature: r.feature,
+      isEnabled: r.isEnabled,
+      mode: r.mode,
+      targets: normalizeAiRouteTargets(r.targets),
+    }));
+
     await runInTransaction(this.prisma, async (tx) => {
       for (const route of dto.routes) {
         const normalizedTargets = normalizeAiRouteTargets(route.targets);
@@ -838,6 +852,15 @@ export class AiSettingsService {
       }
     });
 
+    const afterRoutes = dto.routes
+      .map((r) => ({
+        feature: r.feature,
+        isEnabled: r.isEnabled,
+        mode: r.mode,
+        targets: normalizeAiRouteTargets(r.targets),
+      }))
+      .sort((a, b) => a.feature.localeCompare(b.feature));
+
     await this.auditLog
       ?.logOrgChange({
         organizationId: orgId,
@@ -845,9 +868,12 @@ export class AiSettingsService {
         action: AUDIT_ACTIONS.AI_ROUTES_UPDATED,
         targetId: orgId,
         targetLabel: "AI Feature Routing",
+        before: { routes: beforeRoutes },
+        after: { routes: afterRoutes },
         metadata: {
           features: dto.routes.map((r) => `${r.feature}:${r.mode}`),
         },
+        skipIfEmptyChanges: true,
       })
       .catch(() => {});
 

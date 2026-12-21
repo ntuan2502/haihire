@@ -317,12 +317,21 @@ export class JobsController {
   updatePipelineStages(
     @Param("id", new ParseUUIDPipe()) id: string,
     @Body(DtoPipe(upsertPipelineStagesSchema)) dto: UpsertPipelineStagesSchema,
-    @Request() req?: { user?: { organizationId?: string | null } },
+    @Request()
+    req?: {
+      user?: {
+        id?: string;
+        name?: string;
+        role?: string;
+        organizationId?: string | null;
+      };
+    },
   ) {
     return this.jobsService.updatePipelineStages(
       id,
       dto,
       req?.user?.organizationId,
+      req?.user,
     );
   }
 }

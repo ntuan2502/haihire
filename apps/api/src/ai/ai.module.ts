@@ -1,5 +1,6 @@
 import { BullModule } from "@nestjs/bullmq";
 import { Module } from "@nestjs/common";
+import { ActivitiesModule } from "../activities/activities.module";
 import { CommonModule } from "../common/common.module";
 import { EventsModule } from "../events/events.module";
 import { MinioModule } from "../minio/minio.module";
@@ -18,6 +19,7 @@ import { AiSettingsService } from "./ai-settings.service";
     CommonModule,
     MinioModule,
     EventsModule,
+    ActivitiesModule,
     BullModule.registerQueue(
       { name: AI_SCORING_QUEUE },
       { name: AI_SCORING_DLQ_NAME },

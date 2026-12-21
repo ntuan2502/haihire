@@ -232,28 +232,26 @@ export class EmailFlowsService {
       { fields: ["templateId", "enabled"] },
     );
 
-    await this.auditLog?.logOrg(
-      targetOrgId,
-      actorId || null,
-      "EMAIL_FLOW_UPDATED",
-      "EMAIL",
-      { flowKey, templateId: nextTemplateId, enabled: nextEnabled },
-      undefined,
-      {
-        targetId: existing.id,
-        targetLabel: flowKey,
-        changes: flowChanges.length > 0 ? flowChanges : null,
-      },
-    );
+    if (flowChanges.length > 0) {
+      await this.auditLog?.logOrg(
+        targetOrgId,
+        actorId || null,
+        "EMAIL_FLOW_UPDATED",
+        "EMAIL",
+        { flowKey, templateId: nextTemplateId, enabled: nextEnabled },
+        undefined,
+        {
+          targetId: existing.id,
+          targetLabel: flowKey,
+          changes: flowChanges,
+        },
+      );
+    }
 
     this.eventsService?.emit({
       type: "EMAIL_CHANGED",
       organizationId: targetOrgId,
       data: { flowKey },
-    });
-    this.eventsService?.emit({
-      type: "AUDIT_LOGS_CHANGED",
-      organizationId: targetOrgId,
     });
 
     const refreshed = await this.getFlows(targetOrgId);

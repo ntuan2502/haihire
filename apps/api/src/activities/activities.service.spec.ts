@@ -37,6 +37,14 @@ describe("ActivitiesService", () => {
         if (typeof typeRule === "string" && activity.type !== typeRule) {
           return false;
         }
+        if (
+          Object.prototype.hasOwnProperty.call(rule, "applicationId") &&
+          rule.applicationId === null &&
+          activity.applicationId !== null &&
+          activity.applicationId !== undefined
+        ) {
+          return false;
+        }
         const metaRule = rule.metadata as
           { path?: string[]; equals?: unknown } | undefined;
         if (metaRule?.path?.[0] === "action") {
@@ -333,5 +341,34 @@ describe("ActivitiesService", () => {
     await expect(
       strictService.findByApplication("app-deleted", "org-1", {}, "org-1"),
     ).rejects.toThrow("Application with ID app-deleted not found");
+  });
+
+  it("includes direct candidate EMAIL_SENT (applicationId: null) and excludes application-scoped emails in candidate timeline", async () => {
+    await service.createActivity({
+      organizationId: "org-1",
+      candidateId: "cand-1",
+      applicationId: null,
+      type: "EMAIL_SENT",
+      title: "Direct Email",
+      description: "Sent directly to candidate",
+      actorName: "Recruiter",
+    });
+    await service.createActivity({
+      organizationId: "org-1",
+      candidateId: "cand-1",
+      applicationId: "app-1",
+      type: "EMAIL_SENT",
+      title: "Application Email",
+      description: "Sent for application",
+      actorName: "Recruiter",
+    });
+
+    const result = await service.findByCandidate(
+      "cand-1",
+      "org-1",
+      { page: 1, limit: 20 },
+      "org-1",
+    );
+    expect(result.data.map((item) => item.title)).toEqual(["Direct Email"]);
   });
 });

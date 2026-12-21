@@ -125,8 +125,6 @@ describe("audit-log-formatters", () => {
       "AI_CONNECTION_UPDATED",
       "AI_CONNECTION_DELETED",
       "AI_ROUTES_UPDATED",
-      "AI_SETTINGS_UPDATED",
-      "AI_SETTINGS_DELETED",
     ]);
   });
 
@@ -342,5 +340,43 @@ describe("audit-log-formatters", () => {
       "bg-secondary text-secondary-foreground border-border",
     );
     expect(viewBadge.className).not.toContain("slate-");
+  });
+
+  it("formats CANDIDATE_BULK_IMPORTED summary, metadata lines, and links to the target job instead of /candidates/<jobId>", () => {
+    const importLog: OrganizationAuditLogRecord = {
+      id: "log-import",
+      organizationId: "org-1",
+      actorId: "u-1",
+      action: "CANDIDATE_BULK_IMPORTED",
+      resource: "CANDIDATE",
+      targetId: null,
+      targetLabel: "candidates.csv (3)",
+      changes: null,
+      metadata: {
+        fileName: "candidates.csv",
+        importSource: "CSV",
+        totalRows: 3,
+        created: 2,
+        updated: 1,
+        skipped: 0,
+        failed: 0,
+        applicationsCreated: 2,
+        duplicateStrategy: "UPDATE",
+        attachExistingToJob: true,
+        jobId: "job-123",
+        jobTitle: "Senior Backend Engineer",
+        targetResource: "JOB",
+        importBatchId: "batch-abc",
+      },
+      createdAt: "2026-12-20T10:00:00Z",
+      actor: null,
+    };
+
+    expect(getAuditEntityHref(importLog)).toBe("/jobs/job-123");
+    const lines = formatAuditMetadataLines(importLog, mockT);
+    expect(lines.length).toBeGreaterThanOrEqual(8);
+    expect(formatAuditSummary(importLog, mockT)).toContain(
+      "summaryCandidateBulkImportedWithJob",
+    );
   });
 });

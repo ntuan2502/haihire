@@ -91,7 +91,7 @@ vi.mock("@/hooks/use-organization-queries", () => ({
       error: mockAuditLogError,
     };
   },
-  useOrgMembers: (options?: unknown) => {
+  useAuditLogActorsQuery: (options?: unknown) => {
     capturedMembersOptions = options;
     return {
       data: mockCanViewAuditLog ? mockMembers : [],
@@ -127,6 +127,9 @@ vi.mock("@/i18n", () => ({
         "settings.auditLog.dateRange24h": "Last 24 hours",
         "settings.auditLog.dateRange7d": "Last 7 days",
         "settings.auditLog.dateRange30d": "Last 30 days",
+        "settings.auditLog.dateRangeCustom": "Custom range",
+        "settings.auditLog.dateFrom": "From date",
+        "settings.auditLog.dateTo": "To date",
         "settings.auditLog.resetFilters": "Reset filters",
         "settings.auditLog.exportButton": "Export",
         "settings.auditLog.exportCsv": "Export CSV",
@@ -613,12 +616,12 @@ describe("AuditLogPage", () => {
     });
   });
 
-  it("gates useOrgMembers on org:manage_members, renders mobile cards on small screens, and resets raw JSON toggle across logs", () => {
+  it("loads useAuditLogActorsQuery without requiring org:manage_members, renders mobile cards on small screens, and resets raw JSON toggle across logs", () => {
     mockCanManageMembers = false;
     mockIsMobile = true;
 
     const { rerender } = render(<AuditLogPage />);
-    expect(capturedMembersOptions).toEqual({ enabled: false });
+    expect(capturedMembersOptions).toEqual({ enabled: true });
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
 
     const detailButtons = screen.getAllByRole("button", {

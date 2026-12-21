@@ -166,6 +166,16 @@ export class OrganizationsCoreService {
           },
         });
 
+        await this.auditLog?.logOrg(
+          createdOrg.id,
+          userId,
+          "ORG_CREATED",
+          "ORGANIZATION",
+          { organizationName: createdOrg.name, slug: createdOrg.slug },
+          tx as unknown as PrismaService,
+          { targetId: createdOrg.id, targetLabel: createdOrg.name },
+        );
+
         return createdOrg;
       });
     } catch (error: unknown) {
@@ -740,20 +750,22 @@ export class OrganizationsCoreService {
             localizationChanges,
             { fields: Object.keys(localizationChanges) },
           );
-          await this.auditLog?.logOrg(
-            orgId,
-            userId,
-            "ORG_LOCALIZATION_UPDATED",
-            "ORGANIZATION",
-            localizationChanges,
-            undefined,
-            {
-              targetId: orgId,
-              targetLabel,
-              changes: locDiffs.length > 0 ? locDiffs : null,
-            },
-          );
-          auditWritten = true;
+          if (locDiffs.length > 0) {
+            await this.auditLog?.logOrg(
+              orgId,
+              userId,
+              "ORG_LOCALIZATION_UPDATED",
+              "ORGANIZATION",
+              localizationChanges,
+              undefined,
+              {
+                targetId: orgId,
+                targetLabel,
+                changes: locDiffs,
+              },
+            );
+            auditWritten = true;
+          }
         }
       }
     }
@@ -1134,6 +1146,16 @@ export class OrganizationsCoreService {
         );
       }
 
+      await this.auditLog?.logOrg(
+        orgId,
+        userId,
+        "ORG_DELETED",
+        "ORGANIZATION",
+        { organizationName: currentOrg.name },
+        tx as unknown as PrismaService,
+        { targetId: orgId, targetLabel: currentOrg.name },
+      );
+
       await this.auditLog?.logPlatform(
         orgId,
         userId,
@@ -1323,6 +1345,16 @@ export class OrganizationsCoreService {
             updatedAt: now,
           },
         });
+
+        await this.auditLog?.logOrg(
+          org.id,
+          userId,
+          "ORG_RESTORED",
+          "ORGANIZATION",
+          { organizationName: updated.name, slug: updated.slug },
+          tx,
+          { targetId: org.id, targetLabel: updated.name },
+        );
 
         await this.auditLog?.logPlatform(
           org.id,

@@ -9,22 +9,24 @@ import {
   User as UserIcon,
   X,
 } from "lucide-react";
+import { AUDIT_SYSTEM_ACTOR_FILTER } from "@haihire/shared";
 import {
   SearchInput,
   AppButton,
   CustomSelect,
   type CustomSelectOption,
 } from "@/components/shared";
+import { Input } from "@/components/ui/input";
 import { useI18n } from "@/i18n";
 import { useLocalization } from "@/components/providers";
 import { getUserDisplayName } from "@/lib/utils";
-import type { User } from "@/types";
+import type { AuditLogActorOption } from "@/lib/api";
 import {
   getAuditActionOptions,
   getAuditResourceOptions,
 } from "./audit-log-formatters";
 
-export type AuditDateRangePreset = "all" | "24h" | "7d" | "30d";
+export type AuditDateRangePreset = "all" | "24h" | "7d" | "30d" | "custom";
 
 interface AuditLogFiltersProps {
   searchInput: string;
@@ -37,11 +39,15 @@ interface AuditLogFiltersProps {
   onActorChange: (value: string) => void;
   dateRange: AuditDateRangePreset;
   onDateRangeChange: (value: AuditDateRangePreset) => void;
+  dateFrom: string;
+  onDateFromChange: (value: string) => void;
+  dateTo: string;
+  onDateToChange: (value: string) => void;
   targetId: string;
   targetLabel?: string;
   onClearTargetId: () => void;
   onResetAll: () => void;
-  members: User[];
+  actors: AuditLogActorOption[];
 }
 
 export function AuditLogFilters({
@@ -55,11 +61,15 @@ export function AuditLogFilters({
   onActorChange,
   dateRange,
   onDateRangeChange,
+  dateFrom,
+  onDateFromChange,
+  dateTo,
+  onDateToChange,
   targetId,
   targetLabel,
   onClearTargetId,
   onResetAll,
-  members,
+  actors,
 }: AuditLogFiltersProps) {
   const { t } = useI18n();
   const { localization } = useLocalization();
@@ -72,16 +82,20 @@ export function AuditLogFilters({
   const actorOptions = useMemo<CustomSelectOption<string>[]>(() => {
     const items: CustomSelectOption<string>[] = [
       { value: "", label: t("settings.auditLog.filterAllActors") },
+      {
+        value: AUDIT_SYSTEM_ACTOR_FILTER,
+        label: t("settings.auditLog.systemActor"),
+      },
     ];
-    for (const member of members) {
-      const displayName = getUserDisplayName(member, localization);
+    for (const actor of actors) {
+      const displayName = getUserDisplayName(actor, localization);
       items.push({
-        value: member.id,
-        label: member.email ? `${displayName} (${member.email})` : displayName,
+        value: actor.id,
+        label: actor.email ? `${displayName} (${actor.email})` : displayName,
       });
     }
     return items;
-  }, [members, localization, t]);
+  }, [actors, localization, t]);
 
   const dateRangeOptions = useMemo<CustomSelectOption<AuditDateRangePreset>[]>(
     () => [
@@ -89,6 +103,7 @@ export function AuditLogFilters({
       { value: "24h", label: t("settings.auditLog.dateRange24h") },
       { value: "7d", label: t("settings.auditLog.dateRange7d") },
       { value: "30d", label: t("settings.auditLog.dateRange30d") },
+      { value: "custom", label: t("settings.auditLog.dateRangeCustom") },
     ],
     [t],
   );
@@ -99,7 +114,9 @@ export function AuditLogFilters({
     action ||
     actorId ||
     targetId ||
-    dateRange !== "all",
+    dateRange !== "all" ||
+    dateFrom ||
+    dateTo,
   );
 
   return (
@@ -164,6 +181,43 @@ export function AuditLogFilters({
           </AppButton>
         )}
       </div>
+
+      {dateRange === "custom" && (
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2">
+            <label
+              htmlFor="audit-date-from"
+              className="text-xs font-medium text-muted-foreground whitespace-nowrap"
+            >
+              {t("settings.auditLog.dateFrom")}
+            </label>
+            <Input
+              id="audit-date-from"
+              type="date"
+              value={dateFrom}
+              max={dateTo || undefined}
+              onChange={(e) => onDateFromChange(e.target.value)}
+              className="w-auto"
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <label
+              htmlFor="audit-date-to"
+              className="text-xs font-medium text-muted-foreground whitespace-nowrap"
+            >
+              {t("settings.auditLog.dateTo")}
+            </label>
+            <Input
+              id="audit-date-to"
+              type="date"
+              value={dateTo}
+              min={dateFrom || undefined}
+              onChange={(e) => onDateToChange(e.target.value)}
+              className="w-auto"
+            />
+          </div>
+        </div>
+      )}
 
       {targetId && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-xs">

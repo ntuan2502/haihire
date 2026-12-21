@@ -466,22 +466,24 @@ export class EmailTemplatesService {
       { fields: ["name", "type", "subject", "body", "enabled"] },
     );
 
-    await this.auditLog?.logOrg(
-      targetOrgId,
-      actorId || null,
-      "EMAIL_TEMPLATE_UPDATED",
-      "EMAIL",
-      {
-        templateId: current.id,
-        templateType: updateData.type ?? current.type,
-      },
-      undefined,
-      {
-        targetId: current.id,
-        targetLabel: updateData.name ?? current.name,
-        changes: templateChanges.length > 0 ? templateChanges : null,
-      },
-    );
+    if (templateChanges.length > 0) {
+      await this.auditLog?.logOrg(
+        targetOrgId,
+        actorId || null,
+        "EMAIL_TEMPLATE_UPDATED",
+        "EMAIL",
+        {
+          templateId: current.id,
+          templateType: updateData.type ?? current.type,
+        },
+        undefined,
+        {
+          targetId: current.id,
+          targetLabel: updateData.name ?? current.name,
+          changes: templateChanges,
+        },
+      );
+    }
 
     this.eventsService?.emit({
       type: "EMAIL_CHANGED",
@@ -490,10 +492,6 @@ export class EmailTemplatesService {
         templateId: current.id,
         templateType: updateData.type ?? current.type,
       },
-    });
-    this.eventsService?.emit({
-      type: "AUDIT_LOGS_CHANGED",
-      organizationId: targetOrgId,
     });
 
     const updated = await this.prisma.emailTemplate.findFirst({

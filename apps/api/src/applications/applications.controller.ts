@@ -412,12 +412,22 @@ export class ApplicationsController {
     @Param("id", new ParseUUIDPipe()) id: string,
     @Body(DtoPipe(updateApplicationCandidateSchema))
     dto: UpdateApplicationCandidateSchema,
-    @Request() req?: { user?: { organizationId?: string | null } },
+    @Request()
+    req?: {
+      user?: {
+        id?: string;
+        name?: string;
+        email?: string;
+        role?: string;
+        organizationId?: string | null;
+      };
+    },
   ) {
     return this.applicationsService.updateCandidate(
       id,
       dto,
       req?.user?.organizationId,
+      req?.user,
     );
   }
 

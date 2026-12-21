@@ -1,9 +1,10 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, Optional } from "@nestjs/common";
 import crypto from "node:crypto";
 import { Prisma } from "@prisma/client";
 import {
   AUDIT_ACTIONS,
   AUDIT_RESOURCES,
+  AUDIT_SYSTEM_ACTOR_FILTER,
   SENSITIVE_AUDIT_ACTIONS,
   escapeCsvCell,
   formatUserDisplayName,
@@ -18,6 +19,7 @@ import { resolveOrgNameDisplayOrder } from "../../common/candidate-name.util";
 import { PrismaService } from "../../prisma/prisma.service";
 import { toInstant } from "../../common/date.util";
 import { correlationStorage } from "../../common/middleware/correlation-id.middleware";
+import { EventsService } from "../../events/events.service";
 
 export interface OrgAuditLogFilter {
   action?: string;
@@ -53,6 +55,8 @@ export interface LogOrgChangeInput {
   changes?: AuditChangeEntry[] | null;
   metadata?: Record<string, unknown> | null;
   tx?: PrismaService;
+  skipIfEmptyChanges?: boolean;
+  skipSse?: boolean;
 }
 
 const EXPORT_MAX_ROWS = 1000;
@@ -69,6 +73,9 @@ export class OrganizationsAuditLogService {
   constructor(
     @Inject(PrismaService)
     private readonly prisma: PrismaService,
+    @Optional()
+    @Inject(EventsService)
+    private readonly eventsService?: EventsService,
   ) {}
 
   private safeParse(value: unknown): unknown {
@@ -96,7 +103,12 @@ export class OrganizationsAuditLogService {
     const where: Record<string, unknown> = { organizationId };
     if (filter.action?.trim()) where.action = filter.action.trim();
     if (filter.resource?.trim()) where.resource = filter.resource.trim();
-    if (filter.actorId?.trim()) where.actorId = filter.actorId.trim();
+    if (filter.actorId?.trim()) {
+      where.actorId =
+        filter.actorId.trim() === AUDIT_SYSTEM_ACTOR_FILTER
+          ? null
+          : filter.actorId.trim();
+    }
     if (filter.targetId?.trim()) where.targetId = filter.targetId.trim();
 
     const fromDate = parseOptionalDate(filter.from);
@@ -244,7 +256,7 @@ export class OrganizationsAuditLogService {
       }
     }
 
-    return client.organizationAuditLog.create({
+    const created = await client.organizationAuditLog.create({
       data: {
         id,
         organizationId,
@@ -263,6 +275,19 @@ export class OrganizationsAuditLogService {
         createdAt: toInstant(),
       },
     });
+
+    if (!envelope?.skipSse) {
+      try {
+        this.eventsService?.emit({
+          type: "AUDIT_LOGS_CHANGED",
+          organizationId,
+        });
+      } catch {
+        // Best-effort SSE broadcast
+      }
+    }
+
+    return created;
   }
 
   /**
@@ -285,6 +310,10 @@ export class OrganizationsAuditLogService {
             })
           : null;
 
+    if (input.skipIfEmptyChanges && (!changes || changes.length === 0)) {
+      return null;
+    }
+
     return this.logOrg(
       input.organizationId,
       input.actorId ?? null,
@@ -296,8 +325,65 @@ export class OrganizationsAuditLogService {
         targetId: input.targetId ?? null,
         targetLabel: input.targetLabel ?? null,
         changes,
+        skipSse: input.skipSse,
       },
     );
+  }
+
+  async getAuditActors(organizationId: string) {
+    if (typeof this.prisma.organizationAuditLog?.findMany !== "function") {
+      return [];
+    }
+    const rows = await this.prisma.organizationAuditLog.findMany({
+      where: { organizationId, actorId: { not: null } },
+      distinct: ["actorId"],
+      select: {
+        actorId: true,
+        actorNameSnapshot: true,
+        actorEmailSnapshot: true,
+      },
+      orderBy: { createdAt: "desc" },
+      take: 200,
+    });
+
+    const actorIds = rows
+      .map((r) => r.actorId)
+      .filter((id): id is string => Boolean(id));
+    if (actorIds.length === 0) return [];
+
+    const nameOrder = await resolveOrgNameDisplayOrder(
+      this.prisma,
+      organizationId,
+    );
+    const liveUsers =
+      typeof this.prisma.user?.findMany === "function"
+        ? await this.prisma.user.findMany({
+            where: { id: { in: actorIds } },
+            select: { id: true, firstName: true, lastName: true, email: true },
+          })
+        : [];
+    const liveMap = new Map(
+      liveUsers.map((u) => [
+        u.id,
+        {
+          id: u.id,
+          name: formatUserDisplayName(u, nameOrder) || u.email || u.id,
+          email: u.email ?? "",
+        },
+      ]),
+    );
+
+    return rows
+      .filter((r): r is typeof r & { actorId: string } => Boolean(r.actorId))
+      .map((r) => {
+        const live = liveMap.get(r.actorId);
+        if (live) return live;
+        return {
+          id: r.actorId,
+          name: r.actorNameSnapshot || r.actorEmailSnapshot || r.actorId,
+          email: r.actorEmailSnapshot || "",
+        };
+      });
   }
 
   async logPlatform(

@@ -157,29 +157,27 @@ export class OrganizationsRolesService {
       this.permissionResolver.invalidateCache(organizationId);
     }
 
-    await this.auditLog?.logOrg(
-      organizationId,
-      actorId || null,
-      "ROLE_PERMISSIONS_UPDATED",
-      "ROLE_PERMISSIONS",
-      { role: roleStr, permissions: updates, changesCount: changes.length },
-      undefined,
-      {
-        targetId: roleStr,
-        targetLabel: roleStr,
-        changes,
-      },
-    );
+    if (changes.length > 0) {
+      await this.auditLog?.logOrg(
+        organizationId,
+        actorId || null,
+        "ROLE_PERMISSIONS_UPDATED",
+        "ROLE_PERMISSIONS",
+        { role: roleStr, permissions: updates, changesCount: changes.length },
+        undefined,
+        {
+          targetId: roleStr,
+          targetLabel: roleStr,
+          changes,
+        },
+      );
+    }
 
     this.eventsService?.emit({
       type: "PERMISSIONS_CHANGED",
       organizationId,
       role: roleStr,
       data: { action: "UPDATED" },
-    });
-    this.eventsService?.emit({
-      type: "AUDIT_LOGS_CHANGED",
-      organizationId,
     });
 
     const fullMatrix = await this.getRolePermissionsMatrix(organizationId);
@@ -246,25 +244,27 @@ export class OrganizationsRolesService {
       this.permissionResolver.invalidateCache(organizationId);
     }
 
-    await this.auditLog?.logOrg(
-      organizationId,
-      actorId || null,
-      "ROLE_PERMISSIONS_RESET",
-      "ROLE_PERMISSIONS",
-      { role: roleStr || "ALL", deletedCount },
-      undefined,
-      {
-        targetId: roleStr || "ALL",
-        targetLabel: roleStr || "ALL",
-        changes: [
-          {
-            field: "overridesCount",
-            before: deletedCount,
-            after: 0,
-          },
-        ],
-      },
-    );
+    if (deletedCount > 0) {
+      await this.auditLog?.logOrg(
+        organizationId,
+        actorId || null,
+        "ROLE_PERMISSIONS_RESET",
+        "ROLE_PERMISSIONS",
+        { role: roleStr || "ALL", deletedCount },
+        undefined,
+        {
+          targetId: roleStr || "ALL",
+          targetLabel: roleStr || "ALL",
+          changes: [
+            {
+              field: "overridesCount",
+              before: deletedCount,
+              after: 0,
+            },
+          ],
+        },
+      );
+    }
 
     this.eventsService?.emit({
       type: "PERMISSIONS_CHANGED",

@@ -145,11 +145,12 @@ describe("CandidateTimeline", () => {
       {
         id: "ev-email",
         type: "EMAIL_SENT",
+        applicationId: "app-1",
         title: "Email Sent",
         description: "Sent interview email",
         timestamp: "08/12/2026",
         actorName: "Alice",
-      },
+      } as ActivityEvent,
       {
         id: "ev-pii",
         type: "NOTE_ADDED",

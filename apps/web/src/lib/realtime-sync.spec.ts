@@ -129,7 +129,10 @@ describe("realtime-sync", () => {
 
     vi.advanceTimersByTime(100);
 
-    expect(invalidateSpy).toHaveBeenCalledTimes(8);
+    expect(invalidateSpy).toHaveBeenCalledTimes(9);
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: ["activities"],
+    });
     expect(invalidateSpy).toHaveBeenCalledWith({
       queryKey: ["notifications"],
     });

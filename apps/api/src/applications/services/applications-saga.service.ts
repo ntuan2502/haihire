@@ -291,6 +291,11 @@ export class ApplicationsSagaService {
         utmCampaign:
           ("utmCampaign" in dto ? dto.utmCampaign : undefined)?.trim() || null,
       };
+      let createdNewCandidate: {
+        id: string;
+        name: string;
+        email: string;
+      } | null = null;
 
       try {
         const screeningAnswersSnapshot =
@@ -323,6 +328,7 @@ export class ApplicationsSagaService {
             );
             created = persisted.savedApp;
             attribution = persisted.attribution;
+            createdNewCandidate = persisted.createdNewCandidate;
             dbCommitted = true;
             break;
           } catch (dbError) {
@@ -376,6 +382,7 @@ export class ApplicationsSagaService {
         attribution,
         isRecruiterMode,
         currentUser,
+        createdNewCandidate,
         consent: {
           privacyConsentVersion:
             created && "privacyConsentVersion" in created
@@ -1107,6 +1114,11 @@ export class ApplicationsSagaService {
     let candidateId = isAnonymousPublicApply ? undefined : dto.candidateId;
     const nameOrder = await resolveOrgNameDisplayOrder(tx, orgId);
     let applicantName = "";
+    let createdNewCandidate: {
+      id: string;
+      name: string;
+      email: string;
+    } | null = null;
 
     if (!candidateId) {
       const firstName = normalizeNameInput(dto.firstName);
@@ -1176,6 +1188,11 @@ export class ApplicationsSagaService {
           },
         });
         candidateId = newCandidate.id;
+        createdNewCandidate = {
+          id: newCandidate.id,
+          name: applicantName,
+          email: candidateEmail,
+        };
       }
     } else {
       // Validate candidate exists and belongs to the same organization as the target job
@@ -1432,6 +1449,7 @@ export class ApplicationsSagaService {
     return {
       savedApp,
       attribution: { sourceChannel, sourceDetails, utmCampaign },
+      createdNewCandidate,
     };
   }
 
@@ -1457,6 +1475,11 @@ export class ApplicationsSagaService {
       email?: string;
       role?: string;
     } | null;
+    createdNewCandidate?: {
+      id: string;
+      name: string;
+      email: string;
+    } | null;
     consent?: {
       privacyConsentVersion?: string | null;
       talentPoolConsent?: boolean;
@@ -1469,11 +1492,62 @@ export class ApplicationsSagaService {
       attribution,
       isRecruiterMode,
       currentUser,
+      createdNewCandidate,
       consent,
     } = params;
     if (!orgId) return;
 
     const { sourceChannel, sourceDetails, utmCampaign } = attribution;
+
+    if (createdNewCandidate) {
+      const isStaffCreated = Boolean(isRecruiterMode && currentUser);
+      try {
+        await this.activitiesService.createActivity({
+          organizationId: orgId,
+          candidateId: createdNewCandidate.id,
+          applicationId: result.id,
+          type: "NOTE_ADDED",
+          title: "Candidate Created",
+          description: `Candidate profile created via ${isRecruiterMode ? "recruiter" : "public"} application for ${job.title}`,
+          actorId: isStaffCreated ? currentUser?.id : undefined,
+          actorName: isStaffCreated
+            ? currentUser?.name || currentUser?.email || "HR Team"
+            : createdNewCandidate.name || createdNewCandidate.email,
+          actorRole: isStaffCreated
+            ? currentUser?.role || "RECRUITER"
+            : "CANDIDATE",
+          metadata: {
+            action: AUDIT_ACTIONS.CANDIDATE_CREATED,
+            subType: AUDIT_ACTIONS.CANDIDATE_CREATED,
+            source: isRecruiterMode ? "RECRUITER_APPLY" : "PUBLIC_APPLY",
+            jobId: job.id,
+            jobTitle: job.title,
+          },
+        });
+      } catch {
+        // Fail-open activity logging
+      }
+      try {
+        await this.auditLog?.logOrg(
+          orgId,
+          isRecruiterMode ? (currentUser?.id ?? null) : null,
+          AUDIT_ACTIONS.CANDIDATE_CREATED,
+          AUDIT_RESOURCES.CANDIDATE,
+          {
+            email: createdNewCandidate.email,
+            jobId: job.id,
+            mode: isRecruiterMode ? "RECRUITER" : "PUBLIC",
+          },
+          undefined,
+          {
+            targetId: createdNewCandidate.id,
+            targetLabel: createdNewCandidate.name || createdNewCandidate.email,
+          },
+        );
+      } catch {
+        // Fail-open audit logging
+      }
+    }
 
     if (result.candidate) {
       const isStaffCreated = Boolean(isRecruiterMode && currentUser);
@@ -1600,6 +1674,7 @@ export class ApplicationsSagaService {
           candidateId: result.candidate?.id,
           stage: result.stage,
           sourceChannel,
+          mode: isRecruiterMode ? "RECRUITER" : "PUBLIC",
         },
         undefined,
         {

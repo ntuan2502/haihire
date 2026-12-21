@@ -312,6 +312,13 @@ export const organizationsApi = {
     return response.data;
   },
 
+  getAuditLogActors: async (): Promise<AuditLogActorOption[]> => {
+    const response = await api.get<AuditLogActorOption[]>(
+      "/organizations/my/audit-log/actors",
+    );
+    return response.data;
+  },
+
   updateAuditLogRetention: async (
     retentionDays: number | null,
   ): Promise<{ retentionDays: number | null }> => {
@@ -322,6 +329,14 @@ export const organizationsApi = {
     return response.data;
   },
 };
+
+export interface AuditLogActorOption {
+  id: string;
+  name?: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
+  email?: string | null;
+}
 
 export interface AuditLogStatsResponse {
   total24h: number;

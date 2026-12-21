@@ -571,6 +571,12 @@ export function useCandidateImportFlow() {
           duplicateStrategy: effectiveDuplicateStrategy,
           attachExistingToJob,
           isFinalBatch,
+          fileName: selectedFile?.name
+            ? selectedFile.name.slice(0, 255)
+            : undefined,
+          importSource: selectedFile?.name?.toLowerCase().endsWith(".xlsx")
+            ? "XLSX"
+            : "CSV",
           rows: chunk,
         });
 

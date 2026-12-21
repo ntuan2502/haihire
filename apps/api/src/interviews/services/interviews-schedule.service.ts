@@ -122,6 +122,50 @@ export class InterviewsScheduleService {
     return jobTitle ? `${candidateLabel} — ${jobTitle}` : candidateLabel;
   }
 
+  private async resolveActorIdentity(
+    actorId: string | null | undefined,
+    organizationId: string,
+    fallback?: { id?: string; name?: string; role?: string },
+  ): Promise<{ id: string | null; name: string; role: string }> {
+    if (fallback?.name?.trim()) {
+      return {
+        id: fallback.id ?? actorId ?? null,
+        name: fallback.name.trim(),
+        role: fallback.role?.trim() || "RECRUITER",
+      };
+    }
+    const resolvedId = actorId ?? fallback?.id ?? null;
+    if (resolvedId && typeof this.prisma.user?.findUnique === "function") {
+      try {
+        const user = await this.prisma.user.findUnique({
+          where: { id: resolvedId },
+          select: { firstName: true, lastName: true, email: true },
+        });
+        const member =
+          typeof this.prisma.organizationMember?.findFirst === "function"
+            ? await this.prisma.organizationMember.findFirst({
+                where: { userId: resolvedId, organizationId },
+                select: { role: true },
+              })
+            : null;
+        if (user) {
+          return {
+            id: resolvedId,
+            name: formatUserDisplayName(user) || user.email || "HR Team",
+            role: member?.role || fallback?.role || "RECRUITER",
+          };
+        }
+      } catch {
+        // Fallback cleanly when user lookup fails in lightweight contexts
+      }
+    }
+    return {
+      id: resolvedId,
+      name: "HR Team",
+      role: fallback?.role || "RECRUITER",
+    };
+  }
+
   private async resolveInterviewer(
     interviewerId: string,
     organizationId: string,
@@ -440,6 +484,8 @@ export class InterviewsScheduleService {
       }
     });
 
+    const resolvedActor = await this.resolveActorIdentity(actorId, targetOrgId);
+
     if (stageUpdated && candidate && orgId) {
       await this.activitiesService.createActivity({
         organizationId: orgId,
@@ -448,14 +494,43 @@ export class InterviewsScheduleService {
         type: "STAGE_CHANGED",
         title: "Stage Changed",
         description: `Stage updated from ${previousStage} to INTERVIEW automatically upon scheduling interview round ${dto.round || 1}.`,
-        actorName: interviewer || "System",
-        actorRole: "SYSTEM",
+        actorId: resolvedActor.id,
+        actorName: resolvedActor.name,
+        actorRole: resolvedActor.role,
         metadata: {
           fromStage: previousStage,
           toStage: "INTERVIEW",
           interviewId: id,
+          reason: "INTERVIEW_SCHEDULED",
         },
       });
+      try {
+        await this.auditLog?.logOrg(
+          orgId,
+          actorId ?? null,
+          AUDIT_ACTIONS.APPLICATION_STAGE_CHANGED,
+          AUDIT_RESOURCES.APPLICATION,
+          {
+            oldStage: previousStage,
+            newStage: "INTERVIEW",
+            reason: "INTERVIEW_SCHEDULED",
+            interviewId: id,
+          },
+          undefined,
+          {
+            targetId: app.id,
+            targetLabel: this.buildTargetLabel(
+              candidate.displayName || candidate.email,
+              job?.title,
+            ),
+            changes: [
+              { field: "stage", before: previousStage, after: "INTERVIEW" },
+            ],
+          },
+        );
+      } catch {
+        // Fail-open audit logging
+      }
     }
 
     const createdInterview = await this.queryService.findOne(
@@ -496,8 +571,9 @@ export class InterviewsScheduleService {
         type: "INTERVIEW_SCHEDULED",
         title: `Interview Scheduled (${dto.type})`,
         description: `Round ${dto.round || 1} interview on ${formattedEmailDt.date} at ${formattedEmailDt.time} with ${interviewer}`,
-        actorName: interviewer,
-        actorRole: "INTERVIEWER",
+        actorId: resolvedActor.id,
+        actorName: resolvedActor.name,
+        actorRole: resolvedActor.role,
         metadata: {
           interviewId: id,
           scheduledAt: scheduledInstant.toISOString(),
@@ -606,6 +682,7 @@ export class InterviewsScheduleService {
       format: existing.format,
       linkOrLocation: existing.linkOrLocation || null,
       locationMapUrl: existing.locationMapUrl || null,
+      interviewerId: existing.interviewerId ?? null,
       interviewer: existing.interviewer,
       round: existing.round ?? 1,
       notes: existing.notes ?? null,
@@ -746,10 +823,10 @@ export class InterviewsScheduleService {
     const updated = await this.queryService.findOne(id, tenantOrgId);
 
     const candidate = updated.application?.candidate;
+    const actorDisplayName = actor?.name || updated.interviewer;
+    const actorRole = actor?.role || "INTERVIEWER";
     if (candidate && candidate.organizationId) {
       const isScorecardUpdate = dto.scorecard !== undefined;
-      const actorDisplayName = actor?.name || updated.interviewer;
-      const actorRole = actor?.role || "INTERVIEWER";
       const orgSettings = this.prisma.organization?.findFirst
         ? await this.prisma.organization.findFirst({
             where: { id: candidate.organizationId },
@@ -777,6 +854,7 @@ export class InterviewsScheduleService {
         description: isScorecardUpdate
           ? `Scorecard submitted by ${actorDisplayName}`
           : `Interview schedule updated to ${formattedUpdateDt.time} on ${formattedUpdateDt.date}`,
+        actorId: actor?.id ?? null,
         actorName: actorDisplayName,
         actorRole,
         metadata: {
@@ -882,24 +960,56 @@ export class InterviewsScheduleService {
         format: updated.format,
         linkOrLocation: updated.linkOrLocation || null,
         locationMapUrl: updated.locationMapUrl || null,
+        interviewerId: updated.interviewerId ?? null,
         interviewer: updated.interviewer,
         round: updated.round ?? 1,
         notes: updated.notes ?? null,
       };
       const changes = computeAuditDiff(beforeSnapshot, afterSnapshot);
       const scorecardSubmitted = dto.scorecard !== undefined;
+      let normalizedScorecard: Record<string, unknown> | null = null;
+      if (scorecardSubmitted) {
+        if (typeof dto.scorecard === "string") {
+          try {
+            const parsed = JSON.parse(dto.scorecard);
+            normalizedScorecard =
+              parsed && typeof parsed === "object"
+                ? (parsed as Record<string, unknown>)
+                : null;
+          } catch {
+            normalizedScorecard = null;
+          }
+        } else if (dto.scorecard && typeof dto.scorecard === "object") {
+          normalizedScorecard = dto.scorecard as Record<string, unknown>;
+        }
+      }
       if (changes.length > 0 || scorecardSubmitted) {
         try {
           await this.auditLog?.logOrg(
             updateOrgId,
             actor?.id ?? null,
-            AUDIT_ACTIONS.INTERVIEW_UPDATED,
+            scorecardSubmitted && changes.length === 0
+              ? AUDIT_ACTIONS.INTERVIEW_SCORECARD_SUBMITTED
+              : AUDIT_ACTIONS.INTERVIEW_UPDATED,
             AUDIT_RESOURCES.INTERVIEW,
             {
               applicationId: updated.applicationId,
               scorecardSubmitted,
               type: updated.type,
               interviewer: updated.interviewer,
+              ...(scorecardSubmitted
+                ? {
+                    submittedBy: actorDisplayName,
+                    recommendation:
+                      typeof normalizedScorecard?.recommendation === "string"
+                        ? normalizedScorecard.recommendation
+                        : null,
+                    rating:
+                      typeof normalizedScorecard?.overallRating === "number"
+                        ? normalizedScorecard.overallRating
+                        : null,
+                  }
+                : {}),
             },
             undefined,
             {
@@ -971,6 +1081,41 @@ export class InterviewsScheduleService {
         organizationId: orgId,
         data: { applicationId: existing.applicationId },
       });
+
+      if (existing.application?.candidate?.id && this.activitiesService) {
+        try {
+          const cancelActor = await this.resolveActorIdentity(actorId, orgId);
+          await this.activitiesService.createActivity({
+            organizationId: orgId,
+            candidateId: existing.application.candidate.id,
+            applicationId: existing.applicationId,
+            type: "NOTE_ADDED",
+            title: "Interview Canceled",
+            description: `Interview round ${existing.round ?? 1} was canceled.`,
+            actorId: cancelActor.id,
+            actorName: cancelActor.name,
+            actorRole: cancelActor.role,
+            metadata: {
+              action: "INTERVIEW_CANCELED",
+              subType: "INTERVIEW_CANCELED",
+              interviewId: existing.id,
+              round: existing.round ?? 1,
+              scheduledAt: scheduledIso,
+              interviewer: existing.interviewer,
+            },
+          });
+          this.eventsService?.emit({
+            type: "ACTIVITIES_CHANGED",
+            organizationId: orgId,
+            data: {
+              candidateId: existing.application.candidate.id,
+              applicationId: existing.applicationId,
+            },
+          });
+        } catch {
+          // Fail-open activity logging
+        }
+      }
 
       try {
         await this.auditLog?.logOrg(
@@ -1080,12 +1225,24 @@ export class InterviewsScheduleService {
       orgSettings ?? undefined,
     );
     const job = existing.application?.job;
+    const resendActor = await this.resolveActorIdentity(
+      actor?.id,
+      orgId,
+      actor,
+    );
     const sent = await this.dispatchInterviewScheduleEmail({
       organizationId: orgId,
       orgName: orgSettings?.name || "Company",
       overrideTemplateId: resolvedTemplate.id,
       isReschedule: false,
       bypassDedup: true,
+      manualSender: resendActor.id
+        ? {
+            id: resendActor.id,
+            name: resendActor.name,
+            role: resendActor.role,
+          }
+        : undefined,
       candidate: {
         id: candidate.id,
         email: candidateEmail,
@@ -1111,45 +1268,18 @@ export class InterviewsScheduleService {
       );
     }
 
-    const actorDisplayName = actor?.name || existing.interviewer;
-    const actorRole = actor?.role || "RECRUITER";
-    await this.activitiesService.createActivity({
-      organizationId: orgId,
-      candidateId: candidate.id,
-      applicationId: existing.applicationId,
-      type: "EMAIL_SENT",
-      title: `Interview Invitation Resent (${existing.type})`,
-      description: `Resent interview invitation (${resolvedTemplate.name}) for ${formattedDt.date} at ${formattedDt.time}`,
-      actorId: actor?.id ?? null,
-      actorName: actorDisplayName,
-      actorRole,
-      metadata: {
-        interviewId: id,
-        templateId: resolvedTemplate.id,
-        templateName: resolvedTemplate.name,
-        scheduledAt: existing.scheduledAt,
-      },
-    });
-    this.eventsService?.emit({
-      type: "ACTIVITIES_CHANGED",
-      organizationId: orgId,
-      data: {
-        candidateId: candidate.id,
-        applicationId: existing.applicationId,
-      },
-    });
-
+    // dispatchInterviewScheduleEmail already creates the authoritative EMAIL_SENT ActivityLog with subject & recipient details.
     try {
       await this.auditLog?.logOrg(
         orgId,
         actor?.id ?? null,
-        AUDIT_ACTIONS.INTERVIEW_UPDATED,
+        AUDIT_ACTIONS.INTERVIEW_INVITATION_RESENT,
         AUDIT_RESOURCES.INTERVIEW,
         {
-          action: "RESEND_INVITATION",
           interviewId: id,
           applicationId: existing.applicationId,
           templateId: resolvedTemplate.id,
+          templateName: resolvedTemplate.name,
         },
         undefined,
         {
@@ -1194,6 +1324,7 @@ export class InterviewsScheduleService {
     linkOrLocation?: string | null;
     locationMapUrl?: string | null;
     interviewer: string;
+    manualSender?: { id: string; name: string; role?: string };
   }): Promise<boolean> {
     try {
       const resolvedLocation =
@@ -1219,7 +1350,8 @@ export class InterviewsScheduleService {
         recipientName: params.candidate.displayName,
         candidateId: params.candidate.id,
         applicationId: params.applicationId,
-        senderUser: { name: params.interviewer },
+        senderUser: params.manualSender ?? { name: params.interviewer },
+        ...(params.manualSender ? { isAutomated: false } : {}),
         buildVariables: () =>
           buildDynamicEmailContext({
             candidate: {

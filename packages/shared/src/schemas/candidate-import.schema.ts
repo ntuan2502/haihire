@@ -230,6 +230,8 @@ export const candidateImportCommitSchema = z.object({
   duplicateStrategy: z.enum(["SKIP", "UPDATE"]).default("SKIP"),
   attachExistingToJob: z.boolean().default(true),
   isFinalBatch: z.boolean().default(true),
+  fileName: z.string().trim().max(255).optional(),
+  importSource: z.enum(["CSV", "XLSX"]).optional(),
   rows: z
     .array(importCandidateRowSchema)
     .min(1)

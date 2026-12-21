@@ -29,7 +29,50 @@ const ROLE_VALUE_SET = new Set([
   "HIRING_MANAGER",
   "INTERVIEWER",
   "MEMBER",
+  "CANDIDATE",
 ]);
+
+const ENUM_VALUE_KEYS = new Set([
+  "FULL_TIME",
+  "PART_TIME",
+  "CONTRACT",
+  "INTERNSHIP",
+  "REMOTE",
+  "ONSITE",
+  "HYBRID",
+  "ACTIVE",
+  "REVOKED",
+  "EXPIRED",
+  "SENT",
+  "FAILED",
+  "SIMULATED",
+  "SKIP",
+  "UPDATE",
+  "CSV",
+  "XLSX",
+  "PUBLIC",
+  "RECRUITER",
+  "DRAFT",
+  "PUBLISHED",
+  "CLOSED",
+  "ARCHIVED",
+]);
+
+function formatEnumLabel(raw: string, t: AuditTranslateFn): string {
+  const upper = raw.trim().toUpperCase();
+  if (upper === "ACTIVE") return t("common.active");
+  if (!ENUM_VALUE_KEYS.has(upper)) return raw;
+  const key = `settings.auditLog.enumValues.${upper}`;
+  const translated = t(key);
+  return translated && translated !== key ? translated : raw;
+}
+
+function stripHtmlPreview(raw: string): string {
+  return raw
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
 
 const LOCALIZATION_FIELD_MAP: Record<string, string> = {
   timezone: "settings.auditLog.metadataLabels.localizationFields.timezone",
@@ -116,10 +159,22 @@ export function formatAuditValue(
     if (field === "stage" && value.toUpperCase() in STAGE_I18N_MAP) {
       return formatStageLabel(value, t);
     }
-    if (value.length > 120) {
-      return `${value.slice(0, 117)}...`;
+    if (
+      (field === "type" ||
+        field === "workplace" ||
+        field === "status" ||
+        field === "duplicateStrategy" ||
+        field === "importSource" ||
+        field === "mode") &&
+      ENUM_VALUE_KEYS.has(value.toUpperCase())
+    ) {
+      return formatEnumLabel(value, t);
     }
-    return value;
+    const display = field === "description" ? stripHtmlPreview(value) : value;
+    if (display.length > 120) {
+      return `${display.slice(0, 117)}...`;
+    }
+    return display;
   }
   if (typeof value === "number") {
     return String(value);
@@ -280,5 +335,102 @@ export function formatAuditMetadataLines(
     lines.push(t("settings.auditLog.metadataLabels.logoRemoved"));
   }
 
+  const pushMeta = (labelKey: string, val: unknown) => {
+    if (val === undefined || val === null || val === "") return;
+    const strVal = String(val);
+    lines.push(
+      interpolateAuditText(
+        t(`settings.auditLog.metadataLabels.${labelKey}`, { value: strVal }),
+        { value: strVal },
+      ),
+    );
+  };
+
+  if (log.action === "CANDIDATE_BULK_IMPORTED") {
+    pushMeta("metaFileName", record.fileName);
+    if (typeof record.importSource === "string") {
+      pushMeta("metaImportSource", formatEnumLabel(record.importSource, t));
+    }
+    pushMeta("metaJobTitle", record.jobTitle);
+    pushMeta("metaTotalRows", record.totalRows);
+    pushMeta("metaCreated", record.created);
+    pushMeta("metaUpdated", record.updated);
+    pushMeta("metaSkipped", record.skipped);
+    pushMeta("metaFailed", record.failed);
+    pushMeta("metaApplicationsCreated", record.applicationsCreated);
+    if (typeof record.duplicateStrategy === "string") {
+      pushMeta(
+        "metaDuplicateStrategy",
+        formatEnumLabel(record.duplicateStrategy, t),
+      );
+    }
+    if (typeof record.attachExistingToJob === "boolean") {
+      pushMeta(
+        "metaAttachExistingToJob",
+        record.attachExistingToJob ? t("common.yes") : t("common.no"),
+      );
+    }
+    pushMeta("metaBatchId", record.importBatchId);
+  }
+
+  if (log.action === "APPLICATION_AI_SCORED") {
+    pushMeta("metaOverallScore", record.overallScore);
+    pushMeta("metaProvider", record.provider);
+    pushMeta("metaModelId", record.modelId);
+  }
+
+  if (log.action === "EMAIL_SENT" || log.action === "EMAIL_TEST_SENT") {
+    pushMeta("metaRecipient", record.to ?? record.recipientEmail);
+    pushMeta("metaSubject", record.subject);
+    if (typeof record.status === "string") {
+      pushMeta("metaStatus", formatEnumLabel(record.status, t));
+    }
+  }
+
+  if (
+    log.action === "CANDIDATE_DOCUMENT_UPLOADED" ||
+    log.action === "CANDIDATE_DOCUMENT_DELETED" ||
+    log.action === "APPLICATION_DOCUMENT_UPLOADED" ||
+    log.action === "APPLICATION_DOCUMENT_DELETED"
+  ) {
+    pushMeta("metaDocumentName", record.fileName);
+  }
+
+  if (
+    (log.action === "APPLICATION_CREATED" ||
+      log.action === "CANDIDATE_CREATED") &&
+    typeof record.mode === "string"
+  ) {
+    pushMeta("metaMode", formatEnumLabel(record.mode, t));
+  }
+
   return lines;
+}
+
+export function resolveEmailSummaryKey(
+  action: string,
+  status: unknown,
+): string {
+  const upper = typeof status === "string" ? status.trim().toUpperCase() : "";
+  const isTest = action === "EMAIL_TEST_SENT";
+  if (upper === "FAILED") {
+    return isTest ? "summaryEmailTestFailed" : "summaryEmailFailed";
+  }
+  if (upper === "QUEUED") {
+    return isTest ? "summaryEmailTestQueued" : "summaryEmailQueued";
+  }
+  return isTest ? "summaryEmailTestSent" : "summaryEmailSent";
+}
+
+export function resolveDocumentSummaryKey(
+  action: string,
+  fileName: unknown,
+): string {
+  const hasFile = typeof fileName === "string" && fileName.trim().length > 0;
+  if (action.endsWith("_UPLOADED")) {
+    return hasFile
+      ? "summaryDocumentUploaded"
+      : "summaryDocumentUploadedNoFile";
+  }
+  return hasFile ? "summaryDocumentDeleted" : "summaryDocumentDeletedNoFile";
 }

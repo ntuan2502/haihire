@@ -189,6 +189,8 @@ export const queryKeys = {
     ] as const,
   auditLogStats: (orgId?: string | null) =>
     ["organization", "audit-logs", "stats", { orgId: orgId ?? null }] as const,
+  auditLogActors: (orgId?: string | null) =>
+    ["organization", "audit-logs", "actors", { orgId: orgId ?? null }] as const,
   emailTemplates: (orgId?: string | null) =>
     ["email", "templates", { orgId: orgId ?? null }] as const,
   emailFlows: (orgId?: string | null) =>

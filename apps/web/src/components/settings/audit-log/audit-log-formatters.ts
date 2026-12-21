@@ -19,6 +19,8 @@ import {
   formatStageLabel,
   interpolateAuditText,
   parseUserAgent,
+  resolveDocumentSummaryKey,
+  resolveEmailSummaryKey,
   type AuditTranslateFn,
 } from "./audit-log-value-formatters";
 
@@ -83,18 +85,36 @@ export function resolveAuditActor(
  * Resolves the workspace deep-link for active ATS entity audit records from AUDIT_RESOURCE_REGISTRY.
  */
 export function getAuditEntityHref(
-  log: Pick<OrganizationAuditLogRecord, "resource" | "action" | "targetId">,
+  log: Pick<
+    OrganizationAuditLogRecord,
+    "resource" | "action" | "targetId" | "metadata"
+  >,
 ): string | null {
   if (
-    !log.targetId ||
     DELETED_ENTITY_AUDIT_ACTIONS.has(log.action) ||
     inferAuditVerb(log.action) === "DELETE"
   ) {
     return null;
   }
   const meta =
+    log.metadata && typeof log.metadata === "object"
+      ? (log.metadata as Record<string, unknown>)
+      : null;
+  if (
+    meta?.targetResource === "JOB" &&
+    typeof meta.jobId === "string" &&
+    meta.jobId.trim()
+  ) {
+    return `/jobs/${meta.jobId.trim()}`;
+  }
+  if (!log.targetId) {
+    return null;
+  }
+  const registryMeta =
     AUDIT_RESOURCE_REGISTRY[log.resource as AuditResource] ?? undefined;
-  return meta?.hrefPrefix ? `${meta.hrefPrefix}/${log.targetId}` : null;
+  return registryMeta?.hrefPrefix
+    ? `${registryMeta.hrefPrefix}/${log.targetId}`
+    : null;
 }
 
 /**
@@ -110,6 +130,9 @@ export function getAuditActionOptions(
   ];
 
   for (const [action, meta] of Object.entries(AUDIT_ACTION_REGISTRY)) {
+    if (meta.hiddenInFilter) {
+      continue;
+    }
     if (normalizedResource && meta.resource !== normalizedResource) {
       continue;
     }
@@ -130,10 +153,12 @@ export function getAuditResourceOptions(
 ): CustomSelectOption<string>[] {
   return [
     { value: "", label: t("settings.auditLog.filterAllResources") },
-    ...Object.keys(AUDIT_RESOURCE_REGISTRY).map((res) => ({
-      value: res,
-      label: getAuditResourceLabel(res, t),
-    })),
+    ...Object.entries(AUDIT_RESOURCE_REGISTRY)
+      .filter(([, meta]) => !meta.hiddenInFilter)
+      .map(([res]) => ({
+        value: res,
+        label: getAuditResourceLabel(res, t),
+      })),
   ];
 }
 
@@ -373,6 +398,87 @@ export function formatAuditSummary(
         );
       }
       break;
+    }
+    case "CANDIDATE_BULK_IMPORTED": {
+      const params = {
+        total: Number(meta.totalRows ?? 0),
+        source: String(meta.fileName || meta.importSource || "CSV"),
+        created: Number(meta.created ?? 0),
+        updated: Number(meta.updated ?? 0),
+        skipped: Number(meta.skipped ?? 0),
+        failed: Number(meta.failed ?? 0),
+        apps: Number(meta.applicationsCreated ?? 0),
+        jobTitle: typeof meta.jobTitle === "string" ? meta.jobTitle : "",
+      };
+      const key = params.jobTitle
+        ? "settings.auditLog.metadataLabels.summaryCandidateBulkImportedWithJob"
+        : "settings.auditLog.metadataLabels.summaryCandidateBulkImported";
+      return interpolateAuditText(t(key, params), params);
+    }
+    case "APPLICATION_AI_SCORED": {
+      const params = {
+        target,
+        score: Number(meta.overallScore ?? 0),
+        model: String(meta.modelId || meta.provider || "AI"),
+      };
+      return interpolateAuditText(
+        t(
+          "settings.auditLog.metadataLabels.summaryApplicationAiScored",
+          params,
+        ),
+        params,
+      );
+    }
+    case "EMAIL_SENT":
+    case "EMAIL_TEST_SENT": {
+      const params = {
+        recipient: String(meta.to || meta.recipientEmail || target),
+        subject: String(meta.subject || ""),
+      };
+      const key = `settings.auditLog.metadataLabels.${resolveEmailSummaryKey(log.action, meta.status)}`;
+      return interpolateAuditText(t(key, params), params);
+    }
+    case "CANDIDATE_DOCUMENT_UPLOADED":
+    case "APPLICATION_DOCUMENT_UPLOADED":
+    case "CANDIDATE_DOCUMENT_DELETED":
+    case "APPLICATION_DOCUMENT_DELETED": {
+      const fileName =
+        typeof meta.fileName === "string" ? meta.fileName.trim() : "";
+      const params = { target, fileName };
+      const key = `settings.auditLog.metadataLabels.${resolveDocumentSummaryKey(log.action, fileName)}`;
+      return interpolateAuditText(t(key, params), params);
+    }
+    default: {
+      const SIMPLE_SUMMARY_KEYS: Record<string, string> = {
+        ORG_CREATED: "summaryOrgCreated",
+        MEMBER_LEFT: "summaryMemberLeft",
+        INVITE_RESENT: "summaryInviteResent",
+        ORG_LOGO_REMOVED: "summaryOrgLogoRemoved",
+        OWNERSHIP_TRANSFERRED: "summaryOwnershipTransferred",
+        ORG_AUDIT_RETENTION_UPDATED: "summaryOrgRetentionUpdated",
+        INTERVIEW_SCORECARD_SUBMITTED: "summaryInterviewScorecardSubmitted",
+        INTERVIEW_INVITATION_RESENT: "summaryInterviewInvitationResent",
+        JOB_STAGES_UPDATED: "summaryJobStagesUpdated",
+        CANDIDATE_NOTE_CREATED: "summaryNoteCreated",
+        CANDIDATE_NOTE_UPDATED: "summaryNoteUpdated",
+        CANDIDATE_NOTE_DELETED: "summaryNoteDeleted",
+        APPLICATION_NOTE_CREATED: "summaryNoteCreated",
+        APPLICATION_NOTE_UPDATED: "summaryNoteUpdated",
+        APPLICATION_NOTE_DELETED: "summaryNoteDeleted",
+      };
+      const simpleKey = SIMPLE_SUMMARY_KEYS[log.action];
+      if (simpleKey) {
+        const fullKey = `settings.auditLog.metadataLabels.${simpleKey}`;
+        return interpolateAuditText(t(fullKey, { target }), { target });
+      }
+      if (log.action.endsWith("_RESTORED")) {
+        const resourceLabel = getAuditResourceLabel(log.resource, t);
+        const params = { resource: resourceLabel, target };
+        return interpolateAuditText(
+          t("settings.auditLog.metadataLabels.summaryEntityRestored", params),
+          params,
+        );
+      }
     }
   }
 

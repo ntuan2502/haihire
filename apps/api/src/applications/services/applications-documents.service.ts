@@ -2,6 +2,8 @@ import { Inject, Injectable, Optional } from "@nestjs/common";
 import crypto from "node:crypto";
 import {
   APP_ERROR_CODES,
+  AUDIT_ACTIONS,
+  AUDIT_RESOURCES,
   isScreeningFileAnswer,
   type CandidateDocument,
 } from "@haihire/shared";
@@ -19,6 +21,7 @@ import {
 import { toTimestamp, toInstant } from "../../common/date.util";
 import { hasRemainingDocumentUrlReference } from "../../common/document-ref";
 import { EventsService } from "../../events/events.service";
+import { OrganizationsAuditLogService } from "../../organizations/services/organizations-audit-log.service";
 import { ApplicationsQueryService } from "./applications-query.service";
 
 @Injectable()
@@ -39,6 +42,9 @@ export class ApplicationsDocumentsService {
     @Optional()
     @Inject(EventsService)
     private readonly eventsService?: EventsService,
+    @Optional()
+    @Inject(OrganizationsAuditLogService)
+    private readonly auditLog?: OrganizationsAuditLogService,
   ) {
     this.query =
       queryService || new ApplicationsQueryService(prisma, activitiesService);
@@ -49,6 +55,12 @@ export class ApplicationsDocumentsService {
     file: Express.Multer.File,
     documentType = "Resume",
     tenantOrgId?: string | null,
+    actor?: {
+      id?: string;
+      name?: string;
+      email?: string;
+      role?: string;
+    } | null,
   ) {
     const existing = await this.query.findOne(id, tenantOrgId);
     const targetOrgId =
@@ -129,6 +141,57 @@ export class ApplicationsDocumentsService {
         organizationId: orgId,
         data: { applicationId: id },
       });
+      if (existing.candidateId && this.activitiesService) {
+        try {
+          await this.activitiesService.createActivity({
+            organizationId: orgId,
+            candidateId: existing.candidateId,
+            applicationId: id,
+            type: "NOTE_ADDED",
+            title: "Document Uploaded",
+            description: `Document '${cleanDocName}' was uploaded to application.`,
+            actorId: actor?.id ?? null,
+            actorName: actor?.name || actor?.email || "HR Team",
+            actorRole: actor?.role ?? null,
+            metadata: {
+              action: "APPLICATION_DOCUMENT_UPLOADED",
+              subType: "APPLICATION_DOCUMENT_UPLOADED",
+              fileName: cleanDocName,
+              documentType: documentType || "Resume",
+              documentId: newDocId,
+            },
+          });
+          this.eventsService?.emit({
+            type: "ACTIVITIES_CHANGED",
+            organizationId: orgId,
+            data: { candidateId: existing.candidateId, applicationId: id },
+          });
+        } catch {
+          // Fail-open activity logging
+        }
+      }
+      try {
+        await this.auditLog?.logOrg(
+          orgId,
+          actor?.id ?? null,
+          AUDIT_ACTIONS.APPLICATION_DOCUMENT_UPLOADED,
+          AUDIT_RESOURCES.APPLICATION,
+          {
+            documentId: newDocId,
+            fileName: cleanDocName,
+            documentType: documentType || "Resume",
+            candidateId: existing.candidateId ?? null,
+          },
+          undefined,
+          {
+            targetId: id,
+            targetLabel:
+              existing.candidateName || existing.candidate?.name || id,
+          },
+        );
+      } catch {
+        // Fail-open audit logging
+      }
       this.eventsService?.emit({
         type: "CANDIDATES_CHANGED",
         organizationId: orgId,
@@ -256,6 +319,12 @@ export class ApplicationsDocumentsService {
     id: string,
     opts?: { documentId?: string; url?: string },
     tenantOrgId?: string | null,
+    actor?: {
+      id?: string;
+      name?: string;
+      email?: string;
+      role?: string;
+    } | null,
   ) {
     const app = await this.query.findOne(id, tenantOrgId);
 
@@ -294,13 +363,14 @@ export class ApplicationsDocumentsService {
           }
         : null;
 
-    let docsToDelete: Array<{ url: string }> = [];
+    let docsToDelete: Array<{ name?: string | null; url: string }> = [];
     if (deleteWhere) {
       docsToDelete = await this.prisma.candidateDocument.findMany({
         where: deleteWhere,
-        select: { url: true },
+        select: { name: true, url: true },
       });
     }
+    const deletedDocName = docsToDelete[0]?.name || app.resumeFileName || null;
 
     let urlsToDeleteFromMinio: string[] = [];
 
@@ -390,6 +460,56 @@ export class ApplicationsDocumentsService {
       organizationId,
       data: { candidateId: app.candidateId },
     });
+    if (app.candidateId && this.activitiesService) {
+      try {
+        await this.activitiesService.createActivity({
+          organizationId,
+          candidateId: app.candidateId,
+          applicationId: id,
+          type: "NOTE_ADDED",
+          title: "Document Deleted",
+          description: deletedDocName
+            ? `Document '${deletedDocName}' was removed from application.`
+            : "Document was removed from application.",
+          actorId: actor?.id ?? null,
+          actorName: actor?.name || actor?.email || "HR Team",
+          actorRole: actor?.role ?? null,
+          metadata: {
+            action: "APPLICATION_DOCUMENT_DELETED",
+            subType: "APPLICATION_DOCUMENT_DELETED",
+            documentId: opts?.documentId ?? null,
+            ...(deletedDocName ? { fileName: deletedDocName } : {}),
+          },
+        });
+        this.eventsService?.emit({
+          type: "ACTIVITIES_CHANGED",
+          organizationId,
+          data: { candidateId: app.candidateId, applicationId: id },
+        });
+      } catch {
+        // Fail-open activity logging
+      }
+    }
+    try {
+      await this.auditLog?.logOrg(
+        organizationId,
+        actor?.id ?? null,
+        AUDIT_ACTIONS.APPLICATION_DOCUMENT_DELETED,
+        AUDIT_RESOURCES.APPLICATION,
+        {
+          documentId: opts?.documentId ?? null,
+          ...(deletedDocName ? { fileName: deletedDocName } : {}),
+          candidateId: app.candidateId ?? null,
+        },
+        undefined,
+        {
+          targetId: id,
+          targetLabel: app.candidateName || app.candidate?.name || id,
+        },
+      );
+    } catch {
+      // Fail-open audit logging
+    }
 
     return this.query.findOne(id, tenantOrgId);
   }

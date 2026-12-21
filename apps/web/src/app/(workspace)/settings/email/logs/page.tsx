@@ -9,6 +9,7 @@ import {
   type EmailLog,
 } from "@/lib/email-templates";
 import { useI18n } from "@/i18n";
+import { useLocalization } from "@/components/providers";
 import { formatDateTime } from "@/lib/utils";
 import { useCardTableView } from "@/hooks/use-below-lg";
 import {
@@ -33,6 +34,7 @@ import { useTableParams } from "@/hooks/use-table-params";
 
 function EmailLogsPageContent() {
   const { t } = useI18n();
+  const { localization } = useLocalization();
   const useCardView = useCardTableView();
 
   // Synchronized URL Query State for Outbox / Logs pagination & filtering
@@ -169,7 +171,7 @@ function EmailLogsPageContent() {
                           getEmailTemplateTypeLabel(log.templateType, t)}
                       </span>
                       <span className="text-xs text-muted-foreground font-mono tabular-nums">
-                        {formatDateTime(log.sentAt)}
+                        {formatDateTime(log.sentAt, localization)}
                       </span>
                     </div>
                     <AppButton
@@ -253,7 +255,7 @@ function EmailLogsPageContent() {
                 </TableRow>
               ) : (
                 logs.map((log) => {
-                  const dateStr = formatDateTime(log.sentAt);
+                  const dateStr = formatDateTime(log.sentAt, localization);
 
                   return (
                     <TableRow key={log.id} className="hover:bg-muted/40">

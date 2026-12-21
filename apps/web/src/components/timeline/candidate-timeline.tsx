@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import {
   FileText,
   Mail,
@@ -14,14 +14,21 @@ import {
   Upload,
   Trash2,
   RotateCcw,
+  Sparkles,
+  AlertCircle,
 } from "lucide-react";
 import { type ActivityEvent } from "@/lib/email-templates";
-import { getOrgRoleLabel } from "@/lib/roles";
 import { getStageInfo } from "@/lib/stages";
-import { cn, formatDate, formatDateTime, formatTime } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { useI18n } from "@/i18n";
 import { useLocalization } from "@/components/providers";
-import { AppButton, CountBadge, EmptySectionState } from "@/components/shared";
+import {
+  AppButton,
+  CountBadge,
+  EmptySectionState,
+  LoadingSpinner,
+  StatusBadge,
+} from "@/components/shared";
 import { ApplicationSectionCard } from "@/components/applications/detail/application-section-card";
 import {
   useApplicationActivities,
@@ -29,12 +36,19 @@ import {
 } from "@/hooks/use-queries";
 import {
   TIMELINE_PAGE_SIZE,
+  TIMELINE_SERVER_LIMIT,
+  buildLocalizedTimelineEvent,
+  formatTimelineTimestamp,
   getEventActionKey,
+  getImportSourceLabel,
   getStageChangedTarget,
   getTimelineFilterChipClass,
+  isFailedEmailEvent,
   isVisibleTimelineEvent,
-  localizeChangedFields,
   matchesTimelineFilter,
+  mergeTimelinePages,
+  resolveTimelineEventActor,
+  upsertTimelinePage,
   type TimelineFilter,
 } from "./timeline-helpers";
 
@@ -64,26 +78,71 @@ export function CandidateTimeline({
     : { defaultLanguage: locale };
 
   const isCandidateScope = !applicationId;
-
-  const { data: appActivities } = useApplicationActivities(applicationId, {
-    limit: 100,
-  });
-  const { data: candidateActivities } = useCandidateActivities(
-    applicationId ? null : candidateId,
-    { limit: 100 },
-  );
-  const remoteActivities = applicationId ? appActivities : candidateActivities;
+  const entityKey = applicationId
+    ? `app:${applicationId}`
+    : `cand:${candidateId ?? ""}`;
 
   const [filter, setFilter] = useState<TimelineFilter>("ALL");
   const [visibleCount, setVisibleCount] = useState(TIMELINE_PAGE_SIZE);
+  const [serverPage, setServerPage] = useState(1);
+  const [pagesByNumber, setPagesByNumber] = useState<
+    Record<number, ActivityEvent[]>
+  >({});
+
+  useEffect(() => {
+    setFilter("ALL");
+    setVisibleCount(TIMELINE_PAGE_SIZE);
+    setServerPage(1);
+    setPagesByNumber({});
+  }, [entityKey]);
+
+  const headAppQuery = useApplicationActivities(applicationId, {
+    page: 1,
+    limit: TIMELINE_SERVER_LIMIT,
+  });
+  const headCandidateQuery = useCandidateActivities(
+    applicationId ? null : candidateId,
+    { page: 1, limit: TIMELINE_SERVER_LIMIT },
+  );
+  const olderAppQuery = useApplicationActivities(
+    serverPage > 1 ? applicationId : null,
+    { page: serverPage, limit: TIMELINE_SERVER_LIMIT },
+  );
+  const olderCandidateQuery = useCandidateActivities(
+    serverPage > 1 && !applicationId ? candidateId : null,
+    { page: serverPage, limit: TIMELINE_SERVER_LIMIT },
+  );
+  const headQuery = applicationId ? headAppQuery : headCandidateQuery;
+  const olderQuery = applicationId ? olderAppQuery : olderCandidateQuery;
+  const activeQuery = serverPage > 1 ? olderQuery : headQuery;
+  const headData = headQuery.data;
+  const olderData = olderQuery.data;
+
+  useEffect(() => {
+    if (!headData?.data) return;
+    setPagesByNumber((prev) => upsertTimelinePage(prev, 1, headData.data));
+  }, [headData?.data]);
+
+  useEffect(() => {
+    if (serverPage <= 1 || !olderData?.data) return;
+    setPagesByNumber((prev) =>
+      upsertTimelinePage(prev, serverPage, olderData.data),
+    );
+  }, [serverPage, olderData?.data]);
 
   const events = useMemo(() => {
     const raw =
-      remoteActivities?.data && remoteActivities.data.length > 0
-        ? remoteActivities.data
-        : initialEvents || [];
+      Object.keys(pagesByNumber).length > 0
+        ? mergeTimelinePages(pagesByNumber)
+        : headData?.data?.length
+          ? headData.data
+          : initialEvents || [];
     return raw.filter((ev) => isVisibleTimelineEvent(ev, isCandidateScope));
-  }, [remoteActivities, initialEvents, isCandidateScope]);
+  }, [pagesByNumber, headData?.data, initialEvents, isCandidateScope]);
+
+  const totalServerPages = olderData?.totalPages ?? headData?.totalPages ?? 1;
+  const totalServerItems = olderData?.total ?? headData?.total ?? events.length;
+  const hasMoreServerPages = serverPage < totalServerPages;
 
   const filteredEvents = useMemo(
     () => events.filter((ev) => matchesTimelineFilter(ev, filter)),
@@ -130,6 +189,7 @@ export function CandidateTimeline({
           />
         );
       case "CANDIDATE_DOCUMENT_UPLOADED":
+      case "APPLICATION_DOCUMENT_UPLOADED":
         return (
           <Upload
             className="h-4 w-4 text-indigo-600 dark:text-indigo-400"
@@ -137,10 +197,26 @@ export function CandidateTimeline({
           />
         );
       case "CANDIDATE_DOCUMENT_DELETED":
+      case "APPLICATION_DOCUMENT_DELETED":
       case "APPLICATION_DELETED":
+      case "INTERVIEW_CANCELED":
         return (
           <Trash2
             className="h-4 w-4 text-rose-600 dark:text-rose-400"
+            aria-hidden="true"
+          />
+        );
+      case "INTERVIEW_RESTORED":
+        return (
+          <RotateCcw
+            className="h-4 w-4 text-emerald-600 dark:text-emerald-400"
+            aria-hidden="true"
+          />
+        );
+      case "APPLICATION_AI_SCORED":
+        return (
+          <Sparkles
+            className="h-4 w-4 text-violet-600 dark:text-violet-400"
             aria-hidden="true"
           />
         );
@@ -164,7 +240,9 @@ export function CandidateTimeline({
         );
       }
       case "EMAIL_SENT":
-        return (
+        return isFailedEmailEvent(event) ? (
+          <AlertCircle className="h-4 w-4 text-rose-600 dark:text-rose-400" />
+        ) : (
           <Mail className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
         );
       case "INTERVIEW_SCHEDULED":
@@ -181,93 +259,13 @@ export function CandidateTimeline({
     }
   };
 
-  const getFormattedTimestamp = (event: ActivityEvent): string => {
-    const rawCreatedAt = (event as { createdAt?: string }).createdAt;
-    if (rawCreatedAt) {
-      return formatDateTime(rawCreatedAt, locOverrides, {
-        includeSeconds: true,
-      });
-    }
-    if (event.timestamp && /^\d{4}-\d{2}-\d{2}/.test(event.timestamp)) {
-      return formatDateTime(event.timestamp, locOverrides, {
-        includeSeconds: true,
-      });
-    }
-    return event.timestamp || "";
-  };
-
-  const getLocalizedTimelineEvent = (event: ActivityEvent) => {
-    const meta = (event.metadata || {}) as Record<string, unknown>;
-    const eventKey = getEventActionKey(event) || event.type;
-
-    let fromStageLabel = meta.fromStage ? String(meta.fromStage) : "";
-    let toStageLabel = meta.toStage ? String(meta.toStage) : "";
-    if (fromStageLabel) {
-      const stageKey = `pipeline.stages.${fromStageLabel.toLowerCase()}`;
-      const trans = t(stageKey);
-      if (trans && trans !== stageKey) fromStageLabel = trans;
-    }
-    if (toStageLabel) {
-      const stageKey = `pipeline.stages.${toStageLabel.toLowerCase()}`;
-      const trans = t(stageKey);
-      if (trans && trans !== stageKey) toStageLabel = trans;
-    }
-
-    const scheduledIso = meta.scheduledAt ? String(meta.scheduledAt) : "";
-    const resolvedDate =
-      (meta.date as string) ||
-      (scheduledIso ? formatDate(scheduledIso, "numeric", locOverrides) : "");
-    const resolvedTime =
-      (meta.time as string) ||
-      (scheduledIso ? formatTime(scheduledIso, locOverrides) : "");
-
-    const interpolationParams: Record<string, string | number> = {
-      userName:
-        (meta.userName as string) ||
-        event.actorName ||
-        getOrgRoleLabel("RECRUITER", t),
-      interviewer:
-        (meta.interviewer as string) ||
-        event.actorName ||
-        getOrgRoleLabel("INTERVIEWER", t),
-      fromStage: fromStageLabel,
-      toStage: toStageLabel,
-      recipientName: (meta.recipientName as string) || event.actorName || "",
-      recipientEmail: (meta.recipientEmail as string) || "",
-      round: Number(meta.round) || 1,
-      time: resolvedTime,
-      date: resolvedDate,
-      jobTitle: (meta.jobTitle as string) || "",
-      fileName: (meta.fileName as string) || "",
-      subject: (meta.subject as string) || "",
-      candidateName: (meta.candidateName as string) || candidateName || "",
-      fields: localizeChangedFields(meta.changedFields, t),
-    };
-
-    const titleKey = `timeline.events.${eventKey}_title`;
-    const descKey = `timeline.events.${eventKey}_desc`;
-
-    const localizedTitle = t(titleKey, interpolationParams);
-    const localizedDesc = t(descKey, interpolationParams);
-
-    return {
-      title:
-        localizedTitle && localizedTitle !== titleKey
-          ? localizedTitle
-          : event.title,
-      description:
-        localizedDesc && localizedDesc !== descKey
-          ? localizedDesc
-          : event.description,
-    };
-  };
-
   const filterOptions: Array<{ id: TimelineFilter; label: string }> =
     isCandidateScope
       ? [
           { id: "ALL", label: t("common.all") },
           { id: "PROFILE", label: t("timeline.filterProfile") },
           { id: "DOCUMENT", label: t("timeline.filterDocuments") },
+          { id: "EMAIL", label: t("timeline.filterEmails") },
           { id: "APPLICATION", label: t("timeline.filterApplications") },
         ]
       : [
@@ -275,6 +273,8 @@ export function CandidateTimeline({
           { id: "EMAIL", label: t("timeline.filterEmails") },
           { id: "INTERVIEW", label: t("timeline.filterInterviews") },
           { id: "STAGE", label: t("timeline.filterStages") },
+          { id: "AI", label: t("timeline.filterAi") },
+          { id: "DOCUMENT", label: t("timeline.filterDocuments") },
         ];
 
   const filterCounts = useMemo(() => {
@@ -286,6 +286,7 @@ export function CandidateTimeline({
       PROFILE: 0,
       DOCUMENT: 0,
       APPLICATION: 0,
+      AI: 0,
     };
     for (const ev of events) {
       if (matchesTimelineFilter(ev, "EMAIL")) counts.EMAIL += 1;
@@ -294,6 +295,7 @@ export function CandidateTimeline({
       if (matchesTimelineFilter(ev, "PROFILE")) counts.PROFILE += 1;
       if (matchesTimelineFilter(ev, "DOCUMENT")) counts.DOCUMENT += 1;
       if (matchesTimelineFilter(ev, "APPLICATION")) counts.APPLICATION += 1;
+      if (matchesTimelineFilter(ev, "AI")) counts.AI += 1;
     }
     return counts;
   }, [events]);
@@ -324,15 +326,81 @@ export function CandidateTimeline({
     </div>
   );
 
+  const showMoreControl = (remainingCount > 0 || hasMoreServerPages) && (
+    <div className="flex justify-center pt-1">
+      <AppButton
+        type="button"
+        variant="outline"
+        disabled={activeQuery.isFetching}
+        onClick={() => {
+          if (remainingCount > 0) {
+            setVisibleCount((prev) => prev + TIMELINE_PAGE_SIZE);
+          } else if (hasMoreServerPages) {
+            setServerPage((prev) => prev + 1);
+            setVisibleCount((prev) => prev + TIMELINE_PAGE_SIZE);
+          }
+        }}
+      >
+        {t("timeline.showMore", {
+          count:
+            remainingCount > 0
+              ? remainingCount
+              : Math.max(1, totalServerItems - events.length),
+        })}
+      </AppButton>
+    </div>
+  );
+
+  const errorBanner = activeQuery.isError && (
+    <div
+      role="alert"
+      className="rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-xs text-destructive flex flex-col items-center gap-2.5 text-center"
+    >
+      <span>{t("timeline.loadError")}</span>
+      <AppButton
+        type="button"
+        variant="outline"
+        onClick={() => void activeQuery.refetch()}
+      >
+        {t("common.retry")}
+      </AppButton>
+    </div>
+  );
+
   const timelineBody =
-    filteredEvents.length === 0 ? (
-      <EmptySectionState icon={Clock} title={t("timeline.noEvents")} />
+    headQuery.isLoading && events.length === 0 ? (
+      <LoadingSpinner />
+    ) : filteredEvents.length === 0 ? (
+      <div className="space-y-3">
+        {errorBanner || (
+          <EmptySectionState icon={Clock} title={t("timeline.noEvents")} />
+        )}
+        {showMoreControl}
+      </div>
     ) : (
       <div className="space-y-4">
         <div className="relative pl-6 space-y-4 before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-border">
           {visibleEvents.map((event) => {
-            const { title, description } = getLocalizedTimelineEvent(event);
-            const formattedTimestamp = getFormattedTimestamp(event);
+            const { title, description } = buildLocalizedTimelineEvent(event, {
+              candidateName,
+              locOverrides,
+              t,
+            });
+            const formattedTimestamp = formatTimelineTimestamp(
+              event,
+              locOverrides,
+            );
+            const actor = resolveTimelineEventActor(event, t);
+            const meta = (event.metadata || {}) as Record<string, unknown>;
+            const importLabel = getImportSourceLabel(event, t);
+            const emailFailed = isFailedEmailEvent(event);
+            const rejectionReason =
+              typeof meta.rejectionReason === "string"
+                ? meta.rejectionReason.trim()
+                : "";
+            const subStageName =
+              typeof meta.stageName === "string" ? meta.stageName.trim() : "";
+            const isReopened = meta.reopened === true;
             return (
               <div key={event.id} className="relative group">
                 <div className="absolute -left-6 top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-card ring-4 ring-card border border-border shadow-2xs">
@@ -345,6 +413,19 @@ export function CandidateTimeline({
                       <span className="text-xs sm:text-sm font-semibold text-foreground">
                         {title}
                       </span>
+                      {importLabel && (
+                        <StatusBadge tone="outline">{importLabel}</StatusBadge>
+                      )}
+                      {emailFailed && (
+                        <StatusBadge className="bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/20">
+                          {t("timeline.emailFailedBadge")}
+                        </StatusBadge>
+                      )}
+                      {isReopened && (
+                        <StatusBadge tone="info">
+                          {t("timeline.reopenedBadge")}
+                        </StatusBadge>
+                      )}
                       {formattedTimestamp && (
                         <span className="text-xs text-muted-foreground tabular-nums">
                           {formattedTimestamp}
@@ -354,52 +435,42 @@ export function CandidateTimeline({
                     <p className="text-xs text-foreground/90 leading-relaxed break-words">
                       {description}
                     </p>
+                    {subStageName && (
+                      <p className="text-xs text-muted-foreground">
+                        {t("timeline.subStageLabel", { stage: subStageName })}
+                      </p>
+                    )}
+                    {rejectionReason && (
+                      <p className="text-xs text-rose-600 dark:text-rose-400">
+                        {t("timeline.rejectionReasonLabel", {
+                          reason: rejectionReason,
+                        })}
+                      </p>
+                    )}
                   </div>
 
-                  {(() => {
-                    const isSystemActor =
-                      event.actorRole?.trim().toUpperCase() === "SYSTEM" ||
-                      (!event.actorRole &&
-                        event.actorName?.trim().toLowerCase() === "system");
-                    const displayActorName = isSystemActor
-                      ? t("settings.auditLog.systemActor")
-                      : event.actorName;
-                    return (
-                      <div className="mt-2.5 pt-2 border-t border-border/60 flex items-center justify-between text-xs text-muted-foreground">
-                        <span className="inline-flex flex-wrap items-center gap-x-1 gap-y-0.5">
-                          <User className="h-3 w-3 text-muted-foreground" />
-                          <span>{t("timeline.performedBy")}:</span>
-                          <strong className="font-semibold text-foreground">
-                            {displayActorName}
-                          </strong>
-                          {!isSystemActor && event.actorRole && (
-                            <span className="text-xs text-muted-foreground">
-                              ({getOrgRoleLabel(event.actorRole, t)})
-                            </span>
-                          )}
+                  <div className="mt-2.5 pt-2 border-t border-border/60 flex items-center justify-between text-xs text-muted-foreground">
+                    <span className="inline-flex flex-wrap items-center gap-x-1 gap-y-0.5">
+                      <User className="h-3 w-3 text-muted-foreground" />
+                      <span>{t("timeline.performedBy")}:</span>
+                      <strong className="font-semibold text-foreground">
+                        {actor.name}
+                      </strong>
+                      {actor.roleLabel && (
+                        <span className="text-xs text-muted-foreground">
+                          ({actor.roleLabel})
                         </span>
-                      </div>
-                    );
-                  })()}
+                      )}
+                    </span>
+                  </div>
                 </div>
               </div>
             );
           })}
         </div>
 
-        {remainingCount > 0 && (
-          <div className="flex justify-center pt-1">
-            <AppButton
-              type="button"
-              variant="outline"
-              onClick={() =>
-                setVisibleCount((prev) => prev + TIMELINE_PAGE_SIZE)
-              }
-            >
-              {t("timeline.showMore", { count: remainingCount })}
-            </AppButton>
-          </div>
-        )}
+        {errorBanner}
+        {showMoreControl}
       </div>
     );
 

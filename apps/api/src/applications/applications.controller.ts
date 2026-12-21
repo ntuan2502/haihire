@@ -412,12 +412,22 @@ export class ApplicationsController {
     @Param("id", new ParseUUIDPipe()) id: string,
     @Body(DtoPipe(updateApplicationCandidateSchema))
     dto: UpdateApplicationCandidateSchema,
-    @Request() req?: { user?: { organizationId?: string | null } },
+    @Request()
+    req?: {
+      user?: {
+        id?: string;
+        name?: string;
+        email?: string;
+        role?: string;
+        organizationId?: string | null;
+      };
+    },
   ) {
     return this.applicationsService.updateCandidate(
       id,
       dto,
       req?.user?.organizationId,
+      req?.user,
     );
   }
 
@@ -434,13 +444,23 @@ export class ApplicationsController {
     @Param("id", new ParseUUIDPipe()) id: string,
     @UploadedFile() file: Express.Multer.File,
     @Query("type", DtoPipe(optionalQueryString)) documentType?: string,
-    @Request() req?: { user?: { organizationId?: string | null } },
+    @Request()
+    req?: {
+      user?: {
+        id?: string;
+        name?: string;
+        email?: string;
+        role?: string;
+        organizationId?: string | null;
+      };
+    },
   ) {
     return this.applicationsService.uploadDocument(
       id,
       file,
       documentType,
       req?.user?.organizationId,
+      req?.user,
     );
   }
 
@@ -490,12 +510,22 @@ export class ApplicationsController {
     @Param("id", new ParseUUIDPipe()) id: string,
     @Query("documentId", DtoPipe(optionalQueryString)) documentId?: string,
     @Query("url", DtoPipe(optionalDocumentUrlQuery)) url?: string,
-    @Request() req?: { user?: { organizationId?: string | null } },
+    @Request()
+    req?: {
+      user?: {
+        id?: string;
+        name?: string;
+        email?: string;
+        role?: string;
+        organizationId?: string | null;
+      };
+    },
   ) {
     return this.applicationsService.deleteDocument(
       id,
       { documentId, url },
       req?.user?.organizationId,
+      req?.user,
     );
   }
 

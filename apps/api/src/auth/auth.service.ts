@@ -724,6 +724,16 @@ export class AuthService {
             data: { tokenVersion: { increment: 1 } },
           });
           await this.userSecurity?.revokeAllSessions(user.id);
+          await this.userSecurity?.logEvent(
+            user.id,
+            USER_SECURITY_ACTIONS.AUTH_TOKEN_REUSE_DETECTED,
+            "WARNING",
+            {
+              jti: decoded.jti,
+              sid: decoded.sid ?? null,
+              reason: "REFRESH_TOKEN_REUSE",
+            },
+          );
           throw new AppUnauthorizedException(
             APP_ERROR_CODES.USER_SESSION_EXPIRED,
             "Compromised refresh token reuse detected. All sessions revoked.",
@@ -890,6 +900,12 @@ export class AuthService {
 
     const isMatch = await bcrypt.compare(currentPass, user.password);
     if (!isMatch) {
+      await this.userSecurity?.logEvent(
+        userId,
+        USER_SECURITY_ACTIONS.AUTH_PASSWORD_CHANGE_FAILED,
+        "WARNING",
+        { reason: "INVALID_CURRENT_PASSWORD" },
+      );
       throw new AppBadRequestException(
         APP_ERROR_CODES.INVALID_CURRENT_PASSWORD,
         "Current password does not match",
@@ -1213,6 +1229,20 @@ export class AuthService {
       select: { id: true },
     });
 
+    await this.userSecurity?.logEvent(
+      userId,
+      USER_SECURITY_ACTIONS.ACCOUNT_PREFERENCES_UPDATED,
+      "SUCCESS",
+      {
+        ...(dto.preferredLanguage !== undefined
+          ? { preferredLanguage: data.preferredLanguage ?? null }
+          : {}),
+        ...(dto.preferredTimezone !== undefined
+          ? { preferredTimezone: data.preferredTimezone ?? null }
+          : {}),
+      },
+    );
+
     this.events?.emit({
       type: "USER_PREFERENCES_CHANGED",
       targetUserId: userId,
@@ -1373,6 +1403,13 @@ export class AuthService {
       await this.deleteAvatarObjectQuietly(currentUser.avatarObjectKey);
     }
 
+    await this.userSecurity?.logEvent(
+      userId,
+      USER_SECURITY_ACTIONS.ACCOUNT_AVATAR_UPDATED,
+      "SUCCESS",
+      { avatarSource: "UPLOAD" },
+    );
+
     this.events?.emit({
       type: "USER_PREFERENCES_CHANGED",
       targetUserId: userId,
@@ -1417,6 +1454,13 @@ export class AuthService {
     if (currentUser.avatarObjectKey) {
       await this.deleteAvatarObjectQuietly(currentUser.avatarObjectKey);
     }
+
+    await this.userSecurity?.logEvent(
+      userId,
+      USER_SECURITY_ACTIONS.ACCOUNT_AVATAR_UPDATED,
+      "SUCCESS",
+      { avatarSource: source },
+    );
 
     this.events?.emit({
       type: "USER_PREFERENCES_CHANGED",

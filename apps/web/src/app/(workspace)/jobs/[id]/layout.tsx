@@ -33,6 +33,7 @@ import {
   Copy,
   ExternalLink,
   FileText,
+  History,
   MapPin,
   Settings,
 } from "lucide-react";
@@ -63,6 +64,7 @@ function JobDetailLayoutContent({ children }: { children: ReactNode }) {
   ]);
   const canViewSourcing = useHasPermission("sourcing:view");
   const canUpdateJob = useHasPermission("job:update");
+  const canViewAuditLog = useHasPermission("org:view_audit_log");
 
   const {
     data: job,
@@ -274,6 +276,18 @@ function JobDetailLayoutContent({ children }: { children: ReactNode }) {
                     className="text-muted-foreground hover:text-foreground"
                   />
                 </div>
+              )}
+
+              {canViewAuditLog && (
+                <AppButton
+                  href={`/settings/audit-log?targetId=${encodeURIComponent(job.id)}`}
+                  variant="ghost"
+                  size="icon-xs"
+                  icon={History}
+                  title={t("settings.auditLog.viewChangeHistory")}
+                  aria-label={`${t("settings.auditLog.viewChangeHistory")}: ${job.title}`}
+                  className="text-muted-foreground hover:text-foreground shrink-0"
+                />
               )}
             </div>
 

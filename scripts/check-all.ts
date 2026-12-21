@@ -127,6 +127,14 @@ export function buildVerificationSteps(
         "Assert centralized backend read scope, two-tier FE permission hooks, and gated workspace queries",
     },
     {
+      id: "lint:audit-coverage",
+      name: "CI Gate 9d: Audit Log Registry, i18n & Mutation Coverage",
+      command: "pnpm lint:audit-coverage",
+      category: "gate",
+      description:
+        "Assert all audit/security actions are registered and localized, and non-exempt mutating routes live in audited modules",
+    },
+    {
       id: "lint:doc-links",
       name: "CI Gate 10: Documentation Markdown Link Integrity",
       command: "pnpm lint:doc-links",

@@ -1,14 +1,16 @@
 "use client";
 
+import { combineDateTimeInTimezone } from "@haihire/shared";
 import { Suspense, useMemo, useState } from "react";
 import { Download, History, Settings2 } from "lucide-react";
 import { useTableParams } from "@/hooks/use-table-params";
 import { useI18n } from "@/i18n";
+import { useLocalization } from "@/components/providers";
 import {
   useHasPermission,
   usePermissionState,
 } from "@/hooks/use-has-permission";
-import { useAuditLogsQuery, useOrgMembers } from "@/hooks/use-queries";
+import { useAuditLogActorsQuery, useAuditLogsQuery } from "@/hooks/use-queries";
 import { organizationsApi, type OrganizationAuditLogRecord } from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { toast } from "@/lib/toast";
@@ -36,17 +38,37 @@ import { AuditLogStatsBar } from "@/components/settings/audit-log/audit-log-stat
 
 const PAGE_SIZE = 20;
 
-const DATE_PRESET_MS: Record<Exclude<AuditDateRangePreset, "all">, number> = {
+const DATE_PRESET_MS: Record<
+  Exclude<AuditDateRangePreset, "all" | "custom">,
+  number
+> = {
   "24h": 24 * 60 * 60 * 1000,
   "7d": 7 * 24 * 60 * 60 * 1000,
   "30d": 30 * 24 * 60 * 60 * 1000,
 };
 
+function parseCustomDateBound(
+  rawDate: string,
+  timeHm: "00:00:00" | "23:59:59",
+  timezone?: string | null,
+  endOfSecond = false,
+): string | undefined {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) return undefined;
+  try {
+    const iso = combineDateTimeInTimezone(rawDate, timeHm, timezone);
+    const ms = new Date(iso).getTime();
+    if (!Number.isFinite(ms)) return undefined;
+    return new Date(endOfSecond ? ms + 999 : ms).toISOString();
+  } catch {
+    return undefined;
+  }
+}
+
 function AuditLogPageContent() {
   const { t } = useI18n();
+  const { localization } = useLocalization();
   const { allowed: canViewAuditLog, isLoading: permLoading } =
     usePermissionState("org:view_audit_log");
-  const canManageMembers = useHasPermission("org:manage_members");
   const canUpdateOrg = useHasPermission("org:update");
   const {
     page,
@@ -65,19 +87,41 @@ function AuditLogPageContent() {
   const selectedActorId = getParam("actorId", "");
   const selectedTargetId = getParam("targetId", "");
   const rawRange = getParam("range", "all");
+  const dateFrom = getParam("from", "");
+  const dateTo = getParam("to", "");
   const selectedDateRange: AuditDateRangePreset =
-    rawRange === "24h" || rawRange === "7d" || rawRange === "30d"
+    rawRange === "24h" ||
+    rawRange === "7d" ||
+    rawRange === "30d" ||
+    rawRange === "custom"
       ? rawRange
       : "all";
 
-  // Anchor cutoffs stably across renders so query keys never churn each ms
-  const [anchorNow] = useState(() => Date.now());
+  // Anchor cutoffs stably across renders; refresh whenever the selected range changes
+  const [anchorNow, setAnchorNow] = useState(() => Date.now());
   const fromTimestamp = useMemo(() => {
+    if (selectedDateRange === "custom") {
+      return parseCustomDateBound(
+        dateFrom,
+        "00:00:00",
+        localization.timezone,
+        false,
+      );
+    }
     if (selectedDateRange === "all") return undefined;
     return new Date(
       anchorNow - DATE_PRESET_MS[selectedDateRange],
     ).toISOString();
-  }, [selectedDateRange, anchorNow]);
+  }, [selectedDateRange, anchorNow, dateFrom, localization.timezone]);
+  const toTimestamp = useMemo(() => {
+    if (selectedDateRange !== "custom" || !dateTo) return undefined;
+    return parseCustomDateBound(
+      dateTo,
+      "23:59:59",
+      localization.timezone,
+      true,
+    );
+  }, [selectedDateRange, dateTo, localization.timezone]);
 
   const [inspectingLog, setInspectingLog] =
     useState<OrganizationAuditLogRecord | null>(null);
@@ -92,6 +136,7 @@ function AuditLogPageContent() {
       targetId: selectedTargetId || undefined,
       search: search.trim() || undefined,
       from: fromTimestamp,
+      to: toTimestamp,
     }),
     [
       selectedAction,
@@ -100,6 +145,7 @@ function AuditLogPageContent() {
       selectedTargetId,
       search,
       fromTimestamp,
+      toTimestamp,
     ],
   );
 
@@ -114,8 +160,8 @@ function AuditLogPageContent() {
     { enabled: canViewAuditLog },
   );
 
-  const { data: members = [] } = useOrgMembers({
-    enabled: canViewAuditLog && canManageMembers,
+  const { data: actors = [] } = useAuditLogActorsQuery({
+    enabled: canViewAuditLog,
   });
 
   const logs = useMemo(() => data?.data ?? [], [data?.data]);
@@ -267,14 +313,28 @@ function AuditLogPageContent() {
           setParam("actorId", nextActor || null, true)
         }
         dateRange={selectedDateRange}
-        onDateRangeChange={(nextRange) =>
-          setParam("range", nextRange === "all" ? null : nextRange, true)
+        onDateRangeChange={(nextRange) => {
+          setAnchorNow(Date.now());
+          setParams(
+            {
+              range: nextRange === "all" ? null : nextRange,
+              ...(nextRange !== "custom" ? { from: null, to: null } : {}),
+            },
+            true,
+          );
+        }}
+        dateFrom={dateFrom}
+        onDateFromChange={(nextFrom) =>
+          setParam("from", nextFrom || null, true)
         }
+        dateTo={dateTo}
+        onDateToChange={(nextTo) => setParam("to", nextTo || null, true)}
         targetId={selectedTargetId}
         targetLabel={targetBannerLabel}
         onClearTargetId={() => setParam("targetId", null, true)}
         onResetAll={() => {
           setSearch("");
+          setAnchorNow(Date.now());
           setParams(
             {
               resource: null,
@@ -282,12 +342,14 @@ function AuditLogPageContent() {
               actorId: null,
               targetId: null,
               range: null,
+              from: null,
+              to: null,
               search: null,
             },
             true,
           );
         }}
-        members={members}
+        actors={actors}
       />
 
       {isLoading && logs.length === 0 && <LoadingSpinner />}

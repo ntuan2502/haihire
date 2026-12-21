@@ -4,6 +4,8 @@ import { Prisma } from "@prisma/client";
 import type { Queue } from "bullmq";
 import {
   APP_ERROR_CODES,
+  AUDIT_ACTIONS,
+  AUDIT_RESOURCES,
   MAX_BATCH_AI_SCORE_LIMIT,
   aiScoreRawOutputSchema,
   isScreeningFileAnswer,
@@ -25,6 +27,8 @@ import {
 import { toTimestamp } from "../common/date.util";
 import { EventsService } from "../events/events.service";
 import { MinioService } from "../minio/minio.service";
+import { ActivitiesService } from "../activities/activities.service";
+import { OrganizationsAuditLogService } from "../organizations/services/organizations-audit-log.service";
 import { PrismaService, runInTransaction } from "../prisma/prisma.service";
 import {
   providerSupportsPdfAttachment,
@@ -263,6 +267,12 @@ export class AiScoringService {
     @Optional()
     @InjectQueue(AI_SCORING_QUEUE)
     private readonly scoringQueue?: Queue<AiScoringJobData>,
+    @Optional()
+    @Inject(ActivitiesService)
+    private readonly activitiesService?: ActivitiesService,
+    @Optional()
+    @Inject(OrganizationsAuditLogService)
+    private readonly auditLog?: OrganizationsAuditLogService,
   ) {}
 
   private async runWithTenantDb<T>(
@@ -1251,8 +1261,96 @@ export class AiScoringService {
           data: { matchScore: overallScore },
         });
 
-        return mapAiEvaluationRecord(savedEval, inputHash);
+        const appMeta = await db.application.findFirst({
+          where: { id: applicationId, organizationId },
+          select: {
+            candidateId: true,
+            job: { select: { title: true } },
+            candidate: {
+              select: {
+                displayName: true,
+                firstName: true,
+                lastName: true,
+                email: true,
+              },
+            },
+          },
+        });
+
+        return {
+          mapped: mapAiEvaluationRecord(savedEval, inputHash),
+          candidateId: appMeta?.candidateId ?? null,
+          candidateName:
+            appMeta?.candidate?.displayName ||
+            [appMeta?.candidate?.firstName, appMeta?.candidate?.lastName]
+              .filter(Boolean)
+              .join(" ") ||
+            appMeta?.candidate?.email ||
+            null,
+          jobTitle: appMeta?.job?.title ?? null,
+        };
       });
+
+      if (result.candidateId && this.activitiesService) {
+        try {
+          await this.activitiesService.createActivity({
+            organizationId,
+            candidateId: result.candidateId,
+            applicationId,
+            type: "NOTE_ADDED",
+            title: "AI Evaluation Completed",
+            description: `AI match score: ${overallScore}/100 (${gatewayResult.provider} / ${gatewayResult.modelId})`,
+            actorId: null,
+            actorName: "HaiHire AI",
+            actorRole: null,
+            metadata: {
+              action: AUDIT_ACTIONS.APPLICATION_AI_SCORED,
+              subType: AUDIT_ACTIONS.APPLICATION_AI_SCORED,
+              overallScore,
+              provider: gatewayResult.provider,
+              modelId: gatewayResult.modelId,
+              ...(warningCode ? { warningCode } : {}),
+            },
+          });
+          this.eventsService?.emit({
+            type: "ACTIVITIES_CHANGED",
+            organizationId,
+            data: { candidateId: result.candidateId, applicationId },
+          });
+        } catch {
+          // Fail-open activity logging
+        }
+      }
+
+      if (this.auditLog) {
+        try {
+          const targetLabel =
+            result.candidateName && result.jobTitle
+              ? `${result.candidateName} — ${result.jobTitle}`
+              : result.candidateName || applicationId;
+          await this.auditLog.logOrg(
+            organizationId,
+            null,
+            AUDIT_ACTIONS.APPLICATION_AI_SCORED,
+            AUDIT_RESOURCES.APPLICATION,
+            {
+              applicationId,
+              candidateId: result.candidateId,
+              overallScore,
+              provider: gatewayResult.provider,
+              modelId: gatewayResult.modelId,
+              ...(warningCode ? { warningCode } : {}),
+            },
+            undefined,
+            {
+              targetId: applicationId,
+              targetLabel,
+            },
+          );
+        } catch {
+          // Fail-open audit logging
+        }
+      }
 
       this.eventsService?.emit({
         type: "APPLICATIONS_CHANGED",
@@ -1260,7 +1358,7 @@ export class AiScoringService {
         data: { applicationId },
       });
 
-      return result;
+      return result.mapped;
     } catch (err: unknown) {
       const shouldMarkFailed =
         (options?.markFailedOnError ?? true) ||

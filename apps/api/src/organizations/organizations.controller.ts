@@ -421,6 +421,18 @@ export class OrganizationsController {
   }
 
   @UseGuards(JwtAuthGuard, ActiveTenantGuard, RolesGuard)
+  @RequirePermission("org:view_audit_log")
+  @Get("my/audit-log/actors")
+  getAuditLogActors(
+    @Request() req: { user: { id: string; organizationId?: string | null } },
+  ) {
+    return this.orgsService.getAuditLogActors(
+      req.user.id,
+      req.user.organizationId,
+    );
+  }
+
+  @UseGuards(JwtAuthGuard, ActiveTenantGuard, RolesGuard)
   @RequirePermission("org:update")
   @Patch("my/audit-log/retention")
   updateAuditLogRetention(

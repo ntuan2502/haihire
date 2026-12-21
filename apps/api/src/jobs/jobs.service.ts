@@ -1132,6 +1132,8 @@ export class JobsService {
       title: job.title,
       department: job.department,
       location: job.location,
+      postalCode: job.postalCode ?? null,
+      description: job.description ?? null,
       workplace: job.workplace ?? null,
       type: job.type,
       experienceLevel: job.experienceLevel ?? null,
@@ -1304,6 +1306,8 @@ export class JobsService {
         title: updated.title,
         department: updated.department,
         location: updated.location,
+        postalCode: updated.postalCode ?? null,
+        description: updated.description ?? null,
         workplace: updated.workplace ?? null,
         type: updated.type,
         experienceLevel: updated.experienceLevel ?? null,
@@ -1588,6 +1592,7 @@ export class JobsService {
     jobId: string,
     dto: UpsertPipelineStagesSchema,
     tenantOrgId?: string | null,
+    actor?: { id?: string; name?: string; role?: string } | null,
   ) {
     const job = await this.findOne(jobId, tenantOrgId);
     const orgId = tenantOrgId || job.organizationId;
@@ -1637,6 +1642,7 @@ export class JobsService {
 
       const existingMap = new Map(existingStages.map((e) => [e.id, e]));
       let syncedApplicationStages = false;
+      let syncedApplicationsCount = 0;
 
       for (const stageInput of dto.stages) {
         const existingStage = stageInput.id
@@ -1662,18 +1668,74 @@ export class JobsService {
             },
           });
           if (existingStage.category !== stageInput.category) {
-            await tx.application.updateMany({
-              where: {
-                organizationId: orgId,
-                jobId,
-                deletedAt: null,
-                stageId: stageInput.id,
-              },
-              data: {
-                stage: stageInput.category,
-                updatedAt: toInstant(),
-              },
-            });
+            if (
+              typeof (tx as { $queryRaw?: unknown }).$queryRaw === "function"
+            ) {
+              await tx.$queryRaw`SELECT "id" FROM "application" WHERE "organizationId" = ${orgId} AND "jobId" = ${jobId} AND "stageId" = ${stageInput.id} AND "deletedAt" IS NULL FOR UPDATE`;
+            }
+            const affectedApps =
+              typeof tx.application.findMany === "function"
+                ? await tx.application.findMany({
+                    where: {
+                      organizationId: orgId,
+                      jobId,
+                      deletedAt: null,
+                      stageId: stageInput.id,
+                    },
+                    select: { id: true, candidateId: true, stage: true },
+                  })
+                : [];
+            const changedApps = affectedApps.filter(
+              (a) => a.stage !== stageInput.category,
+            );
+            const changedIds = changedApps.map((a) => a.id);
+            const updateRes =
+              changedIds.length > 0
+                ? await tx.application.updateMany({
+                    where: {
+                      id: { in: changedIds },
+                      organizationId: orgId,
+                      jobId,
+                      deletedAt: null,
+                      stageId: stageInput.id,
+                    },
+                    data: {
+                      stage: stageInput.category,
+                      updatedAt: toInstant(),
+                    },
+                  })
+                : { count: 0 };
+            syncedApplicationsCount += updateRes?.count ?? changedApps.length;
+            if (
+              changedApps.length > 0 &&
+              typeof tx.activityLog?.create === "function"
+            ) {
+              for (const affected of changedApps) {
+                await tx.activityLog.create({
+                  data: {
+                    id: crypto.randomUUID(),
+                    organizationId: orgId,
+                    candidateId: affected.candidateId,
+                    applicationId: affected.id,
+                    type: "STAGE_CHANGED",
+                    title: `Stage Changed: ${affected.stage} → ${stageInput.category}`,
+                    description: `Stage category synced from ${affected.stage} to ${stageInput.category} after updating pipeline stage '${stageInput.name}'.`,
+                    actorId: actor?.id ?? null,
+                    actorName: actor?.name || "HR Team",
+                    actorRole: actor?.role || null,
+                    metadata: {
+                      fromStage: affected.stage,
+                      toStage: stageInput.category,
+                      stageId: stageInput.id,
+                      stageName: stageInput.name,
+                      reason: "PIPELINE_STAGE_REMAP",
+                      jobTitle: job.title,
+                    },
+                    updatedAt: toInstant(),
+                  },
+                });
+              }
+            }
             syncedApplicationStages = true;
           }
         } else {
@@ -1710,7 +1772,7 @@ export class JobsService {
         orderBy: [{ orderIndex: "asc" }, { createdAt: "asc" }],
       });
 
-      return { nextStages, syncedApplicationStages };
+      return { nextStages, syncedApplicationStages, syncedApplicationsCount };
     });
 
     this.eventsService?.emit({
@@ -1724,6 +1786,32 @@ export class JobsService {
         organizationId: orgId,
         data: { jobId },
       });
+      this.eventsService?.emit({
+        type: "ACTIVITIES_CHANGED",
+        organizationId: orgId,
+        data: { jobId },
+      });
+    }
+
+    try {
+      await this.auditLog?.logOrg(
+        orgId,
+        actor?.id ?? null,
+        AUDIT_ACTIONS.JOB_STAGES_UPDATED,
+        AUDIT_RESOURCES.JOB,
+        {
+          stagesCount: stages.nextStages.length,
+          syncedApplicationsCount: stages.syncedApplicationsCount,
+          stageNames: stages.nextStages.map((s) => s.name),
+        },
+        undefined,
+        {
+          targetId: jobId,
+          targetLabel: job.title,
+        },
+      );
+    } catch {
+      // Fail-open audit logging
     }
 
     return stages.nextStages;

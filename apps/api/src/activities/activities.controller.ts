@@ -12,15 +12,31 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import { AuthGuard } from "@nestjs/passport";
-import { APP_ERROR_CODES } from "@haihire/shared";
+import {
+  APP_ERROR_CODES,
+  APPLICATION_TIMELINE_ACTIONS,
+  AUDIT_ACTIONS,
+  AUDIT_RESOURCES,
+  CANDIDATE_TIMELINE_ACTIONS,
+} from "@haihire/shared";
 import { DtoPipe } from "../common/dto-validation.pipe";
-import { AppForbiddenException } from "../common/app-exception";
+import {
+  AppBadRequestException,
+  AppForbiddenException,
+} from "../common/app-exception";
+
+const RESERVED_TIMELINE_ACTIONS = new Set<string>([
+  ...CANDIDATE_TIMELINE_ACTIONS,
+  ...APPLICATION_TIMELINE_ACTIONS,
+]);
 import {
   activitiesQuerySchema,
   type ActivitiesQuerySchema,
 } from "../common/query-schemas";
 import { ActivitiesService } from "./activities.service";
 import { CreateActivityRecordDto } from "./dto/create-activity-record.dto";
+import { EventsService } from "../events/events.service";
+import { OrganizationsAuditLogService } from "../organizations/services/organizations-audit-log.service";
 import { ActiveTenantGuard } from "../common/guards/active-tenant.guard";
 import { TenantGuard } from "../common/guards/tenant.guard";
 import { RolesGuard } from "../auth/roles.guard";
@@ -43,6 +59,12 @@ export class ActivitiesController {
     @Optional()
     @Inject(PermissionResolverService)
     private readonly permissionResolver?: PermissionResolverService,
+    @Optional()
+    @Inject(EventsService)
+    private readonly eventsService?: EventsService,
+    @Optional()
+    @Inject(OrganizationsAuditLogService)
+    private readonly auditLog?: OrganizationsAuditLogService,
   ) {}
 
   @Get("candidate/:candidateId")
@@ -105,7 +127,7 @@ export class ActivitiesController {
 
   @Post()
   @RequirePermission("candidate:update")
-  create(
+  async create(
     @Body(DtoPipe(CreateActivityRecordDto)) dto: CreateActivityRecordDto,
     @Request()
     req: {
@@ -117,15 +139,62 @@ export class ActivitiesController {
       };
     },
   ) {
-    return this.activitiesService.createActivity(
+    const orgId = req.user.organizationId || "";
+    const metaObj =
+      dto.metadata && typeof dto.metadata === "object"
+        ? (dto.metadata as Record<string, unknown>)
+        : null;
+    const requestedAction = String(
+      metaObj?.action ?? metaObj?.subType ?? "",
+    ).trim();
+    if (requestedAction && RESERVED_TIMELINE_ACTIONS.has(requestedAction)) {
+      throw new AppBadRequestException(
+        APP_ERROR_CODES.VALIDATION_ERROR,
+        `Reserved server-owned activity action '${requestedAction}' cannot be submitted directly.`,
+      );
+    }
+    const created = await this.activitiesService.createActivity(
       {
         ...dto,
-        organizationId: req.user.organizationId || "",
+        organizationId: orgId,
         actorId: req.user.id,
         actorName: req.user.name || "System User",
         actorRole: req.user.role || "MEMBER",
       },
       { verifyTargets: true },
     );
+    if (orgId) {
+      this.eventsService?.emit({
+        type: "ACTIVITIES_CHANGED",
+        organizationId: orgId,
+        data: {
+          candidateId: dto.candidateId,
+          applicationId: dto.applicationId ?? undefined,
+        },
+      });
+      if (dto.type === "NOTE_ADDED") {
+        try {
+          await this.auditLog?.logOrg(
+            orgId,
+            req.user.id,
+            dto.applicationId
+              ? AUDIT_ACTIONS.APPLICATION_NOTE_CREATED
+              : AUDIT_ACTIONS.CANDIDATE_NOTE_CREATED,
+            dto.applicationId
+              ? AUDIT_RESOURCES.APPLICATION
+              : AUDIT_RESOURCES.CANDIDATE,
+            { activityId: created.id, activityType: dto.type },
+            undefined,
+            {
+              targetId: dto.applicationId || dto.candidateId,
+              targetLabel: dto.title,
+            },
+          );
+        } catch {
+          // Fail-open audit logging
+        }
+      }
+    }
+    return created;
   }
 }

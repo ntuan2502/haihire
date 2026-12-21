@@ -66,6 +66,10 @@ export class PrismaService
   private readonly als = new AsyncLocalStorage<PrismaService>();
   private readonly tenantContextAls = new AsyncLocalStorage<TenantRlsContext>();
   private readonly txRlsStates = new WeakMap<object, TenantRlsContext>();
+  private readonly afterCommitCallbacks = new WeakMap<
+    object,
+    Array<() => void>
+  >();
   private readonly self: PrismaService;
 
   constructor() {
@@ -336,6 +340,40 @@ export class PrismaService
   }
 
   /**
+   * Registers a side-effect callback to run only after the owning transaction commits.
+   * Returns `false` when called outside a transaction so callers can run immediately.
+   */
+  registerAfterCommit(callback: () => void, tx?: PrismaService): boolean {
+    const activeTx = (tx && tx !== this ? tx : this.als.getStore()) ?? null;
+    if (!activeTx || activeTx === this) {
+      return false;
+    }
+    const existing = this.afterCommitCallbacks.get(activeTx);
+    if (existing) {
+      existing.push(callback);
+    } else {
+      this.afterCommitCallbacks.set(activeTx, [callback]);
+    }
+    return true;
+  }
+
+  private flushAfterCommit(txClient: object | null): void {
+    if (!txClient) return;
+    const callbacks = this.afterCommitCallbacks.get(txClient);
+    if (!callbacks || callbacks.length === 0) return;
+    this.afterCommitCallbacks.delete(txClient);
+    for (const cb of callbacks) {
+      try {
+        cb();
+      } catch (err) {
+        this.logger.warn(
+          `After-commit callback failed: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
+    }
+  }
+
+  /**
    * Executes a callback within a database transaction, automatically propagating
    * AsyncLocalStorage context so nested transactional calls reuse the same transaction.
    */
@@ -345,7 +383,9 @@ export class PrismaService
       return fn(existing);
     }
     const tenantCtx = this.tenantContextAls.getStore();
-    return this.$transaction(async (txClient) => {
+    let capturedTx: object | null = null;
+    const result = (await this.$transaction(async (txClient) => {
+      capturedTx = txClient as object;
       if (tenantCtx) {
         await this.applyTransactionRlsContext(
           txClient as PrismaService,
@@ -359,7 +399,9 @@ export class PrismaService
       return this.als.run(txClient as PrismaService, () =>
         fn(txClient as PrismaService),
       );
-    }) as Promise<T>;
+    })) as T;
+    this.flushAfterCommit(capturedTx);
+    return result;
   }
 
   async executeTx<T>(fn: (tx: PrismaService) => Promise<T>): Promise<T> {

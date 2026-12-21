@@ -109,8 +109,14 @@ export class ApplicationsService {
     id: string,
     dto: UpdateApplicationCandidateSchema,
     tenantOrgId?: string | null,
+    actor?: {
+      id?: string;
+      name?: string;
+      email?: string;
+      role?: string;
+    } | null,
   ) {
-    return this.query.updateCandidate(id, dto, tenantOrgId);
+    return this.query.updateCandidate(id, dto, tenantOrgId, actor);
   }
 
   remove(
@@ -165,8 +171,20 @@ export class ApplicationsService {
     file: Express.Multer.File,
     documentType = "Resume",
     tenantOrgId?: string | null,
+    actor?: {
+      id?: string;
+      name?: string;
+      email?: string;
+      role?: string;
+    } | null,
   ) {
-    return this.documents.uploadDocument(id, file, documentType, tenantOrgId);
+    return this.documents.uploadDocument(
+      id,
+      file,
+      documentType,
+      tenantOrgId,
+      actor,
+    );
   }
 
   prepareDocumentDownload(
@@ -191,8 +209,14 @@ export class ApplicationsService {
     id: string,
     opts?: { documentId?: string; url?: string },
     tenantOrgId?: string | null,
+    actor?: {
+      id?: string;
+      name?: string;
+      email?: string;
+      role?: string;
+    } | null,
   ) {
-    return this.documents.deleteDocument(id, opts, tenantOrgId);
+    return this.documents.deleteDocument(id, opts, tenantOrgId, actor);
   }
 
   getCandidateDocuments(candidateId: string): Promise<CandidateDocument[]> {

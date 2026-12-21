@@ -507,6 +507,17 @@ export function useAuditLogStatsQuery(options?: { enabled?: boolean }) {
   });
 }
 
+export function useAuditLogActorsQuery(options?: { enabled?: boolean }) {
+  const { user } = useAuth();
+  const orgId = user?.organizationId;
+  return useQuery({
+    queryKey: queryKeys.auditLogActors(orgId),
+    queryFn: () => organizationsApi.getAuditLogActors(),
+    enabled: (options?.enabled ?? true) && Boolean(orgId),
+    staleTime: 60_000,
+  });
+}
+
 export function useUpdateAuditLogRetentionMutation() {
   const queryClient = useQueryClient();
   const { user } = useAuth();

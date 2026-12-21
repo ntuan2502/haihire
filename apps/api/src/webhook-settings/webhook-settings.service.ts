@@ -327,6 +327,8 @@ export class WebhookSettingsService {
     if (dto.isEnabled !== undefined) updatePayload.isEnabled = dto.isEnabled;
 
     // Handle webhookUrl update
+    let rawWebhookUrlChanged = false;
+    let maskedBeforeWebhookUrl: string | null = null;
     if (dto.webhookUrl !== undefined) {
       const trimmedUrl = dto.webhookUrl.trim();
       if (trimmedUrl.includes("***")) {
@@ -344,6 +346,18 @@ export class WebhookSettingsService {
             validationError,
           );
         }
+        let existingRawUrl = "";
+        try {
+          existingRawUrl =
+            this.encryptionService.decrypt(existing.webhookUrl) || "";
+        } catch {
+          existingRawUrl = existing.webhookUrl;
+        }
+        rawWebhookUrlChanged = existingRawUrl !== trimmedUrl;
+        maskedBeforeWebhookUrl = maskWebhookUrl(
+          existingRawUrl,
+          existing.provider as WebhookProviderType,
+        );
         const encrypted = this.encryptionService.encrypt(trimmedUrl);
         if (encrypted) {
           updatePayload.webhookUrl = encrypted;
@@ -408,17 +422,19 @@ export class WebhookSettingsService {
       chatId: updated.chatId ?? null,
       isEnabled: Boolean(updated.isEnabled),
     };
-    if (updatePayload.webhookUrl !== undefined) {
-      beforeAudit.webhookUrl = maskWebhookUrl(
-        (() => {
-          try {
-            return this.encryptionService.decrypt(existing.webhookUrl) || "";
-          } catch {
-            return existing.webhookUrl;
-          }
-        })(),
-        existing.provider as WebhookProviderType,
-      );
+    if (updatePayload.webhookUrl !== undefined && rawWebhookUrlChanged) {
+      beforeAudit.webhookUrl =
+        maskedBeforeWebhookUrl ??
+        maskWebhookUrl(
+          (() => {
+            try {
+              return this.encryptionService.decrypt(existing.webhookUrl) || "";
+            } catch {
+              return existing.webhookUrl;
+            }
+          })(),
+          existing.provider as WebhookProviderType,
+        );
       afterAudit.webhookUrl = this.mapToResponse(updated).webhookUrl;
     }
     if (updatePayload.secretToken !== undefined) {
@@ -429,33 +445,41 @@ export class WebhookSettingsService {
     const webhookChanges = computeAuditDiff(beforeAudit, afterAudit, {
       redactFields: ["secretToken"],
     });
+    if (
+      rawWebhookUrlChanged &&
+      !webhookChanges.some((c) => c.field === "webhookUrl")
+    ) {
+      webhookChanges.push({
+        field: "webhookUrl",
+        before: "[REDACTED]",
+        after: "[REDACTED]",
+      });
+    }
 
-    await this.auditLog?.logOrg(
-      organizationId,
-      userId,
-      "WEBHOOK_UPDATED",
-      "WEBHOOK",
-      {
-        webhookId: updated.id,
-        provider: updated.provider,
-        eventType: updated.eventType,
-      },
-      undefined,
-      {
-        targetId: updated.id,
-        targetLabel: `${updated.provider} (${updated.eventType})`,
-        changes: webhookChanges.length > 0 ? webhookChanges : null,
-      },
-    );
+    if (webhookChanges.length > 0) {
+      await this.auditLog?.logOrg(
+        organizationId,
+        userId,
+        "WEBHOOK_UPDATED",
+        "WEBHOOK",
+        {
+          webhookId: updated.id,
+          provider: updated.provider,
+          eventType: updated.eventType,
+        },
+        undefined,
+        {
+          targetId: updated.id,
+          targetLabel: `${updated.provider} (${updated.eventType})`,
+          changes: webhookChanges,
+        },
+      );
+    }
 
     this.eventsService?.emit({
       type: "WEBHOOKS_CHANGED",
       organizationId,
       data: { webhookId: updated.id },
-    });
-    this.eventsService?.emit({
-      type: "AUDIT_LOGS_CHANGED",
-      organizationId,
     });
 
     return this.mapToResponse(updated);

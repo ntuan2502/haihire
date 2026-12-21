@@ -38,6 +38,7 @@ const EVENT_QUERY_KEY_PREFIXES: Record<AppEventType, readonly QueryKey[]> = {
     ["candidates"],
     ["applications"],
     ["interviews"],
+    ["activities"],
     ["trash"],
     ["organization", "nav-counts"],
   ],

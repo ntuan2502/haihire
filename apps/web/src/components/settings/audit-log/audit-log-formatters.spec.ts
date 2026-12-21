@@ -77,6 +77,37 @@ const mockT = (key: string, params?: Record<string, string | number>) => {
       "Moved {target}: {oldStage} → {newStage}",
     "settings.auditLog.metadataLabels.summaryInterviewScorecardSubmitted":
       "Submitted interview scorecard for {target}",
+    "settings.auditLog.metadataLabels.summaryCandidateBulkImportedWithJob":
+      "Imported {total} row(s) from {source} into {jobTitle}: {created} created, {updated} updated, {apps} application(s)",
+    "settings.auditLog.metadataLabels.summaryEmailSent":
+      "Sent email '{subject}' to {recipient}",
+    "settings.auditLog.metadataLabels.summaryEmailFailed":
+      "Failed to send email '{subject}' to {recipient}",
+    "settings.auditLog.metadataLabels.summaryEmailQueued":
+      "Queued email '{subject}' for {recipient}",
+    "settings.auditLog.metadataLabels.summaryDocumentDeletedNoFile":
+      "Deleted a document from {target}",
+    "settings.auditLog.metadataLabels.metaFileName": "File name: {value}",
+    "settings.auditLog.metadataLabels.metaImportSource":
+      "Import format: {value}",
+    "settings.auditLog.metadataLabels.metaTotalRows":
+      "Total rows processed: {value}",
+    "settings.auditLog.metadataLabels.metaCreated":
+      "Candidates created: {value}",
+    "settings.auditLog.metadataLabels.metaUpdated":
+      "Candidates updated: {value}",
+    "settings.auditLog.metadataLabels.metaSkipped": "Rows skipped: {value}",
+    "settings.auditLog.metadataLabels.metaFailed": "Rows failed: {value}",
+    "settings.auditLog.metadataLabels.metaApplicationsCreated":
+      "Applications created: {value}",
+    "settings.auditLog.metadataLabels.metaDuplicateStrategy":
+      "Duplicate handling: {value}",
+    "settings.auditLog.metadataLabels.metaAttachExistingToJob":
+      "Attach existing to job: {value}",
+    "settings.auditLog.metadataLabels.metaJobTitle": "Target job: {value}",
+    "settings.auditLog.metadataLabels.metaBatchId": "Batch ID: {value}",
+    "settings.auditLog.enumValues.CSV": "CSV file",
+    "settings.auditLog.enumValues.UPDATE": "Update duplicates",
     "settings.auditLog.metadataLabels.summaryInviteCreated":
       "Created invitation for {target} ({role})",
     "settings.auditLog.metadataLabels.summaryRolePermissionsUpdated":
@@ -125,8 +156,6 @@ describe("audit-log-formatters", () => {
       "AI_CONNECTION_UPDATED",
       "AI_CONNECTION_DELETED",
       "AI_ROUTES_UPDATED",
-      "AI_SETTINGS_UPDATED",
-      "AI_SETTINGS_DELETED",
     ]);
   });
 
@@ -342,5 +371,82 @@ describe("audit-log-formatters", () => {
       "bg-secondary text-secondary-foreground border-border",
     );
     expect(viewBadge.className).not.toContain("slate-");
+  });
+
+  it("formats CANDIDATE_BULK_IMPORTED summary, metadata lines, and links to the target job instead of /candidates/<jobId>", () => {
+    const importLog: OrganizationAuditLogRecord = {
+      id: "log-import",
+      organizationId: "org-1",
+      actorId: "u-1",
+      action: "CANDIDATE_BULK_IMPORTED",
+      resource: "CANDIDATE",
+      targetId: null,
+      targetLabel: "candidates.csv (3)",
+      changes: null,
+      metadata: {
+        fileName: "candidates.csv",
+        importSource: "CSV",
+        totalRows: 3,
+        created: 2,
+        updated: 1,
+        skipped: 0,
+        failed: 0,
+        applicationsCreated: 2,
+        duplicateStrategy: "UPDATE",
+        attachExistingToJob: true,
+        jobId: "job-123",
+        jobTitle: "Senior Backend Engineer",
+        targetResource: "JOB",
+        importBatchId: "batch-abc",
+      },
+      createdAt: "2026-12-20T10:00:00Z",
+      actor: null,
+    };
+
+    expect(getAuditEntityHref(importLog)).toBe("/jobs/job-123");
+    const lines = formatAuditMetadataLines(importLog, mockT);
+    expect(lines).toContain("File name: candidates.csv");
+    expect(lines).toContain("Target job: Senior Backend Engineer");
+    expect(lines).toContain("Import format: CSV file");
+    expect(lines).toContain("Total rows processed: 3");
+    expect(lines).toContain("Candidates created: 2");
+    expect(lines).toContain("Candidates updated: 1");
+    expect(lines).toContain("Applications created: 2");
+    expect(lines).toContain("Duplicate handling: Update duplicates");
+    expect(lines).toContain("Attach existing to job: Yes");
+    expect(lines).toContain("Batch ID: batch-abc");
+    expect(formatAuditSummary(importLog, mockT)).toBe(
+      "Imported 3 row(s) from candidates.csv into Senior Backend Engineer: 2 created, 1 updated, 2 application(s)",
+    );
+
+    expect(
+      formatAuditSummary(
+        {
+          ...importLog,
+          action: "EMAIL_SENT",
+          resource: "EMAIL",
+          metadata: {
+            to: "alice@example.com",
+            subject: "Offer Letter",
+            status: "FAILED",
+          },
+        },
+        mockT,
+      ),
+    ).toBe("Failed to send email 'Offer Letter' to alice@example.com");
+
+    expect(
+      formatAuditSummary(
+        {
+          ...importLog,
+          action: "APPLICATION_DOCUMENT_DELETED",
+          resource: "APPLICATION",
+          targetId: "app-9",
+          targetLabel: "Tran Minh",
+          metadata: { documentId: "doc-1" },
+        },
+        mockT,
+      ),
+    ).toBe("Deleted a document from Tran Minh");
   });
 });

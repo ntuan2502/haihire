@@ -166,6 +166,16 @@ export class OrganizationsCoreService {
           },
         });
 
+        await this.auditLog?.logOrg(
+          createdOrg.id,
+          userId,
+          "ORG_CREATED",
+          "ORGANIZATION",
+          { organizationName: createdOrg.name, slug: createdOrg.slug },
+          tx as unknown as PrismaService,
+          { targetId: createdOrg.id, targetLabel: createdOrg.name },
+        );
+
         return createdOrg;
       });
     } catch (error: unknown) {
@@ -646,9 +656,21 @@ export class OrganizationsCoreService {
 
     let auditWritten = false;
     if (Object.keys(updateData).length > 0 || normalizedSlug) {
+      let lockedBeforeOrg = currentOrg;
       try {
         await runInTransaction(this.prisma, async (tx) => {
-          if (normalizedSlug && normalizedSlug !== currentOrg.slug) {
+          if (typeof (tx as { $queryRaw?: unknown }).$queryRaw === "function") {
+            await tx.$queryRaw`SELECT "id" FROM "organization" WHERE "id" = ${orgId} FOR UPDATE`;
+          }
+          const latestOrg = await tx.organization.findFirst({
+            where: { id: orgId, deletedAt: null },
+            select: ORG_CORE_SELECT,
+          });
+          if (latestOrg) {
+            lockedBeforeOrg = latestOrg;
+          }
+
+          if (normalizedSlug && normalizedSlug !== lockedBeforeOrg.slug) {
             const recoveryCutoff = getSoftDeleteRecoveryCutoff();
             const existing = await tx.organization.findFirst({
               where: {
@@ -696,7 +718,7 @@ export class OrganizationsCoreService {
       }
 
       if (Object.keys(updateData).length > 0) {
-        const targetLabel = updateData.name ?? currentOrg.name ?? orgId;
+        const targetLabel = updateData.name ?? lockedBeforeOrg.name ?? orgId;
         const coreFields = [
           ...(updateData.name !== undefined ? ["name"] : []),
           ...(updateData.slug !== undefined ? ["slug"] : []),
@@ -704,7 +726,7 @@ export class OrganizationsCoreService {
         const coreChanges =
           coreFields.length > 0
             ? computeAuditDiff(
-                currentOrg as unknown as Record<string, unknown>,
+                lockedBeforeOrg as unknown as Record<string, unknown>,
                 {
                   ...(updateData.name !== undefined
                     ? { name: updateData.name }
@@ -736,24 +758,26 @@ export class OrganizationsCoreService {
 
         if (Object.keys(localizationChanges).length > 0) {
           const locDiffs = computeAuditDiff(
-            currentOrg as unknown as Record<string, unknown>,
+            lockedBeforeOrg as unknown as Record<string, unknown>,
             localizationChanges,
             { fields: Object.keys(localizationChanges) },
           );
-          await this.auditLog?.logOrg(
-            orgId,
-            userId,
-            "ORG_LOCALIZATION_UPDATED",
-            "ORGANIZATION",
-            localizationChanges,
-            undefined,
-            {
-              targetId: orgId,
-              targetLabel,
-              changes: locDiffs.length > 0 ? locDiffs : null,
-            },
-          );
-          auditWritten = true;
+          if (locDiffs.length > 0) {
+            await this.auditLog?.logOrg(
+              orgId,
+              userId,
+              "ORG_LOCALIZATION_UPDATED",
+              "ORGANIZATION",
+              localizationChanges,
+              undefined,
+              {
+                targetId: orgId,
+                targetLabel,
+                changes: locDiffs,
+              },
+            );
+            auditWritten = true;
+          }
         }
       }
     }
@@ -1134,6 +1158,16 @@ export class OrganizationsCoreService {
         );
       }
 
+      await this.auditLog?.logOrg(
+        orgId,
+        userId,
+        "ORG_DELETED",
+        "ORGANIZATION",
+        { organizationName: currentOrg.name },
+        tx as unknown as PrismaService,
+        { targetId: orgId, targetLabel: currentOrg.name },
+      );
+
       await this.auditLog?.logPlatform(
         orgId,
         userId,
@@ -1323,6 +1357,16 @@ export class OrganizationsCoreService {
             updatedAt: now,
           },
         });
+
+        await this.auditLog?.logOrg(
+          org.id,
+          userId,
+          "ORG_RESTORED",
+          "ORGANIZATION",
+          { organizationName: updated.name, slug: updated.slug },
+          tx,
+          { targetId: org.id, targetLabel: updated.name },
+        );
 
         await this.auditLog?.logPlatform(
           org.id,

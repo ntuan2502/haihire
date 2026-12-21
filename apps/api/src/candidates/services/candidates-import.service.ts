@@ -291,16 +291,24 @@ export class CandidatesImportService {
     orgId: string;
     candidateId: string;
     jobId: string;
+    jobTitle?: string | null;
     appliedStageId: string | null;
     orderIndex: number;
     sourceChannel: SourcingChannel | null;
     appliedCandidateIds: Set<string>;
+    actorId: string | null;
+    actorName: string;
+    actorRole: string;
+    importBatchId: string;
+    importSource: "CSV" | "XLSX";
+    fileName: string | null;
   }): Promise<{ created: boolean; failed: boolean }> {
     try {
+      const applicationId = crypto.randomUUID();
       await runInTransaction(this.prisma, async (tx) => {
         await tx.application.create({
           data: {
-            id: crypto.randomUUID(),
+            id: applicationId,
             organizationId: params.orgId,
             candidateId: params.candidateId,
             jobId: params.jobId,
@@ -314,6 +322,34 @@ export class CandidatesImportService {
             updatedAt: toInstant(),
           },
         });
+        if (typeof tx.activityLog?.create === "function") {
+          await tx.activityLog.create({
+            data: {
+              id: crypto.randomUUID(),
+              organizationId: params.orgId,
+              candidateId: params.candidateId,
+              applicationId,
+              type: "APPLIED",
+              title: "Application Created (Import)",
+              description: params.jobTitle
+                ? `Imported application for ${params.jobTitle}.`
+                : "Imported application from file.",
+              actorId: params.actorId,
+              actorName: params.actorName,
+              actorRole: params.actorRole,
+              metadata: {
+                source: "CSV_IMPORT",
+                importSource: params.importSource,
+                fileName: params.fileName,
+                importBatchId: params.importBatchId,
+                jobId: params.jobId,
+                jobTitle: params.jobTitle ?? "",
+                sourceChannel: params.sourceChannel || SourcingChannel.OTHER,
+              },
+              updatedAt: toInstant(),
+            },
+          });
+        }
       });
       params.appliedCandidateIds.add(params.candidateId);
       return { created: true, failed: false };
@@ -579,13 +615,38 @@ export class CandidatesImportService {
             select: {
               id: true,
               email: true,
+              firstName: true,
+              lastName: true,
+              displayName: true,
+              phone: true,
+              gender: true,
+              dateOfBirth: true,
             },
           })
         : [];
 
-    const existingByEmail = new Map<string, { id: string }>();
+    const existingByEmail = new Map<
+      string,
+      {
+        id: string;
+        firstName?: string | null;
+        lastName?: string | null;
+        displayName?: string | null;
+        phone?: string | null;
+        gender?: string | null;
+        dateOfBirth?: Date | string | null;
+      }
+    >();
     for (const cand of existingCandidates) {
-      existingByEmail.set(cand.email.trim().toLowerCase(), { id: cand.id });
+      existingByEmail.set(cand.email.trim().toLowerCase(), {
+        id: cand.id,
+        firstName: cand.firstName,
+        lastName: cand.lastName,
+        displayName: cand.displayName,
+        phone: cand.phone,
+        gender: cand.gender,
+        dateOfBirth: cand.dateOfBirth,
+      });
     }
 
     const appliedCandidateIds = new Set<string>();
@@ -649,8 +710,12 @@ export class CandidatesImportService {
 
     const seenInChunk = new Set<string>();
     const authorId = user?.id || orgId;
+    const actorId = user?.id ?? null;
     const authorName = user?.name || user?.email || "Recruiter";
     const authorRole = user?.role || "RECRUITER";
+    const importBatchId = crypto.randomUUID();
+    const importSource: "CSV" | "XLSX" = dto.importSource || "CSV";
+    const fileName = dto.fileName?.trim() || null;
 
     for (const row of normalizedRows) {
       if (row.errorCode) {
@@ -706,16 +771,92 @@ export class CandidatesImportService {
 
           let updateResult: { count: number };
           try {
-            updateResult = await runInTransaction(this.prisma, async (tx) =>
-              tx.candidate.updateMany({
-                where: {
-                  id: existing.id,
-                  organizationId: orgId,
-                  deletedAt: null,
-                },
-                data: updateData,
-              }),
-            );
+            const toDateKey = (v: unknown): string | null => {
+              if (!v) return null;
+              if (v instanceof Date) return v.toISOString().slice(0, 10);
+              return String(v).slice(0, 10);
+            };
+            const actualUpdateData: Prisma.CandidateUpdateManyMutationInput =
+              {};
+            const changedFields: string[] = [];
+            if (row.firstName !== (existing.firstName ?? null)) {
+              actualUpdateData.firstName = row.firstName;
+              changedFields.push("firstName");
+            }
+            if (row.lastName !== (existing.lastName ?? null)) {
+              actualUpdateData.lastName = row.lastName;
+              changedFields.push("lastName");
+            }
+            if (
+              row.displayName !== null &&
+              row.displayName !== (existing.displayName ?? null)
+            ) {
+              actualUpdateData.displayName = row.displayName;
+              changedFields.push("displayName");
+            }
+            if (row.phone !== null && row.phone !== (existing.phone ?? null)) {
+              actualUpdateData.phone = row.phone;
+              changedFields.push("phone");
+            }
+            if (
+              row.gender !== null &&
+              row.gender !== (existing.gender ?? null)
+            ) {
+              actualUpdateData.gender = row.gender;
+              changedFields.push("gender");
+            }
+            if (
+              row.dateOfBirthIso !== null &&
+              row.dateOfBirthIso !== toDateKey(existing.dateOfBirth)
+            ) {
+              actualUpdateData.dateOfBirth = toUtcNoonDate(row.dateOfBirthIso);
+              changedFields.push("dateOfBirth");
+            }
+            if (changedFields.length === 0) {
+              updateResult = { count: 1 };
+            } else {
+              actualUpdateData.updatedAt = toInstant();
+              updateResult = await runInTransaction(this.prisma, async (tx) => {
+                const res = await tx.candidate.updateMany({
+                  where: {
+                    id: existing.id,
+                    organizationId: orgId,
+                    deletedAt: null,
+                  },
+                  data: actualUpdateData,
+                });
+                if (
+                  res?.count > 0 &&
+                  typeof tx.activityLog?.create === "function"
+                ) {
+                  await tx.activityLog.create({
+                    data: {
+                      id: crypto.randomUUID(),
+                      organizationId: orgId,
+                      candidateId: existing.id,
+                      applicationId: null,
+                      type: "NOTE_ADDED",
+                      title: "Candidate Updated (Import)",
+                      description: `Candidate updated via ${importSource} import (${changedFields.join(", ")}).`,
+                      actorId,
+                      actorName: authorName,
+                      actorRole: authorRole,
+                      metadata: {
+                        action: "CANDIDATE_UPDATED",
+                        subType: "CANDIDATE_UPDATED",
+                        source: "CSV_IMPORT",
+                        importSource,
+                        fileName,
+                        importBatchId,
+                        changedFields,
+                      },
+                      updatedAt: toInstant(),
+                    },
+                  });
+                }
+                return res;
+              });
+            }
           } catch {
             failed++;
             rowResults.push({
@@ -762,10 +903,17 @@ export class CandidatesImportService {
             orgId,
             candidateId: existing.id,
             jobId: dto.jobId,
+            jobTitle: jobInfo?.title ?? null,
             appliedStageId,
             orderIndex: nextOrderIndex++,
             sourceChannel: row.sourceChannel,
             appliedCandidateIds,
+            actorId,
+            actorName: authorName,
+            actorRole: authorRole,
+            importBatchId,
+            importSource,
+            fileName,
           });
           appCreated = attachResult.created;
           attachFailed = attachResult.failed;
@@ -823,6 +971,36 @@ export class CandidatesImportService {
             },
           });
 
+          const importedCandidateName =
+            row.displayName || `${row.lastName} ${row.firstName}`.trim();
+
+          if (typeof tx.activityLog?.create === "function") {
+            await tx.activityLog.create({
+              data: {
+                id: crypto.randomUUID(),
+                organizationId: orgId,
+                candidateId,
+                applicationId: null,
+                type: "NOTE_ADDED",
+                title: "Candidate Imported",
+                description: `Candidate '${importedCandidateName}' was imported via ${importSource}.`,
+                actorId,
+                actorName: authorName,
+                actorRole: authorRole,
+                metadata: {
+                  action: "CANDIDATE_CREATED",
+                  subType: "CANDIDATE_CREATED",
+                  source: "CSV_IMPORT",
+                  importSource,
+                  fileName,
+                  importBatchId,
+                  candidateName: importedCandidateName,
+                },
+                updatedAt: toInstant(),
+              },
+            });
+          }
+
           if (row.notes && tx.candidateNote?.create) {
             await tx.candidateNote.create({
               data: {
@@ -838,9 +1016,10 @@ export class CandidatesImportService {
           }
 
           if (dto.jobId) {
+            const applicationId = crypto.randomUUID();
             await tx.application.create({
               data: {
-                id: crypto.randomUUID(),
+                id: applicationId,
                 organizationId: orgId,
                 candidateId,
                 jobId: dto.jobId,
@@ -852,6 +1031,35 @@ export class CandidatesImportService {
                 updatedAt: toInstant(),
               },
             });
+            if (typeof tx.activityLog?.create === "function") {
+              await tx.activityLog.create({
+                data: {
+                  id: crypto.randomUUID(),
+                  organizationId: orgId,
+                  candidateId,
+                  applicationId,
+                  type: "APPLIED",
+                  title: "Application Created (Import)",
+                  description: jobInfo?.title
+                    ? `Imported application for ${jobInfo.title}.`
+                    : "Imported application from file.",
+                  actorId,
+                  actorName: authorName,
+                  actorRole: authorRole,
+                  metadata: {
+                    source: "CSV_IMPORT",
+                    importSource,
+                    fileName,
+                    importBatchId,
+                    jobId: dto.jobId,
+                    jobTitle: jobInfo?.title ?? "",
+                    sourceChannel: row.sourceChannel || SourcingChannel.OTHER,
+                    candidateName: importedCandidateName,
+                  },
+                  updatedAt: toInstant(),
+                },
+              });
+            }
           }
         });
       } catch (err: unknown) {
@@ -930,6 +1138,10 @@ export class CandidatesImportService {
           data: { jobId: dto.jobId },
         });
       }
+      this.eventsService?.emit({
+        type: "ACTIVITIES_CHANGED",
+        organizationId: orgId,
+      });
 
       try {
         await this.auditLog?.logOrg(
@@ -944,15 +1156,25 @@ export class CandidatesImportService {
             skipped,
             failed,
             applicationsCreated,
+            duplicateStrategy: dto.duplicateStrategy,
+            attachExistingToJob: dto.attachExistingToJob,
             batchFinal: dto.isFinalBatch,
-            ...(jobInfo ? { jobId: jobInfo.id, jobTitle: jobInfo.title } : {}),
+            source: "CSV_IMPORT",
+            importSource,
+            ...(fileName ? { fileName } : {}),
+            importBatchId,
+            ...(jobInfo
+              ? {
+                  jobId: jobInfo.id,
+                  jobTitle: jobInfo.title,
+                  targetResource: AUDIT_RESOURCES.JOB,
+                }
+              : {}),
           },
           undefined,
           {
-            targetId: jobInfo?.id ?? null,
-            targetLabel: jobInfo
-              ? `CSV Import → ${jobInfo.title}`
-              : "CSV Candidate Import",
+            targetId: null,
+            targetLabel: jobInfo?.title || fileName || importSource,
           },
         );
       } catch {

@@ -893,7 +893,15 @@ export class TrashService {
           actorName,
         ),
       interview: () =>
-        this.restoreInterview(organizationId, userId, id, nameOrder, now),
+        this.restoreInterview(
+          organizationId,
+          userId,
+          actorName,
+          role,
+          id,
+          nameOrder,
+          now,
+        ),
       tracking_link: () =>
         this.restoreTrackingLink(organizationId, userId, id, now),
     };
@@ -1348,6 +1356,8 @@ export class TrashService {
   private async restoreInterview(
     organizationId: string,
     userId: string,
+    actorName: string | undefined,
+    role: string | undefined,
     id: string,
     nameOrder: NameDisplayOrder,
     now: Date,
@@ -1442,6 +1452,29 @@ export class TrashService {
         tx,
         { targetId: id, targetLabel: `${candLabel} — ${job.title}` },
       );
+      if (typeof tx.activityLog?.create === "function") {
+        await tx.activityLog.create({
+          data: {
+            id: crypto.randomUUID(),
+            organizationId,
+            candidateId: app.candidateId,
+            applicationId: interview.applicationId,
+            type: "NOTE_ADDED",
+            title: "Interview Restored",
+            description: `Interview round ${interview.round ?? 1} was restored from trash.`,
+            actorId: userId,
+            actorName: actorName?.trim() || "HR Team",
+            actorRole: role || null,
+            metadata: {
+              action: "INTERVIEW_RESTORED",
+              subType: "INTERVIEW_RESTORED",
+              interviewId: id,
+              round: interview.round ?? 1,
+            },
+            updatedAt: now,
+          },
+        });
+      }
     });
 
     this.eventsService?.emit({
@@ -1453,6 +1486,14 @@ export class TrashService {
       type: "APPLICATIONS_CHANGED",
       organizationId,
       data: { applicationId: interview.applicationId },
+    });
+    this.eventsService?.emit({
+      type: "ACTIVITIES_CHANGED",
+      organizationId,
+      data: {
+        candidateId: app.candidateId,
+        applicationId: interview.applicationId,
+      },
     });
 
     return { success: true, entityType, id };

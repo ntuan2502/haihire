@@ -49,7 +49,7 @@ services:
   # 2. Valkey / Redis Staging Cache & Queue (Internal Only)
   # ----------------------------------------------------------------------------
   redis:
-    image: valkey/valkey:9.2.1-alpine
+    image: valkey/valkey:9.2.2-alpine
     container_name: haihire-staging-redis
     restart: unless-stopped
     command: >

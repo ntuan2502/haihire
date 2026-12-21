@@ -69,7 +69,7 @@ export function ApplicationsTableToolbar({
   return (
     <div className="space-y-3">
       {/* Modern Unified Responsive Toolbar */}
-      <div className="flex flex-col 2xl:flex-row 2xl:items-center justify-between gap-3">
+      <div className="flex flex-col min-[1680px]:flex-row min-[1680px]:items-center justify-between gap-3">
         {/* Left: Quick Stage Tabs with MultiSelect */}
         <SegmentedTabs
           multiSelect
@@ -81,8 +81,8 @@ export function ApplicationsTableToolbar({
         />
 
         {/* Right: Search Box + Columns Dropdown */}
-        <div className="flex items-center gap-2 sm:gap-2.5 w-full 2xl:w-auto">
-          <div className="flex-1 min-w-0 2xl:flex-none 2xl:w-72">
+        <div className="flex items-center gap-2 sm:gap-2.5 w-full min-[1680px]:w-auto">
+          <div className="flex-1 min-w-0 min-[1680px]:flex-none min-[1680px]:w-64">
             <SearchInput
               placeholder={t("applications.searchApplications")}
               aria-label={t("applications.searchApplications")}

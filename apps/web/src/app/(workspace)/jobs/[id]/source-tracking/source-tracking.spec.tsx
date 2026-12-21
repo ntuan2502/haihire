@@ -104,7 +104,7 @@ describe("JobTrackingPage", () => {
 
     expect(
       screen.getByPlaceholderText(
-        "Tìm kiếm theo tên liên kết, token, chiến dịch...",
+        "Tìm theo tên liên kết, token, chiến dịch...",
       ),
     ).toBeDefined();
     expect(

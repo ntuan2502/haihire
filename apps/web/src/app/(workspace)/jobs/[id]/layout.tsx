@@ -6,6 +6,7 @@ import axios from "axios";
 import { useParams, usePathname } from "next/navigation";
 import { useAuth } from "@/context/auth-context";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
+import { useHorizontalScroll } from "@/hooks/use-horizontal-scroll";
 import {
   useHasAnyPermission,
   useHasPermission,
@@ -25,6 +26,8 @@ import {
   Briefcase,
   Building2,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Columns3,
   Copy,
@@ -77,12 +80,20 @@ function JobDetailLayoutContent({ children }: { children: ReactNode }) {
   }, [pathname]);
 
   const activeTabRef = useRef<HTMLAnchorElement | null>(null);
+  const {
+    ref: tabsNavRef,
+    canScrollLeft,
+    canScrollRight,
+    updateScrollState,
+    scrollBy: scrollTabsBy,
+  } = useHorizontalScroll<HTMLElement>();
   useEffect(() => {
     activeTabRef.current?.scrollIntoView?.({
       inline: "nearest",
       block: "nearest",
     });
-  }, [activeNavTab, job?.id]);
+    updateScrollState();
+  }, [activeNavTab, job?.id, updateScrollState]);
 
   const isForbiddenError =
     axios.isAxiosError(jobError) && jobError.response?.status === 403;
@@ -320,37 +331,65 @@ function JobDetailLayoutContent({ children }: { children: ReactNode }) {
 
         {/* Right: Feature Navigation Tabs */}
         {subTabs.length > 0 && (
-          <nav
-            aria-label={t("jobs.title")}
-            className="flex items-center gap-1 overflow-x-auto sm:flex-wrap sm:overflow-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden text-xs font-medium text-muted-foreground shrink-0 max-w-full"
-          >
-            {subTabs.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeNavTab === tab.id;
-              return (
-                <Link
-                  key={tab.id}
-                  ref={isActive ? activeTabRef : undefined}
-                  href={tab.href}
-                  aria-current={isActive ? "page" : undefined}
-                  className={`px-2.5 py-1.5 rounded-md flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
-                    isActive
-                      ? "bg-muted text-foreground font-semibold shadow-2xs border border-border"
-                      : "hover:bg-accent hover:text-accent-foreground"
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>{tab.label}</span>
-                  {typeof tab.count === "number" && (
-                    <CountBadge
-                      count={tab.count}
-                      tone={isActive ? "primary" : "muted"}
-                    />
-                  )}
-                </Link>
-              );
-            })}
-          </nav>
+          <div className="relative flex items-center gap-1 min-w-0 max-w-full shrink-0 sm:block">
+            {canScrollLeft && (
+              <button
+                type="button"
+                tabIndex={-1}
+                aria-hidden="true"
+                data-scroll-cue="left"
+                onClick={() => scrollTabsBy(-160)}
+                className="sm:hidden inline-flex w-6 h-7 shrink-0 items-center justify-center rounded-md border border-border/70 bg-card text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            )}
+            <nav
+              ref={tabsNavRef}
+              aria-label={t("jobs.title")}
+              onScroll={updateScrollState}
+              className="flex flex-1 min-w-0 items-center gap-1 overflow-x-auto sm:flex-wrap sm:overflow-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden text-xs font-medium text-muted-foreground"
+            >
+              {subTabs.map((tab) => {
+                const Icon = tab.icon;
+                const isActive = activeNavTab === tab.id;
+                return (
+                  <Link
+                    key={tab.id}
+                    ref={isActive ? activeTabRef : undefined}
+                    href={tab.href}
+                    aria-current={isActive ? "page" : undefined}
+                    className={`px-2.5 py-1.5 rounded-md flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
+                      isActive
+                        ? "bg-muted text-foreground font-semibold shadow-2xs border border-border"
+                        : "hover:bg-accent hover:text-accent-foreground"
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>{tab.label}</span>
+                    {typeof tab.count === "number" && (
+                      <CountBadge
+                        count={tab.count}
+                        tone={isActive ? "primary" : "muted"}
+                      />
+                    )}
+                  </Link>
+                );
+              })}
+            </nav>
+            {canScrollRight && (
+              <button
+                type="button"
+                tabIndex={-1}
+                aria-hidden="true"
+                data-scroll-cue="right"
+                onClick={() => scrollTabsBy(160)}
+                className="sm:hidden inline-flex w-6 h-7 shrink-0 items-center justify-center rounded-md border border-border/70 bg-card text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+              >
+                <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
         )}
       </header>
 

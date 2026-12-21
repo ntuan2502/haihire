@@ -17,6 +17,7 @@ export interface JobListProps {
   search?: string;
   onSearchChange?: (search: string) => void;
   loading: boolean;
+  canCreateJob?: boolean;
   onDeleteJob: (jobId: string) => void;
   statusFilter?: string;
   typeFilter?: string;
@@ -55,6 +56,7 @@ export interface JobStageCounts {
 
 export interface VisibleColumns {
   title: boolean;
+  hiringTarget: boolean;
   pipeline: boolean;
   status: boolean;
 }

@@ -339,7 +339,6 @@ export default function EmailSettingsPage() {
                     }));
                   }}
                   placeholder={t("email.senderNamePlaceholder")}
-                  className="h-9"
                 />
                 <FieldError
                   id="email-from-name-error"
@@ -370,7 +369,6 @@ export default function EmailSettingsPage() {
                     }));
                   }}
                   placeholder="careers@example.com"
-                  className="h-9"
                 />
                 <FieldError
                   id="email-from-email-error"

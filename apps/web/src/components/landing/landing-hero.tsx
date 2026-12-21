@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { AppButton } from "@/components/shared";
 import { useAuth } from "@/context/auth-context";
@@ -13,7 +12,7 @@ export const LandingHero: React.FC = () => {
   const { t } = useI18n();
 
   return (
-    <section className="relative overflow-hidden bg-background border-b border-border py-16 sm:py-24 px-4 sm:px-6 lg:px-8">
+    <section className="relative overflow-hidden bg-background border-b border-border py-12 sm:py-16 lg:py-20 px-4 sm:px-6 lg:px-8">
       <div className="relative z-10 max-w-4xl mx-auto text-center space-y-5">
         {/* Eyebrow */}
         <p className="text-xs font-mono text-muted-foreground">
@@ -33,13 +32,14 @@ export const LandingHero: React.FC = () => {
         </p>
 
         {/* CTA Row */}
-        <div className="pt-2 flex flex-wrap items-center justify-center gap-3.5 sm:gap-4">
+        <div className="pt-2 flex flex-wrap items-center justify-center gap-3 sm:gap-4">
           {isAuthenticated ? (
             <AppButton
               href={user?.organizationId ? "/dashboard" : "/auth/onboarding"}
               size="lg"
               icon={ArrowRight}
-              className="rounded-lg min-h-11 h-auto max-w-full py-2.5 px-6 font-medium"
+              iconPosition="right"
+              className="rounded-lg max-w-full px-6 font-medium"
             >
               <span className="truncate">
                 {user?.organization?.name
@@ -50,15 +50,26 @@ export const LandingHero: React.FC = () => {
               </span>
             </AppButton>
           ) : (
-            <AppButton
-              href="/auth/register"
-              prefetch={false}
-              size="lg"
-              icon={ArrowRight}
-              className="rounded-lg h-11 px-6 font-medium"
-            >
-              {t("landing.startFree")}
-            </AppButton>
+            <>
+              <AppButton
+                href="/auth/register"
+                prefetch={false}
+                size="lg"
+                icon={ArrowRight}
+                iconPosition="right"
+                className="rounded-lg px-6 font-medium"
+              >
+                {t("landing.startFree")}
+              </AppButton>
+              <AppButton
+                href="/careers"
+                variant="outline"
+                size="lg"
+                className="rounded-lg px-5"
+              >
+                {t("landing.exploreCareers")}
+              </AppButton>
+            </>
           )}
         </div>
 
@@ -69,17 +80,6 @@ export const LandingHero: React.FC = () => {
           <span>{t("landing.noCreditCard")}</span>
           <span aria-hidden="true">·</span>
           <span>{t("landing.heroQuickSetup")}</span>
-          {!isAuthenticated && (
-            <>
-              <span aria-hidden="true">·</span>
-              <Link
-                href="/careers"
-                className="text-foreground hover:underline underline-offset-4 transition-colors"
-              >
-                {t("landing.exploreCareers")}
-              </Link>
-            </>
-          )}
         </div>
       </div>
     </section>

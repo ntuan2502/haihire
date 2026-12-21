@@ -103,11 +103,11 @@ vi.mock("@/i18n", () => ({
         "jobs.wizard.aiMissingJobDetails": "Missing title or description.",
         "jobs.wizard.optionalBadge": "Optional",
         "jobs.wizard.placeholders.screeningQuestion": "Enter your question...",
-        "jobs.wizard.continueToScoring": "Save & continue to scoring",
         "validation.screeningMaxQuestions": `Maximum of ${params?.max ?? 30} screening questions allowed per job.`,
         "validation.screeningMaxFileQuestions": `Maximum of ${params?.max ?? 11} file upload questions allowed per job.`,
         "common.cancel": "Cancel",
         "common.back": "Back",
+        "common.next": "Next",
         "common.close": "Close",
       };
       return dict[key] || key;
@@ -169,7 +169,6 @@ describe("WizardStepForm Component", () => {
       onBulkAddQuestions: vi.fn(),
       onReorderQuestions: vi.fn(),
       onRemoveQuestion: vi.fn(),
-      onCancel: vi.fn(),
       onBack: vi.fn(),
       onContinue: vi.fn(),
       ...overrides,
@@ -420,7 +419,6 @@ describe("WizardStepForm Component", () => {
         onBulkAddQuestions={vi.fn()}
         onReorderQuestions={vi.fn()}
         onRemoveQuestion={vi.fn()}
-        onCancel={vi.fn()}
         onBack={vi.fn()}
         onContinue={vi.fn()}
       />,
@@ -467,7 +465,7 @@ describe("WizardStepForm Component", () => {
     ).toBeDisabled();
   });
 
-  it("renders sentence-case h1 heading and uses continueToScoring on Continue button", () => {
+  it("renders sentence-case h1 heading and uses common.next on Continue button", () => {
     const { onContinue } = renderStepForm();
     expect(
       screen.getByRole("heading", {
@@ -477,7 +475,7 @@ describe("WizardStepForm Component", () => {
     ).toBeInTheDocument();
 
     const continueBtn = screen.getByRole("button", {
-      name: "Save & continue to scoring",
+      name: "Next",
     });
     fireEvent.click(continueBtn);
     expect(onContinue).toHaveBeenCalledTimes(1);

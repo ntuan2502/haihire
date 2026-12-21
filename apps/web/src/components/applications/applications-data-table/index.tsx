@@ -20,7 +20,14 @@ import { CandidateQuickDrawer } from "./drawer/candidate-quick-drawer";
 import { ApplicationsFilterDrawer } from "./filters/applications-filter-drawer";
 
 export function ApplicationsDataTable(props: ApplicationsDataTableProps) {
-  const { jobs, loading = false, fixedJobId, onViewInPipeline } = props;
+  const {
+    jobs,
+    loading = false,
+    fixedJobId,
+    extraActions,
+    emptyStateAction,
+    onViewInPipeline,
+  } = props;
 
   const table = useApplicationsTable(props);
   const { t, canEdit } = table;
@@ -57,6 +64,7 @@ export function ApplicationsDataTable(props: ApplicationsDataTableProps) {
         scoreFilter={table.scoreFilter}
         setScoreFilter={table.setScoreFilter}
         handleResetFilters={table.handleResetFilters}
+        extraActions={extraActions}
       />
 
       {/* Content Area */}
@@ -67,6 +75,8 @@ export function ApplicationsDataTable(props: ApplicationsDataTableProps) {
           baseApplications={table.baseApplications}
           paginatedApps={table.paginatedApps}
           jobMap={table.jobMap}
+          fixedJobId={fixedJobId}
+          emptyStateAction={emptyStateAction}
           visibleColumns={table.visibleColumns}
           sortField={table.sortField}
           sortDirection={table.sortDirection}

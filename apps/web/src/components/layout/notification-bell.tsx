@@ -22,6 +22,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { AppButton, CountBadge } from "@/components/shared";
 import { useLocalization } from "@/components/providers";
 import { useI18n } from "@/i18n";
 import { formatDate, formatRelativeTime, formatTime } from "@/lib/utils";
@@ -100,13 +101,16 @@ export function NotificationBell({
             ? `${t("settings.tabs.notifications")} (${unread > 99 ? "99+" : unread})`
             : t("settings.tabs.notifications")
         }
-        className="relative flex size-8 cursor-pointer items-center justify-center rounded-lg hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
+        className="relative flex size-8 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
       >
         <Bell className="size-4" aria-hidden />
         {unread > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-destructive px-1 text-xs font-bold leading-none text-white ring-2 ring-background tabular-nums">
-            {unread > 99 ? "99+" : unread}
-          </span>
+          <CountBadge
+            count={unread}
+            max={99}
+            tone="danger"
+            className="absolute -right-0.5 -top-0.5 h-[18px] min-w-[18px] px-1 font-bold ring-2 ring-background"
+          />
         )}
       </DropdownMenuTrigger>
 
@@ -120,36 +124,37 @@ export function NotificationBell({
           <DropdownMenuLabel className="p-0 flex items-center gap-2 text-sm font-semibold text-foreground min-w-0">
             <span className="truncate">{t("settings.tabs.notifications")}</span>
             {unread > 0 && (
-              <span className="inline-flex items-center justify-center rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary tabular-nums">
-                {unread > 99 ? "99+" : unread}
-              </span>
+              <CountBadge count={unread} max={99} tone="primary" size="sm" />
             )}
           </DropdownMenuLabel>
 
           <div className="flex items-center gap-1 shrink-0">
             {unread > 0 && (
-              <button
+              <AppButton
                 type="button"
+                variant="ghost"
+                size="xs"
+                icon={CheckCheck}
                 disabled={isMarking}
                 onClick={() => markAllRead.mutate()}
-                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-primary hover:bg-primary/10 transition-colors cursor-pointer disabled:opacity-50"
+                className="text-primary hover:bg-primary/10 hover:text-primary"
               >
-                <CheckCheck className="size-3.5" aria-hidden="true" />
-                <span>{t("notificationInbox.readAll")}</span>
-              </button>
+                {t("notificationInbox.readAll")}
+              </AppButton>
             )}
-            <button
+            <AppButton
               type="button"
+              variant="ghost"
+              size="icon-xs"
+              icon={Settings}
               onClick={() => {
                 setOpen(false);
                 router.push("/account/notifications");
               }}
               aria-label={t("notificationInbox.settings")}
               title={t("notificationInbox.settings")}
-              className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors cursor-pointer"
-            >
-              <Settings className="size-3.5" aria-hidden="true" />
-            </button>
+              className="text-muted-foreground hover:text-foreground"
+            />
           </div>
         </div>
 

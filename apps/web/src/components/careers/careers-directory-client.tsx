@@ -1,8 +1,12 @@
 "use client";
 
-import { useState, useMemo, useRef, type KeyboardEvent } from "react";
+import { useState, useMemo } from "react";
 import { useAllPublicJobs } from "@/hooks/use-queries";
-import { LoadingSpinner, CustomSelect } from "@/components/shared";
+import {
+  LoadingSpinner,
+  CustomSelect,
+  SegmentedTabs,
+} from "@/components/shared";
 import { CareersHeader } from "@/components/careers/careers-header";
 import { CareersFooter } from "@/components/careers/careers-footer";
 import { Briefcase, Building2 } from "lucide-react";
@@ -30,30 +34,6 @@ export function CareersDirectoryClient({
   const [search, setSearch] = useState("");
   const [selectedDept, setSelectedDept] = useState("all");
   const [viewMode, setViewMode] = useState<"companies" | "jobs">("companies");
-  const companiesTabRef = useRef<HTMLButtonElement>(null);
-  const jobsTabRef = useRef<HTMLButtonElement>(null);
-
-  const handleViewTabKeyDown = (
-    event: KeyboardEvent<HTMLButtonElement>,
-    current: "companies" | "jobs",
-  ) => {
-    let next: "companies" | "jobs" | null = null;
-    if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
-      next = current === "companies" ? "jobs" : "companies";
-    } else if (event.key === "Home") {
-      next = "companies";
-    } else if (event.key === "End") {
-      next = "jobs";
-    }
-    if (!next) return;
-    event.preventDefault();
-    setViewMode(next);
-    if (next === "companies") {
-      companiesTabRef.current?.focus();
-    } else {
-      jobsTabRef.current?.focus();
-    }
-  };
 
   // Group published jobs by Organization
   const companiesList = useMemo(() => {
@@ -184,59 +164,30 @@ export function CareersDirectoryClient({
         {/* Filter and View Switcher Toolbar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border">
           {/* View Mode Toggle: Companies vs All Jobs */}
-          <div
-            role="tablist"
-            aria-label={t("careers.allDeptsLabel")}
-            className="grid grid-cols-2 sm:inline-flex items-center gap-1 p-1 bg-muted rounded-lg border border-border w-full sm:w-fit"
-          >
-            <button
-              ref={companiesTabRef}
-              id="careers-tab-companies"
-              type="button"
-              role="tab"
-              aria-selected={viewMode === "companies"}
-              aria-controls="careers-tabpanel-companies"
-              tabIndex={viewMode === "companies" ? 0 : -1}
-              onClick={() => setViewMode("companies")}
-              onKeyDown={(e) => handleViewTabKeyDown(e, "companies")}
-              className={`px-2.5 sm:px-3.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap min-w-0 ${
-                viewMode === "companies"
-                  ? "bg-background text-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <Building2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="truncate">
-                {t("careers.viewByCompanyWithCount", {
+          <SegmentedTabs<"companies" | "jobs">
+            tabs={[
+              {
+                id: "companies",
+                label: t("careers.viewByCompanyWithCount", {
                   count: companiesList.length,
-                })}
-              </span>
-            </button>
-
-            <button
-              ref={jobsTabRef}
-              id="careers-tab-jobs"
-              type="button"
-              role="tab"
-              aria-selected={viewMode === "jobs"}
-              aria-controls="careers-tabpanel-jobs"
-              tabIndex={viewMode === "jobs" ? 0 : -1}
-              onClick={() => setViewMode("jobs")}
-              onKeyDown={(e) => handleViewTabKeyDown(e, "jobs")}
-              className={`px-2.5 sm:px-3.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap min-w-0 ${
-                viewMode === "jobs"
-                  ? "bg-background text-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <Briefcase className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="truncate">
-                {t("careers.viewAllJobsWithCount", {
+                }),
+                icon: Building2,
+              },
+              {
+                id: "jobs",
+                label: t("careers.viewAllJobsWithCount", {
                   count: publishedJobsCount,
-                })}
-              </span>
-            </button>
-          </div>
+                }),
+                icon: Briefcase,
+              },
+            ]}
+            activeTab={viewMode}
+            onChange={setViewMode}
+            tabIdPrefix="careers-tab"
+            fullWidthOnMobile
+            size="md"
+            ariaLabel={t("careers.allDeptsLabel")}
+          />
 
           {/* Department Filter */}
           <div className="flex items-center gap-2 w-full sm:w-auto">
@@ -259,7 +210,7 @@ export function CareersDirectoryClient({
                 })),
               ]}
               className="flex-1 sm:w-48"
-              triggerClassName="h-9 font-semibold"
+              triggerClassName="font-semibold"
             />
           </div>
         </div>

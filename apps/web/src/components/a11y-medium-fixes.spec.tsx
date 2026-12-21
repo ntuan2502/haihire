@@ -30,7 +30,7 @@ vi.mock("@/i18n", () => ({
         "common.remove": "Remove",
         "common.filter": "Filter",
         "jobs.viewPublicPage": "View public page",
-        "jobs.copyPublicApplyLink": "Copy link",
+        "jobs.copyPublicLink": "Copy public application link",
         "jobs.newApplicants": "new applicants",
         "pipeline.stageCounts": "applicants",
         "landing.footerSystemsNormal": "All systems normal",
@@ -146,6 +146,7 @@ describe("Task #40 Accessibility Fixes: Medium & Low Issues", () => {
               counts={mockCounts}
               visibleColumns={{
                 title: true,
+                hiringTarget: true,
                 status: true,
                 pipeline: true,
               }}
@@ -164,12 +165,12 @@ describe("Task #40 Accessibility Fixes: Medium & Low Issues", () => {
         "true",
       );
 
-      // View link
-      const viewLink = screen.getByRole("link", {
-        name: "View: Senior Product Designer",
+      // Copy public link button
+      const copyBtn = screen.getByRole("button", {
+        name: "Copy public application link: Senior Product Designer",
       });
-      expect(viewLink).toBeDefined();
-      expect(viewLink.querySelector("svg")?.getAttribute("aria-hidden")).toBe(
+      expect(copyBtn).toBeDefined();
+      expect(copyBtn.querySelector("svg")?.getAttribute("aria-hidden")).toBe(
         "true",
       );
 
@@ -201,6 +202,7 @@ describe("Task #40 Accessibility Fixes: Medium & Low Issues", () => {
               counts={mockCounts}
               visibleColumns={{
                 title: true,
+                hiringTarget: true,
                 status: true,
                 pipeline: true,
               }}

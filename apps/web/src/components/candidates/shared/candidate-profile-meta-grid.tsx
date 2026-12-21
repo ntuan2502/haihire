@@ -56,7 +56,7 @@ export function CandidateProfileMetaGrid({
       ];
 
   return (
-    <div className="border-t border-border pt-4 grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-3.5 text-xs">
+    <div className="border-t border-border pt-4 grid grid-cols-2 @lg:grid-cols-3 gap-x-6 gap-y-3.5 text-xs">
       {nameItems.map((item) => (
         <div key={item.key} className="min-w-0">
           <span className="text-muted-foreground text-xs block">

@@ -303,6 +303,10 @@ export const vi: TranslationSchema = {
     loginLink: "Đăng nhập",
     quickLoginDev: "Tài khoản mẫu trải nghiệm nhanh:",
     alreadySignedIn: "Đã đăng nhập thành công. Đang chuyển hướng...",
+    demoAdminDesc: "Quản trị viên cả 2 tổ chức (demo-1 VI, demo-2 EN)",
+    demoAdmin1Desc: "Chủ sở hữu demo-1 (VI) • Tuyển dụng tại demo-2 (EN)",
+    demoAdmin2Desc:
+      "Chủ sở hữu demo-2 (EN) • Quản lý tuyển dụng tại demo-1 (VI)",
     recruiterSignIn: "Đăng nhập Tuyển dụng",
     recruiterSignUp: "Đăng ký Tuyển dụng",
     orEmail: "Hoặc đăng nhập với email",
@@ -363,7 +367,7 @@ export const vi: TranslationSchema = {
     bentoDesc:
       "Được thiết kế từ đầu để loại bỏ hoàn toàn các bảng tính Excel rời rạc và email thất lạc.",
     bentoAiBadge: "Trí tuệ Nhân tạo",
-    bentoAiTitle: "Trí tuệ nhân tạo Sàng lọc CV chuyên sâu",
+    bentoAiTitle: "Sàng lọc CV chuyên sâu bằng AI",
     bentoAiDesc:
       "Tự động phân tích hồ sơ PDF, trích xuất điểm mạnh và so khớp theo từng tiêu chí tuyển dụng cụ thể.",
     bentoAiMatch: "Điểm tương thích",
@@ -454,7 +458,7 @@ export const vi: TranslationSchema = {
     reloadData: "Tải lại dữ liệu",
     noPermittedWidgets:
       "Bạn chưa được cấp quyền xem các mục thống kê trên bảng điều khiển.",
-    openJobsUpper: "Tin tuyển dụng đang mở",
+    openJobsUpper: "Tin đang mở",
     candidatesUpper: "Ứng viên",
     applicationsUpper: "Hồ sơ ứng tuyển",
     toReviewUpper: "Chờ xem xét",
@@ -498,6 +502,33 @@ export const vi: TranslationSchema = {
     today: "Hôm nay",
     tomorrow: "Ngày mai",
     scheduleNew: "Lên lịch phỏng vấn",
+    trendTitle: "Xu hướng hoạt động tuyển dụng",
+    trendApplications: "Hồ sơ",
+    trendInterviewed: "Phỏng vấn",
+    trendHired: "Trúng tuyển",
+    trendEmpty: "Chưa có hoạt động tuyển dụng trong khoảng thời gian này",
+    trendVsPrevious: "{delta} so với kỳ trước",
+    avgTimeToHire: "Thời gian tuyển TB",
+    avgTimeToHireDays: "{days} ngày",
+    avgTimeToHireUnderOneDay: "< {days} ngày",
+    openingsProgress: "{hired}/{openings} chỉ tiêu",
+    awaitingCountInline: "{count} chờ đánh giá",
+    funnelDropOffHighlight: "Điểm nghẽn lớn nhất: {from} -> {to} (-{rate}%)",
+    sourcingTitleAll: "Nguồn ứng viên (Tất cả)",
+    sourcingEmptyAll: "Chưa có dữ liệu nguồn ứng viên",
+    sourcingHireRate: "{rate}% trúng tuyển",
+    sourcingTrackedLabel: "Có nguồn",
+    pipelineNewCount: "{count} mới",
+    interviewsGroupToday: "Hôm nay ({count})",
+    interviewsGroupTomorrow: "Ngày mai ({count})",
+    interviewsGroupUpcoming: "Sắp tới ({count})",
+    interviewsTodayBadge: "{count} hôm nay",
+    recentColCandidate: "Ứng viên",
+    recentColRole: "Vị trí",
+    recentColStage: "Giai đoạn",
+    recentColMatch: "Điểm AI",
+    recentColApplied: "Thời gian",
+    analyticsSectionTitle: "Phân tích tuyển dụng",
   },
   pipeline: {
     stages: {
@@ -561,6 +592,12 @@ export const vi: TranslationSchema = {
       settings: "Cài đặt",
     },
     viewPublicPage: "Xem trang ứng tuyển công khai",
+    copyPublicLink: "Sao chép liên kết ứng tuyển",
+    linkCopiedToast: "Đã sao chép liên kết ứng tuyển",
+    directApplyLinkLabel: "Liên kết ứng tuyển trực tiếp",
+    directApplyLinkDesc:
+      "Chia sẻ liên kết mặc định này hoặc tạo liên kết theo dõi bên dưới để đo hiệu quả từng kênh.",
+    noApplicationsInJob: "Chưa có hồ sơ",
     fillRequiredFields:
       "Vui lòng điền đầy đủ các trường bắt buộc (Tiêu đề, Phòng ban, Mô tả công việc).",
     filterJobs: "Lọc tin tuyển dụng",
@@ -577,6 +614,7 @@ export const vi: TranslationSchema = {
     done: "Xong",
     columns: {
       title: "Tin tuyển dụng",
+      hiringTarget: "Chỉ tiêu & Hạn nộp",
       pipeline: "Quy trình tuyển dụng",
     },
     experience: {
@@ -771,8 +809,6 @@ export const vi: TranslationSchema = {
       aiMissingJobDetails:
         "Vui lòng nhập chức danh và mô tả công việc ở Bước 1 trước khi tạo câu hỏi bằng AI.",
       optionalBadge: "Tùy chọn",
-      continueToStep2: "Lưu & tiếp tục",
-      continueToScoring: "Lưu & tiếp tục",
       scoringTitle: "Tiêu chí chấm điểm AI",
       scoringDesc:
         "Mỗi ứng viên sẽ được chấm theo từng tiêu chí bên dưới. Bạn có thể tạo tự động từ mô tả công việc bằng AI hoặc tự thêm tiêu chí và chỉnh trọng số.",
@@ -795,7 +831,6 @@ export const vi: TranslationSchema = {
       deleteCriterion: "Xóa tiêu chí",
       weightLabel: "Trọng số",
       maxScoreLabel: "Điểm tối đa",
-      keyLabel: "Mã",
       addCustomCriterionTitle: "Thêm tiêu chí chấm điểm tùy chỉnh",
       criterionTitleLabel: "Tên tiêu chí",
       categoryLabel: "Phân loại",
@@ -836,7 +871,13 @@ export const vi: TranslationSchema = {
       deletePermanentDesc:
         "Vị trí này sẽ được chuyển vào Thùng rác và có thể khôi phục trong vòng {days} ngày mà không làm mất dữ liệu ứng viên.",
       deleteJobAction: "Xóa vị trí",
-      continueToPublish: "Lưu & tiếp tục",
+      // Unsaved-changes cancel confirmation modal
+      cancelUnsavedTitle: "Hủy thay đổi chưa lưu?",
+      cancelUnsavedCreateDesc:
+        "Bạn đã nhập thông tin cho tin tuyển dụng mới nhưng chưa lưu. Nếu rời khỏi bây giờ, dữ liệu chưa lưu sẽ bị bỏ qua.",
+      cancelUnsavedEditDesc:
+        "Bạn có thay đổi chưa được lưu trong cài đặt tin tuyển dụng. Nếu rời khỏi bây giờ, mọi chỉnh sửa sẽ bị mất.",
+      confirmLeaveAction: "Rời khỏi trang",
       // Delete confirmation modal
       deleteConfirmTitle: "Xóa vị trí tuyển dụng",
       deleteConfirmQuestion: 'Bạn có chắc chắn muốn xóa "{title}" không?',
@@ -928,7 +969,6 @@ export const vi: TranslationSchema = {
     import: {
       button: "Nhập CSV / Excel",
       title: "Nhập ứng viên",
-      backToCandidates: "Quay lại danh sách ứng viên",
       steps: {
         upload: "Tải tệp",
         map: "Ghép cột",
@@ -2613,8 +2653,7 @@ export const vi: TranslationSchema = {
     heroTitleHighlight: "mở tuyển dụng",
     heroDesc:
       "Tìm kiếm cơ hội việc làm hấp dẫn từ các công ty hàng đầu đang sử dụng nền tảng {brand}. Nộp đơn trực tiếp chỉ với 1 bước tải lên CV.",
-    searchPlaceholder:
-      "Tìm theo tên công ty, vị trí ứng tuyển, kỹ năng hoặc phòng ban...",
+    searchPlaceholder: "Tìm công ty, vị trí hoặc phòng ban...",
     clearSearch: "Xóa",
     allDeptsLabel: "Phòng ban:",
     metricsCompanies: "công ty đang tuyển dụng",
@@ -2736,6 +2775,7 @@ export const vi: TranslationSchema = {
     applicationDeadline: "Hạn nộp: {date}",
     startDate: "Bắt đầu: {date}",
     openingsCount: "Tuyển {count} vị trí",
+    openingsCountOne: "Tuyển {count} vị trí",
   },
   email: {
     title: "Email",

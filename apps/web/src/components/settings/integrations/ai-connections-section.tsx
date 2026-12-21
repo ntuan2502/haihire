@@ -20,6 +20,7 @@ import {
 import {
   AppButton,
   ConfirmDestructiveModal,
+  EmptySectionState,
   ToggleSwitch,
   StatusBadge,
 } from "@/components/shared";
@@ -177,7 +178,6 @@ export function AiConnectionsSection({
         <AppButton
           type="button"
           icon={Plus}
-          responsiveIconOnly
           disabled={
             disabled || connections.length >= MAX_AI_CONNECTIONS_PER_ORG
           }
@@ -193,19 +193,11 @@ export function AiConnectionsSection({
       </div>
 
       {connections.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-border bg-muted/20 p-6 text-center space-y-2.5">
-          <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
-            <KeyRound className="h-5 w-5" aria-hidden="true" />
-          </div>
-          <div className="space-y-1">
-            <p className="text-xs font-semibold text-foreground">
-              {t("settings.integrations.ai.emptyConnectionsTitle")}
-            </p>
-            <p className="text-xs text-muted-foreground max-w-md mx-auto leading-relaxed">
-              {t("settings.integrations.ai.emptyConnectionsDesc")}
-            </p>
-          </div>
-        </div>
+        <EmptySectionState
+          icon={KeyRound}
+          title={t("settings.integrations.ai.emptyConnectionsTitle")}
+          description={t("settings.integrations.ai.emptyConnectionsDesc")}
+        />
       ) : (
         <div className="rounded-lg border border-border divide-y divide-border bg-background/40 overflow-hidden">
           {connections.map((conn) => {
@@ -220,60 +212,65 @@ export function AiConnectionsSection({
                   !conn.isEnabled && "opacity-70 bg-muted/20",
                 )}
               >
-                <div className="flex flex-wrap items-center gap-2 min-w-0 flex-1">
-                  <span className="text-xs font-medium text-foreground truncate max-w-[200px]">
-                    {conn.name}
-                  </span>
-                  <StatusBadge
-                    variant="outline"
-                    className="text-xs font-medium h-5 shrink-0"
-                  >
-                    {getAiProviderShortLabel(conn.provider, t)}
-                  </StatusBadge>
-                  <span className="text-xs font-mono text-muted-foreground truncate">
-                    {conn.defaultModelId}
-                  </span>
-                  {conn.apiKeyLast4 && (
-                    <span className="text-xs font-mono text-muted-foreground/80 shrink-0">
-                      ••••{conn.apiKeyLast4}
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-semibold text-foreground truncate max-w-[240px]">
+                      {conn.name}
                     </span>
-                  )}
 
-                  {!conn.isEnabled ? (
+                    {!conn.isEnabled ? (
+                      <StatusBadge
+                        variant="secondary"
+                        className="text-xs font-medium h-5 shrink-0"
+                      >
+                        {t("settings.integrations.ai.disabledBadge")}
+                      </StatusBadge>
+                    ) : conn.cooldownRemainingSec > 0 ? (
+                      <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/20 bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-300 shrink-0">
+                        <Clock className="h-3 w-3" aria-hidden="true" />
+                        {t("settings.integrations.ai.cooldownBadge", {
+                          sec: conn.cooldownRemainingSec,
+                        })}
+                      </span>
+                    ) : conn.lastStatus === "HEALTHY" ? (
+                      <span className="inline-flex items-center gap-1 text-xs text-emerald-700 dark:text-emerald-400 font-medium shrink-0">
+                        <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                        {t("settings.integrations.ai.statusHealthy")}
+                      </span>
+                    ) : conn.lastStatus === "ERROR" ? (
+                      <span
+                        className="inline-flex items-center gap-1 text-xs text-destructive font-medium shrink-0"
+                        title={conn.lastError || undefined}
+                      >
+                        <AlertTriangle
+                          className="h-3 w-3 shrink-0"
+                          aria-hidden="true"
+                        />
+                        {t("settings.integrations.ai.statusError")}
+                      </span>
+                    ) : (
+                      <span className="text-xs text-muted-foreground shrink-0">
+                        {t("settings.integrations.ai.statusUntested")}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                     <StatusBadge
-                      variant="secondary"
+                      variant="outline"
                       className="text-xs font-medium h-5 shrink-0"
                     >
-                      {t("settings.integrations.ai.disabledBadge")}
+                      {getAiProviderShortLabel(conn.provider, t)}
                     </StatusBadge>
-                  ) : conn.cooldownRemainingSec > 0 ? (
-                    <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/20 bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-300 shrink-0">
-                      <Clock className="h-3 w-3" aria-hidden="true" />
-                      {t("settings.integrations.ai.cooldownBadge", {
-                        sec: conn.cooldownRemainingSec,
-                      })}
+                    <span className="font-mono truncate max-w-[220px]">
+                      {conn.defaultModelId}
                     </span>
-                  ) : conn.lastStatus === "HEALTHY" ? (
-                    <span className="inline-flex items-center gap-1 text-xs text-emerald-700 dark:text-emerald-400 font-medium shrink-0">
-                      <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                      {t("settings.integrations.ai.statusHealthy")}
-                    </span>
-                  ) : conn.lastStatus === "ERROR" ? (
-                    <span
-                      className="inline-flex items-center gap-1 text-xs text-destructive font-medium shrink-0"
-                      title={conn.lastError || undefined}
-                    >
-                      <AlertTriangle
-                        className="h-3 w-3 shrink-0"
-                        aria-hidden="true"
-                      />
-                      {t("settings.integrations.ai.statusError")}
-                    </span>
-                  ) : (
-                    <span className="text-xs text-muted-foreground shrink-0">
-                      {t("settings.integrations.ai.statusUntested")}
-                    </span>
-                  )}
+                    {conn.apiKeyLast4 && (
+                      <span className="font-mono text-muted-foreground/80 shrink-0">
+                        ••••{conn.apiKeyLast4}
+                      </span>
+                    )}
+                  </div>
                 </div>
 
                 <div className="flex items-center justify-end gap-2 ml-auto shrink-0">

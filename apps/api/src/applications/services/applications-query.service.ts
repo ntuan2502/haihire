@@ -5,12 +5,18 @@ import {
   APPLICATION_STAGES,
   AUDIT_ACTIONS,
   AUDIT_RESOURCES,
+  DEFAULT_ORG_LOCALIZATION,
+  combineDateTimeInTimezone,
+  extractDateTimeInTimezone,
   foldVietnameseAccents,
   formatCandidateDisplayName,
   normalizeNameInput,
   parseCandidatePhone,
+  type ApplicationDailyTrendPoint,
+  type ApplicationPeriodComparison,
   type ApplicationStage,
   type ApplicationStats,
+  type TimeRangeFilter,
   type UpdateApplicationCandidateSchema,
 } from "@haihire/shared";
 import {
@@ -663,10 +669,184 @@ export class ApplicationsQueryService {
     };
   }
 
+  private shiftYmd(ymd: string, deltaDays: number): string {
+    const [y, m, d] = ymd.split("-").map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));
+    const yy = String(dt.getUTCFullYear()).padStart(4, "0");
+    const mm = String(dt.getUTCMonth() + 1).padStart(2, "0");
+    const dd = String(dt.getUTCDate()).padStart(2, "0");
+    return `${yy}-${mm}-${dd}`;
+  }
+
+  private resolvePeriodBounds(
+    now: number,
+    timeRange: TimeRangeFilter,
+    timezone: string,
+  ): {
+    days: number | null;
+    todayYmd: string;
+    currentStartMs: number | null;
+    previousStartMs: number | null;
+  } {
+    const days =
+      timeRange === "7d"
+        ? 7
+        : timeRange === "30d"
+          ? 30
+          : timeRange === "90d"
+            ? 90
+            : null;
+    const todayYmd = extractDateTimeInTimezone(new Date(now), timezone).date;
+    if (days === null) {
+      return {
+        days: null,
+        todayYmd,
+        currentStartMs: null,
+        previousStartMs: null,
+      };
+    }
+    const currentStartYmd = this.shiftYmd(todayYmd, -(days - 1));
+    const previousStartYmd = this.shiftYmd(todayYmd, -(2 * days - 1));
+    return {
+      days,
+      todayYmd,
+      currentStartMs: Date.parse(
+        combineDateTimeInTimezone(currentStartYmd, "00:00", timezone),
+      ),
+      previousStartMs: Date.parse(
+        combineDateTimeInTimezone(previousStartYmd, "00:00", timezone),
+      ),
+    };
+  }
+
+  private computePeriodDeltaPercent(
+    current: number,
+    previous: number,
+    isAllTime: boolean,
+  ): number | null {
+    if (isAllTime) return null;
+    if (previous === 0) {
+      return current > 0 ? 100 : null;
+    }
+    return Math.round(((current - previous) / previous) * 100);
+  }
+
+  private buildPeriodAnalytics(
+    rows: Array<{
+      stage: string;
+      createdAt: Date | string;
+      updatedAt: Date | string;
+    }>,
+    timeRange: TimeRangeFilter,
+    timezone: string,
+    bounds: {
+      days: number | null;
+      todayYmd: string;
+      currentStartMs: number | null;
+      previousStartMs: number | null;
+    },
+  ): {
+    dailyTrend: ApplicationDailyTrendPoint[];
+    periodComparison: ApplicationPeriodComparison;
+  } {
+    const currentRows: typeof rows = [];
+    const previousRows: typeof rows = [];
+
+    for (const row of rows) {
+      const createdMs = new Date(row.createdAt).getTime();
+      if (
+        bounds.currentStartMs === null ||
+        createdMs >= bounds.currentStartMs
+      ) {
+        currentRows.push(row);
+      } else if (
+        bounds.previousStartMs === null ||
+        createdMs >= bounds.previousStartMs
+      ) {
+        previousRows.push(row);
+      }
+    }
+
+    const dayMap = new Map<string, ApplicationDailyTrendPoint>();
+    const seriesDays = bounds.days ?? 30;
+    for (let i = seriesDays - 1; i >= 0; i--) {
+      const date = this.shiftYmd(bounds.todayYmd, -i);
+      dayMap.set(date, { date, applications: 0, interviews: 0, hired: 0 });
+    }
+
+    let currentHired = 0;
+    let timeToHireSumMs = 0;
+    let timeToHireCount = 0;
+    const interviewedStages = new Set<string>(["INTERVIEW", "OFFER", "HIRED"]);
+
+    for (const row of currentRows) {
+      const createdDate = new Date(row.createdAt);
+      const dayYmd = extractDateTimeInTimezone(createdDate, timezone).date;
+      if (dayYmd && !dayMap.has(dayYmd) && timeRange === "all") {
+        dayMap.set(dayYmd, {
+          date: dayYmd,
+          applications: 0,
+          interviews: 0,
+          hired: 0,
+        });
+      }
+      const bucket = dayYmd ? dayMap.get(dayYmd) : undefined;
+      if (bucket) {
+        bucket.applications += 1;
+        if (interviewedStages.has(row.stage)) {
+          bucket.interviews += 1;
+        }
+        if (row.stage === "HIRED") {
+          bucket.hired += 1;
+        }
+      }
+
+      if (row.stage === "HIRED") {
+        currentHired += 1;
+        const durationMs =
+          new Date(row.updatedAt).getTime() - createdDate.getTime();
+        if (Number.isFinite(durationMs) && durationMs >= 0) {
+          timeToHireSumMs += durationMs;
+          timeToHireCount += 1;
+        }
+      }
+    }
+
+    const previousHired = previousRows.filter(
+      (r) => r.stage === "HIRED",
+    ).length;
+    const avgTimeToHireDays =
+      timeToHireCount > 0
+        ? Math.round((timeToHireSumMs / timeToHireCount / 86_400_000) * 10) / 10
+        : null;
+
+    const dailyTrend = Array.from(dayMap.values()).sort((a, b) =>
+      a.date.localeCompare(b.date),
+    );
+
+    return {
+      dailyTrend,
+      periodComparison: {
+        timeRange,
+        currentApplications: currentRows.length,
+        previousApplications: previousRows.length,
+        deltaPercent: this.computePeriodDeltaPercent(
+          currentRows.length,
+          previousRows.length,
+          timeRange === "all",
+        ),
+        currentHired,
+        previousHired,
+        avgTimeToHireDays,
+      },
+    };
+  }
+
   async getStats(
     organizationId?: string,
     tenantOrgId?: string | null,
     assignedInterviewerId?: string | null,
+    timeRange?: TimeRangeFilter,
   ): Promise<ApplicationStats> {
     if (organizationId && tenantOrgId && organizationId !== tenantOrgId) {
       throw new AppForbiddenException(
@@ -683,8 +863,54 @@ export class ApplicationsQueryService {
         totalApplications: 0,
         byStage,
         byJob: {},
+        ...(timeRange
+          ? {
+              timeRange,
+              dailyTrend: [],
+              periodComparison: {
+                timeRange,
+                currentApplications: 0,
+                previousApplications: 0,
+                deltaPercent: null,
+                currentHired: 0,
+                previousHired: 0,
+                avgTimeToHireDays: null,
+              },
+            }
+          : {}),
       };
     }
+
+    const interviewerScope = assignedInterviewerId
+      ? {
+          interviews: {
+            some: {
+              interviewerId: assignedInterviewerId,
+              deletedAt: null,
+            },
+          },
+        }
+      : {};
+
+    let bounds: ReturnType<
+      ApplicationsQueryService["resolvePeriodBounds"]
+    > | null = null;
+    let orgTimezone = DEFAULT_ORG_LOCALIZATION.timezone;
+    if (timeRange) {
+      const org = this.prisma.organization?.findFirst
+        ? await this.prisma.organization.findFirst({
+            where: { id: targetOrgId, deletedAt: null },
+            select: { timezone: true },
+          })
+        : null;
+      orgTimezone = org?.timezone || DEFAULT_ORG_LOCALIZATION.timezone;
+      bounds = this.resolvePeriodBounds(Date.now(), timeRange, orgTimezone);
+    }
+
+    const currentDateFilter =
+      bounds?.currentStartMs !== null && bounds?.currentStartMs !== undefined
+        ? { createdAt: { gte: new Date(bounds.currentStartMs) } }
+        : {};
 
     const grouped = await this.prisma.application.groupBy({
       by: ["jobId", "stage"],
@@ -693,16 +919,8 @@ export class ApplicationsQueryService {
         deletedAt: null,
         job: { deletedAt: null },
         candidate: { deletedAt: null },
-        ...(assignedInterviewerId
-          ? {
-              interviews: {
-                some: {
-                  interviewerId: assignedInterviewerId,
-                  deletedAt: null,
-                },
-              },
-            }
-          : {}),
+        ...interviewerScope,
+        ...currentDateFilter,
       },
       _count: { _all: true },
     });
@@ -728,10 +946,49 @@ export class ApplicationsQueryService {
       byJob[row.jobId].byStage[stageKey] += count;
     }
 
+    if (!timeRange || !bounds) {
+      return {
+        totalApplications,
+        byStage,
+        byJob,
+      };
+    }
+
+    const trendStartFilter =
+      bounds.previousStartMs !== null
+        ? { createdAt: { gte: new Date(bounds.previousStartMs) } }
+        : {};
+
+    const trendRows = await this.prisma.application.findMany({
+      where: {
+        organizationId: targetOrgId,
+        deletedAt: null,
+        job: { deletedAt: null },
+        candidate: { deletedAt: null },
+        ...interviewerScope,
+        ...trendStartFilter,
+      },
+      select: {
+        stage: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+
+    const analytics = this.buildPeriodAnalytics(
+      trendRows,
+      timeRange,
+      orgTimezone,
+      bounds,
+    );
+
     return {
       totalApplications,
       byStage,
       byJob,
+      timeRange,
+      dailyTrend: analytics.dailyTrend,
+      periodComparison: analytics.periodComparison,
     };
   }
 

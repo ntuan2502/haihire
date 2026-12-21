@@ -14,6 +14,7 @@ import type {
   ApplicationStage,
   ApplicationStats,
   PaginatedResult,
+  TimeRangeFilter,
 } from "@/types";
 import { keepPreviousDataForSameOrg, queryKeys } from "./query-keys";
 
@@ -77,14 +78,15 @@ export function useApplications(params?: {
 
 export function useApplicationStats(
   organizationId?: string | null,
-  options?: { enabled?: boolean },
+  options?: { enabled?: boolean; timeRange?: TimeRangeFilter },
 ) {
   const { user } = useAuth();
   const effectiveOrgId =
     organizationId !== undefined ? organizationId : user?.organizationId;
+  const timeRange = options?.timeRange;
 
   return useQuery<ApplicationStats>({
-    queryKey: queryKeys.applicationStats(effectiveOrgId),
+    queryKey: queryKeys.applicationStats(effectiveOrgId, timeRange),
     queryFn: () => {
       if (!effectiveOrgId) {
         return {
@@ -100,7 +102,7 @@ export function useApplicationStats(
           byJob: {},
         };
       }
-      return applicationsApi.getStats(effectiveOrgId);
+      return applicationsApi.getStats(effectiveOrgId, timeRange);
     },
     enabled: (options?.enabled ?? true) && Boolean(effectiveOrgId),
   });

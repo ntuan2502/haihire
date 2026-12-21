@@ -73,6 +73,23 @@ describe("DashboardHeader", () => {
       screen.getByText("Tạo tin mới", { selector: '[aria-current="page"]' }),
     ).toBeInTheDocument();
 
+    mockPathname.current = "/candidates/import";
+    rerender(
+      <SidebarProvider>
+        <DashboardHeader />
+      </SidebarProvider>,
+    );
+
+    expect(screen.getByRole("link", { name: "Ứng viên" })).toHaveAttribute(
+      "href",
+      "/candidates",
+    );
+    expect(
+      screen.getByText("Nhập CSV / Excel", {
+        selector: '[aria-current="page"]',
+      }),
+    ).toBeInTheDocument();
+
     mockPathname.current = "/jobs/job-1/applications";
     rerender(
       <SidebarProvider>

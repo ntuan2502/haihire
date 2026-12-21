@@ -75,55 +75,56 @@ export function OrgRegionalSettingsForm({
           <SettingsReadOnlyBanner messageKey="settings.readOnlyAdmin" />
         )}
 
-        {/* 1. Organization Default Language */}
-        <div className="space-y-1.5">
-          <label
-            htmlFor="org-default-language-trigger"
-            className="block text-xs font-medium text-foreground"
-          >
-            {t("settings.localization.defaultLanguageLabel")}
-          </label>
-          <CustomSelect
-            id="org-default-language"
-            aria-label={t("settings.localization.defaultLanguageLabel")}
-            value={draft.defaultLanguage}
-            onChange={(val) =>
-              updateDraft("defaultLanguage", val as OrgLanguage)
-            }
-            disabled={isDisabled}
-            options={languageOptions}
-            className="w-full"
-          />
-          <p className="text-xs text-muted-foreground">
-            {t("settings.localization.defaultLanguageHint")}
-          </p>
-        </div>
+        {/* 1 & 2. Organization Default Language & Timezone */}
+        <div className="grid grid-cols-1 2xl:grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <label
+              htmlFor="org-default-language-trigger"
+              className="block text-xs font-medium text-foreground"
+            >
+              {t("settings.localization.defaultLanguageLabel")}
+            </label>
+            <CustomSelect
+              id="org-default-language"
+              aria-label={t("settings.localization.defaultLanguageLabel")}
+              value={draft.defaultLanguage}
+              onChange={(val) =>
+                updateDraft("defaultLanguage", val as OrgLanguage)
+              }
+              disabled={isDisabled}
+              options={languageOptions}
+              className="w-full"
+            />
+            <p className="text-xs text-muted-foreground">
+              {t("settings.localization.defaultLanguageHint")}
+            </p>
+          </div>
 
-        {/* 2. Timezone */}
-        <div className="space-y-1.5">
-          <label
-            htmlFor="org-timezone-trigger"
-            className="block text-xs font-medium text-foreground"
-          >
-            {t("settings.localization.timezoneLabel")}
-          </label>
-          <CustomSelect
-            id="org-timezone"
-            aria-label={t("settings.localization.timezoneLabel")}
-            value={draft.timezone}
-            onChange={(val) => updateDraft("timezone", val)}
-            disabled={isDisabled}
-            searchable
-            searchPlaceholder={t(
-              "settings.localization.timezoneSearchPlaceholder",
-            )}
-            emptyText={t("settings.localization.timezoneNoMatch")}
-            options={timezoneOptions}
-            className="w-full"
-          />
-          <p className="text-xs text-muted-foreground">
-            {t("settings.localization.timezoneHint")}
-          </p>
+          <div className="space-y-1.5">
+            <label
+              htmlFor="org-timezone-trigger"
+              className="block text-xs font-medium text-foreground"
+            >
+              {t("settings.localization.timezoneLabel")}
+            </label>
+            <CustomSelect
+              id="org-timezone"
+              aria-label={t("settings.localization.timezoneLabel")}
+              value={draft.timezone}
+              onChange={(val) => updateDraft("timezone", val)}
+              disabled={isDisabled}
+              searchable
+              searchPlaceholder={t(
+                "settings.localization.timezoneSearchPlaceholder",
+              )}
+              emptyText={t("settings.localization.timezoneNoMatch")}
+              options={timezoneOptions}
+              className="w-full"
+            />
+            <p className="text-xs text-muted-foreground">
+              {t("settings.localization.timezoneHint")}
+            </p>
+          </div>
         </div>
 
         {/* 3. Date Format */}
@@ -298,7 +299,7 @@ export function OrgRegionalSettingsForm({
         </div>
 
         {/* 6. Default Salary Currency */}
-        <div className="space-y-1.5">
+        <div className="space-y-1.5 2xl:max-w-[calc(50%-0.5rem)]">
           <label
             htmlFor="org-default-currency-trigger"
             className="block text-xs font-medium text-foreground"

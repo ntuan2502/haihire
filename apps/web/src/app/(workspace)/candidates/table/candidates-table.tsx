@@ -10,6 +10,7 @@ import {
   Trash2,
 } from "lucide-react";
 import {
+  CountBadge,
   DataTableCard,
   MobileOverflowMenu,
   type MobileOverflowAction,
@@ -24,7 +25,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useHasPermission } from "@/hooks/use-has-permission";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useCardTableView } from "@/hooks/use-below-lg";
 import { useI18n } from "@/i18n";
 import {
   formatDate,
@@ -72,7 +73,7 @@ export function CandidatesTable({
   onPageSizeChange,
 }: CandidatesTableProps) {
   const { t } = useI18n();
-  const isMobile = useIsMobile();
+  const useCardLayout = useCardTableView();
   const canUpdateCandidate = useHasPermission("candidate:update");
   const canDeleteCandidate = useHasPermission("candidate:delete");
 
@@ -89,7 +90,7 @@ export function CandidatesTable({
     />
   );
 
-  if (isMobile) {
+  if (useCardLayout) {
     return (
       <div className="space-y-3">
         <div className="space-y-2.5">
@@ -191,9 +192,10 @@ export function CandidatesTable({
                           {candidate.latestNote.content}
                         </span>
                         {(candidate.notesCount ?? 0) > 1 && (
-                          <span className="inline-flex items-center rounded-full bg-secondary px-1.5 py-0.5 text-xs font-semibold tabular-nums text-secondary-foreground shrink-0">
-                            +{candidate.notesCount! - 1}
-                          </span>
+                          <CountBadge
+                            count={`+${candidate.notesCount! - 1}`}
+                            size="sm"
+                          />
                         )}
                       </div>
                     </div>
@@ -248,17 +250,18 @@ export function CandidatesTable({
                   isSorted={sortField === col.id}
                   sortDirection={sortDirection}
                   onSort={() => onSort(col.id)}
+                  className="px-1.5 2xl:px-3.5"
                 />
               );
             })}
 
             {visibleColumns.quickNotes && (
-              <TableHead className="px-4 sm:px-5 whitespace-normal">
+              <TableHead className="px-1.5 2xl:px-3.5 whitespace-nowrap">
                 {t("candidates.columns.quickNotes")}
               </TableHead>
             )}
 
-            <TableHead className="px-4 sm:px-5 text-right min-w-[120px]">
+            <TableHead className="px-1.5 2xl:px-3 text-right min-w-[96px] 2xl:min-w-[116px]">
               {t("common.actions")}
             </TableHead>
           </TableRow>

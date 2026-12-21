@@ -102,12 +102,12 @@ export function WizardScoringCriterionCard({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground pt-1 border-t border-border">
+      <div className="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t border-border tabular-nums">
         <span>
-          {t("jobs.wizard.maxScoreLabel")}: {criterion.maxScore}
-        </span>
-        <span className="font-mono bg-muted px-1.5 py-0.5 rounded text-xs text-foreground max-w-full break-all">
-          {t("jobs.wizard.keyLabel")}: {criterion.key}
+          {t("jobs.wizard.maxScoreLabel")}:{" "}
+          <span className="font-medium text-foreground">
+            {criterion.maxScore}
+          </span>
         </span>
       </div>
     </div>
@@ -158,7 +158,7 @@ export function WizardAddCriterionForm({
             placeholder={t("jobs.wizard.placeholders.criterionTitle")}
             value={newCriterionTitle}
             onChange={(e) => setNewCriterionTitle(e.target.value)}
-            className="h-9 bg-background"
+            className="bg-background"
             autoFocus
           />
         </div>
@@ -197,7 +197,7 @@ export function WizardAddCriterionForm({
               },
             ]}
             className="w-full"
-            triggerClassName="w-full h-9 font-normal bg-background"
+            triggerClassName="w-full font-normal bg-background"
           />
         </div>
       </div>

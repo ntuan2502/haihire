@@ -57,8 +57,6 @@ vi.mock("@/i18n", () => ({
         "jobs.wizard.startDateBeforeDeadlineError":
           "Ngày dự kiến bắt đầu phải từ hạn nộp hồ sơ trở về sau",
         "jobs.wizard.charsCount": "ký tự",
-        "jobs.wizard.continueToStep2": "Lưu & tiếp tục",
-        "jobs.wizard.continueToPublish": "Tiếp tục sang bước xuất bản",
         "jobs.wizard.errors.titleRequired":
           "Tiêu đề công việc không được để trống",
         "jobs.wizard.errors.descRequired":
@@ -69,6 +67,7 @@ vi.mock("@/i18n", () => ({
         "jobs.wizard.currencyError": "Vui lòng chọn loại tiền tệ",
         "jobs.wizard.salaryPerError": "Vui lòng chọn kỳ hạn lương",
         "common.cancel": "Hủy bỏ",
+        "common.next": "Tiếp theo",
         "common.required": "Bắt buộc",
         "common.optional": "Tùy chọn",
       };
@@ -133,7 +132,6 @@ describe("WizardStepDetails Component Tests", () => {
     showDescriptionError: false,
     isDescriptionValid: false,
     onContinue: vi.fn(),
-    onCancel: vi.fn(),
     ...overrides,
   });
 
@@ -220,7 +218,7 @@ describe("WizardStepDetails Component Tests", () => {
     const props = createProps({ onContinue });
     render(<WizardStepDetails {...props} />);
 
-    const continueBtn = screen.getByText("Lưu & tiếp tục");
+    const continueBtn = screen.getByText("Tiếp theo");
     expect(continueBtn).not.toBeDisabled();
     fireEvent.click(continueBtn);
 
@@ -262,14 +260,14 @@ describe("WizardStepDetails Component Tests", () => {
     ).toBeInTheDocument();
   });
 
-  it("calls onCancel when cancel button is clicked", () => {
-    const onCancel = vi.fn();
-    const props = createProps({ onCancel });
-    render(<WizardStepDetails {...props} />);
+  it("renders only the Next action in the step 1 desktop footer", () => {
+    render(<WizardStepDetails {...createProps()} />);
 
-    const cancelBtn = screen.getByText("Hủy bỏ");
-    fireEvent.click(cancelBtn);
-
-    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(
+      screen.queryByRole("button", { name: "Hủy bỏ" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Tiếp theo" }),
+    ).toBeInTheDocument();
   });
 });

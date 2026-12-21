@@ -213,12 +213,12 @@ export function ConfirmDestructiveModal({
                 }
                 disabled={isLoading}
                 autoComplete="off"
-                className={`h-9 transition-colors ${inputText.length > 0 && !isMatchValid ? "border-destructive focus-visible:ring-destructive/30" : isMatchValid && inputText.length > 0 ? "border-emerald-500 focus-visible:ring-emerald-500/30 bg-emerald-50/20 dark:bg-emerald-950/20" : ""}`}
+                className={`transition-colors ${inputText.length > 0 && !isMatchValid ? "border-destructive focus-visible:ring-destructive/30" : isMatchValid && inputText.length > 0 ? "border-emerald-500 focus-visible:ring-emerald-500/30 bg-emerald-50/20 dark:bg-emerald-950/20" : ""}`}
               />
             </div>
           )}
 
-          <DialogFooter className="pt-4 mt-1 border-t border-border flex-col-reverse sm:flex-row sm:flex-wrap justify-end gap-2.5 sm:justify-end">
+          <DialogFooter className="pt-4 mt-1 border-t border-border flex-row flex-wrap items-center justify-end gap-2 sm:gap-2.5 sm:justify-end">
             <AppButton
               type="button"
               variant="outline"

@@ -250,6 +250,9 @@ export interface TranslationSchema {
     loginLink: string;
     quickLoginDev: string;
     alreadySignedIn: string;
+    demoAdminDesc: string;
+    demoAdmin1Desc: string;
+    demoAdmin2Desc: string;
     recruiterSignIn: string;
     recruiterSignUp: string;
     orEmail: string;
@@ -411,6 +414,33 @@ export interface TranslationSchema {
     today: string;
     tomorrow: string;
     scheduleNew: string;
+    trendTitle: string;
+    trendApplications: string;
+    trendInterviewed: string;
+    trendHired: string;
+    trendEmpty: string;
+    trendVsPrevious: string;
+    avgTimeToHire: string;
+    avgTimeToHireDays: string;
+    avgTimeToHireUnderOneDay: string;
+    openingsProgress: string;
+    awaitingCountInline: string;
+    funnelDropOffHighlight: string;
+    sourcingTitleAll: string;
+    sourcingEmptyAll: string;
+    sourcingHireRate: string;
+    sourcingTrackedLabel: string;
+    pipelineNewCount: string;
+    interviewsGroupToday: string;
+    interviewsGroupTomorrow: string;
+    interviewsGroupUpcoming: string;
+    interviewsTodayBadge: string;
+    recentColCandidate: string;
+    recentColRole: string;
+    recentColStage: string;
+    recentColMatch: string;
+    recentColApplied: string;
+    analyticsSectionTitle: string;
   };
   pipeline: {
     stages: {
@@ -471,6 +501,11 @@ export interface TranslationSchema {
       settings: string;
     };
     viewPublicPage: string;
+    copyPublicLink: string;
+    linkCopiedToast: string;
+    directApplyLinkLabel: string;
+    directApplyLinkDesc: string;
+    noApplicationsInJob: string;
     fillRequiredFields: string;
     filterJobs: string;
     filterJobsDesc: string;
@@ -486,6 +521,7 @@ export interface TranslationSchema {
     done: string;
     columns: {
       title: string;
+      hiringTarget: string;
       pipeline: string;
     };
     experience: {
@@ -663,8 +699,6 @@ export interface TranslationSchema {
       aiOpenSettingsBtn: string;
       aiMissingJobDetails: string;
       optionalBadge: string;
-      continueToStep2: string;
-      continueToScoring: string;
       scoringTitle: string;
       scoringDesc: string;
       scoringConfiguredBadge: string;
@@ -682,7 +716,6 @@ export interface TranslationSchema {
       deleteCriterion: string;
       weightLabel: string;
       maxScoreLabel: string;
-      keyLabel: string;
       addCustomCriterionTitle: string;
       criterionTitleLabel: string;
       categoryLabel: string;
@@ -715,7 +748,11 @@ export interface TranslationSchema {
       deletePermanentTitle: string;
       deletePermanentDesc: string;
       deleteJobAction: string;
-      continueToPublish: string;
+      // Unsaved-changes cancel confirmation modal
+      cancelUnsavedTitle: string;
+      cancelUnsavedCreateDesc: string;
+      cancelUnsavedEditDesc: string;
+      confirmLeaveAction: string;
       // Delete confirmation modal
       deleteConfirmTitle: string;
       deleteConfirmQuestion: string;
@@ -799,7 +836,6 @@ export interface TranslationSchema {
     import: {
       button: string;
       title: string;
-      backToCandidates: string;
       steps: {
         upload: string;
         map: string;
@@ -2437,6 +2473,7 @@ export interface TranslationSchema {
     applicationDeadline: string;
     startDate: string;
     openingsCount: string;
+    openingsCountOne: string;
   };
   email: {
     title: string;

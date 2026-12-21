@@ -14,6 +14,18 @@ const BADGE_RESTRICTION_PATH = {
     "Import StatusBadge from '@/components/shared' instead of '@/components/ui/badge'.",
 };
 
+const DIALOG_RESTRICTION_PATH = {
+  name: "@/components/ui/dialog",
+  message:
+    "Import FormModal, DetailModal, PreviewModal, or ConfirmDestructiveModal from '@/components/shared' instead of '@/components/ui/dialog'.",
+};
+
+const SHEET_RESTRICTION_PATH = {
+  name: "@/components/ui/sheet",
+  message:
+    "Import SlideOver or FilterDrawer from '@/components/shared' instead of '@/components/ui/sheet'.",
+};
+
 const BARREL_IMPORT_PATTERNS = [
   {
     group: [
@@ -77,7 +89,12 @@ const eslintConfig = defineConfig([
       "no-restricted-imports": [
         "error",
         {
-          paths: [BUTTON_RESTRICTION_PATH, BADGE_RESTRICTION_PATH],
+          paths: [
+            BUTTON_RESTRICTION_PATH,
+            BADGE_RESTRICTION_PATH,
+            DIALOG_RESTRICTION_PATH,
+            SHEET_RESTRICTION_PATH,
+          ],
           patterns: BARREL_IMPORT_PATTERNS,
         },
       ],
@@ -97,6 +114,23 @@ const eslintConfig = defineConfig([
         "error",
         {
           paths: [BUTTON_RESTRICTION_PATH, BADGE_RESTRICTION_PATH],
+        },
+      ],
+    },
+  },
+  {
+    // MobileDrawer is a left-side navigation drawer wrapping shadcn Sheet directly.
+    files: ["src/components/layout/mobile-drawer.tsx"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            BUTTON_RESTRICTION_PATH,
+            BADGE_RESTRICTION_PATH,
+            DIALOG_RESTRICTION_PATH,
+          ],
+          patterns: BARREL_IMPORT_PATTERNS,
         },
       ],
     },

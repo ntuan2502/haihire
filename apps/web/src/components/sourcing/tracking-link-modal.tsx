@@ -390,7 +390,6 @@ export function TrackingLinkModal({
             setName(e.target.value);
             clearFieldError("name");
           }}
-          className="h-9"
         />
         <FieldError
           id="tracking-link-name-input-error"
@@ -414,7 +413,7 @@ export function TrackingLinkModal({
           onChange={handleChannelChange}
           disabled={isPending}
           className="w-full"
-          triggerClassName="w-full h-9 bg-background border-input rounded-md"
+          triggerClassName="w-full bg-background border-input rounded-md"
         />
       </div>
 
@@ -446,7 +445,6 @@ export function TrackingLinkModal({
               setCustomSource(e.target.value);
               clearFieldError("customSource");
             }}
-            className="h-9"
           />
           <FieldError
             id="tracking-link-custom-source-input-error"
@@ -481,7 +479,7 @@ export function TrackingLinkModal({
           icon={lockJob ? Lock : undefined}
           className="w-full"
           triggerClassName={cn(
-            "w-full h-9 bg-background border-input rounded-md",
+            "w-full bg-background border-input rounded-md",
             lockJob && "bg-muted/50 opacity-80 cursor-not-allowed",
           )}
         />

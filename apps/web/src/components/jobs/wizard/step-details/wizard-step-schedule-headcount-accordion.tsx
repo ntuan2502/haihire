@@ -38,27 +38,27 @@ export function WizardStepScheduleHeadcountAccordion({
   const { t } = useI18n();
 
   return (
-    <div className="rounded-lg border border-border bg-muted/30 transition-colors">
+    <div className="rounded-xl border border-border bg-card text-card-foreground shadow-xs transition-colors">
       <button
         type="button"
         aria-expanded={scheduleOpen}
         onClick={() => setScheduleOpen(!scheduleOpen)}
         className={cn(
-          "w-full flex items-center justify-between p-4 text-left cursor-pointer hover:bg-accent/50 transition-colors",
-          !scheduleOpen ? "rounded-lg" : "rounded-t-lg",
+          "w-full flex items-center justify-between p-4 text-left cursor-pointer hover:bg-accent/40 transition-colors",
+          !scheduleOpen ? "rounded-xl" : "rounded-t-xl",
         )}
       >
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 min-w-0">
           {scheduleOpen ? (
-            <ChevronDown className="h-4 w-4 text-muted-foreground" />
+            <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
           ) : (
-            <ChevronRight className="h-4 w-4 text-muted-foreground" />
+            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
           )}
           <span className="text-xs font-semibold text-foreground">
             {t("jobs.wizard.scheduleHeadcountTitle")}
           </span>
-          <span className="rounded-md bg-secondary px-1.5 py-0.5 text-xs font-semibold text-secondary-foreground">
-            {t("jobs.wizard.compensationOptional")}
+          <span className="text-xs font-normal text-muted-foreground shrink-0">
+            ({t("jobs.wizard.compensationOptional")})
           </span>
         </div>
       </button>
@@ -69,7 +69,7 @@ export function WizardStepScheduleHeadcountAccordion({
         </div>
       ) : (
         <div className="px-4 pb-5 pt-4 space-y-4 border-t border-border">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2 gap-3.5">
             <div>
               <label
                 htmlFor="job-application-deadline"
@@ -82,7 +82,7 @@ export function WizardStepScheduleHeadcountAccordion({
                 type="date"
                 value={applicationDeadline}
                 onChange={(e) => setApplicationDeadline(e.target.value)}
-                className="h-9 bg-background"
+                className="bg-background"
               />
               <p className="text-xs text-muted-foreground mt-1">
                 {t("jobs.wizard.applicationDeadlineHint")}
@@ -106,7 +106,7 @@ export function WizardStepScheduleHeadcountAccordion({
                 }
                 onChange={(e) => setStartDate(e.target.value)}
                 className={cn(
-                  "h-9 bg-background",
+                  "bg-background",
                   showStartDateError &&
                     "border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20",
                 )}
@@ -125,7 +125,7 @@ export function WizardStepScheduleHeadcountAccordion({
             </div>
           </div>
 
-          <div className="sm:max-w-xs">
+          <div className="sm:max-w-xs xl:max-w-none">
             <label
               htmlFor="job-openings"
               className="block text-xs font-medium text-foreground mb-1"
@@ -146,7 +146,7 @@ export function WizardStepScheduleHeadcountAccordion({
               onChange={(e) => setOpenings(e.target.value)}
               onBlur={() => setTouched((prev) => ({ ...prev, openings: true }))}
               className={cn(
-                "h-9 bg-background",
+                "bg-background",
                 showOpeningsError &&
                   "border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20",
               )}

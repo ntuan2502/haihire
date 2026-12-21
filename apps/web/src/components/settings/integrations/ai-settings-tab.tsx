@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Brain, KeyRound, Lock } from "lucide-react";
+import { AlertCircle, Brain, KeyRound, Lock } from "lucide-react";
 import {
   AppButton,
   ConfirmDestructiveModal,
@@ -44,9 +44,14 @@ export function AiSettingsTab() {
       <SettingsCard>
         <div
           role="alert"
-          className="flex flex-col items-start gap-3 py-2 text-sm text-destructive"
+          className="flex flex-col items-center justify-center gap-3 py-6 text-center"
         >
-          <p>{t("settings.integrations.ai.overviewLoadError")}</p>
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-destructive/10 text-destructive">
+            <AlertCircle className="h-5 w-5" aria-hidden="true" />
+          </div>
+          <p className="text-xs font-medium text-destructive max-w-sm">
+            {t("settings.integrations.ai.overviewLoadError")}
+          </p>
           <AppButton
             type="button"
             variant="outline"
@@ -154,25 +159,30 @@ export function AiSettingsTab() {
         )}
       </SettingsCard>
 
-      {/* Section 1: Multi-API Keys */}
-      <AiConnectionsSection
-        connections={overview.connections}
-        policy={overview.policy}
-        routes={overview.routes}
-        disabled={isLocked}
-      />
+      {/* Sections: Multi-API Keys + Per-feature & Proxy Routing */}
+      <div className="grid grid-cols-1 2xl:grid-cols-12 gap-4 items-start min-w-0">
+        <div className="2xl:col-span-5 min-w-0">
+          <AiConnectionsSection
+            connections={overview.connections}
+            policy={overview.policy}
+            routes={overview.routes}
+            disabled={isLocked}
+          />
+        </div>
 
-      {/* Section 2: Per-feature & Proxy Routing */}
-      <AiRoutingSection
-        connections={overview.connections}
-        policy={overview.policy}
-        routes={overview.routes}
-        masterEnabled={isEnabled}
-        autoScoreApplications={autoScoreApplications}
-        onToggleAutoScore={handleToggleAutoScore}
-        isUpdatingAutoScore={updatePolicyMutation.isPending}
-        disabled={isLocked}
-      />
+        <div className="2xl:col-span-7 min-w-0">
+          <AiRoutingSection
+            connections={overview.connections}
+            policy={overview.policy}
+            routes={overview.routes}
+            masterEnabled={isEnabled}
+            autoScoreApplications={autoScoreApplications}
+            onToggleAutoScore={handleToggleAutoScore}
+            isUpdatingAutoScore={updatePolicyMutation.isPending}
+            disabled={isLocked}
+          />
+        </div>
+      </div>
 
       {/* Security Footer */}
       <div className="flex items-center gap-2 text-xs text-muted-foreground">

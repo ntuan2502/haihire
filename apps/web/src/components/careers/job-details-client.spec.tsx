@@ -146,7 +146,7 @@ describe("JobDetailsClient Accessibility", () => {
     expect(screen.queryByText("resume.pdf")).not.toBeInTheDocument();
   });
 
-  it("renders single-column editorial layout without redundant hero applyNow button", () => {
+  it("renders single-column editorial layout with an above-the-fold Apply jump CTA", () => {
     render(
       <JobDetailsClient
         initialJob={mockJob}
@@ -156,7 +156,8 @@ describe("JobDetailsClient Accessibility", () => {
       />,
     );
 
-    expect(screen.queryByText("careers.applyNow")).not.toBeInTheDocument();
+    const applyJump = screen.getByRole("link", { name: "careers.applyNow" });
+    expect(applyJump).toHaveAttribute("href", "#apply-form");
     expect(
       screen.getByRole("heading", { name: "Senior Full-Stack Engineer" }),
     ).toBeInTheDocument();

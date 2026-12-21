@@ -80,7 +80,7 @@ export function ActiveFilterChipsBar({
             onClick={chip.onRemove}
             title={chip.removeTitle ?? t("common.removeFilter")}
             aria-label={chip.removeAriaLabel}
-            className="hover:text-foreground hover:bg-accent cursor-pointer p-0.5 rounded-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            className="-mr-1 p-1.5 rounded-sm hover:text-foreground hover:bg-accent cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <X className="h-3 w-3" aria-hidden="true" />
           </button>

@@ -1,8 +1,19 @@
-import { Plus } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Clock, Plus } from "lucide-react";
 import { extractDateTimeInTimezone } from "@haihire/shared";
+import { AppButton, CountBadge } from "@/components/shared";
+import {
+  InterviewFormatBadge,
+  InterviewRoundBadge,
+} from "@/components/interviews/shared";
 import { useLocalization } from "@/components/providers";
-import { useIsMobile } from "@/hooks/use-mobile";
-import { formatDate, resolveEffectiveTimezone } from "@/lib/utils";
+import { useCardTableView } from "@/hooks/use-below-lg";
+import {
+  formatDate,
+  formatTime,
+  getCandidateDisplayName,
+  resolveEffectiveTimezone,
+} from "@/lib/utils";
 import { useI18n } from "@/i18n";
 import { CalendarEventChip } from "./calendar-event-chip";
 import type {
@@ -31,7 +42,7 @@ export function CalendarMonthView({
   canEdit = true,
 }: CalendarMonthViewProps) {
   const { t } = useI18n();
-  const isMobile = useIsMobile();
+  const useCompactLayout = useCardTableView();
   const { localization, isConfigured } = useLocalization();
   const locOverrides = isConfigured ? localization : undefined;
   const effectiveTimezone = resolveEffectiveTimezone(
@@ -43,80 +54,238 @@ export function CalendarMonthView({
     effectiveTimezone,
   ).date;
 
-  if (isMobile) {
+  const monthKey = monthDays[10]?.dateStr?.slice(0, 7) ?? todayYmd.slice(0, 7);
+  const defaultMobileDate = useMemo(() => {
+    const hasToday = monthDays.some((d) => d.dateStr === todayYmd);
+    if (hasToday) return todayYmd;
+    const firstWithEvents = monthDays.find(
+      (d) => d.isCurrentMonth && (eventsByDate.get(d.dateStr)?.length ?? 0) > 0,
+    );
+    if (firstWithEvents) return firstWithEvents.dateStr;
     return (
-      <div className="rounded-xl border border-border bg-card text-card-foreground shadow-xs overflow-hidden">
-        <div className="grid grid-cols-7 border-b border-border bg-muted/50 text-center py-2 text-xs font-bold text-muted-foreground">
-          {dayHeaders.map((day, idx) => (
-            <div
-              key={day}
-              data-weekend={idx >= 5 ? "true" : undefined}
-              className={
-                idx >= 5 ? "text-rose-500/80 dark:text-rose-400/80" : ""
-              }
-            >
-              {day}
-            </div>
-          ))}
-        </div>
+      monthDays.find((d) => d.isCurrentMonth)?.dateStr ??
+      monthDays[0]?.dateStr ??
+      todayYmd
+    );
+  }, [monthDays, eventsByDate, todayYmd]);
 
-        <div className="grid grid-cols-7 divide-x divide-y divide-border">
-          {monthDays.map((day, idx) => {
-            const events = eventsByDate.get(day.dateStr) || [];
-            const isWeekend = idx % 7 === 5 || idx % 7 === 6;
-            const allScored =
-              events.length > 0 &&
-              events.every((evt) => Boolean(evt.interview.scorecard));
+  const [mobileSelection, setMobileSelection] = useState<{
+    monthKey: string;
+    dateStr: string;
+  }>({ monthKey, dateStr: defaultMobileDate });
 
-            return (
-              <button
-                key={`${day.dateStr}-${idx}`}
-                type="button"
-                onClick={() =>
-                  onOpenDayDetails({
-                    dateStr: day.dateStr,
-                    dayNumber: day.dayNumber,
-                  })
+  const selectedMobileDate =
+    mobileSelection.monthKey === monthKey
+      ? mobileSelection.dateStr
+      : defaultMobileDate;
+
+  if (useCompactLayout) {
+    const selectedDayEvents = eventsByDate.get(selectedMobileDate) || [];
+    const selectedDayNumber = Number(selectedMobileDate.slice(-2)) || 1;
+    const formattedSelectedDate = formatDate(
+      selectedMobileDate,
+      "numeric",
+      locOverrides,
+    );
+
+    return (
+      <div className="space-y-3">
+        <div className="rounded-xl border border-border bg-card text-card-foreground shadow-xs overflow-hidden">
+          <div className="grid grid-cols-7 border-b border-border bg-muted/50 text-center py-2 text-xs font-bold text-muted-foreground">
+            {dayHeaders.map((day, idx) => (
+              <div
+                key={day}
+                data-weekend={idx >= 5 ? "true" : undefined}
+                className={
+                  idx >= 5 ? "text-rose-500/80 dark:text-rose-400/80" : ""
                 }
-                aria-label={`${formatDate(day.dateStr, "numeric", locOverrides)}${
-                  events.length > 0 ? ` (${events.length})` : ""
-                }`}
-                className={`min-h-[56px] p-1.5 flex flex-col items-center justify-between transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${
-                  day.isCurrentMonth
-                    ? isWeekend
-                      ? "bg-muted/20 hover:bg-muted/40"
-                      : "bg-card hover:bg-muted/30"
-                    : "bg-muted/40 text-muted-foreground"
-                } ${day.isToday ? "ring-2 ring-inset ring-primary/40 bg-primary/5" : ""}`}
               >
-                <span
-                  className={`inline-flex items-center justify-center text-xs font-bold rounded-md ${
-                    day.isToday
-                      ? "h-6 w-6 bg-primary text-primary-foreground shadow-2xs"
-                      : day.isCurrentMonth
-                        ? "text-foreground"
-                        : "text-muted-foreground"
+                {day}
+              </div>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-7 divide-x divide-y divide-border">
+            {monthDays.map((day, idx) => {
+              const events = eventsByDate.get(day.dateStr) || [];
+              const isWeekend = idx % 7 === 5 || idx % 7 === 6;
+              const isSelected = selectedMobileDate === day.dateStr;
+              const allScored =
+                events.length > 0 &&
+                events.every((evt) => Boolean(evt.interview.scorecard));
+
+              return (
+                <button
+                  key={`${day.dateStr}-${idx}`}
+                  type="button"
+                  onClick={() => {
+                    if (isSelected && events.length > 0) {
+                      onOpenDayDetails({
+                        dateStr: day.dateStr,
+                        dayNumber: day.dayNumber,
+                      });
+                      return;
+                    }
+                    setMobileSelection({ monthKey, dateStr: day.dateStr });
+                  }}
+                  aria-pressed={isSelected}
+                  aria-label={`${formatDate(day.dateStr, "numeric", locOverrides)}${
+                    events.length > 0 ? ` (${events.length})` : ""
+                  }`}
+                  className={`min-h-[56px] p-1.5 flex flex-col items-center justify-between transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${
+                    day.isCurrentMonth
+                      ? isWeekend
+                        ? "bg-muted/20 hover:bg-muted/40"
+                        : "bg-card hover:bg-muted/30"
+                      : "bg-muted/40 text-muted-foreground"
+                  } ${
+                    isSelected
+                      ? "ring-2 ring-inset ring-primary bg-primary/10"
+                      : day.isToday
+                        ? "ring-2 ring-inset ring-primary/40 bg-primary/5"
+                        : ""
                   }`}
                 >
-                  {day.dayNumber}
-                </span>
-
-                {events.length > 0 ? (
                   <span
-                    className={`mt-1 px-1.5 py-0.5 rounded-full text-xs font-bold leading-none tabular-nums ${
-                      allScored
-                        ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                        : "bg-primary/15 text-primary"
+                    className={`inline-flex items-center justify-center text-xs font-bold rounded-md ${
+                      day.isToday
+                        ? "h-6 w-6 bg-primary text-primary-foreground shadow-2xs"
+                        : isSelected
+                          ? "text-primary"
+                          : day.isCurrentMonth
+                            ? "text-foreground"
+                            : "text-muted-foreground"
                     }`}
                   >
-                    {events.length}
+                    {day.dayNumber}
                   </span>
-                ) : (
-                  <span className="h-4" aria-hidden="true" />
-                )}
-              </button>
-            );
-          })}
+
+                  {events.length > 0 ? (
+                    <CountBadge
+                      count={events.length}
+                      tone={allScored ? "muted" : "primary"}
+                      className={
+                        allScored
+                          ? "mt-1 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-bold"
+                          : "mt-1 bg-primary/15 font-bold"
+                      }
+                    />
+                  ) : (
+                    <span className="h-4" aria-hidden="true" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Selected Day Inline Agenda */}
+        <div className="rounded-xl border border-border bg-card text-card-foreground shadow-xs overflow-hidden">
+          <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 border-b border-border bg-muted/30">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-xs font-semibold text-foreground tabular-nums truncate">
+                {formattedSelectedDate}
+              </span>
+              {selectedDayEvents.length > 0 && (
+                <CountBadge
+                  count={selectedDayEvents.length}
+                  size="sm"
+                  className="border border-border"
+                />
+              )}
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              {selectedDayEvents.length > 0 && (
+                <AppButton
+                  type="button"
+                  variant="ghost"
+                  onClick={() =>
+                    onOpenDayDetails({
+                      dateStr: selectedMobileDate,
+                      dayNumber: selectedDayNumber,
+                    })
+                  }
+                >
+                  {t("common.details")}
+                </AppButton>
+              )}
+              {canEdit && selectedMobileDate >= todayYmd && (
+                <AppButton
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  icon={Plus}
+                  onClick={() => onScheduleDate(selectedMobileDate)}
+                  aria-label={`${t("interviews.scheduleNew")} ${formattedSelectedDate}`}
+                  title={`${t("interviews.scheduleNew")} ${formattedSelectedDate}`}
+                />
+              )}
+            </div>
+          </div>
+
+          {selectedDayEvents.length === 0 ? (
+            <div className="px-4 py-6 text-center flex flex-col items-center justify-center gap-1.5">
+              <Clock
+                className="h-4 w-4 text-muted-foreground/60"
+                aria-hidden="true"
+              />
+              <p className="text-xs text-muted-foreground">
+                {t("interviews.noScheduleForDay")}
+              </p>
+            </div>
+          ) : (
+            <div className="divide-y divide-border">
+              {selectedDayEvents.map((evt, idx) => {
+                const candidateName = getCandidateDisplayName(
+                  evt.application,
+                  locOverrides,
+                );
+                const formattedTime = formatTime(
+                  evt.interview.scheduledAt,
+                  locOverrides,
+                );
+
+                return (
+                  <button
+                    key={evt.interview.id || `${evt.application.id}-${idx}`}
+                    type="button"
+                    onClick={() => onSelectEvent(evt)}
+                    aria-label={t("interviews.interviewEventAria", {
+                      candidate: candidateName,
+                      time: formattedTime,
+                    })}
+                    className="w-full text-left px-3.5 py-2.5 hover:bg-muted/40 transition-colors cursor-pointer space-y-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                  >
+                    <div className="space-y-1">
+                      <div className="min-w-0">
+                        <span className="text-xs font-semibold text-foreground truncate block">
+                          {candidateName}
+                        </span>
+                        <span className="text-xs text-muted-foreground truncate block">
+                          {evt.job?.title || t("interviews.defaultJob")}
+                        </span>
+                      </div>
+                      <InterviewRoundBadge
+                        interview={evt.interview}
+                        className="whitespace-normal break-words text-muted-foreground"
+                      />
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-foreground tabular-nums">
+                        <Clock
+                          className="h-3 w-3 text-muted-foreground shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span>{formattedTime}</span>
+                      </span>
+                      <InterviewFormatBadge interview={evt.interview} />
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
     );

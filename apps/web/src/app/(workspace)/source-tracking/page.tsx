@@ -192,8 +192,15 @@ function SourceTrackingContent() {
         }
       />
 
-      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+      <div
+        className={
+          activeTab === "attribution"
+            ? "flex flex-col 2xl:flex-row 2xl:items-center justify-between gap-3"
+            : "flex flex-col xl:flex-row xl:items-center justify-between gap-3"
+        }
+      >
         <SegmentedTabs
+          wrap
           tabs={tabItems}
           activeTab={activeTab}
           onChange={(newTab) => {
@@ -208,9 +215,21 @@ function SourceTrackingContent() {
           }}
         />
 
-        <div className="flex items-center gap-2.5 flex-wrap w-full xl:w-auto">
+        <div
+          className={
+            activeTab === "attribution"
+              ? "flex items-center gap-2 sm:gap-2.5 flex-wrap xl:flex-nowrap w-full 2xl:w-auto"
+              : "flex items-center gap-2 sm:gap-2.5 flex-wrap w-full xl:w-auto"
+          }
+        >
           {activeTab !== "overview" && (
-            <div className="w-full sm:w-64 md:w-72 sm:flex-initial">
+            <div
+              className={
+                activeTab === "attribution"
+                  ? "w-full sm:flex-1 sm:min-w-[180px] 2xl:flex-initial 2xl:w-64"
+                  : "w-full sm:w-64 md:w-72 sm:flex-initial"
+              }
+            >
               <SearchInput
                 placeholder={
                   activeTab === "links"
@@ -244,7 +263,7 @@ function SourceTrackingContent() {
               ...jobsList.map((j) => ({ value: j.id, label: j.title })),
             ]}
             placeholder={t("sourcing.allJobs")}
-            className="flex-1 min-w-[140px] sm:flex-initial sm:w-48 shrink-0"
+            className="flex-1 min-w-[140px] sm:flex-initial sm:w-44 shrink-0"
             triggerClassName="w-full font-medium bg-background"
           />
 
@@ -265,7 +284,7 @@ function SourceTrackingContent() {
                 })),
               ]}
               placeholder={t("sourcing.allSources")}
-              className="flex-1 min-w-[140px] sm:flex-initial sm:w-44 shrink-0"
+              className="flex-1 min-w-[140px] sm:flex-initial sm:w-40 shrink-0"
               triggerClassName="w-full font-medium bg-background"
             />
           )}
@@ -279,7 +298,7 @@ function SourceTrackingContent() {
                   page: 1,
                 });
               }}
-              className="flex-1 min-w-[120px] sm:flex-initial sm:w-36 shrink-0"
+              className="flex-1 min-w-[120px] sm:flex-initial sm:w-32 shrink-0"
             />
           )}
         </div>

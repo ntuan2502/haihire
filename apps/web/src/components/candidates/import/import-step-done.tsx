@@ -49,7 +49,13 @@ export function ImportStepDone({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+      <div
+        className={
+          selectedJobId
+            ? "grid grid-cols-2 sm:grid-cols-5 gap-3"
+            : "grid grid-cols-2 sm:grid-cols-4 gap-3"
+        }
+      >
         <div className="rounded-lg border border-emerald-200 bg-emerald-50/50 dark:border-emerald-900/50 dark:bg-emerald-950/20 p-3">
           <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
             {t("candidates.import.done.createdCount")}

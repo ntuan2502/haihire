@@ -213,7 +213,6 @@ export function DeletedOrganizationsCard({
                           ),
                         }))
                       }
-                      className="h-9"
                     />
                     <AppButton
                       type="submit"

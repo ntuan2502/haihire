@@ -15,6 +15,7 @@ import {
 } from "@haihire/shared";
 import { useI18n } from "@/i18n";
 import { useLocalization } from "@/components/providers";
+import { usePreviewDeviceCapability } from "@/hooks/use-preview-device-capability";
 import type {
   ApplicationFormFieldMode,
   JobType,
@@ -85,6 +86,8 @@ export function WizardPreviewModal({
   const { t } = useI18n();
   const { localization } = useLocalization();
   const isLastFirst = localization.nameDisplayOrder === "LAST_FIRST";
+  const { allowedDevices, effectiveDevice, frameDevice, canSwitchDevice } =
+    usePreviewDeviceCapability(previewDevice);
 
   const previewJob: JobDetailsHeroJob & { description?: string | null } = {
     title: jobTitle,
@@ -120,14 +123,17 @@ export function WizardPreviewModal({
       height="h-[90dvh]"
       allowMaximize={true}
       headerActions={
-        <DevicePreviewSelector
-          device={previewDevice}
-          onChange={setPreviewDevice}
-        />
+        canSwitchDevice ? (
+          <DevicePreviewSelector
+            device={effectiveDevice}
+            allowedDevices={allowedDevices}
+            onChange={setPreviewDevice}
+          />
+        ) : undefined
       }
     >
       {({ isMaximized }) => (
-        <DevicePreviewFrame device={previewDevice} isMaximized={isMaximized}>
+        <DevicePreviewFrame device={frameDevice} isMaximized={isMaximized}>
           <div className="w-full max-w-4xl mx-auto px-4 @sm:px-6 py-5 @sm:py-8">
             <JobPublicDetailLayout
               job={previewJob}

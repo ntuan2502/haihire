@@ -65,7 +65,6 @@ function renderStatusAction(action: StatusStateAction) {
         variant={variant}
         icon={action.icon}
         onClick={action.onClick}
-        className="font-semibold"
       >
         <span>{action.label}</span>
       </AppButton>
@@ -74,12 +73,7 @@ function renderStatusAction(action: StatusStateAction) {
 
   if (action.href) {
     return (
-      <AppButton
-        href={action.href}
-        variant={variant}
-        icon={action.icon}
-        className="font-semibold"
-      >
+      <AppButton href={action.href} variant={variant} icon={action.icon}>
         <span>{action.label}</span>
       </AppButton>
     );

@@ -307,7 +307,7 @@ export function InviteLinksCard({
             return (
               <div
                 key={link.id}
-                className={`py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 transition-opacity ${
+                className={`py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 transition-opacity ${
                   isInactive ? "opacity-65" : ""
                 }`}
               >
@@ -354,7 +354,7 @@ export function InviteLinksCard({
                         <button
                           type="button"
                           onClick={() => onViewUsagesClick(link)}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/50 hover:bg-muted px-2 py-0.5 text-xs font-medium text-foreground transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/50 hover:bg-muted px-2 py-0.5 text-xs font-medium text-foreground whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           {recentUsages.length > 0 && (
                             <span className="flex -space-x-1.5">
@@ -385,7 +385,7 @@ export function InviteLinksCard({
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-end gap-2 w-full sm:w-auto shrink-0 pt-2 border-t border-border/60 sm:pt-0 sm:border-t-0">
+                <div className="flex flex-wrap items-center justify-end gap-2 w-full lg:w-auto shrink-0 pt-2 border-t border-border/60 lg:pt-0 lg:border-t-0">
                   {!isInactive && (
                     <AppButton
                       type="button"

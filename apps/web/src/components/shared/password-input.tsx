@@ -56,7 +56,7 @@ export function PasswordInput({
             : (showLabel ?? t("auth.showPassword"))
         }
         aria-pressed={isVisible}
-        className="absolute right-1 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-sm text-muted-foreground hover:text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="absolute right-1 top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-sm text-muted-foreground hover:text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         {isVisible ? (
           <EyeOff className="h-4 w-4" aria-hidden="true" />

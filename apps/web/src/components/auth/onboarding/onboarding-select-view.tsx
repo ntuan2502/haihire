@@ -1,8 +1,8 @@
 "use client";
 
-import { ArrowRight, Loader2 } from "lucide-react";
+import { ArrowRight, Building2, Loader2 } from "lucide-react";
 import { cn } from "cn";
-import { OrganizationLogo } from "@/components/shared";
+import { EmptySectionState, OrganizationLogo } from "@/components/shared";
 import type { Organization } from "@/types";
 import { useI18n } from "@/i18n";
 
@@ -44,11 +44,10 @@ export function OnboardingSelectView({
             </p>
           </div>
         ) : displayOrgs.length === 0 ? (
-          <div className="p-6 text-center rounded-xl border border-dashed border-border bg-card/50">
-            <p className="text-sm text-muted-foreground">
-              {t("onboarding.noWorkspaces")}
-            </p>
-          </div>
+          <EmptySectionState
+            icon={Building2}
+            title={t("onboarding.noWorkspaces")}
+          />
         ) : (
           displayOrgs.map((org) => {
             const isActive = org.id === activeOrgId;
@@ -87,8 +86,8 @@ export function OnboardingSelectView({
                   </span>
                 ) : (
                   <span className="text-xs text-muted-foreground group-hover:text-primary transition-colors flex items-center gap-1 sm:opacity-0 sm:group-hover:opacity-100 shrink-0 whitespace-nowrap">
-                    <ArrowRight className="h-3.5 w-3.5" />
                     <span>{t("onboarding.openWorkspace")}</span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </span>
                 )}
               </button>

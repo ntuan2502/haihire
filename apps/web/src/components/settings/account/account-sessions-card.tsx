@@ -7,6 +7,7 @@ import {
   AppButton,
   ConfirmDestructiveModal,
   LoadingSpinner,
+  StatusBadge,
 } from "@/components/shared";
 import { useLocalization } from "@/components/providers";
 import { parseUserAgent } from "@/components/settings/audit-log/audit-log-formatters";
@@ -72,12 +73,12 @@ export function AccountSessionsCard() {
   return (
     <>
       <SettingsCard className="space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-border">
-          <div className="flex items-start gap-3">
+        <div className="flex flex-col 2xl:flex-row 2xl:items-center justify-between gap-3 pb-4 border-b border-border">
+          <div className="flex items-start gap-3 min-w-0">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-muted/60 text-foreground shrink-0">
               <Monitor className="h-5 w-5" aria-hidden="true" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h3 className="text-sm font-semibold text-foreground">
                 {t("settings.accountSecurity.sessionsTitle")}
               </h3>
@@ -92,7 +93,7 @@ export function AccountSessionsCard() {
               variant="destructive"
               icon={LogOut}
               onClick={() => setConfirmRevokeOthersOpen(true)}
-              className="self-end sm:self-auto shrink-0"
+              className="self-start 2xl:self-auto shrink-0"
             >
               {t("settings.accountSecurity.revokeOthersBtn")}
             </AppButton>
@@ -147,9 +148,9 @@ export function AccountSessionsCard() {
                           {deviceLabel}
                         </span>
                         {session.isCurrent && (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
+                          <StatusBadge tone="success">
                             {t("settings.accountSecurity.currentSessionBadge")}
-                          </span>
+                          </StatusBadge>
                         )}
                       </div>
                       <p className="text-xs text-muted-foreground">

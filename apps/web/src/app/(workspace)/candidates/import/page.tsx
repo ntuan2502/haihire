@@ -1,7 +1,5 @@
 "use client";
 
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import { ImportStepper } from "@/components/candidates/import/import-stepper";
 import { ImportStepUpload } from "@/components/candidates/import/import-step-upload";
 import { ImportStepMapColumns } from "@/components/candidates/import/import-step-map-columns";
@@ -14,16 +12,6 @@ export default function ImportCandidatesPage() {
 
   return (
     <div className="flex-1 w-full p-4 sm:p-6 space-y-6">
-      <div>
-        <Link
-          href="/candidates"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>{flow.t("candidates.import.backToCandidates")}</span>
-        </Link>
-      </div>
-
       <div className="space-y-4">
         <h1 className="text-lg sm:text-2xl font-bold text-foreground tracking-tight">
           {flow.t("candidates.import.title")}

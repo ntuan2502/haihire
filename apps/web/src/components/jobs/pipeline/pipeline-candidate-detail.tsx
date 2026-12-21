@@ -25,7 +25,6 @@ import type {
 import type { StageConfig } from "@/lib/stages";
 import type { ScheduledInterviewInfo } from "@/lib/interviews";
 import { formatDate, getCandidateDisplayName } from "@/lib/utils";
-import { getJobTypeLabel } from "@/lib/jobs";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import { useApplicationNotes } from "@/hooks/use-queries";
 import { useI18n } from "@/i18n";
@@ -62,7 +61,7 @@ export function PipelineCandidateDetail({
   currentStageConfig,
   mobileDetailOpen,
   onCloseMobileDetail,
-  job,
+  job: _job,
   canEdit,
   isMovingStage,
   isDeletingApp = false,
@@ -98,10 +97,10 @@ export function PipelineCandidateDetail({
     return (
       <section
         className={`flex-1 min-h-0 h-full overflow-y-auto bg-background p-4 sm:p-6 ${
-          mobileDetailOpen ? "block" : "hidden md:block"
+          mobileDetailOpen ? "block" : "hidden lg:block"
         }`}
       >
-        <div className="md:hidden pb-2">
+        <div className="lg:hidden pb-2">
           <AppButton
             type="button"
             variant="outline"
@@ -146,7 +145,7 @@ export function PipelineCandidateDetail({
   return (
     <section
       className={`flex-1 min-h-0 h-full overflow-y-auto bg-background p-4 sm:p-6 ${
-        mobileDetailOpen ? "block" : "hidden md:block"
+        mobileDetailOpen ? "block" : "hidden lg:block"
       }`}
     >
       <div className="w-full space-y-4 pb-12">
@@ -164,7 +163,7 @@ export function PipelineCandidateDetail({
               onClick={onCloseMobileDetail}
               aria-label={t("pipeline.backToList")}
               title={t("pipeline.backToList")}
-              className="md:hidden shrink-0"
+              className="lg:hidden shrink-0"
             />
           }
           onSelectStage={onMoveStage}
@@ -180,8 +179,6 @@ export function PipelineCandidateDetail({
           rejectionReason={selectedCandidate.rejectionReason}
           candidateEmail={candidateEmail}
           candidatePhone={candidatePhone}
-          jobTitle={job?.title}
-          jobTypeLabel={job?.type ? getJobTypeLabel(job.type, t) : undefined}
           appliedDate={appliedDate}
           onOpenSendEmail={onOpenSendEmail}
           extraActions={

@@ -214,20 +214,11 @@ export function useJobWizardSubmit({
     }
   };
 
-  const handleCancel = () => {
-    if (mode === "create") {
-      router.push("/jobs");
-    } else {
-      router.push(`/jobs/${initialJob?.id}/pipeline`);
-    }
-  };
-
   return {
     isSaving,
     isDeleting: deleteJobMutation.isPending,
     formattedSalaryRange,
     handleSaveJob,
     handleDeleteJob,
-    handleCancel,
   };
 }

@@ -79,7 +79,6 @@ export function TrackingLinkUtmFields({
             onChange(e.target.value);
             clearFieldError(fieldKey);
           }}
-          className="h-9"
         />
         <FieldError id={errorId} message={errorMessage} />
       </div>

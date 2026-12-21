@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
   Building2,
@@ -30,7 +31,7 @@ import { ApplicationsTableRow } from "./applications-table-row";
 import type { Application, Job } from "@/types";
 import type { SortField, SortDirection } from "../types";
 import { useHasPermission } from "@/hooks/use-has-permission";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useCardTableView } from "@/hooks/use-below-lg";
 import { getJobTypeLabel } from "@/lib/jobs";
 import { formatRelativeTime, getCandidateDisplayName } from "@/lib/utils";
 import { useI18n } from "@/i18n";
@@ -39,6 +40,8 @@ interface ApplicationsTableViewProps {
   baseApplications: Application[];
   paginatedApps: Application[];
   jobMap: Map<string, Job>;
+  fixedJobId?: string;
+  emptyStateAction?: ReactNode;
   visibleColumns: {
     candidate: boolean;
     email: boolean;
@@ -66,6 +69,8 @@ interface ApplicationsTableViewProps {
 export function ApplicationsTableView({
   paginatedApps,
   jobMap,
+  fixedJobId,
+  emptyStateAction,
   visibleColumns,
   sortField,
   sortDirection,
@@ -84,7 +89,7 @@ export function ApplicationsTableView({
 }: ApplicationsTableViewProps) {
   const router = useRouter();
   const { t, locale } = useI18n();
-  const isMobile = useIsMobile();
+  const useCardLayout = useCardTableView();
   const canDeleteApplication = useHasPermission("application:delete");
   const canViewJobs = useHasPermission("job:view");
 
@@ -113,6 +118,8 @@ export function ApplicationsTableView({
           <AppButton type="button" variant="outline" onClick={onResetFilters}>
             {t("jobs.resetAll")}
           </AppButton>
+        ) : emptyStateAction ? (
+          emptyStateAction
         ) : (
           canViewJobs && (
             <AppButton type="button" onClick={() => router.push("/jobs")}>
@@ -137,7 +144,7 @@ export function ApplicationsTableView({
     />
   );
 
-  if (isMobile) {
+  if (useCardLayout) {
     return (
       <div className="space-y-3">
         <div className="space-y-2.5">
@@ -201,7 +208,7 @@ export function ApplicationsTableView({
                 </div>
 
                 <div className="space-y-1 text-xs text-muted-foreground">
-                  {job && (
+                  {!fixedJobId && job && (
                     <div className="flex items-start gap-1.5">
                       <Building2
                         className="h-3.5 w-3.5 mt-0.5 text-muted-foreground shrink-0"
@@ -304,10 +311,11 @@ export function ApplicationsTableView({
                   isSorted={sortField === col.id}
                   sortDirection={sortDirection}
                   onSort={() => handleSort(col.id)}
+                  className="px-2 2xl:px-3.5"
                 />
               );
             })}
-            <TableHead className="px-4 sm:px-5 text-right min-w-[100px]">
+            <TableHead className="px-1.5 2xl:px-3 text-right min-w-[68px]">
               {t("common.actions")}
             </TableHead>
           </TableRow>

@@ -35,7 +35,7 @@ export function CandidateDrawerDetails({
   const normalizedEmail = normalizeEmailAddress(candidate.email);
 
   return (
-    <div className="rounded-xl border border-border bg-card text-card-foreground p-5 sm:p-6 shadow-xs space-y-4">
+    <div className="rounded-xl border border-border bg-card text-card-foreground p-5 sm:p-6 shadow-xs space-y-4 @container">
       {/* Candidate Name & Contact Header */}
       <div className="space-y-1">
         <h2 className="text-lg sm:text-xl font-bold text-foreground break-words">

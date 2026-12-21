@@ -69,10 +69,15 @@ const mockApplications: Application[] = [
   },
 ];
 
+let currentMockApplications: Application[] = mockApplications;
+
 vi.mock("@/hooks/use-queries", () => ({
   useJob: () => ({ data: mockJob, isLoading: false }),
   useJobStages: () => ({ data: undefined, isLoading: false }),
-  useJobApplications: () => ({ data: mockApplications, isLoading: false }),
+  useJobApplications: () => ({
+    data: currentMockApplications,
+    isLoading: false,
+  }),
   useUpdateCandidateMutation: () => ({
     mutateAsync: vi.fn(),
     isPending: false,
@@ -91,6 +96,7 @@ vi.mock("@/hooks/use-queries", () => ({
 describe("usePipelineKanban", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    currentMockApplications = mockApplications;
     mockSearchParamString = "";
     window.history.replaceState(null, "", "/jobs/job-1/pipeline");
   });
@@ -308,5 +314,14 @@ describe("usePipelineKanban", () => {
     expect(result.current.selectedStage).toBe("SCREENING");
     expect(result.current.selectedAppId).toBe("app-2");
     expect(result.current.candidateTab).toBe("interviews");
+  });
+
+  it("auto-selects the first non-empty stage when APPLIED is empty and no stage param is present", () => {
+    currentMockApplications = mockApplications.filter(
+      (a) => a.stage !== "APPLIED",
+    );
+    const { result } = renderHook(() => usePipelineKanban("job-1"));
+
+    expect(result.current.selectedStage).toBe("SCREENING");
   });
 });

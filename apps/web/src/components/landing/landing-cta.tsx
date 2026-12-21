@@ -18,7 +18,7 @@ export const LandingCta: React.FC = () => {
             {t("landing.ctaBadge")}
           </p>
 
-          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-medium text-foreground tracking-tight leading-tight">
+          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-medium text-foreground tracking-tight leading-tight text-balance">
             {t("landing.ctaTitle")}
           </h2>
 
@@ -32,7 +32,8 @@ export const LandingCta: React.FC = () => {
                 href={user?.organizationId ? "/dashboard" : "/auth/onboarding"}
                 size="lg"
                 icon={ArrowRight}
-                className="rounded-lg px-6 h-11 font-medium"
+                iconPosition="right"
+                className="rounded-lg px-6 font-medium"
               >
                 {t("landing.enterDashboard")}
               </AppButton>
@@ -42,7 +43,8 @@ export const LandingCta: React.FC = () => {
                 prefetch={false}
                 size="lg"
                 icon={ArrowRight}
-                className="rounded-lg px-6 h-11 font-medium"
+                iconPosition="right"
+                className="rounded-lg px-6 font-medium"
               >
                 {t("landing.ctaButton")}
               </AppButton>

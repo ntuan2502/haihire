@@ -307,6 +307,33 @@ describe("ApplicationsController", () => {
       const stats = await controller.getStats(recruiterReq as never, "org-1");
       expect(mockService.getStats).toHaveBeenCalledWith("org-1", "org-1");
       expect(stats.totalApplications).toBe(150);
+
+      mockService.getStats.mockResolvedValueOnce({
+        totalApplications: 12,
+        byStage: {
+          APPLIED: 5,
+          SCREENING: 4,
+          INTERVIEW: 2,
+          OFFER: 0,
+          HIRED: 1,
+          REJECTED: 0,
+        },
+        byJob: {},
+        timeRange: "30d",
+      });
+
+      const periodStats = await controller.getStats(
+        recruiterReq as never,
+        "org-1",
+        "30d",
+      );
+      expect(mockService.getStats).toHaveBeenLastCalledWith(
+        "org-1",
+        "org-1",
+        null,
+        "30d",
+      );
+      expect(periodStats.timeRange).toBe("30d");
     });
   });
 

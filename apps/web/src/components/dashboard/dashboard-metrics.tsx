@@ -1,6 +1,8 @@
 "use client";
 
-import Link from "next/link";
+import type { ComponentType, SVGProps } from "react";
+import { Briefcase, FileText, Inbox, Users } from "lucide-react";
+import { MetricCard, type MetricCardColor } from "@/components/shared";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useI18n } from "@/i18n";
 import { cn } from "cn";
@@ -9,9 +11,14 @@ interface DashboardMetricsProps {
   openJobsCount: number;
   draftJobsCount: number;
   closedJobsCount?: number;
+  totalOpeningsCount?: number;
+  hiredCount?: number;
   totalCandidatesCount: number;
+  upcomingTodayCount?: number;
   totalApplicationsCount: number;
+  liveHiredCount?: number;
   toReviewCount: number;
+  awaitingFeedbackCount?: number;
   canViewJobs?: boolean;
   canViewCandidates?: boolean;
   canViewApplications?: boolean;
@@ -26,24 +33,34 @@ interface MetricCardItem {
   title: string;
   value: number;
   subtitle: string;
+  icon: ComponentType<SVGProps<SVGSVGElement>>;
+  color: MetricCardColor;
   loading: boolean;
-  highlightAmber?: boolean;
+  badge?: {
+    text: string;
+    variant?: "success" | "warning" | "danger" | "info" | "neutral";
+  };
 }
 
 const GRID_COLUMNS_BY_COUNT: Record<number, string> = {
   1: "grid-cols-1",
   2: "grid-cols-2",
   3: "grid-cols-2 sm:grid-cols-3",
-  4: "grid-cols-2 lg:grid-cols-4",
+  4: "grid-cols-2 xl:grid-cols-4",
 };
 
 export function DashboardMetrics({
   openJobsCount,
   draftJobsCount,
   closedJobsCount = 0,
+  totalOpeningsCount = 0,
+  hiredCount = 0,
   totalCandidatesCount,
+  upcomingTodayCount = 0,
   totalApplicationsCount,
+  liveHiredCount = 0,
   toReviewCount,
+  awaitingFeedbackCount = 0,
   canViewJobs = true,
   canViewCandidates = true,
   canViewApplications = true,
@@ -52,6 +69,16 @@ export function DashboardMetrics({
   statsLoading = false,
 }: DashboardMetricsProps) {
   const { t } = useI18n();
+
+  const fillRatePercent =
+    totalOpeningsCount > 0
+      ? Math.min(100, Math.round((hiredCount / totalOpeningsCount) * 100))
+      : 0;
+
+  const overallHireRate =
+    totalApplicationsCount > 0
+      ? Math.round((liveHiredCount / totalApplicationsCount) * 100)
+      : 0;
 
   const cards: MetricCardItem[] = [
     ...(canViewJobs
@@ -68,6 +95,20 @@ export function DashboardMetrics({
                     closed: closedJobsCount,
                   })
                 : t("dashboard.draftsCount", { count: draftJobsCount }),
+            badge:
+              !jobsLoading && totalOpeningsCount > 0
+                ? {
+                    text: t("dashboard.openingsProgress", {
+                      hired: hiredCount,
+                      openings: totalOpeningsCount,
+                    }),
+                    variant: (fillRatePercent >= 100
+                      ? "success"
+                      : "neutral") as "success" | "neutral",
+                  }
+                : undefined,
+            icon: Briefcase,
+            color: "blue" as const,
             loading: jobsLoading,
           },
         ]
@@ -80,6 +121,17 @@ export function DashboardMetrics({
             title: t("dashboard.candidatesUpper"),
             value: totalCandidatesCount,
             subtitle: t("dashboard.talentPoolSubtitle"),
+            badge:
+              !candidatesLoading && upcomingTodayCount > 0
+                ? {
+                    text: t("dashboard.interviewsTodayBadge", {
+                      count: upcomingTodayCount,
+                    }),
+                    variant: "info" as const,
+                  }
+                : undefined,
+            icon: Users,
+            color: "indigo" as const,
             loading: candidatesLoading,
           },
         ]
@@ -91,7 +143,12 @@ export function DashboardMetrics({
             href: "/applications",
             title: t("dashboard.applicationsUpper"),
             value: totalApplicationsCount,
-            subtitle: t("dashboard.totalReceived"),
+            subtitle:
+              totalApplicationsCount > 0
+                ? t("dashboard.funnelHireRate", { rate: overallHireRate })
+                : t("dashboard.totalReceived"),
+            icon: FileText,
+            color: "slate" as const,
             loading: statsLoading,
           },
           {
@@ -100,11 +157,18 @@ export function DashboardMetrics({
             title: t("dashboard.toReviewUpper"),
             value: toReviewCount,
             subtitle:
-              toReviewCount > 0
-                ? t("dashboard.youHaventViewed")
-                : t("dashboard.allViewed"),
+              awaitingFeedbackCount > 0
+                ? t("dashboard.awaitingCountInline", {
+                    count: awaitingFeedbackCount,
+                  })
+                : toReviewCount > 0
+                  ? t("dashboard.youHaventViewed")
+                  : t("dashboard.allViewed"),
+            icon: Inbox,
+            color: (!statsLoading && toReviewCount > 0
+              ? "amber"
+              : "slate") as MetricCardColor,
             loading: statsLoading,
-            highlightAmber: !statsLoading && toReviewCount > 0,
           },
         ]
       : []),
@@ -117,63 +181,34 @@ export function DashboardMetrics({
   return (
     <div
       className={cn(
-        "grid gap-2.5 sm:gap-4",
-        GRID_COLUMNS_BY_COUNT[cards.length] ?? "grid-cols-2 lg:grid-cols-4",
+        "grid gap-3 sm:gap-6",
+        GRID_COLUMNS_BY_COUNT[cards.length] ?? "grid-cols-2 xl:grid-cols-4",
       )}
     >
       {cards.map((card) => (
-        <Link
+        <MetricCard
           key={card.id}
+          variant="compact"
           href={card.href}
-          className={cn(
-            "relative overflow-hidden rounded-xl border bg-card p-3.5 sm:p-5 text-card-foreground transition-colors hover:border-primary/40 hover:bg-accent/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-            cards.length === 3 && "last:col-span-2 sm:last:col-span-1",
-            card.highlightAmber
-              ? "border-amber-200/90 dark:border-amber-900/50"
-              : "border-border",
-          )}
-        >
-          <div
-            className={cn(
-              "text-xs font-medium truncate",
-              card.highlightAmber
-                ? "text-amber-600 dark:text-amber-400"
-                : "text-muted-foreground",
-            )}
-          >
-            {card.title}
-          </div>
-
-          {card.loading ? (
-            <div className="mt-2 space-y-2">
-              <Skeleton className="h-7 sm:h-8 w-14 sm:w-16" />
-              <Skeleton className="h-3.5 w-24 sm:w-28" />
-            </div>
-          ) : (
-            <>
-              <div
-                className={cn(
-                  "mt-1 text-2xl sm:text-3xl font-medium font-mono tracking-tight tabular-nums",
-                  card.highlightAmber
-                    ? "text-amber-600 dark:text-amber-400"
-                    : "text-foreground",
-                )}
-              >
-                {card.value}
-              </div>
-              <div
-                className={cn(
-                  "mt-1 text-xs truncate",
-                  card.highlightAmber
-                    ? "text-amber-600/80 dark:text-amber-400/80"
-                    : "text-muted-foreground",
-                )}
-              >
-                {card.subtitle}
-              </div>
-            </>
-          )}
-        </Link>
+          label={card.title}
+          icon={card.icon}
+          color={card.color}
+          badge={card.badge}
+          value={
+            card.loading ? (
+              <Skeleton className="h-7 sm:h-8 w-14 sm:w-16 inline-block align-middle" />
+            ) : (
+              card.value
+            )
+          }
+          subtext={
+            card.loading ? (
+              <Skeleton className="h-3.5 w-24 sm:w-28 inline-block align-middle" />
+            ) : (
+              card.subtitle
+            )
+          }
+        />
       ))}
     </div>
   );

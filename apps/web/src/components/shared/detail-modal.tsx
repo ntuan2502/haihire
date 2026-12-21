@@ -20,8 +20,8 @@ export type DetailModalSize = "sm" | "md" | "lg" | "xl";
 export const DETAIL_MODAL_SIZES: Record<DetailModalSize, string> = {
   sm: "sm:max-w-md",
   md: "sm:max-w-lg",
-  lg: "sm:max-w-2xl",
-  xl: "sm:max-w-4xl",
+  lg: "sm:max-w-xl md:max-w-2xl",
+  xl: "sm:max-w-xl md:max-w-2xl lg:max-w-4xl",
 };
 
 export interface DetailModalProps {

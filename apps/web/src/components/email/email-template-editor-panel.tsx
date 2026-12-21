@@ -118,7 +118,6 @@ export function EmailTemplateEditorPanel({
               )
             }
             placeholder={t("email.templateTitlePlaceholder")}
-            className="h-9"
           />
         </div>
 
@@ -165,7 +164,6 @@ export function EmailTemplateEditorPanel({
             )
           }
           placeholder={t("email.subjectPlaceholder")}
-          className="h-9"
         />
       </div>
 
@@ -212,7 +210,7 @@ export function EmailTemplateEditorPanel({
       </div>
 
       <div className="pt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border">
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
           {canManageTemplates && activeTemplate.isSystem && (
             <AppButton
               type="button"
@@ -264,7 +262,7 @@ export function EmailTemplateEditorPanel({
         </div>
 
         {canManageTemplates && (
-          <div className="flex items-center justify-end gap-2 ml-auto shrink-0">
+          <div className="flex flex-wrap items-center justify-end gap-2 ml-auto shrink-0">
             {onCancelDraft && (
               <AppButton
                 type="button"

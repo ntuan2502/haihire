@@ -2,6 +2,7 @@
 
 import { ChevronDown } from "lucide-react";
 import { cn } from "cn";
+import { StatusBadge } from "@/components/shared";
 import { useI18n } from "@/i18n";
 import {
   formatInterviewRoundLabel,
@@ -79,14 +80,9 @@ export function InterviewAwaitingBadge({
   const { t } = useI18n();
 
   return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 text-xs font-medium border border-amber-200/80 dark:border-amber-900/60 whitespace-nowrap",
-        className,
-      )}
-    >
+    <StatusBadge tone="warning" className={cn("gap-1", className)}>
       <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
       <span>{t("interviews.awaitingScheduleBadge")}</span>
-    </span>
+    </StatusBadge>
   );
 }

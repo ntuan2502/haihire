@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import { USER_SECURITY_ACTIONS } from "@haihire/shared";
 import { SettingsCard } from "@/components/settings/settings-card";
-import { LoadingSpinner, Pagination } from "@/components/shared";
+import { LoadingSpinner, Pagination, SegmentedTabs } from "@/components/shared";
 import { useLocalization } from "@/components/providers";
 import { parseUserAgent } from "@/components/settings/audit-log/audit-log-formatters";
 import { useUserSecurityLogsQuery } from "@/hooks/use-account-security";
@@ -50,12 +50,12 @@ export function AccountSecurityLogCard() {
 
   return (
     <SettingsCard className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-border">
-        <div className="flex items-start gap-3">
+      <div className="flex flex-col 2xl:flex-row 2xl:items-center justify-between gap-3 pb-4 border-b border-border">
+        <div className="flex items-start gap-3 min-w-0">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-muted/60 text-foreground shrink-0">
             <ShieldCheck className="h-5 w-5" aria-hidden="true" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h3 className="text-sm font-semibold text-foreground">
               {t("settings.accountSecurity.logsTitle")}
             </h3>
@@ -65,34 +65,21 @@ export function AccountSecurityLogCard() {
           </div>
         </div>
 
-        <div
-          role="group"
-          aria-label={t("settings.accountSecurity.logsTitle")}
-          className="inline-flex items-center gap-1 rounded-lg bg-muted p-1 shrink-0 self-end sm:self-auto"
-        >
-          {CATEGORY_TABS.map((tab) => {
-            const isActive = category === tab.value;
-            return (
-              <button
-                key={tab.value}
-                type="button"
-                aria-pressed={isActive}
-                onClick={() => {
-                  setCategory(tab.value);
-                  setPage(1);
-                }}
-                className={cn(
-                  "px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer",
-                  isActive
-                    ? "bg-background text-foreground shadow-xs font-semibold"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {t(tab.labelKey)}
-              </button>
-            );
-          })}
-        </div>
+        <SegmentedTabs
+          tabs={CATEGORY_TABS.map((tab) => ({
+            id: tab.value,
+            label: t(tab.labelKey),
+          }))}
+          activeTab={category}
+          onChange={(val) => {
+            setCategory(val);
+            setPage(1);
+          }}
+          ariaLabel={t("settings.accountSecurity.logsTitle")}
+          roleMode="group"
+          wrap
+          className="self-start 2xl:self-auto max-w-full"
+        />
       </div>
       {isLoading && <LoadingSpinner />}
 

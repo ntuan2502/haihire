@@ -1,7 +1,7 @@
 "use client";
 
 import { useI18n } from "@/i18n";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useCardTableView } from "@/hooks/use-below-lg";
 import type { AttributionLogItem, PaginatedResult } from "@haihire/shared";
 import type { ApplicationStage } from "@/types";
 import { ChannelBadge } from "../channel-badge";
@@ -41,7 +41,7 @@ export function AttributionLogTab({
   onPageSizeChange,
 }: AttributionLogTabProps) {
   const { t, locale } = useI18n();
-  const isMobile = useIsMobile();
+  const useCardLayout = useCardTableView();
 
   const logs = data?.data ?? [];
   const total = data?.total ?? 0;
@@ -77,7 +77,7 @@ export function AttributionLogTab({
               {t("sourcing.attribution.emptyDesc")}
             </p>
           </div>
-        ) : isMobile ? (
+        ) : useCardLayout ? (
           <div className="divide-y divide-border">
             {logs.map((log) => {
               const displayName = getCandidateDisplayName(log);
@@ -130,19 +130,25 @@ export function AttributionLogTab({
             })}
           </div>
         ) : (
-          <Table className="min-w-[720px]">
+          <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="px-5">
+                <TableHead className="px-2.5 2xl:px-5">
                   {t("sourcing.attribution.candidate")}
                 </TableHead>
-                <TableHead>{t("sourcing.attribution.job")}</TableHead>
-                <TableHead>{t("sourcing.attribution.source")}</TableHead>
-                <TableHead>{t("sourcing.attribution.campaign")}</TableHead>
-                <TableHead className="text-center">
+                <TableHead className="px-2 2xl:px-4">
+                  {t("sourcing.attribution.job")}
+                </TableHead>
+                <TableHead className="px-2 2xl:px-4">
+                  {t("sourcing.attribution.source")}
+                </TableHead>
+                <TableHead className="px-2 2xl:px-4">
+                  {t("sourcing.attribution.campaign")}
+                </TableHead>
+                <TableHead className="px-2 2xl:px-4 text-center whitespace-nowrap">
                   {t("common.status")}
                 </TableHead>
-                <TableHead className="px-5 text-right">
+                <TableHead className="px-2.5 2xl:px-5 text-right whitespace-nowrap">
                   {t("sourcing.attribution.applied")}
                 </TableHead>
               </TableRow>
@@ -156,8 +162,8 @@ export function AttributionLogTab({
 
                 return (
                   <TableRow key={log.applicationId}>
-                    <TableCell className="py-3.5 px-5 max-w-[220px]">
-                      <div className="min-w-0">
+                    <TableCell className="py-3 px-2.5 2xl:px-5">
+                      <div className="min-w-0 max-w-[175px] 2xl:max-w-[260px] overflow-hidden">
                         <Link
                           href={`/candidates/${log.candidateId}`}
                           className="font-bold text-foreground hover:text-primary transition-colors truncate block"
@@ -174,14 +180,16 @@ export function AttributionLogTab({
                       </div>
                     </TableCell>
 
-                    <TableCell className="py-3.5 px-4 max-w-[180px] text-foreground font-medium">
-                      <span className="block truncate" title={log.jobTitle}>
-                        {log.jobTitle}
-                      </span>
+                    <TableCell className="py-3 px-2 2xl:px-4 text-foreground font-medium">
+                      <div className="max-w-[155px] 2xl:max-w-[240px] overflow-hidden">
+                        <span className="block truncate" title={log.jobTitle}>
+                          {log.jobTitle}
+                        </span>
+                      </div>
                     </TableCell>
 
-                    <TableCell className="py-3.5 px-4 max-w-[180px]">
-                      <div className="space-y-0.5 min-w-0">
+                    <TableCell className="py-3 px-2 2xl:px-4">
+                      <div className="space-y-0.5 min-w-0 max-w-[145px] 2xl:max-w-[220px] overflow-hidden">
                         <ChannelBadge channel={log.source} size="sm" />
                         {log.sourceDetails && (
                           <p
@@ -194,20 +202,22 @@ export function AttributionLogTab({
                       </div>
                     </TableCell>
 
-                    <TableCell className="py-3.5 px-4 max-w-[160px] text-muted-foreground">
-                      <span
-                        className="block truncate"
-                        title={log.campaign || undefined}
-                      >
-                        {log.campaign || "—"}
-                      </span>
+                    <TableCell className="py-3 px-2 2xl:px-4 text-muted-foreground">
+                      <div className="max-w-[125px] 2xl:max-w-[200px] overflow-hidden">
+                        <span
+                          className="block truncate"
+                          title={log.campaign || undefined}
+                        >
+                          {log.campaign || "—"}
+                        </span>
+                      </div>
                     </TableCell>
 
-                    <TableCell className="py-3.5 px-4 text-center">
+                    <TableCell className="py-3 px-2 2xl:px-4 text-center whitespace-nowrap">
                       <StageBadge stage={log.stage as ApplicationStage} />
                     </TableCell>
 
-                    <TableCell className="py-3.5 px-5 text-right text-muted-foreground font-mono text-xs whitespace-nowrap tabular-nums">
+                    <TableCell className="py-3 px-2.5 2xl:px-5 text-right text-muted-foreground font-mono text-xs whitespace-nowrap tabular-nums">
                       {appliedTime}
                     </TableCell>
                   </TableRow>

@@ -39,6 +39,7 @@ vi.mock("@/i18n", () => ({
           "Thao tác này sẽ xóa toàn bộ đơn ứng tuyển liên quan.",
         "jobs.wizard.deleteJobAction": "Xóa tin",
         "common.back": "Quay lại",
+        "common.saveChanges": "Lưu thay đổi",
         "common.saving": "Đang lưu...",
         "common.cancel": "Hủy bỏ",
         "jobs.workplace.remote": "Từ xa",
@@ -75,7 +76,6 @@ describe("WizardStepPublish Component Tests", () => {
         screeningQuestionsCount={3}
         isSaving={false}
         onOpenDeleteConfirm={vi.fn()}
-        onCancel={vi.fn()}
         onBack={vi.fn()}
         onSaveJob={vi.fn()}
       />,
@@ -103,7 +103,6 @@ describe("WizardStepPublish Component Tests", () => {
         screeningQuestionsCount={0}
         isSaving={false}
         onOpenDeleteConfirm={vi.fn()}
-        onCancel={vi.fn()}
         onBack={vi.fn()}
         onSaveJob={vi.fn()}
       />,
@@ -115,9 +114,10 @@ describe("WizardStepPublish Component Tests", () => {
     expect(setPublishMode).toHaveBeenCalledWith("draft");
   });
 
-  it("renders danger zone in edit mode without duplicate bottom save button and triggers onOpenDeleteConfirm", () => {
+  it("renders danger zone and bottom save button in edit mode and triggers callbacks", () => {
     const onOpenDeleteConfirm = vi.fn();
-    render(
+    const onSaveJob = vi.fn();
+    const { rerender } = render(
       <WizardStepPublish
         mode="edit"
         initialJob={mockJob}
@@ -128,10 +128,10 @@ describe("WizardStepPublish Component Tests", () => {
         resumeSetting="required"
         screeningQuestionsCount={2}
         isSaving={false}
+        isDirty={true}
         onOpenDeleteConfirm={onOpenDeleteConfirm}
-        onCancel={vi.fn()}
         onBack={vi.fn()}
-        onSaveJob={vi.fn()}
+        onSaveJob={onSaveJob}
       />,
     );
 
@@ -142,10 +142,35 @@ describe("WizardStepPublish Component Tests", () => {
     expect(
       screen.queryByRole("button", { name: "Lưu bản nháp" }),
     ).not.toBeInTheDocument();
+
+    const saveBtn = screen.getByRole("button", { name: "Lưu thay đổi" });
+    expect(saveBtn).toBeEnabled();
+    fireEvent.click(saveBtn);
+    expect(onSaveJob).toHaveBeenCalledTimes(1);
+
     const deleteBtn = screen.getByText("Xóa tin");
     fireEvent.click(deleteBtn);
-
     expect(onOpenDeleteConfirm).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <WizardStepPublish
+        mode="edit"
+        initialJob={mockJob}
+        publishMode="publish"
+        setPublishMode={vi.fn()}
+        jobTitle={mockJob.title}
+        location={mockJob.location}
+        resumeSetting="required"
+        screeningQuestionsCount={2}
+        isSaving={false}
+        isDirty={false}
+        onOpenDeleteConfirm={onOpenDeleteConfirm}
+        onBack={vi.fn()}
+        onSaveJob={onSaveJob}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: "Lưu thay đổi" })).toBeDisabled();
   });
 
   it("triggers onSaveJob when clicking primary submit button", () => {
@@ -161,7 +186,6 @@ describe("WizardStepPublish Component Tests", () => {
         screeningQuestionsCount={1}
         isSaving={false}
         onOpenDeleteConfirm={vi.fn()}
-        onCancel={vi.fn()}
         onBack={vi.fn()}
         onSaveJob={onSaveJob}
       />,
@@ -189,7 +213,6 @@ describe("WizardStepPublish Component Tests", () => {
         screeningQuestionsCount={0}
         isSaving={false}
         onOpenDeleteConfirm={vi.fn()}
-        onCancel={vi.fn()}
         onBack={onBack}
         onSaveJob={vi.fn()}
       />,
@@ -216,7 +239,6 @@ describe("WizardStepPublish Component Tests", () => {
         isSaving={false}
         canDeleteJob={false}
         onOpenDeleteConfirm={vi.fn()}
-        onCancel={vi.fn()}
         onBack={vi.fn()}
         onSaveJob={vi.fn()}
       />,
@@ -239,7 +261,6 @@ describe("WizardStepPublish Component Tests", () => {
         isSaving={false}
         canDeleteJob={true}
         onOpenDeleteConfirm={vi.fn()}
-        onCancel={vi.fn()}
         onBack={vi.fn()}
         onSaveJob={vi.fn()}
       />,

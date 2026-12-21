@@ -68,7 +68,7 @@ export function WizardStepFormStandardFields({
                   aria-hidden="true"
                 />
               </div>
-              <span className="px-2.5 py-0.5 rounded-full bg-secondary text-secondary-foreground text-xs font-semibold">
+              <span className="text-xs font-medium text-muted-foreground">
                 {t("jobs.wizard.mandatoryBadge")}
               </span>
             </div>
@@ -82,12 +82,12 @@ export function WizardStepFormStandardFields({
                 aria-hidden="true"
               />
             </div>
-            <span className="px-2.5 py-0.5 rounded-full bg-secondary text-secondary-foreground text-xs font-semibold">
+            <span className="text-xs font-medium text-muted-foreground">
               {t("jobs.wizard.mandatoryBadge")}
             </span>
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3.5 pb-0.5">
+          <div className="flex flex-col sm:flex-row sm:items-center xl:flex-col xl:items-stretch 2xl:flex-row 2xl:items-center justify-between gap-2.5 pt-3.5 pb-0.5">
             <div>
               <span className="text-xs font-semibold text-foreground">
                 {t("jobs.wizard.phoneLabel")}
@@ -114,7 +114,7 @@ export function WizardStepFormStandardFields({
         </h3>
 
         <div className="divide-y divide-border">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3.5 first:pt-1">
+          <div className="flex flex-col sm:flex-row sm:items-center xl:flex-col xl:items-stretch 2xl:flex-row 2xl:items-center justify-between gap-2.5 py-3.5 first:pt-1">
             <div className="flex items-center gap-3">
               <div className="flex h-8 w-8 items-center justify-center rounded-md bg-muted text-muted-foreground shrink-0">
                 <FileUp className="h-4 w-4" aria-hidden="true" />
@@ -139,7 +139,7 @@ export function WizardStepFormStandardFields({
             />
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3.5 pb-0.5">
+          <div className="flex flex-col sm:flex-row sm:items-center xl:flex-col xl:items-stretch 2xl:flex-row 2xl:items-center justify-between gap-2.5 pt-3.5 pb-0.5">
             <div className="flex items-center gap-3">
               <div className="flex h-8 w-8 items-center justify-center rounded-md bg-muted text-muted-foreground shrink-0">
                 <FileText className="h-4 w-4" aria-hidden="true" />

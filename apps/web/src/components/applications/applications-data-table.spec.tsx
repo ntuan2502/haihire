@@ -302,7 +302,9 @@ describe("ApplicationsDataTable Component", () => {
       expect(within(table).getByText("Job")).toBeInTheDocument();
       expect(within(table).getByText("Status")).toBeInTheDocument();
       expect(within(table).getByText("Score")).toBeInTheDocument();
-      expect(within(table).getByText("Applied")).toBeInTheDocument();
+      expect(
+        within(table).getByRole("button", { name: "Applied" }),
+      ).toBeInTheDocument();
       expect(within(table).getByText("Actions")).toBeInTheDocument();
 
       expect(screen.getByText("Nguyen Van An")).toBeInTheDocument();
@@ -322,8 +324,8 @@ describe("ApplicationsDataTable Component", () => {
 
     it("displays stage badge and status indicator", () => {
       renderTable();
-      // Table rows display stage status label: New (for APPLIED), Screening, Offer
-      expect(screen.getByText("New")).toBeInTheDocument();
+      // Table rows display localized StageBadge label: Applied (for APPLIED), Screening, Offer
+      expect(screen.getAllByText("Applied").length).toBeGreaterThan(0);
       expect(screen.getAllByText("Screening").length).toBeGreaterThan(0);
       expect(screen.getAllByText("Offer").length).toBeGreaterThan(0);
     });
@@ -331,7 +333,12 @@ describe("ApplicationsDataTable Component", () => {
     it("displays total count and pagination footer", () => {
       renderTable({ totalCount: 3 });
       expect(
-        screen.getByText(/Showing 1–3 of 3 applications/i),
+        screen.getByText(
+          (_, element) =>
+            element?.tagName === "SPAN" &&
+            element.classList.contains("text-foreground") &&
+            /Showing 1–3 of 3 applications/i.test(element.textContent ?? ""),
+        ),
       ).toBeInTheDocument();
     });
 
@@ -390,7 +397,9 @@ describe("ApplicationsDataTable Component", () => {
     it("sorts by applied date default descending", () => {
       renderTable();
       const table = screen.getByRole("table");
-      const appliedHeader = within(table).getByText("Applied");
+      const appliedHeader = within(table).getByRole("button", {
+        name: "Applied",
+      });
       // Default is desc: app-3 (Jan 15) is first
       let rows = screen.getAllByRole("row");
       expect(rows[1]).toHaveTextContent("Le Van Cuong");
@@ -820,16 +829,19 @@ describe("ApplicationsDataTable Component", () => {
 
   // B.3.10: Stage Transition (2 tests)
   describe("10. Stage Transitions", () => {
-    it("updates stage via StageSelector in drawer and calls updateStageMutation", async () => {
+    it("updates stage via StageSelector dropdown in drawer and calls updateStageMutation", async () => {
       renderTable();
       fireEvent.click(screen.getByText("Nguyen Van An"));
 
       const drawer = screen.getByRole("dialog");
-      // Valid transition from APPLIED -> SCREENING
-      const screeningBtn = within(drawer).getByRole("button", {
+      const stageTrigger = within(drawer).getByRole("combobox", {
+        name: /move to stage/i,
+      });
+      fireEvent.click(stageTrigger);
+      const screeningOption = await screen.findByRole("option", {
         name: /screening/i,
       });
-      fireEvent.click(screeningBtn);
+      fireEvent.click(screeningOption);
 
       await waitFor(() => {
         expect(mockUpdateStage).toHaveBeenCalledWith({
@@ -839,16 +851,20 @@ describe("ApplicationsDataTable Component", () => {
       });
     });
 
-    it("prevents invalid stage transition when button is disabled", async () => {
+    it("excludes invalid stage transitions from StageSelector dropdown", async () => {
       renderTable();
       fireEvent.click(screen.getByText("Nguyen Van An"));
 
       const drawer = screen.getByRole("dialog");
-      // Direct transition from APPLIED -> HIRED is disallowed by recruitment workflow
-      const hiredBtn = within(drawer).getByRole("button", { name: /hired/i });
-      expect(hiredBtn).toBeDisabled();
+      const stageTrigger = within(drawer).getByRole("combobox", {
+        name: /move to stage/i,
+      });
+      fireEvent.click(stageTrigger);
 
-      fireEvent.click(hiredBtn);
+      // Direct transition from APPLIED -> HIRED is disallowed by recruitment workflow
+      expect(
+        screen.queryByRole("option", { name: /hired/i }),
+      ).not.toBeInTheDocument();
       expect(mockUpdateStage).not.toHaveBeenCalledWith(
         expect.objectContaining({ stage: "HIRED" }),
       );
@@ -932,6 +948,31 @@ describe("ApplicationsDataTable Component", () => {
       expect(
         screen.getByRole("menuitem", { name: "Delete" }),
       ).toBeInTheDocument();
+    });
+
+    it("hides the Job column header when fixedJobId is provided", () => {
+      renderTable({ fixedJobId: "job-1" });
+      const table = screen.getByRole("table");
+      expect(within(table).getByText("Candidate")).toBeInTheDocument();
+      expect(within(table).queryByText("Job")).not.toBeInTheDocument();
+    });
+
+    it("renders custom emptyStateAction and extraActions when provided", () => {
+      renderTable({
+        applications: [],
+        fixedJobId: "job-1",
+        extraActions: <button type="button">Batch Score Action</button>,
+        emptyStateAction: <button type="button">Copy Apply Link</button>,
+      });
+      expect(
+        screen.getByRole("button", { name: "Batch Score Action" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Copy Apply Link" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "View Active Jobs" }),
+      ).not.toBeInTheDocument();
     });
   });
 });

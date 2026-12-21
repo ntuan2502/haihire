@@ -41,6 +41,7 @@ export const DEMO_ACCOUNTS = {
     initials: "AD",
     role: "ADMIN" as const,
     badge: "Super Admin",
+    descriptionKey: "auth.demoAdminDesc" as const,
     description: "ADMIN across both organizations (demo-1 VI, demo-2 EN)",
   },
   ADMIN_1: {
@@ -51,6 +52,7 @@ export const DEMO_ACCOUNTS = {
     initials: "A1",
     role: "ADMIN" as const,
     badge: "Demo 1 (VI)",
+    descriptionKey: "auth.demoAdmin1Desc" as const,
     description: "Owner demo-1 (VI) • RECRUITER in demo-2 (EN)",
   },
   ADMIN_2: {
@@ -61,6 +63,7 @@ export const DEMO_ACCOUNTS = {
     initials: "A2",
     role: "ADMIN" as const,
     badge: "Demo 2 (EN)",
+    descriptionKey: "auth.demoAdmin2Desc" as const,
     description: "Owner demo-2 (EN) • HIRING_MANAGER in demo-1 (VI)",
   },
 } as const;

@@ -1,13 +1,10 @@
 "use client";
 
 import { Mail, Building2, Trash2, Eye, Loader2 } from "lucide-react";
-import { AppButton } from "@/components/shared";
+import { AppButton, StageBadge } from "@/components/shared";
 import { TableCell, TableRow } from "@/components/ui/table";
-import {
-  formatRelativeTime,
-  getCandidateDisplayName,
-  getStageInfo,
-} from "@/lib/utils";
+import { cn, formatRelativeTime, getCandidateDisplayName } from "@/lib/utils";
+import { getScoreTextColorClass } from "@/components/applications/ai-score-helpers";
 import { getJobTypeLabel } from "@/lib/jobs";
 import type { Application, Job } from "@/types";
 import { useHasPermission } from "@/hooks/use-has-permission";
@@ -39,7 +36,6 @@ export function ApplicationsTableRow({
 }: ApplicationsTableRowProps) {
   const { t, locale } = useI18n();
   const canDeleteApplication = useHasPermission("application:delete");
-  const stageInfo = getStageInfo(application.stage);
   const displayName = getCandidateDisplayName(application);
   const jobName = job?.title || t("candidates.role");
   const jobTypeLabel = getJobTypeLabel(job?.type, t);
@@ -54,14 +50,14 @@ export function ApplicationsTableRow({
     >
       {/* Candidate Name */}
       {visibleColumns.candidate && (
-        <TableCell className="px-4 sm:px-5 font-semibold text-foreground whitespace-nowrap">
+        <TableCell className="px-2 2xl:px-3.5 font-semibold text-foreground whitespace-nowrap">
           <button
             type="button"
             onClick={(e) => {
               e.stopPropagation();
               onSelectApp(application);
             }}
-            className="text-left font-semibold text-foreground hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded cursor-pointer"
+            className="text-left font-semibold text-foreground hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded cursor-pointer truncate max-w-[140px] 2xl:max-w-[240px] block"
           >
             {displayName}
           </button>
@@ -70,29 +66,31 @@ export function ApplicationsTableRow({
 
       {/* Email */}
       {visibleColumns.email && (
-        <TableCell className="px-4 sm:px-5 whitespace-nowrap">
-          <span
+        <TableCell className="px-2 2xl:px-3.5 whitespace-nowrap">
+          <div
             title={application.candidateEmail || undefined}
-            className="inline-flex items-center gap-1.5 text-muted-foreground max-w-[220px]"
+            className="flex items-center gap-1.5 text-muted-foreground max-w-[165px] 2xl:max-w-[290px] overflow-hidden"
           >
             <Mail
-              className="h-3.5 w-3.5 text-muted-foreground shrink-0"
+              className="h-3.5 w-3.5 text-muted-foreground shrink-0 hidden 2xl:block"
               aria-hidden="true"
             />
-            <span className="truncate">{application.candidateEmail}</span>
-          </span>
+            <span className="truncate min-w-0">
+              {application.candidateEmail}
+            </span>
+          </div>
         </TableCell>
       )}
 
       {/* Job */}
       {visibleColumns.job && (
-        <TableCell className="px-4 sm:px-5 whitespace-nowrap">
+        <TableCell className="px-2 2xl:px-3.5 whitespace-nowrap">
           <div
             title={jobTitleTooltip}
-            className="flex items-start gap-2 max-w-[240px]"
+            className="flex items-start gap-2 max-w-[155px] 2xl:max-w-[310px] overflow-hidden"
           >
             <Building2
-              className="h-3.5 w-3.5 mt-0.5 text-muted-foreground shrink-0"
+              className="h-3.5 w-3.5 mt-0.5 text-muted-foreground shrink-0 hidden 2xl:block"
               aria-hidden="true"
             />
             <div className="min-w-0 leading-snug">
@@ -109,20 +107,14 @@ export function ApplicationsTableRow({
 
       {/* Status */}
       {visibleColumns.status && (
-        <TableCell className="px-4 sm:px-5 whitespace-nowrap">
-          <span className="inline-flex items-center gap-1.5 text-foreground font-medium">
-            <span
-              className={`h-1.5 w-1.5 rounded-full ${stageInfo.dotColor}`}
-              aria-hidden="true"
-            />
-            <span>{stageInfo.label}</span>
-          </span>
+        <TableCell className="px-2 2xl:px-3.5 whitespace-nowrap">
+          <StageBadge stage={application.stage} />
         </TableCell>
       )}
 
       {/* Score */}
       {visibleColumns.score && (
-        <TableCell className="px-4 sm:px-5 text-muted-foreground whitespace-nowrap">
+        <TableCell className="px-2 2xl:px-3.5 text-muted-foreground whitespace-nowrap">
           {application.aiScoreStatus === "PENDING" ||
           application.aiScoreStatus === "PROCESSING" ? (
             <span
@@ -138,7 +130,12 @@ export function ApplicationsTableRow({
               </span>
             </span>
           ) : typeof application.matchScore === "number" ? (
-            <span className="font-mono tabular-nums font-medium text-foreground">
+            <span
+              className={cn(
+                "font-mono tabular-nums font-semibold",
+                getScoreTextColorClass(application.matchScore),
+              )}
+            >
               {application.matchScore}%
             </span>
           ) : (
@@ -149,7 +146,7 @@ export function ApplicationsTableRow({
 
       {/* Applied */}
       {visibleColumns.applied && (
-        <TableCell className="px-4 sm:px-5 text-muted-foreground whitespace-nowrap tabular-nums">
+        <TableCell className="px-2 2xl:px-3.5 text-muted-foreground whitespace-nowrap tabular-nums">
           {formatRelativeTime(application.createdAt, {
             defaultLanguage: locale,
           })}
@@ -157,8 +154,8 @@ export function ApplicationsTableRow({
       )}
 
       {/* Actions */}
-      <TableCell className="px-4 sm:px-5 text-right whitespace-nowrap">
-        <div className="flex items-center justify-end gap-1.5">
+      <TableCell className="px-1.5 2xl:px-3 text-right whitespace-nowrap">
+        <div className="flex items-center justify-end gap-0.5 2xl:gap-1">
           {/* Quick View */}
           <AppButton
             variant="ghost"

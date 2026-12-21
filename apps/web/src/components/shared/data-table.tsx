@@ -79,7 +79,7 @@ export function SortableTableHead({
         type="button"
         onClick={onSort}
         className={cn(
-          "flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded cursor-pointer",
+          "group flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded cursor-pointer",
           isSorted
             ? "font-semibold text-foreground"
             : "font-medium text-muted-foreground hover:text-foreground",
@@ -96,7 +96,7 @@ export function SortableTableHead({
           />
         ) : (
           <ArrowUpDown
-            className="h-3 w-3 text-muted-foreground"
+            className="h-3 w-3 text-muted-foreground opacity-40 group-hover:opacity-100 transition-opacity"
             aria-hidden="true"
           />
         )}

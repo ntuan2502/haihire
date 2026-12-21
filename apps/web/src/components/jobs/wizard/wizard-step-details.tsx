@@ -85,7 +85,6 @@ export interface WizardStepDetailsProps {
   showDescriptionError: boolean;
   isDescriptionValid: boolean;
   onContinue: () => void;
-  onCancel: () => void;
 }
 
 export function WizardStepDetails({
@@ -141,7 +140,6 @@ export function WizardStepDetails({
   showDescriptionError,
   isDescriptionValid,
   onContinue,
-  onCancel,
 }: WizardStepDetailsProps) {
   const { t } = useI18n();
   const descriptionCharCount = extractPlainTextFromHtml(description).length;
@@ -157,252 +155,249 @@ export function WizardStepDetails({
         </p>
       </div>
 
-      <div className="space-y-5 bg-card text-card-foreground p-4 sm:p-6 rounded-xl border border-border shadow-xs">
-        {/* Field 1 & 1.5: Job Title & Department */}
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
-          <div className="sm:col-span-8">
-            <label
-              htmlFor="wizard-job-title"
-              className="block text-xs font-medium text-foreground mb-1.5"
-            >
-              {t("jobs.wizard.jobTitleLabel")}{" "}
-              <span className="text-destructive">*</span>
-            </label>
-            <Input
-              id="wizard-job-title"
-              type="text"
-              maxLength={JOB_TITLE_MAX_LENGTH}
-              placeholder={t("jobs.wizard.placeholders.title")}
-              value={jobTitle}
-              onChange={(e) => setJobTitle(e.target.value)}
-              onBlur={() => setTouched((prev) => ({ ...prev, title: true }))}
-              aria-invalid={showTitleError}
-              aria-describedby={
-                showTitleError ? "wizard-job-title-error" : undefined
-              }
-              className={cn(
-                "h-9 transition-colors",
-                showTitleError &&
-                  "border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20",
-              )}
-              required
-            />
-            <FieldError
-              id="wizard-job-title-error"
-              message={
-                showTitleError ? t("jobs.wizard.errors.titleRequired") : null
-              }
-              className="mt-1"
-            />
-          </div>
-
-          <div className="sm:col-span-4">
-            <label
-              htmlFor="wizard-job-department"
-              className="block text-xs font-medium text-foreground mb-1.5"
-            >
-              {t("jobs.wizard.departmentLabel")}{" "}
-              <span className="text-muted-foreground font-normal">
-                ({t("common.optional")})
-              </span>
-            </label>
-            <Input
-              id="wizard-job-department"
-              type="text"
-              maxLength={JOB_DEPARTMENT_MAX_LENGTH}
-              placeholder={t("jobs.wizard.placeholders.department")}
-              value={department}
-              onChange={(e) => setDepartment(e.target.value)}
-              className="h-9"
-            />
-            <p className="text-xs text-muted-foreground mt-1">
-              {t("jobs.wizard.departmentHint")}
-            </p>
-          </div>
-        </div>
-
-        {/* Field 2 & 3: Location & Postal Code */}
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
-          <div className="sm:col-span-8">
-            <label
-              htmlFor="wizard-job-location"
-              className="block text-xs font-medium text-foreground mb-1.5"
-            >
-              {t("jobs.wizard.locationLabel")}{" "}
-              <span className="text-destructive">*</span>
-            </label>
-            <div className="relative">
-              <Search
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"
-                aria-hidden="true"
-              />
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+        <div className="xl:col-span-8 space-y-5 bg-card text-card-foreground p-4 sm:p-6 rounded-xl border border-border shadow-xs">
+          {/* Field 1 & 1.5: Job Title & Department */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div className="lg:col-span-8">
+              <label
+                htmlFor="wizard-job-title"
+                className="block text-xs font-medium text-foreground mb-1.5"
+              >
+                {t("jobs.wizard.jobTitleLabel")}{" "}
+                <span className="text-destructive">*</span>
+              </label>
               <Input
-                id="wizard-job-location"
+                id="wizard-job-title"
                 type="text"
-                maxLength={JOB_LOCATION_MAX_LENGTH}
-                placeholder={t("jobs.wizard.placeholders.location")}
-                value={location}
-                onChange={(e) => setLocation(e.target.value)}
-                onBlur={() =>
-                  setTouched((prev) => ({ ...prev, location: true }))
-                }
-                aria-invalid={showLocationError}
+                maxLength={JOB_TITLE_MAX_LENGTH}
+                placeholder={t("jobs.wizard.placeholders.title")}
+                value={jobTitle}
+                onChange={(e) => setJobTitle(e.target.value)}
+                onBlur={() => setTouched((prev) => ({ ...prev, title: true }))}
+                aria-invalid={showTitleError}
                 aria-describedby={
-                  showLocationError ? "wizard-job-location-error" : undefined
+                  showTitleError ? "wizard-job-title-error" : undefined
                 }
                 className={cn(
-                  "h-9 pl-9 transition-colors",
-                  showLocationError &&
+                  "transition-colors",
+                  showTitleError &&
                     "border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20",
                 )}
                 required
               />
-            </div>
-            {showLocationError ? (
               <FieldError
-                id="wizard-job-location-error"
-                message={t("jobs.wizard.locationErrorHelp")}
+                id="wizard-job-title-error"
+                message={
+                  showTitleError ? t("jobs.wizard.errors.titleRequired") : null
+                }
                 className="mt-1"
               />
-            ) : (
+            </div>
+
+            <div className="lg:col-span-4">
+              <label
+                htmlFor="wizard-job-department"
+                className="block text-xs font-medium text-foreground mb-1.5"
+              >
+                {t("jobs.wizard.departmentLabel")}{" "}
+                <span className="text-muted-foreground font-normal">
+                  ({t("common.optional")})
+                </span>
+              </label>
+              <Input
+                id="wizard-job-department"
+                type="text"
+                maxLength={JOB_DEPARTMENT_MAX_LENGTH}
+                placeholder={t("jobs.wizard.placeholders.department")}
+                value={department}
+                onChange={(e) => setDepartment(e.target.value)}
+              />
               <p className="text-xs text-muted-foreground mt-1">
-                {t("jobs.wizard.locationDesc")}
+                {t("jobs.wizard.departmentHint")}
               </p>
-            )}
+            </div>
           </div>
 
-          <div className="sm:col-span-4">
-            <label
-              htmlFor="wizard-job-postal-code"
+          {/* Field 2 & 3: Location & Postal Code */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div className="lg:col-span-8">
+              <label
+                htmlFor="wizard-job-location"
+                className="block text-xs font-medium text-foreground mb-1.5"
+              >
+                {t("jobs.wizard.locationLabel")}{" "}
+                <span className="text-destructive">*</span>
+              </label>
+              <div className="relative">
+                <Search
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                <Input
+                  id="wizard-job-location"
+                  type="text"
+                  maxLength={JOB_LOCATION_MAX_LENGTH}
+                  placeholder={t("jobs.wizard.placeholders.location")}
+                  value={location}
+                  onChange={(e) => setLocation(e.target.value)}
+                  onBlur={() =>
+                    setTouched((prev) => ({ ...prev, location: true }))
+                  }
+                  aria-invalid={showLocationError}
+                  aria-describedby={
+                    showLocationError ? "wizard-job-location-error" : undefined
+                  }
+                  className={cn(
+                    "pl-9 transition-colors",
+                    showLocationError &&
+                      "border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20",
+                  )}
+                  required
+                />
+              </div>
+              {showLocationError ? (
+                <FieldError
+                  id="wizard-job-location-error"
+                  message={t("jobs.wizard.locationErrorHelp")}
+                  className="mt-1"
+                />
+              ) : (
+                <p className="text-xs text-muted-foreground mt-1">
+                  {t("jobs.wizard.locationDesc")}
+                </p>
+              )}
+            </div>
+
+            <div className="lg:col-span-4">
+              <label
+                htmlFor="wizard-job-postal-code"
+                className="block text-xs font-medium text-foreground mb-1.5"
+              >
+                {t("jobs.wizard.postalCodeLabel")}{" "}
+                <span className="text-muted-foreground font-normal">
+                  ({t("common.optional")})
+                </span>
+              </label>
+              <Input
+                id="wizard-job-postal-code"
+                type="text"
+                maxLength={JOB_POSTAL_CODE_MAX_LENGTH}
+                placeholder={t("jobs.wizard.placeholders.postalCode")}
+                value={postalCode}
+                onChange={(e) => setPostalCode(e.target.value)}
+              />
+              <p className="text-xs text-muted-foreground mt-1">
+                {t("jobs.wizard.pickLocationFirst")}
+              </p>
+            </div>
+          </div>
+
+          {/* Field 4, 5, 6: Employment type, Experience level, Workplace */}
+          <WizardStepClassificationFields
+            employmentType={employmentType}
+            setEmploymentType={setEmploymentType}
+            experienceLevel={experienceLevel}
+            setExperienceLevel={setExperienceLevel}
+            workplace={workplace}
+            setWorkplace={setWorkplace}
+            showEmploymentTypeError={showEmploymentTypeError}
+            showExperienceLevelError={showExperienceLevelError}
+            showWorkplaceError={showWorkplaceError}
+            setTouched={setTouched}
+          />
+
+          {/* Field 8: Unified Description (WYSIWYG) */}
+          <div role="group" aria-labelledby="wizard-description-label">
+            <span
+              id="wizard-description-label"
               className="block text-xs font-medium text-foreground mb-1.5"
             >
-              {t("jobs.wizard.postalCodeLabel")}{" "}
-              <span className="text-muted-foreground font-normal">
-                ({t("common.optional")})
-              </span>
-            </label>
-            <Input
-              id="wizard-job-postal-code"
-              type="text"
-              maxLength={JOB_POSTAL_CODE_MAX_LENGTH}
-              placeholder={t("jobs.wizard.placeholders.postalCode")}
-              value={postalCode}
-              onChange={(e) => setPostalCode(e.target.value)}
-              className="h-9"
+              {t("jobs.wizard.descriptionTitle")}{" "}
+              <span className="text-destructive">*</span>
+            </span>
+            <RichTextEditor
+              value={description}
+              onChange={setDescription}
+              onBlur={() =>
+                setTouched((prev) => ({ ...prev, description: true }))
+              }
+              placeholder={t("jobs.wizard.placeholders.description")}
+              ariaLabel={t("jobs.wizard.descriptionTitle")}
+              hasError={showDescriptionError}
             />
-            <p className="text-xs text-muted-foreground mt-1">
-              {t("jobs.wizard.pickLocationFirst")}
-            </p>
+            <div className="flex items-center justify-between text-xs mt-1">
+              {showDescriptionError ? (
+                <FieldError
+                  id="wizard-description-error"
+                  message={t("jobs.wizard.errors.descRequired")}
+                  className="mt-0"
+                />
+              ) : (
+                <span className="text-muted-foreground">
+                  {t("jobs.wizard.descriptionHelpText")}
+                </span>
+              )}
+              <span
+                className={
+                  showDescriptionError
+                    ? "text-destructive font-semibold shrink-0 ml-2"
+                    : isDescriptionValid
+                      ? "text-emerald-600 dark:text-emerald-400 font-semibold shrink-0 ml-2"
+                      : "text-muted-foreground font-medium shrink-0 ml-2"
+                }
+              >
+                {descriptionCharCount > 0
+                  ? `${descriptionCharCount} ${t("jobs.wizard.charsCount")}`
+                  : t("common.required")}
+              </span>
+            </div>
           </div>
         </div>
 
-        {/* Field 4, 5, 6: Employment type, Experience level, Workplace */}
-        <WizardStepClassificationFields
-          employmentType={employmentType}
-          setEmploymentType={setEmploymentType}
-          experienceLevel={experienceLevel}
-          setExperienceLevel={setExperienceLevel}
-          workplace={workplace}
-          setWorkplace={setWorkplace}
-          showEmploymentTypeError={showEmploymentTypeError}
-          showExperienceLevelError={showExperienceLevelError}
-          showWorkplaceError={showWorkplaceError}
-          setTouched={setTouched}
-        />
-
-        {/* Field 6.5: Deadline, Start Date & Headcount Accordion */}
-        <WizardStepScheduleHeadcountAccordion
-          scheduleOpen={scheduleOpen}
-          setScheduleOpen={setScheduleOpen}
-          applicationDeadline={applicationDeadline}
-          setApplicationDeadline={setApplicationDeadline}
-          startDate={startDate}
-          setStartDate={setStartDate}
-          openings={openings}
-          setOpenings={setOpenings}
-          showOpeningsError={showOpeningsError}
-          showStartDateError={showStartDateError}
-          setTouched={setTouched}
-        />
-
-        {/* Field 7: Compensation Accordion Card */}
-        <WizardStepCompensationAccordion
-          compensationOpen={compensationOpen}
-          setCompensationOpen={setCompensationOpen}
-          payNegotiable={payNegotiable}
-          setPayNegotiable={setPayNegotiable}
-          minSalary={minSalary}
-          setMinSalary={setMinSalary}
-          maxSalary={maxSalary}
-          setMaxSalary={setMaxSalary}
-          currency={currency}
-          setCurrency={setCurrency}
-          salaryPer={salaryPer}
-          setSalaryPer={setSalaryPer}
-          hasSalaryData={hasSalaryData}
-          showCurrencyError={showCurrencyError}
-          showSalaryPerError={showSalaryPerError}
-          showSalaryLimitError={showSalaryLimitError}
-          showSalaryRangeError={showSalaryRangeError}
-          setTouched={setTouched}
-        />
-
-        {/* Field 8: Unified Description (WYSIWYG) */}
-        <div role="group" aria-labelledby="wizard-description-label">
-          <span
-            id="wizard-description-label"
-            className="block text-xs font-medium text-foreground mb-1.5"
-          >
-            {t("jobs.wizard.descriptionTitle")}{" "}
-            <span className="text-destructive">*</span>
-          </span>
-          <RichTextEditor
-            value={description}
-            onChange={setDescription}
-            onBlur={() =>
-              setTouched((prev) => ({ ...prev, description: true }))
-            }
-            placeholder={t("jobs.wizard.placeholders.description")}
-            ariaLabel={t("jobs.wizard.descriptionTitle")}
-            hasError={showDescriptionError}
+        {/* Sticky Operational Sidebar: Schedule, Headcount & Compensation */}
+        <div className="xl:col-span-4 space-y-5 xl:sticky xl:top-6">
+          <WizardStepScheduleHeadcountAccordion
+            scheduleOpen={scheduleOpen}
+            setScheduleOpen={setScheduleOpen}
+            applicationDeadline={applicationDeadline}
+            setApplicationDeadline={setApplicationDeadline}
+            startDate={startDate}
+            setStartDate={setStartDate}
+            openings={openings}
+            setOpenings={setOpenings}
+            showOpeningsError={showOpeningsError}
+            showStartDateError={showStartDateError}
+            setTouched={setTouched}
           />
-          <div className="flex items-center justify-between text-xs mt-1">
-            {showDescriptionError ? (
-              <FieldError
-                id="wizard-description-error"
-                message={t("jobs.wizard.errors.descRequired")}
-                className="mt-0"
-              />
-            ) : (
-              <span className="text-muted-foreground">
-                {t("jobs.wizard.descriptionHelpText")}
-              </span>
-            )}
-            <span
-              className={
-                showDescriptionError
-                  ? "text-destructive font-semibold shrink-0 ml-2"
-                  : isDescriptionValid
-                    ? "text-emerald-600 font-semibold shrink-0 ml-2"
-                    : "text-muted-foreground font-medium shrink-0 ml-2"
-              }
-            >
-              {descriptionCharCount > 0
-                ? `${descriptionCharCount} ${t("jobs.wizard.charsCount")}`
-                : t("common.required")}
-            </span>
-          </div>
+
+          <WizardStepCompensationAccordion
+            compensationOpen={compensationOpen}
+            setCompensationOpen={setCompensationOpen}
+            payNegotiable={payNegotiable}
+            setPayNegotiable={setPayNegotiable}
+            minSalary={minSalary}
+            setMinSalary={setMinSalary}
+            maxSalary={maxSalary}
+            setMaxSalary={setMaxSalary}
+            currency={currency}
+            setCurrency={setCurrency}
+            salaryPer={salaryPer}
+            setSalaryPer={setSalaryPer}
+            hasSalaryData={hasSalaryData}
+            showCurrencyError={showCurrencyError}
+            showSalaryPerError={showSalaryPerError}
+            showSalaryLimitError={showSalaryLimitError}
+            showSalaryRangeError={showSalaryRangeError}
+            setTouched={setTouched}
+          />
         </div>
       </div>
 
       {/* Bottom Step 1 Actions */}
-      <div className="hidden sm:flex flex-wrap items-center justify-end gap-2.5 pt-2">
-        <AppButton type="button" variant="outline" onClick={onCancel}>
-          {t("common.cancel")}
-        </AppButton>
-
+      <div className="hidden sm:flex flex-wrap items-center justify-end gap-2.5 pt-4 border-t border-border">
         <AppButton type="button" onClick={onContinue}>
-          {t("jobs.wizard.continueToStep2")}
+          {t("common.next")}
         </AppButton>
       </div>
     </div>

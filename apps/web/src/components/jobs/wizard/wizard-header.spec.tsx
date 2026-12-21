@@ -36,22 +36,19 @@ describe("WizardHeader Component Tests", () => {
     { id: 4 as StepId, label: "Xuất bản" },
   ];
 
-  it("renders back link and steps in create mode", () => {
+  it("renders steps without redundant back link in create mode", () => {
     render(
       <WizardHeader
         mode="create"
         currentStep={1}
         steps={steps}
         draftSavedAt={null}
-        isSaving={false}
-        isStep1Valid={true}
         onStepClick={vi.fn()}
         onOpenPreview={vi.fn()}
-        onSaveJob={vi.fn()}
       />,
     );
 
-    expect(screen.getByText("Danh sách việc làm")).toBeInTheDocument();
+    expect(screen.queryByText("Danh sách việc làm")).not.toBeInTheDocument();
     expect(screen.getByText("Chi tiết")).toBeInTheDocument();
     expect(screen.getByText("Xuất bản")).toBeInTheDocument();
   });
@@ -63,11 +60,8 @@ describe("WizardHeader Component Tests", () => {
         currentStep={1}
         steps={steps}
         draftSavedAt="21:45"
-        isSaving={false}
-        isStep1Valid={true}
         onStepClick={vi.fn()}
         onOpenPreview={vi.fn()}
-        onSaveJob={vi.fn()}
       />,
     );
 
@@ -82,11 +76,8 @@ describe("WizardHeader Component Tests", () => {
         currentStep={1}
         steps={steps}
         draftSavedAt={null}
-        isSaving={false}
-        isStep1Valid={true}
         onStepClick={vi.fn()}
         onOpenPreview={onOpenPreview}
-        onSaveJob={vi.fn()}
       />,
     );
 
@@ -98,18 +89,15 @@ describe("WizardHeader Component Tests", () => {
     expect(onOpenPreview).toHaveBeenCalledTimes(1);
   });
 
-  it("hides header save button in create mode", () => {
+  it("omits header save button in create mode", () => {
     render(
       <WizardHeader
         mode="create"
         currentStep={1}
         steps={steps}
         draftSavedAt={null}
-        isSaving={false}
-        isStep1Valid={true}
         onStepClick={vi.fn()}
         onOpenPreview={vi.fn()}
-        onSaveJob={vi.fn()}
       />,
     );
 
@@ -118,45 +106,41 @@ describe("WizardHeader Component Tests", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("triggers onSaveJob when clicking top-right save button in edit mode", () => {
-    const onSaveJob = vi.fn();
+  it("omits header save button in edit mode as saving lives in step 4", () => {
     render(
       <WizardHeader
         mode="edit"
         currentStep={1}
         steps={steps}
         draftSavedAt={null}
-        isSaving={false}
-        isStep1Valid={true}
         onStepClick={vi.fn()}
         onOpenPreview={vi.fn()}
-        onSaveJob={onSaveJob}
       />,
     );
 
-    const saveBtn = screen.getByText("Lưu thay đổi");
-    fireEvent.click(saveBtn);
-
-    expect(onSaveJob).toHaveBeenCalledTimes(1);
+    expect(
+      screen.queryByRole("button", { name: "Lưu thay đổi" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Xem trước tin tuyển dụng" }),
+    ).toBeInTheDocument();
   });
 
-  it("disables save button when step 1 is invalid in edit mode", () => {
+  it("invokes onStepClick when clicking a step pill", () => {
+    const onStepClick = vi.fn();
     render(
       <WizardHeader
         mode="edit"
         currentStep={1}
         steps={steps}
         draftSavedAt={null}
-        isSaving={false}
-        isStep1Valid={false}
-        onStepClick={vi.fn()}
+        onStepClick={onStepClick}
         onOpenPreview={vi.fn()}
-        onSaveJob={vi.fn()}
       />,
     );
 
-    const saveBtn = screen.getByText("Lưu thay đổi").closest("button");
-    expect(saveBtn).toBeDisabled();
+    fireEvent.click(screen.getByText("Cấu hình form"));
+    expect(onStepClick).toHaveBeenCalledWith(2);
   });
 
   it("parses JPY salary range correctly", () => {
@@ -209,7 +193,7 @@ describe("WizardHeader Component Tests", () => {
     });
   });
 
-  it("renders edit-mode back link to pipeline and hides step 4 duplicate save button on mobile", () => {
+  it("omits back link and save button on edit mode step 4", () => {
     render(
       <WizardHeader
         mode="edit"
@@ -228,19 +212,16 @@ describe("WizardHeader Component Tests", () => {
         currentStep={4}
         steps={steps}
         draftSavedAt={null}
-        isSaving={false}
-        isStep1Valid={true}
         onStepClick={vi.fn()}
         onOpenPreview={vi.fn()}
-        onSaveJob={vi.fn()}
       />,
     );
 
     expect(
-      screen.getByRole("link", { name: "Quay lại Pipeline" }),
-    ).toHaveAttribute("href", "/jobs/job-77/pipeline");
-    const saveBtn = screen.getByRole("button", { name: "Lưu thay đổi" });
-    expect(saveBtn.className).toContain("hidden");
-    expect(saveBtn.className).toContain("sm:inline-flex");
+      screen.queryByRole("link", { name: "Quay lại Pipeline" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Lưu thay đổi" }),
+    ).not.toBeInTheDocument();
   });
 });

@@ -117,7 +117,6 @@ export function SendEmailModal({
           options={state.templateOptions}
           disabled={state.isSending}
           className="w-full"
-          triggerClassName="h-9"
         />
       </div>
 
@@ -148,7 +147,6 @@ export function SendEmailModal({
           disabled={state.isSending}
           onChange={(e) => state.handleSubjectChange(e.target.value)}
           placeholder={t("email.subjectPlaceholder")}
-          className="h-9"
         />
         <FieldError
           id={`${subjectInputId}-error`}

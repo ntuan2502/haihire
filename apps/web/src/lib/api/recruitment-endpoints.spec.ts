@@ -183,6 +183,11 @@ describe("Recruitment Web API Clients (jobs, candidates, applications, interview
         params: { organizationId: "org-1" },
       });
 
+      await applicationsApi.getStats("org-1", "30d");
+      expect(mockApi.get).toHaveBeenLastCalledWith("/applications/stats", {
+        params: { organizationId: "org-1", timeRange: "30d" },
+      });
+
       await applicationsApi.getByJob("job-1", { limit: 10, offset: 0 });
       expect(mockApi.get).toHaveBeenCalledWith("/applications/job/job-1", {
         params: { limit: 10, offset: 0 },

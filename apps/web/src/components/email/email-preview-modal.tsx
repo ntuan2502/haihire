@@ -6,7 +6,7 @@ import { AlertCircle } from "lucide-react";
 import { cn } from "cn";
 import { EmailDeliveryStatusBadge } from "./email-delivery-status-badge";
 import { EmailHtmlPreview } from "./email-html-preview";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { usePreviewDeviceCapability } from "@/hooks/use-preview-device-capability";
 import { useI18n } from "@/i18n";
 import { formatDateTime } from "@/lib/utils";
 import type { EmailDeliveryStatus } from "@/lib/email-templates";
@@ -96,9 +96,10 @@ export function EmailPreviewModal({
   errorMessage,
 }: EmailPreviewModalProps) {
   const { t } = useI18n();
-  const isMobileViewport = useIsMobile();
   const [previewDevice, setPreviewDevice] =
     useState<PreviewDeviceType>("desktop");
+  const { allowedDevices, effectiveDevice, frameDevice, canSwitchDevice } =
+    usePreviewDeviceCapability(previewDevice);
   const [fallbackDate] = useState(() => new Date());
 
   const handleClose = () => {
@@ -135,8 +136,6 @@ export function EmailPreviewModal({
 
   const showFailureBanner = Boolean(status === "FAILED" || errorMessage);
   const failureBannerMessage = errorMessage || t("email.deliveryFailedDesc");
-  const effectiveFrameDevice: PreviewDeviceType =
-    isMobileViewport && previewDevice === "mobile" ? "desktop" : previewDevice;
 
   return (
     <PreviewModal
@@ -148,18 +147,18 @@ export function EmailPreviewModal({
       height="h-[90dvh]"
       allowMaximize={true}
       headerActions={
-        <DevicePreviewSelector
-          device={previewDevice}
-          onChange={setPreviewDevice}
-        />
+        canSwitchDevice ? (
+          <DevicePreviewSelector
+            device={effectiveDevice}
+            allowedDevices={allowedDevices}
+            onChange={setPreviewDevice}
+          />
+        ) : undefined
       }
     >
       {({ isMaximized }) => (
-        <DevicePreviewFrame
-          device={effectiveFrameDevice}
-          isMaximized={isMaximized}
-        >
-          {previewDevice === "mobile" ? (
+        <DevicePreviewFrame device={frameDevice} isMaximized={isMaximized}>
+          {effectiveDevice === "mobile" ? (
             /* Mobile Mail Layout */
             <div
               key="email-preview-mobile"
@@ -206,7 +205,7 @@ export function EmailPreviewModal({
           ) : (
             /* Desktop / Tablet Mail Layout */
             <div
-              key={`email-preview-${previewDevice}`}
+              key={`email-preview-${effectiveDevice}`}
               className="flex-1 min-h-0 overflow-y-auto flex flex-col bg-card text-card-foreground"
             >
               <div className="px-4 sm:px-8 pt-5 pb-4 border-b border-border">
@@ -263,7 +262,7 @@ export function EmailPreviewModal({
               <div
                 className={cn(
                   "flex-1 min-h-0 p-4 sm:p-10 w-full",
-                  previewDevice === "tablet" ? "max-w-3xl mx-auto" : "",
+                  effectiveDevice === "tablet" ? "max-w-3xl mx-auto" : "",
                 )}
               >
                 <EmailHtmlPreview

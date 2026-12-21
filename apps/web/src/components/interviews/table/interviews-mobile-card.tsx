@@ -5,6 +5,7 @@ import {
   Briefcase,
   CalendarPlus,
   ChevronDown,
+  FileText,
   Mail,
   Pencil,
   Trash2,
@@ -124,6 +125,16 @@ export function InterviewsMobileCard({
       : effectiveCanCreate && canScheduleStage;
 
   const overflowActions: MobileOverflowAction[] = [
+    ...(app.id
+      ? [
+          {
+            id: "view-application",
+            label: t("applications.viewApplication"),
+            icon: FileText,
+            href: `/applications/${app.id}`,
+          },
+        ]
+      : []),
     ...(canMutateSchedule
       ? [
           {

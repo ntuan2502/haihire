@@ -40,6 +40,7 @@ import {
   optionalNonNegativeIntQuery,
   optionalPositiveIntQuery,
   optionalQueryString,
+  optionalSourcingTimeRangeQuery,
   optionalUuidQuery,
   requiredDocumentNameQuery,
   requiredDocumentUrlQuery,
@@ -66,6 +67,7 @@ import {
   type NoteContentSchema,
   type PublicApplySchema,
   type QueryApplicationsSchema,
+  type TimeRangeFilter,
   type UpdateApplicationCandidateSchema,
   type UpdateApplicationStageSchema,
 } from "@haihire/shared";
@@ -198,11 +200,21 @@ export class ApplicationsController {
     @Request() req: { user?: WorkspacePermissionUser },
     @Query("organizationId", DtoPipe(optionalUuidQuery))
     organizationId?: string,
+    @Query("timeRange", DtoPipe(optionalSourcingTimeRangeQuery))
+    timeRange?: TimeRangeFilter,
   ) {
     const assignedInterviewerId = await this.resolveAssignedInterviewerId(
       req?.user,
       organizationId,
     );
+    if (timeRange) {
+      return this.applicationsService.getStats(
+        organizationId,
+        req?.user?.organizationId,
+        assignedInterviewerId ?? null,
+        timeRange,
+      );
+    }
     return assignedInterviewerId
       ? this.applicationsService.getStats(
           organizationId,

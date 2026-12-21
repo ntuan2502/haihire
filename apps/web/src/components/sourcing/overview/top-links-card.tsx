@@ -4,6 +4,7 @@ import { useI18n } from "@/i18n";
 import type { TopTrackingLinkItem } from "@haihire/shared";
 import { ChannelBadge } from "../channel-badge";
 import { Link2, ArrowUpRight, MousePointerClick, FileText } from "lucide-react";
+import { SectionCard } from "@/components/shared";
 import Link from "next/link";
 
 interface TopLinksCardProps {
@@ -15,16 +16,11 @@ export function TopLinksCard({ links, onViewAll }: TopLinksCardProps) {
   const { t } = useI18n();
 
   return (
-    <div className="p-5 sm:p-6 rounded-xl bg-card text-card-foreground border border-border shadow-2xs space-y-4">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Link2 className="h-4 w-4 text-muted-foreground" />
-          <h2 className="text-sm font-bold text-foreground">
-            {t("sourcing.overview.topLinks")}
-          </h2>
-        </div>
-        {onViewAll && (
+    <SectionCard
+      icon={Link2}
+      title={t("sourcing.overview.topLinks")}
+      actions={
+        onViewAll && (
           <button
             type="button"
             onClick={onViewAll}
@@ -33,9 +29,9 @@ export function TopLinksCard({ links, onViewAll }: TopLinksCardProps) {
             <ArrowUpRight className="h-3.5 w-3.5" />
             <span>{t("common.viewAll")}</span>
           </button>
-        )}
-      </div>
-
+        )
+      }
+    >
       {/* Links List */}
       {links.length === 0 ? (
         <div className="py-6 text-center text-xs text-muted-foreground">
@@ -94,6 +90,6 @@ export function TopLinksCard({ links, onViewAll }: TopLinksCardProps) {
           ))}
         </div>
       )}
-    </div>
+    </SectionCard>
   );
 }

@@ -84,54 +84,44 @@ export function InterviewsFilterBar({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        {/* Left: Quick Status Tabs using SegmentedTabs */}
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+        {/* Left: Quick Stage/Status Tabs using SegmentedTabs */}
         {!isCalendar && (
-          <div className="overflow-x-auto max-w-full">
-            <SegmentedTabs
-              tabs={tabs}
-              activeTab={activeTab}
-              onChange={onTabChange}
-            />
-          </div>
+          <SegmentedTabs
+            wrap
+            tabs={tabs}
+            activeTab={activeTab}
+            onChange={onTabChange}
+          />
         )}
 
         {/* Right: View Mode Switcher + Search Box + Columns Dropdown + Filters Button */}
-        <div className="flex items-center gap-2 sm:gap-2.5 w-full lg:w-auto lg:ml-auto">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-2.5 w-full xl:w-auto xl:ml-auto">
           {/* View Mode Switcher (Table / Calendar) */}
-          <div className="h-8 flex items-center p-0.5 gap-1 rounded-lg bg-muted border border-border shrink-0">
-            <button
-              type="button"
-              onClick={() => onViewModeChange("table")}
-              className={`h-full px-2.5 rounded-md flex items-center gap-1.5 text-xs transition-colors cursor-pointer ${
-                viewMode === "table"
-                  ? "bg-background text-foreground shadow-xs font-semibold"
-                  : "text-muted-foreground font-medium hover:text-foreground hover:bg-background/50"
-              }`}
-              title={t("interviews.tableTitle")}
-            >
-              <List className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">{t("interviews.table")}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onViewModeChange("calendar")}
-              className={`h-full px-2.5 rounded-md flex items-center gap-1.5 text-xs transition-colors cursor-pointer ${
-                viewMode === "calendar"
-                  ? "bg-background text-foreground shadow-xs font-semibold"
-                  : "text-muted-foreground font-medium hover:text-foreground hover:bg-background/50"
-              }`}
-              title={t("interviews.calendarTitle")}
-            >
-              <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">
-                {t("interviews.calendar")}
-              </span>
-            </button>
-          </div>
+          <SegmentedTabs<ViewMode>
+            tabs={[
+              {
+                id: "table",
+                label: t("interviews.table"),
+                icon: List,
+                title: t("interviews.tableTitle"),
+                hideLabelOnMobile: true,
+              },
+              {
+                id: "calendar",
+                label: t("interviews.calendar"),
+                icon: CalendarDays,
+                title: t("interviews.calendarTitle"),
+                hideLabelOnMobile: true,
+              },
+            ]}
+            activeTab={viewMode}
+            onChange={onViewModeChange}
+            roleMode="group"
+          />
 
           {/* Search Input */}
-          <div className="flex-1 min-w-0 sm:flex-none sm:w-64 md:w-72">
+          <div className="flex-1 min-w-0 xl:flex-none xl:w-56 2xl:w-72">
             <SearchInput
               placeholder={t("interviews.searchPlaceholder")}
               aria-label={t("interviews.searchPlaceholder")}
@@ -179,7 +169,7 @@ export function InterviewsFilterBar({
               label={t("common.columns")}
               menuTitle={t("common.toggleColumns")}
               align="end"
-              className="hidden md:inline-flex"
+              className="hidden lg:inline-flex"
             />
           )}
 

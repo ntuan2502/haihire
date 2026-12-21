@@ -19,7 +19,7 @@ This inventory is generated from the Prisma schema, SQL migrations & RLS policie
 | SSE AppEventTypes                                |                     20 |
 | Playwright spec files                            |                     20 |
 | Playwright test declarations                     |                     90 |
-| CI gates defined in check-all                    |                     21 |
+| CI gates defined in check-all                    |                     22 |
 | Prometheus alert rules                           |                     20 |
 | Keys in the local environment template           |                     24 |
 | HaiHire agent skills                             |                     13 |

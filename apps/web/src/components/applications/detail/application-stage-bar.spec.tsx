@@ -83,7 +83,7 @@ describe("ApplicationStageBar", () => {
     const overflowTrigger = screen.getByRole("button", {
       name: "common.actions",
     });
-    expect(overflowTrigger.className).toContain("sm:hidden");
+    expect(overflowTrigger.className).toContain("@xl:hidden");
 
     openDropdown(overflowTrigger);
     const sendEmailItem = screen.getByRole("menuitem", {
@@ -119,7 +119,7 @@ describe("ApplicationStageBar", () => {
     const overflowTrigger = screen.getByRole("button", {
       name: "common.actions",
     });
-    expect(overflowTrigger.parentElement?.className).toContain("sm:hidden");
+    expect(overflowTrigger.parentElement?.className).toContain("@xl:hidden");
 
     openDropdown(overflowTrigger);
     expect(

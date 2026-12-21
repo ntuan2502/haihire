@@ -2,6 +2,7 @@
 
 import { Star } from "lucide-react";
 import { cn } from "cn";
+import { StatusBadge } from "@/components/shared";
 import { useI18n } from "@/i18n";
 import {
   getRecommendationLabel,
@@ -90,15 +91,11 @@ export function InterviewRecommendationBadge({
   const label = getRecommendationLabel(recommendation, t);
 
   return (
-    <span
-      className={cn(
-        "inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold border whitespace-nowrap",
-        RECOMMENDATION_TONE_CLASSES[tone],
-        className,
-      )}
+    <StatusBadge
+      className={cn("font-bold", RECOMMENDATION_TONE_CLASSES[tone], className)}
     >
       {label}
-    </span>
+    </StatusBadge>
   );
 }
 

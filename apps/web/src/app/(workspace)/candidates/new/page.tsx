@@ -13,8 +13,6 @@ export default function AddCandidatePage() {
   return (
     <CandidateFormLayout
       idPrefix="candidate-new"
-      backHref="/candidates"
-      backLabel={`${t("common.back")}: ${t("candidates.title")}`}
       title={t("candidates.addCandidateTitle")}
       subtitle={t("candidates.addCandidateSubtitle")}
       isHydrated={form.isHydrated}

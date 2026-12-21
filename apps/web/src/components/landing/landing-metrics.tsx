@@ -35,7 +35,7 @@ export const LandingMetrics: React.FC = () => {
         <p className="text-xs font-mono text-muted-foreground mb-2">
           {t("landing.metricsEyebrow")}
         </p>
-        <h2 className="text-2xl sm:text-3xl lg:text-4xl font-medium text-foreground tracking-tight">
+        <h2 className="text-2xl sm:text-3xl lg:text-4xl font-medium text-foreground tracking-tight text-balance">
           {t("landing.metricsTitle")}
         </h2>
       </div>

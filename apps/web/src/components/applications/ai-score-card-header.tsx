@@ -65,6 +65,7 @@ export function AiScoreTriggerButton({
 
 interface AiScoreCardHeaderProps {
   isCompact: boolean;
+  collapsible?: boolean;
   isUnscored: boolean;
   hasScore: boolean;
   effectiveScore: number | null;
@@ -85,6 +86,7 @@ interface AiScoreCardHeaderProps {
 
 export function AiScoreCardHeader({
   isCompact,
+  collapsible = true,
   isUnscored,
   hasScore,
   effectiveScore,
@@ -193,7 +195,7 @@ export function AiScoreCardHeader({
             />
           ))}
 
-        {!isCompact && (hasScore || isUnscored) && (
+        {!isCompact && collapsible && (hasScore || isUnscored) && (
           <AppButton
             type="button"
             variant="ghost"

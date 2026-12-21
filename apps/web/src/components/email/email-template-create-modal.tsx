@@ -199,7 +199,6 @@ export function EmailTemplateCreateModal({
               clearFieldError("name");
             }}
             placeholder={t("email.templateTitlePlaceholder")}
-            className="h-9"
             required
           />
           <FieldError id="new-template-name-error" message={fieldErrors.name} />
@@ -271,7 +270,6 @@ export function EmailTemplateCreateModal({
             clearFieldError("subject");
           }}
           placeholder={t("email.subjectPlaceholder")}
-          className="h-9"
           required
         />
         <FieldError

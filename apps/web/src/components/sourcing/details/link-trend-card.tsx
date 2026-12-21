@@ -5,6 +5,7 @@ import { useI18n } from "@/i18n";
 import type { TimeSeriesPoint } from "@haihire/shared";
 import { formatDayMonth } from "@/lib/utils";
 import { TrendingUp } from "lucide-react";
+import { SectionCard } from "@/components/shared";
 
 interface LinkTrendCardProps {
   data: TimeSeriesPoint[];
@@ -69,27 +70,22 @@ export function LinkTrendCard({ data }: LinkTrendCardProps) {
     activeIndex !== null && points[activeIndex] ? points[activeIndex] : null;
 
   return (
-    <div className="rounded-xl bg-card text-card-foreground border border-border shadow-2xs p-5 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <div className="h-7 w-7 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0">
-            <TrendingUp className="h-4 w-4" aria-hidden="true" />
-          </div>
-          <h3 className="text-sm font-bold text-foreground">
-            {t("sourcing.details.trendTitle")}
-          </h3>
-        </div>
-
-        {activePoint && (
+    <SectionCard
+      icon={TrendingUp}
+      title={t("sourcing.details.trendTitle")}
+      padding="sm"
+      className="sm:p-5"
+      actions={
+        activePoint && (
           <span className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-foreground tabular-nums">
             <span className="text-muted-foreground">
               {formatDayMonth(activePoint.date)}:
             </span>
             <span className="font-bold">{activePoint.count}</span>
           </span>
-        )}
-      </div>
-
+        )
+      }
+    >
       {!hasData ? (
         <div className="py-8 text-center text-xs text-muted-foreground">
           {t("sourcing.details.trendNoData")}
@@ -201,6 +197,6 @@ export function LinkTrendCard({ data }: LinkTrendCardProps) {
           )}
         </div>
       )}
-    </div>
+    </SectionCard>
   );
 }

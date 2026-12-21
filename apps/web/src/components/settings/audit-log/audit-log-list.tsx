@@ -4,7 +4,7 @@ import { Eye } from "lucide-react";
 import type { OrganizationAuditLogRecord } from "@/lib/api";
 import { useI18n } from "@/i18n";
 import { useLocalization } from "@/components/providers";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useCardTableView } from "@/hooks/use-below-lg";
 import { formatDateTime } from "@/lib/utils";
 import {
   Table,
@@ -15,7 +15,12 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { SettingsLogTable } from "@/components/settings/settings-log-table";
-import { AppButton, Pagination, UserAvatar } from "@/components/shared";
+import {
+  AppButton,
+  Pagination,
+  StatusBadge,
+  UserAvatar,
+} from "@/components/shared";
 import {
   formatAuditSummary,
   getAuditActionBadge,
@@ -47,11 +52,11 @@ export function AuditLogList({
 }: AuditLogListProps) {
   const { t } = useI18n();
   const { localization } = useLocalization();
-  const isMobile = useIsMobile();
+  const useCardView = useCardTableView();
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
-  if (isMobile) {
+  if (useCardView) {
     return (
       <div className="space-y-3">
         <div className="space-y-2.5">
@@ -67,11 +72,9 @@ export function AuditLogList({
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                    <span
-                      className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium border ${badge.className}`}
-                    >
+                    <StatusBadge className={badge.className}>
                       {badge.label}
-                    </span>
+                    </StatusBadge>
                     <span className="text-xs text-muted-foreground">
                       {getAuditResourceLabel(log.resource, t)}
                     </span>
@@ -231,11 +234,9 @@ export function AuditLogList({
                 </TableCell>
                 <TableCell className="py-3.5 px-4 whitespace-nowrap">
                   <div className="space-y-1">
-                    <span
-                      className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium border ${badge.className}`}
-                    >
+                    <StatusBadge className={badge.className}>
                       {badge.label}
-                    </span>
+                    </StatusBadge>
                     <div className="text-xs text-muted-foreground">
                       {getAuditResourceLabel(log.resource, t)}
                     </div>

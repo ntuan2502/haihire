@@ -6,7 +6,7 @@ import {
   type ScheduledInterviewInfo,
 } from "@/lib/interviews";
 import { DataTableCard } from "@/components/shared";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useCardTableView } from "@/hooks/use-below-lg";
 import {
   Table,
   TableBody,
@@ -75,7 +75,7 @@ export function InterviewsTableView({
   footer,
 }: InterviewsTableViewProps) {
   const { t } = useI18n();
-  const isMobile = useIsMobile();
+  const useCardLayout = useCardTableView();
   const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
 
   const visibleColumnCount =
@@ -93,7 +93,7 @@ export function InterviewsTableView({
     }));
   };
 
-  if (isMobile) {
+  if (useCardLayout) {
     return (
       <DataTableCard footer={footer} className="transition-colors">
         <div className="divide-y divide-border">
@@ -136,23 +136,35 @@ export function InterviewsTableView({
 
   return (
     <DataTableCard footer={footer} className="transition-colors">
-      <Table className="min-w-[760px] border-collapse">
+      <Table className="border-collapse">
         <TableHeader>
           <TableRow>
-            <TableHead>{t("interviews.tableHeaders.candidate")}</TableHead>
+            <TableHead className="px-2.5 2xl:px-4">
+              {t("interviews.tableHeaders.candidate")}
+            </TableHead>
             {visibleColumns?.job !== false && (
-              <TableHead>{t("interviews.tableHeaders.job")}</TableHead>
+              <TableHead className="px-2.5 2xl:px-4">
+                {t("interviews.tableHeaders.job")}
+              </TableHead>
             )}
             {visibleColumns?.schedule !== false && (
-              <TableHead>{t("interviews.tableHeaders.schedule")}</TableHead>
+              <TableHead className="px-2.5 2xl:px-4">
+                {t("interviews.tableHeaders.schedule")}
+              </TableHead>
             )}
             {visibleColumns?.interviewer !== false && (
-              <TableHead>{t("interviews.tableHeaders.interviewer")}</TableHead>
+              <TableHead className="px-2.5 2xl:px-4">
+                {t("interviews.tableHeaders.interviewer")}
+              </TableHead>
             )}
             {visibleColumns?.rating !== false && (
-              <TableHead>{t("interviews.tableHeaders.rating")}</TableHead>
+              <TableHead className="px-2.5 2xl:px-4">
+                {t("interviews.tableHeaders.rating")}
+              </TableHead>
             )}
-            <TableHead className="text-right">{t("common.actions")}</TableHead>
+            <TableHead className="px-2 2xl:px-4 text-right whitespace-nowrap w-[116px] 2xl:w-[132px]">
+              {t("common.actions")}
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>

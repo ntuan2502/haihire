@@ -1811,5 +1811,62 @@ describe("ApplicationsService - Multi-Tenant Candidate & Application Management"
         }),
       );
     });
+
+    it("computes period dailyTrend, deltaPercent, and avgTimeToHireDays when timeRange is provided", async () => {
+      const now = Date.now();
+      const dayMs = 86_400_000;
+      mockApps.splice(
+        0,
+        mockApps.length,
+        {
+          id: "curr-1",
+          organizationId: "org-1",
+          candidateId: "cand-1",
+          jobId: "job-org1-a",
+          stage: "APPLIED",
+          orderIndex: 0,
+          createdAt: new Date(now - 1 * dayMs),
+          updatedAt: new Date(now - 1 * dayMs),
+        },
+        {
+          id: "curr-2",
+          organizationId: "org-1",
+          candidateId: "cand-2",
+          jobId: "job-org1-a",
+          stage: "HIRED",
+          orderIndex: 1,
+          createdAt: new Date(now - 4 * dayMs),
+          updatedAt: new Date(now - 1 * dayMs),
+        },
+        {
+          id: "prev-1",
+          organizationId: "org-1",
+          candidateId: "cand-1",
+          jobId: "job-org1-a",
+          stage: "APPLIED",
+          orderIndex: 2,
+          createdAt: new Date(now - 10 * dayMs),
+          updatedAt: new Date(now - 10 * dayMs),
+        },
+      );
+
+      const stats = await service.getStats("org-1", "org-1", null, "7d");
+      expect(stats.timeRange).toBe("7d");
+      expect(stats.totalApplications).toBe(2);
+      expect(stats.dailyTrend).toHaveLength(7);
+      expect(stats.periodComparison).toEqual({
+        timeRange: "7d",
+        currentApplications: 2,
+        previousApplications: 1,
+        deltaPercent: 100,
+        currentHired: 1,
+        previousHired: 0,
+        avgTimeToHireDays: 3,
+      });
+
+      const allStats = await service.getStats("org-1", "org-1", null, "all");
+      expect(allStats.totalApplications).toBe(3);
+      expect(allStats.periodComparison?.deltaPercent).toBeNull();
+    });
   });
 });

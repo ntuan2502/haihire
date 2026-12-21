@@ -141,7 +141,7 @@ function AccountNotificationPreferencesForm({
             if (draft && hasChanges && !save.isPending) save.mutate(draft);
           }}
         >
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-1">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {channels.map(({ icon: Icon, ...channel }) => (
               <fieldset
                 key={channel.label}

@@ -36,7 +36,7 @@ export const LandingComparison: React.FC = () => {
         <p className="text-xs font-mono text-muted-foreground mb-2">
           {t("landing.compareEyebrow")}
         </p>
-        <h2 className="text-2xl sm:text-3xl lg:text-4xl font-medium text-foreground tracking-tight">
+        <h2 className="text-2xl sm:text-3xl lg:text-4xl font-medium text-foreground tracking-tight text-balance">
           {t("landing.compareTitle")}
         </h2>
         <p className="mt-4 text-sm sm:text-base text-muted-foreground leading-relaxed font-normal">

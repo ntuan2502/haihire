@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react";
 import { DashboardFunnel } from "./dashboard-funnel";
 import { DashboardSourcingChannels } from "./dashboard-sourcing-channels";
 import { DashboardMetrics } from "./dashboard-metrics";
+import { DashboardTrendChart } from "./dashboard-trend-chart";
 import {
   SourcingChannel,
   type ApplicationStats,
@@ -101,12 +102,26 @@ describe("Dashboard analytics & metrics clarity", () => {
         { channel: SourcingChannel.GOOGLE_JOBS, count: 1, percentage: 8 },
         { channel: SourcingChannel.REFERRAL, count: 1, percentage: 8 },
       ],
-      conversionBySource: [],
+      conversionBySource: [
+        {
+          source: SourcingChannel.LINKEDIN,
+          new: 1,
+          screening: 0,
+          interview: 0,
+          offer: 0,
+          hired: 1,
+          rejected: 0,
+          hireRate: 50,
+        },
+      ],
     };
 
     render(<DashboardSourcingChannels stats={stats} days={30} />);
 
     expect(screen.getByText("13")).toBeInTheDocument();
+    expect(
+      screen.getByText('dashboard.sourcingHireRate:{"rate":50}'),
+    ).toBeInTheDocument();
     expect(
       screen.getByText('dashboard.sourcingOtherChannels:{"count":2}'),
     ).toBeInTheDocument();
@@ -134,5 +149,39 @@ describe("Dashboard analytics & metrics clarity", () => {
         'dashboard.draftsAndClosedCount:{"drafts":6,"closed":6}',
       ),
     ).toBeInTheDocument();
+  });
+
+  it("renders centered legend totals and under-one-day label when avgTimeToHireDays < 1 in DashboardTrendChart", () => {
+    render(
+      <DashboardTrendChart
+        periodTotalApplications={15}
+        dailyTrend={[
+          { date: "2026-12-01", applications: 10, interviews: 5, hired: 2 },
+          { date: "2026-12-02", applications: 5, interviews: 2, hired: 1 },
+        ]}
+        periodComparison={{
+          timeRange: "7d",
+          currentApplications: 15,
+          previousApplications: 10,
+          deltaPercent: 50,
+          currentHired: 3,
+          previousHired: 1,
+          avgTimeToHireDays: 0,
+        }}
+      />,
+    );
+
+    expect(
+      screen.getByText('dashboard.avgTimeToHireUnderOneDay:{"days":1}'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/avgTimeToHireDays/)).not.toBeInTheDocument();
+
+    const legend = screen
+      .getByText("dashboard.trendApplications")
+      .closest("div");
+    expect(legend).toHaveClass("justify-center");
+    expect(legend).toHaveTextContent("15");
+    expect(legend).toHaveTextContent("7");
+    expect(legend).toHaveTextContent("3");
   });
 });

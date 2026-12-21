@@ -1,7 +1,7 @@
 "use client";
 
 import { Mail, Phone, Eye, Pencil, Trash2 } from "lucide-react";
-import { AppButton } from "@/components/shared";
+import { AppButton, CountBadge } from "@/components/shared";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import {
@@ -36,7 +36,7 @@ export function CandidateTableRow({
     <TableRow onClick={() => onSelect(candidate)} className="cursor-pointer">
       {/* Name */}
       {visibleColumns.name && (
-        <TableCell className="px-4 sm:px-5 font-semibold text-foreground whitespace-nowrap">
+        <TableCell className="px-1.5 2xl:px-3.5 font-semibold text-foreground whitespace-nowrap">
           <button
             type="button"
             title={displayName}
@@ -44,7 +44,7 @@ export function CandidateTableRow({
               e.stopPropagation();
               onSelect(candidate);
             }}
-            className="text-left font-semibold text-foreground hover:text-primary transition-colors truncate block max-w-[220px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded cursor-pointer"
+            className="text-left font-semibold text-foreground hover:text-primary transition-colors truncate block max-w-[125px] 2xl:max-w-[230px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded cursor-pointer"
           >
             {displayName}
           </button>
@@ -53,27 +53,27 @@ export function CandidateTableRow({
 
       {/* Email */}
       {visibleColumns.email && (
-        <TableCell className="px-4 sm:px-5 whitespace-nowrap">
-          <span
+        <TableCell className="px-1.5 2xl:px-3.5 whitespace-nowrap">
+          <div
             title={candidate.email || undefined}
-            className="inline-flex items-center gap-1.5 text-muted-foreground max-w-[220px]"
+            className="flex items-center gap-1.5 text-muted-foreground max-w-[138px] 2xl:max-w-[320px] overflow-hidden"
           >
             <Mail
-              className="h-3.5 w-3.5 text-muted-foreground shrink-0"
+              className="h-3.5 w-3.5 text-muted-foreground shrink-0 hidden 2xl:block"
               aria-hidden="true"
             />
-            <span className="truncate">{candidate.email}</span>
-          </span>
+            <span className="truncate min-w-0">{candidate.email}</span>
+          </div>
         </TableCell>
       )}
 
       {/* Phone */}
       {visibleColumns.phone && (
-        <TableCell className="px-4 sm:px-5 whitespace-nowrap">
+        <TableCell className="px-1.5 2xl:px-3.5 whitespace-nowrap">
           {candidate.phone ? (
             <span className="inline-flex items-center gap-1.5 text-foreground/90 tabular-nums">
               <Phone
-                className="h-3.5 w-3.5 text-muted-foreground shrink-0"
+                className="h-3.5 w-3.5 text-muted-foreground shrink-0 hidden 2xl:block"
                 aria-hidden="true"
               />
               <span>{candidate.phone}</span>
@@ -86,38 +86,38 @@ export function CandidateTableRow({
 
       {/* Applications Count */}
       {visibleColumns.applications && (
-        <TableCell className="px-4 sm:px-5 text-muted-foreground whitespace-nowrap tabular-nums">
+        <TableCell className="px-1.5 2xl:px-3.5 text-muted-foreground whitespace-nowrap tabular-nums">
           {candidate.applicationsCount}
         </TableCell>
       )}
 
       {/* Added Date */}
       {visibleColumns.added && (
-        <TableCell className="px-4 sm:px-5 text-muted-foreground whitespace-nowrap tabular-nums">
+        <TableCell className="px-1.5 2xl:px-3.5 text-muted-foreground whitespace-nowrap tabular-nums">
           {formatDate(candidate.createdAt)}
         </TableCell>
       )}
 
       {/* Latest note */}
       {visibleColumns.quickNotes && (
-        <TableCell className="px-4 sm:px-5 max-w-xs">
+        <TableCell className="px-1.5 2xl:px-3.5">
           {candidate.latestNote?.content ? (
-            <div className="flex items-center gap-1.5 min-w-0">
+            <div className="flex items-center gap-1.5 min-w-0 max-w-[115px] 2xl:max-w-[280px] overflow-hidden">
               <span
-                className="inline-block text-xs text-foreground/80 truncate max-w-[190px]"
+                className="text-xs text-foreground/80 truncate min-w-0"
                 title={candidate.latestNote.content}
               >
                 {candidate.latestNote.content}
               </span>
               {(candidate.notesCount ?? 0) > 1 && (
-                <span
+                <CountBadge
+                  count={`+${candidate.notesCount! - 1}`}
+                  size="sm"
+                  className="shrink-0"
                   title={t("applications.notesStream.notesCount", {
                     count: candidate.notesCount!,
                   })}
-                  className="inline-flex items-center rounded-full bg-secondary px-1.5 py-0.5 text-xs font-semibold tabular-nums text-secondary-foreground shrink-0"
-                >
-                  +{candidate.notesCount! - 1}
-                </span>
+                />
               )}
             </div>
           ) : (
@@ -127,8 +127,8 @@ export function CandidateTableRow({
       )}
 
       {/* Actions */}
-      <TableCell className="px-4 sm:px-5 text-right whitespace-nowrap">
-        <div className="flex items-center justify-end gap-1">
+      <TableCell className="px-1.5 2xl:px-3 text-right whitespace-nowrap">
+        <div className="flex items-center justify-end gap-0.5 2xl:gap-1">
           <AppButton
             variant="ghost"
             size="icon"

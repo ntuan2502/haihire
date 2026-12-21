@@ -67,7 +67,7 @@ export function ApplicationStageBar({
   ];
 
   return (
-    <div className="@container flex items-center justify-between gap-2 sm:gap-3 bg-card text-card-foreground p-3 rounded-xl border border-border shadow-xs">
+    <div className="@container flex items-center justify-between gap-2 sm:gap-3 bg-card text-card-foreground px-3 py-2 rounded-xl border border-border shadow-xs">
       {leadingAction}
       <div className="flex items-center gap-2 flex-wrap min-w-0 flex-1">
         {app && (
@@ -94,7 +94,7 @@ export function ApplicationStageBar({
         <div
           className={cn(
             "flex items-center gap-2 shrink-0",
-            !canDeleteApplication && "sm:hidden",
+            !canDeleteApplication && "@xl:hidden",
           )}
         >
           {canDeleteApplication && (
@@ -104,12 +104,16 @@ export function ApplicationStageBar({
               icon={Trash2}
               disabled={isDeleting}
               onClick={onOpenDeleteModal}
-              className="hidden sm:inline-flex border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
+              className="hidden @xl:inline-flex border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
             >
               {t("applications.deleteApplication")}
             </AppButton>
           )}
-          <MobileOverflowMenu actions={mobileOverflowActions} />
+          <MobileOverflowMenu
+            actions={mobileOverflowActions}
+            visibility="always"
+            className="@xl:hidden"
+          />
         </div>
       )}
     </div>

@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LoadingSpinner, StatusState } from "@/components/shared";
 import { ArrowLeft } from "lucide-react";
@@ -7,7 +6,6 @@ import { useI18n } from "@/i18n";
 import { useApplicationDetailState } from "./hooks/use-application-detail-state";
 import { useApplicationStageActions } from "./hooks/use-application-stage-actions";
 import {
-  ApplicationStageBar,
   ApplicationDetailHeader,
   ApplicationDetailTabs,
   ApplicationDetailTabContent,
@@ -66,29 +64,13 @@ export function ApplicationDetailView() {
 
   return (
     <div className="flex-1 w-full p-4 sm:p-6 space-y-4">
-      {/* Back Link */}
-      <div>
-        <Link
-          href="/applications"
-          className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>{t("applications.backToApplications")}</span>
-        </Link>
-      </div>
-
-      {/* Stage Action Pipeline Bar */}
-      <ApplicationStageBar
+      {/* Unified Candidate Header Card with Stage Action, Email CTA & Destructive Menu */}
+      <ApplicationDetailHeader
         app={state.app}
         isUpdatingStage={actions.isUpdatingStage}
         isDeleting={actions.isDeleting}
         onSelectStage={actions.handleStageChange}
-        onOpenSendEmail={() => state.setIsSendEmailOpen(true)}
         onOpenDeleteModal={() => state.setIsDeleteModalOpen(true)}
-      />
-
-      {/* Candidate Header Card */}
-      <ApplicationDetailHeader
         candidateName={state.candidateName}
         stage={state.app?.stage}
         rejectionReason={state.app?.rejectionReason}
@@ -113,6 +95,7 @@ export function ApplicationDetailView() {
       {/* Active Tab Body Content */}
       <ApplicationDetailTabContent
         activeTab={state.activeTab}
+        layout="two-column"
         app={state.app}
         canEdit={state.canEdit}
         candidateDocuments={state.candidateDocuments}

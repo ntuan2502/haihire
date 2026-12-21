@@ -2,7 +2,6 @@
 
 import { SlideOver } from "@/components/shared";
 import {
-  ApplicationStageBar,
   ApplicationDetailHeader,
   ApplicationDetailTabs,
   ApplicationDetailTabContent,
@@ -98,16 +97,12 @@ export function CandidateQuickDrawer({
 
       {/* Drawer Content (Summary + Tabs Scroll Naturally) */}
       <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-4">
-        <ApplicationStageBar
+        <ApplicationDetailHeader
           app={currentApp}
           isUpdatingStage={isStageUpdatePending}
           isDeleting={isDeleting}
           onSelectStage={onStageChange}
-          onOpenSendEmail={onOpenSendEmail}
           onOpenDeleteModal={() => onOpenDeleteModal(currentApp)}
-        />
-
-        <ApplicationDetailHeader
           candidateName={displayName}
           stage={currentApp.stage}
           rejectionReason={currentApp.rejectionReason}

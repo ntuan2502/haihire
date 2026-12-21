@@ -58,6 +58,13 @@ vi.mock("@/hooks/use-queries", () => ({
   useApplicationStats: () => ({
     data: undefined,
   }),
+  useAiStatusQuery: () => ({
+    data: undefined,
+  }),
+  useBatchAiScoreMutation: () => ({
+    mutateAsync: vi.fn(),
+    isPending: false,
+  }),
 }));
 
 vi.mock("@/components/applications/applications-data-table", () => ({

@@ -191,6 +191,7 @@ export function RoadmapView() {
             onChange={setActiveStatus}
             panelId={ROADMAP_PANEL_ID}
             tabIdPrefix={ROADMAP_TAB_ID_PREFIX}
+            wrap
           />
 
           <div

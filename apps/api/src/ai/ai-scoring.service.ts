@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { InjectQueue } from "@nestjs/bullmq";
 import { Inject, Injectable, Logger, Optional } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
@@ -73,84 +72,20 @@ export interface AiScoringJobData {
   applicationId: string;
 }
 
-export interface ScoringHashInput {
-  jobTitle?: string | null;
-  jobDescription?: string | null;
-  experienceLevel?: string | null;
-  workplace?: string | null;
-  scoringConfig?: unknown;
-  resumeUrl?: string | null;
-  resumeFileName?: string | null;
-  coverLetter?: string | null;
-  screeningAnswers?: unknown;
-}
+import {
+  clampScoreInt as clampInt,
+  computeScoringInputHash,
+  computeWeightedCriteriaScore,
+  computeWeightedOverallScore,
+  type ScoringHashInput,
+} from "./ai-scoring-hash.util";
 
-export function computeScoringInputHash(input: ScoringHashInput): string {
-  const normalized = {
-    jobTitle: (input.jobTitle ?? "").trim(),
-    jobDescription: stripHtmlTags(input.jobDescription ?? ""),
-    experienceLevel: input.experienceLevel ?? null,
-    workplace: input.workplace ?? null,
-    scoringConfig: input.scoringConfig
-      ? normalizeJobScoringConfig(input.scoringConfig)
-      : null,
-    resumeUrl: (input.resumeUrl ?? "").trim(),
-    resumeFileName: (input.resumeFileName ?? "").trim(),
-    coverLetter: (input.coverLetter ?? "").trim(),
-    screeningAnswers: Array.isArray(input.screeningAnswers)
-      ? input.screeningAnswers
-      : [],
-  };
-  return createHash("sha256")
-    .update(JSON.stringify(normalized))
-    .digest("hex")
-    .slice(0, 32);
-}
-
-function clampInt(value: number, max = 100): number {
-  if (!Number.isFinite(value)) return 0;
-  return Math.max(0, Math.min(max, Math.round(value)));
-}
-
-export function computeWeightedOverallScore(
-  breakdown: AiScoreBreakdown,
-  hasScreeningAnswers: boolean,
-): number {
-  const skills = clampInt(breakdown.skills.score, 100);
-  const experience = clampInt(breakdown.experience.score, 100);
-  const screening = clampInt(breakdown.screening.score, 100);
-  const presentation = clampInt(breakdown.presentation.score, 100);
-
-  const weighted = hasScreeningAnswers
-    ? skills * 0.4 + experience * 0.3 + screening * 0.2 + presentation * 0.1
-    : skills * 0.5 + experience * 0.4 + presentation * 0.1;
-
-  return clampInt(weighted, 100);
-}
-
-export function computeWeightedCriteriaScore(
-  criteria: Array<{ weight: number; score: number; maxScore: number }>,
-): number {
-  if (criteria.length === 0) return 0;
-  const totalWeight = criteria.reduce(
-    (sum, item) => sum + Math.max(0, item.weight),
-    0,
-  );
-
-  let weightedPctSum = 0;
-  for (const item of criteria) {
-    const safeMax = item.maxScore > 0 ? item.maxScore : 10;
-    const clampedScore = Math.max(0, Math.min(safeMax, item.score));
-    const pct = (clampedScore / safeMax) * 100;
-    const weightShare =
-      totalWeight > 0
-        ? Math.max(0, item.weight) / totalWeight
-        : 1 / criteria.length;
-    weightedPctSum += pct * weightShare;
-  }
-
-  return clampInt(weightedPctSum, 100);
-}
+export {
+  computeScoringInputHash,
+  computeWeightedCriteriaScore,
+  computeWeightedOverallScore,
+  type ScoringHashInput,
+};
 
 export function getEffectiveJobCriteria(
   scoringConfig: JobScoringConfig | null | undefined,

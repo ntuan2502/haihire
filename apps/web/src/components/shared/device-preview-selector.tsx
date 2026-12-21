@@ -8,12 +8,14 @@ import type { PreviewDeviceType } from "./device-preview-frame";
 export interface DevicePreviewSelectorProps {
   device: PreviewDeviceType;
   onChange: (device: PreviewDeviceType) => void;
+  allowedDevices?: readonly PreviewDeviceType[];
   className?: string;
 }
 
 export function DevicePreviewSelector({
   device,
   onChange,
+  allowedDevices,
   className,
 }: DevicePreviewSelectorProps) {
   const { t } = useI18n();
@@ -40,6 +42,14 @@ export function DevicePreviewSelector({
     },
   ];
 
+  const visibleOptions = allowedDevices
+    ? options.filter((opt) => allowedDevices.includes(opt.id))
+    : options;
+
+  if (visibleOptions.length <= 1) {
+    return null;
+  }
+
   return (
     <div
       className={cn(
@@ -49,7 +59,7 @@ export function DevicePreviewSelector({
       role="group"
       aria-label={t("email.previewDeviceControls")}
     >
-      {options.map((opt) => {
+      {visibleOptions.map((opt) => {
         const Icon = opt.icon;
         const isActive = device === opt.id;
 
@@ -59,6 +69,7 @@ export function DevicePreviewSelector({
             type="button"
             onClick={() => onChange(opt.id)}
             aria-label={opt.label}
+            aria-pressed={isActive}
             title={opt.label}
             className={cn(
               "flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 text-xs font-medium rounded-md transition-colors cursor-pointer",

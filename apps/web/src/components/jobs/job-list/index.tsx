@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Briefcase, Search } from "lucide-react";
+import { Briefcase, Plus, Search } from "lucide-react";
 import {
   AppButton,
   DataTableCard,
@@ -16,7 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useCardTableView } from "@/hooks/use-below-lg";
 import { usePersistedColumns } from "@/hooks/use-persisted-columns";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
@@ -38,18 +38,20 @@ export function JobList(props: JobListProps) {
     pageSize = 20,
     onPageChange,
     onPageSizeChange,
+    canCreateJob = false,
     onDeleteJob,
   } = props;
 
   const { t } = useI18n();
-  const isMobile = useIsMobile();
+  const useCardLayout = useCardTableView();
   const [isFilterOpen, setIsFilterOpen] = useState(false);
 
   // Column Visibility Toggle State persisted in localStorage
   const { columns: visibleColumns, toggleColumn } = usePersistedColumns(
-    "haihire_jobs_columns_v1",
+    "haihire_jobs_columns_v2",
     {
       title: true,
+      hiringTarget: true,
       pipeline: true,
       status: true,
     },
@@ -152,7 +154,7 @@ export function JobList(props: JobListProps) {
           >
             {hasActiveFilters ? t("jobs.noJobsDesc") : t("jobs.noJobsYetDesc")}
           </p>
-          {hasActiveFilters && (
+          {hasActiveFilters ? (
             <AppButton
               type="button"
               onClick={() => {
@@ -164,9 +166,13 @@ export function JobList(props: JobListProps) {
             >
               {t("jobs.resetAll")}
             </AppButton>
-          )}
+          ) : canCreateJob ? (
+            <AppButton href="/jobs/new" icon={Plus} className="mt-5">
+              {t("jobs.createJob")}
+            </AppButton>
+          ) : null}
         </div>
-      ) : isMobile ? (
+      ) : useCardLayout ? (
         <DataTableCard footer={paginationFooter}>
           <div
             aria-busy={loading}
@@ -196,23 +202,28 @@ export function JobList(props: JobListProps) {
                   isSorted={sortBy === "title"}
                   sortDirection={sortOrder}
                   onSort={() => handleHeaderSort("title")}
-                  className="px-5 min-w-[280px]"
+                  className="px-4 min-w-[220px] xl:min-w-[240px]"
                 />
+                {visibleColumns.hiringTarget && (
+                  <TableHead className="px-3 min-w-[125px] whitespace-nowrap">
+                    {t("jobs.columns.hiringTarget")}
+                  </TableHead>
+                )}
                 {visibleColumns.pipeline && (
                   <SortableTableHead
                     label={t("dashboard.hiringPipeline")}
                     isSorted={sortBy === "applicants"}
                     sortDirection={sortOrder}
                     onSort={() => handleHeaderSort("applicants")}
-                    className="min-w-[340px]"
+                    className="px-3 min-w-[240px] 2xl:min-w-[340px]"
                   />
                 )}
                 {visibleColumns.status && (
-                  <TableHead className="min-w-[110px]">
+                  <TableHead className="px-3 min-w-[96px] whitespace-nowrap">
                     {t("common.status")}
                   </TableHead>
                 )}
-                <TableHead className="px-5 text-right min-w-[140px]">
+                <TableHead className="px-4 text-right min-w-[148px] whitespace-nowrap">
                   {t("common.actions")}
                 </TableHead>
               </TableRow>

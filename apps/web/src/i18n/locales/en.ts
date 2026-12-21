@@ -303,6 +303,9 @@ export const en: TranslationSchema = {
     loginLink: "Sign in",
     quickLoginDev: "1-Click Demo Accounts:",
     alreadySignedIn: "Already signed in. Redirecting to workspace...",
+    demoAdminDesc: "ADMIN across both organizations (demo-1 VI, demo-2 EN)",
+    demoAdmin1Desc: "Owner demo-1 (VI) • Recruiter in demo-2 (EN)",
+    demoAdmin2Desc: "Owner demo-2 (EN) • Hiring Manager in demo-1 (VI)",
     recruiterSignIn: "Recruiter Sign In",
     recruiterSignUp: "Recruiter Sign Up",
     orEmail: "Or sign in with email",
@@ -372,8 +375,7 @@ export const en: TranslationSchema = {
     bentoScorecardTitle: "Standardized Interview Scorecards",
     bentoScorecardDesc:
       "Objective evaluation criteria (Technical, Culture, Problem Solving) empowering confident hiring consensus.",
-    bentoScorecardCriteria:
-      "5-Star Rubrics • Transparent Hire/No-Hire Consensus",
+    bentoScorecardCriteria: "5-Star Rubrics • Clear Hiring Consensus",
     bentoCareersEyebrow: "Employer Brand",
     bentoCareersTitle: "Instant Branded Career Portals",
     bentoCareersDesc:
@@ -497,6 +499,33 @@ export const en: TranslationSchema = {
     today: "Today",
     tomorrow: "Tomorrow",
     scheduleNew: "Schedule Interview",
+    trendTitle: "Recruitment Activity Trend",
+    trendApplications: "Applications",
+    trendInterviewed: "Interviewed",
+    trendHired: "Hired",
+    trendEmpty: "No recruitment activity recorded in this period",
+    trendVsPrevious: "{delta} vs prev period",
+    avgTimeToHire: "Avg time to hire",
+    avgTimeToHireDays: "{days}d",
+    avgTimeToHireUnderOneDay: "< {days}d",
+    openingsProgress: "{hired}/{openings} filled",
+    awaitingCountInline: "{count} awaiting feedback",
+    funnelDropOffHighlight: "Biggest drop: {from} -> {to} (-{rate}%)",
+    sourcingTitleAll: "Top Sources (All time)",
+    sourcingEmptyAll: "No sourcing data recorded yet",
+    sourcingHireRate: "{rate}% hired",
+    sourcingTrackedLabel: "Attributed",
+    pipelineNewCount: "{count} new",
+    interviewsGroupToday: "Today ({count})",
+    interviewsGroupTomorrow: "Tomorrow ({count})",
+    interviewsGroupUpcoming: "Upcoming ({count})",
+    interviewsTodayBadge: "{count} today",
+    recentColCandidate: "Candidate",
+    recentColRole: "Role",
+    recentColStage: "Stage",
+    recentColMatch: "AI Match",
+    recentColApplied: "Applied",
+    analyticsSectionTitle: "Hiring Analytics",
   },
   pipeline: {
     stages: {
@@ -560,6 +589,12 @@ export const en: TranslationSchema = {
       settings: "Settings",
     },
     viewPublicPage: "View public job page",
+    copyPublicLink: "Copy public application link",
+    linkCopiedToast: "Application link copied",
+    directApplyLinkLabel: "Direct application link",
+    directApplyLinkDesc:
+      "Share this default career link or create tracking links below to measure each channel.",
+    noApplicationsInJob: "No applicants",
     fillRequiredFields:
       "Please fill in all required fields (Title, Department, Description).",
     filterJobs: "Filter jobs",
@@ -576,6 +611,7 @@ export const en: TranslationSchema = {
     done: "Done",
     columns: {
       title: "Job Title",
+      hiringTarget: "Target & Deadline",
       pipeline: "Hiring Pipeline",
     },
     experience: {
@@ -770,8 +806,6 @@ export const en: TranslationSchema = {
       aiMissingJobDetails:
         "Please enter a job title and description in Step 1 before generating questions with AI.",
       optionalBadge: "Optional",
-      continueToStep2: "Save & continue",
-      continueToScoring: "Save & continue",
       scoringTitle: "Candidate scoring",
       scoringDesc:
         "Every applicant is ranked against the criteria below. Generate criteria from your job description with AI or customize weights to fit your role.",
@@ -795,7 +829,6 @@ export const en: TranslationSchema = {
       deleteCriterion: "Delete criterion",
       weightLabel: "Weight",
       maxScoreLabel: "Max score",
-      keyLabel: "Key",
       addCustomCriterionTitle: "Add Custom Scoring Criterion",
       criterionTitleLabel: "Criterion Title",
       categoryLabel: "Category",
@@ -835,7 +868,13 @@ export const en: TranslationSchema = {
       deletePermanentDesc:
         "This job will be moved to Trash and can be restored within {days} days without losing candidate applications.",
       deleteJobAction: "Delete Job",
-      continueToPublish: "Save & continue",
+      // Unsaved-changes cancel confirmation modal
+      cancelUnsavedTitle: "Discard unsaved changes?",
+      cancelUnsavedCreateDesc:
+        "You have entered details for this new job without saving it. Leaving now will discard your unsaved changes.",
+      cancelUnsavedEditDesc:
+        "You have unsaved changes in this job's settings. Leaving now will lose your edits.",
+      confirmLeaveAction: "Leave without saving",
       // Delete confirmation modal
       deleteConfirmTitle: "Delete Job Opening",
       deleteConfirmQuestion: 'Are you sure you want to delete "{title}"?',
@@ -925,7 +964,6 @@ export const en: TranslationSchema = {
     import: {
       button: "Import CSV / Excel",
       title: "Import Candidates",
-      backToCandidates: "Back to Candidates",
       steps: {
         upload: "Upload",
         map: "Map columns",
@@ -2611,8 +2649,7 @@ export const en: TranslationSchema = {
     heroTitleHighlight: "actively hiring",
     heroDesc:
       "Find exciting job opportunities from top companies using the {brand} platform. Apply directly with a single CV upload.",
-    searchPlaceholder:
-      "Search by company name, job title, skills, or department...",
+    searchPlaceholder: "Search companies, roles, or departments...",
     clearSearch: "Clear",
     allDeptsLabel: "Department:",
     metricsCompanies: "hiring companies",
@@ -2733,7 +2770,8 @@ export const en: TranslationSchema = {
     },
     applicationDeadline: "Apply by {date}",
     startDate: "Starts {date}",
-    openingsCount: "{count} opening(s)",
+    openingsCount: "{count} openings",
+    openingsCountOne: "{count} opening",
   },
   email: {
     title: "Email",

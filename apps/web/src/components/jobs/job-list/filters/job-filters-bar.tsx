@@ -68,7 +68,7 @@ export function JobFiltersBar({
   return (
     <div className="space-y-3">
       {/* Modern Unified Responsive Toolbar */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
         {/* Left: Quick Status Tabs */}
         <SegmentedTabs
           multiSelect
@@ -76,11 +76,12 @@ export function JobFiltersBar({
           activeTabs={statusFilters}
           onToggleTab={onToggleStatusTab}
           onClearAll={onClearStatusTabs}
+          className="self-start gap-0.5 sm:gap-1 [&>button]:px-1 sm:[&>button]:px-2.5 [&>button]:gap-0.5 sm:[&>button]:gap-1.5"
         />
 
         {/* Right: Search Box + Columns Dropdown + Filters Button */}
-        <div className="flex items-center gap-2 sm:gap-2.5 w-full lg:w-auto">
-          <div className="flex-1 min-w-0 lg:flex-none lg:w-72">
+        <div className="flex items-center gap-2 sm:gap-2.5 w-full xl:w-auto">
+          <div className="flex-1 min-w-0 xl:flex-none xl:w-72 2xl:w-80">
             <SearchInput
               placeholder={t("jobs.searchJobs")}
               aria-label={t("jobs.searchJobs")}
@@ -98,6 +99,11 @@ export function JobFiltersBar({
                 disabled: true,
               },
               {
+                key: "hiringTarget",
+                label: t("jobs.columns.hiringTarget"),
+                checked: visibleColumns.hiringTarget,
+              },
+              {
                 key: "pipeline",
                 label: t("jobs.columns.pipeline"),
                 checked: visibleColumns.pipeline,
@@ -112,7 +118,7 @@ export function JobFiltersBar({
             label={t("common.columns")}
             menuTitle={t("common.toggleColumns")}
             align="end"
-            className="hidden md:inline-flex"
+            className="hidden lg:inline-flex"
           />
 
           {/* Filters Button */}

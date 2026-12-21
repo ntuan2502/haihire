@@ -282,17 +282,19 @@ export default function RolesPermissionsPage() {
             isCellDisabled={isCellDisabled}
             onToggle={handleToggle}
           />
-          <FormActionBar
-            onCancel={handleReset}
-            cancelLabel={t("settings.rolesMatrix.resetButton")}
-            cancelDisabled={dirtyCount === 0 || isMutating}
-            submitType="button"
-            onSubmitClick={handleSave}
-            submitDisabled={dirtyCount === 0 || isMutating}
-            isSubmitting={isSaving}
-            isDirty={dirtyCount > 0}
-            submitLabel={t("common.saveChanges")}
-          />
+          <div className="sticky bottom-0 z-20 -mx-4 px-4 sm:-mx-6 sm:px-6 py-3 bg-background/95 backdrop-blur-md border-t border-border">
+            <FormActionBar
+              onCancel={handleReset}
+              cancelLabel={t("settings.rolesMatrix.resetButton")}
+              cancelDisabled={dirtyCount === 0 || isMutating}
+              submitType="button"
+              onSubmitClick={handleSave}
+              submitDisabled={dirtyCount === 0 || isMutating}
+              isSubmitting={isSaving}
+              isDirty={dirtyCount > 0}
+              submitLabel={t("common.saveChanges")}
+            />
+          </div>
         </div>
       )}
 

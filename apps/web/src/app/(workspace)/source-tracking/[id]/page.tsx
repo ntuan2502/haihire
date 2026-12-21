@@ -170,8 +170,6 @@ function TrackingLinkDetailContent() {
               />
 
               <LinkTrendCard data={detail.applicationsOverTime} />
-
-              <LinkAttributedTable items={detail.attributedApplications} />
             </div>
 
             <div className="min-w-0 space-y-4">
@@ -180,6 +178,8 @@ function TrackingLinkDetailContent() {
               <LinkReferrersCard referrers={detail.referrerDomains} />
             </div>
           </div>
+
+          <LinkAttributedTable items={detail.attributedApplications} />
 
           <EditLinkModal
             isOpen={isEditModalOpen}

@@ -39,6 +39,9 @@ export function JobPublicDetailLayout({
         orgName={orgName}
         orgLogoUrl={orgLogoUrl}
         statusBadge={statusBadge}
+        applyHref={
+          applyForm && !statusNotice && !statusBadge ? "#apply-form" : undefined
+        }
       />
 
       {statusNotice ? (
@@ -49,7 +52,11 @@ export function JobPublicDetailLayout({
             job={job}
             emptyFallback={descriptionEmptyFallback}
           />
-          {applyForm}
+          {applyForm && (
+            <div id="apply-form" className="scroll-mt-20">
+              {applyForm}
+            </div>
+          )}
         </div>
       )}
     </div>

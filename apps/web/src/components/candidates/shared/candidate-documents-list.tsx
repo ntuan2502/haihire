@@ -129,7 +129,11 @@ export function CandidateDocumentsList({
         ))}
 
       {documents.length > 0 ? (
-        <div className={isCompact ? "space-y-2.5" : "space-y-3"}>
+        <div
+          className={
+            isCompact ? "space-y-2.5" : "grid grid-cols-1 2xl:grid-cols-2 gap-3"
+          }
+        >
           {documents.map((doc) => {
             const canDownloadThisDoc = doc.sourceApplicationId
               ? canDownloadApplicationDoc

@@ -28,7 +28,7 @@ export default function CreateJobPage() {
   }
 
   return (
-    <div className="h-[calc(100dvh-4rem)] group-has-data-[collapsible=icon]/sidebar-wrapper:h-[calc(100dvh-3rem)] min-h-0 flex flex-col overflow-hidden">
+    <div className="h-[calc(100dvh-3.5rem)] min-h-0 w-full flex flex-col overflow-hidden">
       <JobWizardEditor mode="create" />
     </div>
   );

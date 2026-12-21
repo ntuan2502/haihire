@@ -23,8 +23,8 @@ export type FormModalSize = "sm" | "md" | "lg" | "xl";
 export const FORM_MODAL_SIZES: Record<FormModalSize, string> = {
   sm: "sm:max-w-md",
   md: "sm:max-w-lg",
-  lg: "sm:max-w-2xl",
-  xl: "sm:max-w-4xl",
+  lg: "sm:max-w-xl md:max-w-2xl",
+  xl: "sm:max-w-xl md:max-w-2xl lg:max-w-4xl",
 };
 
 export interface FormModalProps {

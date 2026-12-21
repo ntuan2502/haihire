@@ -128,7 +128,7 @@ describe("SendEmailModal", () => {
     );
 
     const dialog = screen.getByRole("dialog");
-    expect(dialog.className).toContain("sm:max-w-4xl");
+    expect(dialog.className).toContain("lg:max-w-4xl");
 
     const subjectInput = screen.getByDisplayValue("Đề nghị nhận việc Le Thi C");
     expect(subjectInput).toBeInTheDocument();

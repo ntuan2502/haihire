@@ -5,6 +5,7 @@ import type { PipelineStageBreakdown } from "@haihire/shared";
 import { useStageInfo } from "@/lib/stages";
 import type { ApplicationStage } from "@/types";
 import { GitCommit } from "lucide-react";
+import { SectionCard } from "@/components/shared";
 
 interface LinkPipelineCardProps {
   breakdown: PipelineStageBreakdown[];
@@ -57,28 +58,23 @@ export function LinkPipelineCard({
   const { t } = useI18n();
 
   return (
-    <div className="rounded-xl bg-card text-card-foreground border border-border shadow-2xs p-5 space-y-4">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <div className="h-7 w-7 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
-            <GitCommit className="h-4 w-4" />
-          </div>
-          <h3 className="text-sm font-bold text-foreground">
-            {t("sourcing.details.pipelineTitle")}
-          </h3>
-        </div>
+    <SectionCard
+      icon={GitCommit}
+      title={t("sourcing.details.pipelineTitle")}
+      padding="sm"
+      className="sm:p-5"
+      actions={
         <span className="text-xs font-semibold text-muted-foreground">
           {t("sourcing.details.pipelineTotal", { count: totalApplications })}
         </span>
-      </div>
-
+      }
+    >
       {/* Stage list */}
       <div className="space-y-2.5 divide-y divide-border">
         {breakdown.map((item) => (
           <PipelineStageRow key={item.stage} item={item} />
         ))}
       </div>
-    </div>
+    </SectionCard>
   );
 }

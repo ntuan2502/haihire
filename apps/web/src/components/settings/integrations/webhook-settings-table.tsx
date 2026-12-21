@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocalization } from "@/components/providers";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useCardTableView } from "@/hooks/use-below-lg";
 import { useI18n } from "@/i18n";
 import { formatDateTime } from "@/lib/utils";
 import type { WebhookSettingResponse } from "@haihire/shared";
@@ -49,7 +49,7 @@ export function WebhookSettingsTable({
 }: WebhookSettingsTableProps) {
   const { t } = useI18n();
   const { localization, isConfigured } = useLocalization();
-  const isMobile = useIsMobile();
+  const useCardView = useCardTableView();
 
   const renderStatusBadge = (isEnabled: boolean) =>
     isEnabled ? (
@@ -107,7 +107,7 @@ export function WebhookSettingsTable({
       </div>
     ) : null;
 
-  if (isMobile && !isLoading && webhookSettings.length > 0) {
+  if (useCardView && !isLoading && webhookSettings.length > 0) {
     return (
       <div className="space-y-2.5">
         {webhookSettings.map((item) => (
@@ -131,11 +131,11 @@ export function WebhookSettingsTable({
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-border/60">
               <div className="flex flex-wrap items-center gap-2 min-w-0">
-                <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-secondary text-secondary-foreground">
+                <StatusBadge tone="neutral">
                   {t(
                     `settings.integrations.webhooks.providers.${item.provider}`,
                   )}
-                </span>
+                </StatusBadge>
                 <span className="text-xs text-muted-foreground font-mono tabular-nums">
                   {formatDateTime(
                     item.updatedAt,
@@ -199,7 +199,7 @@ export function WebhookSettingsTable({
                   </div>
                 </TableCell>
                 <TableCell className="py-3.5 px-4 whitespace-nowrap">
-                  <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-secondary text-secondary-foreground">
+                  <span className="text-xs font-medium text-foreground/85">
                     {t(
                       `settings.integrations.webhooks.providers.${item.provider}`,
                     )}

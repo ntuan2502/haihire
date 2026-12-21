@@ -322,12 +322,6 @@ export default function EditCandidatePage() {
   return (
     <CandidateFormLayout
       idPrefix="candidate-edit"
-      backHref={candidate ? `/candidates/${candidate.id}` : "/candidates"}
-      backLabel={
-        candidate
-          ? `${t("common.back")}: ${t("candidates.candidateDetail")}`
-          : `${t("common.back")}: ${t("candidates.title")}`
-      }
       title={t("candidates.editCandidateTitle")}
       subtitle={t("candidates.editCandidateSubtitle")}
       sidebar={

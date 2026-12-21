@@ -141,70 +141,67 @@ function JobsPageContent() {
 
   return (
     <div className="flex flex-1 flex-col">
-      {(jobsLoading && !jobsData) || allJobsLoading ? (
-        <LoadingSpinner />
-      ) : (
-        <div className="w-full p-4 sm:p-6 space-y-4">
-          {/* Clean, Non-redundant Header Row with Primary CTA */}
-          <PageHeader
-            title={t("jobs.title")}
-            badge={allJobs.length}
-            actions={
-              canCreateJob ? (
-                <AppButton
-                  href="/jobs/new"
-                  icon={Plus}
-                  responsiveIconOnly
-                  className="shrink-0"
-                >
-                  {t("jobs.createJob")}
-                </AppButton>
-              ) : undefined
-            }
-          />
+      <div className="w-full p-4 sm:p-6 space-y-4">
+        {/* Clean, Non-redundant Header Row with Primary CTA */}
+        <PageHeader
+          title={t("jobs.title")}
+          badge={allJobsLoading ? jobsData?.total : allJobs.length}
+          actions={
+            canCreateJob ? (
+              <AppButton
+                href="/jobs/new"
+                icon={Plus}
+                responsiveIconOnly
+                className="shrink-0"
+              >
+                {t("jobs.createJob")}
+              </AppButton>
+            ) : undefined
+          }
+        />
 
-          {/* JobList component with full URL synchronized filter drawer */}
-          <JobList
-            jobs={jobs}
-            total={total}
-            statusCounts={statusCounts}
-            currentPage={currentPage}
-            totalPages={totalPages}
-            pageSize={rowsPerPage}
-            onPageChange={setCurrentPage}
-            onPageSizeChange={setRowsPerPage}
-            search={search}
-            onSearchChange={setSearch}
-            loading={jobsLoading}
-            onDeleteJob={handleJobDeleted}
-            statusFilter={status}
-            typeFilter={type}
-            expFilter={experience}
-            workplaceFilter={workplace}
-            sortBy={sortBy}
-            sortOrder={sortOrder}
-            onFilterChange={(filters) => {
-              setParams(
-                {
-                  status: filters.status || null,
-                  type: filters.type || null,
-                  experience: filters.experience || null,
-                  workplace: filters.workplace || null,
-                  sortBy:
-                    filters.sortBy && filters.sortBy !== "created"
-                      ? filters.sortBy
-                      : null,
-                  sortOrder:
-                    filters.sortOrder && filters.sortOrder !== "desc"
-                      ? filters.sortOrder
-                      : null,
-                },
-                true,
-              );
-            }}
-          />
-        </div>
-      )}
+        {/* JobList component with full URL synchronized filter drawer */}
+        <JobList
+          jobs={jobs}
+          total={total}
+          statusCounts={statusCounts}
+          currentPage={currentPage}
+          totalPages={totalPages}
+          pageSize={rowsPerPage}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={setRowsPerPage}
+          search={search}
+          onSearchChange={setSearch}
+          loading={jobsLoading}
+          canCreateJob={canCreateJob}
+          onDeleteJob={handleJobDeleted}
+          statusFilter={status}
+          typeFilter={type}
+          expFilter={experience}
+          workplaceFilter={workplace}
+          sortBy={sortBy}
+          sortOrder={sortOrder}
+          onFilterChange={(filters) => {
+            setParams(
+              {
+                status: filters.status || null,
+                type: filters.type || null,
+                experience: filters.experience || null,
+                workplace: filters.workplace || null,
+                sortBy:
+                  filters.sortBy && filters.sortBy !== "created"
+                    ? filters.sortBy
+                    : null,
+                sortOrder:
+                  filters.sortOrder && filters.sortOrder !== "desc"
+                    ? filters.sortOrder
+                    : null,
+              },
+              true,
+            );
+          }}
+        />
+      </div>
 
       {/* Delete Job Confirmation Modal */}
       <WizardDeleteModal

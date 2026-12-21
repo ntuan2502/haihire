@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import {
   ActiveFilterChipsBar,
   FilterTriggerButton,
@@ -39,6 +40,7 @@ interface ApplicationsTableToolbarProps {
   scoreFilter: string;
   setScoreFilter: (val: string) => void;
   handleResetFilters: () => void;
+  extraActions?: ReactNode;
 }
 
 export function ApplicationsTableToolbar({
@@ -60,6 +62,7 @@ export function ApplicationsTableToolbar({
   scoreFilter,
   setScoreFilter,
   handleResetFilters,
+  extraActions,
 }: ApplicationsTableToolbarProps) {
   const { t } = useI18n();
 
@@ -70,6 +73,7 @@ export function ApplicationsTableToolbar({
         {/* Left: Quick Stage Tabs with MultiSelect */}
         <SegmentedTabs
           multiSelect
+          wrap
           tabs={stageTabs}
           activeTabs={stageFilters}
           onToggleTab={toggleStage}
@@ -100,11 +104,15 @@ export function ApplicationsTableToolbar({
                 label: t("applications.columns.email"),
                 checked: visibleColumns.email,
               },
-              {
-                key: "job",
-                label: t("applications.columns.job"),
-                checked: visibleColumns.job,
-              },
+              ...(!fixedJobId
+                ? [
+                    {
+                      key: "job",
+                      label: t("applications.columns.job"),
+                      checked: visibleColumns.job,
+                    },
+                  ]
+                : []),
               {
                 key: "status",
                 label: t("common.status"),
@@ -129,7 +137,7 @@ export function ApplicationsTableToolbar({
             label={t("common.columns")}
             menuTitle={t("common.toggleColumns")}
             align="end"
-            className="hidden md:inline-flex"
+            className="hidden lg:inline-flex"
           />
 
           {/* Filters Button */}
@@ -137,6 +145,7 @@ export function ApplicationsTableToolbar({
             onClick={() => setIsFilterOpen(true)}
             activeCount={secondaryFiltersCount}
           />
+          {extraActions}
         </div>
       </div>
 

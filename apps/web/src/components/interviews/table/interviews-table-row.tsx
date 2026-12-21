@@ -137,7 +137,7 @@ export function InterviewsTableRow({
   return (
     <tr className="hover:bg-muted/50 transition-colors">
       {/* 1. Candidate Info */}
-      <td className="py-3.5 px-4 align-middle max-w-[200px]">
+      <td className="py-3 px-2.5 2xl:px-4 align-middle max-w-[165px] 2xl:max-w-[270px]">
         <button
           type="button"
           className="flex items-center pr-2 min-w-0 w-full cursor-pointer group/cand text-left"
@@ -162,18 +162,18 @@ export function InterviewsTableRow({
 
       {/* 2. Job Position */}
       {visibleColumns?.job !== false && (
-        <td className="py-3.5 px-4 align-middle max-w-[220px]">
+        <td className="py-3 px-2.5 2xl:px-4 align-middle max-w-[185px] 2xl:max-w-[320px]">
           <div className="pr-2 min-w-0">
             <div
               className="flex items-center gap-1.5 font-semibold text-foreground min-w-0"
               title={job?.title || t("interviews.defaultJob")}
             >
-              <Briefcase className="h-3.5 w-3.5 text-primary shrink-0" />
+              <Briefcase className="h-3.5 w-3.5 text-primary shrink-0 hidden 2xl:block" />
               <span className="truncate">
                 {job?.title || t("interviews.defaultJob")}
               </span>
             </div>
-            <p className="text-xs text-muted-foreground truncate pl-5">
+            <p className="text-xs text-muted-foreground truncate 2xl:pl-5">
               {job?.department || t("interviews.defaultDepartment")}
             </p>
           </div>
@@ -182,7 +182,7 @@ export function InterviewsTableRow({
 
       {/* 3. Schedule & Format */}
       {visibleColumns?.schedule !== false && (
-        <td className="py-3.5 px-4 align-middle max-w-[260px]">
+        <td className="py-3 px-2.5 2xl:px-4 align-middle max-w-[215px] 2xl:max-w-[340px]">
           <div className="pr-2 min-w-0">
             {currentInterview ? (
               <div className="space-y-1">
@@ -211,7 +211,7 @@ export function InterviewsTableRow({
 
       {/* 4. Interviewer & Round */}
       {visibleColumns?.interviewer !== false && (
-        <td className="py-3.5 px-4 align-middle max-w-[220px]">
+        <td className="py-3 px-2.5 2xl:px-4 align-middle max-w-[155px] 2xl:max-w-[260px]">
           <div className="pr-2 min-w-0 space-y-1">
             {currentInterview ? (
               <>
@@ -250,7 +250,7 @@ export function InterviewsTableRow({
 
       {/* 6. Rating / Scorecard */}
       {visibleColumns?.rating !== false && (
-        <td className="py-3.5 px-4 text-left align-middle">
+        <td className="py-3 px-2.5 2xl:px-4 text-left align-middle whitespace-nowrap">
           {currentInterview?.scorecard ? (
             <div className="flex flex-col items-start justify-center gap-1">
               <InterviewRatingBadge
@@ -281,9 +281,9 @@ export function InterviewsTableRow({
       )}
 
       {/* 7. Actions */}
-      <td className="py-3.5 px-4 text-right align-middle whitespace-nowrap">
+      <td className="py-3 px-2 2xl:px-4 text-right align-middle whitespace-nowrap w-[116px] 2xl:w-[132px]">
         {canResendCurrent || canMutateSchedule || canCancelCurrent ? (
-          <div className="flex items-center justify-end gap-1.5">
+          <div className="flex items-center justify-end gap-0.5 2xl:gap-1">
             {canResendCurrent && currentInterview && onResendInvitation && (
               <button
                 type="button"

@@ -3,6 +3,7 @@
 import { useRef, type KeyboardEvent } from "react";
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
+import { CountBadge } from "@/components/shared";
 import { cn } from "@/lib/utils";
 
 interface SettingsSubTabBase {
@@ -39,16 +40,10 @@ function SettingsSubTabContent({ item }: { item: SettingsSubTabItem }) {
       <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
       <span>{item.label}</span>
       {typeof item.count === "number" && (
-        <span
-          className={cn(
-            "inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1.5 text-xs leading-none font-semibold tabular-nums",
-            item.isActive
-              ? "bg-primary/10 text-primary"
-              : "bg-muted text-muted-foreground",
-          )}
-        >
-          {item.count}
-        </span>
+        <CountBadge
+          count={item.count}
+          tone={item.isActive ? "primary" : "muted"}
+        />
       )}
     </>
   );
@@ -56,7 +51,7 @@ function SettingsSubTabContent({ item }: { item: SettingsSubTabItem }) {
 
 function getTabItemClassName(isActive: boolean): string {
   return cn(
-    "-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+    "-mb-px inline-flex items-center gap-2 border-b-2 px-2.5 sm:px-3.5 py-2.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
     isActive
       ? "border-primary text-foreground font-semibold"
       : "border-transparent text-muted-foreground hover:text-foreground hover:border-border",
@@ -74,7 +69,7 @@ export function SettingsSubTabs({
 }: SettingsSubTabsProps) {
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const containerClassName = cn(
-    "flex flex-nowrap items-stretch gap-1 border-b border-border overflow-x-auto max-w-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+    "flex flex-wrap items-stretch gap-x-1 gap-y-0.5 border-b border-border max-w-full",
     className,
   );
   const isLinkMode =

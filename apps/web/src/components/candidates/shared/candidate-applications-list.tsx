@@ -116,7 +116,13 @@ export function CandidateApplicationsList({
           }
         />
       ) : (
-        <div className="divide-y divide-border">
+        <div
+          className={
+            isCompact
+              ? "grid grid-cols-1 gap-2.5"
+              : "grid grid-cols-1 2xl:grid-cols-2 gap-3"
+          }
+        >
           {applications.map((app) => {
             const job = jobs.find((j) => j.id === app.jobId);
             const jobTitle = job?.title || t("common.positionFallback");
@@ -125,20 +131,28 @@ export function CandidateApplicationsList({
 
             const itemContent = (
               <>
-                <div className="space-y-0.5 min-w-0 leading-snug">
-                  <h4
-                    className={`text-sm font-semibold text-foreground transition-colors break-words ${
-                      canViewApplicationDetail ? "group-hover:text-primary" : ""
-                    }`}
-                  >
-                    {jobTitle}
-                  </h4>
-                  {jobTypeLabel && (
-                    <p className="text-xs text-muted-foreground font-normal">
-                      {jobTypeLabel}
-                    </p>
-                  )}
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground tabular-nums pt-0.5">
+                <div className="space-y-1.5 min-w-0">
+                  <div className="flex items-start justify-between gap-2.5">
+                    <div className="min-w-0 flex-1 space-y-0.5 leading-snug">
+                      <h4
+                        className={`text-sm font-semibold text-foreground transition-colors break-words ${
+                          canViewApplicationDetail
+                            ? "group-hover:text-primary"
+                            : ""
+                        }`}
+                      >
+                        {jobTitle}
+                      </h4>
+                      {jobTypeLabel && (
+                        <p className="text-xs text-muted-foreground font-normal">
+                          {jobTypeLabel}
+                        </p>
+                      )}
+                    </div>
+                    <StageBadge stage={app.stage} className="shrink-0" />
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground tabular-nums">
                     <span>
                       {t("applications.applied")}{" "}
                       {formatDate(
@@ -163,7 +177,7 @@ export function CandidateApplicationsList({
                 </div>
 
                 {app.applicationNotes && app.applicationNotes.length > 0 && (
-                  <div className="mt-2.5 text-xs text-foreground/90 bg-muted/50 border border-border p-2.5 rounded-lg flex items-start gap-2">
+                  <div className="text-xs text-foreground/90 bg-muted/50 border border-border p-2.5 rounded-lg flex items-start gap-2">
                     <MessageSquare
                       className="h-3 w-3 text-muted-foreground shrink-0 mt-0.5"
                       aria-hidden="true"
@@ -173,10 +187,6 @@ export function CandidateApplicationsList({
                     </span>
                   </div>
                 )}
-
-                <div className="mt-2.5 flex items-center">
-                  <StageBadge stage={app.stage} />
-                </div>
               </>
             );
 
@@ -186,12 +196,15 @@ export function CandidateApplicationsList({
                 href={`/applications/${app.id}`}
                 aria-label={`${t("applications.viewApplication")}: ${jobTitle}`}
                 title={t("applications.viewApplication")}
-                className="group block py-3.5 px-2 -mx-2 rounded-lg hover:bg-muted/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring text-xs"
+                className="group rounded-xl border border-border bg-card/60 p-3.5 sm:p-4 hover:border-ring/40 hover:bg-muted/30 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring text-xs flex flex-col justify-between gap-2.5"
               >
                 {itemContent}
               </Link>
             ) : (
-              <div key={app.id} className="block py-3.5 px-2 -mx-2 text-xs">
+              <div
+                key={app.id}
+                className="rounded-xl border border-border bg-card/60 p-3.5 sm:p-4 text-xs flex flex-col justify-between gap-2.5"
+              >
                 {itemContent}
               </div>
             );

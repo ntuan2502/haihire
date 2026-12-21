@@ -93,7 +93,7 @@ describe("DashboardPipeline", () => {
       'dashboard.hiredTarget:{"hired":8,"openings":12}',
     );
     expect(hiredTargetBadge).toBeInTheDocument();
-    expect(hiredTargetBadge).toHaveClass("bg-secondary");
+    expect(hiredTargetBadge).toHaveClass("text-muted-foreground");
     expect(screen.getByText(/dashboard\.deadlineSoon/)).toBeInTheDocument();
   });
 
@@ -133,7 +133,7 @@ describe("DashboardPipeline", () => {
     const badge = screen.getByText(
       'dashboard.hiredTarget:{"hired":4,"openings":2}',
     );
-    expect(badge).toHaveClass("bg-emerald-50");
+    expect(badge).toHaveClass("text-emerald-700");
   });
 
   it("links empty pipeline CTA directly to /jobs/new when canCreateJob is true", () => {
@@ -142,5 +142,27 @@ describe("DashboardPipeline", () => {
     expect(
       screen.getByRole("link", { name: "jobs.createJob" }),
     ).toHaveAttribute("href", "/jobs/new");
+  });
+
+  it("renders all 8 jobs in a scrollable container without truncating to 6", () => {
+    const jobs: Job[] = Array.from({ length: 8 }, (_, idx) => ({
+      id: `job-${idx + 1}`,
+      title: `Engineering Role ${idx + 1}`,
+      department: "Engineering",
+      location: "Remote",
+      type: "FULL_TIME",
+      organizationId: "org-1",
+      description: "Role description",
+      status: "PUBLISHED",
+      openings: 1,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    }));
+
+    render(<DashboardPipeline pipelineJobs={jobs} totalActiveJobs={8} />);
+
+    for (let i = 1; i <= 8; i += 1) {
+      expect(screen.getByText(`Engineering Role ${i}`)).toBeInTheDocument();
+    }
   });
 });

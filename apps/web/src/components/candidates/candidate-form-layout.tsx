@@ -1,8 +1,6 @@
 "use client";
 
 import type { FormEvent, ReactNode } from "react";
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import {
   CANDIDATE_DISPLAY_NAME_MAX_LENGTH,
   CANDIDATE_PHONE_MAX_DIGITS,
@@ -183,8 +181,6 @@ export function mapCandidateApiErrors(
 
 export interface CandidateFormLayoutProps {
   idPrefix: "candidate-new" | "candidate-edit";
-  backHref: string;
-  backLabel: string;
   title: string;
   subtitle: string;
   isHydrated?: boolean;
@@ -225,8 +221,6 @@ export interface CandidateFormLayoutProps {
  */
 export function CandidateFormLayout({
   idPrefix,
-  backHref,
-  backLabel,
   title,
   subtitle,
   isHydrated,
@@ -305,17 +299,6 @@ export function CandidateFormLayout({
 
   return (
     <div className="flex-1 w-full p-4 sm:p-6 space-y-5">
-      {/* Back Link */}
-      <div>
-        <Link
-          href={backHref}
-          className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>{backLabel}</span>
-        </Link>
-      </div>
-
       {/* Page Title */}
       <div>
         <h1 className="text-lg sm:text-2xl font-bold text-foreground tracking-tight">
@@ -329,15 +312,15 @@ export function CandidateFormLayout({
         onSubmit={onSubmit}
         noValidate
         data-hydrated={isHydrated ? "true" : undefined}
-        className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
+        className="grid grid-cols-1 lg:grid-cols-12 2xl:grid-cols-[420px_minmax(0,1fr)] gap-6 items-start"
       >
         {/* Left Column: Contextual Sidebar */}
-        <div className="lg:col-span-4 lg:sticky lg:top-20 rounded-xl border border-border bg-card p-5 sm:p-6 shadow-xs">
+        <div className="lg:col-span-4 2xl:col-span-1 lg:sticky lg:top-20 rounded-xl border border-border bg-card p-5 sm:p-6 shadow-xs">
           {sidebar}
         </div>
 
         {/* Right Column: Candidate Details */}
-        <div className="lg:col-span-8 rounded-xl border border-border bg-card p-5 sm:p-6 shadow-xs space-y-5">
+        <div className="lg:col-span-8 2xl:col-span-1 rounded-xl border border-border bg-card p-5 sm:p-6 shadow-xs space-y-5">
           {/* Row 1: Name fields + Display Name */}
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 items-start">
             {nameFields.map((field) => {

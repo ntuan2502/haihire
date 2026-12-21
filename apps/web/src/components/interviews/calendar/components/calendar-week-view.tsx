@@ -1,6 +1,6 @@
 import { CalendarPlus } from "lucide-react";
 import { extractDateTimeInTimezone } from "@haihire/shared";
-import { AppButton } from "@/components/shared";
+import { AppButton, CountBadge } from "@/components/shared";
 import { useLocalization } from "@/components/providers";
 import { resolveEffectiveTimezone } from "@/lib/utils";
 import { useI18n } from "@/i18n";
@@ -38,7 +38,7 @@ export function CalendarWeekView({
   return (
     <div className="rounded-xl border border-border bg-card text-card-foreground shadow-xs overflow-hidden">
       <div className="overflow-x-auto">
-        <div className="grid grid-cols-1 md:grid-cols-7 md:min-w-[1050px] divide-y md:divide-y-0 md:divide-x divide-border">
+        <div className="grid grid-cols-1 xl:grid-cols-7 divide-y xl:divide-y-0 xl:divide-x divide-border">
           {weekDays.map((day, idx) => {
             const events = eventsByDate.get(day.dateStr) || [];
             const dayName = dayHeaders[idx];
@@ -46,7 +46,7 @@ export function CalendarWeekView({
             return (
               <div
                 key={day.dateStr}
-                className={`min-h-[96px] md:min-h-[340px] p-2.5 flex flex-col space-y-2.5 ${
+                className={`min-h-[96px] xl:min-h-[340px] p-2 2xl:p-2.5 flex flex-col space-y-2.5 min-w-0 ${
                   day.isToday ? "bg-primary/5" : "bg-card"
                 }`}
               >
@@ -65,9 +65,7 @@ export function CalendarWeekView({
                         {day.displayDate}
                       </span>
                       {events.length > 0 && (
-                        <span className="inline-flex items-center justify-center rounded-full bg-secondary px-1.5 py-0.5 text-xs font-semibold text-secondary-foreground tabular-nums">
-                          {events.length}
-                        </span>
+                        <CountBadge count={events.length} size="sm" />
                       )}
                     </div>
                   </div>
@@ -91,7 +89,7 @@ export function CalendarWeekView({
                   {events.length === 0 ? (
                     <p
                       aria-label={t("interviews.noScheduleForDay")}
-                      className="text-xs text-muted-foreground/50 text-center py-3 md:py-8 select-none"
+                      className="text-xs text-muted-foreground/50 text-center py-3 xl:py-8 select-none"
                     >
                       —
                     </p>

@@ -3,6 +3,7 @@ import type { Job } from "./jobs";
 import type { Interview } from "./interviews";
 import type { ScreeningAnswerItem } from "./application-form";
 import type { AiScoreStatus, ApplicationAiEvaluation } from "./ai";
+import type { TimeRangeFilter } from "./sourcing";
 
 export const ApplicationStage = {
   APPLIED: "APPLIED",
@@ -154,8 +155,28 @@ export interface ApplicationJobStats {
   byStage: Record<ApplicationStage, number>;
 }
 
+export interface ApplicationDailyTrendPoint {
+  date: string;
+  applications: number;
+  interviews: number;
+  hired: number;
+}
+
+export interface ApplicationPeriodComparison {
+  timeRange: TimeRangeFilter;
+  currentApplications: number;
+  previousApplications: number;
+  deltaPercent: number | null;
+  currentHired: number;
+  previousHired: number;
+  avgTimeToHireDays: number | null;
+}
+
 export interface ApplicationStats {
   totalApplications: number;
   byStage: Record<ApplicationStage, number>;
   byJob: Record<string, ApplicationJobStats>;
+  timeRange?: TimeRangeFilter;
+  dailyTrend?: ApplicationDailyTrendPoint[];
+  periodComparison?: ApplicationPeriodComparison;
 }

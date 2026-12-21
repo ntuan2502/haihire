@@ -6,7 +6,11 @@ import {
   translateFromDictionary,
   type TranslationKey,
 } from "@/i18n";
-import { formatLocalizedSalary, getSalaryPeriodOptions } from "./jobs";
+import {
+  formatJobDescriptionPreview,
+  formatLocalizedSalary,
+  getSalaryPeriodOptions,
+} from "./jobs";
 
 describe("lib/jobs table-driven salary localization", () => {
   beforeAll(() => {
@@ -91,5 +95,22 @@ describe("lib/jobs table-driven salary localization", () => {
     expect(formatLocalizedSalary({ salaryRange: "Negotiable" }, tVi)).toBe(
       "Thỏa thuận",
     );
+  });
+
+  it("formats HTML job description previews with clean colon separation after headings", () => {
+    expect(
+      formatJobDescriptionPreview(
+        "<h2>About the Role</h2><p>Build scalable ATS workflows.</p>",
+      ),
+    ).toBe("About the Role: Build scalable ATS workflows.");
+    expect(
+      formatJobDescriptionPreview(
+        "<h3>Requirements:</h3><ul><li>TypeScript</li><li>React</li></ul>",
+      ),
+    ).toBe("Requirements: TypeScript React");
+    expect(formatJobDescriptionPreview("<h2>Standalone Heading</h2>")).toBe(
+      "Standalone Heading",
+    );
+    expect(formatJobDescriptionPreview("")).toBe("");
   });
 });

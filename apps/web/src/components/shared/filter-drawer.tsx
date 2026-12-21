@@ -44,7 +44,7 @@ export function FilterDrawer({
         {children}
       </div>
 
-      <div className="px-4 sm:px-6 py-3.5 border-t border-border bg-muted/30 shrink-0 flex items-center justify-between gap-3">
+      <div className="px-4 sm:px-6 py-3.5 border-t border-border bg-muted/30 shrink-0 flex flex-wrap items-center justify-between gap-2.5">
         <AppButton
           type="button"
           variant="ghost"
@@ -56,7 +56,7 @@ export function FilterDrawer({
           <span>{resetLabel || t("jobs.resetAll")}</span>
         </AppButton>
 
-        <AppButton type="button" onClick={onClose}>
+        <AppButton type="button" onClick={onClose} className="ml-auto">
           {doneLabel || t("jobs.done")}
         </AppButton>
       </div>
@@ -108,9 +108,9 @@ export function FilterPillGroup<T extends string = string>({
               aria-pressed={active}
               onClick={() => onToggle(opt.value)}
               className={cn(
-                "min-w-0 truncate px-3 py-1.5 rounded-md text-xs font-medium border transition-colors cursor-pointer",
+                "min-w-0 px-3 py-1.5 rounded-md text-xs font-medium border text-left leading-snug whitespace-normal break-words transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 active
-                  ? "bg-primary/10 text-primary border-primary/40 shadow-2xs"
+                  ? "bg-primary/10 text-foreground border-primary/50 font-semibold shadow-2xs"
                   : "bg-card text-muted-foreground border-border hover:text-foreground hover:bg-muted/60",
               )}
             >

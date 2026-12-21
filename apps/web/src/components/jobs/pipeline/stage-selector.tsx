@@ -109,23 +109,13 @@ export function StageSelector({
               title={stage.reason || stage.actionLabel}
               onClick={() => handleStageClick(stage.id)}
               className={cn(
-                "h-9 px-3.5 rounded-md text-sm font-semibold shadow-xs inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
+                "h-8 px-3 rounded-md text-sm font-semibold shadow-xs inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
                 stage.allowed
                   ? `${stage.btnBg} ${stage.btnHover} text-white cursor-pointer disabled:opacity-50`
                   : "bg-muted text-muted-foreground cursor-not-allowed opacity-50 shadow-none border border-border",
               )}
             >
               <span>{stage.actionLabel}</span>
-              <span
-                className={cn(
-                  "inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full px-1 text-xs leading-none tabular-nums",
-                  stage.allowed
-                    ? "bg-white/20"
-                    : "bg-background/80 text-muted-foreground",
-                )}
-              >
-                {stage.stepNumber}
-              </span>
             </button>
           );
         })}

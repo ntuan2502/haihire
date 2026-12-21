@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { normalizeSalaryPeriod } from "@haihire/shared";
+import { ConfirmDestructiveModal } from "@/components/shared";
 import { useAuth } from "@/context/auth-context";
 import { useI18n } from "@/i18n";
 import { AlertTriangle } from "lucide-react";
@@ -24,16 +26,21 @@ import { useJobWizardValidation } from "./hooks/use-job-wizard-validation";
 import { useJobWizardDraft } from "./hooks/use-job-wizard-draft";
 import { useJobWizardSubmit } from "./hooks/use-job-wizard-submit";
 import { useHasPermission } from "@/hooks/use-has-permission";
+import { useNavigationGuard } from "@/hooks/use-navigation-guard";
 import { useUnsavedChangesWarning } from "@/hooks/use-unsaved-changes-warning";
 
 export function JobWizardEditor({ mode, initialJob }: JobWizardEditorProps) {
   const { t } = useI18n();
+  const router = useRouter();
   const { user } = useAuth();
   const canDeleteJob = useHasPermission("job:delete");
 
   const [currentStep, setCurrentStep] = useState<StepId>(1);
   const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [pendingNavigationHref, setPendingNavigationHref] = useState<
+    string | null
+  >(null);
   const [previewDevice, setPreviewDevice] = useState<
     "desktop" | "tablet" | "mobile"
   >("desktop");
@@ -77,6 +84,9 @@ export function JobWizardEditor({ mode, initialJob }: JobWizardEditorProps) {
   });
 
   useUnsavedChangesWarning(form.isDirty && !submit.isSaving);
+  useNavigationGuard(form.isDirty && !submit.isSaving, (href) => {
+    setPendingNavigationHref(href);
+  });
 
   const steps = [
     {
@@ -129,6 +139,17 @@ export function JobWizardEditor({ mode, initialJob }: JobWizardEditorProps) {
     setCurrentStep(2);
   };
 
+  const handleConfirmLeave = () => {
+    const target = pendingNavigationHref;
+    setPendingNavigationHref(null);
+    if (mode === "create") {
+      draft.clearStorageDraft();
+    }
+    if (target) {
+      router.push(target);
+    }
+  };
+
   return (
     <div className="flex-1 flex flex-col min-h-0 bg-background text-foreground font-sans transition-colors duration-200 overflow-y-auto">
       <WizardHeader
@@ -137,12 +158,8 @@ export function JobWizardEditor({ mode, initialJob }: JobWizardEditorProps) {
         currentStep={currentStep}
         steps={steps}
         draftSavedAt={draft.draftSavedAt}
-        isSaving={submit.isSaving}
-        isDirty={form.isDirty}
-        isStep1Valid={validation.isStep1Valid}
         onStepClick={handleStepClick}
         onOpenPreview={() => setIsPreviewModalOpen(true)}
-        onSaveJob={submit.handleSaveJob}
       />
 
       <div className="flex-1 w-full p-4 sm:p-6 space-y-6 pb-28 sm:pb-8">
@@ -219,7 +236,6 @@ export function JobWizardEditor({ mode, initialJob }: JobWizardEditorProps) {
             showDescriptionError={validation.showDescriptionError}
             isDescriptionValid={validation.isDescriptionValid}
             onContinue={handleStep1Continue}
-            onCancel={submit.handleCancel}
           />
         )}
 
@@ -242,7 +258,6 @@ export function JobWizardEditor({ mode, initialJob }: JobWizardEditorProps) {
             onBulkAddQuestions={form.handleBulkAddScreeningQuestions}
             onReorderQuestions={form.handleReorderScreeningQuestions}
             onRemoveQuestion={form.handleRemoveQuestion}
-            onCancel={submit.handleCancel}
             onBack={() => setCurrentStep(1)}
             onContinue={() => setCurrentStep(3)}
           />
@@ -274,7 +289,6 @@ export function JobWizardEditor({ mode, initialJob }: JobWizardEditorProps) {
             onAddCriterion={() =>
               form.handleAddCriterion(t("jobs.wizard.defaultCriterionDesc"))
             }
-            onCancel={submit.handleCancel}
             onBack={() => setCurrentStep(2)}
             onSkip={() => setCurrentStep(4)}
             onContinue={() => setCurrentStep(4)}
@@ -293,14 +307,29 @@ export function JobWizardEditor({ mode, initialJob }: JobWizardEditorProps) {
             resumeSetting={form.resumeSetting}
             screeningQuestionsCount={form.screeningQuestions.length}
             isSaving={submit.isSaving}
+            isDirty={form.isDirty}
             isStep1Valid={validation.isStep1Valid}
             canDeleteJob={canDeleteJob}
             onOpenDeleteConfirm={() => setDeleteConfirmOpen(true)}
-            onCancel={submit.handleCancel}
             onBack={() => setCurrentStep(3)}
             onSaveJob={submit.handleSaveJob}
           />
         )}
+
+        <ConfirmDestructiveModal
+          isOpen={pendingNavigationHref !== null}
+          onClose={() => setPendingNavigationHref(null)}
+          onConfirm={handleConfirmLeave}
+          variant="warning"
+          title={t("jobs.wizard.cancelUnsavedTitle")}
+          description={
+            mode === "create"
+              ? t("jobs.wizard.cancelUnsavedCreateDesc")
+              : t("jobs.wizard.cancelUnsavedEditDesc")
+          }
+          confirmButtonLabel={t("jobs.wizard.confirmLeaveAction")}
+          cancelButtonLabel={t("jobs.wizard.continueEditing")}
+        />
 
         <WizardDeleteModal
           isOpen={Boolean(canDeleteJob && deleteConfirmOpen && initialJob)}
@@ -348,7 +377,6 @@ export function JobWizardEditor({ mode, initialJob }: JobWizardEditorProps) {
         isStep1Valid={validation.isStep1Valid}
         isSaving={submit.isSaving}
         isDirty={form.isDirty}
-        onCancel={submit.handleCancel}
         onStep1Continue={handleStep1Continue}
         onBackToStep1={() => setCurrentStep(1)}
         onStep2Continue={() => setCurrentStep(3)}

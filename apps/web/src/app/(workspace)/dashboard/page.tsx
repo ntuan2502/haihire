@@ -1,21 +1,26 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useMemo, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import {
+  extractDateTimeInTimezone,
+  type TimeRangeFilter,
+} from "@haihire/shared";
 import { AlertCircle, RefreshCw } from "lucide-react";
 import {
-  DashboardFunnel,
+  DashboardAnalyticsSection,
   DashboardHeaderBar,
   DashboardMetrics,
   DashboardPipeline,
   DashboardRecentApplications,
-  DashboardSourcingChannels,
   DashboardUpcomingInterviews,
+  isValidTimeRange,
+  mapInterviewsToDashboardItems,
   StartRecruiting,
-  type DashboardInterviewItem,
 } from "@/components/dashboard";
 import { InterviewScorecardModal } from "@/components/interviews/interview-scorecard-modal";
-import { AppButton } from "@/components/shared";
+import { useLocalization } from "@/components/providers";
+import { AppButton, LoadingSpinner } from "@/components/shared";
 import { useAuth } from "@/context/auth-context";
 import {
   useHasAnyPermission,
@@ -32,77 +37,21 @@ import {
 } from "@/hooks/use-queries";
 import { useI18n } from "@/i18n";
 import type { ScheduledInterviewInfo } from "@/lib/interviews";
-import type { Application, Interview, Job } from "@/types";
+import { resolveEffectiveTimezone } from "@/lib/utils";
+import type { Application, Job } from "@/types";
 import { cn } from "cn";
-
-const OPERATIONAL_GRID_COLS: Record<number, string> = {
-  1: "grid-cols-1",
-  2: "grid-cols-1 lg:grid-cols-2",
-  3: "grid-cols-1 lg:grid-cols-3",
-};
-
-function mapInterviewsToDashboardItems(
-  interviews: Interview[],
-  jobsById: Map<string, Job>,
-  sortOrder: "asc" | "desc",
-): DashboardInterviewItem[] {
-  const results: DashboardInterviewItem[] = interviews.map((intv) => {
-    const app: Application = intv.application ?? {
-      id: intv.applicationId,
-      candidateId: "",
-      jobId: intv.jobId || "",
-      candidateName: intv.candidateName || "",
-      candidateEmail: intv.candidateEmail || "",
-      resumeUrl: "",
-      resumeFileName: "",
-      stage: "INTERVIEW",
-      orderIndex: 0,
-      createdAt: intv.createdAt,
-      updatedAt: intv.updatedAt,
-    };
-    const resolvedJobId = app.jobId || intv.jobId || "";
-    const job = resolvedJobId ? jobsById.get(resolvedJobId) : undefined;
-
-    const scheduledInfo: ScheduledInterviewInfo = {
-      id: intv.id,
-      applicationId: intv.applicationId,
-      scheduledAt: intv.scheduledAt,
-      type: intv.type,
-      format: intv.format,
-      linkOrLocation: intv.linkOrLocation,
-      locationMapUrl: intv.locationMapUrl ?? undefined,
-      interviewer: intv.interviewer,
-      interviewerId: intv.interviewerId ?? undefined,
-      notes: intv.notes ?? undefined,
-      round: intv.round,
-      scorecard: intv.scorecard ?? undefined,
-    };
-
-    return {
-      application: app,
-      interview: scheduledInfo,
-      job,
-      jobTitle: intv.jobTitle,
-    };
-  });
-
-  results.sort((a, b) => {
-    const msA = a.interview.scheduledAt
-      ? new Date(a.interview.scheduledAt).getTime()
-      : 0;
-    const msB = b.interview.scheduledAt
-      ? new Date(b.interview.scheduledAt).getTime()
-      : 0;
-    return sortOrder === "asc" ? msA - msB : msB - msA;
-  });
-
-  return results;
-}
 
 function DashboardContent() {
   const router = useRouter();
+  const pathname = usePathname() || "/dashboard";
+  const searchParams = useSearchParams();
   const { user } = useAuth();
   const { t } = useI18n();
+  const { localization, isConfigured } = useLocalization();
+  const effectiveTimezone = resolveEffectiveTimezone(
+    localization.timezone,
+    isConfigured,
+  );
   const orgId = user?.organizationId;
 
   const canViewJobs = useHasPermission("job:view");
@@ -123,6 +72,25 @@ function DashboardContent() {
   // rbac-scope-allow: Show "My interviews only" toggle exclusively to users with full interview:view scope
   const canViewAllInterviews = useHasPermission("interview:view");
   const canSubmitScorecard = useHasPermission("interview:scorecard_submit");
+
+  const urlTimeRange = searchParams?.get("timeRange") ?? null;
+  const [fallbackTimeRange, setFallbackTimeRange] =
+    useState<TimeRangeFilter>("30d");
+  const timeRange: TimeRangeFilter = isValidTimeRange(urlTimeRange)
+    ? urlTimeRange
+    : fallbackTimeRange;
+
+  const handleTimeRangeChange = (next: TimeRangeFilter) => {
+    setFallbackTimeRange(next);
+    const params = new URLSearchParams(searchParams?.toString() ?? "");
+    if (next === "30d") {
+      params.delete("timeRange");
+    } else {
+      params.set("timeRange", next);
+    }
+    const qs = params.toString();
+    router.replace?.(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  };
 
   const [onlyMyInterviews, setOnlyMyInterviews] = useState(false);
   const [scorecardTarget, setScorecardTarget] = useState<{
@@ -146,9 +114,16 @@ function DashboardContent() {
   });
   const navCountsQuery = useOrgNavCounts({ enabled: canViewJobs });
 
+  // Live snapshot (active backlog, open job pipelines)
   const statsQuery = useApplicationStats(orgId, {
     enabled: canViewApplications,
   });
+  // Period-scoped analytics (trend chart, conversion funnel, period deltas)
+  const periodStatsQuery = useApplicationStats(orgId, {
+    timeRange,
+    enabled: canViewApplications,
+  });
+
   const recentAppsQuery = useApplications({
     organizationId: orgId,
     page: 1,
@@ -174,7 +149,7 @@ function DashboardContent() {
     enabled: canViewInterviews,
   });
   const sourcingStatsQuery = useSourcingStatsQuery(
-    { timeRange: "30d" },
+    { timeRange },
     { enabled: canViewSourcing },
   );
 
@@ -198,10 +173,32 @@ function DashboardContent() {
     0,
     totalJobsInOrg - openJobsCount - draftJobsCount,
   );
+  const totalOpeningsCount = useMemo(
+    () =>
+      publishedJobs.reduce(
+        (sum, job) =>
+          sum +
+          (typeof job.openings === "number" && job.openings > 0
+            ? job.openings
+            : 0),
+        0,
+      ),
+    [publishedJobs],
+  );
+  const activeJobsHiredCount = useMemo(
+    () =>
+      publishedJobs.reduce(
+        (sum, job) =>
+          sum + (statsQuery.data?.byJob?.[job.id]?.byStage.HIRED ?? 0),
+        0,
+      ),
+    [publishedJobs, statsQuery.data?.byJob],
+  );
 
   const totalCandidatesCount = candidatesQuery.data?.total ?? 0;
   const totalApplicationsCount = statsQuery.data?.totalApplications ?? 0;
   const toReviewCount = statsQuery.data?.byStage.APPLIED ?? 0;
+  const liveHiredCount = statsQuery.data?.byStage.HIRED ?? 0;
 
   const recentApplications = useMemo(() => {
     return (recentAppsQuery.data?.data ?? []).filter((app) =>
@@ -229,11 +226,30 @@ function DashboardContent() {
     [awaitingInterviewsQuery.data?.data, jobsById],
   );
 
+  const upcomingTodayCount = useMemo(() => {
+    const todayYmd = extractDateTimeInTimezone(
+      new Date().toISOString(),
+      effectiveTimezone,
+    ).date;
+    let count = 0;
+    for (const item of upcomingInterviews) {
+      if (!item.interview.scheduledAt) continue;
+      const itemYmd = extractDateTimeInTimezone(
+        item.interview.scheduledAt,
+        effectiveTimezone,
+      ).date;
+      if (itemYmd === todayYmd) count += 1;
+    }
+    return count;
+  }, [upcomingInterviews, effectiveTimezone]);
+
   const enabledQueries = [
     ...(canViewJobs
       ? [publishedJobsQuery, draftJobsQuery, navCountsQuery]
       : []),
-    ...(canViewApplications ? [statsQuery, recentAppsQuery] : []),
+    ...(canViewApplications
+      ? [statsQuery, periodStatsQuery, recentAppsQuery]
+      : []),
     ...(canViewCandidates ? [candidatesQuery] : []),
     ...(canViewInterviews
       ? [upcomingInterviewsQuery, awaitingInterviewsQuery]
@@ -284,15 +300,8 @@ function DashboardContent() {
     canViewInterviews ||
     canViewSourcing;
 
-  const operationalColumnsCount = [
-    canViewJobs,
-    canViewApplications,
-    canViewInterviews,
-  ].filter(Boolean).length;
-
-  const analyticsColumnsCount = [canViewApplications, canViewSourcing].filter(
-    Boolean,
-  ).length;
+  const hasOperationalCommand = canViewJobs || canViewInterviews;
+  const resolvedPeriodStats = periodStatsQuery.data ?? statsQuery.data;
 
   return (
     <div className="flex flex-1 flex-col gap-6 p-4 sm:p-6">
@@ -323,13 +332,24 @@ function DashboardContent() {
         </div>
       ) : (
         <>
+          {/* Tier 1: Live KPI Overview Strip */}
           <DashboardMetrics
             openJobsCount={openJobsCount}
             draftJobsCount={draftJobsCount}
             closedJobsCount={closedJobsCount}
+            totalOpeningsCount={totalOpeningsCount}
+            hiredCount={activeJobsHiredCount}
             totalCandidatesCount={totalCandidatesCount}
+            upcomingTodayCount={upcomingTodayCount}
             totalApplicationsCount={totalApplicationsCount}
+            liveHiredCount={liveHiredCount}
             toReviewCount={toReviewCount}
+            awaitingFeedbackCount={
+              canViewInterviews
+                ? (awaitingInterviewsQuery.data?.total ??
+                  awaitingInterviews.length)
+                : 0
+            }
             canViewJobs={canViewJobs}
             canViewCandidates={canViewCandidates}
             canViewApplications={canViewApplications}
@@ -340,85 +360,90 @@ function DashboardContent() {
             statsLoading={statsQuery.isLoading}
           />
 
-          {operationalColumnsCount > 0 && (
+          {/* Tier 2: Time-Scoped Analytics Section (Swiss 25/50/75 alignment on 2xl) */}
+          <DashboardAnalyticsSection
+            canViewApplications={canViewApplications}
+            canViewSourcing={canViewSourcing}
+            timeRange={timeRange}
+            onTimeRangeChange={handleTimeRangeChange}
+            periodStats={resolvedPeriodStats}
+            periodStatsLoading={periodStatsQuery.isLoading}
+            funnelLoading={periodStatsQuery.isLoading && statsQuery.isLoading}
+            sourcingStats={sourcingStatsQuery.data}
+            sourcingLoading={sourcingStatsQuery.isLoading}
+          />
+
+          {/* Tier 3: Operational Command Center (50% / 50% Swiss split on xl+) */}
+          {hasOperationalCommand && (
             <div
               className={cn(
-                "grid gap-6 items-stretch",
-                OPERATIONAL_GRID_COLS[operationalColumnsCount] ??
-                  "grid-cols-1 lg:grid-cols-3",
+                "grid gap-4 sm:gap-6 items-stretch",
+                canViewJobs && canViewInterviews
+                  ? "grid-cols-1 xl:grid-cols-12"
+                  : "grid-cols-1",
               )}
             >
               {canViewJobs && (
-                <DashboardPipeline
-                  pipelineJobs={publishedJobs}
-                  totalActiveJobs={openJobsCount}
-                  statsByJob={statsQuery.data?.byJob}
-                  canCreateJob={canCreateJob}
-                  isLoading={publishedJobsQuery.isLoading}
-                />
-              )}
-              {canViewApplications && (
-                <DashboardRecentApplications
-                  applications={recentApplications}
-                  jobs={publishedJobs}
-                  totalCount={
-                    recentAppsQuery.data?.total ?? recentApplications.length
-                  }
-                  isLoading={recentAppsQuery.isLoading}
-                />
+                <div
+                  className={cn(
+                    "min-w-0 flex",
+                    canViewInterviews && "xl:col-span-6",
+                  )}
+                >
+                  <DashboardPipeline
+                    pipelineJobs={publishedJobs}
+                    totalActiveJobs={openJobsCount}
+                    statsByJob={statsQuery.data?.byJob}
+                    canCreateJob={canCreateJob}
+                    isLoading={publishedJobsQuery.isLoading}
+                  />
+                </div>
               )}
               {canViewInterviews && (
-                <DashboardUpcomingInterviews
-                  upcomingInterviews={upcomingInterviews}
-                  totalCount={
-                    upcomingInterviewsQuery.data?.total ??
-                    upcomingInterviews.length
-                  }
-                  upcomingLoading={upcomingInterviewsQuery.isLoading}
-                  awaitingInterviews={awaitingInterviews}
-                  awaitingTotalCount={
-                    awaitingInterviewsQuery.data?.total ??
-                    awaitingInterviews.length
-                  }
-                  awaitingLoading={awaitingInterviewsQuery.isLoading}
-                  currentUserId={user?.id}
-                  canCreateInterview={canCreateInterview}
-                  canViewApplications={canViewApplications}
-                  canSubmitScorecard={canSubmitScorecard}
-                  onOpenScorecard={(app, interview) =>
-                    setScorecardTarget({ app, interview })
-                  }
-                  showMineToggle={canViewAllInterviews}
-                  onlyMine={onlyMyInterviews}
-                  onToggleOnlyMine={setOnlyMyInterviews}
-                />
+                <div
+                  className={cn("min-w-0 flex", canViewJobs && "xl:col-span-6")}
+                >
+                  <DashboardUpcomingInterviews
+                    upcomingInterviews={upcomingInterviews}
+                    totalCount={
+                      upcomingInterviewsQuery.data?.total ??
+                      upcomingInterviews.length
+                    }
+                    upcomingLoading={upcomingInterviewsQuery.isLoading}
+                    awaitingInterviews={awaitingInterviews}
+                    awaitingTotalCount={
+                      awaitingInterviewsQuery.data?.total ??
+                      awaitingInterviews.length
+                    }
+                    awaitingLoading={awaitingInterviewsQuery.isLoading}
+                    currentUserId={user?.id}
+                    canCreateInterview={canCreateInterview}
+                    canViewApplications={canViewApplications}
+                    canSubmitScorecard={canSubmitScorecard}
+                    onOpenScorecard={(app, interview) =>
+                      setScorecardTarget({ app, interview })
+                    }
+                    showMineToggle={canViewAllInterviews}
+                    onlyMine={onlyMyInterviews}
+                    onToggleOnlyMine={setOnlyMyInterviews}
+                  />
+                </div>
               )}
             </div>
           )}
 
-          {analyticsColumnsCount > 0 && (
-            <div
-              className={cn(
-                "grid gap-6",
-                analyticsColumnsCount === 2
-                  ? "grid-cols-1 lg:grid-cols-2"
-                  : "grid-cols-1",
-              )}
-            >
-              {canViewApplications && (
-                <DashboardFunnel
-                  stats={statsQuery.data}
-                  isLoading={statsQuery.isLoading}
-                />
-              )}
-              {canViewSourcing && (
-                <DashboardSourcingChannels
-                  stats={sourcingStatsQuery.data}
-                  isLoading={sourcingStatsQuery.isLoading}
-                />
-              )}
-            </div>
+          {/* Tier 4: Scannable Recent Applications Activity Table */}
+          {canViewApplications && (
+            <DashboardRecentApplications
+              applications={recentApplications}
+              jobs={publishedJobs}
+              totalCount={
+                recentAppsQuery.data?.total ?? recentApplications.length
+              }
+              isLoading={recentAppsQuery.isLoading}
+            />
           )}
+
           {scorecardTarget && (
             <InterviewScorecardModal
               isOpen
@@ -435,5 +460,9 @@ function DashboardContent() {
 }
 
 export default function DashboardPage() {
-  return <DashboardContent />;
+  return (
+    <Suspense fallback={<LoadingSpinner />}>
+      <DashboardContent />
+    </Suspense>
+  );
 }

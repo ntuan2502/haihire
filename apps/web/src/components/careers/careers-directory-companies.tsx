@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Building2, MapPin, ArrowRight } from "lucide-react";
+import { Building2, Briefcase, MapPin, ArrowRight } from "lucide-react";
 import { OrganizationLogo } from "@/components/shared";
 import { buildCareerJobPath, formatLocalizedSalary } from "@/lib/jobs";
 import type { Job } from "@/types";
@@ -45,7 +45,13 @@ export function CareersDirectoryCompanies({
   }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <div
+      className={
+        companies.length <= 2
+          ? "grid grid-cols-1 md:grid-cols-2 gap-6"
+          : "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+      }
+    >
       {companies.map((company) => {
         return (
           <div
@@ -83,18 +89,23 @@ export function CareersDirectoryCompanies({
               </div>
 
               {/* Locations & Departments */}
-              <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">
+              <div className="flex items-center gap-x-3 gap-y-1 text-xs text-muted-foreground flex-wrap">
                 {company.locations.size > 0 && (
-                  <span className="flex items-center gap-1">
+                  <span className="inline-flex items-center gap-1">
                     <MapPin className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                     <span>
                       {Array.from(company.locations).slice(0, 2).join(", ")}
                     </span>
                   </span>
                 )}
-                <span>•</span>
-                <span className="font-medium font-mono tabular-nums text-foreground">
-                  {company.jobs.length} {t("careers.metricsPositions")}
+                <span className="inline-flex items-center gap-1 font-medium font-mono tabular-nums text-foreground">
+                  <Briefcase
+                    className="h-3.5 w-3.5 text-muted-foreground shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span>
+                    {company.jobs.length} {t("careers.metricsPositions")}
+                  </span>
                 </span>
               </div>
 
@@ -156,12 +167,15 @@ export function CareersDirectoryCompanies({
                 href={`/careers/${company.slug}`}
                 className="w-full py-2.5 px-4 rounded-md bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
-                <ArrowRight className="h-3.5 w-3.5" />
                 <span>
                   {t("careers.viewAllRolesAndApply", {
                     count: company.jobs.length,
                   })}
                 </span>
+                <ArrowRight
+                  className="h-3.5 w-3.5 shrink-0"
+                  aria-hidden="true"
+                />
               </Link>
             </div>
           </div>

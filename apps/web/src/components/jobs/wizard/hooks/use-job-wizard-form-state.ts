@@ -22,7 +22,6 @@ import {
   buildUniqueCriterionKey,
   generateCriterionId,
   generateQuestionId,
-  hasJobSalaryConfig,
   isWizardSnapshotDirty,
   normalizeScreeningQuestionPayload,
   type JobWizardSnapshot,
@@ -48,14 +47,8 @@ export function useJobWizardFormState(initialJob?: Job | null) {
     initialSnapshot.workplace,
   );
 
-  // Schedule & Headcount
-  const [scheduleOpen, setScheduleOpen] = useState(
-    Boolean(
-      initialJob?.applicationDeadline ||
-      initialJob?.startDate ||
-      (initialJob?.openings && initialJob.openings > 1),
-    ),
-  );
+  // Schedule & Headcount (open by default in the 2-column Step 1 layout)
+  const [scheduleOpen, setScheduleOpen] = useState(true);
   const [applicationDeadline, setApplicationDeadline] = useState(
     initialSnapshot.applicationDeadline,
   );
@@ -63,9 +56,7 @@ export function useJobWizardFormState(initialJob?: Job | null) {
   const [openings, setOpenings] = useState(initialSnapshot.openings);
 
   // Compensation state
-  const [compensationOpen, setCompensationOpen] = useState(() =>
-    hasJobSalaryConfig(initialJob),
-  );
+  const [compensationOpen, setCompensationOpen] = useState(true);
   const [payNegotiable, setPayNegotiable] = useState(
     initialSnapshot.payNegotiable,
   );
@@ -116,54 +107,40 @@ export function useJobWizardFormState(initialJob?: Job | null) {
 
   const syncedJobIdRef = useRef<string | null>(initialJob?.id ?? null);
 
-  const applySnapshot = useCallback(
-    (snapshot: JobWizardSnapshot, jobForAccordions?: Job | null) => {
-      setInitialSnapshot(snapshot);
-      setJobTitle(snapshot.jobTitle);
-      setDepartment(snapshot.department);
-      setLocation(snapshot.location);
-      setPostalCode(snapshot.postalCode);
-      setEmploymentType(snapshot.employmentType);
-      setExperienceLevel(snapshot.experienceLevel);
-      setWorkplace(snapshot.workplace);
-      setApplicationDeadline(snapshot.applicationDeadline);
-      setStartDate(snapshot.startDate);
-      setOpenings(snapshot.openings);
-      setPayNegotiable(snapshot.payNegotiable);
-      setMinSalary(snapshot.minSalary);
-      setMaxSalary(snapshot.maxSalary);
-      setCurrency(snapshot.currency);
-      setSalaryPer(snapshot.salaryPer);
-      setDescription(snapshot.description);
-      setPhoneSetting(snapshot.phoneSetting);
-      setResumeSetting(snapshot.resumeSetting);
-      setCoverLetterSetting(snapshot.coverLetterSetting);
-      setScreeningQuestions(snapshot.screeningQuestions);
-      setCriteria(snapshot.criteria);
-      setAutoScoreApplicants(snapshot.autoScoreApplicants);
-      setPublishMode(snapshot.publishMode);
+  const applySnapshot = useCallback((snapshot: JobWizardSnapshot) => {
+    setInitialSnapshot(snapshot);
+    setJobTitle(snapshot.jobTitle);
+    setDepartment(snapshot.department);
+    setLocation(snapshot.location);
+    setPostalCode(snapshot.postalCode);
+    setEmploymentType(snapshot.employmentType);
+    setExperienceLevel(snapshot.experienceLevel);
+    setWorkplace(snapshot.workplace);
+    setApplicationDeadline(snapshot.applicationDeadline);
+    setStartDate(snapshot.startDate);
+    setOpenings(snapshot.openings);
+    setPayNegotiable(snapshot.payNegotiable);
+    setMinSalary(snapshot.minSalary);
+    setMaxSalary(snapshot.maxSalary);
+    setCurrency(snapshot.currency);
+    setSalaryPer(snapshot.salaryPer);
+    setDescription(snapshot.description);
+    setPhoneSetting(snapshot.phoneSetting);
+    setResumeSetting(snapshot.resumeSetting);
+    setCoverLetterSetting(snapshot.coverLetterSetting);
+    setScreeningQuestions(snapshot.screeningQuestions);
+    setCriteria(snapshot.criteria);
+    setAutoScoreApplicants(snapshot.autoScoreApplicants);
+    setPublishMode(snapshot.publishMode);
 
-      if (jobForAccordions) {
-        setScheduleOpen(
-          Boolean(
-            jobForAccordions.applicationDeadline ||
-            jobForAccordions.startDate ||
-            (jobForAccordions.openings && jobForAccordions.openings > 1),
-          ),
-        );
-        setCompensationOpen(hasJobSalaryConfig(jobForAccordions));
-      } else {
-        setScheduleOpen(false);
-        setCompensationOpen(false);
-      }
-    },
-    [],
-  );
+    setScheduleOpen(true);
+    setCompensationOpen(true);
+  }, []);
 
   const hydrateFromJob = useCallback(
     (job: Job) => {
       syncedJobIdRef.current = job.id;
-      applySnapshot(buildJobWizardSnapshot(job), job);
+      applySnapshot(buildJobWizardSnapshot(job));
     },
     [applySnapshot],
   );
@@ -377,7 +354,7 @@ export function useJobWizardFormState(initialJob?: Job | null) {
 
   const resetForm = useCallback(() => {
     syncedJobIdRef.current = null;
-    applySnapshot(buildJobWizardSnapshot(null), null);
+    applySnapshot(buildJobWizardSnapshot(null));
     setFormError(null);
     setIsAddingCriterion(false);
     setNewCriterionTitle("");

@@ -5,6 +5,7 @@ import type { ChannelBreakdownItem } from "@haihire/shared";
 import { getChannelColor } from "../channel-badge";
 import { getChannelLabel } from "../sourcing-utils";
 import { BarChart3 } from "lucide-react";
+import { SectionCard } from "@/components/shared";
 
 interface ApplicationsBySourceProps {
   data: ChannelBreakdownItem[];
@@ -18,23 +19,18 @@ export function ApplicationsBySource({
   const { t } = useI18n();
 
   return (
-    <div className="p-5 sm:p-6 rounded-xl bg-card text-card-foreground border border-border shadow-2xs space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="p-1 rounded-lg bg-primary/10 text-primary">
-            <BarChart3 className="h-4 w-4" aria-hidden="true" />
-          </span>
-          <h2 className="text-sm font-bold text-foreground">
-            {t("sourcing.overview.applicationsBySource")}
-          </h2>
-        </div>
+    <SectionCard
+      icon={BarChart3}
+      title={t("sourcing.overview.applicationsBySource")}
+      actions={
         <span className="text-xs font-semibold text-muted-foreground tabular-nums">
           {t("sourcing.overview.totalApplications", {
             total: totalApplications,
           })}
         </span>
-      </div>
-
+      }
+      contentClassName="space-y-5"
+    >
       {data.length === 0 ? (
         <div className="py-8 text-center text-xs text-muted-foreground">
           {t("sourcing.overview.noApplicationsYet")}
@@ -79,6 +75,6 @@ export function ApplicationsBySource({
           })}
         </div>
       )}
-    </div>
+    </SectionCard>
   );
 }

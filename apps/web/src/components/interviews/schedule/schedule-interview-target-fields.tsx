@@ -87,7 +87,7 @@ export function ScheduleInterviewTargetFields({
                 }))
           }
           className="w-full"
-          triggerClassName="h-10 font-medium"
+          triggerClassName="font-medium"
         />
       </div>
 
@@ -151,7 +151,7 @@ export function ScheduleInterviewTargetFields({
                 }))
           }
           className="w-full"
-          triggerClassName="h-10 font-medium"
+          triggerClassName="font-medium"
         />
         <FieldError
           id="schedule-interview-candidate-error"

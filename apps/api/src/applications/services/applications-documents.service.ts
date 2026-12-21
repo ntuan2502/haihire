@@ -55,6 +55,12 @@ export class ApplicationsDocumentsService {
     file: Express.Multer.File,
     documentType = "Resume",
     tenantOrgId?: string | null,
+    actor?: {
+      id?: string;
+      name?: string;
+      email?: string;
+      role?: string;
+    } | null,
   ) {
     const existing = await this.query.findOne(id, tenantOrgId);
     const targetOrgId =
@@ -144,9 +150,9 @@ export class ApplicationsDocumentsService {
             type: "NOTE_ADDED",
             title: "Document Uploaded",
             description: `Document '${cleanDocName}' was uploaded to application.`,
-            actorId: null,
-            actorName: "HR Team",
-            actorRole: null,
+            actorId: actor?.id ?? null,
+            actorName: actor?.name || actor?.email || "HR Team",
+            actorRole: actor?.role ?? null,
             metadata: {
               action: "APPLICATION_DOCUMENT_UPLOADED",
               subType: "APPLICATION_DOCUMENT_UPLOADED",
@@ -167,7 +173,7 @@ export class ApplicationsDocumentsService {
       try {
         await this.auditLog?.logOrg(
           orgId,
-          null,
+          actor?.id ?? null,
           AUDIT_ACTIONS.APPLICATION_DOCUMENT_UPLOADED,
           AUDIT_RESOURCES.APPLICATION,
           {
@@ -313,6 +319,12 @@ export class ApplicationsDocumentsService {
     id: string,
     opts?: { documentId?: string; url?: string },
     tenantOrgId?: string | null,
+    actor?: {
+      id?: string;
+      name?: string;
+      email?: string;
+      role?: string;
+    } | null,
   ) {
     const app = await this.query.findOne(id, tenantOrgId);
 
@@ -351,13 +363,14 @@ export class ApplicationsDocumentsService {
           }
         : null;
 
-    let docsToDelete: Array<{ url: string }> = [];
+    let docsToDelete: Array<{ name?: string | null; url: string }> = [];
     if (deleteWhere) {
       docsToDelete = await this.prisma.candidateDocument.findMany({
         where: deleteWhere,
-        select: { url: true },
+        select: { name: true, url: true },
       });
     }
+    const deletedDocName = docsToDelete[0]?.name || app.resumeFileName || null;
 
     let urlsToDeleteFromMinio: string[] = [];
 
@@ -455,14 +468,17 @@ export class ApplicationsDocumentsService {
           applicationId: id,
           type: "NOTE_ADDED",
           title: "Document Deleted",
-          description: "Document was removed from application.",
-          actorId: null,
-          actorName: "HR Team",
-          actorRole: null,
+          description: deletedDocName
+            ? `Document '${deletedDocName}' was removed from application.`
+            : "Document was removed from application.",
+          actorId: actor?.id ?? null,
+          actorName: actor?.name || actor?.email || "HR Team",
+          actorRole: actor?.role ?? null,
           metadata: {
             action: "APPLICATION_DOCUMENT_DELETED",
             subType: "APPLICATION_DOCUMENT_DELETED",
             documentId: opts?.documentId ?? null,
+            ...(deletedDocName ? { fileName: deletedDocName } : {}),
           },
         });
         this.eventsService?.emit({
@@ -477,17 +493,18 @@ export class ApplicationsDocumentsService {
     try {
       await this.auditLog?.logOrg(
         organizationId,
-        null,
+        actor?.id ?? null,
         AUDIT_ACTIONS.APPLICATION_DOCUMENT_DELETED,
         AUDIT_RESOURCES.APPLICATION,
         {
           documentId: opts?.documentId ?? null,
+          ...(deletedDocName ? { fileName: deletedDocName } : {}),
           candidateId: app.candidateId ?? null,
         },
         undefined,
         {
           targetId: id,
-          targetLabel: id,
+          targetLabel: app.candidateName || app.candidate?.name || id,
         },
       );
     } catch {

@@ -327,12 +327,16 @@ export class CandidatesDocumentsService {
 
     const orgId = candidate.organizationId || tenantOrgId || "";
     let urlsToDeleteFromMinio: string[] = [];
+    let didRemoveDocument = false;
 
     await runInTransaction(this.prisma, async (tx) => {
       if (deleteWhere) {
-        await tx.candidateDocument.deleteMany({
+        const delRes = await tx.candidateDocument.deleteMany({
           where: deleteWhere,
         });
+        if (delRes && delRes.count > 0) {
+          didRemoveDocument = true;
+        }
       }
 
       const remainingDocs = await tx.candidateDocument.findMany({
@@ -353,10 +357,14 @@ export class CandidatesDocumentsService {
 
       const deletedPrimaryResume =
         !opts?.documentId && !opts?.url
-          ? true
-          : isSyntheticId ||
-            opts?.url === candidate.resumeUrl ||
-            docsToDelete.some((d) => d.url === candidate.resumeUrl);
+          ? Boolean(candidate.resumeUrl)
+          : isSyntheticId
+            ? Boolean(candidate.resumeUrl)
+            : opts?.url === candidate.resumeUrl ||
+              docsToDelete.some((d) => d.url === candidate.resumeUrl);
+      if (deletedPrimaryResume && candidate.resumeUrl) {
+        didRemoveDocument = true;
+      }
 
       const primaryDoc = remainingDocs[0];
       if (primaryDoc) {
@@ -423,7 +431,11 @@ export class CandidatesDocumentsService {
       }
     }
 
-    if (candidate.organizationId && this.activitiesService) {
+    if (
+      didRemoveDocument &&
+      candidate.organizationId &&
+      this.activitiesService
+    ) {
       try {
         await this.activitiesService.createActivity({
           organizationId: candidate.organizationId,
@@ -450,7 +462,7 @@ export class CandidatesDocumentsService {
         // Fail-open activity logging
       }
     }
-    if (candidate.organizationId) {
+    if (didRemoveDocument && candidate.organizationId) {
       try {
         await this.auditLog?.logOrg(
           candidate.organizationId,

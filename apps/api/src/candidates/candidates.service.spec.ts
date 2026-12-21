@@ -1232,7 +1232,7 @@ describe("CandidatesService (Characterization Tests)", () => {
       (mockActivities.createActivity as ReturnType<typeof vi.fn>).mockClear();
       await service.deleteDocument(
         created.id,
-        { url: "https://minio.local/tenants/org-1/resumes/mock.pdf" },
+        { url: "https://minio.local/resumes/org-1/uploaded-file.pdf" },
         "org-1",
         { id: "user-1", name: "Alice HR", role: "RECRUITER" },
       );

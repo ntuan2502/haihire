@@ -364,33 +364,41 @@ export class OrganizationsMembersService {
       );
     }
 
-    await runInTransaction(this.prisma, async (tx) => {
+    const persistedOldRole = await runInTransaction(this.prisma, async (tx) => {
       if (membership) {
+        if (typeof (tx as { $queryRaw?: unknown }).$queryRaw === "function") {
+          await tx.$queryRaw`SELECT "id" FROM "organization_member" WHERE "id" = ${membership.id} AND "organizationId" = ${targetOrgId} FOR UPDATE`;
+        }
+        const current = await tx.organizationMember.findFirst({
+          where: { id: membership.id, organizationId: targetOrgId },
+          select: { role: true },
+        });
         await tx.organizationMember.update({
           where: { id: membership.id },
           data: { role: newRole },
         });
-      } else {
-        await tx.organizationMember.upsert({
-          where: {
-            organizationId_userId: {
-              organizationId: targetOrgId,
-              userId: targetMemberId,
-            },
-          },
-          create: {
-            id: crypto.randomUUID(),
+        return current?.role ?? oldRole;
+      }
+      await tx.organizationMember.upsert({
+        where: {
+          organizationId_userId: {
             organizationId: targetOrgId,
             userId: targetMemberId,
-            role: newRole,
-            updatedAt: toInstant(),
           },
-          update: {
-            role: newRole,
-            updatedAt: toInstant(),
-          },
-        });
-      }
+        },
+        create: {
+          id: crypto.randomUUID(),
+          organizationId: targetOrgId,
+          userId: targetMemberId,
+          role: newRole,
+          updatedAt: toInstant(),
+        },
+        update: {
+          role: newRole,
+          updatedAt: toInstant(),
+        },
+      });
+      return oldRole;
     });
 
     // Broadcast SSE event
@@ -406,7 +414,7 @@ export class OrganizationsMembersService {
       data: { memberId: targetMemberId, role: newRole },
     });
 
-    if (oldRole !== newRole) {
+    if (persistedOldRole !== newRole) {
       const memberTargetLabel = await this.resolveMemberLabel(
         this.prisma,
         targetMemberId,
@@ -417,7 +425,7 @@ export class OrganizationsMembersService {
         callerId,
         "MEMBER_ROLE_CHANGED",
         "MEMBER",
-        { memberId: targetMemberId, oldRole, newRole },
+        { memberId: targetMemberId, oldRole: persistedOldRole, newRole },
         undefined,
         {
           targetId: targetMemberId,
@@ -425,7 +433,7 @@ export class OrganizationsMembersService {
           changes: [
             {
               field: "role",
-              before: oldRole,
+              before: persistedOldRole,
               after: newRole,
             },
           ],

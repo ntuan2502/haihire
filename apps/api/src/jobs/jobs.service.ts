@@ -1668,6 +1668,11 @@ export class JobsService {
             },
           });
           if (existingStage.category !== stageInput.category) {
+            if (
+              typeof (tx as { $queryRaw?: unknown }).$queryRaw === "function"
+            ) {
+              await tx.$queryRaw`SELECT "id" FROM "application" WHERE "organizationId" = ${orgId} AND "jobId" = ${jobId} AND "stageId" = ${stageInput.id} AND "deletedAt" IS NULL FOR UPDATE`;
+            }
             const affectedApps =
               typeof tx.application.findMany === "function"
                 ? await tx.application.findMany({
@@ -1680,25 +1685,32 @@ export class JobsService {
                     select: { id: true, candidateId: true, stage: true },
                   })
                 : [];
-            const updateRes = await tx.application.updateMany({
-              where: {
-                organizationId: orgId,
-                jobId,
-                deletedAt: null,
-                stageId: stageInput.id,
-              },
-              data: {
-                stage: stageInput.category,
-                updatedAt: toInstant(),
-              },
-            });
-            syncedApplicationsCount += updateRes?.count ?? affectedApps.length;
+            const changedApps = affectedApps.filter(
+              (a) => a.stage !== stageInput.category,
+            );
+            const changedIds = changedApps.map((a) => a.id);
+            const updateRes =
+              changedIds.length > 0
+                ? await tx.application.updateMany({
+                    where: {
+                      id: { in: changedIds },
+                      organizationId: orgId,
+                      jobId,
+                      deletedAt: null,
+                      stageId: stageInput.id,
+                    },
+                    data: {
+                      stage: stageInput.category,
+                      updatedAt: toInstant(),
+                    },
+                  })
+                : { count: 0 };
+            syncedApplicationsCount += updateRes?.count ?? changedApps.length;
             if (
-              affectedApps.length > 0 &&
+              changedApps.length > 0 &&
               typeof tx.activityLog?.create === "function"
             ) {
-              for (const affected of affectedApps) {
-                if (affected.stage === stageInput.category) continue;
+              for (const affected of changedApps) {
                 await tx.activityLog.create({
                   data: {
                     id: crypto.randomUUID(),

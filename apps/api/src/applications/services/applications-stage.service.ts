@@ -240,7 +240,9 @@ export class ApplicationsStageService {
         (existing as { stageId?: string | null }).stageId,
     );
     const didStageActuallyChange = stageCategoryChanged || subStageChanged;
-    if (orgId && updated.candidate && didStageActuallyChange) {
+    const prevStageId =
+      (existing as { stageId?: string | null }).stageId ?? null;
+    if (orgId && updated.candidate) {
       const callerCanSendEmail =
         !currentUser?.role ||
         currentUser.isOwner ||
@@ -256,41 +258,44 @@ export class ApplicationsStageService {
         callerCanSendEmail && isRejecting && dto.sendRejectionEmail === true;
       const shouldSendOfferEmail =
         callerCanSendEmail && isOffering && dto.sendOfferEmail === true;
-      const descriptionParts = [
-        `Application moved from ${oldStage} to ${resolvedPipelineStage?.name || nextStage} for position ${updated.job?.title || ""}`,
-      ];
-      if (isRejecting && trimmedReason) {
-        descriptionParts.push(`Reason: ${trimmedReason}`);
-      }
 
-      await this.activitiesService.createActivity({
-        organizationId: orgId,
-        candidateId: updated.candidate.id,
-        applicationId: updated.id,
-        type: "STAGE_CHANGED",
-        title: `Stage Changed: ${oldStage} → ${resolvedPipelineStage?.name || nextStage}`,
-        description: descriptionParts.join(" — "),
-        actorId: currentUser?.id,
-        actorName: currentUser?.name || "HR Team",
-        actorRole: currentUser?.role || "ADMIN",
-        metadata: {
-          fromStage: oldStage,
-          toStage: nextStage,
-          stageId: resolvedPipelineStage?.id,
-          stageName: resolvedPipelineStage?.name,
-          reopened: isReopeningFromRejected || undefined,
-          rejectionReason:
-            isRejecting && trimmedReason ? trimmedReason : undefined,
-          sendRejectionEmail: isRejecting
-            ? shouldSendRejectionEmail
-            : undefined,
-          sendOfferEmail: isOffering ? shouldSendOfferEmail : undefined,
-          emailTemplateId: dto.emailTemplateId || undefined,
-          jobTitle: updated.job?.title || "",
+      if (didStageActuallyChange) {
+        const descriptionParts = [
+          `Application moved from ${oldStage} to ${resolvedPipelineStage?.name || nextStage} for position ${updated.job?.title || ""}`,
+        ];
+        if (isRejecting && trimmedReason) {
+          descriptionParts.push(`Reason: ${trimmedReason}`);
+        }
+
+        await this.activitiesService.createActivity({
+          organizationId: orgId,
+          candidateId: updated.candidate.id,
+          applicationId: updated.id,
+          type: "STAGE_CHANGED",
+          title: `Stage Changed: ${oldStage} → ${resolvedPipelineStage?.name || nextStage}`,
+          description: descriptionParts.join(" — "),
+          actorId: currentUser?.id,
           actorName: currentUser?.name || "HR Team",
           actorRole: currentUser?.role || "ADMIN",
-        },
-      });
+          metadata: {
+            fromStage: oldStage,
+            toStage: nextStage,
+            stageId: resolvedPipelineStage?.id,
+            stageName: resolvedPipelineStage?.name,
+            reopened: isReopeningFromRejected || undefined,
+            rejectionReason:
+              isRejecting && trimmedReason ? trimmedReason : undefined,
+            sendRejectionEmail: isRejecting
+              ? shouldSendRejectionEmail
+              : undefined,
+            sendOfferEmail: isOffering ? shouldSendOfferEmail : undefined,
+            emailTemplateId: dto.emailTemplateId || undefined,
+            jobTitle: updated.job?.title || "",
+            actorName: currentUser?.name || "HR Team",
+            actorRole: currentUser?.role || "ADMIN",
+          },
+        });
+      }
 
       if (shouldSendRejectionEmail && updated.candidate.email) {
         await this.dispatchStageEmail({
@@ -349,12 +354,18 @@ export class ApplicationsStageService {
             after: nextStage,
           });
         }
-        const prevStageId =
-          (existing as { stageId?: string | null }).stageId ?? null;
         if (subStageChanged && resolvedPipelineStage) {
+          const prevStageRecord =
+            prevStageId &&
+            typeof this.prisma.pipelineStage?.findFirst === "function"
+              ? await this.prisma.pipelineStage.findFirst({
+                  where: { id: prevStageId, organizationId: orgId },
+                  select: { name: true },
+                })
+              : null;
           changes.push({
             field: "stageName",
-            before: prevStageId,
+            before: prevStageRecord?.name ?? oldStage,
             after: resolvedPipelineStage.name,
           });
         }

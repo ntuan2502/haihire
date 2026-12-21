@@ -39,6 +39,7 @@ const CANDIDATE_FIELD_I18N_KEYS: Record<string, string> = {
   gender: "candidates.gender",
   dateOfBirth: "candidates.dateOfBirth",
   resumeFileName: "common.docTypes.resume",
+  resumeUrl: "common.docTypes.resume",
 };
 
 export function getEventActionKey(event: ActivityEvent): string {
@@ -299,4 +300,40 @@ export function resolveTimelineEventActor(
         ? getOrgRoleLabel(event.actorRole, t)
         : null,
   };
+}
+
+export function mergeTimelinePages(
+  pagesByNumber: Record<number, ActivityEvent[]>,
+): ActivityEvent[] {
+  const seen = new Set<string>();
+  const merged: ActivityEvent[] = [];
+  const pageNumbers = Object.keys(pagesByNumber)
+    .map(Number)
+    .sort((a, b) => a - b);
+  for (const pageNum of pageNumbers) {
+    for (const ev of pagesByNumber[pageNum] ?? []) {
+      if (!seen.has(ev.id)) {
+        seen.add(ev.id);
+        merged.push(ev);
+      }
+    }
+  }
+  return merged;
+}
+
+export function upsertTimelinePage(
+  prev: Record<number, ActivityEvent[]>,
+  page: number,
+  next: ActivityEvent[],
+): Record<number, ActivityEvent[]> {
+  const existing = prev[page];
+  if (
+    existing === next ||
+    (existing !== undefined &&
+      existing.length === next.length &&
+      existing.every((ev, idx) => ev === next[idx]))
+  ) {
+    return prev;
+  }
+  return { ...prev, [page]: next };
 }

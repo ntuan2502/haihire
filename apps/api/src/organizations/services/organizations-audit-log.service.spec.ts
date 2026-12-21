@@ -557,5 +557,56 @@ describe("OrganizationsAuditLogService", () => {
       const actors = await svc.getAuditActors("org-1");
       expect(actors.some((a) => a.id === "u-1")).toBe(true);
     });
+
+    it("defers AUDIT_LOGS_CHANGED until registerAfterCommit flushes for transactional writes", async () => {
+      const emit = vi.fn();
+      const callbacks: Array<() => void> = [];
+      const basePrisma = createMockPrismaService({
+        organizationAuditLog: [],
+      }) as Record<string, unknown>;
+      basePrisma.registerAfterCommit = vi.fn((cb: () => void) => {
+        callbacks.push(cb);
+        return true;
+      });
+      const prisma = basePrisma as unknown as PrismaService;
+      const svc = new OrganizationsAuditLogService(prisma, { emit } as never);
+
+      await svc.logOrg("org-1", null, "JOB_RESTORED", "JOB", {}, prisma);
+      expect(emit).not.toHaveBeenCalled();
+      expect(callbacks).toHaveLength(1);
+      callbacks[0]();
+      expect(emit).toHaveBeenCalledWith({
+        type: "AUDIT_LOGS_CHANGED",
+        organizationId: "org-1",
+      });
+    });
+
+    it("matches job-linked metadata.jobId when filtering by targetId", async () => {
+      const findMany = vi.fn().mockResolvedValue([]);
+      const count = vi.fn().mockResolvedValue(0);
+      const prisma = {
+        organizationAuditLog: { findMany, count },
+        organization: { findFirst: vi.fn().mockResolvedValue(null) },
+        user: { findMany: vi.fn().mockResolvedValue([]) },
+      } as unknown as PrismaService;
+      const svc = new OrganizationsAuditLogService(prisma);
+
+      await svc.findAllOrg("org-1", { targetId: "job-77", search: "csv" });
+      expect(findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            organizationId: "org-1",
+            AND: expect.arrayContaining([
+              {
+                OR: [
+                  { targetId: "job-77" },
+                  { metadata: { path: ["jobId"], equals: "job-77" } },
+                ],
+              },
+            ]),
+          }),
+        }),
+      );
+    });
   });
 });

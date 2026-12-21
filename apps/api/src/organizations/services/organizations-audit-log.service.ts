@@ -109,7 +109,13 @@ export class OrganizationsAuditLogService {
           ? null
           : filter.actorId.trim();
     }
-    if (filter.targetId?.trim()) where.targetId = filter.targetId.trim();
+    const andClauses: Record<string, unknown>[] = [];
+    if (filter.targetId?.trim()) {
+      const tid = filter.targetId.trim();
+      andClauses.push({
+        OR: [{ targetId: tid }, { metadata: { path: ["jobId"], equals: tid } }],
+      });
+    }
 
     const fromDate = parseOptionalDate(filter.from);
     const toDate = parseOptionalDate(filter.to);
@@ -122,14 +128,20 @@ export class OrganizationsAuditLogService {
 
     const term = filter.search?.trim();
     if (term) {
-      where.OR = [
-        { targetLabel: { contains: term, mode: "insensitive" } },
-        { actorNameSnapshot: { contains: term, mode: "insensitive" } },
-        { actorEmailSnapshot: { contains: term, mode: "insensitive" } },
-        { action: { contains: term, mode: "insensitive" } },
-        { resource: { contains: term, mode: "insensitive" } },
-        { requestId: { contains: term, mode: "insensitive" } },
-      ];
+      andClauses.push({
+        OR: [
+          { targetLabel: { contains: term, mode: "insensitive" } },
+          { actorNameSnapshot: { contains: term, mode: "insensitive" } },
+          { actorEmailSnapshot: { contains: term, mode: "insensitive" } },
+          { action: { contains: term, mode: "insensitive" } },
+          { resource: { contains: term, mode: "insensitive" } },
+          { requestId: { contains: term, mode: "insensitive" } },
+        ],
+      });
+    }
+
+    if (andClauses.length > 0) {
+      where.AND = andClauses;
     }
 
     return where;
@@ -277,13 +289,26 @@ export class OrganizationsAuditLogService {
     });
 
     if (!envelope?.skipSse) {
-      try {
-        this.eventsService?.emit({
-          type: "AUDIT_LOGS_CHANGED",
-          organizationId,
-        });
-      } catch {
-        // Best-effort SSE broadcast
+      const emitAuditEvent = () => {
+        try {
+          this.eventsService?.emit({
+            type: "AUDIT_LOGS_CHANGED",
+            organizationId,
+          });
+        } catch {
+          // Best-effort SSE broadcast
+        }
+      };
+      const registerFn = (
+        this.prisma as unknown as {
+          registerAfterCommit?: (cb: () => void, tx?: PrismaService) => boolean;
+        }
+      ).registerAfterCommit;
+      const deferred =
+        typeof registerFn === "function" &&
+        registerFn.call(this.prisma, emitAuditEvent, tx);
+      if (!deferred) {
+        emitAuditEvent();
       }
     }
 

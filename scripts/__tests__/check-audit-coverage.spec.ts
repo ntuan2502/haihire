@@ -7,6 +7,7 @@ import {
   auditControllerMutationCoverage,
   findControllerMutatingRoutes,
   findUnregisteredAuditActionUsages,
+  hasAuditLogCallInSource,
   runAuditCoverageCheck,
 } from "../check-audit-coverage.ts";
 
@@ -95,6 +96,29 @@ describe("check-audit-coverage CI gate", () => {
     expect(failing.compliant).toBe(false);
     expect(failing.exemptCount).toBe(1);
     expect(failing.violations.map((v) => v.method)).toEqual(["createWidget"]);
+
+    fs.writeFileSync(
+      path.join(modDir, "widgets.service.ts"),
+      "export class WidgetsService { constructor(private readonly auditLog: unknown) {} create() { /* TODO: logOrg */ } }",
+    );
+    const falsePositiveCheck = auditControllerMutationCoverage({
+      workspaceRoot: tmpRoot,
+      apiSrcDir: path.join(tmpRoot, "apps/api/src"),
+      exemptRoutes: {},
+    });
+    expect(falsePositiveCheck.compliant).toBe(false);
+    expect(
+      hasAuditLogCallInSource(
+        "class S { constructor(private readonly auditLog: any) {} // logOrg()\n }",
+        "s.ts",
+      ),
+    ).toBe(false);
+    expect(
+      hasAuditLogCallInSource(
+        "class S { run() { this.auditLog?.logOrg(); } }",
+        "s.ts",
+      ),
+    ).toBe(true);
 
     fs.writeFileSync(
       path.join(modDir, "widgets.service.ts"),

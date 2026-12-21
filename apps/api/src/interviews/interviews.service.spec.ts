@@ -1037,7 +1037,11 @@ describe("InterviewsService", () => {
             templateId: "tpl-intv-custom",
           }),
           "org-1",
-          expect.objectContaining({ name: "Lead Engineer" }),
+          expect.objectContaining({
+            id: "hr-1",
+            name: "HR Lead",
+            role: "RECRUITER",
+          }),
         );
       } finally {
         delete (

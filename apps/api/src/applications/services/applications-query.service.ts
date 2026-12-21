@@ -1385,7 +1385,50 @@ export class ApplicationsQueryService {
           organizationId: orgId,
           data: { candidateId: existing.candidateId },
         });
-        const changedFields = Object.keys(candidateUpdate);
+        const beforeSnapshot = {
+          firstName: existing.candidate?.firstName ?? null,
+          lastName: existing.candidate?.lastName ?? null,
+          displayName: existing.candidate?.displayName ?? null,
+          email: existing.candidate?.email ?? null,
+          phone: existing.candidate?.phone ?? null,
+          resumeFileName: existing.candidate?.resumeFileName ?? null,
+          resumeUrl: existing.candidate?.resumeUrl ?? null,
+        };
+        const afterSnapshot = {
+          firstName:
+            (candidateUpdate.firstName as string | undefined) ??
+            existing.candidate?.firstName ??
+            null,
+          lastName:
+            (candidateUpdate.lastName as string | undefined) ??
+            existing.candidate?.lastName ??
+            null,
+          displayName:
+            candidateUpdate.displayName !== undefined
+              ? candidateUpdate.displayName
+              : (existing.candidate?.displayName ?? null),
+          email:
+            (candidateUpdate.email as string | undefined) ??
+            existing.candidate?.email ??
+            null,
+          phone:
+            candidateUpdate.phone !== undefined
+              ? candidateUpdate.phone
+              : (existing.candidate?.phone ?? null),
+          resumeFileName:
+            candidateUpdate.resumeFileName !== undefined
+              ? candidateUpdate.resumeFileName
+              : (existing.candidate?.resumeFileName ?? null),
+          resumeUrl:
+            candidateUpdate.resumeUrl !== undefined
+              ? candidateUpdate.resumeUrl
+              : (existing.candidate?.resumeUrl ?? null),
+        };
+        const changedFields = Object.keys(beforeSnapshot).filter(
+          (key) =>
+            beforeSnapshot[key as keyof typeof beforeSnapshot] !==
+            afterSnapshot[key as keyof typeof afterSnapshot],
+        );
         const actorId = actor?.id ?? null;
         const actorName = actor?.name || actor?.email || "HR Team";
         const actorRole = actor?.role ?? null;
@@ -1427,40 +1470,8 @@ export class ApplicationsQueryService {
               targetId: id,
               targetLabel:
                 existing.candidateName || existing.candidate?.name || id,
-              before: {
-                firstName: existing.candidate?.firstName ?? null,
-                lastName: existing.candidate?.lastName ?? null,
-                displayName: existing.candidate?.displayName ?? null,
-                email: existing.candidate?.email ?? null,
-                phone: existing.candidate?.phone ?? null,
-                resumeFileName: existing.candidate?.resumeFileName ?? null,
-              },
-              after: {
-                firstName:
-                  (candidateUpdate.firstName as string | undefined) ??
-                  existing.candidate?.firstName ??
-                  null,
-                lastName:
-                  (candidateUpdate.lastName as string | undefined) ??
-                  existing.candidate?.lastName ??
-                  null,
-                displayName:
-                  candidateUpdate.displayName !== undefined
-                    ? candidateUpdate.displayName
-                    : (existing.candidate?.displayName ?? null),
-                email:
-                  (candidateUpdate.email as string | undefined) ??
-                  existing.candidate?.email ??
-                  null,
-                phone:
-                  candidateUpdate.phone !== undefined
-                    ? candidateUpdate.phone
-                    : (existing.candidate?.phone ?? null),
-                resumeFileName:
-                  candidateUpdate.resumeFileName !== undefined
-                    ? candidateUpdate.resumeFileName
-                    : (existing.candidate?.resumeFileName ?? null),
-              },
+              before: beforeSnapshot,
+              after: afterSnapshot,
               metadata: { candidateId: existing.candidateId, changedFields },
               skipIfEmptyChanges: true,
             });

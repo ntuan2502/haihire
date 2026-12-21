@@ -228,7 +228,7 @@ export class EmailController {
     organizationId?: string,
   ) {
     return this.emailService.sendEmail(
-      dto,
+      { ...dto, isAutomated: false },
       organizationId,
       req.user,
       req.user.organizationId,

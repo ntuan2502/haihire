@@ -19,6 +19,8 @@ import {
   formatStageLabel,
   interpolateAuditText,
   parseUserAgent,
+  resolveDocumentSummaryKey,
+  resolveEmailSummaryKey,
   type AuditTranslateFn,
 } from "./audit-log-value-formatters";
 
@@ -433,20 +435,17 @@ export function formatAuditSummary(
         recipient: String(meta.to || meta.recipientEmail || target),
         subject: String(meta.subject || ""),
       };
-      const key =
-        log.action === "EMAIL_TEST_SENT"
-          ? "settings.auditLog.metadataLabels.summaryEmailTestSent"
-          : "settings.auditLog.metadataLabels.summaryEmailSent";
+      const key = `settings.auditLog.metadataLabels.${resolveEmailSummaryKey(log.action, meta.status)}`;
       return interpolateAuditText(t(key, params), params);
     }
     case "CANDIDATE_DOCUMENT_UPLOADED":
     case "APPLICATION_DOCUMENT_UPLOADED":
     case "CANDIDATE_DOCUMENT_DELETED":
     case "APPLICATION_DOCUMENT_DELETED": {
-      const params = { target, fileName: String(meta.fileName || "") };
-      const key = log.action.endsWith("_UPLOADED")
-        ? "settings.auditLog.metadataLabels.summaryDocumentUploaded"
-        : "settings.auditLog.metadataLabels.summaryDocumentDeleted";
+      const fileName =
+        typeof meta.fileName === "string" ? meta.fileName.trim() : "";
+      const params = { target, fileName };
+      const key = `settings.auditLog.metadataLabels.${resolveDocumentSummaryKey(log.action, fileName)}`;
       return interpolateAuditText(t(key, params), params);
     }
     default: {

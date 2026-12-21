@@ -1,9 +1,11 @@
 "use client";
 
+import { combineDateTimeInTimezone } from "@haihire/shared";
 import { Suspense, useMemo, useState } from "react";
 import { Download, History, Settings2 } from "lucide-react";
 import { useTableParams } from "@/hooks/use-table-params";
 import { useI18n } from "@/i18n";
+import { useLocalization } from "@/components/providers";
 import {
   useHasPermission,
   usePermissionState,
@@ -45,8 +47,26 @@ const DATE_PRESET_MS: Record<
   "30d": 30 * 24 * 60 * 60 * 1000,
 };
 
+function parseCustomDateBound(
+  rawDate: string,
+  timeHm: "00:00:00" | "23:59:59",
+  timezone?: string | null,
+  endOfSecond = false,
+): string | undefined {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) return undefined;
+  try {
+    const iso = combineDateTimeInTimezone(rawDate, timeHm, timezone);
+    const ms = new Date(iso).getTime();
+    if (!Number.isFinite(ms)) return undefined;
+    return new Date(endOfSecond ? ms + 999 : ms).toISOString();
+  } catch {
+    return undefined;
+  }
+}
+
 function AuditLogPageContent() {
   const { t } = useI18n();
+  const { localization } = useLocalization();
   const { allowed: canViewAuditLog, isLoading: permLoading } =
     usePermissionState("org:view_audit_log");
   const canUpdateOrg = useHasPermission("org:update");
@@ -81,19 +101,27 @@ function AuditLogPageContent() {
   const [anchorNow, setAnchorNow] = useState(() => Date.now());
   const fromTimestamp = useMemo(() => {
     if (selectedDateRange === "custom") {
-      return dateFrom
-        ? new Date(`${dateFrom}T00:00:00.000Z`).toISOString()
-        : undefined;
+      return parseCustomDateBound(
+        dateFrom,
+        "00:00:00",
+        localization.timezone,
+        false,
+      );
     }
     if (selectedDateRange === "all") return undefined;
     return new Date(
       anchorNow - DATE_PRESET_MS[selectedDateRange],
     ).toISOString();
-  }, [selectedDateRange, anchorNow, dateFrom]);
+  }, [selectedDateRange, anchorNow, dateFrom, localization.timezone]);
   const toTimestamp = useMemo(() => {
     if (selectedDateRange !== "custom" || !dateTo) return undefined;
-    return new Date(`${dateTo}T23:59:59.999Z`).toISOString();
-  }, [selectedDateRange, dateTo]);
+    return parseCustomDateBound(
+      dateTo,
+      "23:59:59",
+      localization.timezone,
+      true,
+    );
+  }, [selectedDateRange, dateTo, localization.timezone]);
 
   const [inspectingLog, setInspectingLog] =
     useState<OrganizationAuditLogRecord | null>(null);

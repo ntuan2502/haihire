@@ -2416,12 +2416,18 @@ export interface TranslationSchema {
         summaryApplicationAiScored: string;
         summaryJobStagesUpdated: string;
         summaryDocumentUploaded: string;
+        summaryDocumentUploadedNoFile: string;
         summaryDocumentDeleted: string;
+        summaryDocumentDeletedNoFile: string;
         summaryNoteCreated: string;
         summaryNoteUpdated: string;
         summaryNoteDeleted: string;
         summaryEmailSent: string;
+        summaryEmailFailed: string;
+        summaryEmailQueued: string;
         summaryEmailTestSent: string;
+        summaryEmailTestFailed: string;
+        summaryEmailTestQueued: string;
         metaFileName: string;
         metaImportSource: string;
         metaTotalRows: string;

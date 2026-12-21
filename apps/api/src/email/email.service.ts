@@ -56,6 +56,7 @@ export interface DispatchFlowEmailParams {
   senderUser?: { id?: string; name?: string; email?: string; role?: string };
   bypassDedup?: boolean;
   subjectPrefix?: string;
+  isAutomated?: boolean;
 }
 
 async function buildFlowEmailPayload(
@@ -88,7 +89,7 @@ async function buildFlowEmailPayload(
     candidateId: params.candidateId,
     applicationId: params.applicationId,
     variables: resolved?.variables ?? params.buildVariables?.() ?? {},
-    isAutomated: true,
+    isAutomated: params.isAutomated ?? true,
     ...(params.bypassDedup ? { bypassDedup: true } : {}),
   };
 }

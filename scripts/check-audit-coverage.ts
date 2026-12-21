@@ -92,8 +92,49 @@ export const EXEMPT_MUTATION_ROUTES: Record<string, string> = {
     "Read-only job preview helper",
 };
 
-const AUDIT_CALL_PATTERN =
-  /\b(?:logOrg|logOrgChange|logPlatform|logEvent|auditLog)\b/;
+const AUDIT_CALL_METHODS = new Set([
+  "logOrg",
+  "logOrgChange",
+  "logPlatform",
+  "logEvent",
+]);
+
+/**
+ * Inspects TypeScript AST for actual CallExpression invocations of audit/security
+ * logging helpers (supports direct calls, property access, and optional chaining).
+ */
+export function hasAuditLogCallInSource(
+  sourceText: string,
+  filePath: string,
+): boolean {
+  const sourceFile = ts.createSourceFile(
+    filePath,
+    sourceText,
+    ts.ScriptTarget.Latest,
+    true,
+  );
+  let found = false;
+
+  const visit = (node: ts.Node): void => {
+    if (found) return;
+    if (ts.isCallExpression(node)) {
+      const expr = node.expression;
+      const methodName = ts.isIdentifier(expr)
+        ? expr.text
+        : ts.isPropertyAccessExpression(expr)
+          ? expr.name.text
+          : null;
+      if (methodName && AUDIT_CALL_METHODS.has(methodName)) {
+        found = true;
+        return;
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+
+  visit(sourceFile);
+  return found;
+}
 
 function resolveWorkspaceRoot(): string {
   let curr = process.cwd();
@@ -353,7 +394,10 @@ export function auditControllerMutationCoverage(
     }
     const tsFiles = collectSourceFiles(dir, (name) => name.endsWith(".ts"));
     const hasAudit = tsFiles.some((f) =>
-      AUDIT_CALL_PATTERN.test(fs.readFileSync(f, "utf8")),
+      hasAuditLogCallInSource(
+        fs.readFileSync(f, "utf8"),
+        normalizeRel(root, f),
+      ),
     );
     moduleAuditCache.set(dir, hasAudit);
     return hasAudit;

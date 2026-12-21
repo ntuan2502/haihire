@@ -503,66 +503,77 @@ export class AiSettingsService {
     dto: UpdateAiConnectionInput,
   ): Promise<AiConnectionResponse> {
     const orgId = this.requireOrgId(organizationId);
-    const existing = await this.prisma.organizationAiConnection.findFirst({
-      where: { id: connectionId, organizationId: orgId },
-    });
-    if (!existing) {
-      throw new AppNotFoundException(
-        APP_ERROR_CODES.AI_CONNECTION_NOT_FOUND,
-        "AI connection not found.",
-      );
-    }
+    const { existing, updated, nextProvider, trimmedNewKey } =
+      await runInTransaction(this.prisma, async (tx) => {
+        if (typeof (tx as { $queryRaw?: unknown }).$queryRaw === "function") {
+          await tx.$queryRaw`SELECT "id" FROM "organization_ai_connection" WHERE "id" = ${connectionId} AND "organizationId" = ${orgId} FOR UPDATE`;
+        }
+        const locked = await tx.organizationAiConnection.findFirst({
+          where: { id: connectionId, organizationId: orgId },
+        });
+        if (!locked) {
+          throw new AppNotFoundException(
+            APP_ERROR_CODES.AI_CONNECTION_NOT_FOUND,
+            "AI connection not found.",
+          );
+        }
 
-    const nextProvider = (dto.provider ?? existing.provider) as AiProvider;
-    const nextBaseUrl =
-      dto.baseUrl !== undefined ? dto.baseUrl : existing.baseUrl;
+        const resolvedProvider = (dto.provider ??
+          locked.provider) as AiProvider;
+        const resolvedBaseUrl =
+          dto.baseUrl !== undefined ? dto.baseUrl : locked.baseUrl;
 
-    if (nextBaseUrl) {
-      assertSafeAiEndpointUrl(nextBaseUrl);
-    }
-    if (nextProvider === "OPENAI_COMPATIBLE" && !nextBaseUrl) {
-      throw new AppBadRequestException(
-        APP_ERROR_CODES.VALIDATION_ERROR,
-        "Valid HTTP(S) base URL is required for OpenAI-Compatible providers.",
-      );
-    }
+        if (resolvedBaseUrl) {
+          assertSafeAiEndpointUrl(resolvedBaseUrl);
+        }
+        if (resolvedProvider === "OPENAI_COMPATIBLE" && !resolvedBaseUrl) {
+          throw new AppBadRequestException(
+            APP_ERROR_CODES.VALIDATION_ERROR,
+            "Valid HTTP(S) base URL is required for OpenAI-Compatible providers.",
+          );
+        }
 
-    const trimmedNewKey = dto.apiKey?.trim() || "";
-    const encryptedApiKey = trimmedNewKey
-      ? this.encryptionService.encrypt(trimmedNewKey)
-      : existing.encryptedApiKey;
-    const apiKeyLast4 = trimmedNewKey
-      ? trimmedNewKey.slice(-4)
-      : existing.apiKeyLast4;
+        const newKey = dto.apiKey?.trim() || "";
+        const encryptedApiKey = newKey
+          ? this.encryptionService.encrypt(newKey)
+          : locked.encryptedApiKey;
+        const apiKeyLast4 = newKey ? newKey.slice(-4) : locked.apiKeyLast4;
 
-    if (nextProvider !== "OPENAI_COMPATIBLE" && !encryptedApiKey) {
-      throw new AppBadRequestException(
-        APP_ERROR_CODES.VALIDATION_ERROR,
-        `API key is required for provider ${nextProvider}.`,
-      );
-    }
+        if (resolvedProvider !== "OPENAI_COMPATIBLE" && !encryptedApiKey) {
+          throw new AppBadRequestException(
+            APP_ERROR_CODES.VALIDATION_ERROR,
+            `API key is required for provider ${resolvedProvider}.`,
+          );
+        }
 
-    const updated = await this.prisma.organizationAiConnection.update({
-      where: { id: existing.id, organizationId: orgId },
-      data: {
-        name: dto.name !== undefined ? dto.name.trim() : existing.name,
-        provider: nextProvider,
-        defaultModelId:
-          dto.defaultModelId !== undefined
-            ? dto.defaultModelId.trim()
-            : existing.defaultModelId,
-        encryptedApiKey,
-        apiKeyLast4,
-        baseUrl: nextBaseUrl ?? null,
-        isEnabled:
-          dto.isEnabled !== undefined ? dto.isEnabled : existing.isEnabled,
-        ...(trimmedNewKey ||
-        dto.provider !== undefined ||
-        dto.baseUrl !== undefined
-          ? { lastError: null, consecutiveFailures: 0 }
-          : {}),
-      },
-    });
+        const saved = await tx.organizationAiConnection.update({
+          where: { id: locked.id, organizationId: orgId },
+          data: {
+            name: dto.name !== undefined ? dto.name.trim() : locked.name,
+            provider: resolvedProvider,
+            defaultModelId:
+              dto.defaultModelId !== undefined
+                ? dto.defaultModelId.trim()
+                : locked.defaultModelId,
+            encryptedApiKey,
+            apiKeyLast4,
+            baseUrl: resolvedBaseUrl ?? null,
+            isEnabled:
+              dto.isEnabled !== undefined ? dto.isEnabled : locked.isEnabled,
+            ...(newKey ||
+            dto.provider !== undefined ||
+            dto.baseUrl !== undefined
+              ? { lastError: null, consecutiveFailures: 0 }
+              : {}),
+          },
+        });
+        return {
+          existing: locked,
+          updated: saved,
+          nextProvider: resolvedProvider,
+          trimmedNewKey: newKey,
+        };
+      });
 
     await this.aiGatewayService.clearCooldown(orgId, existing.id);
 
@@ -813,53 +824,69 @@ export class AiSettingsService {
     const allTargets = dto.routes.flatMap((r) => r.targets);
     await this.validateTargetConnectionIds(orgId, allTargets);
 
-    const existingRoutes =
-      await this.prisma.organizationAiFeatureRoute.findMany({
-        where: { organizationId: orgId },
-        orderBy: { feature: "asc" },
-      });
-    const beforeRoutes = existingRoutes.map((r) => ({
-      feature: r.feature,
-      isEnabled: r.isEnabled,
-      mode: r.mode,
-      targets: normalizeAiRouteTargets(r.targets),
-    }));
+    const { beforeRoutes, afterRoutes } = await runInTransaction(
+      this.prisma,
+      async (tx) => {
+        if (typeof (tx as { $queryRaw?: unknown }).$queryRaw === "function") {
+          await tx.$queryRaw`SELECT "id" FROM "organization" WHERE "id" = ${orgId} FOR UPDATE`;
+        }
+        const existingRoutes = await tx.organizationAiFeatureRoute.findMany({
+          where: { organizationId: orgId },
+        });
+        const normalizedBefore = existingRoutes
+          .map((r) => ({
+            feature: r.feature,
+            isEnabled: r.isEnabled,
+            mode: r.mode,
+            targets: normalizeAiRouteTargets(r.targets),
+          }))
+          .sort((a, b) => a.feature.localeCompare(b.feature));
 
-    await runInTransaction(this.prisma, async (tx) => {
-      for (const route of dto.routes) {
-        const normalizedTargets = normalizeAiRouteTargets(route.targets);
-        await tx.organizationAiFeatureRoute.upsert({
-          where: {
-            organizationId_feature: {
+        const mergedAfterMap = new Map<
+          string,
+          (typeof normalizedBefore)[number]
+        >(normalizedBefore.map((r) => [r.feature, r]));
+
+        for (const route of dto.routes) {
+          const normalizedTargets = normalizeAiRouteTargets(route.targets);
+          await tx.organizationAiFeatureRoute.upsert({
+            where: {
+              organizationId_feature: {
+                organizationId: orgId,
+                feature: route.feature,
+              },
+            },
+            update: {
+              isEnabled: route.isEnabled,
+              mode: route.mode,
+              targets: normalizedTargets as unknown as Prisma.InputJsonValue,
+            },
+            create: {
+              id: randomUUID(),
               organizationId: orgId,
               feature: route.feature,
+              isEnabled: route.isEnabled,
+              mode: route.mode,
+              targets: normalizedTargets as unknown as Prisma.InputJsonValue,
             },
-          },
-          update: {
-            isEnabled: route.isEnabled,
-            mode: route.mode,
-            targets: normalizedTargets as unknown as Prisma.InputJsonValue,
-          },
-          create: {
-            id: randomUUID(),
-            organizationId: orgId,
+          });
+          mergedAfterMap.set(route.feature, {
             feature: route.feature,
             isEnabled: route.isEnabled,
             mode: route.mode,
-            targets: normalizedTargets as unknown as Prisma.InputJsonValue,
-          },
-        });
-      }
-    });
+            targets: normalizedTargets,
+          });
+        }
 
-    const afterRoutes = dto.routes
-      .map((r) => ({
-        feature: r.feature,
-        isEnabled: r.isEnabled,
-        mode: r.mode,
-        targets: normalizeAiRouteTargets(r.targets),
-      }))
-      .sort((a, b) => a.feature.localeCompare(b.feature));
+        const normalizedAfter = Array.from(mergedAfterMap.values()).sort(
+          (a, b) => a.feature.localeCompare(b.feature),
+        );
+        return {
+          beforeRoutes: normalizedBefore,
+          afterRoutes: normalizedAfter,
+        };
+      },
+    );
 
     await this.auditLog
       ?.logOrgChange({

@@ -893,7 +893,15 @@ export class TrashService {
           actorName,
         ),
       interview: () =>
-        this.restoreInterview(organizationId, userId, id, nameOrder, now),
+        this.restoreInterview(
+          organizationId,
+          userId,
+          actorName,
+          role,
+          id,
+          nameOrder,
+          now,
+        ),
       tracking_link: () =>
         this.restoreTrackingLink(organizationId, userId, id, now),
     };
@@ -1348,6 +1356,8 @@ export class TrashService {
   private async restoreInterview(
     organizationId: string,
     userId: string,
+    actorName: string | undefined,
+    role: string | undefined,
     id: string,
     nameOrder: NameDisplayOrder,
     now: Date,
@@ -1453,8 +1463,8 @@ export class TrashService {
             title: "Interview Restored",
             description: `Interview round ${interview.round ?? 1} was restored from trash.`,
             actorId: userId,
-            actorName: "HR Team",
-            actorRole: null,
+            actorName: actorName?.trim() || "HR Team",
+            actorRole: role || null,
             metadata: {
               action: "INTERVIEW_RESTORED",
               subType: "INTERVIEW_RESTORED",

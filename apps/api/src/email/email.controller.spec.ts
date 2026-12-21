@@ -275,7 +275,7 @@ describe("EmailController endpoint delegation", () => {
 
     controller.sendEmail({ to: "a@b.io" } as never, userReq, "org-1");
     expect(mockEmailService.sendEmail).toHaveBeenCalledWith(
-      { to: "a@b.io" },
+      { to: "a@b.io", isAutomated: false },
       "org-1",
       userReq.user,
       "org-1",

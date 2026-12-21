@@ -615,13 +615,38 @@ export class CandidatesImportService {
             select: {
               id: true,
               email: true,
+              firstName: true,
+              lastName: true,
+              displayName: true,
+              phone: true,
+              gender: true,
+              dateOfBirth: true,
             },
           })
         : [];
 
-    const existingByEmail = new Map<string, { id: string }>();
+    const existingByEmail = new Map<
+      string,
+      {
+        id: string;
+        firstName?: string | null;
+        lastName?: string | null;
+        displayName?: string | null;
+        phone?: string | null;
+        gender?: string | null;
+        dateOfBirth?: Date | string | null;
+      }
+    >();
     for (const cand of existingCandidates) {
-      existingByEmail.set(cand.email.trim().toLowerCase(), { id: cand.id });
+      existingByEmail.set(cand.email.trim().toLowerCase(), {
+        id: cand.id,
+        firstName: cand.firstName,
+        lastName: cand.lastName,
+        displayName: cand.displayName,
+        phone: cand.phone,
+        gender: cand.gender,
+        dateOfBirth: cand.dateOfBirth,
+      });
     }
 
     const appliedCandidateIds = new Set<string>();
@@ -746,49 +771,92 @@ export class CandidatesImportService {
 
           let updateResult: { count: number };
           try {
-            const changedFields = Object.keys(updateData).filter(
-              (k) => k !== "updatedAt",
-            );
-            updateResult = await runInTransaction(this.prisma, async (tx) => {
-              const res = await tx.candidate.updateMany({
-                where: {
-                  id: existing.id,
-                  organizationId: orgId,
-                  deletedAt: null,
-                },
-                data: updateData,
-              });
-              if (
-                res?.count > 0 &&
-                typeof tx.activityLog?.create === "function"
-              ) {
-                await tx.activityLog.create({
-                  data: {
-                    id: crypto.randomUUID(),
+            const toDateKey = (v: unknown): string | null => {
+              if (!v) return null;
+              if (v instanceof Date) return v.toISOString().slice(0, 10);
+              return String(v).slice(0, 10);
+            };
+            const actualUpdateData: Prisma.CandidateUpdateManyMutationInput =
+              {};
+            const changedFields: string[] = [];
+            if (row.firstName !== (existing.firstName ?? null)) {
+              actualUpdateData.firstName = row.firstName;
+              changedFields.push("firstName");
+            }
+            if (row.lastName !== (existing.lastName ?? null)) {
+              actualUpdateData.lastName = row.lastName;
+              changedFields.push("lastName");
+            }
+            if (
+              row.displayName !== null &&
+              row.displayName !== (existing.displayName ?? null)
+            ) {
+              actualUpdateData.displayName = row.displayName;
+              changedFields.push("displayName");
+            }
+            if (row.phone !== null && row.phone !== (existing.phone ?? null)) {
+              actualUpdateData.phone = row.phone;
+              changedFields.push("phone");
+            }
+            if (
+              row.gender !== null &&
+              row.gender !== (existing.gender ?? null)
+            ) {
+              actualUpdateData.gender = row.gender;
+              changedFields.push("gender");
+            }
+            if (
+              row.dateOfBirthIso !== null &&
+              row.dateOfBirthIso !== toDateKey(existing.dateOfBirth)
+            ) {
+              actualUpdateData.dateOfBirth = toUtcNoonDate(row.dateOfBirthIso);
+              changedFields.push("dateOfBirth");
+            }
+            if (changedFields.length === 0) {
+              updateResult = { count: 1 };
+            } else {
+              actualUpdateData.updatedAt = toInstant();
+              updateResult = await runInTransaction(this.prisma, async (tx) => {
+                const res = await tx.candidate.updateMany({
+                  where: {
+                    id: existing.id,
                     organizationId: orgId,
-                    candidateId: existing.id,
-                    applicationId: null,
-                    type: "NOTE_ADDED",
-                    title: "Candidate Updated (Import)",
-                    description: `Candidate updated via ${importSource} import (${changedFields.join(", ")}).`,
-                    actorId,
-                    actorName: authorName,
-                    actorRole: authorRole,
-                    metadata: {
-                      action: "CANDIDATE_UPDATED",
-                      subType: "CANDIDATE_UPDATED",
-                      source: "CSV_IMPORT",
-                      importSource,
-                      fileName,
-                      importBatchId,
-                      changedFields,
-                    },
-                    updatedAt: toInstant(),
+                    deletedAt: null,
                   },
+                  data: actualUpdateData,
                 });
-              }
-              return res;
-            });
+                if (
+                  res?.count > 0 &&
+                  typeof tx.activityLog?.create === "function"
+                ) {
+                  await tx.activityLog.create({
+                    data: {
+                      id: crypto.randomUUID(),
+                      organizationId: orgId,
+                      candidateId: existing.id,
+                      applicationId: null,
+                      type: "NOTE_ADDED",
+                      title: "Candidate Updated (Import)",
+                      description: `Candidate updated via ${importSource} import (${changedFields.join(", ")}).`,
+                      actorId,
+                      actorName: authorName,
+                      actorRole: authorRole,
+                      metadata: {
+                        action: "CANDIDATE_UPDATED",
+                        subType: "CANDIDATE_UPDATED",
+                        source: "CSV_IMPORT",
+                        importSource,
+                        fileName,
+                        importBatchId,
+                        changedFields,
+                      },
+                      updatedAt: toInstant(),
+                    },
+                  });
+                }
+                return res;
+              });
+            }
           } catch {
             failed++;
             rowResults.push({

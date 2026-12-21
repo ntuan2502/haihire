@@ -406,3 +406,31 @@ export function formatAuditMetadataLines(
 
   return lines;
 }
+
+export function resolveEmailSummaryKey(
+  action: string,
+  status: unknown,
+): string {
+  const upper = typeof status === "string" ? status.trim().toUpperCase() : "";
+  const isTest = action === "EMAIL_TEST_SENT";
+  if (upper === "FAILED") {
+    return isTest ? "summaryEmailTestFailed" : "summaryEmailFailed";
+  }
+  if (upper === "QUEUED") {
+    return isTest ? "summaryEmailTestQueued" : "summaryEmailQueued";
+  }
+  return isTest ? "summaryEmailTestSent" : "summaryEmailSent";
+}
+
+export function resolveDocumentSummaryKey(
+  action: string,
+  fileName: unknown,
+): string {
+  const hasFile = typeof fileName === "string" && fileName.trim().length > 0;
+  if (action.endsWith("_UPLOADED")) {
+    return hasFile
+      ? "summaryDocumentUploaded"
+      : "summaryDocumentUploadedNoFile";
+  }
+  return hasFile ? "summaryDocumentDeleted" : "summaryDocumentDeletedNoFile";
+}

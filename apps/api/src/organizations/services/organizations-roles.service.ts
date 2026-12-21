@@ -109,23 +109,32 @@ export class OrganizationsRolesService {
     }
 
     const role = roleStr as Role;
-    const beforeMatrix = await this.getRolePermissionsMatrix(organizationId);
-    const changes: AuditChangeEntry[] = updates.reduce<AuditChangeEntry[]>(
-      (acc, update) => {
-        const prev = beforeMatrix[role]?.[update.permission];
+    const changes = await runInTransaction(this.prisma, async (tx) => {
+      if (typeof (tx as { $queryRaw?: unknown }).$queryRaw === "function") {
+        await tx.$queryRaw`SELECT "id" FROM "organization" WHERE "id" = ${organizationId} FOR UPDATE`;
+      }
+      const existingOverrides = await tx.organizationRolePermission.findMany({
+        where: { organizationId, role },
+        select: { permission: true, granted: true },
+      });
+      const currentMap = new Map<string, boolean>();
+      for (const perm of PERMISSION_LIST) {
+        currentMap.set(perm, hasPermission(role, perm));
+      }
+      for (const row of existingOverrides) {
+        currentMap.set(row.permission, row.granted);
+      }
+      const diffEntries: AuditChangeEntry[] = [];
+      for (const update of updates) {
+        const prev = currentMap.get(update.permission);
         if (prev !== update.granted) {
-          acc.push({
+          diffEntries.push({
             field: update.permission,
             before: prev ?? null,
             after: update.granted,
           });
         }
-        return acc;
-      },
-      [],
-    );
-
-    await runInTransaction(this.prisma, async (tx) => {
+      }
       await Promise.all(
         updates.map((update) =>
           tx.organizationRolePermission.upsert({
@@ -151,6 +160,7 @@ export class OrganizationsRolesService {
           }),
         ),
       );
+      return diffEntries;
     });
 
     if (this.permissionResolver) {

@@ -46,7 +46,9 @@ import {
   isFailedEmailEvent,
   isVisibleTimelineEvent,
   matchesTimelineFilter,
+  mergeTimelinePages,
   resolveTimelineEventActor,
+  upsertTimelinePage,
   type TimelineFilter,
 } from "./timeline-helpers";
 
@@ -83,62 +85,64 @@ export function CandidateTimeline({
   const [filter, setFilter] = useState<TimelineFilter>("ALL");
   const [visibleCount, setVisibleCount] = useState(TIMELINE_PAGE_SIZE);
   const [serverPage, setServerPage] = useState(1);
-  const [extraPages, setExtraPages] = useState<ActivityEvent[]>([]);
+  const [pagesByNumber, setPagesByNumber] = useState<
+    Record<number, ActivityEvent[]>
+  >({});
 
   useEffect(() => {
     setFilter("ALL");
     setVisibleCount(TIMELINE_PAGE_SIZE);
     setServerPage(1);
-    setExtraPages([]);
+    setPagesByNumber({});
   }, [entityKey]);
 
-  const appQuery = useApplicationActivities(applicationId, {
-    page: serverPage,
+  const headAppQuery = useApplicationActivities(applicationId, {
+    page: 1,
     limit: TIMELINE_SERVER_LIMIT,
   });
-  const candidateQuery = useCandidateActivities(
+  const headCandidateQuery = useCandidateActivities(
     applicationId ? null : candidateId,
+    { page: 1, limit: TIMELINE_SERVER_LIMIT },
+  );
+  const olderAppQuery = useApplicationActivities(
+    serverPage > 1 ? applicationId : null,
     { page: serverPage, limit: TIMELINE_SERVER_LIMIT },
   );
-  const activeQuery = applicationId ? appQuery : candidateQuery;
-  const remoteActivities = activeQuery.data;
+  const olderCandidateQuery = useCandidateActivities(
+    serverPage > 1 && !applicationId ? candidateId : null,
+    { page: serverPage, limit: TIMELINE_SERVER_LIMIT },
+  );
+  const headQuery = applicationId ? headAppQuery : headCandidateQuery;
+  const olderQuery = applicationId ? olderAppQuery : olderCandidateQuery;
+  const activeQuery = serverPage > 1 ? olderQuery : headQuery;
+  const headData = headQuery.data;
+  const olderData = olderQuery.data;
 
   useEffect(() => {
-    if (serverPage <= 1 || !remoteActivities?.data?.length) return;
-    setExtraPages((prev) => {
-      const seen = new Set(prev.map((e) => e.id));
-      const merged = [...prev];
-      for (const item of remoteActivities.data) {
-        if (!seen.has(item.id)) {
-          seen.add(item.id);
-          merged.push(item);
-        }
-      }
-      return merged;
-    });
-  }, [serverPage, remoteActivities?.data]);
+    if (!headData?.data) return;
+    setPagesByNumber((prev) => upsertTimelinePage(prev, 1, headData.data));
+  }, [headData?.data]);
+
+  useEffect(() => {
+    if (serverPage <= 1 || !olderData?.data) return;
+    setPagesByNumber((prev) =>
+      upsertTimelinePage(prev, serverPage, olderData.data),
+    );
+  }, [serverPage, olderData?.data]);
 
   const events = useMemo(() => {
-    const currentRows = remoteActivities?.data ?? [];
-    let raw: ActivityEvent[];
-    if (extraPages.length > 0) {
-      const seen = new Set<string>();
-      raw = [...currentRows, ...extraPages].filter((ev) => {
-        if (seen.has(ev.id)) return false;
-        seen.add(ev.id);
-        return true;
-      });
-    } else if (currentRows.length > 0) {
-      raw = currentRows;
-    } else {
-      raw = initialEvents || [];
-    }
+    const raw =
+      Object.keys(pagesByNumber).length > 0
+        ? mergeTimelinePages(pagesByNumber)
+        : headData?.data?.length
+          ? headData.data
+          : initialEvents || [];
     return raw.filter((ev) => isVisibleTimelineEvent(ev, isCandidateScope));
-  }, [remoteActivities?.data, extraPages, initialEvents, isCandidateScope]);
+  }, [pagesByNumber, headData?.data, initialEvents, isCandidateScope]);
 
-  const hasMoreServerPages =
-    remoteActivities !== undefined &&
-    serverPage < (remoteActivities.totalPages || 1);
+  const totalServerPages = olderData?.totalPages ?? headData?.totalPages ?? 1;
+  const totalServerItems = olderData?.total ?? headData?.total ?? events.length;
+  const hasMoreServerPages = serverPage < totalServerPages;
 
   const filteredEvents = useMemo(
     () => events.filter((ev) => matchesTimelineFilter(ev, filter)),
@@ -322,25 +326,57 @@ export function CandidateTimeline({
     </div>
   );
 
-  const timelineBody =
-    activeQuery.isLoading && events.length === 0 ? (
-      <LoadingSpinner />
-    ) : activeQuery.isError && events.length === 0 ? (
-      <div
-        role="alert"
-        className="rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-xs text-destructive flex flex-col items-center gap-2.5 text-center"
+  const showMoreControl = (remainingCount > 0 || hasMoreServerPages) && (
+    <div className="flex justify-center pt-1">
+      <AppButton
+        type="button"
+        variant="outline"
+        disabled={activeQuery.isFetching}
+        onClick={() => {
+          if (remainingCount > 0) {
+            setVisibleCount((prev) => prev + TIMELINE_PAGE_SIZE);
+          } else if (hasMoreServerPages) {
+            setServerPage((prev) => prev + 1);
+            setVisibleCount((prev) => prev + TIMELINE_PAGE_SIZE);
+          }
+        }}
       >
-        <span>{t("timeline.loadError")}</span>
-        <AppButton
-          type="button"
-          variant="outline"
-          onClick={() => void activeQuery.refetch()}
-        >
-          {t("common.retry")}
-        </AppButton>
-      </div>
+        {t("timeline.showMore", {
+          count:
+            remainingCount > 0
+              ? remainingCount
+              : Math.max(1, totalServerItems - events.length),
+        })}
+      </AppButton>
+    </div>
+  );
+
+  const errorBanner = activeQuery.isError && (
+    <div
+      role="alert"
+      className="rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-xs text-destructive flex flex-col items-center gap-2.5 text-center"
+    >
+      <span>{t("timeline.loadError")}</span>
+      <AppButton
+        type="button"
+        variant="outline"
+        onClick={() => void activeQuery.refetch()}
+      >
+        {t("common.retry")}
+      </AppButton>
+    </div>
+  );
+
+  const timelineBody =
+    headQuery.isLoading && events.length === 0 ? (
+      <LoadingSpinner />
     ) : filteredEvents.length === 0 ? (
-      <EmptySectionState icon={Clock} title={t("timeline.noEvents")} />
+      <div className="space-y-3">
+        {errorBanner || (
+          <EmptySectionState icon={Clock} title={t("timeline.noEvents")} />
+        )}
+        {showMoreControl}
+      </div>
     ) : (
       <div className="space-y-4">
         <div className="relative pl-6 space-y-4 before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-border">
@@ -433,33 +469,8 @@ export function CandidateTimeline({
           })}
         </div>
 
-        {(remainingCount > 0 || hasMoreServerPages) && (
-          <div className="flex justify-center pt-1">
-            <AppButton
-              type="button"
-              variant="outline"
-              disabled={activeQuery.isFetching}
-              onClick={() => {
-                if (remainingCount > 0) {
-                  setVisibleCount((prev) => prev + TIMELINE_PAGE_SIZE);
-                } else if (hasMoreServerPages) {
-                  setServerPage((prev) => prev + 1);
-                  setVisibleCount((prev) => prev + TIMELINE_PAGE_SIZE);
-                }
-              }}
-            >
-              {t("timeline.showMore", {
-                count:
-                  remainingCount > 0
-                    ? remainingCount
-                    : Math.max(
-                        1,
-                        (remoteActivities?.total || 0) - events.length,
-                      ),
-              })}
-            </AppButton>
-          </div>
-        )}
+        {errorBanner}
+        {showMoreControl}
       </div>
     );
 
